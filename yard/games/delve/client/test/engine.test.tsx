@@ -26,10 +26,14 @@ import { driveTimes, foldSteps, temperTiers } from "../../mechanics/course/stand
 import type { CourseOp, CourseState } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
+import { firstFight } from "./first-fight.tsx";
 import { KEY } from "../shape.tsx";
 import type { DelveEvent, DelveObs, DelveState, DelveView, Laid, Scale } from "../shape.tsx";
 
+/** A new run: its first choice (LN122). */
 const start = (seed: number, difficulty: Difficulty = "regular"): DelveState => engine.newRun({ seed, difficulty, variant: null }, engine.profiles.fresh);
+/** A new run's first fight, its first choice left (A1 r2, 2026-12-12). */
+const fightAt = (seed: number, difficulty: Difficulty = "regular"): DelveState => firstFight(seed, difficulty);
 
 /** A log's events in the order the shell's replay folds them: depth first, blocks skipped. */
 const events = (log: Log<DelveEvent>): DelveEvent[] => log.flatMap((x: LogEntry<DelveEvent>): DelveEvent[] => ("children" in x ? events(x.children) : [x]));
@@ -109,7 +113,7 @@ describe("the presented view", () => {
 });
 
 describe("a run's keys", () => {
-  it("replay to the same state: lays, a lift, Works and a reward, each step's fold ending on its state's view", () => {
+  it("replay to the same state: the first choice, lays, a lift, Works and a reward, each step's fold ending on its state's view", () => {
     let s = start(11);
     const keys: ActionKey[] = [];
     const steps: Act[] = [];
@@ -119,6 +123,9 @@ describe("a run's keys", () => {
       steps.push(a);
       s = a.state;
     };
+    // The run's first choice, left: the run goes into its first fight (LN122).
+    take(engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")!.key);
+    expect(s.inner.screen.screen).toBe("encounter");
     // The first turn by hand: two cards laid, one lifted back, the Work.
     const o = engine.observe(s);
     const first = lays(o)[0]!;
@@ -157,7 +164,10 @@ describe("a run's keys", () => {
       expect(dealt.filter((id) => id !== game.content.hardJunk).sort(), difficulty).toEqual(STARTER.map((k) => kindId(k) as string).sort());
       const run = playUntil(fresh, () => false, 3000);
       expect(engine.ended(run.steps.at(-1)!.log), difficulty).not.toBeNull();
-      expect(new Set(run.steps.map((a) => a.after.inner.screen.view))).toEqual(new Set(["encounter", "reward", "board", "over"]));
+      // A1 r2 (2026-12-12): the run travels the map, whose stops hold the trader's page (a fence) beside the fights.
+      const views = new Set(run.steps.map((a) => a.after.inner.screen.view));
+      for (const v of ["encounter", "reward", "board", "over"]) expect(views, `${difficulty}: ${v}`).toContain(v);
+      for (const v of views) expect(["encounter", "reward", "board", "fence", "over"], `${difficulty}: ${v}`).toContain(v);
       for (const a of run.steps) expect(engine.differ(a.folded, engine.present(a.state)), `${difficulty} ${a.key}`).toBeNull();
       const again = run.steps.reduce((q, a) => {
         const r = engine.step(q, a.key);
@@ -169,7 +179,7 @@ describe("a run's keys", () => {
   });
 
   it("a Work's fires are its forecast's, and each card it fires is a play mark before the fight's end (LN25)", () => {
-    const run = playUntil(start(3), (a) => a.after.inner.screen.view !== "encounter");
+    const run = playUntil(fightAt(3), (a) => a.after.inner.screen.view !== "encounter");
     const works = run.steps.filter((a) => a.key === KEY.work);
     expect(works.length).toBeGreaterThan(0);
     for (const w of works) {
@@ -195,7 +205,7 @@ describe("a run's keys", () => {
 describe("the row", () => {
   it("every lay offered is a row the pack takes, and every refused spot says why in the course's words", () => {
     // Hard deals Rubble, which the course never lays.
-    let s = start(5, "hard");
+    let s = fightAt(5, "hard");
     for (let laid = 0; laid < 3; laid++) {
       const o = engine.observe(s);
       const g = gameForRun(game, s.inner.run);
@@ -229,7 +239,7 @@ describe("the row", () => {
   });
 
   it("the pack's own row, routed, reaches the pack's state, with a card already laid lifted first", () => {
-    let s = start(9);
+    let s = fightAt(9);
     const o = engine.observe(s);
     s = act(s, lays(o).at(-1)!.key).state;
     const g = gameForRun(game, s.inner.run);
@@ -276,26 +286,24 @@ describe("the names a player hears", () => {
     }
   });
 
-  it("names a lead by its title, and the way on in this game's words", () => {
+  // A1 r2 (2026-12-12, LN162): the run travels the act's map, and a way on is a stop of it, named by its kind's word and
+  // what it holds and pays, as its tooltip on the map says it (shell RunMap): a harder way's ore among what it pays.
+  it("names a stop of the map by its kind's word and what it holds and pays", () => {
     const run = playUntil(start(1), (a) => a.after.inner.screen.view === "board");
-    const board = run.state;
-    const o = engine.observe(board);
-    const leads = o.inner.screen.view === "board" ? o.inner.screen.leads : [];
-    const follows = o.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "follow" ? [{ key: l.key, lead: l.action.action.lead }] : []));
-    expect(follows.length).toBeGreaterThan(0);
-    // A harder way's name says it is harder and what it pays (T7 r11 fixer, 2026-12-11; LN118).
-    for (const f of follows) {
-      const t = game.content.leads[f.lead]!.target;
-      const more = t.kind === "case" ? harderPay(game, t.case) : null;
-      const title = leads.find((l) => l.lead === f.lead)!.title;
-      expect(engine.name(o, f.key)).toBe(more === null ? title : `${title}, a harder fight for ${harderPayWords(more)}`);
+    const o = engine.observe(run.state);
+    const map = o.inner.run.map!;
+    const travels = o.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "travel" ? [{ key: l.key, stop: l.action.action.stop }] : []));
+    expect(travels.length).toBeGreaterThan(1);
+    for (const t of travels) {
+      const stop = map.stops.find((x) => x.id === t.stop)!;
+      const word = map.kinds[stop.kind]!;
+      expect(engine.name(o, t.key)).toBe(stop.says === "" ? word : `${word}: ${stop.says}`);
+      expect(engine.name(o, t.key)).not.toMatch(FIRST_GAME);
     }
-    // No lead left: the board offers the way on (the chassis's walkBeat).
-    const none = { ...board, inner: { ...board.inner, run: { ...board.inner.run, leads: [] } } };
-    const on = engine.observe(none);
-    const walk = on.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "walkBeat");
-    expect(walk).toHaveLength(1);
-    expect(engine.name(on, walk[0]!.key)).not.toMatch(FIRST_GAME);
+    // A harder stop says its ore: every vein of the act's map, ahead.
+    const harder = map.stops.filter((x) => game.content.map?.kinds[x.kind]?.does.does === "fight" && (game.content.map?.kinds[x.kind]?.does as { readonly tier?: string }).tier === "elite");
+    expect(harder.length).toBeGreaterThan(0);
+    for (const h of harder) expect(h.says, h.id).toMatch(/\d+ (bluesilver|lake-iron|roots-metal) ore/);
   });
 });
 
@@ -304,7 +312,7 @@ describe("the names a player hears", () => {
 describe("what the turn promises", () => {
   /** The first fight's first turn, and a card that lays somewhere. */
   const firstTurn = (seed = 1) => {
-    const s = start(seed);
+    const s = fightAt(seed);
     const o = engine.observe(s);
     const lay = lays(o)[0]!;
     return { s, o, lay, card: (lay.action as { readonly card: number }).card };
@@ -321,7 +329,7 @@ describe("what the turn promises", () => {
   it("refuses by key every lay the course refuses (M10)", () => {
     let refused = 0;
     for (const seed of [1, 5]) {
-      const s = start(seed, "hard");
+      const s = fightAt(seed, "hard");
       const t = engine.observe(s).turn!;
       for (const [uid, spots] of Object.entries(t.spots))
         spots.forEach((spot, at) => {
@@ -346,11 +354,12 @@ describe("what the turn promises", () => {
   it("gives each hand card the width its own words say (M15)", () => {
     const seen = new Set<number>();
     for (const seed of [1, 2, 3, 4, 5, 6]) {
-      const run = playUntil(start(seed), (a) => a.after.inner.screen.view !== "encounter", 60);
+      const run = playUntil(fightAt(seed), (a) => a.after.inner.screen.view !== "encounter", 60);
       for (const a of run.steps.map((x) => x.before)) {
         if (a.turn === null || a.inner.screen.view !== "encounter") continue;
         for (const h of a.inner.screen.hand) {
-          const said = /^Width (\d+)\./.exec(h.text);
+          // A card's width is the last sentence of its words (A1 r1, ask T7-width-opening).
+          const said = /(?:^|\. )Width (\d+)\.$/.exec(h.text);
           if (said === null) continue;
           expect(a.turn.widths[h.uid as unknown as number], `${h.name}: ${h.text}`).toBe(Number(said[1]));
           seen.add(Number(said[1]));
@@ -540,6 +549,9 @@ describe("the readers of people's runs (LN25)", () => {
     const entered = (engine.observe(s).inner.screen.view === "encounter" ? 1 : 0) + run.steps.filter((a) => a.before.inner.screen.view !== "encounter" && a.after.inner.screen.view === "encounter").length;
     expect(entered).toBeGreaterThan(1);
     expect(fights).toHaveLength(entered);
-    expect(fights[0]).toMatchObject({ t: "fight", id: (engine.observe(s).inner.screen as { readonly case: { readonly id: string } }).case.id });
+    // A1 r2 (2026-12-12, LN122): the run opens on its first choice, and the step that leaves it opens the first fight.
+    expect(engine.opening!(engine.observe(s))).toBeNull();
+    const first = run.steps.find((a) => a.after.inner.screen.view === "encounter")!;
+    expect(fights[0]).toMatchObject({ t: "fight", id: (first.after.inner.screen as { readonly case: { readonly id: string } }).case.id });
   });
 });

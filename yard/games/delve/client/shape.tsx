@@ -13,10 +13,10 @@
 // counts (T3 r6, T4 r4, T5 r10: Drive Home's Cairns, the Fold's walls, Temper's worked edges; Temper, Light the Room and
 // the Lampstone stand beside the course after their Work). What it added here: `Outcome.onFace` (LN106), `Idle`'s count
 // to the right (ask T5-alone-line), `Beside` and `Scale` (asks T4-beside, T4-road-ops, T5-fold-chip, T5-beside-marks),
-// their `VALUE` fields, the glyphs they need, `Cell.pays` (screen.harder-way), the voxel `Material` and `BuiltLook`
+// their `VALUE` fields, the glyphs they need, a harder way's pay (screen.harder-way), the voxel `Material` and `BuiltLook`
 // (LN108), the composed screens of the voxel places, and the intro's three pictures (`INTRO_PANELS`).
 
-import type { Action, Game, GameEvent, GameState, HubView, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
+import type { Action, EndingPanel, Game, GameEvent, GameState, HubView, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, StageScene } from "../../../packages/shell/src/game.ts";
 import type { Fire } from "../mechanics/course/forecast.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
@@ -30,8 +30,12 @@ export type { CourseView, Fire, Laid, NoiseView, OreByMetal, Place };
 /**
  * The whole state: the pack's (core's `GameState`) and the row laid this turn, sorted by block. A card laid is still in
  * the pack's hand until the Work; the row is empty off a fight and after every step that is not a lay or a lift.
+ *
+ * `seam`: the pictures of the act's seam the last step of the pack's came through (core `actEnded` and `actStarted`: the
+ * act's closing, then the next act's opening), kept until the pack's next step, as the core keeps a row's scene until
+ * the player's next action, so a save taken on them shows them again (A1 r2, 2026-12-12, LN162). Absent: none.
  */
-export type DelveState = { readonly inner: GameState; readonly row: readonly Laid[] };
+export type DelveState = { readonly inner: GameState; readonly row: readonly Laid[]; readonly seam?: readonly EndingPanel[] };
 
 /**
  * What a player does. In a fight waiting on its row: lay a hand card on a block, lift a laid card back to the hand, or
@@ -90,6 +94,8 @@ export type DelveObs = {
    * paid none (LN117 (1), 2026-12-11, the maintainer).
    */
   readonly paid?: OrePay | null;
+  /** The pictures of the act's seam the state keeps (`DelveState.seam`), played over the page; absent: none. */
+  readonly seam?: readonly EndingPanel[];
 };
 
 /**
@@ -109,9 +115,9 @@ export type Next = {
   readonly boss: boolean;
   readonly act: number | null;
   /**
-   * The health the act's end gives back before the next act's first fight (the heal between acts), when `act` is set:
-   * health went from 41 to 62 there and only the screen reader's line said so (T7 r9 p1 fixer, 2026-12-11,
-   * looker-first-timer F6).
+   * The health given back before the fight: the act's end's (the heal between acts) when `act` is set, where health went
+   * from 41 to 62 and only the screen reader's line said so (T7 r9 p1 fixer, 2026-12-11, looker-first-timer F6); else a
+   * rest the run comes to on the way, the bunk's row before a boss (A1 r2, 2026-12-12, LN162).
    */
   readonly heal?: number;
   /**
@@ -268,50 +274,19 @@ export type DelveView = {
   readonly fired: number;
 };
 
-/** A cell of the run layer: a fight a lead offers, a harder one, or the way down. Its words are its tooltip. */
-export type CellKind = "fight" | "elite" | "on";
-/**
- * One thing a way on pays beyond a plain fight, as the run page draws it on the way before it is taken (BRIEF 5.24,
- * B5.24-harder-shown; the owner, LN45 (3): "does that give you any reward?"): a glyph and its word, the word one of
- * packages/sim/src/fight-pay.ts `payWords` of the way's case, so `screen.harder-way` reads it.
- */
-export type Pay = {
-  readonly glyph: GlyphName;
-  readonly word: string;
-  /**
-   * How a sentence says it, where the word alone does not: the ore a harder fight pays is drawn as its number and said
-   * with its metal ("3 bluesilver ore"; LN117, 2026-12-11, the maintainer).
-   */
-  readonly says?: string;
-  /** Ore's metal, whose ink fills its glyph (looker-first-timer F4, T7 r11). */
-  readonly metal?: number;
-};
-export type Cell = {
-  readonly kind: CellKind;
-  readonly glyph: GlyphName;
-  /** The foe a fight's cell shows: its case's first foe, by content id (T7 r7 fixer, 2026-12-10, looker-first-timer F6). */
-  readonly foe?: string;
-  readonly tip: { readonly title: string; readonly line: string };
-  readonly col: number;
-  /**
-   * What the way pays beyond a plain fight (a harder way's; empty for a plain one, and for a harder one whose case pays
-   * nothing more). A harder way draws the game's word for an elite (`Words.eliteLead`) and these beside it.
-   */
-  readonly pays: readonly Pay[];
-};
-/** A row of the run layer already dug: the column dug through and what the cell held (kept over a reload). */
-export type Dug = { readonly col: number; readonly what: CellKind };
-
 export type Local = {
   /** A hand card picked up by a click, waiting for a block's click; a drag needs none. */
   readonly aim: number | null;
-  readonly dug: readonly Dug[];
   /** The card the forge raised on this page, and the tier it went to, until a step that is no forge's. */
   readonly raised: Raised | null;
   /** A fight's opening shown over its stage: a new act's place, or a boss by name, until the next step. */
   readonly opening: Opening | null;
   /** The health Wren got back as the fight ended, while its reward stands (0 or absent: none). */
   readonly healed?: number;
+  /** How many pictures of what the run plays now (the seam's, the row's scenes, the ending's) the player has gone on from. */
+  readonly scene: number;
+  /** The health a rest just taken mended, while the page it left stands (0: none). */
+  readonly rested: number;
 };
 /**
  * The title over a fight's stage as it opens: the act and its place when the step began an act ("Act two", "The
@@ -320,7 +295,7 @@ export type Local = {
 export type Opening = { readonly over: string | null; readonly title: string; readonly n: number };
 /** A card the forge raised: its uid and its new tier, and how many offers the forge held before the raise. */
 export type Raised = { readonly uid: number; readonly tier: number; readonly offers: number };
-export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" };
+export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "scene" } | { readonly t: "rested"; readonly heal: number };
 
 export type Model = {
   readonly obs: DelveObs | null;
@@ -328,10 +303,11 @@ export type Model = {
   readonly view: DelveView | null;
   readonly legal: readonly Legal<Shape>[];
   readonly aim: number | null;
-  readonly dug: readonly Dug[];
   readonly raised: Raised | null;
   readonly opening: Opening | null;
   readonly healed?: number;
+  readonly scene: number;
+  readonly rested: number;
   readonly shell: ShellState;
 };
 
@@ -345,7 +321,8 @@ export type Shape = {
   readonly model: Model;
   readonly local: Local;
   readonly msg: Msg;
-  readonly place: Cell;
+  /** A stop of the act's map, by its id: the run layer is the map (grid.tsx `layerOf`). */
+  readonly place: string;
 };
 
 // ---- the names the files share ------------------------------------------------------------------------------------
@@ -449,8 +426,9 @@ export const GLYPHS = [
   // a card's own picture where it has none: a hit on the farthest foe, a wall knocked down (never a foe's intent glyph,
   // whose name says what a foe's hit does to you)
   "far", "topple",
-  // between fights; round 9: a way on shut by rock (B5.27-run-page), and a relic a fight pays (Cell.pays)
-  "fight", "elite", "on", "forge", "card", "shut", "relic",
+  // between fights; round 9: a way on shut by rock (B5.27-run-page), and a relic a fight pays; A1 r2 (2026-12-12,
+  // LN162): the act's boss on its map
+  "fight", "elite", "on", "forge", "card", "shut", "relic", "boss",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
 
@@ -476,7 +454,26 @@ export const composeTag = (name: Composed): string => `${COMPOSE_TAG}:${name}`;
  * unread (ask T3-moves-order), and the run page offering the harder way beside plain ones (screen.harder-way: "record
  * a frame of the run page with the harder way on offer"). Each moment the script misses is listed with why.
  */
-export const FRAME = { beside: "beside", twoFolds: "two-folds", moves: "moves", runElite: "run-elite", rewardOneWay: "reward-one-way", rewardPaid: "reward-paid", rewardBoss: "reward-boss", rewardActEnd: "reward-act-end", namesFaces: "names-faces" } as const;
+export const FRAME = {
+  beside: "beside",
+  twoFolds: "two-folds",
+  moves: "moves",
+  runElite: "run-elite",
+  rewardOneWay: "reward-one-way",
+  rewardPaid: "reward-paid",
+  rewardBoss: "reward-boss",
+  rewardActEnd: "reward-act-end",
+  namesFaces: "names-faces",
+  // A1 r2 (2026-12-12, LN162): the run's first choice, the stops of the map that are no fight (Keld's bench, Tansy's
+  // trade, a rest), a row's scene over the page under it, an act's seam played as the act ends, and a won run's ending.
+  opening: "opening",
+  bench: "bench",
+  trader: "trader",
+  rest: "rest",
+  rowScene: "row-scene",
+  seam: "seam",
+  ending: "ending-panels",
+} as const;
 
 /**
  * The intro's three pictures, in order (docs/yard/delve/story/synthesis.md section 8; LN47, B5.24-intro-pictured): the
@@ -547,7 +544,7 @@ export type Look = {
 // course.tsx    the course row, drawn inside the fight
 // gestures.tsx  `gestures: Gestures<Shape>`
 // bar.tsx       `TopBar` (TopBarProps)
-// grid.tsx      `layerOf: (m: Model) => RunLayer<Cell>`, `dugOf: DugOf`, the run layer's grid
+// grid.tsx      `layerOf: (m: Model) => RunLayer<string>`, the act's map (`ActMap`) and the section under it
 // views.tsx     `views: Views<Shape>`
 // facts.tsx     `facts: FactsTable<Shape>`, `frames: FrameSource<Shape>`
 // intro.ts      `INTRO: Intro`
@@ -557,11 +554,6 @@ export type Look = {
 /** The course's turn of a state: null off a fight's player turn (turn.tsx). Reads the state; writes nothing. */
 export type TurnOf = (game: Game, inner: GameState, row: readonly Laid[]) => CourseTurn | null;
 
-/**
- * The run layer's cell a step took, for the row it digs (slice.tsx `onStep` keeps it); null for a step that is no cell's.
- * `dug`: the rows kept before the step, which say where Wren stands and so where the row's ways are.
- */
-export type DugOf = (before: DelveObs, key: ActionKey, dug: readonly Dug[]) => Dug | null;
 
 /** What the stage stands now (Views.stage): Wren, each foe that has come in, each told arrival waiting past the light. */
 export type SceneOf = (m: Model, box: DesignBox) => StageScene | null;
