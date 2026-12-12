@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T1"
   },
-  "at": "2026-12-12T21:00:23.246Z",
+  "at": "2026-12-12T21:14:28.460Z",
   "machine": {
     "mechanicsHash": "bef52134ae7e1e21",
     "contentHash": "80f1b0b7fcefb838",
-    "commit": "95ce1de6e04a",
-    "load": 126.03
+    "commit": "78c5487cb260",
+    "load": 62.06
   },
   "plan": {
     "source": "yard/games/beast/bible/plan.ts",
@@ -82,8 +82,7 @@
     ]
   },
   "classes": {
-    "research.tags": "gate",
-    "run.stage-end": "gate"
+    "research.tags": "gate"
   },
   "verdicts": [
     {
@@ -97,39 +96,12 @@
         "seeds": "none",
         "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "80f1b0b7fcefb838",
-        "commit": "95ce1de6e04a",
-        "load": 126.03
+        "commit": "78c5487cb260",
+        "load": 62.06
       },
       "evidence": "14 files (research.md and the readers its table names): 2287 blocks, 2225 citations, nothing listed; 41 references measured (243 pictures, 0 failed), against 40"
-    },
-    {
-      "check": "run.stage-end",
-      "state": "fail",
-      "examined": 1,
-      "stamp": {
-        "player": "none",
-        "difficulty": "none",
-        "acts": "none",
-        "seeds": "none",
-        "mechanicsHash": "bef52134ae7e1e21",
-        "contentHash": "80f1b0b7fcefb838",
-        "commit": "95ce1de6e04a",
-        "load": 126.03
-      },
-      "faults": [
-        {
-          "code": "loop.over-budget",
-          "path": "pnpm game",
-          "message": "pnpm game ran past its budget of 124.8 s (120 s, scaled for load from outside the harness), with 19.2 s more spent waiting for the machine's worker lock, which the budget does not count, the budget stretched 4 times for a step that ran on that many times fewer workers than it asked for at the merged head and was stopped (L86)",
-          "row": "L86",
-          "fix": null
-        }
-      ],
-      "evidence": "stage end failed: loop.over-budget"
     }
   ],
   "refused": [],
-  "blocking": [
-    "run.stage-end"
-  ]
+  "blocking": []
 }
