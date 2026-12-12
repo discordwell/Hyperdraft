@@ -95,7 +95,7 @@ export const isLong = (f: Pick<FightTurns, "turns" | "end">, fence: TurnFence): 
 // Pass 2: a long fight played again from its start, by both players
 
 /** One turn of a fight as the log shows it: health and counts at its start, what moved in it, what the player laid. */
-type TurnLog = {
+export type TurnLog = {
   readonly turn: number;
   /** Every count at the turn's start: "health of X", "block of X", "<status> on X". */
   readonly counts: Readonly<Record<string, number>>;
@@ -108,7 +108,7 @@ type TurnLog = {
 };
 
 /** A fight played from `start` to its end or past `cap` turns, with its log. */
-type Played = { readonly play: FightPlay; readonly log: readonly TurnLog[]; readonly last: GameState };
+export type Played = { readonly play: FightPlay; readonly log: readonly TurnLog[]; readonly last: GameState };
 
 const foeLabel = (game: Game, s: GameState, uid: number): string => {
   if (s.screen.screen !== "encounter") return `foe #${uid}`;
@@ -138,6 +138,19 @@ function countsOf(game: Game, s: GameState): { counts: Record<string, number>; b
 
 /** Plays the fight on `start` with `bot` (already set for it) until it ends or turn `cap + 1` starts. */
 export function playFightLog(game: Game, start: GameState, bot: Bot, cap: number): Played {
+  return playFightBy(game, start, cap, (s) => {
+    const d = bot.decide(observe(game, s), publicModel(game, s));
+    const legal = legalAction(game, s, d.key);
+    if (legal === null) throw new Error(`fight-ends: ${bot.name} chose ${d.key}, which is not legal`);
+    return legal.action;
+  });
+}
+
+/**
+ * Plays the fight on `start` by `next` until it ends, turn `cap + 1` starts, or `next` has no action left (a recorded
+ * run that stops inside the fight: the fight is cut where its player left it).
+ */
+export function playFightBy(game: Game, start: GameState, cap: number, next: (s: GameState) => Action | null): Played {
   let s = start;
   if (s.screen.screen !== "encounter") throw new Error("playFightLog: the state is not in a fight");
   const caseId = s.screen.enc.caseId;
@@ -153,15 +166,13 @@ export function playFightLog(game: Game, start: GameState, bot: Bot, cap: number
       end = endAtCap(hpByTurn, s.run.hp);
       break;
     }
-    const d = bot.decide(observe(game, s), publicModel(game, s));
-    const legal = legalAction(game, s, d.key);
-    if (legal === null) throw new Error(`fight-ends: ${bot.name} chose ${d.key}, which is not legal`);
-    const action: Action = legal.action;
+    const action = next(s);
+    if (action === null) break;
     if (action.t === "play") cur.laid++;
     if (action.t === "endTurn") cur.laid += payloadsOf(game).cards(action.payload).length;
     const before = s;
     const r = step(game, s, action, { events: true });
-    if (!r.ok) throw new Error(`fight-ends: ${d.key} was refused`);
+    if (!r.ok) throw new Error(`fight-ends: ${action.t} was refused`);
     s = r.state;
     for (const e of flat(r.events) as GameEvent[]) {
       if (e.e === "hp" && e.delta !== 0) {
@@ -235,7 +246,7 @@ export type FightEndsReplayJob = {
 export type FightEndsReplay = Omit<LongFight, "fault" | "says" | "name" | "tier" | "act" | "case"> & { readonly case: string; readonly name: string; readonly tier: string; readonly act: number };
 
 /** The run played again by the strongest player to fight `fight`'s start; the state there and the player, set as it was. */
-function runTo(game: Game, runSeed: number, bot: Bot, difficulty: Difficulty, fight: number): GameState {
+export function runTo(game: Game, runSeed: number, bot: Bot, difficulty: Difficulty, fight: number): GameState {
   bot.reset();
   let s = newRun(game, { seed: toSeed(runSeed), difficulty });
   let seen = s.screen.screen === "encounter" ? 0 : -1;
