@@ -9,11 +9,14 @@
 // and health and the act's count carried, for the reference player, each spike against a Pick in its place: health lost
 // to arrivals and Works added by arrivals a run, and acts cleared. This variant wins if every spike's bill is above zero
 // there with acts cleared not below the Pick's, and its bill is the larger.
+//
+// Its title and its sentence are what a player would say of it, never the fork's arm name (ask T7-variant-titles:
+// "Ring and a half" was the workshop's word, met on the run line and the run bar's mark).
 
 import type { VariantFile } from "../../../packages/core/src/index.ts";
 
 export const RING_AND_A_HALF_FILE: VariantFile = {
-  title: "Ring and a half",
-  about: "Each spike's ring is one and a half noise: the same spikes, a steeper bill.",
+  title: "Louder Spikes",
+  about: "A spike makes one and a half noise wherever it would make one.",
   sets: { "tuning.mech.noise.ring": 15 },
 };
