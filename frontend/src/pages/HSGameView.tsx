@@ -24,8 +24,9 @@ import { getMode } from '../components/brand/modes';
 import { DRAFT } from '../routes';
 
 /**
- * Victory or Defeat, above everything (the header strip is z-30). Focus
- * stays on its two buttons; Escape leaves to the Draft page.
+ * Victory or Defeat, above everything: the header strip (z-30) and a pinned
+ * card panel (z-[60]). Focus stays on its two buttons; Escape leaves to the
+ * Draft page.
  */
 function HSEndOverlay({
   won,
@@ -71,7 +72,7 @@ function HSEndOverlay({
 
   const title = won ? 'Victory!' : 'Defeat';
   return (
-    <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
+    <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-[70]">
       <div
         ref={dialogRef}
         role="dialog"
