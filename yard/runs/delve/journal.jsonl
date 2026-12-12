@@ -1349,3 +1349,7 @@
 {"at":"2026-12-12T11:17:42.147Z","key":"ready|A2|r1|p0","event":"ready","stage":"A2","round":1,"part":0,"work":"job","role":"first"}
 {"at":"2026-12-12T11:17:42.147Z","key":"ready|G2|r1|p0","event":"ready","stage":"G2","round":1,"part":0,"work":"build","role":"first"}
 {"at":"2026-12-12T11:27:19.725Z","key":"started|A2|r1|p0|job","event":"started","stage":"A2","round":1,"part":0,"work":"job","run":"job"}
+{"at":"2026-12-12T11:27:43.151Z","key":"started|G2|r1|p0|wf_f4de2ee8-e96","event":"started","stage":"G2","round":1,"part":0,"work":"build","run":"wf_f4de2ee8-e96"}
+{"at":"2026-12-12T11:27:43.151Z","key":"result|A2|r1|p0","event":"result","stage":"A2","round":1,"part":0,"work":"job","result":"results/A2/r1/p0.json"}
+{"at":"2026-12-12T11:27:43.151Z","key":"hours|A2|r1|p0","event":"agent-hours","stage":"A2","round":1,"hours":0,"from":"no agents"}
+{"at":"2026-12-12T11:27:43.151Z","key":"ready|A2|r1|p1","event":"ready","stage":"A2","round":1,"part":1,"work":"solo","role":"first"}
