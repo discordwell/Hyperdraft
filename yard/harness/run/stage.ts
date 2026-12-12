@@ -369,6 +369,12 @@ export async function gateInLane(a: StageArgs & { readonly runs: string; readonl
   if (L.isHarnessStage(a.stage)) return { code: 0, out: "a harness: stage is gated by its end: the lane's loop, then selftest and backtest" };
   // A stage's gate makes again, for the lane's tree, each record its checks read that the merge before it left
   // another tree's (records.ts): never a fix round on facts the round's loop wrote before the trunk came in.
+  // The gate's page checks import the game's client, which imports what it draws from: a lane that lacks it (the
+  // gameplay lane holds no art run) takes it now, after the merge that may have brought the game's first finals.
+  for (const l of lanes) {
+    const cones = holdCones(c.worktrees[l], a.game, l);
+    if (cones !== null) return { code: 2, out: cones.message };
+  }
   const what = a.check ? ["--check", a.check] : ["--stage", a.stage, "--record"];
   const args = ["harness/bin/yard.ts", "check", ...what, "--game", a.game, "--runs", a.runs, "--workers", String(a.workers), ...(a.harness ? ["--harness", a.harness] : [])];
   const file = leftFile(a, "gating");

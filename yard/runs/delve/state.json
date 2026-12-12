@@ -371,17 +371,17 @@
       }
     },
     "A1": {
-      "status": "running",
-      "round": 1,
+      "status": "ready",
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "fix",
+      "why": "the gate failed: page.every-card-renders (fail: threw: Failed to load url ../../../../art-runs/yard-delve/final/voxel/manifest.json (resolved id: ../../../../art-runs/yard-delve/final/voxel/manifest.json) in /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/gameplay/yard/games/delve/client/table.tsx. Does the file exist?); page.says-true (fail: threw: Failed to load url ../../../../art-runs/yard-delve/final/voxel/manifest.json (resolved id: ../../../../art-runs/yard-delve/final/voxel/manifest.json) in /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/gameplay/yard/games/delve/client/table.tsx. Does the file exist?)",
       "work": [
         "build"
       ],
-      "run": "wf_6017cb13-392",
-      "started": "2026-12-12T02:24:00.055Z",
-      "progress": "2026-12-12T02:24:00.055Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-12T06:00:03.973Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -389,7 +389,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -398,7 +398,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-12T02:24:00.055Z",
         "cost": null
       },
       "listed": {
