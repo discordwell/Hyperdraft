@@ -43,3 +43,33 @@ Read (scratch tools/t5-replay.ts, the content copied to games/zdelve-r9, untrack
   5, Bear in the Hill), 4 by rule 132 (hard run 7, act 1 day 4, the Ice Cave). Right.
 First walk (fights by greedy at full foe health) read 86 boards: runs stalled in fights before the cap. The walk now
 sets every foe to 1 health, as the premise's P3 did.
+
+## Progress, 2026-12-11 evening
+
+Committed: 26af19550 + f332d9583 (item 2, core straight on; leadGone.straightOn, no new event kind: the first game's
+client tables every event kind), 40c195467 (item 1: board-ways, harder-pays at T5, harder-way names them),
+0a4601119 (card-words, map kind word), 1173473b8 (item 3: AheadView, map-shows-ahead on the lead board, act seams).
+
+Readings so far (theory first, then the run):
+- content.board-ways. Theory: noir fails one-way (forced days), delve fails one-way, beast passes (map), stub fails
+  both, stub-map passes. Read: noir fail (80 lone boards of 580: 57 by rule 120, 23 by 132), delve fail (4 of 222),
+  beast pass (316 map choices, 27 harder beside plain), stub fail both, stub-map pass. Right; beast first walked to
+  no board (greedy cannot finish its fights), so a map is read from its maps.
+- fights.harder-pays today: noir pass 9/9, delve pass 3/3 (its ore, Mechanic.pays), beast pass 3/3, stub-map pass.
+- content.card-words. Theory: noir and beast pass, delve fails about a dozen cards. Read: noir 21, beast 25, delve
+  fails 6 cards (24 faces), Raise the Fold 140. Wrong on the count.
+- content.act-seams: noir pass (2 seams shown), delve fail (2 seams bare), beast one act (nothing yet).
+- The first game's board (v1 facts in yard-her-acts' cache, read only): "Day 5 of 12", each lead pinned on the map of
+  districts with its words; no boss by name, no day the midpoint must be followed by. Under the rule it fails
+  screen.ahead-undeclared (its own client declares nothing).
+
+## Progress, later
+
+Committed: bb9e3f371 (item 5: nobodyWins, players.wins-through, sim:growth same build, players.growth-use),
+c17cf3b7d (item 6 core asks: HERO, JunkCardDef.says, EndTurnPayloads.name(fight), map cold open dealt first),
+9717a1862 (T4-owed-line: carried told the fight), and item 4 (fight-ends reads recorded runs; FightOut.cut).
+- The sound census fixture had every arm lose (base 10, a win at 12 or more): under the new rule it read untrusted.
+  Raised to 12 (the starter wins about half); the 28 census and growth tests pass as before.
+- T4-map-act-leads not built: ActDef's midpoint, elites and street are read by the wiki, the story lint, the scaffold's
+  client, tools/words and delve's client and record; an optional field breaks other builders' typechecks.
+- Cell Nine reading running (scratch tools/cell-nine.ts, 1 slot); the trace gate waits for it (2 workers at most).
