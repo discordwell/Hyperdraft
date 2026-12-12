@@ -84,7 +84,7 @@ Each act is twelve days. Its spine (day 1, the midpoint, the calendar's days 5 a
 
 **Day 1: Section Four.** Four men under a fall in the heading. Strand at the gate: "This is company business, Mr. Sloane. Go home." The case has no enemies: *Shore up the tunnel*, *The tapping*, *Dig them out*. Its close: "That's all four of them. The company's calling it an act of God, and I told them those props wouldn't hold."
 
-**Day 4, the midpoint: Down Number Nine.** Nell Pacek's card: "My Walt went down on the deep shift a month ago. The men who come back up don't know their own wives." The Miner opens it: "Turn that lamp out. They don't like the light down here." The deep shift digs with its lamps out; the optional *Say Nell's name* brings Walt home (*walt_home*).
+**Day 4, the midpoint: Down Number Nine.** Nell Pacek's card: "My Walt went down on the deep shift a month ago. The men who come back up don't know their own wives." The Miner opens it: "Turn that lamp out. They don't like the light down here." The deep shift digs with its lamps out: one of them and the Miner at first, a Pale Crawler out of the old workings, and two more of the deep shift last. The optional *Say Nell's name* brings Walt home (*walt_home*).
 
 **The calendar.** From day 5 the company has hired gunmen as special police (*special_police*); from day 9 Hale wants the strike broken before the vote (*strike_broken*). Each brings one more man into every case.
 

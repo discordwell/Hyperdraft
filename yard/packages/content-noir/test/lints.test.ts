@@ -46,8 +46,10 @@ const incoming = (c: CaseDef, runSeed: number, flags: readonly FlagId[]) => inco
  * (story v2 BUILD section 5), whose question it answers, and must read exactly this until then, so the list only shrinks.
  */
 const OVER_THE_BAND_UNTIL_TUNED: Readonly<Record<string, { readonly top: number; readonly why: string; readonly average?: number }>> = {
-  "Down Number Nine": { top: 45, why: "story v2 C4's first pass (two Deep Shift and a Miner, the Act 2 Crawler on turn 3): tuning question 6" },
-  "Sluice Gate Nine": { top: 36, why: "story v2 C5's first pass (Hale's Gavel 16 and two Divers' Shove 7 in the water): tuning question 7" },
+  // Her Mark 5 answered questions 6 and 7 on the reference's Hard runs (notes/her-mark-5.act2.notes.md): each stays over
+  // this idle reading, which plays the starting deck with nothing killed, because its cost to the reference is in band.
+  "Down Number Nine": { top: 31, why: "one Deep Shift and a Miner, the Crawler on turn 3, two more Deep Shifts last (45 before one moved to the last wave); the midpoint costs the reference 8.7 HP a fight, inside Act 2's ordinary band: tuning question 6" },
+  "Sluice Gate Nine": { top: 36, why: "Hale's Gavel 16 and two Divers' Shove 7 in the water on turn 2: his HP check, which kills 19% of the reference's arrivals once Down Number Nine was retuned (the boss band 19%): tuning question 7" },
   "Coffee on the Picket Line": { top: 20, why: "story v2 C6 stands the special policeman on a Torpedo, where a Union Man stood (18)" },
   // Her Mark 4c: all ten house cases read the same, the rite's beat having no enemy of its own. Turn 2 is the Ushers'
   // Hush and the glass letting a Guest out, so the three turns also average under the band's bottom of 20 (`average`).
@@ -128,8 +130,8 @@ describe("lint 8 with fast fills: incoming over the first 3 turns when every ste
     // 15, his one boy's Punch and his Shakedown. tune-arrivals (2026-12-06, rule 54): Sal is just in on turn 1 and
     // sits it out, so his Shakedown 8 lands on turn 2 beside the Punch 7, both after a Grab's Exposed: 22, under 33.
     expect(rows.find((r) => r.version === BIG_SAL_OFFICE)?.fast).toBe(22);
-    // Story v2 C4's first pass, listed above for the tuning wave (OVER_THE_BAND_UNTIL_TUNED): Down Number Nine.
-    expect(Object.fromEntries(rows.filter((r) => r.fast > r.top * 1.5).map((r) => [r.version, r.fast]))).toEqual({ down_number_nine: 45 });
+    // Down Number Nine, listed above (OVER_THE_BAND_UNTIL_TUNED): 45 before Her Mark 5 moved a Deep Shift to its last wave.
+    expect(Object.fromEntries(rows.filter((r) => r.fast > r.top * 1.5).map((r) => [r.version, r.fast]))).toEqual({ down_number_nine: 31 });
   });
 });
 
@@ -198,12 +200,10 @@ function lastWavesWeaker(game: typeof noir, seeds: readonly number[]): string[] 
 
 /**
  * Lint 25's readings on a piece story v2 builds with first-pass numbers, each waiting on the tuning wave with why, read
- * exactly (the list only shrinks). Down Number Nine's last wave is v2 C4's "one Deep Shift when the room is cleared"
- * (every wave comes in on a cleared room, rule 176; lint 14 holds its turn at 4 or 5).
+ * exactly (the list only shrinks). Empty since Her Mark 5: Down Number Nine's last wave, v2 C4's one Deep Shift against
+ * a first wave of two and the Miner, now brings two, the first wave one and the Miner.
  */
-const LAST_WAVE_UNTIL_TUNED: Readonly<Record<string, string>> = {
-  "lint 25: down_number_nine: last wave 32 HP against the first's 94, and 7.0 a turn against 21.3": "story v2 C4's first pass: tuning question 6",
-};
+const LAST_WAVE_UNTIL_TUNED: Readonly<Record<string, string>> = {};
 
 describe("lint 25: an ordinary case's last wave has at least the first wave's HP or hits harder", () => {
   it("catches a last wave smaller and no harder than the first", () => {

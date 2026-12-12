@@ -62,21 +62,28 @@ const deepHeading: Place = { plate: "bg/case/down_number_nine", mirror: false, w
 const THE_CAGE = { thing: "the cage", at: 0.08 } as const;
 
 /**
- * Story v2 C4, first pass: below the third level, two of the deep shift and an honest Miner, who can be talked up the
- * ladder; a Pale Crawler out of the old workings at the left on turn 3; one more of the deep shift last. Nell waits at
- * the cage at the left. The close has no words: its picture carries it, with Walt beside Nell when he came up.
+ * Story v2 C4, as Her Mark 5's tuning left it: below the third level, one of the deep shift and an honest Miner, who can
+ * be talked up the ladder; a Pale Crawler out of the old workings at the left on turn 3; two more of the deep shift
+ * last. Nell waits at the cage at the left. The close has no words: its picture carries it, with Walt beside Nell when
+ * he came up.
  */
 export const downNumberNine: CaseDef = {
   id: DOWN_NUMBER_NINE, name: "Down Number Nine", act: 2, tier: "normal", street: false,
   place: deepHeading,
   opening: { who: { by: "enemy", enemy: SANDHOG }, says: "Turn that lamp out. They don't like the light down here." },
   people: [{ who: NELL, at: 0.06 }],
-  enemies: [slot(DEEP_SHIFT), slot(DEEP_SHIFT), slot(SANDHOG)],
+  // Her Mark 5 (Act 2 on Hard): one Deep Shift moved from the first wave to the last. The first pass's first wave (two
+  // Deep Shifts and the Miner, 94 of the case's 160 HP, 21.3 shown a turn) carried the case and its last wave (one, 32
+  // HP) was the weaker, against lint 25 and the owner's "around turn 5, more or harder enemies show up" (BRIEF 5.4); the
+  // midpoint cost the reference 16 HP (median 15) where Act 2's ordinary band is 7 to 10.5. Moved, on 191 paired boards:
+  // -7.2 HP [-8.5, -5.8]; on paired Hard runs to Act 3, dev 200: -7.3 [-8.7, -6.0] (mean 8.7), confirm 150: -8.3 [-9.9,
+  // -6.7] (mean 10.5); Act 2 survival +9.4 points [+4.2, +14.7] and +2.1 [-4.2, +8.4] (notes/her-mark-5.act2.notes.md).
+  enemies: [slot(DEEP_SHIFT), slot(SANDHOG)],
   waves: [
     wave([slot(PALE_CRAWLER_ACT2)], 3, undefined, { via: OLD_WORKINGS }),
-    // "One Deep Shift when the room is cleared (the last wave)": every wave comes in when the room is cleared (rule 176),
-    // and an ordinary case's last wave is due on turn 4 or 5 (lint 14).
-    wave([slot(DEEP_SHIFT)], LAST_WAVE_TURN.normal),
+    // The last wave: every wave comes in when the room is cleared (rule 176), and an ordinary case's last wave is due on
+    // turn 4 or 5 (lint 14).
+    wave([slot(DEEP_SHIFT), slot(DEEP_SHIFT)], LAST_WAVE_TURN.normal),
   ],
   scene: { name: "The Shaft", pattern: null },
   beats: [

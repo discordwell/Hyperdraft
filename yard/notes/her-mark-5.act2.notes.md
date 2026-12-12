@@ -149,3 +149,179 @@ defeat the current enemy and new enemies come in, they should not attack right a
 whose fight ended before they came due. No game change: listed for the maintainer (the check counts a turn idle when
 any foe stands, `packages/discover/src/boss.ts` `standingOf`, so a turn where only rule-54 arrivals stand is booked as
 the elite doing nothing).
+
+## Probe: Down Number Nine with one Deep Shift moved from the first wave to the last (measured, 191 boards, 00:14 to 00:20)
+
+The content's own lints list this case for this wave: lint 25 (`LAST_WAVE_UNTIL_TUNED`: "last wave 32 HP against the
+first's 94, and 7.0 a turn against 21.3", tuning question 6; the owner's 5.4, "around turn 5, more or harder enemies
+show up") and lint 8 (`OVER_THE_BAND_UNTIL_TUNED`: top 45 against Act 2's ordinary 18). The first wave carries the case.
+Arm R: the first wave a Deep Shift and the Miner, the last wave two Deep Shifts (the case's 160 HP unchanged).
+
+| Arm | HP lost, B-A | turns, B-A | mean | median | P90 | clean | deaths |
+|---|---|---|---|---|---|---|---|
+| as built | | | 16.0 | 15 | 34 | 13% | 3 |
+| R, Dig 10 | -7.17 [-8.50, -5.84] | +0.09 [-0.02, +0.20] | 8.9 | 6 | 22 | 22% | 0 |
+| R, Dig 8 | -9.02 [-10.45, -7.59] | +0.10 [-0.02, +0.22] | 7.0 | 5 | 18 | 22% | 0 |
+
+R at Dig 10 puts the case's mean in the midpoint's band (7 to 10.5) and its median a point under it; it touches no
+other fight. Hale's reading needs no lever of his own once the player's Head Start defect is set aside: under Dig 10
+he kills 29 of 140 arrivals not holding Head Start (21%), under Dig 8 21 of 136 (15%; holders 32%). So the Dig stays at
+10: its 8 was in band only for a player with the defect. Chosen: R at Dig 10, measured next as whole runs (dev and
+confirm).
+
+## The order of work (A6), for Act 2
+
+- **Cards, statuses and scaling:** no Act 2 finding. The act's cards and relics are the run's (the whole-run step reads
+  them); its one status lever is the Deep Shift's Hum (the room's Grit and Shaken), read inside Down Number Nine (the
+  read: the Hum without Grit -4.6 HP [-7.5, -1.8], without Shaken -2.4 [-4.5, -0.4], 28 boards).
+- **Enemy growth:** `enemies.grow-by-act` holds from Act 1 to Act 2 (the read: a winning deck's ordinary fight 4.3 to
+  4.7 HP, 3.3 to 4.1 turns). No change.
+- **Fights:** Down Number Nine (below); Hale (below); the elites' boss reading (above, no change).
+- **The economy:** the heal between acts, the optional pays, the deadlines: read below, no change.
+
+## Interim arms (measured, dev, the first ~100 seeds; the full 200 follow)
+
+- **R (one Deep Shift moved to the last wave), Dig 10, 101 seeds:** Down Number Nine -8.0 HP [-9.9, -6.1] (to 9.7,
+  median 8); HP at Hale +5.9 [+3.8, +8.1]; Hale kills -13.8 points [-21.1, -6.5] (to 17 of 94, 18%); his fight +0.8
+  turns [+0.3, +1.3] and +2.0 HP [+0.1, +4.0]; the Furnace's deaths -5.3 [-9.9, -0.8]; Act 2 survival +15.5 [+7.7,
+  +23.3] (64% to 79% on these seeds). Eases, by much.
+- **No Head Start (`--omit float`, the player probe), 102 seeds:** Act 2 survival +7.1 [+1.3, +13.0]; reached Act 3
+  +6.9 [+1.2, +12.5]; HP at Hale +2.3 [+0.6, +4.1]; Hale kills -3.3 [-8.2, +1.5] (21%). The read's defect 2 now costs
+  measured survival: the reference does better never taking Head Start than taking it as it does (the read's 37-seed
+  arm, +2.7 [-6.6, +12.0], could not see it). A player defect: the game is not tuned around it.
+- The tension: on the reading without the defect Hale already kills about 21% (in his band) at the content as built,
+  and R lifts the health the deck brings him by about 6, so R may leave him under his band on that reading. Next arm:
+  R with no Head Start (`a2-r10nf`), before the confirm arms.
+
+## Arm: R at Dig 10, all 200 dev seeds (measured, 00:31 to 01:02)
+
+| Against the baseline, paired | B-A [95%] | A | B |
+|---|---|---|---|
+| Down Number Nine HP lost | -7.34 [-8.66, -6.01] | 16.0 (median 15) | 8.7 (median 6, P90 22, clean 26%) |
+| Down Number Nine turns | +0.09 [-0.02, +0.20] | 4.40 | 4.49 |
+| HP at Hale | +4.12 [+2.58, +5.66] | 39.7 | 43.9 |
+| Hale kills, met in both | -7.95 points [-12.81, -3.10] | 25.6% | 17.6% |
+| Hale turns / HP lost | +0.63 [+0.33, +0.94] / +1.30 [-0.10, +2.69] | 6.85 / 20.1 | 7.48 / 21.4 |
+| Coyle's Furnace deaths | -2.69 points [-5.02, -0.36] | 2.7% | 0 |
+| Rests in Act 2 | -0.18 [-0.26, -0.10] | 0.48 | 0.30 |
+| Act 2 survival | +9.42 points [+4.15, +14.70] | 69.6% | 79.1% [72.7, 84.2] |
+| Reached Act 3 | +9.00 [+3.95, +14.05] | 66.5% | 75.5% |
+
+The arm alone: Hale kills 36 of 187 (19.3% [14.2, 25.5]; under 20 HP 16 of 20, 20 to 29 10 of 25, 30 to 39 7 of 37,
+40 to 49 2 of 35, 50 or more 1 of 70); Act 2's deaths 40, Hale 36 (90%). Act 2's fights before Hale cost 44.2 a run
+(the Furnace 10.3, Down Number Nine 8.3, the Rally 6.3); Head Start's holders meet Hale at 32.6 and die 39%, the rest
+at 46.0 and 13%.
+
+**Written into the content (01:05):** `act2/spine.ts` Down Number Nine's first wave a Deep Shift and the Miner, its last
+wave two Deep Shifts. The confirm arms carry the old shape as an explicit override, so the edit cannot reach a base arm
+still to start. Tests moved with it: `acts-2-3.test.ts` (the case's shape; turn 1's hits 10 + 9), `lints.test.ts`
+(lint 25's tuning-wave list is empty: Down Number Nine passes; lint 8's idle reading 45 to 31, still over Act 2's
+ordinary top of 18 and kept listed with the tuning wave's answer, as is Sluice Gate Nine's 36; the fast-fill reading 45
+to 31). `pnpm wiki:check` ok.
+
+## The reading without the Head Start defect (measured, `--omit float`, dev)
+
+| Arm (both without Head Start) | Seeds | Act 2 survival | Hale kills | HP at Hale | Down Number Nine |
+|---|---|---|---|---|---|
+| as built | 200 | 76.4% [69.9, 81.9] | 39 of 185, 21.1% [15.8, 27.5] | 41.6 | 16.8 (median 15) |
+| R | 102 | 86.7% (+10.2 [+3.0, +17.5]) | 10 of 95, 10.5% (-9.7 [-16.4, -2.9]) | 45.7 (+4.1 [+1.6, +6.6]) | 10.5 (median 8) |
+
+No Head Start against the reference as it plays (200 paired): Act 2 survival +6.8 points [+2.2, +11.4], reached Act 3
++6.5 [+2.1, +10.9], HP at Hale +2.4 [+1.1, +3.7], Hale kills -4.5 [-8.6, -0.4]. So the read's defect 2 is measured:
+it costs the reference about 7 points of Act 2. On this reading Hale is in his band as built (21%), and R, which Down
+Number Nine's own band and lint 25 ask for, takes him to 10.5%, under it. Down Number Nine's tax was part of what made
+Hale lethal; moving it into its band moves the act's risk off a fight nobody chooses, and leaves Hale as the act's
+check, killing 19% on the reference as it plays and about 11% once it stops taking Head Start blind. Hale is not moved
+here: on the reference he is in band, and the reading that puts him under it waits on the player's fix (the read's
+step 3, the three-act refit). Listed for that step: after the refit, read Hale again; if he sits under the band, he
+grows for the healthier deck (power meets power), on his later turns, which reach a set-up deck for under 2 HP each.
+
+## Probe: Act 2's elites grown by health (measured, the baseline's elite boards replayed under the old Down Number Nine,
+## 01:31 to 01:52)
+
+Act 2's elites cost the built deck less than Act 1's (the baseline: Act 1's elites 10.8 HP mean, median 8, 6.3 turns,
+0.4% deaths; Act 2's 9.5, median 7, 5.6 turns, 1.4%; under R 8.6, median 6, 0 deaths in 359), so the act's elites do
+not grow from Act 1 for the built deck. Tested whether their health is the lever (every elite x1.25 and x1.5: Coyle 90
+and 108, Gus 100 and 120, Benny 105 and 126; Hard adds its 10%):
+
+| Elite, boards | x1.25: turns, HP lost (B-A) | x1.5: turns, HP lost (B-A) |
+|---|---|---|
+| Coyle's Furnace, 188 | +0.31 [+0.19, +0.43], +0.53 [-0.45, +1.51] | +0.60 [+0.44, +0.75], +0.71 [-0.28, +1.70] |
+| Pour Night, 87 | +0.20 [+0.00, +0.39], +1.22 [-0.13, +2.57] | +0.49 [+0.25, +0.74], +3.00 [+1.03, +4.97] |
+| Benny's Envelope, 76 | +0.29 [+0.09, +0.49], -1.11 [-2.25, +0.04] | +0.55 [+0.31, +0.80], -0.09 [-1.36, +1.17] |
+
+Deaths unmoved (5, 0, 0 as played). Disproved: half again the health adds half a turn and about a point of health; the
+built deck's Grit outgrows an elite's health, and what an Act 2 elite costs is its room's hits. No change here (the act
+moves no elite in this step); for the whole-run step, if Act 2 must harden: the elites' hits, not their health.
+
+## Story v2's questions, Act 2's part (the reference, Hard, dev[0..200), as built and with R; measured)
+
+1. **The heal between acts (Act 2's half).** Act 2 starts at 66.7 HP (median 67). Its first fights bite little:
+   Section Four 2.3 HP (median 0, P90 9), the act's second fight 4.4. The read disproved the heal as a cause of Act 2's
+   deaths; no change.
+3. **Section Four.** A normal case's reward (its card); 2.3 HP, 5.0 turns, no death in 191. It costs no health that
+   matters after the heal. No change.
+4. **The Last Rally on day 11, then Hale.** 7.0 HP a run (median 3, P90 22), 1 death in 180. No cliff on average; its
+   tail is the act's last real risk before Hale: HP into the rally is 40 to 47 whatever it then costs, and with no day
+   off between the two, a rally that costs 15 or more (37 of 179 runs) sends the deck to Hale to die in 68% (25 of 37),
+   one that costs under 5 in 11% (11 of 98). The day lost to the late case costs no day off (3.8 an act taken). No
+   change: an ordinary fight's spread, "a very costly one happens" (BRIEF 5.2).
+5. **The deadlines a day earlier.** Down Number Nine on its last day (10) in 25 of 191 (13%), costing 8.0 then against
+   17.2 earlier (a stronger deck by then). Coyle's Furnace, Hard's forced first elite, on its last day (9) in 134 of 188
+   (71%): HP in 45.3, 11.5 lost, 4 deaths (3%); entered under 25 HP 13 times, 3 died. The bible names timing a forced
+   elite as one of Hard's taxes (01-mechanics.md, rules 131 to 136); it costs an elite's price at the deadline and kills
+   under the elite band. With R the Furnace kills none of 186. No change.
+6. **Down Number Nine.** Out of the midpoint's band as built: 16.0 HP (median 15, P90 34), against Act 2's ordinary
+   7 to 10.5, and four times the act's other ordinary fights; its first wave carried the case (lint 25). Changed (R):
+   8.7 HP (median 6, P90 22, clean 26%), 4.5 turns, 0 to 3 deaths in 191: its mean inside the band, its median a point
+   under it; still the act's costliest ordinary fight but the Molly B. (7.6 a meeting).
+7. **The flood and Hale.** As built, Hale kills 46 of 179 (25.7% [19.9, 32.6]; the boss band 19%), 79% of Act 2's
+   deaths. The deck meets him at 39.4 of 70 (the wave-d "27" was the never-rest player's): the act's price, most of it
+   in fights nobody chooses (Down Number Nine alone 15.6 of the 52.5 the act's fights take), plus Head Start's unseen
+   cost and the rally's tail. Hale is an HP check: his fight's damage is enemy turn 2 (Gavel 17, two Shoves of 7, the
+   Deep Shift's Dig 10 on Hard, Rising 5: 46 shown; 14.4 HP lost there against under 2 on any other turn). His 210 HP,
+   the Divers' Block (the read) and the Dig (Dig 8: in band only for a player with the Head Start defect) are not his
+   cause. With R he kills 36 of 187 (19.3% [14.2, 25.5]), 90% of the act's deaths, the deck meeting him at 42.7; his fight
+   7.5 turns, 21.4 HP. Fights do get shorter as the water thins the room: the expert closes the gate early (the read:
+   the water at 0 of 3 in 52 of 73 fights).
+12. **Optional pays (Act 2).** Say Nell's name (heal 5) filled in 185 of 191; the pin under the seats (10 gold) 172 of
+   180; Rosa's tip 38 of 49, its elite followed next in 7 of 38 and lost in none.
+
+## Confirm: R against the content as built, confirm[0..150), paired (measured, 01:48 to 02:24)
+
+| | B-A [95%] | as built | R |
+|---|---|---|---|
+| Down Number Nine HP lost | -8.30 [-9.89, -6.72] | 18.8 (median 19, P90 37) | 10.5 (median 9, P90 24, clean 14%) |
+| HP at Hale | +3.02 [+0.79, +5.24] | 40.2 | 43.2 |
+| Hale kills, met in both | -2.38 points [-8.81, +4.04] | 25.8% (34 of 132) | 24.6% (33 of 134, [18.1, 32.6]) |
+| Act 2 survival | +2.10 [-4.20, +8.39] | 68.5% | 70.6% |
+| Rests in Act 2 | -0.17 [-0.27, -0.06] | 0.43 | 0.27 |
+
+Confirmed: Down Number Nine into its band and the health it gives back to Hale's arrival. Not confirmed: the size of
+the ease at Hale (dev -8.0 [-12.8, -3.1], confirm -2.4 [-8.8, +4.0]). Both pools together, Hale with R kills 69 of
+321 (21.5%, Wilson [17.3, 26.3]) against 80 of 311 (25.7%) as built: the boss band's 19% inside its interval, Hale 85%
+of Act 2's deaths on confirm (33 of 39). The ease to the act is between +2 and +9 points of survival by pool. Kept.
+
+## Written with the change
+
+- `docs/yard/noir/bible/02-story.md` §5 (Down Number Nine): who the deep shift sends, first and last, so the bible says
+  what the game does. No story line changed; no words-table line names the case's numbers (searched `words.json`).
+- `notes/her-mark-5-changes.tsv`: the act 2 row.
+- `pnpm game --workers 3` before the trace (02:23, load 35): 37 of 38 steps green; the text digest's sample failed on
+  two greedy runs whose Act 2 play moved through Down Number Nine (greedy regular 1063010, greedy hard 1063052), as the
+  change means it to; re-recorded with `--sample --out packages/sim/test/text/digest.txt`.
+
+## The trace and the loops
+
+- **Trace re-recorded** (`bin/trace.ts --write --workers 2`, 02:28 to 02:52, load 30 to 40): 101 items in 1,467.6 s on
+  two workers (the read's re-record 2,453 s at load 12 to 75; the test's 600 s still not met, the long items Act 3's).
+  Every item's hash moved (the state hash holds the content's); 31 moved in result or action count, every one a run that
+  reaches Act 2 or the bench built from one: the expert's 8 runs, the mid rung's 6, the newcomer's 4 Regular, the
+  careless 5 Regular, the greedy 8, and the bench (expert-build 1063003: 10 fights, lost 10 to 23). By result: mid
+  Regular 1063010 lost in Act 2 to won, mid Regular 1063031 won to lost in Act 2, careless Regular 1063003 lost on day
+  10 to day 12, and **expert Regular 1063003 won to stalled in Act 3**: the read's open defect 3 (the expert waits in
+  front of a fill that brings harder foes; HT read this very item stalling at the house before the read's rest fix).
+  Act 3's step owns it. No Act 1 item moved in result or actions.
+- **Text digest sample** re-recorded (greedy Regular 1063010 and greedy Hard 1063052, Act 2 play through Down Number
+  Nine).
+- `pnpm game --workers 3` (02:52, load 31 to 38): ok, 191 s.
