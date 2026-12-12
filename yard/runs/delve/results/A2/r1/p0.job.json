@@ -1,0 +1,19 @@
+{
+  "stage": "A2",
+  "round": 1,
+  "part": 0,
+  "cwd": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/gameplay/yard",
+  "argv": [
+    "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/gameplay/yard/harness/bin/yard.ts",
+    "job",
+    "A2",
+    "--game",
+    "delve",
+    "--round",
+    "1",
+    "--out",
+    "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/A2/r1/p0.json"
+  ],
+  "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/A2/r1/p0.json",
+  "log": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/A2/r1/p0.job.log"
+}
