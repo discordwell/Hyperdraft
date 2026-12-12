@@ -38,7 +38,8 @@ export const HELD_SHARE = 0.8;
 const BAR_HELD = 0.5;
 const BAR_SOON = 0.2;
 const BAR_SLACK = 6;
-const RILED = 1.5;
+/** A burst's riled hit: the whole hit and the burst's halves of it, one more half for each burst this fight (S21). */
+const riledBy = (s: PenState): number => 1 + ((s.bursts ?? 0) + 1) / 2;
 const DAY = 0.05;
 const DAY_READ = 0.08;
 const POT = 0.08;
@@ -242,7 +243,7 @@ export function penValue(es: EncSim, s: PenState): number {
     if (short <= 0) continue;
     const turns = Math.ceil(short / Math.max(1, deck.barsTurn));
     if (x.nerve - x.fright > deck.loudTurn * turns) continue;
-    const burst = loops(needNext + atNerve(x)) ? fight : 8 + BAR_HELD * have + RILED * (insideHits + hitOf(x.uid));
+    const burst = loops(needNext + atNerve(x)) ? fight : 8 + BAR_HELD * have + riledBy(s) * (insideHits + hitOf(x.uid));
     worst = Math.max(worst, Math.min(burst, turns * looseHits));
   }
   v -= worst;
@@ -256,7 +257,7 @@ export function penValue(es: EncSim, s: PenState): number {
   // finding 1, the days deck of twenty-four losing 8 of 20 Hall Moths fights; LN90).
   if (!locked && !es.run.relics.includes(trophyId("ceiling"))) {
     const comes = [...inside, ...loose.filter(coming)];
-    if (comes.length > 0 && needNext - kept > next) v -= loops(needNext) ? fight : 8 + BAR_HELD * have + comes.reduce((n, x) => n + RILED * hitOf(x.uid), 0);
+    if (comes.length > 0 && needNext - kept > next) v -= loops(needNext) ? fight : 8 + BAR_HELD * have + comes.reduce((n, x) => n + riledBy(s) * hitOf(x.uid), 0);
     else if (!holds) v -= 6 + 0.4 * (need - have) + (running.length > 0 ? 3 * inside.length : 0);
   }
 
@@ -288,7 +289,7 @@ function chainPrice(es: EncSim, s: PenState, t: PenTuning, standing: readonly Th
   const short = view.pushAtPress - view.holds - barsTurn;
   if (short <= 0) return POWER;
   const comes = view.things.filter((x) => x.inside || x.runs !== null);
-  const burst = 8 + BAR_HELD * have + comes.reduce((n, x) => n + RILED * hitOf(x.uid), 0);
+  const burst = 8 + BAR_HELD * have + comes.reduce((n, x) => n + riledBy(s) * hitOf(x.uid), 0);
   const waiting = Math.ceil(short / Math.max(1, barsTurn)) * loose.reduce((n, x) => n + hitOf(x.uid), 0);
   return -Math.min(burst, waiting);
 }

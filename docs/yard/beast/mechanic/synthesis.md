@@ -104,8 +104,8 @@ his whole skill is making sure the only place to run is the pen. LN19's joke is 
 - **Panic** (round 3). Fright does not stop at a thing's nerve, and **every point past its nerve is a point it
   pushes the bars with**. A moth with a nerve of 8 and a strain of 6, frightened to 11, runs in and pushes with 9.
   So the last scare is the one that counts: the cards he plays after a thing has reached its nerve, and all their
-  noise, make it harder to hold. Panic lasts while the Fright does, a burst's included: the burst keeps it (T5 r1
-  closed fork `burst` on stays).
+  noise, make it harder to hold. Panic lasts while the Fright does; a burst spends it (T7 r4, fork `burst` on half),
+  and Duck calms it back down to the nerve (LN153).
 - **Class** is how hard a thing is to hold, never how hard it hits (research finding 2): its **strain**, what it
   pushes the bars with, and its **rattle**, the bars it takes each turn it is held. Safe rattles 1, Euclid 2, Keter 4.
   "Keter means it gets out" (story 13) is the rattle. Nerve is each thing's own and not its class's: the Director is
@@ -181,16 +181,50 @@ The end-turn control is the play triangle. It says **End turn** (LN17, LN24). Th
 2. **The hundred days** (as given): if the door has a hundred days on it and anyone is in the pen, the door locks by
    itself and everything in the pen is caught, whatever the bars and whatever the door was set to.
 3. **Hold or burst.** Otherwise, if the bars are short of what everything in the pen pushes with, it **bursts**.
-   The bars are gone. Everything in it is loose again and acts this turn, half again as hard. Each keeps its Fright
-   and its panic, so it runs straight back in at the next press (T5 r1 closed fork `burst` on stays; round 3 had it
-   fall to half its nerve, now the arm `as-decided`). What it took of the prize is spent. A burst of more than every
-   bar the deck holds can put up in a turn bursts again at every press: a mistake there costs the fight.
+   The bars are gone. Everything in it is loose again and acts this turn, half again as hard at the fight's first
+   burst and harder at each after (as built, below). Each falls back to half its nerve, its panic gone, so it must be
+   frightened again before it runs back in (T7 r4 moved fork `burst` from stays to half: below). What it took of the
+   prize is spent. Over-frightening costs the bars and one riled hit, never a run of bursts.
 4. **Shut or held.** If the pen holds and the door is shut, everything in it is caught: one cell, which leaves the
    fight for his block. A new pen stands at once, with no bars. The days stay, and so does what is left of the pot.
    If the door is held, everything in the pen loses its next move.
 
 The screen shows all four before the press: who runs, the bars against the push, a burst, the lock, who is caught
 (core's `endTurnPlan` for each setting of the door; 11.1). What is shown is what happens.
+
+> **As built (T7 r1; T5 r4's S21, LN43).** Each burst of a fight costs more than the last, without limit: the k-th
+> burst lets what it holds out riled by k halves of its shown hit, so half again as hard at the first, twice as hard at
+> the second, and half more at each after (`PenState.bursts`, `PenView.burstsSoFar`; pen/press.ts `burstPen`). The fork
+> `burst` stays closed on `stays`. **Why.** A fight closes only on a cage or on his fall. Under `stays` a burst keeps
+> the Fright, which never falls, so a push past every bar one hand can raise bursts at every press; with the same riled
+> hit each time, a deck whose Block covered it could neither cage nor fall. On Hard seed 1001515 the reference player's
+> Cell Nine (Rat Swarm at Fright 20 of 19, Drain Hands at 10 of 10, 18 bars against a push of 19, after step [123])
+> burst at every press for thirty turns and lost no health. **Tried.** Two answers, each from that board with the
+> reference player for thirty turns, and on ordinary fights (the eight fights of the pack on Hard, dev seeds):
+> - *Hits harder* (built): the fight ends on the fifth turn, lost, after six bursts. A deck that cannot cage loses.
+> - *Holds harder* (each burst adds a point to the push of what it lets out, the thing harder to hold, 2.1): no end in
+>   thirty turns. The push was already past every hand, so it changed nothing there.
+> - On ordinary fights the reference player (48 fights) and the greedy player (120) burst no time, so neither answer
+>   touched them. The player who plays every card (64 fights) won 5 under each; with no answer 2 fights ran past sixty
+>   turns (740 turns in all), with hits harder none did (254 turns).
+>
+> The leaf prices the next burst's riled hit by the bursts so far (pen/value.ts), and the burst note, the rule `burst`
+> and Riled's note say it. It is never a turn limit, a cap, or a control that skips the fight.
+
+> **As built (T7 r4; LN152 to LN156, the owner's soft lock).** The fork `burst` moves from `stays` to `half`, and Duck
+> calms everything past its nerve back down to it (the pen's card event `calm`). **Why.** In The Tenant (Hard, seed
+> 3919102971) the owner put up 8 bars and frightened the Hall Moth 3 past its nerve; under stays it kept that Fright
+> through the burst, ran back in at every press, and every Loud bars card frightened it more: it pushed 9, 10, 11 and
+> 16 against hands of 8 bars. T5 r1 read the fork on a player that over-frightens in 0.14% of fights; a person does it
+> on turn one, because the card that builds the pen frightens. **Tried** (the fight rebuilt from the owner's keys; a
+> player that plays every Loud card it holds and then plays as the reference player, which is what a first-time person
+> does): under stays it lost the Tenant with 68 health gone, 5 bursts, each a thing back in from Fright already landed;
+> under `spent` (a burst spends only the panic, the thing back at its nerve) it lost it with 8 such bursts; under half
+> it won with 5 health gone and no burst from Fright already landed. On Cell Nine (seed 1001515) and the Barricade
+> (1000703) only half had no such burst. With Duck's calm as well that player won the Tenant (one burst, 1 health), Cell
+> Nine with the run's deck, and the Barricade with the Hard starter. `pnpm sim:ends --hard`, 40 dev seeds: no fight that
+> cannot end under any of the three arms; the Counting Man is slow under all three. The forecast says what a burst
+> leaves: the bars at none, and what gets out back down to half its nerve.
 
 ### 2.5 The things' turn
 
@@ -575,6 +609,11 @@ multiplier that is not an act's content.
   > as hard and keeps its moves (event `short`), and a short pen with no bar left walks out at the rattle though the
   > rattle took none. Held, a short pen cost every thing in it every move with no bars up, so the Counting Man never
   > acted and bars stopped mattering (T5 r2, looker-rules finding 1).
+  >
+  > **As built (T7 r5).** What walks out is let out as a burst lets things out (`PenTuning.burst`, `half`): its panic
+  > gone and its Fright back down to half its nerve, not riled. With its Fright kept, a thing past its nerve ran back in
+  > at the next press, the relapse LN156 took off the burst: the Loud-first player with the Hard starter and the
+  > trophy, every fight of the pack on 21 seeds, read 1,355 relapses in 525 fights before, and none after.
 - *Indoor Voice*: his first card each turn is quiet; his last is one louder.
 - *The Old Padlock*: the first door shut each fight leaves its bars standing.
 
@@ -1584,7 +1623,7 @@ tests, so a deliberate break's test runs the same example on a planted copy and 
 | 1 | Nothing is killed. No card lowers a thing's health but as Fright against its nerve, and a thing leaves a fight only through a shut door. | A thing frightened far past its nerve is still on the board until the press. Every `defeated` event of a won fight says "caged". The pack's check finds no other path |
 | 2 | There is no energy. A card costs nothing to play; its price is its Loud number, Fright on every loose thing, its own target too. | Five cards played from a hand of five. The observation has no energy (`unused`). A Loud 2 card moves every loose thing 2 and no held thing |
 | 3 | At the press every loose thing whose Fright has reached its nerve runs into the pen, and the pot is offered to the rest nearest first: a thing it covers runs in and takes what it was short by. None is chosen and none is left. | Three things, two at their nerve: two run. A pot of 5 brings in the third at 5 short, and the pot reads 0. A pot of 5 with two things each 3 short brings in one, and reads 2 |
-| 4 | The pen holds while its bars are at least what everything in it pushes with. Short, it bursts: the bars are gone, and everything in it is out, acts that turn half again as hard, and keeps its Fright and its panic, so it runs straight back in at the next press. | Bars equal to the push hold; one fewer bursts. After the burst the bars read 0, each thing keeps its Fright and panic, and its hit that turn is the forecast's |
+| 4 | The pen holds while its bars are at least what everything in it pushes with. Short, it bursts: the bars are gone, and everything in it is out, acts that turn half again as hard, and falls back to half its nerve, its panic gone (T7 r4). | Bars equal to the push hold; one fewer bursts. After the burst the bars read 0, each thing is at half its nerve with no panic and does not run in at the next press, and its hit that turn is the forecast's |
 | 5 | A shut door catches everything in a pen that holds, as one cell. Its bars go with it and a new pen stands with none. A held door costs each thing in it its next move. | Two things shut in: one cell of two, bars 0, both gone. Held: both stay on the row and neither acts |
 | 6 | Every held thing rattles the bars by its class as the things' turn ends, and a day is chalked on the door for each bar it takes. | A Safe, a Euclid and a Keter held: seven bars gone, seven days. With three bars up: three gone, three days |
 | 7 | At each turn's start each loose thing takes one Fright for each thing in the pen. | Two held, one loose: it takes 2. None held: 0 |
@@ -1604,7 +1643,7 @@ tests, so a deliberate break's test runs the same example on a planted copy and 
 | 21 | The Porter's *After you* opens the pen. He walks into an empty pen the Beast holds open when nothing else is loose. | A held pen of two: his move bursts it. Alone with him, door held: he is in the pen; shut: caught |
 | 22 | Each turn he draws half his deck by count, rounded up on the fight's odd turns and down on its even ones, and never fewer than five. So a card found never makes another card come round less often, and a card that draws adds to this hand and takes nothing from the next. | Decks of 10, 11, 17 and 30 draw 5 and 5, 6 and 5, 9 and 8, 15 and 15; a deck of 8 draws 5 a turn. Over ten turns with no card that draws, every card of a deck of ten or more is drawn exactly five times; under `hand: "five"` a card of the deck of 17 is drawn twice. The starter with Read Me the Rules, played on turn 1: he holds 8 cards that turn and draws 5 on turn 2 and 6 on turn 3 |
 | 23 | No card is played twice in a turn: a card played joins the discard pile as the turn ends. | The starter with three Read Me the Rules, all three played in one turn with the pile run out: the shuffle that follows holds none of them, and the turn ends after at most thirteen plays |
-| 24 | Fright past a thing's nerve is panic: in the pen it pushes with its strain and with every point past its nerve, for as long as it keeps that Fright. | A moth of nerve 8 and strain 6 at Fright 8 is held by 6 bars. At Fright 11 it bursts 8 bars and is held by 9. After a burst it is at Fright 4 and pushes with 6 again |
+| 24 | Fright past a thing's nerve is panic: in the pen it pushes with its strain and with every point past its nerve, until a burst spends it or Duck calms it (T7 r4). | A moth of nerve 8 and strain 6 at Fright 8 is held by 6 bars. At Fright 11 it bursts 8 bars and is held by 9. After a burst it is at Fright 4 and pushes with 6 again |
 | 25 | What a thing takes of the prize, it does not push with. | A thing of nerve 29 and strain 18 at Fright 17, with a pot of 12: it runs in, the pot reads 0, and 6 bars hold it. The same thing frightened to 29 with no pot needs 18. After a burst it pushes with 18 again |
 
 ### 19.3 The deliberate breaks

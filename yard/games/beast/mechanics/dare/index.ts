@@ -84,8 +84,8 @@ function paid(es: EncSim, d: OpenDare): number {
   return d.pays * (has(es, "double") ? 2 : 1);
 }
 
-const emit = (es: EncSim, ev: DareEvent, n: number, card?: number): void =>
-  emitMech(es, DARE, ev, n, undefined, card === undefined ? undefined : { card: card as CardUid });
+const emit = (es: EncSim, ev: DareEvent, n: number, card?: number, say?: () => string): void =>
+  emitMech(es, DARE, ev, n, say, card === undefined ? undefined : { card: card as CardUid });
 
 /** A dare judged: won, it pays now; lost, its forfeit is booked for the next turn's start (owed, if the room is clear). */
 function judge(es: EncSim, s: DareState, d: OpenDare, seen: number, cleared: boolean): void {
@@ -93,7 +93,8 @@ function judge(es: EncSim, s: DareState, d: OpenDare, seen: number, cleared: boo
   if (seen >= d.bet) {
     const n = paid(es, d);
     if (t.rule === "by-card") {
-      emit(es, "won", n, d.card);
+      // The gold is told once, by the chassis's line for it (T5 r4, S26), and Double or Nothing by its name (S25).
+      emit(es, "won", n, d.card, has(es, "double") ? () => "Dare won, and Double or Nothing pays it twice." : undefined);
       gainGold(es, n);
       return;
     }
@@ -193,7 +194,11 @@ export type DareView = {
   readonly cheer: number;
 };
 
-const payText = (n: number, pays: DareView["pays"]): string => (pays === "gold" ? `${n} gold` : `${n} more cards next turn`);
+// The run's money is prize money in this game's words (bible/plan.ts; the client's bar and Nan's hatch), never gold:
+// one money with two names read as two (the lookers, T7 r1 p1, 2026-12-11). The chassis's own "+10 gold" line waits on
+// ask T4-money-words.
+const MONEY = "prize money";
+const payText = (n: number, pays: DareView["pays"]): string => (pays === "gold" ? `${n} ${MONEY}` : `${n} more cards next turn`);
 const byText = (turns: number): string => (turns <= 0 ? "this turn" : "next turn");
 
 /** The text game's lines for the dare's view. */
@@ -215,7 +220,8 @@ export function dareNarrate(view: Json): readonly string[] {
 
 const TELLS: Readonly<Record<DareEvent, (n: number) => string>> = {
   taken: (n) => `Dare: the door shuts on ${headWord(n)} by the end of next turn.`,
-  won: (n) => `Dare won: ${n} gold.`,
+  // The chassis tells the gold on the next line ("+10 gold, 10 in all."; T5 r4, S26: it was told twice).
+  won: () => "Dare won.",
   wonCards: (n) => (n > 0 ? `Dare won: ${n} more cards next turn.` : "Dare won as the room clears."),
   // A forfeit names its unit, health, wherever it is said (T5 r2, L16).
   lost: (n) => `Dare lost: a forfeit of ${n} health lands at the start of next turn.`,
@@ -237,12 +243,20 @@ export function owedText(r: DareRun): string | null {
   return `owes ${r.owed.length} forfeits: ${r.owed.slice(0, -1).join(", ")} and ${r.owed.at(-1)}`;
 }
 
-/** A bet's clause on a card (11.2): "a dare: the door shuts on two by the end of next turn", in the screen's words (T5 r3, S13: the card said "my next turn" and the Dare line "next turn"). */
+/**
+ * A bet's clause on a card (11.2): "dare: shut the door on two this turn or next for 10 prize money, or lose 7 health, 3 more
+ * per dare open", in the screen's words (T5 r3, S13: the card said "my next turn" and the Dare line "next
+ * turn"). Its stakes are on the card before it is played (T5 r4, M10: they showed only once it
+ * was), at the dare's decided numbers (`DARE_TUNING`), as its rules say them: a card's words are given no game.
+ */
 export function betText(ev: string, n: Amount, said: (noun: (n: number) => string) => string): string {
   // A word the dare does not hear is `check`'s fault to report; its clause names it as it is.
   if (ev !== "bet") return `say "${ev}" to the dare`;
   const heads = typeof n === "number" ? headWord(n) : said((k) => (k === 1 ? "thing" : "things"));
-  return `a dare: the door shuts on ${heads} by the end of next turn`;
+  const pays = typeof n === "number" ? `${DARE_TUNING.paysPerHead * n} ${MONEY}` : `${DARE_TUNING.paysPerHead} ${MONEY} a head`;
+  // Said in fewer words than the rules' (the integrator, 2026-12-11): the stakes cut the end of Last to Leave's text in
+  // the hand at every size (screen.clipping); "this turn or next" is the rules' "by the end of your next turn".
+  return `dare: shut the door on ${heads} this turn or next for ${pays}, or lose ${DARE_TUNING.forfeit} health, ${DARE_TUNING.step} more per dare open`;
 }
 
 // ---- the module ------------------------------------------------------------------------------------------------------
@@ -251,11 +265,11 @@ const T = DARE_TUNING;
 
 const RULES: readonly MechRule[] = [
   { id: "dare.bet", text: "A dare card bets that the door shuts on a number of things at once, by the end of your next turn. The door you shut as the turn you take it ends counts, and so does the next one." },
-  { id: "dare.won", text: `Won, a dare pays ${T.paysPerHead} gold for each thing it bets on, as it is judged at the end of your next turn.` },
+  { id: "dare.won", text: `Won, a dare pays ${T.paysPerHead} ${MONEY} for each thing it bets on, as it is judged at the end of your next turn.` },
   { id: "dare.lost", text: `Lost, its forfeit of ${T.forfeit} health lands on you at the start of the turn after.` },
   { id: "dare.step", text: `Each dare still open when you take another raises the new one's forfeit by ${T.step}. Nothing refuses a dare.` },
   { id: "dare.cleared", text: "A dare open as the room clears is judged then. Lost, its forfeit is owed, and lands at the start of your next fight's first turn. Nothing forgives a forfeit." },
-  { id: "dare.pen", text: "A dare never touches the pen: it costs you health, or pays you gold." },
+  { id: "dare.pen", text: `A dare never touches the pen: it costs you health, or pays you ${MONEY}.` },
 ];
 
 export const dare: Mechanic = {

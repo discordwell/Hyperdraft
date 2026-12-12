@@ -79,6 +79,8 @@ export type CardData = {
  * - `bars`, `days` (only while someone is behind the door, unless `days: "any-pen"`), `pot`, `hype`: add n.
  * - `daysDouble`, `potDouble`: double the count (n 0).
  * - `still` (n 0): nothing rattles this turn (Hold the Door).
+ * - `calm` (n 0): everything past its nerve, loose or in the pen, loses its panic and stands at its nerve again (Duck;
+ *   T7 r4, LN153: a means every deck holds from the first fight to deal with a thing frightened too far).
  * - `megaphone` (n 0): for the rest of the fight each card aimed at a thing frightens it by his Hype as well.
  * - `chain` (n Fright a thing in the pen): for the rest of the fight each thing that runs in frightens every loose
  *   thing by n for each thing in the pen (the shout whose card is named after the game, 7.4). Both power cards are
@@ -93,10 +95,10 @@ export type PenCardEv =
   | "bars" | "days" | "pot" | "hype"
   | "daysDouble" | "potDouble" | "still" | "megaphone" | "chain"
   | "barsByHype" | "barsByHeld" | "barsByKinds" | "drawByHeld" | "frightByDays"
-  | "frightByPot" | "frightByHype" | "frightByStatuses";
+  | "frightByPot" | "frightByHype" | "frightByStatuses" | "calm";
 export const PEN_CARD_EVS: readonly PenCardEv[] = [
   "aimed", "scare", "loud", "bars", "days", "pot", "hype", "daysDouble", "potDouble", "still", "megaphone", "chain",
-  "barsByHype", "barsByHeld", "barsByKinds", "drawByHeld", "frightByDays", "frightByPot", "frightByHype", "frightByStatuses",
+  "barsByHype", "barsByHeld", "barsByKinds", "drawByHeld", "frightByDays", "frightByPot", "frightByHype", "frightByStatuses", "calm",
 ];
 /** The events that need the card's target: a card carrying one of them carries `aimed` first (pen.check holds it). */
 export const AIMED_EVS: readonly PenCardEv[] = ["aimed", "scare", "frightByPot", "frightByHype", "frightByStatuses"];
@@ -148,8 +150,10 @@ export type PenState = {
   took: Record<string, number>;
   /** Hiders a card has been aimed at, by uid (8): their intents show from then on. */
   found: number[];
-  /** The things a burst let out at this press, by uid: they act this turn half again as hard (2.4 step 3). */
+  /** The things a burst let out at this press, by uid: they act this turn harder by the burst's count (2.4 step 3). */
   riled: number[];
+  /** This fight's bursts so far (2.4 step 3; T5 r4 S21, LN43): the k-th lets what it holds out riled by k halves of its hit. */
+  bursts: number;
   /** The door an enemy's `shut` set for this press, overriding the payload (the Hall Monitor). */
   forcedShut: boolean;
   /** The cells shut this fight, in order. */
@@ -191,23 +195,34 @@ export type PressPort = {
   readonly restoreNerve: (uid: number, left: number) => void;
   /** The held lose their next move (core `hesitate`). */
   readonly hold: (uid: number) => void;
-  /** A burst riles a thing for the things' turn: it hits half again as hard (the pack's `riled` status). */
-  readonly rile: (uid: number) => void;
+  /**
+   * A burst riles a thing for the things' turn: each of its hits lands harder by `halves` halves of its shown hit (the
+   * pack's `riled` status): one half at a fight's first burst, two at its second, and one more at each after (S21).
+   */
+  readonly rile: (uid: number, halves: number) => void;
   /** Set each thing's Shaken from its Fright (2.1): on at half its nerve or more, off below. */
   readonly shake: (uid: number, on: boolean) => void;
   /** Cage these things as one batch before one settle (core `defeatEnemies(es, uids, "caged")`). */
   readonly cage: (uids: readonly number[]) => void;
-  /** A public event of the pen (`emitMech`, with `about.foe` where a thing is named). */
-  readonly emit: (ev: PenEvent, n: number, foe?: number) => void;
+  /**
+   * A public event of the pen (`emitMech`, with `about.foe` where a thing is named). `by` names the trophy that changed
+   * the number the event tells, so its line names it (T5 r4, S25); it changes the words alone.
+   */
+  readonly emit: (ev: PenEvent, n: number, foe?: number, by?: TrophyKey) => void;
 };
 
-/** The pen's public events (11.1): what the risk module hears, the narration tells and `endTurnPlan` carries. */
+/**
+ * The pen's public events (11.1): what the risk module hears, the narration tells and `endTurnPlan` carries. `paid` (n
+ * the cells' pay) is told as a fight under Mixed Bag closes, before the gold.
+ */
 export type PenEvent =
   | "ran" | "lured" | "locked" | "burst" | "shut" | "held" | "short" | "rattled" | "chalked" | "walked" | "cut" | "sagged" | "cheered"
-  | "panicked" | "forced" | "barsUp" | "daysUp" | "potUp" | "hypeUp" | "megaphone" | "chain" | "still" | "scared" | "hushed" | "found";
+  | "panicked" | "forced" | "barsUp" | "daysUp" | "potUp" | "hypeUp" | "megaphone" | "chain" | "still" | "scared" | "hushed" | "found" | "paid"
+  | "calmed";
 export const PEN_EVENTS: readonly PenEvent[] = [
   "ran", "lured", "locked", "burst", "shut", "held", "short", "rattled", "chalked", "walked", "cut", "sagged", "cheered",
-  "panicked", "forced", "barsUp", "daysUp", "potUp", "hypeUp", "megaphone", "chain", "still", "scared", "hushed", "found",
+  "panicked", "forced", "barsUp", "daysUp", "potUp", "hypeUp", "megaphone", "chain", "still", "scared", "hushed", "found", "paid",
+  "calmed",
 ];
 
 /**
@@ -228,7 +243,7 @@ export type PressResult = {
  * What the run's trophies change in the press and the rattle (7.3), read by the pen from `es.run.relics` at each call:
  * The One with the High Ceiling (the pen never bursts; what the bars cannot hold stays in, keeps its move and rattles
  * twice as hard, a short pen cannot be shut, and when the rattle has taken the last bar, or a short pen has none,
- * everything in it walks out at its nerve); The Old Padlock
+ * everything in it walks out calmed as a burst lets things out, `PenTuning.burst`); The Old Padlock
  * (the first door shut each fight leaves its bars standing); the Tally Stick (each thing shut in leaves days on the next
  * door by its class, `PenTuning.tallyStick`); Indoor Voice's price (`louder`: his last card each turn is
  * `PenTuning.indoorLast` louder, so every loose thing takes that Fright as the press begins; 0 without the trophy or on
@@ -279,8 +294,11 @@ export type PenTuning = {
   readonly hundredDays: "as-given" | "count-up";
   /** The variant: a bar that rattling cannot take for every this many days. */
   readonly countUpEvery: number;
-  /** A burst (2.4 step 3; fork `burst`): things fall to half their nerve and hit half again; stay at their nerve; or a quarter braver. */
-  readonly burst: "half" | "stays" | "braver";
+  /**
+   * A burst (2.4 step 3; fork `burst`): things fall to half their nerve; stay as frightened as they were; a quarter
+   * braver; or spend only their Fright past the nerve, back at it (T7 r4, LN156's second arm).
+   */
+  readonly burst: "half" | "stays" | "braver" | "spent";
   /** A thing at this share of its nerve or more is Shaken (bps of nerve; 2.1). */
   readonly shakenAt: number;
   /** The hand (2.2): half the deck by count, or the chassis's five. */

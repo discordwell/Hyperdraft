@@ -1,0 +1,15 @@
+{
+  "//": "Beast's client (T7 architect, 2026-12-11), from the client template's project: React and Vite come from the shell's package, since pnpm hoists nothing to yard/node_modules. Its tests are their own project (test/tsconfig.json), with Node's types.",
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "types": [],
+    "typeRoots": ["../../../packages/shell/node_modules/@types"],
+    "paths": { "*": ["../../../packages/shell/node_modules/@types/*", "../../../packages/shell/node_modules/*"] }
+  },
+  "include": ["**/*.tsx"],
+  "exclude": ["node_modules", "test"]
+}

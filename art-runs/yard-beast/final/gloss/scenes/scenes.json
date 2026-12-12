@@ -1,0 +1,166 @@
+{
+ "build": "packages/shell/dist/beast (index.html a0b7fd644190)",
+ "at": "2026-12-12T16:57:04.234Z",
+ "screens": [
+  {
+   "file": "intro-1-1024x768.png",
+   "mask": null,
+   "frame": "intro",
+   "size": "1024x768",
+   "figures": [],
+   "problems": []
+  },
+  {
+   "file": "intro-1-1280x720.png",
+   "mask": null,
+   "frame": "intro",
+   "size": "1280x720",
+   "figures": [],
+   "problems": []
+  },
+  {
+   "file": "intro-1-1440x900.png",
+   "mask": null,
+   "frame": "intro",
+   "size": "1440x900",
+   "figures": [],
+   "problems": []
+  },
+  {
+   "file": "intro-1-1920x1080.png",
+   "mask": null,
+   "frame": "intro",
+   "size": "1920x1080",
+   "figures": [],
+   "problems": []
+  },
+  {
+   "file": "intro-1-2560x1440.png",
+   "mask": null,
+   "frame": "intro",
+   "size": "2560x1440",
+   "figures": [],
+   "problems": []
+  },
+  {
+   "file": "intro-2-1024x768.png",
+   "mask": null,
+   "frame": "intro-2",
+   "size": "1024x768",
+   "figures": [],
+   "problems": []
+  },
+  {
+   "file": "intro-2-1280x720.png",
+   "mask": null,
+   "frame": "intro-2",
+   "size": "1280x720",
+   "figures": [],
+   "problems": []
+  },
+  {
+   "file": "intro-2-1440x900.png",
+   "mask": null,
+   "frame": "intro-2",
+   "size": "1440x900",
+   "figures": [],
+   "problems": []
+  },
+  {
+   "file": "intro-2-1920x1080.png",
+   "mask": null,
+   "frame": "intro-2",
+   "size": "1920x1080",
+   "figures": [],
+   "problems": []
+  },
+  {
+   "file": "intro-2-2560x1440.png",
+   "mask": null,
+   "frame": "intro-2",
+   "size": "2560x1440",
+   "figures": [],
+   "problems": []
+  },
+  {
+   "file": "intro-3-1024x768.png",
+   "mask": null,
+   "frame": "intro-3",
+   "size": "1024x768",
+   "figures": [],
+   "problems": []
+  },
+  {
+   "file": "intro-3-1280x720.png",
+   "mask": null,
+   "frame": "intro-3",
+   "size": "1280x720",
+   "figures": [],
+   "problems": []
+  },
+  {
+   "file": "intro-3-1440x900.png",
+   "mask": null,
+   "frame": "intro-3",
+   "size": "1440x900",
+   "figures": [],
+   "problems": []
+  },
+  {
+   "file": "intro-3-1920x1080.png",
+   "mask": null,
+   "frame": "intro-3",
+   "size": "1920x1080",
+   "figures": [],
+   "problems": []
+  },
+  {
+   "file": "intro-3-2560x1440.png",
+   "mask": null,
+   "frame": "intro-3",
+   "size": "2560x1440",
+   "figures": [],
+   "problems": []
+  },
+  {
+   "file": "act1-close-1024x768.png",
+   "mask": null,
+   "frame": "ending-won",
+   "size": "1024x768",
+   "figures": [],
+   "problems": []
+  },
+  {
+   "file": "act1-close-1280x720.png",
+   "mask": null,
+   "frame": "ending-won",
+   "size": "1280x720",
+   "figures": [],
+   "problems": []
+  },
+  {
+   "file": "act1-close-1440x900.png",
+   "mask": null,
+   "frame": "ending-won",
+   "size": "1440x900",
+   "figures": [],
+   "problems": []
+  },
+  {
+   "file": "act1-close-1920x1080.png",
+   "mask": null,
+   "frame": "ending-won",
+   "size": "1920x1080",
+   "figures": [],
+   "problems": []
+  },
+  {
+   "file": "act1-close-2560x1440.png",
+   "mask": null,
+   "frame": "ending-won",
+   "size": "2560x1440",
+   "figures": [],
+   "problems": []
+  }
+ ]
+}

@@ -51,7 +51,10 @@ export const KINDS = {
   surprise: { name: "Surprise!", group: "starter", aimed: true, rarity: "starter", base: face(1, pen("scare", 5)), upgraded: face(1, pen("scare", 7)) },
   put_up_bars: { name: "Put Up Bars", group: "starter", aimed: false, rarity: "starter", base: face(1, pen("bars", 6)), upgraded: face(1, pen("bars", 9)) },
   lean: { name: "Lean on It", group: "starter", aimed: false, rarity: "starter", base: face(0, { block: 5 }, pen("bars", 2)), upgraded: face(0, { block: 7 }, pen("bars", 3)) },
-  duck: { name: "Duck", group: "starter", aimed: false, rarity: "starter", base: face(0, { block: 6 }), upgraded: face(0, { block: 9 }) },
+  // 2026-12-12, LN153 (the owner: "there needs to be a way to deal with monsters that get too scared"): Duck calms
+  // everything past its nerve back down to it, so every deck holds a quiet answer from the first fight. He ducks out of
+  // sight, and what was screaming at him settles. Duck was the starter's one card with no word to the pen.
+  duck: { name: "Duck", group: "starter", aimed: false, rarity: "starter", base: face(0, { block: 6 }, pen("calm")), upgraded: face(0, { block: 9 }, pen("calm")) },
   hello: { name: "Hello, Everybody!", group: "starter", aimed: false, rarity: "starter", base: face(4), upgraded: face(6) },
 
   // ---- plain finds ----
@@ -70,9 +73,12 @@ export const KINDS = {
   // of 10 to 14), and no pot deck a strong player builds came level with the strongest plain decks (best 15.42 health
   // lost a fight). At 8 the built pot deck loses 6.26 at Act 2's size, and with seventeen cards at Act 3's size beats the
   // boss 5 to 7 times of 12 where the strongest plain deck beats him 4 and its own deck unscaled none (synthesis 7.1).
-  prize: { name: "A Prize Nobody Asked For", group: "pot", route: "pot", aimed: false, rarity: "common", base: face(1, pen("pot", 8)), upgraded: face(1, pen("pot", 11)) },
+  // Names of four words at most (T7 r6, 2026-12-12): a card's name stands whole on a hand card at rest, and five words read
+  // as a block on the fight screen (screen.words-at-rest-fight, L108). Were "A Prize Nobody Asked For", "You Haven't Heard
+  // the Prize!" and "Never Seen Anything Like It"; the frame fight-hand-7 failed on the last at 1440 by 900.
+  prize: { name: "A Prize Nobody Wanted", group: "pot", route: "pot", aimed: false, rarity: "common", base: face(1, pen("pot", 8)), upgraded: face(1, pen("pot", 11)) },
   raise_stakes: { name: "Raise the Stakes", group: "pot", route: "pot", aimed: false, rarity: "uncommon", base: face(1, pen("potDouble")), upgraded: face(0, pen("potDouble")) },
-  heard_prize: { name: "You Haven't Heard the Prize!", group: "pot", route: "pot", aimed: true, rarity: "uncommon", base: face(1, pen("frightByPot", 2)), upgraded: face(1, pen("frightByPot", 3)) },
+  heard_prize: { name: "And the Prize Is...", group: "pot", route: "pot", aimed: true, rarity: "uncommon", base: face(1, pen("frightByPot", 2)), upgraded: face(1, pen("frightByPot", 3)) },
 
   // ---- the hundred days ----
   week: { name: "A Week Goes By", group: "days", route: "days", aimed: false, rarity: "common", base: face(0, pen("bars", 2), { block: 4 }, pen("days", 7)), upgraded: face(0, pen("bars", 3), { block: 6 }, pen("days", 10)) },
@@ -104,7 +110,7 @@ export const KINDS = {
   mixed_company: { name: "Mixed Company", group: "variety", aimed: false, rarity: "uncommon", base: face(1, pen("barsByKinds", 6)), upgraded: face(1, pen("barsByKinds", 8)) },
   // 6 a status (T5 r1, F11; LN79): only Shaken is on a thing as a strong player meets it, and at 4 it frightened a
   // Shaken thing less than Surprise! does for the same Loud 1.
-  never_seen: { name: "Never Seen Anything Like It", group: "variety", aimed: true, rarity: "uncommon", base: face(1, pen("frightByStatuses", 6)), upgraded: face(1, pen("frightByStatuses", 8)) },
+  never_seen: { name: "Never Seen This Before", group: "variety", aimed: true, rarity: "uncommon", base: face(1, pen("frightByStatuses", 6)), upgraded: face(1, pen("frightByStatuses", 8)) },
 
   // ---- dares (5): the pen fires the bars, the dare the bet ----
   last_to_leave: { name: "Last to Leave", group: "dare", aimed: false, rarity: "common", base: face(0, pen("bars", 10), { bet: 1 }), upgraded: face(0, pen("bars", 14), { bet: 1 }) },

@@ -10,6 +10,12 @@
 // and the art stage after it moves these rows to them.
 //
 // Every ground is drawn in code (the packet, "Drawn in code"), so no place is painted.
+//
+// T7 (the slice, 2026-12-11) adds the things the slice's first plays meet that the style stage did not paint: the drain
+// hands, a cold open in three, and the thing with a thousand eyes, the worked example's Hard fight (synthesis 9); the
+// office guard caged, since the Night Guard is drawn as him; and the intro's second picture. LN28 has each old thing's
+// attack painted as its worst, and dreadful, while its idle and hit stay afraid of him: the colour lines said "it is
+// frightened" in every pose, the attack's too, so the style stage's attacks came back afraid.
 
 import type { GameArt, TableCtx } from "../../../tools/art/catalog.ts";
 import { tablesFromData } from "../../../tools/art/catalog.ts";
@@ -81,7 +87,23 @@ export const art: GameArt = {
       height: 1.12,
       poses: {
         idle: `standing stooped, its back half turned, its forehead resting on its raised bent arm the way a child counts against a wall in hide and seek; its small eyes peek out over the arm toward screen-left, wide and dismayed, its shoulders drawn up tight; ${LEFT}`,
-        attack: `the moment of contact: turned right round, lunging toward screen-left with both long arms flung forward and its big hands spread to grab, its small mouth wide open; ${LEFT}`,
+        // LN28 (the maintainer, 2026-12-10): its attack is its worst, and dreadful; its idle and hit stay afraid of him.
+        // The first repaint kept the idle's wide, dismayed eyes (the reference's face): its face is said outright.
+        // The second (arms flung up, a roaring mouth) read as a cartoon shout, not dread (T7's verifier and fixer,
+        // 2026-12-11): it is dreadful by being silent, close and certain, the way a thing that has found you is: it looms
+        // right over you with its hands closing in (a first try bent low with one hand out read blank and dumbfounded).
+        // The third kept the idle's round startled eyes and "o" mouth (T7 r1 p1's looker-rules, 2026-12-11): its eyes are
+        // said as slits under a lowered brow, its mouth a flat slot.
+        // The fourth's slits drooped half shut and read sleepy, not dreadful (T7 r2's looker-rules and looker-screen,
+        // 2026-12-11, LN28): its eyes are said wide and fixed, whites all round a pinpoint pupil, under a brow knotted
+        // down hard into a deep V, the stare of a thing that has found you.
+        // A sixth, with both arms raised high over its head, a blank face and a long gaping mouth (T7 r3's fixer,
+        // 2026-12-12, for the looker-rules' "cross, not dreadful"), read as a scream of fear, the afraid try again: set
+        // aside as rejected/gloss/char.boss_1.attack.scream.png, and the fifth is kept.
+        // LN165 (the maintainer, 2026-12-12): seven repaints of its face are rejected, so the dread is made without the
+        // face: its pose (it leans over whoever is there), its size in the frame (risen to its full height) and the light
+        // (lit from behind, its face lost in shade), its count shown on its fingers.
+        attack: `the moment it finds you, at its very worst and completely silent, and the dread is in its shape and its light, not in its face: it has risen up to its full great height, much taller than in the reference, and leans right over toward screen-left, its great hump high and its small head hung low and far forward, so that it towers over whoever is there like a wave about to fall. It is lit from behind: its whole front, its face, its belly and its arms fall into one flat, cool shade of deep slate blue-grey, and a thin, hard rim of cool white light runs along the top of its hump, its shoulders and the tops of its arms. Its face is lost in that shade; only its two small eyes show in it, two tiny pale points looking straight down. One huge ink-blue hand is raised high beside its head with its blunt fingers held up, counting on them; the other long arm hangs down and forward, its huge ink-blue hand open over whoever is under it. Patient, certain, cold and dreadful; a tall figure that fills the canvas top to bottom; ${LEFT}`,
         hit: "rocked back toward screen-right, both big hands thrown up in front of its chest with the palms out, never over its face, its eyes squeezed shut, its back hunched; still facing screen-left",
         defeat: CAGED("sitting hunched on the cage's floor with its face turned to the cage's back corner and its forehead resting on its bent arm, counting to itself, sulking"),
       },
@@ -97,7 +119,9 @@ export const art: GameArt = {
       height: 0.62,
       poses: {
         idle: "cringing away toward screen-right, the whole heap squeezed back and up into itself, both stubby arms held up in front of it to fend something off, every one of its many eyes wide open and staring toward screen-left in terror, its pupils shrunk small; facing screen-left",
-        attack: "lashing out in panic toward screen-left, one thick stubby arm swung hard and far forward, every eye squeezed shut, the whole heap lurching forward after it; facing screen-left",
+        // LN28 (the maintainer, 2026-12-10): its attack is its worst, and dreadful; its idle and hit stay afraid of him.
+        // The first repaint's round open eyes read as startled: the glare is said as lids pulled down over them.
+        attack: "at its very worst: reared up high off the floor into a great wave of hide leaning far over toward screen-left as if about to fall on whoever is there, both stubby arms raised high and curled forward over its victim. Every one of its many eyes is open and glaring: each heavy lid is pulled down hard over the top of its eye in an angry frown, so every eye is a narrow, hard glare, all of them fixed on one spot toward screen-left. Cold and dreadful, with no fear and no surprise anywhere in it; facing screen-left",
         hit: "squashed back flat toward screen-right as if struck, its hide rippling, its stubby arms flung up, its many eyes rolled and dizzy; still facing screen-left",
         defeat: CAGED("its hide bulging out between the thick bars on every side, a few of its many eyes peeking out unhappily between the bars, sulking", "squeezed into a square cage far too small for it"),
       },
@@ -142,6 +166,55 @@ export const art: GameArt = {
         idle: `standing braced, the net held up across his body in both hands, ready to swing; ${LEFT}`,
         attack: `swinging the net down hard toward screen-left with both hands, the hoop at the end of its arc, mouth open in a shout; ${LEFT}`,
         hit: "knocked back toward screen-right, helmet knocked askew, the net pole bent, one hand flung up; still facing screen-left",
+        // The Night Guard is drawn as him (T7), and a shut cell keeps its things on the stage in their cages (2.8).
+        defeat: CAGED("sitting on the cage's floor with his round helmet still on and its visor pushed up, his catch net folded across his knees, his arms folded and his face set in a stern frown, sulking"),
+      },
+    },
+    // A cold open in three (story 7.1, *The Drain*): grey hands up out of the drain in his floor, feeling for ankles. A
+    // small thing, not an old one: it is not afraid of him, and it is no person (no body, no face).
+    drain_hands: {
+      name: "Drain Hands",
+      kind: "drain hands, long grey arms that reach up out of a round drain in the floor",
+      noun: "thing",
+      look: "Four long, thin, boneless-looking arms rise out of one round floor drain like weeds swaying up out of water, each ending in a big hand with five long thin fingers. There is no body, no head and no face: only the arms and the drain they come out of. The drain is a flat round iron rim seen a little from above, with deep dark inside it, and its round grate lies tipped up against the rim. No floor is drawn round the drain. It is read by its silhouette: four long swaying arms rising from one round drain",
+      from: "idle",
+      height: 0.6,
+      poses: {
+        idle: `the four arms swaying up out of the drain, their long fingers open and feeling about in the air toward screen-left, feeling for ankles; the drain at the foot of the picture; ${LEFT}`,
+        attack: `the four arms lunging out low and fast toward screen-left from the drain, the hands snatching at ankle height with their long fingers hooked to grab and pull under; the drain at the foot of the picture; ${LEFT}`,
+        hit: "the four arms flinching back toward screen-right, their long fingers curled up tight, two of them half pulled back down into the drain; the drain at the foot of the picture; still facing screen-left",
+        defeat: CAGED("the drain and its four arms together on the cage's floor, the arms drooping limp over the drain's rim like wilted stems, sulking"),
+      },
+    },
+    // The worked example's Hard fight (synthesis 9; story 7.1, *A Thousand Eyes*: "If I can't see him, he isn't there."):
+    // an old thing (LN19, LN28), pale with one strong cold colour of its own, its idle and hit afraid with every eye shut,
+    // its attack its worst. Held off the Thing from the Bottom by its shape (tall and narrow, not a low heap) and its
+    // colour (emerald, not cyan); a sack of hide stood on end, never a floating ball of eyes on stalks, a hooded cloak or a
+    // face covered by hands.
+    thousand_eyes: {
+      name: "The Thing with a Thousand Eyes",
+      kind: "the thing with a thousand eyes, a very old thing kept in an isolation room",
+      noun: "thing",
+      look: "A tall, narrow, soft thing, a head taller than a man and no wider than a door, shaped like a heavy sack of hide stood on end: rounded at the top, with no head, no face, no mouth and no neck. Its hide hangs in a few long soft folds and pools on the floor round its foot like the hem of a long coat, so no legs show. Dozens and dozens of small almond-shaped eyes, each in its own heavy lid with a curved row of short lashes along the lid's edge, cover it from top to bottom in loose rows, front and sides, so even a shut eye reads plainly as a shut eye. Two long thin arms hang from high on its sides almost to the floor, ending in long thin fingers. It is read by its silhouette: a tall soft sack, rows of eyes, two long thin arms",
+      from: "idle",
+      height: 0.9,
+      poses: {
+        // The first idle's bare green lids read as leaves: the lashes and the cringe are said outright.
+        idle: "cringing: its whole tall body bent back and away from screen-left as if pressed flat against a wall behind it, its long arms held stiffly down at its sides with the long fingers spread flat as if feeling for the wall, every one of its many eyes squeezed tight shut with its lashes pressed together, as if what it cannot see is not there; facing screen-left",
+        // LN28 (the maintainer, 2026-12-10): its attack is its worst, and dreadful; its idle and hit stay afraid of him.
+        // The first attack's wide-open eyes lost their lids and read as a cheerful "boo": the glare is said as lids
+        // pulled down, as the Thing from the Bottom's had to be. The second (arms raised and curled over) read as a reach
+        // of thin arms, not dread (T7's verifier and fixer, 2026-12-11): it is dreadful by stretching over you, close,
+        // its long arms closing round you like a cage of fingers, every eye on you. The third's lids came down so far
+        // that every eye read shut, as in its idle (T7 r1 p1's looker-rules, 2026-12-11; packet section 5: "its attack
+        // opens every eye at once"): each eye is said open, its white, iris and pupil shown, the lid a flat frown over
+        // its top quarter only.
+        // The fourth's lids still came down over half of every eye, pupils low, and read sleepy (T7 r2's looker-rules and
+        // looker-screen, 2026-12-11, LN28): the lid is said folded back out of sight, each eye round and wide with its
+        // white all round a pinpoint pupil, and the anger said by a short sharp brow slanting down above each eye.
+        attack: "at its very worst: stretched up far taller than before and bent over toward screen-left like a wave about to break, its top hanging over whoever is there, its two long thin arms stretched out wide and far toward screen-left, one low and one high, with their long thin fingers spread and curling inward to close round its victim from both sides like a cage of fingers. Every one of its many eyes has snapped wide open at once and is staring hard: each eye is round and wide, its emerald-green lid folded right back out of sight, the white showing all the way round a small emerald iris with a tiny hard deep-green pinpoint pupil, and every pupil is fixed on the same one spot down and toward screen-left. Above each eye a short, sharp, dark-green brow stroke slants down toward screen-left like an angry eyebrow, so every eye glares. No eye is shut, drooping, sleepy or half-lidded anywhere on it. Silent, cold and dreadful, with no fear and no surprise anywhere in it; facing screen-left",
+        hit: "knocked back toward screen-right, its hide rippling, every one of its eyes screwed shut even tighter, its long arms wrapped tight round its own middle; still facing screen-left",
+        defeat: CAGED("standing hunched in the cage with every one of its many eyes shut tight and its long arms wrapped round itself, sulking", "inside a tall square cage that fits closely round it"),
       },
     },
     kennel_dog: {
@@ -193,6 +266,15 @@ export const art: GameArt = {
         "A cell with pool-tile cyan walls to shoulder height and pale institutional green gloss paint above, covered in rows of hot magenta pink chalk tally marks, with a cream tiled floor and a narrow bunk. The Beast sits grinning on the bunk, far too big for it, a stick of pink chalk in his hand, grinning straight up at a small security camera high in the corner of the ceiling. The cell door stands ajar; it has a plain handle and no lock. In the doorway stands a young woman in her twenties in a slate-blue cardigan over a pale staff shirt with a blank lanyard, dark hair in a low ponytail, a fat cream binder under her arm and a breakfast tray in her hands, looking at him patiently. Flat, even morning light from a white strip light. Seen from across the cell.",
       cast: [{ file: "sheet.player.png", who: "the Beast, a huge shaggy monster" }],
     },
+    // The intro's second picture (story 8): every door open at night, and the Porter holding his. "After you."
+    intro_2: {
+      act: 1,
+      scene: "A long block of cells at night, dim, lit only by pale green-white emergency strips along the foot of the walls; all the way down the block every slate-blue steel cell door stands wide open. In the front, seen from behind and a little to one side, a small, neat, very old man in a long deep blue-violet porter's coat and peaked cap holds one cell door wide open with one outstretched arm, his other hand folded behind his back, his head tilted, smiling politely at the door; his small polite smile shows in profile. In the dark of that cell, beyond the open door, a huge shaggy plum-furred monster in a teal boilersuit far too small for him sits up on a narrow bunk, two small eyes and a wide grin of square white teeth showing, looking out at the old man; the cell's wall behind him is covered in rows of hot magenta pink chalk tally marks. The dark is a deep green. Seen from the hall, close behind the old man.",
+      cast: [
+        { file: "sheet.player.png", who: "the Beast, a huge shaggy monster" },
+        { file: "sheet.villain.png", who: "the Porter, a small neat old porter in a long coat and peaked cap" },
+      ],
+    },
     // The intro's third picture: the camera comes off the wall in his hand (story 5.4 and 8; LN18).
     intro_3: {
       act: 1,
@@ -217,7 +299,15 @@ export const art: GameArt = {
   drawn: {
     place: "every ground is drawn in code as flat gloss colour and tile (the packet, 'Drawn in code'): a painted place came back busy with mesh and rain in the drafts",
   },
-  finals: {},
+  finals: {
+    drawnScale: {
+      gloss: {
+        // LN165 (the maintainer, 2026-12-12): his size in the frame is part of his dread. The kept lean was drawn at
+        // 0.98 of the idle's height; at 0.85 of the idle's scale it stands 1.15 of the idle's height, risen over him.
+        "char/boss_1/attack": { ratio: 0.85, raw: "9cf690dff4e0", why: "LN165: the backlit lean stands risen to his full height, 1.15 of the idle's height" },
+      },
+    },
+  },
 };
 
 /** The Beast's model sheet, passed to a card that shows him. */

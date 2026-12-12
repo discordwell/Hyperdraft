@@ -19,7 +19,8 @@ touches most, the run's page, and who is afraid of whom.
   dress. Under it the Route bar: three steel parts, one an act, filled in his chalk. What anyone says is the video's
   captions. The site has no name and copies no real site's mark, layout or colour (LN24).
 - **End turn is a play button (LN17).** A play triangle in his pink chalk on a disc of the Site's riveted steel, and
-  its label says End turn. Energy is sticks of his chalk standing in a tin.
+  its label says End turn. The game has no energy, so the tin of chalk is gone (T7): the pen sits by the disc instead,
+  with its door's two settings (section 16).
 - **Like and subscribe (LN17, LN25).** The dress counts who is watching (the staff in the shelters), the likes (Ruth)
   and the subscribed, which is what is in his cells. The cover says *Like & shut the door*. On the yard's speakers he
   says it himself.
@@ -29,14 +30,16 @@ touches most, the run's page, and who is afraid of whom.
   face is pinned where he is.
 - **The old things are afraid of him (LN19).** The Counting Man peeks over its arm at him. The Thing from the Bottom
   hides behind the last guard. Their lines are captions on the fights. Each is pale, with one strong cold colour of its
-  own, and its fear is in its eyes and its body, never in a mark drawn beside it.
+  own, and its fear is in its eyes and its body, never in a mark drawn beside it. Its attack is its worst, and
+  dreadful (LN28): the joke is a horror that is one, afraid of him.
 - **Painted, not built (LN16).** The fear and the grin are faces, and a flat line carries a face at any size. The
   frame, the plan and every ground are drawn in code and cost nothing from the image plan.
 - **Caged, not killed (LN12 (3)).** A beaten thing's `defeat` pose is the thing sat in its cage, with his pink tag
   on it. Nothing in the style shows a death.
-- **Where things are.** The pictures: `art-runs/yard-beast/final/gloss/`. The composed screens:
-  `art-runs/yard-beast/style/gloss/screens/`, and the Act 1 close in `style/gloss/scenes/`. The pose plan:
-  `yard/games/beast/style/poses.json`. The references and the lines the art check holds:
+- **Where things are.** The pictures: `art-runs/yard-beast/final/gloss/`. The style stage's composed screens:
+  `art-runs/yard-beast/style/gloss/screens/`, and the Act 1 close in `style/gloss/scenes/`; the slice's, of the
+  built game, in `final/gloss/screens/` and `final/gloss/scenes/`. The slice's batch: `jobs/` and `batches/t7-r1/`.
+  The pose plan: `yard/games/beast/style/poses.json`. The references and the lines the art check holds:
   `docs/yard/beast/style/references.json`.
 
 ## 1. The look
@@ -50,8 +53,8 @@ above, flat, bright and cool. Shapes are chunky, silhouettes are big, faces are 
   marks and as the highlighter on the plan, and nowhere large.
 - **The Beast's colour** is hot magenta pink. Nobody and nothing else wears it. It is not in the core block: a
   prompt names it only where the picture shows one of his things. His things are his chalk, his tallies, the tag on
-  every cage he fills, his route on the plan and on the Route bar, and the two controls he works: the play triangle
-  and the energy.
+  every cage he fills, his route on the plan and on the Route bar, the play triangle, and what he puts on the pen:
+  the Fright he fills a thing's nerve with, his tick on a thing that runs in, and the door's setting in force.
 - **The old things' colours.** An old thing is pale, and carries one strong cold colour that is its own: the Counting
   Man's hands, forearms and feet are ink blue, as if dipped; every eye of the Thing from the Bottom has a wide iris of
   pool cyan. A pale thing in plain light is the bet. A colourless one is not: it washes the cast out and reads as
@@ -72,11 +75,13 @@ file's head and on `play_disc`. Everything here is drawn in code.
 | The player window | The picture in a rounded window on the site's paper page, held by one thin line | A fight reads as a video being watched. A window round the picture, never a viewfinder over it: no corners, no dot, no battery, no grid of feeds (`look-4`, `comedy-7`) |
 | The host | His face in a ring of his pink, at the bar's left | He is the video's host (LN18). No name beside it: a fight keeps its words few |
 | The run's counts | Health, prize money, trophies; then, when a hard room is left behind, the guards' red-ringed cross, his chalk arrow and the count | Story 9, the Top bar's mark. "Hard fights ahead" is the count's tooltip, the client's |
-| The chapter | *Act 1 · The Deep Cells* in the middle; the place alone on a narrow screen | The act and place as the video's chapter |
-| The dress | An eye and *214 watching*; his furry thumbs-up with chalk on its tip and *1*; a bell and *12 subscribed* | LN17's references to like and subscribe, each true in the story: the staff watch from the shelters, Ruth is his one viewer, and what he has caged is subscribed. None is a resource or a control, and the 214 never moves with danger. On a narrow screen the words drop and the numbers stay |
+| The chapter | *Act 1: The Deep Cells* in the middle, said in one run; the place alone on a narrow screen | The act and place as the video's chapter. Drawn apart, *Act 1 ·* read cold as nobody's words (T7, the fixer) |
+| The dress | An eye and *214 watching*; his furry thumbs-up with chalk on its tip and *1*; a bell and *12 subscribed* | LN17's references to like and subscribe, each true in the story: the staff watch from the shelters, Ruth is his one viewer, and what he has caged is subscribed. None is a resource or a control. The watching never moves with danger: it starts at 214 and 37 more tune in for each thing he cages (T7 r5: at a fixed 214 the video never moved), and the likes start at Ruth's 1 and climb 3 for each (T7 r6: the likes never moved). On a narrow screen the words drop and the numbers stay |
+| The video's own marks (T7 r6, LN26) | The timeline over the hand in chapters, one for each thing in the room, split by a gap of the ink line; his face on a faint disc in the picture's top right corner, as a video wears its maker's mark | Anyone's (LN24): chapters and a maker's corner mark are on every video, no real site's. Both are pictures with no words that take no pointer; the captions keep clear of the mark |
 | The Route bar | *Route*, then three plain steel parts, one an act, filled in his chalk as far as he has got | Story 5.4: no clock, no knob, no red; it cannot be dragged and fires nothing. No names and no ticks on it: the chapter says where he is |
+| The room's progress bar | In a fight, the player's foot: the picture darkens toward its foot, and along it a steel bar 10 px thick with an ink edge, played in his chalk as far as the room is caged and loaded ahead in a paler chalk as far as the pen holds | LN26: the fight reads as a video being watched, louder than a thin line, and a video's picture has its bar along a darkened foot. A plain progress bar is anyone's (LN24): no knob, no scrubber, no time, no number, no word, and it fires nothing (T7 r2; made louder in T7 r3, the fixer: round 2's 5 px line read as one more counter) |
 | Captions | Who speaks in small capitals, then the line, cream on the ink's green, under the bar | A video's own, and it puts the exchange on the fight (LN19) without touching an intent, a number or a card. Under the tubes on a narrow screen |
-| His camera | The Site's cream bullet camera on the stub of its bracket, set down in the room and pointed at him: on the cage he has filled, on a filing cabinet, on one of his cages by the fence | Story 5.4 and 12: he carries it all night, "in his fist or set down", and it is set down while he fights |
+| His camera | The Site's cream bullet camera on the stub of its bracket, set down in the room and pointed at him: on the cage he has filled, on a filing cabinet, on one of his cages by the fence. The slice sets it on the floor at his left in every fight, drawn in code (`look.camera`) | Story 5.4 and 12: he carries it all night, "in his fist or set down", and it is set down while he fights. LN26: a fight reads as his video at a glance |
 | The video inside the video | In the Offices every monitor and the shelter door's small screen show him waving | Story 5.2 and 5.4: tonight his camera is the only picture the Site has |
 | The cover | The title as his video's cover: his wall of tallies whole, the camera on its bracket, the Beast waving, *EVERYBODY BACK IN*, *Like & shut the door* in his chalk, and the play disc that says *New run* | Story 9, the title's mark |
 
@@ -94,8 +99,12 @@ holds one.
 - **End turn** is a play triangle in his pink chalk, with the chalk's grain, on a disc of the Site's slate-blue steel
   riveted round its rim. Its label, on a chip under it, says *End turn*. It is this game's own character twice over:
   his chalk on the Site's steel.
-- **Energy** is three fat sticks of his chalk standing in a slate tin, with the count on the tin. A spent stick is a
-  grey stub. It reads without the number. What energy is, is the mechanic's (T3).
+- **The door** is the other control he touches every turn: its two settings, *Hold door* and *Shut door*, sit on the pen by the
+  disc (section 16). The setting in force is his pink chalk; the other is the Site's slate on paper. When only one is
+  offered it is a state, flat and plain, *Stays open* or *Will shut*, never an order a button would give.
+- **No energy.** The game has none (the mechanic, 2.2), so the style stage's tin of chalk sticks is struck (T7,
+  decision 6 of the architect's report): the days are his tally on the pen's door, and fewer parts by the disc keep
+  the fight's words few.
 - **Rarity** is the punched tag on each card, with one, two or three holes; a rare card's tag is his pink.
 - **Panels stay flat** (L61): the bar, the page, the card, the plate under a figure and the key are flat paper.
 
@@ -104,11 +113,18 @@ holds one.
 `compose/plan.py` draws it; `compose/screens.py` hangs it on the guard post's wall (`bg.cells.post`).
 
 - **What it is.** The Site's own drawing of the floor, seen from above: slate-blue print on pale paper, held to the
-  wall by four drawing pins. A title block in the corner (*THE DEEP CELLS · LOWER FLOOR · PLAN · SHEET 1 OF 3*), row
-  numbers 0 to 12 down the margin (the bible's days) and columns A to G across the top.
+  wall by four drawing pins. A title block in the corner (*THE DEEP CELLS · PLAN · SHEET 1 OF 1*: a sheet an act of the
+  run), row numbers 1 to 12 down the margin (the bible's days) and columns A to G across the top. The bible's row 0, his
+  block's guard post, holds no room of the plan and is not printed: a printed *GUARD POST* box read as a room with no
+  way to it (T7 r3), and its height goes to the corridors.
 - **Corridors that branch and join.** Corridors are tinted pale blue, as a plan tints its circulation. A room has a
-  door of its own for each corridor, so two corridors meet only inside a room: what the drawing joins is what the
-  graph joins, and each path is one line. Every route crosses the cold open (row 1), the *DAY ROOM* (row 6), the last
+  door of its own for each corridor (its doors out along the right half of its top, its doors in along the left half
+  of its foot; one way out into the one way in straight over it runs up the middle), and each corridor runs up out of
+  its door, across the gap at a height of its own, and up into its door. Two corridors never run along each other;
+  where a graph makes two cross, they cross square, so what the drawing joins is what the graph joins, and each path
+  is one line (T7 r3: corridors run straight from door to door lay within a few pixels of each other in the gap
+  between two rows and read as links that are not there). A room is about two fifths of its row high and nearly its column
+  wide, to give the corridors and the doors their room. Every route crosses the cold open (row 1), the *DAY ROOM* (row 6), the last
   *GUARD POST* (row 10), the Rest row (11) and the stair (12); the wide rooms are printed with their names.
 - **Every room's kind, seen ahead (LN22).** The guards' grease pencil in each room: a cross (Fight), a cross ringed
   in red (Hard fight), a question mark (Unknown), a crate (Stores), two bunks (Rest), the tray lift's hatch (Shop),
@@ -140,8 +156,31 @@ The rule is the story's (5.5): the old thing tries its worst, he answers as a ho
 - **The Thing from the Bottom** cringes back with its stubby arms up and every eye on him, the pupils shrunk small.
   It lashes out with every eye shut (a frightened thing still bites), is squashed flat when hit, and bulges between
   the bars of a cage far too small. On the Offices fight it hides behind the last guard: *Don't let him near me.*
+- **The thing with a thousand eyes** (Act 1's Hard fight, *A Thousand Eyes*) stands pressed back with every eye
+  squeezed shut: "If I can't see him, he isn't there." It is hit with its eyes screwed tighter and its arms round
+  itself, and caged with every eye still shut. Its attack opens every eye at once.
 - **Fear is in the eyes and the body.** No sweat drop, mark, symbol or line is drawn beside a figure. Each old
   thing's colour line below says so to the painter, because the packet's format reads no block for it.
+- **The attack is its worst (LN28).** An old thing's attack is the one picture where it is what it has always been:
+  the Counting Man risen to its full height and leaning over him to look straight down, its hands closing in from
+  both sides, silent; the Thing from the Bottom reared into a wave of hide with every eye open and glaring; the
+  thousand eyes bent over him like a breaking wave, its long fingers closing round him from both sides like a cage,
+  every eye snapped wide open and staring at him, white, iris and pupil, under a flat frowning lid. Dread is silence
+  and closeness: a roar with arms flung up read as a cartoon shout, and arms raised over him as a reach (T7's verifier
+  and fixer); lids pulled down to a glare read as every eye shut, and the Counting Man's round startled eyes as the
+  idle's fright (T7 r1 p1's looker-rules); then slits and a lid over each eye's top quarter read sleepy (T7 r2's
+  lookers): the Counting Man's eyes are wide and fixed, white all round a pinpoint, under a brow knotted into a deep V,
+  its mouth a flat slot; every one of the thousand eyes is round and wide with its lid folded back, a pinpoint pupil and
+  a short angry brow over it. The sleepy pair is kept aside as `rejected/gloss/*.sleepy.png`. Its idle and its hit stay afraid
+  of him, so the fight cuts between the horror and the joke. The style stage's two attacks came back afraid because
+  each colour line said "it is frightened" to every pose, the attack's too; the lines now say it of every pose but
+  the attack, and the first attacks are kept aside in `rejected/gloss/` as `*.afraid.png`.
+- **The Counting Man's attack: dread without the face (LN165, T7 r7).** Seven repaints of its face read cross,
+  afraid, blank, sleepy or a shout, so its dread is its shape and its light: risen to its full height, 1.15 of its
+  idle's (`drawnScale` 0.85 in `games/beast/art/tables.ts`), leaning right over him, lit from behind so its front and
+  face fall into one flat slate shade with a cool white rim along its hump, two pale points for eyes, one ink-blue hand
+  raised with three fingers up, counting. The fifth repaint (the wide stare under a V) is kept aside as
+  `rejected/gloss/char.boss_1.attack.stare.png`.
 - **A fight still reads them as dangerous.** Each carries an intent and a number.
 - **Act 1's close** (`panel.act1_close`, shown in `scenes/`): the Counting Man caged with its face to the corner, his
   camera set down on the cage, the Beast chalking one mark on the door, Ruth with the book, and the Thing jammed in
@@ -161,6 +200,7 @@ Each is one plate, drawn in code (`compose/grounds.py`), from the story's own gr
 | The guard post | `bg.cells.post` | The Deep Cells' own paint: a cream frieze, green gloss, a pool-tile dado. The plan hangs on it | Tubes, all on |
 | Act 2, the Offices | `bg.offices.filing` | Cream paint over a tiled dado, two banks of sage cabinets, a notice board, a shelter door with its small screen, a grey-blue carpet; every monitor on him | Every tube on: the brightest place |
 | Act 3, the Yard | `bg.yard.gate` | A night-blue sky going blue-violet at the hill's edge, a hedge and a fence with his cages along it, the gatehouse in the Site's green, wet slate concrete, the gate in hazard stripes | Two white floodlights, each with a pale cyan pool on the concrete |
+| The Deep Cells' rooms (LN165, T7 r7) | `bg.cells.<room>` | The hall's paint with one way in, and the room's own furniture on its wall, above its foot: the laundry's dryers, the boiler room's boiler and pipes, the showers' stalls, the padded cell's quilted felt, the isolation room's four blank walls, the room with no door's new fire door, the deep store's crates, the prize cupboard's shelves, the gym's wall bars, the night shift's lockers, Cell Nine's tally. A fight in a room the story names stands in it (client `art.tsx` `ROOMS`); the rest stand in the hall | The hall's |
 | Home, his block | `bg.block.home` | His cell's wall with ninety-nine chalk marks, the camera on its bracket, his door with no lock, Cell One in faded lilac with a shadow far too big | Tubes, all on |
 
 **A ground carries no ink line where figures stand.** The ink line belongs to figures, doors and things. A wall meets
@@ -178,18 +218,38 @@ The art tables hold each figure's shape, and "Character colours" below holds its
 |---|---|---|---|
 | The Beast | `player` | a model sheet; idle (a host's hello: one hand waving, the other presenting the foe), host (his camera on himself, a thumbs-up), attack (the contact frame), hit, defeat (sat on the floor, sulking); and the step beyond: `camidle`, `camattack`, `camhit`, his camera in his fist | idle and host are draft-2's; attack, hit, defeat and the sheet are the first round's; the three camera poses are this round's |
 | The Porter | `villain` | a model sheet; idle, holding a door | the first round's |
-| The Counting Man | `boss_1` | idle, attack, hit, defeat (caged) | this round's |
-| The Thing from the Bottom | `runner` | idle, attack, hit, defeat (caged) | this round's |
+| The Counting Man | `boss_1` | idle, attack, hit, defeat (caged) | this round's; the attack T7's (LN28) |
+| The Thing from the Bottom | `runner` | idle, attack, hit, defeat (caged) | this round's; the attack T7's (LN28) |
+| The thing with a thousand eyes (Act 1's Hard fight) | `thousand_eyes` | idle, attack, hit, defeat (caged) | T7's |
+| Drain hands (a cold open of Act 1) | `drain_hands` | idle, attack, hit, defeat (caged) | T7's |
 | Ruth | `keeper` | standing, the book hugged to her chest | draft-1's |
 | A hall moth (Act 1) | `hall_moth` | idle, attack, hit, defeat (caged) | the first round's |
-| An office guard (Act 2) | `office_guard` | idle, attack, hit | the first round's |
+| An office guard (Act 2), and Act 1's night guard drawn as him | `office_guard` | idle, attack, hit; defeat (caged, his helmet still on) | the first round's; the defeat T7's |
 | A kennel dog, a fence walker (Act 3) | `kennel_dog`, `fence_walker` | idle, attack, hit each | the first round's |
 | Nan | `trader` | seated in her armchair | the first round's |
 
 Cards: *Hundred Days*, *Enormous Tip*, *Last to Leave* (the first round's); *Do Not Hide* (painted again in the
 Counting Man's colours); *Keep a Camera on It*, *Shut the Door*, *Back to Your Cells* (draft-2's); *The Prize*
-(draft-1's). Story pictures: the intro's first (the first round's) and third (draft-2's), and Act 1's close (this
-round's). Three trophies (the first round's).
+(draft-1's). Story pictures: the intro's first (the first round's), second (T7's: the Porter holding his door, "After
+you.") and third (draft-2's), and Act 1's close (this round's). Three trophies (the first round's).
+
+**Still stand-ins** (T7; no picture yet, drawn by the client in the packet's inks as an organic silhouette): the
+office chair, the rat swarm and the Hall Monitor. They are G1's to paint. Caged, a stand-in has no caged pose, so the
+fight draws section 9's cage over it (steel top and base, four bars, his pink tag), as it draws over any figure whose
+`defeat` is not painted yet. A story picture not painted yet is the hall with whoever speaks in the scene, each
+painted where the style kept them (Nan in her armchair, Ruth with the book, him as the host with his camera and his
+thumb up; the Director's voice on the wall's loudspeaker); the lost ending is him sat sulking, painted, behind a locked
+cage drawn in code. Each is a stand-in until G1 paints it. The call is told once, as the intro's third painting (LN119:
+no row's scene says it again), and the won ending stands over Act 1's close, painted, with its exchange (T7 r2).
+
+**The thing with a thousand eyes** is a tall soft sack of chalk-white hide stood on end, with dozens of almond eyes
+in emerald lids and two long thin arms. It is held off the Thing from the Bottom by its shape (tall and narrow, never
+a low heap) and its colour (emerald, never cyan), and off other works by never being a floating ball of eyes on
+stalks, a hooded cloak, or a face covered by hands. Draft-1's bouquet of eyes on stalks was not kept.
+
+**The drain hands** are four long slate-teal arms swaying up out of one round iron drain, with no body and no face;
+the drain is the figure's foot, so it stands on the stage's floor line. A small thing, not an old one: they are not
+afraid of him.
 
 **The Beast.** A mop of plum fur with no neck, no horns and no nose: two small eyes and a grin of square teeth. His
 boilersuit is the Site's issue, a deep teal, far too small. The number on its chest is scrubbed over in his chalk, and
@@ -205,12 +265,13 @@ Nothing here is generated. The tokens are in `compose/kit.py`; the frame's parts
 
 - **Every ground** (section 6), **the frame** (section 2), **the controls** (section 3) and **the plan** (section 4).
 - **The interface.** It is light and sits on the room's own floor: there is no dark panel under the stage. A plate
-  under each figure (its health as a number on its bar, its block, its statuses as chips). An intent over each
-  enemy's head, a symbol and a number.
+  under each figure: his health as a number on its bar and his Block; a thing's nerve bar that his Fright fills, its
+  class mark and its push (section 16); statuses as chips. An intent over each thing's head, a symbol and a number.
 - **A card.** Its cost, its name, its picture in a two-to-one window, what it does as a glyph and a number, and its
   rarity as a hanging tag.
 - **The glyphs**: a blow, a net, a door, a shield, a cage, a tally, a drop of sweat, an eye, a person, a crate, and
-  the bar's.
+  the bar's; and the pen's, in section 16. The client's closed list is `GLYPHS` in
+  `yard/games/beast/client/shape.tsx`.
 
 The shell draws its own plate, card, bar and map. These drawings say how they look in this style; the game's skin and
 client (T7) make them. The shell's map takes a game's own drawing with a stop, its kind and each path marked, one
@@ -224,15 +285,17 @@ element a path, which is how T7 draws this plan.
   pose where a figure has one.
 - **A caged figure is drawn at its full size.** Where a screen reads over the busy line, the furniture gives way,
   never the cage and never an old thing.
-- A cage that drops from above, and a caged figure that stays on the stage after its fight, are the shell's to give
-  (ask `T6-cage-stays`).
+- **No cage is seen arriving** (T3-pen-cage). The pen stands in the room from the fight's first turn and he builds
+  its bars, so nothing drops on a thing from above: the open door drawn over a held thing shuts, and that is the cage.
+  A caged figure stays where it stood, in its `defeat` pose, for the rest of the fight (the shell's `kind: "down"`).
+  `T6-cage-stays`'s drop is not asked for.
 
 ## 10. Motion: the pose plan
 
 `yard/games/beast/style/poses.json`, in the art check's shape. It is the first round's, unchanged.
 
-- **Painted for every enemy:** idle, attack, hit, defeat. The defeat is the enemy in its cage. An old thing's idle is
-  its fear.
+- **Painted for every enemy:** idle, attack, hit, defeat. The defeat is the enemy in its cage. An old thing's idle
+  and hit are its fear, and its attack its worst (LN28).
 - **A boss adds** a contact frame.
 - **Made in code:** walk, lunge, knock, shake, flinch, bob, recover. No move is made in code for fear: the shell has
   no such beat, and a caption with a hold says it.
@@ -281,9 +344,35 @@ By the art check (`pnpm yard art check`), against `docs/yard/beast/style/referen
 | The run, the home and the cover, figure band | 9.2% to 10.2% at 2560, 7.8% to 10.8% at 1024 | the same lines |
 | The weakest figure's outline | median 17.7, 6.0% of its edge under 10 (the fence walker in the Yard at 1024) | the line this style sets: at least 17.7, at most 11.9% under |
 
+**The slice's figure band, taken apart** (T7 r4, LN151; `games/beast/art/screens.ts --hide`, each part hidden in
+turn on the four fight screens, read as `art.screens` reads them). At 1920 the band holds 12.3% to 15.9% of edges: the
+figures' own drawing 4.2 to 6.4 points (their inside reads 22% to 35% edges; the caged ones most, the bars drawn on
+them), the stage's ground about 2, the plates 1.2 to 2.4, the hand's top 0.5 to 1.5, and the intents, the captions,
+the pen, the cages drawn in the page and the timeline none to 0.4. At 1024 the plates are the largest part the slice
+added since this style's screens were read: hidden, the band falls from 13.2% to 14.9% to 10.3% to 10.9% on three of
+the four fights (from 18.5% to 13.9% in the deep cells). The figures and the ground are this style's own paint; the
+plates are the fight's reading by eye (L74).
+
 The references are the research's 41. The plates' line, the screens' lines and their widths are the first game's,
 carried until the owner accepts a screen of this game. The strong-colour floor and the outline line are this style's
 own, set on these pictures, so neither can fail here; they bind the batches that follow.
+
+**T7's batch, read** (2026-12-11; `art-runs/yard-beast/batches/t7-r1/`, the twelve finals and the manifest):
+
+| Line | The batch alone | The kept cast with it (41 figures) |
+|---|---|---|
+| Red plus orange | 0.0% | 0.0% |
+| Dominant hue | emerald 7.6%, then azure 2.5% | cyan 9.5%, then magenta 6.5%, emerald 4.9% |
+| Strong colour | 11.4%: **under the 27.4% floor** | 30.6%: over it |
+| Chroma | 12.8 | 16.5 |
+| Consistency | 11 figures, 0 faults | 41 figures, 0 faults |
+
+The batch alone is under the floor because of what it paints, not how: three pale old things, a slate guard and grey
+hands, with no Beast in it. The floor was set on a cast where the Beast's nine poses stand near 65% each. The kept
+cast with the batch in it stays over the floor, so the floor binds the kept cast, read with each batch in it, and not
+a batch alone (ask `T7-batch-floor` to the harness, for the check to read it so). Coverage fails as it did before the
+batch: the content's things are `beast_*` and the pictures stand under the style stage's ids, which the client maps
+(`THING_ART`); the art stage moves the rows.
 
 **What the frame cost, and what gave way.** The first reading of these screens failed on the Offices fight (11.8%
 and 13.1%). Each part was taken out alone and the band read again, at 2560 wide:
@@ -322,11 +411,55 @@ Every picture is made with the art tools in `yard/tools/art`, and no other pipel
 - **This round:** 13 sessions of the image tool for the kept style, in two batches, three at once, 47 to 69 seconds
   each. All 13 were kept. Eight pictures are carried from this round's drafts (six of draft-2's, two of draft-1's),
   and 25 finals are the first round's. No usage limit was met.
+- **T7, the slice** (2026-12-11): one batch of twelve pictures (LN28's two attacks; the drain hands and the thousand
+  eyes in four poses each; the office guard caged; the intro's second picture), in three runs of the tool under the
+  machine's image lock, three at once, 45 to 75 seconds each: the six that need nothing painted first
+  (`jobs/t7-r1-a.json`), three painted again (`jobs/t7-r1-a2.json`), and the six poses painted from the new idles
+  (`jobs/t7-r1-b.json`). Fifteen sessions; three pictures set aside in `rejected/gloss/` with why in their names
+  (the Counting Man's attack still dismayed, the Thing's attack startled, the eyes' bare lids read as leaves). No usage
+  limit was met. The fixer painted the Counting Man's and the thousand eyes' attacks again (`jobs/t7-r1-fix.json`, three
+  sessions, 60 to 76 seconds each): the roar (`*.roar.png`), a first try that read blank (`*.blank.png`) and the
+  eyes' reach (`*.reach.png`) are set aside in `rejected/gloss/`.
 - **At the full count** (an estimate; `pnpm art:plan --game beast` counts it once the pool exists): about 16 kinds in
   four poses, nine hard fights in four, three bosses with a contact frame, eight old things of one scene, the people
   and sheets, about 70 cards, about 25 trophies, 17 story pictures and about 15 Unknown rooms. Near 270 pictures, of
   which 46 exist: about 80 minutes of the image tool at three at once, before the redo allowance. Every ground, the
   frame, the plan and the controls cost nothing from it.
+
+## 16. The pen on the fight screen (T3-pen-screen, T3-pen-cage, T3-pen-push)
+
+The mechanic's furniture as this style draws it, for T7's fight (the architect's report, unit `fight`; synthesis 2.1,
+2.3, 2.4 and 2.8). All of it is drawn in code in the packet's inks. The turn reads by eye: a glyph and a number at
+rest, a sentence behind a hover (L74). Two rules hold every part:
+
+- **His pink is what he has done.** Fright he put in, his tick on a thing that runs in, the door's setting in force,
+  the days, the tag on a cage. The Site's slate, steel and paper are everything else. Nothing is red.
+- **Danger is hazard yellow, kept small.** A pen short of its push, a burst coming, a thing's panic: a yellow chip,
+  never a yellow panel. The Site paints its caution marks this colour, so it reads as a warning without red.
+
+| Part | Where | How it looks | At rest; behind a hover |
+|---|---|---|---|
+| **The pen's plate** | One plate by the play disc, since the pen is one however many stand in it (2.8) | A flat paper plate like a figure's, headed by a small drawing of the pen: a slate-blue steel frame and four thick pale silver-grey bars. Its bars over the push at the press, each a glyph and a number, as a fraction; the days as his pink tally in fives on the drawn pen's door; the pot (a crate glyph) and Hype (a megaphone glyph), shown at 0 when the deck names them; the powers down (Megaphone, the chain of Everybody Back In, Hold the Door's still bars) as small glyphs; the bursts so far as burst glyphs, once the pen counts them | Numbers and glyphs; each line's sentence |
+| **Bars against the push** | On the plate | The bars' number in the Site's slate over the push's number. When the push at the press is more than the bars, the push sits on a hazard-yellow chip with the burst glyph beside it | The burst, the lock or a short pen as a glyph; what it does as a sentence |
+| **The door's switch** | On the pen, by the disc | Two settings side by side, each a small cell door: *Held* is the door ajar with his chalk tick; *Shut* is the door closed with a bar of his chalk across it. The setting in force is outlined and ticked in his pink; the other is slate on paper, a control of its own. When only one is offered (the hundred days' lock, a door a thing shuts), that one is drawn plain and alone, with its reason behind a hover | *Hold door*, *Shut door* (T7's fixer: *Held* alone read cold as nobody's words); why only one |
+| **The forecast** | On the things and the plate, before the press | What the press will do with the door as set (2.4: who runs, a burst, the lock, who is caught) is drawn where it lands: a tick on each thing that runs in, the plate's chip for a burst or the lock, and the *Shut* door glyph by each thing the press will cage. Changing the door's setting redraws it | Glyphs; the press's sentence on the disc |
+| **The play disc** | By the pen | Section 3: his chalk triangle on the riveted steel disc, its chip *End turn*. Under it, the hits after the press: the blow glyph and all of it, then, where his Block stops some, the health glyph and what reaches his health (never *8/14*, a nerve bar's form) | *End turn*; the plan's name ("End turn: shut the door on two") |
+| **A thing's nerve bar** | On its plate | A flat bar as long as its nerve, slate-edged on paper. Fright fills it from the left in his pink chalk, with the chalk's grain. Past the nerve the chalk runs on over the bar's end, and the panic number sits on a hazard-yellow chip beside it (T3-pen-push) | Fright and nerve as numbers; what panic does |
+| **Its class mark and push** | On its plate, left of the bar | A small slate steel tag punched with its rattle: one notch Safe, two Euclid, four Keter. Beside it the push glyph (a flat hand pressed to two bars) and the number it will push with: its strain, its panic, less what the prize will cover | The push number; the class's word and its rattle |
+| **The tick** | By its plate | His pink chalk tick when it runs in at the press with the door as set; with the crate glyph when the pot brings it in | None; who runs and why |
+| **Its intent** | Over its head | A glyph and a number: a blow; *Cut the Bars* as a snapped bar; *Shut the Door* as a door slammed; *After You* as a door held open; a move lost as an empty ring; a hidden one as a question mark | Numbers; the move's name and what it does |
+| **A held thing** | Where it stood, in its idle | The pen's open door drawn over it: the four pale bars in front, the slate door ajar to one side, his chalk tick "in" on the door. Its nerve bar stays, full. Its rattle (two bars with a shake mark, and the bars it takes) sits where its intent was | The rattle number; what rattling costs |
+| **A caged thing** | Where it stood | Its painted `defeat` pose: it sits in its own cage with his pink tag (section 9). The cell's days are one pink tally on the cage's top, repeated on each cage of that cell, so a cell of three reads as one | None; the cell's line |
+| **An open dare** | Under the pen's plate | A paper slip, pinned: the bet's glyph and number, the forfeit's, the pay's, and a pink dot for due this turn or a ring for next | Numbers; the dare's sentence |
+| **A card's Loud number** | The card's cost slot | A speaker and a number in the Site's slate; a quiet card's slot is empty | The number; what Loud does |
+| **Statuses** | Chips under their owner | Flat paper chips, a glyph and a number: Shaken as a wobble, Riled as a burst in hazard yellow, Counted as ink-blue tallies (the Counting Man's colour) | Numbers; the status's sentence |
+
+**What is not drawn.** No energy and no tin. No timer. No plate, intent or number before its figure stands in place.
+No figure crosses the stage: a thing that runs in stays where it stood, and the pen is drawn over it (2.8).
+
+**What stays on the screen.** A shut door keeps its chalk; a filled cage keeps its tag and its tally (section 1, "his
+colour grows"). So a fight that has shut two cells shows two cells' marks, and the last screen of a fight is the
+pinkest.
 
 ## Belongs to one work
 
@@ -371,6 +504,27 @@ Each with how to overrule it. The report of the style stage's second round gives
 9. **Captions are on the fights.** To overrule: `say` in `compose/screens.py`.
 10. **Carried from the first round:** pink is his and lemon is the Site's; his suit is the Site's teal; the hall moth
     is cream and lemon; a caged figure is one painted picture; the Porter's buttons are silver.
+
+Decided at T7, the slice (2026-12-11):
+
+11. **An old thing's attack is its worst, painted again (LN28).** The colour lines say "frightened" of every pose but
+    the attack, and each attack's words say its face outright, since a pose painted from the idle copies the idle's
+    face. To overrule: put the `*.afraid.png` in `rejected/gloss/` back in `raw/gloss` and run `pnpm art:finals`. The
+    fixer's: the Counting Man looms silent over him and the thousand eyes closes round him; to overrule, put the
+    `*.roar.png` and `*.reach.png` back the same way.
+    T7 r2: both attacks painted again, the eyes wide and glaring under angry brows (the lookers read the slits and
+    half-lids as sleepy); to overrule, put the `*.sleepy.png` back the same way.
+12. **The thing with a thousand eyes is a tall sack of chalk-white hide with emerald lids.** To overrule: its `look`
+    in the art tables and its colour line, then its four pictures.
+13. **The drain hands are four slate-teal arms out of one drain, and are not afraid of him.** To overrule: the same.
+14. **The Night Guard is the office guard, with a caged pose of his own** (the architect's decision 7). To overrule:
+    `THING_ART.guard` in the client's `shape.tsx`, and a night guard in the art tables.
+15. **The tin of chalk is struck** (the architect's decision 6): the game has no energy. To overrule: draw the days in
+    the tin in the client's `pen.tsx`.
+16. **On the pen, his pink is what he has done and hazard yellow is danger, kept small** (section 16). To overrule:
+    the two rules at the head of section 16, and the client's skin.
+17. **The office chair, the rat swarm and the Hall Monitor stay stand-ins** (the architect's decision 8). To overrule:
+    add them to the art tables and paint a batch.
 
 ## The blocks the catalog reads
 
@@ -438,8 +592,10 @@ adds it to the figure's description from the art tables. The Beast faces right; 
 
 - **The Beast**: His fur is deep plum violet with paler mauve tips, drawn as a few heavy locks. His eyes are white with dark green pupils, and his teeth are big, flat, square and white. His palms and the soles of his feet are pale lilac-grey. His boilersuit is the Site's own issue, a deep sea-green teal, with a plain rectangular patch on the chest scrubbed over in hot magenta pink chalk where a number was. A fat stick of hot magenta pink chalk (a cool bluish pink, never red, never coral) is tucked into the fur at the side of his head, and the fingertips of his right hand are dusted with the same pink. The pink is his alone.
 - **The Porter**: His long hall porter's coat and his peaked cap are a deep blue-violet, the coat's two rows of small round buttons and the cap's plain badge a pale silver, his narrow cuffs cream. His hair and his small clipped moustache are white. His skin is pale and cool, almost lilac-grey. His shoes are polished slate blue.
-- **The Counting Man**: Its hairless hide is a pale bone cream with a cool grey shade. Its huge hands and its forearms up to the elbows, and its feet up to the ankles, are a deep, strong ink blue (a cold cobalt blue, never purple, never black), as if it had dipped them in ink, with a clean edge where the blue stops. Its small round eyes are white with tiny ink-blue pupils, and the inside of its small mouth is pale mauve-grey. It is an old, dreadful thing that has always been the worst thing in the room, and it is frightened: the fear shows in its eyes and in how it holds its body, never in sweat drops, marks, symbols or lines drawn beside it. Nothing on it is pink.
-- **The Thing from the Bottom**: Its hide is a heavy pale grey with a faint cool sage-green cast, in thick loose folds, paler grey-green underneath. Every one of its many eyes is big and round and white, with a wide iris of bright, strong pool-tile cyan round a small deep-green pupil, each eye in a heavy lid of the same grey hide. It is an old, dreadful thing that has always been the worst thing in the room, and it is frightened: the fear shows in its eyes and in how it holds its body, never in sweat drops, marks, symbols or lines drawn beside it. Nothing on it is pink.
+- **The Counting Man**: Its hairless hide is a pale bone cream with a cool grey shade. Its huge hands and its forearms up to the elbows, and its feet up to the ankles, are a deep, strong ink blue (a cold cobalt blue, never purple, never black), as if it had dipped them in ink, with a clean edge where the blue stops. Its small round eyes are white with tiny ink-blue pupils, and the inside of its small mouth is pale mauve-grey. It is an old, dreadful thing that has always been the worst thing in the room. When it attacks it is at its worst, cold and dreadful, with no fear in it. In every other pose it is frightened of him: the fear shows in its eyes and in how it holds its body, never in sweat drops, marks, symbols or lines drawn beside it. Nothing on it is pink.
+- **The Thing from the Bottom**: Its hide is a heavy pale grey with a faint cool sage-green cast, in thick loose folds, paler grey-green underneath. Every one of its many eyes is big and round and white, with a wide iris of bright, strong pool-tile cyan round a small deep-green pupil, each eye in a heavy lid of the same grey hide. It is an old, dreadful thing that has always been the worst thing in the room. When it attacks it is at its worst, cold and dreadful, with no fear in it. In every other pose it is frightened of him: the fear shows in its eyes and in how it holds its body, never in sweat drops, marks, symbols or lines drawn beside it. Nothing on it is pink.
+- **The Thing with a Thousand Eyes**: Its hide is a pale, cool chalk white with a soft grey shade in its folds. Every one of its many eyelids is a strong, cold emerald green (a clear blue-green emerald, never lime, never yellow) with a curved row of short deep-green lashes on its edge, so that with its eyes shut it is dotted all over with green shut eyes; each eye, open, is white with a small emerald iris round a tiny deep-green pupil. Its long thin arms and fingers are the hide's chalk white. It is an old, dreadful thing that has always been the worst thing in the room. When it attacks it is at its worst, cold and dreadful, with no fear in it. In every other pose it is frightened of him: the fear shows in its eyes and in how it holds its body, never in sweat drops, marks, symbols or lines drawn beside it. Nothing on it is pink.
+- **Drain Hands**: Its long arms and hands are a cold, wet grey with a strong slate-teal cast, the colour of deep drain water, smooth, with pale grey nails. The drain is a flat round rim of slate-blue iron with its round grate tipped up against it, and the dark inside the drain is a deep bottle green. Nothing on it is pink.
 - **Ruth**: Her cardigan is slate blue over a pale cream staff shirt, her trousers slate grey, her flat shoes pale grey, and the lanyard round her neck holds a blank pale card. Her dark hair is a very deep night blue, tied in a low ponytail. Her skin is pale. Her fat ring binder is cream.
 - **Hall Moth**: Its fur is cream white. Its wings are a pale lemon yellow (a cool, greenish lemon, never gold, never orange), each forewing with one large round eye-spot of deep slate blue ringed in cream. Its legs, its feathery antennae and its big round glossy eyes are deep slate blue.
 - **Office Guard**: His uniform jacket, trousers and round helmet are slate blue, his shoulder flashes, belt and boots pale grey, with nothing written on them. His face is pale. The pole of his catch net is pale grey and its mesh grey-green.

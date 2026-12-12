@@ -1,0 +1,238 @@
+// Beast's one skin, the gloss (the T7 unit "look", 2026-12-11; docs/yard/beast/style/packet-gloss.md): flat gloss
+// colour under tube light, one even ink line of deep bottle green, and no black (the darkest tone is a deep green). The
+// Site is bright, cold and washable: pool-tile cyan, institutional green, cream, slate blue, night blue; hazard yellow
+// kept small. His hot magenta pink is his alone: his chalk, his tallies, his route, the play triangle, the tag on a cage.
+//
+// Every colour of the client lives here (the colour lint, packages/shell/test/theme.test.ts): the shell's tokens, the
+// game's own as `--game-<name>`, the inks the drawings made in code take theirs from (art.tsx, glyphs.tsx: `PALETTE`),
+// and the card's two slots (the Loud number and the punched tag), which draw in them.
+
+import type { CardFace, CardSlots, Skin, SkinSet } from "../../../packages/shell/src/game.ts";
+import { RARITY_WORDS } from "../../../packages/shell/src/ui/card/rarity.tsx";
+import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+
+/**
+ * The packet's inks (its style kit, `art-runs/yard-beast/style/gloss/compose/kit.py` and `frame.py`, by the names they
+ * have there), for every drawn part. Several carry a second name a reader of the packet would look for (`chalk` is his
+ * pink, `slate` the cell doors' steel, `hazard` the lemon).
+ */
+export const PALETTE = {
+  /** The one ink line round every shape: deep bottle green. */
+  ink: "#164234",
+  /** The Deep Cells' dark, never black. */
+  deep: "#184032",
+  /** His colour: hot magenta pink, a cool bluish pink. Nothing but his things wears it. */
+  pink: "#E23AAE",
+  chalk: "#E23AAE",
+  /** The light inside a stroke of his chalk. */
+  chalkLight: "#F8AADE",
+  /** His chalk a step lighter: the focus ring, which reads on the deep green and on paper alike. */
+  chalkBright: "#EC52BA",
+  paper: "#FAFAF2",
+  cream: "#F4EABE",
+  creamLight: "#F8F2D6",
+  /** Institutional green gloss paint. */
+  wall: "#96CDAA",
+  wallDark: "#78B892",
+  green: "#3CA06E",
+  /** Pool-tile cyan. */
+  tile: "#7ED0CE",
+  tileLight: "#A0DED8",
+  pool: "#96D6DC",
+  /** Blue-grey concrete. */
+  floor: "#88A0C8",
+  floorLight: "#9EB4D6",
+  concrete: "#546EA0",
+  carpet: "#7E96C4",
+  /** Slate-blue steel: the cell doors, the play disc, the guards' uniforms. */
+  door: "#566AB6",
+  slate: "#566AB6",
+  doorDark: "#3A4C96",
+  /** The slate steel a step lighter: the ring of rivets round the play disc. */
+  doorLight: "#8795C8",
+  ceiling: "#468068",
+  sage: "#88BA96",
+  hedge: "#2C7052",
+  teal: "#1E786E",
+  night: "#222870",
+  nightLight: "#3A4AA0",
+  dusk: "#684CB0",
+  /** The Site's hazard yellow: stripes, caution marks, the highlighter on the plan; never large. */
+  lemon: "#F4E25A",
+  hazard: "#F4E25A",
+  highlight: "#F6EC78",
+  steel: "#B8C4C0",
+  steelDark: "#7E8E8A",
+  lilac: "#C8B4E2",
+  lilacDark: "#9680BE",
+  /** His fur. */
+  plum: "#7A4A80",
+  plumLight: "#AA80B0",
+  /** The guards' grease pencil: a deep slate. */
+  grease: "#283E5C",
+  /** The guards' red pencil: the ring round a Hard room's cross on the plan, and nothing else (packet section 4). */
+  greaseRed: "#CE3440",
+  /** The plan's print: slate-blue lines on pale paper. */
+  print: "#4660AA",
+  printLight: "#BECAE6",
+  sheet: "#F7F6EC",
+  /** A room on the plan he can no longer reach: washed grey. */
+  grey: "#CED2D0",
+  /** The captions' box: the ink's own green. */
+  caption: "#103A2E",
+  /** The emergency strip along a wall's foot. */
+  strip: "#E2FCEE",
+  /** A white tube light; a dead one. */
+  tube: "#F0FFF6",
+  tubeDead: "#82A896",
+} as const;
+
+export type Ink = (typeof PALETTE)[keyof typeof PALETTE];
+
+const kebab = (s: string): string => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+
+/**
+ * The display face: DIN Alternate, the Site's signage. Its capitals rise 0.718 of its size and its line box puts the
+ * baseline 0.856 down a box one size high, so a word in a button stands in its middle (0.497) with no override (measured
+ * from the face's own tables, 2026-12-11). Words: Avenir Next. Both are the system's.
+ */
+export const FACES = {
+  display: '"DIN Alternate", "DIN Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif',
+  body: '"Avenir Next", Avenir, "Helvetica Neue", Arial, sans-serif',
+  mono: "Menlo, Consolas, monospace",
+} as const;
+
+export const gloss: Skin = {
+  id: "gloss",
+  title: "Gloss",
+  tokens: {
+    ink: PALETTE.ink,
+    paper: PALETTE.paper,
+    onPaper: PALETTE.ink,
+    ground: PALETTE.deep,
+    line: PALETTE.steel,
+    shadow: PALETTE.ink,
+    // His chalk is where he is and what he has picked (the here ring, a lifted card, a hovered control).
+    focus: PALETTE.chalkBright,
+    // The Site's highlighter: the rooms he can enter next on the plan ("Open now").
+    hot: { fill: PALETTE.lemon, text: PALETTE.ink },
+    // A button is the Site's teal gloss with paper words, flat (L61: panels stay flat).
+    button: { fill: PALETTE.teal, text: PALETTE.paper, frame: PALETTE.ink },
+    tip: { fill: PALETTE.paper, text: PALETTE.ink },
+    chip: { fill: PALETTE.paper, text: PALETTE.ink, frame: PALETTE.ink },
+    // A plate is flat paper with the ink line (packet section 8); his health green, a thing's slate blue, a boss's
+    // night blue, and Fright in his chalk where a bar shows it.
+    plate: { fill: PALETTE.paper, text: PALETTE.ink, frame: PALETTE.ink, trough: PALETTE.creamLight, back: PALETTE.paper, health: { hero: PALETTE.green, enemy: PALETTE.door, boss: PALETTE.nightLight, villain: PALETTE.dusk, fright: PALETTE.pink } },
+    // A card is paper with the ink line; its back the Site's steel. A rare card's frame and tag are his pink.
+    card: { fill: PALETTE.paper, text: PALETTE.ink, frame: PALETTE.ink, back: { fill: PALETTE.doorDark, text: PALETTE.paper }, rarity: { starter: PALETTE.ink, common: PALETTE.steelDark, uncommon: PALETTE.door, rare: PALETTE.pink, special: PALETTE.ink } },
+    // A struck figure flashes toward paper, never red; the light under whoever acts is the floodlight's pale cyan.
+    stage: { keyline: PALETTE.ink, flash: PALETTE.paper, pool: PALETTE.pool, dark: PALETTE.deep, rim: PALETTE.tileLight, shade: PALETTE.ink },
+    // His video (packet section 2): the site's paper page round the window, the window's thin line in the ink, his
+    // pink for the face's ring and the Route bar's fill, plain steel for its trough, captions cream on the ink's green.
+    frame: { page: PALETTE.paper, line: PALETTE.ink, mark: PALETTE.pink, trough: PALETTE.steel, caption: { fill: PALETTE.caption, text: PALETTE.paper } },
+  },
+  fonts: {
+    faces: FACES,
+    load: (fonts) => loadFaces(fonts, ['700 20px "DIN Alternate"', '400 16px "Avenir Next"', '600 16px "Avenir Next"']),
+  },
+  game: {
+    // The template's grid (grid.tsx), while a page still draws it.
+    wall: PALETTE.wall,
+    floor: PALETTE.floor,
+    sky: PALETTE.night,
+    block: PALETTE.wallDark,
+    deep: PALETTE.deep,
+    hollow: PALETTE.caption,
+    lit: PALETTE.tileLight,
+    // Under the hand: the room's own floor, no dark panel (packet section 8).
+    band: PALETTE.floor,
+    // Every ink by name: `--game-ink-pink`, `--game-ink-chalk-light`...
+    ...Object.fromEntries(Object.entries(PALETTE).map(([k, v]) => [`ink-${kebab(k)}`, v])),
+  },
+  card: { cost: (f) => <Loud face={f} />, rarity: (f) => <Tag face={f} /> },
+};
+
+/** The template's drawing inks, by its names, in the gloss's: what a file of the client that draws in code may read. */
+export const DRAW = { ground: PALETTE.floor, wall: PALETTE.wall, line: PALETTE.ink, paper: PALETTE.paper, ink: PALETTE.ink, hero: PALETTE.plum, enemy: PALETTE.door, boss: PALETTE.nightLight, light: PALETTE.lemon } as const;
+
+export const skins: SkinSet = { skins: [gloss], pick: () => gloss };
+
+// ---- the card's slots -------------------------------------------------------------------------------------------------
+
+/**
+ * A speaker with as many sound waves as the card is loud (none for a quiet card): 0, 1 for 1 or 2, 2 for 3 or 4, 3 for
+ * more. In a 24-unit box, its cone in the current colour.
+ */
+export function speakerSvg(loud: number): string {
+  const waves = loud <= 0 ? 0 : loud <= 2 ? 1 : loud <= 4 ? 2 : 3;
+  const cone = `<path d="M3 9.2h3.6L12 4.6v14.8L6.6 14.8H3Z" fill="currentColor"/>`;
+  const arcs = [
+    "M15.2 9.4a3.6 3.6 0 0 1 0 5.2",
+    "M17.6 7a7 7 0 0 1 0 10",
+    "M20 4.6a10.4 10.4 0 0 1 0 14.8",
+  ]
+    .slice(0, waves)
+    .map((d) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`)
+    .join("");
+  return cone + arcs;
+}
+
+/**
+ * The Loud number in the cost slot: a speaker and the number in the ink, on paper. A quiet card (0) draws the speaker
+ * alone; a card with no cost draws nothing. Its tooltip says what the number does, in the pen's own words
+ * (mechanics/pen/words.ts: "Loud is a card's noise").
+ */
+export function Loud(props: { readonly face: CardFace; readonly small?: boolean }) {
+  const n = props.face.cost;
+  const quiet = n !== null && n <= 0;
+  const tip = useTip(quiet ? { title: "Quiet", line: "Playing it frightens nothing." } : { title: `Loud ${n ?? 0}`, line: `As it is played, every loose thing takes ${n ?? 0} Fright.` }, { focusable: false });
+  if (n === null) return null;
+  return (
+    <span
+      {...tip}
+      className="display"
+      data-loud={n}
+      role="img"
+      aria-label={quiet ? "Quiet" : `Loud ${n}`}
+      style={{ display: "inline-flex", alignItems: "center", gap: 1, flex: "none", height: props.small === true ? 20 : 24, padding: quiet ? "0 3px" : props.small === true ? "0 4px 0 2px" : "0 6px 0 3px", borderRadius: 12, background: PALETTE.ink, color: PALETTE.paper, fontSize: props.small === true ? 14 : 18, lineHeight: 1 }}
+    >
+      <svg width={props.small === true ? 14 : 18} height={props.small === true ? 14 : 18} viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: speakerSvg(n) }} />
+      {!quiet && <span>{n}</span>}
+    </span>
+  );
+}
+
+/** Holes punched in a card's tag by rarity: none for a starter or a card given. */
+export const TAG_HOLES: Readonly<Record<CardFace["rarity"], number>> = { starter: 0, special: 0, common: 1, uncommon: 2, rare: 3 };
+
+const TAG_WORDS: Readonly<Record<"common" | "uncommon" | "rare", { readonly title: string; readonly line: string }>> = {
+  common: { title: "Common", line: "Offered most often of all cards." },
+  uncommon: RARITY_WORDS.uncommon,
+  rare: RARITY_WORDS.rare,
+};
+
+/** The tag's ink by rarity: steel, the doors' slate blue, his pink. */
+export const TAG_INK: Readonly<Record<"common" | "uncommon" | "rare", string>> = { common: PALETTE.steel, uncommon: PALETTE.door, rare: PALETTE.pink };
+
+/**
+ * The punched tag (packet section 3): a paper tag hung on its string from the card's top edge near its right corner,
+ * with one, two or three holes. It hangs above the title bar, so it covers no word on the card.
+ */
+function Tag(props: { readonly face: CardFace }) {
+  const r = props.face.rarity;
+  const holes = TAG_HOLES[r];
+  const words = r === "common" || r === "uncommon" || r === "rare" ? TAG_WORDS[r] : { title: "", line: "" };
+  const tip = useTip(words, { focusable: false });
+  if (holes === 0 || !(r === "common" || r === "uncommon" || r === "rare")) return null;
+  const ink = TAG_INK[r];
+  const hole = (i: number) => <circle key={i} cx={7} cy={8 + i * 5} r={1.6} fill={PALETTE.ink} />;
+  return (
+    <span {...tip} data-rarity-mark={r} role="img" aria-label={words.title} style={{ position: "absolute", right: 12, top: -14, width: 14, height: 26, zIndex: 1 }}>
+      <svg width={14} height={26} viewBox="0 0 14 26" style={{ display: "block", overflow: "visible" }} aria-hidden="true">
+        <path d="M1 3.5L7 0.6L13 3.5V21.5L7 25.2L1 21.5Z" fill={ink} stroke={PALETTE.ink} strokeWidth={1.2} strokeLinejoin="round" />
+        {Array.from({ length: holes }, (_, i) => hole(i))}
+      </svg>
+    </span>
+  );
+}

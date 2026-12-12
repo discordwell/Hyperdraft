@@ -199,11 +199,11 @@ describe("N6: a hider's hidden intent is explained, and finding it is told", () 
 });
 
 describe("N1 and N8: a burst says what it costs, and why the door cannot be shut", () => {
-  it("a moth held in a pen of no bars: the press line says the door cannot be shut, and a note says what bursts out runs back in", () => {
+  it("a moth held in a pen of no bars: the press line says the door cannot be shut, and a note says what a burst leaves", () => {
     const s = edit(packFight("moths", ["duck", "duck", "duck", "duck", "duck"]), (es, p) => holdIn(es, p, es.enc.enemies[0]!.uid), pack);
     const lines = screen(s);
     expect(lines.find((l) => l.includes("At the press"))).toMatch(/it bursts, so the door cannot be shut\.$/);
-    expect(lines).toContain("  Note: a burst lets out everything in the pen with its Fright kept, so it runs straight back in at the next press, against no bars.");
+    expect(lines).toContain("  Note: a burst takes every bar and lets out everything in the pen, back down to half its nerve with its panic gone, so it must be frightened again before it runs back in. It comes out riled, and each burst of a fight riles harder than the last.");
   });
 });
 
@@ -220,7 +220,7 @@ describe("N3 and S17: what frightens a thing at the press is named", () => {
 });
 
 describe("N5: the pot and Hype are shown at 0 once the deck holds a card that names them", () => {
-  it("a deck with A Prize Nobody Asked For shows the pot, and what it does, before a prize is put in", () => {
+  it("a deck with A Prize Nobody Wanted shows the pot, and what it does, before a prize is put in", () => {
     const lines = screen(packFight("moths", ["prize", "duck", "duck", "duck", "duck"]));
     // Before the fix the pot showed only above 0, so a card that named it was weighed with no word of what it is.
     expect(lines.some((l) => l.startsWith("  Pot: 0. At the press it pays"))).toBe(true);

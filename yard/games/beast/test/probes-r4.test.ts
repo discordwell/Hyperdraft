@@ -86,7 +86,7 @@ describe("R1, the pot: the arranged pot covers a grown thing's gap", () => {
   // Cause: a prize of 5 made two prizes and a doubling 20, short of a fresh moth's 24 at Act 2's size, so the pot lured
   // only things already near their nerve and was spent on them at every press (usage at Act 2: the pot at 10 to 14 when
   // its scalers were played). At 8, the same turn covers a fresh moth's gap, and the moth pushes nothing.
-  it("two A Prize Nobody Asked For and a Raise the Stakes bring a fresh Hall Moth of Act 2's size in at the press, pushing nothing", () => {
+  it("two A Prize Nobody Wanted and a Raise the Stakes bring a fresh Hall Moth of Act 2's size in at the press, pushing nothing", () => {
     const { game, s, uids } = sizedFight(2, "moths", ["prize", "prize", "raise_stakes", "duck", "duck", "duck", "duck", "duck"], ["prize", "prize", "raise_stakes"]);
     const after = playAll(game, s, uids, "hold");
     const p = penIn(after, game);

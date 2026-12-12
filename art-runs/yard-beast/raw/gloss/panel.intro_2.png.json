@@ -1,0 +1,24 @@
+{
+ "out": "art-runs/yard-beast/raw/gloss/panel.intro_2.png",
+ "prompt": "The reference images show the people in this picture: the first shows the Beast, a huge shaggy monster, the second shows the Porter, a small neat old porter in a long coat and peaked cap. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nA long block of cells at night, dim, lit only by pale green-white emergency strips along the foot of the walls; all the way down the block every slate-blue steel cell door stands wide open. In the front, seen from behind and a little to one side, a small, neat, very old man in a long deep blue-violet porter's coat and peaked cap holds one cell door wide open with one outstretched arm, his other hand folded behind his back, his head tilted, smiling politely at the door; his small polite smile shows in profile. In the dark of that cell, beyond the open door, a huge shaggy plum-furred monster in a teal boilersuit far too small for him sits up on a narrow bunk, two small eyes and a wide grin of square white teeth showing, looking out at the old man; the cell's wall behind him is covered in rows of hot magenta pink chalk tally marks. The dark is a deep green. Seen from the hall, close behind the old man.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. A few large flat shapes. What is funny is seen whole from across the room; what is frightening is seen close. The place takes its colour from its own tile, gloss paint, concrete and sky, under flat bright tube light; where it is dark, the dark is a deep green or a deep night blue. No hot colour is anywhere in the picture unless the scene names it, and then only on the things it names.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-beast/raw/gloss/sheet.player.png",
+   "sha256": "05855b76876fa6f6ceb9721654fd637507a333b7b7ef61d8e74be0693bddf679"
+  },
+  {
+   "path": "art-runs/yard-beast/raw/gloss/sheet.villain.png",
+   "sha256": "7b23119f4ea18548ac20966bc1e806879f0a9cd0a832adf19b705cea81ac2830"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "b576eb7b2819e6c772886e2f47674a71317efb5badbf20e26a02d4492fe12741",
+ "generation_id": "f95b678c-732a-423b-8e3a-a65850e6305c",
+ "session_rollout": "~/.codex/sessions/2026/12/11/rollout-2026-12-11T06-31-29-01a26516-4913-7902-9ab1-339a49502c6e.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26516-4913-7902-9ab1-339a49502c6e/exec-9351cba8-7b79-47cc-ad00-b05608b18621.png",
+ "wall_seconds": 61.3,
+ "tool_seconds": 35.2
+}

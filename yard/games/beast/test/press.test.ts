@@ -74,17 +74,18 @@ function promise4(p: PressFn): void {
   expect(b.pen.bars).toBe(0);
   expect(b.pen.inside).toEqual([]);
   expect(b.board.map((x) => x.uid)).toEqual([1, 2]);
-  expect([b.fright(1), b.fright(2)]).toEqual([8, 13]);
-  expect(b.pen.past).toEqual({ "2": 3 });
+  // Out at half their nerve, the chair's panic gone (T7 r4, LN156: a burst that kept the Fright ran back in at every press).
+  expect([b.fright(1), b.fright(2)]).toEqual([4, 5]);
+  expect(b.pen.past).toEqual({});
   // Out, they act this turn half again as hard: riled through the port, and named in the pen for the turn.
   expect([b.thing(1).riled, b.thing(2).riled]).toEqual([true, true]);
   expect(sorted(b.pen.riled)).toEqual([1, 2]);
   expect(b.said("burst")).toEqual([{ ev: "burst", n: 2 }]);
-  // Still at their nerve, both run straight back in at the next press, pushing 13 again: 13 bars hold them.
+  // Under their nerve, neither runs back in at the next press, whatever the bars: they must be frightened again.
   b.pen.bars = 13;
   const rc = p(b.pen, "hold", b.port, T, NO_TROPHIES);
-  expect(sorted(rc.ran)).toEqual([1, 2]);
-  expect(sorted(rc.held)).toEqual([1, 2]);
+  expect(rc.ran).toEqual([]);
+  expect(rc.held).toEqual([]);
 }
 
 /** Promise 5: a shut door catches everything in a holding pen as one cell; held, each loses its next move. */
@@ -214,14 +215,15 @@ function promise24(p: PressFn): void {
   expect(p(b.pen, "hold", b.port, T, NO_TROPHIES).burst).toEqual([1]);
   const c = scared(9);
   expect(p(c.pen, "hold", c.port, T, NO_TROPHIES).held).toEqual([1]);
-  // A burst lets it out with its Fright, panic and all (promise 4): it runs straight back in pushing 9, so 8 bars burst
-  // and 9 hold it.
-  expect(b.fright(1)).toBe(11);
-  expect(b.pen.past).toEqual({ "1": 3 });
+  // A burst spends it (promise 4, T7 r4): out at half its nerve, its panic gone, the moth does not run back in.
+  expect(b.fright(1)).toBe(4);
+  expect(b.pen.past).toEqual({});
   b.pen.bars = 8;
-  expect(p(b.pen, "hold", b.port, T, NO_TROPHIES).burst).toEqual([1]);
-  b.pen.bars = 9;
-  expect(p(b.pen, "hold", b.port, T, NO_TROPHIES).held).toEqual([1]);
+  expect(p(b.pen, "hold", b.port, T, NO_TROPHIES).ran).toEqual([]);
+  // In the pen and held, it keeps its panic: frightened 3 past again, 8 bars burst and 9 hold it.
+  const d = scared(9);
+  expect(p(d.pen, "hold", d.port, T, NO_TROPHIES).held).toEqual([1]);
+  expect(d.pen.past).toEqual({ "1": 3 });
 }
 
 /** Promise 25: what a thing takes of the prize, it does not push with. */
@@ -289,8 +291,8 @@ const potStaysWhole: PressFn = (pen, door, port, t, r) => {
   pen.pot = pot;
   return out;
 };
-/** A press whose burst calms what it lets out to half its nerve, its panic gone (the burst fork's arm T5 r1 did not take). */
-const burstCalms: PressFn = (pen, door, port, t, r) => press(pen, door, port, { ...t, burst: "half" }, r);
+/** A press whose burst lets things out with their Fright kept (the arm T5 r1 took, the owner's soft lock; LN152). */
+const burstKeeps: PressFn = (pen, door, port, t, r) => press(pen, door, port, { ...t, burst: "stays" }, r);
 /** A rattle whose Safe things take nothing. */
 const safeRattlesNothing: typeof rattle = (pen, port, t, r) => rattle(pen, port, { ...t, rattle: { ...t.rattle, safe: 0 } }, r);
 /** A press that locks at a hundred whatever the variant. */
@@ -314,13 +316,13 @@ const prizePushed: PressFn = (pen, door, port, t, r) => press(pen, door, port, {
 
 describe("the press's promises on a fake room (synthesis 19.2)", () => {
   it("promise 3: at the press the loose things at their nerve run, and the pot brings in the rest nearest first, each taking what it was short by", () => promise3(press));
-  it("promise 4: the pen holds while its bars meet the push; short, it bursts: bars 0, everything out, riled, its Fright kept", () => promise4(press));
+  it("promise 4: the pen holds while its bars meet the push; short, it bursts: bars 0, everything out, riled, at half its nerve", () => promise4(press));
   it("promise 5: a shut door catches a holding pen as one cell, bars 0; a held door costs each thing in it its next move", () => promise5(press));
   it("promise 6: every held thing rattles the bars by its class, a day chalked for each bar taken", () => promise6(rattle));
   it("promise 7: at each turn's start each loose thing takes one Fright for each thing in the pen", () => promise7(scarecrow));
   it("promise 8: a hundred days lock the door whatever the bars; under count-up nothing locks and every ten days are a bar", () => promise8(press));
   it("promise 9: days rise only by bars rattled away, never by a turn passing or on an empty pen; days and the pot last", () => promise9(rattle));
-  it("promise 24: Fright past the nerve is panic, pushed with in the pen as long as the thing keeps it, through a burst", () => promise24(press));
+  it("promise 24: Fright past the nerve is panic, pushed with in the pen as long as the thing keeps it; a burst spends it", () => promise24(press));
   it("promise 25: what a thing takes of the prize, it does not push with, until a burst spends it", () => promise25(press));
   it("promise 21 (the press's part): the Porter is never frightened and walks into an empty pen held open with nothing else loose", () => promise21(press));
 });
@@ -329,8 +331,8 @@ describe("the deliberate breaks (synthesis 19.3), each a planted copy", () => {
   it("break: a pot that stays whole after it brings a thing in, caught by promise 3", () => {
     expect(() => promise3(potStaysWhole)).toThrow();
   });
-  it("break: a burst that calms what it lets out, caught by promise 4", () => {
-    expect(() => promise4(burstCalms)).toThrow();
+  it("break: a burst that keeps the Fright of what it lets out (the owner's soft lock), caught by promise 4", () => {
+    expect(() => promise4(burstKeeps)).toThrow();
   });
   it("break: a Safe thing that rattles nothing, caught by promise 6", () => {
     expect(() => promise6(safeRattlesNothing)).toThrow();
@@ -435,16 +437,19 @@ describe("the press's other rules", () => {
     expect([low.fright(1), low.thing(1).riled]).toEqual([0, true]);
   });
 
-  it("a burst out of turn (the Porter's open) is the press's burst: bars 0, everything out, riled, its Fright kept", () => {
+  it("a burst out of turn (the Porter's open) is the press's burst: bars 0, everything out, riled, at half its nerve", () => {
     const room = fakeRoom(penWith({ bars: 30, pot: 4 }), [{ nerve: 8, strain: 2, fright: 11 }, { nerve: 10, strain: 2, fright: 10 }, { nerve: 20, strain: 2 }], [1, 2]);
     room.pen.took["2"] = 3;
     expect(burstPen(room.pen, room.port, T)).toEqual([1, 2]);
-    expect([room.pen.bars, room.pen.inside, room.pen.took, room.pen.past, room.pen.pot]).toEqual([0, [], {}, { "1": 3 }, 4]);
-    expect([room.fright(1), room.fright(2), room.fright(3)]).toEqual([11, 10, 0]);
-    // Under the arm T5 r1 did not take, the same burst calms them to half their nerve, their panic gone.
-    const half = fakeRoom(penWith({ bars: 30 }), [{ nerve: 8, strain: 2, fright: 11 }, { nerve: 10, strain: 2, fright: 10 }], [1, 2]);
-    burstPen(half.pen, half.port, { ...T, burst: "half" });
-    expect([half.fright(1), half.fright(2), half.pen.past]).toEqual([4, 5, {}]);
+    expect([room.pen.bars, room.pen.inside, room.pen.took, room.pen.past, room.pen.pot]).toEqual([0, [], {}, {}, 4]);
+    expect([room.fright(1), room.fright(2), room.fright(3)]).toEqual([4, 5, 0]);
+    // Under the arm T5 r1 took (stays), the same burst kept their Fright, panic and all; under "spent" only the panic goes.
+    const stays = fakeRoom(penWith({ bars: 30 }), [{ nerve: 8, strain: 2, fright: 11 }, { nerve: 10, strain: 2, fright: 10 }], [1, 2]);
+    burstPen(stays.pen, stays.port, { ...T, burst: "stays" });
+    expect([stays.fright(1), stays.fright(2), stays.pen.past]).toEqual([11, 10, { "1": 3 }]);
+    const spent = fakeRoom(penWith({ bars: 30 }), [{ nerve: 8, strain: 2, fright: 11 }, { nerve: 10, strain: 2, fright: 10 }], [1, 2]);
+    burstPen(spent.pen, spent.port, { ...T, burst: "spent" });
+    expect([spent.fright(1), spent.fright(2), spent.pen.past]).toEqual([8, 10, {}]);
     expect(room.board.map((x) => x.riled)).toEqual([true, true, false]);
     expect(room.said("burst")).toEqual([{ ev: "burst", n: 2 }]);
   });
@@ -482,7 +487,9 @@ describe("the press's other rules", () => {
 });
 
 describe("the trophies that change the press (synthesis 7.3)", () => {
-  it("The One with the High Ceiling: a short pen never bursts and cannot be shut; what is in it keeps its move, rattles twice as hard, and walks out at its nerve once the last bar goes", () => {
+  // Regression (looker-rules and the first-timer, T7 r5, 2026-12-12): what walked out kept its Fright, 1 past its nerve
+  // here, so it ran back in at the next press: the relapse LN156 took off the burst.
+  it("The One with the High Ceiling: a short pen never bursts and cannot be shut; what is in it keeps its move, rattles twice as hard, and walks out back down to half its nerve once the last bar goes", () => {
     const r = rules({ ceiling: true });
     const room = fakeRoom(penWith({ bars: 5 }), [{ nerve: 8, strain: 6, fright: 9, cls: "euclid" }]);
     const first = press(room.pen, "shut", room.port, T, r);
@@ -495,7 +502,7 @@ describe("the trophies that change the press (synthesis 7.3)", () => {
     room.events.length = 0;
     rattle(room.pen, room.port, T, r);
     expect([room.pen.bars, room.pen.days, room.pen.inside]).toEqual([0, 5, []]);
-    expect([room.fright(1), room.thing(1).riled]).toEqual([9, false]);
+    expect([room.fright(1), room.thing(1).riled]).toEqual([4, false]);
     // The walk-out is told: the narration and the screen hear it (the integrator, 2026-12-10, at unit press's ask).
     expect(room.events).toEqual([{ ev: "rattled", n: 1, foe: 1 }, { ev: "chalked", n: 5 }, { ev: "walked", n: 1 }]);
     // A pen that holds rattles as ever, and shuts.

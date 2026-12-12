@@ -60,27 +60,50 @@ const viewOf = (port: PressPort, uid: number): ThingView => {
  * The pen bursts (2.4 step 3; the Porter's *After you*, 10.4): its bars go, and everything in it is out, riled for the
  * things' turn, its share of the prize spent. By `t.burst`: "half", each falls to half its nerve, its panic gone;
  * "braver", the port cannot raise a nerve, so each falls to a quarter of it, three quarters from running again, as
- * sim.py's nerve a quarter higher at half of the old one; "stays", each keeps its Fright, panic and all. A thing already
- * under that keeps its Fright (sim.py's `min`). Emits `burst` (n the things let out) and returns them.
+ * sim.py's nerve a quarter higher at half of the old one; "stays", each keeps its Fright, panic and all; "spent", each
+ * loses its panic and stays at its nerve (T7 r4's probe arm, LN156). A thing already under that keeps its Fright
+ * (sim.py's `min`). The pack plays "half" since T7 r4 (tuning.ts). Emits `burst` (n the things let out) and returns them.
+ *
+ * Each burst of a fight costs more than the last, without limit (T5 r4 S21, LN43): the k-th lets what it holds out
+ * riled by k halves of its shown hit, half again as hard at the first, twice as hard at the second. Under "stays" a
+ * burst keeps the Fright, so a push past every bar a hand can raise bursts at every press; with the same riled hit each
+ * time, a deck whose Block covered it could neither cage nor fall, and the fight never ended (Cell Nine, Hard seed
+ * 1001515). Growing hits end it: a deck that cannot cage loses. Making what bursts harder to hold (its push up a point
+ * each burst) was read beside it and changed nothing, since that push was already past every hand (synthesis 2.4).
  */
 export function burstPen(pen: PenState, port: PressPort, t: PenTuning): number[] {
   const out = pen.inside.map((u) => viewOf(port, u));
+  // A save from before S21 has no count: its fight had burst no more than the rules then told it.
+  pen.bursts = (pen.bursts ?? 0) + 1;
+  // The burst is told before what it does to each thing: its calm, then its riled hit (the looker-screen, T7 r5,
+  // 2026-12-12: "Hall Moth mends 4, to 4." came before "The pen bursts").
+  port.emit("burst", out.length);
   for (const x of out) {
-    const k = key(x.uid);
-    const left = x.nerve - x.fright + panicOf(pen, x.uid);
-    delete pen.took[k];
-    if (t.burst !== "stays") {
-      const calm = x.nerve - idiv(x.nerve, t.burst === "half" ? 2 : 4);
-      delete pen.past[k];
-      if (left < calm) port.restoreNerve(x.uid, calm);
-    }
-    port.rile(x.uid);
+    letOut(pen, port, t, x);
+    port.rile(x.uid, pen.bursts);
     if (!pen.riled.includes(x.uid)) pen.riled.push(x.uid);
   }
   pen.bars = 0;
   pen.inside = [];
-  port.emit("burst", out.length);
   return out.map((x) => x.uid);
+}
+
+/**
+ * A thing let out of the pen, by a burst or by a walk under the Ceiling: its share of the prize and (but under `stays`)
+ * its panic gone, and under `half` (or `braver`) its Fright down to half (a quarter) of its nerve, so it never runs back
+ * in from Fright that had already landed (LN156 (1)). Regression (looker-rules and the first-timer, T7 r5, 2026-12-12):
+ * under the Ceiling a moth 10 past its nerve walked out with its Fright kept and ran back in at the next press, the
+ * relapse LN156 took off the burst (Loud-first player, Hard starter and the Ceiling: 1,355 relapses in 525 fights).
+ */
+function letOut(pen: PenState, port: PressPort, t: PenTuning, x: ThingView): void {
+  const k = key(x.uid);
+  const left = x.nerve - x.fright + panicOf(pen, x.uid);
+  delete pen.took[k];
+  if (t.burst !== "stays") delete pen.past[k];
+  if (t.burst === "half" || t.burst === "braver") {
+    const calm = x.nerve - idiv(x.nerve, t.burst === "half" ? 2 : 4);
+    if (left < calm) port.restoreNerve(x.uid, calm);
+  }
 }
 
 /** A thing goes into the pen: the pot's share taken (its last nerve lowered through the port), its event emitted. */
@@ -168,8 +191,10 @@ export const press: PressFn = (pen, door, port, t, r) => {
     cell.push(...pen.inside);
     const kinds = [...new Set(inside.map((x) => x.enemy))];
     const made: Cell = { heads: cell.length, kinds, days: pen.days };
+    // The Old Padlock: the first door shut each fight leaves its bars standing, said in the shut's line (T5 r4, S25).
+    const kept = r.padlock && !pen.spent.padlock;
     // A lock is told once, as `locked` (T5 r3, S19: "The door locks by itself on two" and then "The door shuts on two").
-    if (!locked) port.emit("shut", cell.length);
+    if (!locked) port.emit("shut", cell.length, undefined, kept && pen.bars > 0 ? "padlock" : undefined);
     port.cage(cell);
     pen.cells.push(made);
     pen.inside = [];
@@ -177,14 +202,13 @@ export const press: PressFn = (pen, door, port, t, r) => {
       delete pen.took[key(u)];
       delete pen.past[key(u)];
     }
-    // The Old Padlock: the first door shut each fight leaves its bars standing.
-    if (r.padlock && !pen.spent.padlock) pen.spent.padlock = true;
+    if (kept) pen.spent.padlock = true;
     else pen.bars = 0;
-    // The Tally Stick: each thing shut in leaves days on the next door by its class.
+    // The Tally Stick: each thing shut in leaves days on the next door by its class, told by its name (S25).
     const tally = r.tallyStick ? inside.reduce((n, x) => n + t.tallyStick[x.cls], 0) : 0;
     if (tally > 0) {
       pen.days += tally;
-      port.emit("chalked", pen.days);
+      port.emit("chalked", pen.days, undefined, "tally_stick");
     }
   } else {
     for (const u of pen.inside) {
@@ -203,7 +227,7 @@ export const press: PressFn = (pen, door, port, t, r) => {
  * thing takes its class's rattle off the bars, and a day is chalked for each bar taken (`rattled`, `chalked`). With
  * `pen.still` nothing rattles, and `still` clears. In the count-up variant the days' bars are not the rattle's to take.
  * The One with the High Ceiling: a pen short of its push rattles twice as hard, and once the rattle has taken its last
- * bar, or a short pen has none left to take, everything in it walks out at its nerve, neither riled nor calmer.
+ * bar, or a short pen has none left to take, everything in it walks out, not riled, calmed as a burst's are (`letOut`).
  */
 export function rattle(pen: PenState, port: PressPort, t: PenTuning, r: PressRules): void {
   if (pen.still) {
@@ -232,7 +256,7 @@ export function rattle(pen: PenState, port: PressPort, t: PenTuning, r: PressRul
   // finding 1: it held for ever, rattling nothing).
   if (r.ceiling && pen.bars === 0 && (chalked > 0 || short)) {
     port.emit("walked", pen.inside.length);
-    for (const u of pen.inside) delete pen.took[key(u)];
+    for (const u of pen.inside) letOut(pen, port, t, viewOf(port, u));
     pen.inside = [];
   }
 }
@@ -278,6 +302,6 @@ export function shakeAll(pen: PenState, port: PressPort, t: PenTuning): void {
 export function emptyPen(written: number): PenState {
   return {
     bars: 0, inside: [], days: 0, pot: 0, hype: 0, megaphone: false, chain: 0, still: false, past: {}, took: {}, found: [], riled: [],
-    forcedShut: false, cells: [], written, spent: { padlock: false, biscuit: false, bullhorn: false }, playedThisTurn: 0,
+    forcedShut: false, cells: [], written, spent: { padlock: false, biscuit: false, bullhorn: false }, playedThisTurn: 0, bursts: 0,
   };
 }

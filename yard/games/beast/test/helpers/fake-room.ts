@@ -30,6 +30,8 @@ export type FakeThing = {
   /** Lost its next move (core `hesitate`). */
   held: boolean;
   riled: boolean;
+  /** The halves of its shown hit a burst riled it by: 1 at a fight's first burst, 2 at its second (S21). */
+  riledHalves: number;
   shaken: boolean;
 };
 
@@ -69,7 +71,7 @@ export function fakeRoom(pen: PenState, specs: readonly ThingSpec[], inside: rea
     if (fright > s.nerve) pen.past[key(uid)] = fright - s.nerve;
     return {
       uid, enemy: s.enemy ?? `thing${uid}`, nerve: s.nerve, left: s.nerve - Math.min(fright, s.nerve), strain: s.strain,
-      cls: s.cls ?? "safe", porter: s.porter ?? false, held: false, riled: false, shaken: false,
+      cls: s.cls ?? "safe", porter: s.porter ?? false, held: false, riled: false, riledHalves: 0, shaken: false,
     };
   });
   pen.inside.push(...inside);
@@ -108,8 +110,10 @@ export function fakeRoom(pen: PenState, specs: readonly ThingSpec[], inside: rea
     hold: (uid) => {
       onBoard(uid).held = true;
     },
-    rile: (uid) => {
-      onBoard(uid).riled = true;
+    rile: (uid, halves) => {
+      const x = onBoard(uid);
+      x.riled = true;
+      x.riledHalves = halves;
     },
     shake: (uid, on) => {
       onBoard(uid).shaken = on;

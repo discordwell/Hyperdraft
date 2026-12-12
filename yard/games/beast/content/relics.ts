@@ -25,10 +25,14 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   // 7.3: lift a limit of the pen, each keeping a price.
   ceiling: {
     name: "The One with the High Ceiling",
-    says: "The pen never bursts: what the bars cannot hold stays in, keeps its moves and rattles twice as hard. A pen short of what it holds cannot be shut, and when its last bar is gone, everything in it walks out at its nerve.",
+    // What walks out calms as a burst's does (press.ts `letOut`; T7 r5, 2026-12-12: with its Fright kept it ran back in at
+    // the next press, the relapse LN156 took off the burst).
+    says: "The pen never bursts: what the bars cannot hold stays in, keeps its moves and rattles twice as hard. A pen short of what it holds cannot be shut, and when its last bar is gone, everything in it walks out, back down to half its nerve.",
     rarity: "rare",
   },
-  indoor: { name: "Indoor Voice", says: `Your first card each turn is quiet, and your last is ${PEN_TUNING.indoorLast === 1 ? "one" : PEN_TUNING.indoorLast} louder.`, rarity: "uncommon" },
+  // Said as the press does it (the first-timer, T7 r4, 2026-12-12): "your last is one louder" read as the last card's own
+  // Loud, so a lone quiet card was expected to frighten no one, and its Fright landed on every loose thing as the turn ended.
+  indoor: { name: "Indoor Voice", says: `Your first card each turn makes no noise. If you played a card this turn, every loose thing takes ${PEN_TUNING.indoorLast} more Fright as you end it.`, rarity: "uncommon" },
   padlock: { name: "The Old Padlock", says: "The first door you shut each fight leaves its bars standing.", rarity: "uncommon" },
   // 7.3: feed a route's count and never hand it over (Nan's three things, one a route).
   tally_stick: { name: "The Tally Stick", says: `Each thing you shut in chalks days on the door by its class: ${tally}.`, rarity: "common" },
