@@ -301,17 +301,17 @@
       }
     },
     "T7": {
-      "status": "running",
-      "round": 3,
+      "status": "ready",
+      "round": 4,
       "part": 0,
       "role": "look-fix",
       "why": "the gate failed: screen.harder-way (fail: the harder way Go to the Hard fight pays nothing beyond a plain way that a word could draw (relic choices 1, card choices 1)); screen.truth (fail: the intent of e1 holds 10 and draws 6)",
       "work": [
         "look-fix"
       ],
-      "run": "wf_977339b2-ed4",
-      "started": "2026-12-12T01:04:12.261Z",
-      "progress": "2026-12-12T01:04:12.261Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-12T04:12:38.232Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -319,7 +319,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 2,
+        "fix": 3,
         "premise": false,
         "look": 0,
         "redo": 0,
