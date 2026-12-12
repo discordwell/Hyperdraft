@@ -127,6 +127,18 @@ export type CardFact = {
   readonly edge: Probe;
   /** What stands over its left edge or its middle, each once; never a veil. */
   readonly coveredBy: readonly Hit[];
+  /**
+   * Its title as drawn (`[data-card-name]`), where it is in sight: its words, each word a line breaks inside other than
+   * at a hyphen (`broken`), and whether its box cuts its words (`cut`). Absent with no title in sight, and in a file read
+   * before the walker read it (ask T7-name-break).
+   */
+  readonly title?: { readonly words: string; readonly broken: readonly string[]; readonly cut: boolean };
+  /**
+   * How far its rules text's words, glyphs among them, stand past their box at most, in window px (0: inside it), where
+   * the text is in sight. Absent with no text in sight, and in a file read before the walker read it (ask
+   * T7-names-width: a run no line breaks inside ran 4 to 12 px past a face's edge, and the fit read height alone).
+   */
+  readonly wordsPast?: number;
 };
 
 export type TextRun = {
@@ -538,6 +550,36 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
     const coveredBy: Hit[] = [];
     if (!edge.own && edge.by !== null && !edge.by.veil) pushHit(coveredBy, edge.by);
     if (!mOwn && mh !== null && mh.closest("[data-veil]") === null) pushHit(coveredBy, hitOf(mh, { id: covered, el })!);
+    // The title: each word a line breaks inside, but at a hyphen it draws or a soft hyphen's break; and whether it is cut.
+    const nameEl = el.querySelector<HTMLElement>("[data-card-name]");
+    const title = ((): { words: string; broken: string[]; cut: boolean } | null => {
+      if (nameEl === null || !nameEl.checkVisibility({ visibilityProperty: true }) || nameEl.getClientRects().length === 0) return null;
+      const broken: string[] = [];
+      const walker = document.createTreeWalker(nameEl, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
+        const t = n.textContent ?? "";
+        // Units a line may not break inside: runs of letters between spaces, hyphens and soft hyphens.
+        for (const m of t.matchAll(/[^\s\-\u00ad]+/g)) {
+          const range = document.createRange();
+          range.setStart(n, m.index);
+          range.setEnd(n, m.index + m[0].length);
+          const tops = new Set([...range.getClientRects()].filter((x) => x.width > 0.5).map((x) => Math.round(x.top)));
+          if (tops.size > 1) broken.push(m[0]);
+        }
+      }
+      return { words: squash((nameEl.textContent ?? "").replace(/\u00ad/g, "")), broken, cut: nameEl.scrollWidth > nameEl.clientWidth + 1 || nameEl.scrollHeight > nameEl.clientHeight + 1 };
+    })();
+    // The rules text: how far its words stand past their box, in window px.
+    const textEl = el.querySelector<HTMLElement>(".card-text");
+    const wordsPast = ((): number | null => {
+      if (textEl === null || !textEl.checkVisibility({ visibilityProperty: true }) || (textEl.textContent ?? "").trim() === "") return null;
+      const b = textEl.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(textEl);
+      let past = 0;
+      for (const x of range.getClientRects()) if (x.width > 0.5 && x.height > 0.5) past = Math.max(past, x.right - b.right, b.left - x.left, x.bottom - b.bottom, b.top - x.top);
+      return r2(past);
+    })();
     return {
       uid,
       zone: el.getAttribute("data-card-zone") ?? "",
@@ -547,6 +589,8 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
       rendered: el.checkVisibility({ visibilityProperty: true }),
       edge,
       coveredBy,
+      ...(title === null ? {} : { title }),
+      ...(wordsPast === null ? {} : { wordsPast }),
     };
   });
 

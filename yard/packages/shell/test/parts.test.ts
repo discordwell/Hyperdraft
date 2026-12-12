@@ -255,3 +255,18 @@ describe("the shell's own pages", () => {
     for (const s of ["difficulty-regular", "difficulty-hard", "variant-base", "variant-sharp"]) expect(tagsWith(t, { "data-setting": s }), s).toHaveLength(1);
   });
 });
+
+// Regression (ask T7-name-break, the third game's slice, 2026-12-11): the title's last step broke a word anywhere,
+// "EVERYB / ODY / BACK IN" on a 72 px face; its last steps now keep each word whole and break one wider than the line
+// only at a syllable, with a hyphen.
+describe("a card title's last steps", () => {
+  it("never break a word anywhere, and mark a long word's syllables with soft hyphens", async () => {
+    const { nameBox, nameSteps, syllables, SOFT_HYPHEN } = await import("../src/ui/card/name.ts");
+    for (const narrow of [true, false]) for (const step of nameSteps(narrow, true)) expect(nameBox(step).overflowWrap, `${step.px}`).toBe("normal");
+    expect(nameSteps(true, true).at(-1)).toMatchObject({ px: 9, syllables: true });
+    expect(syllables("EVERYBODY").split(SOFT_HYPHEN)).toEqual(["EVE", "RY", "BODY"]);
+    expect(syllables("BARRIER").split(SOFT_HYPHEN)).toEqual(["BAR", "RIER"]);
+    expect(syllables("EVERYBODY!").split(SOFT_HYPHEN)).toEqual(["EVE", "RY", "BODY!"]);
+    expect(syllables("STRIKE")).toBe("STRIKE");
+  });
+});
