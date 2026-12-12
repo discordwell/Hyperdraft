@@ -44,10 +44,12 @@ const leadOf = (f: Fight, kind: LeadKind, id: LeadId = leadId(`delve_lead_${f.n}
  * ending once the King falls. Each is one picture (`scene/<key>`) with its lines under it, two at a time; a line of the
  * ending the kit decides shows only while the kit holds its piece.
  */
+// Ask G1-seam-pictures: each act's end is drawn on the picture G1 made for it (Rubble, the Door, the Last Block); the
+// openings keep their scene's own key until they have one.
 const SEAMS: Readonly<Record<Place, Pick<ActDef, "closing" | "opening" | "ending">>> = {
-  fell: { closing: cutscene("a1.close") },
-  salt: { opening: cutscene("a2.open"), closing: cutscene("a2.close") },
-  hall: { opening: cutscene("a3.open"), ending: cutscene("a3.end") },
+  fell: { closing: cutscene("a1.close", "panel/rubble") },
+  salt: { opening: cutscene("a2.open"), closing: cutscene("a2.close", "panel/the_door") },
+  hall: { opening: cutscene("a3.open"), ending: cutscene("a3.end", "panel/the_last_block") },
 };
 
 function actOf(place: Place): { readonly act: ActDef; readonly leads: readonly LeadDef[] } {

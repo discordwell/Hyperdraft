@@ -193,6 +193,13 @@ describe("the story on the map: scenes by row, the seams and the ending (story 6
     expect(seams[1]).toContain("Keld: We held the cellar. Now go and get him.");
   });
 
+  it("each act's end is drawn on its own picture: Rubble, the Door, the Last Block (ask G1-seam-pictures)", () => {
+    const panels = (slots: readonly (readonly { readonly panel: string }[])[] | undefined) => [...new Set((slots ?? []).flatMap((s) => s.map((x) => x.panel)))];
+    const [a1, a2, a3] = game.content.acts;
+    expect([panels(a1!.closing), panels(a2!.closing), panels(a3!.ending)]).toEqual([["panel/rubble"], ["panel/the_door"], ["panel/the_last_block"]]);
+    expect([panels(a2!.opening), panels(a3!.opening)]).toEqual([["scene/a2.open"], ["scene/a3.open"]]);
+  });
+
   it("the ending shows a picture for each keeper's thing the kit holds, and none for one it lacks", () => {
     const run = initialRun(game, { seed: seed(1), difficulty: "regular" });
     const says = (flags: readonly string[]) => endingPanels(game, { ...run, act: 3, flags: flags as never }).flatMap((p) => p.lines.map((l) => l.says));

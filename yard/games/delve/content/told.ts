@@ -55,11 +55,11 @@ const KIT_WHEN: Readonly<Record<string, Piece>> = {
 const AFTER = /^after the fight/i;
 
 /**
- * Lines as the pictures of one scene, all of one picture (`scene/<key>`): two lines a picture (`EndingSays` holds at
- * most two), and a line the kit decides alone in its own, shown only while the kit holds its piece (rule 105).
+ * Lines as the pictures of one scene, all of one picture (`panel`, `scene/<key>` unless the art run names its own): two
+ * lines a picture (`EndingSays` holds at most two), and a line the kit decides alone in its own, shown only while the kit
+ * holds its piece (rule 105).
  */
-export function panelsOf(key: string, lines: readonly StoryLine[]): EndingSlot[] {
-  const panel = `scene/${key}`;
+export function panelsOf(key: string, lines: readonly StoryLine[], panel = `scene/${key}`): EndingSlot[] {
   const out: EndingSlot[] = [];
   let held: Line[] = [];
   const flush = (): void => {
@@ -101,8 +101,8 @@ export function afterTheFight(s: Scene): StoryLine[] {
 /** Every line of a scene in order: its opening, its lines, its close. */
 export const allOf = (s: Scene): StoryLine[] => [...(s.opening === undefined ? [] : [s.opening]), ...(s.lines ?? []), ...(s.close === undefined ? [] : [s.close])];
 
-/** A cutscene's pictures (an act's closing or opening, the ending): its lines whole. */
-export const cutscene = (key: string): EndingSlot[] => panelsOf(key, allOf(sceneOf(key)));
+/** A cutscene's pictures (an act's closing or opening, the ending): its lines whole, under `panel` where it is given. */
+export const cutscene = (key: string, panel?: string): EndingSlot[] => panelsOf(key, allOf(sceneOf(key)), panel);
 
 /**
  * A boss's opening line (ask T7-boss-opening; LN46): the first line of its story scene said by somebody, the narration
