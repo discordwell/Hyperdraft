@@ -141,3 +141,64 @@ describe("a tooltip and a page that changes under a still mouse", () => {
     expect(open()).toBeNull();
   });
 });
+
+// Regression (ask T7-tip-press, the second game's slice, 2026-12-11): pressing Work with a still mouse left its tooltip
+// open through the whole replay, over the foes' statuses and the forecast, and one opened again before the next action.
+describe("a tooltip and a press, and a replay", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    tips.quiet(false);
+    tips.clear();
+  });
+  afterEach(() => {
+    tips.quiet(false);
+    tips.clear();
+    vi.useRealTimers();
+  });
+  const press = () => tips.pressed({ pointerType: "mouse", clientX: x, clientY: 10 });
+
+  it("closes the open tooltip on a press and opens it again only once the mouse moves", () => {
+    const work = anchor("Work");
+    tips.hover(work);
+    move();
+    wait();
+    expect(open()).toBe("Work");
+    press();
+    expect(open()).toBeNull();
+    wait();
+    expect(open()).toBeNull();
+    move();
+    wait();
+    expect(open()).toBe("Work");
+  });
+
+  it("cancels a tooltip still waiting to open when the control is pressed", () => {
+    const work = anchor("Work");
+    tips.hover(work);
+    move();
+    press();
+    wait();
+    expect(open()).toBeNull();
+  });
+
+  it("opens none while a replay plays, however the mouse moves, and the one under it on the move after", () => {
+    const work = anchor("Work");
+    tips.hover(work);
+    move();
+    wait();
+    expect(open()).toBe("Work");
+    tips.quiet(true);
+    expect(open()).toBeNull();
+    move();
+    wait();
+    expect(open()).toBeNull();
+    tips.show(work.id, { title: "Work", line: "" }, work.el, false);
+    expect(open()).toBeNull();
+    tips.quiet(false);
+    wait();
+    expect(open()).toBeNull();
+    move();
+    wait();
+    expect(open()).toBe("Work");
+  });
+});

@@ -266,3 +266,44 @@ describe("numbers shown in combat come from the state the text is given (observe
     expect(actionText(scene, call, "scene")).toBe("No Goons arrive");
   });
 });
+
+// Regression (ask delve T5-unless-held, the second game's T5 r8): the King's intent read "gains 35 Guard, 4 Rise and
+// mends 12, unless you have the bucket", as if the bucket stopped all of it, where it stops only the mend.
+describe("an intent whose part a run condition stops now", () => {
+  const action = (effect: Effect): ActionDef => ({ id: actionId("stand"), name: "Stand in the Dark", effect });
+  const stand = action([
+    { op: "gainBlock", amount: 35, target: { sel: "self" } },
+    { op: "if", cond: { cond: "piece", kind: "bucket" as never, held: false }, then: [{ op: "gainBlock", amount: 12, target: { sel: "self" } }], else: [] },
+  ] as unknown as Effect);
+  const words = (heldParts?: "said" | "stopped") => {
+    const g = makeGame();
+    return { ...g, words: heldParts === undefined ? {} : { heldParts } } as typeof g;
+  };
+  const said = (heldParts: "said" | "stopped" | undefined, kit: readonly string[]): string => {
+    const game = words(heldParts);
+    const es = makeEs({ game });
+    (es.run as { kit?: unknown }).kit = kit.map((kind) => ({ kind, name: kind }));
+    return actionText({ game, combat: { es, ctx: ctxFrom({ src: "enemy", enemy: es.enc.enemies[0]!.uid } as never) } }, stand, "enemy");
+  };
+
+  it("says what lands, then what is stopped and why, where the game says so and the condition holds", () => {
+    expect(said("stopped", ["bucket"])).toBe("Stand in the Dark: gains 35 Block. The kit holds the bucket, which stops “gains 12 Block”");
+  });
+
+  it("says the whole effect with its condition where the condition does not hold, or the game states nothing", () => {
+    expect(said("stopped", [])).toBe("Stand in the Dark: gains 35 Block and unless the kit holds the bucket, gains 12 Block");
+    expect(said(undefined, ["bucket"])).toBe(said("said", ["bucket"]));
+  });
+});
+
+// Regression (ask beast T7-junk-words): the hard setting's junk said "Can never be removed." and nothing of the setting.
+describe("the hard setting's junk", () => {
+  it("says why it is in the deck where the game words it, and its lasting line where the game states none", () => {
+    const g = makeGame();
+    const junk = Object.values(g.content.cards).find((c) => c.type === "junk" && c.id === g.content.hardJunk);
+    if (junk === undefined) throw new Error("the fixture has no hard junk");
+    const line = "Hard's price: it takes a place in your hand, and nothing plays or removes it.";
+    expect(cardText({ game: { ...g, words: { hardJunk: line } } as typeof g, combat: null }, junk, false)).toBe(line);
+    expect(cardText({ game: g, combat: null }, junk, false)).not.toBe(line);
+  });
+});

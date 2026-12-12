@@ -38,27 +38,29 @@ async function read(page: import("@playwright/test").Page, html: string): Promis
 const cut = (f: PageRead): boolean[] => f.text.filter((t) => t.text === WORDS).map((t) => t.inkCut === true);
 
 test("the card title's box holds its letters' ink at every step, where its old line box cut a slab face's capitals", async ({ page }) => {
-  const now = cut(await read(page, titles((step) => nameBox(step, false))));
+  const now = cut(await read(page, titles((step) => nameBox(step))));
   expect(now.length).toBe(FACES.length * nameSteps(true, true).length);
   expect(now.filter((c) => c)).toEqual([]);
   // The box it had: a line box of 1 and two lines' height, no room.
-  const old = cut(await read(page, titles((step) => ({ ...nameBox(step, false), lineHeight: 1, paddingTop: 0, paddingBottom: 0, maxHeight: 2 * step.px }))));
+  const old = cut(await read(page, titles((step) => ({ ...nameBox(step), lineHeight: 1, paddingTop: 0, paddingBottom: 0, maxHeight: 2 * step.px }))));
   if (await page.evaluate(() => document.fonts.check("12px Rockwell"))) expect(old.filter((c) => c).length).toBeGreaterThan(0);
 });
 
 // The stub's Study and Fence (HG): "Scaffold Brace" on a 96 px card broke into three lines at the last step, whose box
-// held two, and its third line was cut away whole (here in a bar narrow enough to break it so in any face).
+// held two, and its third line was cut away whole (here three short words in a bar narrow enough to stand each on its
+// own line in any face: the last steps keep a word whole, ask T7-name-break).
 test("the card title's last step holds a title that breaks into three lines, where two lines' box cut the third away", async ({ page }) => {
   const steps = nameSteps(true, true);
   const last = steps.at(-1)!;
-  const bar = (style: CSSProperties) => `<div style="width:30px;display:flex;align-items:center;font:${last.px}px Georgia, serif;line-height:1"><span style="${inline(style)}">Scaffold Brace</span></div>`;
-  const runs = async (style: CSSProperties) => (await read(page, bar(style))).text.filter((t) => t.text === "Scaffold Brace");
-  const now = await runs(nameBox(last, true));
+  const words = "Brace Up Now";
+  const bar = (style: CSSProperties) => `<div style="width:30px;display:flex;align-items:center;font:${last.px}px Georgia, serif;line-height:1"><span style="${inline(style)}">${words}</span></div>`;
+  const runs = async (style: CSSProperties) => (await read(page, bar(style))).text.filter((t) => t.text === words);
+  const now = await runs(nameBox(last));
   expect(now.map((t) => t.inkCut === true)).toEqual([false]);
   // Two lines' box: the third line shows a sliver, or (no room below) none of it, and either way is cut.
-  const two = await runs({ ...nameBox(last, true), maxHeight: 2 * 1.15 * last.px + 2 * 0.15 * last.px });
+  const two = await runs({ ...nameBox(last), maxHeight: 2 * 1.15 * last.px + 2 * 0.15 * last.px });
   expect(two.map((t) => t.inkCut === true)).toEqual([true]);
-  const hidden = await runs({ ...nameBox(last, true), paddingBottom: 0, maxHeight: 2 * 1.15 * last.px + 0.15 * last.px });
+  const hidden = await runs({ ...nameBox(last), paddingBottom: 0, maxHeight: 2 * 1.15 * last.px + 0.15 * last.px });
   expect(hidden.map((t) => t.inkCut === true)).toEqual([true]);
 });
 

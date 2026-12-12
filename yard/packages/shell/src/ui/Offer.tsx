@@ -20,6 +20,9 @@ export type Thing = {
   readonly text: string;
 };
 
+/** Words for a screen reader and the page's own text, never drawn. */
+const UNSEEN: CSSProperties = { position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" };
+
 /** The widest a thing offered stands, by how many stand in the row: one wide, two and three narrower (the first game's). */
 export const offerWidth = (n: number): number => (n <= 1 ? 380 : n === 2 ? 340 : 300);
 
@@ -38,6 +41,9 @@ export function ThingOffer(props: { readonly thing: Thing; readonly actionKey: A
         </span>
         <span className="display" style={{ fontSize: "var(--fs-lg)", textAlign: "center" }}>
           {props.thing.name}
+          {/* Read aloud, the name and what it does are two sentences: "Crowd Pleaser: at the start of your turn ..."
+              (ask T7-offer-words: read as one run, "Crowd PleaserAt the start of your turn"). Not drawn. */}
+          <span style={UNSEEN}>: </span>
         </span>
         {/* The game's keywords marked with their meaning a hover away, as on a card (ask beast T7-trophy-keywords). */}
         <span data-words="rules" style={{ fontSize: "var(--fs-md)", lineHeight: 1.35, textAlign: "center" }}>

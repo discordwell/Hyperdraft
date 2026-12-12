@@ -9,7 +9,9 @@
 // a run whose colour is not opaque, and a run too small or too covered to sample. Each is counted as not measured. A
 // faint run that the facts step found drawn under a layer that is not its own (`textCovered`, cover.ts `wordsUnder`)
 // is named apart and not held to the floor: its contrast is the layer's against itself. No check reads words under a
-// layer that takes no pointer.
+// layer that takes no pointer. The words of a disabled control (`off`) are not held to it: a control that cannot be
+// pressed is drawn faded to say so (ask T7-undo-look), and WCAG 2.2 (1.4.3) holds an inactive control's words to no
+// contrast.
 
 import { LIMITS } from "../../targets.ts";
 import type { Check, Fault } from "../types.ts";
@@ -25,7 +27,7 @@ export function faintest(f: FrameFacts): { readonly ratio: number; readonly text
   let best: { ratio: number; text: string } | null = null;
   const under = underLayer(f);
   for (const [i, t] of screenOf(f).text.entries()) {
-    if (under.has(i) || !/[\p{L}\p{N}]/u.test(t.text) || t.contrast === null || !(t.contrast > 0)) continue;
+    if (under.has(i) || (t as { readonly off?: true }).off === true || !/[\p{L}\p{N}]/u.test(t.text) || t.contrast === null || !(t.contrast > 0)) continue;
     if (best === null || t.contrast < best.ratio) best = { ratio: t.contrast, text: t.text };
   }
   return best;

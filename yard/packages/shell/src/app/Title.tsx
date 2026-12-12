@@ -2,6 +2,8 @@
 // sentence, CONTINUE when the slot holds a run this build loads, NEW RUN and SETTINGS. A save this build cannot load
 // says why in one line; its profile is kept.
 
+import { TipButton } from "../ui/Button.tsx";
+import { SETTINGS_TIP } from "../ui/RunBar.tsx";
 import { useSnap, useStore } from "./context.tsx";
 import { SETTINGS_DRAWER } from "./store.ts";
 
@@ -20,16 +22,16 @@ export function Title() {
       )}
       <div className="col" style={{ gap: 10, alignItems: "stretch", minWidth: 240, marginTop: 12 }}>
         {save.kind === "ok" && (
-          <button type="button" data-control="continue" data-move-on="continue" onClick={() => store.send({ kind: "continue" })}>
+          <TipButton words={{ title: "Continue", line: "Go back to your saved run, where you left it." }} data-control="continue" data-move-on="continue" onClick={() => store.send({ kind: "continue" })}>
             CONTINUE
-          </button>
+          </TipButton>
         )}
-        <button type="button" data-control="new-run" data-move-on="new-run" onClick={() => store.send({ kind: "newRunPage" })}>
+        <TipButton words={{ title: "New run", line: "Choose how hard, then start a run from the beginning." }} data-control="new-run" data-move-on="new-run" onClick={() => store.send({ kind: "newRunPage" })}>
           NEW RUN
-        </button>
-        <button type="button" data-control="settings" onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
+        </TipButton>
+        <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
           SETTINGS
-        </button>
+        </TipButton>
       </div>
       {save.kind === "stale" && (
         <p className="small" data-save-stale="true" style={{ margin: 0 }}>
