@@ -34,7 +34,7 @@ import type { Lane } from "../graph.ts";
 import { LIMITS } from "../targets.ts";
 import { unlistedFaults } from "../brief/late-notes.ts";
 import { type Reading, bench } from "./bench.ts";
-import { type Fault, declaredPaths, gameLanesIn, guard, matchesAny } from "./guard.ts";
+import { type Fault, STATED_FAULTS, declaredPaths, gameLanesIn, guard, matchesAny, unstatedShrinks } from "./guard.ts";
 import { ensureLane, holdCones } from "./game-lanes.ts";
 import * as L from "./lanes.ts";
 import { PIN_STAGE, pinPath, writePin } from "./pin.ts";
@@ -305,7 +305,7 @@ function heldBy(a: StageArgs, lanes: readonly Lane[]): L.Held {
 // ---- checkpoints: each unit's result is a commit ----------------------------------------------------------------------
 
 export type CheckpointArgs = StageArgs & { readonly unit: string; readonly paths: readonly string[]; readonly shrinks?: readonly (readonly [string, string])[] };
-export type CheckpointOut = Out & { readonly commit: string | null; readonly files: readonly string[] };
+export type CheckpointOut = Out & { readonly commit: string | null; readonly files: readonly string[]; readonly unstated?: readonly Fault[] };
 
 /**
  * Commits one unit's result: exactly its declared paths, nothing a neighbour has half written (2.3, P12). Run again
@@ -344,7 +344,10 @@ export function checkpoint(a: CheckpointArgs): CheckpointOut {
   L.git(wt, staged.length > 0 ? ["commit", "--quiet", "-m", message, "--", ...present] : ["commit", "--quiet", "--allow-empty", "--only", "-m", message]);
   const commit = L.sha(wt, "HEAD")!;
   const files = L.git(wt, ["diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD"]).split("\n").filter(Boolean);
-  return { ok: true, faults: [], lines: [`${a.unit}: checkpoint ${commit.slice(0, 12)}, ${files.length} file${files.length === 1 ? "" : "s"}`], commit, files };
+  // A file this commit shrank by more than half with no reason is said now, with the one line that states it: the
+  // stage's end refuses it, and the second game's slice spent a whole round on one such (ask T7-shrink-early).
+  const unstated = files.length === 0 ? [] : unstatedShrinks(wt, base, commit, a.stage, a.game, files);
+  return { ok: true, faults: [], lines: [`${a.unit}: checkpoint ${commit.slice(0, 12)}, ${files.length} file${files.length === 1 ? "" : "s"}`, ...unstated.map((f) => `${f.path} ${f.message}`)], commit, files, unstated };
 }
 
 /** F7 only, after the owner's yes: writes the game's release pin and commits it as its own checkpoint (2.4). */
@@ -1079,6 +1082,9 @@ function renewLine(repo: string, c: L.LaneConfig): string {
  * these alone, with the one command that reads the gate again once the machine is free.
  */
 export const MACHINE_FAULTS: ReadonlySet<string> = new Set(["machine.loaded", "machine.lock-wait", "lane.install"]);
+
+/** Whether a stage end said no only for what the session states in a line, changing no file (guard.ts STATED_FAULTS). */
+export const statedOnly = (e: Pick<EndOut, "state" | "faults">): boolean => e.state === "refused" && e.faults.length > 0 && e.faults.every((f) => STATED_FAULTS.has(f.code));
 
 /** Whether a stage end said no for the machine alone: every fault is one of MACHINE_FAULTS. */
 export const machineOnly = (e: Pick<EndOut, "state" | "faults">): boolean => e.state !== "merged" && e.faults.length > 0 && e.faults.every((f) => MACHINE_FAULTS.has(f.code));

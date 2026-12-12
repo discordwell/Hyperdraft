@@ -267,6 +267,8 @@ export type StageResult = {
   stepBack: { to: StageId; why: string } | null;
   halt: { reason: HaltReason; message: string } | null;
   decisions: { kind: DecisionKind; what: string; alternative: string; evidence: string; overrule: string }[];
+  /** Each tracked source file the round shrank by more than half, with why: its gate's checkpoint states them. */
+  shrinks: { path: string; why: string }[];
 };
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
@@ -399,6 +401,7 @@ export function parseResult(raw: unknown, failedRows = 0): StageResult {
     stepBack: typeof sb["to"] === "string" ? { to: sb["to"], why: String(sb["why"] ?? "") } : null,
     halt: typeof h["reason"] === "string" && h["reason"] in HALTS ? { reason: h["reason"] as HaltReason, message: String(h["message"] ?? "") } : null,
     decisions,
+    shrinks: Array.isArray(r["shrinks"]) ? r["shrinks"].map(obj).flatMap((x) => (typeof x["path"] === "string" && typeof x["why"] === "string" && x["why"].trim() !== "" ? [{ path: x["path"].replace(/^\.\//, ""), why: x["why"].replace(/\s+/g, " ").trim() }] : [])) : [],
   };
 }
 
