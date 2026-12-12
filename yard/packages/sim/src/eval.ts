@@ -238,7 +238,7 @@ export function faceWorth(face: CardFace, habit: boolean): number {
 // Windows and hands
 
 /** The symbols the open beat's steps take now, and those the next beat's take (rule 183). */
-function neededSymbols(es: EncSim): { now: readonly Sym[]; next: readonly Sym[] } {
+export function neededSymbols(es: EncSim): { now: readonly Sym[]; next: readonly Sym[] } {
   const beats = es.enc.progress.beats;
   const i = openBeatIndex(beats);
   const accepts = (steps: readonly StepState[]): readonly Sym[] => {

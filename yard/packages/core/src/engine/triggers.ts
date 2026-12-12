@@ -9,6 +9,7 @@ import type { CardSymbol, Sym } from "../symbols.ts";
 import { SYMBOLS, inSymbolOrder } from "../symbols.ts";
 import type { EncSim } from "../rules.ts";
 import type { TriggerSource } from "../events.ts";
+import type { Content } from "../content.ts";
 import type { EffectCtx, EffectSource, Subject } from "../state.ts";
 import { cardOf, defOf, enemyDef, relicDef } from "./lookup.ts";
 import { evalCondition, pushTrigger } from "./interpreter.ts";
@@ -183,10 +184,27 @@ export function staticTotal(es: EncSim, kind: "scryBonus" | "hunchBonus" | "draw
 
 const NO_SYMBOLS: readonly Sym[] = [];
 
+/** The relics and cards (either face) with a static that makes a symbol wild, read once a content. */
+const wildSources = new WeakMap<Content, { readonly relics: ReadonlySet<string>; readonly cards: ReadonlySet<string> }>();
+function wildSourcesOf(c: Content): { readonly relics: ReadonlySet<string>; readonly cards: ReadonlySet<string> } {
+  let out = wildSources.get(c);
+  if (out === undefined) {
+    const wild = (p: Passives | undefined) => p !== undefined && p.statics.some((m) => m.mod === "symbolIsWild");
+    const relics = new Set(Object.values(c.relics).filter((r) => wild(r.passives)).map((r) => r.id as string));
+    const cards = new Set(Object.values(c.cards).filter((d) => d.type === "habit" && (wild(d.base.passives) || wild(d.upgraded.passives))).map((d) => d.id as string));
+    wildSources.set(c, (out = { relics, cards }));
+  }
+  return out;
+}
+
 /** Symbols that count as wild now (Little Black Book). */
 export function wildSymbols(es: EncSim): readonly Sym[] {
-  // Asked for every card's symbols at every end of a searched turn, and almost always none is in force.
+  // Asked for every card's symbols at every end of a searched turn, and almost always none is in force: a run holding no
+  // relic or Habit that can make a symbol wild is answered without walking every static (Her Mark 5: 5% of the trace's
+  // slowest items).
   if (es.run.relics.length === 0 && es.enc.piles.habits.length === 0) return NO_SYMBOLS;
+  const can = wildSourcesOf(es.game.content);
+  if (!es.run.relics.some((r) => can.relics.has(r)) && !es.enc.piles.habits.some((uid) => can.cards.has(cardOf(es.run, uid).card))) return NO_SYMBOLS;
   const mods = staticsOf(es, "symbolIsWild");
   if (mods.length === 0) return NO_SYMBOLS;
   const wild = new Set(mods.map((s) => s.symbol));
