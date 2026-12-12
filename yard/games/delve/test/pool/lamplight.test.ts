@@ -87,7 +87,7 @@ describe("P-lamplight: the lamplight road's cards", () => {
     expect(unwritten("P-lamplight")).toEqual([]);
   });
 
-  it("Light the Room is B3 the referee's other way: a spike set beside the course, grows by nothing, rings, and reads the lights from the second other (LN167 R2)", () => {
+  it("Light the Room is B3 the referee's other way: a spike set beside the course, grows by nothing, rings, and reads the lights from the second other (LN167 R2); promise 12", () => {
     const d = KINDS.lightroom.course;
     expect([d.kind, d.beside, d.spike, d.ops]).toEqual(["spike", true, { grows: 0, ring: "ring" }, [{ op: "light" }, { op: "tierPer", at: "right", count: "light", per: "rise", from: 3 }]]);
   });
@@ -101,7 +101,7 @@ describe("P-lamplight: the lamplight road's cards", () => {
   });
 
   // work.ts `reach` (P-roads's) gives a thing beside the course every block to its right: the integrator's join.
-  it("Light the Room beside the course lifts every card laid, the first block's too, a count that needs no block (LN167 R2)", () => {
+  it("Light the Room beside the course lifts every card laid, the first block's too, a count that needs no block (LN167 R2); promise 33", () => {
     const course = hall([standing(1, "lightroom", -1), ...lampsBeside(3)]);
     const { f } = workOnce([lay(2, "pick", 0), lay(3, "pick", 4)], { place: "hall", course, foes: [{ hp: 9999 }] });
     // Three Lampstones and Light the Room: rise(4 - 2) = 3 tiers on every card of the row.

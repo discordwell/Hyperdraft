@@ -38,7 +38,7 @@ describe("P-edge: the smith's ops (synthesis 12.2 S15)", () => {
     expect(firedAt(f.calls, 3)[0]?.tier).toBe(STONE + 2);
   });
 
-  it("S15 tierKeep: Hone gives the next card a tier it keeps for the rest of the fight", () => {
+  it("S15 tierKeep: Hone gives the next card a tier it keeps for the rest of the fight; promise 4", () => {
     const hone = move("hone", { op: "tierKeep", at: "next", n: 1 });
     const { f, c } = workOnce([laid(1, hone, 0), laid(2, edge, 1)], { foes: [{ hp: 999 }] });
     expect([firedAt(f.calls, 2)[0]?.tier, c.kept?.["2"], eventsOf(f.calls, "kept")]).toEqual([STONE + 1, 1, [1]]);

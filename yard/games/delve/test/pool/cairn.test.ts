@@ -158,7 +158,7 @@ describe("P-cairn: the cairn road's cards", () => {
     expect(callsOf(f.calls, "fired").find((x) => x.card === 3)?.tier).toBe(1);
   });
 
-  it("Set the Foot counts as a Cairn for the Work it is laid in, to its right, and stands nowhere after it", () => {
+  it("Set the Foot counts as a Cairn for the Work it is laid in, to its right, and stands nowhere after it; promise 25", () => {
     const { f, c } = workOnce([lay(1, "foot", 0), lay(2, "drive", 1)], { foes: [{ hp: 999 }] });
     expect(total(f.calls, 2)).toBe(2 * M());
     expect(c.built).toEqual([]);

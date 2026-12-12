@@ -297,7 +297,8 @@ const TEMPER_FORECAST: ModuleExample = {
 // only by the other lights set this fight, so alone it lifts nothing.
 const LIGHT_ROOM: ModuleExample = {
   id: "light-room",
-  title: "Light the Room keeps its block for the fight, lights every foe from there and rings at every Work, and alone it lifts nothing",
+  // The integrator (2026-12-12; LN167 R2, P-lamplight's measure): Light the Room leaves its block after its Work.
+  title: "Light the Room keeps its block for the Work it is laid, then stands beside the course, lights every foe from there and rings at every Work, and alone it lifts nothing",
   teaches: [],
   setup: {
     ...base,
@@ -315,14 +316,14 @@ const LIGHT_ROOM: ModuleExample = {
       expect: [
         { check: "enemyHp", enemy: "D1", is: 18 },
         { check: "enemyHp", enemy: "D2", is: 23 },
-        { check: "observed", id: "course", at: "blocks.0.stands.name", is: "Light the Room" },
-        { check: "observed", id: "course", at: "blocks.0.free", is: false },
+        { check: "observed", id: "course", at: "beside.0.name", is: "Light the Room" },
+        { check: "observed", id: "course", at: "blocks.0.free", is: true },
         { check: "observed", id: "course", at: "foes.1.lit", is: true },
         { check: "intent", actor: "D2", is: "Two Blows 6x2" },
       ],
     },
     { act: { do: "endTurn", payload: "" } },
-    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Light", "rang:1@0/Light", "alone:0@0/Light"] }, { check: "observed", id: "course", at: "blocks.0.stands.name", is: "Light the Room" }] },
+    { expect: [{ check: "events", id: "course", are: ["fired:1@-1/Light", "rang:1/Light"] }, { check: "observed", id: "course", at: "beside.0.name", is: "Light the Room" }] },
   ],
 };
 

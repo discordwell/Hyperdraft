@@ -83,14 +83,33 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
       expect(shown("dug", 4), heard("heard", 2), noiseSaid()),
       work("{Swing}@0,{Room}@1,{Brace10}@2,{Brace11}@3"),
       // Light the Room fires twice and rings twice; the seam is dug out, so only the rings are heard: 2 and 2 is 4, a
-      // mark at 3 and 1 toward the next. The course's own count stands as it was. It keeps its block (A3 r1, B3).
+      // mark at 3 and 1 toward the next. The course's own count stands as it was. It goes beside the course after its
+      // Work (the integrator, 2026-12-12: LN167 R2, P-lamplight's measure).
       expect(
-        { check: "events", id: COURSE, are: ["fired:1@0/Swing", "fired:1@1/Room", "built:1@1/Room", "rang:1@1/Room", "fired:1@1/Room", "rang:1@1/Room", "fired:1@2/Brace10", "fired:1@3/Brace11"] },
+        { check: "events", id: COURSE, are: ["fired:1@0/Swing", "fired:1@1/Room", "built:1@1/Room", "rang:1@1/Room", "fired:1@1/Room", "rang:1@1/Room", "fired:1@2/Brace10", "fired:1@3/Brace11", "beside:1@1/Room"] },
         noiseSaid("marked:1", "told:1"),
         heard("heard", 1),
         heard("level", 1),
         shown("dug", 4),
       ),
+    ],
+  },
+  {
+    // noise.hush (A3 r1, the integrator, 2026-12-12; S43, P-noise). On the meadow a stone Pick digs 2 ore; a Hush in
+    // the same row, to its left, takes the Work's noise down by 3, and never below the last mark passed (none yet).
+    id: "noise-hush",
+    title: "A Hush lowers its Work's noise wherever it lies in the row, and never below the last mark passed",
+    teaches: [],
+    setup: fight(4, [card("Hush", "hush"), card("PickA", "pick"), ...cards("Brace", "brace", 4), card("PickB", "pick"), ...cards("Brace", "brace", 5, 5)], {
+      enemies: { Bear: 1 },
+    }),
+    script: [
+      work("{Hush}@0,{Brace1}@1,{Brace2}@2,{PickA}@3"),
+      // 2 ore dug and heard, then the Hush's 3 off as the Work ends: nothing stands heard.
+      expect(shown("dug", 2), heard("heard", 0), noiseSaid()),
+      work(`${braces(5, 3)},{PickB}@3`),
+      // No Hush: the Pick's 2 ore are heard.
+      expect(shown("dug", 4), heard("heard", 2), noiseSaid()),
     ],
   },
   {

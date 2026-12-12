@@ -39,7 +39,7 @@ describe("P-rules: the run's rules the pool sets", () => {
     expect([e.eliteRelicOffer, e.rarePity, [...e.upgradedOfferByAct], [e.fence.cards, e.fence.relics]]).toEqual([o.eliteRelicOffer, o.rarePity, [...o.upgradedOfferByAct], [o.fence.cards, o.fence.relics]]);
   });
 
-  it("B12, the distinct-reward draw: one card more each turn for every four different found cards", () => {
+  it("B12, the distinct-reward draw: one card more each turn for every four different found cards; promise 13", () => {
     expect(courseTuning(game).drawPerFound).toBe(4);
   });
 

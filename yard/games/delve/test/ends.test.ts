@@ -68,11 +68,13 @@ describe("LN55: every fight ends", () => {
 
   /**
    * The stall's board as the rules build it now, on the caves' Crawlers (fight 10) on Hard: Raise the Fold, a Cairn and
-   * Raise the Fold on blocks 1 to 3 with their walls standing, Temper and Light the Room beside the course, Wren at 3
-   * health, the fight at noise level `level` with two eels of that level in and the Crawlers gone.
+   * Raise the Fold on blocks 1 to 3 with their walls standing, Temper beside the course and Struck Lode grown to 5 on the
+   * last block, Wren at 3 health, the fight at noise level `level` with two eels of that level in and the Crawlers gone.
+   * A3 r1 (the integrator, 2026-12-12): Light the Room stood here, grown to 5 and striking every foe; the pool's Light the
+   * Room strikes nothing (it lifts the cards to its right by the lights set), so Struck Lode is the spike that grows here.
    */
   function stallBoard(level: number, runSeed: number, wall = false): GameState {
-    const kinds: KindKey[] = [...STARTER, "fold", "fold", "cairn", "temper", "lightroom", ...(wall ? (["wall", "wall"] as const) : [])];
+    const kinds: KindKey[] = [...STARTER, "fold", "fold", "cairn", "temper", "lode", ...(wall ? (["wall", "wall"] as const) : [])];
     const s = encounterState(game, { caseId: fightId(10), difficulty: "hard", soured: false, deck: kinds.map((k) => ({ card: kindId(k), upgraded: true, tier: 2 })), relics: [], flags: [], hp: 70 }, runSeed);
     const es = encSim({ game, state: s, log: createLog(false) });
     const c = es.enc.mech!["course"] as unknown as CourseState;
@@ -89,7 +91,7 @@ describe("LN55: every fight ends", () => {
     stand(uids("cairn")[0]!, 1, 0);
     stand(fold2!, 2, 20);
     stand(uids("temper")[0]!, -1, 0);
-    stand(uids("lightroom")[0]!, -1, 0, 5);
+    stand(uids("lode")[0]!, 5, 0, 5);
     if (wall) for (const [i, u] of uids("wall").slice(-2).entries()) stand(u, 3 + i, 16);
     c.built.sort((a, b) => a.at - b.at);
     es.run.hp = 3;
@@ -201,7 +203,7 @@ describe("LN55: every fight ends", () => {
   // Regression (A1 r1 verifier finding 5): this file passed with each of LN55's causes put back in work.ts (a second Fold
   // that rings, a Temper that rings at every Work, walls whose mend grows with the Works, Temper's lift growing with the
   // Works), since the seed's run now ends in Act 1 and the board's ends held either way. The board itself says what each
-  // Work does: three rings (both Folds, which count alike since cap 5, and Light the Room; Temper lifts no edge), the
+  // Work does: three rings (both Folds, which count alike since cap 5, and Struck Lode; Temper lifts no edge), the
   // same mend at every Work, and a Temper that holds nothing it did not read this Work.
   it("LN55, the causes: on the stall's board each Work rings 3, the walls mend the same, and Temper holds nothing, Work after Work", () => {
     const b = boardWorks(game, 5);

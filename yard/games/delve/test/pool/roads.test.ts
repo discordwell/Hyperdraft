@@ -27,7 +27,7 @@ const drive = { card: kindId("drive"), data: KINDS.drive.course };
 const words = (s: string): number => s.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 
 describe("P-roads: the roads' rules the pool decides", () => {
-  it("B2: Drive Home makes 1 + rise(c) separate hits of M, each on the front foe as it stands", () => {
+  it("B2: Drive Home makes 1 + rise(c) separate hits of M, each on the front foe as it stands; promise 25", () => {
     const { f } = workOnce([laid(3, drive, 2)], { foes: [{ hp: 999 }], cards: [cairn], course: { built: [built(1, cairn, 0), built(2, cairn, 1)] } });
     expect(callsOf(f.calls, "hit").map((h) => h.amount)).toEqual([M(), M(), M(), M()]);
   });
@@ -87,14 +87,14 @@ describe("P-roads: both arms of each switch, and what each rule does beside its 
     expect([tierOf("whole"), tierOf("fewer"), tierOf("waits")]).toEqual([2 + 3 * per, 2 + 1 * per, 2]);
   });
 
-  it("B1: a Temper on its block lifts only the edges to its right, and stays on its block after the Work", () => {
+  it("B1: a Temper on its block lifts only the edges to its right, and stays on its block after the Work; promise 5; promise 29", () => {
     const { f, c } = workOnce([laid(1, edge, 0, 2), laid(2, temper, 1), laid(3, edge, 2, 2)], { foes: [{ hp: 999 }] });
     const fired = callsOf(f.calls, "fired");
     expect([fired.find((x) => x.card === 1)?.tier, fired.find((x) => x.card === 3)?.tier]).toEqual([2, 2 + COURSE_TUNING.temperPer]);
     expect(c.built.find((b) => b.uid === 2)?.at).toBe(1);
   });
 
-  it("cap 5: two Folds add their steps to every wall's mend and both ring; under foldCopies largest one counts and the other is silent", () => {
+  it("cap 5: two Folds add their steps to every wall's mend and both ring; under foldCopies largest one counts and the other is silent; promise 28", () => {
     // Two Folds on blocks 1 and 2 and three drystone walls standing: each Fold's step is rise(3 - 1) = 3, times its M.
     const standing = { built: [built(1, fold, 0, { health: 10 }), built(2, fold, 1, { health: 10 }), built(3, wall, 2, { health: 10 }), built(4, wall, 3, { health: 10 }), built(5, wall, 4, { health: 10 })], len: 5 };
     const add = workOnce([], { cards: [fold, wall], course: standing, foes: [{ hp: 9999 }] });
@@ -141,7 +141,7 @@ describe("P-roads: both arms of each switch, and what each rule does beside its 
     expect(plain.f.guard).toBe(0);
   });
 
-  it("S16 fall flat: a Turf Wall lying flat keeps its block under wallFlat open, where a drystone wall's may be laid over", () => {
+  it("S16 fall flat: a Turf Wall lying flat keeps its block under wallFlat open, where a drystone wall's may be laid over; promise 18", () => {
     const turf = inline("turf", { kind: "stands", feeds: "wall", ops: [], wall: { health: size(1), mend: size(1), fall: "flat" } });
     const t = { wallFlat: "open" as const };
     const over = workOnce([laid(9, edge, 0)], { cards: [wall], t, course: { built: [built(1, wall, 0, { health: 0, flat: true })] } });
