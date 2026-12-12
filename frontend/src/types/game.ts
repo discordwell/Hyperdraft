@@ -477,6 +477,9 @@ export interface GameState {
   // ClankersState. Backend serializer pending — currently the hook falls
   // back to a mock fixture when the field is absent.
   clankers?: unknown;
+  // Per-game fields added from here on, set by the active server mode's
+  // client_fields (src/server/modes). Empty until a game uses it.
+  mode_state?: Record<string, unknown>;
   // Game log
   game_log?: GameLogEntry[];
 }

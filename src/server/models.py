@@ -592,6 +592,9 @@ class GameStateResponse(BaseModel):
     # compute / scrap / floor data without flattening into top-level fields.
     clankers: Optional[dict] = Field(default=None, description="Nested clankers engine state (phases/floor/workshop/compute/scrap)")
     scp: Optional[dict] = Field(default=None, description="Nested scp engine state (factions/cells/rig/banks/hand, viewer-redacted)")
+    # Per-game state for fields added from here on: the active server mode's
+    # client_fields fills it, keyed by field name. Nothing fills it yet.
+    mode_state: dict = Field(default_factory=dict, description="Per-game fields set by the active server mode")
     # Game log
     game_log: list[GameLogEntry] = Field(default_factory=list)
 

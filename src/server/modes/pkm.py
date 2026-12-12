@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from src.server.models import GameLogEntry
 
-from .base import ModeAdapter
+from .base import ModeAdapter, zone_entry
 
 if TYPE_CHECKING:
     from src.server.session import GameSession
@@ -454,3 +454,42 @@ class PokemonModeAdapter(ModeAdapter):
                     card_data.attached_tool_name = tool_obj.name
 
         return card_data
+
+    # --- Client state -----------------------------------------------------
+
+    def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
+        """Active spots, benches, the Stadium, and the hand with Pokemon fields."""
+        active_pokemon: dict = {}
+        bench: dict = {}
+        for pid in game_state.players:
+            active_zone = game_state.zones.get(f"active_spot_{pid}")
+            if active_zone and active_zone.objects:
+                obj = zone_entry(game_state, active_zone.objects[0])
+                active_pokemon[pid] = self.serialize_card(session, obj) if obj else None
+            else:
+                active_pokemon[pid] = None
+
+            bench[pid] = []
+            bench_zone = game_state.zones.get(f"bench_{pid}")
+            if bench_zone:
+                for entry in bench_zone.objects:
+                    obj = zone_entry(game_state, entry)
+                    if obj:
+                        bench[pid].append(self.serialize_card(session, obj))
+
+        stadium_card = None
+        stadium_zone = game_state.zones.get("stadium_zone")
+        if stadium_zone and stadium_zone.objects:
+            obj = zone_entry(game_state, stadium_zone.objects[0])
+            stadium_card = self.serialize_card(session, obj) if obj else None
+
+        hand = []
+        if viewer_id:
+            hand = [self.serialize_card(session, obj) for obj in session.game.get_hand(viewer_id)]
+
+        return {
+            "active_pokemon": active_pokemon,
+            "bench": bench,
+            "stadium_card": stadium_card,
+            "hand": hand,
+        }
