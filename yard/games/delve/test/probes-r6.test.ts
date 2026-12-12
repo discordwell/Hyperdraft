@@ -98,20 +98,21 @@ describe("F4: a spike's ring is said as the noise tuning sets it", () => {
   // Temper's ring words are T4 round 4's (it rings as it is laid, and at each later Work it lifts an edge); the merge of
   // the trunk into the T5 lane (2026-12-11) moved these tests from round 3's "It makes 1 noise at every Work" to them,
   // and T5 r9 (looker-first-timer F5 (b)) from "when you lay it" to "as you lay it".
+  // A3 r1 (LN159): "Noise 1 when laid and each Work it lifts".
   it("F4's guard: as decided, Temper's words and its ring line say 1 noise", () => {
-    expect(cardText(pack, temper, 1)).toContain("It makes 1 noise as you lay it");
+    expect(cardText(pack, temper, 1)).toContain("Noise 1 when laid");
     const s = packFight(1, ["temper", "brace", "brace", "brace", "brace"]);
     expect(workLines(s, `${inHand(s, "temper", pack)[0]}@0`, pack)).toContain("Temper on block 1 rings: 1 noise.");
   });
 
   it("F4: under ring-and-a-half, Temper's words and its ring line do not say 1 noise", () => {
-    expect(cardText(ring, temper, 1)).not.toContain("It makes 1 noise as you lay it");
+    expect(cardText(ring, temper, 1)).not.toContain("Noise 1 when laid");
     const s = packFight(1, ["temper", "brace", "brace", "brace", "brace"], ring);
     expect(workLines(s, `${inHand(s, "temper", ring)[0]}@0`, ring)).not.toContain("Temper on block 1 rings: 1 noise.");
   });
 
   it("F4: under ring-and-a-half, Temper's words and its ring say one and a half, and the count after its ring says 1.5", () => {
-    expect(cardText(ring, temper, 1)).toContain("It makes 1.5 noise as you lay it");
+    expect(cardText(ring, temper, 1)).toContain("Noise 1.5 when laid");
     const s = packFight(1, ["temper", "brace", "brace", "brace", "brace"], ring);
     const payload = `${inHand(s, "temper", ring)[0]}@0`;
     expect(workLines(s, payload, ring)).toContain("Temper on block 1 rings: 1.5 noise.");
@@ -120,27 +121,29 @@ describe("F4: a spike's ring is said as the noise tuning sets it", () => {
 
   it("F4: under ring-and-a-half, Struck Lode's falling ore is not said to be heard as dug ore is", () => {
     const lode = pack.content.cards[kindId("lode")] as CardDef;
-    expect(cardText(pack, lode, 1)).toContain("The ore it shakes loose makes 1 noise, as dug ore does.");
-    expect(cardText(ring, lode, 1)).toContain("The ore it shakes loose makes 1.5 noise.");
+    expect(cardText(pack, lode, 1)).toContain("Its loose ore makes 1 noise.");
+    expect(cardText(ring, lode, 1)).toContain("Its loose ore makes 1.5 noise.");
+    expect(cardText(ring, lode, 1)).not.toContain("as dug ore");
   });
 });
 
 // First-timers a (surprise 3: False Dawn, Struck Lode and Topple after a Cairn) and b (surprise 1): the fight's tiers
 // line said every card's numbers grow with its tier.
+// A3 r1: the pool sizes False Dawn by M (cap 6, P-lamplight's), so the card whose numbers stay the same is Temper.
 describe("F5: the tiers line holds for the cards in the hand", () => {
-  it("F5's guard: False Dawn's words hold a number, and it reads the same a tier up", () => {
+  it("F5's guard: Temper's words hold a number, and it reads the same a tier up", () => {
     const t = courseTuning(fixture);
-    const dawn = cardData(fixture, kindId("pail"))!;
-    expect(tiered(dawn, t)).toBe(false);
-    expect(cardText(fixture, fixture.content.cards[kindId("pail")] as CardDef, 1)).toMatch(/\d/);
+    const temper = cardData(fixture, kindId("temper"))!;
+    expect(tiered(temper, t)).toBe(false);
+    expect(cardText(fixture, fixture.content.cards[kindId("temper")] as CardDef, 1)).toMatch(/\d/);
   });
 
-  it("F5: with False Dawn in the hand, the screen does not say that a card's numbers grow with its tier", () => {
-    expect(screen(fightOf("noon", ["pail", ...BRACES]))).not.toMatch(/A card's numbers grow with its tier\./);
+  it("F5: with Temper in the hand, the screen does not say that a card's numbers grow with its tier", () => {
+    expect(screen(fightOf("noon", ["temper", ...BRACES]))).not.toMatch(/A card's numbers grow with its tier\./);
   });
 
   it("F5: the tiers line names the cards in the hand whose numbers stay the same, and only those", () => {
-    expect(screen(fightOf("noon", ["pail", ...BRACES]))).toContain("A card's numbers grow with its tier, but False Dawn's do not.");
+    expect(screen(fightOf("noon", ["temper", ...BRACES]))).toContain("A card's numbers grow with its tier, but Temper's do not.");
     expect(screen(fightOf("noon", ["pick", ...BRACES]))).toContain("A card's numbers grow with its tier.");
   });
 });

@@ -74,15 +74,17 @@ describe("F4: Struck Lode's ore is said as it falls, heard or quiet", () => {
 // "stands again with health 8" and struck nothing. Rule course.wall-flat says a flat spike that is a wall stands again
 // when it next fires, so the walls fired before it in that Work gain nothing from it; the card says only that it lies
 // flat.
-describe("F5: Raise the Fold's words say when a flat Fold stands again", () => {
-  it("F5's guard: the Fold's words say it lies flat and keeps its block, and its gains hold while it stands", () => {
+// A3 r1 (LN159): the Fold's face says it lies flat; that a flat wall keeps its block and stands again when it next
+// fires is the keyword "flat"'s tooltip (client/test/words.test.tsx) and rule course.wall-flat's.
+describe("F5: Raise the Fold's words say it lies flat, and the rule and the keyword say when a flat Fold stands again", () => {
+  it("F5's guard: the Fold's words say it lies flat, and its walls hit for what they gain", () => {
     const text = cardText(pack, card("fold"), 1) ?? "";
-    expect(text).toContain("At 0 health it lies flat and keeps its block");
-    expect(text).toMatch(/While it stands, every wall hits/);
+    expect(text).toContain("At 0 health it lies flat");
+    expect(text).toMatch(/Walls hit for what they gain/);
   });
 
-  it("F5: the Fold's words say that a flat Fold stands again only when it next fires", () => {
-    expect(cardText(pack, card("fold"), 1) ?? "").toMatch(/stands again/);
+  it("F5: rule course.wall-flat says that a flat Fold stands again only when it next fires", () => {
+    expect(pack.rules.mechanics.defining.rules.find((r) => r.id === "course.wall-flat")?.text ?? "").toMatch(/stands again when it next fires/);
   });
 });
 
@@ -90,22 +92,23 @@ describe("F5: Raise the Fold's words say when a flat Fold stands again", () => {
 // Temper counts in that Work; moving it lost 120 damage, and the words "when one of them is bluesilver or better" did not
 // say it. Players first-timer-a and model-d read the count twice too.
 describe("F6: Temper's words say that an edge laid to dig counts", () => {
-  /** Temper beside the course; a bluesilver Mattock on blocks 1 and 2, with or without a bluesilver Pick on the face. */
+  /** Temper on block 1 (A3 r1, bold B1); a bluesilver Mattock on blocks 2 and 3, with or without a bluesilver Pick on the face. */
   const mattockTier = (withPick: boolean): number => {
     const s0 = fightOf("salttor", ["temper", ["mattock", 2], ["pick", 2], "brace", "brace"]);
-    const s = edit(s0, (es, c) => raise(es, c, deckOf(s0, "temper")[0]!, -1));
-    const row = withPick ? `${inHand(s, "mattock")[0]}@0,${inHand(s, "pick")[0]}@4` : `${inHand(s, "mattock")[0]}@0`;
+    const s = edit(s0, (es, c) => raise(es, c, deckOf(s0, "temper")[0]!, 0));
+    const row = withPick ? `${inHand(s, "mattock")[0]}@1,${inHand(s, "pick")[0]}@4` : `${inHand(s, "mattock")[0]}@1`;
     const line = workLines(s, row).find((l) => /Mattock fires \d+ tiers? up/.test(l)) ?? "";
     return Number(/Mattock fires (\d+)/.exec(line)?.[1] ?? -1);
   };
 
-  it("F6's guard: with Temper beside the course, a worked Pick laid on the face to dig lifts the Mattock from one step to two", () => {
+  it("F6's guard: with Temper on its block, a worked Pick laid on the face to its right to dig lifts the Mattock from one step to two", () => {
     const t = courseTuning(fixture);
     expect([mattockTier(false), mattockTier(true)]).toEqual([temperTiers(t, 1, false), temperTiers(t, 2, false)]);
   });
 
-  it("F6: Temper's words say that an edge laid on the seam's face to dig counts", () => {
-    expect(cardText(pack, card("temper"), 1) ?? "").toMatch(/dig/);
+  // A3 r1 (LN159): said by rule course.temper-row, where Temper's count is told whole.
+  it("F6: Temper's rule says that an edge laid on the seam's face to dig counts", () => {
+    expect(pack.rules.mechanics.defining.rules.find((r) => r.id === "course.temper-row")?.text ?? "").toMatch(/seam's face to dig counts/);
   });
 });
 

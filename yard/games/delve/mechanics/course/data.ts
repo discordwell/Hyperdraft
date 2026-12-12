@@ -6,8 +6,9 @@
 
 import type { CardDef, CardId, CardUid, EncSim, EnemyId, EnemyUid, Game, Json, MechFault } from "../../../../packages/core/src/index.ts";
 import { faceOf as cardFaceOf, starterTier, statusTableOf, wordsOf } from "../../../../packages/core/src/index.ts";
-import type { CourseCardData, CourseCaseData, CourseFoeData, CourseOp, CourseState, CourseTuning, HandCard, Laid, LaidCard, Place, RowView, WorkRules } from "../types.ts";
-import { COURSE, DELVE_ARCHETYPES, FEED_KINDS, PLACES, WORKED } from "../types.ts";
+import type { CourseCardData, CourseCaseData, CourseFoeData, CourseState, CourseTuning, HandCard, Laid, LaidCard, Place, RowView, TodayOp, WorkRules } from "../types.ts";
+import { COUNTS, COURSE, DELVE_ARCHETYPES, FEED_KINDS, PLACES, STATUS_WORDS, WORKED } from "../types.ts";
+import { poolFields } from "./ops/index.ts";
 import type { RowWords, Span } from "./row.ts";
 import { courseTuning } from "./tuning.ts";
 import { faceOf, freeBlocks } from "./work.ts";
@@ -23,16 +24,20 @@ const isInt = (v: Json | undefined): v is number => typeof v === "number" && Num
 const isNum = (v: Json | undefined): v is number => typeof v === "number" && Number.isFinite(v);
 
 const KINDS = ["edge", "move", "stands", "spike"] as const;
-const WHO = ["front", "farthest", "every", "lit", "night"] as const;
+const WHO = ["front", "farthest", "every", "lit", "night", "arrived"] as const;
 const WHERE = ["next", "right"] as const;
-const COUNT = ["oreDug", "own"] as const;
 const one = <T extends string>(xs: readonly T[], v: Json | undefined): v is T => typeof v === "string" && (xs as readonly string[]).includes(v);
 
-/** The fields of each op besides `op`, each with its test. */
-const OP_FIELDS: Readonly<Record<CourseOp["op"], Readonly<Record<string, (v: Json | undefined) => boolean>>>> = {
-  hit: { who: (v) => one(WHO, v), size: (v) => isSize(v) },
+/**
+ * The fields of each op the course fired before the pool besides `op`, each with its test. A pool op's are its
+ * family's (ops/index.ts `poolFields`; A3 r1).
+ */
+const OP_FIELDS: Readonly<Record<TodayOp["op"], Readonly<Record<string, (v: Json | undefined) => boolean>>>> = {
+  // A3 r1 S38: Crowbar's `overflow`.
+  hit: { who: (v) => one(WHO, v), size: (v) => isSize(v), overflow: (v) => v === undefined || v === true },
   hitStanding: { who: (v) => one(WHO, v), size: (v) => isSize(v), count: (v) => one(FEED_KINDS, v), base: (v) => isInt(v) && v >= 0 },
-  hitPer: { who: (v) => one(WHO, v), count: (v) => one(COUNT, v), per: isNum },
+  // A3 r1 S15b: any count, and `per` a number or a Size.
+  hitPer: { who: (v) => one(WHO, v), count: (v) => one(COUNTS, v), per: (v) => isNum(v) || isSize(v) },
   guard: { size: (v) => isSize(v) },
   tier: { at: (v) => one(WHERE, v), n: isInt },
   twice: { at: (v) => one(WHERE, v) },
@@ -66,10 +71,12 @@ function strays(o: Obj, allowed: readonly string[], where: string, out: string[]
 function parseOp(v: Json, where: string, out: string[]): void {
   if (!isObj(v) || typeof v["op"] !== "string") return void out.push(`${where} is not an op`);
   const name = v["op"];
-  const fields = (OP_FIELDS as Readonly<Record<string, Readonly<Record<string, (v: Json | undefined) => boolean>>>>)[name];
+  const fields = (OP_FIELDS as Readonly<Record<string, Readonly<Record<string, (v: Json | undefined) => boolean>>>>)[name] ?? poolFields(name);
   if (fields === undefined) return void out.push(`${where} is an op the course does not know: ${name}`);
   strays(v, ["op", ...Object.keys(fields)], `${where} (${name})`, out);
   for (const [k, ok] of Object.entries(fields)) {
+    // A3 r1: a field that is a list of ops (Pay Dirt's `then`) is parsed as ops.
+    if (ok(v[k]) && k === "then" && Array.isArray(v[k])) (v[k] as Json[]).forEach((o, i) => parseOp(o, `${where}.then[${i}]`, out));
     if (ok(v[k])) continue;
     // A word that points left is the rule this check exists for (2.4): name it as such.
     if (k === "at" && typeof v[k] === "string") out.push(`${where} (${name}) reaches ${String(v[k])}: no card changes a card to its left; it reaches "next" or "right"`);
@@ -81,7 +88,7 @@ function parseOp(v: Json, where: string, out: string[]): void {
 export function parseCardData(v: Json | undefined, where = "mech.course"): { readonly data: CourseCardData | null; readonly problems: readonly string[] } {
   const out: string[] = [];
   if (!isObj(v)) return { data: null, problems: [`${where} is missing: a card the course lays says what it is on the course`] };
-  strays(v, ["kind", "arch", "feeds", "beside", "digs", "usedUp", "ops", "wall", "spike"], where, out);
+  strays(v, ["kind", "arch", "feeds", "beside", "digs", "usedUp", "ops", "wall", "spike", ...POOL_CARD_FIELDS], where, out);
   const kind = v["kind"];
   if (!one(KINDS, kind)) out.push(`${where}.kind is not one of ${KINDS.join(", ")}`);
   if (v["arch"] !== undefined && !one(DELVE_ARCHETYPES, v["arch"])) out.push(`${where}.arch is not one of ${DELVE_ARCHETYPES.join(", ")}`);
@@ -90,6 +97,7 @@ export function parseCardData(v: Json | undefined, where = "mech.course"): { rea
   const ops = v["ops"];
   if (!Array.isArray(ops)) out.push(`${where}.ops is not a list`);
   else ops.forEach((op, i) => parseOp(op, `${where}.ops[${i}]`, out));
+  poolCardFields(v, kind, where, out);
   const built = kind === "stands" || kind === "spike";
   // Round 5's kinds and round 4 of T4's `beside` (types.ts): a road counts only a thing that stands, and only a thing
   // that is built can stand beside the course.
@@ -103,7 +111,10 @@ export function parseCardData(v: Json | undefined, where = "mech.course"): { rea
   if (wall !== undefined) {
     if (!built) out.push(`${where}.wall is on a card that does not stand (${String(kind)})`);
     if (!isObj(wall) || !isSize(wall["health"]) || !isSize(wall["mend"])) out.push(`${where}.wall has no proper health and mend`);
-    else strays(wall, ["health", "mend"], `${where}.wall`, out);
+    else {
+      strays(wall, ["health", "mend", "fall", "bites", "guards", "healthPer"], `${where}.wall`, out);
+      wallFields(wall, `${where}.wall`, out);
+    }
   }
   const spike = v["spike"];
   if (spike !== undefined && kind !== "spike") out.push(`${where}.spike is on a card that is not a spike (${String(kind)})`);
@@ -112,7 +123,8 @@ export function parseCardData(v: Json | undefined, where = "mech.course"): { rea
     else {
       strays(spike, ["grows", "ring"], `${where}.spike`, out);
       // Round 5: a spike grows (Light the Room, Struck Lode) or counts (Raise the Fold, Temper), never both, never neither.
-      const counts = Array.isArray(ops) && ops.some((o) => isObj(o) && (o["op"] === "foldMend" || o["op"] === "edgeTier"));
+      // A3 r1: an op that reads any count but its own number counts (Light the Room's `tierPer` by the lights set).
+      const counts = Array.isArray(ops) && ops.some((o) => isObj(o) && (o["op"] === "foldMend" || o["op"] === "edgeTier" || (typeof o["count"] === "string" && o["count"] !== "own")));
       if (!(isInt(spike["grows"]) && spike["grows"] >= 0)) out.push(`${where}.spike.grows is not a whole number from 0`);
       else if (spike["grows"] > 0 && counts) out.push(`${where}: a spike that grows and counts: it reads a count or adds to its number at every Work, not both`);
       else if (spike["grows"] === 0 && !counts) out.push(`${where}: a spike that neither grows nor counts: it adds to its number at every Work or reads a count`);
@@ -120,6 +132,41 @@ export function parseCardData(v: Json | undefined, where = "mech.course"): { rea
     }
   }
   return out.length === 0 ? { data: v as unknown as CourseCardData, problems: [] } : { data: null, problems: out };
+}
+
+/** The pool's card fields (A3 r1, types.ts `CourseCardData`), which `parseCardData` allows beside the course's own. */
+const POOL_CARD_FIELDS = ["feedsAs", "footing", "onBuild", "deep", "onFace", "worked", "forgeStep"] as const;
+
+/** The pool's card fields parsed (A3 r1; each read by the family its type names). */
+function poolCardFields(v: Obj, kind: Json | undefined, where: string, out: string[]): void {
+  const feedsAs = v["feedsAs"];
+  if (feedsAs !== undefined && !(isInt(feedsAs) && feedsAs >= 2)) out.push(`${where}.feedsAs is a whole number from 2, or absent`);
+  else if (feedsAs !== undefined && v["feeds"] === undefined) out.push(`${where}.feedsAs is on a card that feeds no kind`);
+  const footing = v["footing"];
+  if (footing !== undefined && !one(FEED_KINDS, footing)) out.push(`${where}.footing is not one of ${FEED_KINDS.join(", ")}`);
+  else if (footing !== undefined && kind !== "move") out.push(`${where}.footing is on a card that is not a move (${String(kind)}): a footing counts only for its Work`);
+  for (const k of ["onBuild", "onFace"] as const) {
+    const list = v[k];
+    if (list === undefined) continue;
+    if (!Array.isArray(list)) out.push(`${where}.${k} is not a list`);
+    else list.forEach((op, i) => parseOp(op, `${where}.${k}[${i}]`, out));
+  }
+  if (v["onBuild"] !== undefined && kind !== "stands" && kind !== "spike") out.push(`${where}.onBuild is on a card that is not built (${String(kind)})`);
+  if (v["onFace"] !== undefined && v["digs"] === undefined) out.push(`${where}.onFace is on a card that does not dig`);
+  if (v["deep"] !== undefined && (v["deep"] !== true || v["digs"] === undefined)) out.push(`${where}.deep is true on a card that digs, or absent`);
+  if (v["worked"] !== undefined && (v["worked"] !== true || kind !== "edge")) out.push(`${where}.worked is true on an edge, or absent`);
+  const step = v["forgeStep"];
+  if (step !== undefined && !(isInt(step) && step >= 2)) out.push(`${where}.forgeStep is a whole number from 2, or absent`);
+}
+
+/** S16's wall fields parsed (A3 r1, types.ts `WallData`). */
+function wallFields(wall: Obj, where: string, out: string[]): void {
+  if (wall["fall"] !== undefined && !one(["leaves", "flat"] as const, wall["fall"])) out.push(`${where}.fall is "leaves", "flat" or absent`);
+  const bites = wall["bites"];
+  if (bites !== undefined && !(isObj(bites) && one(STATUS_WORDS, bites["status"]) && isSize(bites["stacks"]) && Object.keys(bites).every((k) => k === "status" || k === "stacks"))) out.push(`${where}.bites has no proper status and stacks`);
+  if (wall["guards"] !== undefined && wall["guards"] !== true) out.push(`${where}.guards is true or absent`);
+  const per = wall["healthPer"];
+  if (per !== undefined && !(isObj(per) && one(COUNTS, per["count"]) && isSize(per["per"]) && Object.keys(per).every((k) => k === "count" || k === "per"))) out.push(`${where}.healthPer has no proper count and per`);
 }
 
 /** A case's `mech.course` parsed. */
@@ -323,7 +370,9 @@ export function courseFaults(game: Game): MechFault[] {
     for (const m of p.problems) out.push(fault("card", path, m));
     if (def.base.cost !== def.upgraded.cost) out.push(fault("width", `cards.${def.id}`, `${def.name}'s width (its cost) is ${def.base.cost} on one face and ${def.upgraded.cost} on the other: width is the card's only cost and does not change with its tier`));
     if (def.base.cost < 1) out.push(fault("width", `cards.${def.id}`, `${def.name} is ${def.base.cost} wide: every card takes a block`));
-    if (def.base.cost > t.cap) out.push(fault("width", `cards.${def.id}`, `${def.name} is ${def.base.cost} wide, wider than any course (the cap is ${t.cap})`));
+    // A3 r1 cap 1 (bold B8): with no top (`cap` 0) a card is held to the longest course a fight starts on, which props widen.
+    const widest = t.cap > 0 ? t.cap : Math.max(...t.lengths);
+    if (def.base.cost > widest) out.push(fault("width", `cards.${def.id}`, `${def.name} is ${def.base.cost} wide, wider than any course ${t.cap > 0 ? `(the cap is ${t.cap})` : `starts (the longest is ${widest})`}`));
   }
   for (const def of Object.values(game.content.cases)) {
     const path = `cases.${def.id}.mech.course`;
@@ -370,7 +419,9 @@ function tuningFaults(game: Game, t: CourseTuning): MechFault[] {
   list("forgeOre", 3);
   list("harderOre", 3);
   if (Array.isArray(t.harderOre) && t.harderOre.some((n) => !Number.isInteger(n) || n < 0)) at("harderOre", "harderOre is whole ore, 0 or more, for each place");
-  if (t.lengths.some((n) => n < 1 || n > t.cap)) at("lengths", `a course is from 1 block to the cap (${t.cap})`);
+  // A3 r1 cap 1 (bold B8): `cap` 0 is no top.
+  if (!(Number.isInteger(t.cap) && t.cap >= 0)) at("cap", "cap is 0 (no top) or the most blocks a course holds");
+  if (t.lengths.some((n) => n < 1 || (t.cap > 0 && n > t.cap))) at("lengths", t.cap > 0 ? `a course is from 1 block to the cap (${t.cap})` : "a course is 1 block or more");
   if (!["over", "fixed"].includes(t.draw)) at("draw", `draw is "over" or "fixed"`);
   if (!["keeps", "leaves", "open"].includes(t.wallFlat)) at("wallFlat", `wallFlat is "keeps", "leaves" or "open"`);
   if (!["by-ore", "whole"].includes(t.seamPays)) at("seamPays", `seamPays is "by-ore" or "whole"`);
@@ -386,6 +437,10 @@ function tuningFaults(game: Game, t: CourseTuning): MechFault[] {
   if (typeof t.temperRings !== "boolean") at("temperRings", "temperRings is true or false");
   if (!["worked", "place"].includes(t.temperBar)) at("temperBar", `temperBar is "worked" or "place"`);
   if (!["fewer", "waits", "whole"].includes(t.temperSet)) at("temperSet", `temperSet is "fewer", "waits" or "whole"`);
+  // A3 r1's switches (types.ts CourseTuning).
+  if (!["add", "largest"].includes(t.temperCopies)) at("temperCopies", `temperCopies is "add" or "largest"`);
+  if (!["add", "largest"].includes(t.foldCopies)) at("foldCopies", `foldCopies is "add" or "largest"`);
+  if (!(Number.isInteger(t.drawPerFound) && t.drawPerFound >= 0)) at("drawPerFound", "drawPerFound is a whole number, 0 or more");
   if (t.ravenous > 0 && !statusTableOf(game).some((d) => d.id === RAVENOUS && d.behaviour === "hitBonus"))
     at("ravenous", `the caves' dark gives Ravenous, and the game states no status ${RAVENOUS} that adds to hits`);
   return out;

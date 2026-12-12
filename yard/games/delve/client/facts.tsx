@@ -24,7 +24,7 @@ import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { engine } from "./engine.tsx";
 import { INTRO } from "./intro.ts";
-import { figuresOf } from "./table.tsx";
+import { COURSE_SPAN, figuresOf } from "./table.tsx";
 import { rewardKind } from "./views.tsx";
 import type { CourseView, DelveEvent, DelveObs, DelveState, Shape } from "./shape.tsx";
 import { FRAME, HERO, KEY, VALUE, composeTag, foeFigure, toldFigure } from "./shape.tsx";
@@ -242,6 +242,35 @@ function innerKey(s: S, t: string): ActionKey {
   const l = engine.observe(s).legal.find((x) => x.action.t === "inner" && x.action.action.t === t);
   if (l === undefined) throw new Missed(`no ${t} is offered`);
   return l.key;
+}
+
+/**
+ * A reward's keepsake choice, taken (a keepsake choice has no skip; A3 r1, a harder fight's and a boss's): the quietest
+ * keepsake by its words, since the script's filler cannot outlast arrivals every Work (Double Hook, ringing at every
+ * Work, stalled the caves' eels past 30 Works). Null when the reward's choice is no keepsake.
+ */
+function takeKeepsake(s: S): S | null {
+  if (s.inner.screen.screen !== "reward") return null;
+  const relics = engine.observe(s).legal.filter((x) => x.action.t === "inner" && x.action.action.t === "takeRelic");
+  // The least noise by its words: a ring at every Work or a fight opened louder worst, any ring or noise next.
+  const loudness = (x: (typeof relics)[number]): number => {
+    const a = x.action.t === "inner" ? x.action.action : null;
+    const says = (a !== null && a.t === "takeRelic" ? game.content.relics[a.relic as keyof typeof game.content.relics]?.says : undefined) ?? "";
+    return (/every Work|level higher/i.test(says) ? 2 : 0) + (/\bring|noise/i.test(says) ? 1 : 0);
+  };
+  const relic = relics.reduce<(typeof relics)[number] | undefined>((best, x) => (best === undefined || loudness(x) < loudness(best) ? x : best), undefined);
+  return relic === undefined ? null : press(s, relic.key);
+}
+
+/** Past a reward's choices: each keepsake choice taken (`takeKeepsake`), each card choice skipped. */
+function skipReward(s: S): S {
+  for (let i = 0; i < 6 && s.inner.screen.screen === "reward"; i++) {
+    const kept = takeKeepsake(s);
+    if (kept !== null) s = kept;
+    else if (engine.observe(s).legal.some((x) => x.action.t === "inner" && x.action.action.t === "skipCard")) s = press(s, innerKey(s, "skipCard"));
+    else break;
+  }
+  return s;
 }
 
 /** Works rows laid by `fill` until the fight is over, at most `turns` Works. */
@@ -474,7 +503,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
         continue;
       }
       if (s.inner.screen.screen === "reward") {
-        s = press(s, innerKey(s, "skipCard"));
+        s = skipReward(s);
         continue;
       }
       if (s.inner.screen.screen !== "board") {
@@ -552,6 +581,12 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
         continue;
       }
       if (s.inner.screen.screen === "reward" && !rewardIsStop(s)) {
+        // A keepsake choice first (A3 r1): the frames are of the reward's card choice, where it names what comes next.
+        const kept = takeKeepsake(s);
+        if (kept !== null) {
+          s = kept;
+          continue;
+        }
         s = raiseAll(s);
         const o = engine.observe(s);
         const next = o.next ?? null;
@@ -563,10 +598,10 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
           got.add(id);
           // The act's seam, as the step from the act's last reward comes through it: the act's closing and the next act's
           // opening (the state keeps them, `DelveState.seam`), then the next act's first row's scene, over its first fight.
-          if (id === FRAME.rewardActEnd) push(FRAME.seam, shown(press(shown(s), innerKey(s, "skipCard"))), [], { scenes: true });
+          if (id === FRAME.rewardActEnd) push(FRAME.seam, shown(skipReward(shown(s))), [], { scenes: true });
         }
         harder = false;
-        s = health(press(s, innerKey(s, "skipCard")), tough);
+        s = health(skipReward(s), tough);
         continue;
       }
       if (s.inner.screen.screen !== "board") {
@@ -659,25 +694,22 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("tor-stood", w.s);
   });
 
-  // Things beside the course (asks T4-beside, T3-lamp-beside, T5-lightroom-leaves, T5-beside-marks): Three Wolves, a
-  // Lampstone, Temper and Light the Room set on the first Work, each beside the course after it; a Work with nothing
-  // laid; then the third turn, Light the Room's number grown, with a row laid so all three fire as the Work starts.
+  // Things beside the course (asks T4-beside, T3-lamp-beside, T5-beside-marks): Three Wolves, a Lampstone and a Glowworm
+  // Jar set on the first Work, each beside the course after it; a Work with nothing laid; then the third turn with a row
+  // laid, so both fire as the Work starts. A3 r1 (bold B1, B3): Temper and Light the Room keep their blocks.
   moment("beside the course", () => {
-    let s = enter(fight(5), { variant, deck: kinds("lamp", "temper", "lightroom", "pick", "pick", "mattock") });
-    s = press(layRow(s, "Lampstone", "Temper", "Light the Room"), KEY.work);
+    let s = enter(fight(5), { variant, deck: kinds("lamp", "glowworm", "pick", "pick", "mattock", "brace") });
+    s = press(layRow(s, "Lampstone", "Glowworm Jar"), KEY.work);
     const set = courseOf(s)?.beside ?? [];
-    const names = ["Lampstone", "Temper", "Light the Room"];
+    const names = ["Lampstone", "Glowworm Jar"];
     if (!names.every((n) => set.some((b) => b.name === n))) throw new Missed(`beside the course after the first Work: ${set.map((b) => b.name).join(", ") || "nothing"}`);
-    const n = set.find((b) => b.name === "Light the Room")!.n;
     s = press(s, KEY.work);
-    const grown = courseOf(s)?.beside.find((b) => b.name === "Light the Room")?.n ?? n;
-    if (!(grown > n)) throw new Missed("Light the Room's number did not grow beside the course");
     push(FRAME.beside, fill(s));
   });
 
   // Two Folds standing with two drystone walls (ask T5-fold-chip): The Shell-Beast, on a deck of six, the walls and the
-  // Folds set on the first Work; the second turn, both Folds standing, only one of which the Work counts, and a Pick on
-  // the face.
+  // Folds set on the first Work; the second turn, both Folds standing, both of which the Work counts (A3 r1 cap 5), and a
+  // Pick on the face.
   moment("two Folds", () => {
     let s = enter(fight(9), { variant, deck: kinds("fold", "fold", "wall", "wall", "pick", "pick") });
     s = press(layRow(s, "Drystone Wall", "Drystone Wall", "Raise the Fold", "Raise the Fold"), KEY.work);
@@ -710,8 +742,12 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   moment("the widest course", () => {
     let s = enter(fight(16), { variant, deck: kinds("prop", "prop", "prop", "prop", "pick", "pick", "pick", "mattock", "chisel", "chisel", "swing", "grain", "cairn", "drive", "wall", "lamp") });
     const g = played(s.inner);
-    const cap = courseTuning(g).cap;
-    const full = (x: S) => courseOf(x)?.len === cap && handOf(x).length === g.content.economy.handCap;
+    // A3 r1 caps 1 and 2 (bold B8): with no top to the course (`cap` 0) or the hand, the widest the page is drawn for at
+    // full size is `COURSE_SPAN` blocks with the hand a turn draws at it.
+    const ct = courseTuning(g);
+    const cap = ct.cap > 0 ? ct.cap : COURSE_SPAN;
+    const drawn = ct.draw === "over" ? cap + ct.drawOver : ct.drawFixed;
+    const full = (x: S) => courseOf(x)?.len === cap && handOf(x).length >= Math.min(g.content.economy.handCap, drawn);
     for (let i = 0; i < 4 && inFight(s) && !full(s); i++) {
       for (let n = cap - (courseOf(s)?.len ?? cap); n > 0; n--) {
         const prop = handOf(s).find((h) => h.name === "Set a Prop" && !s.row.some((l) => l.uid === h.uid));

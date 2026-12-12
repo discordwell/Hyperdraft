@@ -2,26 +2,11 @@
 // LN92 (2) and (4)), in one place: the Work fires them (work.ts), the leaf prices them (value.ts), and the words, the
 // forecast and the client say them. Each count is a read of state the course already keeps, or of the row it is
 // handed. The T4 architect wrote this file whole (round 4, 2026-12-10); a unit that needs it changed says so to the
-// integrator and works to it as written.
+// integrator and works to it as written. A3 r1's contract seat (2026-12-12) moved `rise`, `onCourse` and `fedCount` to
+// ops/counts.ts, the one reader of every count.
 
-import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, Tier } from "../types.ts";
-
-/** The rise of a count (round 5): k(k+1)/2, so 0, 1, 3, 6, 10 for k = 0..4; nothing for a count under one. */
-export function rise(k: number): number {
-  return k <= 0 ? 0 : (k * (k + 1)) / 2;
-}
-
-/** A thing that stands on the course now: on a block (`at` >= 0) and not lying flat. Beside the course is not on it. */
-export const onCourse = (b: Built): boolean => b.at >= 0 && !b.flat;
-
-/**
- * How many things of kind `kind` stand on the course now (`feeds`): a Cairn built to the left of the card that reads it
- * in the same Work counts (the Work built it first), one laid to its right does not yet, and neither does one beside the
- * course, one lying flat, or a drystone wall at no health (it has left `c.built`).
- */
-export function fedCount(c: CourseState, data: (card: string) => CourseCardData, kind: FeedKind): number {
-  return c.built.filter((b) => onCourse(b) && data(b.card).feeds === kind).length;
-}
+import type { CourseCardData, CourseOp, CourseState, CourseTuning, Tier } from "../types.ts";
+import { fedCount, rise } from "./ops/counts.ts";
 
 type DriveOp = Extract<CourseOp, { readonly op: "hitStanding" }>;
 type FoldOp = Extract<CourseOp, { readonly op: "foldMend" }>;
@@ -52,9 +37,9 @@ export function isWorked(card: { readonly kind: CourseCardData["kind"]; readonly
 }
 
 /**
- * Temper's tiers for k worked edges (promise 29): `temperPer` times rise(k) once it stands beside the course (2, 6, 12
- * for 1 to 3 at `temperPer` 2, as T5 r8 closed fork temper-step); in the Work it is set (`set`), by `temperSet`:
- * rise(k - 1) ("fewer", as decided), nothing ("waits"), or rise(k) ("whole").
+ * Temper's tiers for k worked edges (promise 29): `temperPer` times rise(k) in each Work after the one it is set (2, 6,
+ * 12 for 1 to 3 at `temperPer` 2, as T5 r8 closed fork temper-step); in the Work it is set (`set`), by `temperSet`:
+ * rise(k) ("whole", as decided since A3 r1: no wait, bold B1, LN167 R1), rise(k - 1) ("fewer"), or nothing ("waits").
  */
 export function temperTiers(t: CourseTuning, k: number, set: boolean): number {
   const steps = !set || t.temperSet === "whole" ? k : t.temperSet === "fewer" ? k - 1 : 0;
@@ -62,9 +47,9 @@ export function temperTiers(t: CourseTuning, k: number, set: boolean): number {
 }
 
 /**
- * Whether a thing built this Work moves beside the course after the Work (`CourseCardData.beside`): Temper and Light
- * the Room by their card, the Lampstone by its card and the fork switch `lampFree` (fell-light's arm
- * lamp-keeps-its-block turns it off).
+ * Whether a thing built this Work moves beside the course after the Work (`CourseCardData.beside`): a spike by its card
+ * alone (the pool's Temper and Light the Room keep their blocks, bold B1 and B3), a thing that stands (the Lampstone) by
+ * its card and the fork switch `lampFree` (fell-light's arm lamp-keeps-its-block turns it off).
  */
 export function goesBeside(d: CourseCardData, t: CourseTuning): boolean {
   return d.beside === true && (d.kind !== "stands" || t.lampFree);

@@ -22,7 +22,7 @@ import { harderPay, harderPayWords } from "../../mechanics/course/forge.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, STARTER, kindId } from "../../mechanics/course/kinds.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
-import { driveTimes, foldSteps, temperTiers } from "../../mechanics/course/standing.ts";
+import { driveTimes, foldSteps, goesBeside, temperTiers } from "../../mechanics/course/standing.ts";
 import type { CourseOp, CourseState } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
@@ -422,9 +422,9 @@ describe("what the turn reads off the forecast's Work (round 9)", () => {
       const laid = layRow(s, [[uid, face]]);
       const holds = courseAfter(laid).built.find((b) => b.at >= 0 && b.at <= face && face < b.at + b.width)?.uid ?? null;
       expect(engine.observe(laid).turn!.after.onFace, light).toBe(holds);
-      // A Lampstone and Light the Room go beside the course after their Work (standing.ts `goesBeside`); a Cairn keeps
-      // its block and covers the face.
-      expect(holds, light).toBe(light === "cairn" ? uid : null);
+      // A Lampstone goes beside the course after its Work (standing.ts `goesBeside`); a Cairn keeps its block and covers
+      // the face; the pool's Light the Room does as its card says (A3 r1, bold B3: P-lamplight's).
+      expect(holds, light).toBe(goesBeside(KINDS[light].course, rules.t) ? null : uid);
     }
   });
 
@@ -452,7 +452,7 @@ describe("what the turn reads off the forecast's Work (round 9)", () => {
     expect(engine.observe(layRow(s, [[a!, 0]])).turn!.scales[drive]).toBeUndefined();
   });
 
-  it("reads Raise the Fold's walls and step, and with two Folds exactly one counts, the one to the left (ask T5-fold-chip)", () => {
+  it("reads Raise the Fold's walls and step, and with two Folds both count (ask T5-fold-chip; A3 r1 cap 5)", () => {
     const one = fightWith(1, ["wall", "wall", "fold", "pick", "brace"]);
     const [w1, w2] = uidsOf(one, "wall");
     const fold = uidsOf(one, "fold")[0]!;
@@ -465,7 +465,7 @@ describe("what the turn reads off the forecast's Work (round 9)", () => {
     const scales = engine.observe(layRow(two, [[f1!, 0], [f2!, 1], [v1!, 2], [v2!, 3]])).turn!.scales;
     const folds = [scales[f1!], scales[f2!]] as Extract<Scale, { readonly op: "foldMend" }>[];
     expect(folds.map((x) => x.op)).toEqual(["foldMend", "foldMend"]);
-    expect(folds.map((x) => x.counts)).toEqual([true, false]);
+    expect(folds.map((x) => x.counts)).toEqual([true, true]);
     expect(folds.map((x) => x.count)).toEqual([2, 2]);
   });
 
@@ -489,51 +489,37 @@ describe("what the turn reads off the forecast's Work (round 9)", () => {
     return act(layRow(s, uids.map((u, i) => [u, i] as const)), KEY.work).state;
   };
 
-  // T7 r9 fixer, 2026-12-11 (the verifier's finding 3): with every Temper counted, no test failed, since none laid two.
-  // Two Tempers never add up (work.ts `edgeTiers`). Beside the course since an earlier Work, the first rings as it lifts
-  // the edges, and the second, lifting them no higher, rings nothing: the Work counts exactly one.
-  it("with two Tempers beside the course, counts one: the first to fire (ask T7-temper-counts)", () => {
+  // A3 r1 cap 4 (temperCopies "add"): every Temper counts. Two Tempers on blocks 1 and 2 since an earlier Work (bold B1)
+  // both read the worked edge laid to their right and both count, as the Work adds their lifts (work.ts `edgeTiers`).
+  // The ask T7-temper-counts (which Temper the Work counts) is moot under "add".
+  it("with two Tempers standing, both count and each reads the worked edges to its right (A3 r1 cap 4)", () => {
+    const first = fightWith(1, ["temper", "temper", ["pick", 2], ["pick", 2], "brace"]);
+    const tempers = uidsOf(first, "temper");
     const next = besideThenHand(["temper", "temper", ["pick", 2], ["pick", 2], "brace"], ["temper", "temper"]);
-    const t = engine.observe(next).turn!;
-    const tempers = t.beside.filter((b) => b.card === kindId("temper")).map((b) => b.uid);
     expect(tempers).toHaveLength(2);
     const edge = uidsOf(next, "pick").find((p) => next.inner.run.deck[p as keyof GameState["run"]["deck"]]!.tier === 2)!;
-    const scales = engine.observe(layRow(next, [[edge, 0]])).turn!.scales;
+    const scales = engine.observe(layRow(next, [[edge, 2]])).turn!.scales;
     const read = tempers.map((u) => scales[u] as Extract<Scale, { readonly op: "edgeTier" }>);
     expect(read.map((x) => x.op)).toEqual(["edgeTier", "edgeTier"]);
     expect(read.map((x) => x.count)).toEqual([1, 1]);
-    expect(read.map((x) => x.counts)).toEqual([true, false]);
+    expect(read.map((x) => x.counts)).toEqual([true, true]);
   });
 
-  // Waits on ask T7-temper-counts (gameplay): a Temper set this Work rings whether or not one beside the course lifts the
-  // edges more (work.ts `temperRings`), and the module names neither the Temper it counts nor its count, so with one
-  // beside and one set both read as counted. `fails` keeps the suite green while the defect stands; once the module names
-  // its Temper and the client reads it, this test passes, `fails` turns it red, and `.fails` is dropped.
-  it.fails("with a Temper beside the course and a second set this Work, counts exactly one (waits on ask T7-temper-counts)", () => {
-    const next = besideThenHand(["temper", "temper", ["pick", 2], ["pick", 2], "brace"], ["temper"]);
-    const set = uidsOf(next, "temper")[0]!;
-    const edges = uidsOf(next, "pick").filter((p) => next.inner.run.deck[p as keyof GameState["run"]["deck"]]!.tier === 2);
-    const scales = engine.observe(layRow(next, [[set, 0], [edges[0]!, 1], [edges[1]!, 2]])).turn!.scales;
-    const tempers = Object.values(scales).filter((x): x is Extract<Scale, { readonly op: "edgeTier" }> => x.op === "edgeTier");
-    expect(tempers).toHaveLength(2);
-    expect(tempers.filter((x) => x.counts)).toHaveLength(1);
-  });
-
+  // A3 r1: the things beside the course are the Lampstone and the Glowworm Jar (Temper and Light the Room keep their
+  // blocks, bold B1 and B3); neither grows, so each one's number is 0.
   it("lists each thing beside the course with its card, its own number and its own fire as the Work starts (asks T4-beside, T5-beside-marks)", () => {
-    const s = fightWith(1, ["lamp", "lightroom", "pick", "brace", "chisel"]);
+    const s = fightWith(1, ["lamp", "glowworm", "pick", "brace", "chisel"]);
     const lamp = uidsOf(s, "lamp")[0]!;
-    const room = uidsOf(s, "lightroom")[0]!;
+    const room = uidsOf(s, "glowworm")[0]!;
     const next = act(layRow(s, [[lamp, 0], [room, 1]]), KEY.work).state;
     const t = engine.observe(next).turn!;
     expect(t.beside.map((b) => b.uid)).toEqual(t.course.beside.map((b) => b.uid));
-    expect(t.beside.map((b) => b.card).sort()).toEqual([kindId("lamp"), kindId("lightroom")].sort());
+    expect(t.beside.map((b) => b.card).sort()).toEqual([kindId("lamp"), kindId("glowworm")].sort());
     for (const b of t.beside) {
       expect(b.fires, b.name).toEqual(t.fires.filter((f) => f.uid === b.uid));
       expect(b.fires.map((f) => f.at), b.name).toEqual([-1]);
     }
-    const grown = t.beside.find((b) => b.uid === room)!;
-    expect(grown.n).toBe(t.course.beside.find((b) => b.uid === room)!.n);
-    expect(grown.n).toBeGreaterThan(0);
+    expect(t.beside.find((b) => b.uid === room)!.n).toBe(0);
     expect(t.beside.find((b) => b.uid === lamp)!.n).toBe(0);
   });
 });

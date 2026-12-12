@@ -11,7 +11,8 @@ import { cardData, cardWidth, courseOf, laidCards, rowView, workRules } from "..
 import { forecast, forecastWork } from "../mechanics/course/forecast.ts";
 import { coursePort } from "../mechanics/course/port.ts";
 import { payloadOf, rowName, rowOf, rowProblem } from "../mechanics/course/row.ts";
-import { driveTimes, fedCount, foldSteps, isWorked, temperTiers } from "../mechanics/course/standing.ts";
+import { driveTimes, foldSteps, isWorked, temperTiers } from "../mechanics/course/standing.ts";
+import { fedCount } from "../mechanics/course/ops/counts.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { work } from "../mechanics/course/work.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
@@ -214,10 +215,9 @@ const scaleOpOf = (d: CourseCardData | null): ScaleOp | undefined => d?.ops.find
  * - Temper: the worked edges laid this Work that it reads (every one from beside the course; those to its right from
  *   its block, the Work it is set), and its tiers (`temperTiers`).
  *
- * Whether the Work counts a Fold or a Temper (two of them never add up) is read off the Work's own events: the one it
- * counts rings (work.ts: a Fold the walls do not mend by rings nothing, LN111), and the only one of its kind counts. A
- * Temper set this Work rings whether or not a Temper beside the course lifts more (work.ts `temperRings`), so with two
- * Tempers both may read as counted (ask T7-temper-counts: the module names the Temper it counts, as it does the Fold).
+ * Whether the Work counts a Fold or a Temper: under `foldCopies` and `temperCopies` "add" (A3 r1 caps 4 and 5, as
+ * decided) every one counts. Under "largest" it is read off the Work's own events: the one it counts rings (work.ts: a
+ * Fold the walls do not mend by rings nothing, LN111), and the only one of its kind counts.
  */
 export function scalesOf(game: Game, inner: GameState, payload: string): Record<number, Scale> {
   const es = encSim({ game, state: cloneState(inner), log: createLog(false) });
@@ -266,11 +266,11 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
         out[uid] ??= drive(op);
         break;
       case "foldMend":
-        out[uid] = { op: "foldMend", count: fedCount(c, r.data, op.count), steps: foldSteps(op, c, r.data, r.t), counts: only("foldMend") || rang.has(uid) };
+        out[uid] = { op: "foldMend", count: fedCount(c, r.data, op.count), steps: foldSteps(op, c, r.data, r.t), counts: r.t.foldCopies === "add" || only("foldMend") || rang.has(uid) };
         break;
       case "edgeTier": {
         const count = laid.filter((l) => (s.end < 0 || l.at > s.end) && isWorked({ kind: l.data.kind, tier: l.tier }, r.t, r.starterTier, c.seam.metal)).length;
-        out[uid] = { op: "edgeTier", count, tiers: temperTiers(r.t, count, s.laid), counts: only("edgeTier") || rang.has(uid) };
+        out[uid] = { op: "edgeTier", count, tiers: temperTiers(r.t, count, s.laid), counts: r.t.temperCopies === "add" || only("edgeTier") || rang.has(uid) };
         break;
       }
     }

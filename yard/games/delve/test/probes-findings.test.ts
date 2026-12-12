@@ -164,7 +164,7 @@ describe("F8: the board speaks the game's own words", () => {
     for (const word of ["Fight", "Rest", "Boss"]) expect(text).toContain(word);
     expect(text).not.toMatch(/Leads:|Today you can only follow/);
     expect(text).not.toMatch(/Hints: boot|red pencil/);
-    expect(Object.keys(pack.content.relics)).toEqual([]);
+    // A3 r1: the pack holds keepsakes now (P-keepsakes); the map still says no chassis word for them.
     expect(text).not.toMatch(/\ba relic\b/);
   });
 

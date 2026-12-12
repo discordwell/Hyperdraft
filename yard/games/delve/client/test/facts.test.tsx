@@ -15,6 +15,7 @@ import { RUN_SEED, facts, frames, script } from "../facts.tsx";
 import { INTRO } from "../intro.ts";
 import type { DelveObs, DelveState, Msg } from "../shape.tsx";
 import { COMPOSED, FRAME, HERO, VALUE, composeTag, foeFigure } from "../shape.tsx";
+import { COURSE_SPAN } from "../table.tsx";
 
 const variants = [null, ...engine.variants.filter((v) => !v.isDefault).map((v) => v.name)];
 const scripts = new Map(variants.map((v) => [v, script(v)]));
@@ -176,20 +177,21 @@ describe("the scripted frames", () => {
     const moves = fightOf(FRAME.moves).enemies;
     expect(moves.some((e) => e.intentHidden === true && e.moves !== undefined && e.moves.next === undefined)).toBe(true);
     expect(moves.some((e) => e.intentHidden !== true && e.moves?.next !== undefined)).toBe(true);
-    // Three things beside the course, each firing on its own as the Work starts, and Light the Room's number grown.
+    // Two things beside the course, each firing on its own as the Work starts (A3 r1: Temper and Light the Room keep their
+    // blocks, bold B1 and B3; the Lampstone and the Glowworm Jar leave theirs).
     const beside = obsOf(FRAME.beside).turn!;
-    expect(beside.beside.map((b) => b.name)).toEqual(["Lampstone", "Temper", "Light the Room"]);
-    expect(beside.beside.map((b) => b.fires.length)).toEqual([1, 1, 1]);
-    expect(beside.fires.filter((f) => f.at === -1)).toHaveLength(3);
-    expect(beside.beside.find((b) => b.name === "Light the Room")!.n).toBeGreaterThan(1);
-    // Two Folds standing among two drystone walls, and the Work counts one of them (ask T5-fold-chip).
+    expect(beside.beside.map((b) => b.name)).toEqual(["Lampstone", "Glowworm Jar"]);
+    expect(beside.beside.map((b) => b.fires.length)).toEqual([1, 1]);
+    expect(beside.fires.filter((f) => f.at === -1)).toHaveLength(2);
+    // Two Folds standing among two drystone walls, and the Work counts both (ask T5-fold-chip; A3 r1 cap 5).
     const folds = obsOf(FRAME.twoFolds).turn!;
     const standing = folds.course.blocks.flatMap((b) => (b.stands === null || b.stands.flat || !b.stands.wall ? [] : [b.stands]));
     expect(standing.filter((x) => x.spike)).toHaveLength(2);
     expect(standing.filter((x) => !x.spike)).toHaveLength(2);
     const fold = standing.filter((x) => x.spike).map((x) => folds.scales[x.uid]);
     expect(fold.map((x) => x?.op)).toEqual(["foldMend", "foldMend"]);
-    expect(fold.filter((x) => x?.op === "foldMend" && x.counts)).toHaveLength(1);
+    // A3 r1 cap 5: every Fold counts.
+    expect(fold.filter((x) => x?.op === "foldMend" && x.counts)).toHaveLength(2);
     // The run page offering the harder way beside a plain one: stops of the map open now, by their kind.
     const map = obsOf(FRAME.runElite).inner.run.map!;
     const ways = obsOf(FRAME.runElite).legal.flatMap((l) => {
@@ -224,9 +226,12 @@ describe("the scripted frames", () => {
     expect(byId("ending-won").tags).toContain(`scene:${ending.view === "over" ? ending.ending.length : 0}`);
     expect(course("tor-flat").blocks.some((b) => b.stands?.flat === true && b.stands.spike)).toBe(true);
     expect(course("tor-stood").blocks.some((b) => b.stands !== null && b.stands.wall && b.stands.spike && !b.stands.flat && b.stands.health > 0)).toBe(true);
-    // The widest course: the cap's blocks and the hand's cap of cards.
-    expect(course("hall-8").len).toBe(courseTuning(game).cap);
-    expect(fightOf("hall-8").hand.length).toBe(game.content.economy.handCap);
+    // The widest course: the cap's blocks, or with no top (A3 r1 caps 1 and 2) the eight the page is drawn for, and the
+    // hand a turn draws there.
+    const ct = courseTuning(game);
+    const widest = ct.cap > 0 ? ct.cap : COURSE_SPAN;
+    expect(course("hall-8").len).toBe(widest);
+    expect(fightOf("hall-8").hand.length).toBeGreaterThanOrEqual(Math.min(game.content.economy.handCap, widest + ct.drawOver));
     expect(obsOf("hall-8-row").row.length).toBeGreaterThan(4);
     expect(course("hall-row").place).toBe("hall");
     expect(course("salt-row").place).toBe("salt");

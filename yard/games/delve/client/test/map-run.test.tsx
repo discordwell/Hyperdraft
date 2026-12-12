@@ -179,7 +179,8 @@ describe("the stops of the map that are no fight", () => {
     expect(rewardKind(o.inner)).toBe("prize");
     const page = pageOf(storeOf(s));
     expect(page).toContain(`>${html(prizeWords(o.inner))}<`);
-    expect(prizeWords(o.inner)).toMatch(/^Bench: a Cairn, a Drystone Wall or a Hone\.$/);
+    // A3 r1 (synthesis decision 10, P-rules's content/map.ts): the bench makes the three standing kinds a road counts.
+    expect(prizeWords(o.inner)).toMatch(/^Bench: a Cairn, a Drystone Wall or a Lampstone\.$/);
     expect(page).not.toContain("data-won");
     for (const l of o.legal) expect(page, l.key).toContain(`data-action-key="${html(l.key)}"`);
   });

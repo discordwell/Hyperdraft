@@ -114,7 +114,9 @@ describe("R2: two Raise the Folds standing are worth no more at the leaf than on
     return courseValue(read(s), courseIn(s));
   }
 
-  it("R2: a second Fold standing, which the Work does not count, adds at most what any wall standing adds", () => {
+  // A3 r1 cap 5 (foldCopies "add"): every Fold counts, so a second Fold standing is worth what it adds, and more than a
+  // wall in its place; under "largest" (the rule before the pool) it adds at most what a wall would.
+  it("R2 under cap 5: a second Fold standing, which the Work counts, adds more than a wall standing there", () => {
     // A third wall in the second Fold's place: what a wall of its health is worth standing there.
     const deck = ["fold", "wall", "wall", "wall", "pick", "pick", "brace", "brace"] as const;
     const s = edit(fightOf("pack", deck), (es, c) => {
@@ -123,7 +125,7 @@ describe("R2: two Raise the Folds standing are worth no more at the leaf than on
       raise(es, c, deckOf(fightOf("pack", deck), "wall")[1]!, 2, { health: 10 });
     });
     const wallThere = courseValue(read(s), courseIn(s)) - folds(1);
-    expect(folds(2) - folds(1)).toBeLessThanOrEqual(wallThere + 1e-9);
+    expect(folds(2) - folds(1)).toBeGreaterThan(wallThere);
   });
 });
 
@@ -137,8 +139,8 @@ describe("R7: a spike's words say the noise it makes as often as it rings", () =
     const s = edit(s0, (es, c) => raise(es, c, deckOf(s0, "fold")[0]!, 1, { health: 10 }));
     const rang = courseEvents(work(s, `${inHand(s, "swing")[0]}@0`).events).filter((e) => e.startsWith("rang")).length;
     expect(rang).toBe(2);
-    expect(cardText(pack, pack.content.cards[kindId("fold")]!, 1)).toMatch(/It makes 1 noise each time it fires\. Width 1\.$/);
-    expect(cardText(pack, pack.content.cards[kindId("lightroom")]!, 1)).toMatch(/It makes 1 noise each time it fires\. Width 1\.$/);
+    // A3 r1 (LN159): "Noise 1." is the keyword's form, whose tooltip says each time it fires (client/test/words.test.tsx).
+    expect(cardText(pack, pack.content.cards[kindId("fold")]!, 1)).toMatch(/ Noise 1\. Width 1\.$/);
     expect(course.rules.find((r) => r.id === "noise.heard")).toBeUndefined();
     const heard = pack.rules.mechanics.risk!.rules.find((r) => r.id === "noise.heard")!.text;
     expect(heard).toMatch(/each time it fires/);
@@ -154,7 +156,7 @@ describe("looker-first-timer F5, F6 and F8: words a first-timer read wrong", () 
   it("F6: every card that hits names the foe it hits", () => {
     expect(words("pick")).toMatch(/^Hit the front foe for \d+\./);
     expect(words("mattock")).toMatch(/Hit the front foe for \d+\./);
-    expect(words("drive")).toMatch(/^Hit the front foe for \d+[.,]/);
+    expect(words("drive")).toMatch(/^Hit the front foe for \d+ once,/);
     expect(words("chisel")).toMatch(/Hit the farthest foe for \d+\./);
   });
 
@@ -162,7 +164,7 @@ describe("looker-first-timer F5, F6 and F8: words a first-timer read wrong", () 
   it("F5: Temper's words say when it rings, not a second thing it does, in fewer words than the 113 they were", () => {
     const t = words("temper");
     expect(t).not.toMatch(/at each Work it lifts a card/);
-    expect(t).toMatch(/It makes 1 noise as you lay it, and 1 more each Work it lifts one\. Width 1\.$/);
+    expect(t).toMatch(/ Noise 1 when laid and each Work it lifts\. Width 1\.$/);
     expect(t.split(/\s+/).length).toBeLessThan(113);
   });
 

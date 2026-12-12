@@ -21,7 +21,8 @@ import { game } from "../../content/index.ts";
 import { PLACE_NAMES } from "../../content/fights.ts";
 import { tierName } from "../../mechanics/course/words.ts";
 import { cardData } from "../../mechanics/course/data.ts";
-import { kindId } from "../../mechanics/course/kinds.ts";
+import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
+import { sizeAt } from "../../mechanics/course/tiers.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
@@ -687,6 +688,21 @@ describe("a frozen block", () => {
   });
 });
 
+/**
+ * Past a reward's keepsake choices (A3 r1: a boss's reward offers a keepsake before its cards, and a keepsake choice has
+ * no skip): each takes the first keepsake, so the reward's card choice, which names what comes next, is the page.
+ */
+function pastKeepsakes(x: DelveState): DelveState {
+  for (let i = 0; i < 4; i++) {
+    const relic = engine.observe(x).legal.find((l) => l.key.startsWith("takeRelic"));
+    if (relic === undefined) return x;
+    const r = engine.step(x, relic.key);
+    if (!r.ok) throw new Error(r.reason);
+    x = r.state;
+  }
+  return x;
+}
+
 describe("a fight's opening", () => {
   // T7 r3 fixer, 2026-12-09 (looker-rules 4, looker-first-timer F10): after the Great Tor, the Salt's first fight opened
   // with nothing on the screen to say Act 1 was over or where Wren was, though the engine's log held the act; and a
@@ -702,7 +718,7 @@ describe("a fight's opening", () => {
       if (!r.ok) throw new Error(r.reason);
       x = r.state;
     }
-    return x;
+    return pastKeepsakes(x);
   }
 
   it("names the act and its place over the stage when a step begins an act, and nothing on another step", () => {
@@ -1126,7 +1142,8 @@ describe("a crowded hand", () => {
     if (!b.ok) throw new Error("no box");
     const full = fightLayout(b.box, [], 0, 8).card;
     const cards = tagsWith(page, { "data-card-zone": ZONE.hand });
-    expect(cards.length).toBe(10);
+    // A3 r1 caps 2 and B12 (P-rules): the hand has no top, and found cards draw more; at the widest course it holds ten or more.
+    expect(cards.length).toBeGreaterThanOrEqual(10);
     for (const c of cards) expect(c, c.slice(0, 80)).toContain(`width:${full.w}px`);
     expect(page).toMatch(/transform:scale\(0\.[89]\d*\)/);
   });
@@ -1620,6 +1637,7 @@ describe("a reward whose choice opens the next fight at once", () => {
       if (!r.ok) throw new Error(r.reason);
       x = r.state;
     }
+    x = pastKeepsakes(x);
     const o = engine.observe(x);
     expect(o.inner.screen.view).toBe("reward");
     expect(o.next?.act).toBe(2);
@@ -1656,7 +1674,8 @@ describe("a card that hits for the ore dug this fight", () => {
       inner: {
         ...s.inner,
         run: { ...s.inner.run, deck: { ...s.inner.run.deck, [uid]: { ...s.inner.run.deck[uid]!, card: kindId("burst") } } },
-        screen: { ...s.inner.screen, enc: { ...enc, mech: { ...mech, course: { ...mech["course"], dug } } as NonNullable<typeof enc.mech> } },
+        // A3 r1 (LN167 R5): Burst the Vein counts the ore dug beyond the seam's own (P-lode's), so the dug ore is that.
+        screen: { ...s.inner.screen, enc: { ...enc, mech: { ...mech, course: { ...mech["course"], dug, beyond: dug } } as NonNullable<typeof enc.mech> } },
       },
     };
     return { s: layByName(x, [["Burst the Vein", 0]]), uid: uid as unknown as number };
@@ -1672,13 +1691,16 @@ describe("a card that hits for the ore dug this fight", () => {
     const three = withBurst(3);
     const t3 = engine.observe(three.s).turn!;
     expect(t3.idle.some((i) => i.why === "empty")).toBe(false);
-    expect(t3.counted[three.uid]).toBe(3);
+    // Its hit for each ore, at its tier as laid (the card's data: P-lode's).
+    const op = KINDS.burst.course.ops.find((x) => x.op === "hitPer")!;
+    const per = op.op !== "hitPer" ? 0 : typeof op.per === "number" ? op.per : sizeAt(courseTuning(game), op.per, 1);
+    expect(t3.counted[three.uid]).toBe(3 * per);
     const o = engine.observe(three.s);
     const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === three.uid)!;
     const laid = faceOf(c, three.uid, o.inner, 1, undefined, t3.counted[three.uid]);
-    expect(laid.face.text).toContain("{glyph:hit}3");
+    expect(laid.face.text).toContain(`{glyph:hit}${3 * per}`);
     expect(laid.face.text).not.toContain("{glyph:ore}");
-    expect(laid.said.line).toContain("So far you have dug 3 ore in this fight.");
+    expect(laid.said.line).toContain("So far you have dug 3 ore beyond the seam's own in this fight.");
     // The course draws it so: its face holds no ore glyph, as its face in the hand does.
     const p3 = render(three.s);
     const card = p3.slice(p3.indexOf(`aria-label="Lift Burst the Vein`));
@@ -1686,7 +1708,7 @@ describe("a card that hits for the ore dug this fight", () => {
     const face = whole.slice(whole.indexOf('class="card-text"'));
     expect(face.length).toBeGreaterThan(0);
     expect(face).not.toContain('data-glyph="ore"');
-    expect(face).toMatch(/data-glyph="hit"[^]*?<\/svg>3\u00a0all</);
+    expect(face).toMatch(new RegExp(`data-glyph="hit"[^]*?</svg>${3 * per}\u00a0all<`));
   });
 });
 
@@ -2014,7 +2036,8 @@ describe("a forge offer (looker-first-timer F5)", () => {
 
 /** A box's left, top, width and height as an inline style draws it. */
 const boxOf = (tag: string): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } => {
-  const n = (k: string) => Number(new RegExp(`(?:^|[;"])${k}:(-?[\\d.]+)px`).exec(tag)?.[1]);
+  // A length of 0 is written with no unit ("left:0").
+  const n = (k: string) => Number(new RegExp(`(?:^|[;"])${k}:(-?[\\d.]+)(?:px|(?=[;"]))`).exec(tag)?.[1]);
   return { x: n("left"), y: n("top"), w: n("width"), h: n("height") };
 };
 
@@ -2027,11 +2050,12 @@ describe("things beside the course (asks T4-beside, T3-lamp-beside, T5-lightroom
       const s = frame(FRAME.beside);
       const o = engine.observe(s);
       const beside = o.turn!.course.beside;
-      expect(beside.map((b) => b.name).sort()).toEqual(["Lampstone", "Light the Room", "Temper"]);
+      // A3 r1 (bold B1, B3): Temper and Light the Room keep their blocks; the Lampstone and the Glowworm Jar leave theirs.
+      expect(beside.map((b) => b.name).sort()).toEqual(["Glowworm Jar", "Lampstone"]);
       const page = render(s, w, h);
       const col = boxOf(tagsWith(page, { "data-zone": ZONE.beside })[0]!);
       const items = tagsWith(page, {}).filter((t) => t.includes("data-beside="));
-      expect(items).toHaveLength(3);
+      expect(items).toHaveLength(2);
       for (const t of items) {
         const r = boxOf(t);
         expect(col.x + r.x, t).toBeGreaterThanOrEqual(0);
@@ -2039,17 +2063,10 @@ describe("things beside the course (asks T4-beside, T3-lamp-beside, T5-lightroom
         expect(col.x + r.x + r.w, t).toBeLessThanOrEqual(w);
         expect(col.y + r.y + r.h, t).toBeLessThanOrEqual(h);
       }
-      // Each says what it is: Temper never "still lights", and the light that grows its own words.
+      // Each says what it is: each light still lights every foe.
       const said = (name: string) => items.find((t) => t.includes(`data-tip="${html(name)}`))!;
       expect(said("Lampstone")).toContain(html("still lights every foe"));
-      expect(said("Temper")).not.toContain("lights");
-      expect(said("Light the Room")).toContain("its number grows by one");
-      // Light the Room's number, and Temper's count of worked edges.
-      const room = beside.find((b) => b.name === "Light the Room")!;
-      expect(page).toContain(`data-value-of="${VALUE.besideN(room.uid)}">${room.n}<`);
-      const temper = beside.find((b) => b.name === "Temper")!;
-      const scale = o.turn!.scales[temper.uid]!;
-      expect(page).toContain(`data-value-of="${VALUE.scale(temper.uid)}">${scale.count}<`);
+      expect(said("Glowworm Jar")).toContain(html("still lights every foe"));
       // No fire mark stands for a thing beside the course: each fires once, at its own tier.
       expect(tagsWith(page, { "data-fire-mark": "-1" })).toHaveLength(0);
     });
@@ -2069,15 +2086,16 @@ describe("the roads' counts (asks T4-drive-op, T4-road-ops, T5-fold-chip; LN107)
     expect(scale).toMatchObject({ op: "hitStanding", count: 1 });
     const page = render(laid);
     expect(page).toContain(`data-value-of="${VALUE.scale(drive)}">1<`);
-    // The laid card's face strikes for its size times its count: no "×" left on it.
+    // A3 r1 (bold B2): the laid card's face reads one hit's size and the hits it makes as the Work fires it.
     const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === drive)!;
     const tier = Math.max(...o.turn!.fires.filter((f) => f.uid === drive).map((f) => f.tier));
     const face = faceOf(c, drive, o.inner, 1, tier, undefined, scale).face.text;
-    expect(face).not.toContain("×");
-    expect(face).toMatch(/\{glyph:hit\}\d+/);
+    expect(scale.op === "hitStanding" ? scale.times : null).toBe(2);
+    expect(face).toMatch(/\{glyph:hit\}\d+×2(?!\d)/);
   });
 
-  it("shows a standing Fold's walls, marks the Fold that does not count, and gives a Fold no spike number", () => {
+  // A3 r1 cap 5: every Fold counts, so neither of two is marked as not counting.
+  it("shows a standing Fold's walls, marks no Fold as not counting, and gives a Fold no spike number", () => {
     const s = frame(FRAME.twoFolds);
     const o = engine.observe(s);
     const folds = o.turn!.course.blocks.filter((b) => b.stands?.name === "Raise the Fold");
@@ -2092,7 +2110,7 @@ describe("the roads' counts (asks T4-drive-op, T4-road-ops, T5-fold-chip; LN107)
       const chip = tagsWith(page, { "data-scale-of": String(b.stands!.uid) })[0]!;
       expect(chip.includes('data-counts="false"'), `${b.at}`).toBe(sc.op === "foldMend" && !sc.counts);
     }
-    expect(folds.filter((b) => tagsWith(page, { "data-scale-of": String(b.stands!.uid), "data-counts": "false" }).length === 1)).toHaveLength(1);
+    expect(folds.filter((b) => tagsWith(page, { "data-scale-of": String(b.stands!.uid), "data-counts": "false" }).length === 1)).toHaveLength(0);
   });
 });
 
@@ -2101,7 +2119,7 @@ describe("a fire that changes nothing, with cards to its right (ask T5-alone-lin
     const temper = cardData(game, kindId("temper"));
     const grain = cardData(game, kindId("grain"));
     expect(idleWords({ at: 0, uid: 1, why: "alone", right: 0 }, temper).line).toBe(IDLE_WORDS.alone.line);
-    expect(idleWords({ at: 0, uid: 1, why: "alone", right: 2 }, temper).line).toBe("No Pick, Mattock, Sledge or Chisel is to its right for it to raise.");
+    expect(idleWords({ at: 0, uid: 1, why: "alone", right: 2 }, temper).line).toBe("No edge is to its right for it to raise.");
     expect(idleWords({ at: 0, uid: 1, why: "alone", right: 2 }, grain).line).not.toContain("Nothing is to its right");
     expect(idleWords({ at: 0, uid: 1, why: "nothing" }, grain)).toEqual(IDLE_WORDS.nothing);
   });

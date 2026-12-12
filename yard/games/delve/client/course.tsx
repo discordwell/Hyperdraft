@@ -22,6 +22,7 @@ import { ChipFace } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardData } from "../mechanics/course/data.ts";
+import { sizeAt } from "../mechanics/course/tiers.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { tierName } from "../mechanics/course/words.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
@@ -366,7 +367,8 @@ export const IDLE_WORDS: Readonly<Record<Idle["why"], TipWords>> = {
 export function idleWords(idle: Idle, data: CourseCardData | null): TipWords {
   if (idle.why !== "alone" || idle.right === 0) return IDLE_WORDS[idle.why];
   const has = (op: CourseOp["op"]) => data?.ops.some((x) => x.op === op) === true;
-  if (has("edgeTier")) return { title: "Changes nothing", line: "No Pick, Mattock, Sledge or Chisel is to its right for it to raise." };
+  // A3 r1 (the true-text judge's T2): the edges by the keyword, not by hand-written names the pool outgrew.
+  if (has("edgeTier")) return { title: "Changes nothing", line: "No edge is to its right for it to raise." };
   if (has("muffle")) return { title: "Changes nothing", line: "No card to its right digs, so it has nothing to quiet." };
   return { title: "Changes nothing", line: "No card to its right is one it changes, so what it gives goes to waste." };
 }
@@ -558,7 +560,9 @@ function Beside(props: { readonly m: Model; readonly o: DelveObs; readonly l: Fi
     <div data-zone={ZONE.beside} data-region="beside" style={{ ...place(col), pointerEvents: "none" }}>
       {items.map((b, k) => {
         const data = b.card === null ? null : cardData(played, b.card);
-        const per = data?.ops.find((x): x is Extract<CourseOp, { readonly op: "hitPer" }> => x.op === "hitPer")?.per ?? 0;
+        // A3 r1 S15b: `per` may be a Size; a thing beside the course is read at stone, as its card is dealt.
+        const each = data?.ops.find((x): x is Extract<CourseOp, { readonly op: "hitPer" }> => x.op === "hitPer")?.per ?? 0;
+        const per = typeof each === "number" ? each : sizeAt(courseTuning(played), each, 1);
         const count = b.scale === null ? null : scaleSaid(props.o, b.uid, b.scale);
         return <BesideItem key={b.uid} b={b} r={rel(slots[k]!, col)} pl={props.pl} lit={props.firing === b.uid} words={besideWords(b, count, per)} />;
       })}

@@ -53,19 +53,20 @@ describe("Drive Home counts the Cairns standing on the course as it fires (2.4; 
   const drive = (row: readonly (readonly [KindKey, number])[]): number[] =>
     workEvents(s, row.map(([k, at]) => `${uidOf(s, k)}@${at}`).join(",")).flatMap((e) => (e.e === "hit" && e.target.unit === "enemy" ? [e.amount] : []));
 
-  it("promise 25: on the first fight, through the engine, the starter's Cairn built to its left gives Drive Home 2M a tier up, and Swing Through before it twice that; a wall and a Lampstone laid with it add nothing", () => {
+  // A3 r1 (bold B2): Drive Home's hits are separate, each of its size.
+  it("promise 25: on the first fight, through the engine, the starter's Cairn built to its left gives Drive Home two hits a tier up, and Swing Through before it twice that; a wall and a Lampstone laid with it add nothing", () => {
     expect(DECK.filter((k) => KINDS[k].course.ops.some((o) => o.op === "hit" || o.op === "hitPer" || o.op === "stone"))).toEqual(["pick"]);
     for (const k of DECK) expect(uidOf(s, k), `${k} in the first hand`).toBeDefined();
-    expect(drive([["cairn", 0], ["drive", 1]])).toEqual([2 * M(BLUESILVER)]);
-    expect(drive([["cairn", 0], ["swing", 1], ["drive", 2]])).toEqual([2 * M(BLUESILVER), 2 * M(BLUESILVER)]);
-    expect(drive([["cairn", 0], ["wall", 1], ["lamp", 2], ["drive", 3]])).toEqual([2 * M(BLUESILVER)]);
+    expect(drive([["cairn", 0], ["drive", 1]])).toEqual([M(BLUESILVER), M(BLUESILVER)]);
+    expect(drive([["cairn", 0], ["swing", 1], ["drive", 2]])).toEqual(new Array(4).fill(M(BLUESILVER)));
+    expect(drive([["cairn", 0], ["wall", 1], ["lamp", 2], ["drive", 3]])).toEqual([M(BLUESILVER), M(BLUESILVER)]);
   });
 
   it("the same cards in another order are worth less: laid before the Cairn it counts, Drive Home hits once", () => {
     // Nothing stands yet as it fires: M.
     expect(drive([["drive", 0], ["cairn", 1], ["wall", 2]])).toEqual([M(STONE)]);
     // The Cairn stands to its left: it counts, and raises it a tier.
-    expect(drive([["cairn", 0], ["drive", 1], ["wall", 2]])).toEqual([2 * M(BLUESILVER)]);
+    expect(drive([["cairn", 0], ["drive", 1], ["wall", 2]])).toEqual([M(BLUESILVER), M(BLUESILVER)]);
   });
 
   it("the fake fight's starter tier is the pack's, so a worked edge in work.test is one the game calls worked", () => {
@@ -93,9 +94,10 @@ describe("a wolf struck in the open snaps back (the meadow's first foes)", () =>
 
   // Regression (T5 r3): Light the Room and Struck Lode, standing, struck every foe at every Work and drew a snap from
   // each, whatever the row; with the Tor snapping, their decks cleared 1 meadow act in 20. A snap answers the row laid.
+  // A3 r1: the spike that strikes standing is Struck Lode (the pool's Light the Room strikes nothing, bold B3).
   it("a thing that stood before this Work strikes a foe that snaps with no snap; a card laid this Work draws it", () => {
     const c = plain();
-    work(c, [lay(9, "lightroom", 0)], fakeFight([{ hp: 1000, snaps: 6 }]).port, r);
+    work(c, [lay(9, "lode", 0)], fakeFight([{ hp: 1000, snaps: 6 }]).port, r);
     const stood = fakeFight([{ hp: 1000, snaps: 6 }]);
     work(c, [], stood.port, r);
     expect(hitsBy(stood.calls, 9).length).toBeGreaterThan(0);

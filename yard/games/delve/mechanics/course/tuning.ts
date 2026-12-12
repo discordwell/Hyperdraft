@@ -15,7 +15,9 @@ export const COURSE_TUNING: CourseTuning = {
   dig: [1, 2, 3, 4, 7],
   digPast: 3,
   lengths: [4, 5, 6],
-  cap: 8,
+  // A3 r1 cap 1 (2026-12-12; synthesis section 2, bold B8): the course has no top, so a prop always adds its blocks. 0 is
+  // no top (types.ts `CourseTuning.cap`); it was 8.
+  cap: 0,
   draw: "over",
   drawOver: 2,
   drawFixed: 5,
@@ -63,14 +65,22 @@ export const COURSE_TUNING: CourseTuning = {
   toppleFold: 0,
   // T5 r8 closed fork temper-step on its arm two-a-step: Temper's steps are 2, 6 and 12 tiers (the smith 97.5% of Hard
   // runs, the Great Tor, the Mason and the King felled on their first Work in 5.5%, 3.0% and 0% of runs, against 99.5%
-  // and 4.0%, 7.0% and 18.5% at 3 a step).
+  // and 4.0%, 7.0% and 18.5% at 3 a step). A3 r1 (bold B1, LN167 R1): arm 1 is 2 and arm 2 is 1, the first lift taken
+  // away (R1: "step temperPer to 1 before any other lift is taken away").
   temperPer: 2,
   temperRings: true,
   temperBar: "worked",
   // LN92 (4) (2026-12-11, the maintainer): Temper's wait is one arm of a fork whose other arms lie between never and
-  // often, with no rule that forbids a first-Work kill (LN74). As decided here, between the two T3 read: one step fewer
-  // in the Work it is set (the T3 r6 referee's finding 5 names it); T5 settles it (LN93).
-  temperSet: "fewer",
+  // often, with no rule that forbids a first-Work kill (LN74). A3 r1 (2026-12-12; synthesis cap 3, bold B1, LN167 R1:
+  // "Build 'no wait' and 'every Temper counts' as switches of their own beside temperPer"): no wait, "whole". Its arms
+  // are read in the run's results/A3/r1/p1/author-1-p-roads.md.
+  temperSet: "whole",
+  // A3 r1's switches (types.ts CourseTuning). Cap 4 (2026-12-12; synthesis section 2, LN167 R1 "every Temper counts"):
+  // every Temper standing lifts the edges to its right and the lifts add. Cap 5 (synthesis section 2; R3 stands, LN111):
+  // every Fold standing counts, mends and rings. B12's draw is P-rules's.
+  temperCopies: "add",
+  foldCopies: "add",
+  drawPerFound: 0,
 };
 
 /** The course's tuning in this game: the content's `tuning.mech.course` over the defaults. */

@@ -41,23 +41,27 @@ describe("F2: the stage lines do not say the fight ends while something told is 
 // ---- R4, F3, F4, F5: the roads' words ---------------------------------------------------------------------------------
 
 describe("R4: each road's count has no top, and its words say what comes past their last number", () => {
+  // A3 r1 (LN159): said in the 40 words a card holds, "and more after".
   it("Drive Home's, Raise the Fold's and Temper's words each go on past their last number", () => {
-    for (const k of ["drive", "fold", "temper"] as const) for (const tier of [0, 1, 3]) expect([k, tier, words(k, tier)]).toEqual([k, tier, expect.stringContaining("and more with each one after")]);
-    expect(words("fold")).toContain("5 more with two other drystone walls, 15 with three, 30 with four, and more with each one after.");
-    expect(words("temper")).toContain("6 if two are, 12 if three are, and more with each one after,");
+    for (const k of ["drive", "fold", "temper"] as const) for (const tier of [0, 1, 3]) expect([k, tier, words(k, tier)]).toEqual([k, tier, expect.stringContaining("and more after")]);
+    expect(words("fold")).toContain("5 more with two other walls, 15 with three, 30 with four, and more after.");
+    expect(words("temper")).toContain("6 with two, 12 with three, and more after.");
   });
 });
 
-describe("F3: the Fold's words say it is not one of the drystone walls it counts", () => {
-  it("the Fold's count is of drystone walls, not counting itself", () => {
-    // A1 (ask T7-card-words-long): "not counting this one" said as "other".
-    expect(words("fold")).toContain("gains 5 more with two other drystone walls");
+describe("F3: the Fold's words say it is not one of the walls it counts", () => {
+  it("the Fold's count is of the other walls, not counting itself", () => {
+    // A1 (ask T7-card-words-long): "not counting this one" said as "other". A3 r1 (the true-text judge's T4): the counted
+    // word is "wall", every card that feeds it.
+    expect(words("fold")).toContain("gain 5 more with two other walls");
   });
 });
 
 describe("F4: Temper's words say whose metal counts: the edges laid in the same Work", () => {
-  it("the bar is read on the cards you lay that Work, not on 'them'", () => {
-    expect(words("temper")).toContain("fires 2 tiers up if one laid that Work is bluesilver or better");
+  // A3 r1 (bold B1; the true-text judge's T3): the worked edges counted are those to its right in the Work, and "worked"
+  // is a keyword whose tooltip says its metal (client/test/words.test.tsx).
+  it("the bar is read on the edges to its right, not on 'them'", () => {
+    expect(words("temper")).toContain("gains 2 tiers with one worked edge there");
     expect(words("temper")).not.toContain("if one of them is");
   });
 });
@@ -65,7 +69,7 @@ describe("F4: Temper's words say whose metal counts: the edges laid in the same 
 describe("F5: Drive Home's words say where a Cairn comes from, since the starter holds none", () => {
   it("a newcomer offered Drive Home before any Cairn is told the Cairn is a card the rewards offer", () => {
     expect(pack.content.starterDeck.some((c) => c === kindId("cairn"))).toBe(false);
-    expect(words("drive")).toMatch(/harder with each Cairn standing on the course: .*\. You find Cairns among the rewards\. Width 1\.$/);
+    expect(words("drive")).toMatch(/or more with Cairns standing: .*\. You find Cairns among the rewards\. Width 1\.$/);
   });
 });
 

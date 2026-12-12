@@ -21,7 +21,9 @@ import { starterTier } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, Place, Road, Who } from "../types.ts";
 import { placeIndex } from "../types.ts";
 import { cardData, frontOf, isNight } from "./data.ts";
-import { fedCount, foldSteps, isWorked, onCourse, rise, temperTiers } from "./standing.ts";
+import { foldSteps, isWorked, temperTiers } from "./standing.ts";
+import { countAtLeaf, fedCount, onCourse, rise } from "./ops/counts.ts";
+import { isPoolOp, poolWorth } from "./ops/index.ts";
 import { courseTuning } from "./tuning.ts";
 import { magnitudeAt, sizeAt } from "./tiers.ts";
 
@@ -38,10 +40,9 @@ const HORIZON = 6;
 const GUARDED = 0.5;
 /** What a light is worth where it shows intents and does no more (the Old Country): a share of the foes' hits (the simulation's leaf). */
 const READ = 0.15;
-/** Temper's term counts the edges a Work lays at most this many (`synthesis/r5/probe.patch`, `Math.min(2, ...)`). */
-const EDGES_A_WORK = 2;
-/** Temper's term prices its lift at this many worked edges in a row (the probe's largest of one, two and three). */
-const WORKED_A_ROW = 3;
+// A3 r1 cap 8 (2026-12-12; synthesis section 2 and bold B7: "The leaf's EDGES_A_WORK 2 and WORKED_A_ROW 3: the course's
+// length"): Temper's term no longer counts at most two edges a Work and prices its lift at three worked edges. It reads
+// the edges and the worked edges a hand holds, each at most the blocks to the Temper's right (`temperRoom`).
 
 /**
  * Round 3's mend (synthesis 6.1, 13.12; `synthesis/r3/probe.patch` `standCap`): what stands, with the terms below, is
@@ -188,7 +189,7 @@ function wavesToCome(es: EncSim): number {
   return v;
 }
 
-type Board = {
+export type Board = {
   readonly foes: number;
   readonly night: number;
   /** The foes' hits a turn. */
@@ -207,7 +208,7 @@ const foldOf = (d: CourseCardData): FoldOp | undefined => d.ops.find((o): o is F
 const targets = (who: Who, b: Board): number => (who === "front" || who === "farthest" ? Math.min(1, b.foes) : who === "night" ? b.night : b.foes);
 
 /** What the leaf reads besides the board: each card's data, and the one Fold that counts (the largest; 2.4). */
-type Reading = {
+export type Reading = {
   readonly c: CourseState;
   readonly t: CourseTuning;
   readonly b: Board;
@@ -222,6 +223,23 @@ function reached(where: "next" | "right", thing: Built, len: number): number {
   return where === "next" ? Math.min(1, after) : after;
 }
 
+/**
+ * The blocks a Temper lifts edges in (A3 r1 B1): those to its right on its block, every block from beside the course,
+ * less the blocks a thing standing holds, where no edge can be laid.
+ */
+function temperRoom(thing: Built, c: CourseState): number {
+  const from = thing.at < 0 ? 0 : thing.at + thing.width;
+  let n = 0;
+  for (let x = from; x < c.len; x++) if (!c.built.some((b) => b !== thing && b.at >= 0 && b.at <= x && x < b.at + b.width)) n++;
+  return n;
+}
+
+/** M at a tier that may be a part of one (the leaf's expected tiers): between the two tiers on either side, by the part. */
+function magnitudeBetween(t: CourseTuning, tier: number): number {
+  const low = Math.floor(tier);
+  return magnitudeAt(t, low) + (tier - low) * (magnitudeAt(t, low + 1) - magnitudeAt(t, low));
+}
+
 /** A wall's mend at its tier: what it mends at a fire and, while a Fold stands, strikes for. */
 const mendOf = (r: Reading, w: Built): number => {
   const wall = r.data(w.card).wall;
@@ -231,25 +249,34 @@ const mendOf = (r: Reading, w: Built): number => {
 /**
  * HP a standing Fold yields at one Work (round 5, round 6; 2.4; work.ts `wallFires`): every wall standing on the
  * course, the Fold among them, mends the Fold's step (`foldSteps` times its M) more and strikes `who` for what it mends.
+ * A3 r1 cap 5: under `foldCopies` "add" every Fold standing yields its own step, and the walls' own mends are struck
+ * once, with the Fold the reading names (`Reading.fold`).
  */
 function foldYield(r: Reading, fold: Built, op: FoldOp): number {
   const more = foldSteps(op, r.c, r.data, r.t) * magnitudeAt(r.t, fold.tier);
   const walls = r.c.built.filter((w) => onCourse(w) && r.data(w.card).wall !== undefined);
-  const struck = walls.reduce((a, w) => a + mendOf(r, w) + more, 0);
+  const own = r.fold === fold;
+  const struck = walls.reduce((a, w) => a + (own ? mendOf(r, w) : 0) + more, 0);
   return FOE_HP * struck * targets(op.who, r.b) + Math.min(more * walls.length, r.b.threat);
 }
+
+/** Whether a Fold yields at the leaf: the one the reading names, or under `foldCopies` "add" every Fold standing (A3 r1 cap 5). */
+const foldYields = (r: Reading, thing: Built): boolean => r.fold === thing || (r.t.foldCopies === "add" && onCourse(thing));
 
 /** HP one op of a standing thing yields at one Work, with the thing's own number `n` and its tier. */
 function opYield(op: CourseOp, n: number, thing: Built, r: Reading): number {
   const { c, t, b } = r;
+  // A3 r1: a pool op's worth is its family's (ops/index.ts).
+  if (isPoolOp(op)) return poolWorth(op, n, thing, r);
   switch (op.op) {
     case "hit":
       return FOE_HP * sizeAt(t, op.size, thing.tier) * targets(op.who, b);
     // No card that stands holds it; valued as one plain hit if one did.
     case "hitStanding":
       return FOE_HP * sizeAt(t, op.size, thing.tier) * targets(op.who, b);
+    // A3 r1 S15b: `per` may be a Size at the thing's tier, and every count is read by ops/counts.ts.
     case "hitPer":
-      return FOE_HP * op.per * (op.count === "own" ? n : c.dug + c.loose) * targets(op.who, b);
+      return FOE_HP * (typeof op.per === "number" ? op.per : sizeAt(t, op.per, thing.tier)) * countAtLeaf(c, r.data, op.count, n) * targets(op.who, b);
     case "guard":
       return Math.min(sizeAt(t, op.size, thing.tier), b.threat);
     case "tier":
@@ -260,7 +287,7 @@ function opYield(op: CourseOp, n: number, thing: Built, r: Reading): number {
     case "edgeTier":
       return 0;
     case "foldMend":
-      return r.fold === thing ? foldYield(r, thing, op) : 0;
+      return foldYields(r, thing) ? foldYield(r, thing, op) : 0;
     case "loose":
       return op.n * b.ore;
     // Priced once for whatever lights, foe by foe (`lightWorth`).
@@ -300,7 +327,9 @@ function workYield(r: Reading, thing: Built, n: number): number {
   const data = r.data(thing.card);
   let y = 0;
   for (const op of data.ops) y += opYield(op, n, thing, r);
-  if (data.wall !== undefined) y += Math.min(sizeAt(r.t, data.wall.mend, thing.tier), r.b.threat);
+  // A wall's mend meets the coming hits; A3 r1 S16: one that `guards` gives that much Guard too (Rampart), both met
+  // only up to the hits that come.
+  if (data.wall !== undefined) y += Math.min(sizeAt(r.t, data.wall.mend, thing.tier) * (data.wall.guards === true ? 2 : 1), r.b.threat);
   return y - thing.width * FOE_HP * r.b.m;
 }
 
@@ -413,24 +442,38 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
     }
   }
 
-  // Round 5's Temper term: a Temper standing, while the deck holds worked edges, at one worked row's lift on the edges
-  // a Work lays, at the share of turns the deck draws a worked edge.
+  // Round 5's Temper term: a Temper standing, while the deck holds worked edges, at its lift on the edges a Work lays,
+  // at the share of turns the deck draws a worked edge. A3 r1 cap 8: the edges a Work lays and the worked among them
+  // are what a hand holds of each, at most the blocks to the Temper's right (`temperRoom`); under `temperCopies` "add"
+  // every Temper's lift adds (cap 4), under "largest" the largest counts.
   const starter = starterTier(es.game);
   const worked = (cd: CourseCardData, tier: number): boolean => isWorked({ kind: cd.kind, tier }, t, starter, c.seam.metal);
-  const tempered = c.built.some((x) => data(x.card).ops.some((o) => o.op === "edgeTier"));
-  if (leaf.temperTerm > 0 && tempered) {
+  const tempers = c.built.filter((x) => data(x.card).ops.some((o) => o.op === "edgeTier"));
+  if (leaf.temperTerm > 0 && tempers.length > 0) {
     const draws = drawShare(es, c, t, worked);
     if (draws > 0) {
       const deck = Object.values(es.run.deck);
-      const edges = deck.filter((x) => data(x.card).kind === "edge").length / Math.max(1, deck.length - c.built.length);
-      const lift = magnitudeAt(t, placeTier(c.place) + temperTiers(t, WORKED_A_ROW, false)) - m;
-      stands += horizon * leaf.temperTerm * draws * FOE_HP * lift * Math.min(EDGES_A_WORK, handSize(c, t) * edges);
+      const cycling = Math.max(1, deck.length - c.built.length);
+      const hand = handSize(c, t);
+      const edges = (hand * deck.filter((x) => data(x.card).kind === "edge").length) / cycling;
+      const inHand = (hand * deck.filter((x) => worked(data(x.card), x.tier)).length) / cycling;
+      let tiers = 0;
+      let room = 0;
+      for (const tp of tempers) {
+        const right = temperRoom(tp, c);
+        const lift = temperTiers(t, Math.min(right, inHand), false);
+        tiers = t.temperCopies === "add" ? tiers + lift : Math.max(tiers, lift);
+        room = Math.max(room, right);
+      }
+      const lift = magnitudeBetween(t, placeTier(c.place) + tiers) - m;
+      stands += horizon * leaf.temperTerm * draws * FOE_HP * lift * Math.min(room, edges);
     }
   }
 
   // Round 6's road term, outside the cap: each road's kind and scaler standing, while the road's other half is in the deck.
-  // A road's scaler is paid once, as the Work counts one (T5 r9 looker-rules R2: two Folds standing were paid twice, so
-  // the search laid a second Fold that does nothing in 28% of a two-Fold mason's Works; "Two Folds do not add up").
+  // A road's scaler is paid as often as the Work counts one: once under "largest" (T5 r9 looker-rules R2: two Folds
+  // standing were paid twice, so the search laid a second Fold that did nothing in 28% of a two-Fold mason's Works), and
+  // each one under `foldCopies` and `temperCopies` "add" (A3 r1 caps 4 and 5), where every one counts.
   let road = 0;
   let foldPaid = false;
   let temperPaid = false;
@@ -442,11 +485,12 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
     const fed = foldOf(d);
     if (fed !== undefined && !foldPaid && onCourse(thing) && deckHolds(es, (cd) => cd.feeds === fed.count)) {
       road += 2 * leaf.roadBonus.mason;
-      foldPaid = true;
+      foldPaid = t.foldCopies !== "add";
     }
-    if (!temperPaid && d.ops.some((o) => o.op === "edgeTier") && deckHolds(es, worked)) {
+    // A3 r1 (bold B1): a Temper on its block is paid only while blocks to its right are free for the edges it lifts.
+    if (!temperPaid && d.ops.some((o) => o.op === "edgeTier") && deckHolds(es, worked) && temperRoom(thing, c) > 0) {
       road += 2 * leaf.roadBonus.edge;
-      temperPaid = true;
+      temperPaid = t.temperCopies !== "add";
     }
   }
 
