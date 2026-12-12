@@ -41,25 +41,25 @@
       }
     },
     "T1": {
-      "status": "done",
-      "round": 2,
+      "status": "pending",
+      "round": 3,
       "part": 0,
-      "role": "gap-briefs",
-      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL tsc packages/shell (1.0 s): Entry point of type library 'vite/client' specified in compilerOptions; FAIL tsc harness/scaffold/client (1.0 s): packages/shell/src/ui/presence.ts(7,43): error TS2307: Cannot find module 'react' or its corresponding type declarations.; FAIL tsc tools/play-server (1.5 s): packages/shell/src/engine.ts(5,42): error TS2307: Cannot find module '@yard/protocol' or its corresponding type declarations.; FAIL tsc tools/art/check (1.7 s): packages/shell/gfx/run.ts(145,146): error TS7006: Parameter 'm' implicitly has an 'any' type. (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/beast/T1.pnpm-game.log))",
+      "role": "again",
+      "why": "the owner sent the run back here (LN170, LN171, LN172, LN173, LN174, LN175, LN176, LN177, LN178, LN179, LN180, LN187): The mechanics feel janky and thin: the tally is not understood, the pot plays as bars, far more cards and trophies must act on each core mechanic (the reference's shares, counted), and bars with a held door are a safe place to wait.",
       "work": [
         "build"
       ],
-      "run": "wf_8ee28f1a-fe3",
-      "started": "2026-12-10T05:52:42.025Z",
-      "progress": "2026-12-10T06:37:24.394Z",
-      "merged": "e17498e13bc29ec63e72eb287ff26ae9cff65b8d",
-      "outcome": "passed",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-12T17:48:52.739Z",
+      "merged": null,
+      "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 1,
+        "fix": 0,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -68,7 +68,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": "2026-12-10T03:07:07.143Z",
+        "since": null,
         "cost": null
       },
       "listed": {
@@ -79,19 +79,19 @@
       }
     },
     "T2": {
-      "status": "done",
-      "round": 4,
+      "status": "pending",
+      "round": 5,
       "part": 0,
-      "role": "again",
-      "why": "the owner sent the run back here (LN17, LN18, LN19, LN21, LN22, LN23, LN24): the owner, 2026-12-10: the screen as a video with a play button and like-and-subscribe; eldritch SCPs scared of the Beast, with interaction; a branching in-universe map of the Site where the paths and each stop's kind are seen ahead",
+      "role": "following",
+      "why": "follows T1, T3, which the owner sent back (LN170, LN171, LN172, LN173, LN174, LN175, LN176, LN177, LN178, LN179, LN180, LN187)",
       "work": [
         "several"
       ],
-      "run": "wf_9d1bc115-f13",
-      "started": "2026-12-10T13:43:56.195Z",
-      "progress": "2026-12-10T14:59:55.503Z",
-      "merged": "c22f47e3942ccc94eb757e3002ae9e5ce917873e",
-      "outcome": "passed",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-12T17:48:52.739Z",
+      "merged": null,
+      "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -106,7 +106,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": "2026-12-10T13:43:56.195Z",
+        "since": null,
         "cost": null
       },
       "listed": {
@@ -117,20 +117,20 @@
       }
     },
     "T6": {
-      "status": "done",
-      "round": 2,
-      "part": 1,
-      "role": "again",
-      "why": "the owner sent the run back here (LN17, LN18, LN19, LN21, LN22, LN23, LN24): the owner, 2026-12-10: the screen as a video with a play button and like-and-subscribe; eldritch SCPs scared of the Beast, with interaction; a branching in-universe map of the Site where the paths and each stop's kind are seen ahead",
+      "status": "pending",
+      "round": 3,
+      "part": 0,
+      "role": "following",
+      "why": "follows T1, T3, which the owner sent back (LN170, LN171, LN172, LN173, LN174, LN175, LN176, LN177, LN178, LN179, LN180, LN187)",
       "work": [
         "several",
         "job"
       ],
-      "run": "job",
-      "started": "2026-12-10T15:01:43.207Z",
-      "progress": "2026-12-10T16:32:03.276Z",
-      "merged": "e8cc347121a4bd3a90c55291e9f635e387fad548",
-      "outcome": "passed",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-12T17:48:52.739Z",
+      "merged": null,
+      "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -145,7 +145,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": "2026-12-10T15:01:43.207Z",
+        "since": null,
         "cost": null
       },
       "listed": {
@@ -156,25 +156,25 @@
       }
     },
     "T3": {
-      "status": "done",
-      "round": 3,
+      "status": "pending",
+      "round": 4,
       "part": 0,
-      "role": "revise",
-      "why": "the gate failed: session.judged (fail: the session judged the gate failed: The gate's three parts fit by their words, on six open asks of core. But rows this stage must meet are contradicted in the document's own simulation: a deck of plain cards of a route deck's size beats every route deck on fights, bosses, health and crowds at Act 2's and Act 3's sizes, and the player who plays every card wins 95 to 99% with it, so no route breaks the game and quiet is not scarce once a deck holds bars (finding 1; LN13, B5.16-own-turn); one card, Steel Bars, lifts the starter far more than any other; holding a whole room and pressing play thirty times earns a trophy (finding 2; L76); a card that draws is worth less than a card that does nothing (finding 3; L26). Round 3 is LN32's.)",
+      "role": "again",
+      "why": "the owner sent the run back here (LN170, LN171, LN172, LN173, LN174, LN175, LN176, LN177, LN178, LN179, LN180, LN187): The mechanics feel janky and thin: the tally is not understood, the pot plays as bars, far more cards and trophies must act on each core mechanic (the reference's shares, counted), and bars with a held door are a safe place to wait.",
       "work": [
         "several"
       ],
       "run": null,
-      "started": "2026-12-10T22:15:41.462Z",
-      "progress": "2026-12-11T02:07:38.977Z",
-      "merged": "ad4099f204dd99ab3fcb1dd9c68c71445b545363",
-      "outcome": "passed",
+      "started": null,
+      "progress": "2026-12-12T17:48:52.739Z",
+      "merged": null,
+      "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 2,
+        "fix": 0,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -183,7 +183,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": "2026-12-10T16:32:27.876Z",
+        "since": null,
         "cost": null
       },
       "listed": {
@@ -194,19 +194,19 @@
       }
     },
     "T4": {
-      "status": "done",
-      "round": 1,
+      "status": "pending",
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "following",
+      "why": "follows T1, T3, which the owner sent back (LN170, LN171, LN172, LN173, LN174, LN175, LN176, LN177, LN178, LN179, LN180, LN187)",
       "work": [
         "build"
       ],
-      "run": "wf_d8a25220-761",
-      "started": "2026-12-11T03:16:13.980Z",
-      "progress": "2026-12-11T04:59:30.960Z",
-      "merged": "760c3c57170d47f0f5b45057bca8087109e56e19",
-      "outcome": "passed",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-12T17:48:52.739Z",
+      "merged": null,
+      "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -221,97 +221,29 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": "2026-12-11T03:16:13.980Z",
+        "since": null,
         "cost": null
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
-        "advisories": [
-          "research.names-list (1)"
-        ]
-      }
-    },
-    "T5": {
-      "status": "done",
-      "round": 4,
-      "part": 0,
-      "role": "look-fix",
-      "why": "2 defects still open: No route deck beats the strongest plain decks of its size: at Act 2's size the draw and steel plain decks win 158-159 of 160 (boss 19-20 of 20, 9.9 lost a fight); the route decks 151-156 (13.5-15.6 lost). Next round reads the route decks a strong player builds and retunes the plain finds or the routes.; The pot deck of seventeen bursts in 4 of 140 ordinary fights (3 lost; 2 under round 2's leaf): the turn search's beam drops lines that put the bars up first.",
-      "work": [
-        "look-fix"
-      ],
-      "run": "wf_7e9298f7-e50",
-      "started": "2026-12-11T10:27:02.795Z",
-      "progress": "2026-12-11T11:54:10.807Z",
-      "merged": "27572b3a3ace1a7fb70e282d4b4eb1cd37a0ebad",
-      "outcome": "listed",
-      "firstRun": true,
-      "revive": null,
-      "after": null,
-      "hold": null,
-      "loop": {
-        "fix": 0,
-        "premise": false,
-        "look": 3,
-        "redo": 0,
-        "amended": false,
-        "band": 0,
-        "good": 0,
-        "flat": 0,
-        "gap": null,
-        "since": "2026-12-11T05:01:08.538Z",
-        "cost": null
-      },
-      "listed": {
-        "bands": [
-          "bold.far-stronger: no change may be made from its reading"
-        ],
-        "defects": [
-          "The hundred days give nothing the strongest plain deck does not: its scalers are dead until a thing is held, which in a fight of two or three things comes halfway through (best days deck 10.16 a fight at Act 2 against 4.34). No card number tried moves it; only day cards chalking on any pen did (14.90 to 10.54), which reverses promise 9.",
-          "S21 (looker-screen): a fight can go on for ever with no control that ends it (stays-arm burst loop past every bar the deck can raise). Not taken: LN42 confines round 4 to the routes.",
-          "M1 (first-timer): the push a thing will have is not shown before the play that pushes it past its nerve, and the first screen gives none of the pen's rules. Not taken (LN42).",
-          "The pot loses 1.6 to 1.9 more health a fight than the quiet Block deck at Act 2's size (6.26 against 4.34; confirm 7.78 against 6.16), and there its scalers' worth is within the noise; it gives the Act 3 boss only.",
-          "S22 (looker-screen): under the Ceiling the press line misses the walk-out when held things' moves take bars, and the scarecrow line shows beside it. Not taken (LN42).",
-          "S23 (looker-screen): when the door will lock at the press the menu still offers 'hold the door'. Not taken (LN42).",
-          "M2 (first-timer): the burst note says what bursts runs back in 'against no bars', though next turn's bars count. Not taken (LN42).",
-          "M3 (first-timer): a shut empties the bars and no line says so. Not taken (LN42).",
-          "M4 (first-timer): what the pot pays comes off the push, a pot pull can burst the pen, and the pot and Hype reset each fight, all unsaid. Not taken (LN42).",
-          "M5 (first-timer): a held pen's next-turn rattle and cuts are not forecast, and nothing links days to the rattle. Not taken (LN42).",
-          "M6 (first-timer): the Hall Monitor's Shut the Door is not explained before its press. Not taken (LN42).",
-          "M7 (first-timer, LN74 data): the last boss cost a new player's two winning decks 0 and 1 health. Not taken (LN42).",
-          "M8 (first-timer, LN88): the starter's Fright cards mostly stay in hand (40% of Surprise! played). Not taken (LN42).",
-          "Looker-rules finding 4: a card that draws leads the reference player into a burst (Tally 143 fights against a dead card's 150, bursts 0.26 a fight); the joint term was tried and not taken, and Tally's cause is not found.",
-          "S24 (looker-screen): Riled's note says the pen burst before it has. Not taken (LN42).",
-          "S25 (looker-screen): the Biscuit Tin, Bullhorn, Old Padlock and Tally Stick change numbers with no line naming them. Not taken (LN42).",
-          "S26 (looker-screen): a won dare's gold is told twice. Not taken (LN42).",
-          "S27 (looker-screen): a shuffle mid-draw gives one turn's draw two separators (protocol narrate, chassis; needs an ask next round). Not taken (LN42).",
-          "S28 (looker-screen): under count-up a chalk below ten days says the door holds 0 bars. Not taken (LN42).",
-          "S29 (looker-screen): 'end turn' typed alone is an unknown command. Not taken (LN42).",
-          "M9 (first-timer): many stops are Unknown and the Ahead line says nothing of them (half chassis). Not taken (LN42).",
-          "M10 (first-timer): a dare's stakes show only after the card is played. Not taken (LN42).",
-          "M11 (first-timer): Riled's count is not explained. Not taken (LN42).",
-          "M12 (first-timer): Dead Air is never explained (core's junk words). Not taken (LN42).",
-          "Everybody Back In reads 146 fights and 6 bosses in the starter against a dead card's 150 and 10, level on health, from its own play.",
-          "bold.far-stronger reads the starter's work as untrusted at 1.3: no card of the starter is credited with any health it takes off foes. (waits on ask T5-credit-fright)"
-        ],
-        "pictures": [],
         "advisories": []
       }
     },
-    "T7": {
-      "status": "running",
-      "round": 9,
+    "T5": {
+      "status": "pending",
+      "round": 5,
       "part": 0,
-      "role": "band",
-      "why": "bands open: art.screens 36 out",
+      "role": "following",
+      "why": "follows T1, T3, which the owner sent back (LN170, LN171, LN172, LN173, LN174, LN175, LN176, LN177, LN178, LN179, LN180, LN187)",
       "work": [
-        "look-fix"
+        "job",
+        "play"
       ],
-      "run": "wf_6a37b6dd-96c",
-      "started": "2026-12-12T17:22:39.166Z",
-      "progress": "2026-12-12T17:22:39.166Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-12T17:48:52.739Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -319,36 +251,62 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 3,
-        "premise": true,
-        "look": 3,
+        "fix": 0,
+        "premise": false,
+        "look": 0,
         "redo": 0,
         "amended": false,
-        "band": 1,
+        "band": 0,
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": "2026-12-11T12:05:32.490Z",
-        "cost": "taken"
+        "since": null,
+        "cost": null
       },
       "listed": {
         "bands": [],
-        "defects": [
-          "The fight still reads more as a game with counters than as a video (LN26). Nothing was added this round, because L74 and packet section 2 rule out a timer, knob or scrubber.",
-          "words.cold-read-list (advisory) holds 136 entries: 73 to cut, 38 split, 25 not read cold, 0 by rule. It is carried as data for the next look round.",
-          "Nan's hatch can take Duck out of a deck, so LN153's means is not in every deck. Core's removable() is gameplay's. (waits on ask T7-keep-answer)",
-          "A Rest and the travel after it happen off screen, even when the Rest is clicked. (waits on ask T7-rest-seen)",
-          "Act 1 is flat until a wall, the first rewards offer cards the starter cannot use, and the last boss takes little health. (waits on ask T7-act1-wall, T5-card-now)",
-          "The harness's recorded-run spec in pnpm gfx:input failed in 4 of 6 runs this round. Its policy holds beast's first fight for ever. (waits on ask T7-record-progress)",
-          "At lively motion, guards that hit in turn walk into one clump by the hero for about 1.5 s. (waits on ask T7-step-clump)",
-          "One-line card titles sit flush left and two-line titles centred. The shop's deck row flips between the two after a take-out. (waits on ask T7-title-align)",
-          "Lines the lookers saw again that wait on open asks: the lost ending's cells, close lines the fight did not do, the Tenant, Cell Nine, Ruth, Nan's 'Take one.', the trophy's leave, Hard's healing, health forms, the relic word, the pen as a source, the Shaken count, rarity pins, narrow Read faces, caption wraps, and an orphaned tip. (waits on ask T7-lost-cells, T7-close-true, T5-gus-early, T5-room-story, T7-tenant-moth, T7-cell-nine-line, T7-ruth-cold, T5-nan-take, T5-trophy-leave, T7-hard-healing, T7-health-forms, T7-relic-word, T7-pen-source, T7-shaken-count, T7-rarity-pin, T7-narrow-fit, T7-caption-wrap, T7-tip-orphan)"
-        ],
+        "defects": [],
         "pictures": [],
-        "advisories": [
-          "research.names-list (1)",
-          "words.cold-read-list (142)"
-        ]
+        "advisories": []
+      }
+    },
+    "T7": {
+      "status": "pending",
+      "round": 10,
+      "part": 0,
+      "role": "following",
+      "why": "follows T1, T3, which the owner sent back (LN170, LN171, LN172, LN173, LN174, LN175, LN176, LN177, LN178, LN179, LN180, LN187)",
+      "work": [
+        "build",
+        "look-fix"
+      ],
+      "run": null,
+      "started": null,
+      "progress": "2026-12-12T17:48:52.739Z",
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": null,
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
       }
     },
     "T8": {
@@ -1318,5 +1276,83 @@
   "messages": [],
   "outbox": [],
   "finished": null,
-  "sentBack": null
+  "sentBack": [
+    {
+      "id": "T1",
+      "how": "again",
+      "kept": false,
+      "from": 2,
+      "round": 3,
+      "was": "done",
+      "keys": [
+        "back|T1,T3|keep:|LN170,LN171,LN172,LN173,LN174,LN175,LN176,LN177,LN178,LN179,LN180,LN187"
+      ]
+    },
+    {
+      "id": "T2",
+      "how": "following",
+      "kept": false,
+      "from": 4,
+      "round": 5,
+      "was": "done",
+      "keys": [
+        "back|T1,T3|keep:|LN170,LN171,LN172,LN173,LN174,LN175,LN176,LN177,LN178,LN179,LN180,LN187"
+      ]
+    },
+    {
+      "id": "T6",
+      "how": "following",
+      "kept": false,
+      "from": 2,
+      "round": 3,
+      "was": "done",
+      "keys": [
+        "back|T1,T3|keep:|LN170,LN171,LN172,LN173,LN174,LN175,LN176,LN177,LN178,LN179,LN180,LN187"
+      ]
+    },
+    {
+      "id": "T3",
+      "how": "again",
+      "kept": false,
+      "from": 3,
+      "round": 4,
+      "was": "done",
+      "keys": [
+        "back|T1,T3|keep:|LN170,LN171,LN172,LN173,LN174,LN175,LN176,LN177,LN178,LN179,LN180,LN187"
+      ]
+    },
+    {
+      "id": "T4",
+      "how": "following",
+      "kept": false,
+      "from": 1,
+      "round": 2,
+      "was": "done",
+      "keys": [
+        "back|T1,T3|keep:|LN170,LN171,LN172,LN173,LN174,LN175,LN176,LN177,LN178,LN179,LN180,LN187"
+      ]
+    },
+    {
+      "id": "T5",
+      "how": "following",
+      "kept": false,
+      "from": 4,
+      "round": 5,
+      "was": "done",
+      "keys": [
+        "back|T1,T3|keep:|LN170,LN171,LN172,LN173,LN174,LN175,LN176,LN177,LN178,LN179,LN180,LN187"
+      ]
+    },
+    {
+      "id": "T7",
+      "how": "following",
+      "kept": false,
+      "from": 9,
+      "round": 10,
+      "was": "running",
+      "keys": [
+        "back|T1,T3|keep:|LN170,LN171,LN172,LN173,LN174,LN175,LN176,LN177,LN178,LN179,LN180,LN187"
+      ]
+    }
+  ]
 }

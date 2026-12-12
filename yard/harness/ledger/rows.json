@@ -5106,5 +5106,37 @@
       "told": "No line of play lets the player wait in safety: a state that stops the enemies' threat without ending the fight costs more the longer it is held, and the harness's players look for the safest slow line of every game and report what it wins and what it risks."
     },
     "proposed": []
+  },
+  {
+    "id": "LN186",
+    "date": "2026-12-12",
+    "quote": "you can keep the current beast as a beast v0.5.",
+    "rule": "The third game as it stood on 2026-12-12, the slice he played, is kept as beast v0.5: its source under a tag and a build that can still be played.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's present build.",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN187",
+    "date": "2026-12-12",
+    "quote": "Go ahead and take it back to the research and mechanic design stages.",
+    "rule": "The third game goes back to its research stage and its mechanic stage, done again on his words of 2026-12-12 about its thin mechanics, and every stage after them follows.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "A decision about this game's run.",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
   }
 ]

@@ -586,3 +586,19 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: For the band round, with rows LN170 to LN180 (2026-12-12) in hand. (1) The band's cause is the premise round's (run/results/T7/r8/p0/premise.md): what the page draws under the figures' feet, the plates first. Draw the plates as the kept style's own screens drew them (a pill under the figure), then the rows under the feet (the hand's top, the pen's box, the rule), and read each step with the premise's probe; cells has 0.3 of a point of room at 1920, so say what it would take there. No rule of the pen changes in this round: rows LN171, LN173, LN176 and LN179 are the rules, pool and foes stages' after the stop. (2) First work once the lane holds the trunk: mark Duck kept (ask T7-keep-answer, answered), say on the shop page why Duck is not on the take-out list, with a test that plays to a shop; and read the recorded-run spec again. (3) Two readings the lookers make while they play, as data for those later stages, each written in the looker's report under its own heading. The first-timer, before reading any rule or tooltip list and again after the run: what do you think each of these does and why would you want it higher: the bars, a thing's Fright, Hype, the pot, the days on the door (LN172); quote the screen's own words that told you, or say none did. The rules looker: play the safest slow line you can find on Regular and on Hard for an act (bars first, a little Block, the door held, no hurry), and report what it wins, what health it loses, how many turns its fights take beside a line that shuts the door as soon as it can, and what, if anything, pressed you to finish (LN180). This adds to the round's work; every other finding of the round is still the round's.
 - placed: T7
+
+## LN186
+
+- at: 2026-12-12T17:48:43.337Z
+- by: owner
+- rule: The third game as it stood on 2026-12-12, the slice he played, is kept as beast v0.5: its source under a tag and a build that can still be played.
+- quote: you can keep the current beast as a beast v0.5.
+- mark: direction, kept
+
+## LN187
+
+- at: 2026-12-12T17:48:43.337Z
+- by: owner
+- rule: The third game goes back to its research stage and its mechanic stage, done again on his words of 2026-12-12 about its thin mechanics, and every stage after them follows.
+- quote: Go ahead and take it back to the research and mechanic design stages.
+- mark: direction, kept

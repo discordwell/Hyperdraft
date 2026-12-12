@@ -1,0 +1,25 @@
+# T7 r9 p0 looker-first-timer — notes
+
+- Started 2026-12-12. Lane: yard-trunk-lanes/graphics. Scratch: yard-trunk-lanes/beast/scratch/T7/r9/p0/looker-first-timer.
+- Late notes read at start: LN6..LN185 (588 lines). LN185(3) asks me for the before/after reading of bars, Fright, Hype, pot, days.
+- 17:30Z Build copied to scratch (build.json 493b7051 = lane code at dc11ed96e). Serve 4871, driver 4973. Regular 1280x720. Title, mode page (Regular tip "Play at normal difficulty", Hard "Harder fights and less healing"), intro 3 screens (003-005), fight 1 = three moths (006).
+- LN185(3) BEFORE reading (fight 1 at rest, no tooltip hovered, no doc read; only the late notes' words): 
+  - bars: card "Put up 6 bars", counter "▥ 0" by "Door stays open". Guess: the cage's strength, higher holds. Nothing on screen says what for.
+  - Fright: "Frighten it 5"; under each moth "0/8" bar; Duck "Everything past its nerve calms back down to it". Guess: Fright up to the 8 makes it go in; past the nerve is bad. Nothing says what reaching the nerve does.
+  - Hype: the word appears nowhere at rest. Maybe the thumbs-up 1 / 214 views / 0 subscribed. Can't say.
+  - pot: nothing on screen.
+  - days on the door: "‖‖‖ 0" tally in the door panel. Guess: days something has been held; intro says a hundred days. Why higher: unknown.
+  - Unknown at rest too: "Loud 1/4" (Hello, Everybody! reads "Loud 4." alone), box icon "6" under each moth, "→| 0" in the door panel, "✸5" chip over each moth vs "✸15" by END TURN (same starburst as Surprise's frighten art). No energy shown; no card cost shown.
+- 18:00Z Run 1 Regular 1280x720 so far: F1 3 moths won t3 at 65 (took Hype Man); Nan "Take one." then straight to the map, nothing offered (seen again); 2B Tenant (1 moth, caption says "This man... reading the paper", no man drawn) won t3 holding door 2 turns (days 2, +1 prize); 3F scene (Director/Ruth) + Office Chair won t1 (took Tally); 4G Stores Old Padlock; 5G Mirror 2 moths won t3 (Tally drew with nobody behind door: 0 days); 6 Lockers (chair, Drain Hands, moth) won t3 (Tally +2 days -> 4; nothing else happens); "Gus is back in his locker" - Gus never shown or named before; shop 7F: Duck can be taken out (LN185(2) fixer's), took out a Surprise, bought Found You!.
+  - Top bar views/likes/subscribed rise every fight, no tooltip, no meaning given.
+  - Hype: first appears on the reward page (Hype Man, Wait For It); tip "Cards that read Hype grow with it". No Hype reader offered until fight 6 (The Unboxing). Hype counter sits on the door panel at 5 doing nothing.
+  - Pot: Raise the Stakes (double the pot) offered fight 2 and And The Prize Is... (reads pot) fight 4, before any pot filler (A Prize Nobody Wanted, fight 6). Pot counter shows 0 in every fight.
+  - Days: only payoff named anywhere is "At 100 days, the door locks by itself"; reached 4 max. Tally Stick trophy (shop) also only adds days.
+  - Late notes re-read: 50 rows now (LN170-LN185 added after the launch list).
+- 18:40Z Run 1 WON Regular 1280x720 at 64/70: shop exit auto-travelled into the 8G Hard fight (7F's only way on; no page said I was entering a Hard fight), Hall Monitor + guard won t2 with the pot (+Indoor Voice); 9G Unknown (caption "something very old in a cell lined with gold", drawn: Drain Hands; close "It has to give me what I wished for") won t1 by pot (push 0); Cell Nine (rats, hands, moth) won t3 - pot+Room made the push WORSE (Room's Fright took the things to their nerve so the pot paid nothing: 19 -> 25 push), undid 7 plays; Read: Found You+; boss Counting Man 68/38 + 2 moths won t3: held moth, pot 16 kept from turn 2, Fright held DOWN to 52 so the pot paid 16 -> push 22+6 vs 30 bars. Ending: "You won the run! Locked up: 19, in 14 cells" (counts check). Ruth: "Keter means it gets out" - Keter never explained on a screen a player reads at rest.
+- LN185(3) AFTER the run (tooltips read in play):
+  - bars: clear. Bars tip: "The pen holds as long as its bars are at least as strong as the push of what's inside." Want more: to hold bigger pushes.
+  - Fright: clear. Plate "Fright 0 out of 8. At 8 it runs into the pen."; Shaken "at half its nerve or more, it hits a quarter softer"; push tip "3 more for being frightened past its nerve". Want it to the nerve, not past.
+  - Hype: "Cards that read Hype grow with it." I never held one; Hype sat at 5 doing nothing in 6 fights. Want higher: only with a reader in hand; no screen says which cards read it.
+  - pot: "pays a loose thing what it is still short of its nerve, nearest first, and that thing comes into the pen" + push tip "less the N the pot paid it". Want higher: covers a bigger gap, cuts more push. It made me hold Fright down (a decision of its own). Not said: it keeps across turns.
+  - days: "At 100 days, the door locks by itself on whatever is in the pen." Max reached 4. Want higher: no reason found; 100 is out of reach; nothing else reads days (Tally, A Week Goes By, Tally Stick only add).

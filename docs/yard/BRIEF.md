@@ -1900,6 +1900,29 @@ then the same count on the three games' pools. The harness offered to send
 the third game back to its research and mechanic stages; that is the owner's
 to say, and it was not done.
 
+### 5.34 The owner sends the third game back, and keeps it as v0.5 (2026-12-12)
+
+Told that the harness offered to send the third game back to its research
+and mechanic stages on his words of 5.33, and that the maintainer had not
+taken the offer, he said:
+
+> Yeah go ahead and you can keep the current beast as a beast v0.5. Go ahead
+> and take it back to the research and mechanic design stages.
+
+What was done (rows LN186 and LN187):
+
+- **Beast v0.5 is kept.** The screen stage's lane as it stood after round 7
+  is the tag `beast-v0.5` (pushed), and its build is kept at
+  `art-runs/yard-beast/review/beast-v0.5`. The round then running on the art
+  band was stopped; nothing of it was merged.
+- **The run went back** with `pnpm yard back --game beast --to T1,T3` on rows
+  LN170 to LN180 and LN187. Research and the mechanic are done again, the
+  mechanic drafted fresh; the story, the style, the mechanic in text, the
+  probes and the slice follow, each from its last result. Said to stand, as
+  what his words did not fault: Hype, the theme's research, and the premise
+  in play (things frightened into a pen whose door the player shuts, with
+  the answer to a thing frightened past its nerve).
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
