@@ -71,6 +71,12 @@ export type JunkCardDef = {
   readonly name: string;
   readonly rarity: "special";
   readonly leaves: "encounter" | "act" | "never";
+  /**
+   * What the card is for, in a sentence a person would say ("The hard setting deals you this: a dead card in every
+   * hand you draw it."), said on its face after its rule (ask beast T7-junk-words: the hard setting's junk said only
+   * that it can never be removed). Absent: its rule alone, the first game's.
+   */
+  readonly says?: string;
 };
 
 export type CardDef = ActionCardDef | HabitCardDef | JunkCardDef;
@@ -323,6 +329,13 @@ export type Person = {
  * holds more than one of, or one shown under a fixed cast name (rule 146), is named by `cast`: Fritz Haller is a Goon.
  */
 export type Speaker = { readonly by: "augie" } | { readonly by: "person"; readonly person: PersonId } | { readonly by: "enemy"; readonly enemy: EnemyId; readonly cast?: string };
+
+/**
+ * The hero's speaker, whatever the game calls its hero (its words' `hero` names him on the screen). A pack says its
+ * hero's lines through this and spells no game's hero (ask beast T4-hero-speaker: its pack wrote the first game's name,
+ * which its research's names list flagged as another work's hero). Its value is the first game's, unchanged.
+ */
+export const HERO: Speaker = { by: "augie" };
 
 /** A line of story, said over the picture, at most 12 words (lint 20). It is never a turn (rule 175). */
 export type Line = { readonly who: Speaker; readonly says: string };
@@ -735,6 +748,12 @@ export type Tuning = {
    * Absent or false: a shuffle takes the whole discard pile (rule 19).
    */
   readonly playedStaysOut?: boolean;
+  /**
+   * Ask delve T3-wave-leaf: the searching players' leaf prices a written wave a cleared room brings (rule 180) as foes
+   * already in the room, so felling the last foe is never read as a loss when the wave's fresh foes cost more than the
+   * old. Absent: such a wave is left to the search's own turn, the first game's leaf.
+   */
+  readonly roomWaves?: true;
 };
 
 // ---------------------------------------------------------------------------
@@ -919,6 +938,14 @@ export type Content = {
    * and goes on as before.
    */
   readonly firstChoice?: FirstChoice;
+  /**
+   * A day of the lead board with one way on and nothing else of the day's own to do (a forced day's one route, rules 120
+   * and 132; one lead and no day off; walkBeat alone). `on`: the run goes straight on to that way's fight as the step
+   * before it ends, as it goes to a boss, so no page offers one choice (WORDS.md rule 8; ask delve T7-forced-day). The
+   * modules' acts between fights stood on the page the step left. Absent: the board shows the page, the first game's play.
+   * A run on a map goes on by its own rule (run/map.ts).
+   */
+  readonly oneWay?: "on";
 };
 
 /**

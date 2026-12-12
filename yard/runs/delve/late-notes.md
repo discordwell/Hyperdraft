@@ -1103,3 +1103,31 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - quote: What is the simulated player currently reading it as: paying nothing? What does that mean?
 - mark: question, loose
 - placed: docs/yard/BRIEF.md
+
+## LN157
+
+- at: 2026-12-12T06:42:21.867Z
+- by: maintainer
+- rule: The game's words state heldParts 'stopped', so the King's intent says what lands and then the part a held piece stops, as its ask T5-unless-held asked (harness HU-c ca10a9c3b).
+- placed: A4
+
+## LN158
+
+- at: 2026-12-12T06:42:22.220Z
+- by: maintainer
+- rule: The client anchors a tooltip on every control it draws, which screen.tip-every-control now gates, gives its plates' lines through PlateModel.tip in place of its figure-hover copy, and lets its tips test read the shell's title and new-run pages, which carry tooltips now (harness HU-c 7c7175c60, 2b602e8fd, 91df39c42).
+- placed: G2
+
+## LN159
+
+- at: 2026-12-12T06:42:22.561Z
+- by: maintainer
+- rule: content.card-words reads 20 card faces over the 40 words a card holds (Raise the Fold 79, Temper 78 and Light the Room 67 at tier 1): each says its numbers and its one rule, and a rule every card of its kind follows goes to the rules and the keyword's tooltip (harness HU-b 0a4601119).
+- placed: A3
+
+## LN162
+
+- at: 2026-12-12T06:42:23.599Z
+- by: maintainer
+- rule: Round 1's gate passes, and the stage's end fails on the game's own client: 115 of its tests are red at the merged head, because this stage made the run a map with an opening choice and the client still starts a run on a fight and draws a board of leads. A trunk that holds a client which cannot play the game is refused, rightly, so the fix round brings the client along. It names yard/games/delve/client/** in game.json's gameplay lanes (the graphics lane is free until G2, which needs this stage), and mends the client to the game as built: a run opens on the first morning's choice, drawn by the shell's reward page marked opening; the run page draws the map from run.map with the shell's RunMap, every stop's kind and what it pays shown ahead so a route through the act can be planned (LN22, LN46), the harder way marked with its ore; the row scenes, each act's closing and opening panels and the ending are drawn with the shell's ScenePanel; a boss's opening line is said as its fight opens; the client's own step past a day with one way goes where the map makes it needless. The client's suite is green and its scripted frames cover the map, the opening choice, a seam and the ending; asks A1-client-start, A1-client-map and A1-client-suite are answered by it. How these pages look is G2's: this round makes them work and say true things. The harness merged while round 1 ran: the gate now reads content.board-ways and the recorded runs of fights.every-fight-ends, and the shell anchors tooltips and draws RunMap's inks by part. This adds to the round's work; every other finding of the round is still the round's.
+- placed: A1

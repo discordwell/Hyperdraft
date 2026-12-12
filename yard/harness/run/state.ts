@@ -267,6 +267,8 @@ export type StageResult = {
   stepBack: { to: StageId; why: string } | null;
   halt: { reason: HaltReason; message: string } | null;
   decisions: { kind: DecisionKind; what: string; alternative: string; evidence: string; overrule: string }[];
+  /** Each tracked source file the round shrank by more than half, with why: its gate's checkpoint states them. */
+  shrinks: { path: string; why: string }[];
 };
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
@@ -399,6 +401,7 @@ export function parseResult(raw: unknown, failedRows = 0): StageResult {
     stepBack: typeof sb["to"] === "string" ? { to: sb["to"], why: String(sb["why"] ?? "") } : null,
     halt: typeof h["reason"] === "string" && h["reason"] in HALTS ? { reason: h["reason"] as HaltReason, message: String(h["message"] ?? "") } : null,
     decisions,
+    shrinks: Array.isArray(r["shrinks"]) ? r["shrinks"].map(obj).flatMap((x) => (typeof x["path"] === "string" && typeof x["why"] === "string" && x["why"].trim() !== "" ? [{ path: x["path"].replace(/^\.\//, ""), why: x["why"].replace(/\s+/g, " ").trim() }] : [])) : [],
   };
 }
 
@@ -995,8 +998,10 @@ export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<
   if (reading.unexamined.length > 0) {
     st.hold = RECORDS_HOLD;
     tx.log("gate", `unexamined|${id}|r${r}|${tx.at}`, { stage: id, round: r, unexamined: reading.unexamined.map((u) => u.check), evidence: input.evidence });
-    const why = [...new Set(reading.unexamined.map((u) => u.why))].join("; ");
-    return haltRun(s, tx, "machine", id, `Its gates ${reading.unexamined.map((u) => u.check).join(", ")} examined nothing: ${why}. No fix round is opened, since the work was not at fault.`, false, `Once the records can be made for the lane's tree, the session reads the gate again: \`pnpm yard advance --game ${s.game} --regate ${id} --why "<what mended the records>"\`.`);
+    // The halt names the record and how it is made, never the checks it feeds (they are in the journal row): the
+    // session's work is the record (gap 6 of harness unit HU).
+    const why = [...new Set(reading.unexamined.map((u) => u.why.replace(/^nothing examined: /, "")))].join("; ");
+    return haltRun(s, tx, "machine", id, `A record its gates read is not this tree's, and the gate could not make it again: ${why}. No fix round is opened, since the work was not at fault.`, false, `Once the records can be made for the lane's tree, the session reads the gate again: \`pnpm yard advance --game ${s.game} --regate ${id} --why "<what mended the records>"\`.`);
   }
 
   // Look and fix (2.5): the lane's own defects still open go round again, then to the page, worst first. An item says by

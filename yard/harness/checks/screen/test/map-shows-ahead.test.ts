@@ -1,14 +1,19 @@
 // screen.map-shows-ahead (BRIEF 5.27, harness unit HN-B): the golden rule of a map of branching paths. It fails its
 // plants (a map that draws only the next row; stops drawn as pictures alone), passes the contract page's map as the
 // shell's walker read it, reads only what is ahead of where the player stands, fails a page that draws a map its game
-// does not declare, and asks nothing of a run with no map.
+// does not declare, and asks nothing of pages that offer no choice of ways where the game is not known; on the lead
+// board it fails a run page that declares nothing of the act ahead, and one that draws none of it, and a game that
+// travels with no page that offers a choice.
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import mapCheck, { aheadOf } from "../map-shows-ahead.check.ts";
 import nextRowOnly from "../../../plants/screen/map-next-row-only.plant.ts";
 import kindUnsaid from "../../../plants/screen/map-kind-unsaid.plant.ts";
 import { mapFrame } from "../../../plants/screen/map-base.ts";
-import { baseFrameV2 } from "../../../plants/screen/base.ts";
+import { baseFrameV2, plantRoot } from "../../../plants/screen/base.ts";
+import { aheadFrame } from "../../../plants/screen/ahead-base.ts";
+import aheadUnshown from "../../../plants/screen/ahead-unshown.plant.ts";
+import { loadGame } from "../../../cmd/check.ts";
 import { GRID_NAMES } from "../facts.ts";
 import type { TestRoot } from "./ctx.ts";
 import { faultsOf, onFrames, onPlant, testRoot } from "./ctx.ts";
@@ -75,10 +80,44 @@ describe("screen.map-shows-ahead", () => {
     expect(codes(v)).toEqual(new Set(["screen.map-undeclared"]));
   });
 
-  it("asks nothing of a run with no map: pages that declare and draw none pass, with nothing examined", async () => {
+  it("asks nothing of pages that offer no choice of ways, where the game is not known", async () => {
     const v = await onFrames(mapCheck, t.ctx, [baseFrameV2("between"), baseFrameV2("fight")]);
     expect(v.state).toBe("pass");
     expect(v.examined).toBe(0);
-    expect(v.evidence).toMatch(/no run page declares a map of branching paths/);
+    expect(v.evidence).toMatch(/0 run pages of the lead board offer a choice of ways/);
+  });
+});
+
+// Ask delve T7-map-gate-zero (LN22): the gate read "examined 0" and passed on a game whose run page offered ways on the
+// lead board and declared no map, while three lookers found it showed only the next row.
+describe("screen.map-shows-ahead on the lead board", () => {
+  it("fails a run page that offers two leads and declares nothing of the act ahead", async () => {
+    const v = await onFrames(mapCheck, t.ctx, [aheadFrame("plant/ahead-undeclared", { declared: false, drawn: false })]);
+    expect(v.state).toBe("fail");
+    expect(codes(v)).toEqual(new Set(["screen.ahead-undeclared"]));
+    expect(v.faults).toHaveLength(GRID_NAMES.length);
+    expect(v.examined).toBe(GRID_NAMES.length);
+  });
+
+  it("fails its plant: the act ahead declared and none of it drawn", async () => {
+    const v = await onPlant(mapCheck, aheadUnshown, t.ctx);
+    expect(codes(v)).toEqual(new Set(["screen.ahead-unshown"]));
+    expect(v.faults).toHaveLength(2 * GRID_NAMES.length);
+    expect(v.faults![0]!.message).toMatch(/Scaffold midpoint, the act's midpoint that must be followed on day 5, is ahead and the run page does not show it by name/);
+  });
+
+  it("passes the page that draws the act's boss and its midpoint's day by name", async () => {
+    const v = await onFrames(mapCheck, t.ctx, [aheadFrame("contract/ahead", { declared: true, drawn: true })]);
+    expect(faultsOf(v)).toEqual([]);
+    expect(v.state).toBe("pass");
+    expect(v.examined).toBe(GRID_NAMES.length);
+  });
+
+  it("fails a game that travels whose recorded pages offer no choice of ways: examined 0 is never a pass", async () => {
+    const stub = await loadGame("stub");
+    const v = await mapCheck.run(stub, plantRoot(t.ctx, "unplanted", [baseFrameV2("between"), baseFrameV2("fight")]));
+    expect(v.state).toBe("fail");
+    expect(codes(v)).toEqual(new Set(["screen.ahead-unrecorded"]));
+    expect(v.examined).toBe(0);
   });
 });

@@ -4570,6 +4570,118 @@
     "proposed": []
   },
   {
+    "id": "B5.4-tip-every-control",
+    "date": "2026-12-04",
+    "quote": "Then you can hover over and it gives a slight tooltip.",
+    "rule": "Every control a page draws anchors a tooltip that says what it does, on every page at every size of the grid.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "screen.tip-every-control"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.4-stop-page",
+    "date": "2026-12-11",
+    "quote": "Oh yeah there are way too many words.",
+    "rule": "A stop page opens on what the owner needs in five minutes, read by eye and within a screen's budget of words: how to play it from the trunk's checkout and at what address, pictures of the game as it now plays, what changed since he last looked, the worst things still open in plain words with no id and what is his to decide, with everything else folded below under a plain heading with its count, every link resolving inside the page and its play copy serving.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "stop.page"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.21-one-way-board",
+    "date": "2026-12-11",
+    "quote": "a whole selection screen at the beginning (fine with multiple games but I can't play block world yet)",
+    "rule": "The run's own board, read through the engine with no page, offers no day with one way on and nothing else: such a day goes straight on to its fight, as a boss's day does, or keeps another way open.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "content.board-ways"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.24-harder-offered",
+    "date": "2026-12-11",
+    "quote": "I don't know what the hard fight is.",
+    "rule": "A harder fight the content has is offered on the run's own board beside a plain way, read through the engine with no page, so a player can choose it before the screens draw it.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "content.board-ways"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.21-card-words",
+    "date": "2026-12-11",
+    "quote": "my guy these words are absolutely insane and you added a whole bunch of claudeslop text as well.",
+    "rule": "A card says what it does in the words a card's face holds, at every tier a run reaches: the budget is the card's, set between the cards the owner accepted and those a looker found too long, never a sentence's.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "content.card-words"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.14-seam-shown",
+    "date": "2026-12-11",
+    "quote": "We should have cutscenes in between acts, both to cap off the previous act and to provide motivation for the new act.",
+    "rule": "Every seam between two acts plays a scene, read from the content where the pack is written: the ending act's closing, the next act's opening, or on a map a scene on the next act's first row.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "content.act-seams"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.29-wins-through",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "Before any measure is acted on, from the probes stage on, the measuring player wins through the acts the game has at least as often as a measure is read on; a measure read where its measuring player wins too little at the point it reads is untrusted, and says why.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "players.wins-through"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.29-growth-use",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "The measuring player's use of the run's growth is read beside a person's recorded runs of the same build alone, and a player a person out-grows is listed for the stage to read its measures by.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "players.growth-use"
+    },
+    "proposed": []
+  },
+  {
     "id": "LN110",
     "date": "2026-12-11",
     "quote": "",

@@ -12,15 +12,16 @@ import { pageFrames } from "../frames.ts";
 import { CONTRACT } from "../run.ts";
 import { serve } from "../serve.ts";
 
-const PORT = Number(process.env["YARD_GFX_PORT"] ?? 4831) + 7;
-let server: Awaited<ReturnType<typeof serve>>;
-test.beforeAll(async () => void (server = await serve(PORT, CONTRACT)));
-test.afterAll(() => server.close());
+// A free port of the machine's own choosing (port 0): a server another program left on a fixed port never fails the spec
+// (ask T7-input-port).
+let server: Awaited<ReturnType<typeof serve>> | undefined;
+test.beforeAll(async () => void (server = await serve(0, CONTRACT)));
+test.afterAll(() => server?.close());
 
 type Hooks = { __yard: { ready(): Promise<void>; loadSave(s: unknown): Promise<void>; settled(): Promise<void> } };
 
 test("the walker reads every frame of the contract page by the contract's names", async ({ page }) => {
-  await page.goto(`${server.url}${FROZEN_PAGE}`);
+  await page.goto(`${server!.url}${FROZEN_PAGE}`);
   await page.evaluate(() => (window as unknown as Hooks).__yard.ready());
   const frames = await pageFrames(page);
   expect(frames.map((f) => f.id)).toEqual(["contract/title", "contract/fight", "contract/choice", "contract/between", "contract/map"]);

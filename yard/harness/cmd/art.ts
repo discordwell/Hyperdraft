@@ -17,9 +17,11 @@
 // The art run comes from YARD_ART_RUNS, else `art-runs/<game>` at the repository's root. The batch verdict fails when
 // a part that decides fails (hue, vibrancy, busyness, coverage, consistency); weather and likeness are lists. Last it
 // prints each style's red-plus-orange share beside the two discarded palettes and, with two or more batches, whether
-// the styles differ in dominant hue (L58). Exit 0 when every batch passes, 1 when one fails, 2 on misuse.
+// the styles differ in dominant hue (L58). Exit 0 when every batch passes, 1 when one fails, 2 on misuse. A batch that
+// is not the game's kept finals is read with them for the floor of strong colour, as the gate reads it (ask
+// T7-batch-floor; harness/checks/art/run.ts).
 
-import { writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import type { ArtReport } from "../../tools/art/check/check.ts";
@@ -30,6 +32,11 @@ import type { Part } from "../../tools/art/check/rules.ts";
 import { TARGETS } from "../targets.ts";
 import { gameIds } from "../../packages/core/node/manifest.ts";
 import { loadGame } from "./check.ts";
+
+/** The kept finals a batch is read with for the floor of strong colour: the game's, unless the batch is them. */
+export function keptDir(finals: string | null, batch: string): string | null {
+  return finals !== null && existsSync(finals) && resolve(finals) !== resolve(batch) ? finals : null;
+}
 
 export const about = "check [<batch> ...] [--game <id>]: one verdict for a batch of pictures (hue, vibrancy, busyness, coverage, ...)";
 
@@ -58,9 +65,10 @@ export async function main(argv: readonly string[]): Promise<number> {
     return 2;
   }
   const dirs = [...positionals];
+  const runs = gameId === undefined ? null : artRuns(gameId);
+  const style = gameId === undefined ? undefined : GAME_ART[gameId]?.style;
+  const finals = runs === null || style === undefined ? null : join(runs, "final", style);
   if (dirs.length === 0) {
-    const runs = gameId === undefined ? null : artRuns(gameId);
-    const style = gameId === undefined ? undefined : GAME_ART[gameId]?.style;
     if (runs === null || style === undefined) {
       if (gameId === undefined) console.error(USAGE);
       else if (style === undefined) console.error(`yard art: ${gameId} names no art run; give a batch folder`);
@@ -76,7 +84,8 @@ export async function main(argv: readonly string[]): Promise<number> {
   const margin = TARGETS["art.hue-margin"].value / 100;
   const reports: ArtReport[] = [];
   for (const d of dirs) {
-    const r = artCheck({ batch: readBatch(d), refs, refsFrom, margin, wanted, accepted: acceptedFor(gameId ?? "four-dollars", at), ...(parts === undefined ? {} : { parts }), workers });
+    const kept = keptDir(finals, d);
+    const r = artCheck({ batch: readBatch(d), kept: kept === null ? null : readBatch(kept), refs, refsFrom, margin, wanted, accepted: acceptedFor(gameId ?? "four-dollars", at), ...(parts === undefined ? {} : { parts }), workers });
     reports.push(r);
     for (const l of formatReport(r)) console.log(l);
     console.log("");

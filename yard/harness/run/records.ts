@@ -6,8 +6,9 @@
 // once HF reached the trunk; HG's merge would do it again).
 //
 // So a gate (`yard check --record`, which the lane's gate runs) builds the client from the tree it gates, holds each
-// record its checks name (`Check.reads`) to that build and to the tree's facts module, and makes again each one that is
-// not this tree's, saying so in its log. A step that fails is run once more, as a test timed out under load is. A
+// record its checks name (`Check.reads`) to that build, to the tree's facts module and to the code that made it (each
+// step stamps its record with a hash of its own code and what it imports: loops/made.ts; the screens with their
+// tool's), and makes again each one that is not this tree's, saying so in its log. A step that fails is run once more, as a test timed out under load is. A
 // record it still cannot make leaves the checks that read it with nothing examined, which is the harness's to mend and
 // never the stage's defect (state.ts `afterGate`). A client that does not build is the stage's: its code, with the
 // trunk merged, does not build. Its browser serves on a port of its own, free when the gate starts, unless the gate is
@@ -24,6 +25,9 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { type AddressInfo, createServer } from "node:net";
 import { dirname, join, relative } from "node:path";
+import { madeWhy } from "../../loops/made.ts";
+import { withBrowser } from "../../packages/lock/src/index.ts";
+import { graphHash } from "./modules.ts";
 
 /** The records in the order a gate makes them. */
 export const RECORDS: readonly RecordKind[] = ["facts", "resize", "whole", "screens"];
@@ -50,7 +54,10 @@ export function screensOf(gameId: string): { readonly tool: string; readonly dir
 }
 
 /** The stamp the gate files after the tool made the screens: the build they are of, and a hash of the folder. */
-type ScreensStamp = { readonly build: string; readonly held: string; readonly tool: string; readonly at: string };
+type ScreensStamp = { readonly build: string; readonly held: string; readonly tool: string; readonly maker?: string; readonly at: string };
+
+/** The hash of the screens tool and what it imports, as the tree under `root` holds them (modules.ts `graphHash`). */
+const toolMaker = (root: string, tool: string): string => graphHash(join(root, ".."), [tool]);
 const stampFile = (root: string, gameId: string): string => join(root, gameCache(gameId), "screens.json");
 
 function filesUnder(dir: string, at = ""): string[] {
@@ -76,6 +83,7 @@ async function screensWhy(root: string, gameId: string, dist: string): Promise<s
   const now = buildId(dist);
   if (stamp.build !== now) return `they were composed from client build ${stamp.build}, the client under the root is ${now}`;
   if (stamp.held !== heldIn(s.dir)) return `the folder changed since the gate filed them (${s.dir})`;
+  if (stamp.maker !== toolMaker(root, s.tool)) return `they were composed by other code (${s.tool} and what it imports${stamp.maker === undefined ? ": no stamp" : `: ${stamp.maker}, now ${toolMaker(root, s.tool)}`})`;
   return null;
 }
 
@@ -86,7 +94,7 @@ async function stampScreens(root: string, gameId: string, dist: string): Promise
   const { buildId } = await import("../../loops/facts.ts");
   const file = stampFile(root, gameId);
   mkdirSync(dirname(file), { recursive: true });
-  const stamp: ScreensStamp = { build: buildId(dist), held: heldIn(s.dir), tool: s.tool, at: new Date().toISOString() };
+  const stamp: ScreensStamp = { build: buildId(dist), held: heldIn(s.dir), tool: s.tool, maker: toolMaker(root, s.tool), at: new Date().toISOString() };
   writeFileSync(file, `${JSON.stringify(stamp, null, 1)}\n`);
 }
 
@@ -114,9 +122,14 @@ export type GateRecords = {
 export async function unreadWhy(kind: RecordKind, root: string, gameId: string): Promise<string | null> {
   const c = clientOfGame(gameId);
   if (!("client" in c) || (kind === "whole" && c.client.kind !== "shell")) return null;
-  if (kind === "screens") return screensWhy(root, gameId, join(underYard(root, c.client.dist), "/"));
+  const dist = join(underYard(root, c.client.dist), "/");
+  if (kind === "screens") return screensWhy(root, gameId, dist);
   const got = kind === "facts" ? await openFacts({ root, gameId }) : kind === "resize" ? await openSweep(root, gameId) : await openWhole(root, gameId);
-  return "state" in got ? got.why : null;
+  if ("state" in got) return got.why;
+  // Of this tree's build, and made by the code this tree holds (loops/made.ts): a record other code made is not this
+  // tree's, whatever build it read (gap 6 of harness unit HU: a regate read a record as new that older code made).
+  const { buildId } = await import("../../loops/facts.ts");
+  return madeWhy(root, gameId, kind, buildId(dist));
 }
 
 /** The records' state as they stand, with nothing built or made: what `yard check` reads without `--record`. */
@@ -151,6 +164,23 @@ const onPort = (p: LoopPlan, port: string): LoopPlan => ({ ...p, first: p.first.
  * tree's. `root` is the yard/ folder the checks read; `stage` holds the whole-game record to the stage's acts.
  */
 export async function recordAtGate(o: { readonly root: string; readonly gameId: string; readonly kinds: readonly RecordKind[]; readonly stage: string | null; readonly run?: PlanRunner }): Promise<GateRecords> {
+  // The steps that make the records each start a browser: one browser job at a time on the machine (slots.browsers;
+  // ask delve T7-browser-slot). A test's runner starts none, and takes no slot.
+  if (o.run !== undefined) return recordsMade(o);
+  return withBrowser(`the gate's records of ${o.gameId}`, async (env) => {
+    // The steps it starts are covered while it holds the slot, and no longer: the gate's checks start browsers too.
+    const was = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]));
+    Object.assign(process.env, env);
+    try {
+      return await recordsMade(o);
+    } finally {
+      for (const [k, v] of Object.entries(was)) if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  });
+}
+
+async function recordsMade(o: { readonly root: string; readonly gameId: string; readonly kinds: readonly RecordKind[]; readonly stage: string | null; readonly run?: PlanRunner }): Promise<GateRecords> {
   const c = clientOfGame(o.gameId);
   // The composed screens are a record a gate makes only for a game that states its screens tool; else read as they stand.
   const kinds = RECORDS.filter((x) => o.kinds.includes(x) && (x !== "screens" || ("client" in c && screensOf(o.gameId) !== null)));

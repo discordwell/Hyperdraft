@@ -1,0 +1,36 @@
+# T7 r4 p0 fixer notes
+
+- Start: lane graphics at 7029e7b9c, clean. Scratch: yard-trunk-lanes/beast/scratch/T7/r4/p0/fixer.
+- Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156 (52 rows).
+- Priority 1: the burst soft lock (LN152-156), in mechanics/pen. Then LN151 probe of art band. Then looker findings.
+- Soft lock (LN152-156). Cause: tuning burst "stays" keeps a burst thing's Fright+panic, so it runs back in at every press while Loud bars cards add panic. Readings (scratch read/arms.ts; arms-2.log before Duck, arms-3-duck.log after): owner's Tenant after owner's turn 1 + loud player: stays lost 68hp/5 bursts/5 relapses; spent lost 68/8/8; half WON 5hp/3/0. Ref player: stays 4 bursts, half 1. Cell Nine + Barricade (loud): relapses only under stays/spent; half 0.
+- Mend: PEN_TUNING.burst "half" (spent arm added for the probe). Means (LN153): Duck calms everything past its nerve back to it (pen ev "calm", event "calmed"). With Duck: loud player wins owner's Tenant (1 burst, 1hp), Cell Nine s21 deck, Barricade starter (half).
+- Forecast (LN156 (3)): END TURN burst line, burst glyph tip, pen note say bars go to none and what gets out falls back to half its nerve. Plate tip names Duck for a thing past its nerve.
+- sim:ends Hard dev 0-39 stays: 295 fights, 0 cannot end, verdict slow (Counting Man). half/spent running.
+- Tests for the lock: game test/soft-lock.test.ts (owner's keys; half vs stays; Duck on the owner's 2nd hand), pen.test promise4Calms (+ stays/spent breaks), press.test promise 4/24 & burstKeeps break; client engine.test Duck preview; fight.test frightLine names Duck, burst forecast words. All fail with burst=stays / no calm (checked).
+- Updated tests that asserted stays (pen, press, probes-r3, probes-t7 M2, variants, words, facts burst moment). synthesis.md 2.1/2.4/promises 4,24 updated.
+- sim:ends Hard 40 dev: stays/half/spent all 0 cannot-end; Counting Man slow in all.
+- Mends: course keyed by plan (planKey) + walkable plotCourse/courseNow (R2,S2,F3); room tip title = kind, line = says + plot hint (F10, F3); stillPointed ends a stale peek on hand change, focus only when focus-visible (S3); revealed() shows fanned card faces when neighbours played (R3,S4); LOUD_OFF_TOP 0.44 (R4,F7); Indoor Voice words (F2); unpointed() splash preview (S5). Tests in run-pages/fight/words.
+- Client suite 258 pass; beast game tests to re-run.
+- More mends: KEY_WORDS (key row overrun, S6); shop anchored top + deck row sized for buys + "Your deck" label (S7, F5); behindTip over ending (S9); single trophy heading (R7); oneDoorWord (door label vs tip, burst) (R7); several-hits tip sum (R7); Loud chips hide while card flies (F6). Tests added in run-pages/fight.
+- Asks filed: T7-burst-half, T7-room-lines, T7-won-speaker (gameplay); T7-keyword-break, T7-rest-seen, T7-pen-source, T7-relic-word, T7-shaken-count (harness). LN154 harness part already T7-abandoned-run.
+- LN151 probe: screens.ts gained --hide (probe only, refuses the final folder). probe/probe.sh composes each arm at 1920 and 1024 and reads the band. Running.
+- Game fast tests: 372 pass. Client build at this point: build-1.log.
+- LN151 probe result (probe/band.json): at 1920 figures 4.2-6.4 pts (inside 22-35% edges), ground ~2, plates 1.2-2.4 (1024: up to 4.6), hand top 0.5-1.5; intents/captions/pen/DOM cages/timeline <=0.4. Packet section 12 records it. No plate restyle (packet: paper plates; L74).
+- gfx run 1 failures from my mends: shop LEAVE off window at 1280x720 (label gap uncounted) and fight-hand-9 33 words (revealed() named a whole fan). Mended: GAP counted; revealed() keeps spines beside a present neighbour. gfx run 2: frames 0 failing.
+- Lost ending sulk moved right (art.tsx lostPanel), tiny.
+- sim:ends final Hard 40 dev: 312 fights, 0 cannot end, 19 slow (Counting Man). Ask T7-act1-wall (gameplay, A2).
+- Late notes re-read: 52 rows, unchanged.
+- gfx run 2 green (233 s) before two last tiny edits (sulk, dare met words); input run 2 stopped. Final loops run 3 started on the final code.
+- Ask T7-caption-wrap (harness) filed (S8). Dare met line says "one or more" (R7), test in fight.test.
+- sim:ends Regular final: 308 fights, 0 cannot end, 16 slow (Counting Man).
+- Final loops on build index.html 85b7b32aacd7: gfx green 175.7 s (107 frames 0 failing; facts ok 26/26 plants); client suite 262 pass; game tests 372 pass. gfx:input running; then screens compose + gate (chained job, logs screens-3.log, gate-1.log).
+- Report body written to run/results/T7/r4/p0/fixer.md with placeholders for the runs and the gate.
+- gfx:input run 3 green: 41 passed (310.5 s), same build as gfx run 3 (index.html 85b7b32aacd7). Game soak tests pass (4, 48 s); fight-ends soak passes. Screens composing, then the gate.
+- Gate 1: blocks on screen.harder-way (run-6a, run-7c): my room-tip change moved the pay out of the tooltip title, which the check reads. Mended: a room that pays a trophy keeps "pays a trophy" in its title. art.screens band as before; cold-read list advisory 260 entries, this round's lines unread yet.
+- Rerun chain: gfx-4, gfx-input-4, screens-4, gate-2.
+- sim:ends confirm seeds (final rules): Hard 300 fights 0 cannot end, 1 slow; Regular 298, 0, 6 slow. Loud-first sweep of all 25 cases x 3 seeds on Hard (read/sweep.ts): stays 25/75 won, 306 relapses; half 35/75 won, 0 relapses.
+- Run 4 on build index.html 51425e24b907: gfx green 264 s; gfx:input green 41 pass 311 s; screens composed; gate 2 (--record): every gate passes; art.screens band fails (38); words.cold-read-list advisory fails. Cold read next.
+- Cold read run 1 going (351 lines, 187 new or changed, at most 120 a run, 3 readers seated). Report written except the cold-read line.
+- Cold read run 1: 3 trusted readers; 360 answers asked, 474 on file; 67 lines left; one page (example-2-laid) not photographed: drawn otherwise than its fact file. Run 2 then gate 3 (no --record) chained.
+- More readings: sim:ends dev 40-79 Hard 326 / Regular 318, confirm 0-79 Hard 619 / Regular 628: 0 cannot end; slow almost all the Counting Man. Loud-first sweeps: Hard 20 seeds x 25 cases under half: 500 fights, 0 relapse; Regular 9 seeds: 225 fights, 0 relapse. spent with Duck still 10 relapses on the named fights.
