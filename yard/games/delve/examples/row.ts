@@ -291,7 +291,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
       work("{BraceA}@2"),
       {
         expect: [
-          events("fired:1@0/WallA", "mended:5@0/WallA", "fired:1@1/WallB", "mended:5@1/WallB", "fired:1@2/BraceA", "walled:17", "broke:1@1/WallB", "walled:25", "broke:1@0/WallA"),
+          events("fired:1@0/WallA", "mended:5@0/WallA", "fired:1@1/WallB", "mended:5@1/WallB", "fired:1@2/BraceA", "walled:17@1/WallB", "broke:1@1/WallB", "walled:25@0/WallA", "broke:1@0/WallA"),
           { check: "hp", is: 26 },
           seen("blocks.0.stands", null),
           seen("blocks.1.stands", null),

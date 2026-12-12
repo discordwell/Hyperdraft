@@ -448,16 +448,18 @@ describe("fork dig-price: the ore's price as a player's policy, and the forge be
     expect(after.forge).toEqual({ tiers: 1, ore: FELL_PRICE });
   });
 
-  it("between fights the forge's first offer is taken until none is left: three tiers' ore raise three slate cards to bluesilver on the Fell", () => {
+  // Ask T7-forge-one-piece (A1): a visit between two fights raises one card (rule course.forge), so three tiers' ore buy
+  // one raise now and the rest waits for the next visit.
+  it("between fights the forge raises one card a visit: three tiers' ore raise one slate card on the Fell and the rest is kept", () => {
     const end = cloneState(newRun(pack, { seed: seed(5), difficulty: "regular" }));
     end.run.mech = { ...end.run.mech, course: { ore: { 2: 3 * FELL_PRICE } } };
     const after = forged(pack, end);
     const before = Object.values(end.run.deck).sort((a, b) => a.uid - b.uid);
     expect(after.deck.map((c) => c.card)).toEqual(before.map((c) => c.card));
-    expect(after.deck.filter((c) => c.tier === 2)).toHaveLength(3);
-    expect(after.mech?.["course"]).toEqual({ ore: { 2: 0 } });
+    expect(after.deck.filter((c) => c.tier === 2)).toHaveLength(1);
+    expect(after.mech?.["course"]).toMatchObject({ ore: { 2: 2 * FELL_PRICE } });
     expect(end.run.mech?.["course"]).toEqual({ ore: { 2: 3 * FELL_PRICE } });
-    expect(after.forge).toEqual({ tiers: 3, ore: 3 * FELL_PRICE });
+    expect(after.forge).toEqual({ tiers: 1, ore: FELL_PRICE });
   });
 
   const pop = POPULATIONS["dig-price"]!;

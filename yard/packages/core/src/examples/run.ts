@@ -52,8 +52,9 @@ export type ExampleReport = {
 export function buildExampleState(game: Game, setup: ExampleSetup): GameState {
   const labels = labelsOf(setup);
   const def = caseDef(game.content, setup.case);
-  const act = setup.act ?? game.content.acts[0].act;
-  if (!game.content.acts.some((a) => a.act === act)) throw new Error(`the game has no act ${act}`);
+  // An unstated act is act 1, where every run starts; only a stated act is looked up in the game's acts.
+  const act: ActNo = setup.act ?? 1;
+  if (setup.act !== undefined && !game.content.acts.some((a) => a.act === act)) throw new Error(`the game has no act ${act}`);
   // A street case is keyed by act and day (rule 122); the run starts on day 1.
   const street = def.street ? { act, day: 1 } : null;
   const enc = encounterKey(setup.case, street);

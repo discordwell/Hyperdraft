@@ -279,10 +279,13 @@ const TEMPER_FORECAST: ModuleExample = {
   },
   script: [
     { act: { do: "endTurn", payload: "{Temper}@0" } },
+    // The contract's forecast holds the fires on the course only, so Temper's own fire beside the course is not in it
+    // (mechanics/course/forecast.ts `fires`; ask A1-forecast-bounds). Its lift is: the edges' tiers. The Work's events
+    // below show Temper firing beside the course.
     {
       expect: [
-        { check: "forecast", payload: "{PickW}@0", fires: ["Temper@-1:1", "PickW@0:4"] },
-        { check: "forecast", payload: "{PickW}@0,{PickX}@1", fires: ["Temper@-1:1", "PickW@0:8", "PickX@1:8"] },
+        { check: "forecast", payload: "{PickW}@0", fires: ["PickW@0:4"] },
+        { check: "forecast", payload: "{PickW}@0,{PickX}@1", fires: ["PickW@0:8", "PickX@1:8"] },
       ],
     },
     { act: { do: "endTurn", payload: "{PickW}@0,{PickX}@1" } },

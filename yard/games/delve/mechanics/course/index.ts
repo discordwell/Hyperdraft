@@ -103,7 +103,8 @@ function strikeWalls(es: EncSim, c: CourseState, amount: number, times: number, 
     const about = { card: w.uid, block: w.at };
     // A battered wall says why it took more than the hit line's share for the walls (T5 r4 looker-screen S28: "takes 24"
     // beside "12 taken by your walls").
-    if (times > 1) emitMech(es, COURSE, "walled", took, () => `${cardName(es, w.uid)} on block ${w.at + 1} takes ${took}: a battering hit of ${Math.ceil(took / times)} strikes a wall ${times === 2 ? "twice" : `${times} times`} as hard.`);
+    // It carries its about as every other wall event does (LN38), so a screen knows which wall took the batter.
+    if (times > 1) emitMech(es, COURSE, "walled", took, () => `${cardName(es, w.uid)} on block ${w.at + 1} takes ${took}: a battering hit of ${Math.ceil(took / times)} strikes a wall ${times === 2 ? "twice" : `${times} times`} as hard.`, { card: w.uid as CardUid, block: w.at });
     else emitAbout(es, "walled", took, about);
     if (w.health > 0) continue;
     w.flat = true;
