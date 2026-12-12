@@ -936,3 +936,9 @@
 {"at":"2026-12-12T21:10:55.083Z","key":"note|LN198","event":"note","row":"LN198","by":"maintainer","what":"appended to late-notes.md","placed":"T2"}
 {"at":"2026-12-12T21:10:56.795Z","key":"note|LN199","event":"note","row":"LN199","by":"maintainer","what":"appended to late-notes.md","placed":"T3"}
 {"at":"2026-12-12T21:10:58.286Z","key":"note|LN200","event":"note","row":"LN200","by":"maintainer","what":"appended to late-notes.md","placed":"T7"}
+{"at":"2026-12-12T21:11:27.400Z","key":"by-hand|regate|T1|r3|1","event":"by hand","stage":"T1","round":3,"what":"read T1's round 3 gate again at the trunk 109023112c6c, without spending a round of its ceiling (round 4, which that gate opened, was not launched and is withdrawn): The stage end's one fault was pnpm game past its budget while the machine's swap was full (39 of 40 GB, a system process holding 48 GB) and the load average read 126; the bench reads processor speed and did not see it. The research's own gate passed. No fix round: the work was not at fault."}
+{"at":"2026-12-12T21:11:27.400Z","key":"load|T1|r3|regate1","event":"load","stage":"T1","round":3,"load":78.17}
+{"at":"2026-12-12T21:11:27.400Z","key":"cell|T1|r3|research.tags|regate1","event":"cell","stage":"T1","round":3,"check":"research.tags","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T21:11:27.400Z","key":"gate|T1|r3|regate1","event":"gate","stage":"T1","round":3,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T1.json"}
+{"at":"2026-12-12T21:11:27.400Z","key":"merge|T1|r3|regate1","event":"merge","stage":"T1","round":3,"commit":"78c5487cb260f675d2b50454cfa0c46ead4ae1cf","outcome":"passed"}
+{"at":"2026-12-12T21:11:27.400Z","key":"ready|T2|r5|p0","event":"ready","stage":"T2","round":5,"part":0,"work":"several","role":"following"}

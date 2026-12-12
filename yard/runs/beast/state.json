@@ -41,25 +41,25 @@
       }
     },
     "T1": {
-      "status": "ready",
-      "round": 4,
+      "status": "done",
+      "round": 3,
       "part": 0,
-      "role": "gap-briefs",
-      "why": "the gate failed: run.stage-end (fail: pnpm game ran past its budget of 124.8 s (120 s, scaled for load from outside the harness), with 19.2 s more spent waiting for the machine's worker lock, which the budget does not count, the budget stretched 4 times for a step that ran on that many times fewer workers than it asked for at the merged head and was stopped (L86))",
+      "role": "again",
+      "why": "the owner sent the run back here (LN170, LN171, LN172, LN173, LN174, LN175, LN176, LN177, LN178, LN179, LN180, LN187): The mechanics feel janky and thin: the tally is not understood, the pot plays as bars, far more cards and trophies must act on each core mechanic (the reference's shares, counted), and bars with a held door are a safe place to wait.",
       "work": [
         "build"
       ],
       "run": null,
-      "started": null,
-      "progress": "2026-12-12T20:00:22.285Z",
-      "merged": null,
-      "outcome": null,
+      "started": "2026-12-12T17:49:44.452Z",
+      "progress": "2026-12-12T21:11:27.400Z",
+      "merged": "78c5487cb260f675d2b50454cfa0c46ead4ae1cf",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 1,
+        "fix": 0,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -79,7 +79,7 @@
       }
     },
     "T2": {
-      "status": "pending",
+      "status": "ready",
       "round": 5,
       "part": 0,
       "role": "following",
@@ -95,7 +95,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T1",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
