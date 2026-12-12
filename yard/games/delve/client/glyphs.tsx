@@ -7,7 +7,7 @@
 // or a top-and-two-sides cube (packet section 7, "What belongs to one game").
 
 import type { GlyphName } from "./shape.tsx";
-import { INK } from "./skin.tsx";
+import { INK, RUN } from "./skin.tsx";
 
 /** A shape in its own ink, with the keyline round it. */
 const inked = (d: string, fill: string, w = 1.4): string => `<path d="${d}" fill="${fill}" stroke="${INK.key}" stroke-width="${w}" stroke-linejoin="round"/>`;
@@ -143,4 +143,19 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   relic: { svg: inked("M4.8 2.4H19.2L16.8 21.6H7.2Z", INK.bluesilver) + flat(10.8, 6, 2.4, 9.6, INK.gold) + flat(7.2, 3.4, 9.6, 1.4, INK.paper), title: "Relic" },
   // The act's boss at the foot of its map (A1 r2, 2026-12-12, LN162): a crown cut square, in rose, on a block of stone.
   boss: { svg: block(3, 15.6, 18, 6.6, INK.stone) + inked("M3.6 14.4V4.8L8.4 9.6L12 2.4L15.6 9.6L20.4 4.8V14.4Z", INK.rose) + flat(10.8, 9.6, 2.4, 2.4, INK.gold), title: "Boss" },
+  // ---- G2 (the look unit, 2026-12-12): the run bar's depth, the statistics, a hint, the house, the kit, a peek ----
+  // The depth: the run's layer cut open, turf over violet soil over blue stone (`RUN.open`), with Wren's mustard pennant
+  // at the band she has dug to.
+  depth: { svg: block(9, 1.8, 12.6, 5.4, INK.turf) + block(9, 7.2, 12.6, 6.6, RUN.open[0]) + block(9, 13.8, 12.6, 8.4, RUN.open[1]) + inked("M1.2 14.4H5.4L8.4 17.4L5.4 20.4H1.2Z", INK.work), title: "Depth" },
+  // The run's counts: a slate with a gate of tally marks cut in it.
+  stats: { svg: block(1.8, 3.6, 20.4, 16.8, INK.slate) + line("M5.4 7.2V16.8M8.4 7.2V16.8M11.4 7.2V16.8M14.4 7.2V16.8M3.6 15L16.2 9", 1.8, INK.paper) + line("M18.6 7.2V16.8", 1.8, INK.paper), title: "This run" },
+  // A hint: a slip of paper cut square with its tail, three words' worth of cubes on it.
+  hint: { svg: inked("M1.8 2.4H22.2V15.6H12.6L7.2 21V15.6H1.8Z", INK.paper) + flat(5.4, 7.8, 3, 3, INK.text) + flat(10.5, 7.8, 3, 3, INK.text) + flat(15.6, 7.8, 3, 3, INK.text), title: "Hint" },
+  // The house (packet section 4, `bg.home.day`): a front of cut blue-grey stone under its flat roof, the green hill
+  // behind it, its door shut and its two windows lit.
+  house: { svg: block(6, 1.2, 12, 5.4, INK.turf) + block(3.6, 9.6, 16.8, 12.6, INK.stone) + block(1.8, 6.6, 20.4, 3.6, INK.slateDeep) + flat(10.2, 14.4, 3.6, 7.8, INK.dress) + flat(5.4, 12.6, 3, 3, INK.lamp) + flat(15.6, 12.6, 3, 3, INK.lamp), title: "House" },
+  // A keeper's thing the kit holds (content/kit.ts): a pack strapped shut, its buckle gold.
+  kit: { svg: line("M7.2 9.6C7.2 2.4 16.8 2.4 16.8 9.6", 2.2, INK.wood) + block(3, 8.4, 18, 13.8, INK.pack) + block(3, 8.4, 18, 5.4, INK.apron) + flat(10.8, 12, 2.4, 3.6, INK.gold), title: "Keeper" },
+  // A card's next tier: the card, and behind it the same card raised to bluesilver, its corner turned up.
+  peek: { svg: block(9.6, 1.8, 12, 15.6, INK.bluesilver) + line("M12.6 7.8L15.6 4.8L18.6 7.8", 2, INK.text) + block(2.4, 6.6, 12, 15.6, INK.paper) + flat(5.4, 10.2, 6, 1.6, INK.text) + flat(5.4, 13.8, 4.2, 1.6, INK.text), title: "Next tier" },
 };
