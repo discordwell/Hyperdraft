@@ -341,7 +341,11 @@ export function checkpoint(a: CheckpointArgs): CheckpointOut {
   if (staged.length === 0 && shrinks.length === 0) return { ok: true, faults: [], lines: [`${a.unit}: nothing new to commit`], commit: null, files: [] };
   const message = [`checkpoint(${a.game} ${a.stage}): ${a.unit}`, ...(shrinks.length ? ["", ...shrinks.map(([p, why]) => `Shrinks: ${p} ${why}`)] : [])].join("\n");
   // A reason given after the shrink was committed goes in a commit of its own; `--only` keeps a neighbour's staged files out.
-  L.git(wt, staged.length > 0 ? ["commit", "--quiet", "-m", message, "--", ...present] : ["commit", "--quiet", "--allow-empty", "--only", "-m", message]);
+  // Only the paths with something staged are named to the commit: git refuses a path it knows no file of, and a
+  // declared folder that holds nothing but ignored files is one (the third game's style stage, 2026-12-12: its lane
+  // kept `client/node_modules` from the slice's round and the round's checkpoint failed on it).
+  const changed = present.filter((p) => staged.some((f) => f === p || f.startsWith(`${p}/`)));
+  L.git(wt, staged.length > 0 ? ["commit", "--quiet", "-m", message, "--", ...changed] : ["commit", "--quiet", "--allow-empty", "--only", "-m", message]);
   const commit = L.sha(wt, "HEAD")!;
   const files = L.git(wt, ["diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD"]).split("\n").filter(Boolean);
   // A file this commit shrank by more than half with no reason is said now, with the one line that states it: the
