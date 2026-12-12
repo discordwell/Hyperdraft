@@ -1,7 +1,7 @@
 // Leads (rules 112-122, 147-149). Unit: run layer (U5).
 
 import type { CaseId, FlagId, LeadId } from "../ids.ts";
-import type { ActDef, CaseDef, CaseTier, ColdOutcome, LeadDef } from "../content.ts";
+import type { ActDef, CaseDef, CaseTier, ColdOutcome, Content, LeadDef } from "../content.ts";
 import { SYMBOLS } from "../symbols.ts";
 import type { Sym } from "../symbols.ts";
 import type { Game, Sim } from "../rules.ts";
@@ -198,7 +198,15 @@ function routeCases(lead: LeadDef): CaseId[] {
 export function caseIsPlayable(game: Game, run: RunState, c: CaseId): boolean {
   if (caseDef(game.content, c).street) return true;
   if (run.closed.includes(c)) return false;
-  return !Object.values(game.content.leads).some((l) => l.cold.cold === "consequence" && hasFlag(run, l.cold.flag) && routeCases(l).includes(c));
+  return !consequenceLeads(game.content.leads).some((l) => l.cold.cold === "consequence" && hasFlag(run, l.cold.flag) && routeCases(l).includes(c));
+}
+
+/** The leads whose going cold has a consequence, in content order, read once a content (the hot tip asks at every search leaf). */
+const consequences = new WeakMap<Content["leads"], readonly LeadDef[]>();
+function consequenceLeads(leads: Content["leads"]): readonly LeadDef[] {
+  let out = consequences.get(leads);
+  if (out === undefined) consequences.set(leads, (out = Object.values(leads).filter((l) => l.cold.cold === "consequence")));
+  return out;
 }
 
 /**

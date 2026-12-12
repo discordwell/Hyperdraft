@@ -90,10 +90,20 @@ export function fireHook(es: EncSim, event: HookEvent, only?: (source: TriggerSo
   if (es.enc.outcome !== null) return;
   const subject = subjectOf(event);
   const firing: { readonly trigger: Trigger; readonly source: TriggerSource; readonly ctx: EffectCtx }[] = [];
-  for (const { trigger, source } of activeTriggers(es)) {
-    if (!matches(trigger, source, event) || (only !== undefined && !only(source))) continue;
+  const consider = (trigger: Trigger, source: TriggerSource): void => {
+    if (!matches(trigger, source, event) || (only !== undefined && !only(source))) return;
     // V19: a `paired` condition on a spent card reads whether it was Paired as it left the hand.
     firing.push({ trigger, source, ctx: { source, target: event.on === "cardMissed" ? event.target : null, subject, paired: event.on === "cardSpent" && event.paired } });
+  };
+  // activeTriggers' order, with a trigger on another hook passed over before its source is built: a search leaf fires
+  // hooks at every step, and building every trigger of every relic and Habit for each was its largest cost (Her Mark 5).
+  forEachPassive(es, (passives, source) => {
+    let src: TriggerSource | null = null;
+    for (const trigger of passives.triggers) if (trigger.on === event.on) consider(trigger, (src ??= source()));
+  });
+  for (const e of es.enc.enemies) {
+    let src: TriggerSource | null = null;
+    for (const trigger of enemyDef(es.game.content, e.enemy).triggers) if (trigger.on === event.on) consider(trigger, (src ??= { src: "enemy", enemy: e.uid }));
   }
   for (let i = firing.length - 1; i >= 0; i--) {
     const { trigger, source, ctx } = firing[i]!;
