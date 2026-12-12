@@ -39,7 +39,9 @@ written before its run: `yard/notes/hu-check.notes.md`. Scratch: `yard-hu-scratc
 
 Each with its test, red before and green after (read red by restoring the file's old text, or by construction).
 
-1. **The third game's regate failed `screen.truth` on frames held at a step's moment** (`00eeb5a23`). The task's gap 6
+1. **The third game's regate failed `screen.truth` on frames held at a step's moment** (`00eeb5a23`; the live session
+   made the same mend on the trunk at 22:17 for ask T7-moment-truth-gate, `5a5714a0c`, and the final merge keeps the
+   trunk's text, my test beside its own). The task's gap 6
    read it as a stale record; builder A found the record fresh and the cause elsewhere, and I reproduced it on the third
    game's own facts (its graphics lane, read only, the fight frames copied to scratch): the check the gate reads held
    50 of 125 moment pages to the step's last numbers ("the intent of e1 holds 10 and draws 6" on `burst`, the regate's
@@ -70,12 +72,173 @@ Each with its test, red before and green after (read red by restoring the file's
    plan's own numbering. `PLAIN.ids` now folds an item that names a workshop thing by its number (promise 34, rule 120,
    finding 5, probe 3); a game's own numbered words (Lake Eel 1, day 3, act 2) stay. Test: `first.test.ts`.
 
+6. **The template stopped every graphics loop once a run met days off on two kinds of row** (found in the browser,
+   item 8; `6818dc30c`). The frames pass throws on a frame id met twice, and the template scripted rest, fence and study from every
+   new kind of board row with days off; the scaffold's pack, once it dealt plain leads beside its days off (defect 2),
+   met two such rows. Each day off is now scripted once. Test: `frames.test.tsx`.
+7. **The template's own run page failed `screen.harder-way`** (found in the browser, item 8; `d5e66a8d2`). Once the pack offered its
+   elite beside a plain fight, the elite's cell said "A hard fight" and nothing of the game's word for an elite or what
+   it pays: 20 faults, and every game made from the template would fail its slice's first gate on them. The cell's
+   tooltip title now carries `Words.eliteLead` and the lead's reward; the fixture's T7 screen checks pass in the
+   browser. Test: `ahead.test.tsx`.
+
 Two tests the merge's own changes moved, and why: `fights.test.ts` (the stub's elite now out-pays three plain fights,
 not one) and `harder-way.test.ts` (its one-way case takes the pack's new `oneWay` out to read the content's case).
 
 ## The ten items
 
+Each theory was written in the log before its run; where I was wrong is said.
+
+### 1. The stop (`tools/item1-plant.test.ts`; the dry run)
+
+- **The dry run to stop 1** (`harness/test/dryrun/stop-play.test.ts`, in the suite at the merged head, 43 of 43): T7's
+  end records the copy at its merge commit, the page names the command and the address, and the real `yard play`
+  started from the sparse trunk (cones `yard`, `docs/yard`, no art) serves the game and its picture.
+- **My own planted client** imports two files no builder's test plants: a palette under `tools/` and a font under
+  `fonts/`. `clientImports` finds both missing from the trunk's cones; `yard play --build` refuses with "it imports
+  fonts/game, tools/palette, which this checkout's cones do not hold. `git sparse-checkout add fonts/game tools/palette`
+  adds them"; T7's end, the stage before the stop, merges and says "the play copy for stop 1 is not built: the graphics
+  lane lacks fonts/game, tools/palette". Found before the stop, by name. My theory (the copy built in the lane) was
+  wrong: a graphics lane holds only the lanes' paths and the game's art run (`game-lanes.ts conesOf`), so a client that
+  imports anything else builds nowhere; its own T7 loops would have failed first. Listed under "Not held".
+- **The second game's stop page**, written from the trunk's run folder (copied to scratch, read only), with the
+  graphics lane's recorded frames as its pictures: `page/delve-1.html`, screenshot `page/delve-1-first.png`. Read as
+  the owner: the play line is one sentence ("In yard/, run pnpm yard play --game delve, then open
+  http://127.0.0.1:4840/"), with "Built from the slice as it passed on 12 December." under it; he could play within a
+  minute once a copy exists (the trunk has none for delve's stop 1, which he has already left). Six pictures, two lines
+  of what changed ("Since you last looked, on 12 December, the cast and pilot was done for the first time." "Of your 42
+  notes, 30 are in the build and 12 wait for a later stage."), five worst open, "Nothing waits on your answer." First
+  screen: 268 words, then 262 after defect 5, whose fifth item, "Promise 34 as worded ...", needed the plan's numbering
+  to be understood. No line left needs a check's or an ask's name; two still carry workshop words a person would not
+  say cold ("every whole-run measure holds a road's card"), and the stop's standing is the lone tag "left". The third
+  game's stop 1, written the same way: 285 words of 300; its one question to decide (the licence) carries
+  "licence.md section 4" and "(forks F1, F2)": a decide line is not made plain nor trimmed.
+
+### 2. The shrink (`tools/item2-plant.test.ts`, in the dry run)
+
+My plant: the gameplay lane's T4 writes a content table of 60 lines, and T5's first round cuts it to 5. First as
+`table.json`: not caught at all, T5 merged; P11 reads source files only (`guard.ts SOURCE` has no `.json`): I was wrong
+that any tracked file counts. As `table.ts`: the round's checkpoint says it as it commits ("... shrank from 60 to 5 lines
+with no stated reason (P11); `pnpm yard stage checkpoint T5 --game probe --unit reasons --path ... --shrinks
+...="<why it shrank>"` states one"); at the end the gate holds ("T5's checks passed, and its end asks only for what one
+line states, so no round is opened"), T5 stays at round 1 gating; the line run with a reason, the next advance merges
+round 1 and opens no round 2. Stated in the round's result, the stage ends at once.
+
+### 3. The regate (`tools/item3-plant.test.ts`)
+
+My plant, at J1: a whole-game record and a resize sweep each stamped by other code. The gate makes the whole-game
+record again ("not this tree's (it was made by other code (yard/loops/whole.ts and what it imports: 0123456789ab, now
+ffb329e6f1af))", then "made again"); the sweep, whose step fails twice, is left unread with why; `afterGate` holds J1 at
+round 1 with no fix round, and its halt names the record and the command, never `screen.resize-sweep`. On the third
+game's real facts the regate's fault was no stale record: defect 1.
+
+### 4. Content before screens (`tools/item4-plant.test.ts`, on the stub)
+
+- A harder fight that pays nothing a word could draw (`elitePaysPlain`): `fights.harder-pays` fails ("Scaffold Pair
+  (act 1): spendable gold 15, card choices 1; out-pays 0 of 3 plain fights"), and it gates T5; `screen.harder-way` on
+  the marked page fails with "... pays nothing beyond a plain way that a word could draw: the content's, which
+  fights.harder-pays holds at T5".
+- A board with one way (`content.one-way-day`, `oneWay` taken out): `content.board-ways` fails (80 of 80 boards), and
+  it gates T4 and T5; `screen.harder-way` on a page with one way and nothing else legal fails with "a page with one
+  choice, which the run's own board offers (the content's: content.board-ways, held at T4 and T5)", its fix naming
+  `oneWay: "on"`. As said. B's history read (delve's content before T7 r10 fails both at T5) is B's; not run again.
+
+### 5. A day with one way (`tools/item5-text.ts`)
+
+The text game on the scaffold's pack, the greedy player, 10 runs a difficulty: as written (`oneWay: "on"`), 73 boards
+shown, none lists one action, 7 days gone straight on, each said ("“Scaffold elite” cannot wait past today: you go
+straight to it."); with `oneWay` taken out, 80 boards, 7 list one action ("Today you can only follow Scaffold elite: on
+Hard the act's first elite lead must be followed by day 4."). The fixture: `content.board-ways` passes the pack, 60
+boards. The first game's play: its content states no `oneWay`; the trace gate at the merge reads 101 items, 0 differ.
+
+### 6. The golden rule (`tools/item6-read.ts`, the facts read in place)
+
+- The fixture: the plant `screen.ahead-unshown` fails; in the browser (item 8) the frame fixture's 10 lead-board run
+  pages with two ways or more each declare and draw what lies ahead, and pass. A set with no run page that offers a
+  choice fails `screen.ahead-unrecorded` (B's tests).
+- What the three games read today: the first game (its own client's facts in the tuning lane, 408 frames) fails
+  `screen.ahead-undeclared` on 135 lead-board run pages, and runs no harness stage; the second game (its graphics
+  lane's facts from G1, build `0e2eb4d0e3a3`) fails it on 5 pages, one frame at every size, but its A1 lane has since
+  put the run on a map (`content.map`), so its G2 reads the map's rule and its client must draw the map; the third game,
+  70 run pages, each declaring its map: no fault.
+
+### 7. Long fights from recorded runs
+
 PENDING.
+
+### 8. The shell
+
+- **The frame fixture in a browser** (build, frames pass and facts by hand at one worker, `YARD_GFX_PORT=5310`): my
+  plant, a bare "Look" button on the template's run page, fails `screen.tip-every-control` (20 faults, every one the
+  plant: four run pages at five sizes) and the template's own tips test. Clean, every screen gate the fixture can read
+  passes (tip-every-control, clipping, map-shows-ahead, harder-way, truth, words-at-rest-fight, text-contrast,
+  hand-veiled, dress, glyphs; 210 pages), after defects 6 and 7, which this run found.
+- **The largest hand** the fixture scripts, fifteen cards, at 1024 by 768: the top card's name whole ("Scaffold Guard",
+  not broken, not cut), the fourteen spines fanned with no name drawn (under 72 px in sight, the stated rule);
+  `screen.clipping` passes.
+- **A pressed control's tooltip**: `pnpm gfx:input --game stub-frame tip-press.spec.ts rest.spec.ts --workers=1`, 3 of
+  3 (it closes at 1024 and at 1440; the page rests with every plate and intent shown).
+- **The second game's client**, built from the trunk's delve with the merged shell, and from a scratch copy of
+  `origin/yard-trunk` with the trunk's shell; five frames (fight, reward, run, hall-8, title) at 1024 and 1440: reward,
+  run and title identical; fight and hall-8 differ on under 0.6% of their pixels, all in the hand's row: the disabled
+  undo is drawn faded (C's T7-undo-look). Nothing is worse. (My first comparison used the graphics lane's old shots,
+  which are the style before the voxel art: discarded.)
+
+### 9. Every new check on its plant (`tools/item9.ts`, through the registry)
+
+| Check | Class, stages | Plants | Reads |
+|---|---|---|---|
+| stop.page | gate: T8, J2, F8 | stop.wordy-first-screen, stop.copy-gone, stop.link-out | fail on each, its own code alone (copy-gone at the yard root, as its test makes it) |
+| content.board-ways | gate: T4, T5, A1, A4, F1, F6 | content.one-way-day, content.harder-never-beside | fail; fail |
+| content.card-words | band: T4, T5, T7, A3, F1 | content.card-words-long | fail |
+| content.act-seams | gate: T5, A4, F1, F6 | content.seam-bare | fail |
+| players.wins-through | gate: T5, A3, A6, F3 | players.nobody-wins | fail |
+| players.growth-use | advisory: T5, A2, A3, A6, F3 | players.growth-unused | listed (one entry) |
+| fights.harder-pays (now from T5) | gate: T5, A4, F1 | fights.elite-pays-plain | fail |
+| content.map-made (a kind with no word) | gate: T4, A1, A3, A4, F1, F6 | map-cannot-be-met, map-kind-never-met | fail; fail |
+| screen.map-shows-ahead (lead board) | gate: T7, G2, G4, J1, F1, F6 | screen.ahead-unshown (and the map's three) | fail on each |
+| screen.scene-shown | gate: T7, G2, G4, J1, F1, F6 | scene-undrawn, scene-unrecorded (seam-unshown removed, defect 4) | fail; fail |
+| screen.tip-every-control | gate: T7, G2, G4, J1, F1, F6 | screen.tip-missing; my own in the browser | fail; fail |
+| screen.clipping (names, words past) | gate: T7, G2, G4, J1, F1, F6 | v2-name-broken, v2-card-words-past (and five older) | fail on each |
+| fights.every-fight-ends (recorded runs) | gate: T5, A1, A3, A4, A6, A7, F1, F3, F4, F6 | HT's two; B's recorded-run test | see item 7 |
+
+What would stop a stage a live game has passed: none. Every new gate runs at stages both live games have finished
+(T4, T5) or at stages to come, and none at a finished stage re-runs. What each meets next, and whether its mend is
+that stage's own lane:
+
+- **The second game** (A1 running, G1 done; A2, G2, G5 next). A1 (gameplay): `content.board-ways` and `fights.every-fight-ends`
+  with recorded runs; its lane's content already passes board-ways (385 map boards) and act-seams (read in place,
+  only read). G2 (graphics): `screen.tip-every-control`, the new `screen.clipping` faults, and the map's rule of
+  `screen.map-shows-ahead`: each the client's, its own lane. A3 (gameplay): `content.card-words` reads 20 faces over 40
+  words (Raise the Fold 79, Temper 78), a band its pool's lane can shorten; `players.wins-through` fails while its
+  measuring player wins under 5 runs, which its tuning can mend. Right in each case. The one that was not,
+  `screen.seam-unshown` at G2, is defect 4.
+- **The third game** (T7 running, round 3; T8, A1, G1 next). Its next T7 gate: `screen.tip-every-control` and the new
+  clipping faults (its own lane's client), and stop 1's copy at T7's end (its lane's manifest names its client). T8:
+  `stop.page` (285 words of 300 today). A1: `fights.every-fight-ends` reads the looker's walk (item 7): a loop in its
+  own rules, the gameplay lane's to mend. Right in each case.
+
+### 10. The live games, read only (`yard-trunk/yard/runs/beast`, `.../delve`, their lanes)
+
+Where they stand at the final merge: the second game passed stop 1 (T8) and runs A1 round 1, G1 done; the third runs
+T7 round 3. What their next stages meet once the trunk holds this merge:
+
+- **The briefs that change.** Every fix, fixer, integrator and tuner brief: a tracked source file shrunk by more than
+  half is named in the result's new `shrinks` field with why, and the integrator answers a checkpoint's shrink line at
+  once (A). The result schema of every shape carries `shrinks`. These reach the second game at A1's next round and A2,
+  and the third at T7's next round. No other brief text changed; T5's job (B's `players.wins-through`, the census's
+  trust) is read by neither game again until F3.
+- **The gates.** The second game: A1's gate adds `content.board-ways` (its lane's content passes) and the recorded runs
+  of `fights.every-fight-ends`; G2's adds `screen.tip-every-control` and the clipping faults, and reads the map's rule
+  of `screen.map-shows-ahead` now its run travels on a map; A3's band `content.card-words` reads 20 faces over 40 words;
+  `players.wins-through` at A3. The third game: T7's next gate adds `screen.tip-every-control` and the clipping faults,
+  and no longer fails `screen.truth` on its moment frames (the trunk already had that); T7's end builds stop 1's copy;
+  T8's `stop.page`; A1's `fights.every-fight-ends` fails Cell Nine from the looker's walk (item 7).
+- **Records.** C's walker reads each control's tooltip, so every game's frame facts read as another walker's and the
+  gate makes them again at its next gate (`--record`), as designed. A's code stamps make the frame facts, sweep and
+  whole-game record of both games again once, at their next graphics gate.
+- **By hand at the merge**: nothing for a stage to run. The session runs the suites, then files the answers and notes
+  in the report's command list. No play copy exists yet for either game; the third game's T7 end makes its own.
 
 ## Suites at the merged head
 
@@ -83,4 +246,29 @@ PENDING.
 
 ## Not held
 
-PENDING.
+1. **A client that imports outside its lane's cones.** A graphics lane holds the lanes' paths and the game's art run;
+   a client that imports anything else (my `tools/` and `fonts/` plant) is said at T7's end and the stage merges with
+   no copy, so `stop.page` fails at T8. A lane's cones are not read from what its client imports.
+2. **P11 reads source files only.** A data table (`.json`) shrunk by more than half passes unsaid (my first plant).
+3. **A stop page's question to decide is not made plain**, nor trimmed to the budget: the third game's licence question
+   carries "licence.md section 4" and "(forks F1, F2)" and stands at 285 words of 300. The standing is a lone tag
+   ("left"), and PLAIN leaves workshop phrases with no id ("every whole-run measure holds a road's card").
+4. **The text game says nothing of what lies ahead** on the board and marks no harder lead (B's lines): no game word
+   for either yet, and the first game's text must not move.
+5. **A game of several acts states its seam scenes in its own client**: the template's pack has one act, so the
+   template scripts no frame on a step that ends an act (B's `FactsTable.scenes` line).
+6. **Core lines for asks answered in part** (C's list): the map's money and trophy words (T4-money-words' rest),
+   `leaveRelic` (T5-trophy-leave), a status's count (T5-status-count), a case's closing line by its speaker
+   (T5-close-speaker), `ActDef` for a map (T4-map-act-leads), a card's amount now (T5-card-now), an offer's terms
+   (T5-offer-gloss), the forecast's reason (T4-cage-words), the hidden kinds on the Ahead line (T7-unknown-ahead).
+7. **A page check in a lane with no art** (delve's A1-page-art): the play copy's cone rule reaches the trunk's
+   checkout and the copy, not a gameplay lane's page checks, which still examine nothing there.
+8. **A gate that fails on what the harness cannot read** (A's class E) still fails into a round instead of holding.
+9. **B's not built**: the routes over raises (T3-routes-tier), the census on a population inside a road's range
+   (T5-census-smith), `measure.least-wins` on the boss and tier readings, a run log of another build replayed on its
+   own build, the second game's driver's own runs.
+10. **The first game's own board** fails the lead-board rule (135 pages, no `ahead` declared); it runs no harness stage
+    now, and would meet it at the next.
+11. **A process that holds the browser slot and starts a child that launches one, uncovered**, would wait on itself;
+    no caller does so today (the loops and the gate set the cover in their own environment).
+12. **Asks not answered**: the report lists each (22 of the second game's, 21 of the third's).
