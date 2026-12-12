@@ -6,7 +6,7 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 70.9 of 250 agent-hours planned; 105 model runs (not planned); most: T7 21.9 of 8.9, T3 17.5 of 8.9, T5 12.2 of 8.9, T4 8.4 of 8.9, T6 5.5 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 116 rows; 110 taken, 6 placed, 0 open, 0 red.
+Late notes: 120 rows; 110 taken, 10 placed, 0 open, 0 red.
 Lanes: gameplay free, graphics free, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -44,32 +44,14 @@ Lanes: gameplay free, graphics free, words not made yet, harness not made yet.
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 38 to the harness, 18 a stage must close, 2 with no stage named, 0 to the owner
+## Open asks: 20 to the harness, 18 a stage must close, 2 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
-- T3-rides-by-damage (to harness, about yard/packages/discover/src/routes.ts): bold.one-route counts a deck as riding an arranged route when it holds the route's scaler and one of its partners (packages
 - T3-routes-tier (to harness, about yard/packages/discover/src/routes.ts): pnpm discover:routes reads every card at the starter's tier (yard/notes/harness-HJ.md, 'The run's growth'; delve's LN58). Delve
 - T3-wave-leaf (to harness, about yard/packages/sim/src/eval.ts): The searching player's leaf (packages/sim/src/eval.ts: enemyHp and enemyAlive on the foes in the room) makes felling the last foe a loss
-- LN73-holder (to harness, about yard/harness/ledger/rows.json): Row LN73 ("The mason's and the smith's routes winning beside Drive Home's answer the ask for more than one way to break the game: rival r
-- LN76-holder (to harness, about yard/harness/ledger/rows.json): Row LN76 ("The research on the reference games reads how they make a growing deck worth building against a thin deck's consistency.") wai
-- LN78-holder (to harness, about yard/harness/ledger/rows.json): Row LN78 ("Light the Room is too weak to be worth taking and is made a card a deck wants.") waits on advisory check content.light-the-roo
-- LN80-holder (to harness, about yard/harness/ledger/rows.json): Row LN80 ("Struck Lode stays as it is: weak in a fight and sound as a source of ore, a card to play when ahead so that cards can be raise
-- LN89-holder (to harness, about yard/harness/ledger/rows.json): Row LN89 ("The harness's players lay a Cairn in the first place of the row.") waits on advisory check content.cairn-first-census, which n
-- T4-routes-copies (to harness, about yard/packages/discover/src/routes.ts): Since d6967fb5f (HP's check) the routes measure takes each partner card once (packages/discover/src/routes.ts measureScalers:
 - T5-unless-held (to harness, about yard/packages/core/src/text/render.ts): A move one held piece only partly stops still prints its whole condition clause, so it reads as if the piece stops the whole m
-- T5-take-partial (to harness, about yard/packages/protocol/src/narrate.ts): A hit that walls or Guard partly stop opens with the whole hit as if it were taken: delve on Hard, the Great Tor's Batter (ru
-- T5-strength-tier (to harness, about yard/packages/discover/bin/strength.ts): bold.far-stronger reads every card at the starter's tier (pnpm discover:strength: 'in the starter as dealt and in random dr
-- T5-first-morning (to harness, about yard/packages/core/src/run/rewards.ts): Delve's played game has no first morning (results/T5/r9/p0/looker-first-timer.md F1): the chassis offers no choice before a 
-- T5-client-loop (to harness, about yard/loops/game.ts): The gameplay loop never compiles or tests a game's own client (results/T5/r9/p0/looker-screen.md V2): loops/game.ts typechecks packages/client, p
-- T5-frames-reload (to harness, about yard/packages/shell/gfx/run.ts): The frames pass blames good frames for one crash (results/T5/r9/p0/looker-screen.md V5): node packages/shell/gfx/run.ts --game delv
-- T5-offscreen-marks (to harness, about yard/packages/shell/gfx/facts.ts): The off-window check reads only controls (results/T5/r9/p0/looker-screen.md V6): offScreenProblems walks button, [control] and 
-- T5-status-zero (to harness, about yard/packages/protocol/src/narrate.ts): When a status falls to 0 the chassis says 'Lake Eel 1 has no Ravenous.' (results/T5/r9/p0/looker-first-timer.md F9; delve on H
 - T5-census-smith (to harness): For LN79's dud census (ask LN79-holder; harness unit HS): on delve the smith cannot be read either way (results/T5/r9/p0/looker-rules.md R5). Its plan with two worked edg
-- T5-hidden-incoming (to harness, about yard/packages/protocol/src/text.ts): T5 r10 looker-first-timer F6 (results/T5/r10/p0/looker-first-timer.md, R1[11] to [12]): a foe whose intent is hidden while it
 - T7-browser-slot (to harness, about yard/packages/lock/src/index.ts): slots.browsers (harness/targets.ts, 1 browser job at a time, 'held by the slot file') has no holder in code: packages/lock pools si
-- T7-pay-title (to harness, about yard/harness/checks/screen/harder-way.check.ts): screen.harder-way takes the lead's title out of a way's words before it looks for the pay (wordsOf: all.split(title)), 
-- T7-card-metal (to harness, about yard/packages/shell/src/ui/card/Card.tsx): A card's frame is its metal in delve's kept style (docs/yard/delve/style/packet-voxel.md section 8: 'A card: its frame is it
-- T7-flash-turn (to harness, about yard/packages/shell/gfx/input/play.spec.ts): packages/shell/gfx/input/play.spec.ts checks 'a figure flashes when hit' on the first turn end it watches at LIGHT, the fi
 - T7-cold-read-seat-2 (to harness, about yard/harness/readers/words.ts): The cold read seats one reader on delve again, so it asks no line (node harness/readers/stage.ts --game delve --question words at
 - T7-tip-every-control (to harness, about yard/harness/checks/screen/): No screen check reads whether a control anchors a tooltip, though the slice's text asks for 'a tooltip on everything' (T7 r9 verif
 - T7-tip-press (to harness, about yard/packages/shell/src/ui/Tip.tsx): The shell's tooltip stays open through a Work's whole replay when the player presses Work and does not move the mouse (results/T7/r
@@ -81,10 +63,10 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T7-input-port (to harness, about yard/packages/shell/gfx/input/contract.spec.ts): The input loop fails a spec when another program holds one of its fixed ports (T7 r9 p1 fixer, pnpm gfx:input --game d
 - T7-forced-day (to harness, about yard/packages/core/src/run/days.ts): The core's board lists one way on and nothing else on a day it forces (packages/core/src/run/days.ts dayActions: mustFollow return
 - T7-pay-order (to harness, about yard/harness/checks/screen/harder-way.check.ts): T7's gate reads a property of the content that no stage before T7 is held to: screen.harder-way (stages T7, G2, G4, J1,
-- T7-loop-projects (to harness, about yard/loops/client.test.ts): pnpm game --game delve is red on one harness test at the lane's head and on the trunk, with nothing of the game's in it: loops/client.te
 - T7-map-gate-zero (to harness, about yard/harness/checks/screen/map-shows-ahead.check.ts): screen.map-shows-ahead and screen.scene-shown pass on 'examined 0' for a game whose run page offers ways on a 
 - T7-names-fit-room (to harness, about yard/packages/shell/src/ui/card/Card.tsx): With Names on, a card face whose marks' names need more lines than its text box holds does not fit at 1024 by 768 and 12
 - T7-shrink-early (to harness, about yard/harness/run/guard.ts): The shrink rule (guard.ts diff.shrink, P11) is read only at a stage's end, after every other gate check passes, and no brief tells a unit
+- T8-play-sparse (to harness, about yard/harness/cmd/play.ts): The theme page's play command (`pnpm yard play --game delve`) cannot run from the trunk's checkout: the checkout's cones hold no art run, d
 
 A stage must close (each blocks that stage's end):
 - T7-variant-titles (to gameplay, for A1, about yard/games/delve/variants): Delve's variants are titled 'As decided' and 'Ring and a half' (games/delve/variants/), workshop words a player meets on the p
