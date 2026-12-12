@@ -58,6 +58,11 @@ async def test_stepping_a_fork_two_turns_leaves_the_original(table):
     assert state_digest(table.game) == before
 
 
+def test_digest_is_blind_to_ids(table, replayed_table):
+    assert replayed_table.seats != table.seats
+    assert state_digest(replayed_table.game) == state_digest(table.game)
+
+
 def test_fork_cost_is_recorded_at_turns_4_and_8(table):
     assert sorted(table.cost) == [4, 8]
     for turn, cost in sorted(table.cost.items()):

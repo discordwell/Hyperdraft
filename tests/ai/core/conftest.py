@@ -158,6 +158,12 @@ def table(request) -> Table:
 
 
 @pytest.fixture
+def replayed_table(table) -> Table:
+    """``table`` played again from the same seeds: the same position under new ids."""
+    return build({"mtg": _mtg, "hearthstone": _hearthstone}[table.name])
+
+
+@pytest.fixture
 def port() -> PoolPort:
     return PoolPort()
 
