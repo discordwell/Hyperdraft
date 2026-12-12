@@ -11,6 +11,7 @@ import type { Action, GameState } from "../../packages/core/src/index.ts";
 import { gameForRun, observe } from "../../packages/core/src/index.ts";
 import { noir } from "../../packages/content-noir/src/index.ts";
 import { GREEDY, Player } from "../../packages/client/e2e/policy.ts";
+import { dragPlay } from "../../packages/client/e2e/drag-play.ts";
 
 const require = createRequire(new URL("../../packages/client/package.json", import.meta.url));
 const { chromium } = require("@playwright/test") as typeof import("@playwright/test");
@@ -60,14 +61,7 @@ async function perform(page: Page, key: string, action: Action): Promise<void> {
   }
   switch (action.t) {
     case "play": {
-      if (!(await visible(page, sel(key)))) {
-        if ((await page.locator(`[data-card-uid="${action.card}"][data-selected="true"]`).count()) === 0) {
-          await page.mouse.move(0, 0);
-          await page.locator(`[data-select="${action.card}"]`).click({ position: { x: 12, y: 60 }, timeout: 15_000 });
-        }
-      }
-      if (!(await visible(page, sel(key)))) await page.locator(`[data-aim="${action.card}"]`).click({ timeout: 15_000 });
-      await pressKey(page, key);
+      await dragPlay(page, action.card, action.target);
       return;
     }
     case "endTurn": {

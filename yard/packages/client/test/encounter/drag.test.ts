@@ -3,7 +3,7 @@
 // it; with several targets and none under it, it asks for one.
 
 import { describe, expect, it } from "vitest";
-import { drop, hitTest } from "../../src/encounter/drag.ts";
+import { AIM_LIFT, drop, hitTest } from "../../src/encounter/drag.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { cellar, enc, frameAt, s1, uidOf } from "./helpers.ts";
 
@@ -14,6 +14,11 @@ describe("dragging a card", () => {
     const { store } = s1();
     const m = encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content)!;
     const jab = m.playsOf(uidOf(store, "Jab"));
+    const duck = m.playsOf(uidOf(store, "Duck"));
+    for (const card of m.layout.handCards) {
+      expect(hitTest(m, duck, card.x, card.y - AIM_LIFT).zone).toBeNull();
+      expect(hitTest(m, jab, card.x, card.y).zone).toBeNull();
+    }
     const plate = center(m.layout.enemyPlates[0]!);
     expect(hitTest(m, jab, plate.x, plate.y)).toEqual({ zone: "play", target: enc(store).enemies[0]!.uid });
     const stage = { x: m.layout.stage.x + 200, y: m.layout.stage.y + 40 };

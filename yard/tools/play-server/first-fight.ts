@@ -16,15 +16,16 @@ import { fileURLToPath } from "node:url";
 import type { Action, Game, GameState } from "../../packages/core/src/index.ts";
 import { gameForRun, legalAction, observe, parseSpendPayload, variantsOf } from "../../packages/core/src/index.ts";
 import { noir } from "../../packages/content-noir/src/index.ts";
+import { dragPlay, type DragPage } from "../../packages/client/e2e/drag-play.ts";
 import { makeBot, publicModel } from "../../packages/sim/src/index.ts";
 
 // The part of Playwright this uses, typed here: the play server's package has no browser of its own, so Playwright is
 // the client's (packages/client's @playwright/test).
 type Locator = { count(): Promise<number>; first(): Locator; click(o?: { readonly position?: { readonly x: number; readonly y: number } }): Promise<void> };
 type Page = {
+  readonly mouse: DragPage["mouse"];
   goto(url: string): Promise<unknown>;
-  locator(css: string): Locator;
-  readonly mouse: { move(x: number, y: number): Promise<void> };
+  locator(css: string): Locator & ReturnType<DragPage["locator"]>;
   readonly keyboard: { press(key: string): Promise<void> };
   waitForFunction(expr: string, arg?: unknown, o?: { readonly timeout?: number; readonly polling?: number }): Promise<unknown>;
   evaluate(expr: string): Promise<unknown>;
@@ -84,12 +85,7 @@ async function press(page: Page, css: string): Promise<boolean> {
 async function perform(page: Page, key: string, action: Action): Promise<void> {
   switch (action.t) {
     case "play": {
-      if (!(await visible(page, sel(key)))) {
-        await page.mouse.move(0, 0);
-        await page.locator(`[data-select="${action.card}"]`).click({ position: { x: 12, y: 60 } });
-      }
-      if (!(await visible(page, sel(key))) && (await visible(page, `[data-aim="${action.card}"]`))) await page.locator(`[data-aim="${action.card}"]`).click();
-      if (!(await press(page, sel(key)))) throw new Error(`no control plays ${key}`);
+      await dragPlay(page, action.card, action.target);
       return;
     }
     case "endTurn": {
