@@ -431,3 +431,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: The game's words state goal 'one' and hardJunk, its lines say the Beast through core's HERO, Dead Air states its says, and Cell Nine's loop is mended in its rules so that what repeats costs more, which fights.every-fight-ends now fails from the looker's walk on run seed 1001515 (asks T5-clear-line, T7-junk-words, T4-hero-speaker; harness HU-b, HU-c).
 - placed: A1
+
+## LN163
+
+- at: 2026-12-12T10:26:53.407Z
+- by: maintainer
+- rule: Round 5's gate, read again on the merged harness, passes every gate check: the facts walker no longer reads the offer's unseen separator as words cut, and a card's words fail a whole pixel past their box and not a part of one (asks T7-unseen-cut and T7-words-past-slack, answered), so round 5's two open items that named screen.clipping are settled and the fixer says so. What stands open is the look's: the fight reads more as a game with counters than as a video (LN26), the Counting Man's attack reads cross where it should read dreadful (LN28), the row-6 scene's picture shows no lockers, and the band art.screens, whose cause round 4's probe named (the cage bars drawn on caged figures, the plates, the ground). The lookers play round 5's build whole, the soft lock's mend and Duck's calm among it, and say plainly whether a person who has read nothing can play Act 1 through from the cover. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T7
