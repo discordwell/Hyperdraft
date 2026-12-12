@@ -1380,3 +1380,5 @@
 {"at":"2026-12-12T13:27:33.850Z","key":"gate|A2|r1|regate1","event":"gate","stage":"A2","round":1,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/A2.json"}
 {"at":"2026-12-12T13:27:33.850Z","key":"merge|A2|r1|regate1","event":"merge","stage":"A2","round":1,"commit":"f364e58e69df85500d3629573a0d0ca1919afba3","outcome":"passed"}
 {"at":"2026-12-12T13:27:33.850Z","key":"ready|A3|r1|p0","event":"ready","stage":"A3","round":1,"part":0,"work":"several","role":"first"}
+{"at":"2026-12-12T13:33:28.584Z","key":"note|LN166","event":"note","row":"LN166","by":"maintainer","what":"appended to late-notes.md","placed":"A3"}
+{"at":"2026-12-12T13:33:44.656Z","key":"started|A3|r1|p0|wf_846cac39-f5c","event":"started","stage":"A3","round":1,"part":0,"work":"several","run":"wf_846cac39-f5c"}
