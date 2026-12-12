@@ -18,7 +18,11 @@ export function ActionButton(props: {
   readonly className?: string | undefined;
   readonly style?: CSSProperties | undefined;
   readonly onPressed?: (() => void) | undefined;
-  /** A tooltip's handlers (Tip.tsx), for a control drawn as a glyph whose words are its tooltip. */
+  /**
+   * A tooltip's handlers (Tip.tsx): what the control does, in the game's words. Absent, its tooltip is the engine's own
+   * name for the action (a disabled control's, the reason it gives), so no control the shell draws for an action stands
+   * with none (ask T7-tip-every-control).
+   */
   readonly tip?: TipProps | undefined;
   /** A control that moves the game on (END TURN, SKIP, LEAVE ...): the screen checks hold it whole on screen. */
   readonly moveOn?: string | undefined;
@@ -33,10 +37,12 @@ export function ActionButton(props: {
   const key = props.actionKey;
   const legal = key !== null && legalNow.some((l) => l.key === key);
   const name = key !== null && legal ? store.nameOf(key) : undefined;
+  const said = useTip({ title: name ?? props.reason ?? "", line: "" });
+  const tip = props.tip ?? (name !== undefined || props.reason !== undefined ? said : undefined);
   return (
     <button
       type="button"
-      {...props.tip}
+      {...tip}
       {...props.attrs}
       className={props.className}
       style={props.style}
