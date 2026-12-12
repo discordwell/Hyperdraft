@@ -84,7 +84,29 @@ its board's `ahead`: the act's boss and last day, and the midpoint's and the har
 
 ## 4. Long fights from the runs people and lookers played
 
-CELLNINE
+The gate's reading now reads, beside the measuring player's own runs, the game's run logs (a `.jsonl` whose header names
+the game, under `playtests/runlogs` and the game's run folder: the owner's, a looker's, a session's) and the walks a
+looker names in the stage results (`run-hard-<seed>.txt`, walked again by the expert, as the lookers walk). Each fight
+of them past the reading's fence, or one the run stops inside, is played from its own start by the run's own player
+(its recorded actions; a walk's player step for step) and by a player five times as wide, and judged by HT's `faultOf`.
+A fight neither ends fails the gate with the run named; a log another build wrote is listed as not read, with why.
+`pnpm sim:ends --recorded FILE` takes the list; the gate writes it beside the reading and makes the reading again when
+the runs the game's folders hold change. Regression: `harness/test/fight-ends-recorded.test.ts` (the scaffold's cold
+open planted so it cannot end, met by a looker's walk and by a person's run log, and by no run of the gate's own player:
+judged before, nothing; now `fights.never-ends`, naming the run).
+
+**The third game's Cell Nine** (theory: it fails as the game's, named by the walk). On this branch's copy of the third
+game's content (the trunk's, unchanged since), the walk `run-hard-1001515` (named in `results/T5/r3/p0/looker-screen.md`)
+by the expert, against HT's fence (ordinary fights over by turn 10), one slot, 2,783 s: 7 fights; Cell Nine (act 1, its
+fight 7) cannot end: the expert and a player five times as wide both still going at turn 100, no health lost, the board
+at turn 84 the board at turn 82. The gate's fault: "Cell Nine (act 1, normal), in the walk run-hard-1001515 ..., its
+fight 7: the run's own player played 100 turns, and it was still going; a player 5 times as wide played 100 turns, and
+it was still going. Neither side can finish it: from turn 82 the board at each turn's start comes back every 2 turns".
+Right. At the gate the third game's four named Hard walks are walked again; this one is the costly one.
+
+`FightOut.cut` carries a fight cut at the cap; the lab's `winRate` and the routes' share of fights won count over the
+fights that ended (`discover/test/cut.test.ts`: two won and lost, two cut, reads 0.5 where it read 0.25). The census
+already counted its capped runs apart.
 
 ## 5. A number read where nobody wins
 

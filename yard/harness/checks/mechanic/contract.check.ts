@@ -29,7 +29,7 @@
 // second, and every measure that player makes is wrong.
 
 import type { Check, Fault, Game, Plan, Verdict } from "../types.ts";
-import type { Action, CardUid, GameEvent, GameState, LogEntry, Op } from "../../../packages/core/src/index.ts";
+import type { Action, CardId, CardUid, GameEvent, GameState, LogEntry, Op } from "../../../packages/core/src/index.ts";
 
 type Mod = Game["rules"]["mechanics"]["defining"];
 
@@ -215,6 +215,24 @@ async function growthFaults(game: Game): Promise<Fault[]> {
   } catch (e) {
     return [fault("mechanic.probe", "rules.mechanics.defining.endTurn.search", `the growth probe threw: ${e instanceof Error ? e.message : String(e)}`)];
   }
+}
+
+/**
+ * The cards the risk module reads (asks beast T4-probe-dares, T4-probe-held): its data under the module's id, or the
+ * module's operation in a face (the third game's dares).
+ */
+export function riskCardsOf(game: Game): CardId[] {
+  const risk = game.rules.mechanics.risk;
+  if (risk === undefined) return [];
+  const calls = (x: unknown): boolean =>
+    Array.isArray(x) ? x.some(calls) : typeof x === "object" && x !== null ? ((x as Record<string, unknown>)["op"] === "mech" && (x as Record<string, unknown>)["id"] === risk.id) || Object.values(x).some(calls) : false;
+  return Object.values(game.content.cards).filter((c) => (c as { readonly mech?: Readonly<Record<string, unknown>> }).mech?.[risk.id] !== undefined || ("base" in c && (calls(c.base) || calls(c.upgraded)))).map((c) => c.id);
+}
+
+/** The game the probe's risk walks start from: every card the risk module reads added to the starter, or the game as it is. */
+export function riskDeck(game: Game): Game {
+  const cards = riskCardsOf(game);
+  return cards.length === 0 ? game : { ...game, content: { ...game.content, starterDeck: [...game.content.starterDeck, ...cards] } };
 }
 
 async function probe(game: Game): Promise<Fault[]> {
@@ -435,11 +453,8 @@ async function probe(game: Game): Promise<Fault[]> {
    * the greedy player, one that plays cards and ends every turn on the empty payload (`none`: nothing done against what
    * comes in, so it is held and bursts).
    */
-  const callsRisk = (x: unknown): boolean =>
-    Array.isArray(x) ? x.some(callsRisk) : typeof x === "object" && x !== null ? ((x as Record<string, unknown>)["op"] === "mech" && (x as Record<string, unknown>)["id"] === risk?.id) || Object.values(x).some(callsRisk) : false;
-  // A card the risk module reads: its data under the module's id, or an operation of the module in a face (beast's dares).
-  const riskCards = risk === undefined ? [] : Object.values(game.content.cards).filter((c) => (c as { readonly mech?: Readonly<Record<string, unknown>> }).mech?.[risk.id] !== undefined || ("base" in c && (callsRisk(c.base) || callsRisk(c.upgraded)))).map((c) => c.id);
-  const risky: Game = riskCards.length === 0 ? game : { ...game, content: { ...game.content, starterDeck: [...game.content.starterDeck, ...riskCards] } };
+  const riskCards = riskCardsOf(game);
+  const risky = riskDeck(game);
   const holding = (s: GameState): Action | undefined => {
     const legal = core.legalActions(game, s);
     const play = legal.find((l) => l.action.t === "play");
