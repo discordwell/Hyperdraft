@@ -73,3 +73,8 @@ The checker's and merger's progress, appended as it goes.
   with the line; the end holds ("T5's checks passed, and its end asks only for what one line states, so no round is
   opened: ... shrank from 60 to 5 lines"); the line run; merged at round 1, no round 2; stated in the result, merged at
   once. My theory was wrong on the .json.
+- Suites at one worker (item 7 holds the other): harness/test 517 of 518, the red fights.test.ts reading "out-pays 1 of
+  1 plain fights" on the stub, which deals three plain fights since my scaffold change (test mended); harness/brief/test
+  91; harness/checks/story/test 53 and 1 skipped; harness/intake/test 137; harness/checks/screen/test 252 of 253, the red
+  harder-way.test.ts's one-way case read the scaffold as leaving oneWay unstated (test mended to take it out); then
+  harness/test/stage 71; harness/test/lanes-run 25. Dry run started (one worker).
