@@ -17,7 +17,8 @@ import { flat, hpAfterFight, makeBot, publicModel } from "../../../packages/sim/
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../mechanics/course/kinds.ts";
 import { countsOne } from "../mechanics/course/forge.ts";
-import { isWorked, onCourse } from "../mechanics/course/standing.ts";
+import { isWorked } from "../mechanics/course/standing.ts";
+import { onCourse } from "../mechanics/course/ops/counts.ts";
 import { noiseTuning } from "../mechanics/noise/tuning.ts";
 import type { NoiseTuning, Road, Tier } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";

@@ -16,6 +16,7 @@ export { examples } from "../examples/index.ts";
 import { KINDS, STARTER, cardDefOf, kindId } from "../mechanics/course/kinds.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
+import { DRAW_PER_FOUND } from "../mechanics/course/index.ts";
 import { noise } from "../mechanics/noise/index.ts";
 import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 import type { DelveTuning } from "../mechanics/types.ts";
@@ -28,10 +29,14 @@ import { MAP } from "./map.ts";
 import { SEEDS } from "./seeds.ts";
 import { PEOPLE } from "./told.ts";
 import { STATUSES } from "./statuses.ts";
+import { KEEPSAKES } from "./keepsakes/index.ts";
 import { words } from "./words.ts";
 
 /** Every key of the pack's content tables starts with this. */
 export const PREFIX = "delve_";
+
+/** No top: the hand's and a turn's plays' (caps 2 and 9). Core reads both as numbers; a safe integer is never reached. */
+const NO_TOP = Number.MAX_SAFE_INTEGER;
 
 /** Rule 135's junk, added to the starter on Hard. It has no course data, so the course never lays it. */
 const RUBBLE: JunkCardDef = { type: "junk", id: cardId(`${PREFIX}rubble`), name: "Rubble", rarity: "special", leaves: "never" };
@@ -46,8 +51,11 @@ const economy: Economy = {
   startGold: 99,
   // Width is a card's only cost (promise 2): no energy.
   energy: 0,
-  handCap: 10,
-  playsPerTurn: { limit: 30, shownFrom: 20 },
+  // A3 r1, caps 2 and 9 (the synthesis 2; B5.24-routes: a scaler's fix is a count the player arranges, never a cap): the
+  // hand has no top, and nothing limits the plays a turn. The loop finder (`pnpm sim:loops`) answers a true infinite, the
+  // one thing a cap may.
+  handCap: NO_TOP,
+  playsPerTurn: { limit: NO_TOP, shownFrom: NO_TOP },
   // A quarter of Wren's health between fights, rounded as the simulation's acts in order heal (sim.ts `playAct`); each
   // act opens whole.
   healAfterCase: { regular: Math.round(MAX_HP / 4), hard: 12 },
@@ -57,13 +65,23 @@ const economy: Economy = {
   cardPrice: { common: 50, uncommon: 75, rare: 150 },
   relicPrice: { common: 150, uncommon: 250, rare: 300 },
   removal: { base: 75, step: 25 },
-  fence: { cards: 3, relics: 0, halfPrice: 0 },
-  // The spikes are rare: a fight's offer holds one now and then, an elite's more often, a boss's always.
-  offerOdds: { normal: { common: 6000, uncommon: 3500, rare: 500 }, elite: { common: 4000, uncommon: 4500, rare: 1500 } },
-  rarePity: { start: 0, perCommon: 0 },
-  upgradedOfferByAct: [0, 0, 0],
+  // The offers' draft (A3 r1; the synthesis 6, which content/pool/skeleton.ts `RUN_POOL.offers` holds and
+  // test/pool/rules.test.ts holds these to; draft numbers). Tansy's counter shows three cards and two keepsakes, her own
+  // two among them (core fence.ts draws common to rare and "fence").
+  fence: { cards: 3, relics: 2, halfPrice: 0 },
+  // A plain fight's offer leans common, a harder fight's uncommon with a rare one time in five; a boss's offer is rares
+  // alone (core rewards.ts `offerSlots`: a boss's slots are "rare").
+  offerOdds: { normal: { common: 5500, uncommon: 3700, rare: 800 }, elite: { common: 3000, uncommon: 5000, rare: 2000 } },
+  // 2026-12-12, B5.14-rarity-boss (the owner's row: "A boss offers only rare cards, and the chance of a rare rises until
+  // one is seen"): each common shown adds a point to the next card's chance of a rare, and a rare shown sets it back to
+  // the start (core rewards.ts `rollOffer`, rule 124).
+  rarePity: { start: 0, perCommon: 100 },
+  // From the second act an offer's card may come a tier up: a quarter of them in the second act, half in the third.
+  upgradedOfferByAct: [0, 2500, 5000],
+  // Three cards an offer; Pack Saddle adds one (core economy.ts `offerSize`, a keepsake's economy modifier).
   offerSize: 3,
-  eliteRelicOffer: 0,
+  // A harder fight offers one keepsake (common to rare) beside its card.
+  eliteRelicOffer: 1,
   // The lead board's parts, which a run on the map does not read: the map's rows set an act's length (map.ts).
   daysPerAct: 6,
   // No day off: the house's rest, bench and trader are stops of the map (map.ts), and the forge is the only raise (4.2;
@@ -101,7 +119,10 @@ const tuning: DelveTuning = {
   // lane's strong player does". Ore is the run's resource the course keeps, and a raise at the forge pays on every later
   // fight, so the players price it at three times the leaf's own price (core Mechanic.value's runWorth).
   runWorth: 3,
-  mech: { course: COURSE_TUNING, noise: NOISE_TUNING },
+  // 2026-12-12, B12 (the synthesis 3, the distinct-reward draw; LN77: "the game holds a means that lessens what a
+  // larger deck costs"): one card more each turn for every four different found cards in the deck as the fight opens,
+  // the first morning's included (course/index.ts `foundDraw`). The pack's own switch over the course's default of 0.
+  mech: { course: { ...COURSE_TUNING, drawPerFound: DRAW_PER_FOUND }, noise: NOISE_TUNING },
 };
 
 const content: Content = {
@@ -109,7 +130,8 @@ const content: Content = {
   economy,
   tuning,
   cards: indexById(CARDS),
-  relics: {},
+  // A3 r1: the pool's keepsakes (content/keepsakes/, P-keepsakes), wired by the contract seat.
+  relics: indexById(KEEPSAKES),
   enemies: indexById(ENEMIES),
   cases: indexById(CASES),
   people: indexById(PEOPLE),

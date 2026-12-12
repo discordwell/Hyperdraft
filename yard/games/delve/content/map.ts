@@ -57,8 +57,12 @@ export const COLD_OPENS: readonly number[] = PLACES.map((p) => fightsOf(p)[0]!.n
 /** Each act's middle fight (fights.ts `MIDPOINT`). */
 export const MIDDLES: readonly number[] = PLACES.map((p) => MIDPOINT[p]);
 
-/** Keld's bench: the three things she makes from stone (12.1; story 6.2). */
-export const BENCH: readonly KindKey[] = ["cairn", "wall", "hone"];
+/**
+ * Keld's bench: the three things she makes from stone (12.1; story 6.2). A3 r1 (the synthesis 6 and its decision 10): a
+ * Cairn, a Drystone Wall or a Lampstone, the three standing kinds a road counts. The wall and the Lampstone are starter
+ * kinds, which no reward offers (LN77), so the bench is where a deck finds a second of either; Hone is a reward's now.
+ */
+export const BENCH: readonly KindKey[] = ["cairn", "wall", "lamp"];
 
 /**
  * The plan of every act (12.1), as the core's `makeMap` makes it on every seed: five kinds the player chooses among, the

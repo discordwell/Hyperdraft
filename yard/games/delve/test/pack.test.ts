@@ -20,9 +20,11 @@ import { SEEDS } from "../content/seeds.ts";
 import { isNight } from "../mechanics/course/data.ts";
 import { forgeMenu } from "../mechanics/course/forge.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
-import { courseText } from "../mechanics/course/words.ts";
+import { courseText, edgeNames } from "../mechanics/course/words.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, STARTER, kindId } from "../mechanics/course/kinds.ts";
+import { POOL } from "../content/pool/skeleton.ts";
+import type { PoolKey } from "../content/pool/skeleton.ts";
 import type { CourseCaseData, CourseCardData, CourseState, NoiseCaseData, Place, Road } from "../mechanics/types.ts";
 import { COURSE, ROADS, TIER_NAMES } from "../mechanics/types.ts";
 
@@ -147,11 +149,13 @@ describe("the probe pack ports the simulation", () => {
     }
   });
 
-  it("a card's width is its cost on both faces, as section 3 gives it", () => {
+  // A3 r1: the pool's widths are the decided pool's (content/pool/skeleton.ts), section 3's for the kinds it kept.
+  it("a card's width is its cost on both faces, as section 3 and the decided pool give it", () => {
     for (const k of Object.keys(KINDS) as KindKey[]) {
       const def = game.content.cards[kindId(k)]!;
       if (def.type === "junk") throw new Error(`${k} is junk`);
-      expect([k, def.base.cost, def.upgraded.cost]).toEqual([k, WIDE[k] ?? 1, WIDE[k] ?? 1]);
+      const width = WIDE[k] ?? (k in POOL ? POOL[k as PoolKey].width : 1);
+      expect([k, def.base.cost, def.upgraded.cost]).toEqual([k, width, width]);
     }
   });
 
@@ -221,7 +225,9 @@ describe("the pack's names (T4 round 3: the new world's)", () => {
 
   it("break: a pack that kept the last story's King, his move and his hall, caught by the dropped-words test", () => {
     const planted = [...packWords(), ["delve_stowe", "Aldous Stowe"], ["delve_stowe.stowe_2", "Stand in the Glare"], ["act 3", "The Noon Hall"]] as const;
-    expect(dropped(planted).map(([id]) => id)).toEqual(["delve_stowe", "delve_stowe.stowe_2", "act 3"]);
+    // What the plants add to what the pack itself carries (the test above holds that to none).
+    const own = new Set(dropped(packWords()).map(([id]) => id));
+    expect(dropped(planted).map(([id]) => id).filter((id) => !own.has(id))).toEqual(["delve_stowe", "delve_stowe.stowe_2", "act 3"]);
   });
 });
 
@@ -255,8 +261,9 @@ describe("the probe pack", () => {
     for (const k of Object.keys(KINDS) as KindKey[]) {
       const def = game.content.cards[kindId(k)]!;
       // Temper's words name the game's edges by their cards' names (T5 r4 looker-screen S31): the rest is courseText.
-      // Drive Home is a move from T3 round 4, so Temper names four edges (synthesis 16.1 item 2).
-      const edges = "Pick, Mattock, Sledge or Chisel";
+      // Drive Home is a move from T3 round 4 (synthesis 16.1 item 2); A3 r1's pool adds its own edges, so the list is the
+      // game's (words.ts `edgeNames`).
+      const edges = edgeNames(game);
       // T5 r10 looker-first-timer F5: the starter holds no Cairn, so Drive Home's words say where Cairns come from.
       const unseen = k === "drive" ? " You find Cairns among the rewards." : "";
       // Ask T7-width-opening (A1): the words open on what the card does and end on its width.

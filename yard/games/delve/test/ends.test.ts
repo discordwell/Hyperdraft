@@ -5,8 +5,9 @@
 //
 // What it stood on is gone from the rules: a Fold reads the walls standing and never grows with the Works that pass
 // (promise 12), so its mend stays put while each arrival hits 2 harder a level (noise.level); a second Fold is a wall
-// and rings nothing (T5 r10, LN111), and Temper rings only in a Work it lifts an edge, so that board rings 2 a Work
-// where it rang 3. These tests hold both ends: the seed's own run ends, and the board, built as the rules build it now,
+// and rings nothing (T5 r10, LN111), and Temper rings only in a Work it lifts an edge, so that board rang 2 a Work
+// where it rang 3. A3 r1 (cap 5, LN167 R3: copies add, 2026-12-12): every Fold standing counts and rings again, so the
+// board rings 3 a Work: two Folds and Light the Room. These tests hold both ends: the seed's own run ends, and the board, built as the rules build it now,
 // ends under the strongest player and under one that lays nothing, at every noise level: light arrivals fall to the
 // standing spikes, and heavy ones outgrow the mend.
 
@@ -200,11 +201,11 @@ describe("LN55: every fight ends", () => {
   // Regression (A1 r1 verifier finding 5): this file passed with each of LN55's causes put back in work.ts (a second Fold
   // that rings, a Temper that rings at every Work, walls whose mend grows with the Works, Temper's lift growing with the
   // Works), since the seed's run now ends in Act 1 and the board's ends held either way. The board itself says what each
-  // Work does: two rings (the Fold that counts and Light the Room; Temper lifts no edge and the other Fold is a wall), the
+  // Work does: three rings (both Folds, which count alike since cap 5, and Light the Room; Temper lifts no edge), the
   // same mend at every Work, and a Temper that holds nothing it did not read this Work.
-  it("LN55, the causes: on the stall's board each Work rings 2, the walls mend the same, and Temper holds nothing, Work after Work", () => {
+  it("LN55, the causes: on the stall's board each Work rings 3, the walls mend the same, and Temper holds nothing, Work after Work", () => {
     const b = boardWorks(game, 5);
-    expect(b.rang).toEqual([2, 2, 2, 2, 2]);
+    expect(b.rang).toEqual([3, 3, 3, 3, 3]);
     expect(b.mends.size).toBe(2);
     for (const [card, mends] of b.mends) expect([card, mends.size]).toEqual([card, 1]);
     expect(b.temper).toEqual([0, 0, 0, 0, 0]);

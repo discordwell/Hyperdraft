@@ -92,10 +92,17 @@ describe("looker-screen S24, S25, S26; looker-rules R3, R4; looker-first-timer F
 describe("looker-rules R1, R2: a run can build the plan's archetypes, and a card it finds is no weaker than the starter's", () => {
   // Regression (R1): the starter's ten kinds were rarity "starter", which no reward offers: no run could take a second
   // wall, a Swing Through or a Read the Grain, or any Brace, and the forks' meadow decks hold them.
-  it("R1: every card of every archetype's deck, at every place, is one a reward can offer", () => {
+  // A3 r1 (LN77, 2026-12-12, the owner's row: "the starter's cards are weak basic attacks and blocks that any deck could
+  // hold, so a card taken is better than the cards it sits among"): the pool's starter is six kinds a run starts with
+  // and never takes again, rarity "starter"; Swing Through and Read the Grain are rewards, and a second wall or Lampstone
+  // is Keld's bench's. So every kind is either offered or the starter's, never both, and every card of an archetype's
+  // deck that is no starter kind is one a reward can offer. The forks' place decks keep the extra Picks, Braces,
+  // Chisels and Mattocks they were measured with (bible/forks.json: settled controls, not a run's build).
+  it("R1: every kind is a reward's or the starter's, never both, and every other card of every archetype's deck is one a reward can offer", () => {
     const offered = new Set<string>(rewardCards(game).map((c) => c.id));
-    for (const a of ARCHETYPES) for (const p of PLACES) for (const c of deckFor(a, p, 1)) expect([a, p, c.key, offered.has(kindId(c.key))]).toEqual([a, p, c.key, true]);
-    for (const k of Object.keys(KINDS) as KindKey[]) expect([k, offered.has(kindId(k))]).toEqual([k, true]);
+    const starter = new Set<string>(game.content.starterDeck);
+    for (const k of Object.keys(KINDS) as KindKey[]) expect([k, offered.has(kindId(k)) !== starter.has(kindId(k))]).toEqual([k, true]);
+    for (const a of ARCHETYPES) for (const p of PLACES) for (const c of deckFor(a, p, 1)) if (!starter.has(kindId(c.key))) expect([a, p, c.key, offered.has(kindId(c.key))]).toEqual([a, p, c.key, true]);
   });
 
   // Regression (R2): every offer was tier 0, wood, a tier below the starter's stone, and nothing said so.
@@ -193,11 +200,18 @@ describe("LN35 (1): the first act's strings, in words a person would say (looker
   });
 
   // Regression (S30, S31, R8, F6): card words a person would not say.
+  // A3 r1 (2026-12-12; the pool's synthesis 11, the true-text judge's T2): "edge" is a keyword now, worn on every edge's
+  // face with its glyph and taught on Temper's first showing, so it is no longer a term the screen has not shown; and
+  // Temper (B1) lifts the edges to its right, naming none and Drive Home least of all.
   it("S30, S31: no card's words say a term the screen has not shown; Temper names the cards it raises, Drive Home no longer among them", () => {
     const words = (Object.keys(game.content.cards) as (keyof typeof game.content.cards)[]).map((id) => cardText(game, game.content.cards[id]!, 1) ?? "");
-    for (const w of words) expect([w, /in place of the rest|with no top|Used up|shaken loose into the pack|heard as ore is|Rings:|\bedge\b|never laid|^Width \d+\. Stands\./.test(w)]).toEqual([w, false]);
-    expect(cardText(game, game.content.cards[kindId("temper")]!, 1)).toMatch(/each Pick, Mattock, Sledge or Chisel you lay fires \d+ tiers up if one laid that Work is bluesilver or better/);
-    expect(cardText(game, game.content.cards[kindId("wall")]!, 1)).toBe("A wall with 10 health that gains 5 each time it fires after it is built. At 0 health it breaks and goes to the discard pile. Width 1.");
+    for (const w of words) expect([w, /in place of the rest|with no top|Used up|shaken loose into the pack|heard as ore is|Rings:|never laid|^Width \d+\. Stands\./.test(w)]).toEqual([w, false]);
+    const temper = cardText(game, game.content.cards[kindId("temper")]!, 1);
+    expect(temper).toMatch(/edges? to its right/);
+    expect(temper).not.toMatch(/Drive Home/);
+    // The pool's words (synthesis 11, T1): a wall's kind rule is its keyword, "Wall N, +M each fire", with its sentence in
+    // the rules and the keyword's tooltip; its numbers and what it does at 0 health stay on its face.
+    expect(cardText(game, game.content.cards[kindId("wall")]!, 1)).toMatch(/^Wall 10, \+5 each fire\. At 0 health it breaks\b/);
   });
 
   // Regression (S32, F8): the snap clause said for each of three wolves; the foes had no numbers; "intents are unread".

@@ -387,11 +387,24 @@ describe("the forge raises the Raise the Fold that counts, never the other (rule
     return forgeMenu(pack, run, { ore: { 2: 10, 3: 10 } }).filter((o) => inst(o).card === kindId("fold")).map((o) => inst(o).tier);
   };
 
-  it("plainly right: of the Folds, the forge offers first the one that counts, which a player taking the first offer raises", () => {
-    expect(foldOffers()[0]).toBe(2);
+  // A3 r1 (cap 5, LN167 R3: copies add, 2026-12-12): with every Fold counting, neither is passed over, and the forge
+  // offers them in its own order; the order above holds on the switch's other arm, where only the larger counts.
+  const largestOnly = (() => {
+    const t = pack.content.tuning as typeof pack.content.tuning & { readonly mech: { readonly course: object } };
+    return { ...pack, content: { ...pack.content, tuning: { ...t, mech: { ...t.mech, course: { ...t.mech.course, foldCopies: "largest" } } } as typeof pack.content.tuning } };
+  })();
+  const foldOffersOn = (g: typeof pack): number[] => {
+    const { run } = twoFolds();
+    const inst = (o: { readonly payload: string }) => run.deck[Number(/raise:(\d+)/.exec(o.payload)![1]) as CardUid]!;
+    return forgeMenu(g, run, { ore: { 2: 10, 3: 10 } }).filter((o) => inst(o).card === kindId("fold")).map((o) => inst(o).tier);
+  };
+
+  it("plainly right: of the Folds, where only the larger counts, the forge offers first the one that counts, which a player taking the first offer raises", () => {
+    expect(foldOffersOn(largestOnly)[0]).toBe(2);
   });
 
-  it("plainly wrong: the stone Fold is offered only after the Fold that counts", () => {
-    expect(foldOffers()).toEqual([2, 1]);
+  it("plainly wrong: where only the larger counts, the stone Fold is offered only after the Fold that counts; where every Fold counts, both are offered", () => {
+    expect(foldOffersOn(largestOnly)).toEqual([2, 1]);
+    expect([...foldOffers()].sort()).toEqual([1, 2]);
   });
 });

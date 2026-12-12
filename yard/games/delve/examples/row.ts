@@ -1,8 +1,8 @@
 // The row's examples (unit examples-row, A1): the course's laying, firing, standing, Guard and the face. Owed, by id:
 // work-order, width, next-empty, tier-stacks (played twice: two lifts on one card, then the next Work back at its own
 // tier), stands, beside, full-course, wall-falls, fold-flat, guard-first, face-dig, face-too-soft, face-covered, draw,
-// draw-shuffle (the draw across a shuffle), first-hand, first-hand-shuffle (the first hand from a second shuffle's
-// order), used-up, snap, snap-walled. Which rule each plays is bible/rules.json's.
+// found-draw (A3 r1, B12), draw-shuffle (the draw across a shuffle), first-hand, first-hand-shuffle (the first hand from
+// a second shuffle's order), used-up, snap, snap-walled. Which rule each plays is bible/rules.json's.
 //
 // Each plays a fight of the pack (content/fights.ts) through the real `step`, at the pack's numbers: M is 5 at stone, 8
 // at bluesilver, 12 at lake-iron and 24 at roots-metal, then 10 more a tier; D is 2 at stone and 3 at bluesilver
@@ -141,21 +141,22 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   // ---- course.stands ----------------------------------------------------------------------------------------------
   {
     id: "stands",
-    title: "A Hone is built when the Work reaches it, keeps its block, and fires again in the next Work",
+    // A3 r1: the Hone is a move now (it keeps a tier for the fight), so the Cairn, which lifts every card to its right, stands here.
+    title: "A Cairn is built when the Work reaches it, keeps its block, and fires again in the next Work",
     teaches: [],
-    setup: fight(4, [card("PickA", "pick"), card("Hone", "hone"), card("PickB", "pick"), card("BraceA", "brace")], { enemies: { Bear: 1 } }),
+    setup: fight(4, [card("PickA", "pick"), card("Cairn", "cairn"), card("PickB", "pick"), card("BraceA", "brace")], { enemies: { Bear: 1 } }),
     script: [
-      work("{PickA}@0,{Hone}@1,{PickB}@2,{BraceA}@3"),
+      work("{PickA}@0,{Cairn}@1,{PickB}@2,{BraceA}@3"),
       {
         expect: [
-          events("fired:1@0/PickA", "fired:1@1/Hone", "built:1@1/Hone", "fired:2@2/PickB", "fired:1@3/BraceA"),
-          seen("blocks.1.stands.name", "Hone"),
-          { check: "pile", pile: "exhausted", is: ["Hone"] },
+          events("fired:1@0/PickA", "fired:1@1/Cairn", "built:1@1/Cairn", "fired:2@2/PickB", "fired:2@3/BraceA"),
+          seen("blocks.1.stands.name", "Cairn"),
+          { check: "pile", pile: "exhausted", is: ["Cairn"] },
           { check: "enemyHp", enemy: "Bear", is: 34 },
         ],
       },
       work("{PickA}@0,{PickB}@2,{BraceA}@3"),
-      { expect: [events("fired:1@0/PickA", "fired:1@1/Hone", "fired:2@2/PickB", "fired:1@3/BraceA"), seen("blocks.1.stands.name", "Hone"), { check: "enemyHp", enemy: "Bear", is: 21 }] },
+      { expect: [events("fired:1@0/PickA", "fired:1@1/Cairn", "fired:2@2/PickB", "fired:2@3/BraceA"), seen("blocks.1.stands.name", "Cairn"), { check: "enemyHp", enemy: "Bear", is: 21 }] },
     ],
   },
   {
@@ -189,8 +190,8 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     title: "With every block taken or frozen, a Pick is laid over a wall, and the wall goes to the discard pile as the Work starts",
     teaches: [],
     // Walking Rocks: the Risen Stone's Frost Grind leaves rime on the rightmost free block.
-    setup: fight(2, [card("WallA", "wall"), card("WallB", "wall"), card("Hone", "hone"), card("PickA", "pick"), card("BraceA", "brace")], {
-      shuffles: [["WallA", "WallB", "Hone", "PickA", "BraceA"], ["PickA", "BraceA"], ["WallA", "PickA", "BraceA"]],
+    setup: fight(2, [card("WallA", "wall"), card("WallB", "wall"), card("Cairn", "cairn"), card("PickA", "pick"), card("BraceA", "brace")], {
+      shuffles: [["WallA", "WallB", "Cairn", "PickA", "BraceA"], ["PickA", "BraceA"], ["WallA", "PickA", "BraceA"]],
       picks: [
         { actor: "Stone", turn: 1, action: STONE.grind },
         { actor: "Stone", turn: 2, action: STONE.settle },
@@ -198,7 +199,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
       enemies: { Stone: 1 },
     }),
     script: [
-      work("{WallA}@0,{WallB}@1,{Hone}@2"),
+      work("{WallA}@0,{WallB}@1,{Cairn}@2"),
       {
         expect: [
           seen("blocks.3.rime", true),
@@ -210,7 +211,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
       work("{PickA}@0"),
       {
         expect: [
-          events("cleared:1@0/WallA", "fired:1@0/PickA", "fired:1@1/WallB", "mended:5@1/WallB", "fired:1@2/Hone", "nothing:1@2/Hone"),
+          events("cleared:1@0/WallA", "fired:1@0/PickA", "fired:1@1/WallB", "mended:5@1/WallB", "fired:1@2/Cairn", "alone:0@2/Cairn"),
           seen("blocks.0.stands", null),
           // The wall went to the discard pile, so the next shuffle deals it.
           { check: "hand", is: ["WallA", "PickA", "BraceA"] },
@@ -318,29 +319,29 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "face-too-soft",
-    title: "A stone Pick is too soft for the caves' seam and hits instead, and lifted a tier by a Hone it digs",
+    title: "A stone Pick is too soft for the caves' seam and hits instead, and lifted a tier by a Read the Grain it digs",
     teaches: [],
     // The Shell-Beast: it closes up on its first turn and strikes nothing.
-    setup: fight(9, [card("PickA", "pick"), card("Hone", "hone")], { enemies: { Shell: 1 } }),
+    setup: fight(9, [card("PickA", "pick"), card("Grain", "grain")], { enemies: { Shell: 1 } }),
     script: [
       { expect: [seen("blocks.4.face", true), seen("seam.metal", 3), seen("seam.ore", 6)] },
       work("{PickA}@4"),
       { expect: [events("fired:1@4/PickA"), seen("dug", 0), seen("seam.ore", 6), { check: "enemyHp", enemy: "Shell", is: 95 }] },
-      work("{Hone}@3,{PickA}@4"),
-      { expect: [events("fired:1@3/Hone", "built:1@3/Hone", "fired:2@4/PickA", "dug:3@4/PickA"), seen("dug", 3), seen("seam.ore", 3), { check: "enemyHp", enemy: "Shell", is: 95 }] },
+      work("{Grain}@3,{PickA}@4"),
+      { expect: [events("fired:1@3/Grain", "fired:2@4/PickA", "dug:3@4/PickA"), seen("dug", 3), seen("seam.ore", 3), { check: "enemyHp", enemy: "Shell", is: 95 }] },
     ],
   },
 
   // ---- course.face-covered ----------------------------------------------------------------------------------------
   {
     id: "face-covered",
-    title: "A Hone built on the last block covers the face, so no card can be laid there to dig",
+    title: "A Cairn built on the last block covers the face, so no card can be laid there to dig",
     teaches: [],
-    setup: fight(4, [card("PickA", "pick"), card("Hone", "hone"), card("PickB", "pick")], { enemies: { Bear: 1 } }),
+    setup: fight(4, [card("PickA", "pick"), card("Cairn", "cairn"), card("PickB", "pick")], { enemies: { Bear: 1 } }),
     script: [
       { expect: [seen("blocks.3.face", true)] },
-      work("{PickA}@0,{Hone}@3"),
-      { expect: [seen("blocks.3.face", false), seen("blocks.3.stands.name", "Hone"), seen("seam.ore", 4), refused("{PickB}@3", "Hone is on block 4, so lay Pick on block 1, 2 or 3")] },
+      work("{PickA}@0,{Cairn}@3"),
+      { expect: [seen("blocks.3.face", false), seen("blocks.3.stands.name", "Cairn"), seen("seam.ore", 4), refused("{PickB}@3", "Cairn is on block 4, so lay Pick on block 1, 2 or 3")] },
     ],
   },
 
@@ -351,16 +352,37 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     teaches: [],
     setup: fight(
       4,
-      [card("Prop", "prop"), card("PickA", "pick"), card("BraceA", "brace"), card("PickB", "pick"), card("BraceB", "brace"), card("Mattock", "mattock"), card("Chisel", "chisel"), card("PickC", "pick"), card("BraceC", "brace"), card("Grain", "grain"), card("Swing", "swing"), card("Topple", "topple"), card("Dazzle", "dazzle"), card("Muffle", "muffle")],
+      // Three different found cards (the Prop, Read the Grain, Swing Through): too few for the found cards' draw (course.found-draw).
+      [card("Prop", "prop"), card("PickA", "pick"), card("BraceA", "brace"), card("PickB", "pick"), card("BraceB", "brace"), card("Mattock", "mattock"), card("Chisel", "chisel"), card("PickC", "pick"), card("BraceC", "brace"), card("Grain", "grain"), card("Swing", "swing"), card("PickD", "pick"), card("BraceD", "brace"), card("PickE", "pick")],
       {
-        shuffles: [["Prop", "PickA", "BraceA", "PickB", "BraceB", "Mattock", "Chisel", "PickC", "BraceC", "Grain", "Swing", "Topple", "Dazzle", "Muffle"]],
+        shuffles: [["Prop", "PickA", "BraceA", "PickB", "BraceB", "Mattock", "Chisel", "PickC", "BraceC", "Grain", "Swing", "PickD", "BraceD", "PickE"]],
         enemies: { Bear: 1 },
       },
     ),
     script: [
       { expect: [seen("len", 4), { check: "hand", is: ["Prop", "PickA", "BraceA", "PickB", "BraceB", "Mattock"] }] },
       work("{Prop}@0,{PickA}@1,{BraceA}@2"),
-      { expect: [seen("len", 5), { check: "hand", is: ["Chisel", "PickC", "BraceC", "Grain", "Swing", "Topple", "Dazzle"] }, { check: "pile", pile: "draw", is: ["Muffle"] }] },
+      { expect: [seen("len", 5), { check: "hand", is: ["Chisel", "PickC", "BraceC", "Grain", "Swing", "PickD", "BraceD"] }, { check: "pile", pile: "draw", is: ["PickE"] }] },
+    ],
+  },
+
+  // ---- course.found-draw ----------------------------------------------------------------------------------------------
+  // A3 r1 (B12, 2026-12-12; LN77): one card more each turn for every four different found cards in the deck.
+  {
+    id: "found-draw",
+    title: "With four different cards found on the way in her deck, Wren draws seven on the meadow's four blocks; two of one card count once",
+    teaches: [],
+    setup: fight(
+      4,
+      [card("Grain", "grain"), card("SwingA", "swing"), card("Topple", "topple"), card("PickA", "pick"), card("BraceA", "brace"), card("SwingB", "swing"), card("PickB", "pick"), card("Dazzle", "dazzle"), card("BraceB", "brace"), card("Mattock", "mattock")],
+      {
+        shuffles: [["Grain", "SwingA", "Topple", "PickA", "BraceA", "SwingB", "PickB", "Dazzle", "BraceB", "Mattock"]],
+        enemies: { Bear: 1 },
+      },
+    ),
+    script: [
+      // Four blocks and two over are six; Read the Grain, Swing Through (two of them, counted once), Topple and Dazzle are four different found cards, one card more.
+      { expect: [seen("len", 4), { check: "hand", is: ["Grain", "SwingA", "Topple", "PickA", "BraceA", "SwingB", "PickB"] }, { check: "pile", pile: "draw", is: ["Dazzle", "BraceB", "Mattock"] }] },
     ],
   },
   {
@@ -420,29 +442,29 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     // Two bluesilver Picks are worked edges, which Temper counts; one drystone wall is what the Fold counts.
     setup: fight(
       4,
-      [card("PickA", "pick", 2), card("PickB", "pick", 2), card("PickC", "pick"), card("Mattock", "mattock"), card("BraceA", "brace"), card("BraceB", "brace"), card("Lamp", "lamp"), card("Hone", "hone"), card("WallA", "wall"), card("Fold", "fold"), card("Temper", "temper")],
+      [card("PickA", "pick", 2), card("PickB", "pick", 2), card("PickC", "pick"), card("Mattock", "mattock"), card("BraceA", "brace"), card("BraceB", "brace"), card("Lamp", "lamp"), card("Cairn", "cairn"), card("WallA", "wall"), card("Fold", "fold"), card("Temper", "temper")],
       {
         shuffles: [
-          ["PickC", "BraceA", "Mattock", "BraceB", "Lamp", "Hone", "PickA", "Fold", "WallA", "PickB", "Temper"],
-          ["BraceA", "Mattock", "BraceB", "PickC", "Hone"],
+          ["PickC", "BraceA", "Mattock", "BraceB", "Lamp", "Cairn", "PickA", "Fold", "WallA", "PickB", "Temper"],
+          ["BraceA", "Mattock", "BraceB", "PickC", "Cairn"],
         ],
         enemies: { Bear: 1 },
       },
     ),
     script: [
-      // Temper, then the first thing that stands in the shuffle's order, the Lampstone passed over: the Hone.
+      // Temper, then the first thing that stands in the shuffle's order, the Lampstone passed over: the Cairn.
       {
         expect: [
-          { check: "hand", is: ["Temper", "Hone", "PickC", "BraceA", "Mattock", "BraceB"] },
+          { check: "hand", is: ["Temper", "Cairn", "PickC", "BraceA", "Mattock", "BraceB"] },
           { check: "pile", pile: "draw", is: ["Lamp", "PickA", "Fold", "WallA", "PickB"] },
         ],
       },
       work("{Temper}@0,{PickC}@1"),
-      // Five cards from the draw pile, then one from the second shuffle; the Hone lies where that shuffle put it.
+      // Five cards from the draw pile, then one from the second shuffle; the Cairn lies where that shuffle put it.
       {
         expect: [
           { check: "hand", is: ["Lamp", "PickA", "Fold", "WallA", "PickB", "BraceA"] },
-          { check: "pile", pile: "draw", is: ["Mattock", "BraceB", "PickC", "Hone"] },
+          { check: "pile", pile: "draw", is: ["Mattock", "BraceB", "PickC", "Cairn"] },
         ],
       },
     ],

@@ -160,11 +160,11 @@ const FOLD_STRIKE: ModuleExample = {
   ],
 };
 
-// course.fold-strike's last sentence: of two Folds the larger counts (a bluesilver Fold, 8 a step, over a stone one, 5),
-// and the other is a wall that rings no noise.
+// course.fold-strike's last sentence. A3 r1 (cap 5, 2026-12-12; LN167 R3: copies add): every Fold standing counts, so a
+// bluesilver Fold (8 a step) and a stone one (5) give each wall 13 a step, and each Fold rings.
 const FOLD_TWO: ModuleExample = {
   id: "fold-two",
-  title: "Two Folds do not add up: the larger counts, and the other is a wall that rings no noise",
+  title: "Two Folds add up: each wall gains both Folds' sizes for each step, and both Folds ring",
   teaches: [],
   setup: {
     ...MASON,
@@ -173,16 +173,16 @@ const FOLD_TWO: ModuleExample = {
   },
   script: [
     { act: { do: "endTurn", payload: "{WallA}@0,{WallB}@1" } },
-    // Both Folds are built; only the larger rings.
+    // Both Folds are built, and both ring.
     { act: { do: "endTurn", payload: "{FoldA}@2,{FoldB}@3" } },
     {
       expect: [
-        { check: "events", id: "course", are: ["fired:1@0/WallA", "mended:5@0/WallA", "fired:1@1/WallB", "mended:5@1/WallB", "fired:2@2/FoldA", "built:1@2/FoldA", "rang:1@2/FoldA", "fired:1@3/FoldB", "built:1@3/FoldB"] },
-        { check: "observed", id: "noise", at: "heard", is: 1 },
+        { check: "events", id: "course", are: ["fired:1@0/WallA", "mended:5@0/WallA", "fired:1@1/WallB", "mended:5@1/WallB", "fired:2@2/FoldA", "built:1@2/FoldA", "rang:1@2/FoldA", "fired:1@3/FoldB", "built:1@3/FoldB", "rang:1@3/FoldB"] },
+        { check: "observed", id: "noise", at: "heard", is: 2 },
       ],
     },
-    // Two drystone walls, one step of the larger Fold: every wall gains 8 more, not 13, and hits for all it gains
-    // (13, 13, the bluesilver Fold's own 8 and 8, then 13): 55. The smaller Fold is silent.
+    // Two drystone walls, one step: every wall gains both Folds' sizes, 8 and 5, on its own mend: 18 for a stone wall,
+    // 21 for the bluesilver Fold. Each hits for all it gains.
     { act: { do: "endTurn", payload: "" } },
     {
       expect: [
@@ -190,25 +190,25 @@ const FOLD_TWO: ModuleExample = {
           check: "events",
           id: "course",
           are: [
-            "fired:1@0/WallA", "mended:13@0/WallA",
-            "fired:1@1/WallB", "mended:13@1/WallB",
-            "fired:2@2/FoldA", "rang:1@2/FoldA", "mended:16@2/FoldA",
-            "fired:1@3/FoldB", "mended:13@3/FoldB",
+            "fired:1@0/WallA", "mended:18@0/WallA",
+            "fired:1@1/WallB", "mended:18@1/WallB",
+            "fired:2@2/FoldA", "rang:1@2/FoldA", "mended:21@2/FoldA",
+            "fired:1@3/FoldB", "rang:1@3/FoldB", "mended:18@3/FoldB",
             "walled:14@3/FoldB",
           ],
         },
-        { check: "enemyHp", enemy: "M", is: 358 },
-        { check: "observed", id: "noise", at: "heard", is: 2 },
+        { check: "enemyHp", enemy: "M", is: 338 },
       ],
     },
   ],
 };
 
-// course.temper-row, promise 29: beside the course Temper reads each later Work's row. Every edge laid fires 2 tiers up
-// for one worked edge (bluesilver or better), the stone one too, and 6 for two; one laid on the seam's face to dig counts.
+// course.temper-row, promise 29. A3 r1 (B1, LN167 R1, 2026-12-12): Temper stands on its block for the fight and reads
+// the row to its right at every Work. Every edge there fires 2 tiers up for one worked edge (bluesilver or better), the
+// stone one too, and 6 for two; one laid on the seam's face to dig counts.
 const TEMPER_ROW: ModuleExample = {
   id: "temper-row",
-  title: "Temper beside the course lifts every edge laid 2 tiers for one worked edge, and 6 for two",
+  title: "Temper on its block lifts every edge to its right 2 tiers for one worked edge there, and 6 for two",
   teaches: [],
   setup: {
     ...MASON,
@@ -221,15 +221,15 @@ const TEMPER_ROW: ModuleExample = {
   },
   script: [
     { act: { do: "endTurn", payload: "{Temper}@0" } },
-    { expect: [{ check: "observed", id: "course", at: "beside.0.name", is: "Temper" }, { check: "observed", id: "course", at: "blocks.0.free", is: true }] },
-    // One worked edge: 2 tiers up. The bluesilver Pick hits at roots-metal, 24; the stone one at lake-iron, 12.
-    { act: { do: "endTurn", payload: "{PickW}@0,{PickS}@1" } },
-    { expect: [{ check: "events", id: "course", are: ["fired:1@-1/Temper", "rang:1/Temper", "fired:4@0/PickW", "fired:3@1/PickS"] }, { check: "enemyHp", enemy: "M", is: 377 }] },
+    { expect: [{ check: "observed", id: "course", at: "blocks.0.stands.name", is: "Temper" }, { check: "observed", id: "course", at: "blocks.0.free", is: false }] },
+    // One worked edge to its right: 2 tiers up. The bluesilver Pick hits at roots-metal, 24; the stone one at lake-iron, 12.
+    { act: { do: "endTurn", payload: "{PickW}@1,{PickS}@2" } },
+    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:4@1/PickW", "fired:3@2/PickS"] }, { check: "enemyHp", enemy: "M", is: 377 }] },
     // Two worked edges, one of them on the face: 6 tiers up. One hits for 72; the other digs the seam's 6 ore.
-    { act: { do: "endTurn", payload: "{PickX}@0,{PickY}@4" } },
+    { act: { do: "endTurn", payload: "{PickX}@1,{PickY}@4" } },
     {
       expect: [
-        { check: "events", id: "course", are: ["fired:1@-1/Temper", "rang:1/Temper", "fired:8@0/PickX", "fired:8@4/PickY", "dug:6@4/PickY"] },
+        { check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:8@1/PickX", "fired:8@4/PickY", "dug:6@4/PickY"] },
         { check: "enemyHp", enemy: "M", is: 305 },
         { check: "observed", id: "course", at: "dug", is: 6 },
       ],
@@ -237,11 +237,12 @@ const TEMPER_ROW: ModuleExample = {
   ],
 };
 
-// course.temper-row: in the Work it is laid, Temper counts and lifts only the edges to its right, one step fewer: 2
-// tiers for two worked edges, 6 for three. The edge to its left fires at its own tier.
+// course.temper-row. A3 r1 (cap 3, LN167 R1's "no wait", 2026-12-12): in the Work it is laid Temper lifts the edges to its
+// right as much as in any later Work: 6 tiers for two worked edges, 12 for three. The edge to its left fires at its own
+// tier.
 const TEMPER_SET: ModuleExample = {
   id: "temper-set",
-  title: "In the Work it is laid, Temper lifts only the edges to its right, one step fewer: 2 tiers for two, 6 for three",
+  title: "In the Work it is laid, Temper lifts the edges to its right at once, 6 tiers for two and 12 for three, and not the one to its left",
   teaches: [],
   setup: {
     ...MASON,
@@ -251,16 +252,16 @@ const TEMPER_SET: ModuleExample = {
   script: [
     {
       expect: [
-        { check: "forecast", payload: "{PickW}@0,{Temper}@1,{PickX}@2,{PickY}@3", fires: ["PickW@0:2", "Temper@1:1", "PickX@2:4", "PickY@3:4"] },
-        { check: "forecast", payload: "{Temper}@0,{PickW}@1,{PickX}@2,{PickY}@3", fires: ["Temper@0:1", "PickW@1:8", "PickX@2:8", "PickY@3:8"] },
+        { check: "forecast", payload: "{PickW}@0,{Temper}@1,{PickX}@2,{PickY}@3", fires: ["PickW@0:2", "Temper@1:1", "PickX@2:8", "PickY@3:8"] },
+        { check: "forecast", payload: "{Temper}@0,{PickW}@1,{PickX}@2,{PickY}@3", fires: ["Temper@0:1", "PickW@1:14", "PickX@2:14", "PickY@3:14"] },
       ],
     },
-    // 8 from the Pick on its left, 24 and 24 from the two on its right: 56.
+    // 8 from the Pick on its left, 72 and 72 from the two on its right: 152. Temper stays on its block.
     { act: { do: "endTurn", payload: "{PickW}@0,{Temper}@1,{PickX}@2,{PickY}@3" } },
     {
       expect: [
-        { check: "events", id: "course", are: ["fired:2@0/PickW", "fired:1@1/Temper", "built:1@1/Temper", "rang:1@1/Temper", "fired:4@2/PickX", "fired:4@3/PickY", "beside:1@1/Temper"] },
-        { check: "enemyHp", enemy: "M", is: 357 },
+        { check: "events", id: "course", are: ["fired:2@0/PickW", "fired:1@1/Temper", "built:1@1/Temper", "rang:1@1/Temper", "fired:8@2/PickX", "fired:8@3/PickY"] },
+        { check: "enemyHp", enemy: "M", is: 261 },
       ],
     },
   ],
@@ -279,57 +280,49 @@ const TEMPER_FORECAST: ModuleExample = {
   },
   script: [
     { act: { do: "endTurn", payload: "{Temper}@0" } },
-    // The contract's forecast holds the fires on the course only, so Temper's own fire beside the course is not in it
-    // (mechanics/course/forecast.ts `fires`; ask A1-forecast-bounds). Its lift is: the edges' tiers. The Work's events
-    // below show Temper firing beside the course.
+    // A3 r1 (B1): Temper stands on block 1 for the fight, and the forecast shows it fire there, before the edges it lifts.
     {
       expect: [
-        { check: "forecast", payload: "{PickW}@0", fires: ["PickW@0:4"] },
-        { check: "forecast", payload: "{PickW}@0,{PickX}@1", fires: ["PickW@0:8", "PickX@1:8"] },
+        { check: "forecast", payload: "{PickW}@1", fires: ["Temper@0:1", "PickW@1:4"] },
+        { check: "forecast", payload: "{PickW}@1,{PickX}@2", fires: ["Temper@0:1", "PickW@1:8", "PickX@2:8"] },
       ],
     },
-    { act: { do: "endTurn", payload: "{PickW}@0,{PickX}@1" } },
-    { expect: [{ check: "events", id: "course", are: ["fired:1@-1/Temper", "rang:1/Temper", "fired:8@0/PickW", "fired:8@1/PickX"] }, { check: "enemyHp", enemy: "M", is: 269 }] },
+    { act: { do: "endTurn", payload: "{PickW}@1,{PickX}@2" } },
+    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:8@1/PickW", "fired:8@2/PickX"] }, { check: "enemyHp", enemy: "M", is: 269 }] },
   ],
 };
 
-// course.stands and course.spike, promise 33: Light the Room holds its block for the Work it is laid, then stands beside
-// the course, where it lights every foe and at each later Work adds one to its number, rings and strikes every foe.
+// course.stands and course.spike, promise 33. A3 r1 (B3, LN167 R2, 2026-12-12): Light the Room stands on its block for
+// the fight, lights every foe from there, and rings at every Work; it grows by nothing, and lifts the cards to its right
+// only by the other lights set this fight, so alone it lifts nothing.
 const LIGHT_ROOM: ModuleExample = {
   id: "light-room",
-  title: "Light the Room keeps its block only for the Work it is laid, then lights every foe from beside the course and strikes each harder at every Work",
+  title: "Light the Room keeps its block for the fight, lights every foe from there and rings at every Work, and alone it lifts nothing",
   teaches: [],
   setup: {
     ...base,
     case: fightId(3),
-    deck: [card("Light", "lightroom"), ...braces(5)],
-    shuffles: [["Light", "BraceA", "BraceB", "BraceC", "BraceD", "BraceE"], ["BraceA", "BraceB", "BraceC", "BraceD", "BraceE"]],
+    deck: [card("Light", "lightroom"), card("PickA", "pick"), ...braces(4)],
+    shuffles: [["Light", "PickA", "BraceA", "BraceB", "BraceC", "BraceD"], ["PickA", "BraceA", "BraceB", "BraceC", "BraceD"]],
     picks: [],
     enemies: { D1: 1, D2: 2 },
   },
   script: [
     { expect: [{ check: "intent", actor: "D2", is: "none" }, { check: "observed", id: "course", at: "foes.1.lit", is: false }] },
-    { act: { do: "endTurn", payload: "{Light}@0" } },
+    // The Pick to its right fires at its own tier: no other light is set.
+    { act: { do: "endTurn", payload: "{Light}@0,{PickA}@1" } },
     {
       expect: [
         { check: "enemyHp", enemy: "D1", is: 18 },
-        { check: "enemyHp", enemy: "D2", is: 18 },
-        { check: "observed", id: "course", at: "blocks.0.free", is: true },
-        { check: "observed", id: "course", at: "beside.0.name", is: "Light the Room" },
-        { check: "observed", id: "course", at: "beside.0.n", is: 1 },
+        { check: "enemyHp", enemy: "D2", is: 23 },
+        { check: "observed", id: "course", at: "blocks.0.stands.name", is: "Light the Room" },
+        { check: "observed", id: "course", at: "blocks.0.free", is: false },
         { check: "observed", id: "course", at: "foes.1.lit", is: true },
         { check: "intent", actor: "D2", is: "Two Blows 6x2" },
       ],
     },
     { act: { do: "endTurn", payload: "" } },
-    {
-      expect: [
-        { check: "events", id: "course", are: ["fired:1@-1/Light", "rang:1/Light"] },
-        { check: "observed", id: "course", at: "beside.0.n", is: 2 },
-        { check: "enemyHp", enemy: "D1", is: 8 },
-        { check: "enemyHp", enemy: "D2", is: 8 },
-      ],
-    },
+    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Light", "rang:1@0/Light", "alone:0@0/Light"] }, { check: "observed", id: "course", at: "blocks.0.stands.name", is: "Light the Room" }] },
   ],
 };
 

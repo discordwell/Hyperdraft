@@ -3,9 +3,11 @@
 
 import type { CardUid, EncSim, EnemyUid, MechAbout } from "../../../../packages/core/src/index.ts";
 import { addBlock, dealHit, emitMech, enemyByUid, hesitate, removeFromHand, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
-import type { About, CourseEvent, WorkPort } from "../types.ts";
+import type { About, CourseEvent, CourseState, WorkPort } from "../types.ts";
 import { COURSE } from "../types.ts";
 import { SNAP, cardData, isNight, snapsOf } from "./data.ts";
+import { atPoint } from "./keepsakes.ts";
+import { poolPort } from "./ops/index.ts";
 import { courseTuning } from "./tuning.ts";
 import { edgeNames, fireText, noiseWords, tellAbout, tiered } from "./words.ts";
 
@@ -50,6 +52,9 @@ export function emitAbout(es: EncSim, ev: CourseEvent, n: number, about: About =
   );
 }
 
+/** The course's fight state, where the fight has one. */
+const courseState = (es: EncSim): CourseState | null => (es.enc.mech?.["course"] as unknown as CourseState | undefined) ?? null;
+
 /** A card leaves the hand for the exhausted pile, where it waits while it stands or after it is used up. */
 function leaveHand(es: EncSim, card: number): void {
   const uid = card as CardUid;
@@ -71,12 +76,16 @@ export function coursePort(es: EncSim): WorkPort {
     },
     // A snap is its number and no more (rule course.snaps): no attacker, so the foe's Rise does not add to it (T5 r3
     // looker-rules R7), and the word "snap" on the hit, so it meets Guard even from the meadow's dark (R5).
-    snap: (foe, amount) => {
+    snap: (foe, full) => {
+      // Keepsake point `snap` (Leather Apron: half).
+      const amount = atPoint("snap", { es, c: courseState(es), n: full });
       if (amount <= 0) return;
       emitAbout(es, "snapped", amount, { foe });
       dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, null, { unit: "player" }, amount, true, [SNAP]);
     },
-    hit: (card, foe, amount) => {
+    hit: (card, foe, dealt) => {
+      // Keepsake point `hit` (Stonemason's Gloves: more for each Cairn standing), before the foe's statuses.
+      const amount = dealt <= 0 ? dealt : atPoint("hit", { es, c: courseState(es), n: dealt });
       if (amount <= 0) return;
       dealHit(es, { src: "card", card: card as CardUid, attack: true }, { unit: "player" }, { unit: "enemy", uid: foe as EnemyUid }, amount, true);
     },
@@ -103,5 +112,7 @@ export function coursePort(es: EncSim): WorkPort {
         { card: card as CardUid, block: at },
       ),
     over: () => es.enc.outcome !== null,
+    // A3 r1: the pool's verbs, each family's slice over core (ops/index.ts `poolPort`).
+    ...poolPort(es),
   };
 }

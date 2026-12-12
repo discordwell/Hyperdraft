@@ -139,7 +139,7 @@ describe("what each stop shows and does (LN28, LN46)", () => {
     expect(rules.kinds["vein"]!.word).toBe("Hard fight");
   });
 
-  it("Keld's bench offers a Cairn, a Drystone Wall or a Hone, which may be left; the one taken joins at the starter's tier", () => {
+  it("Keld's bench offers a Cairn, a Drystone Wall or a Lampstone, which may be left; the one taken joins at the starter's tier", () => {
     const n = Array.from({ length: 200 }, (_, i) => i + 1).find((k) => mapsOf(k)[0]!.stops.some((s) => s.row === 1 && s.kind === "bench"));
     if (n === undefined) throw new Error("no seed of 200 has a bench on act 1's second row");
     const s = boardAt(n, 1, (map) => map.stops.find((x) => x.row === 0)!.id, 2);
@@ -148,8 +148,9 @@ describe("what each stop shows and does (LN28, LN46)", () => {
     if (!at.ok || at.state.screen.screen !== "reward") throw new Error("the bench opened no choice");
     const choice = at.state.screen.queue[0]!;
     if (choice.choice !== "card") throw new Error("the bench's choice is not of cards");
-    // Regression (A1 r1 verifier break C12): compared with `BENCH` itself, the test passed on any bench.
-    expect(choice.options).toEqual(["cairn", "wall", "hone"].map((k) => ({ card: kindId(k as never), tier: foundTier(game) })));
+    // Regression (A1 r1 verifier break C12): compared with `BENCH` itself, the test passed on any bench. A3 r1 (the
+    // synthesis 6): the three standing kinds a road counts, the wall and the Lampstone found nowhere else (LN77).
+    expect(choice.options).toEqual(["cairn", "wall", "lamp"].map((k) => ({ card: kindId(k as never), tier: foundTier(game) })));
     expect(legalAction(game, at.state, "skipCard")).not.toBeNull();
     const before = Object.keys(at.state.run.deck).length;
     const took = step(game, at.state, legalAction(game, at.state, `takeCard:${kindId("cairn")}`)!.action);
@@ -236,11 +237,13 @@ describe("the story on the map: scenes by row, the seams and the ending (story 6
     expect(kept.filter((l) => !bare.includes(l))).toEqual(["The menders' bucket sits by the step.", "His shield leans by the bunk."]);
   });
 
-  it("the text game names the stops by the map's words and the harder way's pay, with no lead or relic", () => {
+  it("the text game names the stops by the map's words and the harder way's pay, with no lead", () => {
     const text = renderObservation(observe(game, boardAt(7, 1, (map) => map.stops.find((x) => x.row === 0)!.id, 2)));
     expect(text).toMatch(/^Map \(7 rows/m);
-    expect(text).toMatch(/Ahead: .*Hard fight, \d+ gold, a card and \d+ bluesilver ore/);
-    expect(text).not.toMatch(/Leads:|\ba relic\b/);
+    // A3 r1 (the pool's offers, synthesis 6): a harder fight offers a keepsake too (economy `eliteRelicOffer` 1).
+    expect(text).toMatch(/Ahead: .*Hard fight, \d+ gold, a relic, a card and \d+ bluesilver ore/);
+    // A3 r1: the pool holds keepsakes, so a relic is said where a stop pays one (the harder fight, the boss), and no lead.
+    expect(text).not.toMatch(/Leads:/);
   });
 });
 
