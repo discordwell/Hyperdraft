@@ -16,9 +16,12 @@
 // **The seams between acts** (ask delve T7-map-gate-zero: the gate passed on "examined 0" for a game whose acts end with
 // nothing shown): the core plays an act's closing and the next act's opening as it goes (rule 186; content
 // `ActDef.closing`, `ActDef.opening`), and a page that plays one states it as a scene playing now, as it states a scene by
-// row, and draws it the same way. An act that ends with no scene at all fails here too, naming the content's check
-// (`content.act-seams`, held from T5), and a game whose content declares a scene of either kind and whose recorded pages
-// never play one fails as before. Only a game of one act with no scene by row has nothing to read.
+// row, and draws it the same way. A game whose content declares a scene of either kind and whose recorded pages never
+// play one fails as before. An act that ends with no scene at all is the content's, held by `content.act-seams` at the
+// stages that write the acts (T5, A4, F1, F6): this check names it in its evidence and does not fail a screen stage on
+// it, since no graphics lane can write a seam (the HU check: the second game passed T5 before the content check was
+// made, and its G2 would have failed here on content only A4 writes). Only a game of one act with no scene by row has
+// nothing to read.
 
 import type { Game } from "../../../packages/core/src/index.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
@@ -68,7 +71,7 @@ const check: Check = {
   level: "data",
   cls: "gate",
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
-  plants: ["screen.scene-undrawn", "screen.scene-unrecorded", "screen.seam-unshown"],
+  plants: ["screen.scene-undrawn", "screen.scene-unrecorded"],
   needs:
     "a game whose run plays scenes as it comes to a row of its map (content `MapRules.scenes`, core `yard/packages/core/src/content.ts`) states the scenes playing now in its facts (`FactsTable.scenes`, `yard/packages/shell/src/game.ts`: the observation's `run.map.scenes`, as the client template's `facts.tsx` does), draws each over the page with the shell's `ScenePanel` from `Views.over` (`yard/packages/shell/src/ui/Frame.tsx`), and scripts a frame of each scene on the step that comes to its row. An act's closing and the next act's opening (the step's `actEnded` and `actStarted` panels, content `ActDef.closing` and `ActDef.opening`) are stated and drawn the same way, with a frame scripted on the step that ends an act.",
   reads: ["facts"],
@@ -91,17 +94,10 @@ const check: Check = {
     // The first game's own client (facts of version 1) states no scene and draws its acts' seams as pages of its own,
     // which this check cannot read: only a map's scenes by row are asked of it.
     const declared = shell === 0 ? ((game as Partial<Game> | null)?.content?.map?.scenes?.length ?? 0) : declaredScenes(game);
-    // An act that ends with no scene: the content's (content.act-seams), read here as the page would never show one.
+    // An act that ends with no scene: the content's, which content.act-seams holds where the acts are written. Named
+    // here, never failed: a screen stage cannot write a seam.
     const content = (game as Partial<Game> | null)?.content;
     const bare = content === undefined ? [] : seamsOf(game).filter((x) => !x.shown);
-    for (const x of bare)
-      faults.push({
-        code: "screen.seam-unshown",
-        path: "content",
-        message: `act ${x.from} ends and act ${x.to} begins with no picture or scene for the screen to show: the content's, which content.act-seams holds from T5`,
-        row: ROW,
-        fix: "the content's: give the seam its scene (the ending act's closing or the next act's opening, as content.act-seams asks); the client then states it while it plays and draws it over the page",
-      });
     if (declared > 0 && playing === 0)
       faults.push({
         code: "screen.scene-unrecorded",
@@ -110,7 +106,10 @@ const check: Check = {
         row: ROW,
         fix: "state the scenes playing now in the client's facts (FactsTable.scenes = the observation's run.map.scenes) and script a frame on a step that comes to a scene's row, as the client template's facts.tsx does",
       });
-    const said = declared === 0 && playing === 0 && bare.length === 0 ? ["the game declares no scene and has no act's end to show one: nothing to read"] : [`${declared} scenes declared by row and at the acts' seams; ${playing} pages play one, ${drawn} of them draw it`];
+    const said = [
+      declared === 0 && playing === 0 && bare.length === 0 ? "the game declares no scene and has no act's end to show one: nothing to read" : `${declared} scenes declared by row and at the acts' seams; ${playing} pages play one, ${drawn} of them draw it`,
+      ...(bare.length === 0 ? [] : [`${bare.length} seam${bare.length === 1 ? "" : "s"} between acts with no scene (${bare.map((x) => `act ${x.from} to ${x.to}`).join(", ")}): the content's, held by content.act-seams where the acts are written, not this screen's`]),
+    ];
     return { ...gateVerdict(check.id, ctx, got.set, faults, said), examined: playing };
   },
 };

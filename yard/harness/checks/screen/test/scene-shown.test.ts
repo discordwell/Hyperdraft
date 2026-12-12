@@ -7,7 +7,6 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import shown from "../scene-shown.check.ts";
 import undrawn from "../../../plants/screen/scene-undrawn.plant.ts";
 import unrecorded from "../../../plants/screen/scene-unrecorded.plant.ts";
-import seamUnshown from "../../../plants/screen/seam-unshown.plant.ts";
 import type { Game } from "../../types.ts";
 import type { Mutable } from "../../../plants/screen/base.ts";
 import { baseFrameV2, plantRoot } from "../../../plants/screen/base.ts";
@@ -63,12 +62,14 @@ describe("screen.scene-shown", () => {
     expect(v.evidence).toMatch(/declares no scene and has no act's end to show one/);
   });
 
-  // Ask delve T7-map-gate-zero (harness unit HU-b): a game whose acts end with no scene passed here on "examined 0".
-  it("fails its plant: an act that ends with no scene, naming the content's check", async () => {
-    const v = await onPlant(shown, seamUnshown, t.ctx);
-    expect(v.state).toBe("fail");
-    expect(v.faults!.map((f) => f.code)).toEqual(["screen.seam-unshown"]);
-    expect(v.faults![0]!.message).toMatch(/act 1 ends and act 2 begins with no picture or scene for the screen to show: the content's, which content\.act-seams holds from T5/);
+  // Ask delve T7-map-gate-zero: a game whose acts end with no scene passed here on "examined 0". The bare seam is the
+  // content's (content.act-seams, from T5); a screen stage cannot write one, so this check names it and does not fail
+  // on it (the HU check: the second game, past T5 before the content check, would have been held at G2 on it).
+  it("names an act that ends with no scene as the content's, and does not fail a screen stage on it", async () => {
+    const acts = [{ act: 1, closing: [], opening: [] }, { act: 2, closing: [], opening: [] }];
+    const v = await shown.run({ content: { acts } } as unknown as Game, plantRoot(t.ctx, "bare-seams", [baseFrameV2("fight")]));
+    expect(v.state, v.evidence).toBe("pass");
+    expect(v.evidence).toMatch(/1 seam between acts with no scene \(act 1 to 2\): the content's, held by content\.act-seams/);
   });
 
   it("counts an act's closing and the next act's opening as scenes a page must play", async () => {
