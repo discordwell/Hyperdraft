@@ -978,3 +978,4 @@
 {"at":"2026-12-12T22:30:10.794Z","key":"hours|T6|r3|p0","event":"agent-hours","stage":"T6","round":3,"hours":0.4165227777777778,"from":"the workflow's wall time"}
 {"at":"2026-12-12T22:30:10.794Z","key":"ready|T6|r3|p1","event":"ready","stage":"T6","round":3,"part":1,"work":"job","role":"following"}
 {"at":"2026-12-12T22:30:10.794Z","key":"note-taken|LN195","event":"note","row":"LN195","state":"taken","by":["T6 r3 p0"]}
+{"at":"2026-12-12T22:30:38.762Z","key":"started|T6|r3|p1|job","event":"started","stage":"T6","round":3,"part":1,"work":"job","run":"job"}
