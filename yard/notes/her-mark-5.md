@@ -1,0 +1,219 @@
+# Her Mark 5, the tuning wave: the report
+
+The goal: Her Mark right when the owner sits down to play it whole, by a short list of number and rule changes, each
+with a cause tested before it was made. This is the wave's report. Its steps: the read (`her-mark-5-read.md`), Act 2
+(`her-mark-5.act2.notes.md`), Act 3 (`her-mark-5.act3.notes.md`), and the whole run with the easier setting
+(`her-mark-5.run.notes.md`). The changes table is `her-mark-5-changes.tsv`. Branch `yard-her-acts`. Scratch tools and
+every arm's rows are in `yard-hm-scratch/tune/`, outside the repository.
+
+## First screen
+
+The reference is the sim's expert as it now stands. This wave fixed four of its defects, each with a behaviour test:
+
+- it never rested (the read);
+- it would not open a beat that brings a harder foe, and it priced its own Bleeding too low (Act 3);
+- it saw five of the ten boss relics as worth nothing, and Head Start's lost heal as free (this step).
+
+Every number below is on Hard, whole runs, and measured unless it says otherwise.
+
+**The game on Hard against the owner's sentences:**
+
+- **Tune on Hard against the strongest play; Regular derived; one tuning.** Met. The game has one tuning. Regular is
+  Hard less Hard's eight marks (rules 131 to 137 and the 90% heal between acts), and no Regular number was tuned. On
+  Regular the reference wins 55% [34, 74], 25 points over Hard on the same 20 seeds [+5.5, +44.5]. A first-timer wins
+  10% [3, 30]: it dies in Act 1 (Big Sal, Sorkin's vault) or at Hale.
+- **About 25% with full notes; even an AI beats Hard (`hard.beatable`, 25% or more).** Met: the reference wins 45.8%
+  [32.6, 59.7] on confirm[0..50), and 43.6% [34.7, 53.0] over dev and confirm together (110 runs).
+- **`hard.band`, 25 to 50% (the top is proposed).** Met on the point estimate. The interval reaches 59.7 on 50 confirm
+  seeds.
+- **A blind first run on Hard loses; Act 1 is easy once known.** Met. The newcomer rung (the model players' fit, no notes) wins 0 of 20 Hard runs. It clears Act 1 in 4 of 20, and dies there mostly at Big Sal's office, Hard's forced first elite (7 of 16 Act 1 deaths), and at the Ragman (4). The reference survives Act 1 in 93.6% of 110 runs.
+- **Never nerf the best option; never a cap; power spikes stay; tune down from strong.** Met. No card, relic or option
+  was cut. The priced reference won 60% because it now takes the energy relics (a power spike). Enemies grew to meet
+  it: Hale's later turns, and Act 3's hits. Each was stepped down from a stronger arm. Every win goes off by a best turn
+  of half an elite's health (48 of 48); 23 of 48 also go off by growth (turn 8 at least three times turn 2).
+- **A boss threatens the player on his own turns.** Met for Act 2 and Act 3. Hale kills 15.3% of the decks that reach
+  him (the boss band is 19%); his fight costs 21.9 HP. The house kills 22.6% (band 24%) and costs 20.5 HP. Act 1's
+  Ragman kills 3.7%: Act 1 is easy once known, as the owner ruled (BRIEF 5.23).
+- **A harder fight pays more; every optional step pays.** Met. Every elite pays a relic (a choice of two), five cards
+  with a power, and 30 gold. Every optional step pays, and the expert fills 50 to 100% of those it meets. The receipt
+  now names the exhibit a fight gave. An exhibit is worth less to a run than an elite's pay. At Hale's fight, the three exhibits his steps read are worth about what the act's last elite's take is worth in deaths (+9.4 points of his kills taken away, each [-0.9, +19.6]), but a quarter of it in HP (+1.0 against +4.4). The take keeps paying in later fights; the exhibits pay only where they are read. At the Ball, every exhibit together is worth 0.6 turns and no HP.
+- **A weak card is data; find the cause.** Head Start (The Float) is the weak boss relic on Hard. The shipped expert
+  took it in 41 of 100 runs and won 14 of those. The cause, tested: it gives up 3 HP of heal after every case. Act 2's
+  step measured that a run without it gains 6.8 points of Act 2 survival. Priced, it is taken in 4 of 100 runs. Kept
+  as is, because story v3 keeps its effect. Open for the owner.
+- **The simulated players make the plain play.** Two player defects were fixed this step, each with a behaviour test.
+  One stays open: the hot tip's elite is never followed (0 of 13), because on that day a day off outscores every lead.
+- **The text is the mechanic.** Met. The wiki builds with every check green: 62 of 62 examples, 172 rules covered, the
+  manual at 11,916 words. Bible section 11.29 states the new numbers. The words tools' census is current and rekey plans
+  nothing; three checks still fail on the trunk's chassis lines (Open).
+
+**The thirteen questions (story v2 BUILD section 5):**
+
+1. **The heal between acts.** Acts 2 and 3 start at 66.8 and 65.8 HP, out of 70. They left the last boss at 38.8 and
+   26.8 HP. The first fight of Act 2 costs 2.9 HP; the first of Act 3 costs 7.3 (its 90th percentile 20). At 80% (the story's assumption) Acts 2 and 3 start about 3 HP lower (63.1 and 62.5), and the run moves +5.0 points [-12.3, +22.3] (20 paired seeds): no measured effect. 90% stays: it is the owner's "near-fully" (BRIEF 5.14).
+2. **Head Start against that heal.** It is not too strong. On Hard it costs the reference more than it gives (see the
+   weak-card line above), and the heal between acts does not change that.
+3. **Act 2's cold open (Section Four).** It pays its card and costs 2.9 HP (median 0). That HP does not matter after
+   the heal.
+4. **The late case on day 11, then Hale.** No cliff. The Last Rally costs a few HP (Act 2's step: 7.0, its tail the
+   act's last risk before Hale). The deck meets Hale at 47.2 HP.
+5. **The deadlines a day earlier.** Coyle's Furnace, Hard's forced elite, kills 3.9% (102 met). Down Number Nine
+   costs a band-sized fight (Act 2's step).
+6. **Down Number Nine.** Inside the midpoint's band since Act 2's step: 8.7 to 10.5 HP.
+7. **The flood (Hale).** He kills 15.3% of the decks that reach him (band 19%) and costs 21.9 HP (median 22) over 6.9
+   turns. His later turns now hit (Hold Him Under 14 twice).
+8. **Graves at the Mirrors.** Never stalls: 7.5 turns. It costs a built deck 4 to 8 HP and kills 2 of 105. That is
+   under the elite band's 14 to 21, which is the newcomer's band.
+9. **The kit.** Unchanged since Act 3's step. 98 to 100% of runs reach the house with three pieces; no route needed a
+   top-up in 6,000 runs.
+10. **The last boss.** The house kills 22.6% of the decks that reach it (band 24%), lasts 7.4 turns and costs 20.5 HP.
+    Every form costs a built deck 19 to 30 HP (Act 3's step).
+11. **The Ball.** No wall. With every exhibit taken away (28 boards) it lasts 0.6 turns longer [+0.32, +0.90], with no
+    death. It is passed by fighting in 18 of 28 boards, 24 of 28 without exhibits.
+12. **Optional pays.** Most optional steps are filled when met: the Jungle's card 79%, the water tower's heal 61%, Down
+    Number Nine's heal 94%, the Last Rally's pin 94%, the Reading Room's card 85%, the coffee heals 100%. The hot tip
+    is filled 9 and 4 times and followed 0 times. Act 1's 10 gold and heal of 3, against C1p's 15 and 5, is a story
+    call: the two moved nothing measurable (the read).
+13. **Act 1's words and Dot's staging.** They moved the trace in lines and people only (the read). This step's trace
+    moved every item, because the content hash changed.
+
+## The changes, in plain words
+
+This step's rows of the table; the read's, Act 2's and Act 3's are above them.
+
+- **The reference prices an energy, a spend and a heal** (player, 4db9f91c5). The cause: five boss relics scored
+  exactly 0 because an energy weighed 0, and sim:fit never labels a boss relic. The probe: on 100 paired dev seeds it
+  wins +18.0 points [+6.7, +29.3] (42% to 60%), and takes Head Start in 4 runs, not 41.
+- **Mayor Hale: Gavel 19 (was 16), Hold Him Under 14 twice (was 8 twice)** (hardens, 26053ac6d). The cause: the priced
+  reference met him with 47 HP and he killed 8%. The probe: on 26 boards, double his hits killed 31%, half again 19%,
+  and this pair 23% (+4.35 HP [+1.76, +6.93]). The growth goes on his later turns because a bigger Gavel breaks lint 8's
+  fast reading.
+- **Act 3's regulars and elites hit a quarter harder** (hardens, 26053ac6d). The cause: the priced reference won 58 to
+  60%. Its Act 3 elites cost it 5.4 HP, and its Act 3 fights cost no more than Act 2's. The probe: with Hale as one arm,
+  -21.7 points [-33.1, -10.4]. On the final content against the priced reference it is -13.3 [-24.2, -2.4] (dev, 60).
+  Act 3's won ordinary fights cost 4.9 HP, against Act 2's 3.8.
+- **The receipt names the exhibit a fight gave** (client, 5ba87c0f9). The tooltip is its meaning, in the table's words,
+  with a regression test.
+- **The trace gate is cheaper per item** (482848c13, f3093ab11, 2da8fb656). Five speed-ups that change no play, each
+  replayed against the recorded digest. TRACE_RESULT
+
+## What a probe disproved
+
+- **The heal priced alone** (`heal` 8.25, 10 seeds) changed no run. The energy relics still read as 0.
+- **A three-act refit of the run policy** cannot fix the boss relic choice. The fit never labels a boss relic. On three
+  acts it costs about ten hours of four workers. A third of it (8 runs) is paused at 96 of 380 labels, resumable.
+- **Hale's Speech at 2 Grit** moved nothing: -0.38 HP [-1.47, +0.70].
+- **Hale's Gavel 24** works (19%), but puts his opening over lint 8's fast ceiling. Gavel 19 with Hold Him Under 14
+  twice does the same work inside the lint.
+- **Act 3's elites alone harder** stay cheap for a built deck: +1.78 HP [+0.50, +3.05], still 5.7 HP a fight.
+- **An exhibit worth more to a run than an elite's pay**: disproved (the exhibit line above).
+
+## Open, worst first
+
+1. **The trace gate's 600 s test on two workers.** TRACE_OPEN
+2. **The run policy is the Act 1 fit plus four weights set by hand** (`restLow`, `energy`, `spend`, `heal`). Each was
+   measured on paired whole runs and holds a behaviour test. A three-act refit is paused at 96 of 380 labels. It cannot
+   label the boss relic choice, and a full one costs about ten hours of four workers. Until it runs, the reference's
+   card picks in Acts 2 and 3 follow weights fitted to Act 1.
+3. **The words tools: three checks fail on the trunk's lines.** `join --check` lists 9 rows: the chassis's log lines in
+   protocol `narrate.ts` (313, 333, 374, 411, 442, 460, 513, 570) and the wiki's differ line from Act 3's step.
+   `apply --check` lists 3 moved keys. `bible.ts --check` fails because the tool writes a second copy of one line in
+   three scenes. Each needs a person's call (VOICE.md); none is this step's. The census and its sections are current,
+   and rekey plans nothing.
+4. **Regular's first-timer wins 10% [3, 30]** (20 seeds), under the advisory "about one in four". The newcomer rung is
+   uncalibrated since encounter v2. On Regular it dies in Act 1 (8 of 20, Big Sal and Sorkin's vault) and at Hale (6 of
+   12).
+5. **The hot tip's elite is never followed** (0 of 13 on the final game; 0 of 28 for the priced reference). On the
+   tip's day a day off outscores every lead (`tipboard.ts`: Study or the Fence at 111 to 308, every follow -4 to
+   -136). The tip's elite goes cold unplayed, and the policy does not price the relic lost with it. This is a
+   run-policy question, not a game one.
+6. **Act 3's elites cost a built deck 5.7 HP** (the elite band 14 to 21 is the newcomer's). A built Act 3 deck, with a
+   median Grit of 25, fells them before their hits tell; a quarter more on their hits moved 1.8 HP. They are no
+   threat to the reference.
+7. **Mr. Ashworth's letter never reaches Act 3** in the reference's runs: 0 of 40, and the butler burned it in 33. Its
+   Hesitate at the Mirrors goes unmet. Read the Act 1 case that sets it if the owner wants the exhibit met.
+8. **`enemies.grow-by-act`:** Act 2's won ordinary fights cost 0.4 HP less than Act 1's. That is Down Number Nine's
+   easing, inside the noise of 110 runs. Act 3's cost 1.1 HP more than Act 2's.
+9. **Sample sizes under this load.** Other worktrees held the machine at load 30 to 220 from 10:10. This step's final
+   reads are therefore 60 dev and 50 confirm seeds for the reference, 20 for each other rung and Regular, and 20 for the
+   heal at 80%. The confirm interval for `hard.band` reaches 59.7.
+10. **Not run here:** the harness's lab measures (`discover:*`); `content.boss-threatens` and `fights.every-fight-ends`
+    as harness checks (Act 3's step read the house with their own functions); the strongest line (the rollouts rung).
+    The frozen pool was never read.
+
+## What the owner may want to overrule
+
+- **The hardening.** It lowered the reference's Hard win from about 60% to 44%. It did that by making the enemies
+  stronger, not by making the player weaker. If he would rather keep the energy relics' spike unanswered, the run sits
+  near 60%.
+- **Hale's opening stays at Gavel 19.** His threat comes later now (Hold Him Under 14 twice), not in a bigger turn-2
+  burst.
+- **Head Start stays weak on Hard.** Story v3 keeps its effect, so it is not raised.
+- **Act 3's ordinary fights now kill.** The Reading Room killed 11 of 72 decks that met it. Every one came in at 8 to
+  31 HP, the attrition before the house.
+- **The exhibits as pay.** They are worth less to a run than an elite's pay. The ruling "one of a kind, never less"
+  stands for the check.
+- **Regular.** Regular is Hard less Hard's eight marks, so it gives two elites an act where Hard gives three. Its decks reach Act 3 with fewer relics (4.8 against 5.5 on the same seeds), and it is still clearly easier: the reference wins 25 points more than on Hard [+5.5, +44.5] on 20 paired seeds. A first-timer (the newcomer rung) wins 10% [3, 30] on Regular, under the advisory 25%. If he wants a gentler Regular, the step to take is one of the marks (for example the Hangover or the forced elite), not a tuned number.
+
+## The numbers behind the first screen
+
+**Hard, the reference on the final game** (dev[0..60) and confirm[0..50), 110 runs; measured):
+
+| Act | Reached | Survived | HP as it starts | HP at its boss | Boss kills | Deaths |
+|---|---|---|---|---|---|---|
+| 1 | 110 | 103 (93.6%) | 70.0 | 49.9 | 4 of 107 (3.7%) | the Ledger Cage 2, Big Sal 2, three others 1 each |
+| 2 | 103 | 83 (80.6%) | 66.8 | 47.2 | 15 of 98 (15.3%) | Hale 15, Coyle's Furnace 4, the Molly B. 1 |
+| 3 | 83 | 48 (57.8%) | 65.8 | 43.7 | 14 of 62 (22.6%) | the house 14, the Reading Room 11, seven others 10 |
+
+Won 48 of 110: 43.6% [34.7, 53.0] (dev 43.3% [31.6, 55.9], confirm 45.8% [32.6, 59.7]).
+
+| Act | Kind | Fights | Turns (median) | HP lost mean / median / P90 | Clean | Deaths |
+|---|---|---|---|---|---|---|
+| 1 | ordinary | 611 | 3 | 4.1 / 3 / 11 | 30% | 0 |
+| 1 | elite | 156 | 6 | 11.7 / 8 / 26 | 12% | 3 (1.9%) |
+| 1 | boss | 107 | 7 | 12.4 / 11 / 24 | 6% | 4 (3.7%) |
+| 2 | ordinary | 518 | 4 | 5.7 / 2 / 16 | 37% | 1 (0.2%) |
+| 2 | elite | 217 | 5 | 8.1 / 6 / 21 | 24% | 4 (1.8%) |
+| 2 | boss | 98 | 7 | 21.9 / 22 / 38 | 5% | 15 (15.3%) |
+| 3 | ordinary | 376 | 4 | 8.5 / 5 / 25 | 36% | 19 (5.1%) |
+| 3 | elite | 218 | 7 | 8.5 / 5 / 24 | 30% | 2 (0.9%) |
+| 3 | boss | 62 | 7 | 20.5 / 17 / 35 | 0% | 14 (22.6%) |
+
+F3's fight bands: `fights.healthy-run-death` 3 of 1,340 (0.22%, line 1%); `fights.p90-cost` 11, 16 and 25 HP by act
+(line 8.4); `fights.clean-share` 30%, 37% and 36% (15 to 40%); `pace.median-turns` 3, 4 and 4.
+
+**The step's arms on Hard, dev seeds, paired by seed** (each against the one before it):
+
+| Arm | Seeds | Won | B-A, points [95%] |
+|---|---|---|---|
+| The shipped table and content (the step's start) | 100 | 42.0% | |
+| The energy, spend and heal priced (the player) | 100 | 60.0% | +18.00 [+6.73, +29.27] |
+| Hale x1.5 with Act 3's hits a quarter more (an arm) | 69 | 36.2% | -21.74 [-33.09, -10.39] |
+| The final game: Gavel 19, Hold Him Under 14 x 2, Act 3's hits | 60 | 43.3% | -13.33 [-24.23, -2.44] against the priced |
+| The final game, the heal between acts at 80% | 20 | 35.0% | +5.00 [-12.27, +22.27] against 90% |
+
+**The skill ladder on Hard** (dev[0..20), every rung on the same seeds; measured):
+
+| Rung | Won | Reached Act 2 | Reached Act 3 |
+|---|---|---|---|
+| the reference (expert) | 30% [15, 52] | 90% | 70% |
+| mid (the expert's runs, fights within 10 of the best) | 10% [3, 30] | 40% | 20% |
+| greedy (one play at a time) | 5% [1, 24] | 35% | 10% |
+| the newcomer (the model players' fit, no notes) | 0% [0, 16] | 20% | 0% |
+| careless | 0% [0, 16] | 15% | 0% |
+
+The reference beats mid by 20.0 points [+2.0, +38.0] won and 50.0 [+27.5, +72.5] reaching Act 3. Each rung below sits
+at or under the one above, but those gaps (5 to 15 points) are inside their intervals on 20 seeds.
+
+**Regular, derived** (dev[0..20); measured): the reference wins 55% [34, 74], and the newcomer 10% [3, 30]. Against Hard on
+the same seeds, the reference gains +25.0 points [+5.5, +44.5] and the newcomer +10.0 [-3.5, +23.5]; the newcomer reaches
+Act 2 +40.0 [+13.8, +66.2]. `skill.gap` (reference less newcomer, Regular) is +45.0 [+18.5, +71.5], against the
+advisory 40.
+
+**The rule for Regular** (BRIEF 5.11 and 5.19; rules 131 to 137 and 186). Every number in the content is Regular's.
+Hard adds eight marks: leads open a day less (131); three elite leads an act, the first forced by day 10 (132; Regular
+two, none forced); a heal of 3 after a case and 90% between acts (133, 186; Regular 5 and all of it); every wave a turn
+earlier (134); Hangover in the starting deck (135); the largest step of every Act 2 and 3 case asks one more (136);
+elites and bosses 10% more HP (137). `regular.step` (advisory, within 15%): the HP mark is 9.1% and the heal between
+acts 10%; the heal after a case (3 against 5), a lead's day, an elite lead and a step's symbol are larger in proportion.
+That is the game's one rule as the owner played it, unchanged.
