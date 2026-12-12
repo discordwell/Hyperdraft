@@ -12,7 +12,7 @@
    "rest",
    "restLow"
   ],
-  "edited": "restLow 0 -> 120 by hand (Her Mark 5's read, 2026-12-11): held at the prior's 0, a Rest scored 52 against Study's 108 to 271 and the expert never rested; with 120 it rests at a third of its health or less, and up to about 40% where a day off buys little else. Measured on Hard, paired by seed with the shipped table, dev 0 to 36, 50 to 74 and 100 to 122 (85 seeds): reached Act 3 +15.3 points [+7.6, +23.0], health at Hale +4.7 [+2.6, +6.7], deaths at Coyle's Furnace -9.1 [-15.6, -2.6]. A refit holds restLow at the prior's 0 (fit.ts --hold): the test 'rests on a day off when hurt' fails until it is set again.",
+  "edited": "restLow 0 -> 120 by hand (Her Mark 5's read, 2026-12-11): held at the prior's 0, a Rest scored 52 against Study's 108 to 271 and the expert never rested; with 120 it rests at a third of its health or less, and up to about 40% where a day off buys little else. Measured on Hard, paired by seed with the shipped table, dev 0 to 36, 50 to 74 and 100 to 122 (85 seeds): reached Act 3 +15.3 points [+7.6, +23.0], health at Hale +4.7 [+2.6, +6.7], deaths at Coyle's Furnace -9.1 [-15.6, -2.6]. A refit holds restLow at the prior's 0 (fit.ts --hold): the test 'rests on a day off when hurt' fails until it is set again. energy 0 -> 28.194, spend 0 -> 28.194, heal 0 -> 8.2526 by hand (Her Mark 5's whole-run step, 2026-12-12): five of the ten boss relics give an energy a turn and each scored exactly 0, so the expert took Head Start (whose lost heal it read as nothing) or Lamp Pin over them; a boss relic is never labelled (no fight is left in the act it is chosen in), and the fit clamped energy and spend at 0 from card rewards. An energy and a spend are now priced as the table prices a card's cost of one (cost -28.194; the prior weighs the three alike), and healing an HP as dealing one damage (the prior's ratio). Measured on Hard, paired by seed with the table before, dev 0 to 100: runs won +19.7 points [+6.3, +33.1] (71 seeds; the full read in the step's notes), Hale won given met +15.5 [+3.9, +27.1], Head Start held 3 of 72 runs (was 36 of 92).",
   "heldOut": {
    "all": {
     "n": 153,
@@ -54,7 +54,7 @@
   "block": 15.9916,
   "draw": 41.4157,
   "scry": 0,
-  "energy": 0,
+  "energy": 28.194,
   "debuff": 15.2723,
   "selfDebuff": -2.625,
   "grit": 47.3114,
@@ -62,8 +62,8 @@
   "intent": 123.943,
   "fill": 42.8281,
   "fillOptional": 0,
-  "spend": 0,
-  "heal": 0,
+  "spend": 28.194,
+  "heal": 8.2526,
   "gold": 0.02,
   "drink": 0,
   "misc": 0,

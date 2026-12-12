@@ -212,6 +212,41 @@ describe("the shipped table", () => {
     }
   });
 
+  // Her Mark 5 (the read's defect 2, 2026-12-12): the table weighed healing at 0 and read a relic's heal after a case only
+  // by a `delta`, so Head Start (Fill 2 a fight, no heal after a case) looked free and the expert took it blind, which cost
+  // it about 7 points of Act 2 on Hard. A relic that takes the heal away scores lower than the same relic that does not,
+  // and by more where the heal it takes is larger (3 a case on Hard, 5 on Regular).
+  it("prices the heal after a case a boss relic takes away", () => {
+    const float = "float" as RelicId;
+    const healless = applyOverrides(noir, { tuning: [], content: [{ path: ["relics", float, "passives", "statics"], value: [] }] });
+    const take: LegalAction = { key: actionKey({ t: "takeRelic", relic: float }), action: { t: "takeRelic", relic: float } };
+    const at = (difficulty: "regular" | "hard"): Observation => ({
+      ...boardObs,
+      run: { ...boardObs.run, difficulty },
+      screen: { view: "reward", choice: { choice: "bossRelic", options: [{ relic: float, name: "Head Start", text: "" }] } },
+      legal: [take],
+    });
+    const scoreAt = (game: Game, o: Observation) => dot(RUN_POLICY.weights, runFeatures(game, o).find((f) => f.key === take.key)!.x);
+    const cost = (d: "regular" | "hard") => scoreAt(healless, at(d)) - scoreAt(noir, at(d));
+    expect(cost("hard")).toBeGreaterThan(0);
+    expect(cost("regular")).toBeGreaterThan(cost("hard"));
+  });
+
+  // Her Mark 5 (2026-12-12): five of the ten boss relics (Gin Mill, Smoked Glasses, Retainer, Late Hours, Violin Case)
+  // give an energy a turn, and the table weighed an energy at 0, so each scored exactly nothing and the expert took Head
+  // Start or Lamp Pin over them. The fit never labels a boss relic (no fight is left in the act it is chosen in), so the
+  // table prices an energy, and a spend, as it prices a card's cost of one.
+  it("prices an energy a turn, and a spend, as a card's cost of one", () => {
+    const glasses = "smoked_glasses" as RelicId;
+    const nothing = applyOverrides(noir, { tuning: [], content: [{ path: ["relics", glasses, "passives", "statics"], value: [] }] });
+    const take: LegalAction = { key: actionKey({ t: "takeRelic", relic: glasses }), action: { t: "takeRelic", relic: glasses } };
+    const obs: Observation = { ...boardObs, screen: { view: "reward", choice: { choice: "bossRelic", options: [{ relic: glasses, name: "Smoked Glasses", text: "" }] } }, legal: [take] };
+    const scoreIn = (game: Game) => dot(RUN_POLICY.weights, runFeatures(game, obs).find((f) => f.key === take.key)!.x);
+    expect(scoreIn(noir)).toBeGreaterThan(scoreIn(nothing));
+    expect(RUN_POLICY.weights["energy"]).toBeCloseTo(-RUN_POLICY.weights["cost"]!, 6);
+    expect(RUN_POLICY.weights["spend"]).toBeCloseTo(-RUN_POLICY.weights["cost"]!, 6);
+  });
+
   it("reads an elite's risk from the census's elite fights: a fight that cannot kill at full HP can at a low one", () => {
     expect(RUN_POLICY.rates.loss?.["elite"]?.length).toBeGreaterThan(0);
     expect(eliteRisk(70, RUN_POLICY.rates).death).toBe(0);

@@ -226,7 +226,7 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
  * the rules (each says what it reads), scaled by the census's rates where one
  * applies.
  */
-function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Features): void {
+function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Features, healBase: number): void {
   const turns = Math.max(1, rates.turns);
   const hook = (h: string) => (rates.hooks[h] ?? 0) / turns;
   switch (s.mod) {
@@ -250,7 +250,8 @@ function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Feat
       return add(x, "scry", s.n * hook("scried") * perTurn);
     case "economy":
       // Run numbers, read once a case (a heal) or once a day; guesses in the card features' units.
-      if (s.field === "healAfterCase") return add(x, "heal", (s.delta ?? 0) * perTurn / turns);
+      // A `set` is read against the heal it replaces (Head Start sets it to 0: Her Mark 5, the read's defect 2).
+      if (s.field === "healAfterCase") return add(x, "heal", (s.set !== undefined ? s.set - healBase : (s.delta ?? 0)) * perTurn / turns);
       return add(x, "misc", (s.field === "studyUpgrades" ? 3 : s.field === "offDutyPerAct" ? 2 : 1) * (s.delta ?? 1) * perTurn / turns);
     case "enemyStatusesStay":
       return add(x, "debuff", hook("statusApplied.enemy") * perTurn);
@@ -275,12 +276,12 @@ function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Feat
  * Passives as card features. `perFire(hook)` is what one fire of a trigger on
  * that hook counts as; statics count `perTurn` a turn.
  */
-function passiveFeatures(p: Passives, perFire: (hook: string) => number, perTurn: number, rates: PlayRates, x: Features): void {
+function passiveFeatures(p: Passives, perFire: (hook: string) => number, perTurn: number, rates: PlayRates, x: Features, healBase = 0): void {
   for (const t of p.triggers) {
     const hook = t.on === "statusApplied" ? `statusApplied.${t.to}` : t.on === "playerStepFilled" && t.optional ? "playerStepFilled.optional" : t.on;
     effectFeatures(t.effect, perFire(hook) * condShare(t.when, rates), rates, x);
   }
-  for (const s of p.statics) staticFeatures(s, perTurn, rates, x);
+  for (const s of p.statics) staticFeatures(s, perTurn, rates, x, healBase);
 }
 
 /** Symbols in the deck, by kind, as shares of all non-wild symbols. */
@@ -351,12 +352,13 @@ export function cardFeatures(game: Game, card: string, upgraded: boolean, rates:
  * A relic's features: each trigger's effect times its hook's fires an
  * encounter over the plays a deck card gets an encounter (rates.plays over the
  * deck), so a relic that blocks 8 at every encounter's start counts as that
- * Block on as many cards as one card's plays make up; statics a turn alike.
+ * Block on as many cards as one card's plays make up; statics a turn alike. `healBase` is the run's heal after a case,
+ * which a relic that sets it replaces (only boss relics do, so the elite and Fence pools pass none).
  */
-export function relicFeatures(def: RelicDef, deckSize: number, rates: PlayRates): Features {
+export function relicFeatures(def: RelicDef, deckSize: number, rates: PlayRates, healBase = 0): Features {
   const x: Features = {};
   const perEncounter = Math.max(1, deckSize) / Math.max(1, rates.plays);
-  passiveFeatures(def.passives, (h) => (rates.hooks[h] ?? (h === "encounterStart" || h === "caseClosed" ? 1 : 0)) * perEncounter, Math.max(1, rates.turns) * perEncounter, rates, x);
+  passiveFeatures(def.passives, (h) => (rates.hooks[h] ?? (h === "encounterStart" || h === "caseClosed" ? 1 : 0)) * perEncounter, Math.max(1, rates.turns) * perEncounter, rates, x, healBase);
   return x;
 }
 
@@ -880,7 +882,7 @@ export function optionFeatures(game: Game, obs: Observation, p: RunPolicy): { le
         if (a.t === "mech") return [{ legal, x: {} }];
         if (a.t !== "takeRelic") return [];
         const def = game.content.relics[a.relic];
-        return [{ legal, x: def === undefined ? { unknown: 1 } : relicFeatures(def, obs.run.deck.length, rates) }];
+        return [{ legal, x: def === undefined ? { unknown: 1 } : relicFeatures(def, obs.run.deck.length, rates, game.content.economy.healAfterCase[obs.run.difficulty]) }];
       });
     }
     case "fence": {
