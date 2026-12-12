@@ -58,6 +58,9 @@ export type GrowthRead = {
   readonly tool: "growth-use";
   readonly game: string;
   readonly difficulty: Difficulty;
+  /** The build the player was read on (the content hash), and how many of a person's runs of other builds were left out. */
+  readonly build?: string;
+  readonly otherBuilds?: number;
   readonly player: GrowthSide;
   /** Null when no person's recorded run of the game on the difficulty was found. */
   readonly people: GrowthSide | null;
@@ -103,19 +106,29 @@ export function judgeGrowth(game: string, difficulty: Difficulty, player: Growth
 /**
  * A person's recorded runs of a game on a difficulty, read from the run log files in `dir` (BRIEF 5.13's format, the
  * client's and the text game's): finished runs played by a human, their result from the log's end and their growth from
- * the keys of their actions. Nothing is replayed, so a run of an older build is read as it was played.
+ * the keys of their actions. Nothing is replayed. With `build` (the content hash the player is read on), only runs of
+ * that build are read (the HT check: the owner's runs of the second game were of a build nobody won on any more, and
+ * read beside the player as if they were of today's); the rest are counted in `other`.
  */
-export function peopleRuns(dir: string, game: string, difficulty: Difficulty): GrowthRun[] {
+export function peopleRuns(dir: string, game: string, difficulty: Difficulty, build?: string): GrowthRun[] & { other?: number } {
+  const all = peopleRunsOf(dir, game, difficulty);
+  if (build === undefined) return all.map((r) => r.run);
+  const same = all.filter((r) => r.build === build).map((r) => r.run) as GrowthRun[] & { other?: number };
+  same.other = all.length - same.length;
+  return same;
+}
+
+function peopleRunsOf(dir: string, game: string, difficulty: Difficulty): { readonly run: GrowthRun; readonly build: string | null }[] {
   let files: string[];
   try {
     files = readdirSync(dir).filter((f) => f.endsWith(".jsonl")).sort();
   } catch {
     return [];
   }
-  const out: GrowthRun[] = [];
+  const out: { run: GrowthRun; build: string | null }[] = [];
   for (const f of files) {
     const lines = readFileSync(join(dir, f), "utf8").split("\n").filter((l) => l.trim() !== "");
-    let head: { game?: string; setup?: { difficulty?: string }; who?: { kind?: string } };
+    let head: { game?: string; setup?: { difficulty?: string }; who?: { kind?: string }; build?: { contentHash?: string } };
     let end: { summary?: { result?: string } } | null = null;
     const keys: string[] = [];
     try {
@@ -131,7 +144,7 @@ export function peopleRuns(dir: string, game: string, difficulty: Difficulty): G
     if (head.game !== game || head.setup?.difficulty !== difficulty || head.who?.kind !== "human") continue;
     const result = end?.summary?.result;
     if (result !== "won" && result !== "lost") continue;
-    out.push({ result, growth: runGrowthOf(keys) });
+    out.push({ run: { result, growth: runGrowthOf(keys) }, build: head.build?.contentHash ?? null });
   }
   return out;
 }

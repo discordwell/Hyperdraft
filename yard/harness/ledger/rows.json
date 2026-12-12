@@ -4626,6 +4626,34 @@
     "proposed": []
   },
   {
+    "id": "B5.29-wins-through",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "Before any measure is acted on, from the probes stage on, the measuring player wins through the acts the game has at least as often as a measure is read on; a measure read where its measuring player wins too little at the point it reads is untrusted, and says why.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "players.wins-through"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.29-growth-use",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "The measuring player's use of the run's growth is read beside a person's recorded runs of the same build alone, and a player a person out-grows is listed for the stage to read its measures by.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "players.growth-use"
+    },
+    "proposed": []
+  },
+  {
     "id": "LN110",
     "date": "2026-12-11",
     "quote": "",

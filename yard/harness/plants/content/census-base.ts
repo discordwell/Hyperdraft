@@ -42,7 +42,9 @@ export async function soundCensus(game: Game, gameId: string, of: (card: string,
   const arm = (player: string, what: string, added: readonly string[], dealAny: readonly string[] = []): CensusArm => ({ id: armId(player, what), player, added, draft: "none", dealAny });
   const arms: ArmResult[] = [];
   PLAYERS.forEach((p, pi) => {
-    const base = 10;
+    // A sound census is read where its players win: the starter wins about half its runs (score 12 or more), so the
+    // census is trusted (measure.least-wins; it read every arm as a loss before, as the second game's build did).
+    const base = 12;
     arms.push({ arm: arm(p, "base", []), runs: runsOf(base, 7 + pi), agg: aggOf() });
     arms.push({ arm: arm(p, "dead", [CENSUS_DEAD]), runs: runsOf(base - 0.5, 7 + pi), agg: aggOf() });
     offered.forEach((c, i) => {

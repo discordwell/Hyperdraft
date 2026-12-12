@@ -11,7 +11,7 @@
 
 import { LIMITS } from "../../targets.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
-import { labCommand, labStamp, readOrMake, readOrMakeTrust, trustSaid, trustedState } from "../content/lab-result.ts";
+import { labCommand, labStamp, nobodyWins, readOrMake, readOrMakeTrust, trustSaid, trustedState } from "../content/lab-result.ts";
 
 const ROW = "LN77";
 
@@ -52,14 +52,19 @@ const check: Check = {
         fix: `make growing worth it by design (LN77): the starter's cards weak basic attacks and blocks any deck holds, so a card taken is better than the cards it sits among, and a means in the game that lessens what a larger deck costs; never fail or cut a route because more copies of its own card do not lift it (LN75). Then run ${labCommand(ctx, "growth")} again`,
       });
     const trust = await readOrMakeTrust(ctx, game);
+    // The growth measure reads at its act's boss: where no drafter's runs beat it, every arm is a loss there.
+    const best = j === null ? null : Math.max(...j.drafters.map((d) => d.beaten));
+    const runs = m?.seeds.runs ?? 0;
+    const losing = best === null ? null : nobodyWins(Math.round((best * runs) / 100), runs, `past act ${j!.act}'s boss by the best way of drafting`);
     return {
       check: check.id,
-      state: trustedState(r.faults.length, faults.length, m !== null, trust),
+      state: trustedState(r.faults.length, faults.length, m !== null, trust, losing),
       examined: m?.arms.length ?? 0,
       stamp: labStamp(ctx, m),
       faults,
       evidence: [
         m === null ? `no result at ${r.shown}` : `the growth measure ${r.shown} (${m.spent.runs} runs, ${m.spent.threadHours} thread-hours; the table: ${m.table})`,
+        ...(losing === null ? [] : [losing]),
         trustSaid(trust),
         `read by act ${j?.act ?? LIMITS["growth.act"].value}'s boss (growth.act)`,
         ...(j === null ? [] : j.drafters.filter((d) => d.drafter !== "none").map((d) => `${d.drafter} against none ${est(d.byEnd)}${d.beats ? ", beats it" : ""}`)),
