@@ -15,7 +15,7 @@ import type { BoxResult } from "../layout/screens.ts";
 import { boxFor } from "../layout/screens.ts";
 import { useGlide } from "../ui/glide.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
-import { TipLayer } from "../ui/Tip.tsx";
+import { TipLayer, tips } from "../ui/Tip.tsx";
 import { Settings } from "../ui/Settings.tsx";
 import { Drawer } from "../ui/Drawer.tsx";
 import { FxLayer } from "../stage/fx/FxLayer.tsx";
@@ -142,6 +142,8 @@ function useBodyFacts(store: Store<GameShape>, snap: Snapshot<GameShape>, kind: 
     set(ATTR.busy, String(snap.shell.busy));
     set(ATTR.inert, String(snap.shell.inert));
   }, [kind, over, pending, snap.shell.busy, snap.shell.inert]);
+  // No tooltip opens while a replay plays (Tip.tsx `quiet`; ask T7-tip-press).
+  useEffect(() => tips.quiet(snap.shell.busy), [snap.shell.busy]);
 }
 
 /** No figure stands in its place yet. */

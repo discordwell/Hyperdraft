@@ -1,0 +1,30 @@
+# T7 r4 p0 looker-screen: notes
+
+- 2026-12-12T04:21Z start. Late notes read: 47 rows, LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151 (LN151 new since the launch list; it says the lookers play round 3's build whole).
+- Lane `yard-trunk-lanes/graphics` at 7029e7b9c, clean. Its dist/beast was built at 7029e7b9 (no beast or shell source change since the r3 checkpoint 324db9e94), so it is round 3's build. Copied to my scratch `build/` before the r4 fixer touches it.
+- Scratch: `yard-trunk-lanes/beast/scratch/T7/r4/p0/looker-screen/`. Tools carried from my r3 seat (driver.mjs on port 4997, g.sh, tips.py ...).
+- 04:50Z Run 1 Regular 1024: title, new run, intro x3, f1 (hands+moth, won t3), Nan scene, map, 2A (Tenant/moth; burst on purpose, then shut), 3A (Ruth scene; rats+moth; hold then shut), 4A (chair), 5B shop (bought, took out Duck), 6A (lockers scene; three shut in one turn, dare won), 7A Hard (Hall Monitor+guard; trophy Tally Stick), 8A fight.
+- Mends seen holding: aim preview on pointed figure; END TURN tip no longer sticks; shop heading + Sold space; dare said on END TURN; undo restores.
+- Found so far:
+  - F-a (2) stale raised card: a card drawn into a played draw-card's slot (Read Me the Rules) stands raised with its forecast (->6 on every plate) after the pointer leaves; clears only on over-and-off. shots 62-8a-after-draw, 62b-stuck.
+  - F-b (2) fanned hand at 1024 keeps blank spines after plays: 3 cards left show blank faces with room to spare (40-4a-set, 51-6a-set); a gap slot leaves a wide blank card (56-hand9-1024). Related ask T7-fan-names (open).
+  - F-c (2) plotted course lost after a fight (5A/6A/7A plotted before 4A gone at 42-map-row5); 6A plot made before the shop kept. Check more.
+  - F-d (1) held aim card with no target shows target number on every plate (07c).
+  - F-e (1) reward card text splits keyword from number: "LOUD / 2.", "Gain 4 / BLOCK." (18-reward, 27-after-2a).
+  - F-f (1) shop shelf jumps ~180 px down when take-out is used (45 -> 46).
+  - F-g (1) caption on his side at 1024 on 7A: label alone with text centred in a wide box, wraps "guard's / cap" (55z).
+  - F-h (1, words, gameplay) 8A Gym caption "doing push-ups" deals rats + guard (like T7-tenant-moth).
+  - Seen again known: T7-tenant-moth, T7-scene-click, T7-scene-steady (Nan 2->3 picture jump), T7-last-blow-hold, trophy no leave, T7-undo-look on take-out, Gus named (LN41), T7-dress-tips.
+- 05:40Z Run 1 won: 8A, 9A (two moths), Cell Nine scene + fight (dare paid at the next press), 11B Read (hover says now/better), boss (Counting Man + 2 moths, 3 turns), act close (2 pages), won ending "LOCKED UP: 22, IN 15 CELLS" (counted by hand: right). Every page at 5 sizes: 0 controls off, cut or covered (scenes cover the band: known T7-scene-click).
+  - F-i (1) map key's last line "Got out, waits ahead" overruns its row by 13-22 px and touches the key card's edge at every size (68k).
+  - Ending says "Hard rooms walked past: 2 ... waiting further on" after the run is won (words, 1).
+- Late notes at 04:50Z append: LN152-LN156 added (owner's soft lock with a moth past its nerve on Hard, seed 3919102971). Next: replay that seed on this build by mouse (?hooks&seed=...&record=1).
+- 06:20Z Run 2 Hard 1024 (seed 3919102971 via ?hooks&seed=&record=1): f1 guards: over-frightened one on t1 on purpose; bursts t1,t2; got out on t3 by luck (14 bars vs 13), won t6. Nan, map, deck + settings drawers at 5 sizes (cover by design), NAMES on + motion off, 2B Tenant (one moth): Hello+Surprise+bars = 11/8 vs 8 bars, burst; from then every hand short (max 8 bars vs 9-10 push), burst count ramps (riled 7,8,..21), lost on turn ~8. LN152 reproduced on round 3's build.
+  - Burst-count tip "Next time, each of them hits three and a half times as hard" while the moth's own hit tip says "Riled 13 adds 13" and the press gave 13 (base 4?) - not checked further.
+- Run 3 Regular 1280x720 (lively motion): f1 three moths; Hello hover forecasts the burst (good). My own Surprise! (Loud 1 on its target) put the last moth 11/8 vs 8 bars: burst, then 6 turns of bursts; one hand (2x Put Up Bars + Duck: 12 vs 12) would have got out; lost. Lost ending counts nothing (T7-lost-cells, known).
+- Replay: 2 runs, 207 decisions, 0 refused (runlog-report). Resize sweep mid-fight 6 sizes: no jump at 0/150 ms.
+- Late notes reread 06:20Z: 52 rows (LN151-LN156 new since launch).
+- 06:45Z Run 4 Regular 1024 (seed 1001515): f1 three moths won; plotted 3C-4C-5C; 2D won; after the fight the plot is gone (F-c confirmed: 105z vs 107z). Ruth's scene names no one (T7-ruth-cold, known).
+- Held aim with nothing pointed: all plates "->6" (07cmp), pointed: right (->1,->1,->6).
+- Replay of all 4 runs: 261 decisions, 0 refused. Browser and server closed. Writing report.
+- 06:55Z Report written: run/results/T7/r4/p0/looker-screen.md (11 findings). Final late-notes read: 52 rows, LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156; none added since 06:45Z.

@@ -9,6 +9,9 @@ import { truthProblems } from "../truth.ts";
 import type { Mutable } from "../../../plants/screen/base.ts";
 import { baseFrameV2 } from "../../../plants/screen/base.ts";
 import { SIZE, truthBase } from "../../../plants/screen/truth-base.ts";
+import { plantRoot } from "../../../plants/screen/base.ts";
+import truth from "../truth.check.ts";
+import { NO_GAME, testRoot } from "./ctx.ts";
 
 const fight = () => baseFrameV2("fight").pages["1440x900"]! as Mutable<FrameFactsV2> & { legal?: string[] };
 
@@ -56,5 +59,28 @@ describe("screen truth", () => {
     (p.game as { figures?: unknown }).figures = undefined;
     p.statuses = [];
     expect(truthProblems(p as FrameFactsV2)).toEqual([]);
+  });
+});
+
+describe("screen truth on a frame held at a step's moment", () => {
+  // The third game's regate after harness unit HT (journal gate|T7|r2|regate1): its `burst` frame, tagged
+  // moment:endTurn:hold, drew a foe's intent as the replay had folded it by the blow, while the facts held the step's
+  // last observation (the next turn's intent). The frames pass read that frame's truth at the step's end (gfx/run.ts
+  // frameProblems); the check the gate reads did not, and failed the stage on it after the fix.
+  it("reads a moment frame's figures at the step's end, never at the moment, and says how many it left", async () => {
+    const t = testRoot();
+    try {
+      const f = baseFrameV2("fight");
+      for (const size of Object.keys(f.pages)) (f.pages[size] as Mutable<FrameFactsV2>).intents[0]!.chips[0]!.n = 7;
+      const atMoment = { ...structuredClone(f), id: `${f.id}#burst`, tags: [...f.tags, "moment:end:hold"] };
+      const atRest = { ...structuredClone(f), id: `${f.id}#rest` };
+      const moment = await truth.run(NO_GAME, plantRoot(t.ctx, "truth-moment", [atMoment]));
+      expect(moment.state, moment.evidence).toBe("pass");
+      expect(moment.evidence).toContain("held at a step's moment");
+      const rest = await truth.run(NO_GAME, plantRoot(t.ctx, "truth-rest", [atRest]));
+      expect(rest.state).toBe("fail");
+    } finally {
+      t.remove();
+    }
   });
 });

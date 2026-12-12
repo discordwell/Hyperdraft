@@ -517,7 +517,7 @@ function metChance(due: number, turn: number, turnsLeft: number): number {
  */
 export function wavesToCome(es: EncSim, w: EvalWeights, ctx: LeafContext, pace: Pace, named: readonly DefeatTarget[]): number {
   const enc = es.enc;
-  if (enc.waves.length === 0 || w.waves === 0) return 0;
+  if (enc.waves.length === 0 || (w.waves === 0 && es.game.content.tuning.roomWaves !== true)) return 0;
   const { content } = es.game;
   const kase = caseDef(content, enc.caseId);
   const left = caseTurnsLeft(es, pace).turns;
@@ -525,6 +525,19 @@ export function wavesToCome(es: EncSim, w: EvalWeights, ctx: LeafContext, pace: 
   // fillArrivals prices it with that step; here it would count twice.
   let called = progressSteps(enc.progress).filter((s) => !s.filled && s.def.onFill.some((op) => op.op === "call")).length;
   let v = 0;
+  // A wave a cleared room brings, where the game says so (content tuning `roomWaves`; ask delve T3-wave-leaf): priced
+  // as foes already in the room, whole, so clearing the room moves nothing but where they stand.
+  let room = 0;
+  const roomWaves = es.game.content.tuning.roomWaves === true;
+  const costOf = (i: number): number => {
+    let cost = 0;
+    for (const slot of kase.waves[i]?.enemies ?? []) {
+      if (slot.ifFlag !== undefined && !es.run.flags.includes(slot.ifFlag)) continue;
+      const target = named.some((t) => defeats(t, { enemy: slot.enemy, cast: slot.cast?.cast === "fixed" ? slot.cast.name : null }));
+      cost += (w.enemyHp + (target ? w.defeatTarget : 0)) * enemyDef(content, slot.enemy).hp + w.enemyAlive;
+    }
+    return cost;
+  };
   enc.waves.forEach((st, i) => {
     if (st.came > 0) return;
     if (called > 0) {
@@ -532,18 +545,15 @@ export function wavesToCome(es: EncSim, w: EvalWeights, ctx: LeafContext, pace: 
       return;
     }
     const due = ctx.dues?.[i] ?? st.due;
-    if (due === null || due === undefined) return;
+    if (due === null || due === undefined) {
+      if (roomWaves) room += costOf(i);
+      return;
+    }
     const p = typeof due === "number" ? metChance(due, enc.turn, left) : (metChance(due[0], enc.turn, left) + metChance(due[1], enc.turn, left)) / 2;
     if (p <= 0) return;
-    let cost = 0;
-    for (const slot of kase.waves[i]?.enemies ?? []) {
-      if (slot.ifFlag !== undefined && !es.run.flags.includes(slot.ifFlag)) continue;
-      const target = named.some((t) => defeats(t, { enemy: slot.enemy, cast: slot.cast?.cast === "fixed" ? slot.cast.name : null }));
-      cost += (w.enemyHp + (target ? w.defeatTarget : 0)) * enemyDef(content, slot.enemy).hp + w.enemyAlive;
-    }
-    v += p * cost;
+    v += p * costOf(i);
   });
-  return w.waves * v;
+  return w.waves * v + room;
 }
 
 // ---------------------------------------------------------------------------

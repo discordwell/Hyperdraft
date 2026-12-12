@@ -18,7 +18,7 @@
 
 import { LIMITS } from "../../targets.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
-import { labCommand, labStamp, readOrMake, readOrMakeTrust, trustSaid, trustedState } from "./lab-result.ts";
+import { labCommand, labStamp, nobodyWins, readOrMake, readOrMakeTrust, trustSaid, trustedState } from "./lab-result.ts";
 
 const ROW = "LN79";
 
@@ -68,6 +68,8 @@ const check: Check = {
     }
     const examined = m?.cards.length ?? 0;
     const trust = await readOrMakeTrust(ctx, game);
+    // The census reads pay at the run's end: where its measuring player wins no run there, it compares losers.
+    const losing = first === undefined ? null : nobodyWins(first.won, first.runs, "by the run's end with the starter");
     const lines =
       j === null
         ? []
@@ -83,13 +85,13 @@ const check: Check = {
           ];
     return {
       check: check.id,
-      state: trustedState(r.faults.length, faults.length, examined >= 1, trust),
+      state: trustedState(r.faults.length, faults.length, examined >= 1, trust, losing),
       ...(first === undefined ? {} : { value: Math.round(first.price.mean * 100) / 100 }),
       examined,
       stamp: labStamp(ctx, m),
       faults,
       entries: (j?.flips ?? []).map((f) => ({ path: f.card })),
-      evidence: [m === null ? `no result at ${r.shown}` : `the dud census ${r.shown} (${m.spent.runs} runs, ${m.spent.threadHours} thread-hours)`, trustSaid(trust), `the line: pay above ${line.pay} fights a run (census.pay-line†)`, ...lines].join("; "),
+      evidence: [m === null ? `no result at ${r.shown}` : `the dud census ${r.shown} (${m.spent.runs} runs, ${m.spent.threadHours} thread-hours)`, ...(losing === null ? [] : [losing]), trustSaid(trust), `the line: pay above ${line.pay} fights a run (census.pay-line†)`, ...lines].join("; "),
     };
   },
 };

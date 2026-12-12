@@ -44,9 +44,12 @@ export function BarItem(props: { readonly glyph: string; readonly n?: number | s
   );
 }
 
+/** What the settings' button says when pointed at, on the run bar and the title. */
+export const SETTINGS_TIP = { title: "Settings", line: "Replay speed, motion, names and recording runs." } as const;
+
 /** The settings' button, a glyph with its words a tooltip like every other control (ask T7-settings-tip). */
 function SettingsButton(props: { readonly onClick: () => void }) {
-  const tip = useTip({ title: "Settings", line: "Replay speed, motion, names and recording runs." });
+  const tip = useTip(SETTINGS_TIP);
   return (
     <button type="button" {...tip} data-control="settings" style={{ minHeight: 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none" }} onClick={props.onClick} aria-label="Settings">
       ≡

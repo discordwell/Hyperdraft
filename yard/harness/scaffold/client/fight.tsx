@@ -5,7 +5,7 @@
 // are few (the owner, BRIEF 5.4): numbers and glyphs, their words in tooltips. A game with dress (dress.tsx) stands the
 // fight in its window, dresses the bar, says its line over the stage and draws END TURN beside its own drawing.
 
-import type { PointerEvent } from "react";
+import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useRef, useState } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, ViewProps } from "../../../packages/shell/src/game.ts";
@@ -95,6 +95,19 @@ export function Held(props: { readonly o: Observation }) {
         <ThingHeld key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} />
       ))}
     </span>
+  );
+}
+
+/**
+ * A card with a target, picked up by a press and then played on its target, with the tooltip that says so (ask
+ * T7-tip-every-control: it was the one control of the hand with none).
+ */
+function AimButton(props: { readonly card: HandCard; readonly plays: number; readonly aimed: boolean; readonly onPick: () => void; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
+  const tip = useTip({ title: props.card.name, line: props.plays === 0 ? "It can't be played now." : props.aimed ? "Now pick its target, or press it again to put it back." : "Pick it up, then pick its target." });
+  return (
+    <UiButton control="aim" label={props.card.name} disabled={props.plays === 0} selected={props.aimed} onClick={props.onPick} style={props.style} attrs={props.attrs} tip={tip}>
+      {props.children}
+    </UiButton>
   );
 }
 
@@ -219,11 +232,12 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const h = held.hand[i];
             const at = { position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, zIndex: i + 1 } as const;
             const style = { position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
-            // An empty slot is a well the size of a card: the table's slots stand whether or not a card is in them.
-            if (h === undefined) return <div key={`slot-${i}`} aria-hidden="true" data-slot={i} style={{ ...at, border: "var(--stroke-hair) dashed var(--line)", borderRadius: 8, opacity: 0.5 }} />;
+            // An empty slot draws nothing, the cards keeping their places (ask T7-hand-wells: a dashed well the size of a
+            // card read as a missing card).
+            if (h === undefined) return null;
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && x.action.card === h.uid)?.key ?? null);
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
-            const face = <Card face={faceOf(h)} w={r.w} h={r.h} zone="hand" playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} says={costSays(h, plays, enc)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />;
+            const face = <Card face={faceOf(h)} w={r.w} h={r.h} zone="hand" playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={r.inSight} says={costSays(h, plays, enc)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />;
             // Every card of the row is one of a fan of like controls (the covered check reads `data-fan`).
             const fan = { "data-fan": "hand" };
             const control =
@@ -236,9 +250,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                   {face}
                 </ActionButton>
               ) : (
-                <UiButton control="aim" label={h.name} disabled={plays.length === 0} selected={aim === h.uid} onClick={() => pick(h.uid)} style={style} attrs={fan}>
+                <AimButton card={h} plays={plays.length} aimed={aim === h.uid} onPick={() => pick(h.uid)} style={style} attrs={fan}>
                   {face}
-                </UiButton>
+                </AimButton>
               );
             // A fanned card shows its whole face when pointed at or focused (the peek); a touch picks it first, so a
             // finger sees the card before a second touch plays it.

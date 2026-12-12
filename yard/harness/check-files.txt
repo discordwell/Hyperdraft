@@ -33,8 +33,11 @@ harness/plants/**
 harness/graph.ts
 harness/run/state.ts
 # The records a gate makes for the tree it gates before its checks read them (HH-A): a stage must not let its gate read
-# records of another tree.
+# records of another tree, nor records other code made (HU-a: each record's stamp of the code that made it, and the
+# module graph its hash is read over).
 harness/run/records.ts
+loops/made.ts
+harness/run/modules.ts
 
 # Lanes and `stage end` (N2): what a lane may write, its loop and budget, and the git never-list; the diff's refusals
 # and the secrets list; only F7 moves a pin, with the owner's yes; the push's time limit and fault codes; stage end's

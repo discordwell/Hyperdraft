@@ -4,13 +4,15 @@
 //   pnpm sim:growth --game delve --skill expert --hard --runs 200 --seeds dev --workers 2 [--people DIR] [--out FILE]
 //   pnpm sim:growth --game delve --hard --rows FILE [--people DIR]       (a sim:runs or sim:cause JSON with rows)
 //
-// --people defaults to playtests/runlogs. Every other flag is sim:runs's (src/cli.ts). Exits 0 whatever the verdict.
+// --people defaults to playtests/runlogs; only a person's runs of the build the player is read on (its content hash) are
+// read, and the rest are counted. Every other flag is sim:runs's (src/cli.ts). Exits 0 whatever the verdict.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { RunRow } from "../src/index.ts";
-import { NO_GROWTH, describeSpec, growthSide, judgeGrowth, parseFlags, peopleRuns, playRuns, seedsOf } from "../src/index.ts";
+import { contentHash } from "@yard/core";
+import { NO_GROWTH, describeSpec, growthSide, judgeGrowth, loadGame, parseFlags, peopleRuns, playRuns, seedsOf } from "../src/index.ts";
 
 const argv = process.argv.slice(2);
 const own = new Map<string, string>();
@@ -38,12 +40,14 @@ if (from !== undefined) {
   rows = await playRuns({ game: flags.game, gameId: flags.gameId, spec: flags.spec, seeds, difficulty: flags.difficulty, overrides: flags.overrides, arm: who }, flags.spec, flags.workers);
 }
 const player = growthSide(who, rows.map((r) => ({ result: r.result, growth: r.growth ?? NO_GROWTH })));
-const theirs = peopleRuns(people, flags.gameId, flags.difficulty);
-const read = judgeGrowth(flags.gameId, flags.difficulty, player, theirs.length === 0 ? null : growthSide("a person", theirs));
+// Only a person's runs of the build the player is read on: a run of another build is of another game.
+const build = contentHash((await loadGame(flags.game)).content);
+const theirs = peopleRuns(people, flags.gameId, flags.difficulty, build);
+const read = { ...judgeGrowth(flags.gameId, flags.difficulty, player, theirs.length === 0 ? null : growthSide("a person", theirs)), build, otherBuilds: theirs.other ?? 0 };
 const side = (s: typeof player) => `${s.who}: ${s.won} of ${s.runs} won (${(100 * s.rate).toFixed(1)}%); growth a run ${s.acts.toFixed(1)} (${Object.entries(s.use).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(", ")})`;
 console.log(`growth-use on ${read.game}, ${read.difficulty}`);
 console.log(`  ${side(read.player)}`);
-console.log(`  ${read.people === null ? `no person's runs in ${people}` : side(read.people)}`);
+console.log(`  ${read.people === null ? `no person's runs of this build (${build}) in ${people}` : side(read.people)}; ${read.otherBuilds} of other builds left out`);
 console.log(`  verdict: ${read.verdict}${read.reasons.map((x) => `\n    ${x}`).join("")}`);
 if (flags.out !== null) {
   const out = resolve(flags.out);
