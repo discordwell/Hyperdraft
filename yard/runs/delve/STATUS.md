@@ -1,13 +1,13 @@
-# delve: at a stop
+# delve: launches printed
 
 Grade so far: complete, untuned (the go line was not read in this run)
-Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-08T16:15:59.438Z.
+Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-14T09:22:42.398Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
 Bill: 70.9 of 250 agent-hours planned; 105 model runs (not planned); most: T7 21.9 of 8.9, T3 17.5 of 8.9, T5 12.2 of 8.9, T4 8.4 of 8.9, T6 5.5 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 120 rows; 110 taken, 10 placed, 0 open, 0 red.
-Lanes: gameplay free, graphics free, words not made yet, harness not made yet.
+Late notes: 131 rows; 110 taken, 20 placed, 1 open, 0 red.
+Lanes: gameplay held by A1, graphics held by G1, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
@@ -20,14 +20,14 @@ Lanes: gameplay free, graphics free, words not made yet, harness not made yet.
 | T5 | done, listed | 10 | look-fix |  |  | - Final late-notes read: LN1..LN110, nothing new. Lane still c50265e35, clean. Scratch copies left i |
 | T7 | done, listed | 11 | look-fix |  |  | - 10:55 report written to results/T7/r9/p1/looker-screen.md; server stopped; late notes 114 at last  |
 | T8 | done, passed | 3 | following |  |  |  |
-| A1 | held | 1 | first |  | stop 1 |  |
+| A1 | ready | 1 | first |  |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |
 | A3 | pending | 1 | first |  | needs A2 |  |
 | A4 | pending | 1 | first |  | needs A3 |  |
 | A5 | pending | 1 | first |  | needs A4 |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |
 | A7 | pending | 1 | first |  | needs A6 |  |
-| G1 | held | 1 | first |  | stop 1 |  |
+| G1 | ready | 1 | first |  |  |  |
 | G2 | pending | 1 | first |  | needs G1, A1 |  |
 | G3 | pending | 1 | first |  | needs G1, A4 |  |
 | G4 | pending | 1 | first |  | needs G2, G3 |  |
@@ -44,7 +44,7 @@ Lanes: gameplay free, graphics free, words not made yet, harness not made yet.
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 20 to the harness, 18 a stage must close, 2 with no stage named, 0 to the owner
+## Open asks: 27 to the harness, 18 a stage must close, 2 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - T3-routes-tier (to harness, about yard/packages/discover/src/routes.ts): pnpm discover:routes reads every card at the starter's tier (yard/notes/harness-HJ.md, 'The run's growth'; delve's LN58). Delve
@@ -67,6 +67,13 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T7-names-fit-room (to harness, about yard/packages/shell/src/ui/card/Card.tsx): With Names on, a card face whose marks' names need more lines than its text box holds does not fit at 1024 by 768 and 12
 - T7-shrink-early (to harness, about yard/harness/run/guard.ts): The shrink rule (guard.ts diff.shrink, P11) is read only at a stage's end, after every other gate check passes, and no brief tells a unit
 - T8-play-sparse (to harness, about yard/harness/cmd/play.ts): The theme page's play command (`pnpm yard play --game delve`) cannot run from the trunk's checkout: the checkout's cones hold no art run, d
+- LN135-holder (to harness, about yard/harness/ledger/rows.json): Row LN135 ("The block world is fun to play as its slice stands, and what makes it so is kept through tuning.") waits on band check balan
+- LN136-holder (to harness, about yard/harness/ledger/rows.json): Row LN136 ("Stacking Cairns is too one-dimensional, most of all near the end of a run: the Cairn route is given more than one thing to d
+- LN137-holder (to harness, about yard/harness/ledger/rows.json): Row LN137 ("A route that wins by doing one thing again and again is a problem even when it is strong enough: each route gives the player
+- LN138-holder (to harness, about yard/harness/ledger/rows.json): Row LN138 ("Temper is far too strong: it makes the Picks and Mattocks the run starts with into win conditions and asks nothing given up,
+- LN139-holder (to harness, about yard/harness/ledger/rows.json): Row LN139 ("A card that makes what the starting deck already holds into a win condition asks no sacrifice and is too strong for that rea
+- LN140-holder (to harness, about yard/harness/ledger/rows.json): Row LN140 ("Raise the Fold looks very strong to the owner, unplayed, because it makes walls hit while they still defend: its strength is
+- LN141-holder (to harness, about yard/harness/ledger/rows.json): Row LN141 ("A card that turns defense into offense while the defense still protects pays twice for one play, and is measured as carefull
 
 A stage must close (each blocks that stage's end):
 - T7-variant-titles (to gameplay, for A1, about yard/games/delve/variants): Delve's variants are titled 'As decided' and 'Ring and a half' (games/delve/variants/), workshop words a player meets on the p
