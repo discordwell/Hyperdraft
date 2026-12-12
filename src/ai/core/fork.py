@@ -1,0 +1,253 @@
+"""Forks of a live game for search, and an id-free digest of a game's state.
+
+``fork`` copies a whole ``Game`` by a cloudpickle round trip. Card closures come
+along re-bound to the copy, so stepping the copy never touches the original.
+What the server and the event loop hang on a game (the ``GameSession`` and its
+bound methods, asyncio futures, events and loops, ``contextvars.Context``,
+sockets) loads as ``None`` in the copy: the planner steps a fork only through
+its port's ``apply``, never through a turn manager's handlers.
+
+A plain fork still holds the true hidden future (both libraries' order and the
+state RNG). ``fork_for_seat`` re-deals it from the seat's view first, and is the
+only fork the planner may call.
+"""
+from __future__ import annotations
+
+import functools
+import hashlib
+import io
+import json
+import pickle
+import random
+import re
+import types
+from collections.abc import Iterable, Sequence
+from typing import TYPE_CHECKING, Any
+
+import cloudpickle
+
+if TYPE_CHECKING:
+    from src.ai.core.port import GamePort
+    from src.engine.game import Game
+
+# Matched by name, so the core never imports src.server. "_asyncio" and
+# "_contextvars" are where asyncio futures and tasks and contextvars.Context live.
+_ATTACHMENT_MODULES = (
+    "src.server", "asyncio", "_asyncio", "contextvars", "_contextvars",
+    "socket", "_socket", "socketio", "engineio", "fastapi", "starlette",
+)
+_SERVER_CODE = "src.server"
+_CALLABLE_TYPES = (types.FunctionType, types.MethodType, types.BuiltinMethodType,
+                   types.MethodWrapperType, functools.partial)
+_JUDGE_EACH = object()
+_type_verdicts: dict[type, Any] = {}
+
+
+def _in_modules(name: str | None, prefixes: Iterable[str]) -> bool:
+    return bool(name) and any(name == p or name.startswith(p + ".") for p in prefixes)
+
+
+def _is_attachment(obj: Any) -> bool:
+    kind = type(obj)
+    verdict = _type_verdicts.get(kind)
+    if verdict is None:
+        verdict = _JUDGE_EACH if kind in _CALLABLE_TYPES else _in_modules(kind.__module__, _ATTACHMENT_MODULES)
+        _type_verdicts[kind] = verdict
+    if verdict is not _JUDGE_EACH:
+        return verdict
+    if isinstance(obj, types.FunctionType):
+        # Server code is never part of a game's rules; asyncio and the like
+        # are importable functions without state, and stay.
+        return _in_modules(obj.__module__, (_SERVER_CODE,))
+    if isinstance(obj, functools.partial):
+        return _is_attachment(obj.func)
+    return _is_attachment(obj.__self__)
+
+
+def _cut() -> None:
+    return None
+
+
+class _ForkPickler(cloudpickle.Pickler):
+    # reducer_override, not persistent_id: cloudpickle already calls it once per
+    # non-atomic object, while persistent_id adds a Python call for every object
+    # (38,508 per MTG fork at turn 8, +2.3 ms of a 5.9 ms fork).
+    def reducer_override(self, obj: Any) -> Any:
+        if _is_attachment(obj):
+            return _cut, ()
+        return super().reducer_override(obj)
+
+
+def _dumps(game: Game) -> bytes:
+    buf = io.BytesIO()
+    _ForkPickler(buf, protocol=pickle.HIGHEST_PROTOCOL).dump(game)
+    return buf.getvalue()
+
+
+def fork(game: Game) -> Game:
+    return pickle.loads(_dumps(game))
+
+
+def fork_for_seat(game: Game, seat: str, port: GamePort, rng: random.Random) -> Game:
+    copy = fork(game)
+    port.redeal(copy, seat, rng)
+    return copy
+
+
+def redeal_pools(
+    game: Game,
+    seat: str,
+    rng: random.Random,
+    pools: Sequence[Sequence[str]],
+    pinned: frozenset[str] = frozenset(),
+) -> None:
+    """Re-deal, in place, the cards hidden from ``seat``, then reseed the state RNG.
+
+    Each pool is a list of zone keys whose unpinned cards are pooled, sorted by
+    name, shuffled with ``rng`` and dealt back: every zone keeps its size and
+    every pinned card its place. Sorting first makes the deal depend only on
+    which cards are hidden, never on their true order. Hidden zones on the
+    shared engine are owned by one player, so a pool never changes a card's owner.
+    """
+    own_hand = f"hand_{seat}"
+    if any(own_hand in pool for pool in pools):
+        raise ValueError(f"{own_hand} is visible to {seat} and cannot be re-dealt")
+    state = game.state
+    for pool in pools:
+        zones = [state.zones[key] for key in pool]
+        slots = [(zone, i) for zone in zones for i, oid in enumerate(zone.objects) if oid not in pinned]
+        cards = sorted((zone.objects[i] for zone, i in slots), key=lambda oid: state.objects[oid].name)
+        rng.shuffle(cards)
+        for (zone, i), oid in zip(slots, cards):
+            zone.objects[i] = oid
+            state.objects[oid].zone = zone.type
+    state._rng = random.Random(rng.getrandbits(64))
+
+
+def game_ids(game: Game) -> set[str]:
+    """Every object, player, zone and interceptor id the game holds."""
+    state = game.state
+    return {*state.objects, *state.players, *state.zones, *state.interceptors} - {""}
+
+
+def renumber(value: Any, ids: Iterable[str]) -> Any:
+    """``value`` with every known id inside any string replaced by ``#<n>``.
+
+    The walk is depth-first: lists and tuples in order, dicts in insertion
+    order with each key before its value. ``n`` counts ids by first appearance,
+    from 1. An id first met inside a set becomes ``#?``, and a set comes back as
+    a sorted list. The longest id wins where two start at the same place, so a
+    zone key such as ``library_<player>`` is one id. Takes JSON values plus
+    tuples and sets; anything else raises TypeError.
+    """
+    numbers: dict[str, int] = {}
+    ordered = sorted(set(ids), key=len, reverse=True)
+    pattern = re.compile("|".join(map(re.escape, ordered))) if ordered else None
+
+    def text(s: str, in_set: bool) -> str:
+        def number(match: re.Match[str]) -> str:
+            ident = match.group(0)
+            n = numbers.get(ident)
+            if n is None:
+                if in_set:
+                    return "#?"
+                n = numbers[ident] = len(numbers) + 1
+            return f"#{n}"
+        return pattern.sub(number, s) if pattern else s
+
+    def walk(v: Any, in_set: bool) -> Any:
+        if isinstance(v, str):
+            return text(v, in_set)
+        if v is None or isinstance(v, (bool, int, float)):
+            return v
+        if isinstance(v, dict):
+            out = {}
+            for key, item in v.items():
+                key = walk(key, in_set)
+                out[key] = walk(item, in_set)
+            return out
+        if isinstance(v, (list, tuple)):
+            return [walk(item, in_set) for item in v]
+        if isinstance(v, (set, frozenset)):
+            return sorted((walk(item, True) for item in v), key=_canonical_json)
+        raise TypeError(f"renumber cannot walk a {type(v).__name__}")
+
+    return walk(value, False)
+
+
+def _canonical_json(value: Any) -> str:
+    return json.dumps(value, separators=(",", ":"), ensure_ascii=False)
+
+
+def state_digest(game: Game) -> str:
+    """sha256 of the game's state with every id renumbered, so equal positions hash equal.
+
+    In order: life, armor and counters per player in seat order; every zone, by
+    key with each player id replaced by its seat index, as its cards in order
+    (name, damage, counters, tapped); the interceptor and event-log counts.
+    """
+    state = game.state
+    seat_index = {pid: str(i) for i, pid in enumerate(state.players)}
+    players = [[p.life, p.armor, _sorted_counters(getattr(p, "counters", None))] for p in state.players.values()]
+    zones = []
+    for key, zone in state.zones.items():
+        for pid, index in seat_index.items():
+            key = key.replace(pid, index)
+        zones.append([key, [_card(state, oid) for oid in zone.objects]])
+    zones.sort(key=lambda entry: entry[0])
+    value = [players, zones, len(state.interceptors), len(state.event_log)]
+    return hashlib.sha256(_canonical_json(renumber(value, game_ids(game))).encode()).hexdigest()
+
+
+def _card(state: Any, oid: str) -> list[Any]:
+    obj = state.objects.get(oid)
+    if obj is None:
+        return [oid]
+    return [obj.name, obj.state.damage, _sorted_counters(obj.state.counters), obj.state.tapped]
+
+
+def _sorted_counters(counters: dict[Any, int] | None) -> dict[str, int]:
+    return dict(sorted((str(kind), n) for kind, n in (counters or {}).items()))
+
+
+def closure_census(copy: Game, original: Game) -> tuple[int, int]:
+    """Count the closure cells of ``copy``'s interceptors that hold ``original``'s objects, and ``copy``'s.
+
+    Walks each interceptor's filter, handler and effect_fn, the functions their
+    cells hold in turn, and a bound method's ``__self__``. A coherent fork gives
+    ``(0, n)``.
+    """
+    def game_objects(g: Game) -> set[int]:
+        s = g.state
+        return {id(g), id(s), *map(id, s.objects.values()), *map(id, s.players.values()),
+                *map(id, s.zones.values()), *map(id, s.interceptors.values())}
+
+    in_original, in_copy = game_objects(original), game_objects(copy)
+    to_original = to_copy = 0
+    seen: set[int] = set()
+    todo = [fn for icp in copy.state.interceptors.values()
+            for fn in (icp.filter, icp.handler, icp.effect_fn) if fn is not None]
+    while todo:
+        fn = todo.pop()
+        if id(fn) in seen:
+            continue
+        seen.add(id(fn))
+        held = [cell.cell_contents for cell in (getattr(fn, "__closure__", None) or ()) if _filled(cell)]
+        if isinstance(fn, types.MethodType):
+            held.append(fn.__self__)
+        for value in held:
+            if id(value) in in_original:
+                to_original += 1
+            elif id(value) in in_copy:
+                to_copy += 1
+            elif callable(value):
+                todo.append(value)
+    return to_original, to_copy
+
+
+def _filled(cell: Any) -> bool:
+    try:
+        cell.cell_contents
+    except ValueError:
+        return False
+    return True
