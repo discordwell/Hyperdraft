@@ -17,7 +17,7 @@ beforeEach(() => {
 });
 afterEach(() => t.remove());
 
-const fixes = async (game: Game): Promise<string[]> => {
+const fixes = async (game: Game): Promise<(string | null)[]> => {
   const made = await wordsWall.make(game, t.ctx);
   const v = await wordsFight.run(game, made.ctx);
   expect(v.state).toBe("fail");
