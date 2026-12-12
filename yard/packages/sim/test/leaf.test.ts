@@ -290,12 +290,16 @@ describe("the waves still to come are part of the board", () => {
   // read as a loss when the wave's fresh foes cost more (9 of 100 of delve's Hard runs stalled behind a wall).
   it("prices a wave a cleared room brings as foes in the room, where the game says so, and leaves it out where it does not", () => {
     const { root, leaf } = turnTwo();
-    const ctx = rootContext(noir, root, T2_DEFAULTS, { steps: 0 });
     const last = enc(leaf).waves.length - 1;
+    // The wave has no turn at the root as at the leaf: the leaf reads a wave's turn as the root saw it.
+    const ctx = rootContext(noir, edit(root, (c) => void (enc(c).waves[last]!.due = null)), T2_DEFAULTS, { steps: 0 });
     const byRoom = edit(leaf, (c) => void (enc(c).waves[last]!.due = null));
     const said = { ...noir, content: { ...noir.content, tuning: { ...noir.content.tuning, roomWaves: true as const } } };
     const w = EVAL_WEIGHTS;
-    const liability = w.enemyHp * (14 + 26) + 2 * w.enemyAlive;
+    // The last wave's foes priced as on the board: each its health and a body.
+    const slots = noir.content.cases[enc(byRoom).caseId]!.waves[last]!.enemies.filter((x) => x.ifFlag === undefined || byRoom.run.flags.includes(x.ifFlag));
+    const liability = slots.reduce((v, x) => v + w.enemyHp * noir.content.enemies[x.enemy]!.hp + w.enemyAlive, 0);
+    expect(slots.length).toBeGreaterThan(0);
     const plain = wavesToCome(simIn(noir, byRoom), w, ctx, paceOf(simIn(noir, byRoom), w), []);
     const priced = wavesToCome(simIn(said, byRoom), w, ctx, paceOf(simIn(said, byRoom), w), []);
     expect(priced - plain).toBeCloseTo(liability, 9);
