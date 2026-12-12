@@ -317,12 +317,13 @@ holds this merge:
 
 ## Suites at the merged head
 
-At `a0be77a63` and after (every later commit is notes), each run at one worker beside a one-worker reading:
+At the final head (`2c6273e80`, after the wave; every later commit is notes), at two workers: `pnpm typecheck` 37
+projects clean; `harness/test` 492 of 492 (my four new tests among them); `harness/brief/test` 91;
+`harness/checks/story/test` 53 and 1 skipped; `harness/intake/test` 130 (it runs `harness/stop/test` too);
+`harness/test/stage` 69; `harness/test/lanes-run` 25; `harness/checks/screen/test` 235; `harness/test/dryrun` 38 of 38;
+`pnpm yard ledger check` ok; the first game's trace gate 101 of 101 identical; the wiki, protocol, core text, text
+digest and loops tests 456 of 456. Earlier, at `a0be77a63`:
 
-- `pnpm typecheck`: 37 projects clean (the trunk's delve client, red before, was mended by its T7 r11).
-- `harness/test` 491 of 491 (my four new tests among them); `harness/brief/test` 91; `harness/checks/story/test` 53
-  and 1 skipped; `harness/intake/test` 130 (it runs `harness/stop/test` too); `harness/test/stage` 69;
-  `harness/test/lanes-run` 25; `harness/checks/screen/test` 235; `harness/test/dryrun` 38 of 38.
 - `harness/test/stage` and `harness/test/lanes-run` read 25 and 24 fails on a first run, every one "the lane is not
   made: this volume has 4.1 GiB free" against the lanes' 5 GiB floor, while other sessions filled the disk; run again
   with 20 GiB free, 69 of 69 and 25 of 25.

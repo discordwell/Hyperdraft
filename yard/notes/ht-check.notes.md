@@ -165,3 +165,4 @@ Scratch: yard-ht-scratch/check/.
 - Packages' fast tests (--project game, one worker): 4,668 passed, 2 failed (the first game's wiki flag-clauses, the
   wave's to mend).
 - Trace gate at 2c6273e80 (after the wave): 101 items, 0 differ, identical (1,313 s).
+- Final head suites (2c6273e80): harness/test 492, brief 91, story 53+1, intake 130, stage 69, lanes-run 25, screen 235, dryrun 38; typecheck clean; ledger ok.
