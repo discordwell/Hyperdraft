@@ -9,13 +9,23 @@
 // What it cannot see: whether a card under the line says what it does plainly (the text's own checks and the cold read),
 // and a card's words drawn on a screen beside the card's text (`screen.words-at-rest-fight` counts the screen).
 
-import type { Check, Fault, Verdict } from "../types.ts";
+import type { Check, Fault, Game, Verdict } from "../types.ts";
 import { TARGETS } from "../../targets.ts";
 
 const ROW = "B5.21-card-words";
 
 /** The words a player reads in a text: runs with a letter or a digit. */
 export const wordCount = (s: string): number => s.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+
+/** Every card the game can deal at every tier a run reaches, with the words a player reads on it. */
+export async function cardWords(game: Game): Promise<{ readonly card: string; readonly tier: number; readonly words: number }[]> {
+  const { cardTextAt } = await import("../../../packages/core/src/index.ts");
+  const top = game.content.tuning.topTier ?? 1;
+  const read: { readonly card: string; readonly tier: number; readonly words: number }[] = [];
+  for (const def of Object.values(game.content.cards))
+    for (let tier = game.content.tuning.starterTier ?? 0; tier <= top; tier++) read.push({ card: def.id, tier, words: wordCount(cardTextAt({ game, combat: null }, def, tier)) });
+  return read;
+}
 
 const check: Check = {
   id: "content.card-words",
@@ -27,12 +37,9 @@ const check: Check = {
   plants: ["content.card-words-long"],
   least: () => 1,
   async run(game, ctx): Promise<Verdict> {
-    const { cardTextAt } = await import("../../../packages/core/src/index.ts");
     const line = TARGETS["cards.words"].value;
     const top = game.content.tuning.topTier ?? 1;
-    const read: { readonly card: string; readonly tier: number; readonly words: number }[] = [];
-    for (const def of Object.values(game.content.cards))
-      for (let tier = game.content.tuning.starterTier ?? 0; tier <= top; tier++) read.push({ card: def.id, tier, words: wordCount(cardTextAt({ game, combat: null }, def, tier)) });
+    const read = await cardWords(game);
     const over = read.filter((r) => r.words > line).sort((a, b) => b.words - a.words);
     const name = (id: string) => game.content.cards[id as keyof typeof game.content.cards]?.name ?? id;
     const faults: Fault[] = [];
