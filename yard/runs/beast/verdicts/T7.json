@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T7"
   },
-  "at": "2026-12-12T13:25:48.423Z",
+  "at": "2026-12-12T16:59:08.090Z",
   "machine": {
     "mechanicsHash": "b2fbee6ff9916086",
     "contentHash": "ac0979fe6c9d1212",
-    "commit": "5b98410d1518",
-    "load": 11.12
+    "commit": "d3f07ef7e57a",
+    "load": 36.03
   },
   "plan": {
     "source": "yard/games/beast/bible/plan.ts",
@@ -114,7 +114,7 @@
       "check": "art.screens",
       "state": "fail",
       "examined": 45,
-      "value": 3.44,
+      "value": 3.89,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -122,42 +122,42 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "5b98410d1518",
-        "load": 11.12
+        "commit": "d3f07ef7e57a",
+        "load": 36.03
       },
       "faults": [
         {
           "code": "art.screens",
           "path": "boss-1024x768.png",
-          "message": "figure band 14.9% edges, over the accepted screens' 12.1% at 1024 wide",
+          "message": "figure band 15.1% edges, over the accepted screens' 12.1% at 1024 wide",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "boss-1280x720.png",
-          "message": "figure band 16.1% edges, over the accepted screens' 11.4% at 1280 wide",
+          "message": "figure band 16.5% edges, over the accepted screens' 11.4% at 1280 wide",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "boss-1440x900.png",
-          "message": "figure band 12.3% edges, over the accepted screens' 11.2% at 1440 wide",
+          "message": "figure band 12.8% edges, over the accepted screens' 11.2% at 1440 wide",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "boss-1920x1080.png",
-          "message": "figure band 12.6% edges, over the accepted screens' 10.5% at 1920 wide",
+          "message": "figure band 13.0% edges, over the accepted screens' 10.5% at 1920 wide",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "boss-2560x1440.png",
-          "message": "figure band 12.4% edges, over the accepted screens' 10.7% at 2560 wide",
+          "message": "figure band 12.7% edges, over the accepted screens' 10.7% at 2560 wide",
           "row": "L57",
           "fix": null
         },
@@ -165,13 +165,6 @@
           "code": "art.screens",
           "path": "caged-1024x768.png",
           "message": "figure band 13.2% edges, over the accepted screens' 12.1% at 1024 wide",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.screens",
-          "path": "caged-1280x720.png",
-          "message": "holds 3.44 hues, under the accepted screens' least 3.83",
           "row": "L57",
           "fix": null
         },
@@ -242,13 +235,6 @@
           "code": "art.screens",
           "path": "eyes-1024x768.png",
           "message": "figure band 13.6% edges, over the accepted screens' 12.1% at 1024 wide",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.screens",
-          "path": "eyes-1280x720.png",
-          "message": "holds 3.68 hues, under the accepted screens' least 3.83",
           "row": "L57",
           "fix": null
         },
@@ -393,7 +379,7 @@
           "fix": null
         }
       ],
-      "evidence": "beast's composed screens (final/gloss/screens)\npictures: 45 in the batch\nreferences: docs/yard/beast/style/references.json (the game's, named by its manifest's art)\nscreens: 25 composed screens, hues at least 3.83 (the least of the accepted screens), figure band at most their busiest at the same width (2560 wide 10.7%, 1920 wide 10.5%, 1440 wide 11.2%, 1280 wide 11.4%, 1024 wide 12.1%), strong colour at least 28.1% (the picked style's own kept screens); 25 of 25 out: fail\n  boss-1024x768.png: 4.75 hues, figure band 14.9% at 1024 wide (line 12.1%), strong colour 32.1%\n  boss-1280x720.png: 3.86 hues, figure band 16.1% at 1280 wide (line 11.4%), strong colour 29.4%\n  boss-1440x900.png: 4.24 hues, figure band 12.3% at 1440 wide (line 11.2%), strong colour 36.6%\n  boss-1920x1080.png: 4.19 hues, figure band 12.6% at 1920 wide (line 10.5%), strong colour 32.9%\n  boss-2560x1440.png: 4.18 hues, figure band 12.4% at 2560 wide (line 10.7%), strong colour 33.0%\n  caged-1024x768.png: 4.72 hues, figure band 13.2% at 1024 wide (line 12.1%), strong colour 34.1%\n  caged-1280x720.png: 3.44 hues, figure band 15.4% at 1280 wide (line 11.4%), strong colour 31.9%\n  caged-1440x900.png: 4.19 hues, figure band 13.0% at 1440 wide (line 11.2%), strong colour 38.8%\n  caged-1920x1080.png: 4.16 hues, figure band 13.3% at 1920 wide (line 10.5%), strong colour 34.8%\n  caged-2560x1440.png: 4.13 hues, figure band 13.3% at 2560 wide (line 10.7%), strong colour 34.9%\n  cells-1024x768.png: 5.30 hues, figure band 18.9% at 1024 wide (line 12.1%), strong colour 33.4%\n  cells-1280x720.png: 4.71 hues, figure band 18.3% at 1280 wide (line 11.4%), strong colour 30.6%\n  cells-1440x900.png: 5.03 hues, figure band 17.3% at 1440 wide (line 11.2%), strong colour 38.7%\n  cells-1920x1080.png: 5.04 hues, figure band 16.3% at 1920 wide (line 10.5%), strong colour 34.6%\n  cells-2560x1440.png: 5.03 hues, figure band 16.0% at 2560 wide (line 10.7%), strong colour 34.8%\n  eyes-1024x768.png: 4.90 hues, figure band 13.6% at 1024 wide (line 12.1%), strong colour 32.8%\n  eyes-1280x720.png: 3.68 hues, figure band 13.4% at 1280 wide (line 11.4%), strong colour 30.8%\n  eyes-1440x900.png: 4.34 hues, figure band 12.5% at 1440 wide (line 11.2%), strong colour 38.1%\n  eyes-1920x1080.png: 4.29 hues, figure band 12.3% at 1920 wide (line 10.5%), strong colour 34.2%\n  eyes-2560x1440.png: 4.26 hues, figure band 12.1% at 2560 wide (line 10.7%), strong colour 34.3%\n  run-1024x768.png: 4.34 hues, figure band 12.7% at 1024 wide (line 12.1%), strong colour 31.6%\n  run-1280x720.png: 4.96 hues, figure band 12.7% at 1280 wide (line 11.4%), strong colour 34.9%\n  run-1440x900.png: 4.92 hues, figure band 11.4% at 1440 wide (line 11.2%), strong colour 38.5%\n  run-1920x1080.png: 4.89 hues, figure band 10.9% at 1920 wide (line 10.5%), strong colour 34.3%\n  run-2560x1440.png: 4.83 hues, figure band 10.8% at 2560 wide (line 10.7%), strong colour 34.2%\nscenes: 20 scenes, hues at least 4.48 (the least of the picked style's own kept scenes), figure band at most the busiest accepted scene's at the same width (2560 wide 27.8%, 1920 wide 27.5%, 1440 wide 26.7%, 1280 wide 25.4%, 1024 wide 22.2%); 11 of 20 out: fail\n  scenes/act1-close-1024x768.png: 5.20 hues, figure band 21.3% at 1024 wide, strong colour 37.5%\n  scenes/act1-close-1280x720.png: 5.24 hues, figure band 20.4% at 1280 wide, strong colour 36.4%\n  scenes/act1-close-1440x900.png: 5.24 hues, figure band 20.8% at 1440 wide, strong colour 40.6%\n  scenes/act1-close-1920x1080.png: 5.28 hues, figure band 18.7% at 1920 wide, strong colour 36.4%\n  scenes/act1-close-2560x1440.png: 5.26 hues, figure band 18.9% at 2560 wide, strong colour 36.1%\n  scenes/intro-1-1024x768.png: 3.68 hues, figure band 17.4% at 1024 wide, strong colour 45.1%\n  scenes/intro-1-1280x720.png: 3.46 hues, figure band 16.7% at 1280 wide, strong colour 46.8%\n  scenes/intro-1-1440x900.png: 3.70 hues, figure band 16.7% at 1440 wide, strong colour 51.6%\n  scenes/intro-1-1920x1080.png: 3.69 hues, figure band 15.6% at 1920 wide, strong colour 46.4%\n  scenes/intro-1-2560x1440.png: 3.67 hues, figure band 15.8% at 2560 wide, strong colour 46.3%\n  scenes/intro-2-1024x768.png: 4.34 hues, figure band 12.4% at 1024 wide, strong colour 56.1%\n  scenes/intro-2-1280x720.png: 4.68 hues, figure band 12.6% at 1280 wide, strong colour 51.0%\n  scenes/intro-2-1440x900.png: 4.59 hues, figure band 12.0% at 1440 wide, strong colour 58.4%\n  scenes/intro-2-1920x1080.png: 4.56 hues, figure band 11.3% at 1920 wide, strong colour 52.5%\n  scenes/intro-2-2560x1440.png: 4.55 hues, figure band 11.3% at 2560 wide, strong colour 52.4%\n  scenes/intro-3-1024x768.png: 3.92 hues, figure band 12.8% at 1024 wide, strong colour 40.7%\n  scenes/intro-3-1280x720.png: 3.90 hues, figure band 12.8% at 1280 wide, strong colour 38.8%\n  scenes/intro-3-1440x900.png: 3.97 hues, figure band 12.4% at 1440 wide, strong colour 43.3%\n  scenes/intro-3-1920x1080.png: 3.95 hues, figure band 11.2% at 1920 wide, strong colour 38.9%\n  scenes/intro-3-2560x1440.png: 3.94 hues, figure band 11.3% at 2560 wide, strong colour 38.9%"
+      "evidence": "beast's composed screens (final/gloss/screens)\npictures: 45 in the batch\nreferences: docs/yard/beast/style/references.json (the game's, named by its manifest's art)\nscreens: 25 composed screens, hues at least 3.83 (the least of the accepted screens), figure band at most their busiest at the same width (2560 wide 10.7%, 1920 wide 10.5%, 1440 wide 11.2%, 1280 wide 11.4%, 1024 wide 12.1%), strong colour at least 28.1% (the picked style's own kept screens); 25 of 25 out: fail\n  boss-1024x768.png: 4.81 hues, figure band 15.1% at 1024 wide (line 12.1%), strong colour 31.8%\n  boss-1280x720.png: 3.94 hues, figure band 16.5% at 1280 wide (line 11.4%), strong colour 29.3%\n  boss-1440x900.png: 4.32 hues, figure band 12.8% at 1440 wide (line 11.2%), strong colour 36.4%\n  boss-1920x1080.png: 4.28 hues, figure band 13.0% at 1920 wide (line 10.5%), strong colour 32.7%\n  boss-2560x1440.png: 4.26 hues, figure band 12.7% at 2560 wide (line 10.7%), strong colour 32.8%\n  caged-1024x768.png: 5.24 hues, figure band 13.2% at 1024 wide (line 12.1%), strong colour 36.6%\n  caged-1280x720.png: 3.89 hues, figure band 15.4% at 1280 wide (line 11.4%), strong colour 33.5%\n  caged-1440x900.png: 4.62 hues, figure band 13.0% at 1440 wide (line 11.2%), strong colour 41.2%\n  caged-1920x1080.png: 4.64 hues, figure band 13.3% at 1920 wide (line 10.5%), strong colour 37.4%\n  caged-2560x1440.png: 4.64 hues, figure band 13.3% at 2560 wide (line 10.7%), strong colour 37.3%\n  cells-1024x768.png: 5.30 hues, figure band 18.9% at 1024 wide (line 12.1%), strong colour 33.4%\n  cells-1280x720.png: 4.71 hues, figure band 18.3% at 1280 wide (line 11.4%), strong colour 30.6%\n  cells-1440x900.png: 5.03 hues, figure band 17.3% at 1440 wide (line 11.2%), strong colour 38.7%\n  cells-1920x1080.png: 5.04 hues, figure band 16.3% at 1920 wide (line 10.5%), strong colour 34.6%\n  cells-2560x1440.png: 5.03 hues, figure band 16.0% at 2560 wide (line 10.7%), strong colour 34.8%\n  eyes-1024x768.png: 5.30 hues, figure band 13.6% at 1024 wide (line 12.1%), strong colour 34.4%\n  eyes-1280x720.png: 3.98 hues, figure band 13.4% at 1280 wide (line 11.4%), strong colour 32.1%\n  eyes-1440x900.png: 4.72 hues, figure band 12.5% at 1440 wide (line 11.2%), strong colour 40.2%\n  eyes-1920x1080.png: 4.71 hues, figure band 12.3% at 1920 wide (line 10.5%), strong colour 36.4%\n  eyes-2560x1440.png: 4.73 hues, figure band 12.1% at 2560 wide (line 10.7%), strong colour 36.3%\n  run-1024x768.png: 4.34 hues, figure band 12.7% at 1024 wide (line 12.1%), strong colour 31.6%\n  run-1280x720.png: 4.96 hues, figure band 12.7% at 1280 wide (line 11.4%), strong colour 34.9%\n  run-1440x900.png: 4.92 hues, figure band 11.4% at 1440 wide (line 11.2%), strong colour 38.5%\n  run-1920x1080.png: 4.89 hues, figure band 10.9% at 1920 wide (line 10.5%), strong colour 34.3%\n  run-2560x1440.png: 4.83 hues, figure band 10.8% at 2560 wide (line 10.7%), strong colour 34.2%\nscenes: 20 scenes, hues at least 4.48 (the least of the picked style's own kept scenes), figure band at most the busiest accepted scene's at the same width (2560 wide 27.8%, 1920 wide 27.5%, 1440 wide 26.7%, 1280 wide 25.4%, 1024 wide 22.2%); 11 of 20 out: fail\n  scenes/act1-close-1024x768.png: 5.20 hues, figure band 21.3% at 1024 wide, strong colour 37.5%\n  scenes/act1-close-1280x720.png: 5.24 hues, figure band 20.4% at 1280 wide, strong colour 36.4%\n  scenes/act1-close-1440x900.png: 5.24 hues, figure band 20.8% at 1440 wide, strong colour 40.6%\n  scenes/act1-close-1920x1080.png: 5.28 hues, figure band 18.7% at 1920 wide, strong colour 36.4%\n  scenes/act1-close-2560x1440.png: 5.26 hues, figure band 18.9% at 2560 wide, strong colour 36.2%\n  scenes/intro-1-1024x768.png: 3.68 hues, figure band 17.4% at 1024 wide, strong colour 45.1%\n  scenes/intro-1-1280x720.png: 3.46 hues, figure band 16.7% at 1280 wide, strong colour 46.8%\n  scenes/intro-1-1440x900.png: 3.70 hues, figure band 16.7% at 1440 wide, strong colour 51.6%\n  scenes/intro-1-1920x1080.png: 3.69 hues, figure band 15.6% at 1920 wide, strong colour 46.4%\n  scenes/intro-1-2560x1440.png: 3.67 hues, figure band 15.8% at 2560 wide, strong colour 46.3%\n  scenes/intro-2-1024x768.png: 4.34 hues, figure band 12.4% at 1024 wide, strong colour 56.1%\n  scenes/intro-2-1280x720.png: 4.68 hues, figure band 12.6% at 1280 wide, strong colour 51.0%\n  scenes/intro-2-1440x900.png: 4.59 hues, figure band 12.0% at 1440 wide, strong colour 58.4%\n  scenes/intro-2-1920x1080.png: 4.56 hues, figure band 11.3% at 1920 wide, strong colour 52.5%\n  scenes/intro-2-2560x1440.png: 4.55 hues, figure band 11.3% at 2560 wide, strong colour 52.4%\n  scenes/intro-3-1024x768.png: 3.92 hues, figure band 12.8% at 1024 wide, strong colour 40.7%\n  scenes/intro-3-1280x720.png: 3.90 hues, figure band 12.8% at 1280 wide, strong colour 38.8%\n  scenes/intro-3-1440x900.png: 3.97 hues, figure band 12.4% at 1440 wide, strong colour 43.3%\n  scenes/intro-3-1920x1080.png: 3.95 hues, figure band 11.2% at 1920 wide, strong colour 38.9%\n  scenes/intro-3-2560x1440.png: 3.94 hues, figure band 11.3% at 2560 wide, strong colour 38.9%"
     },
     {
       "check": "content.card-words",
@@ -407,8 +393,8 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "5b98410d1518",
-        "load": 11.12
+        "commit": "d3f07ef7e57a",
+        "load": 36.03
       },
       "faults": [],
       "evidence": "66 card faces read (every card at tiers 0 to 1); the longest 29 words; 0 over 40"
@@ -424,8 +410,8 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "5b98410d1518",
-        "load": 11.12
+        "commit": "d3f07ef7e57a",
+        "load": 36.03
       },
       "faults": [],
       "evidence": "16975 pages: 33 card kinds in 25 places, each in hand, laid or played, and offered, at two sizes; 0 pages failed"
@@ -441,8 +427,8 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "5b98410d1518",
-        "load": 11.12
+        "commit": "d3f07ef7e57a",
+        "load": 36.03
       },
       "entries": [],
       "evidence": "33 card kinds read from the engine's words, 0 played by the chassis's own play; 33 card kinds drawn, 31 with their place once the turn has ended; no look-alike pair"
@@ -458,8 +444,8 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "5b98410d1518",
-        "load": 11.12
+        "commit": "d3f07ef7e57a",
+        "load": 36.03
       },
       "faults": [],
       "evidence": "16975 pages: 33 card kinds in 25 places, each in hand, laid or played, and offered, at two sizes; 153 claims read, 153 held to the engine's step, 0 not, 0 unread"
@@ -467,7 +453,7 @@
     {
       "check": "research.entries-list",
       "state": "pass",
-      "examined": 5262,
+      "examined": 5314,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -475,15 +461,15 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "5b98410d1518",
-        "load": 11.12
+        "commit": "d3f07ef7e57a",
+        "load": 36.03
       },
-      "evidence": "5262 runs of words from yard/games/beast/bible, yard/games/beast/content, yard/games/beast/client, held to 107 entries of docs/yard/beast/research: no hit"
+      "evidence": "5314 runs of words from yard/games/beast/bible, yard/games/beast/content, yard/games/beast/client, held to 107 entries of docs/yard/beast/research: no hit"
     },
     {
       "check": "research.names-list",
       "state": "pass",
-      "examined": 5262,
+      "examined": 5314,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -491,15 +477,15 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "5b98410d1518",
-        "load": 11.12
+        "commit": "d3f07ef7e57a",
+        "load": 36.03
       },
       "entries": [
         {
           "path": "yard/games/beast/content/fights.ts:105: Augie Sloane, the ex-cop detective (a YARD game: Her Mark, the first game (id four-dollars), house-2); use instead: beast's own hero, the Beast"
         }
       ],
-      "evidence": "5262 runs of words from yard/games/beast/bible, yard/games/beast/content, yard/games/beast/client, held to 263 rows of docs/yard/beast/research: 1 hit"
+      "evidence": "5314 runs of words from yard/games/beast/bible, yard/games/beast/content, yard/games/beast/client, held to 263 rows of docs/yard/beast/research: 1 hit"
     },
     {
       "check": "screen.clipping",
@@ -512,11 +498,11 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "5b98410d1518",
-        "load": 11.12
+        "commit": "d3f07ef7e57a",
+        "load": 36.03
       },
       "faults": [],
-      "evidence": "540 pages (108 frames at 5 sizes), client build 5df1676c4495, walker b66cab81f469; no fault; 35 pages drawn with Names on read too"
+      "evidence": "540 pages (108 frames at 5 sizes), client build d99aa9b989b0, walker b66cab81f469; no fault; 35 pages drawn with Names on read too"
     },
     {
       "check": "screen.covered",
@@ -529,11 +515,11 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "5b98410d1518",
-        "load": 11.12
+        "commit": "d3f07ef7e57a",
+        "load": 36.03
       },
       "entries": [],
-      "evidence": "540 pages, client build 5df1676c4495, walker b66cab81f469; no control under another (advisory: a list, it blocks nothing)"
+      "evidence": "540 pages, client build d99aa9b989b0, walker b66cab81f469; no control under another (advisory: a list, it blocks nothing)"
     },
     {
       "check": "screen.dress",
@@ -546,11 +532,11 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "5b98410d1518",
-        "load": 11.12
+        "commit": "d3f07ef7e57a",
+        "load": 36.03
       },
       "faults": [],
-      "evidence": "540 pages (108 frames at 5 sizes), client build 5df1676c4495, walker b66cab81f469; no fault; 540 pages drawn on the shell: 4750 dress parts and 920 lines said over a stage read; 0 pages of a game's own client, which has no frame"
+      "evidence": "540 pages (108 frames at 5 sizes), client build d99aa9b989b0, walker b66cab81f469; no fault; 540 pages drawn on the shell: 4750 dress parts and 920 lines said over a stage read; 0 pages of a game's own client, which has no frame"
     },
     {
       "check": "screen.figure-size",
@@ -563,11 +549,11 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "5b98410d1518",
-        "load": 11.12
+        "commit": "d3f07ef7e57a",
+        "load": 36.03
       },
       "faults": [],
-      "evidence": "540 pages (108 frames at 5 sizes), client build 5df1676c4495, walker b66cab81f469; no fault; 360 fight pages read; the least tallest figure stands 28.9% of its screen's height (the line 20.8%)"
+      "evidence": "540 pages (108 frames at 5 sizes), client build d99aa9b989b0, walker b66cab81f469; no fault; 360 fight pages read; the least tallest figure stands 28.9% of its screen's height (the line 20.8%)"
     },
     {
       "check": "screen.glyphs",
@@ -580,11 +566,11 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "5b98410d1518",
-        "load": 11.12
+        "commit": "d3f07ef7e57a",
+        "load": 36.03
       },
       "faults": [],
-      "evidence": "540 pages (108 frames at 5 sizes), client build 5df1676c4495, walker b66cab81f469; no fault; 1010 intent chips and 130 status chips read"
+      "evidence": "540 pages (108 frames at 5 sizes), client build d99aa9b989b0, walker b66cab81f469; no fault; 1010 intent chips and 130 status chips read"
     },
     {
       "check": "screen.hand-veiled",
@@ -597,11 +583,11 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "5b98410d1518",
-        "load": 11.12
+        "commit": "d3f07ef7e57a",
+        "load": 36.03
       },
       "faults": [],
-      "evidence": "540 pages (108 frames at 5 sizes), client build 5df1676c4495, walker b66cab81f469; no fault; 0 cards in reach read under a pending choice; 1590 cards in reach read on a play turn, the least shown 0.55"
+      "evidence": "540 pages (108 frames at 5 sizes), client build d99aa9b989b0, walker b66cab81f469; no fault; 0 cards in reach read under a pending choice; 1590 cards in reach read on a play turn, the least shown 0.671"
     },
     {
       "check": "screen.harder-way",
@@ -614,11 +600,11 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "5b98410d1518",
-        "load": 11.12
+        "commit": "d3f07ef7e57a",
+        "load": 36.03
       },
       "faults": [],
-      "evidence": "540 pages (108 frames at 5 sizes), client build 5df1676c4495, walker b66cab81f469; no fault; 70 pages offer ways on; a harder way on 10 of them"
+      "evidence": "540 pages (108 frames at 5 sizes), client build d99aa9b989b0, walker b66cab81f469; no fault; 70 pages offer ways on; a harder way on 10 of them"
     },
     {
       "check": "screen.intro-pictured",
@@ -631,11 +617,11 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "5b98410d1518",
-        "load": 11.12
+        "commit": "d3f07ef7e57a",
+        "load": 36.03
       },
       "faults": [],
-      "evidence": "540 pages (108 frames at 5 sizes), client build 5df1676c4495, walker b66cab81f469; no fault; the intro: 3 screens; words a screen 1: 28, 2: 19, 3: 14"
+      "evidence": "540 pages (108 frames at 5 sizes), client build d99aa9b989b0, walker b66cab81f469; no fault; the intro: 3 screens; words a screen 1: 28, 2: 19, 3: 14"
     },
     {
       "check": "screen.map-shows-ahead",
@@ -648,11 +634,11 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "5b98410d1518",
-        "load": 11.12
+        "commit": "d3f07ef7e57a",
+        "load": 36.03
       },
       "faults": [],
-      "evidence": "540 pages (108 frames at 5 sizes), client build 5df1676c4495, walker b66cab81f469; no fault; 75 run pages declare the act's map; 1650 stops ahead read, 315 of them hidden on purpose (shown as unknown)"
+      "evidence": "540 pages (108 frames at 5 sizes), client build d99aa9b989b0, walker b66cab81f469; no fault; 75 run pages declare the act's map; 1650 stops ahead read, 315 of them hidden on purpose (shown as unknown)"
     },
     {
       "check": "screen.pending-choice",
@@ -665,11 +651,11 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "5b98410d1518",
-        "load": 11.12
+        "commit": "d3f07ef7e57a",
+        "load": 36.03
       },
       "faults": [],
-      "evidence": "540 pages (108 frames at 5 sizes), client build 5df1676c4495, walker b66cab81f469; no fault; 0 pages with a pending choice; disabled and listed, not failed (they move nothing on): Undo (Undo) (400), Double or Nothing50 (Double or Nothing: 50 prize money) (5), Take a card out15 (Take a card out: 15 prize money) (5)"
+      "evidence": "540 pages (108 frames at 5 sizes), client build d99aa9b989b0, walker b66cab81f469; no fault; 0 pages with a pending choice; disabled and listed, not failed (they move nothing on): Undo (Undo) (400), Double or Nothing50 (Double or Nothing: 50 prize money) (5), Take a card out15 (Take a card out: 15 prize money) (5)"
     },
     {
       "check": "screen.resize-sweep",
@@ -682,11 +668,11 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "5b98410d1518",
-        "load": 11.12
+        "commit": "d3f07ef7e57a",
+        "load": 36.03
       },
       "faults": [],
-      "evidence": "7 screens, 3126 frames, swept 1024x768 > 1280x720 > 1440x900 > 1920x1080 > 2560x1440 > 1024x768 at 2026-12-12T13:24:02.867Z, client build 5df1676c4495; no fault; live plants: resize-blank fails blank; resize-stale fails fresh; resize-jump fails jump"
+      "evidence": "7 screens, 3163 frames, swept 1024x768 > 1280x720 > 1440x900 > 1920x1080 > 2560x1440 > 1024x768 at 2026-12-12T16:56:51.325Z, client build d99aa9b989b0; no fault; live plants: resize-blank fails blank; resize-stale fails fresh; resize-jump fails jump"
     },
     {
       "check": "screen.scene-shown",
@@ -699,11 +685,11 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "5b98410d1518",
-        "load": 11.12
+        "commit": "d3f07ef7e57a",
+        "load": 36.03
       },
       "faults": [],
-      "evidence": "540 pages (108 frames at 5 sizes), client build 5df1676c4495, walker b66cab81f469; no fault; 4 scenes declared by row and at the acts' seams; 45 pages play one, 45 of them draw it"
+      "evidence": "540 pages (108 frames at 5 sizes), client build d99aa9b989b0, walker b66cab81f469; no fault; 4 scenes declared by row and at the acts' seams; 45 pages play one, 45 of them draw it"
     },
     {
       "check": "screen.text-contrast",
@@ -716,11 +702,11 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "5b98410d1518",
-        "load": 11.12
+        "commit": "d3f07ef7e57a",
+        "load": 36.03
       },
       "faults": [],
-      "evidence": "540 pages (108 frames at 5 sizes), client build 5df1676c4495, walker b66cab81f469; no fault; the faintest text 3:1 (\"Like & subscribe\", fight @1024x768) against a floor of 2.5:1; 2352 of 27285 runs not measured (a colour not opaque, too small or covered to sample: the readers judge those, and words inside a canvas or a picture)"
+      "evidence": "540 pages (108 frames at 5 sizes), client build d99aa9b989b0, walker b66cab81f469; no fault; the faintest text 3:1 (\"Like & subscribe\", fight @1024x768) against a floor of 2.5:1; 2352 of 27290 runs not measured (a colour not opaque, too small or covered to sample: the readers judge those, and words inside a canvas or a picture)"
     },
     {
       "check": "screen.text-size",
@@ -733,11 +719,11 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "5b98410d1518",
-        "load": 11.12
+        "commit": "d3f07ef7e57a",
+        "load": 36.03
       },
       "faults": [],
-      "evidence": "540 pages (108 frames at 5 sizes), client build 5df1676c4495, walker b66cab81f469; no fault; the smallest text by size: 1024x768 10.76 px (floor 8), 1280x720 10.09 px (floor 7.5), 1440x900 10.76 px (floor 8), 1920x1080 12.92 px (floor 9.5), 2560x1440 17.22 px (floor 13); with Names on (35 pages): 1024x768 10.79 px, 1280x720 10.12 px, 1440x900 10.79 px, 1920x1080 12.95 px, 2560x1440 17.27 px"
+      "evidence": "540 pages (108 frames at 5 sizes), client build d99aa9b989b0, walker b66cab81f469; no fault; the smallest text by size: 1024x768 10.76 px (floor 8), 1280x720 10.09 px (floor 7.5), 1440x900 10.76 px (floor 8), 1920x1080 12.92 px (floor 9.5), 2560x1440 17.22 px (floor 13); with Names on (35 pages): 1024x768 10.79 px, 1280x720 10.12 px, 1440x900 10.79 px, 1920x1080 12.95 px, 2560x1440 17.27 px"
     },
     {
       "check": "screen.tip-every-control",
@@ -750,11 +736,11 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "5b98410d1518",
-        "load": 11.12
+        "commit": "d3f07ef7e57a",
+        "load": 36.03
       },
       "faults": [],
-      "evidence": "540 pages (108 frames at 5 sizes), client build 5df1676c4495, walker b66cab81f469; no fault; 5145 controls read on 540 pages drawn on the shell; 0 pages of a game's own client, whose walker reads no tooltip"
+      "evidence": "540 pages (108 frames at 5 sizes), client build d99aa9b989b0, walker b66cab81f469; no fault; 5145 controls read on 540 pages drawn on the shell; 0 pages of a game's own client, whose walker reads no tooltip"
     },
     {
       "check": "screen.truth",
@@ -767,11 +753,11 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "5b98410d1518",
-        "load": 11.12
+        "commit": "d3f07ef7e57a",
+        "load": 36.03
       },
       "faults": [],
-      "evidence": "540 pages (108 frames at 5 sizes), client build 5df1676c4495, walker b66cab81f469; no fault; 415 pages: 935 figures and 1705 controls with an action held to the state; 0 pages whose facts say nothing of the state; 125 pages held at a step's moment, read at their step's end"
+      "evidence": "540 pages (108 frames at 5 sizes), client build d99aa9b989b0, walker b66cab81f469; no fault; 415 pages: 935 figures and 1705 controls with an action held to the state; 0 pages whose facts say nothing of the state; 125 pages held at a step's moment, read at their step's end"
     },
     {
       "check": "screen.words-at-rest",
@@ -784,11 +770,11 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "5b98410d1518",
-        "load": 11.12
+        "commit": "d3f07ef7e57a",
+        "load": 36.03
       },
       "entries": [],
-      "evidence": "540 pages, client build 5df1676c4495, walker b66cab81f469; 0 over their screen's budget (advisory: a list, it blocks nothing)"
+      "evidence": "540 pages, client build d99aa9b989b0, walker b66cab81f469; 0 over their screen's budget (advisory: a list, it blocks nothing)"
     },
     {
       "check": "screen.words-at-rest-fight",
@@ -801,11 +787,11 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "5b98410d1518",
-        "load": 11.12
+        "commit": "d3f07ef7e57a",
+        "load": 36.03
       },
       "faults": [],
-      "evidence": "540 pages (108 frames at 5 sizes), client build 5df1676c4495, walker b66cab81f469; no fault; 360 fight pages, the most words at rest 29 against 30"
+      "evidence": "540 pages (108 frames at 5 sizes), client build d99aa9b989b0, walker b66cab81f469; no fault; 360 fight pages, the most words at rest 29 against 30"
     },
     {
       "check": "words.cold-read-list",
@@ -818,8 +804,8 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "ac0979fe6c9d1212",
-        "commit": "5b98410d1518",
-        "load": 11.12
+        "commit": "d3f07ef7e57a",
+        "load": 36.03
       },
       "faults": [],
       "entries": [
@@ -845,37 +831,52 @@
           "path": "intro @1440x900: \"The Beast\" (words on the screen: a heading, a button or a note): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "reward @1440x900: \"Health 65 of 70\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "reward @1440x900: \"Deck: 10 cards\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "reward @1440x900: \"subscribed\" (words on the screen: a heading, a button or a note): no verdict: the trusted readers split 1 to 1"
+          "path": "reward @1440x900: \"Map\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "reward @1440x900: \"Every moth's in a cage, and they're all still looking at the light.\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "reward @1440x900: \"Health 65 of 70\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "reward @1440x900: \"Every moth's in a cage, and they're all still looking at the light.\" (a line of the story) does not read cold (2 of 2 trusted readers): \"moth\" is not yet known; a person would say: Everyone's back in their cells, and they're all still staring at the way out."
+          "path": "reward @1440x900: \"Prize money 25\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "reward @1440x900: \"Take Steel Bars\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "reward @1440x900: \"Act 1: The Deep Cells\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "reward @1440x900: \"Take Turn It Up\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "reward @1440x900: \"subscribed\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "reward @1440x900: \"Take A Week Goes By\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "reward @1440x900: \"Route\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "reward @1440x900: \"Skip the card\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "reward @1440x900: \"Every moth's in a cage, and they're all still looking at the light.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "reward @1440x900: \"The Beast\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "reward @1440x900: \"Pick a card\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "reward @1440x900: \"Take Steel Bars\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "reward @1440x900: \"Take Turn It Up\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "reward @1440x900: \"Take A Week Goes By\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "reward @1440x900: \"Skip the card\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "run-1a @1440x900: \"Boss\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
           "path": "run-1a @1440x900: \"Stores\" (words on the screen: a heading, a button or a note): no verdict: the trusted readers split 1 to 1"
-        },
-        {
-          "path": "run-1a @1440x900: \"Rest\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
-        },
-        {
-          "path": "run-1a @1440x900: \"Pays a trophy\" (words on the screen: a heading, a button or a note): no verdict: the trusted readers split 1 to 1"
         },
         {
           "path": "run-1a @1440x900: \"You are here: Fight\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
@@ -986,7 +987,7 @@
           "path": "read @1440x900: \"Upgrade Turn It Up\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "rest @1440x900: \"Forfeit owed: 7 health\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): \"Forfeit\" is not yet known; a person would say: Forfeit owed: 7 health"
+          "path": "rest @1440x900: \"Forfeit owed: 7 health\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): nobody says it this way; \"Forfeit\" is not yet known; a person would say: Pay 7 health to continue."
         },
         {
           "path": "rest @1440x900: \"You are here: Rest\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
@@ -1019,13 +1020,13 @@
           "path": "fight @1440x900: \"Hall Moth, Fright 0 out of 8\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
         },
         {
-          "path": "fight @1440x900: \"Safe. Once it's in the pen, it will push on the bars with 6. While you hold the door, i...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): nobody says it this way; \"the pen\", \"hold the door\" is not yet known; a person would say: Safe. Once it's in the pen, it pushes on the bars with 6. While you hold the door, it knocks off 1 bar each turn."
+          "path": "fight @1440x900: \"Push: 6. Once it's in the pen, it will push on the bars with 6. While you hold the door...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): \"pen\", \"hold the door\" is not yet known; a person would say: Push: 6. Once it's in the pen, it will push on the bars with 6. While you hold the door, it rattles 1 bar off each turn."
         },
         {
           "path": "fight @1440x900: \"Draw pile 5\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
         },
         {
-          "path": "fight @1440x900: \"Bars: 0. The pen holds as long as its bars are at least as strong as the push of what's...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): nobody says it this way; a person would say: Bars: 0. A pen holds if its bars are at least as strong as what's pushing on them. If you hold the door, you'll have 0 bars next turn, and the push will be 0."
+          "path": "fight @1440x900: \"Push when you end the turn: 0. How hard everything in the pen will push on the bars onc...\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
         },
         {
           "path": "fight @1440x900: \"Surprise!\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
@@ -1034,43 +1035,40 @@
           "path": "fight @1440x900: \"Surprise!\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
         },
         {
+          "path": "fight @1440x900: \"Play Hello, Everybody!\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
           "path": "fight @1440x900: \"Play Lean on It\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "scene-a1-mid @1440x900: \"Roll Into: it hits you for 6.\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): \"Roll Into\" is not yet known; a person would say: Roll Into: it hits you for 6 damage."
+          "path": "scene-a1-mid @1440x900: \"Roll Into: it hits you for 6.\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): \"Roll Into\" is not yet known; a person would say: Roll Into: this attack hits you for 6 damage."
         },
         {
           "path": "scene-a1-mid @1440x900: \"Office Chair, Fright 0 out of 8\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
         },
         {
-          "path": "scene-a1-mid @1440x900: \"Drain Hands, Fright 0 out of 10\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
-        },
-        {
-          "path": "scene-a1-mid @1440x900: \"Euclid. Once it's in the pen, it will push on the bars with 7. While you hold the door,...\" (what a control says when the player points at it) fails by rule: a word of the game's period or trade in its own words to the player (\"Euclid\"): they stay plain"
+          "path": "scene-a1-mid @1440x900: \"Push: 7. Once it's in the pen, it will push on the bars with 7. While you hold the door...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): nobody says it this way; a person would say: Push 7: once it's in the pen, it pushes on the bars for 7. While you hold the door, it loses 2 bars each turn."
         },
         {
           "path": "scene-a1-mid @1440x900: \"Play Read Me the Rules\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
         },
         {
-          "path": "scene-a1-mid @1440x900: \"The pot: 0. When you end the turn, it pays a loose thing what it is still short of its ...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): nobody says it this way; \"The pot\", \"loose thing\", \"short of its nerve\" is not yet known; a person would say: The pot is at 0. When you end your turn, it gives each loose monster the nerve it's still missing, closest first, and that monster comes into the pen."
+          "path": "scene-a1-mid @1440x900: \"The pot: 0. When you end the turn, it pays a loose thing what it is still short of its ...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): nobody says it this way; \"The pot\", \"nerve\" is not yet known; a person would say: Pot: 0. At the end of your turn, the pot pays off the nearest loose monster's remaining Fright, and that monster goes into the pen."
         },
         {
           "path": "scene-a1-late @1440x900: \"The Counting Man. Do not hide from it.\" (a line of the story): no verdict: the trusted readers split 1 to 1"
         },
         {
-          "path": "example-1 @1440x900: \"Keter. Once it's in the pen, it will push on the bars with 18. While you hold the door,...\" (what a control says when the player points at it) fails by rule: a word of the game's period or trade in its own words to the player (\"Keter\"): they stay plain"
-        },
-        {
           "path": "example-1 @1440x900: \"Play Last to Leave\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "example-1-scared @1440x900: \"Dare: shut the door on one by the end of next turn. Do it and you get 5 prize money. Mi...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): \"one (which kind of thing it means)\" is not yet known; a person would say: Dare: shut a door on one monster by the end of next turn. If you do, you get 5 prize money. If you miss, you lose 7 health."
+          "path": "example-1-scared @1440x900: \"Dare: shut the door on one by the end of next turn. Do it and you get 5 prize money. Mi...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): \"one (which monster or target counts)\" is not yet known; a person would say: Dare: shut a door on one enemy by the end of next turn. Do it and get 5 prize money. Miss it and lose 7 health."
         },
         {
-          "path": "example-1-scared @1440x900: \"Safe. It runs into the pen when you end the turn, and pushes on the bars with 6. While ...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): nobody says it this way; \"6\" is not yet known; a person would say: At the end of your turn this monster runs into the pen and pushes on the bars with 6 strength. While you hold the door shut, it breaks 1 bar each turn."
+          "path": "example-1-scared @1440x900: \"Push: 6. It runs into the pen when you end the turn, and pushes on the bars with 6. Whi...\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
         },
         {
-          "path": "example-1-scared @1440x900: \"Bars: 10. The pen holds as long as its bars are at least as strong as the push of what'...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): nobody says it this way; a person would say: Bars: 10. The pen holds while its bars are at least as strong as what's pushing inside. If you hold the door, it'll have 9 bars next turn against a push of 6."
+          "path": "example-1-scared @1440x900: \"Bars: 10. The pen holds as long as its bars are at least as strong as the push of what'...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): nobody says it this way; \"a day chalked for each\", \"rattled off\" is not yet known; a person would say: Bars: 10. The pen holds while the bars are at least as strong as what's inside pushes. If you hold the door, you'll have 9 bars next turn, because 1 rattles off. The push is 6."
         },
         {
           "path": "example-1-scared @1440x900: \"The door will be held when you end the turn\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
@@ -1079,16 +1077,16 @@
           "path": "example-1-scared @1440x900: \"End turn: hold the door\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "example-1-laid @1440x900: \"Safe. It runs into the pen when you end the turn, and pushes on the bars with 7. That's...\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+          "path": "example-1-laid @1440x900: \"Push: 7. It runs into the pen when you end the turn, and pushes on the bars with 7. Tha...\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
         },
         {
-          "path": "example-2 @1440x900: \"Blink: it hits you for 4 in all. It's Shaken, and that takes a quarter off.\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+          "path": "example-2 @1440x900: \"Blink: it hits you for 4 in all. It's Shaken, and that takes a quarter off.\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): \"Shaken\" is not yet known; a person would say: Blink: it hits you for 4 in all. It's Shaken, and that takes a quarter off."
         },
         {
-          "path": "example-2 @1440x900: \"It's held in the pen, so on its turn it does nothing but knock 1 bar off, and you chalk...\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+          "path": "example-2 @1440x900: \"It's held in the pen, so on its turn it does nothing but rattle 1 bar off, and you chal...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): nobody says it this way; a person would say: It's locked in a pen, so on its turn it just rattles one bar loose, and you mark a day on the door for each bar."
         },
         {
-          "path": "example-2 @1440x900: \"Safe. In the pen, it pushes on the bars with 7. That's 6 for its kind, 1 more for being...\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+          "path": "example-2 @1440x900: \"Push: 7. In the pen, it pushes on the bars with 7. That's 6 for its kind, 1 more for be...\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
         },
         {
           "path": "example-2-laid @1440x900: \"Locked up when you end the turn\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
@@ -1097,28 +1095,22 @@
           "path": "example-2-laid @1440x900: \"Bars: 25. The pen holds as long as its bars are at least as strong as the push of what'...\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
         },
         {
-          "path": "example-2-laid @1440x900: \"Hold the door\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+          "path": "example-2-laid @1440x900: \"Hold the door\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): \"which door is meant\", \"whether it is held open or shut\" is not yet known; a person would say: Hold the door"
         },
         {
-          "path": "example-2-laid @1440x900: \"End turn: shut the door on one\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): nobody says it this way; a person would say: End turn: any monster in a cage gets locked in."
-        },
-        {
-          "path": "example-2-laid @1440x900: \"The door will be shut when you end the turn\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
-        },
-        {
-          "path": "example-3 @1440x900: \"I'm right here!\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
-        },
-        {
-          "path": "example-3 @1440x900: \"Glare: it hits you for 10 in all. It's Shaken, and that takes a quarter off.\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+          "path": "example-2-laid @1440x900: \"End turn: shut the door on one\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
         },
         {
           "path": "example-3 @1440x900: \"Cells locked this fight: 1. Things locked up in them: 1.\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
         },
         {
-          "path": "example-4-laid @1440x900: \"Keter. It runs into the pen when you end the turn, and pushes on the bars with 23. That...\" (what a control says when the player points at it) fails by rule: a word of the game's period or trade in its own words to the player (\"Keter\"): they stay plain"
+          "path": "example-4 @1440x900: \"Stare: it hits you for 7 in all. It's Shaken, and that takes a quarter off.\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
         },
         {
-          "path": "cells @1440x900: \"Safe. In the pen, it pushes on the bars with 6. While you hold the door, it knocks 1 ba...\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+          "path": "example-4-laid @1440x900: \"Push: 23. It runs into the pen when you end the turn, and pushes on the bars with 23. T...\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "cells @1440x900: \"Bars: 18. The pen holds as long as its bars are at least as strong as the push of what'...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): far more than anyone would say here at once; \"the things the pen scares\" is not yet known; a person would say: Bars: 18. The pen holds while its bars are at least as strong as the push of what's inside it. If you hold the door, it'll have 16 bars next turn against a push of 18, so it will burst."
         },
         {
           "path": "burst-forecast @1440x900: \"Batter: it hits you for 6 in all. Its Fright is at half its nerve, so it will be Shaken...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): nobody says it this way; \"Riled\" is not yet known; a person would say: Batter: this moth will hit you for 6 in total. It's at half Fright, so it will be Shaken and hit a quarter softer. When you end your turn the pen bursts and it comes out Riled 3, adding 3 to each hit."
@@ -1130,7 +1122,7 @@
           "path": "burst-forecast @1440x900: \"End turn: the pen bursts\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "burst @1440x900: \"Riled 3. A burst at the press lets it out riled, and each of its hits that turn lands h...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): nobody says it this way; \"the press\", \"lets it out\" is not yet known; a person would say: Riled 3: this moth hits 3 harder this turn. Each time it gets riled in the same fight, it gets riled more than the time before."
+          "path": "burst @1440x900: \"Riled 3. A burst at the press lets it out riled, and each of its hits that turn lands h...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): nobody says it this way; \"the press\" is not yet known; a person would say: Riled 3: this monster's hits deal 3 more damage this turn. Each time a monster gets riled in this fight, it gets riled by more than the time before."
         },
         {
           "path": "monitor-shuts @1440x900: \"Hey. That's my job.\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
@@ -1145,13 +1137,10 @@
           "path": "monitor-shuts @1440x900: \"Shuts the door. Shut the Door: shuts the door as your next turn ends, catching whatever...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): nobody says it this way; a person would say: Shut the door at the end of your next turn, and catch whatever is in the pen."
         },
         {
-          "path": "monitor-shuts @1440x900: \"It's held in the pen, so on its turn it does nothing but knock 2 bars off, and you chal...\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+          "path": "monitor-shuts @1440x900: \"It's held in the pen, so on its turn it does nothing but rattle 2 bars off, and you cha...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): nobody says it this way; \"rattle 2 bars off\" is not yet known; a person would say: The guard is stuck in the pen, so on his turn he can only rattle the bars, and that takes 2 bars down."
         },
         {
-          "path": "monitor-shuts @1440x900: \"Night Guard, Fright 20 out of 14\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
-        },
-        {
-          "path": "monitor-shuts @1440x900: \"Euclid. In the pen, it pushes on the bars with 14. That's 8 for its kind, 6 more for be...\" (what a control says when the player points at it) fails by rule: a word of the game's period or trade in its own words to the player (\"Euclid\"): they stay plain"
+          "path": "monitor-shuts @1440x900: \"Push: 14. In the pen, it pushes on the bars with 14. That's 8 for its kind, 6 more for ...\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
         },
         {
           "path": "monitor-shut @1440x900: \"Patrol: it hits you for 10 in all. It's Shaken, and that takes a quarter off.\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
@@ -1163,16 +1152,19 @@
           "path": "boss @1440x900: \"with its face to the wall, and it's nearly done.\" (a line of the story): no verdict: the trusted readers split 1 to 1"
         },
         {
-          "path": "boss @1440x900: \"Ready or Not: it gives itself 2 Counted. Counted: every hit lands harder by the count, ...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): nobody says it this way; a person would say: Ready or Not: it gains 2 Counted. Counted: each of its hits does extra damage equal to its Counted, and Counted never goes down."
+          "path": "boss @1440x900: \"Ready or Not: it gives itself 2 Counted. Counted: every hit lands harder by the count, ...\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
         },
         {
           "path": "boss-2 @1440x900: \"The Counting Man\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "boss-2 @1440x900: \"Seek: it hits you for 19 in all. It's Counted 2, and that adds 2 to each hit.\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+          "path": "boss-2 @1440x900: \"Counted 2. Every hit lands harder by the count, which never comes down.\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "boss-2 @1440x900: \"Counted 2. Every hit lands harder by the count, which never comes down.\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "boss-2 @1440x900: \"Counted 2. Every hit lands harder by the count, which never comes down.\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "fight-hand-9 @1440x900: \"Play Take Cover\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
           "path": "fight-hand-7 @1440x900: \"Never Seen This Before\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
@@ -1181,16 +1173,19 @@
           "path": "fight-hand-7 @1440x900: \"Never Seen This Before\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): a name, place or word in it is not yet known; a person would say: Never Seen This Before"
         },
         {
+          "path": "encounter-beast_barricade @1440x900: \"and every net they've got is pointed at the door.\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
           "path": "encounter-beast_chairs @1440x900: \"side by side.\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
           "path": "encounter-beast_coat_rack @1440x900: \"Hiding\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): a name, place or word in it is not yet known; a person would say: Hiding. (Or: \"It's hiding its next move.\")"
         },
         {
-          "path": "encounter-beast_drains @1440x900: \"The drains are full of rats,\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "encounter-beast_drains @1440x900: \"and they all move together, like one animal.\" (a line of the story): no verdict: the trusted readers split 1 to 1"
         },
         {
-          "path": "encounter-beast_drains @1440x900: \"and they all move together, like one animal.\" (a line of the story): no verdict: the trusted readers split 1 to 1"
+          "path": "encounter-beast_fire_door @1440x900: \"This room's got four blank walls,\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
           "path": "encounter-beast_fire_door @1440x900: \"in one of them.\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
@@ -1202,16 +1197,13 @@
           "path": "encounter-beast_padded @1440x900: \"very softly.\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "encounter-beast_padded @1440x900: \"Play Surprise! on Drain Hands\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+          "path": "encounter-beast_prizes @1440x900: \"This cupboard's full of things nobody wanted: forty left shoes,\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
           "path": "encounter-beast_prizes @1440x900: \"a box of keys to nothing,\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
           "path": "encounter-beast_prizes @1440x900: \"and a cup for second place.\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
-        },
-        {
-          "path": "encounter-beast_prizes @1440x900: \"and a cup for second place.\" (a line of the story): no verdict: the trusted readers split 1 to 1"
         },
         {
           "path": "encounter-beast_showers @1440x900: \"and grey hands are coming up through the plugholes.\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
@@ -1244,7 +1236,7 @@
           "path": "scene:beast_prizes: \"This cupboard's full of things nobody wanted: forty left shoes, a box of keys to nothin...\" (a line of the story, spoken, augie): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
         }
       ],
-      "evidence": "351 lines on the route (108 recorded pages at 1440x900, client build 5df1676c4495, walker b66cab81f469; the telling, on one dealt run (seed 1): 9 scenes), 351 in the sample; 283 read by 2 or more of 2 trusted readers (claude-opus@677d17a228, claude-sonnet@9b9e38a4d3); 68 not passed, 72 the readers would cut, 0 the owner's kept; advisory: a list, it blocks nothing"
+      "evidence": "351 lines on the route (108 recorded pages at 1440x900, client build d99aa9b989b0, walker b66cab81f469; the telling, on one dealt run (seed 1): 9 scenes), 351 in the sample; 276 read by 2 or more of 2 trusted readers (claude-opus@677d17a228, claude-sonnet@9b9e38a4d3); 75 not passed, 67 the readers would cut, 0 the owner's kept; advisory: a list, it blocks nothing"
     }
   ],
   "refused": [],
