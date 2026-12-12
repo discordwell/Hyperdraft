@@ -25,6 +25,8 @@ const on: Game = { ...scaffold, content: { ...scaffold.content, oneWay: "on" } }
 type Seen = { readonly before: GameState; readonly action: Action; readonly after: GameState; readonly events: readonly GameEvent[] };
 
 const isWay = (a: Action) => a.t === "follow" || a.t === "walkBeat";
+/** A boss's or a cold open's case, which a day starts by itself with or without the rule. */
+const boss = (c: string) => scaffold.content.acts.some((a) => a.boss.fallback === c || a.boss.variants.some((v) => v.case === c) || a.coldOpens.includes(c as never));
 const flat = (blocks: readonly unknown[]): GameEvent[] =>
   blocks.flatMap((b) => ("block" in (b as object) ? flat((b as { children: readonly unknown[] }).children) : [b as GameEvent]));
 
@@ -65,21 +67,19 @@ describe("a day with one way on", () => {
 
   it("is a page with one choice where the game leaves the rule unstated (the first game's play)", () => {
     expect(oneWayBoards(before).length).toBeGreaterThan(0);
-    expect(before.flatMap((x) => x.events).some((e) => e.e === "wentOn")).toBe(false);
+    expect(before.flatMap((x) => x.events).some((e) => e.e === "leadGone" && e.straightOn !== undefined)).toBe(false);
   });
 
   it("is never a page where the game states it: the run went straight on, a forced day and a lone way alike", () => {
     expect(oneWayBoards(after)).toEqual([]);
-    const went = after.flatMap((x) => x.events).filter((e): e is Extract<GameEvent, { e: "wentOn" }> => e.e === "wentOn");
-    expect(went.some((e) => e.why === 120), "the midpoint's last free day").toBe(true);
-    expect(went.some((e) => e.why === "one"), "a lone way, walkBeat or a lone lead with no day off").toBe(true);
-    for (const e of went) {
-      expect(e.lead === null ? e.title : typeof e.title).toBe(e.lead === null ? null : "string");
-    }
+    const went = after.flatMap((x) => x.events).flatMap((e) => (e.e === "leadGone" && e.straightOn !== undefined ? [e.straightOn] : []));
+    expect(went).toContain(120);
+    expect(went, "a lone lead with no day off").toContain("one");
   });
 
   it("takes the step the player would have pressed: the fight it starts is the one way's, and nothing else changes", () => {
-    const steps = after.filter((x) => x.events.some((e) => e.e === "wentOn"));
+    // Each step that came to a day with one way and went on: a lead followed straight on, or a street case walked into.
+    const steps = after.filter((x) => x.events.some((e) => e.e === "day") && x.after.screen.screen === "encounter" && x.before.screen.screen !== "board" && x.events.some((e) => (e.e === "leadGone" && e.straightOn !== undefined) || e.e === "encounterStarted") && !x.events.some((e) => e.e === "encounterStarted" && boss(e.case)));
     expect(steps.length).toBeGreaterThan(0);
     for (const x of steps) {
       // The same step without the rule comes to the page; its one way, taken, is where the rule went.

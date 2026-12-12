@@ -102,9 +102,10 @@ export function startDay(sim: Sim): void {
 
 /**
  * A board day with one way on and nothing else of the day's own (content `oneWay` "on"; ask delve T7-forced-day; WORDS.md
- * rule 8): the run takes that way at once, as a boss's day starts its fight. Its fight is the one the player would have
- * pressed, by the board's own rules, so nothing is skipped; the modules' acts between fights stood on the page the step
- * left (the reward before, or the board of a day off), where they are still offered.
+ * rule 8): the run takes that way at once, as a boss's day starts its fight, and its lead's `leadGone` says so. Its
+ * fight is the one the player would have pressed, by the board's own rules, so nothing is skipped; the modules' acts
+ * between fights stood on the page the step left (the reward before, or the board of a day off), where they are still
+ * offered.
  */
 function goStraightOn(sim: Sim): void {
   const { game, state } = sim;
@@ -112,9 +113,9 @@ function goStraightOn(sim: Sim): void {
   const ways = dayActions(game, state);
   const way = ways.length === 1 ? ways[0]! : null;
   if (way === null || (way.t !== "follow" && way.t !== "walkBeat")) return;
-  const lead = way.t === "follow" ? way.lead : null;
-  sim.log.emit({ e: "wentOn", lead, title: lead === null ? null : leadDef(game.content, lead).title, why: mustFollow(game, state)?.rule ?? "one" });
-  boardAction(sim, way);
+  // A street case walked into says itself as its fight starts; a lead followed says the run went straight on to it.
+  if (way.t === "follow") followLead(sim, way.lead, way.route, mustFollow(game, state)?.rule ?? "one");
+  else walkBeat(sim);
 }
 
 /**

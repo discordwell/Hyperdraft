@@ -30,3 +30,16 @@ Right on the first game; I did not expect the stub's 16 unforced ones.
 4. Item 4: fight-ends reads recorded runs (runlogs, lookers' runs). FightOut.cut.
 5. Item 5: untrusted where nobody wins; growth as a check.
 6. Item 6: asks.
+
+## Item 1: the history (theory, then the run)
+
+Theory: on delve's content before T7 r10 (trunk 7c811562e^, identical in content and mechanics to T5 r10's end,
+385dee731), fights.harder-pays fails the Ice Cave and the Thing in the Lake (the premise's P2: no word for either) and
+content.board-ways fails one way on forced days, rules 120 and 132 (P3).
+Read (scratch tools/t5-replay.ts, the content copied to games/zdelve-r9, untracked, removed after):
+- fights.harder-pays: fail, 3 of 3 elites, the Shield-bearer too (it out-pays 1 of 4 plain fights: A Mender at the
+  Wall also hands out a named thing). Wrong on the third.
+- content.board-ways: fail, 222 boards of 20 walked runs: 7 one-way days by rule 120 (first: regular run 4, act 1 day
+  5, Bear in the Hill), 4 by rule 132 (hard run 7, act 1 day 4, the Ice Cave). Right.
+First walk (fights by greedy at full foe health) read 86 boards: runs stalled in fights before the cap. The walk now
+sets every foe to 1 health, as the premise's P3 did.

@@ -4,7 +4,8 @@
 // and both of its plants.
 
 import { describe, expect, it } from "vitest";
-import type { CaseDef, CaseId, Ctx, Game, LeadDef, LeadId } from "../checks/types.ts";
+import type { Ctx, Game } from "../checks/types.ts";
+import type { CaseDef, CaseId, LeadDef, LeadId } from "../../packages/core/src/index.ts";
 import check from "../checks/content/board-ways.check.ts";
 import oneWay from "../plants/content/one-way-day.plant.ts";
 import harder from "../plants/content/harder-never-beside.plant.ts";

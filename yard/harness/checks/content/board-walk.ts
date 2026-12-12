@@ -1,17 +1,20 @@
 // The run's own board, read through the engine with no page (ask delve T7-pay-order: `screen.harder-way` read the board's
 // ways first at T7, where no lane could mend them). Whole runs are walked from a new run to their end on both
 // difficulties: on the board, by a player who puts off the act's midpoint and its harder fights while another way is
-// open, so the days that force them come; in a fight and anywhere else, by the sim's greedy play, the hero's health
-// topped up after every step (the board's days do not read it, and a run that dies in its first fight reads no board).
+// open, so the days that force them come; in a fight and anywhere else, by the sim's greedy play, every foe at 1 health
+// and the hero's health topped up after every step, as delve's T7 r10 premise probe walked its runs (the board's days
+// read neither, and a run that dies or stalls in its first fights reads no board).
 // Every board the walk meets is read for:
 //
 // - **One way and nothing else**: its legal actions are a single way on (a lead's route, a walk into a street case, a
 //   stop of a map) and nothing more: a page with one choice (WORDS.md rule 8), with the rule that forced the day.
 // - **A harder way beside a plain one**: a way to a fight of the elite tier (its lead's kind, its case's tier, its map
 //   stop's kind) offered with a plain way on the same board, so a player chooses the harder fight.
+//
+// A run on a map is read from its acts' maps, made as a run makes them, with no walk (`readMaps`).
 
-import type { Action, Game, GameState, LegalAction } from "../../../packages/core/src/index.ts";
-import { harderKinds, legalActions, mustFollow, newRun, seed, step } from "../../../packages/core/src/index.ts";
+import type { Action, Game, GameState, LegalAction, MapStop } from "../../../packages/core/src/index.ts";
+import { harderKinds, initialRun, legalActions, makeMap, mustFollow, newRun, seed, step } from "../../../packages/core/src/index.ts";
 
 /** A board with one way on and nothing else, where the walk met it. */
 export type LoneWay = {
@@ -74,8 +77,43 @@ function putOff(game: Game, fight: Pick): Pick {
   };
 }
 
+/** The game with every foe at 1 health: its fights end in a few plays, and its board is the game's own. */
+function feeble(game: Game): Game {
+  const enemies = Object.fromEntries(Object.entries(game.content.enemies).map(([id, e]) => [id, { ...e, hp: 1 }]));
+  return { ...game, content: { ...game.content, enemies: enemies as Game["content"]["enemies"] } };
+}
+
+/**
+ * A run on a map: its boards are its acts' maps, read whole without a walk (core run/map.ts `makeMap`, as
+ * `content.map-made` makes them): each stop's ways on, and the first row's from the start. The map goes on by itself
+ * from a stop with one way on and nothing else to do (days.ts `startDay`), so it shows no such page.
+ */
+function readMaps(game: Game, seeds: number): BoardRead {
+  const harder = new Set(harderKinds(game.content.map!));
+  let boards = 0;
+  let harderBeside = 0;
+  let harderOffered = 0;
+  for (let n = 1; n <= seeds; n++) {
+    const run = initialRun(game, { seed: seed(70_000 + n), difficulty: "regular" });
+    for (const act of game.content.acts) {
+      const map = makeMap(game, { ...run, act: act.act }, act.act);
+      const byId = new Map(map.stops.map((x) => [x.id, x]));
+      const choices = [map.stops.filter((x) => x.row === 0), ...map.stops.map((x) => x.to.map((t) => byId.get(t)).filter((y): y is MapStop => y !== undefined))];
+      for (const ways of choices.filter((w) => w.length > 0)) {
+        boards++;
+        const h = ways.filter((w) => harder.has(w.kind)).length;
+        if (h > 0) harderOffered++;
+        if (h > 0 && h < ways.length) harderBeside++;
+      }
+    }
+  }
+  return { runs: seeds, boards, lone: [], harderBeside, harderOffered };
+}
+
 /** Walks `seeds` runs on each difficulty and reads every board met. `fight` plays every screen but the board. */
-export function readBoards(game: Game, seeds: number, fight: Pick, steps = 3000): BoardRead {
+export function readBoards(played: Game, seeds: number, fight: Pick, steps = 3000): BoardRead {
+  if (played.content.map !== undefined) return readMaps(played, seeds);
+  const game = feeble(played);
   const pick = putOff(game, fight);
   const lone: LoneWay[] = [];
   let boards = 0;

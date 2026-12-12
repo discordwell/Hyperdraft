@@ -53,16 +53,17 @@ const check: Check = {
         fix: 'state oneWay: "on" in the content, so the run goes straight on to that fight from the step before as it does to a boss (the reward before it is where a client names the fight and the modules\' acts stand); or keep another way open that day',
       });
     }
+    const runs = game.content.map === undefined ? `${read.runs} walked runs` : `the act maps of ${read.runs} runs`;
     const harder = Object.values(game.content.cases).filter((c) => c.tier === "elite").length;
     if (harder > 0 && read.harderBeside === 0)
       faults.push({
         code: "content.harder-unoffered",
         path: "content",
-        message: `the content has ${harder} harder fights and no board of ${read.runs} walked runs (${read.boards} boards) offers one beside a plain way${read.harderOffered > 0 ? `: ${read.harderOffered} boards offer one alone` : ""}`,
+        message: `the content has ${harder} harder fights and no board of ${runs} (${read.boards} boards) offers one beside a plain way${read.harderOffered > 0 ? `: ${read.harderOffered} boards offer one alone` : ""}`,
         row: ROWS[1]!,
         fix: "let a harder fight's lead arrive while a plain one is open (its days, the act's elites), or stand a harder stop beside a plain one on the map, so a player chooses it",
       });
-    const evidence = `${read.runs} walked runs, ${read.boards} boards: ${read.lone.length} with one way and nothing else; ${read.harderBeside} offer a harder way beside a plain one (${read.harderOffered} offer one)`;
+    const evidence = `${runs}, ${read.boards} boards: ${read.lone.length} with one way and nothing else; ${read.harderBeside} offer a harder way beside a plain one (${read.harderOffered} offer one)`;
     return {
       check: check.id,
       state: faults.length > 0 || read.boards < 1 ? "fail" : "pass",
