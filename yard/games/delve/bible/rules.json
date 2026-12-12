@@ -299,7 +299,8 @@
       "text": "Everything heard goes on to the act's count: each ore dug and each ring. Each fight won adds 1 more noise to it, and a harder fight 2. Each later fight of the act opens a noise level higher for every 12 noise of it, with a tell on its first turn. The count starts again at each new act.",
       "kind": "exact",
       "examples": [
-        "act-count"
+        "act-count",
+        "harder-pay"
       ]
     },
     {
@@ -441,10 +442,14 @@
       "n": 12,
       "text": "A spike stands or is set beside the course, rings, and has no top. Light the Room and Struck Lode fire at every Work with no further act and add one to their number. Raise the Fold and Temper read a count and never grow with the Works that pass.",
       "rules": [
-        "course.spike"
+        "course.spike",
+        "course.fold-strike",
+        "course.temper-row"
       ],
       "examples": [
-        "spike-grows"
+        "spike-grows",
+        "fold-strike",
+        "temper-row"
       ]
     },
     {
@@ -479,7 +484,8 @@
         "noise.act-count"
       ],
       "examples": [
-        "act-count"
+        "act-count",
+        "harder-pay"
       ]
     },
     {
@@ -653,11 +659,15 @@
       "text": "Doing a thing twice is better than doing it once: every road's count rises, so the second of a kind adds more than the first, and the third more again.",
       "rules": [
         "course.count",
-        "course.tier"
+        "course.tier",
+        "course.fold-strike",
+        "course.temper-row"
       ],
       "examples": [
         "count-rises",
-        "tier-stacks"
+        "tier-stacks",
+        "fold-strike",
+        "temper-row"
       ]
     },
     {
