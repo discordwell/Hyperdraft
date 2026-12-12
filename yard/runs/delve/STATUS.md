@@ -28,7 +28,7 @@ Lanes: gameplay held by A2, graphics held by G2, words not made yet, harness not
 | A6 | pending | 1 | first |  | needs A5, A4 |  |
 | A7 | pending | 1 | first |  | needs A6 |  |
 | G1 | done, passed | 1 | first |  |  | - Report: run/results/G1/r1/p0/pilot.md. Left: the 20 fights' plates (G3). Asks: G1-story-pictures,  |
-| G2 | running | 1 | first |  |  |  |
+| G2 | running | 1 | first | 0 h |  | - 11:28 late notes read: 140 rows LN1..LN162. Placed at G2: LN121 (card.frame game), LN158 (tips on  |
 | G3 | pending | 1 | first |  | needs A4 |  |
 | G4 | pending | 1 | first |  | needs G2, G3 |  |
 | G5 | pending | 1 | first |  | lane graphics (G2) |  |
