@@ -450,6 +450,9 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
       if (s.overflowX === "visible" && s.overflowY === "visible") continue;
       const h = e as HTMLElement;
       if ((h.textContent ?? "").trim() === "") continue;
+      // Words kept for a screen reader and never drawn (a box of a pixel, clipped to nothing: ui/Offer.tsx `UNSEEN`)
+      // are not words cut: every trophy offer read as cut on its unseen separator (ask T7-unseen-cut, 2026-12-12).
+      if (h.clientWidth <= 1 && h.clientHeight <= 1) continue;
       if (h.scrollWidth > h.clientWidth + 1 || h.scrollHeight > h.clientHeight + 1) return true;
     }
     return false;

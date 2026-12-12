@@ -301,17 +301,17 @@
       }
     },
     "T7": {
-      "status": "running",
-      "round": 4,
+      "status": "ready",
+      "round": 6,
       "part": 0,
-      "role": "look-fix",
-      "why": "3 defects still open: screen.truth fails on the 10 moment frames (burst and the nine encounter-<case>-scare-<level> staging frames, 60 faults): the gate's truth.ts holds a moment frame's drawn intents to the step's last observation; HT mended only the frames runner.; screen.harder-way fails on run-6a at five sizes: the check reads the Hard room's pay against a plain Fight and the Stores together, so nothing is beyond whatever is drawn.; The map drawer's narrow column draws a room's four doors about 2.4 px apart: cramped, never on each other.",
+      "role": "premise",
+      "why": "a premise attack: T7 is at twice its plan in agent-hours",
       "work": [
-        "look-fix"
+        "solo"
       ],
-      "run": "wf_75e8c110-b39",
-      "started": "2026-12-12T04:20:39.745Z",
-      "progress": "2026-12-12T04:20:39.745Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-12T10:04:00.685Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -319,8 +319,8 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 2,
-        "premise": false,
+        "fix": 3,
+        "premise": true,
         "look": 1,
         "redo": 0,
         "amended": false,
@@ -329,7 +329,7 @@
         "flat": 0,
         "gap": null,
         "since": "2026-12-11T12:05:32.490Z",
-        "cost": null
+        "cost": "taken"
       },
       "listed": {
         "bands": [],
