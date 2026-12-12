@@ -21,6 +21,7 @@ import { Sym } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Rain, WholePicture, useAnim } from "./parts.tsx";
+import { Harrow } from "../stage/cinema.ts";
 import { guidedSession } from "./teach/guided.ts";
 import { variantShown } from "./variant.ts";
 
@@ -46,6 +47,7 @@ export function TitleBackdrop(props: { readonly region: string; readonly childre
           <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "24%", background: "linear-gradient(to bottom, transparent, var(--ground))" }} />
         </WholePicture>
         {rainsOn(bg) && <Rain width={1440} height={900} />}
+        <Harrow still={!anim} />
         <div className="col" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: COVER, padding: "56px 48px", gap: 0, background: "var(--panel)", borderRight: "var(--stroke) solid var(--line)" }}>
           {props.children}
         </div>

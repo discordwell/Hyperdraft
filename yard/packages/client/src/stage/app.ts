@@ -32,9 +32,12 @@ import { shadeStops } from "./shade.ts";
 import { RainLayer } from "./rain.ts";
 import type { MotionLevel } from "./rig.ts";
 import { sample } from "./rig.ts";
+import { street } from "./cinema.ts";
+import { settingOf } from "../assets/settings.ts";
 import type { StageScene } from "./scene.ts";
 
 export type StageDeps = {
+  readonly street?: HTMLCanvasElement | null;
   readonly clock: Clock;
   readonly timeline: Timeline;
   readonly env: Omit<DirectorEnv, "hasArt">;
@@ -182,6 +185,7 @@ export class StageApp {
   /** Images still loading: the plate, the Scene's picture, the figures' poses. */
   private readonly loading = new Set<Promise<unknown>>();
   private scene: StageScene | null = null;
+  private cinema: ReturnType<typeof street> | undefined;
   /** The picture on the canvas now, and the one being loaded to replace it. */
   private plateKey = "";
   private plateMirror = false;
@@ -500,6 +504,22 @@ export class StageApp {
     const rowK = d.fitRow(end, t);
     this.rowK = rowK;
     this.deps.onRowFit?.(end);
+    if (this.cinema === undefined && this.deps.street) this.cinema = street(this.deps.street, scene.plateKey);
+    const city = this.cinema;
+    const seconds = idles && level !== "off" ? now / 1000 : 0;
+    if (city) {
+      city.size();
+      const setting = settingOf(scene.caseId, scene.act);
+      const source = this.plate.texture.source.resource;
+      const usePlate = setting.place !== "street" && setting.place !== "district";
+      city.plate(usePlate && source instanceof HTMLCanvasElement ? source : null,
+        this.plate.x / scene.width, this.plate.y / scene.height,
+        this.plate.scale.x * this.plate.texture.width / scene.width, this.plate.height / scene.height);
+      this.plate.visible = false;
+      this.occluder.visible = false;
+      this.look.back.visible = false;
+      this.rain.root.visible = false;
+    }
     for (const r of d.rigs.values()) {
       const v = this.view(r.who);
       v.rowK = rowK;
@@ -510,6 +530,19 @@ export class StageApp {
       const body = s.body === null ? 0 : (s.body.rise + s.body.nod + s.body.waist) * r.height;
       idleKey += `${Math.round(s.x / IDLE_STEP)},${Math.round((r.height * s.sy) / IDLE_STEP)},${Math.round((r.height * s.rotation) / IDLE_STEP)},${Math.round((r.height * s.skew) / IDLE_STEP)},${Math.round(body / IDLE_STEP)};`;
       v.draw(r, s, { flash: this.flash, ink: this.ink }, light);
+      if (city && r.kind === "fighter") {
+        const unit = 5 / scene.height;
+        const height = r.height * (inRow(r) ? rowK : 1);
+        const left = (s.x + d.punchAt(t) - scene.width / 2) * unit;
+        const up = (scene.height / 2 - s.y - d.punchDownAt(t) + height * .5) * unit;
+        const strength = Math.abs(r.lunge.at(t)) / Math.max(1,height * .45);
+        const attack = level === "off" ? 0 : Math.min(1, strength + (/attack|strike|swing|punch|throw/.test(s.pose) ? .65 : 0));
+        const actor = city.place(String(r.who), r.who === "augie" ? "hero" : r.id, left, up, height * unit, seconds, attack, s.flash ? 1 : 0, 0, s.alpha, s.value);
+        actor.rotation.z = -s.rotation - s.skew * .45;
+        actor.scale.x *= s.sx;
+        actor.scale.y *= s.sy;
+        v.root.visible = false;
+      }
       // A figure seen through an opening stands behind the room: behind the plate's cut foreground and every fighter. The
       // one acting passes in front of anyone on its line.
       v.root.zIndex = depthOf(s.ground, r.clip !== null, scene.floor, r.who === lamp, t < r.homing);
@@ -528,6 +561,7 @@ export class StageApp {
     const floorTop = scene.augie.feet.y - scene.unit * 0.03;
     this.rain.draw(this.raining, now, scene.reducedMotion || !idles, { w: scene.width, h: Math.min(scene.height, p.y + p.h) }, { x0: scene.width * 0.04, x1: scene.width * 0.96, y0: floorTop, y1: Math.min(scene.bandTop, p.y + p.h) - scene.unit * 0.02 }, scene.width / 1440);
     this.fx.draw(t, d.fx, spots, scene, scene.reducedMotion);
+    city?.draw(seconds);
     return idleKey;
   }
 
@@ -622,6 +656,7 @@ export class StageApp {
 
   destroy(): void {
     this.destroyed = true;
+    this.cinema?.destroy();
     for (const v of this.views.values()) v.destroyed = true;
     this.rain.destroy();
     this.app.destroy(false, { children: true });
