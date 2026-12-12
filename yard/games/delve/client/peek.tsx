@@ -160,13 +160,17 @@ function RaisedFace(props: { readonly faced: Faced; readonly uid: number; readon
  * A card drawn with its peek: `children` is the card as the page draws it, `w` and `h` its size, `card` and `uid` what
  * it is (the uid the page draws it under: `Local.peek` names it), `o` the observation its face is read against. `side`:
  * where the peek stands, by the page's room (default right, or left where the card is in the window's right half); a
- * side that leaves the window gives way to the next (`peekAt`). The wrapper is a box of `w` by `h` that draws its card.
+ * side that leaves the window gives way to the next (`peekAt`). The wrapper is a box of `w` by `h` that draws its card;
+ * `face` sizes the raised face where the page draws the card as no card (default `w` by `h`).
  *
  * In a page drawn in the app's box (a browser) the open peek is drawn over the whole box, beside where the card stands;
  * drawn alone (a test's markup), it stands beside the card in the wrapper.
  */
-export function Peekable(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation; readonly w: number; readonly h: number; readonly side?: "left" | "right" | "above"; readonly children: ReactNode }): ReactNode {
+export function Peekable(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation; readonly w: number; readonly h: number; readonly side?: "left" | "right" | "above"; readonly face?: { readonly w: number; readonly h: number }; readonly children: ReactNode }): ReactNode {
   const store = useStore();
+  // The raised face's size: the card's own, or a card's where the page draws the card as no card (a forge's tile, 150 by
+  // 60: its raised face drawn in the tile's box cut its words 30 px past it with Names on; G2 integrator, 2026-12-12).
+  const size = props.face ?? { w: props.w, h: props.h };
   const snap = useSnap();
   const model = snap.model as unknown as Model;
   const open = (model.peek ?? null) === props.uid;
@@ -234,7 +238,7 @@ export function Peekable(props: { readonly card: CardFaceView; readonly uid: num
     const card = { x: (r.left - b.left) / k, y: (r.top - b.top) / k, w: r.width / k, h: r.height / k };
     const box = { w: host.offsetWidth, h: host.offsetHeight };
     const want: PeekSide = props.side ?? (card.x + card.w / 2 > box.w / 2 ? "left" : "right");
-    const p = peekAt(card, { w: props.w, h: props.h }, box, want, inTheWay(el, host, k));
+    const p = peekAt(card, size, box, want, inTheWay(el, host, k));
     if (at === null || at.host !== host || Math.abs(at.x - p.x) > 0.5 || Math.abs(at.y - p.y) > 0.5 || at.side !== p.side) setAt({ ...p, host });
   });
 
@@ -275,9 +279,9 @@ export function Peekable(props: { readonly card: CardFaceView; readonly uid: num
   const tier = props.card.tier + 1;
   const face =
     faced === null || under ? null : at !== null ? (
-      createPortal(<RaisedFace faced={faced} uid={props.uid} tier={tier} w={props.w} h={props.h} side={at.side} style={{ left: at.x, top: at.y }} box={(el) => (peek.current = el)} close={() => send(null)} />, at.host)
+      createPortal(<RaisedFace faced={faced} uid={props.uid} tier={tier} w={size.w} h={size.h} side={at.side} style={{ left: at.x, top: at.y }} box={(el) => (peek.current = el)} close={() => send(null)} />, at.host)
     ) : (
-      <RaisedFace faced={faced} uid={props.uid} tier={tier} w={props.w} h={props.h} side={props.side ?? "right"} style={inline(props.side ?? "right", props.w, props.h)} box={(el) => (peek.current = el)} close={() => send(null)} />
+      <RaisedFace faced={faced} uid={props.uid} tier={tier} w={size.w} h={size.h} side={props.side ?? "right"} style={inline(props.side ?? "right", props.w, size)} box={(el) => (peek.current = el)} close={() => send(null)} />
     );
   return (
     <span
@@ -298,7 +302,7 @@ export function Peekable(props: { readonly card: CardFaceView; readonly uid: num
   );
 }
 
-/** A peek drawn in its card's wrapper (no app box to stand in): beside the card on `side`. */
-function inline(side: PeekSide, w: number, h: number): CSSProperties {
-  return side === "right" ? { left: w + PEEK_GAP, top: 0 } : side === "left" ? { left: -(w + PEEK_GAP), top: 0 } : { left: 0, top: -(h + PEEK_GAP) };
+/** A peek of `face`'s size drawn in its card's wrapper, `w` wide (no app box to stand in): beside the card on `side`. */
+function inline(side: PeekSide, w: number, face: { readonly w: number; readonly h: number }): CSSProperties {
+  return side === "right" ? { left: w + PEEK_GAP, top: 0 } : side === "left" ? { left: -(face.w + PEEK_GAP), top: 0 } : { left: 0, top: -(face.h + PEEK_GAP) };
 }

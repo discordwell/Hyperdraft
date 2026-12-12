@@ -221,7 +221,7 @@ function ForgeButton(props: { readonly offer: ForgeOffer; readonly o: Observatio
       </ActionButton>
     );
   return (
-    <Peekable card={c} uid={c.uid as unknown as number} o={props.o} w={TILE.w} h={TILE.h}>
+    <Peekable card={c} uid={c.uid as unknown as number} o={props.o} w={TILE.w} h={TILE.h} face={CARD}>
       {/* The tile has no fill of its own, so its words take the page's light ink, not the button's, which is for mustard
           (T7 r9 integrator, 2026-12-11: the voxel skin's dark button ink drew the forge's names on the dark page unread). */}
       <ActionButton actionKey={offer.key} tip={tip} style={{ ...bare, ...tileLook(c.tier + 1), color: "var(--paper)" }}>
@@ -242,7 +242,7 @@ function ShortTile(props: { readonly raise: ForgeRaise; readonly o: DelveObs }) 
   const lacks = ore === null ? "" : `You need ${ore.n - have} more ${metalName(ore.metal)} ore for it. `;
   const tip = useTip({ title: words.title, line: `${lacks}${words.line}` });
   return (
-    <Peekable card={c} uid={c.uid as unknown as number} o={props.o.inner} w={TILE.w} h={TILE.h}>
+    <Peekable card={c} uid={c.uid as unknown as number} o={props.o.inner} w={TILE.w} h={TILE.h} face={CARD}>
       <span {...tip} role="img" aria-label={`${words.title}: ${lacks.trim()}`} data-raise-short={c.uid} style={{ ...tileLook(c.tier + 1), opacity: 0.5, borderStyle: "dashed" }}>
         <TileBody card={c} o={props.o.inner} to={c.tier + 1} ore={ore} price={props.raise.hub.price} />
       </span>
@@ -256,7 +256,7 @@ function RaisedTile(props: { readonly card: CardView; readonly o: Observation })
   const f = faceOf(c, c.uid, props.o);
   const tip = useTip({ title: `${c.name}, raised to ${metalName(c.tier)}`, line: `It reads now: ${f.said.line}` });
   return (
-    <Peekable card={c} uid={c.uid as unknown as number} o={props.o} w={TILE.w} h={TILE.h}>
+    <Peekable card={c} uid={c.uid as unknown as number} o={props.o} w={TILE.w} h={TILE.h} face={CARD}>
       <span {...tip} role="img" aria-label={`${c.name}, raised to ${metalName(c.tier)}`} data-raised={c.uid} className="display" style={{ ...tileLook(c.tier), border: "var(--stroke) dashed var(--focus)" }}>
         <Glyph name={f.face.glyph ?? "card"} size={30} />
         <span style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-md)" }}>

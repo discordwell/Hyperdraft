@@ -132,6 +132,17 @@ describe("a peek", () => {
     expect(peek).not.toContain("<button");
   });
 
+  // The frame `forge-peek` with Names on (G2 integrator, 2026-12-12): a forge tile's raised face was drawn in the tile's
+  // 150 by 60 box, and its words stood 30 px past it.
+  it("draws its raised face at a card's size where the page draws the card as a tile", () => {
+    const store = storeOf({ inner: REGULAR, row: [] });
+    peekOf(store, uid);
+    const tile = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Peekable, { card, uid, o, w: 150, h: 60, face: { w: 152, h: 212 }, children: createElement("div") })));
+    const peek = tile.slice(tile.indexOf('data-region="peek"'));
+    expect(peek).toContain("width:152px;height:212px");
+    expect(tile.slice(0, tile.indexOf('data-region="peek"'))).toContain("width:150px;height:60px");
+  });
+
   it("draws only for the card it was opened on, and none for a card with no next tier", () => {
     const store = storeOf({ inner: REGULAR, row: [] });
     const other = o.run.deck[1]!;
