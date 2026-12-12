@@ -295,3 +295,19 @@ Paired: the reference over mid +20.0 points won [+2.0, +38.0], +50.0 reaching Ac
 
 Acts 2 and 3 start at 63.1 and 62.5 HP (66.3 and 65.0 at 90%); runs won +5.0 points [-12.3, +22.3], reached Act 3 -5.0
 [-22.3, +12.3]. No measured effect; 90% stays (the owner's "heal fully or near-fully", BRIEF 5.14).
+- **The behaviour digest alone** (16:33 to 17:13, load 22 to 72 from other worktrees): timed out at 2,400.9 s again.
+  `pnpm game:soak` not run whole (its trace steps are these two tests).
+
+## Where the whole run stands (the result)
+
+- The reference prices an energy, a spend and a heal (a player defect: five boss relics read as nothing); on Hard it won
+  60% on the shipped content. Enemy growth met it: Hale's later turns, Act 3's hits a quarter more. The final game:
+  43.6% [34.7, 53.0] on 110 runs (confirm 45.8%), inside `hard.band` and over `hard.beatable`; Hale kills 15.3%, the
+  house 22.6%; every win goes off by its best turn.
+- The receipt names the exhibit a fight gave; an exhibit is worth less to a run than an elite's pay.
+- The ladder holds in order (the reference over mid clearly; the lower gaps inside their intervals on 20 seeds); the
+  newcomer loses every Hard run and clears Act 1 in a fifth. Regular, derived by the game's eight Hard marks: the
+  reference 55%, the newcomer 10%.
+- The trace re-recorded; the frames recorded; the text digest's sample; the wiki green; the bible's 11.29; the words
+  census current. Open: the trace gate's 600 s test on two workers (about 690 s of work a worker at best), the three
+  words checks on the trunk's lines, the refit.

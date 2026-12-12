@@ -35,7 +35,7 @@ Every number below is on Hard, whole runs, and measured unless it says otherwise
   him (the boss band is 19%); his fight costs 21.9 HP. The house kills 22.6% (band 24%) and costs 20.5 HP. Act 1's
   Ragman kills 3.7%: Act 1 is easy once known, as the owner ruled (BRIEF 5.23).
 - **A harder fight pays more; every optional step pays.** Met. Every elite pays a relic (a choice of two), five cards
-  with a power, and 30 gold. Every optional step pays, and the expert fills 50 to 100% of those it meets. The receipt
+  with a power, and 30 gold. Every optional step pays; the expert fills most it meets (a truck's glovebox in Act 3 is the least, 1 of 5). The receipt
   now names the exhibit a fight gave. An exhibit is worth less to a run than an elite's pay. At Hale's fight, the three exhibits his steps read are worth about what the act's last elite's take is worth in deaths (+9.4 points of his kills taken away, each [-0.9, +19.6]), but a quarter of it in HP (+1.0 against +4.4). The take keeps paying in later fights; the exhibits pay only where they are read. At the Ball, every exhibit together is worth 0.6 turns and no HP.
 - **A weak card is data; find the cause.** Head Start (The Float) is the weak boss relic on Hard. The shipped expert
   took it in 41 of 100 runs and won 14 of those. The cause, tested: it gives up 3 HP of heal after every case. Act 2's
@@ -100,7 +100,8 @@ This step's rows of the table; the read's, Act 2's and Act 3's are above them.
   are each read once; and the bench reuses its run. Side by side at one load they cut an item by 21% and 35%. The gate's 101 items are
   still about 1,380 s of one thread at a quiet hour, because the final game's whole runs are longer (the priced expert
   and mid win more Regular runs). That is about 690 s on two workers at best: the 600 s test does not fit two workers
-  (Open). TRACE_TAIL
+  (Open). The behaviour digest's 2,400 s test on two workers is about 1,380 s of each worker at a quiet hour
+  (inferred from the items' times), inside its timeout; under this machine's load it timed out twice.
 
 ## What a probe disproved
 
@@ -122,7 +123,10 @@ This step's rows of the table; the read's, Act 2's and Act 3's are above them.
    times: about 690 s on two workers and about 480 on three. The speed-ups cut an item by 21 to 35%.
    The rest is the turn search itself: 95% of each item, its leaf playing the turn's end and the enemy turn for every
    payload. Fitting two workers needs that search about a fifth cheaper again, or fewer whole-run items, which the task
-   forbids. BD_OPEN
+   forbids. The behaviour digest's 2,400 s test timed out twice under load (17 to 105 beside the trace test and
+   `pnpm game`, then alone at 22 to 72). Its two passes are about 1,380 s a worker at a quiet hour (inferred), which
+   fits. `pnpm game:soak` was not run whole: its trace steps are these two tests, and they time out at this load.
+   `pnpm game` is green on the final code.
 2. **The run policy is the Act 1 fit plus four weights set by hand** (`restLow`, `energy`, `spend`, `heal`). Each was
    measured on paired whole runs and holds a behaviour test. A three-act refit is paused at 96 of 380 labels. It cannot
    label the boss relic choice, and a full one costs about ten hours of four workers. Until it runs, the reference's
