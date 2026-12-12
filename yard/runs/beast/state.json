@@ -301,7 +301,7 @@
       }
     },
     "T7": {
-      "status": "ready",
+      "status": "running",
       "round": 3,
       "part": 0,
       "role": "look-fix",
@@ -309,9 +309,9 @@
       "work": [
         "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-12T00:57:55.041Z",
+      "run": "wf_977339b2-ed4",
+      "started": "2026-12-12T01:04:12.261Z",
+      "progress": "2026-12-12T01:04:12.261Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,

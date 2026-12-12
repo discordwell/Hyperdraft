@@ -362,3 +362,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: The reward page draws a view marked opening as the run's own first choice after the first fight's own rewards, and the map draws a stop of one thing or another as a choice on the board with no path on until it is made (harness HT 9310b95c1, c0fa01840).
 - placed: G4
+
+## LN127
+
+- at: 2026-12-12T01:03:57.445Z
+- by: maintainer
+- rule: Round 2's gate, read again on the merged harness, fails two checks, and both are this round's to mend first. screen.harder-way wants the word the game says for what a Hard room pays (LN124: the game's words state relic 'trophy'), drawn on that room. screen.truth still read the burst frame as round 2's gfx recorded it, before the shell's frames pass stopped holding a moment frame to its step's last numbers (4c46d1b5b): the round's own pnpm gfx remakes the record on the merged shell, and a truth fault left on burst after that is a finding of the round. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T7
