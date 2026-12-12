@@ -73,3 +73,25 @@ c17cf3b7d (item 6 core asks: HERO, JunkCardDef.says, EndTurnPayloads.name(fight)
 - T4-map-act-leads not built: ActDef's midpoint, elites and street are read by the wiki, the story lint, the scaffold's
   client, tools/words and delve's client and record; an optional field breaks other builders' typechecks.
 - Cell Nine reading running (scratch tools/cell-nine.ts, 1 slot); the trace gate waits for it (2 workers at most).
+
+## Readings, the long ones
+
+- Cell Nine (theory: fails as the game's, named by the looker's walk): the walk run-hard-1001515 by the expert, HT's
+  fence (10), one slot, 2,783 s: 7 fights, Cell Nine its fight 7, both players still going at turn 100, the board at
+  turn 84 the board at turn 82; the gate's fault names the walk. Right.
+- The probe's risk walks on beast (theory: they take dares where the old walks took none): plain greedy 0 dare cards
+  played; with the dare cards in the deck, greedy 7 taken, 2 lost; the empty payload each turn 4 taken, 3 lost, 2
+  forfeits landed; pen bursts 3. A throw planted in the dare's card op: passed before, fails now. The planted leaky
+  progress (beast's it.fails for T4-probe-held) still passes: bursts are reached, a held pen read across one is not.
+- The trunk moved while I worked (delve's A1 began; BRIEF 5.30; ledger rows LN135 to LN142): merged 04de54fec, rows.json
+  auto-merged, ledger check ok.
+- Suites after the merge: typecheck 37 clean; harness/test 511 (one red: probe-risk read a live game; rewritten on the
+  fixture, 43 green with live-games and mechanic-contract); screen 241; dry run 38; my packages 1318.
+- T3-wave-leaf built with a switch (tuning roomWaves): first try of its test read 0 (the root context's due overrode
+  the leaf's), then 38 against my hand count of 32 (the wave's health was not 14 + 26); the test reads the content now.
+
+## Finish
+
+- Trace gate: 101 items, 0 differ, identical (1 worker, 4,048 s). pnpm game four-dollars ok (472 s), stub ok, stub-map
+  ok. Merged the trunk twice (04de54fec, 0125c1249); typecheck 37 clean after both; delve's client tests 372 green on
+  this core. Report: yard/notes/harness-HU-b.md.

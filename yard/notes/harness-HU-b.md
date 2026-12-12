@@ -13,9 +13,9 @@ Scratch tools: `yard-hu-scratch/b/tools/`.
 | 1 | `fights.harder-pays` held at T5 as well as A4 and F1. `content.board-ways` (gate: T4, T5, A1, A4, F1, F6): whole runs walked through the engine with no page (a lead board's with every foe at 1 health and the hero's health topped up; a map's read from its maps), failing a day with one way and nothing else, and a harder fight no board offers beside a plain one. `content.card-words` (band, target `cards.words`, 40 words; ask T7-card-words-budget). `content.map-made` fails a map kind with no word. `content.act-seams` (gate: T5, A4, F1, F6). `screen.harder-way`, `screen.map-shows-ahead` and `screen.scene-shown` name the content's check when the content is the cause | `40c195467`, `f332d9583`, `0a4601119`, `1173473b8` |
 | 2 | A day of the lead board with one way and nothing else goes straight on where the content states `oneWay: "on"`, as a boss's day does; the lead's `leadGone` carries `straightOn` (rule 120, 132, or `one`). Absent, the board shows the page: the first game's play | `26af19550`, `f332d9583` |
 | 3 | The board's view of the act ahead (core `AheadView` on `BoardView.ahead`: today, the last day, each day to come whose fight the rules fix, the boss's last; `LeadView.harder`). `screen.map-shows-ahead` reads it on a lead board's run page that offers two ways or more, and "examined 0" on a game that travels fails. `screen.scene-shown` reads the seams between acts | `1173473b8` |
-| 4 | `fights.every-fight-ends` reads the runs people and lookers played: run logs (playtests/runlogs and the game's run folder) and the walks a looker names in the stage results, each long fight played from its own start by the run's own player and one five times as wide, judged as the measuring player's; a reading that did not read them is stale. `FightOut.cut`; the lab's win share and the routes count a cut fight apart from a loss | `c1db5a838` |
+| 4 | `fights.every-fight-ends` reads the runs people and lookers played: run logs (playtests/runlogs and the game's run folder) and the walks a looker names in the stage results, each long fight played from its own start by the run's own player and one five times as wide, judged as the measuring player's; a reading that did not read them is stale. `FightOut.cut`; the lab's win share and the routes count a cut fight apart from a loss | `c1db5a838`, `d0996362b` |
 | 5 | The census and the growth measure read untrusted, saying why, where the measuring player wins under `measure.least-wins` (5) at the point each reads. `players.wins-through` (gate: T5, A3, A6, F3). `sim:growth` reads a person's runs of the same build alone; `players.growth-use` (advisory) | `bb9e3f371` |
-| 6 | In the core: `HERO`, `JunkCardDef.says`, `EndTurnPayloads.name(…, fight)`, `run.carried(…, fight)`, a map's cold-open kind deals `run.coldOpen` first. `mechanic.contract`'s probe walks the risk module's cards | `c17cf3b7d`, `9717a1862`, `dd2901e32` |
+| 6 | In the core: `HERO`, `JunkCardDef.says`, `EndTurnPayloads.name(…, fight)`, `run.carried(…, fight)`, a map's cold-open kind deals `run.coldOpen` first. The leaf prices a room's wave where a game states `roomWaves`. `mechanic.contract`'s probe walks the risk module's cards | `c17cf3b7d`, `9717a1862`, `d0996362b`, `77520239f`, `dd2901e32`, `bb31c419c` |
 
 ## 1. What each screen gate reads of the content and the core
 
@@ -79,7 +79,7 @@ its board's `ahead`: the act's boss and last day, and the midpoint's and the har
 | `content.act-seams` | first passes, second fails | pass, 2 seams shown | fail, 2 seams bare | one act: nothing yet |
 | `screen.map-shows-ahead` (lead board) | first and second fail | fails (v1 boards declare nothing) | fails 60 run pages | unchanged: every run page declares its map |
 | `screen.scene-shown` (seams) | second fails | v1: map scenes only, as before | fails 2 seams | unchanged |
-| `players.wins-through` | second fails | not read (no census at hand) | fails: HT's check read 0 of 200 on T5 r10 | not read |
+| `players.wins-through` | second fails | not read (no census on the trunk) | would fail: HT's check read its measuring player at 0 of 200 on T5 r10 (not read again here) | not read |
 | `fights.every-fight-ends`, recorded runs | Cell Nine fails from the looker's walk | (see 4) | | (see 4) |
 
 ## 4. Long fights from the runs people and lookers played
@@ -133,7 +133,6 @@ Answered, each for every game (the commands for the session, from `yard/` on the
 - `pnpm yard ask --game beast --answer T4-probe-dares --by "harness HU" --how "harness HU-b (dd2901e32): mechanic.contract's probe walks twice with every card the risk module reads in the deck (greedy, and the empty payload each turn); on beast's pack they take, lose and bill dares, and a throw planted in the dare's card fails the gate"`
 - `pnpm yard ask --game beast --answer T7-cold-open-plan --by "harness HU" --how "harness HU-b (c17cf3b7d): a map kind whose pool is the act's cold opens deals run.coldOpen first, so a run opens on the cold open its profile and replay name"`
 - `pnpm yard ask --game beast --answer T7-junk-words --by "harness HU" --how "harness HU-b (c17cf3b7d): JunkCardDef.says carries what the card is for; the chassis's card text reads it (builder C's render) and the game states its line"`
-
 - `pnpm yard ask --game delve --answer T3-wave-leaf --by "harness HU" --how "harness HU-b (d0996362b): where a game's tuning states roomWaves: true, the searching players' leaf prices a wave a cleared room brings as foes already in the room (sim eval.ts wavesToCome), so felling the last foe is never a loss; absent, the first game's leaf is unchanged"`
 
 Not answered, each the harness's:
@@ -183,7 +182,8 @@ Not answered, each the harness's:
 
 ## What each live game must change at its next stage
 
-- **The second game (delve), at A1:** state `oneWay: "on"` in its content and take out `client/engine.tsx`
+- **The second game (delve), now in A1 and G1 on the trunk** (its A1 began while this unit ran; these gates reach it at
+  its next A1 gate once merged). At A1: state `oneWay: "on"` in its content and take out `client/engine.tsx`
   `packStep` and `onlyWay` (its `nextFight` steps the core's `step`, which now goes straight on); write a closing or an
   opening at each seam between its acts (`content.act-seams`); say its six long cards in fewer words
   (`content.card-words`); hand its run layer the board's `ahead` and draw the act's boss and its forced days by name
@@ -199,4 +199,20 @@ Not answered, each the harness's:
 
 ## Suites at the final head
 
-SUITES
+At the final head (after the trunk's merges `04de54fec` and `0125c1249`; the second brought only the second game's
+art, client and records, BRIEF 5.31 and ledger rows), at most two workers:
+
+- `pnpm typecheck`: 37 projects clean.
+- **The first game's trace gate: 101 items, 0 differ, identical** (`node packages/sim/bin/trace.ts --workers 1`, 4,048 s,
+  on the code with every engine and player change of this unit). Its trace did not move. The text digest's sample holds
+  (`pnpm game --game four-dollars --workers 2`: ok in 472 s; fast tests 5,102 passed, 4 expected fails; the wiki check
+  375 pages).
+- `pnpm game --game stub --workers 1`: ok (two files timed out under load and passed alone: intake bind, story).
+  `pnpm game --game stub-map --workers 1`: ok.
+- My packages' fast tests (core, sim, players, mechanics, discover): 1,318 passed; the leaf, growth and door-heads
+  files again after the last changes: green.
+- `harness/test`: 512 passed (66 files). `harness/checks/screen/test`: 241 passed. `harness/test/dryrun`: 38 of 38.
+  `harness/brief/test`: 91.
+- The second game's client tests (`games/delve/client`, on this head's core): 372 passed, 1 expected fail. The third
+  game's tests: 335 passed, 2 expected fails (its probe-held test still an expected fail).
+- `pnpm yard ledger check`: ok.
