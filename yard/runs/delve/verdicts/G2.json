@@ -3,12 +3,12 @@
   "ran": {
     "stage": "G2"
   },
-  "at": "2026-12-12T18:40:42.028Z",
+  "at": "2026-12-12T19:11:39.503Z",
   "machine": {
     "mechanicsHash": "bef52134ae7e1e21",
     "contentHash": "791f722418d71e91",
-    "commit": "b8ddf2f9101a",
-    "load": 59.7
+    "commit": "be5a05be4910",
+    "load": 94.45
   },
   "plan": {
     "source": "yard/games/delve/bible/plan.ts",
@@ -128,8 +128,8 @@
         "seeds": "none",
         "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "791f722418d71e91",
-        "commit": "b8ddf2f9101a",
-        "load": 59.7
+        "commit": "be5a05be4910",
+        "load": 94.45
       },
       "faults": [],
       "evidence": "9843 pages: 23 card kinds in 20 places, each in hand, laid or played, and offered, at two sizes; 0 pages failed"
@@ -145,8 +145,8 @@
         "seeds": "none",
         "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "791f722418d71e91",
-        "commit": "b8ddf2f9101a",
-        "load": 59.7
+        "commit": "be5a05be4910",
+        "load": 94.45
       },
       "faults": [],
       "evidence": "9843 pages: 23 card kinds in 20 places, each in hand, laid or played, and offered, at two sizes; 110123 claims read, 110123 held to the engine's step, 0 not, 0 unread"
@@ -162,8 +162,8 @@
         "seeds": "none",
         "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "791f722418d71e91",
-        "commit": "b8ddf2f9101a",
-        "load": 59.7
+        "commit": "be5a05be4910",
+        "load": 94.45
       },
       "evidence": "32 of 32 lines marked, from yard/harness/reference/parity.json (15) and docs/yard/delve/research/parity.json (17)"
     },
@@ -178,8 +178,8 @@
         "seeds": "none",
         "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "791f722418d71e91",
-        "commit": "b8ddf2f9101a",
-        "load": 59.7
+        "commit": "be5a05be4910",
+        "load": 94.45
       },
       "faults": [],
       "evidence": "485 pages (97 frames at 5 sizes), client build bccc4dcbc6ec, walker b66cab81f469; no fault; 40 pages drawn with Names on read too; allowed on 15 pages: a control scrolled out of view inside a scroller that ends inside the window: text:Brace # #~# (30), text:Drystone Wall # # +# (15), text:Lampstone # (15), text:Read the Grain # +# →→ (10)"
@@ -195,8 +195,8 @@
         "seeds": "none",
         "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "791f722418d71e91",
-        "commit": "b8ddf2f9101a",
-        "load": 59.7
+        "commit": "be5a05be4910",
+        "load": 94.45
       },
       "entries": [],
       "evidence": "485 pages, client build bccc4dcbc6ec, walker b66cab81f469; no control under another (advisory: a list, it blocks nothing)"
@@ -212,8 +212,8 @@
         "seeds": "none",
         "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "791f722418d71e91",
-        "commit": "b8ddf2f9101a",
-        "load": 59.7
+        "commit": "be5a05be4910",
+        "load": 94.45
       },
       "faults": [],
       "evidence": "485 pages (97 frames at 5 sizes), client build bccc4dcbc6ec, walker b66cab81f469; no fault; 485 pages drawn on the shell: 0 dress parts and 55 lines said over a stage read; 0 pages of a game's own client, which has no frame"
@@ -229,8 +229,8 @@
         "seeds": "none",
         "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "791f722418d71e91",
-        "commit": "b8ddf2f9101a",
-        "load": 59.7
+        "commit": "be5a05be4910",
+        "load": 94.45
       },
       "faults": [],
       "evidence": "485 pages (97 frames at 5 sizes), client build bccc4dcbc6ec, walker b66cab81f469; no fault; 275 fight pages read; the least tallest figure stands 30.3% of its screen's height (the line 20.8%)"
@@ -246,8 +246,8 @@
         "seeds": "none",
         "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "791f722418d71e91",
-        "commit": "b8ddf2f9101a",
-        "load": 59.7
+        "commit": "be5a05be4910",
+        "load": 94.45
       },
       "faults": [],
       "evidence": "485 pages (97 frames at 5 sizes), client build bccc4dcbc6ec, walker b66cab81f469; no fault; 625 intent chips and 120 status chips read"
@@ -263,8 +263,8 @@
         "seeds": "none",
         "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "791f722418d71e91",
-        "commit": "b8ddf2f9101a",
-        "load": 59.7
+        "commit": "be5a05be4910",
+        "load": 94.45
       },
       "faults": [],
       "evidence": "485 pages (97 frames at 5 sizes), client build bccc4dcbc6ec, walker b66cab81f469; no fault; 0 cards in reach read under a pending choice; 1430 cards in reach read on a play turn, the least shown 1"
@@ -280,8 +280,8 @@
         "seeds": "none",
         "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "791f722418d71e91",
-        "commit": "b8ddf2f9101a",
-        "load": 59.7
+        "commit": "be5a05be4910",
+        "load": 94.45
       },
       "faults": [],
       "evidence": "485 pages (97 frames at 5 sizes), client build bccc4dcbc6ec, walker b66cab81f469; no fault; 55 pages offer ways on; a harder way on 15 of them"
@@ -297,8 +297,8 @@
         "seeds": "none",
         "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "791f722418d71e91",
-        "commit": "b8ddf2f9101a",
-        "load": 59.7
+        "commit": "be5a05be4910",
+        "load": 94.45
       },
       "faults": [],
       "evidence": "485 pages (97 frames at 5 sizes), client build bccc4dcbc6ec, walker b66cab81f469; no fault; 50 run pages declare the act's map; 515 stops ahead read, 0 of them hidden on purpose (shown as unknown)"
@@ -314,8 +314,8 @@
         "seeds": "none",
         "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "791f722418d71e91",
-        "commit": "b8ddf2f9101a",
-        "load": 59.7
+        "commit": "be5a05be4910",
+        "load": 94.45
       },
       "faults": [],
       "evidence": "485 pages (97 frames at 5 sizes), client build bccc4dcbc6ec, walker b66cab81f469; no fault; 5 pages of the new-run page; one tuning: no choice of tuning offered"
@@ -331,8 +331,8 @@
         "seeds": "none",
         "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "791f722418d71e91",
-        "commit": "b8ddf2f9101a",
-        "load": 59.7
+        "commit": "be5a05be4910",
+        "load": 94.45
       },
       "faults": [],
       "evidence": "485 pages (97 frames at 5 sizes), client build bccc4dcbc6ec, walker b66cab81f469; no fault; 0 pages with a pending choice; disabled and listed, not failed (they move nothing on): Undo (Undo) (300), Chisel 1 5 far +1 → (Chisel) (5), Dazzle 1 6 (Dazzle) (5), Sledge 1 12 all (Sledge) (5)"
@@ -348,8 +348,8 @@
         "seeds": "none",
         "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "791f722418d71e91",
-        "commit": "b8ddf2f9101a",
-        "load": 59.7
+        "commit": "be5a05be4910",
+        "load": 94.45
       },
       "faults": [],
       "evidence": "8 screens, 4116 frames, swept 1024x768 > 1280x720 > 1440x900 > 1920x1080 > 2560x1440 > 1024x768 at 2026-12-12T18:28:23.811Z, client build bccc4dcbc6ec; no fault; live plants: resize-blank fails blank; resize-stale fails fresh; resize-jump fails jump"
@@ -365,8 +365,8 @@
         "seeds": "none",
         "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "791f722418d71e91",
-        "commit": "b8ddf2f9101a",
-        "load": 59.7
+        "commit": "be5a05be4910",
+        "load": 94.45
       },
       "faults": [],
       "evidence": "485 pages (97 frames at 5 sizes), client build bccc4dcbc6ec, walker b66cab81f469; no fault; 15 scenes declared by row and at the acts' seams; 10 pages play one, 10 of them draw it"
@@ -382,8 +382,8 @@
         "seeds": "none",
         "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "791f722418d71e91",
-        "commit": "b8ddf2f9101a",
-        "load": 59.7
+        "commit": "be5a05be4910",
+        "load": 94.45
       },
       "faults": [],
       "evidence": "485 pages (97 frames at 5 sizes), client build bccc4dcbc6ec, walker b66cab81f469; no fault; the faintest text 3.75:1 (\"Hidden\", names-faces @1280x720) against a floor of 2.5:1; 1159 of 18613 runs not measured (a colour not opaque, too small or covered to sample: the readers judge those, and words inside a canvas or a picture)"
@@ -399,8 +399,8 @@
         "seeds": "none",
         "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "791f722418d71e91",
-        "commit": "b8ddf2f9101a",
-        "load": 59.7
+        "commit": "be5a05be4910",
+        "load": 94.45
       },
       "faults": [],
       "evidence": "485 pages (97 frames at 5 sizes), client build bccc4dcbc6ec, walker b66cab81f469; no fault; the smallest text by size: 1024x768 8.06 px (floor 8), 1280x720 7.56 px (floor 7.5), 1440x900 8.93 px (floor 8), 1920x1080 10.71 px (floor 9.5), 2560x1440 14.28 px (floor 13); with Names on (40 pages): 1024x768 8.66 px, 1280x720 8.12 px, 1440x900 8.66 px, 1920x1080 10.4 px, 2560x1440 13.86 px"
@@ -416,8 +416,8 @@
         "seeds": "none",
         "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "791f722418d71e91",
-        "commit": "b8ddf2f9101a",
-        "load": 59.7
+        "commit": "be5a05be4910",
+        "load": 94.45
       },
       "faults": [],
       "evidence": "485 pages (97 frames at 5 sizes), client build bccc4dcbc6ec, walker b66cab81f469; no fault; 5530 controls read on 485 pages drawn on the shell; 0 pages of a game's own client, whose walker reads no tooltip"
@@ -433,8 +433,8 @@
         "seeds": "none",
         "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "791f722418d71e91",
-        "commit": "b8ddf2f9101a",
-        "load": 59.7
+        "commit": "be5a05be4910",
+        "load": 94.45
       },
       "faults": [],
       "evidence": "485 pages (97 frames at 5 sizes), client build bccc4dcbc6ec, walker b66cab81f469; no fault; 485 pages: 870 figures and 1575 controls with an action held to the state; 0 pages whose facts say nothing of the state"
@@ -450,8 +450,8 @@
         "seeds": "none",
         "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "791f722418d71e91",
-        "commit": "b8ddf2f9101a",
-        "load": 59.7
+        "commit": "be5a05be4910",
+        "load": 94.45
       },
       "entries": [],
       "evidence": "485 pages, client build bccc4dcbc6ec, walker b66cab81f469; 0 over their screen's budget (advisory: a list, it blocks nothing)"
@@ -467,8 +467,8 @@
         "seeds": "none",
         "mechanicsHash": "bef52134ae7e1e21",
         "contentHash": "791f722418d71e91",
-        "commit": "b8ddf2f9101a",
-        "load": 59.7
+        "commit": "be5a05be4910",
+        "load": 94.45
       },
       "faults": [],
       "evidence": "485 pages (97 frames at 5 sizes), client build bccc4dcbc6ec, walker b66cab81f469; no fault; 275 fight pages, the most words at rest 24 against 30"

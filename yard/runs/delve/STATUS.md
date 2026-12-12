@@ -22,7 +22,7 @@ Lanes: gameplay held by A3, graphics held by G2, words not made yet, harness not
 | T8 | done, passed | 3 | following |  |  |  |
 | A1 | done, passed | 2 | fix |  |  | - Report written: results/A1/r2/p0/verifier.md. Late notes at last read: 140 rows, last LN162. |
 | A2 | done, passed | 1 | first |  |  | - 12:37 done. countsOne shared (forge.ts export, runs.ts import); delve suite 746 pass. Final late-n |
-| A3 | running | 1 | first | 4.8 h (over 3 h) |  | - after the fit: Rope and Bell close join, Dovetail footing point, Drive Home/overflow rule words, n |
+| A3 | running | 1 | first | 5.3 h (over 3 h) |  | - after the fit: Rope and Bell close join, Dovetail footing point, Drive Home/overflow rule words, n |
 | A4 | pending | 1 | first |  | needs A3 |  |
 | A5 | pending | 1 | first |  | needs A4 |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |

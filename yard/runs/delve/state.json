@@ -684,13 +684,13 @@
       "round": 2,
       "part": 0,
       "role": "look-fix",
-      "why": "open items name what is not there: screen.clipping fails at 2560x1440 on the shell's card fit: Burst the Vein and Read the Grain on names-faces, and Drystone Wall on the Names-on fight, 1.33 px past their box (the base's three faces). It waits on the trunk's fit, 623728783, which the stage's end merges (LN168). (gives late note LN168 as its reason: a note adds work to a round and never excuses a finding, so take it)",
+      "why": "1 defect still open: gfx:input fill.spec and names.spec at 5 sizes fail on the shell's card fit (Drystone Wall on fight, Raise the Fold on names-faces). These are p0's same six, and the trunk's fit mends them.",
       "work": [
         "look-fix"
       ],
       "run": null,
       "started": null,
-      "progress": "2026-12-12T18:23:19.028Z",
+      "progress": "2026-12-12T18:52:50.254Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -698,9 +698,9 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 1,
+        "fix": 0,
         "premise": false,
-        "look": 0,
+        "look": 1,
         "redo": 0,
         "amended": false,
         "band": 0,
@@ -712,7 +712,15 @@
       },
       "listed": {
         "bands": [],
-        "defects": [],
+        "defects": [
+          "A forge raise on the rest's page or the run page can leave the page with one way on and nothing else, a page with one choice (looker-rules 1). Arriving with no raise in reach already goes straight on (core startDay). (waits on ask G2-after-raise)",
+          "After the trader's removal with no card in reach, her page offers Leave alone. It shows the card taken out (frame trader-removed), then the one way on. (waits on ask G2-fence-one-way)",
+          "The fight stays live under an open drawer: a lay and Work play under the deck drawer (looker-screen 5). (waits on ask G2-drawer-inert)",
+          "A plottable stop's tooltip on the map does not say that a press marks it (looker-rules 8). (waits on ask G2-plot-tip)",
+          "The map's key changes its order between visits within a run (looker-first-timer F10). (waits on ask G2-map-key-order, G2-map-key)",
+          "Wren's own line in a row scene (the Great Tor's, 'I can hear it breathing.') is drawn as narration with no tab (looker-first-timer F6). (waits on ask G2-scene-narrated)",
+          "With Names on at 1024 and 1280, the shell's card fit squeezes card pictures to a strip (looker-first-timer F12). (waits on ask G2-names-art)"
+        ],
         "pictures": [],
         "advisories": []
       }
