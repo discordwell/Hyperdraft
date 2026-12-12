@@ -15,6 +15,12 @@
 // to the right (ask T5-alone-line), `Beside` and `Scale` (asks T4-beside, T4-road-ops, T5-fold-chip, T5-beside-marks),
 // their `VALUE` fields, the glyphs they need, a harder way's pay (screen.harder-way), the voxel `Material` and `BuiltLook`
 // (LN108), the composed screens of the voxel places, and the intro's three pictures (`INTRO_PANELS`).
+//
+// G2 (the G2 architect, 2026-12-12; run/results/G2/r1/p0/architect.md) grows the slice to the whole screen list
+// (bible/screens.json): the fixtures a frame stands on before the content exists (`FixtureId`, fixtures.ts), the local
+// state of a card's peek, the first-time hints and the credits (`Local`, `Msg`), the run's
+// counts (`RunCounts`), the drawers by name (`DRAWER`), the new frames (`FRAME`, parity.ts), their controls, values and
+// glyphs, and the rest's picture (`HOUSE_ART`).
 
 import type { Action, EndingPanel, Game, GameEvent, GameState, HubView, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, StageScene } from "../../../packages/shell/src/game.ts";
@@ -35,7 +41,22 @@ export type { CourseView, Fire, Laid, NoiseView, OreByMetal, Place };
  * act's closing, then the next act's opening), kept until the pack's next step, as the core keeps a row's scene until
  * the player's next action, so a save taken on them shows them again (A1 r2, 2026-12-12, LN162). Absent: none.
  */
-export type DelveState = { readonly inner: GameState; readonly row: readonly Laid[]; readonly seam?: readonly EndingPanel[] };
+export type DelveState = { readonly inner: GameState; readonly row: readonly Laid[]; readonly seam?: readonly EndingPanel[]; readonly fixture?: FixtureId };
+
+/**
+ * G2 (the architect, 2026-12-12): the screens are built on fixtures before the content exists (harness/stages/G2.md;
+ * G4.wire.md: "the screens built on fixtures"). A fixture is content a scripted frame stands in for until the pack holds
+ * it, by its id (fixtures.ts `FIXTURES`): the engine observes and steps a state that names one against the pack with
+ * that content added (fixtures.ts `fixtureGame`), and against the pack alone otherwise. No state the engine makes
+ * (`newRun`, `step` from a state with none) names one, so a played or recorded run never meets a fixture; a step from a
+ * state that names one keeps it, so a frame's control can be pressed.
+ *
+ * - `keepsakes`: the keepsakes the story carries (story 6.3; mechanic synthesis 7.1, A3's to write), as relics whose
+ *   words are their `says`: the bar's keepsakes, a harder fight's keepsake, a boss's one of three, a cache in the ground.
+ * - `piece`: a pool piece's opening line on a fight that has none (story section 7; A4's to write): the event screen.
+ */
+export const FIXTURE_IDS = ["keepsakes", "piece"] as const;
+export type FixtureId = (typeof FIXTURE_IDS)[number];
 
 /**
  * What a player does. In a fight waiting on its row: lay a hand card on a block, lift a laid card back to the hand, or
@@ -287,6 +308,22 @@ export type Local = {
   readonly scene: number;
   /** The health a rest just taken mended, while the page it left stands (0: none). */
   readonly rested: number;
+  /**
+   * G2: the card whose next tier is shown on its peek (peek.tsx), by the uid the page draws it under: opened by a
+   * right-click or a long press on the card (L118, the owner: "when I right-click on a card, I should be able to see the
+   * upgraded version") or a frame's `peek:<uid>` tag, closed by Escape, a press elsewhere or any step. Absent or null:
+   * none. A forge's raise and the trader's removal are read this way before they are taken (L119: a scarce action is
+   * opened, read and left without spending it), since a gesture is one press (page.ts `Gesture`).
+   */
+  readonly peek?: number | null;
+  /**
+   * G2: the first-time hints this save has been through (hints.tsx `HINTS`), each gone once the player has done what it
+   * says (hints.tsx `hintsAfter`, read on every step), and kept over a reload (`Slice.kept`). A hint never shows again on
+   * the device once the shell keeps a game's device-wide flags (ask G2-device-flags); until then a new run shows them again.
+   */
+  readonly hintsDone?: readonly HintId[];
+  /** G2: on a won run's ending, past its pictures and its summary: the credits, then the title. Absent: false. */
+  readonly credits?: boolean;
 };
 /**
  * The title over a fight's stage as it opens: the act and its place when the step began an act ("Act two", "The
@@ -295,7 +332,45 @@ export type Local = {
 export type Opening = { readonly over: string | null; readonly title: string; readonly n: number };
 /** A card the forge raised: its uid and its new tier, and how many offers the forge held before the raise. */
 export type Raised = { readonly uid: number; readonly tier: number; readonly offers: number };
-export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "scene" } | { readonly t: "rested"; readonly heal: number };
+export type Msg =
+  | { readonly t: "aim"; readonly card: number }
+  | { readonly t: "drop" }
+  | { readonly t: "scene" }
+  | { readonly t: "rested"; readonly heal: number }
+  // G2: a card's peek opened (its uid) or closed (null); the credits.
+  | { readonly t: "peek"; readonly card: number | null }
+  | { readonly t: "credits" };
+
+/**
+ * G2: a first-time hint (screens.json, First-time hints: "Hints inside the first night's fight and the first dig. Each
+ * goes when done and never shows again on that device"). hints.tsx `HINTS` holds each one's words and what does it.
+ */
+export const HINT_IDS = ["lay", "work", "dig"] as const;
+export type HintId = (typeof HINT_IDS)[number];
+/**
+ * A hint as a page draws it: its id, its words (one sentence, held to WORDS.md and counted at rest), and where it points:
+ * a block of the course, the hand, Work, or the seam's face (`DROP.block`, `ZONE.hand`, `CONTROL.work`, `face`).
+ */
+export type Hint = { readonly id: HintId; readonly words: string; readonly at: "hand" | "work" | "face" | { readonly block: number } };
+
+/**
+ * G2: the run's counts, for the statistics drawer (stats.tsx; screens.json, Pause and statistics: "blocks dug, fights,
+ * nights held, keepers beaten, the deepest row"), each read off the observation and never kept by the page. `fights`
+ * and `harder`: the fights and the harder fights won over the run, null until the observation holds the cases closed
+ * (ask G2-run-counts; the act's map holds only this act's). `dug`: the ore dug over the run, null until the course's run
+ * state counts it (ask G2-dug-count). A count that is null is not drawn. Every fight is a night (story 5.1), so nights
+ * held are the fights won.
+ */
+export type RunCounts = {
+  readonly fights: number | null;
+  readonly harder: number | null;
+  readonly keepers: number;
+  readonly act: number;
+  /** The deepest row reached in this act, from 1. */
+  readonly row: number;
+  readonly dug: number | null;
+};
+export const COUNTS = ["fights", "harder", "keepers", "act", "row", "dug"] as const satisfies readonly (keyof RunCounts)[];
 
 export type Model = {
   readonly obs: DelveObs | null;
@@ -308,6 +383,10 @@ export type Model = {
   readonly healed?: number;
   readonly scene: number;
   readonly rested: number;
+  /** G2: as `Local`'s; absent: none. */
+  readonly peek?: number | null;
+  readonly hintsDone?: readonly HintId[];
+  readonly credits?: boolean;
   readonly shell: ShellState;
 };
 
@@ -357,7 +436,19 @@ export const ZONE = {
 export const DROP = { block: (at: number) => `block:${at}` } as const;
 
 /** Named controls (`data-control`) that take no action key of their own. Every other control carries its action's key. */
-export const CONTROL = { work: "work", deck: "deck", toTitle: "to-title", draw: "draw-pile", discard: "discard-pile" } as const;
+export const CONTROL = {
+  work: "work",
+  deck: "deck",
+  toTitle: "to-title",
+  draw: "draw-pile",
+  discard: "discard-pile",
+  // G2: the statistics drawer's button on the run bar (stats.tsx); the won ending's way on to the credits.
+  stats: "stats",
+  credits: "credits",
+} as const;
+
+/** G2: the game's drawers by name (Views.drawers; index.tsx `words.drawers` names each). The shell adds its settings. */
+export const DRAWER = { deck: "deck", draw: "draw", discard: "discard", stats: "stats" } as const;
 
 /**
  * The numbers the screen shows, by the field its `data-value-of` names, beside the shell's own for a figure
@@ -399,6 +490,11 @@ export const VALUE = {
    * card has (LN114: a hand card's width is its cost mark, held by page.says-true to what a lay takes).
    */
   free: "free",
+  /** G2: the act and the row of the act's map the run stands on, from 1, as the run bar draws them (the depth). */
+  act: "act",
+  row: "row",
+  /** G2: a count of the run's, by its name (shape.tsx `RunCounts`), as the statistics drawer draws it. */
+  count: (name: keyof RunCounts) => `count:${name}`,
 } as const;
 
 /**
@@ -429,6 +525,10 @@ export const GLYPHS = [
   // between fights; round 9: a way on shut by rock (B5.27-run-page), and a relic a fight pays; A1 r2 (2026-12-12,
   // LN162): the act's boss on its map
   "fight", "elite", "on", "forge", "card", "shut", "relic", "boss",
+  // G2 (2026-12-12): the run bar's depth (the act and its row); the statistics drawer; a first-time hint's mark; the
+  // house (a rest at the bunk); a keeper's thing the kit holds (content/kit.ts); a card's next tier on its peek. Each
+  // stands in glyphs.tsx as a placeholder until the look unit draws it.
+  "depth", "stats", "hint", "house", "kit", "peek",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
 
@@ -473,7 +573,45 @@ export const FRAME = {
   rowScene: "row-scene",
   seam: "seam",
   ending: "ending-panels",
+  // G2 (the architect, 2026-12-12): a frame that opens each screen of the screen list (bible/screens.json) that no frame
+  // opened before (parity.ts `PARITY` names the frames of every line marked ours or changed; test/screens.test.tsx holds
+  // each to the script). Those on a fixture say so in their state (`DelveState.fixture`).
+  /** The run bar holding everything it can: gold, every metal of ore, keepsakes (fixture), the act and its row. */
+  barFull: "bar-full",
+  /** Act 3's run bar with the kit's pieces the keepers gave (content/kit.ts), and the keystone. */
+  barKit: "bar-kit",
+  /** The statistics drawer (pause and statistics), opened from the run bar on the run page. */
+  stats: "stats",
+  /** The shell's settings drawer opened on the run page: the pause. */
+  pause: "pause",
+  /** The deck drawer opened from the run page (the deck and the pack read at a glance between fights). */
+  deckRun: "deck-run",
+  /** A card's next tier shown on its peek: in the deck drawer, in the hand, and on a reward. */
+  deckPeek: "deck-peek",
+  fightPeek: "fight-peek",
+  rewardPeek: "reward-peek",
+  /** A harder fight's reward offering a keepsake beside its card (fixture `keepsakes`). */
+  rewardKeepsake: "reward-keepsake",
+  /** After a boss: one of three keepsakes, or none (fixture `keepsakes`). */
+  bossKeepsakes: "boss-keepsakes",
+  /** A find in the ground: a keepsake or gold, taken or left (fixture `keepsakes`; screens.json Treasure). */
+  cache: "cache",
+  /** A pool piece's fight under its opening line (fixture `piece`; screens.json Event). */
+  piece: "piece-opening",
+  /** Every raise the forge holds, those the ore does not reach greyed with what is missing (screens.json Crafting table). */
+  forgeAll: "forge-all",
+  /** A raise read before it is taken: its card raised on its peek, with its price (screens.json The anvil; L118, L119). */
+  forgePeek: "forge-peek",
+  /** Act 3's forge raising a forged card to roots-metal, the ladder's top step (screens.json Smithing). */
+  forgeRoots: "forge-roots",
+  /** The first-time hints: inside the first night's fight, and at the first dig. */
+  hintFight: "hint-fight",
+  hintDig: "hint-dig",
+  /** A won run past its pictures: the run's summary, then the credits. */
+  summary: "ending-summary",
+  credits: "credits",
 } as const;
+export type FrameId = (typeof FRAME)[keyof typeof FRAME];
 
 /**
  * The intro's three pictures, in order (docs/yard/delve/story/synthesis.md section 8; LN47, B5.24-intro-pictured): the
@@ -490,6 +628,16 @@ export const panelKey = (id: IntroPanel): string => `panel/${id}`;
  * packet's palette when it is missing.
  */
 export const RUN_ART = "bg/run";
+
+/**
+ * G2: the art key the rest's page is drawn over (screens.json, Rest site and Sleeping and the night: the house's bunk,
+ * never a place in the ground): the house by day, the final `bg.home.day`, which the art table serves under this key and
+ * stands in for in the packet's palette when it is missing (art.tsx).
+ */
+export const HOUSE_ART = "bg/house";
+
+/** G2: a keepsake's picture on the run bar and where one is offered (the shell's `ThingOffer` reads `relic/<id>`). */
+export const keepsakeArt = (relic: string): string => `relic/${relic}`;
 
 // ---- the look's drawn parts (art.tsx) -------------------------------------------------------------------------------
 
@@ -547,6 +695,11 @@ export type Look = {
 // grid.tsx      `layerOf: (m: Model) => RunLayer<string>`, the act's map (`ActMap`) and the section under it
 // views.tsx     `views: Views<Shape>`
 // facts.tsx     `facts: FactsTable<Shape>`, `frames: FrameSource<Shape>`
+// fixtures.ts   `FIXTURES`, `fixtureGame`, `withFixture` (G2: content a frame stands in for until the pack holds it)
+// parity.ts     `PARITY` (G2: the frames that open each line of bible/screens.json marked ours or changed)
+// stats.tsx     `Stats: View<Shape>` (the statistics drawer), `runCounts` (G2)
+// peek.tsx      `Peekable`, `nextFace` (G2: a card's next tier on its peek, wherever a card is drawn)
+// hints.tsx     `HINTS`, `hintNow`, `hintsAfter`, `HintMark` (G2: the first-time hints)
 // intro.ts      `INTRO: Intro`
 // index.tsx     the client: `defineGame<Shape>({...})`, with `words`
 // vitest.config.ts  the client's tests, test/<unit>.test.tsx (run from yard/: vitest run --config games/delve/client/vitest.config.ts)
