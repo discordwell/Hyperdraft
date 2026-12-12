@@ -306,6 +306,9 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .receipt-find { display: inline-flex; align-items: center; gap: 8px; }
 .receipt-find-row { display: flex; align-items: center; padding: 2px 0 4px; border-bottom: var(--stroke-hair) dashed var(--ink); font-size: var(--fs-lg); }
 .receipt-page { display: flex; max-width: 100%; }
+/* The exhibits a fight gave (Her Mark 5): each its Casebook mark and its name, on the receipt's paper. */
+.receipt-exhibits { display: flex; flex-direction: column; gap: 4px; padding: 2px 0 4px; border-bottom: var(--stroke-hair) dashed var(--ink); }
+.receipt-exhibit-name { font-size: var(--fs-md); line-height: 1.15; }
 `;
 
 let installed = false;
