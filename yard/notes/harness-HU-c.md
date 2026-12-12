@@ -3,7 +3,8 @@
 The owner (BRIEF 5.27): "ultimately what I want to do is be able to one-shot these roguelikes." Both live games' lookers
 kept finding the same faults in the shell, round after round, and each game's lane mended its own copy or filed an ask.
 This builder mended them once in the shell, the client template and the chassis's words, on branch `yard-hu-c` (cut at
-HT's merge, `d3255c9a5`; the trunk's later records, brief 5.30 and 5.31 and their rows merged at `45a172477`). Progress log:
+HT's merge, `d3255c9a5`; the trunk's later records, brief 5.30 and 5.31 and their rows merged at `45a172477`, and the second game's G1 round 1 at
+`6f99eb810`, after which its client typechecks and its changed tests pass against this shell). Progress log:
 `yard/notes/harness-HU-c.notes.md`. Scratch: `yard-hu-scratch/c/`.
 
 ## What was built, item by item
