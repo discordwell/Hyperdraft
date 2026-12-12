@@ -10,6 +10,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { DesignBox, Intro, MotionLevel } from "../game.ts";
 import { introLine, introScreens } from "../game.ts";
 import { Art } from "../ui/Art.tsx";
+import { TipButton } from "../ui/Button.tsx";
 import type { WindowAt } from "../ui/Frame.tsx";
 import { SceneWindow } from "../ui/Frame.tsx";
 
@@ -34,6 +35,11 @@ const ROW_CHARS = 64;
 export function linesRoom(intro: Intro): number {
   return Math.max(0, ...introScreens(intro).map((s) => s.lines.map(introLine).reduce((h, l, i) => h + (i > 0 ? LINE_GAP : 0) + (l.by === null ? 0 : BY) + ROW * Math.max(1, Math.ceil(l.text.length / ROW_CHARS)), 0)));
 }
+
+/** What the intro's controls say when pointed at: CONTINUE to the next picture or into the game, SKIP the rest. */
+const INTRO_GO = { title: "Continue", line: "On to the next picture." } as const;
+const INTRO_GO_LAST = { title: "Continue", line: "Start playing." } as const;
+const INTRO_SKIP = { title: "Skip", line: "Leave the rest of the story and start playing." } as const;
 
 /** How long a screen takes to come in, by motion level; none at off. */
 const IN_MS: Readonly<Record<MotionLevel, number>> = { off: 0, light: 220, lively: 380 };
@@ -67,26 +73,26 @@ export function IntroPanel(props: { readonly intro: Intro; readonly at: number; 
             {l}
           </p>
         ))}
-        <button ref={go} type="button" data-control="intro-continue" data-move-on="intro" onClick={(e) => (e.stopPropagation(), props.onGo())}>
+        <TipButton buttonRef={go} focusOpens={false} words={INTRO_GO_LAST} data-control="intro-continue" data-move-on="intro" onClick={(e) => (e.stopPropagation(), props.onGo())}>
           CONTINUE
-        </button>
+        </TipButton>
       </div>
     );
   const at = Math.max(0, Math.min(screens.length - 1, props.at));
   const screen = screens[at]!;
   const controls = (
     <>
-      <button type="button" data-control="intro-skip" data-move-on="intro-skip" onClick={(e) => (e.stopPropagation(), props.onSkip())}>
+      <TipButton words={INTRO_SKIP} data-control="intro-skip" data-move-on="intro-skip" onClick={(e) => (e.stopPropagation(), props.onSkip())}>
         SKIP
-      </button>
+      </TipButton>
       <div aria-hidden="true" data-intro-dots="" className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
         {screens.map((_, i) => (
           <span key={i} style={{ width: 10, height: 10, borderRadius: 5, background: i === at ? "var(--paper)" : "transparent", border: "var(--stroke-hair) solid var(--paper)" }} />
         ))}
       </div>
-      <button ref={go} type="button" data-control="intro-continue" data-move-on="intro" onClick={(e) => (e.stopPropagation(), props.onGo())}>
+      <TipButton buttonRef={go} focusOpens={false} words={at === screens.length - 1 ? INTRO_GO_LAST : INTRO_GO} data-control="intro-continue" data-move-on="intro" onClick={(e) => (e.stopPropagation(), props.onGo())}>
         CONTINUE
-      </button>
+      </TipButton>
     </>
   );
   if (props.frame !== undefined && props.frame !== null)

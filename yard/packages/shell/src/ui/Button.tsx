@@ -2,10 +2,11 @@
 // name, enabled exactly when the key is legal now. A press sends the key through the one input path (game.ts `Input`
 // act), which reads it again against the state.
 
-import type { CSSProperties, ReactNode } from "react";
+import type { ButtonHTMLAttributes, CSSProperties, ReactNode, Ref } from "react";
 import type { ActionKey } from "../game.ts";
 import { useSnap, useStore } from "../app/context.tsx";
-import type { TipProps } from "./Tip.tsx";
+import type { TipProps, TipWords } from "./Tip.tsx";
+import { useTip } from "./Tip.tsx";
 
 export function ActionButton(props: {
   /** The legal key this control sends, or null for a control with nothing legal to send now. */
@@ -65,4 +66,16 @@ export function UiButton(props: { readonly children: ReactNode; readonly onClick
       {props.children}
     </button>
   );
+}
+
+/**
+ * A control the shell draws, with the tooltip that says what it does (ask T7-tip-every-control: the title's NEW RUN and
+ * SETTINGS, the new-run page's BACK and START, the intro's SKIP and CONTINUE, a drawer's close and every choice of the
+ * settings drawer had none). `focusOpens` false: a control the shell hands the focus to as its page is drawn (an intro's
+ * or a scene's CONTINUE) opens its tooltip on a hover alone, so none stands over the lines it goes on from.
+ */
+export function TipButton(props: ButtonHTMLAttributes<HTMLButtonElement> & { readonly words: TipWords; readonly focusOpens?: boolean; readonly buttonRef?: Ref<HTMLButtonElement> }) {
+  const { words, focusOpens, buttonRef, ...rest } = props;
+  const tip = useTip(words, { focusOpens: focusOpens !== false });
+  return <button type="button" {...tip} {...rest} ref={buttonRef} />;
 }

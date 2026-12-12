@@ -9,6 +9,7 @@ import type { MotionLevel } from "../game.ts";
 import type { Rect } from "../page.ts";
 import { ATTR } from "../page.ts";
 import { Art } from "./Art.tsx";
+import { TipButton } from "./Button.tsx";
 import type { Said } from "./Caption.tsx";
 import { Captions } from "./Caption.tsx";
 
@@ -67,9 +68,9 @@ export function ScenePanel(props: { readonly at: WindowAt; readonly picture: Sce
               ))}
             </div>
           )}
-          <button ref={go} type="button" data-control="scene-continue" data-move-on="scene" onClick={(e) => (e.stopPropagation(), props.onGo())}>
+          <TipButton buttonRef={go} focusOpens={false} words={{ title: "Continue", line: props.n < props.of - 1 ? "On to the next picture." : "Back to the game." }} data-control="scene-continue" data-move-on="scene" onClick={(e) => (e.stopPropagation(), props.onGo())}>
             CONTINUE
-          </button>
+          </TipButton>
         </div>
       </SceneWindow>
     </div>

@@ -4,6 +4,10 @@
 import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";
 import { useStore } from "../app/context.tsx";
+import { TipButton } from "./Button.tsx";
+
+/** What a drawer's or a panel's close says when pointed at. */
+export const CLOSE_TIP = { title: "Close", line: "Back to the game." } as const;
 
 export function Drawer(props: { readonly title: string; readonly kind: string; readonly children: ReactNode }) {
   const store = useStore();
@@ -25,9 +29,9 @@ export function Drawer(props: { readonly title: string; readonly kind: string; r
     >
       <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
         <h2>{props.title}</h2>
-        <button type="button" data-control="drawer-close" onClick={() => store.openDrawer(null)} aria-label="Close">
+        <TipButton words={CLOSE_TIP} data-control="drawer-close" onClick={() => store.openDrawer(null)} aria-label="Close">
           ✕
-        </button>
+        </TipButton>
       </div>
       {props.children}
     </div>
