@@ -21,3 +21,10 @@
   order. content/keepsakes/index.ts (empty) wired as relics; mechanics/course/keepsakes.ts hook points (no-op).
   course.test SECTION_3 and scales.test now hold the 22 built-before kinds only. Suite still 746. Late notes: 144 rows.
   Next: test/pool/contract.test.ts and each part's failing tests.
+- 09:58 tests written: test/pool/contract.test.ts (16; 4 fail until built), kit.ts, and one file a part (77 fail by
+  design, each "not built" or the unbuilt behaviour; 2 todo on asks A3-block-strip, A3-move-foe); client/test/
+  pool-lines.test.tsx (passes). Whole delve suite: the 33 old files pass (761 pass). tsc clean on delve, client,
+  client/test, tsconfig.test, harness, loops, sim, discover, players, protocol, client pkg, shell. Checks pass:
+  mechanic.contract, engine.text-from-data, engine.promise-examples, content.owner-numbers, engine.player-text-words,
+  content.map-made. content.name stays "delve-probe": replay refuses a run log whose game name differs (owner's runs).
+- 10:05 report written: results/A3/r1/p1/contract.md. Late notes at last read: 144 rows, last LN168 (G2's). Next: StructuredOutput.
