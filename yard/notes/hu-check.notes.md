@@ -97,3 +97,13 @@ The checker's and merger's progress, appended as it goes.
   reward, run and title identical; fight and hall-8 differ under 0.6% of pixels, all in the hand's row: the disabled
   undo is drawn faded (C's T7-undo-look). Nothing worse. (First try compared with the graphics lane's old shots: those
   are the pre-voxel style, not this build: discarded.)
+- Item 7 read: fail, fights.never-ends on the walk run-hard-1001515, Cell Nine fight 7, both widths at turn 100, the
+  board back every 2 turns from turn 82; measuring player 1,500 fights, 0 cannot end, 28 slow, 7 the player's; 4 walks
+  read, 1 long fight, the one. 74 min on one worker. Theory right.
+- Item 9 (tools/item9.ts): every plant of every new or changed check fails it; players.growth-use (advisory) lists one
+  entry; stop.copy-gone fails at the yard root as its test makes it (passed on a bare temp root: the plant needs the
+  repository's git folder).
+- Merged origin/yard-trunk again (4a88c0fd2): the session's own moment mend in truth.check.ts (5a5714a0c) conflicted
+  with mine; kept the trunk's text. Screen suite 256 of 256, intake 137, typecheck clean, ledger ok.
+- The 43 ask and note commands run against a scratch copy of the trunk's runs (--runs): every one parses and acts, and a
+  second run writes nothing.

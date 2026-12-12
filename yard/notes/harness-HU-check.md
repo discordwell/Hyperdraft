@@ -164,7 +164,17 @@ boards. The first game's play: its content states no `oneWay`; the trace gate at
 
 ### 7. Long fights from recorded runs
 
-PENDING.
+The gate itself, end to end, on the third game as the trunk holds it (this tree's `games/beast` equals the trunk's), its
+run folder a scratch copy of the trunk's (`pnpm yard check --check fights.every-fight-ends --game beast --workers 1
+--runs <scratch>`; 74 minutes on one worker). Theory: fails naming the walk, Cell Nine its fight 7, the measuring
+player's 200 runs passing with slow fights listed, about 1.5 hours. Read: **fail**, one fault, `fights.never-ends`:
+"Cell Nine (act 1, normal), in the walk run-hard-1001515 (results/T5/r3/p0/looker-screen.md), by the expert, its fight
+7: the run's own player played 100 turns, and it was still going; a player 5 times as wide played 100 turns, and it
+was still going. Neither side can finish it: from turn 82 the board at each turn's start comes back every 2 turns",
+with the board at turn 101 (Rat Swarm and Drain Hands at nerve 0, Shaken 1, Hall Moth shut in). The measuring player's
+own 200 Hard runs: 1,500 fights, none that cannot end, 28 the game's that end slowly (Cell Nine among them, 22 to 25
+turns, won and lost), 7 the player's. The game's run folder named four walks; all four were read, one long fight in
+them, the one that cannot end. Right on every count; the cost a little under my estimate.
 
 ### 8. The shell
 
