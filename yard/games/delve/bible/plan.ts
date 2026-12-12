@@ -81,14 +81,24 @@ export const plan: Plan = {
     // The recurring cast and the three bosses, as the story (bible/story.ts) names them.
     people: story.cast.length,
     bosses: story.cast.filter((p) => p.role === "boss").length + story.cast.filter((p) => p.role === "villain").length,
-    // Five archetypes, three of them roads (17.2, 17.6): cairn, mason and edge hold a road; lamplight and lode hold cards.
-    archetypes: 5,
-    roads: 3,
+    // A3 r1 synthesis (2026-12-12; the run's results/A3/r1/p0/synthesis.md): six archetypes, each a road whose scaler
+    // reads a count the player lays (cairn: Cairns standing; mason: walls; edge: worked edges; lamplight: lights set;
+    // lode: ore dug; quarry: Cracks on foes). The pool's sizes are the decided pool's, every one a draft number; the
+    // harness's content plan is the target `content.counts`.
+    archetypes: 6,
+    roads: 6,
+    // The spikes: Raise the Fold, Temper, Light the Room, Struck Lode.
     spikes: 4,
-    // The first morning's offers (content/seeds.ts).
+    // The first morning's offers (content/seeds.ts). The pool decides three of the six scalers drawn by the run's key
+    // (bold B10); core's first choice is one fixed list (ask A3-seeds), so three fixed seeds stand until it lands.
     seeds: 3,
     seamsPerFight: 1,
     promises: PROMISES.length,
+    // Reward cards, the starter's six kinds and Hard's Rubble not among them.
+    cards: 100,
+    relics: 54,
+    // Rise (foes and Wren), Ravenous, Cracks, Undermined, Blinded.
+    statuses: 5,
   },
   mechanics: { defining: "course", risk: "noise" },
   // LN94 (2026-12-11): for each count `course.scales` names, the words a card's own text says it grows with it, read off
@@ -101,15 +111,18 @@ export const plan: Plan = {
     [SCALES.toppled]: /wall to the left: hit .* for their health/,
     [SCALES.turns]: /\d+ more each time it fires/,
   },
-  // Section 7 and 17.2: five systems; the first four multiply inside one Work.
+  // Section 7 and 17.2, and the pool (A3 r1 synthesis, 2026-12-12): seven systems; the first five multiply inside one
+  // Work.
   growth: [
-    "the course's length: four, five, six blocks by place, and props in a fight",
+    "the course's length: four, five, six blocks by place, and props and keepsakes in a fight, with no top",
     "the ladder: a card's tier, raised at the forge, the last step a jump",
     "the row: next and to the right, fire twice and gain a tier",
-    "what a road counts: the Cairns standing for Drive Home, the drystone walls standing for Raise the Fold, the worked edges laid for Temper, each count rising",
+    "what a road counts: the Cairns standing for Drive Home, the walls standing for Raise the Fold, the worked edges to Temper's right, the lights set for Light the Room, the ore dug for Burst the Vein, the Cracks that Feather and Plug doubles, each count rising",
+    "the statuses: Rise on every hit, Undermined on every hit taken, Cracks at every foe's turn and never falling",
+    "the draw: one card more each turn for every four different found cards in the deck",
     "keepsakes and the house",
   ],
-  archetypes: ["cairn", "edge", "mason", "lamplight", "lode"],
+  archetypes: ["cairn", "edge", "mason", "lamplight", "lode", "quarry"],
   // The house's services (story 6.2): the bunk, Keld's forge, Tansy at the door, and one thing built on the house an act.
   hub: ["the bunk", "the forge", "Tansy at the door", "the thing built on the house"],
   promises: [...PROMISES],
