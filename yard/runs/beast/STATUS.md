@@ -1,26 +1,26 @@
-# beast: waiting
+# beast: launches printed
 
-Grade so far: complete, untuned (bands open at T5: bold.far-stronger: no change may be made from its reading; the go line was not read in this run)
+Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-10T17:01:07.844Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
 Bill: 51.2 of 250 agent-hours planned; 39 model runs (not planned); most: T7 25.6 of 8.9, T3 9.2 of 8.9, T5 6.3 of 8.9, T1 3.5 of 8.9, T2 3.4 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 73 rows; 52 taken, 21 placed, 0 open, 0 red.
-Lanes: gameplay free, graphics held by T7, words not made yet, harness not made yet.
+Late notes: 75 rows; 52 taken, 21 placed, 2 open, 0 red.
+Lanes: gameplay free, graphics held by T7, words held by T1, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
 | T0 | done, passed | 1 | first |  |  |  |
-| T1 | done, passed | 2 | gap-briefs |  |  | - Report written: run/results/T1/r2/p0/verifier.md. Findings: 1 check passes unsettled untested (2); |
-| T2 | done, passed | 4 | again |  |  | - Report: run/results/T2/r4/p0/synthesis.md. |
-| T6 | done, passed | 2 | again |  |  | - The report is `run/results/T6/r2/p0/synthesis.md`. |
-| T3 | done, passed | 3 | revise |  |  | - Open, for whoever carries on: decks of 24 are level at Act 3's size as drafted (the hand makes siz |
-| T4 | done, passed | 1 | first |  |  | - Final late-notes read: LN6..LN40, no new rows. Lane clean at bb63807ae. |
-| T5 | done, listed | 4 | look-fix |  |  | - Final late-notes read: LN6..LN42, no new rows. Report written: run/results/T5/r4/p0/looker-screen. |
-| T7 | running | 9 | band |  |  | - Report written; late notes read last: 57 rows, last LN169. Lane unchanged. Ask T7-band-under-feet  |
+| T1 | ready | 3 | again |  |  | - Report written: run/results/T1/r2/p0/verifier.md. Findings: 1 check passes unsettled untested (2); |
+| T2 | pending | 5 | following |  | needs T1 | - Report: run/results/T2/r4/p0/synthesis.md. |
+| T6 | pending | 3 | following |  | needs T2 | - The report is `run/results/T6/r2/p0/synthesis.md`. |
+| T3 | pending | 4 | again |  | needs T2, T6 | - Open, for whoever carries on: decks of 24 are level at Act 3's size as drafted (the hand makes siz |
+| T4 | pending | 2 | following |  | needs T3 | - Final late-notes read: LN6..LN40, no new rows. Lane clean at bb63807ae. |
+| T5 | pending | 5 | following |  | needs T4 | - Final late-notes read: LN6..LN42, no new rows. Report written: run/results/T5/r4/p0/looker-screen. |
+| T7 | pending | 10 | following |  | needs T5, T6 | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
 | T8 | pending | 1 | first |  | needs T7 |  |
-| A1 | pending | 1 | first |  | needs T8 |  |
+| A1 | pending | 1 | first |  | needs T8, T5 |  |
 | A2 | pending | 1 | first |  | needs A1 |  |
 | A3 | pending | 1 | first |  | needs A2 |  |
 | A4 | pending | 1 | first |  | needs A3 |  |

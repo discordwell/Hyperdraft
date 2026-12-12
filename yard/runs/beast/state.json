@@ -41,7 +41,7 @@
       }
     },
     "T1": {
-      "status": "pending",
+      "status": "ready",
       "round": 3,
       "part": 0,
       "role": "again",
@@ -95,7 +95,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T1",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -134,7 +134,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T2",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -172,7 +172,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T2, T6",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -210,7 +210,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T3",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -249,7 +249,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T4",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -288,7 +288,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T5, T6",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -364,7 +364,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T8",
+      "hold": "needs T8, T5",
       "loop": {
         "fix": 0,
         "premise": false,
