@@ -4612,6 +4612,20 @@
     "proposed": []
   },
   {
+    "id": "B5.14-seam-shown",
+    "date": "2026-12-11",
+    "quote": "We should have cutscenes in between acts, both to cap off the previous act and to provide motivation for the new act.",
+    "rule": "Every seam between two acts plays a scene, read from the content where the pack is written: the ending act's closing, the next act's opening, or on a map a scene on the next act's first row.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "content.act-seams"
+    },
+    "proposed": []
+  },
+  {
     "id": "LN110",
     "date": "2026-12-11",
     "quote": "",
