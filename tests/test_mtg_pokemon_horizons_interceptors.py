@@ -6,7 +6,7 @@ at least one engine event of the expected type was emitted.
 
 Engine: MTG (custom/pokemon_horizons.py uses make_creature / setup_interceptors).
 
-Run: PYTHONPATH=. python tests/test_pokemon_horizons_interceptors.py
+Run: PYTHONPATH=. python tests/test_mtg_pokemon_horizons_interceptors.py
 """
 
 from __future__ import annotations
