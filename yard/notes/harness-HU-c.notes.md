@@ -34,3 +34,7 @@ Branch `yard-hu-c`, cut at HT's merge. Scratch: `yard-hu-scratch/c/`.
   T4-cage-words' rest, study plural; T4-relic-words' RelicDef.says already built by beast T5 r3 (5393051dc).
 - Item 5: f2e642ed0 (style screens alone), f94bb05b0 (kept cast with the batch in it; runParts passes the finals).
 - Item 6: template tests tips.test.tsx (red with two tips off), hand.test.tsx; template plate tip and kind meanings.
+- Final suites, first pass: typecheck 37 clean; protocol, core text, wiki, lint 440; screen (with the readers' words
+  tests) 244; story 53+1 skipped; harness/test 492+1 fail (page-checks: a scripted frame's throw read as a card kind,
+  fixed 7af95b435, then 11 of 11); template 10; dryrun 38 of 38; pnpm game four-dollars: determinism lint read three
+  regex literals in core/src/text as division (fixed), intake's bind.test timed out under load and passed alone.
