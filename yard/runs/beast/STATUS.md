@@ -1,12 +1,12 @@
-# beast: waiting
+# beast: launches printed
 
 Grade so far: complete, untuned (bands open at T5: bold.far-stronger: no change may be made from its reading; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-10T17:01:07.844Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 39.6 of 250 agent-hours planned; 38 model runs (not planned); most: T7 14 of 8.9, T3 9.2 of 8.9, T5 6.3 of 8.9, T1 3.5 of 8.9, T2 3.4 of 8.9
+Bill: 42.1 of 250 agent-hours planned; 39 model runs (not planned); most: T7 16.5 of 8.9, T3 9.2 of 8.9, T5 6.3 of 8.9, T1 3.5 of 8.9, T2 3.4 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 47 rows; 41 taken, 6 placed, 0 open, 0 red.
+Late notes: 54 rows; 48 taken, 6 placed, 0 open, 0 red.
 Lanes: gameplay free, graphics held by T7, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -18,7 +18,7 @@ Lanes: gameplay free, graphics held by T7, words not made yet, harness not made 
 | T3 | done, passed | 3 | revise |  |  | - Open, for whoever carries on: decks of 24 are level at Act 3's size as drafted (the hand makes siz |
 | T4 | done, passed | 1 | first |  |  | - Final late-notes read: LN6..LN40, no new rows. Lane clean at bb63807ae. |
 | T5 | done, listed | 4 | look-fix |  |  | - Final late-notes read: LN6..LN42, no new rows. Report written: run/results/T5/r4/p0/looker-screen. |
-| T7 | running | 4 | look-fix |  |  | - 2026-12-12T01:59:02Z report written to results/T7/r3/p0/looker-screen.md; late notes reread at fin |
+| T7 | ready | 5 | look-fix |  |  | - 06:55Z Report written: run/results/T7/r4/p0/looker-screen.md (11 findings). Final late-notes read: |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8 |  |
 | A2 | pending | 1 | first |  | needs A1 |  |
@@ -44,22 +44,16 @@ Lanes: gameplay free, graphics held by T7, words not made yet, harness not made 
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 37 to the harness, 11 a stage must close, 1 with no stage named, 1 to the owner
+## Open asks: 27 to the harness, 12 a stage must close, 4 with no stage named, 1 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-notice (to owner, about docs/yard/beast/research/licence.md): The repository has no licence. beast's SCP-derived text and pictures must be offered under CC BY-SA 3.0 or a later version with the sam
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
-- T4-hero-speaker (to harness, about yard/packages/core/src/content.ts): The core's hero speaker is { by: "augie" } (packages/core/src/content.ts Speaker), the first game's hero's name. Beast's pack say
-- T4-relic-words (to harness, about yard/packages/core/src/text/render.ts): A relic's words are rendered from its passives alone (core text/render.ts relicText; observe.ts). beast's ten trophies (synthe
 - T4-money-words (to harness, about yard/packages/protocol/src/narrate.ts): The run's money is 'gold' on every screen (the run line, '+2 gold, 22 in all.', the shop's prices, the plan's 'Ahead:' line), 
 - T4-map-act-leads (to harness, about yard/packages/core/src/content.ts): core ActDef requires a midpoint, an elite and a street lead, which a run on a map (content.map) reads none of. beast's probe pac
-- T4-owed-line (to harness, about yard/packages/core/src/mechanic.ts): A module's run line (Mechanic.run.carried) is read from its run state alone, and a module's run state changes only as a fight close
-- T4-door-heads (to harness, about yard/packages/core/src/mechanic.ts): The end-turn control cannot say how many the door shuts on. EndTurnPayloads.name(payload, card) is given no fight (core mechanic.t
 - T4-probe-held (to harness, about yard/harness/checks/mechanic/contract.check.ts): mechanic.contract's probe never walks a pen with someone held in it on beast's pack: over its five walks it reads 119 
-- T4-probe-dares (to harness, about yard/harness/checks/mechanic/contract.check.ts): mechanic.contract's run-time L62 probe never plays a risk module's card on beast's pack: its walks start new runs on 
 - T4-cage-words (to harness, about yard/packages/protocol/src/text.ts): The text game says a thing the coming press will cage 'will not live to act' (protocol text.ts nothing('falls'); forecast.ts rule 
-- T5-clear-line (to harness, about yard/packages/protocol/src/text.ts): Every ordinary fight of beast prints 'Clear the room and the fight is won.' from turn 1 beside 'The last of them are in: cage the 
 - T5-status-count (to harness, about yard/packages/protocol/src/text.ts): A status with no count prints its stacks as one: 'Shaken 1' on every Shaken thing's row, 'Hall Moth 1 has 1 Shaken.', and '(coun
 - T5-trophy-leave (to harness, about yard/packages/protocol/src/text.ts): A Hard fight's relic reward in beast reads 'Choose a relic:' with no way to leave it, where Stores' 'Take it, or leave it:' has 
 - T5-close-speaker (to harness, about yard/packages/protocol/src/narrate.ts): A case's close line (CaseDef.told) prints bare, with no speaker: 'They found my ankle and let go. ...', 'I've shut his door 
@@ -68,25 +62,21 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T5-relic-value (to harness, about yard/packages/sim/src/policy.ts): The run policy values a relic by its passives alone (packages/sim/src/policy.ts relicFeatures, read by run-policy.ts scoreRunActions
 - T5-search-order (to harness, about yard/packages/sim/src/turn-search.ts): The reference player's turn search (packages/sim/src/turn-search.ts, T2_DEFAULTS beam 10 and 120 nodes) drops the lines that p
 - T7-unknown-ahead (to harness, about yard/packages/protocol/src/text.ts): The text game's 'Ahead:' line says what every kind of stop gives and nothing of an Unknown stop, while a plan hides 6 to 10 of 
-- T7-junk-words (to harness, about yard/packages/core/src/run/new-run.ts): The hard setting's junk card is never explained: beast's starter on Hard holds Dead Air, 'Can never be removed. [cannot play: n
-- T7-style-screens-scenes (to harness, about yard/tools/art/check/record.ts): record.ts --style-screens on a folder of the kept style's screens also counts the scenes beside it as screens: recordStyleSc
-- T7-batch-floor (to harness, about yard/tools/art/check/rules.ts): The art check's vibrancy floor (references.json picked.saturated.floor, 27.4% for beast's gloss) is read on a batch's cast alone (tool
-- T7-cold-open-plan (to harness, about yard/packages/core/src/run/map.ts): A run travelled on a map opens on the case its plan deals to the first row on the seed (core run/map.ts makes the plan; the `op
-- T7-hand-wells (to harness, about yard/harness/scaffold/client/fight.tsx): The client template's fight draws an empty hand slot as a dashed well the size of a card (harness/scaffold/client/fight.tsx, t
-- T7-sweep-press (to harness, about yard/harness/checks/page/sweep.tsx): The generated sweep (harness/checks/page/sweep.tsx, the client's test/pages.test.tsx and page.says-true) draws every card kind in
-- T7-offer-words (to harness, about yard/packages/shell/src/ui/Offer.tsx): The cold read on beast (T7 r1, words.cold-read-list) reads the shell's offered trophy and shop buttons as one run with no break
-- T7-fan-names (to harness, about yard/packages/shell/src/ui/hand.ts): The shell's hand row (packages/shell/src/ui/hand.ts handRow) fans at any overlap, and Card draws every fanned card but the last as 
-- T7-undo-look (to harness, about yard/packages/shell/src/theme/css.ts): A disabled Undo (packages/shell/src/ui/UndoButton.tsx, styled by theme/css.ts `button:disabled`: the button's fill, its words and
-- T7-kind-tip (to harness, about yard/packages/shell/src/ui/card/Card.tsx): Card's kind tag tooltip (packages/shell/src/ui/card/Card.tsx kindTip: title the kind, line the card's title) says the kind and
-- T7-scene-click (to harness, about yard/packages/shell/src/ui/Frame.tsx): While the run's intro (packages/shell/src/app/Intro.tsx) or a row's scene (ui/Frame.tsx ScenePanel, data-region="scene-over", i
-- T7-scene-steady (to harness, about yard/packages/shell/src/ui/Frame.tsx): SceneWindow (packages/shell/src/ui/Frame.tsx) stands its picture in a flex:1 box above the lines, so a page of a scene with on
-- T7-name-break (to harness, about yard/packages/shell/src/ui/card/name.ts): The shell's card title (packages/shell/src/ui/card/name.ts nameBox, last step: overflowWrap anywhere) breaks a word wider tha
-- T7-attack-hold (to harness, about yard/packages/shell/src/stage/director.ts): In a press the stage shows an old thing's painted attack pose for about one frame in ten of its move (beast's looker-rules
 - T7-dress-tips (to harness, about yard/packages/shell/src/game.ts): The shell's DressItem (packages/shell/src/game.ts: glyph, n, word, field) takes no tooltip, so the bar's dress counts on beast's vide
 - T7-lost-cells (to harness, about yard/packages/core/src/engine/encounter.ts): Core closes a fight's mechanic run state only on a win (packages/core/src/engine/encounter.ts finishEncounter: runFightClo
 - T7-last-blow-hold (to harness, about yard/packages/shell/src/app/store.ts): The step that wins a fight goes to its reward page with its last blow barely seen: at motion off the page changed in under 2
 - T7-rarity-pin (to harness, about yard/packages/shell/src/ui/card/Card.tsx): The shell's card draws its rarity pin over the end of a long name on a narrow face: 'A Prize Nobody Asked For' on Ruth's pag
 - T7-health-forms (to harness, about yard/packages/core/src/text/words.ts): Words.health is both a label and a noun in the chassis's sentences: beast says a thing's health is 'nerve left' (its row 'nerv
+- LN152-holder (to harness, about yard/harness/ledger/rows.json): Row LN152 ("A thing frightened past its nerve bursts the pen every turn from then on, its push only growing while the bars start again f
+- LN153-holder (to harness, about yard/harness/ledger/rows.json): Row LN153 ("The player always has a way to deal with a thing that is too scared: a means every deck holds from the first fight, shown on
+- LN154-holder (to harness, about yard/harness/ledger/rows.json): Row LN154 ("No play leaves the player in a fight they can neither win nor get out of: any state an enemy can be driven into that undoes 
+- T7-abandoned-run (to harness, about yard/harness/checks/fights/every-fight-ends.check.ts): A person who meets a soft lock stops playing: the owner's run of the third game (yard/playtests/runlogs/r-df8
+- T7-keyword-break (to harness, about yard/packages/shell/src/ui/card/Card.tsx): The shell's rules text breaks a keyword from its number on a reward card: 'LOUD / 2.' and 'Gain 4 / BLOCK.' (the looker-s
+- T7-rest-seen (to harness, about yard/packages/core/src/run/days.ts): A Rest happens off screen: core's map goes straight on from a stop with one way on (core run/days.ts startDay, WORDS.md rule 8), so
+- T7-pen-source (to harness, about yard/packages/core/src/state.ts): The pen's own Fright has no source to name: the scarecrow lowers a thing's nerve through core loseHp with no EffectSource (core state
+- T7-relic-word (to harness, about yard/packages/protocol/src/narrate.ts): The screen-reader line names a trophy 'Relic: The Biscuit Tin.' while the game's word is trophy (LN124: the game's words state 
+- T7-shaken-count (to harness, about yard/packages/shell/src/ui/plate/PlateParts.tsx): The shell's status row draws a count on every status, so Shaken, a state with no count (content/statuses.ts: 'with 
+- T7-caption-wrap (to harness, about yard/packages/shell/src/ui/Caption.tsx): A caption that wraps centres its balanced lines in a text box as wide as the line before balancing, so the speaker's label s
 
 A stage must close (each blocks that stage's end):
 - T1-credits (to graphics, for G1, about yard/packages/client/src/run/Credits.tsx): The client's Credits drawer lists only the type faces and the music. Each SCP entry the game takes must be credited wi
@@ -100,6 +90,10 @@ A stage must close (each blocks that stage's end):
 - T7-tenant-moth (to gameplay, for A1, about yard/games/beast/content/fights.ts): The Unknown room The Tenant (bible/story.ts a1-tenant) says over its fight "This man's been in his cell for eleven years
 - T7-close-true (to gameplay, for A1, about yard/games/beast/bible/story.ts): The way out of a fight said over its reward page is the bible's fixed close (bible/story.ts a1-first-guards close: 'That's t
 - T7-ruth-cold (to gameplay, for A1, about yard/games/beast/bible/story.ts): Ruth's scene opens on people the player has not been told the names of: 'Ruth! You came back.' and 'She shut the shelter with
+- T7-act1-wall (to gameplay, for A2, about yard/games/beast/content/fights.ts): Tuning data for A2 (LN44), read on the slice's build: Act 1 on Regular is flat until a wall. The first-timer's four fights
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T7-loss-report (to gameplay, about yard/games/beast/bible/story.ts): The story's loss report (yard/games/beast/bible/story.ts strings 'loss/report': 'Incident closed. The Beast is back in his cell, an
+- T7-burst-half (to gameplay, about yard/games/beast/bible/plan.ts): The pack's burst now calms what it lets out to half its nerve, its panic gone (mechanics/pen/tuning.ts burst "half", T7 r4, LN152 to 
+- T7-room-lines (to gameplay, about yard/games/beast/content/fights.ts): Two rooms' lines name what the room does not deal, the class of T7-tenant-moth: 8A's line 'Something in the gym is doing push-ups
+- T7-won-speaker (to gameplay, about yard/games/beast/bible/story.ts): The won ending's speaker, 'The Thing from the Bottom', is not named anywhere before the ending, so a player meets a name cold at th

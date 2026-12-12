@@ -301,17 +301,17 @@
       }
     },
     "T7": {
-      "status": "running",
-      "round": 4,
+      "status": "ready",
+      "round": 5,
       "part": 0,
       "role": "look-fix",
-      "why": "3 defects still open: screen.truth fails on the 10 moment frames (burst and the nine encounter-<case>-scare-<level> staging frames, 60 faults): the gate's truth.ts holds a moment frame's drawn intents to the step's last observation; HT mended only the frames runner.; screen.harder-way fails on run-6a at five sizes: the check reads the Hard room's pay against a plain Fight and the Stores together, so nothing is beyond whatever is drawn.; The map drawer's narrow column draws a room's four doors about 2.4 px apart: cramped, never on each other.",
+      "why": "the gate failed: screen.clipping (fail: the words of \"A Week Goes By\" stand 0.58 px past their box at 1061,466 to 1243,721); screen.tip-every-control (fail: the control \"NEW RUN\" (move-on:new-run) anchors no tooltip: a hover on it says nothing of what it does); screen.words-at-rest-fight (fail: 33 words at rest on the fight screen, over 30: Act The Deep Cells subscribed Route Duck Lean on It Put Up Bars Surprise! Last to Leave Surprise! Read Me the Rules Lights Out Take Cover Door stays open END TURN Like subscribe)",
       "work": [
         "look-fix"
       ],
-      "run": "wf_75e8c110-b39",
-      "started": "2026-12-12T04:20:39.745Z",
-      "progress": "2026-12-12T04:20:39.745Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-12T06:52:50.375Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -319,7 +319,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 2,
+        "fix": 3,
         "premise": false,
         "look": 1,
         "redo": 0,
