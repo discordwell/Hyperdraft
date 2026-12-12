@@ -1,4 +1,4 @@
-# beast: launches printed
+# beast: waiting
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-10T17:01:07.844Z.
@@ -6,13 +6,13 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 51.2 of 250 agent-hours planned; 39 model runs (not planned); most: T7 25.6 of 8.9, T3 9.2 of 8.9, T5 6.3 of 8.9, T1 3.5 of 8.9, T2 3.4 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 75 rows; 52 taken, 21 placed, 2 open, 0 red.
+Late notes: 76 rows; 52 taken, 22 placed, 2 open, 0 red.
 Lanes: gameplay free, graphics held by T7, words held by T1, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
 | T0 | done, passed | 1 | first |  |  |  |
-| T1 | ready | 3 | again |  |  | - Report written: run/results/T1/r2/p0/verifier.md. Findings: 1 check passes unsettled untested (2); |
+| T1 | running | 3 | again |  |  | - Report written: run/results/T1/r2/p0/verifier.md. Findings: 1 check passes unsettled untested (2); |
 | T2 | pending | 5 | following |  | needs T1 | - Report: run/results/T2/r4/p0/synthesis.md. |
 | T6 | pending | 3 | following |  | needs T2 | - The report is `run/results/T6/r2/p0/synthesis.md`. |
 | T3 | pending | 4 | again |  | needs T2, T6 | - Open, for whoever carries on: decks of 24 are level at Act 3's size as drafted (the hand makes siz |
