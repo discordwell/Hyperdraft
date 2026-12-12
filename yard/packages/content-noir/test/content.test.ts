@@ -752,10 +752,11 @@ describe("section 6.4: seven enemies", () => {
     expect(rw.op === "rewriteStep" && "goals" in rw.to && goalsText(rw.to.goals)).toBe("4 of lens");
   });
 
-  it("rule 48: the Chorister opens with Hold the Note (every enemy gains 1 Grit), then alternates Hymnal (9) and Hold the Note (act3-staged.md section 2.1)", () => {
+  // Hymnal 11 since Her Mark 5's whole run (2026-12-12): Act 3's hits a quarter more (act3-staged.md section 2.1 had 9).
+  it("rule 48: the Chorister opens with Hold the Note (every enemy gains 1 Grit), then alternates Hymnal (11) and Hold the Note", () => {
     expect(sequence("chorister", 5)).toEqual(["Hold the Note", "Hymnal", "Hold the Note", "Hymnal", "Hold the Note"]);
     expect(actionOf("chorister", "Hold the Note").effect).toEqual([{ op: "applyStatus", status: "grit", stacks: 1, target: { sel: "allEnemies" } }]);
-    expect(actionOf("chorister", "Hymnal").effect).toEqual([{ op: "attack", amount: 9, times: 1 }]);
+    expect(actionOf("chorister", "Hymnal").effect).toEqual([{ op: "attack", amount: 11, times: 1 }]);
   });
 });
 

@@ -49,11 +49,14 @@ const OVER_THE_BAND_UNTIL_TUNED: Readonly<Record<string, { readonly top: number;
   // Her Mark 5 answered questions 6 and 7 on the reference's Hard runs (notes/her-mark-5.act2.notes.md): each stays over
   // this idle reading, which plays the starting deck with nothing killed, because its cost to the reference is in band.
   "Down Number Nine": { top: 31, why: "one Deep Shift and a Miner, the Crawler on turn 3, two more Deep Shifts last (45 before one moved to the last wave); the midpoint costs the reference 8.7 HP a fight, inside Act 2's ordinary band: tuning question 6" },
-  "Sluice Gate Nine": { top: 36, why: "Hale's Gavel 16 and two Divers' Shove 7 in the water on turn 2: his HP check, which kills 19% of the reference's arrivals once Down Number Nine was retuned (the boss band 19%): tuning question 7" },
+  // Her Mark 5's whole run (2026-12-12): Hale's Gavel 19 (was 16), so the reference meets a boss in his band again once it
+  // priced an energy (notes/her-mark-5.run.notes.md); Gavel 19 is the most that keeps the fast-fill reading below.
+  "Sluice Gate Nine": { top: 39, why: "Hale's Gavel 19 and two Divers' Shove 7 in the water on turn 2: his HP check, which kills the reference's arrivals at about the boss band's 19%: tuning question 7" },
   "Coffee on the Picket Line": { top: 20, why: "story v2 C6 stands the special policeman on a Torpedo, where a Union Man stood (18)" },
   // Her Mark 4c: all ten house cases read the same, the rite's beat having no enemy of its own. Turn 2 is the Ushers'
-  // Hush and the glass letting a Guest out, so the three turns also average under the band's bottom of 20 (`average`).
-  "The Ashworth House": { top: 34, average: 19.7, why: "story v2 C10's first pass (two Ushers' Show You Out 9 and 10 with the glass's Something Reaches Out 7 on turns 1 and 3, its Guest's Strikes 7 on turn 3; 25, 0 and 34): tuning question 10" },
+  // Hush and the glass letting a Guest out. Her Mark 5's whole run (2026-12-12): Act 3's hits a quarter more, so the three
+  // turns average 23.0, inside the band (19.7 before), and turn 3 reads 40.
+  "The Ashworth House": { top: 40, why: "two Ushers' Show You Out 11 and 12 with the glass's Something Reaches Out 7 on turns 1 and 3, its Guest's Strikes 9 on turn 3: the last boss threatens from its first turn, killing about the boss band's 24% of the reference's arrivals: tuning question 10" },
 };
 
 describe("lint 8: over the first 3 turns, incoming never exceeds the top of its band and averages at least its bottom", () => {

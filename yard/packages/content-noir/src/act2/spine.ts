@@ -162,18 +162,22 @@ const openTheGate = action("open_the_gate", "Open the Gate", [advance(1), apply(
 /**
  * Story v2 C5, first pass (the split's ruling 1: Act 2's Hale is `mayor_hale`; Act 3's `hale` stays until C10): Open the
  * Gate opens his pattern and comes every third action, so the water's three boxes fill on turn 7, the rate the build
- * measured for Dunne; between, Gavel 16 and Speech, 1 Grit to every enemy, so he grows on two of three actions (lint 17)
+ * measured for Dunne; between, Gavel 19 and Speech, 1 Grit to every enemy, so he grows on two of three actions (lint 17)
  * and is the only enemy who raises the water (lint 18). When Close the gate fills, rule 139 swaps Open the Gate for Hold
  * Him Under. The water does not hurt him (rule 188, Amphibious).
+ * Her Mark 5, the whole run (2026-12-12): Gavel 16 and Hold Him Under 8 x 2 went to 19 and 14 x 2. Once the reference
+ * priced an energy it met him at 47 HP and he killed 8% (the boss band 19%). On 26 of its boards, double his hits killed
+ * 31%, half again 19%, and Gavel 19 with Hold Him Under 14 x 2 23%: the growth goes on the turns after the gate shuts,
+ * since a Gavel over 19 puts his opening more than half over the boss band for a deck that fills fast (lint 8).
  */
 export const act2Boss: readonly EnemyDef[] = [
   {
     id: MAYOR_HALE, name: "Mayor Hale", acts: [2], role: "boss", hp: 210,
     pattern: cycle([openTheGate], [
-      action("gavel", "Gavel", [attack(16)], "club"),
+      action("gavel", "Gavel", [attack(19)], "club"),
       action("speech", "Speech", [apply("grit", 1, allEnemies)]),
       openTheGate,
-    ], [{ when: { swap: "stepFilled", step: CLOSE_IT }, from: openTheGate, to: action("hold_him_under", "Hold Him Under", [attack(8, 2)], "water") }]),
+    ], [{ when: { swap: "stepFilled", step: CLOSE_IT }, from: openTheGate, to: action("hold_him_under", "Hold Him Under", [attack(14, 2)], "water") }]),
     triggers: [],
     traits: [{ id: "amphibious", name: "Amphibious", says: "The water doesn't hurt him." }],
   },

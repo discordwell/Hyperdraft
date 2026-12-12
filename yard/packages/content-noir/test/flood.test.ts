@@ -101,8 +101,9 @@ describe("the flood (story v2 C5, rules 60, 61 and 188)", () => {
       "mayor_hale#1": 0, "diver#2": 0, "diver#3": 0, "deep_shift#4": 4, "torpedo#5": 4,
     });
     expect(meter(s1)).toBe(1);
-    // Augie: Hale's Hold Him Under 8 x 2 in place of Open the Gate, the Dig and the Spray; no water.
-    expect(s0.run.hp - s1.run.hp).toBe(16 + 10 + 9);
+    // Augie: Hale's Hold Him Under 14 x 2 in place of Open the Gate (8 x 2 before Her Mark 5's whole run), the Dig and the
+    // Spray; no water.
+    expect(s0.run.hp - s1.run.hp).toBe(28 + 10 + 9);
     // At none the water does nothing: no hurt, and the meter stays at 0.
     const dry = gateClosed(s1, 0);
     const dryBefore = hpOf(dry);
