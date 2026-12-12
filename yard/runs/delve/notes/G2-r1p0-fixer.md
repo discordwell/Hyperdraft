@@ -1,0 +1,21 @@
+# G2 r1 p0 fixer: notes
+
+- start: lane yard-trunk-lanes/words, branch yard/delve/G2, head b63498bef, clean. Scratch yard-trunk-lanes/delve/scratch/G2/r1/p0/fixer.
+- work: verifier findings 1 to 8 (run/results/G2/r1/p0/verifier.md), plus the gate's red check screen.clipping.
+- late notes at first read: LN1..LN166 (144 rows; new since launch LN164, LN166, both A2/A3).
+- 08:45 base suite green (498 + 1 expected fail, 247 s). Late notes re-read: LN1..LN166, nothing new.
+- finding 1 done: DelveObs.narrated (fixtures.ts `narrated`), StageLine draws no tab for narration; test fight.test.tsx "captions a pool piece's narrated line...". Break caught.
+- finding 2 done: rewardHeading has none for a find at a stop; test between.test.tsx "found at a stop, names none...". Break caught.
+- finding 7 done: course Block data-block-shows (face, built, frost, rings), IN_THE_WAY adds it and [data-seam-row]; test peek.test.tsx "stands clear of the seam's face...". Breaks caught.
+- finding 3 done: peek.tsx closesOn (listeners, testable on a stand-in window), InDrawer context via inDrawer() on every drawer view (replaces the render-time DOM read); tests peek.test.tsx "what closes an open peek". M03/M05/M06 analogs caught.
+- finding 4 done: peek.test.tsx "a peek opens on every page that draws a card" (reward, bench, trader, forge list, deck/draw/discard drawers, fight). M19 caught.
+- finding 5 done: hints.test.tsx "a hint done stays done over a reload" (memoryStore, continue). M24 caught.
+- finding 6 done: run-page.test.tsx asserts data-tip-line "Wren is here.". M31 caught.
+- finding 8 done: `pnpm yard ask --decline G2-relic-none` as a copy of G2-keepsake-leave; comments renamed.
+- asks filed: G2-narrated-line (harness, core Line narration), G2-piece-narrated (gameplay, told.ts).
+- tsc client + tests clean. 08:47 pnpm gfx --game delve started (scratch gfx-1.log).
+- 08:51 gfx-1 green (248 s). Probe (scratch probe-peek.ts) on the built page: with the face in the way, fight-peek's raised Pick slid into the hand's row at 1440/1280/1920/2560 (left of Lampstone, a card's size): reads as a sixth hand card. Fixed: peekAt asked "above" takes any clear place wholly above the card before beside; test peek.test.tsx "from the hand, stands above the hand's row...". Break caught.
+- (late notes count is 142 rows, not 144.) 08:58 gfx-2 started after a stray `node loops/gfx.ts --help` (it ran the loop and waited on the browser slot; killed).
+- 09:13 gfx-2 green; probe-2: the peek stands above at every size now, but at 1440 over the first fight's hint ("ress Work."). Hints added to IN_THE_WAY (test extended). gfx-3, probe-3 and gfx:input queued (scratch gfx-3.log, probe-3.log, input-3.log). Late notes: LN167 added (A3, not mine).
+- 09:30 gfx-3 green (246 s); probe-3: the peek stands above at all 5 sizes, over empty blocks 1 and 2 only. Suite 516 pass + 1 expected fail. gfx:input: resize sweep ok (8 screens), 34 pass, 6 fail (fill.spec, names.spec x5: Drystone Wall on fight, Raise the Fold on names-faces), the integrator's same six, asks G2-fit-input/G2-fit-subpixel. Gate started (scratch gate.log). Report drafted at run/results/G2/r1/p0/fixer.md.
+- 09:50 gate: 20 of 21 pass; screen.clipping the same 3 faces at 2560 (G2-fit-subpixel). Report finished: run/results/G2/r1/p0/fixer.md. Late notes at last read: 143 rows, LN1..LN167 (LN167 is A3's). Lane left uncommitted for the stage's end; no browser or server left open.

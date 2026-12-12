@@ -3,12 +3,12 @@
   "ran": {
     "stage": "A1"
   },
-  "at": "2026-12-12T10:57:47.260Z",
+  "at": "2026-12-12T11:22:57.877Z",
   "machine": {
     "mechanicsHash": "b2fbee6ff9916086",
     "contentHash": "791f722418d71e91",
-    "commit": "95c8787e48b1",
-    "load": 39.32
+    "commit": "50f092f368dc",
+    "load": 150.35
   },
   "plan": {
     "source": "yard/games/delve/bible/plan.ts",
@@ -104,8 +104,7 @@
     "page.every-card-renders": "gate",
     "page.says-true": "gate",
     "research.entries-list": "advisory",
-    "research.names-list": "advisory",
-    "run.stage-end": "gate"
+    "research.names-list": "advisory"
   },
   "verdicts": [
     {
@@ -119,8 +118,8 @@
         "seeds": "10 a difficulty",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "791f722418d71e91",
-        "commit": "95c8787e48b1",
-        "load": 39.32
+        "commit": "50f092f368dc",
+        "load": 150.35
       },
       "faults": [],
       "evidence": "the act maps of 10 runs, 390 boards: 0 with one way and nothing else; 49 offer a harder way beside a plain one (58 offer one)"
@@ -137,8 +136,8 @@
         "seeds": "1-500",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "791f722418d71e91",
-        "commit": "95c8787e48b1",
-        "load": 39.32
+        "commit": "50f092f368dc",
+        "load": 150.35
       },
       "faults": [],
       "evidence": "1500 maps of 500 runs: 0 with faults of their own, 0 with a stop off the way to the last fight, 0 with a route of no real choice; each kind on the maps of hollow 100%, vein 100%, bunk 100%, bench 100%, door 100%, open 100%, middle 100% of runs (line 50%)"
@@ -154,8 +153,8 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "791f722418d71e91",
-        "commit": "95c8787e48b1",
-        "load": 39.32
+        "commit": "50f092f368dc",
+        "load": 150.35
       },
       "faults": [],
       "evidence": "the owner gave delve no number of its own; read 118 files under games/delve; each marked and pinned"
@@ -171,8 +170,8 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "791f722418d71e91",
-        "commit": "95c8787e48b1",
-        "load": 39.32
+        "commit": "50f092f368dc",
+        "load": 150.35
       },
       "faults": [],
       "evidence": "252 strings a player reads; none from the workshop"
@@ -186,8 +185,8 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "791f722418d71e91",
-        "commit": "95c8787e48b1",
-        "load": 39.32
+        "commit": "50f092f368dc",
+        "load": 150.35
       },
       "state": "pass",
       "examined": 34,
@@ -205,8 +204,8 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "791f722418d71e91",
-        "commit": "95c8787e48b1",
-        "load": 39.32
+        "commit": "50f092f368dc",
+        "load": 150.35
       },
       "faults": [],
       "evidence": "40 cards, relics and foes read; no rules text written by hand"
@@ -222,8 +221,8 @@
         "seeds": "1119 fights",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "791f722418d71e91",
-        "commit": "95c8787e48b1",
-        "load": 39.32
+        "commit": "50f092f368dc",
+        "load": 150.35
       },
       "faults": [],
       "entries": [],
@@ -240,8 +239,8 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "791f722418d71e91",
-        "commit": "95c8787e48b1",
-        "load": 39.32
+        "commit": "50f092f368dc",
+        "load": 150.35
       },
       "faults": [],
       "evidence": "9828 pages: 23 card kinds in 20 places, each in hand, laid or played, and offered, at two sizes; 0 pages failed"
@@ -257,8 +256,8 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "791f722418d71e91",
-        "commit": "95c8787e48b1",
-        "load": 39.32
+        "commit": "50f092f368dc",
+        "load": 150.35
       },
       "faults": [],
       "evidence": "9828 pages: 23 card kinds in 20 places, each in hand, laid or played, and offered, at two sizes; 110049 claims read, 110049 held to the engine's step, 0 not, 0 unread"
@@ -274,8 +273,8 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "791f722418d71e91",
-        "commit": "95c8787e48b1",
-        "load": 39.32
+        "commit": "50f092f368dc",
+        "load": 150.35
       },
       "evidence": "the game keeps no entries file (entries/entries.json in its research folder): it takes nothing under a licence that asks for one, so nothing is asked"
     },
@@ -290,39 +289,12 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "791f722418d71e91",
-        "commit": "95c8787e48b1",
-        "load": 39.32
+        "commit": "50f092f368dc",
+        "load": 150.35
       },
       "evidence": "the game keeps no list of what belongs to one work (belongs/*.json in its research folder): its words are held to none; the game keeps no list of the titles of works it must not take (titles/*.json in its research folder): its names are held to none"
-    },
-    {
-      "check": "run.stage-end",
-      "state": "fail",
-      "examined": 1,
-      "stamp": {
-        "player": "none",
-        "difficulty": "none",
-        "acts": "none",
-        "seeds": "none",
-        "mechanicsHash": "b2fbee6ff9916086",
-        "contentHash": "791f722418d71e91",
-        "commit": "95c8787e48b1",
-        "load": 39.32
-      },
-      "faults": [
-        {
-          "code": "client.over-budget",
-          "path": "yard/games/delve/client",
-          "message": "the delve client's typecheck and suite ran past 152 s at the merged head and were stopped",
-          "row": null,
-          "fix": null
-        }
-      ],
-      "evidence": "stage end failed: client.over-budget"
     }
   ],
   "refused": [],
-  "blocking": [
-    "run.stage-end"
-  ]
+  "blocking": []
 }

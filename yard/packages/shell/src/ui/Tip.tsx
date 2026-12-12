@@ -33,7 +33,8 @@ function checkWords(w: TipWords): void {
   if (/\bkeys? [A-Z0-9]\b/.test(text)) throw new Error(`a tooltip names a key in its words: "${text}"`);
 }
 
-type Open = { readonly id: number; readonly words: TipWords; readonly el: HTMLElement; readonly pinned: boolean };
+/** `from`: the element the mouse was over when a hover opened it (the anchor itself, or a figure whose tooltip stands by its plate). */
+type Open = { readonly id: number; readonly words: TipWords; readonly el: HTMLElement; readonly pinned: boolean; readonly from?: HTMLElement };
 
 /** An anchor under the mouse: the element that took the pointer, its words now, and the element its tooltip stands by. */
 export type Hover = { readonly id: number; readonly el: HTMLElement; readonly words: () => TipWords; readonly anchor: () => HTMLElement; readonly reduced: boolean };
@@ -79,11 +80,11 @@ class Tips {
   id(): number {
     return this.nextId++;
   }
-  show(id: number, words: TipWords, el: HTMLElement, pinned: boolean): void {
+  show(id: number, words: TipWords, el: HTMLElement, pinned: boolean, from?: HTMLElement): void {
     if ((pinned && this.pressTaken) || this.hushed) return;
     this.clearPin();
     if (this.open?.id !== id) looked(tipLook(words.title));
-    this.open = { id, words, el, pinned };
+    this.open = { id, words, el, pinned, ...(from === undefined ? {} : { from }) };
     if (pinned && typeof document !== "undefined") {
       // The next tap anywhere closes a pinned tip; the tap that opened it has already ended.
       const close = () => this.hide(id);
@@ -130,6 +131,7 @@ class Tips {
     if (e.pointerType !== "mouse") return;
     if (this.last !== null && this.last.x === e.clientX && this.last.y === e.clientY) return;
     this.last = { x: e.clientX, y: e.clientY };
+    this.dropOrphan();
     const h = this.waiting === null ? undefined : this.hovered.find((x) => x.id === this.waiting && x.el.isConnected);
     this.waiting = null;
     if (h !== undefined) this.arm(h);
@@ -178,12 +180,32 @@ class Tips {
   private arm(h: Hover): void {
     this.disarm();
     if (this.hushed) return;
-    if (h.reduced) this.show(h.id, h.words(), h.anchor(), false);
+    if (h.reduced) this.show(h.id, h.words(), h.anchor(), false, h.el);
     else
       this.hoverTimer = setTimeout(() => {
         this.hoverTimer = null;
-        this.show(h.id, h.words(), h.anchor(), false);
+        // The page took the element away while its tooltip waited: it opens none.
+        if (h.el.isConnected) this.show(h.id, h.words(), h.anchor(), false, h.el);
       }, TIP_HOVER_MS);
+  }
+  /**
+   * The open tooltip's anchor, or the element the mouse was over when it opened, has left the page: the tooltip closes.
+   * Read on each move of the mouse. Regression (ask beast T7-tip-orphan, 2026-12-12): a hand card's control changed from
+   * a play to an aim as the hand was dealt, under a still pointer; the element that had taken the pointer was gone, no
+   * leave came for it, and "PLAY SURPRISE!" stayed open over the stage through two moves of the mouse.
+   */
+  private dropOrphan(): void {
+    const o = this.open;
+    if (o !== null && (!o.el.isConnected || (o.from !== undefined && !o.from.isConnected))) this.clear();
+  }
+  /**
+   * An anchor has left the page for good (its component unmounted): it is under the mouse no longer, waits no longer,
+   * and its tooltip closes, pinned or not.
+   */
+  gone(id: number): void {
+    this.hovered = this.hovered.filter((x) => x.id !== id);
+    if (this.waiting === id) this.waiting = null;
+    if (this.open?.id === id) this.clear();
   }
   private disarm(): void {
     if (this.hoverTimer !== null) clearTimeout(this.hoverTimer);
@@ -259,8 +281,10 @@ export function useTip(words: TipWords, opts: { readonly reduced?: boolean; read
   // An open tooltip says what its anchor says now: a staged card moves the heart tag, a cue flips an intent.
   useLayoutEffect(() => {
     const o = tips.get();
-    if (o?.id === id.current && (o.words.title !== words.title || o.words.line !== words.line || o.words.math !== words.math || o.words.extra?.key !== words.extra?.key)) tips.show(o.id, words, o.el, o.pinned);
+    if (o?.id === id.current && (o.words.title !== words.title || o.words.line !== words.line || o.words.math !== words.math || o.words.extra?.key !== words.extra?.key)) tips.show(o.id, words, o.el, o.pinned, o.from);
   });
+  // Its anchor leaves the page: so does its tooltip (ask beast T7-tip-orphan).
+  useEffect(() => () => tips.gone(id.current), []);
   const stop = () => {
     if (timer.current !== null) clearTimeout(timer.current);
     timer.current = null;

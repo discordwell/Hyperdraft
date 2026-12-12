@@ -17,6 +17,9 @@ import { cardText, courseText, tierName } from "./words.ts";
 const FORGE_ORDER: readonly KindKey[] = ["mattock", "sledge", "pick", "chisel", "dazzle", "wall", "fold", "brace"];
 const RANK: ReadonlyMap<string, number> = new Map(FORGE_ORDER.map((k, i) => [kindId(k), i]));
 
+/** A spike that reads a count (Raise the Fold, Temper), of which two do not add up: the larger counts. */
+export const countsOne = (game: Game, card: string): boolean => cardData(game, card)?.kind === "spike" && (cardData(game, card)?.ops.some((o) => o.op === "foldMend" || o.op === "edgeTier") ?? false);
+
 /** The pack's ore by metal (`run.mech.course`). */
 export const oreOf = (r: Json | null): OreByMetal => (r as CourseRun | null)?.ore ?? {};
 
@@ -96,7 +99,7 @@ export function forgeMenu(game: Game, run: RunState, r: Json | null): HubOffer[]
   const ore = oreOf(r);
   const t = courseTuning(game);
   const seen = new Set<string>();
-  const out: { readonly offer: HubOffer; readonly rank: number; readonly uid: number }[] = [];
+  const out: { readonly offer: HubOffer; readonly rank: number; readonly counted: number; readonly uid: number }[] = [];
   for (const inst of Object.values(run.deck)) {
     const metal = raisable(game, run, inst.uid) ? payWith(game, ore, inst.tier) : null;
     if (metal === null) continue;
@@ -112,10 +115,14 @@ export function forgeMenu(game: Game, run: RunState, r: Json | null): HubOffer[]
     out.push({
       offer: { payload: `raise:${inst.uid}`, name: `Forge ${name} to ${tierName(inst.tier + 1)}`, price: `${forgePrice(t, metal)} ${tierName(metal)} ore`, ...(gives === null ? {} : { gives }) },
       rank: RANK.get(inst.card) ?? FORGE_ORDER.length,
+      // 2026-12-12, A2 (ask T5-forge-fold; LN90): of two Folds or two Tempers the larger counts and the other adds
+      // nothing (rules course.fold-strike, course.temper-row), so the copy that counts is offered first: a player who
+      // takes the first offer raised the two in turn.
+      counted: countsOne(game, inst.card) ? -inst.tier : 0,
       uid: inst.uid,
     });
   }
-  return out.sort((a, b) => a.rank - b.rank || a.uid - b.uid).map((x) => x.offer);
+  return out.sort((a, b) => a.rank - b.rank || a.counted - b.counted || a.uid - b.uid).map((x) => x.offer);
 }
 
 /** Takes one offer: raises the card a tier (core's `raiseTier`) and spends a tier's price of the metal it is paid in. */

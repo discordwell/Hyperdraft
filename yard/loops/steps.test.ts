@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { lease } from "../packages/lock/src/index.ts";
-import { rerunTimeouts, runStep, timedOutOnly } from "./steps.ts";
+import { ALONE_TIMEOUT_TIMES, aloneArgs, rerunTimeouts, runStep, timedOutOnly, timeoutIn } from "./steps.ts";
 import type { Step } from "./steps.ts";
 
 let dir = "";
@@ -76,7 +76,9 @@ describe("a test that times out under load", () => {
     };
     const [d] = await rerunTimeouts([{ step, ok: false, seconds: 130, output: timedOut("packages/sim/test/a.test.ts") }], run);
     expect(d!.ok).toBe(true);
-    expect(ran.map((s) => s.args)).toEqual([["run", "--project", "game*", "--maxWorkers=1", "packages/sim/test/a.test.ts"]]);
+    // The run alone gets four times the timeout that was passed (block world's A2 stage end, 2026-12-12: the run alone
+    // timed out too on a machine at a load of 30).
+    expect(ran.map((s) => s.args)).toEqual([["run", "--project", "game*", "--maxWorkers=1", "--testTimeout=240000", "--hookTimeout=240000", "packages/sim/test/a.test.ts"]]);
     // A real failure beside it, or a step that is not vitest's, is left failed and not run again.
     ran.length = 0;
     const mixed = await rerunTimeouts([{ step, ok: false, seconds: 1, output: `${timedOut("a.test.ts")}${failed("c.test.ts")}` }, { step: { ...step, cmd: "node" }, ok: false, seconds: 1, output: timedOut("a.test.ts") }], run);
@@ -85,5 +87,14 @@ describe("a test that times out under load", () => {
     // Failing alone too, the step stays failed.
     const [alone] = await rerunTimeouts([{ step, ok: false, seconds: 1, output: timedOut("a.test.ts") }], async (s) => ({ step: s, ok: false, seconds: 1, output: timedOut("a.test.ts") }));
     expect(alone!.ok).toBe(false);
+  });
+
+  it("gives the run alone the longest timeout named, four times over, in place of one the step set", () => {
+    const out = `${timedOut("a.test.ts")} FAIL  b.test.ts > h\nError: Hook timed out in 120000ms.\n`;
+    expect(timeoutIn(out)).toBe(120_000);
+    expect(timeoutIn("AssertionError: expected 3 to be 4")).toBeNull();
+    expect(aloneArgs(["run", "--testTimeout=5000", "--maxWorkers=4"], ["a.test.ts", "b.test.ts"], out)).toEqual(["run", "--maxWorkers=1", `--testTimeout=${120_000 * ALONE_TIMEOUT_TIMES}`, `--hookTimeout=${120_000 * ALONE_TIMEOUT_TIMES}`, "a.test.ts", "b.test.ts"]);
+    // With no output given, the step's own arguments stand.
+    expect(aloneArgs(["run", "--maxWorkers=4"], ["a.test.ts"])).toEqual(["run", "--maxWorkers=1", "a.test.ts"]);
   });
 });

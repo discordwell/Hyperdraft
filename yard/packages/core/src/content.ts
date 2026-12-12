@@ -46,6 +46,13 @@ type CardCommon = {
   readonly archetype: Archetype;
   readonly symbols: Symbols;
   readonly mech?: MechData;
+  /**
+   * The shop never takes this card out of a deck (run/fence.ts `removable`): a game's answer every deck must hold, as
+   * Junk that `leaves: "never"` stays. Ask beast T7-keep-answer, 2026-12-12 (ledger LN153: a means every deck holds
+   * from the first fight to deal with a thing past its nerve; the shop offered to take that card out). Absent: the
+   * shop may take it.
+   */
+  readonly kept?: true;
 };
 
 export type ActionCardDef = CardCommon & {

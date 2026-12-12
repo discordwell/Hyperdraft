@@ -1,26 +1,26 @@
 # beast: waiting
 
-Grade so far: complete, untuned (bands open at T5: bold.far-stronger: no change may be made from its reading; the go line was not read in this run)
+Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-10T17:01:07.844Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 45.1 of 250 agent-hours planned; 39 model runs (not planned); most: T7 19.5 of 8.9, T3 9.2 of 8.9, T5 6.3 of 8.9, T1 3.5 of 8.9, T2 3.4 of 8.9
+Bill: 51.2 of 250 agent-hours planned; 39 model runs (not planned); most: T7 25.6 of 8.9, T3 9.2 of 8.9, T5 6.3 of 8.9, T1 3.5 of 8.9, T2 3.4 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 55 rows; 49 taken, 6 placed, 0 open, 0 red.
-Lanes: gameplay free, graphics held by T7, words not made yet, harness not made yet.
+Late notes: 76 rows; 52 taken, 22 placed, 2 open, 0 red.
+Lanes: gameplay free, graphics held by T7, words held by T1, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
 | T0 | done, passed | 1 | first |  |  |  |
-| T1 | done, passed | 2 | gap-briefs |  |  | - Report written: run/results/T1/r2/p0/verifier.md. Findings: 1 check passes unsettled untested (2); |
-| T2 | done, passed | 4 | again |  |  | - Report: run/results/T2/r4/p0/synthesis.md. |
-| T6 | done, passed | 2 | again |  |  | - The report is `run/results/T6/r2/p0/synthesis.md`. |
-| T3 | done, passed | 3 | revise |  |  | - Open, for whoever carries on: decks of 24 are level at Act 3's size as drafted (the hand makes siz |
-| T4 | done, passed | 1 | first |  |  | - Final late-notes read: LN6..LN40, no new rows. Lane clean at bb63807ae. |
-| T5 | done, listed | 4 | look-fix |  |  | - Final late-notes read: LN6..LN42, no new rows. Report written: run/results/T5/r4/p0/looker-screen. |
-| T7 | running | 6 | look-fix |  |  | - 08:30Z Report written: run/results/T7/r5/p0/looker-screen.md (15 findings). Final late-notes read: |
+| T1 | running | 3 | again |  |  | - Report written: run/results/T1/r2/p0/verifier.md. Findings: 1 check passes unsettled untested (2); |
+| T2 | pending | 5 | following |  | needs T1 | - Report: run/results/T2/r4/p0/synthesis.md. |
+| T6 | pending | 3 | following |  | needs T2 | - The report is `run/results/T6/r2/p0/synthesis.md`. |
+| T3 | pending | 4 | again |  | needs T2, T6 | - Open, for whoever carries on: decks of 24 are level at Act 3's size as drafted (the hand makes siz |
+| T4 | pending | 2 | following |  | needs T3 | - Final late-notes read: LN6..LN40, no new rows. Lane clean at bb63807ae. |
+| T5 | pending | 5 | following |  | needs T4 | - Final late-notes read: LN6..LN42, no new rows. Report written: run/results/T5/r4/p0/looker-screen. |
+| T7 | pending | 10 | following |  | needs T5, T6 | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
 | T8 | pending | 1 | first |  | needs T7 |  |
-| A1 | pending | 1 | first |  | needs T8 |  |
+| A1 | pending | 1 | first |  | needs T8, T5 |  |
 | A2 | pending | 1 | first |  | needs A1 |  |
 | A3 | pending | 1 | first |  | needs A2 |  |
 | A4 | pending | 1 | first |  | needs A3 |  |
@@ -44,7 +44,7 @@ Lanes: gameplay free, graphics held by T7, words not made yet, harness not made 
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 33 to the harness, 13 a stage must close, 4 with no stage named, 1 to the owner
+## Open asks: 45 to the harness, 13 a stage must close, 4 with no stage named, 1 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-notice (to owner, about docs/yard/beast/research/licence.md): The repository has no licence. beast's SCP-derived text and pictures must be offered under CC BY-SA 3.0 or a later version with the sam
@@ -81,8 +81,20 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T7-hard-healing (to harness, about yard/packages/shell/src/app/NewRun.tsx): The shell's new-run page says Hard is 'Harder fights and less healing.' (packages/shell/src/app/NewRun.tsx DIFFICULTIES), bu
 - T7-narrow-fit (to harness, about yard/packages/shell/src/ui/card/Card.tsx): The shell's Card at a narrow face (120 px, small of NARROW_FACE) cuts a long card's words at both edges: on beast's Read pag
 - T7-tip-clear (to harness, about yard/packages/shell/src/ui/Tip.tsx): A hand card's tooltip opens centred over the card and, at the hand's ends at 1024 by 768, stands over the numbers the card's own pr
-- T7-record-progress (to harness, about yard/packages/shell/gfx/input/play.spec.ts): The input spec play.spec.ts 'a run recorded as a player's page records it' still never ends beast's first fight after
 - T7-unseen-spec (to harness, about yard/packages/shell/gfx/input/contract.spec.ts): The facts walker's rule that an element a pixel square or smaller holds no words cut (ask T7-unseen-cut, mended 2026-
+- T7-step-clump (to harness, about yard/packages/shell/src/stage/director.ts): At lively motion, things that hit in turn walk out to strike at one spot by the hero and overlap there: in beast's boiler r
+- T7-title-align (to harness, about yard/packages/shell/src/ui/card/Card.tsx): The shell's card face sets a one-line title flush left and a two-line title centred (Card.tsx nameBox/TitleWords), so a han
+- T7-band-under-feet (to harness, about yard/tools/art/check/measure.py): art.screens holds a slice's fight screens to the accepted screens' figure band (measure.py BAND_ROWS, rows 430 to 880 of the cov
+- LN170-holder (to harness, about yard/harness/ledger/rows.json): Row LN170 ("The third game's mechanics, as its preview builds play, feel janky to the owner.") waits on band check balance.beast-mechani
+- LN171-holder (to harness, about yard/harness/ledger/rows.json): Row LN171 ("After playing it, a player can say what the tally on the pen's door (the days) does and why they would want it higher; as bu
+- LN172-holder (to harness, about yard/harness/ledger/rows.json): Row LN172 ("Every count a fight keeps on the screen is one a person can explain after a run (what raises it, and what it does for them),
+- LN173-holder (to harness, about yard/harness/ledger/rows.json): Row LN173 ("The pot asks a decision of its own; as built it plays as a second kind of bars.") waits on advisory check screen.pot-reads-a
+- LN174-holder (to harness, about yard/harness/ledger/rows.json): Row LN174 ("Two counts of one mechanic ask different decisions of the player, and one that does another's job under a new name is given 
+- LN175-holder (to harness, about yard/harness/ledger/rows.json): Row LN175 ("Hype is understood as built.") waits on band check balance.hype-understood, which no check holds yet. Write it for every gam
+- LN176-holder (to harness, about yard/harness/ledger/rows.json): Row LN176 ("The third game's mechanic gets more cards and more depth: more cards that act on the pen, the bars, Fright, Hype and what th
+- LN177-holder (to harness, about yard/harness/ledger/rows.json): Row LN177 ("A game's core mechanics are what a large share of its cards and relics act on, read or pay off, about the share the referenc
+- LN179-holder (to harness, about yard/harness/ledger/rows.json): Row LN179 ("Holding things in the pen with the door unshut is not a safe place to wait: as built, a thing in the pen does not attack, so
+- LN180-holder (to harness, about yard/harness/ledger/rows.json): Row LN180 ("No line of play lets the player wait in safety: a state that stops the enemies' threat without ending the fight costs more t
 
 A stage must close (each blocks that stage's end):
 - T1-credits (to graphics, for G1, about yard/packages/client/src/run/Credits.tsx): The client's Credits drawer lists only the type faces and the music. Each SCP entry the game takes must be credited wi

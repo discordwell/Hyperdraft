@@ -307,6 +307,13 @@ describe("the pilot's job (A2)", () => {
     expect(sp.lacks![0]!.tool).toMatch(/a choice log from the turn search/);
     expect(cardUse([{ stats: { cards: { a: { drawn: 10, played: 9 }, b: { drawn: 10, played: 1 }, c: { drawn: 0, played: 0 } } } }]).map((c) => [c.card, c.playedShare])).toEqual([["b", 10], ["a", 90]]);
   });
+
+  // Regression (the second game's pilot stage, 2026-12-12): its cards are laid through the turn's end, which the sim
+  // counts as spent, and the job read the pilot as playing none of 7,000 draws while it laid half of them.
+  it("counts a card the turn's end takes as played, and not as held", () => {
+    const use = cardUse([{ stats: { cards: { wall: { drawn: 716, played: 0, held: 716, spent: 655 }, pick: { drawn: 100, played: 10, held: 60, spent: 30 } } } }]);
+    expect(use.map((c) => [c.card, c.played, c.held, c.playedShare])).toEqual([["pick", 40, 30, 40], ["wall", 655, 61, 91.5]]);
+  });
 });
 
 // HC check (2026-12-08): a chunk whose result lacked a field the fold reads was read as no runs, a run that did not win,

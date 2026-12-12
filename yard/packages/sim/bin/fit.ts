@@ -46,7 +46,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Agreement, BuildModel, CensusSums, FitDecisions, FitLabel, FitParams, FitResult, JobKind, PolicyTable, RunPolicy } from "../src/index.ts";
 import { DEFAULT_GAME } from "@yard/core";
-import { FIT_DEFAULTS, MATTERS, PRIOR_RATES, PRIOR_WEIGHTS, agreement, applyOverrides, boardVerdicts, cardVerdicts, chunk, decisionsOf, describeSpec, fitWeights, loadGame, needBench, parseFlags, ratesOf, runJobs, seedsOf, tableOf, withBench, withBuildValue } from "../src/index.ts";
+import { FIT_DEFAULTS, MATTERS, PRIOR_RATES, PRIOR_WEIGHTS, agreement, applyOverrides, boardVerdicts, cardVerdicts, chunk, decisionsOf, describeSpec, fitWeights, loadGame, needBench, parseFlags, priorWeights, ratesOf, runJobs, seedsOf, tableOf, withBench, withBuildValue } from "../src/index.ts";
 
 const argv = process.argv.slice(2);
 const own: Record<string, string> = {};
@@ -173,7 +173,8 @@ for (let r = 1; r <= rounds; r++) {
     continue;
   }
   const holdSet = new Set([...new Set(labels.map((l) => l.seed))].sort((a, b) => a - b).filter((_, i) => i % holdout === 0));
-  result = fitWeights(game, labels, { weights: start.weights, rates }, PRIOR_WEIGHTS, (s) => holdSet.has(s), { lambdas, passes, benchActs, hold });
+  // A card its module fires is fitted by a weight of its own (policy.ts priorWeights; A2, 2026-12-12, LN164).
+  result = fitWeights(game, labels, { weights: start.weights, rates }, priorWeights(game, PRIOR_WEIGHTS), (s) => holdSet.has(s), { lambdas, passes, benchActs, hold });
   policy = { weights: result.weights, rates };
   writeFileSync(tablePath, JSON.stringify({ version: 1, about: {}, weights: result.weights, rates, fit: result }));
   log(`round ${r}: fitted (lambda ${result.lambda})`);

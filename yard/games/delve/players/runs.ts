@@ -16,6 +16,7 @@ import { caseDef, cardUid, cloneState, createCard, createLog, encSim, gainPlace,
 import { flat, hpAfterFight, makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../mechanics/course/kinds.ts";
+import { countsOne } from "../mechanics/course/forge.ts";
 import { isWorked, onCourse } from "../mechanics/course/standing.ts";
 import { noiseTuning } from "../mechanics/noise/tuning.ts";
 import type { NoiseTuning, Road, Tier } from "../mechanics/types.ts";
@@ -293,10 +294,19 @@ function raiseOf(a: LegalAction): number | null {
   return m === null ? null : Number(m[1]);
 }
 
+/** Of the run's copies of a counting spike, the one the Work counts: the highest tier, then the lowest uid. */
+function countedCopy(run: RunState, card: string): number | null {
+  const copies = Object.values(run.deck).filter((c) => c.lifetime === "run" && c.card === card);
+  copies.sort((a, b) => b.tier - a.tier || a.uid - b.uid);
+  return copies[0]?.uid ?? null;
+}
+
 /**
  * The raise the plan takes among those offered, or null: the plan's order (its kinds first, in order, each kind's lowest
  * tier first, then the lowest uid; a kind not named after them, in the order offered), and no edge raised past the
- * starter's tier once the deck holds `workedCap` worked edges.
+ * starter's tier once the deck holds `workedCap` worked edges. Of a spike that reads a count it raises only the copy
+ * that counts, as a person would: 2026-12-12, A2 (ask T5-forge-fold; LN90, LN111): the forks' mason with a second Fold
+ * raised the two in turn (204 of 890 raises to the Fold that does not count).
  */
 export function forgeChoice(game: Game, run: RunState, plan: RunPlan, offered: readonly LegalAction[]): LegalAction | null {
   const base = starterTier(game);
@@ -306,6 +316,7 @@ export function forgeChoice(game: Game, run: RunState, plan: RunPlan, offered: r
     const uid = raiseOf(a);
     const inst = uid === null ? undefined : run.deck[cardUid(uid)];
     if (uid === null || inst === undefined) return [];
+    if (countsOne(game, inst.card) && countedCopy(run, inst.card) !== uid) return [];
     if (plan.workedCap !== null && edge(inst.card) && inst.tier <= base && worked >= plan.workedCap) return [];
     const at = plan.forge.indexOf(kindOf(inst.card) as KindKey);
     return [{ a, rank: [at === -1 ? 1000 + i : at, inst.tier, uid] as const }];

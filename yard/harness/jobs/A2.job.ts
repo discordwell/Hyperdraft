@@ -19,17 +19,22 @@ import { runsSummary, simOutOf } from "./ladder.ts";
 const RUNS = 100;
 const BLOCK = 50;
 
-type Cards = Readonly<Record<string, { readonly drawn: number; readonly played: number; readonly held?: number }>>;
+type Cards = Readonly<Record<string, { readonly drawn: number; readonly played: number; readonly held?: number; readonly spent?: number }>>;
 
-/** What the pilot did with each card: drawn, played, and the share of draws it played, the least played first. */
+/**
+ * What the pilot did with each card: drawn, played, and the share of draws it played, the least played first. A card
+ * the turn's end takes (the defining module's payload: a card laid on a row, a card spent on a step) is played as much
+ * as one played from the hand, and is not held: the second game lays every card through its turn's end, and its
+ * pilot read as playing none of 7,000 draws while it laid half of them (2026-12-12).
+ */
 export function cardUse(outs: readonly { readonly stats?: { readonly cards?: Cards } }[]) {
   const t = new Map<string, { drawn: number; played: number; held: number }>();
   for (const o of outs)
     for (const [id, c] of Object.entries(o.stats?.cards ?? {})) {
       const x = t.get(id) ?? { drawn: 0, played: 0, held: 0 };
       x.drawn += c.drawn;
-      x.played += c.played;
-      x.held += c.held ?? 0;
+      x.played += c.played + (c.spent ?? 0);
+      x.held += Math.max(0, (c.held ?? 0) - (c.spent ?? 0));
       t.set(id, x);
     }
   return [...t.entries()]

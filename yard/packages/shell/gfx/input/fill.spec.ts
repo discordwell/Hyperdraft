@@ -7,7 +7,7 @@
 
 import { expect, test } from "@playwright/test";
 import type { ShellHooks } from "../../src/page.ts";
-import { TEXT_SIZES } from "../../src/ui/card/Card.tsx";
+import { TEXT_SIZES, WORDS_PAST_FIT } from "../../src/ui/card/Card.tsx";
 
 type Win = { __yard: ShellHooks };
 
@@ -33,23 +33,36 @@ test("each card's words are drawn at the largest size that fits its face", async
       await page.evaluate((s) => (window as unknown as Win).__yard.loadSave(s), f.save);
       await page.evaluate((t) => (window as unknown as Win).__yard.place(t), f.tags);
       await page.evaluate(() => (window as unknown as Win).__yard.settled());
-      const read = await page.evaluate((sizes) => {
+      const read = await page.evaluate(({ sizes, past }) => {
         return [...document.querySelectorAll<HTMLElement>("[data-card-uid] .card-text")]
           .filter((t) => t.getBoundingClientRect().width > 0 && t.closest("[data-drag-ghost], [data-drag-back]") === null)
           .map((t) => {
             const px = Number.parseFloat(getComputedStyle(t).fontSize);
-            const fits = t.scrollHeight <= t.clientHeight + 1;
+            // The shell's own fit (ui/card/Card.tsx `wordsFit`): no taller, no wider, and its line boxes no more than
+            // `past` CSS px beyond the box. Ask G2-fit-input, 2026-12-12: with a pixel's slack here the spec called a
+            // size "fitting" that the fit had refused, and failed a face drawn at the largest size the fit allows.
+            const fitsNow = (): boolean => {
+              if (t.scrollHeight > t.clientHeight || t.scrollWidth > t.clientWidth) return false;
+              const b = t.getBoundingClientRect();
+              const scale = t.offsetHeight > 0 && b.height > 0 ? b.height / t.offsetHeight : 1;
+              const range = document.createRange();
+              range.selectNodeContents(t);
+              let over = 0;
+              for (const x of range.getClientRects()) if (x.width > 0.5 && x.height > 0.5) over = Math.max(over, x.right - b.right, b.left - x.left, x.bottom - b.bottom, b.top - x.top);
+              return over / scale <= past;
+            };
+            const fits = fitsNow();
             const i = sizes.indexOf(px);
             let larger: boolean | null = null;
             if (i > 0 && t.getAttribute("data-fit-art") === "0") {
               const was = t.style.fontSize;
               t.style.fontSize = `${sizes[i - 1]}px`;
-              larger = t.scrollHeight <= t.clientHeight + 1;
+              larger = fitsNow();
               t.style.fontSize = was;
             }
             return { card: t.closest("[data-card]")!.getAttribute("data-card"), px, fits, larger };
           });
-      }, [...TEXT_SIZES] as number[]);
+      }, { sizes: [...TEXT_SIZES] as number[], past: WORDS_PAST_FIT });
       for (const c of read) {
         const at = `${c.card} on ${f.id} at ${size.width}x${size.height}`;
         expect(c.fits, `${at}: its words fit their box`).toBe(true);

@@ -1,0 +1,27 @@
+# T7 r7 p0 looker-rules: notes
+
+- Started 2026-12-12. Read worker.md and the brief. Lane: yard-trunk-lanes/graphics. Scratch: yard-trunk-lanes/beast/scratch/T7/r7/p0/looker-rules.
+- Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161, LN163, LN165 (57 rows; LN165 not in the brief's launch list).
+- Build: copy of lane dist/beast (build.json 5b98410d, index.html f4cb2c98759a), served on 4867 from scratch; held browser on 4957 (tools copied from r6 looker-rules).
+- Run 1 Regular 1440x900: cover, intro 3 pictures (call said once, pic 3), fight 1 Hall Moths: recreated owner's state (8 bars, moth 11/8, push 9): forecast true, burst once, moth out at 4/8, no relapse; caged 2 then 1, won T5. Nan's scene: "Take one." with nothing offered (T5-nan-take, known).
+- Fight 2 Laundry: Duck preview now moves the hits strip (->0) and the push; held then shut on 3. Won T2.
+- Finding (1): a held thing's PLATE tip says "Fright 8 out of 8. At 8 it runs into the pen." while it is in the pen (figure tip says held). Laundry, turn 2.
+- "loses 1 to Bleeding" still (T7-pen-source), Shaken "1" (T7-shaken-count), rarity pins (T7-rarity-pin): known asks.
+- Late notes re-read at this append: unchanged (LN165 last).
+- (correction: late notes hold 56 rows, LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161, LN163, LN165.)
+- Coat Rack: lines name a coat rack, fight deals an Office Chair (T5-room-story, known). Shop 4B: unaffordable trophy hover now says what it does (r6 mend holds). Took Duck out (removeCard:9 legal; LN153 "every deck" still open, ask T7-keep-answer). Past-nerve plate tip with no Duck names no card (r6 mend holds).
+- Lockers (row 6): scene stand-in now has lockers; the FIGHT stage is still the one corridor (LN165 (2)). Close line names Gus who was not dealt (known asks).
+- Switched to 1024x768 at day 7. Hand of 7 and 8 spines: numbers shown, names whole in 7 (r6 mend holds).
+- NEW finding (2): END TURN forecast says "The The Thing with a Thousand Eyes runs into the pen ... shuts on the The Thing with a Thousand Eyes" (A Thousand Eyes, Hard 7D, 1024). Likely from r6's S13 article mend.
+- Hard 7D paid a trophy then a card, as the map said. Trophy offer has no leave (T5-trophy-leave, known). Log "Relic: The Bullhorn." (T7-relic-word, known).
+- Late notes re-read: unchanged.
+- Hall Monitor (9C, Hard fight, 1024): "The The Hall Monitor runs into the pen" too; boss: "The The Counting Man". Cause: client/pen.tsx namesSaid line 52 `the ${x}` for one of a name (r6 S13 mend), names that start with "The".
+- Cell Nine scene has tally marks (r6 mend holds). Rest is a chip "+21 / YOU SLEPT" on the boss fight (T7-rest-seen known). Boss attack frame still hunched/cross (LN28, LN165 (1)): shots 57-cm-idle-vs-attack.
+- Won ending: "Locked up: 23, in 17 cells" = my count. Run 1 replays to won.
+- Run 2 Hard (seed param under ?hooks did not apply: seed 1274387249, not the owner's). Deck has Dead Air ("Can never be removed"; Duck can be). Map of this seed has no Shop and no Stores in Act 1. Met The Tenant on Hard (LN155's room): owner's state (8 bars, 11/8, push 9), burst once to 4/8; Duck first then every scare: 2nd burst, back to 4/8, no relapse; won T3 by bars first.
+- Barricade on Hard: turns 2-3 no cage possible (guards cut 2 bars each; bars <= 6 vs push 8): stall turns.
+- Lost on purpose in the Laundry after caging one moth: lost ending says "Locked up: 7, in 4 cells"; true 8 in 5 (T7-lost-cells, harness ask). Both runs replay: 261 decisions, 0 refused.
+- Finding (1): held thing's plate tip: cause client/fight.tsx frightLine lines 557-558 (stand != loose returns "At N it runs into the pen").
+- Late notes re-read: 56 rows, none new.
+- Browser and play server closed. Lane unchanged (git status clean at 5640e3de2).
+- Report written: run/results/T7/r7/p0/looker-rules.md. Findings 1-10 (worst: "The The" 2, Duck removable 2). Final late-notes read: 56 rows, none new.
