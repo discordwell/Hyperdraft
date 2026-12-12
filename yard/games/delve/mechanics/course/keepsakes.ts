@@ -449,6 +449,7 @@ function firstFree(c: CourseState): number | null {
 function stand(es: EncSim, c: CourseState, key: CourseKeepsake, card: string, at: number): void {
   const tier = starterTier(es.game);
   const uid = createCard(es.run, card as CardId, tier, "encounter", gainPlace(es.state));
+  es.log.emit({ e: "cardGained", card: uid, def: card as CardId, tier, lifetime: "encounter" });
   toExhausted(es, uid);
   const wall = courseOf(es.game, card)?.wall as WallData | undefined;
   const health = wall === undefined ? 0 : sizeAt(courseTuning(es.game), wall.health as Size, tier);
@@ -525,7 +526,12 @@ function splitCracks(es: EncSim): number {
 
 /** Heavy Pack: a Rubble joins the deck for the run. */
 function addRubble(es: EncSim): void {
-  for (let i = 0; i < KEEP.heavypack.rubble; i++) createCard(es.run, MADE.rubble as CardId, 0, "run", gainPlace(es.state));
+  // Each card made is said (core `cardGained`), as a reward's is, so the run's events add up to its deck (the fire
+  // census's Tier 0: "events do not add up", the integrator, 2026-12-12).
+  for (let i = 0; i < KEEP.heavypack.rubble; i++) {
+    const uid = createCard(es.run, MADE.rubble as CardId, 0, "run", gainPlace(es.state));
+    es.log.emit({ e: "cardGained", card: uid, def: MADE.rubble as CardId, tier: 0, lifetime: "run" });
+  }
 }
 
 // ---- the words ------------------------------------------------------------------------------------------------------

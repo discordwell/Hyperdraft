@@ -7,7 +7,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardId, CardUid, EncSim, EventBlock, GameEvent, GameState, LogEntry, RelicDef } from "../../../../packages/core/src/index.ts";
-import { applyStatus, cloneState, createLog, drive, economyValue, encSim, finishEncounter, legalAction, relicId, step } from "../../../../packages/core/src/index.ts";
+import { applyStatus, cloneState, createLog, drive, economyValue, encSim, finishEncounter, legalAction, relicId, statusTableOf, step } from "../../../../packages/core/src/index.ts";
+import { foldEvents, projectView } from "../../../../packages/core/src/view.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { fightId } from "../../content/fights.ts";
@@ -382,6 +383,23 @@ describe("P-keepsakes: the points that act on a fight of the pack", () => {
     // A fight that something arrived in pays nothing more.
     noise.arrived = 1;
     expect(atPoint("close", { es: esOf(holding(s, ["oresack"])), c: null, n: 3 })).toBe(3);
+  });
+
+  // Regression (the integrator, 2026-12-12; the fire census's Tier 0, "events do not add up after endTurn"): Heavy
+  // Pack's Rubble and the cards the keepsakes make for a fight joined the deck with no event, so a fight's events did
+  // not fold to its next state.
+  it("a fight won holding Heavy Pack says each Rubble it makes (core cardGained), so its events fold to its next state", () => {
+    // The caves' Shell-Beast: one foe, no wave behind it.
+    const s = holding(fightWith(9, []), ["heavypack"]);
+    const es = esOf(s);
+    es.enc.enemies[0]!.hp = 1;
+    es.enc.enemies[0]!.block = 0;
+    const won = step(game, s, legalAction(game, s, `endTurn:${inHand(s, "delve_pick")}@0`)!.action, { events: true });
+    if (!won.ok) throw new Error("refused");
+    expect(won.state.screen.screen).not.toBe("encounter");
+    expect(JSON.stringify(foldEvents(projectView(s), won.events, statusTableOf(game)))).toBe(JSON.stringify(projectView(won.state)));
+    const flat = (entries: readonly LogEntry[]): GameEvent[] => entries.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
+    expect(flat(won.events as unknown as readonly LogEntry[]).filter((e) => e.e === "cardGained").length).toBe(KEEP.heavypack.rubble);
   });
 
   // Regression (the integrator, 2026-12-12; P-noise's report, open 1): Rope and Bell's words promised ore for each foe
