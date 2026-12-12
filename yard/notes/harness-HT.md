@@ -116,8 +116,9 @@ Not answered, every one the harness's (none asks for a game's own content or tun
   players in exactly 100 turns on a kept board: a loop that bleeds the player out) and never meets S21's loop, which
   only the expert meets, on run seed 1001515; Nan's opening choice as `content.firstChoice` at "firstFight", and the
   Rest room as one map kind of rest or study (note below). G4: the client draws both.
-- **The first game.** Nothing changes for it: its trace and text digest hold (TRACE), and its measures play as
-  before. Its wiki passes C's new `flag-clauses` with the wave's sentence meanings.
+- **The first game.** Nothing changes for it: its trace and text digest hold (the trace gate at the final head: 101
+  items, 0 differ), and its measures play as before. Its wiki passes C's new `flag-clauses` with the wave's sentence
+  meanings.
 
 ### The commands, from `yard/` on the trunk after the merge, in order
 

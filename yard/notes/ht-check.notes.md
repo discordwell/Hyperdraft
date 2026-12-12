@@ -164,3 +164,4 @@ Scratch: yard-ht-scratch/check/.
   slow (10 turns). Theory right (A reproduced).
 - Packages' fast tests (--project game, one worker): 4,668 passed, 2 failed (the first game's wiki flag-clauses, the
   wave's to mend).
+- Trace gate at 2c6273e80 (after the wave): 101 items, 0 differ, identical (1,313 s).

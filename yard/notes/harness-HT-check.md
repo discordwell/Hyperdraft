@@ -150,11 +150,12 @@ it is 2.7 times that again. On beast and the first game the measuring player is 
 costs do not move.
 
 **The first game's records**: the text digest's sample 2 of 2 at the merged head. No file that plays it changed since
-A's trace reading at `0905f7872` (only `core/src/text`, the protocol's words and the bible's two `onePerson` lines), so
-A's reading stands: 101 items, 1 moved ("run expert regular 1063003": recorded "won act 3 day 12" on the Act 3 wave's
-branch before HS's stall cap, `3fbbf26fd`, met that content; the trunk's own code reads the same moved line). The
-wave, landed on the trunk and merged here (`2c6273e80`), re-recorded that line itself ("expert regular 1063003 now
-stalls in the house, the trunk's 100-turn fight cap"). At the final head: TRACE.
+A's trace reading at `0905f7872` (only `core/src/text`, the protocol's words and the bible's two `onePerson` lines),
+so A's reading stands: 101 items, 1 moved ("run expert regular 1063003": recorded "won act 3 day 12" on the Act 3
+wave's branch before HS's stall cap, `3fbbf26fd`, met that content; the trunk's own code reads the same moved line).
+The wave, landed on the trunk and merged here (`2c6273e80`), re-recorded that line itself ("expert regular 1063003 now
+stalls in the house, the trunk's 100-turn fight cap"). At the final head (`2c6273e80`): the trace gate reads 101
+items, 0 differ, identical (1,313 s on two workers).
 
 ### 2. A fight that cannot end
 
