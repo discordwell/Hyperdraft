@@ -331,7 +331,8 @@ export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, op
     try {
       markup = renderFrame(client, f, sizes[0]!);
     } catch (e) {
-      renders.push({ ...at, size: `${sizes[0]![0]}x${sizes[0]![1]}`, fault: "threw", message: thrown(e) });
+      // A frame whose page throws is the frames pass's to fail (gfx/run.ts); here its claims are not read, and said so.
+      unreadWhy.add(`the page of scripted frame ${f.id} threw, so its claims were not read: ${thrown(e)}`);
       continue;
     }
     pages++;
