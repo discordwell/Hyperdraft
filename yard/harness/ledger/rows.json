@@ -4570,6 +4570,20 @@
     "proposed": []
   },
   {
+    "id": "B5.4-tip-every-control",
+    "date": "2026-12-04",
+    "quote": "Then you can hover over and it gives a slight tooltip.",
+    "rule": "Every control a page draws anchors a tooltip that says what it does, on every page at every size of the grid.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "screen.tip-every-control"
+    },
+    "proposed": []
+  },
+  {
     "id": "LN110",
     "date": "2026-12-11",
     "quote": "",

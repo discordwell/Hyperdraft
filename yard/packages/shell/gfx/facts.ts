@@ -100,7 +100,16 @@ export type ControlFact = {
    * not seen). Absent in a file read before the walker read it.
    */
   readonly said?: string;
+  /**
+   * The tooltip a hover on it opens (page.ts ATTR.tip), by where its anchor stands: on it (`own`), round it (`around`),
+   * or inside it over its middle (`inside`: a card's face filling the button that plays it), with the tooltip's title and
+   * line; null when none does. Absent in a file read before the walker read it (ask T7-tip-every-control).
+   */
+  readonly tip?: TipFact | null;
 };
+
+/** A control's tooltip, as `ControlFact.tip` reads it. */
+export type TipFact = { readonly at: "own" | "around" | "inside"; readonly title: string; readonly line: string };
 
 /** A card drawn: `[data-card-uid]` in the zone `[data-card-zone]` names. */
 export type CardFact = {
@@ -492,6 +501,19 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
       coveredBy,
       why: disabled || ariaDisabled ? why : null,
       font: words === "" ? null : r2(Number.parseFloat(getComputedStyle(el).fontSize) * scaleOf(el)),
+      tip: ((): { at: "own" | "around" | "inside"; title: string; line: string } | null => {
+        const said = (t: Element, at: "own" | "around" | "inside") => ({ at, title: t.getAttribute("data-tip") ?? "", line: t.getAttribute("data-tip-line") ?? "" });
+        if (el.hasAttribute("data-tip")) return said(el, "own");
+        const around = el.parentElement?.closest("[data-tip]") ?? null;
+        if (around !== null) return said(around, "around");
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        for (const t of el.querySelectorAll("[data-tip]")) {
+          const b = t.getBoundingClientRect();
+          if (cx >= b.left && cx <= b.right && cy >= b.top && cy <= b.bottom) return said(t, "inside");
+        }
+        return null;
+      })(),
     };
   });
 
