@@ -17,7 +17,7 @@ import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx"
 import { KIT_FLAGS } from "../content/kit.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
-import type { DelveObs, TopBarProps } from "./shape.tsx";
+import type { DelveObs, Model, TopBarProps } from "./shape.tsx";
 import { CONTROL, DRAWER, HERO, VALUE, keepsakeArt } from "./shape.tsx";
 import { depthWords, keepersShown, keepersWords, runCounts } from "./stats.tsx";
 import { playedGame } from "./table.tsx";
@@ -196,6 +196,16 @@ function Depth(props: { readonly o: DelveObs }) {
   );
 }
 
+/**
+ * Whether the page is the rest's own (views.tsx `route`: a rest just taken, the run back on the map), which says what the
+ * bunk gave back on its own mark. Regression (G2 r1 p1, looker-screen 7): the rest's page said "+21" twice, on the bar
+ * beside the health and on the bunk's mark under it, each with the same sentence.
+ */
+export function onRestPage(model: Pick<Model, "rested" | "shown" | "obs">): boolean {
+  const view = (model.shown ?? model.obs)?.inner.screen.view;
+  return model.rested > 0 && view !== undefined && view !== "encounter" && view !== "reward" && view !== "fence" && view !== "over";
+}
+
 export function TopBar(props: TopBarProps): ReactNode {
   const { model, send, rect } = props;
   const o = model.shown ?? model.obs;
@@ -212,7 +222,7 @@ export function TopBar(props: TopBarProps): ReactNode {
       left={
         <>
           {health}
-          {model.rested > 0 && <Rested n={model.rested} />}
+          {model.rested > 0 && !onRestPage(model) && <Rested n={model.rested} />}
           <BarItem glyph="gold" n={run.gold} valueOf={VALUE.gold} label={`${run.gold} gold`} tip={{ title: `${run.gold} gold`, line: GOLD_LINE }} />
           <Keepsakes relics={run.relics} />
           {keepers !== null && <BarItem glyph="kit" n={`${held}/${KIT_FLAGS.length}`} valueOf={VALUE.count("keepers")} label={keepers.title} tip={keepers} />}

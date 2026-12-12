@@ -23,7 +23,7 @@ import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { harderPay, harderPayWords, oreOf } from "../../mechanics/course/forge.ts";
 import { metalInk } from "../bar.tsx";
-import { HARDER, HERE_ART, SECTION, coverOf, harderAhead, layerOf, mapGlyphs, sectionFit, stopCentres, stopPays } from "../grid.tsx";
+import { HARDER, HERE_ART, MARK_H, harderAhead, layerOf, mapGlyphs, placeArt, sectionFit, stopCentres, stopPays } from "../grid.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
 import { BAR, forgeOffers, mapBox, rewardParts, runForge, runParts } from "../views.tsx";
@@ -251,6 +251,27 @@ describe("the run page: the act's map", () => {
     }
   });
 
+  // Regression (G2 r1 p1, looker-screen 1): "Harder" stood over its "+3" in a column, and at 1024 by 768 and 1280 by 720
+  // the "+3" ran into the stop of the row below, so the rest under a harder fight read as the stop that paid the ore.
+  it("keeps each harder mark clear of every stop under it, at every size of the grid", () => {
+    for (const s of [...boards, harderNow]) {
+      const map = obsOf(s).inner.run.map!;
+      for (const [w, h] of SIZE_GRID) {
+        const page = render(s, w, h);
+        const stops = tagsWithAttr(page, "data-stop").map((t) => ({ id: /data-stop="([^"]+)"/.exec(t)![1]!, x: px(t, "left"), y: px(t, "top"), size: px(t, "width") }));
+        for (const stop of harderAhead(map)) {
+          const own = stops.find((x) => x.id === stop.id)!;
+          const mark = tagsWithAttr(page, "data-harder-of").find((t) => t.includes(`data-harder-of="${stop.id}"`))!;
+          const top = px(mark, "top");
+          const cx = own.x + own.size / 2;
+          expect(px(mark, "height"), `${w}x${h} ${stop.id}`).toBe(MARK_H);
+          for (const o of stops.filter((x) => x.id !== stop.id && x.y > own.y && x.x < cx + 50 && x.x + x.size > cx - 50))
+            expect(top + MARK_H, `${w}x${h}: ${stop.id}'s mark over ${o.id}`).toBeLessThanOrEqual(o.y);
+        }
+      }
+    }
+  });
+
   // Regressions (A1 r2 verifier finding 6: G03, G06, G07): the marks on stops already passed, the mark's place under an
   // open stop (drawn larger), and its tooltip's pay were held by no test.
   it("hangs Harder just under each harder stop still ahead, open or not, its tooltip saying what it pays, and none on a stop behind", () => {
@@ -304,6 +325,8 @@ describe("the run page: the act's map", () => {
     const mark = tagsWithAttr(page, "data-here-mark");
     expect(mark).toHaveLength(1);
     expect(mark[0]).toContain(`data-tip="${hero}"`);
+    // G2 verifier, finding 6: break M31 emptied the tooltip's line and this test passed on its title alone.
+    expect(mark[0]).toContain(`data-tip-line="${hero} is here."`);
     expect(page).toContain(`data-art="${HERE_ART}"`);
     expect(page).not.toContain(`>${hero}</span>`);
   });
@@ -314,34 +337,19 @@ describe("the run page: the act's map", () => {
 });
 
 describe("the run page as the place it is", () => {
-  it("draws over the run's section, and below the meadow covers its house with the act's own rock", () => {
+  // Regression (G2 r1 p1, looker-rules 4; B5.27-run-page): below the meadow a flat band of the act's rock covered the
+  // section's sky and house, over Act 1's own stair, windows and blocks, so Acts 2 and 3 read as Act 1 painted over.
+  it("draws Act 1 over the run's section, and each act below the meadow over its own place, never the meadow's", () => {
     const meadow = render(boards[0]!);
     expect(meadow).toContain('data-art="bg/run"');
-    expect(meadow).not.toContain("data-section-cover");
     for (const act of [2, 3]) {
-      const cover = tagsWithAttr(render(boards[act - 1]!), "data-section-cover");
-      expect(cover, `act ${act}`).toHaveLength(1);
-      expect(cover[0]).toContain(`background:${coverOf(act)}`);
+      const page = render(boards[act - 1]!);
+      const section = page.slice(page.indexOf('data-region="section"'), page.indexOf("</div>", page.indexOf('data-region="section"')));
+      expect(section, `act ${act}`).toContain(`data-art="${placeArt(act)}"`);
+      expect(section, `act ${act}`).not.toContain('data-art="bg/run"');
     }
-    expect(coverOf(2)).not.toBe(coverOf(3));
-  });
-
-  // T7 r11 fixer, 2026-12-11 (looker-first-timer F2): the meadow's turf showed beside Act 2's layer; the cover reaches
-  // the turf's foot.
-  it("covers the meadow's turf to its foot below the meadow", () => {
-    for (const act of [2, 3])
-      for (const [w, h] of [
-        [1440, 900],
-        [1024, 768],
-      ] as const) {
-        const page = render(boards[act - 1]!, w, h);
-        const art = tagsWithAttr(page, "data-art").find((t) => t.includes('data-art="bg/run"'))!;
-        const k = px(art, "width") / SECTION.plate.w;
-        const turf = px(art, "top") + SECTION.turfFoot * k;
-        const cover = tagsWithAttr(page, "data-section-cover")[0]!;
-        expect(Number.isFinite(turf), `act ${act} at ${w}x${h}`).toBe(true);
-        expect(px(cover, "height"), `act ${act} at ${w}x${h}`).toBeGreaterThanOrEqual(turf);
-      }
+    expect(placeArt(2)).not.toBe(placeArt(3));
+    expect(placeArt(2)).not.toBe(placeArt(1));
   });
 
   // The section covers the page under the bar, and the map stands inside the page, clear of the forge at its right, at

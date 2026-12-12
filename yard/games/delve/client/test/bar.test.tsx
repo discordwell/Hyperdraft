@@ -10,7 +10,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState, RelicId } from "../../../../packages/core/src/index.ts";
 import { legalAction, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
-import type { ActionKey, GameShape, Legal, ShellState } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, GameShape, Legal, ShellState, View, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -301,7 +301,13 @@ describe("the run bar", () => {
     const button = barEls(page(pages[1]!)).find((e) => e.attrs["data-control"] === CONTROL.stats);
     expect(button?.tag).toBe("button");
     expect(button?.attrs["data-tip"]).toBe("This run");
-    expect(client.views.drawers[DRAWER.stats]).toBe(Stats);
+    // The drawer draws the statistics as stats.tsx does, its cards (none) marked as drawn in a drawer (peek.tsx `inDrawer`).
+    const store = storeOf({ inner: pages[1]!, row: [] });
+    const b = boxFor({ w: 1440, h: 900 });
+    if (!b.ok) throw new Error("no box at 1440 by 900");
+    const props: ViewProps<Shape> = { box: b.box, model: store.getSnapshot().model, send: () => null };
+    const drawn = (v: View<Shape>) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(v, props)));
+    expect(drawn(client.views.drawers[DRAWER.stats]!)).toBe(drawn(Stats));
     expect(client.words.drawers[DRAWER.stats]).toBe("This run");
   });
 });

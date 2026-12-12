@@ -10,6 +10,7 @@ import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
 import { engine } from "../engine.tsx";
+import client from "../index.tsx";
 import { FIXTURES, KEEPSAKES, PIECE, fixtureGame, gameOf, holdKeepsakes, offerKeepsakes, withFixture } from "../fixtures.ts";
 import type { DelveState } from "../shape.tsx";
 import { pastFirstChoice } from "./first-fight.tsx";
@@ -228,3 +229,20 @@ function walkToBoard(seed: number): DelveState {
   if (s.inner.screen.screen !== "board") throw new Error(`the first reward went on to ${s.inner.screen.screen}`);
   return s;
 }
+
+// Regression (G2 r1 p1, looker-first-timer F7): the keepsakes' words leaned on terms the player had never been shown:
+// "Spikes' rings never go on to the act's count.", "Your first stone edge each fight counts as worked."
+describe("the keepsakes' words", () => {
+  it("use the words the game shows a player: every term a card's name or one of the game's words", () => {
+    const pack = fixtureGame("keepsakes");
+    const cards = Object.values(pack.content.cards).map((c) => c.name.toLowerCase());
+    const words = Object.keys(client.words.keywords ?? {}).map((k) => k.toLowerCase());
+    for (const id of KEEPSAKES) {
+      const says = String(pack.content.relics[id]?.says ?? "");
+      expect(says.length, String(id)).toBeGreaterThan(10);
+      expect(says, String(id)).not.toMatch(/\b(ring|rings|count|worked|edge)\b/i);
+      // Each capitalised term past a sentence's first word names a card or a word the game explains.
+      for (const m of says.matchAll(/(?<=\S )([A-Z][a-z]+(?: [A-Z][a-z]+)*)/g)) expect([...cards, ...words].some((n) => n.startsWith(m[1]!.toLowerCase())), `${String(id)}: ${m[1]}`).toBe(true);
+    }
+  });
+});

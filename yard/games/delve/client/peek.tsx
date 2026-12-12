@@ -12,8 +12,8 @@
 //
 // The unit `bar` writes it (G2, 2026-12-12). Every unit that draws a card wraps it here.
 
-import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from "react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { CSSProperties, ComponentType, MouseEvent, PointerEvent, ReactNode } from "react";
+import { createContext, createElement, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -45,14 +45,27 @@ export type PeekSide = "left" | "right" | "above";
 /** The room between a card and its peek, in design px, where the peek's mark stands. */
 export const PEEK_GAP = 16;
 
+/**
+ * How far a peek beside its card stands raised over the card's top, as a share of the peek's height, where the room
+ * allows. Regression (G2 r1 p1, looker-screen 3): a reward card's peek stood in the reward's row at the cards' height, a
+ * card's size, and the row read as four cards offered; raised, it stands out of the row.
+ */
+export const PEEK_LIFT = 0.25;
+
+/** The size of the chip over a raised face's top edge that marks it as the card raised, in design px. */
+export const PEEK_BADGE = 28;
+
 /** A press held still this far, in px, is a long press; one that moves further is a drag. */
 const PRESS_SLOP = 8;
 
 /** The design box the page is drawn in (packages/shell/src/app/App.tsx `App`): a peek is drawn over it, in its px. */
 const APP = '[data-region="app"]';
 
-/** Where an open peek stands, in the app box's design px; `side` is the side it took. */
-type At = { readonly x: number; readonly y: number; readonly side: PeekSide; readonly host: HTMLElement };
+/** Where an open peek stands, in the app box's design px; `side` is the side it took, `rel` where it stood from its card. */
+type At = { readonly x: number; readonly y: number; readonly side: PeekSide; readonly host: HTMLElement; readonly rel: Rel };
+
+/** Where a peek stands from its card's top left, in design px. */
+export type Rel = { readonly dx: number; readonly dy: number };
 
 /** The sides tried, in order, from the one wanted: the other side across, then above (or, from above, right then left). */
 const ORDER: Readonly<Record<PeekSide, readonly PeekSide[]>> = { right: ["right", "left", "above"], left: ["left", "right", "above"], above: ["above", "right", "left"] };
@@ -65,17 +78,30 @@ const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w &&
 /**
  * Where a peek of `w` by `h` stands by a card at `card` (each in the box's design px) inside a box of `box`, clear of
  * every box in `avoid` (the page's controls and its other cards: a peek over the Work button hid it, G2 integrator,
- * 2026-12-12): the first side of `ORDER` from `want` where it stands whole inside the box and clear; else the place
- * nearest the card, beside or above it, that is, slid along an edge of the card or of a thing in its way; else the
- * first side inside the box, else `want`, its top or left kept inside the box.
+ * 2026-12-12): where it stood from the card before (`keep`), while that still stands whole inside the box and clear, so an
+ * open peek never hops to another side as the window is resized (G2 r1 p1, looker-screen 6: fight-peek went from up and
+ * left of its card to straight above it between windows 32 px apart); else the first side of `ORDER` from `want` where
+ * it stands whole inside the box and clear, beside the card raised by `PEEK_LIFT` where it can be, else level; else the
+ * place nearest the card, beside or above it, that is, slid along an edge of the card or of a thing in its way; else the
+ * first side inside the box, else `want`, its top or left kept inside the box. Asked to stand above (a card in the
+ * hand), it stands wholly above the card wherever any clear place there is, and beside it only where none is: beside a
+ * card of the hand it stood in the hand's row, a card's size, and read as a card of the hand (G2 fixer, 2026-12-12).
  */
-export function peekAt(card: Box, size: { readonly w: number; readonly h: number }, box: { readonly w: number; readonly h: number }, want: PeekSide, avoid: readonly Box[] = []): { readonly x: number; readonly y: number; readonly side: PeekSide } {
-  const place = (s: PeekSide) => (s === "right" ? { x: card.x + card.w + PEEK_GAP, y: card.y } : s === "left" ? { x: card.x - PEEK_GAP - size.w, y: card.y } : { x: card.x, y: card.y - PEEK_GAP - size.h });
-  const inside = (p: { readonly x: number; readonly y: number }) => p.x >= 0 && p.y >= 0 && p.x + size.w <= box.w && p.y + size.h <= box.h;
-  const fits = (p: { readonly x: number; readonly y: number }) => inside(p) && !meets({ ...p, ...size }, card) && avoid.every((o) => !meets({ ...p, ...size }, o));
-  const plain = ORDER[want].find((s) => fits(place(s)));
-  if (plain !== undefined) return { ...place(plain), side: plain };
-  if (avoid.length > 0) {
+export function peekAt(card: Box, size: { readonly w: number; readonly h: number }, box: { readonly w: number; readonly h: number }, want: PeekSide, avoid: readonly Box[] = [], keep: Rel | null = null): { readonly x: number; readonly y: number; readonly side: PeekSide } {
+  type At = { readonly x: number; readonly y: number };
+  const lift = Math.round(size.h * PEEK_LIFT);
+  const place = (s: PeekSide, raised = false) => (s === "right" ? { x: card.x + card.w + PEEK_GAP, y: card.y - (raised ? lift : 0) } : s === "left" ? { x: card.x - PEEK_GAP - size.w, y: card.y - (raised ? lift : 0) } : { x: card.x, y: card.y - PEEK_GAP - size.h });
+  const inside = (p: At) => p.x >= 0 && p.y >= 0 && p.x + size.w <= box.w && p.y + size.h <= box.h;
+  const fits = (p: At) => inside(p) && !meets({ ...p, ...size }, card) && avoid.every((o) => !meets({ ...p, ...size }, o));
+  const sideOf = (p: At): PeekSide => (p.y + size.h <= card.y ? "above" : p.x >= card.x + card.w ? "right" : "left");
+  if (keep !== null) {
+    const kept = { x: card.x + keep.dx, y: card.y + keep.dy };
+    if (fits(kept)) return { ...kept, side: sideOf(kept) };
+  }
+  const nearest = (ok: (p: At) => boolean): { readonly x: number; readonly y: number; readonly side: PeekSide } | null => {
+    for (const s of ORDER[want])
+      for (const p of s === "above" ? [place(s)] : [place(s, true), place(s)]) if (ok(p) && fits(p)) return { ...p, side: s };
+    if (avoid.length === 0) return null;
     const edges = [card, ...avoid];
     const xs = new Set(edges.flatMap((o) => [o.x, o.x - PEEK_GAP - size.w, o.x + o.w + PEEK_GAP]));
     const ys = new Set(edges.flatMap((o) => [o.y, o.y - PEEK_GAP - size.h, o.y + o.h + PEEK_GAP]));
@@ -84,19 +110,25 @@ export function peekAt(card: Box, size: { readonly w: number; readonly h: number
       for (const y of ys) {
         // Beside the card or above it: a peek under its card would stand over the hand or off the page's foot.
         if (y + size.h > card.y && x < card.x + card.w && x + size.w > card.x) continue;
-        if (!fits({ x, y })) continue;
+        if (!ok({ x, y }) || !fits({ x, y })) continue;
         const d = Math.hypot(x + size.w / 2 - (card.x + card.w / 2), y + size.h / 2 - (card.y + card.h / 2));
         if (best === null || d < best.d) best = { x, y, d };
       }
-    if (best !== null) return { x: best.x, y: best.y, side: best.y + size.h <= card.y ? "above" : best.x >= card.x + card.w ? "right" : "left" };
-  }
+    return best === null ? null : { x: best.x, y: best.y, side: sideOf(best) };
+  };
+  const found = (want === "above" ? nearest((p) => p.y + size.h <= card.y) : null) ?? nearest(() => true);
+  if (found !== null) return found;
   const side = ORDER[want].find((s) => inside(place(s))) ?? want;
   const p = place(side);
   return { x: Math.max(0, Math.min(box.w - size.w, p.x)), y: Math.max(0, Math.min(box.h - size.h, p.y)), side };
 }
 
-/** What a peek stands clear of: a control, a card, and anything that takes a press. */
-const IN_THE_WAY = '[data-move-on], [data-control], [data-action-key], [data-card-uid], button, a[href], [role="button"]';
+/**
+ * What a peek stands clear of: a control, a card, anything that takes a press, what the course shows to read (a block
+ * that holds the seam's face, a thing built or frost, and the face's ore; course.tsx `Block`), and a first-time hint
+ * (hints.tsx `HintMark`), which stands clear of them too. An empty block is none.
+ */
+export const IN_THE_WAY = '[data-move-on], [data-control], [data-action-key], [data-card-uid], button, a[href], [role="button"], [data-block-shows], [data-seam-row], [data-hint]';
 
 /**
  * The boxes a peek of the card in `el` stands clear of, in `host`'s design px (`k` its scale): the controls and cards
@@ -113,6 +145,46 @@ function inTheWay(el: HTMLElement, host: HTMLElement, k: number): readonly Box[]
     out.push({ x: (r.left - b.left) / k, y: (r.top - b.top) / k, w: r.width / k, h: r.height / k });
   }
   return out;
+}
+
+/** What an open peek listens on for what closes it: the page's window, or a test's stand-in. */
+export type Listens = Pick<Window, "addEventListener" | "removeEventListener">;
+
+/**
+ * Listens on `on`, while a peek is open, for what closes it (`close`), and returns the stop. Escape is heard first, at
+ * capture on the window, and goes no further, so a drawer the peek stands in stays open (the shell's keys listen on
+ * the window after it, App.tsx). A press off everything `holds` gives (the card's wrapper and its raised face) closes
+ * it, and the press goes on to do what it does: a gesture is one press.
+ */
+export function closesOn(on: Listens, holds: () => readonly (Node | null)[], close: () => void): () => void {
+  const key = (e: KeyboardEvent) => {
+    if (e.key !== "Escape") return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    close();
+  };
+  const press = (e: globalThis.PointerEvent) => {
+    const t = e.target;
+    const node = t !== null && typeof (t as Partial<Node>).nodeType === "number" ? (t as Node) : null;
+    if (node !== null && holds().some((h) => h?.contains(node) === true)) return;
+    close();
+  };
+  on.addEventListener("keydown", key, { capture: true });
+  on.addEventListener("pointerdown", press, { capture: true });
+  return () => {
+    on.removeEventListener("keydown", key, { capture: true });
+    on.removeEventListener("pointerdown", press, { capture: true });
+  };
+}
+
+/** Whether a card is drawn in a drawer (each drawer's view is drawn under `inDrawer`), or on the page. */
+const InDrawer = createContext(false);
+
+/** A drawer's view (views.tsx `drawers`), every card it draws marked as drawn in the drawer. */
+export function inDrawer<P extends object>(V: ComponentType<P>): ComponentType<P> {
+  const Drawn = (p: P) => createElement(InDrawer.Provider, { value: true }, createElement(V, p));
+  Drawn.displayName = `InDrawer(${V.displayName ?? V.name})`;
+  return Drawn;
 }
 
 /**
@@ -146,11 +218,17 @@ function RaisedFace(props: { readonly faced: Faced; readonly uid: number; readon
         e.stopPropagation();
         props.close();
       }}
-      style={{ position: "absolute", width: props.w, height: props.h, zIndex: "calc(var(--z-dialog) + 1)", borderRadius: "var(--radius-card)", boxShadow: "var(--shadow-hard)", ...cardFrame(props.tier), ...props.style }}
+      style={{ position: "absolute", width: props.w, height: props.h, zIndex: "calc(var(--z-dialog) + 1)", borderRadius: "var(--radius-card)", boxShadow: "var(--shadow-hard)", outline: "var(--stroke) solid var(--focus)", outlineOffset: 3, ...cardFrame(props.tier), ...props.style }}
     >
       <Card face={faceFor(props.faced.face, names)} w={props.w} h={props.h} zone="peek" tips kindWord={false} />
       <span aria-hidden="true" style={{ position: "absolute", display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none", ...mark }}>
         <Glyph name="peek" size={14} />
+      </span>
+      {/* What it is, at rest: the next tier's mark on a chip over its top edge, in a ring of the focus ink (G2 r1 p1,
+          looker-screen 3, looker-first-timer F8: beside a reward's row it read as a fourth card offered, and over an empty
+          block of the course as a card laid there; only its tooltip said it was the card raised). */}
+      <span aria-hidden="true" data-peek-badge="" style={{ position: "absolute", left: "50%", top: -PEEK_BADGE / 2, width: PEEK_BADGE, height: PEEK_BADGE, transform: "translateX(-50%)", display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--paper)", border: "var(--stroke) solid var(--focus)", pointerEvents: "none" }}>
+        <Glyph name="peek" size={PEEK_BADGE - 8} />
       </span>
     </div>
   );
@@ -175,6 +253,7 @@ export function Peekable(props: { readonly card: CardFaceView; readonly uid: num
   // 60: its raised face drawn in the tile's box cut its words 30 px past it with Names on; G2 integrator, 2026-12-12).
   const size = props.face ?? { w: props.w, h: props.h };
   const snap = useSnap();
+  const drawn = useContext(InDrawer);
   const model = snap.model as unknown as Model;
   const open = (model.peek ?? null) === props.uid;
   const faced = open ? nextFace(props.card, props.uid, props.o) : null;
@@ -197,28 +276,9 @@ export function Peekable(props: { readonly card: CardFaceView; readonly uid: num
   };
   useEffect(() => stop, []);
 
-  // Open: Escape closes it first (before a drawer it stands in); a press off the card and its peek closes it, and the
-  // press goes on to do what it does (a gesture is one press). The card leaving the page closes it.
-  useEffect(() => {
-    if (!open) return;
-    const key = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      sendRef.current(null);
-    };
-    const press = (e: globalThis.PointerEvent) => {
-      const t = e.target;
-      if (t instanceof Node && (wrap.current?.contains(t) === true || peek.current?.contains(t) === true)) return;
-      sendRef.current(null);
-    };
-    window.addEventListener("keydown", key, { capture: true });
-    window.addEventListener("pointerdown", press, { capture: true });
-    return () => {
-      window.removeEventListener("keydown", key, { capture: true });
-      window.removeEventListener("pointerdown", press, { capture: true });
-    };
-  }, [open]);
+  // Open: Escape closes it first, a press off the card and its peek closes it (`closesOn`). The card leaving the page
+  // closes it.
+  useEffect(() => (open ? closesOn(window, () => [wrap.current, peek.current], () => sendRef.current(null)) : undefined), [open]);
   useEffect(
     () => () => {
       const m = store.getSnapshot().model as unknown as Model;
@@ -241,8 +301,8 @@ export function Peekable(props: { readonly card: CardFaceView; readonly uid: num
     const card = { x: (r.left - b.left) / k, y: (r.top - b.top) / k, w: r.width / k, h: r.height / k };
     const box = { w: host.offsetWidth, h: host.offsetHeight };
     const want: PeekSide = props.side ?? (card.x + card.w / 2 > box.w / 2 ? "left" : "right");
-    const p = peekAt(card, size, box, want, inTheWay(el, host, k));
-    if (at === null || at.host !== host || Math.abs(at.x - p.x) > 0.5 || Math.abs(at.y - p.y) > 0.5 || at.side !== p.side) setAt({ ...p, host });
+    const p = peekAt(card, size, box, want, inTheWay(el, host, k), at === null || at.host !== host ? null : at.rel);
+    if (at === null || at.host !== host || Math.abs(at.x - p.x) > 0.5 || Math.abs(at.y - p.y) > 0.5 || at.side !== p.side) setAt({ ...p, host, rel: { dx: p.x - card.x, dy: p.y - card.y } });
   });
 
   const onContextMenu = (e: MouseEvent<HTMLElement>): void => {
@@ -277,8 +337,9 @@ export function Peekable(props: { readonly card: CardFaceView; readonly uid: num
     e.preventDefault();
   };
 
-  // While a drawer is open, a card of the page under it draws no peek over the drawer.
-  const under = snap.shell.drawer !== null && wrap.current !== null && wrap.current.closest('[data-region^="drawer-"]') === null;
+  // While a drawer is open, a card of the page under it draws no peek over the drawer. Where the card is drawn is read
+  // from the view that draws it (`inDrawer`), which every render knows, not from its element, which the first lacks.
+  const under = snap.shell.drawer !== null && !drawn;
   const tier = props.card.tier + 1;
   const face =
     faced === null || under ? null : at !== null ? (

@@ -105,8 +105,11 @@ function Block(props: {
   // While a card is held, the block says whether it takes it: its refusal, or that it can be laid here.
   const words: TipWords = held !== null && "why" in held ? { title: `Block ${b.at + 1}`, line: held.why } : held !== null && b.stands === null ? { title: `Block ${b.at + 1}`, line: "It can be laid here." } : props.noise === null ? rest : { title: rest.title, line: `${rest.line} ${noiseWords(props.noise, props.closes)}` };
   const tip = useTip(words, { focusable: false });
+  // A block that shows something to read (the seam's face with its ore and rings, a thing built, frost) is one a peek
+  // stands clear of (peek.tsx `IN_THE_WAY`): a raised Pick stood over the face and hid its ore (G2 verifier finding 7).
+  const shows = b.face || s !== null || b.rime || props.noise !== null;
   return (
-    <div {...tip} data-drop={DROP.block(b.at)} data-zone={ZONE.block(b.at)} data-block={b.at} data-lit={props.lit ? "true" : undefined} style={{ ...place(cell), outline: props.lit ? "var(--stroke-heavy) solid var(--focus)" : undefined, outlineOffset: 2 }}>
+    <div {...tip} data-drop={DROP.block(b.at)} data-zone={ZONE.block(b.at)} data-block={b.at} data-block-shows={shows ? "" : undefined} data-lit={props.lit ? "true" : undefined} style={{ ...place(cell), outline: props.lit ? "var(--stroke-heavy) solid var(--focus)" : undefined, outlineOffset: 2 }}>
       <Drawing drawn={look.block({ place: pl, face: b.face ? tierMaterial(course.seam.metal) : null, frozen: b.rime })} r={face} />
       {/* The noise heard, a part ring included where a ring makes one and a half (ask T5-ring-half). */}
       {props.noise !== null && <Drawing drawn={look.rings(props.noise.heard, props.noise.of, pl)} r={{ x: -c.gap, y: face.y - c.gap, w: face.w + 2 * c.gap, h: face.h + 2 * c.gap }} />}
@@ -581,12 +584,29 @@ function Beside(props: { readonly m: Model; readonly o: DelveObs; readonly l: Fi
 export const workPressed = (): void => tips.clear();
 
 /** Work, at the course's far end: enabled exactly while it is legal; W presses it too. */
+/**
+ * Work's own look, a block of the voxel world (L61: the control a player touches most is drawn in the game's own
+ * character, and keeps its plain word): Wren's mustard face with the keyline round it, the block's deeper side under it,
+ * and the course's glyph beside the word. Regression (G2 r1 p1, looker-rules 10): Work was the same mustard button as
+ * Skip, Leave and Continue, larger and nothing else.
+ */
+export const WORK_LOOK: CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: 8,
+  border: "var(--stroke) solid var(--game-ink-key)",
+  borderRadius: 6,
+  boxShadow: "inset 0 -7px 0 var(--game-ink-work-deep), 0 3px 0 var(--game-ink-key)",
+};
+
 function Work(props: { readonly l: FightLayout; readonly turn: CourseTurn | null }) {
   const won = props.turn?.after.won === true;
   // The course as the cards and the keywords name it (T7 r4 fixer, 2026-12-09, looker-first-timer F5: Work called it "your row").
   const tip = useTip({ title: "Work", line: won ? "Everything on the course fires, block by block from the left, and the fight ends." : "Everything on the course fires, block by block from the left. Then the foes act.", key: "W" });
   return (
-    <ActionButton actionKey={KEY.work} control={CONTROL.work} moveOn="work" tip={tip} onPressed={workPressed} style={{ ...place(props.l.work), fontSize: "var(--fs-xl)" }}>
+    <ActionButton actionKey={KEY.work} control={CONTROL.work} moveOn="work" tip={tip} onPressed={workPressed} attrs={{ "data-work-look": "" }} style={{ ...place(props.l.work), fontSize: "var(--fs-xl)", ...WORK_LOOK }}>
+      <Glyph name="work" size={Math.round(Math.min(34, props.l.work.h * 0.5))} />
       WORK
     </ActionButton>
   );

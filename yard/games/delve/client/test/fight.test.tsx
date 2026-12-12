@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState, IntentView, Statuses } from "../../../../packages/core/src/index.ts";
-import { NEW_PROFILE, gameForRun, newRun, observe, seed } from "../../../../packages/core/src/index.ts";
+import { NEW_PROFILE, createLog, gameForRun, newRun, observe, seed, startEncounter } from "../../../../packages/core/src/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import type { ActionKey, Legal, Log, LogEntry, Rect } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -26,12 +26,12 @@ import { kindId } from "../../mechanics/course/kinds.ts";
 import { figureAspect, look } from "../art.tsx";
 import { gestures, handCard } from "../gestures.tsx";
 import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, Shape, Spot } from "../shape.tsx";
-import { CONTROL, DROP, KEY, foeFigure } from "../shape.tsx";
-import { HIT_REACH, LINE_GAP, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceFor, faceLine, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf } from "../table.tsx";
+import { CONTROL, DROP, HERO, KEY, foeFigure } from "../shape.tsx";
+import { HIT_REACH, LINE_GAP, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceFor, faceLine, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextOf, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf } from "../table.tsx";
 import { script } from "../facts.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
-import { afterLine, dropper, foeLineItems, foeWords, handCardBox, openingBox, openingRoom, refuser, waitingWords } from "../fight.tsx";
+import { LINE_LEAST, afterLine, dropper, figureBox, foeLineItems, foeWords, handCardBox, lineRoom, openingBox, openingRoom, refuser, waitingWords } from "../fight.tsx";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { workPressed } from "../course.tsx";
 import type { Waiting } from "../table.tsx";
@@ -53,6 +53,7 @@ import { laidWords } from "../course.tsx";
 import { openingOf } from "../slice.tsx";
 import { wholeSentence } from "../turn.tsx";
 import { nextFace } from "../peek.tsx";
+import { PIECE } from "../fixtures.ts";
 
 const inside = (r: Rect, w: number, h: number): boolean => r.x >= 0 && r.y >= 0 && r.x + r.w <= w && r.y + r.h <= h;
 const meet = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -1322,5 +1323,85 @@ describe("a fight's opening line (G2: the Event screen; LN46)", () => {
       if (line === null) continue;
       expect(line.says.split(/\s+/).filter((t) => /\p{L}/u.test(t)).length, kase.name).toBeLessThanOrEqual(CAPTION_WORDS);
     }
+  });
+
+  // Regression (G2 r1 p1, looker-rules 10; L61): Work was the same mustard button as Skip, Leave and Continue, larger and
+  // nothing else; the control a player touches most is drawn in the game's own character, its word kept.
+  it("draws Work as a block of the game's world, its glyph by its plain word", () => {
+    const page = pageOf(storeOf(scripted("fight")));
+    const at = page.indexOf(`data-control="${CONTROL.work}"`);
+    const open = page.lastIndexOf("<button", at);
+    const work = page.slice(open, page.indexOf("</button>", at));
+    expect(work).toContain("data-work-look");
+    expect(work).toContain('data-glyph="work"');
+    expect(work).toContain(">WORK");
+    expect(work).toContain("inset 0 -7px 0");
+  });
+
+  // Regression (G2 r1 p1, looker-rules 6): on the Menders' opening turn a hidden foe's hover said "You can't see what it
+  // will do from where you stand." and then "Next is Hammer.", and its chip "Its next move is hidden.", while the pack
+  // marks the first move all the same (content firstMoveShown, LN94).
+  it("says a foe in the dark whose next move the pack marks by that move, and never that it cannot be seen", () => {
+    const o = engine.observe(scripted("hall-elders"));
+    if (o.inner.screen.view !== "encounter") throw new Error("no fight");
+    const marked = o.inner.screen.enemies.filter((e) => e.intentHidden === true && e.moves?.next !== undefined);
+    expect(marked.length).toBeGreaterThan(0);
+    for (const e of marked) {
+      const plate = foePlate(e, null, false);
+      const next = nextOf(e.moves)!;
+      expect(plate.tip, e.name).not.toContain(UNREAD_LINE);
+      expect(plate.tip, e.name).toContain(darkNextLine(next));
+      expect((plate.tip ?? "").split(`Next is ${next}`).length - 1, e.name).toBe(1);
+      expect(plate.intent, e.name).toEqual({ chips: [{ glyph: "unread", n: null, times: 1, tip: darkNextLine(next) }], unread: false });
+    }
+    // A foe in the dark with no move marked still says it cannot be seen.
+    const { next: _next, ...unmarked } = marked[0]!.moves!;
+    const bare = { ...marked[0]!, moves: unmarked };
+    expect(foePlate(bare, null, false).tip).toContain(UNREAD_LINE);
+    expect(foePlate(bare, null, false).intent).toEqual({ chips: [], unread: true });
+  });
+
+  // Regression (G2 r1 p1, looker-screen 4): the line stood at the foot of the opening's room, centred, and the Mason's
+  // and the King's lines stood across their own lower legs at every size.
+  it("stands a boss's line where no figure stands, at every size of the grid", () => {
+    const withLine = ["salt-mason", "encounter-delve_fight_14", "encounter-delve_fight_20", "encounter-delve_fight_7", FRAME.piece];
+    for (const id of withLine) {
+      const s = scripted(id);
+      const o = engine.observe(s);
+      if (o.inner.screen.view !== "encounter" || o.inner.screen.stage.line === null) throw new Error(`${id} holds no line`);
+      const enc = o.inner.screen;
+      for (const { name, box } of boxes) {
+        const l = layoutOfModel({ obs: o, shown: o, view: engine.present(s) }, box);
+        const figure = (id2: string) => l.figures.find((f) => f.id === id2)!;
+        const bodies = [figureBox(figure(HERO), figureAspect("hero")), ...enc.enemies.map((e) => figureBox(figure(foeFigure(e.uid as unknown as number)), figureAspect(look.figureArt(e.enemy))))];
+        const r = lineRoom(l, bodies);
+        expect(r.w, `${id} at ${name}: a stretch clear of every figure`).toBeGreaterThanOrEqual(LINE_LEAST);
+        for (const b of bodies) expect(r.x >= b.x + b.w || r.x + r.w <= b.x, `${id} at ${name}`).toBe(true);
+      }
+    }
+  });
+
+  // G2 verifier, finding 1: on `piece-opening` the tab read "Wren" over "Your pick breaks into a cave, and a bear wakes
+  // up.", the narrator's line (bible/story.ts `n(...)`), since the core's line has a speaker and the hero's stood in.
+  it("captions a pool piece's narrated line with no speaker's tab, and keeps the hero's own spoken line hers", () => {
+    const piece = scripted(FRAME.piece);
+    expect(engine.observe(piece).narrated).toBe(true);
+    const page = pageOf(storeOf(piece));
+    expect(page).toContain("data-stage-line");
+    expect(page).not.toContain("data-stage-by");
+    const at = page.indexOf("data-caption");
+    expect(page.slice(at, page.indexOf("</p>", at)).replaceAll("&#x27;", "'")).toContain(PIECE.says);
+    // The Great Tor's opening is the hero's too, and said by her: it keeps her tab.
+    const tor = Object.values(game.content.cases).find((c) => c.opening?.who.by === "augie");
+    if (tor === undefined) throw new Error("no fight opens on the hero's line");
+    const inner = newRun(game, { seed: seed(1), difficulty: "regular" });
+    inner.run.act = tor.act;
+    startEncounter({ game, state: inner, log: createLog(false) }, { caseId: tor.id, soured: false, street: null });
+    const said: DelveState = { inner, row: [] };
+    expect(engine.observe(said).narrated).toBeUndefined();
+    const hers = pageOf(storeOf(said));
+    const by = hers.indexOf("data-stage-by");
+    expect(by).toBeGreaterThan(0);
+    expect(hers.slice(by, hers.indexOf("</span>", by))).toContain(engine.observe(said).inner.words?.hero ?? "Wren");
   });
 });

@@ -154,6 +154,14 @@ describe("the glyphs", () => {
     expect(new Set(titles).size).toBe(titles.length);
   });
 
+  // Regression (G2 r1 p1, looker-screen 9): with Names on, a fight of three lit foes read 31 words at rest against its 30,
+  // "Comes to nothing" under each foe's move among them: that move names itself in one word, and none in more than three.
+  it("names each glyph a foe's move or status wears in three words at most, a move that comes to nothing in one", () => {
+    for (const name of ["hit", "guard", "rise", "ravenous", "reach", "batter", "rime", "snap", "arrive", "flee", "act", "unread", "waits", "front", "lit", "dark", "night", "stone", "lost", "void"] as const)
+      expect(glyphs[name].title.split(" ").length, name).toBeLessThanOrEqual(3);
+    expect(glyphs.void.title).toBe("Fizzles");
+  });
+
   it("says Guard for Block, as every screen of this game does (LN32 (3))", () => {
     expect(glyphs.guard.title).toBe("Guard");
     expect(Object.values(glyphs).map((g) => g.title)).not.toContain("Block");

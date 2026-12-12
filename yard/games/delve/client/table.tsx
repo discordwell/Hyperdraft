@@ -668,9 +668,9 @@ function moveWords(i: IntentView): string {
  * A foe's intent in sentences, for its figure's hover: the move's name once, then what each part does (T7 r2 fixer,
  * 2026-12-09, looker-rules 7: the Thaw's hover said "Breath of Rime" before each part).
  */
-export function intentLine(i: IntentView | null, hidden: boolean, justIn = false): string | null {
+export function intentLine(i: IntentView | null, hidden: boolean, justIn = false, next?: string): string | null {
   if (justIn) return justInLine(i, hidden);
-  if (hidden) return UNREAD_LINE;
+  if (hidden) return next === undefined ? UNREAD_LINE : darkNextLine(next);
   if (i === null) return null;
   if (i.hesitate) return LOST_LINE;
   if ((i.nothing ?? null) !== null) return NOTHING_LINE[i.nothing!];
@@ -713,11 +713,26 @@ export const NOTHING_LINE: Readonly<Record<NonNullable<IntentView["nothing"]>, s
 export const UNREAD_LINE = "You can't see what it will do from where you stand.";
 
 /**
+ * A foe in the dark whose next move the pack marks all the same (core `MovesView.next`; content `firstMoveShown`, LN94:
+ * a foe's first move is shown on the opening): its move by name, and that the dark hides what it does. Regression (G2 r1
+ * p1, looker-rules 6): on the Menders' opening turn the hover said "You can't see what it will do from where you stand."
+ * and then "Next is Hammer.", and the chip said "Its next move is hidden."
+ */
+export const darkNextLine = (next: string): string => `Next is ${next}. In the dark you can't see what it does.`;
+
+/** The move a foe's moves mark as its next, by name; undefined when none is marked. */
+export function nextOf(m: MovesView | undefined): string | undefined {
+  if (m === undefined || m.next === undefined) return undefined;
+  const all = [...m.opener, ...(m.then.kind === "pick" ? [] : m.then.order)];
+  return all[m.next];
+}
+
+/**
  * A foe's intent as chips. While it cannot be seen it is the shell's unread stamp, which draws delve's `unread` glyph and
  * carries it for the screen checks (ask T7-unread-chip, answered by HG; T7 r4 fixer, 2026-12-09, LN37 (3): delve's own
  * stand-in chip is gone). Its course words are the marks' (marksOf).
  */
-export function intentOf(i: IntentView | null, hidden: boolean, justIn = false): Intent | null {
+export function intentOf(i: IntentView | null, hidden: boolean, justIn = false, next?: string): Intent | null {
   // A foe just in does nothing in the coming foes' turn, seen or not: a chip with no number says so first. Lit, its move
   // after that follows as its own chips, each saying it comes after this turn (2.10: an arrival shows its intent at
   // once unless the dark hides it; T7 r7 fixer, 2026-12-10, looker-rules 2: an eel's bite of 14 was only in a hover).
@@ -726,7 +741,7 @@ export function intentOf(i: IntentView | null, hidden: boolean, justIn = false):
     const waits: IntentChip = { glyph: "waits", n: null, times: 1, tip: justInLine(i, hidden) };
     return { chips: [waits, ...(hidden || i === null ? [] : nextChips(i))], unread: false };
   }
-  if (hidden) return { chips: [], unread: true };
+  if (hidden) return next === undefined ? { chips: [], unread: true } : { chips: [{ glyph: "unread", n: null, times: 1, tip: darkNextLine(next) }], unread: false };
   if (i === null) return null;
   // A lost move names no cause: the screen cannot tell a light's shy from a card's stone (ask T7-mech-about), and the
   // move's own name is the chassis's word (T7 r1 p1 fixer, 2026-12-09, looker-rules 2, looker-first-timer F4).
@@ -841,7 +856,7 @@ export function figuresOf(o: Observation): readonly FigureHeld[] {
   return [
     { figure: HERO, statuses: held(e.statuses), intent: null },
     ...e.enemies.map((x) => {
-      const i = intentOf(x.intent, x.intentHidden === true, x.justIn);
+      const i = intentOf(x.intent, x.intentHidden === true, x.justIn, x.intentHidden === true ? nextOf(x.moves) : undefined);
       return { figure: foeFigure(x.uid as unknown as number), statuses: held(x.statuses), intent: i === null ? null : { unread: i.unread, chips: i.chips.map((c) => ({ glyph: c.glyph, n: c.n, times: c.times })) } };
     }),
   ];
@@ -856,7 +871,8 @@ export const heroSaid = (hp: number, maxHp: number): { readonly title: string; r
  * be read (`movesLine`; ask T3-moves-order).
  */
 export function foeSaid(name: string, hp: number, maxHp: number, intent: IntentView | null, hidden: boolean, justIn = false, moves?: MovesView): { readonly title: string; readonly line: string } {
-  return { title: name, line: [`It has ${hp} of ${maxHp} health.`, intentLine(intent, hidden, justIn) ?? "", movesLine(moves) ?? ""].join(" ").replace(/ +/g, " ").trim() };
+  const next = hidden ? nextOf(moves) : undefined;
+  return { title: name, line: [`It has ${hp} of ${maxHp} health.`, intentLine(intent, hidden, justIn, next) ?? "", movesLine(moves, next === undefined) ?? ""].join(" ").replace(/ +/g, " ").trim() };
 }
 
 /**
@@ -897,7 +913,7 @@ export function plateScale(w: number, hp: number, max: number): number {
 export function foePlate(e: EnemyView, now: { readonly hp: number; readonly statuses: Statuses } | null, villain: boolean, block = 0): PlateModel {
   const hp = now?.hp ?? e.hp;
   const hidden = e.intentHidden === true;
-  return { figure: foeFigure(e.uid as unknown as number), hp, maxHp: e.maxHp, block, owner: villain ? "villain" : "enemy", statuses: statusChips(now?.statuses ?? e.statuses), intent: intentOf(e.intent, hidden, e.justIn), tip: foeSaid(e.name, hp, e.maxHp, e.intent, hidden, e.justIn, e.moves).line };
+  return { figure: foeFigure(e.uid as unknown as number), hp, maxHp: e.maxHp, block, owner: villain ? "villain" : "enemy", statuses: statusChips(now?.statuses ?? e.statuses), intent: intentOf(e.intent, hidden, e.justIn, hidden ? nextOf(e.moves) : undefined), tip: foeSaid(e.name, hp, e.maxHp, e.intent, hidden, e.justIn, e.moves).line };
 }
 
 // ---- a foe's status line --------------------------------------------------------------------------------------------
@@ -1383,7 +1399,7 @@ const listed = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? ""
  * comes next, never the order. The next one is named while it can be read (core `MovesView.next`), and a foe that picks
  * at random says so. Null for a foe whose moves the game does not show.
  */
-export function movesLine(m: MovesView | undefined): string | null {
+export function movesLine(m: MovesView | undefined, sayNext = true): string | null {
   if (m === undefined) return null;
   if (m.then.kind === "pick") return `${m.opener.length > 0 ? `It opens with ${listed(m.opener)}. After that it` : "It"} picks its move at random from ${listed(m.then.options)}.`;
   const order = m.then.order;
@@ -1391,7 +1407,7 @@ export function movesLine(m: MovesView | undefined): string | null {
   const said = m.opener.length > 0 ? `It opens with ${listed(m.opener)}. After that ${ring}.` : `${ring.charAt(0).toUpperCase()}${ring.slice(1)}.`;
   const all = [...m.opener, ...order];
   const next = m.next === undefined ? undefined : all[m.next];
-  return next === undefined ? said : `${said} Next is ${next}.`;
+  return next === undefined || !sayNext ? said : `${said} Next is ${next}.`;
 }
 
 /**

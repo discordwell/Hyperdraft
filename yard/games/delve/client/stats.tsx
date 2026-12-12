@@ -72,7 +72,9 @@ export function depthWords(o: DelveObs): TipWords {
   const place = placeOf(o);
   const title = place === null ? `Act ${actWord(act)}` : `Act ${actWord(act)}: ${place}`;
   const map = o.inner.run.map;
-  if (map === undefined) return { title, line: "Where you are in the run." };
+  // Before the act's map is first offered (the run's first choice, the first fight) the chip reads "1 · 0": its line
+  // says what the 0 is (G2 r1 p1, looker-first-timer F11: "Where you are in the run." left it unexplained).
+  if (map === undefined) return { title, line: row === 0 ? "The second number is how many rows down you are. You haven't gone down yet." : `You're ${row} ${row === 1 ? "row" : "rows"} down.` };
   const boss = `The boss is ${map.rows + 1} rows down.`;
   return { title, line: row === 0 ? `You're at the top of this act's map. ${boss}` : `You're ${row} ${row === 1 ? "row" : "rows"} down. ${boss}` };
 }

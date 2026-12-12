@@ -46,9 +46,11 @@ const KEEPSAKE_DEFS: readonly RelicDef[] = [
   // The mason: the same, for the first wall.
   keepsake("line", "Waller's Line", "boss", "Each fight opens with a Drystone Wall on the first block."),
   // The smith: the ore for one step of Temper's count.
-  keepsake("band", "Bluesilver Band", "boss", "Your first stone edge each fight counts as worked."),
+  // G2 r1 p1 (looker-first-timer F7): "stone edge" and "worked" were words no card or tooltip used.
+  keepsake("band", "Bluesilver Band", "boss", "Your first Pick each fight is a tier higher."),
   // The noise's bill in later fights (B1.4-risk-relics: it softens the risk's cost).
-  keepsake("fleece", "Fleece Wrap", "uncommon", "Spikes' rings never go on to the act's count."),
+  // G2 r1 p1 (looker-first-timer F7): "a spike's ring" and "the act's count" were shown nowhere before Act 1's end.
+  keepsake("fleece", "Fleece Wrap", "uncommon", "Your walls make no noise."),
   // The noise's upside (B1.4-risk-relics: it raises the risk's upside).
   keepsake("rod", "Hazel Rod", "rare", "Shows the next two things your noise will wake, and ore you dig counts half again at the forge."),
 ];
@@ -77,6 +79,18 @@ function withPiece(pack: Game): Game {
   const kase = pack.content.cases[PIECE.case];
   if (kase === undefined) throw new Error(`fixtures.ts: the pack has no fight ${PIECE.case} for the piece's line`);
   return { ...pack, content: { ...pack.content, cases: { ...pack.content.cases, [PIECE.case]: { ...kase, opening: { who: HERO, says: PIECE.says } } } } };
+}
+
+/**
+ * Whether the line `s`'s stage holds is narration, said by no one. A pool piece's line is the narrator's (story section 7;
+ * bible/story.ts `n(...)`), but the core's `Line` has a speaker and no narrator, so the piece's line is written as the
+ * hero's, and the page drew "Wren" over "Your pick breaks into a cave" (G2 verifier, finding 1). The Great Tor's opening
+ * is the hero's too, and hers to say ("You're not walking over my house."), so the hero's speaker alone tells nothing:
+ * the state on the piece fixture says its line is narrated until the core's line can (ask G2-narrated-line).
+ */
+export function narrated(s: Pick<DelveState, "inner" | "fixture">): boolean {
+  const e = s.inner.screen;
+  return s.fixture === "piece" && e.screen === "encounter" && e.enc.caseId === PIECE.case && e.enc.stage.line === "opening";
 }
 
 export const FIXTURES: Readonly<Record<FixtureId, Fixture>> = {

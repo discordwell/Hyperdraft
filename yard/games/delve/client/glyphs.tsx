@@ -86,8 +86,10 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // looker-first-timer F4: a wolf that shied read "Turned to stone").
   lost: { svg: `<circle cx="12" cy="12" r="9.6" fill="${INK.paper}" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.2"/>` + flat(8.4, 7.2, 2.4, 9.6, INK.text) + flat(13.2, 7.2, 2.4, 9.6, INK.text), title: "Loses its move" },
   // A move that comes to nothing by itself, its foe felled or the fight over before it acts: the strike's head struck
-  // through, never the pause a light or a stone puts on a move (T7 r7 fixer, 2026-12-10, looker-rules 4).
-  void: { svg: `<circle cx="12" cy="12" r="9.6" fill="${INK.paper}" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.2"/>` + `<g transform="translate(5.4 5.4) scale(0.55)">${inked(PICK_HEAD, INK.hit, 2.4)}</g>` + line("M5.4 18.6L18.6 5.4", 2.4, INK.text), title: "Comes to nothing" },
+  // through, never the pause a light or a stone puts on a move (T7 r7 fixer, 2026-12-10, looker-rules 4). Its name is
+  // one word (G2 r1 p1, looker-screen 9): with Names on, "Comes to nothing" under each of three foes took the fight past
+  // its 30 words at rest.
+  void: { svg: `<circle cx="12" cy="12" r="9.6" fill="${INK.paper}" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.2"/>` + `<g transform="translate(5.4 5.4) scale(0.55)">${inked(PICK_HEAD, INK.hit, 2.4)}</g>` + line("M5.4 18.6L18.6 5.4", 2.4, INK.text), title: "Fizzles" },
 
   // ---- the course ----
   // One block under its span: a face repeats it once per block of width (table.tsx `faceLine`), so the blocks drawn are
@@ -157,5 +159,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // A keeper's thing the kit holds (content/kit.ts): a pack strapped shut, its buckle gold.
   kit: { svg: line("M7.2 9.6C7.2 2.4 16.8 2.4 16.8 9.6", 2.2, INK.wood) + block(3, 8.4, 18, 13.8, INK.pack) + block(3, 8.4, 18, 5.4, INK.apron) + flat(10.8, 12, 2.4, 3.6, INK.gold), title: "Keeper" },
   // A card's next tier: the card, and behind it the same card raised to bluesilver, its corner turned up.
+  // A card of the deck going out, an arrow off it in the rose of a hit: what the trader's removal does (G2 r1 p1).
+  out: { svg: block(2.4, 4.2, 12, 15.6, INK.paper) + flat(5.4, 8.4, 6, 1.6, INK.text) + flat(5.4, 12, 4.2, 1.6, INK.text) + keyed("M10.8 12H21.6M18 8.4L21.6 12L18 15.6", INK.rose, 2.2), title: "Take out" },
   peek: { svg: block(9.6, 1.8, 12, 15.6, INK.bluesilver) + line("M12.6 7.8L15.6 4.8L18.6 7.8", 2, INK.text) + block(2.4, 6.6, 12, 15.6, INK.paper) + flat(5.4, 10.2, 6, 1.6, INK.text) + flat(5.4, 13.8, 4.2, 1.6, INK.text), title: "Next tier" },
 };

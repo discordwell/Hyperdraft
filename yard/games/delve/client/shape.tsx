@@ -22,7 +22,7 @@
 // counts (`RunCounts`), the drawers by name (`DRAWER`), the new frames (`FRAME`, parity.ts), their controls, values and
 // glyphs, and the rest's picture (`HOUSE_ART`).
 
-import type { Action, EndingPanel, Game, GameEvent, GameState, HubView, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
+import type { Action, CardView, EndingPanel, Game, GameEvent, GameState, HubView, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, StageScene } from "../../../packages/shell/src/game.ts";
 import type { Fire } from "../mechanics/course/forecast.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
@@ -117,6 +117,13 @@ export type DelveObs = {
   readonly paid?: OrePay | null;
   /** The pictures of the act's seam the state keeps (`DelveState.seam`), played over the page; absent: none. */
   readonly seam?: readonly EndingPanel[];
+  /** The line the fight's stage holds is narration, said by no one (fixtures.ts `narrated`); absent: said by its speaker. */
+  readonly narrated?: true;
+  /**
+   * On a lost run's ending: the fight Wren fell in, by the pack's own record of the run's last fight (core
+   * `RunState.lastEncounter`), and the kind of the map's stop she fell at; absent on every other page.
+   */
+  readonly fell?: { readonly name: string; readonly kind: string };
 };
 
 /**
@@ -304,6 +311,12 @@ export type Local = {
   readonly opening: Opening | null;
   /** The health Wren got back as the fight ended, while its reward stands (0 or absent: none). */
   readonly healed?: number;
+  /**
+   * G2 r1 p1: the gold and the ore the fight's end put in the run (the ore by metal, a harder fight's pay among it), while
+   * its reward stands (looker-rules 5, looker-first-timer F9: the 15 gold and the ore dug went into the bar unseen).
+   * Absent: none.
+   */
+  readonly gained?: Gained | null;
   /** How many pictures of what the run plays now (the seam's, the row's scenes, the ending's) the player has gone on from. */
   readonly scene: number;
   /** The health a rest just taken mended, while the page it left stands (0: none). */
@@ -324,12 +337,19 @@ export type Local = {
   readonly hintsDone?: readonly HintId[];
   /** G2: on a won run's ending, past its pictures and its summary: the credits, then the title. Absent: false. */
   readonly credits?: boolean;
+  /**
+   * G2 r1 p1: the card the trader just took out of the deck, as the deck held it, while her page stands, so the page says
+   * which card went (looker-first-timer F2: the deck went from 11 cards to 10 and no word said which). Absent: none.
+   */
+  readonly removed?: CardView | null;
 };
 /**
  * The title over a fight's stage as it opens: the act and its place when the step began an act ("Act two", "The
  * Salt"), or a boss's name; `n` counts openings, so each shows once.
  */
 export type Opening = { readonly over: string | null; readonly title: string; readonly n: number };
+/** What a fight's end put in the run: its gold, and its ore by metal, each more than none. */
+export type Gained = { readonly gold: number; readonly ore: readonly { readonly metal: number; readonly n: number }[] };
 /** A card the forge raised: its uid and its new tier, and how many offers the forge held before the raise. */
 export type Raised = { readonly uid: number; readonly tier: number; readonly offers: number };
 export type Msg =
@@ -381,12 +401,15 @@ export type Model = {
   readonly raised: Raised | null;
   readonly opening: Opening | null;
   readonly healed?: number;
+  readonly gained?: Gained | null;
   readonly scene: number;
   readonly rested: number;
   /** G2: as `Local`'s; absent: none. */
   readonly peek?: number | null;
   readonly hintsDone?: readonly HintId[];
   readonly credits?: boolean;
+  /** G2 r1 p1: as `Local`'s; absent: none. */
+  readonly removed?: CardView | null;
   readonly shell: ShellState;
 };
 
@@ -529,6 +552,8 @@ export const GLYPHS = [
   // house (a rest at the bunk); a keeper's thing the kit holds (content/kit.ts); a card's next tier on its peek. Each
   // stands in glyphs.tsx as a placeholder until the look unit draws it.
   "depth", "stats", "hint", "house", "kit", "peek",
+  // G2 r1 p1 (2026-12-12, looker-screen 2, looker-first-timer F2): a card of the deck the trader takes out, on its price
+  "out",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
 
@@ -569,6 +594,8 @@ export const FRAME = {
   opening: "opening",
   bench: "bench",
   trader: "trader",
+  /** G2 r1 p1: the trader once a card is taken out, that card in the removal row's place. */
+  traderRemoved: "trader-removed",
   rest: "rest",
   rowScene: "row-scene",
   seam: "seam",

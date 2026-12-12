@@ -27,6 +27,7 @@ import { RunMap, mapLayout } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { PLACES, TIER_NAMES } from "../mechanics/types.ts";
+import { look } from "./art.tsx";
 import { metalInk } from "./bar.tsx";
 import { RUN } from "./skin.tsx";
 import type { GlyphName, Model, Place, Shape } from "./shape.tsx";
@@ -175,14 +176,26 @@ function HarderTags(props: { readonly stop: MapFacts["stops"][number] }) {
   );
 }
 
-/** "Harder" and what the harder way pays, hung under its stop; its sentence a tooltip, as the stop's own says it. */
+/**
+ * The most a harder mark stands in height: one line of tags (a Tag's small words or its 14 px glyph, its padding and
+ * its ring). Regression (G2 r1 p1, looker-screen 1): "Harder" stood over its "+3" in a column, two lines, and at 1024 by
+ * 768 and 1280 by 720 the "+3" ran 3.6 to 3.8 px into the stop of the row below, so on the run page the rest under a
+ * harder fight read as the stop that paid the ore. Side by side, the mark is one line, which the gap between two rows
+ * holds at every size of the grid (test/run-page.test.tsx).
+ */
+export const MARK_H = 22;
+
+/** Where a harder mark's top stands under its stop's centre, for a stop drawn at `size`. */
+export const markTop = (y: number, size: number): number => y + size * 0.56 - 2;
+
+/** "Harder" and what the harder way pays, side by side under its stop; its sentence a tooltip, as the stop's own says it. */
 function HarderMark(props: { readonly stop: MapFacts["stops"][number]; readonly word: string; readonly x: number; readonly y: number; readonly size: number }) {
   const tip = useTip(harderWords(props.stop, props.word), { focusable: false });
   return (
     <span
       {...tip}
       data-harder-of={props.stop.id}
-      style={{ position: "absolute", left: props.x, top: props.y + props.size * 0.56 - 2, transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: 2, zIndex: 1 }}
+      style={{ position: "absolute", left: props.x, top: markTop(props.y, props.size), height: MARK_H, transform: "translateX(-50%)", display: "flex", flexDirection: "row", alignItems: "center", gap: 3, whiteSpace: "nowrap", zIndex: 1 }}
     >
       <HarderTags stop={props.stop} />
     </span>
@@ -292,10 +305,9 @@ export function ActMap(props: { readonly map: MapFacts; readonly open: Readonly<
 /**
  * The voxel run section's own layout, in its pixels (`bg.run.section`, 1672 by 941, built by the style stage's
  * compose/world.py; read off the final by the pages unit, 2026-12-11): the shaft's middle, under the hole in the turf by
- * the door; the cut face under the turf; the slab's foot under the shaft, over the pale sky it floats in; and the turf's
- * lowest row at the section's right (454 at x 1300 to 1360; 397 at its left), which a cover over the meadow reaches.
+ * the door; the cut face under the turf; and the slab's foot under the shaft, over the pale sky it floats in.
  */
-export const SECTION = { plate: { w: 1672, h: 941 }, shaft: 845, face: { y: 410, h: 432 }, foot: 856, turfFoot: 456 } as const;
+export const SECTION = { plate: { w: 1672, h: 941 }, shaft: 845, face: { y: 410, h: 432 }, foot: 856 } as const;
 
 /** The section covering a room, as the stage covers a fight with its plate, its slab's foot on the room's foot. */
 export type SectionFit = { readonly k: number; readonly plate: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } };
@@ -311,24 +323,26 @@ export function sectionFit(room: Size, clear = 0): SectionFit {
   return { k, plate: { x, y, w: pw, h: ph } };
 }
 
-/** How far down the cover over the meadow's section reaches: to the turf's foot (`SECTION.turfFoot`). */
-export const coverHeight = (fit: SectionFit): number => Math.max(0, Math.ceil(fit.plate.y + SECTION.turfFoot * fit.k));
-
-/** The rock over an act's layer below the meadow: the section's own band for that depth, shut (skin.tsx `RUN`). */
-export const coverOf = (act: number): string => RUN.shut[Math.min(RUN.shut.length - 1, Math.max(0, act - 1))]!;
+/** The art key of an act's own place, its fight's plate (art.tsx `PLATE`): the King's Stair's caves, the Old Country's hall. */
+export const placeArt = (act: number): string => look.backdrop(placeOfAct(act));
 
 /**
- * The run page's place: the voxel run's section (`RUN_ART`) covering `room`; below the meadow its sky, turf and house
- * are covered by the act's own rock, a stand-in until the art run builds a section for each act (T7 r9 p1 fixer,
- * 2026-12-11, looker-screen 9). The section's picture is a backdrop, never a control.
+ * The run page's place: in Act 1 the voxel run's section (`RUN_ART`), the meadow dug down from the house, covering
+ * `room`; below the meadow the act's own place, its plate (`placeArt`), until the art run builds a section for each act.
+ * Regression (G2 r1 p1, looker-rules 4; B5.27-run-page): below the meadow the section's sky, turf and house were covered
+ * by a flat band of the act's rock over Act 1's own stair, windows and blocks, so the King's Stair and the Old Country
+ * read as Act 1 with the sky painted over. The picture is a backdrop, never a control.
  */
 export function RunSection(props: { readonly act: number; readonly room: Size; readonly clear: number }) {
   const fit = sectionFit(props.room, props.clear);
   const p = fit.plate;
   return (
     <div data-region="section" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: props.room.w, height: props.room.h, overflow: "hidden" }}>
-      <Art artKey={RUN_ART} w={p.w} h={p.h} fit="fill" style={{ position: "absolute", left: p.x, top: p.y, width: p.w, height: p.h }} />
-      {props.act > 1 && <div data-section-cover={props.act} style={{ position: "absolute", left: 0, right: 0, top: 0, height: coverHeight(fit), background: coverOf(props.act) }} />}
+      {props.act > 1 ? (
+        <Art artKey={placeArt(props.act)} w={props.room.w} h={props.room.h} fit="cover" style={{ position: "absolute", inset: 0 }} />
+      ) : (
+        <Art artKey={RUN_ART} w={p.w} h={p.h} fit="fill" style={{ position: "absolute", left: p.x, top: p.y, width: p.w, height: p.h }} />
+      )}
     </div>
   );
 }

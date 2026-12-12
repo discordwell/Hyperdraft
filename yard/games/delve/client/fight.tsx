@@ -288,7 +288,7 @@ export function foeWords(name: string, hp: number, maxHp: number, intent: Intent
 }
 
 /** A figure's box on the stage: its height up from its feet, as wide as its picture stands. */
-const figureBox = (f: { readonly feet: { readonly x: number; readonly y: number }; readonly height: number }, aspect: number): Rect => {
+export const figureBox = (f: { readonly feet: { readonly x: number; readonly y: number }; readonly height: number }, aspect: number): Rect => {
   const w = f.height * aspect;
   return { x: f.feet.x - w / 2, y: f.feet.y - f.height, w, h: f.height };
 };
@@ -438,31 +438,57 @@ function OpeningCard(props: { readonly opening: Opening; readonly l: FightLayout
   );
 }
 
+/** The least width a stage's line is given between figures; where no gap is as wide, it takes the opening's whole room. */
+export const LINE_LEAST = 200;
+
+/**
+ * The room a stage's line stands in: the opening's room (`openingRoom`), narrowed to the widest stretch of it that no
+ * figure stands across, so the line never stands over a figure (G2 r1 p1, looker-screen 4: at the room's foot the
+ * Mason's and the King's lines stood across their own lower legs at every size). Where no stretch is `LINE_LEAST` wide,
+ * the whole room.
+ */
+export function lineRoom(l: FightLayout, figures: readonly Rect[]): Rect {
+  const room = openingRoom(l);
+  const stand = figures.filter((f) => f.y < room.y + room.h && f.y + f.h > room.y).map((f) => [Math.max(room.x, f.x), Math.min(room.x + room.w, f.x + f.w)] as const).filter(([a, b]) => b > a).sort((a, b) => a[0] - b[0]);
+  let best = { x: room.x, w: 0 };
+  let from = room.x;
+  for (const [a, b] of [...stand, [room.x + room.w, room.x + room.w] as const]) {
+    if (a - from > best.w) best = { x: from, w: a - from };
+    from = Math.max(from, b);
+  }
+  const pad = OPENING_GAP;
+  return best.w - 2 * pad >= LINE_LEAST ? { x: best.x + pad, y: room.y, w: best.w - 2 * pad, h: room.h } : room;
+}
+
 /**
  * The line the fight's stage holds (core `StageView.line`): a boss's opening, said as its fight opens and held until the
  * player's next action (A1 r2, 2026-12-12, LN162; LN46: "the boss's day goes straight to its fight with its own
  * opening"). It is drawn as a caption at the foot of the room the opening stands in, clear of every intent, plate and
- * control; null when the stage holds none.
+ * control; null when the stage holds none. `by` is who says it, null for narration (`DelveObs.narrated`: a pool piece's
+ * line, G2 verifier finding 1).
  */
-export function stageLineOf(o: DelveObs): { readonly by: string; readonly text: string } | null {
+export function stageLineOf(o: DelveObs): { readonly by: string | null; readonly text: string } | null {
   const e = o.inner.screen;
   const line = e.view === "encounter" ? e.stage.line : null;
-  return line === null ? null : { by: line.name, text: line.says };
+  return line === null ? null : { by: o.narrated === true ? null : line.name, text: line.says };
 }
 
 /**
- * The stage's line: who says it on a tab over the caption, and the caption the line alone. A line holds 12 words at most
- * (core content.ts `Line`, lint 20), and the caption's count is the line's: with the speaker's name inside it, the King's
- * opening ("Every night I'll come up, until there's nothing left on my roof.", 12 words) read 14 and failed screen.dress
- * at every size (the G2 gate; the G2 fight unit, 2026-12-12). The name is the page's own words, counted at rest.
+ * The stage's line: who says it on a tab over the caption, and the caption the line alone; narration has no tab, as a
+ * cutscene draws a narrated line (slice.tsx `pictureOf`). A line holds 12 words at most (core content.ts `Line`, lint
+ * 20), and the caption's count is the line's: with the speaker's name inside it, the King's opening ("Every night I'll
+ * come up, until there's nothing left on my roof.", 12 words) read 14 and failed screen.dress at every size (the G2
+ * gate; the G2 fight unit, 2026-12-12). The name is the page's own words, counted at rest.
  */
-function StageLine(props: { readonly line: { readonly by: string; readonly text: string }; readonly l: FightLayout }) {
-  const room = openingRoom(props.l);
+function StageLine(props: { readonly line: { readonly by: string | null; readonly text: string }; readonly l: FightLayout; readonly figures: readonly Rect[] }) {
+  const room = lineRoom(props.l, props.figures);
   return (
     <div data-stage-line="" style={{ position: "absolute", left: room.x, top: room.y, width: room.w, height: room.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", pointerEvents: "none", zIndex: "var(--z-live)" }}>
-      <span data-stage-by="" className="display" style={{ padding: "2px 12px", borderRadius: "var(--radius) var(--radius) 0 0", background: "var(--caption, var(--ink))", color: "var(--on-caption, var(--paper))", fontSize: "var(--fs-sm)", lineHeight: 1.3 }}>
-        {props.line.by}
-      </span>
+      {props.line.by !== null && (
+        <span data-stage-by="" className="display" style={{ padding: "2px 12px", borderRadius: "var(--radius) var(--radius) 0 0", background: "var(--caption, var(--ink))", color: "var(--on-caption, var(--paper))", fontSize: "var(--fs-sm)", lineHeight: 1.3 }}>
+          {props.line.by}
+        </span>
+      )}
       <Captions lines={[{ by: null, text: props.line.text }]} style={{ maxWidth: "100%" }} />
     </div>
   );
@@ -773,7 +799,7 @@ export function Fight(props: Props) {
       })}
       <Rim l={l} m={m} noise={noise} after={after} />
       {m.opening !== null && <OpeningCard key={m.opening.n} opening={m.opening} l={l} />}
-      {stageLineOf(o) !== null && <StageLine line={stageLineOf(o)!} l={l} />}
+      {stageLineOf(o) !== null && <StageLine line={stageLineOf(o)!} l={l} figures={[figureBox(hero, figureAspect("hero")), ...foes.map((e) => figureBox(placed(foeFigure(e.uid as unknown as number)), figureAspect(look.figureArt(e.enemy))))]} />}
       <Course m={m} l={l} act={act} say={say} />
       {hint !== null && hintAt !== null && <HintMark hint={hint} at={hintAt} />}
       {refusal !== null && (

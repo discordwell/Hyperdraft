@@ -608,6 +608,9 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
           if (at.inner.screen.screen !== "board") continue;
           push(id, at, [`${RESTED_TAG}:${at.inner.run.hp - from.inner.run.hp}`], { page: "page:rest" });
         } else push(id, at);
+        // G2 r1 p1 (looker-first-timer F2): the trader once a card is taken out, pressed on the page as the frame is
+        // placed, so the page shows the card taken out (Local.removed), which a save does not carry.
+        if (id === FRAME.trader) moment("the trader after her removal", () => push(FRAME.traderRemoved, at, [`${PRESS_TAG}:${innerKey(at, "removeCard")}`]));
         // G2 (2026-12-12): a find in the ground at a stop (screens.json Treasure: a keepsake or gold, taken or left), on
         // fixture `keepsakes` until A3's pool holds the keepsakes (ask G2-keepsakes): the bench's stop offering one.
         if (id === FRAME.bench) pushOffer(FRAME.cache, at, "prizeRelic", 1);
@@ -941,8 +944,10 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     const pictures = done.inner.screen.screen === "over" ? engine.observe(done).inner.screen : null;
     const n = pictures?.view === "over" ? pictures.ending.length : 0;
     if (n === 0) throw new Missed("the won run's ending has no pictures");
+    // Only the pictures: the page under them is the walked run's summary (FRAME.summary). Regression (G2 r1 p1,
+    // looker-screen 8): this run's page under them, a won run that entered the King's fight with no map behind it, read
+    // "You got 0 rows down its map" and 0 keepers beaten, a summary no won run shows.
     push(FRAME.ending, done);
-    push("ending-won", done, [`${SCENE_TAG}:${n}`]);
   });
 
   // Every fight of the pack, by act: its first turn. The wiring check holds each to a frame tagged with its id; the

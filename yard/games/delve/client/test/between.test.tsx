@@ -19,6 +19,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
+import { game } from "../../content/index.ts";
 import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
 import { RESTED_TAG, facts, script } from "../facts.tsx";
@@ -28,7 +29,7 @@ import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
 import { CONTROL, DRAWER, FRAME, HOUSE_ART, VALUE } from "../shape.tsx";
 import { RUN } from "../skin.tsx";
 import { runCounts } from "../stats.tsx";
-import { CREDITS, ENDING, RUN_LINE, TOP_TIER, forgeOffers, forgeRaises, forgeTiles, mapBox, playedNow, rewardParts, route, tookWren } from "../views.tsx";
+import { CREDITS, ENDING, FIND_LINE, RUN_LINE, TOP_TIER, forgeOffers, forgeRaises, forgeTiles, mapBox, playedNow, rewardParts, route, tookWren } from "../views.tsx";
 
 // The peek is the bar unit's (peek.tsx). Here it is a stand-in that marks each card it wraps, so a page is read for
 // whether every card it draws stands in one.
@@ -242,7 +243,7 @@ describe("the first choice under the run's introduction", () => {
 
 describe("a keepsake offered", () => {
   // screens.json, Treasure and Combat rewards: "taken or left". The engine lets a find's keepsakes be left (core
-  // `leaveRelic`); a boss's three wait on the core (ask G2-relic-none).
+  // `leaveRelic`); a boss's three wait on the core (ask G2-keepsake-leave).
   it("is left by its own control where the engine lets it be, and every legal action has one", () => {
     const s = frame("reward");
     const o = engine.observe(s);
@@ -263,6 +264,26 @@ describe("a keepsake offered", () => {
     const page = viewOf(storeOf(s), client.views.reward!, model);
     for (const r of options) expect(page, r.name).toContain(`data-tip="${html(`Take ${r.name}`)}"`);
     expect(page).toContain(`data-tip-line="${html("Take none of them.")}"`);
+  });
+
+  // G2 verifier, finding 2: on `cache` the heading read "Bench: a Cairn, a Drystone Wall or a Hone." over one keepsake
+  // and a Skip; the bench's cards come on the next page (L60, LN34: no words name what the page does not hold).
+  // The stop's own page names none of them over them either (G2 r1 p1, looker-rules 2): its cards are drawn under it.
+  it("found at a stop, names none of the stop's cards over it, and nor does the stop's own page", () => {
+    const bench = pageOf(storeOf(frame(FRAME.bench)));
+    const o = engine.observe(frame(FRAME.bench)).inner;
+    const named = o.screen.view === "reward" && o.screen.choice.choice === "card" ? o.screen.choice.options.map((c) => c.name) : [];
+    expect(named.length).toBeGreaterThan(0);
+    for (const n of named) expect(bench.slice(bench.indexOf("data-reward-of"), bench.indexOf("</h2>")), n).not.toContain(n);
+    const cache = pageOf(storeOf(frame(FRAME.cache)));
+    const shown = engine.observe(frame(FRAME.cache)).inner.screen;
+    if (shown.view !== "reward" || shown.choice.choice !== "prizeRelic") throw new Error("the cache offers no keepsake");
+    // A find says it was found (G2 r1 p1, looker-first-timer F7), and names none of the stop's cards.
+    expect(cache.slice(cache.indexOf("data-reward-of"), cache.indexOf("</h2>"))).toContain(`>${FIND_LINE}`);
+    const skip = tagsWithAttr(cache, "data-move-on").find((x) => x.includes("Skip") || x.includes('data-tip="Skip"'));
+    if (shown.choice.options.length === 1) expect(skip ?? "", "one keepsake is left, not none of them").toContain(html("Leave it where it is."));
+    for (const n of named) expect(drawn(cache), n).not.toContain(n);
+    for (const r of shown.choice.options) expect(drawn(cache), r.name).toContain(r.name);
   });
 });
 
@@ -308,7 +329,7 @@ describe("the ending (screens.json: Death and victory; Winning)", () => {
     const page = pageOf(storeOf(s));
     expect(page).toContain('data-ending="lost"');
     expect(page).toContain(html(ENDING.lost));
-    const took = tookWren(o.inner);
+    const took = tookWren(o);
     if (took !== null) expect(page).toContain(`>${html(took.name)}<`);
     const { act, row } = runCounts(o);
     expect(page).toContain(`data-value-of="${VALUE.count("act")}">${act}<`);
@@ -317,14 +338,28 @@ describe("the ending (screens.json: Death and victory; Winning)", () => {
     expect(page).toContain(`data-control="${CONTROL.toTitle}"`);
   });
 
-  it("names the fight by the stop Wren stood on when it has a name", () => {
+  it("names the fight Wren fell in by the engine's record of it, the first fight's name among them", () => {
     const s = frame("ending-lost");
-    const map = engine.observe(s).inner.run.map!;
-    const named = map.stops.find((x) => x.name !== undefined)!;
     const o = engine.observe(s);
-    const moved = { ...o.inner, run: { ...o.inner.run, map: { ...map, at: named.id } } };
-    expect(tookWren(moved)).toEqual({ name: named.name, kind: named.kind });
-    expect(tookWren({ ...o.inner, run: { ...o.inner.run, map: { ...map, at: null } } })).toBeNull();
+    const last = s.inner.run.lastEncounter!;
+    expect(tookWren(o)?.name).toBe(game.content.cases[last.case]!.name);
+    // A run not lost in a fight names none.
+    expect(tookWren(engine.observe(frame(FRAME.summary)))).toBeNull();
+  });
+
+  // Regression (G2 r1 p1, looker-first-timer F1): the ending named the fight by its stop on the map, and an act's boss
+  // stands on the map's last stop, which has no name, so a run lost to the Great Tor ended with no fight named.
+  it("names an act's boss when Wren falls to it, with the boss's glyph", () => {
+    const s = frame("ending-lost");
+    const map = s.inner.run.map!;
+    const last = map.stops.find((x) => x.kind === LAST_STOP)!;
+    const boss = Object.values(game.content.cases).find((c) => c.act === map.act && c.tier === "boss")!;
+    const atBoss = { ...s, inner: { ...s.inner, run: { ...s.inner.run, map: { ...map, at: last.id }, lastEncounter: { case: boss.id, result: "loss" as const, way: null, turns: 4 } } } } as DelveState;
+    const o = engine.observe(atBoss);
+    expect(tookWren(o)).toEqual({ name: boss.name, kind: LAST_STOP });
+    const page = pageOf(storeOf(atBoss));
+    expect(page).toContain(`>${html(boss.name)}<`);
+    expect(tagsWithAttr(page, "data-took").length).toBe(1);
   });
 });
 

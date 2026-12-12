@@ -18,6 +18,7 @@ import { INTRO } from "../intro.ts";
 import type { DelveObs, DelveState, Msg } from "../shape.tsx";
 import { COMPOSED, COUNTS, FRAME, HERO, VALUE, composeTag, foeFigure } from "../shape.tsx";
 import { runCounts } from "../stats.tsx";
+import { nextOf } from "../table.tsx";
 import { hintNow } from "../hints.tsx";
 
 const variants = [null, ...engine.variants.filter((v) => !v.isDefault).map((v) => v.name)];
@@ -225,7 +226,8 @@ describe("the scripted frames", () => {
     expect(seam.seam?.length ?? 0).toBeGreaterThan(1);
     const ending = screenOf(FRAME.ending);
     expect(ending.view === "over" && ending.result === "won" && ending.ending.length > 0).toBe(true);
-    expect(byId("ending-won").tags).toContain(`scene:${ending.view === "over" ? ending.ending.length : 0}`);
+    const summary = screenOf(FRAME.summary);
+    expect(byId(FRAME.summary).tags).toContain(`scene:${summary.view === "over" ? summary.ending.length : 0}`);
     expect(course("tor-flat").blocks.some((b) => b.stands?.flat === true && b.stands.spike)).toBe(true);
     expect(course("tor-stood").blocks.some((b) => b.stands !== null && b.stands.wall && b.stands.spike && !b.stands.flat && b.stands.health > 0)).toBe(true);
     // The widest course: the cap's blocks and the hand's cap of cards.
@@ -241,7 +243,7 @@ describe("the scripted frames", () => {
     // The run layer keeps the ore the fight dug, and the forge is open on it.
     const board = screenOf("run");
     expect(board.view === "board" && (board.hub?.length ?? 0) > 0).toBe(true);
-    expect([screenOf("ending-won"), screenOf("ending-lost")].map((s) => s.view === "over" && s.result)).toEqual(["won", "lost"]);
+    expect([screenOf(FRAME.summary), screenOf("ending-lost")].map((s) => s.view === "over" && s.result)).toEqual(["won", "lost"]);
   });
 });
 
@@ -377,6 +379,22 @@ describe("the screen list's frames", () => {
     expect(byId(FRAME.summary).tags).not.toContain(CREDITS_TAG);
   });
 
+  // Regression (G2 r1 p1, looker-screen 8): the frame `ending-won` drew the page under a won run's pictures for a run put
+  // straight into the King's fight, "You got 0 rows down its map" with 0 keepers beaten, a summary no won run shows.
+  it("draw a won run's ending only as a won run reaches it: on the last act's last row", () => {
+    const last = Math.max(...game.content.acts.map((a) => a.act));
+    const over = (f: FrameRecord) => engine.observe(x(f)).inner.screen;
+    const won = all.filter((f) => f.save !== null && over(f).view === "over" && (over(f) as { readonly result?: string }).result === "won");
+    expect(won.map((f) => f.id).sort()).toEqual([FRAME.credits, FRAME.ending, FRAME.summary].sort());
+    for (const f of won.filter((y) => y.tags.some((t) => t.startsWith(`${SCENE_TAG}:`)))) {
+      const o = engine.observe(x(f));
+      const map = o.inner.run.map!;
+      const counts = runCounts(o);
+      expect(counts.act, f.id).toBe(last);
+      expect(counts.row, f.id).toBe(Math.max(...map.stops.map((s) => (s.row ?? 0) + 1)));
+    }
+  });
+
   it("place a frame's peek after its presses, and its credits after its pictures", () => {
     const sent = (id: string): unknown[] => {
       const out: unknown[] = [];
@@ -465,7 +483,7 @@ describe("the facts", () => {
   });
 
   it("say what the run bar shows on every page: health, gold, ore by metal, the deck", () => {
-    for (const id of ["reward", "run", "ending-won"]) {
+    for (const id of ["reward", "run", FRAME.summary]) {
       const o = obsOf(id);
       const t = facts.truth(o);
       expect([t[valueField.hp(HERO)], t[VALUE.gold], t[VALUE.deck]], id).toEqual([o.inner.run.hp, o.inner.run.gold, o.inner.run.deck.length]);
@@ -504,7 +522,8 @@ describe("the facts", () => {
         for (const [k, n] of Object.entries(x.statuses as unknown as Record<string, number>)) expect(h.statuses[k] ?? 0, `${f.id} ${k}`).toBe(n);
         if (x.intentHidden === true) {
           hidden++;
-          expect(h.intent, f.id).toEqual({ unread: true, chips: [] });
+          // Where the pack marks its next move all the same (LN94), the chip names that move (G2 r1 p1, looker-rules 6).
+          expect(h.intent, f.id).toEqual(nextOf(x.moves) === undefined ? { unread: true, chips: [] } : { unread: false, chips: [{ glyph: "unread", n: null, times: 1 }] });
           continue;
         }
         const hits = (x.intent?.parts ?? []).flatMap((p) => (p.part === "hit" && !x.intent!.hesitate && (x.intent!.nothing ?? null) === null ? [{ n: p.perHit, times: p.hits }] : []));

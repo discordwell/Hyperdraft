@@ -21,7 +21,8 @@ import { oreOf } from "../../mechanics/course/forge.ts";
 import client from "../index.tsx";
 import type { DelveObs, Model, Shape } from "../shape.tsx";
 import { COUNTS, VALUE } from "../shape.tsx";
-import { Stats, deepestRow, runCounts, statLines } from "../stats.tsx";
+import { Stats, deepestRow, depthWords, runCounts, statLines } from "../stats.tsx";
+import { engine } from "../engine.tsx";
 
 /** The pack's observation as the client's engine gives it off the row: every action wrapped. */
 function obsOf(s: GameState): DelveObs {
@@ -164,5 +165,16 @@ describe("the statistics drawer", () => {
     const act3 = withFlags(RUN.at(-1)!, [KIT.song]);
     expect(numbersOf(drawer(act3))[VALUE.count("keepers")]).toBe(1);
     expect(statLines(act3).find((l) => l.id === "keepers")?.words.line).toContain("the horn");
+  });
+});
+
+// Regression (G2 r1 p1, looker-first-timer F11): on the run's first choice the depth chip read "1 · 0", and its tooltip
+// said only "Where you are in the run.", leaving the 0 unexplained.
+describe("the depth chip before the act's map", () => {
+  it("says what its second number is while it reads 0", () => {
+    const o = engine.observe(engine.newRun({ seed: 7, difficulty: "regular", variant: null }, engine.profiles.fresh));
+    expect(o.inner.run.map).toBeUndefined();
+    expect(runCounts(o).row).toBe(0);
+    expect(depthWords(o).line).toBe("The second number is how many rows down you are. You haven't gone down yet.");
   });
 });

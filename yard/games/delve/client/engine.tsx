@@ -20,7 +20,7 @@ import { game } from "../content/index.ts";
 import { harderPay, harderPayWords, oreOf } from "../mechanics/course/forge.ts";
 import { payloadOf, rowOf } from "../mechanics/course/row.ts";
 import { COURSE } from "../mechanics/types.ts";
-import { gameOf } from "./fixtures.ts";
+import { gameOf, narrated } from "./fixtures.ts";
 import type { Next } from "./shape.tsx";
 import { KEY, ROW_BLOCK } from "./shape.tsx";
 import type { CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, Laid, OrePay, RowEvent, Shape } from "./shape.tsx";
@@ -276,6 +276,27 @@ function paidOf(g: Game, state: GameState): OrePay | null {
   return last === null || last.result !== "victory" ? null : orePay(g, last.case);
 }
 
+/**
+ * On a lost run's ending, the fight Wren fell in: the pack's record of the run's last fight (core
+ * `RunState.lastEncounter`), by its name, and the kind of the map's stop she stood on (an act's boss is its map's last
+ * stop). Regression (G2 r1 p1, looker-first-timer F1): the ending named the fight by its stop on the map, and an act's
+ * last stop has no name, so every run lost to a boss ended with no fight named.
+ */
+function fellIn(g: Game, state: GameState, o: Observation): { readonly name: string; readonly kind: string } | undefined {
+  const last = state.run.lastEncounter;
+  if (state.screen.screen !== "over" || last === null || last.result !== "loss") return undefined;
+  const name = g.content.cases[last.case]?.name;
+  if (name === undefined) return undefined;
+  const map = o.run.map;
+  const at = map?.stops.find((s) => s.id === map.at);
+  return { name, kind: at?.kind ?? "" };
+}
+
+const fellOf = (g: Game, state: GameState, o: Observation): Pick<DelveObs, "fell"> => {
+  const fell = fellIn(g, state, o);
+  return fell === undefined ? {} : { fell };
+};
+
 // ---- the engine ------------------------------------------------------------------------------------------------------
 
 /** The player's own steps: a press during their replay ends it; any other replay a press skips. */
@@ -292,7 +313,7 @@ export const engine: Engine<Shape> = {
     const g = gameOf(s);
     const inner = observe(g, s.inner);
     const turn = turnOf(g, s.inner, s.row);
-    return { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...(s.seam === undefined ? {} : { seam: s.seam }) };
+    return { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...(s.seam === undefined ? {} : { seam: s.seam }), ...(narrated(s) ? { narrated: true as const } : {}), ...fellOf(g, s.inner, inner) };
   },
   legal: (o) => o.legal,
   step: (s, key) => {

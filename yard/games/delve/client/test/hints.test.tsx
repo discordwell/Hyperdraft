@@ -15,6 +15,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { SIZE_GRID, TARGETS } from "../../../../harness/targets.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
@@ -186,6 +187,43 @@ describe("a hint goes once its action is done", () => {
     const after = pageOf(store);
     expect(after).not.toContain('data-hint="lay"');
     expect(after).not.toContain('data-hint="work"');
+  });
+});
+
+// G2 verifier, finding 5: break M24 made a reload forget every hint done, and every test passed. A reload is the shell's
+// continue from the save, which keeps what the slice writes (Slice.kept).
+describe("a hint done stays done over a reload", () => {
+  it("as the save keeps it: the lay hint done before the reload is not shown after it", () => {
+    const storage = memoryStore();
+    const fresh = () => {
+      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage, replayer: fakeReplayer });
+      store.setSettings({ speed: "instant" });
+      return store;
+    };
+    const store = fresh();
+    store.newRun("regular", { seed: 1 });
+    store.closeIntro();
+    const press = (key: string) => {
+      expect(store.press(key)).toBeNull();
+      store.settleNow();
+    };
+    const skip = store.obs()!.legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard");
+    if (skip !== undefined) press(skip.key);
+    expect(store.obs()!.inner.screen.view).toBe("encounter");
+    expect(pageOf(store)).toContain('data-hint="lay"');
+    press(store.obs()!.legal.find((l) => l.action.t === "lay")!.key);
+    expect((store.getSnapshot().model as unknown as Model).hintsDone).toEqual(["lay"]);
+    const again = fresh();
+    expect(again.send({ kind: "continue" })).toBeNull();
+    again.settleNow();
+    expect(again.obs()!.row).toEqual(store.obs()!.row);
+    expect((again.getSnapshot().model as unknown as Model).hintsDone).toEqual(["lay"]);
+    // The card laid is lifted back: the lay hint, done before the reload, does not come back.
+    const lift = again.obs()!.legal.find((l) => l.action.t === "lift")!;
+    expect(again.press(lift.key)).toBeNull();
+    again.settleNow();
+    expect(again.obs()!.row).toEqual([]);
+    expect(pageOf(again)).not.toContain('data-hint="lay"');
   });
 });
 

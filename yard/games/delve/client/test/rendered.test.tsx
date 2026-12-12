@@ -28,7 +28,7 @@ import { engine } from "../engine.tsx";
 import { script } from "../facts.tsx";
 import { cellAt, courseOf, digFires, digForecast, faceLine, faceOf, fightLayout, fireMarks, laysNowhere, marksByBlock, marksOf, statusWords } from "../table.tsx";
 import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
-import { FORGE_LINE, discardOf, drawPileOf, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords } from "../views.tsx";
+import { FORGE_LINE, discardOf, drawPileOf, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
 import { dugNow, oreWords } from "../bar.tsx";
 import { PICK_KEYS, afterLine, clearsRoom, darkActing, darkWords, foeWords, pressCard } from "../fight.tsx";
 import { movesLine } from "../table.tsx";
@@ -510,7 +510,7 @@ describe("the ending", () => {
   // G2 (the pages unit, 2026-12-12): while a won run's last pictures play, the ending page draws nothing under them; its
   // way back to the title stands once the player has gone on past them.
   it("has a way back to the title, won or lost (M42)", () => {
-    for (const id of ["ending-lost", "ending-won"]) {
+    for (const id of ["ending-lost", FRAME.summary]) {
       const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
       store.setSettings({ speed: "instant" });
       store.loadFixture(frame(id));
@@ -1746,6 +1746,45 @@ describe("the reward after a fight that healed Wren", () => {
     expect(store.press(o.legal.find((l) => l.key.startsWith("takeCard"))!.key)).toBeNull();
     store.settleNow();
     expect(renderStore(store)).not.toContain("data-healed");
+  });
+});
+
+describe("the reward after a fight won, what the fight paid", () => {
+  // Regression (G2 r1 p1, looker-rules 5, looker-first-timer F9): the reward said the heal, and the fight's gold and the
+  // ore it dug went into the bar with no word, so a newcomer could not tell where the gold came from.
+  it("draws the gold and the ore the fight put in the run, each a glyph and its number, and none once the page moves on", () => {
+    const s = frame("fell-told");
+    if (s.inner.screen.screen !== "encounter") throw new Error("no fight");
+    const enc = s.inner.screen.enc;
+    const low: DelveState = { ...s, inner: { ...s.inner, screen: { ...s.inner.screen, enc: { ...enc, enemies: enc.enemies.map((e) => ({ ...e, hp: 1 })) } } } };
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    store.loadFixture(low);
+    const before = store.obs()!;
+    for (let i = 0; i < 6 && store.obs()!.inner.screen.view === "encounter"; i++) {
+      const lay = store.obs()!.legal.find((l) => l.action.t === "lay");
+      if (lay !== undefined) {
+        expect(store.press(lay.key)).toBeNull();
+        store.settleNow();
+        continue;
+      }
+      expect(store.press(KEY.work)).toBeNull();
+      store.settleNow();
+    }
+    const o = store.obs()!;
+    expect(o.inner.screen.view).toBe("reward");
+    const gold = o.inner.run.gold - before.inner.run.gold;
+    expect(gold, "the fight pays gold").toBeGreaterThan(0);
+    const page = renderStore(store);
+    expect(tagsWith(page, { "data-won-gold": String(gold) })).toHaveLength(1);
+    expect(page).toContain(`aria-label="${html(wonGoldWords(gold))}"`);
+    for (const [metal, n] of Object.entries(o.ore)) {
+      const got = n - (before.ore[metal] ?? 0);
+      if (got > 0) expect(tagsWith(page, { "data-dug": String(got), "data-dug-metal": metal }), metal).toHaveLength(1);
+    }
+    expect(store.press(o.legal.find((l) => l.key.startsWith("takeCard"))!.key)).toBeNull();
+    store.settleNow();
+    expect(renderStore(store)).not.toContain("data-won-gold");
   });
 });
 

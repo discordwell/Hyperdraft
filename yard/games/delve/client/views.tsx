@@ -39,7 +39,7 @@ import { look } from "./art.tsx";
 import { OreCount, TopBar, metalInk, metalName } from "./bar.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { ActMap, HARDER, RunSection, Tag, WaysOn, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
-import { Peekable } from "./peek.tsx";
+import { Peekable, inDrawer } from "./peek.tsx";
 import { RUN } from "./skin.tsx";
 import type { DelveObs, GlyphName, Model, Next, OrePay, RunCounts, Shape } from "./shape.tsx";
 import { CONTROL, COUNTS, DRAWER, HOUSE_ART, VALUE, ZONE, actWord } from "./shape.tsx";
@@ -439,6 +439,12 @@ export function nextTip(next: Next): { readonly title: string; readonly line: st
  */
 export const paidWords = (ore: string): string => `The harder fight paid ${ore} on top of what you dug.`;
 
+/** The gold a fight won put in the run, as its mark on the reward says it. */
+export const wonGoldWords = (n: number): string => `The fight paid ${n} gold.`;
+
+/** The ore a fight won dug, as its mark on the reward says it. */
+export const dugWords = (n: number, metal: number): string => `You dug ${n} ${metalName(metal)} ore in the fight.`;
+
 /** The tags of the harder fight a reward's choice opens: the word the run page marks its way with, and its ore by the glyph and a number. */
 function HarderTags(props: { readonly pay: OrePay | null }) {
   return (
@@ -677,26 +683,33 @@ export function rewardKind(o: Observation): RewardKind {
   return does === "prize" && here !== undefined && o.run.day === here.row + 1 ? "prize" : "fight";
 }
 
-/** The bench's heading: the stop's word for it, as the map names it. */
-export const prizeWords = (o: Observation): string => {
-  const map = o.run.map;
-  const here = map?.stops.find((s) => s.id === map.at);
-  return here === undefined ? "Take one." : `${map?.kinds[here.kind] ?? here.kind}: ${here.says === "" ? "take one." : `${here.says}.`}`;
-};
-
-/** The heading of a reward page: the fight won, the bench's choice, or the run's own first choice in the game's words. */
-function rewardHeading(kind: RewardKind, o: Observation): string {
+/**
+ * The heading of a reward page: the fight won, the bench's choice, or the run's own first choice in the game's words.
+ * A find offered at a stop before the stop's own cards (`find`) says it was found, and names none of the stop's cards
+ * (G2 verifier finding 2; L60, LN34). Regression (G2 r1 p1, looker-rules 2, looker-first-timer F4): the bench's heading
+ * was the map stop's words, "Bench: a Cairn, a Drystone Wall or a Hone.", over a Cairn, a Drystone Wall and a Hone each
+ * named on its face, and it never said to take one; on the map, where the cards cannot be seen, the stop's tooltip still
+ * names them.
+ */
+function rewardHeading(kind: RewardKind, o: Observation, find: boolean): string | null {
   if (kind === "opening") return o.words?.opening ?? "Take one.";
-  if (kind === "prize") return prizeWords(o);
+  if (kind === "prize") return find ? FIND_LINE : TAKE_LINE;
   return "You won the fight.";
 }
+
+/**
+ * The heading of a find at a stop: that it was found. Regression (G2 r1 p1, looker-first-timer F7): with no heading the
+ * page was a panel and Skip, and nothing at rest said it was a thing found that could be taken.
+ */
+export const FIND_LINE = "You found this.";
 
 function Reward(props: Props) {
   const o = pageObs(props.model);
   const { cards, relics, skip, leave, forge, tiles, rest } = rewardParts(props.model);
   // Every control has a tooltip (T7 r2 fixer, 2026-12-09, looker-rules 8: Skip had none).
   const skipTip = useTip({ title: "Skip", line: "Take no card. Your deck stays as it is." });
-  const leaveTip = useTip({ title: "Skip", line: "Take none of them." });
+  // One keepsake offered is left, not "none of them" (G2 r1 p1, looker-first-timer F7).
+  const leaveTip = useTip({ title: "Skip", line: (rewardParts(props.model).relics.length) === 1 ? "Leave it where it is." : "Take none of them." });
   if (o === null) return <Page {...props} region="reward">{null}</Page>;
   const { h } = props.box.size;
   // What the forge's rows may take: the page under the bar, less the win's line, the heading, the cards or the relics,
@@ -705,6 +718,12 @@ function Reward(props: Props) {
   const kind = rewardKind(o.inner);
   const healed = kind === "fight" ? (props.model.healed ?? 0) : 0;
   const paid = kind === "fight" ? (o.paid ?? null) : null;
+  // The gold and the ore the fight put in the run, a harder fight's pay drawn on its own mark (`paid`).
+  const gained = kind === "fight" ? (props.model.gained ?? null) : null;
+  const dug = (gained?.ore ?? []).flatMap((x) => {
+    const n = x.n - (paid !== null && paid.metal === x.metal ? paid.n : 0);
+    return n > 0 ? [{ metal: x.metal, n }] : [];
+  });
   // The forge stands on every page after a fight won; before the first fight, with nothing to raise, it says nothing.
   const forged = kind !== "opening" || forge.length > 0;
   const left = h - BAR - 2 * PAD - WON_H - (next === null ? 0 : NEXT_H + 16) - 28 - (cards.length > 0 ? CARD.h : 0) - (relics.length > 0 ? RELIC_H : 0) - (skip !== null || leave !== null ? 44 : 0) - 38 - 5 * 16 - (rest.length > 0 ? 56 : 0);
@@ -712,15 +731,22 @@ function Reward(props: Props) {
   // choice's own heading and its next fight are not drawn, their room kept: they stood under the intro's lines as 12 of
   // its 33 and 47 words, where its budget is 30, and none of them was read there.
   const veiled: CSSProperties = kind === "opening" && props.model.shell.intro === true ? { visibility: "hidden" } : {};
+  const heading = rewardHeading(kind, o.inner, relics.length > 0 && cards.length === 0);
   return (
     <Page {...props} region="reward">
       {/* The page follows every fight won, and says so: the fight's page cut away from the last foe's fall, and no word on any page said the fight was won (T7 r5 fixer, 2026-12-09, looker-first-timer F5). The run's first choice and the bench's say what they are (A1 r2, LN123). */}
       <span className="row" style={{ gap: 14, alignItems: "center", justifyContent: "center", height: WON_H, ...veiled }}>
-        <h2 {...{ [kind === "fight" ? "data-won" : "data-reward-of"]: kind === "fight" ? "" : kind }} className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: `${WON_H}px` }}>
-          {rewardHeading(kind, o.inner)}
-        </h2>
+        {heading !== null && (
+          <h2 {...{ [kind === "fight" ? "data-won" : "data-reward-of"]: kind === "fight" ? "" : kind }} className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: `${WON_H}px` }}>
+            {heading}
+          </h2>
+        )}
         {/* What the fight gave, as marks beside the words that it was won: the health got back, and a harder fight's ore. */}
         {healed > 0 && <Gain glyph="health" n={healed} size={26} font="var(--fs-xl)" says={{ title: "Health", line: healedWords(healed) }} attrs={{ "data-healed": String(healed) }} />}
+        {gained !== null && gained.gold > 0 && <Gain glyph="gold" n={gained.gold} size={26} font="var(--fs-xl)" says={{ title: "Gold", line: wonGoldWords(gained.gold) }} attrs={{ "data-won-gold": String(gained.gold) }} />}
+        {dug.map((x) => (
+          <Gain key={x.metal} glyph="ore" n={x.n} size={26} font="var(--fs-xl)" metal={x.metal} says={{ title: "Ore", line: dugWords(x.n, x.metal) }} attrs={{ "data-dug": String(x.n), "data-dug-metal": String(x.metal) }} />
+        ))}
         {paid !== null && <Gain glyph="ore" n={paid.n} size={26} font="var(--fs-xl)" metal={paid.metal} says={{ title: "A harder fight", line: paidWords(paid.says) }} attrs={{ "data-harder-paid": "", "data-pay": String(paid.n) }} />}
       </span>
       {next !== null && (
@@ -734,7 +760,8 @@ function Reward(props: Props) {
         </span>
       )}
       {cards.length > 0 && (
-        <div className="row" data-zone={ZONE.reward} data-glide="" style={{ justifyContent: "center", gap: 18 }}>
+        <div className="row" data-zone={ZONE.reward} data-glide="" style={{ position: "relative", justifyContent: "center", gap: 18 }}>
+          {kind === "prize" && <HostBust who="smith" />}
           {cards.map((c) => (
             <OfferedCard key={c.uid} face={c.face} uid={c.uid} k={c.key} o={o.inner} />
           ))}
@@ -754,7 +781,7 @@ function Reward(props: Props) {
         </ActionButton>
       )}
       {/* "Or none" is a choice where the engine lets a keepsake offered be left (screens.json, Combat rewards and
-          Treasure: "taken or left"); a boss's three wait on the core (ask G2-relic-none). */}
+          Treasure: "taken or left"); a boss's three wait on the core (ask G2-keepsake-leave). */}
       {leave !== null && (
         <ActionButton actionKey={leave} moveOn="skip" tip={leaveTip}>
           Skip
@@ -808,11 +835,13 @@ function Counts(props: { readonly o: DelveObs; readonly only?: readonly (keyof R
   );
 }
 
-/** The fight Wren fell in: its stop on the act's map (its name, and its kind's glyph), or null before the map's first row. */
-export function tookWren(o: Observation): { readonly name: string; readonly kind: string } | null {
-  const map = o.run.map;
-  const at = map?.stops.find((s) => s.id === map.at);
-  return at?.name === undefined ? null : { name: at.name, kind: at.kind };
+/**
+ * The fight Wren fell in, by the pack's record of the run's last fight (engine.tsx `fellIn`): its name, and the kind of
+ * the map's stop she fell at for its glyph; null when the run was not lost in a fight. Regression (G2 r1 p1,
+ * looker-first-timer F1): read off the map's stop, an act's boss (its map's last stop, which has no name) was never named.
+ */
+export function tookWren(o: DelveObs): { readonly name: string; readonly kind: string } | null {
+  return o.fell ?? null;
 }
 
 /** What took Wren, by its stop's glyph and its name; what it was its tooltip. */
@@ -883,7 +912,7 @@ function Ending(props: Props) {
   );
   const slab: CSSProperties = { ...ON_SLAB, padding: "24px 32px", display: "flex", flexDirection: "column", alignItems: "center", gap: 24, maxWidth: "min(92%, 1040px)", boxSizing: "border-box", position: "relative" };
   if (!won) {
-    const took = tookWren(o.inner);
+    const took = tookWren(o);
     return (
       <Page {...props} region="ending" body={{ gap: 28 }}>
         <Backdrop artKey={look.backdrop(placeOfAct(o.inner.run.act))} box={props.box} />
@@ -1046,9 +1075,37 @@ function Rest(props: Props) {
 const SMALL = { w: 96, h: 134 } as const;
 
 /**
- * A card the trader sells or a card of the deck she takes out: pressing it buys or removes it; its price under it. What
- * pressing it does is drawn as claims the gate holds to the engine's step (page.ts `Says`, B5.29-page-says): the price
- * costs that much gold, and a card taken out leaves the deck.
+ * The people who keep the stops between fights, by the art run's id of their bust (G1: `bust.<id>`), each with their
+ * name and what they do there, a tooltip (screens.json: Merchant, "Tansy, at the house's door"; Rest site, "Keld's
+ * forge"). Regression (G2 r1 p1, looker-rules 3): the trader and the bench were plain lists with no one at them, and the
+ * cast stage's busts of both were drawn on no page.
+ */
+export const HOSTS = {
+  trader: { name: "Tansy", line: "She sells cards for gold at your door, and for gold she takes a card out of your deck." },
+  smith: { name: "Keld", line: "She makes things from stone at her bench, and you can take one of them for your deck." },
+} as const;
+export type Host = keyof typeof HOSTS;
+
+/** The size of a host's bust beside the row of cards they offer: a card's height. */
+const HOST = CARD.h;
+
+/** A host's bust beside the row of cards they offer, left of it, outside the row's own box: a picture, never a control. */
+function HostBust(props: { readonly who: Host }) {
+  const h = HOSTS[props.who];
+  const tip = useTip({ title: h.name, line: h.line }, { focusable: false });
+  return (
+    <span {...tip} role="img" aria-label={h.name} data-host={props.who} style={{ position: "absolute", right: "calc(100% + 28px)", top: 0, width: HOST, height: HOST, borderRadius: "var(--radius-card)", overflow: "hidden", background: RUN.shut[1], border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
+      <Art artKey={`bust/${props.who}`} w={HOST} h={HOST} fit="contain" />
+    </span>
+  );
+}
+
+/**
+ * A card the trader sells or a card of the deck she takes out: pressing it buys or removes it; its price under it, a
+ * card she takes out marked with the removal's glyph before its gold (G2 r1 p1, looker-screen 2, looker-first-timer F2:
+ * the deck's cards stood over the same gold price as her stock, a Pick at 75 read as a Pick for sale, and one press took
+ * it out). What pressing it does is drawn as claims the gate holds to the engine's step (page.ts `Says`,
+ * B5.29-page-says): the price costs that much gold, and a card taken out leaves the deck.
  */
 function TradeCard(props: { readonly face: CardFaceView; readonly uid: number; readonly k: ActionKey | null; readonly o: Observation; readonly price: number; readonly zone: string; readonly line: string; readonly small?: boolean; readonly leaves?: boolean }) {
   const f = faceOf(props.face, props.uid, props.o);
@@ -1065,7 +1122,8 @@ function TradeCard(props: { readonly face: CardFaceView; readonly uid: number; r
           <Card face={faceFor(f.face, names)} w={size.w} h={size.h} zone={props.zone} tips kindWord={false} />
         </ActionButton>
       </Peekable>
-      <span className="display" {...costs} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-md)", opacity: props.k === null ? 0.5 : 1 }}>
+      <span className="display" {...costs} {...(props.leaves === true ? { "data-price-out": "" } : {})} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-md)", opacity: props.k === null ? 0.5 : 1 }}>
+        {props.leaves === true && <Glyph name="out" size={18} />}
         <Glyph name="gold" size={18} />
         <span>{props.price}</span>
       </span>
@@ -1076,12 +1134,14 @@ function TradeCard(props: { readonly face: CardFaceView; readonly uid: number; r
 /**
  * The trader's words: what she does on this visit, true now. A1 r2 (2026-12-12, verifier finding 4): after a removal the
  * page still said she would take one out. While the gold does not reach the removal no card of the deck is drawn for it,
- * so the line names its price.
+ * so the line names its price. Regression (G2 r1 p1, looker-rules 7): with no card in reach the line still said to buy
+ * one; it says only what the gold does, and nothing when the gold does nothing here.
  */
-export function traderLine(fence: { readonly removalUsed: boolean; readonly removalPrice: number }, removals: number): string {
-  if (fence.removalUsed) return "Buy a card with gold.";
-  if (removals > 0) return "Buy a card with gold, or pay to take one out of your deck.";
-  return `Buy a card with gold. Taking one out of your deck costs ${fence.removalPrice} gold.`;
+export function traderLine(fence: { readonly removalUsed: boolean; readonly removalPrice: number }, removals: number, buyable = 1): string | null {
+  const buy = buyable > 0;
+  if (fence.removalUsed) return buy ? "Buy a card with gold." : null;
+  if (removals > 0) return buy ? "Buy a card with gold, or pay to take one out of your deck." : "Pay to take a card out of your deck.";
+  return buy ? `Buy a card with gold. Taking one out of your deck costs ${fence.removalPrice} gold.` : `Taking a card out of your deck costs ${fence.removalPrice} gold.`;
 }
 
 /** The gap between the cards of the trader's removal row, in px. */
@@ -1100,10 +1160,44 @@ export function removeRowWidth(n: number): number {
   return cols * SMALL.w + (cols - 1) * REMOVE_GAP + 1;
 }
 
+/** The ring round the trader's removal row: dashed, in the removal glyph's rose, drawn outside its box so nothing moves. */
+const REMOVE_RING: CSSProperties = { outline: "var(--stroke) dashed var(--hot)", outlineOffset: 6, borderRadius: 8 };
+
+/** The removal's mark on its row's ring, at the top-left corner, so it stands in the window at the row's widest: the glyph, what it does in its tooltip. */
+function RemoveMark(props: { readonly price: number }) {
+  const tip = useTip({ title: "Take a card out", line: `Tansy takes the card you press out of your deck, for ${props.price} gold. Once a visit.` }, { focusable: false });
+  return (
+    <span {...tip} role="img" aria-label="Take a card out" data-remove-mark="" style={{ position: "absolute", left: -24, top: -24, zIndex: 1, display: "grid", placeItems: "center", width: 32, height: 32, borderRadius: "50%", background: "var(--paper)", border: "var(--stroke) solid var(--hot)" }}>
+      <Glyph name="out" size={22} />
+    </span>
+  );
+}
+
+/** The card the trader just took out, in the removal row's place: drawn small and faded, the removal's glyph over it. */
+function GoneCard(props: { readonly card: CardView; readonly o: Observation }) {
+  const c = props.card;
+  const f = faceOf(c, c.uid, props.o);
+  const names = useSnap().shell.settings.labels;
+  const tip = useTip({ title: `${c.name} is out`, line: `Tansy took ${c.name} out of your deck.` }, { focusable: false });
+  return (
+    <span {...tip} role="img" aria-label={`${c.name} is out of your deck`} data-removed={String(c.uid)} style={{ position: "relative", display: "block", width: SMALL.w, height: SMALL.h, ...REMOVE_RING }}>
+      <span style={{ display: "block", opacity: 0.45 }}>
+        <Card face={faceFor(f.face, names)} w={SMALL.w} h={SMALL.h} zone="removed" kindWord={false} />
+      </span>
+      <span aria-hidden="true" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center" }}>
+        <span style={{ display: "grid", placeItems: "center", width: 44, height: 44, borderRadius: "50%", background: "var(--paper)", border: "var(--stroke) solid var(--hot)" }}>
+          <Glyph name="out" size={30} />
+        </span>
+      </span>
+    </span>
+  );
+}
+
 /**
- * Tansy at the door, the trader (the core's Fence, content/map.ts `door`): the cards she sells, each its price in gold;
- * then, while the visit's removal is not used, each card the engine would take out (its `removeCard` actions) at the
- * removal's price; and the way on. A card she sells that the gold does not reach is drawn with no control (LN28: gold's
+ * Tansy at the door, the trader (the core's Fence, content/map.ts `door`): her bust by the cards she sells, each its
+ * price in gold; then, while the visit's removal is not used, each card the engine would take out (its `removeCard`
+ * actions) at the removal's price, in a ring of their own with the removal's mark; once one is taken out, that card in
+ * the ring's place; and the way on. A card she sells that the gold does not reach is drawn with no control (LN28: gold's
  * use). Regression (A1 r2 verifier finding 2): every card of the deck was drawn for removal, Hard's Rubble among them,
  * which the engine never takes out (core run/fence.ts `removable`), so the page kept a rule of its own.
  */
@@ -1122,25 +1216,31 @@ function Trader(props: Props) {
   });
   const leave = inner.find((x) => x.a.t === "leaveFence")?.key ?? null;
   const drawn = [...fence.cards.map((c) => buy(c.card.card)), ...removable.map((r) => r.key), leave];
+  const line = traderLine(fence, removable.length, fence.cards.filter((c) => !c.sold && buy(c.card.card) !== null).length);
+  const gone = removable.length === 0 ? (props.model.removed ?? null) : null;
   return (
     <Page {...props} region="fence" body={{ gap: 12 }}>
-      <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)" }}>
-        {traderLine(fence, removable.length)}
+      {/* The line keeps its room when it says nothing, so nothing on the page moves (B5.13). */}
+      <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", minHeight: "1.2em", lineHeight: 1.2 }}>
+        {line}
       </h2>
       {fence.cards.length > 0 && (
-        <div className="row" data-zone="shop" style={{ justifyContent: "center", gap: 18 }}>
+        <div className="row" data-zone="shop" style={{ position: "relative", justifyContent: "center", gap: 18 }}>
+          <HostBust who="trader" />
           {fence.cards.map((c, i) => (
             <TradeCard key={c.card.card} face={c.card} uid={3000 + i} k={c.sold ? null : buy(c.card.card)} o={o.inner} price={c.price} zone="shop" line={c.sold ? "Sold." : `Buy it for ${c.price} gold.`} />
           ))}
         </div>
       )}
       {removable.length > 0 && (
-        <div className="row" data-zone="remove" style={{ justifyContent: "center", gap: REMOVE_GAP, flexWrap: "wrap", width: removeRowWidth(removable.length), flex: "none" }}>
+        <div className="row" data-zone="remove" style={{ position: "relative", justifyContent: "center", gap: REMOVE_GAP, flexWrap: "wrap", width: removeRowWidth(removable.length), flex: "none", ...REMOVE_RING }}>
+          <RemoveMark price={fence.removalPrice} />
           {removable.map(({ card: c, key }) => (
             <TradeCard key={c.uid} face={c} uid={c.uid as unknown as number} k={key} o={o.inner} price={fence.removalPrice} zone="remove" line={`Take it out of your deck for ${fence.removalPrice} gold.`} small leaves />
           ))}
         </div>
       )}
+      {gone !== null && <GoneCard card={gone} o={o.inner} />}
       {leave !== null && (
         <ActionButton actionKey={leave} moveOn="leave" tip={leaveTip}>
           Leave
@@ -1210,7 +1310,7 @@ export const views: Views<Shape> = {
   services: { fence: Trader },
   ending: Ending,
   // G2 (the architect, 2026-12-12): the statistics drawer is stats.tsx's, opened from the run bar (DRAWER.stats).
-  drawers: { [DRAWER.deck]: Deck, [DRAWER.draw]: DrawPile, [DRAWER.discard]: DiscardPile, [DRAWER.stats]: Stats },
+  drawers: { [DRAWER.deck]: inDrawer(Deck), [DRAWER.draw]: inDrawer(DrawPile), [DRAWER.discard]: inDrawer(DiscardPile), [DRAWER.stats]: inDrawer(Stats) },
   route,
   // What the run plays now, until the player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1).
   over: (m) => (m.scene < playedNow(m).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: Played } : null),
