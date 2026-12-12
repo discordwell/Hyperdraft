@@ -4,5 +4,11 @@
     "why": "round 1's gate failed on the two page checks alone, each throwing on the art manifest the gameplay lane's checkout lacked; every lane now holds the finals its game's client draws from (ask A1-page-art)",
     "at": "2026-12-12T06:10:58.108Z",
     "trunk": "377217d73450c39f74891ffb16358d097ac7bddf"
+  },
+  {
+    "round": 2,
+    "why": "round 2's gate passed, and its end stopped the client's suite at a flat 120 s on a loaded machine (the suite passes alone, 385 tests); the client suite is now timed as a loop is and an overrun on a loaded machine is the machine's fault",
+    "at": "2026-12-12T10:54:05.273Z",
+    "trunk": "53dd650bdaae3a80795c53fbbbcd6a81b1d2203a"
   }
 ]

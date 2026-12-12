@@ -375,13 +375,13 @@
       "round": 3,
       "part": 0,
       "role": "fix",
-      "why": "the gate failed: run.stage-end (fail: the delve client's typecheck and suite ran past 120 s at the merged head and were stopped)",
+      "why": "the gate failed: run.stage-end (fail: the delve client's typecheck and suite ran past 152 s at the merged head and were stopped)",
       "work": [
         "build"
       ],
       "run": null,
       "started": null,
-      "progress": "2026-12-12T10:27:13.813Z",
+      "progress": "2026-12-12T10:54:05.273Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,

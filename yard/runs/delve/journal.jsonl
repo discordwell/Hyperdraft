@@ -1315,3 +1315,19 @@
 {"at":"2026-12-12T10:27:13.813Z","key":"note-taken|LN123","event":"note","row":"LN123","state":"taken","by":["A1 r2 p0"]}
 {"at":"2026-12-12T10:27:13.813Z","key":"note-taken|LN162","event":"note","row":"LN162","state":"taken","by":["A1 r2 p0"]}
 {"at":"2026-12-12T10:27:13.813Z","key":"ready|A1|r3|p0","event":"ready","stage":"A1","round":3,"part":0,"work":"build","role":"fix"}
+{"at":"2026-12-12T10:54:05.273Z","key":"by-hand|regate|A1|r2|2","event":"by hand","stage":"A1","round":2,"what":"read A1's round 2 gate again at the trunk 53dd650bdaae, without spending a round of its ceiling (round 3, which that gate opened, was not launched and is withdrawn): round 2's gate passed, and its end stopped the client's suite at a flat 120 s on a loaded machine (the suite passes alone, 385 tests); the client suite is now timed as a loop is and an overrun on a loaded machine is the machine's fault"}
+{"at":"2026-12-12T10:54:05.273Z","key":"load|A1|r2|regate2","event":"load","stage":"A1","round":2,"load":26.92}
+{"at":"2026-12-12T10:54:05.273Z","key":"cell|A1|r2|content.board-ways|regate2","event":"cell","stage":"A1","round":2,"check":"content.board-ways","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T10:54:05.273Z","key":"cell|A1|r2|content.map-made|regate2","event":"cell","stage":"A1","round":2,"check":"content.map-made","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T10:54:05.273Z","key":"cell|A1|r2|content.owner-numbers|regate2","event":"cell","stage":"A1","round":2,"check":"content.owner-numbers","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T10:54:05.273Z","key":"cell|A1|r2|engine.player-text-words|regate2","event":"cell","stage":"A1","round":2,"check":"engine.player-text-words","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T10:54:05.273Z","key":"cell|A1|r2|engine.promise-examples|regate2","event":"cell","stage":"A1","round":2,"check":"engine.promise-examples","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T10:54:05.273Z","key":"cell|A1|r2|engine.text-from-data|regate2","event":"cell","stage":"A1","round":2,"check":"engine.text-from-data","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T10:54:05.273Z","key":"cell|A1|r2|fights.every-fight-ends|regate2","event":"cell","stage":"A1","round":2,"check":"fights.every-fight-ends","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T10:54:05.273Z","key":"cell|A1|r2|page.every-card-renders|regate2","event":"cell","stage":"A1","round":2,"check":"page.every-card-renders","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T10:54:05.273Z","key":"cell|A1|r2|page.says-true|regate2","event":"cell","stage":"A1","round":2,"check":"page.says-true","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T10:54:05.273Z","key":"cell|A1|r2|research.entries-list|regate2","event":"cell","stage":"A1","round":2,"check":"research.entries-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-12T10:54:05.273Z","key":"cell|A1|r2|research.names-list|regate2","event":"cell","stage":"A1","round":2,"check":"research.names-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-12T10:54:05.273Z","key":"cell|A1|r2|run.stage-end|regate2","event":"cell","stage":"A1","round":2,"check":"run.stage-end","cls":"gate","state":"fail","then":"No merge. The faults go to a fix round."}
+{"at":"2026-12-12T10:54:05.273Z","key":"gate|A1|r2|regate2","event":"gate","stage":"A1","round":2,"blocking":["run.stage-end"],"bands":[],"frozen":[],"verdicts":"verdicts/A1.json"}
+{"at":"2026-12-12T10:54:05.273Z","key":"round|A1|r3|regate2","event":"round","stage":"A1","round":3,"role":"fix","why":"the gate failed: run.stage-end (fail: the delve client's typecheck and suite ran past 152 s at the merged head and were stopped)"}

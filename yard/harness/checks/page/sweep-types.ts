@@ -41,6 +41,13 @@ export type SweepOpts = {
   readonly kinds?: readonly string[];
   /** Only these places (case ids), or one case for each picture the pack's cases stand in. */
   readonly places?: readonly string[];
+  /**
+   * Every place, at every size: what the gate's page checks read (pages.ts). Absent, the sweep is a client's unit
+   * test: every card kind in the pack's first place, at the narrow size, with the scripted frames' claims. The whole
+   * sweep grows with the pack's places (the second game's, once its run was a map: 110,000 claims and 204 s of one
+   * core, inside a suite a stage's end holds to a loop's budget), and the gate reads it whole at every stage.
+   */
+  readonly whole?: boolean;
 };
 
 /** The sweep itself (sweep.tsx `sweep`). */
