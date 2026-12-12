@@ -16,3 +16,12 @@ Branch `yard-hu-c`, cut at HT's merge. Scratch: `yard-hu-scratch/c/`.
   to WHOLE_LEAST 80, fan), HandSlot.inSight, a spine keeps its name with NAME_IN_SIGHT 72 in sight; scaffold draws no
   wells. Walker CardFact.title (broken/cut) and wordsPast; screen.clipping reads them and Names-on pages, plants
   v2-name-broken, v2-card-words-past.
+- gfx run 1 on stub-frame (before the walker's letter-box fix): screen.tip-every-control passed on 170 pages (title
+  NEW RUN "New run", settings choices, intro SKIP/CONTINUE all tipped); screen.clipping read 95 "broken" names on
+  fence/study: a false read, Chrome reports a soft hyphen's drawn hyphen with the letter after it (probe in scratch
+  probe/rects.mjs); the picture shows SCAF- / FOLD / STRIKE, right. Fixed in the walker (each letter's own box).
+- Item 3 built: page.look-alike shared-form rule (b5613a4bb); offer words + unread tip; disabled/inert controls faded
+  (css :not(:has([data-card])) so a card in reach is never veiled), contrast floor skips TextRun.off; intro/scene go on
+  only by a press in the window; SceneWindow keeps two caption rows; StageApp.placed waits for the page's tell and fade;
+  director holds a pictured attack pose from the wind-up (no post-blow hold: it moved the return's timing the motion
+  tests hold); sweep reads scripted frames' claims (template test frame-claims.test.tsx).
