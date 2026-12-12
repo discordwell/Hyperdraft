@@ -1725,6 +1725,48 @@ findings carried to the slice as data; the harness now lets the session take
 back its own judgment of a gate; the second game's sixth round was narrowed
 to these notes; four readers were set to find the causes.
 
+### 5.30 The owner on the block world at its first stop (2026-12-11)
+
+He played the second game's slice at its first stop and said:
+
+> Okay so Block World, fun actually. The problem with Karen stacking is that
+> it's too one-dimensional although it's not necessarily a bad strategy. I
+> think it is, especially near the end. Holy hell, Temper is just way OP. It's
+> basically Temper and then all of your picks turn into win conditions and
+> since you have picks in Maddox to start off with, it's not really a
+> sacrifice. I didn't play the wall card. That seems really powerful too just
+> because it's like, "Well this turns your defense into offense and you're all
+> still benefiting from the defense." when can I play the Beast?
+
+The maintainer's reading (the second game's rows LN135 to LN142; "Karen" is
+Cairn, "picks in Maddox" is Picks and Mattocks, "the wall card" is Raise the
+Fold):
+
+- **The block world is fun** (a verdict on the build at its first stop). What
+  makes it so is kept through tuning.
+- **Stacking Cairns is too one-dimensional**, most of all near the end of a
+  run, though it is not weak. "I think it is, especially near the end" can
+  also be read as "it is a poor strategy near the end"; both ask that the
+  route has more to it late, and the first is taken. For every game: a route
+  that wins by doing one thing again and again is a problem even when it is
+  strong enough.
+- **Temper is far too strong**, and he gives the cause: it makes the Picks and
+  Mattocks the run starts with into win conditions, so taking it gives nothing
+  up. For every game: a build's power costs something given up or arranged.
+  The harness's strength check at a raised tier reads the same card as far
+  stronger than its rivals.
+- **Raise the Fold looks very strong to him, unplayed**: defense becomes
+  offense and still defends. It is his reading of the card and not a ruling on
+  its numbers; the dud census reads the same card as paying nothing today, and
+  the pool stage finds out which is right and why. For every game: a card that
+  turns defense into offense while the defense still protects pays twice for
+  one play.
+- **He asks when the third game can be played.**
+
+What the maintainer did with it: took it as his word to go on from the stop;
+the rows are told to the pool and tuning stages (A3, A6); a round-2 build of
+the third game was served for him the same hour, ahead of its own stop.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section

@@ -969,3 +969,95 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: The reward page draws a view marked opening as the run's own first choice, under the game's opening title and before the first fight, never as a fight's reward (harness HT 9310b95c1).
 - placed: G4
+
+## LN135
+
+- at: 2026-12-12T02:18:26.827Z
+- by: owner
+- rule: The block world is fun to play as its slice stands, and what makes it so is kept through tuning.
+- quote: Okay so Block World, fun actually.
+- mark: verdict, kept
+- placed: A3
+
+## LN136
+
+- at: 2026-12-12T02:18:26.827Z
+- by: owner
+- rule: Stacking Cairns is too one-dimensional, most of all near the end of a run: the Cairn route is given more than one thing to decide and something to do late, without being made weak.
+- quote: The problem with Karen stacking is that it's too one-dimensional although it's not necessarily a bad strategy. I think it is, especially near the end.
+- mark: complaint, kept
+- placed: A3
+
+## LN143
+
+- at: 2026-12-12T02:18:26.827Z
+- by: maintainer
+- rule: Fix the instance the owner named: Cairn (from LN136).
+- placed: A3
+
+## LN144
+
+- at: 2026-12-12T02:18:26.827Z
+- by: maintainer
+- rule: Fix the instance the owner named: Drive Home (from LN136).
+- placed: A3
+
+## LN137
+
+- at: 2026-12-12T02:18:26.827Z
+- by: owner
+- rule: A route that wins by doing one thing again and again is a problem even when it is strong enough: each route gives the player more than one decision, and still has something to decide late in a run.
+- quote: The problem with Karen stacking is that it's too one-dimensional although it's not necessarily a bad strategy. I think it is, especially near the end.
+- mark: guideline, loose
+- placed: T3
+
+## LN138
+
+- at: 2026-12-12T02:18:26.827Z
+- by: owner
+- rule: Temper is far too strong: it makes the Picks and Mattocks the run starts with into win conditions and asks nothing given up, and it is changed so that what it lifts must be arranged or paid for.
+- quote: Holy hell, Temper is just way OP. It's basically Temper and then all of your picks turn into win conditions and since you have picks in Maddox to start off with, it's not really a sacrifice.
+- mark: complaint, kept
+- placed: A3
+
+## LN145
+
+- at: 2026-12-12T02:18:26.827Z
+- by: maintainer
+- rule: Fix the instance the owner named: Temper (from LN138).
+- placed: A3
+
+## LN139
+
+- at: 2026-12-12T02:18:26.827Z
+- by: owner
+- rule: A card that makes what the starting deck already holds into a win condition asks no sacrifice and is too strong for that reason: a build's power costs something given up or arranged, such as cards drafted for it, a place, or turns.
+- quote: It's basically Temper and then all of your picks turn into win conditions and since you have picks in Maddox to start off with, it's not really a sacrifice.
+- mark: guideline, loose
+- placed: T3
+
+## LN140
+
+- at: 2026-12-12T02:18:26.827Z
+- by: owner
+- rule: Raise the Fold looks very strong to the owner, unplayed, because it makes walls hit while they still defend: its strength is measured in the decks built for it before its numbers move either way.
+- quote: I didn't play the wall card. That seems really powerful too just because it's like, "Well this turns your defense into offense and you're all still benefiting from the defense."
+- mark: verdict, kept
+- placed: A3
+
+## LN141
+
+- at: 2026-12-12T02:18:26.827Z
+- by: owner
+- rule: A card that turns defense into offense while the defense still protects pays twice for one play, and is measured as carefully as a card that scales.
+- quote: this turns your defense into offense and you're all still benefiting from the defense.
+- mark: guideline, loose
+- placed: T3
+
+## LN142
+
+- at: 2026-12-12T02:18:26.827Z
+- by: owner
+- rule: The owner asks when the third game can be played.
+- quote: when can I play the Beast?
+- mark: question, loose
