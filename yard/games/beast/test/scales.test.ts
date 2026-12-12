@@ -157,9 +157,9 @@ describe("breaks of the pen's statement and words", () => {
     expect([v.state, v.faults?.map((f) => `${f.code} ${f.path}`)]).toEqual(["fail", [`mechanic.scales-missed cards.${kindId("raise_stakes")}`]]);
   });
 
-  it("break: an adder worded \"by the pot\" (A Prize Nobody Asked For), caught by the agreement example and by mechanic.scales-said", async () => {
+  it("break: an adder worded \"by the pot\" (A Prize Nobody Wanted), caught by the agreement example and by mechanic.scales-said", async () => {
     const byThePot = planted({ text: (ev, n, said) => (ev === "pot" ? `raise the prize by the pot and ${said(() => "")}` : penCardOpText(ev, n, said)) });
-    expect(disagreements(byThePot)).toEqual(["A Prize Nobody Asked For at tier 0: says the pot, states nothing", "A Prize Nobody Asked For at tier 1: says the pot, states nothing"]);
+    expect(disagreements(byThePot)).toEqual(["A Prize Nobody Wanted at tier 0: says the pot, states nothing", "A Prize Nobody Wanted at tier 1: says the pot, states nothing"]);
     const v = await check.run(byThePot, ctx);
     expect(v.faults?.map((f) => `${f.code} ${f.path}`)).toEqual([`mechanic.scales-missed cards.${kindId("prize")}`]);
   });

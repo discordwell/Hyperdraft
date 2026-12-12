@@ -89,6 +89,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // ---- a thing ----
   nerve: { svg: line("M9 3h6v18H9Z") + solid("M9 13.6h6V21H9Z") + line("M5 7h2.4M5 12h2.4M5 17h2.4", 1.6), title: "Nerve" },
   panic: { svg: line("M2.5 13.5l3-5 3 8 3-10 3 10 3-8 3 5", 2.2), title: "Panic" },
+  // Duck's calm (LN153): the jolt of panic settling into a flat line.
+  calm: { svg: line("M2.5 10.5l2.6-4.4 2.6 8 2.4-5.4 1.8 1.8H21.5", 2.2) + line("M2.5 18.4h19", 1.4), title: "Calms" },
   safe: { svg: inked("M4 8h16v12H4Z", PALETTE.steel) + inked("M3 5h18v3H3Z", PALETTE.steelDark, 1.4) + line("M10 12.4h4", 2), title: "Safe" },
   euclid: { svg: inked("M4 6h16v14H4Z", PALETTE.steel) + line("M6.4 13s2.4-3.6 5.6-3.6 5.6 3.6 5.6 3.6-2.4 3.6-5.6 3.6-5.6-3.6-5.6-3.6Z", 1.6) + dot(12, 13, 1.6), title: "Euclid" },
   keter: { svg: inked("M4 10h16v10H4Z", PALETTE.steel) + inked("M2.4 7.6l8-4.2.8 1.8-8 4.2ZM21.6 7.6l-8-4.2-.8 1.8 8 4.2Z", PALETTE.steelDark, 1.2) + line("M9 10l1.6 3.4-2 2.4 1.6 4.2M15.4 10l-1.2 3 1.8 2.6", 1.6), title: "Keter" },

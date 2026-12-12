@@ -108,6 +108,10 @@ export type PlayPreview = {
   readonly bursts: boolean;
   readonly locks: boolean;
   readonly block: number;
+  /** The hits after the play, as the door the press would use then plans them (a play that ends the fight plans none). */
+  readonly hits?: DoorPlan["hits"];
+  /** The things the press after the play would catch: their intents are drawn as caught, as the plan's are at rest. */
+  readonly caught?: readonly number[];
   /** Each thing after the play, by uid: its Fright (panic included), what it would push with, and how it would run in. */
   readonly things: Readonly<Record<string, { readonly fright: number; readonly push: number; readonly runs: ThingLine["runs"] }>>;
 };
@@ -294,7 +298,7 @@ export const GLYPHS = [
   // the door held and shut
   "push", "days", "pot", "hype", "megaphone", "chain", "still", "burst", "lock", "cage", "held", "shut",
   // a thing: its nerve, its panic, its class, its rattle, a tick when it runs at the press, the pot's lure, a hider
-  "nerve", "panic", "safe", "euclid", "keter", "rattle", "runs", "lured", "hiding",
+  "nerve", "panic", "calm", "safe", "euclid", "keter", "rattle", "runs", "lured", "hiding",
   // intents: a blow, a guard's Cut the Bars, the Hall Monitor's Shut the Door, the Porter's After You, a move lost, unread
   "hit", "cut", "shuts", "opens", "lost", "unread",
   // statuses: the pen's two, the Counting Man's count (under the classic Grit key), and the chassis's for a scripted frame

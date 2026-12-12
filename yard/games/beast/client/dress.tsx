@@ -21,6 +21,7 @@ import type { Observation } from "../../../packages/core/src/index.ts";
 import type { Speaker } from "../../../packages/lint/src/story/types.ts";
 import type { BarDress, Caption, DesignBox, DressItem, Frame, ProgressLine } from "../../../packages/shell/src/game.ts";
 import { ATTR, CAPTION_WORDS } from "../../../packages/shell/src/page.ts";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { story } from "../bible/story.ts";
 import { PIECES, SAID_BY_ROW, pieceCaseId, sceneOf } from "../content/fights.ts";
@@ -45,7 +46,9 @@ export type Dress = {
    * (`share`, 0 to 1), the part loaded ahead of it as far as the pen holds (`held`). A picture with no words that takes no
    * pointer.
    */
-  timeline?(share: number, width: number, held?: number): ReactNode;
+  timeline?(share: number, width: number, held?: number, parts?: number): ReactNode;
+  /** His channel's mark in the picture's corner, as a video wears its maker's: a picture `size` wide, no pointer. */
+  mark?(size: number): ReactNode;
   /** The picture darkened toward its foot, as a player's is, drawn over the stage's foot `width` wide: dress, no pointer. */
   foot?(width: number): ReactNode;
   /** The end-turn control's own drawing, drawn inside the control beside its plain words. It has no words of its own. */
@@ -110,8 +113,15 @@ export const WATCHING = 214;
 export const WATCHING_PER_CAGED = 37;
 /** Who is watching, by what he has caged this run (null: the engine gives no count, so the first number). */
 export const watching = (caged: number | null): number => WATCHING + WATCHING_PER_CAGED * (caged ?? 0);
-/** The likes: Ruth, his one viewer. */
+/** The likes: Ruth, his one viewer, at first. */
 export const LIKES = 1;
+/**
+ * More likes for each thing he has cages, a few for each staff member who tunes in. Regression (the looker-screen, T7 r6,
+ * 2026-12-12): the views and the subscribed climbed, and the likes stood at 1 the whole run (LN26).
+ */
+export const LIKES_PER_CAGED = 3;
+/** The likes, by what he has caged this run (null: the engine gives no count, so the first number). */
+export const likes = (caged: number | null): number => LIKES + LIKES_PER_CAGED * (caged ?? 0);
 
 /**
  * The field of the engine's count of what is in his cells this run (the subscribed), as the bar's `data-value-of`
@@ -139,7 +149,7 @@ function items(o: Observation): readonly DressItem[] {
   const item = (glyph: GlyphName, n: number, word: string): DressItem => ({ glyph, n, word });
   return [
     item("watching", watching(caged), ""),
-    item("liked", LIKES, ""),
+    item("liked", likes(caged), ""),
     ...(caged === null ? [] : [{ ...item("subscribed", caged, "subscribed"), field: IN_CELLS_FIELD }]),
   ];
 }
@@ -386,18 +396,46 @@ export function PlayDisc(props: { readonly size: number }) {
  * bar as thick as a video's, played in his chalk as far as the room is caged and loaded ahead, a paler chalk, as far as
  * the pen holds. Still no knob, no scrubber, no time, no number and no word (packet section 2).
  */
-export function Timeline(props: { readonly share: number; readonly width: number; readonly held?: number }) {
+/**
+ * A video's chapters along it (LN26, anyone's: LN24): one for each thing in the room (`parts`), split by a gap in the
+ * bar, so the bar reads as a video's chaptered progress and each thing caged plays one chapter. Regression (the lookers,
+ * T7 r6, 2026-12-12): the fight still read as a game with counters, "a thin bar and one line".
+ */
+export function Timeline(props: { readonly share: number; readonly width: number; readonly held?: number; readonly parts?: number }) {
   const share = Math.min(1, Math.max(0, props.share));
   const ahead = Math.min(1 - share, Math.max(0, props.held ?? 0));
   const played = Math.round(props.width * share);
   const loaded = Math.round(props.width * ahead);
+  const parts = Math.max(1, Math.min(CHAPTERS_MOST, Math.round(props.parts ?? 1)));
   return (
-    <span {...{ [ATTR.dress]: "item" }} data-timeline={share.toFixed(2)} data-timeline-held={ahead.toFixed(2)} aria-hidden="true" style={{ position: "absolute", left: 0, top: -TIMELINE_H / 2, width: props.width, height: TIMELINE_H, pointerEvents: "none", display: "block", background: INKS.steelRing, borderTop: `1px solid ${INKS.line}`, borderBottom: `1px solid ${INKS.line}`, boxSizing: "border-box" }}>
+    <span {...{ [ATTR.dress]: "item" }} data-timeline={share.toFixed(2)} data-timeline-held={ahead.toFixed(2)} data-chapters={parts} aria-hidden="true" style={{ position: "absolute", left: 0, top: -TIMELINE_H / 2, width: props.width, height: TIMELINE_H, pointerEvents: "none", display: "block", background: INKS.steelRing, borderTop: `1px solid ${INKS.line}`, borderBottom: `1px solid ${INKS.line}`, boxSizing: "border-box" }}>
       <span style={{ position: "absolute", left: played, top: 0, bottom: 0, width: loaded, background: INKS.chalkLight }} />
       <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: played, background: INKS.chalk }} />
+      {Array.from({ length: parts - 1 }, (_, i) => (
+        <span key={i} data-chapter-gap="" style={{ position: "absolute", left: Math.round((props.width * (i + 1)) / parts) - CHAPTER_GAP / 2, top: -1, bottom: -1, width: CHAPTER_GAP, background: INKS.line }} />
+      ))}
     </span>
   );
 }
+
+/** The gap between two chapters of the timeline, in design px, and the most chapters it is split in. */
+const CHAPTER_GAP = 4;
+const CHAPTERS_MOST = 12;
+
+/**
+ * His channel's mark in the picture's top corner, as a video wears its maker's (LN18, LN26): his face on a disc, faint,
+ * a picture that takes no pointer and says nothing. Anyone's (LN24): no real site's or person's mark.
+ */
+export function ChannelMark(props: { readonly size: number }) {
+  return (
+    <span {...{ [ATTR.dress]: "item" }} data-channel-mark="" aria-hidden="true" style={{ display: "block", width: props.size, height: props.size, borderRadius: "50%", overflow: "hidden", opacity: 0.55, border: `2px solid ${INKS.steelRing}`, boxSizing: "border-box", pointerEvents: "none" }}>
+      <Art artKey={ART.face} w={props.size - 4} h={props.size - 4} fit="cover" />
+    </span>
+  );
+}
+
+/** The channel mark's size and its inset from the picture's corner, in design px. */
+export const MARK = { size: 44, inset: 14 } as const;
 
 /** The picture darkened toward its foot (`Dress.foot`), standing on the stage's foot: under its figures' plates. */
 export function PlayerFoot(props: { readonly width: number }) {
@@ -440,7 +478,8 @@ export const DRESS: Dress = {
   bar: (o) => ({ face: ART.face, items: items(o), progress: route(o) }),
   middle: (o) => <Chapter act={o.run.act} />,
   captions,
-  timeline: (share, width, held) => <Timeline share={share} width={width} {...(held === undefined ? {} : { held })} />,
+  timeline: (share, width, held, parts) => <Timeline share={share} width={width} {...(held === undefined ? {} : { held })} {...(parts === undefined ? {} : { parts })} />,
+  mark: (size) => <ChannelMark size={size} />,
   foot: (width) => <PlayerFoot width={width} />,
   endTurn: <PlayDisc size={DISC} />,
   byEndTurn: <SubscribeJoke />,

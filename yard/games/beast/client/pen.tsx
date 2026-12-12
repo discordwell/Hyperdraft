@@ -18,7 +18,7 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { numberWord } from "../mechanics/pen/words.ts";
 import { look } from "./art.tsx";
-import type { DareView, Door, DoorPlan, GlyphName, PenShown, PenTurn, PlayPreview, Shape } from "./shape.tsx";
+import type { DareView, Door, DoorPlan, GlyphName, PenShown, PenTurn, PlayPreview, Shape, ThingLine } from "./shape.tsx";
 import { CONTROL, KEY, VALUE } from "./shape.tsx";
 
 /** The run's money in the game's words (content `words.money`, LN124). */
@@ -47,7 +47,9 @@ export function namesSaid(names: readonly string[], onBoard: ReadonlyMap<string,
   const plural = (x: string): string => (/s$/i.test(x) ? x : `${x}s`);
   // Some of several of one name are said as some of them: "one of the Hall Moths". Regression (the looker-rules, T7 r2,
   // 2026-12-11): with two moths alike, "Hall Moth runs into the pen" did not say which, nor that the other did not.
-  const said = [...counts].map(([x, k]) => ((onBoard.get(x) ?? k) > k ? `${numberWord(k)} of the ${plural(x)}` : k === 1 ? x : `${counts.size === 1 && k === 2 ? "both" : numberWord(k)} ${plural(x)}`));
+  // One of its name is "the Office Chair": "Office Chair and two Hall Moths run into the pen" read with no article (the
+  // looker-screen, T7 r6, 2026-12-12).
+  const said = [...counts].map(([x, k]) => ((onBoard.get(x) ?? k) > k ? `${numberWord(k)} of the ${plural(x)}` : k === 1 ? `the ${x}` : `${counts.size === 1 && k === 2 ? "both" : numberWord(k)} ${plural(x)}`));
   return said.length === 1 ? said[0]! : `${said.slice(0, -1).join(", ")} and ${said[said.length - 1]!}`;
 }
 
@@ -68,7 +70,7 @@ export const DANGER: CSSProperties = { background: "var(--hot)", color: "var(--o
  * the NAMES setting on, the glyph's name stands under it, as the shell's intent and status chips do. Regression (the
  * first-timer, T7 r1 p1, 2026-12-11): with NAMES on, the pen's row, the class marks and the ticks stayed unnamed.
  */
-export function Count(props: { readonly glyph: GlyphName; readonly n: number | string | null; readonly tip: TipWords; readonly field?: string | undefined; readonly hot?: boolean; readonly danger?: boolean; readonly ghost?: number | null; readonly attrs?: Readonly<Record<string, string>>; readonly lead?: ReactNode; readonly size?: number }) {
+export function Count(props: { readonly glyph: GlyphName; readonly n: number | string | null; readonly tip: TipWords; readonly field?: string | undefined; readonly hot?: boolean; readonly danger?: boolean; readonly ghost?: number | null; readonly attrs?: Readonly<Record<string, string>>; readonly lead?: ReactNode; readonly size?: number; readonly name?: string }) {
   const tip = useTip(props.tip);
   const labels = useSnap().shell.settings.labels;
   const title = useGlyphTitle(props.glyph);
@@ -85,7 +87,7 @@ export function Count(props: { readonly glyph: GlyphName; readonly n: number | s
     <span {...tip} {...props.attrs} role="img" aria-label={label} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", lineHeight: 1 }}>
       {chip}
       <span className="small" data-label-of={props.glyph} style={{ fontSize: 11, whiteSpace: "nowrap" }}>
-        {title}
+        {props.name ?? title}
       </span>
     </span>
   );
@@ -122,7 +124,7 @@ export function Ghost(props: { readonly n: number; readonly style?: CSSPropertie
 // ---- the press, in words ---------------------------------------------------------------------------------------------
 
 /** What the press will do with a door, in a sentence or two, for the play disc's tooltip: who runs, the pen, the door, the hits. */
-export function forecastLine(plan: DoorPlan, pen: Pick<PenShown, "bars" | "holds" | "pushAtPress" | "short" | "forcedShut"> & Partial<Pick<PenShown, "scareNext" | "walksOut">>, nameOf: (uid: number) => string, onBoard: ReadonlyMap<string, number> = new Map(), mat = false, owing: Owing = OWING_PLAIN, met: string | null = null): string {
+export function forecastLine(plan: DoorPlan, pen: Pick<PenShown, "bars" | "holds" | "pushAtPress" | "short" | "forcedShut"> & Partial<Pick<PenShown, "scareNext" | "walksOut" | "things">>, nameOf: (uid: number) => string, onBoard: ReadonlyMap<string, number> = new Map(), mat = false, owing: Owing = OWING_PLAIN, met: string | null = null, hp: number | null = null): string {
   const out: string[] = [];
   const namesSaid$ = (xs: readonly string[]) => namesSaid(xs, onBoard);
   const runs = plan.runs.filter((u) => !plan.lured.includes(u)).map(nameOf);
@@ -140,7 +142,11 @@ export function forecastLine(plan: DoorPlan, pen: Pick<PenShown, "bars" | "holds
   if (plan.held.length > 0) out.push(`${cap(namesSaid$(plan.held.map(nameOf)))} ${plan.held.length === 1 ? "stays" : "stay"} behind the door and ${plan.held.length === 1 ? "loses its" : "lose their"} next move.`);
   if (plan.clears) out.push("That clears the room.");
   else if (plan.hits.total > 0 || plan.hits.unknown) out.push(hitsLine(plan.hits, "Then they"));
-  const scare = plan.door === "hold" && !plan.clears && !plan.bursts ? scareLine({ scareNext: pen.scareNext ?? 0 }) : null;
+  // A press whose hits take all his health says the run ends. Regression (the looker-screen, T7 r6, 2026-12-12): at 10
+  // health it read only "Then they hit you for 24.", and the press ended the run.
+  if (hp !== null && !plan.clears && plan.hits.afterBlock >= hp) out.push("That takes all your health, and the run ends.");
+  const reach = scaredIn({ scareNext: pen.scareNext ?? 0, ...(pen.things === undefined ? {} : { things: pen.things }) }, plan).map((x) => nameOf(x.uid));
+  const scare = plan.door === "hold" && !plan.clears && !plan.bursts ? scareLine({ scareNext: pen.scareNext ?? 0 }, { said: namesSaid$(reach), n: reach.length }) : null;
   if (scare !== null) out.push(scare);
   out.push(...dareSaid(plan.dare, mat, owing));
   if (met !== null) out.push(met);
@@ -182,14 +188,24 @@ export function dareSaid(d: DoorPlan["dare"], mat = false, owing: Owing = OWING_
   const out: string[] = [];
   const many = (n: number, one: string): string => (n === 1 ? `the ${one}` : `${numberWord(n)} ${one}s`);
   if (d.won.length > 0) out.push(`You win ${many(d.won.length, "dare")}: ${d.won.join(" and ")} ${MONEY}.`);
+  // With the Stunt Mat, what it takes is said first and what is left after it, never a forfeit "lands" that does not.
+  // Regression (the first-timer, T7 r6, 2026-12-12): "a forfeit of 10 health lands at the start of your next turn. The
+  // Stunt Mat takes the first." and nothing was lost.
+  const after = (ns: readonly number[], one: string, more: string): string => (ns.length === 1 ? `${healthList(ns)} ${one}` : `${healthList(ns)} ${more}`);
   if (d.lost.length > 0) {
     const what = d.lost.length === 1 ? `a forfeit of ${healthList(d.lost)} lands` : `forfeits of ${healthList(d.lost)} land`;
-    out.push(`You lose ${many(d.lost.length, "dare")}: ${what} at the start of your next turn.${mat ? " The Stunt Mat takes the first." : ""}`);
+    const rest = d.lost.slice(1);
+    if (!mat) out.push(`You lose ${many(d.lost.length, "dare")}: ${what} at the start of your next turn.`);
+    else if (rest.length === 0) out.push(`You lose the dare, but the Stunt Mat takes its forfeit of ${healthList(d.lost)}.`);
+    else out.push(`You lose ${many(d.lost.length, "dare")}: the Stunt Mat takes the first forfeit, and ${after(rest, "lands", "land")} at the start of your next turn.`);
   }
   if (d.owed.length > 0) {
     const what = d.owed.length === 1 ? `a forfeit of ${healthList(d.owed)} is` : `forfeits of ${healthList(d.owed)} are`;
+    const rest = d.owed.slice(1);
     if (!owing.ahead) out.push(`Clearing the room loses ${many(d.owed.length, "dare")}, but the run ends with this fight, so no forfeit is paid.`);
-    else out.push(`Clearing the room loses ${many(d.owed.length, "dare")}: ${what} owed at your next fight.${owing.matHeld ? ` The Stunt Mat takes the first.` : ""}`);
+    else if (!owing.matHeld) out.push(`Clearing the room loses ${many(d.owed.length, "dare")}: ${what} owed at your next fight.`);
+    else if (rest.length === 0) out.push(`Clearing the room loses the dare, but the Stunt Mat takes its forfeit of ${healthList(d.owed)} at your next fight.`);
+    else out.push(`Clearing the room loses ${many(d.owed.length, "dare")}: at your next fight the Stunt Mat takes the first forfeit, and you pay ${healthList(rest)}.`);
   }
   return out;
 }
@@ -226,9 +242,24 @@ export const DOOR: Readonly<Record<Door, { readonly word: string; readonly glyph
  * `PenView.scareNext`), or null when it gives none. Regression (the first-timer, T7 r2, 2026-12-11): a loose thing went
  * from 7 to 8 Fright with nothing played and ran in at the next press, and no word on the screen said why.
  */
-export function scareLine(pen: Pick<PenShown, "scareNext">): string | null {
+export function scareLine(pen: Pick<PenShown, "scareNext">, reach: { readonly said: string; readonly n: number } | null = null): string | null {
   const n = pen.scareNext ?? 0;
-  return n > 0 ? `What's in the pen scares the rest: at your next turn, every loose thing takes ${n} Fright.` : null;
+  if (n <= 0) return null;
+  const one = reach?.n === 1;
+  const runs = reach === null || reach.n === 0 ? "" : ` That takes ${reach.said} to ${one ? "its" : "their"} nerve, so ${one ? "it runs" : "they run"} in when you end that turn.`;
+  return `What's in the pen scares the rest: at your next turn, every loose thing takes ${n} Fright.${runs}`;
+}
+
+/**
+ * The loose things the pen's scare at the next turn takes to their nerve: each stays loose through this press, short of
+ * its nerve, and the scare closes the gap (`ThingLine.frightAtRun`, its Fright once the press is done). Regression (the
+ * looker-screen and the first-timer, T7 r6, 2026-12-12): with one moth held, the scare took two more to their nerve, they
+ * ran in at the next press and burst the pen, and the hold's forecast said only "every loose thing takes 1 Fright".
+ */
+export function scaredIn(pen: Pick<PenShown, "scareNext"> & { readonly things?: readonly ThingLine[] }, plan: Pick<DoorPlan, "caught" | "runs" | "lured">): readonly ThingLine[] {
+  const n = pen.scareNext ?? 0;
+  if (n <= 0) return [];
+  return (pen.things ?? []).filter((x) => !x.inside && !x.porter && x.runs === null && !plan.runs.includes(x.uid) && !plan.lured.includes(x.uid) && !plan.caught.includes(x.uid) && x.frightAtRun < x.nerve && x.frightAtRun + n >= x.nerve);
 }
 
 /** A setting's words for this pen: a shut says whether its bars go with the cell (M3: said before the shut); a hold, what the pen scares. */
@@ -469,18 +500,29 @@ export function PlayDisc(props: { readonly pressKey: ActionKey | null; readonly 
  * what reaches his health, by its glyph. Regression (the looker-rules, T7 r3, 2026-12-12): drawn "✱ 8 /14" (8 past his
  * Block, of 14), it took the form of a nerve bar's "7/14", which means something else.
  */
-export function HitsAfter(props: { readonly plan: DoorPlan; readonly spot: Rect }) {
+export function HitsAfter(props: { readonly plan: DoorPlan; readonly spot: Rect; readonly preview?: PlayPreview | null }) {
   const h = props.plan.hits;
+  // What a card held would make of what gets past his Block, as the plates preview theirs: dashed after the number.
+  const then = props.preview?.hits;
+  const ghost = then === undefined || then.afterBlock === h.afterBlock ? null : then.afterBlock;
   const tip = useTip({ title: "Hits coming", line: hitsLine(h) });
-  if (props.plan.clears) return null;
+  // No hit coming is no count: "✸ 0" and "✚ −0" said nothing and counted as words at rest (the looker-screen, T7 r6,
+  // 2026-12-12). A Block that stops all of it shows the hit and his shield, never "−0".
+  if (props.plan.clears || (h.total === 0 && !h.unknown)) return null;
   const blocked = h.afterBlock !== h.total;
+  const stopped = blocked && h.afterBlock === 0;
   return (
     <span {...tip} data-region="hits" role="img" aria-label={hitsLine(h)} className="display" style={{ ...at(props.spot), display: "flex", alignItems: "center", justifyContent: "center", gap: 4, fontSize: "var(--fs-lg)", whiteSpace: "nowrap" }}>
       <NamedUnder glyph="hit">
         <Glyph name="hit" size={20} />
       </NamedUnder>
       {blocked ? <span data-value-of={VALUE.hits}>{h.total}</span> : <span data-value-of={VALUE.hitsPast}>{h.afterBlock}</span>}
-      {blocked && (
+      {stopped && (
+        <span data-hits-stopped="" style={{ display: "inline-flex", alignItems: "center", marginLeft: 4 }}>
+          <Glyph name="block" size={18} />
+        </span>
+      )}
+      {blocked && !stopped && (
         <span data-hits-reach="" style={{ display: "inline-flex", alignItems: "center", gap: 2, marginLeft: 4 }}>
           <Glyph name="health" size={18} />
           <span>−</span>
@@ -488,6 +530,7 @@ export function HitsAfter(props: { readonly plan: DoorPlan; readonly spot: Rect 
         </span>
       )}
       {h.unknown && <span style={{ fontSize: "0.75em" }}>+?</span>}
+      {ghost !== null && <Ghost n={ghost} style={{ marginLeft: 4 }} />}
     </span>
   );
 }

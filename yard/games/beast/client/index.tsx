@@ -78,9 +78,12 @@ export const words: GameWords = {
   },
   // What each kind of card means, by the word its face shows (table.tsx KIND_WORD): its kind tag's tooltip (LN160, ask
   // T7-kind-tip; the first-timer, T7 r1 p1: the tag's tooltip said the card's name again).
+  // Each true of every card that wears it. Regression (the looker-rules, T7 r6, 2026-12-12): SKILL said "bars, Block,
+  // cards or Hype" on Hello, Everybody! and Lights Out (their noise alone), Raise the Stakes (the pot), Jump Cut (the
+  // days), Everybody Back In and Megaphone (a rule for the rest of the fight).
   kinds: {
-    scare: "A card that frightens things.",
-    skill: "A card that does something else: bars, Block, cards or Hype.",
+    scare: "Its words frighten things, more than its Loud number does.",
+    skill: "Any other card: bars, Block, cards, Hype, the pot, the days, a rule for the rest of the fight, or its Loud number alone.",
     junk: "It takes a place in your hand and can't be played.",
   },
 };

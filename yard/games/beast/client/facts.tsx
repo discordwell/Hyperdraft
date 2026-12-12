@@ -680,6 +680,15 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("fight-hand-9", s);
   });
 
+  // Seven cards in hand, long names among them: a deck of fourteen draws half. At 1024 by 768 the fan names its spines
+  // (table.tsx `spinesNamed`). Regression (the lookers, T7 r6, 2026-12-12): there "SURPRISE!" was cut to "SURPRI" and
+  // "ROOM FOR ONE MORE" at its foot, and no frame held such a hand.
+  moment("a hand of seven", () => {
+    const s = enter(fight("moths"), { variant, seed: RUN_SEED, deck: [...STARTER, ...HAND_SEVEN] });
+    if (handOf(s).length !== 7) throw new Missed(`a deck of ${STARTER.length + HAND_SEVEN.length} drew ${handOf(s).length}`);
+    push("fight-hand-7", s);
+  });
+
   // Every fight of the pack, by act: its first turn, entered from a new run. The wiring check holds each to a frame
   // tagged with its id. The eight the simulation measures, which hold every kind of thing between them, also with his
   // first scare held where it lands (page.ts MOMENT_TAG) at each motion level: the frames the staging question reads.
@@ -750,6 +759,9 @@ function handlesOf(s: S): readonly [number, number] {
   if (things.length !== 2) throw new Missed(`the example's room holds ${things.length} things`);
   return [things[0]!.uid, things[1]!.uid];
 }
+
+/** Four finds with long names on top of the starter: a deck of fourteen. */
+const HAND_SEVEN: readonly KindKey[] = ["room_for_one", "mixed_company", "hold_door", "never_seen"];
 
 /** Seven plain finds, one of each, on top of the starter: a deck of seventeen. */
 const HAND_NINE: readonly KindKey[] = ["found_you", "steel_bars", "take_cover", "read_rules", "lights_out", "hold_door", "last_to_leave"];

@@ -202,9 +202,9 @@ describe("T5 r1 findings, each failing until fixed at its cause", () => {
   });
 
   // LN79; seats a, c. Only Shaken (and Riled, for the turn after a burst a strong player never takes) is ever on a thing
-  // in the pack, so Never Seen Anything Like It reads one status where Surprise! scares by its own number, for the same
+  // in the pack, so Never Seen This Before reads one status where Surprise! scares by its own number, for the same
   // Loud 1: 4 against 5, 6 against 7 upgraded. The synthesis's own simulation never plays it.
-  it("F11: Never Seen Anything Like It frightens a Shaken thing more than Surprise! does, at each face", () => {
+  it("F11: Never Seen This Before frightens a Shaken thing more than Surprise! does, at each face", () => {
     for (const f of ["base", "upgraded"] as const) {
       expect(penN(KINDS.never_seen[f], "frightByStatuses") * 1, f).toBeGreaterThan(penN(KINDS.surprise[f], "scare"));
     }

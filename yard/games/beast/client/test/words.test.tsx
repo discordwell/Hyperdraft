@@ -118,3 +118,35 @@ describe("the client's words", () => {
     expect(hits).toEqual([]);
   });
 });
+
+// Regression (the looker-rules, T7 r6, 2026-12-12): SKILL's tooltip said "A card that does something else: bars, Block,
+// cards or Hype." on six cards that do none of those. Each kind's meaning names what every card of that kind does.
+describe("each kind of card's meaning", () => {
+  it("names what every card of the kind does", () => {
+    const SAID: Readonly<Record<string, string>> = { bars: "bars", block: "Block", draw: "cards", hype: "Hype", pot: "pot", potDouble: "pot", days: "days", daysDouble: "days", chain: "rule for the rest of the fight", megaphone: "rule for the rest of the fight", barsByHeld: "bars", barsByHype: "bars", barsByKinds: "bars", drawByHeld: "cards" };
+    const kinds = words.kinds ?? {};
+    for (const def of Object.values(game.content.cards)) {
+      if (def.type === "junk") continue;
+      const said = kinds[def.type === "attack" ? "scare" : "skill"] ?? "";
+      for (const face of [def.base, def.upgraded]) {
+        const evs = face.effect.flatMap((op) => (op.op === "block" ? ["block"] : op.op === "draw" ? ["draw"] : op.op === "mech" && op.ev !== "aimed" && op.ev !== "loud" ? [String(op.ev)] : []));
+        if (def.type === "attack") {
+          expect(evs.some((e) => e === "scare" || e.startsWith("fright")), def.name).toBe(true);
+          continue;
+        }
+        if (evs.length === 0) expect(said, `${def.name}: its Loud number alone`).toContain("Loud number alone");
+        else expect(evs.some((e) => SAID[e] !== undefined && said.includes(SAID[e])), `${def.name}: ${evs.join(", ")} in "${said}"`).toBe(true);
+      }
+    }
+  });
+});
+
+
+// Regression (the drawing loop, T7 r6, 2026-12-12): "Never Seen Anything Like It" stood whole on a hand card at 1440 by
+// 900 and read as a block of five words at rest on the fight screen (screen.words-at-rest-fight, L108). A card's name is
+// four words at most.
+describe("a card's name", () => {
+  it("is four words at most, so a hand card's name is never a block of words at rest", () => {
+    for (const def of Object.values(game.content.cards)) expect(def.name.split(/\s+/).filter((w) => /\p{L}/u.test(w)).length, def.name).toBeLessThanOrEqual(4);
+  });
+});

@@ -219,6 +219,8 @@ describe("a card's preview", () => {
         bursts: p.bursts,
         locks: p.locks,
         block: enc!.block,
+        hits: after.turn!.plans[after.turn!.door]!.hits,
+        caught: after.turn!.plans[after.turn!.door]!.caught,
         things: Object.fromEntries(p.things.map((x) => [String(x.uid), { fright: x.fright, push: x.push, runs: x.runs }])),
       });
     }
@@ -242,6 +244,11 @@ describe("Duck's preview (LN153)", () => {
     expect([pv.fright, pv.push]).toEqual([8, 6]);
     const a = act(s, playKey(s, "duck"));
     expect(engine.narrate(a.log, a.before, a.after).some((l) => /calms back down to its nerve, and pushes 3 less\./.test(l))).toBe(true);
+    // Regression (the looker-rules, T7 r6, 2026-12-12): the plates and the pen drew Duck's calm, and the hits strip still
+    // read the hits as they stand. The preview holds the hits after the play, as the press after it plans them.
+    const after = engine.observe(a.state).turn!;
+    expect(o.turn!.previews[playKey(s, "duck")]!.hits).toEqual(after.plans[after.door]!.hits);
+    expect(o.turn!.previews[playKey(s, "duck")]!.caught).toEqual(after.plans[after.door]!.caught);
   });
 });
 

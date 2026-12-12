@@ -89,16 +89,23 @@ const dareSays = (mech: readonly MechEvent[], ev: string): number[] => mech.flat
  * as the pen's own view shows them after it. Nothing else of the step is read, so a card that draws shows nothing of
  * what it would draw.
  */
-export function previewsOf(game: Game, inner: GameState, legal: readonly LegalAction[]): Record<string, PlayPreview> {
+export function previewsOf(game: Game, inner: GameState, legal: readonly LegalAction[], door: Door = "hold"): Record<string, PlayPreview> {
   const out: Record<string, PlayPreview> = {};
   for (const l of legal) {
     if (l.action.t !== "play") continue;
     const r = step(game, inner, l.action, { events: false });
     if (!r.ok) continue;
-    const after = observe(game, r.state).screen;
+    const seen = observe(game, r.state);
+    const after = seen.screen;
     const pen = after.view === "encounter" ? (after.mech?.[PEN] as PenShown | undefined) : undefined;
     if (after.view !== "encounter" || pen === undefined) continue;
+    // The hits after the play, with the door the press would use then: the hits strip previews them as the plates do.
+    // Regression (the looker-rules, T7 r6, 2026-12-12): with Duck held, the plates and the pen drew its calm, and the hits
+    // strip still read 12 and −7, where the press would catch the moth and its Block stop the rest.
+    // So does each thing the press would then catch: its intent is the cage's, as at rest.
+    const plan = waits(r.state) ? planOf(game, r.state, inForce(menuOf(seen.legal), door), pen) : null;
     out[l.key as string] = {
+      ...(plan === null ? {} : { hits: plan.hits, caught: plan.caught }),
       bars: pen.bars,
       pushAtPress: pen.pushAtPress,
       bursts: pen.bursts,
@@ -127,7 +134,7 @@ export function turnFrom(game: Game, inner: GameState, door: Door, o: Observatio
     menu,
     door: inForce(menu, door),
     plans,
-    previews: previewsOf(game, inner, o.legal),
+    previews: previewsOf(game, inner, o.legal, inForce(menu, door)),
     played: inner.screen.screen === "encounter" ? (inner.screen.enc.turnState.out ?? []).map((u) => u as unknown as number) : [],
   };
 }

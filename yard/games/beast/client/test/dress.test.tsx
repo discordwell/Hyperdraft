@@ -11,7 +11,7 @@ import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { PIECES, SAID_BY_ROW, pieceCaseId, sceneOf } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
-import { CHAPTER_NARROW, DRESS, DRESSED_BAR, FIGHT_CLOSES, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, WATCHING, beatsOf, watching, captions, captionsOf, route, speakerName } from "../dress.tsx";
+import { CHAPTER_NARROW, DRESS, DRESSED_BAR, FIGHT_CLOSES, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, speakerName } from "../dress.tsx";
 import type { BeastObs } from "../shape.tsx";
 import { GLYPHS } from "../shape.tsx";
 import { sheetOf, sheetSvg } from "../grid.tsx";
@@ -92,6 +92,10 @@ describe("beast's dress is never a control", () => {
     // Regression (the looker-screen, T7 r5, 2026-12-12): the views stood at 214 the whole run; they climb as he cages.
     expect(DRESS.bar(counted).items[0]).toEqual({ glyph: "watching", n: watching(3), word: "" });
     expect(watching(3)).toBeGreaterThan(watching(0));
+    // Regression (the looker-screen, T7 r6, 2026-12-12): the likes stood at 1 the whole run; they climb as he cages too.
+    expect(DRESS.bar(counted).items[1]).toEqual({ glyph: "liked", n: likes(3), word: "" });
+    expect(likes(3)).toBeGreaterThan(likes(0));
+    expect(likes(0)).toBe(LIKES);
     // An observation that holds no count (not the engine's) draws no bell: a count the engine does not hold is never shown.
     const { inCells: _, ...bare } = o;
     expect(DRESS.bar(bare as Observation).items.some((it) => it.glyph === "subscribed")).toBe(false);
@@ -101,6 +105,17 @@ describe("beast's dress is never a control", () => {
     for (const [name, html] of Object.entries(parts)) for (const p of PRESSABLE) expect(`${name}: ${p.test(html) ? html : ""}`).toBe(`${name}: `);
     expect(parts.chapter).toContain('data-dress="item"');
     expect(parts.joke).toContain('data-dress="item"');
+    // Regression (the lookers, T7 r6, 2026-12-12; LN26): the fight read as a game with counters, "a thin bar and one
+    // line". The timeline is a video's, in chapters, one for each thing in the room; his channel's mark stands in the
+    // picture's corner. Both are pictures with nothing to press and no words.
+    const extra = { timeline: markup(DRESS.timeline!(1 / 3, 600, 1 / 3, 3)) };
+    for (const [name, html] of Object.entries(extra)) {
+      for (const p of PRESSABLE) expect(`${name}: ${p.test(html) ? html : ""}`).toBe(`${name}: `);
+      expect(html, name).toContain('data-dress="item"');
+      expect(tokens(html.replace(/<[^>]+>/g, " ")), name).toEqual([]);
+    }
+    expect([...extra.timeline.matchAll(/data-chapter-gap/g)].length).toBe(2);
+    expect(markup(DRESS.timeline!(0, 600, 0, 1))).not.toContain("data-chapter-gap");
   });
 });
 

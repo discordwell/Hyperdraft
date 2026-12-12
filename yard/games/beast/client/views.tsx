@@ -123,7 +123,9 @@ function Bar(props: Dressed) {
  */
 export function OwedItem(props: { readonly o: BeastObs }) {
   const owed = owedNow(props.o);
-  if (owed === null) return null;
+  // Nothing to pay (the Stunt Mat takes the one owed) is no count to stand in the bar. Regression (the looker-screen, T7
+  // r6, 2026-12-12): "Forfeit owed: 0 health".
+  if (owed === null || owed.n === 0) return null;
   return <BarItem glyph="forfeit" n={owed.n} valueOf={undefined} label={`Forfeit owed: ${owed.n} health`} tip={{ title: `Forfeit owed: ${owed.n} health`, line: owed.line }} />;
 }
 
@@ -235,8 +237,12 @@ function CardButton(props: { readonly face: CardFace; readonly k: ActionKey | nu
   // A card won names itself once: the engine's name for the take said "Take Take Cover" (the looker-rules, T7 r5,
   // 2026-12-12). A card for sale keeps the engine's "Buy ..., for ...".
   const tip = useTip(TAKE_TIP(props.face));
+  // One that cannot be taken says why and what it does on the button itself: the shell opens the innermost tooltip under
+  // the pointer, and a disabled button's own is its reason alone. Regression (the looker-rules and the first-timer, T7 r6,
+  // 2026-12-12): a thing he could not afford said only "Not enough prize money." and never what it does.
+  const notNowTip = useTip({ title: props.face.title, line: `${props.reason ?? ""} ${props.face.text}`.trim() });
   const button = (
-    <ActionButton actionKey={props.k} reason={props.reason} {...(props.zone === ZONE.reward ? { tip } : {})} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, ...(props.k === null ? { opacity: 0.5, filter: "grayscale(0.5)" } : {}) }}>
+    <ActionButton actionKey={props.k} reason={props.reason} {...(props.zone === ZONE.reward ? { tip } : props.k === null && props.reason !== undefined ? { tip: notNowTip } : {})} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, ...(props.k === null ? { opacity: 0.5, filter: "grayscale(0.5)" } : {}) }}>
       <LoudOver face={small(props.face, props.w)} w={props.w} h={props.h}>
         <Card face={small(props.face, props.w)} w={props.w} h={props.h} zone={props.zone} tips={props.w >= HAND_W} />
       </LoudOver>
@@ -259,7 +265,7 @@ function SmallFace(props: { readonly face: CardFace; readonly w: number; readonl
   const tip = useTip({ title: props.face.title, line: props.face.text }, { focusable: false });
   return (
     <span {...tip} data-rules-hover="" style={{ display: "inline-block", lineHeight: 0 }}>
-      <LoudOver face={small(props.face, props.w)} w={props.w} h={props.h}>
+      <LoudOver face={small(props.face, props.w)} w={props.w} h={props.h} under>
         <Card face={{ ...small(props.face, props.w), text: "" }} w={props.w} h={props.h} zone={props.zone} kindWord={false} selected={props.selected === true} onPointerDown={props.onPointerDown} />
       </LoudOver>
     </span>
@@ -483,13 +489,15 @@ const notNow = (sold: boolean): string => (sold ? "Sold." : "Not enough prize mo
 function TrophySale(props: { readonly t: TrophyForSale }) {
   const t = props.t;
   const tip = useTip({ title: `${t.name}: ${t.price} prize money`, line: t.text });
+  const why = useTip({ title: `${t.name}: ${t.price} prize money`, line: `${notNow(t.sold)} ${t.text}` });
   // One that cannot be bought says why behind a hover on it, as a card for sale does: a disabled button takes no hover in
   // some browsers. Regression (the first-timer, T7 r2, 2026-12-11): a trophy he could not afford was dashed, and its
-  // hover said nothing of why.
+  // hover said nothing of why. The button inside says the same, since the shell opens the innermost tooltip under the
+  // pointer: the looker-rules and the first-timer (T7 r6, 2026-12-12) read only "Not enough prize money." there.
   if (t.k === null)
     return (
       <NotNow title={`${t.name}: ${t.price} prize money`} why={`${notNow(t.sold)} ${t.text}`}>
-        <TrophySaleButton t={t} tip={undefined} />
+        <TrophySaleButton t={t} tip={why} />
       </NotNow>
     );
   return <TrophySaleButton t={t} tip={tip} />;
@@ -553,6 +561,9 @@ export const SHOP_BODY: CSSProperties = { justifyContent: "flex-start" };
 
 function Shop(props: Dressed) {
   const parts = shopParts(props.model);
+  // The card taken out, by name, for the take-out's place once it is done (the page keeps no word of which: the engine's
+  // shop says only that its removal is used).
+  const [gone, setGone] = useState<string | null>(null);
   return (
     <Page {...props} region="fence" style={SHOP_BODY}>
       {(room) => {
@@ -585,8 +596,8 @@ function Shop(props: Dressed) {
                 </div>
               )}
             </div>
-            {parts.removal !== null && <TakeOut n={parts.removal} cards={parts.remove} o={o} size={deck} send={props.send} />}
-            {taken && o !== null && <TakenOut o={o} size={deck} />}
+            {parts.removal !== null && <TakeOut n={parts.removal} cards={parts.remove} o={o} size={deck} send={props.send} onTaken={setGone} />}
+            {taken && o !== null && <TakenOut o={o} size={deck} gone={gone} />}
             <Plain legal={parts.plain} />
           </>
         );
@@ -614,14 +625,15 @@ export function takeOutKey(cards: readonly Offered[], picked: number | null): Ac
  * looker-screen, T7 r5, 2026-12-12): after TAKE A CARD OUT the deck row and the take-out went, LEAVE jumped 370 px up at
  * 1024 by 768, and nothing said a card had gone.
  */
-function TakenOut(props: { readonly o: Observation; readonly size: { readonly w: number; readonly h: number; readonly perRow: number } }) {
+function TakenOut(props: { readonly o: Observation; readonly size: { readonly w: number; readonly h: number; readonly perRow: number }; readonly gone?: string | null }) {
   const { w, h, perRow } = props.size;
   const cards = props.o.run.deck;
   return (
     <>
       <span data-taken-out="" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 36, padding: "2px 14px", flex: "none", fontSize: "var(--fs-md)", opacity: 0.8 }}>
         <Glyph name="discard" size={22} />
-        A card is taken out
+        {/* Which one, where the page saw it go (the looker-screen, T7 r6, 2026-12-12: "A card is taken out" said not which). */}
+        {takenOutWords(props.gone ?? null)}
       </span>
       <span className="small" data-deck-row="" style={{ height: DECK_LABEL_H, lineHeight: `${DECK_LABEL_H}px`, flex: "none" }}>
         Your deck
@@ -641,7 +653,10 @@ function TakenOut(props: { readonly o: Observation; readonly size: { readonly w:
  * 2026-12-11): each card of the deck was the button that took it out, so one click to look at a card deleted it, with
  * no word at rest and no undo.
  */
-function TakeOut(props: { readonly n: number; readonly cards: readonly Offered[]; readonly o: Observation | null; readonly size: { readonly w: number; readonly h: number; readonly perRow: number }; readonly send: Props["send"] }) {
+/** What the take-out's place says once it is done: the card by name where the page saw it go. */
+export const takenOutWords = (gone: string | null): string => (gone === null ? "A card is taken out" : `${gone} is taken out`);
+
+function TakeOut(props: { readonly n: number; readonly cards: readonly Offered[]; readonly o: Observation | null; readonly size: { readonly w: number; readonly h: number; readonly perRow: number }; readonly send: Props["send"]; readonly onTaken?: (name: string) => void }) {
   const [picked, setPicked] = useState<number | null>(null);
   const { w, h, perRow } = props.size;
   const key = takeOutKey(props.cards, picked);
@@ -650,7 +665,7 @@ function TakeOut(props: { readonly n: number; readonly cards: readonly Offered[]
   const tip = useTip({ title: `Take a card out: ${props.n} prize money`, line: "Pick a card of your deck, then take it out here. It goes for good." });
   return (
     <>
-      <ActionButton actionKey={key} reason="Pick a card of your deck first." tip={tip} attrs={{ "data-drop": BIN }} control="take-out" style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 36, padding: "2px 14px", flex: "none", textTransform: "none", fontSize: "var(--fs-md)" }}>
+      <ActionButton actionKey={key} reason="Pick a card of your deck first." tip={tip} attrs={{ "data-drop": BIN }} control="take-out" onPressed={() => title !== null && props.onTaken?.(title)} style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 36, padding: "2px 14px", flex: "none", textTransform: "none", fontSize: "var(--fs-md)" }}>
         <Glyph name="discard" size={22} />
         <span className="display">{title === null ? "Take a card out" : `Take out ${title}`}</span>
         <Price n={props.n} />
@@ -675,7 +690,7 @@ function TakeOut(props: { readonly n: number; readonly cards: readonly Offered[]
                 onPointerDown={(e) => {
                   const k = c.k;
                   if (k === null) return;
-                  startDrag({ uid: c.uid, from: "remove", event: e.nativeEvent, card: designRect(e.currentTarget), blocked: () => false, onDrop: (_card, target) => (target === BIN ? (props.send({ kind: "act", key: k }), "taken") : "none") });
+                  startDrag({ uid: c.uid, from: "remove", event: e.nativeEvent, card: designRect(e.currentTarget), blocked: () => false, onDrop: (_card, target) => (target === BIN ? (props.onTaken?.(face.title), props.send({ kind: "act", key: k }), "taken") : "none") });
                 }}
               />
             </UiButton>

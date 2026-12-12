@@ -30,17 +30,17 @@ import { PIECES, pieceCaseId } from "../../content/fights.ts";
 import { DARE } from "../../mechanics/types.ts";
 import type { KindKey } from "../../mechanics/pen/cards.ts";
 import { STARTER, kindId } from "../../mechanics/pen/cards.ts";
-import { DRESS, TIMELINE_H } from "../dress.tsx";
+import { DRESS, MARK, TIMELINE_H } from "../dress.tsx";
 import { art } from "../art.tsx";
 import { script } from "../facts.tsx";
 import { WON_WORDS, endingPages, viewsOf } from "../views.tsx";
 import { story } from "../../bible/story.ts";
 import { engine } from "../engine.tsx";
-import { CAPTION_CLEAR, CAPTION_GAP, CAPTION_H, FigureTip, chipWhileFlying, forfeitLanded, captionRows, captionSpot, classLine, frightLine, deadLine, dealtTo, heldDoorWidth, ThingPlate, livePeek, stillPointed, unpointed, watchPointed, discTurn, dropKey, endTurnKey, fightKeys, keepPlaces, pressLine, previewKey } from "../fight.tsx";
+import { CAPTION_CLEAR, CAPTION_GAP, CAPTION_H, FigureTip, ForfeitNote, burstLetOut, calmerIn, figureWidth, spineName, chipWhileFlying, forfeitLanded, captionRows, captionSpot, classLine, frightLine, deadLine, dealtTo, heldDoorWidth, ThingPlate, livePeek, stillPointed, unpointed, watchPointed, discTurn, dropKey, endTurnKey, fightKeys, keepPlaces, pressLine, previewKey } from "../fight.tsx";
 import { gestures, handCard } from "../gestures.tsx";
 import client from "../index.tsx";
-import { DARE_W, HitsAfter, dareLine, ONE_DOOR_WORD, oneDoorWord, PenPlate, dareSaid, discTitle, metSaid, penDense, burstCostLine, doorTip, forecastLine, namesSaid, oneDoorWhy, scareLine } from "../pen.tsx";
-import type { BeastObs, BeastState, Model, PenShown, Shape } from "../shape.tsx";
+import { DARE_W, HitsAfter, dareLine, ONE_DOOR_WORD, oneDoorWord, PenPlate, dareSaid, discTitle, metSaid, penDense, burstCostLine, doorTip, forecastLine, namesSaid, oneDoorWhy, scareLine, scaredIn } from "../pen.tsx";
+import type { BeastObs, BeastState, Model, PenShown, Shape, ThingLine } from "../shape.tsx";
 import { ART, CONTROL, DROP, HERO, HERO_ART, KEY, VALUE, WHERE, composeTag, thingFigure } from "../shape.tsx";
 import { COVER_LINE } from "../cover.tsx";
 import { CARD_WHOLE_LEAST, END_TURN_W, KIND_WORD, betOf, handSlots, revealed, cardGlyph, cardNumbers, thingShown, loudBesideTitle, LOUD_TITLE_MOST, faceOf, hitWhy, statusName, framedOf, intentOf, layoutOf, layoutOfModel, sceneOf, sceneWith, sizeOf, statusGlyph } from "../table.tsx";
@@ -222,6 +222,79 @@ describe("the fight's layout", () => {
       if ((l.hand.w - 120) / 8 < 120) expect(nine.some((r) => r.spine), name).toBe(true);
     });
 
+  // Regression (the lookers, T7 r6, 2026-12-12): at 1024 by 768 a hand of seven cut "SURPRISE!" to "SURPRI" beside its
+  // Loud chip and "ROOM FOR ONE MORE" at its foot; in a hand of nine, Put Up Bars and Mixed Company, and Lean on It and
+  // Hold the Door, each wore one spine. A spine shows its numbers under its glyph, and in a hand of seven its name across
+  // what is in sight, at a size whose every word stands whole.
+  it("draws each spine with its numbers, and its name whole across what is in sight in a hand of seven", () => {
+    expect(spineName("Surprise!", 72, 60)).not.toBeNull();
+    for (const t of ["Surprise!", "Room for One More", "Never Seen This Before", "And the Prize Is...", "Hello, Everybody!"]) {
+      const n = spineName(t, 72, 60)!;
+      expect(n, t).not.toBeNull();
+      expect(Math.max(...t.split(" ").map((w) => w.length)) * 0.66 * n.px, t).toBeLessThanOrEqual(72);
+      expect(n.px, t).toBeGreaterThanOrEqual(9);
+    }
+    expect(spineName("Never Seen This Before", 30, 60)).toBeNull();
+    for (const [frame, named] of [["fight-hand-7", true], ["fight-hand-9", false]] as const) {
+      const { markup, model } = render(frameSave(frame), 1024, 768);
+      const o = (model.shown ?? model.obs)!;
+      const hand = o.screen.view === "encounter" ? o.screen.hand : [];
+      const marks = markup.split("data-spine-marks=").slice(1).map((m) => m.split("data-spine-marks")[0]!);
+      const spines = hand.slice(0, -1);
+      expect(marks.length, frame).toBe(spines.filter((h) => named || cardNumbers(o, h).length > 0).length);
+      expect(marks.filter((m) => m.includes("data-card-number=")).length, frame).toBe(spines.filter((h) => cardNumbers(o, h).length > 0).length);
+      expect(marks.filter((m) => m.includes("data-spine-name=")).length, frame).toBe(named ? spines.length : 0);
+      // The shell's own spine name stands hidden: the name a spine shows is its marks'.
+      expect(markup.match(/data-card-name="true"[^>]*>[^<]*<\/span>/g)?.length ?? 0).toBeGreaterThan(0);
+    }
+  });
+
+  // Regression (the looker-screen, T7 r6, 2026-12-12): for about 2 s of a burst the plates read 4 of 8 while the pen
+  // still read 17 and "→22", the held door over the first moth. Once a calm has folded, the pen is the press's after.
+  it("reads a burst's pen as the press leaves it once a thing it let out has calmed on the page", () => {
+    const inside = { fright: 11, line: { inside: true, fright: 11 } } as unknown as Parameters<typeof burstLetOut>[0][number];
+    const calmed = { ...inside, fright: 4 } as typeof inside;
+    const loose = { fright: 3, line: { inside: false, fright: 7 } } as unknown as typeof inside;
+    expect(burstLetOut([calmed, loose], { bursts: true }, true)).toBe(true);
+    expect(burstLetOut([inside, loose], { bursts: true }, true)).toBe(false);
+    expect(burstLetOut([calmed], { bursts: false }, true)).toBe(false);
+    expect(burstLetOut([calmed], { bursts: true }, false)).toBe(false);
+    expect(burstLetOut([loose], { bursts: true }, true)).toBe(false);
+  });
+
+  // Regression (the lookers, T7 r6, 2026-12-12; LN26): the fight read as a game with counters. His channel's mark stands
+  // faint in the picture's top right corner, dress with nothing to press, clear of the captions.
+  it("stands his channel's mark in the picture's corner as dress, clear of the captions", () => {
+    for (const [w, h] of [[1024, 768], [1440, 900]] as const) {
+      const { markup, model, box } = render(frameSave("cells"), w, h);
+      const mark = markup.split("data-channel-mark=")[1]!.split(">")[0]!;
+      expect(markup.split("data-channel-mark=")[0]!.split("<").at(-1)).toContain('data-dress="item"');
+      expect(mark).toContain("pointer-events:none");
+      const o = (model.shown ?? model.obs)!;
+      const l = layoutOfModel(model, box, framedOf(DRESS, box, o));
+      const spot = captionSpot(l, l.figures, [{ by: "The Beast", text: "There are moths as big as dogs on my block, and they're going for every light, every one." }]);
+      expect(Number(spot.left) + Number(spot.width)).toBeLessThanOrEqual(l.stage.x + l.stage.w - MARK.size - MARK.inset);
+    }
+  });
+
+  // Regression (the first-timer, T7 r6, 2026-12-12): the Rat Swarm's heap is drawn some 430 px wide at 1440 by 900, and
+  // took an aimed card on its middle 100 px alone; a click on the left-hand rats did nothing.
+  it("takes the pointer, a click and a dropped card across the whole of a wide thing as drawn", () => {
+    const rats = "beast_rats";
+    expect(figureWidth(168, rats)).toBeGreaterThanOrEqual(Math.round(2 * sizeOf(rats).reach * 168));
+    expect(figureWidth(168, rats)).toBeGreaterThan(Math.round(168 * 0.6) * 1.5);
+    const { markup, model } = render(frameSave("encounter-beast_drains"), 1440, 900);
+    const o = (model.shown ?? model.obs)!;
+    const enc = o.screen.view === "encounter" ? o.screen : null;
+    const swarm = enc!.enemies.find((e) => (e.enemy as string) === rats)!;
+    const fig = thingFigure(swarm.uid as unknown as number);
+    const tip = new RegExp(`data-figure-tip="${fig}"[^>]*width:(\\d+)px`).exec(markup) ?? new RegExp(`width:(\\d+)px[^>]*data-figure-tip="${fig}"`).exec(markup);
+    expect(tip, "the swarm's figure tip").not.toBeNull();
+    const drops = [...markup.matchAll(new RegExp(`data-drop="${DROP.thing(swarm.uid as unknown as number)}"[^>]*width:(\\d+)px`, "g"))].map((m) => Number(m[1]));
+    expect(Math.max(...drops)).toBe(Number(tip![1]));
+    expect(Number(tip![1])).toBeGreaterThan(200);
+  });
+
   // Three moths stood at their style height whatever their width: at 1024 by 768 each moth's wings covered its
   // neighbour's and the last ran past the window's edge (the verifier, 2026-12-11). Every fight of the pack, at every size.
   for (const { name, box } of boxes)
@@ -400,8 +473,8 @@ describe("the fight's gestures", () => {
     const { markup } = render(s, 1024, 768);
     const cards = markup.split("data-narrow-card=").slice(1);
     expect(cards.length).toBe(hand.length);
-    const shown = cards.map((c) => [...c.split("data-narrow-card")[0]!.matchAll(/data-card-number="([a-z]+)"[\s\S]*?<\/svg>(\d+)/g)].map((m) => `${m[1]} ${m[2]}`));
-    const want = hand.map((h) => cardNumbers(o, h).map((x) => `${x.glyph} ${x.n}`));
+    const shown = cards.map((c) => [...c.split("data-narrow-card")[0]!.matchAll(/data-card-number="([a-z]+)"[\s\S]*?<\/svg>(\d*)/g)].map((m) => `${m[1]} ${m[2]}`));
+    const want = hand.map((h) => cardNumbers(o, h).map((x) => `${x.glyph} ${x.n ?? ""}`));
     expect(shown).toEqual(want);
     expect(cardNumbers(o, { card: kindId("lean") as never, tier: 0 })).toEqual([{ glyph: "block", n: 5 }, { glyph: "bars", n: 2 }]);
     expect(cardNumbers(o, { card: kindId("put_up_bars") as never, tier: 0 })).toEqual([{ glyph: "bars", n: 6 }]);
@@ -410,6 +483,11 @@ describe("the fight's gestures", () => {
     expect(cardNumbers(o, { card: kindId("week") as never, tier: 0 }).map((x) => x.glyph)).toEqual(["bars", "block", "days"]);
     expect(cardNumbers(o, { card: kindId("head_count") as never, tier: 0 })).toEqual([{ glyph: "draw", n: 3, per: "held", scaled: true }]);
     expect(cardNumbers(o, { card: kindId("heard_prize") as never, tier: 0 })).toEqual([{ glyph: "scare", n: 2, per: "pot", scaled: true }]);
+    // Regression (the looker-rules and the looker-screen, T7 r6, 2026-12-12): at 1024 Duck's narrow face showed its Block
+    // alone, never its calm (LN153: the answer shown on the screen), and I Bet I Can's never its dare.
+    expect(cardNumbers(o, { card: kindId("duck") as never, tier: 0 })).toEqual([{ glyph: "block", n: 6 }, { glyph: "calm", n: null }]);
+    expect(cardNumbers(o, { card: kindId("bet_i_can") as never, tier: 0 })).toEqual([{ glyph: "bars", n: 8 }, { glyph: "dare", n: 2 }]);
+    expect(want.flat()).toContain("calm ");
   });
 
   // Regression (the first-timer, T7 r3, 2026-12-12): with a hand of six at 1440 by 900, the Loud chip left Megaphone a 49
@@ -511,6 +589,12 @@ describe("the fight page", () => {
     const open = chip(9, 9);
     expect(open).toContain(`data-value-of="${VALUE.hitsPast}">9<`);
     expect(open).not.toContain("data-hits-reach");
+    // Regression (the looker-screen, T7 r6, 2026-12-12): "✸ 0" with nothing coming, and "✚ −0" with Block stopping all.
+    expect(chip(0, 0)).toBe("");
+    const stopped = chip(12, 0);
+    expect(stopped).toContain("data-hits-stopped");
+    expect(stopped).not.toContain("data-hits-reach");
+    expect(stopped.replace(/<[^>]+>/g, "")).not.toMatch(/−\s*0|\b0\b/);
   });
 
   // Regression (the lookers, T7 r1 p1, 2026-12-11): Hard's Dead Air was drawn as a playable card, with Hello,
@@ -744,7 +828,7 @@ describe("the fight page", () => {
     const line = o.turn!.pen.things.find((x) => x.uid === (e.uid as unknown as number))!;
     const t = { ...thingShown(e, o.turn!.pen, null), fright: e.maxHp + 4, panic: 4 };
     const plate = (preview: { readonly fright: number; readonly push: number; readonly runs: null } | null) =>
-      renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeOf(example()) as unknown as Store<GameShape> }, createElement(ThingPlate, { t, rect: { x: 0, y: 0, w: 160, h: 66 }, actionKey: null, preview: preview as never, press: null, says: null, louder: 0, onOver: () => {} })));
+      renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeOf(example()) as unknown as Store<GameShape> }, createElement(ThingPlate, { t, rect: { x: 0, y: 0, w: 160, h: 66 }, actionKey: null, preview: preview as never, press: null, says: null, louder: 0, calmer: "Duck", scare: 0, onOver: () => {} })));
     expect(plate(null)).toContain("data-danger-chip");
     const held = plate({ fright: e.maxHp, push: line.push, runs: null });
     expect(held).not.toContain("data-danger-chip");
@@ -896,15 +980,35 @@ describe("the fight page", () => {
     expect(namesSaid(["Hall Moth"], new Map([["Hall Moth", 2]]))).toBe("one of the Hall Moths");
     expect(namesSaid(["Hall Moth", "Hall Moth"], new Map([["Hall Moth", 2]]))).toBe("both Hall Moths");
     expect(namesSaid(["Night Guard", "Night Guard"], new Map([["Night Guard", 3]]))).toBe("two of the Night Guards");
-    expect(namesSaid(["Night Guard", "Hall Moth", "Night Guard"])).toBe("two Night Guards and Hall Moth");
+    expect(namesSaid(["Night Guard", "Hall Moth", "Night Guard"])).toBe("two Night Guards and the Hall Moth");
     expect(namesSaid(["Drain Hands", "Drain Hands"])).toBe("both Drain Hands");
-    expect(namesSaid(["Hall Moth", "Office Chair"])).toBe("Hall Moth and Office Chair");
+    // Regression (the looker-screen, T7 r6, 2026-12-12): "Office Chair and two Hall Moths run into the pen".
+    expect(namesSaid(["Hall Moth", "Office Chair"])).toBe("the Hall Moth and the Office Chair");
+    expect(namesSaid(["Office Chair", "Hall Moth", "Hall Moth"], new Map([["Office Chair", 1], ["Hall Moth", 2]]))).toBe("the Office Chair and two Hall Moths");
     const plan = { runs: [1, 2], lured: [], held: [], caught: [], locks: false, bursts: false, clears: false, door: "hold", hits: { total: 0, afterBlock: 0, unknown: false }, dare: { won: [], lost: [], owed: [] } } as unknown as Parameters<typeof forecastLine>[0];
     expect(forecastLine(plan, { bars: 10, holds: 10, pushAtPress: 8, short: false, forcedShut: false }, () => "Night Guard")).toMatch(/^Both Night Guards run into the pen\./);
     // Regression (the owner, T7 r4, 2026-12-12; LN156 (3)): the forecast of a burst said "everything in it gets out" and
     // not what the burst leaves: the bars at none, and what gets out back down to half its nerve.
     const burst = forecastLine({ ...plan, bursts: true } as typeof plan, { bars: 8, holds: 8, pushAtPress: 9, short: false, forcedShut: false }, () => "Hall Moth");
     expect(burst).toMatch(/The pen breaks open: a push of 9 against 8 bars\. The bars go to none, and everything in it gets out riled, back down to half its nerve\./);
+    // Regression (the looker-screen and the first-timer, T7 r6, 2026-12-12): with one moth held and two at 7 of 8, the
+    // hold's forecast said only "every loose thing takes 1 Fright"; the scare took both to their nerve, they ran in at the
+    // next press, and the pen burst. The forecast names them, and each plate says it.
+    const line = (uid: number, inside: boolean, frightAtRun: number) => ({ uid, name: "Hall Moth", cls: "safe", nerve: 8, fright: frightAtRun, panic: 0, strain: 6, took: 0, push: 6, inside, runs: null, frightAtRun, hidden: false, rattle: 1, porter: false }) as unknown as ThingLine;
+    const held = { ...plan, runs: [], held: [1] } as typeof plan;
+    const pen = { bars: 14, holds: 14, pushAtPress: 6, short: false, forcedShut: false, scareNext: 1, things: [line(1, true, 12), line(2, false, 7), line(3, false, 7)] };
+    expect(scaredIn(pen, held).map((x) => x.uid)).toEqual([2, 3]);
+    expect(forecastLine(held, pen, () => "Hall Moth", new Map([["Hall Moth", 3]]))).toContain("every loose thing takes 1 Fright. That takes two of the Hall Moths to their nerve, so they run in when you end that turn.");
+    expect(forecastLine(held, { ...pen, things: [line(1, true, 12), line(2, false, 7), line(3, false, 3)] }, () => "Hall Moth", new Map([["Hall Moth", 3]]))).toContain("That takes one of the Hall Moths to its nerve, so it runs in when you end that turn.");
+    expect(forecastLine(held, { ...pen, things: [line(1, true, 12), line(2, false, 3)] }, () => "Hall Moth")).not.toContain("to their nerve");
+    expect(frightLine({ fright: 7, nerve: 8, panic: 0, stand: "loose" }, 0, "Duck", 1)).toBe("Fright 7 out of 8. At 8 it runs into the pen. At your next turn, what's in the pen scares it 1 more, to 8, so it runs in when you end that turn.");
+    expect(frightLine({ fright: 3, nerve: 8, panic: 0, stand: "loose" }, 0, "Duck", 1)).toMatch(/scares it 1 more\.$/);
+    expect(frightLine({ fright: 7, nerve: 8, panic: 0, stand: "held" }, 0, "Duck", 1)).not.toMatch(/scares it/);
+    // Regression (the looker-screen, T7 r6, 2026-12-12): at 10 health END TURN said only "Then they hit you for 24.", and
+    // the press ended the run.
+    const hits = { ...plan, runs: [], hits: { total: 24, afterBlock: 24, unknown: false } } as typeof plan;
+    expect(forecastLine(hits, { bars: 0, holds: 0, pushAtPress: 0, short: false, forcedShut: false }, () => "Hall Moth", new Map(), false, undefined, null, 10)).toMatch(/Then they hit you for 24\. That takes all your health, and the run ends\./);
+    expect(forecastLine(hits, { bars: 0, holds: 0, pushAtPress: 0, short: false, forcedShut: false }, () => "Hall Moth", new Map(), false, undefined, null, 30)).not.toMatch(/run ends/);
   });
 
   // Regression (the first-timer and the looker-screen, T7 r3, 2026-12-12): END TURN said "they hit you for 21, and 11 gets
@@ -927,7 +1031,10 @@ describe("the fight page", () => {
     expect(said).toContain(`You lose the dare: a forfeit of ${open.forfeit} health lands at the start of your next turn.`);
     // As the room clears, owed at the next fight; two forfeits said as two; a won dare's pay; the Stunt Mat's.
     expect(dareSaid({ won: [], lost: [], owed: [7] })).toEqual(["Clearing the room loses the dare: a forfeit of 7 health is owed at your next fight."]);
-    expect(dareSaid({ won: [], lost: [7, 10], owed: [] }, true)).toEqual(["You lose two dares: forfeits of 7 and 10 health land at the start of your next turn. The Stunt Mat takes the first."]);
+    // Regression (the first-timer, T7 r6, 2026-12-12): with the Mat, "a forfeit of 10 health lands ... The Stunt Mat takes
+    // the first." and nothing was lost: what the Mat takes is said first, and what is left after it.
+    expect(dareSaid({ won: [], lost: [7, 10], owed: [] }, true)).toEqual(["You lose two dares: the Stunt Mat takes the first forfeit, and 10 health lands at the start of your next turn."]);
+    expect(dareSaid({ won: [], lost: [10], owed: [] }, true)).toEqual(["You lose the dare, but the Stunt Mat takes its forfeit of 10 health."]);
     expect(dareSaid({ won: [10], lost: [], owed: [] })).toEqual(["You win the dare: 10 prize money."]);
   });
 
@@ -946,7 +1053,8 @@ describe("the fight page", () => {
   });
 
   it("says what a forfeit costs as the rules land it: the Stunt Mat takes the first each fight, and the last fight owes none", () => {
-    expect(dareSaid({ won: [], lost: [], owed: [7] }, false, { matHeld: true, ahead: true })).toEqual(["Clearing the room loses the dare: a forfeit of 7 health is owed at your next fight. The Stunt Mat takes the first."]);
+    expect(dareSaid({ won: [], lost: [], owed: [7] }, false, { matHeld: true, ahead: true })).toEqual(["Clearing the room loses the dare, but the Stunt Mat takes its forfeit of 7 health at your next fight."]);
+    expect(dareSaid({ won: [], lost: [], owed: [7, 9] }, false, { matHeld: true, ahead: true })).toEqual(["Clearing the room loses two dares: at your next fight the Stunt Mat takes the first forfeit, and you pay 9 health."]);
     expect(dareSaid({ won: [], lost: [], owed: [7] }, false, { matHeld: false, ahead: false })).toEqual(["Clearing the room loses the dare, but the run ends with this fight, so no forfeit is paid."]);
     const d = { bet: 2, forfeit: 7, pays: 10, turns: 1, met: false };
     expect(dareLine(d, "gold", 1, true).line).toMatch(/The Stunt Mat takes the first forfeit each fight\.$/);
@@ -996,6 +1104,17 @@ describe("the fight page", () => {
     expect(forfeitLanded(o, 1)!.line).toBe("The forfeit of the dare you lost last fight landed as this fight began: 7 health.");
     expect(forfeitLanded(o, 2)).toBeNull();
     expect(forfeitLanded({ ...o, owed: [] }, 1)).toBeNull();
+    // Regression (the looker-screen, T7 r6, 2026-12-12): with the Stunt Mat taking the one owed, the chip read "−0".
+    const mat = JSON.parse(JSON.stringify(inner)) as typeof inner;
+    mat.run.relics = [...mat.run.relics, trophyId("stunt_mat")];
+    const sm: BeastState = { inner: mat, door: "hold" };
+    const om = engine.observe(sm) as BeastObs;
+    if (om.turn?.dare.mat === false) {
+      expect(forfeitLanded(om, 1)!.n).toBe(0);
+      const chip = render(sm, 1440, 900).markup.split('data-forfeit-landed="0"')[1]!.split("</span></span>")[0]!;
+      expect(chip.replace(/<[^>]+>/g, "")).not.toContain("−0");
+    }
+    expect(renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeOf(example()) as unknown as Store<GameShape> }, createElement(ForfeitNote, { landed: { n: 0, line: "The Stunt Mat took it." } }))).replace(/<[^>]+>/g, "")).not.toContain("−0");
   });
 
   it("names the press plain End turn when nothing is in the pen or running in, and by the door once something is", () => {
@@ -1092,15 +1211,20 @@ describe("the fight page", () => {
     const first = engine.legal(o0).find((l) => l.action.t === "play")!;
     s = press(s, first.key);
     expect((engine.observe(s) as BeastObs).turn!.pen.louder).toBe(1);
-    expect(frightLine({ fright: 7, nerve: 8, panic: 0, stand: "loose" }, 1)).toBe("Fright 7 out of 8. At 8 it runs into the pen. As you end the turn, Indoor Voice frightens it 1 more, to 8, so it runs into the pen.");
-    expect(frightLine({ fright: 3, nerve: 8, panic: 0, stand: "loose" }, 1)).toMatch(/Indoor Voice frightens it 1 more\.$/);
-    expect(frightLine({ fright: 3, nerve: 8, panic: 0, stand: "held" }, 1)).not.toMatch(/Indoor Voice/);
-    expect(frightLine({ fright: 3, nerve: 8, panic: 0, stand: "loose" })).toBe("Fright 3 out of 8. At 8 it runs into the pen.");
+    expect(frightLine({ fright: 7, nerve: 8, panic: 0, stand: "loose" }, 1, "Duck")).toBe("Fright 7 out of 8. At 8 it runs into the pen. As you end the turn, Indoor Voice frightens it 1 more, to 8, so it runs into the pen.");
+    expect(frightLine({ fright: 3, nerve: 8, panic: 0, stand: "loose" }, 1, "Duck")).toMatch(/Indoor Voice frightens it 1 more\.$/);
+    expect(frightLine({ fright: 3, nerve: 8, panic: 0, stand: "held" }, 1, "Duck")).not.toMatch(/Indoor Voice/);
+    expect(frightLine({ fright: 3, nerve: 8, panic: 0, stand: "loose" }, 0, "Duck")).toBe("Fright 3 out of 8. At 8 it runs into the pen.");
     // Regression (the owner, T7 r4, 2026-12-12; LN153): nothing on the screen offered a way to deal with a thing
     // frightened past its nerve. Its plate names Duck, which calms it back down, loose or behind the door.
-    expect(frightLine({ fright: 44, nerve: 34, panic: 10, stand: "loose" })).toBe("Fright 44 out of 34: it's 10 past its nerve, and pushes that much harder in the pen. Duck calms it back down to its nerve.");
-    expect(frightLine({ fright: 44, nerve: 34, panic: 10, stand: "held" })).toMatch(/Duck calms it back down to its nerve\.$/);
-    expect(frightLine({ fright: 34, nerve: 34, panic: 0, stand: "loose" })).not.toMatch(/Duck/);
+    expect(frightLine({ fright: 44, nerve: 34, panic: 10, stand: "loose" }, 0, "Duck")).toBe("Fright 44 out of 34: it's 10 past its nerve, and pushes that much harder in the pen. Duck calms it back down to its nerve.");
+    expect(frightLine({ fright: 44, nerve: 34, panic: 10, stand: "held" }, 0, "Duck")).toMatch(/Duck calms it back down to its nerve\.$/);
+    expect(frightLine({ fright: 34, nerve: 34, panic: 0, stand: "loose" }, 0, "Duck")).not.toMatch(/Duck/);
+    // Regression (the looker-rules, T7 r6, 2026-12-12): with Duck taken out at Nan's hatch, every plate past its nerve
+    // still named it. The plate names the deck's own card that calms, and none when the deck holds none.
+    expect(calmerIn(STARTER.map((k) => ({ card: kindId(k) as string })))).toBe("Duck");
+    expect(calmerIn(STARTER.filter((k) => k !== "duck").map((k) => ({ card: kindId(k) as string })))).toBeNull();
+    expect(frightLine({ fright: 44, nerve: 34, panic: 10, stand: "loose" }, 0, calmerIn(STARTER.filter((k) => k !== "duck").map((k) => ({ card: kindId(k) as string }))))).not.toMatch(/Duck/);
     const hands = { inside: false, runs: "frightened", push: 12, strain: 7, panic: 4, took: 0, rattle: 1 } as unknown as Parameters<typeof classLine>[0];
     expect(classLine(hands, 1)).toContain("That's 7 for its kind, 4 more for being frightened past its nerve, and 1 more from Indoor Voice as you end the turn.");
     expect(classLine({ ...hands, push: 11 } as typeof hands, 0)).not.toContain("Indoor Voice");
@@ -1170,6 +1294,9 @@ describe("the fight page", () => {
     for (const g of ["draw", "discard", "played", "hit"]) expect(named.has(g), `${g} named`).toBe(true);
     const t = (engine.observe(s) as BeastObs).turn!;
     for (const x of t.pen.things) expect(named.has(x.cls), `${x.cls} named`).toBe(true);
+    // Regression (the first-timer, T7 r6, 2026-12-12): a thing's push chip was named by its class ("Safe 6" under a moth
+    // that hits for 5 read as harmless); it is named by what its number is.
+    for (const x of t.pen.things) if (!x.porter) expect(on.split(`data-label-of="${x.cls}"`)[1]!.split(">")[1]!.split("<")[0]).toBe("Push");
     const off = render(s, 1440, 900).markup;
     expect([...off.matchAll(/data-label-of="(bars|push|days|draw|discard|played|hit)"/g)]).toEqual([]);
     // Regression (the looker-screen, T7 r3, 2026-12-12): "CARDS PLAYED THIS TURN" ran under the first hand card at 1024,
@@ -1188,6 +1315,10 @@ describe("the fight page", () => {
     expect(cards.length).toBeGreaterThan(0);
     const inHand = new Set([...cards.matchAll(/data-label-of="([a-z-]+)"/g)].map((m) => m[1]!));
     for (const g of ["loud", "scare", "bars"]) expect(inHand.has(g), `${g} named in the hand`).toBe(true);
+    // Regression (the looker-screen, T7 r6, 2026-12-12): the names stood inside their chips, over the glyphs, and the Loud
+    // chip's name was drawn in the page's light ink on the card's paper.
+    for (const chip of cards.split("data-card-number=").slice(1)) expect(chip.split("</span>")[0]).not.toContain("data-label-of");
+    for (const row of narrow.split("data-narrow-loud=").slice(1)) expect(row.split(">")[0]).toContain("color:var(--on-card)");
   });
 
   // Regression (the looker-rules, T7 r1 p1, 2026-12-11): a burst coming, the push past the bars and a thing's panic were
@@ -1287,17 +1418,20 @@ describe("the fight page", () => {
     expect(sceneOf(early, box)!.figures.filter((f) => f.id !== HERO).map((f) => f.id)).toEqual([thingFigure(first.uid as unknown as number)]);
   });
 
-  // screen.clipping cut "Never Seen Anything Like It" in Nan's hatch at 1024 by 768: three lines of title beside the
+  // screen.clipping cut "Never Seen This Before" in Nan's hatch at 1024 by 768: three lines of title beside the
   // Loud number (the integrator, 2026-12-11).
   it("leaves a long title the card's whole top, and says its Loud number in its text", () => {
     const inner = newRun(game, { seed: seed(3), difficulty: "regular", deck: (["never_seen", "heard_prize", "surprise"] as const).map((k) => ({ card: kindId(k) as CardId, upgraded: false, tier: 0 })) });
     const deck = engine.observe({ inner, door: "hold" }).run.deck;
     const face = (name: string) => faceOf(deck.find((c) => c.name === name)!, 1);
-    for (const name of ["Never Seen Anything Like It", "You Haven't Heard the Prize!"]) {
+    for (const name of ["Never Seen This Before"]) {
       expect(face(name).title.length, name).toBeGreaterThan(LOUD_TITLE_MOST);
       expect(face(name).cost, name).toBeNull();
       expect(face(name).text, name).toMatch(/Loud \d/);
     }
+    // "You Haven't Heard the Prize!" is "And the Prize Is..." since T7 r6 (four words at most), short enough for its chip.
+    expect(face("And the Prize Is...").title.length).toBeLessThanOrEqual(LOUD_TITLE_MOST);
+    expect(face("And the Prize Is...").cost).toBe(1);
     expect(face("Surprise!").cost).toBe(1);
   });
 

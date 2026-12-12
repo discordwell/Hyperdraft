@@ -19,6 +19,7 @@ import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { game } from "../../content/index.ts";
 import { THING_KEYS } from "../../content/keys.ts";
 import { FINAL_NAMES, PLAN_ROWS, art, figureScale, look, planRowY, stage, standInFamily } from "../art.tsx";
+import { story } from "../../bible/story.ts";
 import { glyphs } from "../glyphs.tsx";
 import { ART, GLYPHS, HERO_ART, THING_ART } from "../shape.tsx";
 import { PALETTE, TAG_HOLES, gloss, skins, speakerSvg } from "../skin.tsx";
@@ -249,6 +250,17 @@ describe("the drawings made in code", () => {
     expect(who("scene/a1-shut-out")).toEqual(["keeper", "player", "speaker"]);
     expect(who("scene/a1-late")).toEqual(["keeper", "player"]);
     expect(who("scene/a1-mid")).toEqual(["player"]);
+  });
+
+  // Regression (the lookers, T7 r6, 2026-12-12; LN163): the row-6 scene's picture showed no lockers, and Cell Nine's no
+  // tally marks: every scene stood on the one corridor. Each draws what its lines name, until it is painted.
+  it("draws in a scene's stand-in what its lines name: the night shift's lockers, Cell Nine's tally marks", () => {
+    const room = (key: string): string[] => [...art.standIn(key)({ w: 640, h: 400 }).matchAll(/data-room="([a-z]+)"/g)].map((m) => m[1]!);
+    expect(room("scene/a1-mid")).toEqual(["lockers"]);
+    expect(room("scene/a1-late")).toEqual(["tally"]);
+    expect(room("scene/a1-home")).toEqual([]);
+    expect(story.scenes.find((x) => x.key === "a1-mid")!.opening!.text).toMatch(/locker/);
+    expect(story.scenes.find((x) => x.key === "a1-late")!.opening!.text).toMatch(/tally marks/);
   });
 
   // Regression (the lookers, T7 r2, 2026-12-11): the scenes drew Nan and Ruth as trapezoids and him as a code doll, and the

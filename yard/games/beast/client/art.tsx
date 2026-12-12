@@ -332,7 +332,60 @@ function drawingOf(key: string): Drawing {
  * cell doors (two shut and chalked, two open on the deep green), blue-grey concrete with no line at the wall's foot,
  * the hall's ends falling to deep green. Measured from the stage's height, so a wider stage shows more hall.
  */
-function hall(place: string): Drawn {
+/**
+ * What a story's room holds on the hall's wall, where its lines name it (`ROOM_PROPS`): the night shift's lockers, hanging
+ * open and empty but the one on the end (story a1-mid); Cell Nine's walls covered in tally marks in rows (a1-late). Drawn
+ * in the packet's flat inks until the scenes are painted. Regression (the lookers, T7 r6, 2026-12-12): the row-6 scene's
+ * picture showed no lockers, and Cell Nine's no tally marks: every scene stood on the one corridor.
+ */
+type RoomProps = "lockers" | "tally";
+const ROOM_PROPS: Readonly<Record<string, RoomProps>> = { "scene/a1-mid": "lockers", "scene/a1-late": "tally" };
+/** The room a story picture's key stands in, or none (the plain hall). */
+export const roomPropsOf = (key: string): RoomProps | null => ROOM_PROPS[key] ?? null;
+
+function roomProps(what: RoomProps, w: number, h: number, foot: number): string {
+  const line = Math.max(1, h * 0.004);
+  if (what === "lockers") {
+    // A row of tall steel lockers between the second open door and the last cell door, each door swung out on its hinge
+    // and its inside dark; the one on the end shut.
+    // Clear of the hall's second open door, swung out, and of its last cell door (`hall`: doors at 0.46 and 0.865 of the
+    // width, each 0.151 of the height wide), at every shape of the picture.
+    const dw = h * 0.151;
+    const x0 = Math.max(w * 0.56, w * 0.47 + dw * 1.4);
+    const x1 = w * 0.855 - dw * 0.1;
+    const count = 6;
+    const lw = (x1 - x0) / count;
+    const y0 = h * 0.22;
+    let out = flat(box(x0 - lw * 0.08, y0 - h * 0.015, x1 - x0 + lw * 0.16, foot - y0 + h * 0.015), PALETTE.steelDark);
+    const vents = (x: number, wd: number): string => stroke(`M${n(x + wd * 0.2)} ${n(y0 + (foot - y0) * 0.1)}h${n(wd * 0.6)}M${n(x + wd * 0.2)} ${n(y0 + (foot - y0) * 0.14)}h${n(wd * 0.6)}`, PALETTE.steelDark, line);
+    // Every inside first, then the doors swung out over them, so each open door stands in front of its neighbour.
+    for (let i = 0; i < count; i++) out += inked(box(x0 + i * lw + lw * 0.05, y0, lw * 0.9, foot - y0), i === count - 1 ? PALETTE.steel : PALETTE.deep, line);
+    for (let i = 0; i < count; i++) {
+      const x = x0 + i * lw;
+      if (i === count - 1) {
+        out += vents(x + lw * 0.05, lw * 0.9) + flat(box(x + lw * 0.72, y0 + (foot - y0) * 0.45, lw * 0.08, (foot - y0) * 0.08), PALETTE.ink);
+        continue;
+      }
+      const dx = lw * 0.42;
+      out += inked(poly([[x + lw * 0.95, y0], [x + lw * 0.95 + dx, y0 + (foot - y0) * 0.05], [x + lw * 0.95 + dx, foot - (foot - y0) * 0.03], [x + lw * 0.95, foot]]), PALETTE.steel, line);
+    }
+    return `<g data-room="lockers">${out}</g>`;
+  }
+  // The Counting Man's tally, scratched in the ink line in rows across the wall above the tiles: five to a group.
+  let marks = "";
+  const rows = 3;
+  const gw = h * 0.05;
+  for (let r = 0; r < rows; r++) {
+    const y = h * (0.2 + r * 0.045);
+    for (let x = w * 0.04 + (r % 2) * gw * 0.6; x < w * 0.96 - gw; x += gw * 1.8) {
+      for (let k = 0; k < 4; k++) marks += `M${n(x + k * gw * 0.22)} ${n(y)}v${n(h * 0.03)}`;
+      marks += `M${n(x - gw * 0.1)} ${n(y + h * 0.026)}L${n(x + gw * 0.8)} ${n(y + h * 0.004)}`;
+    }
+  }
+  return `<g data-room="tally" opacity="0.75">${stroke(marks, PALETTE.ink, Math.max(1, h * 0.0035))}</g>`;
+}
+
+function hall(place: string, room: RoomProps | null = null): Drawn {
   return (size) => {
     const { w, h } = size;
     const foot = h * 0.6;
@@ -366,6 +419,7 @@ function hall(place: string): Drawn {
       flat(box(0, h * 0.38, w, foot - h * 0.38), PALETTE.tile) +
       stroke(tiles, PALETTE.tileLight, Math.max(1, h * 0.002)) +
       `<path d="${box(0, foot, w, h - foot)}" fill="url(#fl-${place})"/>` +
+      (room === null ? "" : roomProps(room, w, h, foot)) +
       doors +
       `<path d="${box(0, foot - h * 0.006, w, h * 0.014)}" fill="${PALETTE.strip}" opacity="0.5"/>` +
       `<path d="${box(0, 0, w, h)}" fill="url(#ends-${place})"/>`;
@@ -521,7 +575,7 @@ function presentIn(key: string): { readonly people: readonly string[]; readonly 
  */
 function panel(key: string): Drawn {
   if (key === ART.lost) return lostPanel;
-  const ground = hall(`panel-${hashId(key)}`);
+  const ground = hall(`panel-${hashId(key)}`, roomPropsOf(key));
   const him = beast();
   const here = presentIn(key);
   return (size) => {

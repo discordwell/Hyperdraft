@@ -73,7 +73,7 @@ describe("the pool's cards, played through the card (synthesis 3)", () => {
     expect([penIn(plain).bars, penIn(plain).days]).toEqual([14, 1]);
   });
 
-  it("You Haven't Heard the Prize! frightens its target by its number and by the pot, and the pot is not spent", () => {
+  it("And the Prize Is... frightens its target by its number and by the pot, and the pot is not spent", () => {
     for (const [tier, n] of [[0, 2], [1, 3]] as const) {
       const { s, uid } = one("eyes", "heard_prize", tier, (_es, p) => void (p.pot = 5));
       const [eyes, moth] = [thingAt(s, 0), thingAt(s, 1)];
@@ -129,7 +129,7 @@ describe("the pool's cards, played through the card (synthesis 3)", () => {
   });
 
   // 6 and 8 since T5 r1's F11 (4 and 6 frightened a Shaken thing less than Surprise!).
-  it("Never Seen Anything Like It frightens its target 6 for each different status on it, and 8 on its raised face", () => {
+  it("Never Seen This Before frightens its target 6 for each different status on it, and 8 on its raised face", () => {
     for (const [tier, n] of [[0, 6], [1, 8]] as const) {
       const { s, uid } = one("eyes", "never_seen", tier, (es) => {
         const st = es.enc.enemies[0]!.statuses as unknown as StatusStacks;
@@ -172,7 +172,7 @@ describe("the pool's cards, played through the card (synthesis 3)", () => {
 });
 
 describe("the trophies the pen reads in a card's words (synthesis 7.3)", () => {
-  /** The pot after two A Prize Nobody Asked For (8 each since T5 r4), with the trophies given. */
+  /** The pot after two A Prize Nobody Wanted (8 each since T5 r4), with the trophies given. */
   const pot = (trophies: readonly TrophyKey[]): number => {
     const { s, uids } = opening("eyes", [["prize", 0], ["prize", 0]], () => {}, { trophies });
     return penIn(play(play(s, uids[0]!).state, uids[1]!).state).pot;

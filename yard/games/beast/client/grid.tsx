@@ -340,6 +340,17 @@ export function plotCourse(map: Pick<MapFacts, "paths" | "at" | "stops">, course
   const i = course.indexOf(id);
   if (i >= 0) return course.slice(0, i);
   const starts = map.at === null ? map.stops.filter((s) => (s.row ?? 0) === Math.min(...map.stops.map((x) => x.row ?? 0))).map((s) => s.id) : [map.at];
+  // A room in the row of one on the course, joined by corridors to the rooms before and after it there, takes that room's
+  // place and keeps the course beyond it. Regression (the looker-screen, T7 r6, 2026-12-12): 9C plotted after 11B dropped
+  // 10 and 11B, though 9C joins 10.
+  const rowOf = (x: string): number | undefined => map.stops.find((s) => s.id === x)?.row;
+  const joined = (a: string, b: string): boolean => map.paths.some(([x, y]) => x === a && y === b);
+  const j = course.findIndex((x) => rowOf(x) !== undefined && rowOf(x) === rowOf(id));
+  if (j >= 0) {
+    const before = j === 0 ? (map.at === null ? starts.includes(id) : joined(map.at, id)) : joined(course[j - 1]!, id);
+    const after = j === course.length - 1 || joined(id, course[j + 1]!);
+    if (before && after) return [...course.slice(0, j), id, ...course.slice(j + 1)];
+  }
   for (let k = course.length; k >= 0; k--) {
     const from = k === 0 ? null : course[k - 1]!;
     if (from === null) {
@@ -752,7 +763,9 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   // stood on or walked past says its name where the plan gives one, and what it left behind.
   // The kind is the title and what it holds the line: the shell sets a title in capitals, and a whole sentence there read
   // as four lines of shouting (the first-timer, T7 r4, 2026-12-12). A room ahead says what a click does to the course.
-  const plot = props.state === "ahead" ? (props.planned ? "It's on your course: click to take it off." : "Click to plot your course through it.") : "";
+  // An open room says a click goes there (the looker-screen, T7 r6, 2026-12-12: "FIGHT Win a card." said not what a
+  // click does, where the rooms ahead said "Click to plot your course through it.").
+  const plot = props.state === "ahead" ? (props.planned ? "It's on your course: click to take it off." : "Click to plot your course through it.") : props.state === "open" && props.actionKey !== undefined ? "Click to go there." : "";
   const line = roomLine(s, plot);
   // A harder room keeps its pay in its title, short, so it is said on the choice itself (B5.24-harder-shown; the gate's
   // screen.harder-way reads a way's own words and its tooltip's title).

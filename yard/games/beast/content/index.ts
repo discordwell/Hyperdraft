@@ -179,7 +179,8 @@ const words: Partial<Words> = {
   junkRefused: "nothing plays it",
   dayOffName: { rest: "Rest", study: "Read", fence: "Shop" },
   dayOffAction: { rest: "rest", study: "read", fence: "shop" },
-  finishUpgrades: "close the book",
+  // Said as what SKIP does on the Read page (the looker-screen, T7 r6, 2026-12-12: its tooltip said "Close the book").
+  finishUpgrades: "leave without making a card better",
   // The map and the heading say Shop, and no screen shows a hatch (T5 r2, S13 and L18).
   leaveShop: "leave the shop",
   // 2026-12-12, beast LN124 (maintainer): "The game's words state money 'prize money', relic 'trophy', outFirst 'it is

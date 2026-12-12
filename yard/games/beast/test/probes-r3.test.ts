@@ -209,7 +209,7 @@ describe("N3 and S17: what frightens a thing at the press is named", () => {
 });
 
 describe("N5: the pot and Hype are shown at 0 once the deck holds a card that names them", () => {
-  it("a deck with A Prize Nobody Asked For shows the pot, and what it does, before a prize is put in", () => {
+  it("a deck with A Prize Nobody Wanted shows the pot, and what it does, before a prize is put in", () => {
     const lines = screen(packFight("moths", ["prize", "duck", "duck", "duck", "duck"]));
     // Before the fix the pot showed only above 0, so a card that named it was weighed with no word of what it is.
     expect(lines.some((l) => l.startsWith("  Pot: 0. At the press it pays"))).toBe(true);

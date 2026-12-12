@@ -522,7 +522,7 @@ export function cardGlyph(o: Pick<Observation, "run"> | null, c: Pick<CardFaceVi
 }
 
 /** The glyph of each of a card's own numbers a narrow face shows: the pen's and core's, by operation. */
-const NUMBER_GLYPH: Readonly<Record<string, GlyphName>> = { scare: "scare", bars: "bars", days: "days", pot: "pot", hype: "hype", block: "block", draw: "draw" };
+const NUMBER_GLYPH: Readonly<Record<string, GlyphName>> = { scare: "scare", bars: "bars", days: "days", pot: "pot", hype: "hype", block: "block", draw: "draw", "dare.bet": "dare" };
 
 /**
  * What a card does, as the glyphs and numbers its rules print (at most three, in its rules' order): a narrow hand face
@@ -537,7 +537,11 @@ export function cardNumbers(o: Pick<Observation, "run"> | null, c: Pick<CardFace
   const face = c.tier > 0 ? def.upgraded : def.base;
   return face.effect
     .flatMap((op): CardNumber[] => {
-      const key = op.op === "mech" ? (op.id === PEN_ID ? String(op.ev) : "") : op.op;
+      const key = op.op === "mech" ? (op.id === PEN_ID ? String(op.ev) : op.id === DARE_ID ? `dare.${String(op.ev)}` : "") : op.op;
+      // Duck's calm has no number, and is the answer the owner asked to see (LN153): its glyph alone. Regression (the
+      // looker-rules and the looker-screen, T7 r6, 2026-12-12): at 1024 Duck's narrow face showed its Block alone, and I
+      // Bet I Can's its bars and Loud but not its dare.
+      if (key === "calm") return [{ glyph: "calm", n: null }];
       const n = op.op === "block" ? (op as { readonly amount: number }).amount : (op as { readonly n?: unknown }).n;
       if (typeof n !== "number" || n <= 0) return [];
       const glyph = NUMBER_GLYPH[key];
@@ -551,9 +555,9 @@ export function cardNumbers(o: Pick<Observation, "run"> | null, c: Pick<CardFace
 /**
  * A number a narrow face shows: its glyph and number; a scaler's number is so much for each of what it counts (`per`,
  * drawn "2×" and the glyph of what it counts). Regression (the looker-screen, T7 r5, 2026-12-12): A Week Goes By showed
- * its bars and Block but not its days, and Head Count and You Haven't Heard the Prize! showed nothing.
+ * its bars and Block but not its days, and Head Count and And the Prize Is... showed nothing.
  */
-export type CardNumber = { readonly glyph: GlyphName; readonly n: number; readonly per?: GlyphName; readonly scaled?: boolean };
+export type CardNumber = { readonly glyph: GlyphName; readonly n: number | null; readonly per?: GlyphName; readonly scaled?: boolean };
 
 /** A scaler's operation: what it makes, and the glyph of what it counts, where the game draws one. */
 const SCALED_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly per?: GlyphName }>> = {
@@ -584,7 +588,7 @@ export const KIND_WORD: Readonly<Record<string, string>> = { attack: "scare", sk
 
 /**
  * The longest title that shares the card's top with the Loud number: a longer one needs three lines beside it, which the
- * shell's frame cuts ("Never Seen Anything Like It" in Nan's hatch at 1024 by 768, screen.clipping, the integrator
+ * shell's frame cuts ("Never Seen This Before" in Nan's hatch at 1024 by 768, screen.clipping, the integrator
  * 2026-12-11). Such a card says its Loud number in its text alone, as a small face does.
  */
 export const LOUD_TITLE_MOST = 20;
@@ -628,7 +632,7 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
 /**
  * A face with its Loud number kept beside the cost slot (`loud`): a face whose title or width leaves its chip no room
  * beside the title draws the chip off the title (fight.tsx `LoudOver`), never none. Regression (the looker-screen, T7 r5,
- * 2026-12-12): You Haven't Heard the Prize! is Loud 1 and wore no Loud chip anywhere, and on the Read page at 1024 by 768
+ * 2026-12-12): And the Prize Is... is Loud 1 and wore no Loud chip anywhere, and on the Read page at 1024 by 768
  * no card wore one.
  */
 export type BeastFace = CardFace & { readonly loud: number | null };
