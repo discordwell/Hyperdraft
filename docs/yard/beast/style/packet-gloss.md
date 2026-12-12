@@ -175,6 +175,12 @@ The rule is the story's (5.5): the old thing tries its worst, he answers as a ho
   of him, so the fight cuts between the horror and the joke. The style stage's two attacks came back afraid because
   each colour line said "it is frightened" to every pose, the attack's too; the lines now say it of every pose but
   the attack, and the first attacks are kept aside in `rejected/gloss/` as `*.afraid.png`.
+- **The Counting Man's attack: dread without the face (LN165, T7 r7).** Seven repaints of its face read cross,
+  afraid, blank, sleepy or a shout, so its dread is its shape and its light: risen to its full height, 1.15 of its
+  idle's (`drawnScale` 0.85 in `games/beast/art/tables.ts`), leaning right over him, lit from behind so its front and
+  face fall into one flat slate shade with a cool white rim along its hump, two pale points for eyes, one ink-blue hand
+  raised with three fingers up, counting. The fifth repaint (the wide stare under a V) is kept aside as
+  `rejected/gloss/char.boss_1.attack.stare.png`.
 - **A fight still reads them as dangerous.** Each carries an intent and a number.
 - **Act 1's close** (`panel.act1_close`, shown in `scenes/`): the Counting Man caged with its face to the corner, his
   camera set down on the cage, the Beast chalking one mark on the door, Ruth with the book, and the Thing jammed in
@@ -194,6 +200,7 @@ Each is one plate, drawn in code (`compose/grounds.py`), from the story's own gr
 | The guard post | `bg.cells.post` | The Deep Cells' own paint: a cream frieze, green gloss, a pool-tile dado. The plan hangs on it | Tubes, all on |
 | Act 2, the Offices | `bg.offices.filing` | Cream paint over a tiled dado, two banks of sage cabinets, a notice board, a shelter door with its small screen, a grey-blue carpet; every monitor on him | Every tube on: the brightest place |
 | Act 3, the Yard | `bg.yard.gate` | A night-blue sky going blue-violet at the hill's edge, a hedge and a fence with his cages along it, the gatehouse in the Site's green, wet slate concrete, the gate in hazard stripes | Two white floodlights, each with a pale cyan pool on the concrete |
+| The Deep Cells' rooms (LN165, T7 r7) | `bg.cells.<room>` | The hall's paint with one way in, and the room's own furniture on its wall, above its foot: the laundry's dryers, the boiler room's boiler and pipes, the showers' stalls, the padded cell's quilted felt, the isolation room's four blank walls, the room with no door's new fire door, the deep store's crates, the prize cupboard's shelves, the gym's wall bars, the night shift's lockers, Cell Nine's tally. A fight in a room the story names stands in it (client `art.tsx` `ROOMS`); the rest stand in the hall | The hall's |
 | Home, his block | `bg.block.home` | His cell's wall with ninety-nine chalk marks, the camera on its bracket, his door with no lock, Cell One in faded lilac with a shadow far too big | Tubes, all on |
 
 **A ground carries no ink line where figures stand.** The ink line belongs to figures, doors and things. A wall meets

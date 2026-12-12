@@ -9,7 +9,7 @@
 // (docs/yard/harness/WORDS.md): prize money, not gold; a trophy, not a relic (asks T4-money-words, T4-relic-words).
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, Legal, Rect, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
@@ -26,6 +26,7 @@ import { ThingHeld, ThingOffer, offerWidth } from "../../../packages/shell/src/u
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, PROGRESS_H, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { art, pictureReady, warmPictures } from "./art.tsx";
 import { Cover } from "./cover.tsx";
 import type { Dress } from "./dress.tsx";
 import { story } from "../bible/story.ts";
@@ -656,13 +657,23 @@ function TakenOut(props: { readonly o: Observation; readonly size: { readonly w:
 /** What the take-out's place says once it is done: the card by name where the page saw it go. */
 export const takenOutWords = (gone: string | null): string => (gone === null ? "A card is taken out" : `${gone} is taken out`);
 
+/**
+ * The take-out's tooltip: before a pick, how to use it; once a card is picked, what a click does with it. Regression (the
+ * looker-screen, T7 r7, 2026-12-12): with Surprise! picked the button said "Take out Surprise!" and its tip still said
+ * "Pick a card of your deck, then take it out here."
+ */
+export function takeOutTip(picked: string | null, n: number): { readonly title: string; readonly line: string } {
+  if (picked === null) return { title: `Take a card out: ${n} prize money`, line: "Pick a card of your deck, then take it out here. It goes for good." };
+  return { title: `Take out ${picked} for ${n} prize money`, line: `Click to take ${picked} out of your deck for good, or pick another card first.` };
+}
+
 function TakeOut(props: { readonly n: number; readonly cards: readonly Offered[]; readonly o: Observation | null; readonly size: { readonly w: number; readonly h: number; readonly perRow: number }; readonly send: Props["send"]; readonly onTaken?: (name: string) => void }) {
   const [picked, setPicked] = useState<number | null>(null);
   const { w, h, perRow } = props.size;
   const key = takeOutKey(props.cards, picked);
   const name = props.cards.find((c) => c.uid === picked);
   const title = name === undefined ? null : faceOf(name.card, name.uid, props.o).title;
-  const tip = useTip({ title: `Take a card out: ${props.n} prize money`, line: "Pick a card of your deck, then take it out here. It goes for good." });
+  const tip = useTip(takeOutTip(title, props.n));
   return (
     <>
       <ActionButton actionKey={key} reason="Pick a card of your deck first." tip={tip} attrs={{ "data-drop": BIN }} control="take-out" onPressed={() => title !== null && props.onTaken?.(title)} style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 36, padding: "2px 14px", flex: "none", textTransform: "none", fontSize: "var(--fs-md)" }}>
@@ -837,10 +848,13 @@ function Ending(props: Dressed) {
   const pages = endingPages(won);
   const n = Math.min(props.model.scene, pages.length - 1);
   const last = n === pages.length - 1;
+  const picture = won ? ART.close(1) : ART.lost;
+  // The window stands whole once its picture is decoded (the fights decode the story's pictures ahead).
+  const ready = usePictureReady(art.picture(picture));
   return (
     <div data-region="ending" style={{ position: "absolute", inset: 0 }}>
       <Bar {...props} />
-      <SceneWindow at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={won ? ART.close(1) : ART.lost} lines={pages[n]!} words="story">
+      <SceneWindow at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={picture} lines={pages[n]!} words="story" style={ready ? undefined : { visibility: "hidden" }}>
         <div className="row" style={{ alignSelf: "stretch", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
           {last ? (
             <>
@@ -954,16 +968,37 @@ export function scenesNow(m: Model): readonly ScenePicture[] {
 }
 
 /**
+ * Whether a picture is decoded, drawing again once it is (art.tsx `warmPictures`): a story's panel is drawn with its
+ * picture whole, or not yet. Regression (the looker-screen, T7 r7, 2026-12-12): at the boss's shut the act's close drew
+ * its lines and CONTINUE over an empty panel, and its picture came about 125 ms later.
+ */
+function usePictureReady(url: string | null): boolean {
+  const ready = pictureReady(url);
+  const [, decodedNow] = useState(0);
+  useEffect(() => {
+    if (ready || url === null) return;
+    let live = true;
+    void warmPictures([url]).then(() => live && decodedNow((k) => k + 1));
+    return () => {
+      live = false;
+    };
+  }, [url, ready]);
+  return ready;
+}
+
+/**
  * A scene the run plays as it comes to a row of the plan, over the page the step left, one picture at a time, in the
  * window; CONTINUE goes on, and after the last the page is the player's. The core keeps the scene until the player's
- * next action, so a save taken on it opens on it again (LN40: the template's, kept).
+ * next action, so a save taken on it opens on it again (LN40: the template's, kept). The story's painted pictures are
+ * decoded as soon as the page is up, and a panel waits for its own.
  */
 function SceneOver(props: Dressed) {
   const m = props.model;
   const pictures = scenesNow(m);
   const n = Math.min(m.scene, pictures.length - 1);
   const picture = pictures[n];
-  if (picture === undefined) return null;
+  const ready = usePictureReady(picture?.picture === null || picture === undefined ? null : art.picture(picture.picture));
+  if (picture === undefined || !ready) return null;
   const rect = windowOf(props.dress, props.box, pageObs(m));
   return <ScenePanel at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={() => props.send({ kind: "local", msg: { t: "scene" } })} />;
 }

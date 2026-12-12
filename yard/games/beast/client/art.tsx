@@ -16,6 +16,7 @@
 // Every ink is the skin's (skin.tsx `PALETTE`); nothing here is a literal colour (the colour lint).
 
 import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/src/game.ts";
+import { preloadArt } from "../../../packages/shell/src/art/resolve.ts";
 import { hashId } from "../../../packages/shell/src/art/seed.ts";
 import type { Look } from "./shape.tsx";
 import { ART, HERO_ART, THING_ART } from "./shape.tsx";
@@ -41,6 +42,25 @@ const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
 /** The finals this client draws, by their names in the art run. */
 export const FINAL_NAMES: readonly string[] = Object.keys(FINALS).sort();
 
+/** The painted story pictures (the intro's, the scenes', an act's close), as the page loads them. */
+export const STORY_URLS: readonly string[] = FINAL_NAMES.filter((x) => /^(panel|scene)\./.test(x)).map((x) => FINALS[x]!);
+
+/** The pictures decoded so far: a story's panel is drawn with its picture whole, or not yet. */
+const decoded = new Set<string>();
+
+/**
+ * Loads and decodes the pictures (the shell's `preloadArt`), and marks each decoded. The fight page decodes the story's
+ * pictures as it opens, so an act's close stands whole when the last door shuts (the looker-screen, T7 r7, 2026-12-12).
+ */
+export function warmPictures(urls: readonly string[]): Promise<void> {
+  return Promise.all(urls.map((u) => (decoded.has(u) ? undefined : preloadArt([u]).then(() => void decoded.add(u))))).then(() => undefined);
+}
+
+/** Whether a picture is decoded; with no browser images (a test's markup) it always is. */
+export function pictureReady(url: string | null): boolean {
+  return url === null || typeof Image === "undefined" || decoded.has(url);
+}
+
 /**
  * The art run's manifest of the kept style (`final/gloss/manifest.json`, written by `pnpm art:finals`): each figure's
  * height as the style stood it, in the background's height.
@@ -57,8 +77,9 @@ const MANIFEST = Object.values(import.meta.glob("../../../../art-runs/yard-beast
  * whole in the drawing: a drawing in code is an SVG shown as a picture, which loads no file but one it holds.
  */
 const INLINE: Readonly<Record<string, string>> = Object.fromEntries(
-  // Him with his camera and his thumb up, him sulking, Nan, Ruth: the glob names each, so no other picture is held.
-  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/char.{player.host,player.defeat,trader.idle,keeper.idle}.webp", { eager: true, query: "?inline", import: "default" }) as Record<string, string>).map(
+  // Him with his camera and his thumb up, him sulking, Nan, Ruth, and the moth and the drain's hands that crowd round
+  // the shut locker (story a1-mid): the glob names each, so no other picture is held.
+  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/char.{player.host,player.defeat,trader.idle,keeper.idle,hall_moth.idle,drain_hands.idle}.webp", { eager: true, query: "?inline", import: "default" }) as Record<string, string>).map(
     ([path, url]) => [path.split("/").at(-1)!.replace(/\.webp$/, ""), url] as const,
   ),
 );
@@ -113,6 +134,12 @@ export function figureScale(key: string): number {
  * `scaleOf`), and a picture's canvas holds every pose at the idle's scale, so the canvas's width either side of the
  * anchor, over the idle's height in the canvas, bounds how far the idle reaches. A stand-in reaches across its box.
  */
+/**
+ * Whether a figure's reach is its drawing's own (a stand-in drawn in code, its box tight round it), and not a painted
+ * canvas's, which holds every pose and so overstates the idle's.
+ */
+export const reachDrawn = (key: string): boolean => figureUrl(key, "idle") === null;
+
 export function figureReach(key: string): number {
   const id = finalOf(key);
   const c = id === null ? undefined : MANIFEST?.characters?.[id];
@@ -211,13 +238,27 @@ function rat(l: FigureLook, x: number, y: number, s: number): string {
   return `<g transform="translate(${n(x)} ${n(y)}) scale(${n(s)})">${tail + body + belly + ear + nose + eye_}</g>`;
 }
 
-/** A swarm of rats that move as one: a heap of them, every nose toward the left. */
+/**
+ * A swarm of rats that move as one: a heap of them, every nose toward the left. The box holds the heap tight, and the
+ * lowest rat stands in its middle, so the stage's feet (the shell measures them from the lowest alpha) are the heap's
+ * middle and its reach either side is the box's half. Regression (the first-timer and the looker-screen, T7 r7,
+ * 2026-12-12): the lowest rat stood right of the middle in a loose box, so the heap stood 1.8 of its height left of its
+ * feet and its tooltip, its drop zone and its held door, centred on the feet, took two thirds of it.
+ */
 function rats(l: FigureLook): Drawing {
-  const back = [[40, 62, 0.95], [92, 58, 1.05], [130, 66, 0.9]] as const;
-  const front = [[14, 92, 1.1], [64, 96, 1], [112, 100, 1.05]] as const;
-  const body = [...back, ...front].map(([x, y, s]) => rat(l, x, y, s)).join("");
-  return { box: "0 0 200 118", body };
+  const body = [...RATS.back, ...RATS.front].map(([x, y, s]) => rat(l, x, y, s)).join("");
+  return { box: RATS.box, body };
 }
+
+/** The rats' heap: each rat's nose (x, y) and scale, the back row drawn first, the lowest last; its box tight round it. */
+export const RATS = {
+  back: [[20, 66, 0.95], [70, 62, 1], [108, 68, 0.88]],
+  front: [[2, 96, 1], [99, 96, 1], [60, 104, 1.1]],
+  box: "0 46 177 73",
+} as const;
+
+/** A rat's frame (`rat`): its length to the tail's tip, its body's foot below its nose, and its foot's middle. */
+export const RAT = { long: 76, foot: 12, feetX: 25 } as const;
 
 /** The Hall Monitor: something tall and pale in a guard's cap and a hall monitor's sash, one long arm out for a door. Faces left. */
 function monitor(l: FigureLook): Drawing {
@@ -568,6 +609,22 @@ function presentIn(key: string): { readonly people: readonly string[]; readonly 
 }
 
 /**
+ * The things crowding round the shut locker on the end of the night shift's row (story a1-mid: "things are crowding
+ * round it"): a moth either side of it and the drain's hands past it, painted, each turned to the locker, stood a little
+ * back. Where the lockers stand is `roomProps`' (the row ends at 0.855 of the width). Regression (the looker-screen and
+ * the first-timer, T7 r7, 2026-12-12): the picture held the lockers and him alone.
+ */
+export const CROWD: readonly { readonly id: string; readonly x: number; readonly left: boolean }[] = [
+  { id: "hall_moth", x: 0.74, left: false },
+  { id: "hall_moth", x: 0.79, left: false },
+  { id: "drain_hands", x: 0.93, left: true },
+];
+
+function crowd(w: number, h: number, s: number): string {
+  return CROWD.map((c) => `<g data-crowd="">${painted(c.id, "idle", w * c.x, h * 0.9, s * 0.8, c.left) ?? ""}</g>`).join("");
+}
+
+/**
  * A story picture not painted yet (`panel/<id>`, `scene/<id>`): the Deep Cells' hall, with the Porter holding a cell
  * door open for the intro's second (story 8: "After you."), and the Beast's figure at the side for any other, with the
  * people who speak in the scene beside him and a voice from the shelters on the wall's loudspeaker. Regression (the
@@ -591,8 +648,12 @@ function panel(key: string): Drawn {
       out += `<g data-who="${p}">${painted(p, "idle", x, h * 0.92, s, true) ?? person(p, x, h * 0.9, h / 150)}</g>`;
     });
     if (here.voice) out += loudspeaker(w * 0.86, h * 0.2, h / 160);
+    const room = roomPropsOf(key);
+    if (room === "lockers") out += crowd(w, h, s);
     const fh = h * 0.56;
-    const fx = key === ART.intro(2) ? w * 0.68 : here.people.length > 0 ? w * 0.28 : w * (0.2 + (hashId(key) % 60) / 100);
+    // In the lockers' room he stands left of the row, so the shut one on the end stands clear of him. Regression (the
+    // first-timer, T7 r7, 2026-12-12): the shut end locker stood behind his head and his camera.
+    const fx = key === ART.intro(2) ? w * 0.68 : here.people.length > 0 || room === "lockers" ? w * 0.28 : w * (0.2 + (hashId(key) % 60) / 100);
     // Him as the packet stands him in scenes (section 7: "holding his camera on himself with a thumbs-up"), painted.
     const host = key === ART.intro(2) ? null : painted(HERO_ART, "host", fx, h * 0.92, s);
     out += `<g data-who="player">${host ?? `<g transform="translate(${n(fx - (fh * 124) / 400)} ${n(h * 0.92 - fh)}) scale(${n(fh / 200)})">${him.body}</g>`}</g>`;
@@ -780,6 +841,34 @@ export const stage: StageTable = {
   pool: "rings",
 };
 
+/**
+ * The rooms of the Deep Cells that are not the hall, by the piece whose fight stands in it (content/fights.ts), each the
+ * style's plate `bg.cells.<room>` (compose/grounds.py `ROOMS`): the laundry's dryers, the boiler room, the showers, the
+ * padded cell, the isolation room's blank walls, the room with no door, the deep store's crates, the prize cupboard, the
+ * gym's wall bars, the night shift's lockers and Cell Nine's tally. The rest stand in the hall: on the block, down the
+ * block, in its cells' doorways. Regression (the three lookers, T7 r5 to r7; LN165): every fight stood in the one
+ * corridor, the laundry and Cell Nine too.
+ */
+export const ROOMS: Readonly<Record<string, string>> = {
+  beast_laundry: "laundry",
+  beast_barricade: "boiler",
+  beast_showers: "showers",
+  beast_padded: "padded",
+  beast_eyes: "isolation",
+  beast_fire_door: "fire_door",
+  beast_crates: "crates",
+  beast_prizes: "cupboard",
+  beast_gym: "gym",
+  beast_lockers: "lockers",
+  beast_cell_nine: "nine",
+};
+
+/** A fight's own room's plate key, where the case has a room and the style a plate of it; else null (the hall). */
+export function roomOf(caseId: string): string | null {
+  const room = ROOMS[caseId];
+  return room === undefined || FINALS[`bg.cells.${room}`] === undefined ? null : `bg/cells/${room}`;
+}
+
 /** A card's picture by its content id: the style stage's, for the cards of the pack they were painted for. */
 const CARD_FINAL: Readonly<Record<string, string>> = {
   beast_last_to_leave: "last_to_leave",
@@ -794,8 +883,8 @@ export const look: Look = {
     const key = enemy.startsWith("beast_") ? enemy.slice("beast_".length) : enemy;
     return `enemy/${(THING_ART as Readonly<Record<string, string>>)[key] ?? enemy}`;
   },
-  // Act 1's fights stand in the Deep Cells' hall; the pack has no other act yet.
-  backdrop: () => ART.hall,
+  // Act 1's fights stand in the Deep Cells' hall, or in the room the story names, where the style has a plate of it.
+  backdrop: (caseId) => roomOf(caseId) ?? ART.hall,
   cardArt: (card) => {
     const fin = CARD_FINAL[card] ?? card;
     return FINALS[`card.${fin}`] === undefined ? null : `card/${fin}`;

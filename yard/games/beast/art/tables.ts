@@ -100,7 +100,10 @@ export const art: GameArt = {
         // A sixth, with both arms raised high over its head, a blank face and a long gaping mouth (T7 r3's fixer,
         // 2026-12-12, for the looker-rules' "cross, not dreadful"), read as a scream of fear, the afraid try again: set
         // aside as rejected/gloss/char.boss_1.attack.scream.png, and the fifth is kept.
-        attack: `the moment it finds you, at its very worst, and completely silent: risen up to its full great height, taller than a doorway, and leaning far over toward screen-left so that its small low head hangs right over whoever is there, looking straight down at them; its long heavy arms hang forward and down on both sides of them, its huge ink-blue hands open with the blunt fingers spread, closing in from left and right. Its face is the face of a thing that has found you, not afraid, not surprised and not sleepy: its two small eyes are wide open and fixed, the white showing all the way round each one, and each pupil is shrunk to a tiny hard ink-blue pinpoint staring straight at whoever is under it; right above them its heavy brow is knotted down hard into a deep, sharp V, pressing down on the inner corners of the eyes, so the stare is furious and cold; its small mouth is a dark, flat, straight-lipped slot hanging a little open, as if it is about to say the next number. No drooping or half-shut lids, no round 'o' mouth. Patient, certain, cold and dreadful; a tall figure that fills the canvas top to bottom; ${LEFT}`,
+        // LN165 (the maintainer, 2026-12-12): seven repaints of its face are rejected, so the dread is made without the
+        // face: its pose (it leans over whoever is there), its size in the frame (risen to its full height) and the light
+        // (lit from behind, its face lost in shade), its count shown on its fingers.
+        attack: `the moment it finds you, at its very worst and completely silent, and the dread is in its shape and its light, not in its face: it has risen up to its full great height, much taller than in the reference, and leans right over toward screen-left, its great hump high and its small head hung low and far forward, so that it towers over whoever is there like a wave about to fall. It is lit from behind: its whole front, its face, its belly and its arms fall into one flat, cool shade of deep slate blue-grey, and a thin, hard rim of cool white light runs along the top of its hump, its shoulders and the tops of its arms. Its face is lost in that shade; only its two small eyes show in it, two tiny pale points looking straight down. One huge ink-blue hand is raised high beside its head with its blunt fingers held up, counting on them; the other long arm hangs down and forward, its huge ink-blue hand open over whoever is under it. Patient, certain, cold and dreadful; a tall figure that fills the canvas top to bottom; ${LEFT}`,
         hit: "rocked back toward screen-right, both big hands thrown up in front of its chest with the palms out, never over its face, its eyes squeezed shut, its back hunched; still facing screen-left",
         defeat: CAGED("sitting hunched on the cage's floor with its face turned to the cage's back corner and its forehead resting on its bent arm, counting to itself, sulking"),
       },
@@ -296,7 +299,15 @@ export const art: GameArt = {
   drawn: {
     place: "every ground is drawn in code as flat gloss colour and tile (the packet, 'Drawn in code'): a painted place came back busy with mesh and rain in the drafts",
   },
-  finals: {},
+  finals: {
+    drawnScale: {
+      gloss: {
+        // LN165 (the maintainer, 2026-12-12): his size in the frame is part of his dread. The kept lean was drawn at
+        // 0.98 of the idle's height; at 0.85 of the idle's scale it stands 1.15 of the idle's height, risen over him.
+        "char/boss_1/attack": { ratio: 0.85, raw: "9cf690dff4e0", why: "LN165: the backlit lean stands risen to his full height, 1.15 of the idle's height" },
+      },
+    },
+  },
 };
 
 /** The Beast's model sheet, passed to a card that shows him. */

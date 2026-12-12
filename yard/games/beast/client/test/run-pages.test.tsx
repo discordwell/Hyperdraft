@@ -18,7 +18,7 @@ import { roomLine } from "../grid.tsx";
 import { KEY_ROW_CHARS, KEY_WORDS, PLAN_COLS, PLAN_ROWS, corridorWidths, corridorsOf, courseNow, titleBlockOf, keyKinds, keyMarks, layerOf, mapGlyphs, planKey, planOf, plotCourse, reachOf, roomState, sheetOf, stopSays, unknownSays } from "../grid.tsx";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { GLYPHS } from "../shape.tsx";
-import { NARROW_FACE, SHOP_BODY, takenOutWords, SHOP_HEADING, deckFit, shopDeckSize, deckGroups, endingLines, fitCards, owedNow, rewardHeading, rewardParts, route, TAKE_TIP, wasOf, scenePictures, shopParts, small, studyParts, takeOutKey, viewsOf } from "../views.tsx";
+import { NARROW_FACE, SHOP_BODY, takenOutWords, takeOutTip, SHOP_HEADING, deckFit, shopDeckSize, deckGroups, endingLines, fitCards, owedNow, rewardHeading, rewardParts, route, TAKE_TIP, wasOf, scenePictures, shopParts, small, studyParts, takeOutKey, viewsOf } from "../views.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
@@ -378,6 +378,27 @@ describe("the run on the Site's plan", () => {
     expect([...states.values()]).toContain("shut");
   });
 
+  // Regression (the first-timer, T7 r7, 2026-12-12): every corridor's print was drawn under every corridor's tint, so two
+  // that crossed ran together as one, and a fight read as leading to the Rest above it. Each is drawn whole in turn over a
+  // margin of the sheet's paper, wider than its print, the shut ones first.
+  it("draws each corridor whole in turn over a margin of paper, so a crossing never reads as a join", () => {
+    const markup = renderPage(PAGES.get("board")!);
+    const svg = markup.split('data-region="map"')[1]!;
+    const tags = [...svg.matchAll(/<(g|polyline)\b[^>]*>/g)].map((m) => m[0]);
+    const corridors = tags.map((t, i) => [t, i] as const).filter(([t]) => t.includes("data-corridor=\""));
+    const map = planOf(page("board"))!;
+    expect(corridors.length).toBe(map.paths.length);
+    for (const [g, i] of corridors) {
+      const key = /data-corridor="([^"]+)"/.exec(g)![1]!.replaceAll("&gt;", ">");
+      const [casing, print, tint] = [tags[i + 1]!, tags[i + 2]!, tags[i + 3]!];
+      expect(casing).toContain("data-corridor-casing");
+      expect(tint).toContain(`data-path="${key.replace(">", "&gt;")}"`);
+      const width = (t: string) => Number(/stroke-width="([\d.]+)"/.exec(t)![1]);
+      expect(width(casing)).toBeGreaterThan(width(print));
+      expect(width(print)).toBeGreaterThan(width(tint));
+    }
+  });
+
   // The key gave the fight's cross two names, "Fight" and "Guard post" (the verifier, 2026-12-11): one line a mark.
   it("names each mark on the plan once in the key, with one word, in the plan's own order, the stair last", () => {
     const map = planOf(page("board"))!;
@@ -390,6 +411,13 @@ describe("the run on the Site's plan", () => {
     expect(key.map((k) => k.word)).not.toContain("Guard post");
     expect(key[key.length - 1]!.kind).toBe(LAST_STOP);
     expect(key[0]!.word).toBe("Fight");
+    // Regression (the looker-screen, T7 r7, 2026-12-12): "Unknown" stood seventh while its rooms were hidden, and third
+    // once one was stood on. Its line keeps one place, hidden or stood on.
+    const hidden = { ...map, stops: map.stops.map((s) => (s.kind === "odd" ? { ...s, kind: UNKNOWN_STOP } : s)) };
+    const stood = { ...map, stops: [...map.stops.filter((s) => s.kind !== "odd"), { ...map.stops.find((s) => s.kind === "odd" || s.kind === UNKNOWN_STOP)!, kind: "odd" }] };
+    const at = (m: typeof map) => keyKinds(m).findIndex((k) => k.word === "Unknown");
+    expect(at(hidden)).toBeGreaterThanOrEqual(0);
+    expect(at(hidden)).toBe(at(stood));
   });
 
   // Regression (the looker-rules, T7 r2, 2026-12-11): a Hard room showed its ringed cross and nothing else, its pay in
@@ -706,6 +734,10 @@ describe("the pages between fights", () => {
     // Regression (the looker-screen, T7 r6, 2026-12-12): "A card is taken out" said not which.
     expect(takenOutWords("Duck")).toBe("Duck is taken out");
     expect(takenOutWords(null)).toBe("A card is taken out");
+    // Regression (the looker-screen, T7 r7, 2026-12-12): with a card picked, the button said "Take out Surprise!" and
+    // its tip still said "Pick a card of your deck, then take it out here."
+    expect(takeOutTip(null, 15).line).toMatch(/^Pick a card of your deck/);
+    expect(takeOutTip("Surprise!", 15)).toEqual({ title: "Take out Surprise! for 15 prize money", line: "Click to take Surprise! out of your deck for good, or pick another card first." });
   });
 
   it("lays any deck the shop shows inside the room it has, never wider than asked", () => {

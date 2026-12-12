@@ -183,7 +183,7 @@ export function speakerSvg(loud: number): string {
  * alone; a card with no cost draws nothing. Its tooltip says what the number does, in the pen's own words
  * (mechanics/pen/words.ts: "Loud is a card's noise").
  */
-export function Loud(props: { readonly face: CardFace }) {
+export function Loud(props: { readonly face: CardFace; readonly small?: boolean }) {
   const n = props.face.cost;
   const quiet = n !== null && n <= 0;
   const tip = useTip(quiet ? { title: "Quiet", line: "Playing it frightens nothing." } : { title: `Loud ${n ?? 0}`, line: `As it is played, every loose thing takes ${n ?? 0} Fright.` }, { focusable: false });
@@ -195,9 +195,9 @@ export function Loud(props: { readonly face: CardFace }) {
       data-loud={n}
       role="img"
       aria-label={quiet ? "Quiet" : `Loud ${n}`}
-      style={{ display: "inline-flex", alignItems: "center", gap: 1, flex: "none", height: 24, padding: quiet ? "0 3px" : "0 6px 0 3px", borderRadius: 12, background: PALETTE.ink, color: PALETTE.paper, fontSize: 18, lineHeight: 1 }}
+      style={{ display: "inline-flex", alignItems: "center", gap: 1, flex: "none", height: props.small === true ? 20 : 24, padding: quiet ? "0 3px" : props.small === true ? "0 4px 0 2px" : "0 6px 0 3px", borderRadius: 12, background: PALETTE.ink, color: PALETTE.paper, fontSize: props.small === true ? 14 : 18, lineHeight: 1 }}
     >
-      <svg width={18} height={18} viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: speakerSvg(n) }} />
+      <svg width={props.small === true ? 14 : 18} height={props.small === true ? 14 : 18} viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: speakerSvg(n) }} />
       {!quiet && <span>{n}</span>}
     </span>
   );

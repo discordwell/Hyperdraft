@@ -16,7 +16,7 @@ import type { DareRun } from "../mechanics/types.ts";
 import { DARE, DOORS, PEN } from "../mechanics/types.ts";
 import { DOOR_BLOCK, KEY } from "./shape.tsx";
 import type { BeastEvent, BeastObs, BeastState, Door, DoorEvent, Shape } from "./shape.tsx";
-import { inForce, menuOf, turnFrom, waits } from "./turn.tsx";
+import { inForce, menuOf, pressTitle, turnFrom, waits } from "./turn.tsx";
 
 const played = (s: GameState) => gameForRun(game, s.run);
 
@@ -140,7 +140,7 @@ function nameOf(o: BeastObs, key: ActionKey): string {
   if (key.startsWith("endTurn:")) {
     const door = key.slice("endTurn:".length);
     const plan = (DOORS as readonly string[]).includes(door) ? o.turn?.plans[door as Door] : undefined;
-    if (plan !== undefined) return plan.name;
+    if (plan !== undefined) return o.turn !== null && o.turn !== undefined && o.turn.door === door ? pressTitle(o.turn) : plan.name;
   }
   return spokenName(o, key);
 }

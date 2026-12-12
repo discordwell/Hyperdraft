@@ -261,7 +261,237 @@ def post(W, H):
     return im
 
 
+# ---- the Deep Cells' rooms (T7 r7, LN165, 2026-12-12) -------------------------------------------------------------------
+# Every fight stood in the one corridor (the lookers, T7 r5 to r7): a room the story names (the laundry, the boiler room,
+# the padded cell, the isolation room ...) gets a plate of its own, in the Deep Cells' paint, its own furniture on its
+# wall. All of it stands above the wall's foot, where no figure stands, so the figure band of a composed screen reads the
+# floor as before (probed: yard/runs/beast/results/T7/r7/p0/fixer.md); what tells the room stands below a third of the
+# plate's height, since a fight's stage shows the plate from about there down.
+
+
+def room(W, H, doors=((.045, "shut", 0),), dado=.38):
+    """A room of the Deep Cells: the hall's ceiling, frieze, tube lights, green gloss over a pool-tile dado, the same floor,
+    and only the doors given (a room has one way in, not the hall's row of cells)."""
+    im = Image.new("RGB", (W, H), WALL)
+    d = ImageDraw.Draw(im)
+    fy = H * WALL_FOOT
+    d.rectangle((0, 0, W, H * .07), fill=CEIL)
+    d.rectangle((0, H * .07, W, H * .175), fill=CREAM)
+    strips(d, W, H, (True, True, True, False))
+    tiles(d, (0, H * dado, W, fy), H * .04, TILE, mix(TILE, PAPER, .22))
+    floor(im, W, H, fy, FLOOR_L, FLOOR)
+    d = ImageDraw.Draw(im)
+    for x, st, marks in doors:
+        door(d, W * x, H * .2, fy, W * .085, DOOR, st, marks)
+    return im, d, fy
+
+
+def finish(im, W, H, fy):
+    """The hall's emergency strip at the wall's foot and its ends falling off to the dark, on a room too."""
+    strip = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(strip).rectangle((0, fy - H * .008, W, fy + H * .012), fill=255)
+    glow(im, strip, (226, 252, 238), .5, H * .012)
+    shade = Image.new("L", (W, H), 0)
+    sd = ImageDraw.Draw(shade)
+    sd.rectangle((0, 0, W * .04, H), fill=255)
+    sd.rectangle((W * .96, 0, W, H), fill=255)
+    glow(im, shade, DEEP, .4, W * .05)
+    return im
+
+
+def laundry(W, H):
+    """The laundry (story a1-laundry): a row of dryers along the wall, each round door dark and going round."""
+    im, d, fy = room(W, H)
+    u = H / 470
+    w = W * .1
+    for i in range(6):
+        x = W * .2 + i * w * 1.18
+        top = fy - w * 1.05
+        d.rectangle((x, top, x + w, fy), fill=CREAM_L, outline=INK, width=int(3 * u))
+        d.rectangle((x, top, x + w, top + w * .18), fill=STEEL, outline=INK, width=int(3 * u))
+        cx, cy, r = x + w / 2, top + w * .6, w * .32
+        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=STEEL_D, outline=INK, width=int(3 * u))
+        d.ellipse((cx - r * .74, cy - r * .74, cx + r * .74, cy + r * .74), fill=DEEP)
+        d.arc((cx - r * .5, cy - r * .5, cx + r * .5, cy + r * .5), 200 + i * 40, 320 + i * 40, fill=TILE_L, width=int(4 * u))
+    return finish(im, W, H, fy)
+
+
+def boiler(W, H):
+    """The boiler room (story a1-barricade): a great round-ended boiler, its gauges, and pipes along the wall."""
+    im, d, fy = room(W, H)
+    u = H / 470
+    for y in (.36, .41):
+        d.rectangle((W * .12, H * y, W * .98, H * y + H * .022), fill=STEEL, outline=INK, width=int(3 * u))
+    for x in (.18, .3, .42):
+        d.rectangle((W * x, H * .36, W * x + H * .022, fy), fill=STEEL, outline=INK, width=int(3 * u))
+    bx0, bx1, by0 = W * .55, W * .9, H * .24
+    # the flue up out of its top into the ceiling, then the tank, a firebox door with a grille, one gauge, rivets
+    d.rectangle((W * .8, 0, W * .8 + H * .05, by0 + H * .02), fill=STEEL_D, outline=INK, width=int(3 * u))
+    d.rounded_rectangle((bx0, by0, bx1, fy), radius=(fy - by0) * .2, fill=DOOR, outline=INK, width=int(3 * u))
+    fx0, fy0 = bx0 + (bx1 - bx0) * .12, by0 + (fy - by0) * .48
+    d.rectangle((fx0, fy0, fx0 + (bx1 - bx0) * .3, fy - (fy - by0) * .1), fill=DOOR_D, outline=INK, width=int(3 * u))
+    for k in range(1, 4):
+        gx = fx0 + (bx1 - bx0) * .3 * k / 4
+        d.line((gx, fy0 + H * .01, gx, fy - (fy - by0) * .1 - H * .01), fill=INK, width=int(2 * u))
+    r = H * .03
+    cx, cy = bx0 + (bx1 - bx0) * .72, by0 + (fy - by0) * .62
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=PAPER, outline=INK, width=int(3 * u))
+    d.line((cx, cy, cx + r * .7, cy - r * .5), fill=INK, width=int(3 * u))
+    for k in range(7):
+        rx = bx0 + (bx1 - bx0) * (.1 + k * .13)
+        d.ellipse((rx - 2 * u, by0 + H * .02 - 2 * u, rx + 2 * u, by0 + H * .02 + 2 * u), fill=DOOR_D)
+    return finish(im, W, H, fy)
+
+
+def showers(W, H):
+    """The staff showers (story a1-showers): tile to the frieze, stalls with steel walls, a shower head over each."""
+    im, d, fy = room(W, H, dado=.175)
+    u = H / 470
+    step = W * .13
+    for i in range(6):
+        x = W * .2 + i * step
+        d.rectangle((x - H * .008, H * .3, x + H * .008, fy), fill=STEEL, outline=INK, width=int(2 * u))
+        hx = x + step / 2
+        d.rectangle((hx - H * .004, H * .3, hx + H * .004, H * .36), fill=STEEL_D)
+        d.chord((hx - H * .03, H * .35, hx + H * .03, H * .4), 180, 360, fill=STEEL, outline=INK, width=int(2 * u))
+    return finish(im, W, H, fy)
+
+
+def padded(W, H):
+    """The padded cell (story a1-padded): cream felt quilted in diamonds with a button at each corner, wall to floor."""
+    im, d, fy = room(W, H, doors=())
+    u = H / 470
+    top = H * .175
+    d.rectangle((0, top, W, fy), fill=CREAM_L)
+    step = H * .11
+    joint = mix(CREAM_L, INK, .16)
+    x = -fy
+    while x < W + fy:
+        d.line((x, top, x + (fy - top), fy), fill=joint, width=int(2 * u))
+        d.line((x, fy, x + (fy - top), top), fill=joint, width=int(2 * u))
+        x += step
+    y = top + step / 2
+    row = 0
+    while y < fy:
+        x = (step / 2 if row % 2 else 0)
+        while x < W:
+            d.ellipse((x - 2.5 * u, y - 2.5 * u, x + 2.5 * u, y + 2.5 * u), fill=joint)
+            x += step
+        y += step / 2
+        row += 1
+    return finish(im, W, H, fy)
+
+
+def isolation(W, H):
+    """The isolation room (story a1-isolation): two heavy shut doors, a long observation window of night-blue glass, and
+    the Site's hazard stripes along the wall. Its blank walls alone left a screen of it under the accepted screens' hues
+    (T7 r7's probe: 3.66 against 3.83), since the hall's slate doors carry its blues."""
+    im, d, fy = room(W, H, doors=((.045, "shut", 0), (.865, "shut", 0)))
+    u = H / 470
+    x0, x1, y0, y1 = W * .26, W * .78, H * .36, H * .48
+    d.rectangle((x0 - 8 * u, y0 - 8 * u, x1 + 8 * u, y1 + 8 * u), fill=DOOR, outline=INK, width=int(3 * u))
+    d.rectangle((x0, y0, x1, y1), fill=NIGHT_L, outline=INK, width=int(2 * u))
+    d.polygon([(x0 + (x1 - x0) * .1, y1), (x0 + (x1 - x0) * .22, y0), (x0 + (x1 - x0) * .3, y0), (x0 + (x1 - x0) * .18, y1)], fill=mix(NIGHT_L, PAPER, .35))
+    sy0, sy1 = H * .515, H * .545
+    d.rectangle((W * .15, sy0, W * .84, sy1), fill=LEMON)
+    x = W * .15
+    while x + (sy1 - sy0) * 2 < W * .84:
+        d.polygon([(x, sy1), (x + (sy1 - sy0), sy0), (x + (sy1 - sy0) * 2, sy0), (x + (sy1 - sy0), sy1)], fill=INK)
+        x += (sy1 - sy0) * 2.4
+    d.rectangle((W * .15, sy0, W * .84, sy1), outline=INK, width=int(2 * u))
+    return finish(im, W, H, fy)
+
+
+def fire_door(W, H):
+    """The room with no door (story a1-fire-door): four blank walls and a brand-new fire door standing open in one."""
+    im, d, fy = room(W, H, doors=((.46, "open", 0),))
+    u = H / 470
+    d.rectangle((W * .47, H * .145, W * .53, H * .18), fill=GREEN, outline=INK, width=int(2 * u))
+    return finish(im, W, H, fy)
+
+
+def crates(W, H):
+    """The deep store (story a1-crates): crates stacked high along the wall, slate and sea-green."""
+    im, d, fy = room(W, H)
+    u = H / 470
+    c = H * .12
+    for i, (x, n) in enumerate(((.18, 3), (.31, 2), (.58, 3), (.71, 3), (.84, 2))):
+        for k in range(n):
+            x0, y1 = W * x, fy - k * c
+            fill = (DOOR, SAGE, STEEL_D)[(i + k) % 3]
+            d.rectangle((x0, y1 - c, x0 + c * 1.3, y1), fill=fill, outline=INK, width=int(3 * u))
+            d.line((x0, y1 - c, x0 + c * 1.3, y1), fill=mix(fill, INK, .4), width=int(3 * u))
+    return finish(im, W, H, fy)
+
+
+def cupboard(W, H):
+    """The prize cupboard (story a1-prizes): steel shelves of things nobody wanted: left shoes, a box of keys, a cup."""
+    im, d, fy = room(W, H)
+    u = H / 470
+    for y in (.38, .46, .54):
+        d.rectangle((W * .2, H * y, W * .92, H * y + H * .016), fill=STEEL, outline=INK, width=int(2 * u))
+        for i in range(7):
+            sx = W * (.23 + i * .1)
+            d.chord((sx, H * y - H * .035, sx + W * .04, H * y + H * .02), 180, 360, fill=(CREAM, LILAC, TILE_L)[i % 3], outline=INK, width=int(2 * u))
+    d.rectangle((W * .5, H * .49, W * .56, H * .54), fill=DOOR_D, outline=INK, width=int(2 * u))
+    d.polygon([(W * .8, H * .31), (W * .84, H * .31), (W * .83, H * .36), (W * .81, H * .36)], fill=STEEL, outline=INK)
+    return finish(im, W, H, fy)
+
+
+def gym(W, H):
+    """The gym (story a1-gym): wall bars from the frieze to the floor, a ladder of rungs."""
+    im, d, fy = room(W, H)
+    u = H / 470
+    for k in range(4):
+        x0 = W * (.36 + k * .14)
+        x1 = x0 + W * .1
+        for x in (x0, x1):
+            d.rectangle((x - H * .007, H * .19, x + H * .007, fy), fill=CREAM_L, outline=INK, width=int(2 * u))
+        y = H * .23
+        while y < fy - H * .02:
+            d.line((x0, y, x1, y), fill=INK, width=int(4 * u))
+            y += H * .045
+    return finish(im, W, H, fy)
+
+
+def lockers(W, H):
+    """The night shift's lockers (story a1-mid): a row of tall steel lockers, every one hanging open but the one on the end."""
+    im, d, fy = room(W, H)
+    u = H / 470
+    n = 9
+    lw = W * .075
+    top = H * .2
+    # every inside first, then the doors swung out over them, so each open door stands in front of its neighbour
+    for i in range(n):
+        x = W * .18 + i * lw
+        d.rectangle((x, top, x + lw * .92, fy), fill=STEEL if i == n - 1 else DEEP, outline=INK, width=int(3 * u))
+    for i in range(n):
+        x = W * .18 + i * lw
+        if i == n - 1:
+            for v in (.1, .14):
+                d.line((x + lw * .2, top + (fy - top) * v, x + lw * .7, top + (fy - top) * v), fill=STEEL_D, width=int(3 * u))
+            continue
+        d.polygon([(x + lw * .92, top), (x + lw * 1.3, top + (fy - top) * .05), (x + lw * 1.3, fy - (fy - top) * .03), (x + lw * .92, fy)], fill=STEEL, outline=INK, width=int(3 * u))
+    return finish(im, W, H, fy)
+
+
+def nine(W, H):
+    """Cell Nine (story a1-late): its walls covered in tally marks, in rows of a hundred."""
+    im, d, fy = room(W, H, doors=((.045, "open", 0),))
+    u = H / 470
+    for r in range(4):
+        y = H * (.35 + r * .055)
+        x = W * .16 + (r % 2) * W * .02
+        while x < W * .95:
+            tally(d, x, y, H * .03, 5, INK, int(2 * u))
+            x += W * .045
+    return finish(im, W, H, fy)
+
+
 PLATES = {"bg.cells.hall": cells, "bg.cells.post": post, "bg.offices.filing": offices, "bg.yard.gate": yard, "bg.block.home": block}
+# The rooms of the Deep Cells (LN165): each `bg.cells.<room>`, read by the client's backdrop by case (client/art.tsx).
+ROOMS = {"bg.cells.laundry": laundry, "bg.cells.boiler": boiler, "bg.cells.showers": showers, "bg.cells.padded": padded, "bg.cells.isolation": isolation, "bg.cells.fire_door": fire_door, "bg.cells.crates": crates, "bg.cells.cupboard": cupboard, "bg.cells.gym": gym, "bg.cells.lockers": lockers, "bg.cells.nine": nine}
+PLATES.update(ROOMS)
 
 
 def draw(name):

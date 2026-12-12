@@ -589,10 +589,22 @@ export function laneSpacing(lines: ReadonlyMap<string, CorridorLine>): number {
 }
 
 /** The corridors' widths for a plan: the most `CORRIDOR_W` gives, thinner where its runs stand close, so they never touch. */
-export function corridorWidths(lines: ReadonlyMap<string, CorridorLine>): { readonly print: number; readonly tint: number; readonly chalk: number } {
-  const room = laneSpacing(lines) - 2;
+export function corridorWidths(lines: ReadonlyMap<string, CorridorLine>): { readonly print: number; readonly tint: number; readonly chalk: number; readonly casing: number } {
+  const spacing = laneSpacing(lines);
+  const room = spacing - 2;
   const k = Math.max(0.4, Math.min(1, room / CORRIDOR_W.print));
-  return { print: CORRIDOR_W.print * k, tint: CORRIDOR_W.tint * k, chalk: CORRIDOR_W.chalk * k };
+  const print = CORRIDOR_W.print * k;
+  // The paper's margin round a corridor where another crosses it: as wide as the print and a break either side, never so
+  // wide it reaches a corridor running beside it.
+  return { print, tint: CORRIDOR_W.tint * k, chalk: CORRIDOR_W.chalk * k, casing: Math.max(print, Math.min(print + 2 * CASING_BREAK, 2 * spacing - print - 1)) };
+}
+
+/** The break of paper either side of a corridor that passes over another, in design px. */
+const CASING_BREAK = 1.6;
+
+/** The order the corridors are drawn in: the shut ones first, so an open corridor passes over a shut one. */
+export function corridorOrder<P extends readonly [string, string]>(paths: readonly P[], shut: (a: string, b: string) => boolean): readonly P[] {
+  return [...paths.filter(([a, b]) => shut(a, b)), ...paths.filter(([a, b]) => !shut(a, b))];
 }
 
 const pointsOf = (pts: readonly (readonly [number, number])[]): string => pts.map(([x, y]) => `${x},${y}`).join(" ");
@@ -603,9 +615,16 @@ const pointsOf = (pts: readonly (readonly [number, number])[]): string => pts.ma
  */
 export function keyKinds(map: MapFacts, g: Game = game): readonly { readonly kind: string; readonly word: string }[] {
   const order = [...Object.keys(g.content.map?.kinds ?? {}), UNKNOWN_STOP, LAST_STOP];
-  const rank = (k: string): number => (order.indexOf(k) < 0 ? order.length : order.indexOf(k));
-  const here = [...new Set(map.stops.map((s) => s.kind))].sort((a, b) => rank(a) - rank(b));
+  // A kind stands where the first kind of its word does: a hidden stop (UNKNOWN_STOP) and a stood-on Unknown room share
+  // a word, so the key's line for it keeps one place. Regression (the looker-screen, T7 r7, 2026-12-12): "Unknown" was
+  // seventh on the first maps, under the hidden stop's place, and third once a stood-on room took the line.
   const glyphs = mapGlyphs(g);
+  const wordOf = (k: string): string => map.kinds[k] ?? k;
+  const rank = (k: string): number => {
+    const at = order.findIndex((x) => x === k || wordOf(x) === wordOf(k) || (glyphs[x] !== undefined && glyphs[x] === glyphs[k]));
+    return at < 0 ? order.length : at;
+  };
+  const here = [...new Set(map.stops.map((s) => s.kind))].sort((a, b) => rank(a) - rank(b));
   // One line a mark, by the first kind that draws it: the last guard post is drawn with the fight's cross, and a key that
   // gave the cross two names ("Fight", "Guard post") read as two kinds of room (the verifier, 2026-12-11).
   const worded = new Set<string>();
@@ -863,18 +882,23 @@ export function SitePlan(props: { readonly map: MapFacts; readonly open: Readonl
       <div data-region="map" style={{ position: "relative", width: sheetW, height: props.h, flex: "none" }}>
         <img alt="" aria-hidden="true" draggable={false} data-plan-sheet={props.act} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(sheetSvg(sheet, props.act))}`} style={{ position: "absolute", left: p.x, top: p.y, width: p.w, height: p.h, display: "block" }} />
         <svg width={sheetW} height={props.h} viewBox={`0 0 ${sheetW} ${props.h}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
-          {/* The corridors: the plan's print under its pale blue tint; one out of reach washed grey. */}
-          {map.paths.map(([a, b]) => {
+          {/* The corridors: the plan's print under its pale blue tint; one out of reach washed grey. Each is drawn whole
+              in turn over a margin of the sheet's paper, the shut ones first, so where two cross the later passes over the
+              earlier with a break either side, and a crossing never reads as a join. Regression (the first-timer, T7 r7,
+              2026-12-12): every print was drawn under every tint, so crossing corridors ran together, and the fight at 3D
+              read as leading to the Rest above it. */}
+          {corridorOrder(map.paths, (a, b) => state(a) === "shut" || state(b) === "shut").map(([a, b]) => {
             const pts = lines.get(`${a}>${b}`);
             if (pts === undefined) return null;
             const shut = state(a) === "shut" || state(b) === "shut";
-            return <polyline key={`edge:${a}>${b}`} points={pointsOf(pts)} fill="none" stroke={shut ? INK.faded : INK.print} strokeWidth={cw.print} strokeLinejoin="round" strokeLinecap="round" opacity={shut ? 0.35 : 1} />;
-          })}
-          {map.paths.map(([a, b]) => {
-            const pts = lines.get(`${a}>${b}`);
-            if (pts === undefined) return null;
-            const shut = state(a) === "shut" || state(b) === "shut";
-            return <polyline key={`${a}>${b}`} data-path={`${a}>${b}`} points={pointsOf(pts)} fill="none" stroke={shut ? INK.shut : INK.corridor} strokeWidth={cw.tint} strokeLinejoin="round" strokeLinecap="round" />;
+            const at = pointsOf(pts);
+            return (
+              <g key={`${a}>${b}`} data-corridor={`${a}>${b}`}>
+                <polyline data-corridor-casing="" points={at} fill="none" stroke={INK.sheet} strokeWidth={cw.casing} strokeLinejoin="round" strokeLinecap="butt" />
+                <polyline points={at} fill="none" stroke={shut ? INK.faded : INK.print} strokeWidth={cw.print} strokeLinejoin="round" strokeLinecap="round" opacity={shut ? 0.35 : 1} />
+                <polyline data-path={`${a}>${b}`} points={at} fill="none" stroke={shut ? INK.shut : INK.corridor} strokeWidth={cw.tint} strokeLinejoin="round" strokeLinecap="round" />
+              </g>
+            );
           })}
           {/* The way taken in his chalk, and the course he plots in chalk dashes. */}
           {map.paths.map(([a, b]) => {

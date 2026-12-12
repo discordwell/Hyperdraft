@@ -16,11 +16,11 @@
   "boss_1": {
    "height": 0.4704,
    "canvas": [
-    873,
-    928
+    834,
+    1027
    ],
-   "baseline": 924,
-   "anchor": 487,
+   "baseline": 1023,
+   "anchor": 448,
    "facing": "left",
    "poses": [
     "idle",

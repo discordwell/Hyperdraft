@@ -16,7 +16,7 @@ import { handRow } from "../../../packages/shell/src/ui/hand.ts";
 import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { game } from "../content/index.ts";
 import { loudOf, penOps } from "../mechanics/pen/data.ts";
-import { figureReach, figureScale, look } from "./art.tsx";
+import { figureReach, figureScale, look, reachDrawn } from "./art.tsx";
 import { DARE_W } from "./pen.tsx";
 import type { Dress } from "./dress.tsx";
 import type { BeastObs, DoorPlan, EncounterOf, GlyphName, Model, PenShown, PenTurn, SceneOf, ThingLine, ThingStand } from "./shape.tsx";
@@ -371,7 +371,7 @@ export function sharesOf(span: number, wants: readonly number[], least: number, 
 }
 
 /** A figure's height beside the Beast's, and how far it reaches either side of its feet for each unit of its height. */
-export type FigureSize = { readonly scale: number; readonly reach: number; readonly keep?: boolean };
+export type FigureSize = { readonly scale: number; readonly reach: number; readonly keep?: boolean; readonly drawn?: boolean };
 
 /** How heavy a thing moves, by its role. */
 export function weightOf(def: string): Weight {
@@ -385,7 +385,7 @@ function sizesOf(m: Pick<Model, "obs" | "shown" | "view">): ReadonlyMap<number, 
 }
 
 /** A thing's figure's size, by its content id. */
-export const sizeOf = (enemy: string): FigureSize => ({ scale: figureScale(look.figureArt(enemy)), reach: figureReach(look.figureArt(enemy)), keep: weightOf(enemy) !== "medium" });
+export const sizeOf = (enemy: string): FigureSize => ({ scale: figureScale(look.figureArt(enemy)), reach: figureReach(look.figureArt(enemy)), keep: weightOf(enemy) !== "medium", drawn: reachDrawn(look.figureArt(enemy)) });
 
 /** The layout of the model's fight at a box: its places, and the window its dress gives, or none. */
 export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view">, box: Pick<DesignBox, "size">, framed: { readonly window: Rect; readonly bar: number } | null = null): Layout {
@@ -542,6 +542,9 @@ export function cardNumbers(o: Pick<Observation, "run"> | null, c: Pick<CardFace
       // looker-rules and the looker-screen, T7 r6, 2026-12-12): at 1024 Duck's narrow face showed its Block alone, and I
       // Bet I Can's its bars and Loud but not its dare.
       if (key === "calm") return [{ glyph: "calm", n: null }];
+      // Hold the Door's still, likewise: nothing rattles this turn. Regression (the looker-screen, T7 r7, 2026-12-12): at
+      // 1024 its narrow face and its spine showed its bars alone.
+      if (key === "still") return [{ glyph: "still", n: null }];
       const n = op.op === "block" ? (op as { readonly amount: number }).amount : (op as { readonly n?: unknown }).n;
       if (typeof n !== "number" || n <= 0) return [];
       const glyph = NUMBER_GLYPH[key];
@@ -749,7 +752,7 @@ export const CAUGHT_TIP = "The door shuts on it when you end the turn: it's caug
 export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden"> & Partial<Pick<EnemyView, "statuses">>, line: ThingLine | null, caught = false): Intent | null {
   if (caught) return { chips: [{ glyph: "cage", n: null, times: 1, tip: CAUGHT_TIP }], unread: false };
   if (e.intentHidden === true) return { chips: [], unread: true };
-  if (line?.inside === true) return { chips: [{ glyph: "rattle", n: line.rattle, times: 1, tip: `It's held in the pen, so on its turn it does nothing but knock ${line.rattle} ${line.rattle === 1 ? "bar" : "bars"} off, and you chalk a day on the door for each one.` }], unread: false };
+  if (line?.inside === true) return { chips: [{ glyph: "rattle", n: line.rattle, times: 1, tip: `It's held in the pen, so on its turn it does nothing but rattle ${line.rattle} ${line.rattle === 1 ? "bar" : "bars"} off, and you chalk a day on the door for each one.` }], unread: false };
   const i = e.intent;
   if (i === null) return null;
   if (i.hesitate) return { chips: [{ glyph: "lost", n: null, times: 1, tip: LOST_TIP }], unread: false };

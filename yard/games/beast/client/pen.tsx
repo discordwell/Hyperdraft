@@ -20,6 +20,7 @@ import { numberWord } from "../mechanics/pen/words.ts";
 import { look } from "./art.tsx";
 import type { DareView, Door, DoorPlan, GlyphName, PenShown, PenTurn, PlayPreview, Shape, ThingLine } from "./shape.tsx";
 import { CONTROL, KEY, VALUE } from "./shape.tsx";
+import { pressTitle } from "./turn.tsx";
 
 /** The run's money in the game's words (content `words.money`, LN124). */
 const MONEY = "prize money";
@@ -44,12 +45,15 @@ export function namesSaid(names: readonly string[], onBoard: ReadonlyMap<string,
   if (names.length > 3) return `${numberWord(names.length)} things`;
   const counts = new Map<string, number>();
   for (const x of names) counts.set(x, (counts.get(x) ?? 0) + 1);
-  const plural = (x: string): string => (/s$/i.test(x) ? x : `${x}s`);
+  // A name that opens with its own "The" takes no second one, and the list says it in lower case: "the Counting Man".
+  // Regression (all three lookers, T7 r7, 2026-12-12): "The The Counting Man runs into the pen."
+  const bare = (x: string): string => x.replace(/^the\s+/i, "");
+  const plural = (x: string): string => (/s$/i.test(bare(x)) ? bare(x) : `${bare(x)}s`);
   // Some of several of one name are said as some of them: "one of the Hall Moths". Regression (the looker-rules, T7 r2,
   // 2026-12-11): with two moths alike, "Hall Moth runs into the pen" did not say which, nor that the other did not.
   // One of its name is "the Office Chair": "Office Chair and two Hall Moths run into the pen" read with no article (the
   // looker-screen, T7 r6, 2026-12-12).
-  const said = [...counts].map(([x, k]) => ((onBoard.get(x) ?? k) > k ? `${numberWord(k)} of the ${plural(x)}` : k === 1 ? `the ${x}` : `${counts.size === 1 && k === 2 ? "both" : numberWord(k)} ${plural(x)}`));
+  const said = [...counts].map(([x, k]) => ((onBoard.get(x) ?? k) > k ? `${numberWord(k)} of the ${plural(x)}` : k === 1 ? `the ${bare(x)}` : `${counts.size === 1 && k === 2 ? "both" : numberWord(k)} ${plural(x)}`));
   return said.length === 1 ? said[0]! : `${said.slice(0, -1).join(", ")} and ${said[said.length - 1]!}`;
 }
 
@@ -124,7 +128,7 @@ export function Ghost(props: { readonly n: number; readonly style?: CSSPropertie
 // ---- the press, in words ---------------------------------------------------------------------------------------------
 
 /** What the press will do with a door, in a sentence or two, for the play disc's tooltip: who runs, the pen, the door, the hits. */
-export function forecastLine(plan: DoorPlan, pen: Pick<PenShown, "bars" | "holds" | "pushAtPress" | "short" | "forcedShut"> & Partial<Pick<PenShown, "scareNext" | "walksOut" | "things">>, nameOf: (uid: number) => string, onBoard: ReadonlyMap<string, number> = new Map(), mat = false, owing: Owing = OWING_PLAIN, met: string | null = null, hp: number | null = null): string {
+export function forecastLine(plan: DoorPlan, pen: Pick<PenShown, "bars" | "holds" | "pushAtPress" | "short" | "forcedShut"> & Partial<Pick<PenShown, "scareNext" | "walksOut" | "things" | "barsNext" | "pushNext">>, nameOf: (uid: number) => string, onBoard: ReadonlyMap<string, number> = new Map(), mat = false, owing: Owing = OWING_PLAIN, met: string | null = null, hp: number | null = null): string {
   const out: string[] = [];
   const namesSaid$ = (xs: readonly string[]) => namesSaid(xs, onBoard);
   const runs = plan.runs.filter((u) => !plan.lured.includes(u)).map(nameOf);
@@ -136,7 +140,7 @@ export function forecastLine(plan: DoorPlan, pen: Pick<PenShown, "bars" | "holds
   else if (plan.bursts) out.push(`The pen breaks open: a push of ${pen.pushAtPress} against ${pen.holds} ${bars(pen.holds)}. The bars go to none, and everything in it gets out riled, back down to half its nerve.`);
   // Under the Ceiling: what a short pen does, and what walks out, said before the press (LN156 (3) for the Ceiling's leak;
   // the looker-rules, T7 r5, 2026-12-12: it said only the push against the bars).
-  else if (pen.short) out.push(`The pen can't hold: a push of ${pen.pushAtPress} against ${pen.holds} ${bars(pen.holds)}. What's in it keeps its move and knocks off twice the bars${pen.walksOut === true ? ", and once the last bar goes, it walks out, back down to half its nerve" : ""}.`);
+  else if (pen.short) out.push(`The pen can't hold: a push of ${pen.pushAtPress} against ${pen.holds} ${bars(pen.holds)}. What's in it keeps its move and rattles off twice the bars${pen.walksOut === true ? ", and once the last bar goes, it walks out, back down to half its nerve" : ""}.`);
   else if (plan.runs.length + plan.held.length + plan.caught.length > 0) out.push(`The pen holds: ${pen.holds} ${bars(pen.holds)} against a push of ${pen.pushAtPress}.`);
   if (plan.caught.length > 0) out.push(`The door shuts on ${namesSaid$(plan.caught.map(nameOf))}${pen.forcedShut && plan.door === "hold" ? ", whatever you choose" : ""}.`);
   if (plan.held.length > 0) out.push(`${cap(namesSaid$(plan.held.map(nameOf)))} ${plan.held.length === 1 ? "stays" : "stay"} behind the door and ${plan.held.length === 1 ? "loses its" : "lose their"} next move.`);
@@ -145,8 +149,10 @@ export function forecastLine(plan: DoorPlan, pen: Pick<PenShown, "bars" | "holds
   // A press whose hits take all his health says the run ends. Regression (the looker-screen, T7 r6, 2026-12-12): at 10
   // health it read only "Then they hit you for 24.", and the press ended the run.
   if (hp !== null && !plan.clears && plan.hits.afterBlock >= hp) out.push("That takes all your health, and the run ends.");
-  const reach = scaredIn({ scareNext: pen.scareNext ?? 0, ...(pen.things === undefined ? {} : { things: pen.things }) }, plan).map((x) => nameOf(x.uid));
-  const scare = plan.door === "hold" && !plan.clears && !plan.bursts ? scareLine({ scareNext: pen.scareNext ?? 0 }, { said: namesSaid$(reach), n: reach.length }) : null;
+  const scared = { scareNext: pen.scareNext ?? 0, ...(pen.things === undefined ? {} : { things: pen.things }), ...(pen.pushNext === undefined ? {} : { pushNext: pen.pushNext }) };
+  const reach = scaredIn(scared, plan).map((x) => nameOf(x.uid));
+  const then = pen.barsNext === undefined ? null : pushOnceScared(scared, plan);
+  const scare = plan.door === "hold" && !plan.clears && !plan.bursts ? scareLine({ scareNext: pen.scareNext ?? 0 }, { said: namesSaid$(reach), n: reach.length, ...(then === null || pen.barsNext === undefined ? {} : { push: then, bars: pen.barsNext }) }) : null;
   if (scare !== null) out.push(scare);
   out.push(...dareSaid(plan.dare, mat, owing));
   if (met !== null) out.push(met);
@@ -233,7 +239,7 @@ export type PenAhead = { readonly cutNext?: number; readonly rattleNext?: number
  * "Shut", which three cold readers of three could not read (the fixer, 2026-12-11): each says what it does to the door.
  */
 export const DOOR: Readonly<Record<Door, { readonly word: string; readonly glyph: GlyphName; readonly tip: TipWords }>> = {
-  hold: { word: "Hold door", glyph: "held", tip: { title: "Hold the door", line: "What's in the pen stays in it. Each one loses its next move and knocks bars off, and you chalk a day on the door for each bar it knocks off." } },
+  hold: { word: "Hold door", glyph: "held", tip: { title: "Hold the door", line: "What's in the pen stays in it. Each one loses its next move and rattles bars off, and you chalk a day on the door for each bar it rattles off." } },
   shut: { word: "Shut door", glyph: "shut", tip: { title: "Shut the door", line: "Everything in the pen is locked in a cell, out of the fight for good. Its bars go with it, and a new pen starts with none." } },
 };
 
@@ -242,11 +248,14 @@ export const DOOR: Readonly<Record<Door, { readonly word: string; readonly glyph
  * `PenView.scareNext`), or null when it gives none. Regression (the first-timer, T7 r2, 2026-12-11): a loose thing went
  * from 7 to 8 Fright with nothing played and ran in at the next press, and no word on the screen said why.
  */
-export function scareLine(pen: Pick<PenShown, "scareNext">, reach: { readonly said: string; readonly n: number } | null = null): string | null {
+export function scareLine(pen: Pick<PenShown, "scareNext">, reach: { readonly said: string; readonly n: number; readonly push?: number; readonly bars?: number } | null = null): string | null {
   const n = pen.scareNext ?? 0;
   if (n <= 0) return null;
   const one = reach?.n === 1;
-  const runs = reach === null || reach.n === 0 ? "" : ` That takes ${reach.said} to ${one ? "its" : "their"} nerve, so ${one ? "it runs" : "they run"} in when you end that turn.`;
+  // What the pen meets once they are in, said with them. Regression (the first-timer, T7 r7, 2026-12-12): the hold named
+  // two moths the scare sends in, and the bars stood "against a push of 9"; with them it was 21 against 20, and it burst.
+  const meets = reach?.push === undefined || reach.bars === undefined ? "." : `, and the pen pushes ${reach.push} against ${reach.bars} ${bars(reach.bars)}${reach.push > reach.bars ? ": enough to burst it, unless you put up more bars first" : ""}.`;
+  const runs = reach === null || reach.n === 0 ? "" : ` That takes ${reach.said} to ${one ? "its" : "their"} nerve, so ${one ? "it runs" : "they run"} in when you end that turn${meets}`;
   return `What's in the pen scares the rest: at your next turn, every loose thing takes ${n} Fright.${runs}`;
 }
 
@@ -262,6 +271,18 @@ export function scaredIn(pen: Pick<PenShown, "scareNext"> & { readonly things?: 
   return (pen.things ?? []).filter((x) => !x.inside && !x.porter && x.runs === null && !plan.runs.includes(x.uid) && !plan.lured.includes(x.uid) && !plan.caught.includes(x.uid) && x.frightAtRun < x.nerve && x.frightAtRun + n >= x.nerve);
 }
 
+/**
+ * With the door held, the push the pen meets at the next press once the things its scare takes to their nerve have run
+ * in, before any card of that turn: what is in it then (`pushNext`), and each runner's push with the Fright the scare
+ * takes past its nerve. Null when the scare sends nothing in.
+ */
+export function pushOnceScared(pen: Pick<PenShown, "scareNext"> & { readonly things?: readonly ThingLine[]; readonly pushNext?: number }, plan: Pick<DoorPlan, "caught" | "runs" | "lured">): number | null {
+  const n = pen.scareNext ?? 0;
+  const reach = scaredIn(pen, plan);
+  if (reach.length === 0 || pen.pushNext === undefined) return null;
+  return reach.reduce((a, x) => a + x.push + Math.max(0, x.frightAtRun + n - x.nerve), pen.pushNext);
+}
+
 /** A setting's words for this pen: a shut says whether its bars go with the cell (M3: said before the shut); a hold, what the pen scares. */
 export function doorTip(door: Door, pen: PenShown & PenAhead): TipWords {
   if (door === "shut" && pen.shutKeepsBars === true) return { title: DOOR.shut.tip.title, line: "Everything in the pen is caught as one cell. The Old Padlock keeps its bars standing for the next pen." };
@@ -270,13 +291,17 @@ export function doorTip(door: Door, pen: PenShown & PenAhead): TipWords {
 }
 
 /** With the door held, what the things' turn does to the bars before your next turn (M5), or null when the pen does not say. */
-export function nextTurnLine(pen: PenShown & PenAhead): string | null {
+export function nextTurnLine(pen: PenShown & PenAhead, plan: Pick<DoorPlan, "caught" | "runs" | "lured"> | null = null): string | null {
   if (pen.barsNext === undefined || pen.pushNext === undefined) return null;
   const off: string[] = [];
   if ((pen.cutNext ?? 0) > 0) off.push(`${pen.cutNext} cut down`);
-  if ((pen.rattleNext ?? 0) > 0) off.push(`${pen.rattleNext} knocked off, with a day chalked for each`);
+  if ((pen.rattleNext ?? 0) > 0) off.push(`${pen.rattleNext} rattled off, with a day chalked for each`);
   const lost = off.length === 0 ? "" : ` (${off.join(", ")})`;
-  return `If you hold the door, ${pen.barsNext} ${bars(pen.barsNext)} will stand at your next turn${lost}, against a push of ${pen.pushNext}.`;
+  // The things the pen's scare sends in then push too. Regression (the first-timer, T7 r7, 2026-12-12): it said 20 bars
+  // "against a push of 9", and with the two moths the scare sent in, the next press burst at 21.
+  const then = plan === null ? null : pushOnceScared(pen, plan);
+  const more = then === null || then === pen.pushNext ? "" : `, and ${then} once the things the pen scares run in${then > pen.barsNext ? ", enough to burst it" : ""}`;
+  return `If you hold the door, ${pen.barsNext} ${bars(pen.barsNext)} will stand at your next turn${lost}, against a push of ${pen.pushNext}${more}.`;
 }
 
 /** Why the menu offers one setting only, for its hover. */
@@ -327,11 +352,11 @@ export function PenPlate(props: { readonly pen: PenShown; readonly plan: DoorPla
   const p = props.pen;
   const pv = props.preview;
   const ghost = (now: number, then: number | undefined) => (then === undefined || then === now ? null : then);
-  const holdsMore = p.holds > p.bars ? ` The days on the door add ${p.holds - p.bars} more that can't be knocked off.` : "";
+  const holdsMore = p.holds > p.bars ? ` The days on the door add ${p.holds - p.bars} more that can't be rattled off.` : "";
   const bursting = (pv?.bursts ?? props.plan?.bursts ?? p.bursts) === true;
-  const ahead = (props.plan?.door ?? "hold") === "hold" && !bursting ? nextTurnLine(p) : null;
+  const ahead = (props.plan?.door ?? "hold") === "hold" && !bursting ? nextTurnLine(p, props.plan) : null;
   const out = outcomeOf(p, props.plan, pv);
-  const lockSaid = p.lockAt === null ? `Every ${p.barEvery ?? 10} days add a bar that can't be knocked off.` : p.days >= p.lockAt ? "When you end the turn, the door locks by itself on whatever is in the pen." : `At ${p.lockAt} days, the door locks by itself on whatever is in the pen.`;
+  const lockSaid = p.lockAt === null ? `Every ${p.barEvery ?? 10} days add a bar that can't be rattled off.` : p.days >= p.lockAt ? "When you end the turn, the door locks by itself on whatever is in the pen." : `At ${p.lockAt} days, the door locks by itself on whatever is in the pen.`;
   const dense = penDense(p, out !== null);
   const size = dense ? 16 : 20;
   return (
@@ -343,7 +368,7 @@ export function PenPlate(props: { readonly pen: PenShown; readonly plan: DoorPla
         </span>
         <Count size={size} glyph="push" n={p.pushAtPress} field={VALUE.pushAtPress} danger={bursting} ghost={ghost(p.pushAtPress, pv?.pushAtPress)} tip={{ title: `Push when you end the turn: ${p.pushAtPress}`, line: `How hard everything in the pen will push on the bars once you end the turn: ${p.push} now, plus whatever runs in.` }} />
       </span>
-      <Count size={size} glyph="days" n={p.days} field={VALUE.days} lead={p.days === 0 ? undefined : <DrawnBox svg={look.tally(Math.min(p.days, 10))({ w: 30, h: 22 })} w={30} h={22} />} tip={{ title: `Days on the door: ${p.days}`, line: `You chalk a day on the door for each bar a thing in the pen knocks off. ${lockSaid}` }} />
+      <Count size={size} glyph="days" n={p.days} field={VALUE.days} lead={p.days === 0 ? undefined : <DrawnBox svg={look.tally(Math.min(p.days, 10))({ w: 30, h: 22 })} w={30} h={22} />} tip={{ title: `Days on the door: ${p.days}`, line: `You chalk a day on the door for each bar a thing in the pen rattles off. ${lockSaid}` }} />
       {(p.pot > 0 || p.potNamed) && <Count size={size} glyph="pot" n={p.pot} field={VALUE.pot} tip={{ title: `The pot: ${p.pot}`, line: "When you end the turn, it pays a loose thing what it is still short of its nerve, nearest first, and that thing comes into the pen." }} />}
       {(p.hype > 0 || p.hypeNamed) && <Count size={size} glyph="hype" n={p.hype} field={VALUE.hype} tip={{ title: `Hype: ${p.hype}`, line: "A card that says \"gain Hype\" adds to it, and it lasts the fight. The cards that read Hype grow with it." }} />}
       {p.megaphone && <Count size={size} glyph="megaphone" n={null} tip={{ title: "Megaphone", line: "For the rest of the fight, each card you aim at a thing also frightens it by your Hype." }} />}
@@ -472,10 +497,7 @@ export const discTipAnchor = (): HTMLElement | null => (typeof document === "und
  * disc's forecast was titled "End turn: hold the door".
  */
 export function discTitle(turn: PenTurn | null): string {
-  const plan = turn === null ? null : (turn.plans[turn.door] ?? null);
-  if (turn === null || plan === null) return "End turn";
-  if (turn.menu.length >= 2 || turn.door === "shut") return plan.name;
-  return plan.bursts || turn.pen.bursts ? "End turn: the pen bursts" : "End turn: the door stays open";
+  return turn === null ? "End turn" : pressTitle(turn);
 }
 
 /**

@@ -69,13 +69,17 @@ describe("an old thing's attack shows its worst face (LN28)", () => {
     expect(p).toMatch(/No eye is shut, drooping, sleepy or half-lidded/);
     expect(p).not.toMatch(/covering only the top quarter/);
   });
-  // T7 r2's lookers (2026-12-11): the slits drooped half shut and read sleepy; the stare is wide and fixed under a V.
-  it("the Counting Man stares wide and fixed under a brow knotted into a V, his mouth a flat slot, never sleepy", () => {
+  // LN165 (the maintainer, 2026-12-12): seven repaints of his face read cross, afraid, blank or sleepy (T7 r1 to r6), so
+  // his dread is made without the face: his pose, his size in the frame and the light, his count shown.
+  it("the Counting Man's attack is dreadful by its pose, its height and its light, its face lost in shade, its count on its fingers", () => {
     const p = prompt("char/boss_1/attack");
-    expect(p).toMatch(/wide open and fixed, the white showing all the way round/);
-    expect(p).toMatch(/knotted down hard into a deep, sharp V/);
-    expect(p).toMatch(/No drooping or half-shut lids, no round 'o' mouth/);
-    expect(p).not.toMatch(/slits/);
+    expect(p).toMatch(/not in its face/);
+    expect(p).toMatch(/risen up to its full great height, much taller than in the reference/);
+    expect(p).toMatch(/leans right over toward screen-left/);
+    expect(p).toMatch(/lit from behind/);
+    expect(p).toMatch(/Its face is lost in that shade/);
+    expect(p).toMatch(/fingers held up, counting/);
+    expect(p).not.toMatch(/knotted down hard into a deep, sharp V/);
   });
 });
 

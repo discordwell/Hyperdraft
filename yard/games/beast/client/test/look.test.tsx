@@ -18,7 +18,7 @@ import { mapLayout } from "../../../../packages/shell/src/ui/RunMap.tsx";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { game } from "../../content/index.ts";
 import { THING_KEYS } from "../../content/keys.ts";
-import { FINAL_NAMES, PLAN_ROWS, art, figureScale, look, planRowY, stage, standInFamily } from "../art.tsx";
+import { CROWD, FINAL_NAMES, PLAN_ROWS, ROOMS, art, figureScale, look, planRowY, stage, standInFamily } from "../art.tsx";
 import { story } from "../../bible/story.ts";
 import { glyphs } from "../glyphs.tsx";
 import { ART, GLYPHS, HERO_ART, THING_ART } from "../shape.tsx";
@@ -182,10 +182,19 @@ describe("the finals", () => {
     expect(look.cardArt("beast_surprise")).toBe(KEPT.includes("card.beast_surprise") ? "card/beast_surprise" : null);
   });
 
-  it("stands every fight in the Deep Cells' hall, the style's own plate", () => {
-    for (const c of Object.keys(game.content.cases)) expect(look.backdrop(c), c).toBe(ART.hall);
-    expect(stage.backdrop(ART.hall)).toEqual({ picture: ART.hall });
-    expect(art.picture(ART.hall)).not.toBeNull();
+  // Regression (the three lookers, T7 r5 to r7; LN165): every fight stood in the one corridor, the laundry, the boiler
+  // room, the lockers and Cell Nine too. A fight in a room the story names stands in that room's own plate.
+  it("stands each fight in the Deep Cells' hall, or in the room the story names, each a plate of the style's own", () => {
+    for (const c of Object.keys(game.content.cases)) {
+      const b = look.backdrop(c);
+      expect(b, c).toBe(ROOMS[c] === undefined ? ART.hall : `bg/cells/${ROOMS[c]}`);
+      expect(stage.backdrop(b), c).toEqual({ picture: b });
+      expect(art.picture(b), c).not.toBeNull();
+    }
+    for (const c of Object.keys(ROOMS)) expect(Object.keys(game.content.cases), c).toContain(c);
+    expect(look.backdrop("beast_laundry")).toBe("bg/cells/laundry");
+    expect(look.backdrop("beast_cell_nine")).toBe("bg/cells/nine");
+    expect(look.backdrop("beast_moths")).toBe(ART.hall);
   });
 });
 
@@ -261,6 +270,18 @@ describe("the drawings made in code", () => {
     expect(room("scene/a1-home")).toEqual([]);
     expect(story.scenes.find((x) => x.key === "a1-mid")!.opening!.text).toMatch(/locker/);
     expect(story.scenes.find((x) => x.key === "a1-late")!.opening!.text).toMatch(/tally marks/);
+    // Regression (the looker-screen and the first-timer, T7 r7, 2026-12-12): no things crowded round the shut end locker,
+    // and it stood behind his head. Things stand round it, and he stands left of the row.
+    for (const [w, h] of [[640, 400], [1280, 560]] as const) {
+      const drawn = art.standIn("scene/a1-mid")({ w, h });
+      const at = (who: string): number[] => [...drawn.matchAll(new RegExp(`data-who-painted="${who}" transform="translate\\(([\\d.]+) `, "g"))].map((m) => Number(m[1]) / w);
+      expect(at("player").length).toBe(1);
+      expect(at("player")[0]!).toBeLessThan(0.45);
+      const things = [...at("hall_moth"), ...at("drain_hands")];
+      expect(things.length).toBe(CROWD.length);
+      for (const x of things) expect(Math.abs(x - 0.83)).toBeLessThan(0.12);
+    }
+    expect(art.standIn("scene/a1-late")({ w: 640, h: 400 })).not.toContain("data-crowd");
   });
 
   // Regression (the lookers, T7 r2, 2026-12-11): the scenes drew Nan and Ruth as trapezoids and him as a code doll, and the

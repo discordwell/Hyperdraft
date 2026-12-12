@@ -49,6 +49,21 @@ function pressName(door: Door, caught: number, locks: boolean, bursts: boolean, 
 }
 
 /**
+ * The press of the door in force as the play disc's tooltip and its accessible name both say it: the press's name, or,
+ * with one setting offered, the door as its switch says it ("End turn: the door stays open"), and plain "End turn" over
+ * an empty pen. Regression (the looker-rules, T7 r5, 2026-12-12): under the Ceiling the switch said "Door stays open"
+ * and the forecast was titled "End turn: hold the door". Regression (the looker-screen, T7 r7, 2026-12-12): the title
+ * was mended and the disc's own name still said "End turn: hold the door"; both read this now.
+ */
+export function pressTitle(turn: PenTurn): string {
+  const plan = turn.plans[turn.door] ?? null;
+  if (plan === null) return "End turn";
+  if (turn.menu.length >= 2 || turn.door === "shut") return plan.name;
+  if (plan.bursts || turn.pen.bursts) return "End turn: the pen bursts";
+  return plan.name === "End turn" ? plan.name : "End turn: the door stays open";
+}
+
+/**
  * One door's press, read from core's `endTurnPlan`: who runs in and who the pot brings in (`ran`, `lured`), who is caught
  * as one cell (everything in the pen once it is shut or locks: those in it now and those that run in), who is held
  * (`held`), a burst, the lock, whether it clears the room (the fight ends before the things act), and the hits after it.
