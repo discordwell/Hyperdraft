@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T7"
   },
-  "at": "2026-12-12T07:01:48.238Z",
+  "at": "2026-12-12T10:07:32.341Z",
   "machine": {
     "mechanicsHash": "dffe5100fc8e8f50",
-    "contentHash": "c03cf9a8f85662d1",
-    "commit": "4a13432c47a4",
-    "load": 64.11
+    "contentHash": "9ddd321c47f96269",
+    "commit": "0bfcf16c7d98",
+    "load": 120.19
   },
   "plan": {
     "source": "yard/games/beast/bible/plan.ts",
@@ -121,9 +121,9 @@
         "acts": "none",
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
-        "contentHash": "c03cf9a8f85662d1",
-        "commit": "4a13432c47a4",
-        "load": 64.11
+        "contentHash": "9ddd321c47f96269",
+        "commit": "0bfcf16c7d98",
+        "load": 120.19
       },
       "faults": [
         {
@@ -206,35 +206,35 @@
         {
           "code": "art.screens",
           "path": "cells-1024x768.png",
-          "message": "figure band 18.5% edges, over the accepted screens' 12.1% at 1024 wide",
+          "message": "figure band 18.9% edges, over the accepted screens' 12.1% at 1024 wide",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "cells-1280x720.png",
-          "message": "figure band 18.0% edges, over the accepted screens' 11.4% at 1280 wide",
+          "message": "figure band 18.3% edges, over the accepted screens' 11.4% at 1280 wide",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "cells-1440x900.png",
-          "message": "figure band 16.5% edges, over the accepted screens' 11.2% at 1440 wide",
+          "message": "figure band 17.3% edges, over the accepted screens' 11.2% at 1440 wide",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "cells-1920x1080.png",
-          "message": "figure band 15.9% edges, over the accepted screens' 10.5% at 1920 wide",
+          "message": "figure band 16.3% edges, over the accepted screens' 10.5% at 1920 wide",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "cells-2560x1440.png",
-          "message": "figure band 15.6% edges, over the accepted screens' 10.7% at 2560 wide",
+          "message": "figure band 16.0% edges, over the accepted screens' 10.7% at 2560 wide",
           "row": "L57",
           "fix": null
         },
@@ -311,7 +311,7 @@
         {
           "code": "art.screens",
           "path": "run-2560x1440.png",
-          "message": "figure band 10.7% edges, over the accepted screens' 10.7% at 2560 wide",
+          "message": "figure band 10.8% edges, over the accepted screens' 10.7% at 2560 wide",
           "row": "L57",
           "fix": null
         },
@@ -393,7 +393,7 @@
           "fix": null
         }
       ],
-      "evidence": "beast's composed screens (final/gloss/screens)\npictures: 45 in the batch\nreferences: docs/yard/beast/style/references.json (the game's, named by its manifest's art)\nscreens: 25 composed screens, hues at least 3.83 (the least of the accepted screens), figure band at most their busiest at the same width (2560 wide 10.7%, 1920 wide 10.5%, 1440 wide 11.2%, 1280 wide 11.4%, 1024 wide 12.1%), strong colour at least 28.1% (the picked style's own kept screens); 25 of 25 out: fail\n  boss-1024x768.png: 4.76 hues, figure band 14.9% at 1024 wide (line 12.1%), strong colour 32.3%\n  boss-1280x720.png: 3.86 hues, figure band 16.1% at 1280 wide (line 11.4%), strong colour 29.5%\n  boss-1440x900.png: 4.25 hues, figure band 12.3% at 1440 wide (line 11.2%), strong colour 36.8%\n  boss-1920x1080.png: 4.20 hues, figure band 12.6% at 1920 wide (line 10.5%), strong colour 33.0%\n  boss-2560x1440.png: 4.18 hues, figure band 12.4% at 2560 wide (line 10.7%), strong colour 33.1%\n  caged-1024x768.png: 4.72 hues, figure band 13.2% at 1024 wide (line 12.1%), strong colour 34.2%\n  caged-1280x720.png: 3.45 hues, figure band 15.4% at 1280 wide (line 11.4%), strong colour 32.0%\n  caged-1440x900.png: 4.19 hues, figure band 13.0% at 1440 wide (line 11.2%), strong colour 38.8%\n  caged-1920x1080.png: 4.16 hues, figure band 13.3% at 1920 wide (line 10.5%), strong colour 34.8%\n  caged-2560x1440.png: 4.13 hues, figure band 13.3% at 2560 wide (line 10.7%), strong colour 34.9%\n  cells-1024x768.png: 5.28 hues, figure band 18.5% at 1024 wide (line 12.1%), strong colour 33.9%\n  cells-1280x720.png: 4.58 hues, figure band 18.0% at 1280 wide (line 11.4%), strong colour 31.2%\n  cells-1440x900.png: 4.98 hues, figure band 16.5% at 1440 wide (line 11.2%), strong colour 39.2%\n  cells-1920x1080.png: 4.96 hues, figure band 15.9% at 1920 wide (line 10.5%), strong colour 35.2%\n  cells-2560x1440.png: 4.98 hues, figure band 15.6% at 2560 wide (line 10.7%), strong colour 35.3%\n  eyes-1024x768.png: 4.89 hues, figure band 13.6% at 1024 wide (line 12.1%), strong colour 32.9%\n  eyes-1280x720.png: 3.66 hues, figure band 13.4% at 1280 wide (line 11.4%), strong colour 31.0%\n  eyes-1440x900.png: 4.35 hues, figure band 12.5% at 1440 wide (line 11.2%), strong colour 38.2%\n  eyes-1920x1080.png: 4.30 hues, figure band 12.3% at 1920 wide (line 10.5%), strong colour 34.3%\n  eyes-2560x1440.png: 4.28 hues, figure band 12.1% at 2560 wide (line 10.7%), strong colour 34.5%\n  run-1024x768.png: 4.34 hues, figure band 12.7% at 1024 wide (line 12.1%), strong colour 31.6%\n  run-1280x720.png: 4.96 hues, figure band 12.7% at 1280 wide (line 11.4%), strong colour 34.9%\n  run-1440x900.png: 4.92 hues, figure band 11.4% at 1440 wide (line 11.2%), strong colour 38.5%\n  run-1920x1080.png: 4.89 hues, figure band 10.9% at 1920 wide (line 10.5%), strong colour 34.3%\n  run-2560x1440.png: 4.83 hues, figure band 10.7% at 2560 wide (line 10.7%), strong colour 34.2%\nscenes: 20 scenes, hues at least 4.48 (the least of the picked style's own kept scenes), figure band at most the busiest accepted scene's at the same width (2560 wide 27.8%, 1920 wide 27.5%, 1440 wide 26.7%, 1280 wide 25.4%, 1024 wide 22.2%); 11 of 20 out: fail\n  scenes/act1-close-1024x768.png: 5.20 hues, figure band 21.3% at 1024 wide, strong colour 37.5%\n  scenes/act1-close-1280x720.png: 5.24 hues, figure band 20.4% at 1280 wide, strong colour 36.4%\n  scenes/act1-close-1440x900.png: 5.24 hues, figure band 20.8% at 1440 wide, strong colour 40.6%\n  scenes/act1-close-1920x1080.png: 5.28 hues, figure band 18.7% at 1920 wide, strong colour 36.4%\n  scenes/act1-close-2560x1440.png: 5.26 hues, figure band 18.9% at 2560 wide, strong colour 36.2%\n  scenes/intro-1-1024x768.png: 3.68 hues, figure band 17.4% at 1024 wide, strong colour 45.1%\n  scenes/intro-1-1280x720.png: 3.46 hues, figure band 16.7% at 1280 wide, strong colour 46.8%\n  scenes/intro-1-1440x900.png: 3.70 hues, figure band 16.7% at 1440 wide, strong colour 51.6%\n  scenes/intro-1-1920x1080.png: 3.69 hues, figure band 15.6% at 1920 wide, strong colour 46.4%\n  scenes/intro-1-2560x1440.png: 3.67 hues, figure band 15.8% at 2560 wide, strong colour 46.3%\n  scenes/intro-2-1024x768.png: 4.34 hues, figure band 12.4% at 1024 wide, strong colour 56.1%\n  scenes/intro-2-1280x720.png: 4.68 hues, figure band 12.6% at 1280 wide, strong colour 51.0%\n  scenes/intro-2-1440x900.png: 4.59 hues, figure band 12.0% at 1440 wide, strong colour 58.4%\n  scenes/intro-2-1920x1080.png: 4.56 hues, figure band 11.3% at 1920 wide, strong colour 52.5%\n  scenes/intro-2-2560x1440.png: 4.55 hues, figure band 11.3% at 2560 wide, strong colour 52.4%\n  scenes/intro-3-1024x768.png: 3.92 hues, figure band 12.8% at 1024 wide, strong colour 40.7%\n  scenes/intro-3-1280x720.png: 3.90 hues, figure band 12.8% at 1280 wide, strong colour 38.8%\n  scenes/intro-3-1440x900.png: 3.97 hues, figure band 12.4% at 1440 wide, strong colour 43.3%\n  scenes/intro-3-1920x1080.png: 3.95 hues, figure band 11.2% at 1920 wide, strong colour 38.9%\n  scenes/intro-3-2560x1440.png: 3.94 hues, figure band 11.3% at 2560 wide, strong colour 38.9%"
+      "evidence": "beast's composed screens (final/gloss/screens)\npictures: 45 in the batch\nreferences: docs/yard/beast/style/references.json (the game's, named by its manifest's art)\nscreens: 25 composed screens, hues at least 3.83 (the least of the accepted screens), figure band at most their busiest at the same width (2560 wide 10.7%, 1920 wide 10.5%, 1440 wide 11.2%, 1280 wide 11.4%, 1024 wide 12.1%), strong colour at least 28.1% (the picked style's own kept screens); 25 of 25 out: fail\n  boss-1024x768.png: 4.76 hues, figure band 14.9% at 1024 wide (line 12.1%), strong colour 32.3%\n  boss-1280x720.png: 3.86 hues, figure band 16.1% at 1280 wide (line 11.4%), strong colour 29.5%\n  boss-1440x900.png: 4.25 hues, figure band 12.3% at 1440 wide (line 11.2%), strong colour 36.8%\n  boss-1920x1080.png: 4.20 hues, figure band 12.6% at 1920 wide (line 10.5%), strong colour 33.0%\n  boss-2560x1440.png: 4.18 hues, figure band 12.4% at 2560 wide (line 10.7%), strong colour 33.1%\n  caged-1024x768.png: 4.72 hues, figure band 13.2% at 1024 wide (line 12.1%), strong colour 34.2%\n  caged-1280x720.png: 3.45 hues, figure band 15.4% at 1280 wide (line 11.4%), strong colour 32.0%\n  caged-1440x900.png: 4.19 hues, figure band 13.0% at 1440 wide (line 11.2%), strong colour 38.8%\n  caged-1920x1080.png: 4.16 hues, figure band 13.3% at 1920 wide (line 10.5%), strong colour 34.8%\n  caged-2560x1440.png: 4.13 hues, figure band 13.3% at 2560 wide (line 10.7%), strong colour 34.9%\n  cells-1024x768.png: 5.32 hues, figure band 18.9% at 1024 wide (line 12.1%), strong colour 33.6%\n  cells-1280x720.png: 4.70 hues, figure band 18.3% at 1280 wide (line 11.4%), strong colour 30.8%\n  cells-1440x900.png: 5.04 hues, figure band 17.3% at 1440 wide (line 11.2%), strong colour 38.9%\n  cells-1920x1080.png: 5.05 hues, figure band 16.3% at 1920 wide (line 10.5%), strong colour 34.7%\n  cells-2560x1440.png: 5.04 hues, figure band 16.0% at 2560 wide (line 10.7%), strong colour 34.9%\n  eyes-1024x768.png: 4.89 hues, figure band 13.6% at 1024 wide (line 12.1%), strong colour 32.9%\n  eyes-1280x720.png: 3.66 hues, figure band 13.4% at 1280 wide (line 11.4%), strong colour 31.0%\n  eyes-1440x900.png: 4.35 hues, figure band 12.5% at 1440 wide (line 11.2%), strong colour 38.2%\n  eyes-1920x1080.png: 4.30 hues, figure band 12.3% at 1920 wide (line 10.5%), strong colour 34.3%\n  eyes-2560x1440.png: 4.28 hues, figure band 12.1% at 2560 wide (line 10.7%), strong colour 34.5%\n  run-1024x768.png: 4.34 hues, figure band 12.7% at 1024 wide (line 12.1%), strong colour 31.6%\n  run-1280x720.png: 4.96 hues, figure band 12.7% at 1280 wide (line 11.4%), strong colour 34.9%\n  run-1440x900.png: 4.92 hues, figure band 11.4% at 1440 wide (line 11.2%), strong colour 38.5%\n  run-1920x1080.png: 4.89 hues, figure band 10.9% at 1920 wide (line 10.5%), strong colour 34.3%\n  run-2560x1440.png: 4.83 hues, figure band 10.8% at 2560 wide (line 10.7%), strong colour 34.2%\nscenes: 20 scenes, hues at least 4.48 (the least of the picked style's own kept scenes), figure band at most the busiest accepted scene's at the same width (2560 wide 27.8%, 1920 wide 27.5%, 1440 wide 26.7%, 1280 wide 25.4%, 1024 wide 22.2%); 11 of 20 out: fail\n  scenes/act1-close-1024x768.png: 5.20 hues, figure band 21.3% at 1024 wide, strong colour 37.5%\n  scenes/act1-close-1280x720.png: 5.24 hues, figure band 20.4% at 1280 wide, strong colour 36.4%\n  scenes/act1-close-1440x900.png: 5.24 hues, figure band 20.8% at 1440 wide, strong colour 40.6%\n  scenes/act1-close-1920x1080.png: 5.28 hues, figure band 18.7% at 1920 wide, strong colour 36.4%\n  scenes/act1-close-2560x1440.png: 5.26 hues, figure band 18.9% at 2560 wide, strong colour 36.2%\n  scenes/intro-1-1024x768.png: 3.68 hues, figure band 17.4% at 1024 wide, strong colour 45.1%\n  scenes/intro-1-1280x720.png: 3.46 hues, figure band 16.7% at 1280 wide, strong colour 46.8%\n  scenes/intro-1-1440x900.png: 3.70 hues, figure band 16.7% at 1440 wide, strong colour 51.6%\n  scenes/intro-1-1920x1080.png: 3.69 hues, figure band 15.6% at 1920 wide, strong colour 46.4%\n  scenes/intro-1-2560x1440.png: 3.67 hues, figure band 15.8% at 2560 wide, strong colour 46.3%\n  scenes/intro-2-1024x768.png: 4.34 hues, figure band 12.4% at 1024 wide, strong colour 56.1%\n  scenes/intro-2-1280x720.png: 4.68 hues, figure band 12.6% at 1280 wide, strong colour 51.0%\n  scenes/intro-2-1440x900.png: 4.59 hues, figure band 12.0% at 1440 wide, strong colour 58.4%\n  scenes/intro-2-1920x1080.png: 4.56 hues, figure band 11.3% at 1920 wide, strong colour 52.5%\n  scenes/intro-2-2560x1440.png: 4.55 hues, figure band 11.3% at 2560 wide, strong colour 52.4%\n  scenes/intro-3-1024x768.png: 3.92 hues, figure band 12.8% at 1024 wide, strong colour 40.7%\n  scenes/intro-3-1280x720.png: 3.90 hues, figure band 12.8% at 1280 wide, strong colour 38.8%\n  scenes/intro-3-1440x900.png: 3.97 hues, figure band 12.4% at 1440 wide, strong colour 43.3%\n  scenes/intro-3-1920x1080.png: 3.95 hues, figure band 11.2% at 1920 wide, strong colour 38.9%\n  scenes/intro-3-2560x1440.png: 3.94 hues, figure band 11.3% at 2560 wide, strong colour 38.9%"
     },
     {
       "check": "content.card-words",
@@ -406,9 +406,9 @@
         "acts": "1-3",
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
-        "contentHash": "c03cf9a8f85662d1",
-        "commit": "4a13432c47a4",
-        "load": 64.11
+        "contentHash": "9ddd321c47f96269",
+        "commit": "0bfcf16c7d98",
+        "load": 120.19
       },
       "faults": [],
       "evidence": "66 card faces read (every card at tiers 0 to 1); the longest 29 words; 0 over 40"
@@ -423,9 +423,9 @@
         "acts": "none",
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
-        "contentHash": "c03cf9a8f85662d1",
-        "commit": "4a13432c47a4",
-        "load": 64.11
+        "contentHash": "9ddd321c47f96269",
+        "commit": "0bfcf16c7d98",
+        "load": 120.19
       },
       "faults": [],
       "evidence": "16974 pages: 33 card kinds in 25 places, each in hand, laid or played, and offered, at two sizes; 0 pages failed"
@@ -440,9 +440,9 @@
         "acts": "none",
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
-        "contentHash": "c03cf9a8f85662d1",
-        "commit": "4a13432c47a4",
-        "load": 64.11
+        "contentHash": "9ddd321c47f96269",
+        "commit": "0bfcf16c7d98",
+        "load": 120.19
       },
       "entries": [],
       "evidence": "33 card kinds read from the engine's words, 0 played by the chassis's own play; 33 card kinds drawn, 31 with their place once the turn has ended; no look-alike pair"
@@ -457,9 +457,9 @@
         "acts": "none",
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
-        "contentHash": "c03cf9a8f85662d1",
-        "commit": "4a13432c47a4",
-        "load": 64.11
+        "contentHash": "9ddd321c47f96269",
+        "commit": "0bfcf16c7d98",
+        "load": 120.19
       },
       "faults": [],
       "evidence": "16974 pages: 33 card kinds in 25 places, each in hand, laid or played, and offered, at two sizes; 153 claims read, 153 held to the engine's step, 0 not, 0 unread"
@@ -467,39 +467,39 @@
     {
       "check": "research.entries-list",
       "state": "pass",
-      "examined": 5070,
+      "examined": 5149,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
-        "contentHash": "c03cf9a8f85662d1",
-        "commit": "4a13432c47a4",
-        "load": 64.11
+        "contentHash": "9ddd321c47f96269",
+        "commit": "0bfcf16c7d98",
+        "load": 120.19
       },
-      "evidence": "5070 runs of words from yard/games/beast/bible, yard/games/beast/content, yard/games/beast/client, held to 107 entries of docs/yard/beast/research: no hit"
+      "evidence": "5149 runs of words from yard/games/beast/bible, yard/games/beast/content, yard/games/beast/client, held to 107 entries of docs/yard/beast/research: no hit"
     },
     {
       "check": "research.names-list",
       "state": "pass",
-      "examined": 5070,
+      "examined": 5149,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
-        "contentHash": "c03cf9a8f85662d1",
-        "commit": "4a13432c47a4",
-        "load": 64.11
+        "contentHash": "9ddd321c47f96269",
+        "commit": "0bfcf16c7d98",
+        "load": 120.19
       },
       "entries": [
         {
           "path": "yard/games/beast/content/fights.ts:105: Augie Sloane, the ex-cop detective (a YARD game: Her Mark, the first game (id four-dollars), house-2); use instead: beast's own hero, the Beast"
         }
       ],
-      "evidence": "5070 runs of words from yard/games/beast/bible, yard/games/beast/content, yard/games/beast/client, held to 263 rows of docs/yard/beast/research: 1 hit"
+      "evidence": "5149 runs of words from yard/games/beast/bible, yard/games/beast/content, yard/games/beast/client, held to 263 rows of docs/yard/beast/research: 1 hit"
     },
     {
       "check": "screen.clipping",
@@ -511,9 +511,9 @@
         "acts": "none",
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
-        "contentHash": "c03cf9a8f85662d1",
-        "commit": "4a13432c47a4",
-        "load": 64.11
+        "contentHash": "9ddd321c47f96269",
+        "commit": "0bfcf16c7d98",
+        "load": 120.19
       },
       "faults": [
         {
@@ -720,7 +720,7 @@
           "fix": "draw the card with the shell's Card, whose fit reads its words' width as well as their height; else give the face more room"
         }
       ],
-      "evidence": "535 pages (107 frames at 5 sizes), client build d7c5d4788ff6, walker f604c17d1770; 29 faults on 19 pages; 35 pages drawn with Names on read too"
+      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker f604c17d1770; 29 faults on 19 pages; 35 pages drawn with Names on read too"
     },
     {
       "check": "screen.covered",
@@ -732,12 +732,12 @@
         "acts": "none",
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
-        "contentHash": "c03cf9a8f85662d1",
-        "commit": "4a13432c47a4",
-        "load": 64.11
+        "contentHash": "9ddd321c47f96269",
+        "commit": "0bfcf16c7d98",
+        "load": 120.19
       },
       "entries": [],
-      "evidence": "535 pages, client build d7c5d4788ff6, walker f604c17d1770; no control under another (advisory: a list, it blocks nothing)"
+      "evidence": "535 pages, client build 1fe893c933ef, walker f604c17d1770; no control under another (advisory: a list, it blocks nothing)"
     },
     {
       "check": "screen.dress",
@@ -749,12 +749,12 @@
         "acts": "none",
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
-        "contentHash": "c03cf9a8f85662d1",
-        "commit": "4a13432c47a4",
-        "load": 64.11
+        "contentHash": "9ddd321c47f96269",
+        "commit": "0bfcf16c7d98",
+        "load": 120.19
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build d7c5d4788ff6, walker f604c17d1770; no fault; 535 pages drawn on the shell: 4305 dress parts and 910 lines said over a stage read; 0 pages of a game's own client, which has no frame"
+      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker f604c17d1770; no fault; 535 pages drawn on the shell: 4305 dress parts and 910 lines said over a stage read; 0 pages of a game's own client, which has no frame"
     },
     {
       "check": "screen.figure-size",
@@ -766,12 +766,12 @@
         "acts": "none",
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
-        "contentHash": "c03cf9a8f85662d1",
-        "commit": "4a13432c47a4",
-        "load": 64.11
+        "contentHash": "9ddd321c47f96269",
+        "commit": "0bfcf16c7d98",
+        "load": 120.19
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build d7c5d4788ff6, walker f604c17d1770; no fault; 355 fight pages read; the least tallest figure stands 28.9% of its screen's height (the line 20.8%)"
+      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker f604c17d1770; no fault; 355 fight pages read; the least tallest figure stands 28.9% of its screen's height (the line 20.8%)"
     },
     {
       "check": "screen.glyphs",
@@ -783,12 +783,12 @@
         "acts": "none",
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
-        "contentHash": "c03cf9a8f85662d1",
-        "commit": "4a13432c47a4",
-        "load": 64.11
+        "contentHash": "9ddd321c47f96269",
+        "commit": "0bfcf16c7d98",
+        "load": 120.19
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build d7c5d4788ff6, walker f604c17d1770; no fault; 995 intent chips and 130 status chips read"
+      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker f604c17d1770; no fault; 995 intent chips and 130 status chips read"
     },
     {
       "check": "screen.hand-veiled",
@@ -800,12 +800,12 @@
         "acts": "none",
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
-        "contentHash": "c03cf9a8f85662d1",
-        "commit": "4a13432c47a4",
-        "load": 64.11
+        "contentHash": "9ddd321c47f96269",
+        "commit": "0bfcf16c7d98",
+        "load": 120.19
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build d7c5d4788ff6, walker f604c17d1770; no fault; 0 cards in reach read under a pending choice; 1555 cards in reach read on a play turn, the least shown 0.55"
+      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker f604c17d1770; no fault; 0 cards in reach read under a pending choice; 1555 cards in reach read on a play turn, the least shown 0.55"
     },
     {
       "check": "screen.harder-way",
@@ -817,12 +817,12 @@
         "acts": "none",
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
-        "contentHash": "c03cf9a8f85662d1",
-        "commit": "4a13432c47a4",
-        "load": 64.11
+        "contentHash": "9ddd321c47f96269",
+        "commit": "0bfcf16c7d98",
+        "load": 120.19
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build d7c5d4788ff6, walker f604c17d1770; no fault; 70 pages offer ways on; a harder way on 10 of them"
+      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker f604c17d1770; no fault; 70 pages offer ways on; a harder way on 10 of them"
     },
     {
       "check": "screen.intro-pictured",
@@ -834,12 +834,12 @@
         "acts": "none",
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
-        "contentHash": "c03cf9a8f85662d1",
-        "commit": "4a13432c47a4",
-        "load": 64.11
+        "contentHash": "9ddd321c47f96269",
+        "commit": "0bfcf16c7d98",
+        "load": 120.19
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build d7c5d4788ff6, walker f604c17d1770; no fault; the intro: 3 screens; words a screen 1: 28, 2: 19, 3: 14"
+      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker f604c17d1770; no fault; the intro: 3 screens; words a screen 1: 28, 2: 19, 3: 14"
     },
     {
       "check": "screen.map-shows-ahead",
@@ -851,12 +851,12 @@
         "acts": "none",
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
-        "contentHash": "c03cf9a8f85662d1",
-        "commit": "4a13432c47a4",
-        "load": 64.11
+        "contentHash": "9ddd321c47f96269",
+        "commit": "0bfcf16c7d98",
+        "load": 120.19
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build d7c5d4788ff6, walker f604c17d1770; no fault; 75 run pages declare the act's map; 1650 stops ahead read, 315 of them hidden on purpose (shown as unknown)"
+      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker f604c17d1770; no fault; 75 run pages declare the act's map; 1650 stops ahead read, 315 of them hidden on purpose (shown as unknown)"
     },
     {
       "check": "screen.pending-choice",
@@ -868,12 +868,12 @@
         "acts": "none",
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
-        "contentHash": "c03cf9a8f85662d1",
-        "commit": "4a13432c47a4",
-        "load": 64.11
+        "contentHash": "9ddd321c47f96269",
+        "commit": "0bfcf16c7d98",
+        "load": 120.19
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build d7c5d4788ff6, walker f604c17d1770; no fault; 0 pages with a pending choice; disabled and listed, not failed (they move nothing on): Undo (Undo) (395), Double or Nothing50 (Not enough prize money.) (5), Take a card out15 (Take a card out: 15 prize money) (5)"
+      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker f604c17d1770; no fault; 0 pages with a pending choice; disabled and listed, not failed (they move nothing on): Undo (Undo) (395), Double or Nothing50 (Not enough prize money.) (5), Take a card out15 (Take a card out: 15 prize money) (5)"
     },
     {
       "check": "screen.resize-sweep",
@@ -885,12 +885,12 @@
         "acts": "none",
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
-        "contentHash": "c03cf9a8f85662d1",
-        "commit": "4a13432c47a4",
-        "load": 64.11
+        "contentHash": "9ddd321c47f96269",
+        "commit": "0bfcf16c7d98",
+        "load": 120.19
       },
       "faults": [],
-      "evidence": "7 screens, 3566 frames, swept 1024x768 > 1280x720 > 1440x900 > 1920x1080 > 2560x1440 > 1024x768 at 2026-12-12T07:00:24.418Z, client build d7c5d4788ff6; no fault; live plants: resize-blank fails blank; resize-stale fails fresh; resize-jump fails jump"
+      "evidence": "7 screens, 3126 frames, swept 1024x768 > 1280x720 > 1440x900 > 1920x1080 > 2560x1440 > 1024x768 at 2026-12-12T09:42:16.319Z, client build 1fe893c933ef; no fault; live plants: resize-blank fails blank; resize-stale fails fresh; resize-jump fails jump"
     },
     {
       "check": "screen.scene-shown",
@@ -902,12 +902,12 @@
         "acts": "none",
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
-        "contentHash": "c03cf9a8f85662d1",
-        "commit": "4a13432c47a4",
-        "load": 64.11
+        "contentHash": "9ddd321c47f96269",
+        "commit": "0bfcf16c7d98",
+        "load": 120.19
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build d7c5d4788ff6, walker f604c17d1770; no fault; 4 scenes declared by row and at the acts' seams; 45 pages play one, 45 of them draw it"
+      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker f604c17d1770; no fault; 4 scenes declared by row and at the acts' seams; 45 pages play one, 45 of them draw it"
     },
     {
       "check": "screen.text-contrast",
@@ -919,12 +919,12 @@
         "acts": "none",
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
-        "contentHash": "c03cf9a8f85662d1",
-        "commit": "4a13432c47a4",
-        "load": 64.11
+        "contentHash": "9ddd321c47f96269",
+        "commit": "0bfcf16c7d98",
+        "load": 120.19
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build d7c5d4788ff6, walker f604c17d1770; no fault; the faintest text 3:1 (\"Like & subscribe\", fight @1024x768) against a floor of 2.5:1; 2360 of 26867 runs not measured (a colour not opaque, too small or covered to sample: the readers judge those, and words inside a canvas or a picture)"
+      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker f604c17d1770; no fault; the faintest text 3:1 (\"Like & subscribe\", fight @1024x768) against a floor of 2.5:1; 2211 of 26807 runs not measured (a colour not opaque, too small or covered to sample: the readers judge those, and words inside a canvas or a picture)"
     },
     {
       "check": "screen.text-size",
@@ -936,16 +936,16 @@
         "acts": "none",
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
-        "contentHash": "c03cf9a8f85662d1",
-        "commit": "4a13432c47a4",
-        "load": 64.11
+        "contentHash": "9ddd321c47f96269",
+        "commit": "0bfcf16c7d98",
+        "load": 120.19
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build d7c5d4788ff6, walker f604c17d1770; no fault; the smallest text by size: 1024x768 10.76 px (floor 8), 1280x720 10.09 px (floor 7.5), 1440x900 10.76 px (floor 8), 1920x1080 12.92 px (floor 9.5), 2560x1440 17.22 px (floor 13); with Names on (35 pages): 1024x768 10.79 px, 1280x720 10.12 px, 1440x900 10.79 px, 1920x1080 12.95 px, 2560x1440 17.27 px"
+      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker f604c17d1770; no fault; the smallest text by size: 1024x768 10.76 px (floor 8), 1280x720 10.09 px (floor 7.5), 1440x900 10.76 px (floor 8), 1920x1080 12.92 px (floor 9.5), 2560x1440 17.22 px (floor 13); with Names on (35 pages): 1024x768 10.79 px, 1280x720 10.12 px, 1440x900 10.79 px, 1920x1080 12.95 px, 2560x1440 17.27 px"
     },
     {
       "check": "screen.tip-every-control",
-      "state": "fail",
+      "state": "pass",
       "examined": 535,
       "stamp": {
         "player": "none",
@@ -953,1063 +953,12 @@
         "acts": "none",
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
-        "contentHash": "c03cf9a8f85662d1",
-        "commit": "4a13432c47a4",
-        "load": 64.11
+        "contentHash": "9ddd321c47f96269",
+        "commit": "0bfcf16c7d98",
+        "load": 120.19
       },
-      "faults": [
-        {
-          "code": "screen.tip-missing",
-          "path": "title @1024x768",
-          "message": "the control \"NEW RUN\" (move-on:new-run) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "title @1024x768",
-          "message": "the control \"SETTINGS\" (control:settings) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "title @1280x720",
-          "message": "the control \"NEW RUN\" (move-on:new-run) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "title @1280x720",
-          "message": "the control \"SETTINGS\" (control:settings) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "title @1440x900",
-          "message": "the control \"NEW RUN\" (move-on:new-run) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "title @1440x900",
-          "message": "the control \"SETTINGS\" (control:settings) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "title @1920x1080",
-          "message": "the control \"NEW RUN\" (move-on:new-run) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "title @1920x1080",
-          "message": "the control \"SETTINGS\" (control:settings) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "title @2560x1440",
-          "message": "the control \"NEW RUN\" (move-on:new-run) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "title @2560x1440",
-          "message": "the control \"SETTINGS\" (control:settings) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "title-settings @1024x768",
-          "message": "the control \"NEW RUN\" (move-on:new-run) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "title-settings @1024x768",
-          "message": "the control \"SETTINGS\" (control:settings) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "title-settings @1280x720",
-          "message": "the control \"NEW RUN\" (move-on:new-run) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "title-settings @1280x720",
-          "message": "the control \"SETTINGS\" (control:settings) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "title-settings @1440x900",
-          "message": "the control \"NEW RUN\" (move-on:new-run) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "title-settings @1440x900",
-          "message": "the control \"SETTINGS\" (control:settings) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "title-settings @1920x1080",
-          "message": "the control \"NEW RUN\" (move-on:new-run) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "title-settings @1920x1080",
-          "message": "the control \"SETTINGS\" (control:settings) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "title-settings @2560x1440",
-          "message": "the control \"NEW RUN\" (move-on:new-run) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "title-settings @2560x1440",
-          "message": "the control \"SETTINGS\" (control:settings) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight @1024x768",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight @1024x768",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight @1024x768",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~3) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight @1280x720",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight @1280x720",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight @1280x720",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~3) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight @1440x900",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight @1440x900",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight @1440x900",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~3) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight @1920x1080",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight @1920x1080",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight @1920x1080",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~3) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight @2560x1440",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight @2560x1440",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight @2560x1440",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~3) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-deck @1024x768",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-deck @1024x768",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-deck @1024x768",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~3) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-deck @1280x720",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-deck @1280x720",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-deck @1280x720",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~3) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-deck @1440x900",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-deck @1440x900",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-deck @1440x900",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~3) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-deck @1920x1080",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-deck @1920x1080",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-deck @1920x1080",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~3) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-deck @2560x1440",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-deck @2560x1440",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-deck @2560x1440",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~3) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-map @1024x768",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-map @1024x768",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-map @1024x768",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~3) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-map @1280x720",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-map @1280x720",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-map @1280x720",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~3) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-map @1440x900",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-map @1440x900",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-map @1440x900",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~3) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-map @1920x1080",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-map @1920x1080",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-map @1920x1080",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~3) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-map @2560x1440",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-map @2560x1440",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-map @2560x1440",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~3) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-aim @1024x768",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-aim @1024x768",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-aim @1024x768",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~3) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-aim @1280x720",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-aim @1280x720",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-aim @1280x720",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~3) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-aim @1440x900",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-aim @1440x900",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-aim @1440x900",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~3) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-aim @1920x1080",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-aim @1920x1080",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-aim @1920x1080",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~3) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-aim @2560x1440",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-aim @2560x1440",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "fight-aim @2560x1440",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~3) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "ending-won @1024x768",
-          "message": "the control \"CONTINUE\" (move-on:scene) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "ending-won @1280x720",
-          "message": "the control \"CONTINUE\" (move-on:scene) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "ending-won @1440x900",
-          "message": "the control \"CONTINUE\" (move-on:scene) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "ending-won @1920x1080",
-          "message": "the control \"CONTINUE\" (move-on:scene) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "ending-won @2560x1440",
-          "message": "the control \"CONTINUE\" (move-on:scene) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "ending-won-2 @1024x768",
-          "message": "the control \"CONTINUE\" (move-on:scene) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "ending-won-2 @1280x720",
-          "message": "the control \"CONTINUE\" (move-on:scene) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "ending-won-2 @1440x900",
-          "message": "the control \"CONTINUE\" (move-on:scene) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "ending-won-2 @1920x1080",
-          "message": "the control \"CONTINUE\" (move-on:scene) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "ending-won-2 @2560x1440",
-          "message": "the control \"CONTINUE\" (move-on:scene) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "ending-won-3 @1024x768",
-          "message": "the control \"TITLE SCREEN\" (move-on:title) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "ending-won-3 @1280x720",
-          "message": "the control \"TITLE SCREEN\" (move-on:title) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "ending-won-3 @1440x900",
-          "message": "the control \"TITLE SCREEN\" (move-on:title) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "ending-won-3 @1920x1080",
-          "message": "the control \"TITLE SCREEN\" (move-on:title) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "ending-won-3 @2560x1440",
-          "message": "the control \"TITLE SCREEN\" (move-on:title) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "ending-lost @1024x768",
-          "message": "the control \"TITLE SCREEN\" (move-on:title) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "ending-lost @1280x720",
-          "message": "the control \"TITLE SCREEN\" (move-on:title) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "ending-lost @1440x900",
-          "message": "the control \"TITLE SCREEN\" (move-on:title) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "ending-lost @1920x1080",
-          "message": "the control \"TITLE SCREEN\" (move-on:title) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "ending-lost @2560x1440",
-          "message": "the control \"TITLE SCREEN\" (move-on:title) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "example-1 @1024x768",
-          "message": "the control \"Surprise!\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "example-1 @1024x768",
-          "message": "the control \"Surprise!\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "example-1 @1024x768",
-          "message": "the control \"Surprise!\" (control:aim~3) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "example-1 @1280x720",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "example-1 @1280x720",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "example-1 @1280x720",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~3) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "example-1 @1440x900",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "example-1 @1440x900",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "example-1 @1440x900",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~3) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "example-1 @1920x1080",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "example-1 @1920x1080",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "example-1 @1920x1080",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~3) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "example-1 @2560x1440",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "example-1 @2560x1440",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "example-1 @2560x1440",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~3) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "cells-1 @1024x768",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "cells-1 @1024x768",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "cells-1 @1280x720",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "cells-1 @1280x720",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "cells-1 @1440x900",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "cells-1 @1440x900",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "cells-1 @1920x1080",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "cells-1 @1920x1080",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "cells-1 @2560x1440",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "cells-1 @2560x1440",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "burst-after @1024x768",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "burst-after @1024x768",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "burst-after @1280x720",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "burst-after @1280x720",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "burst-after @1440x900",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "burst-after @1440x900",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "burst-after @1920x1080",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "burst-after @1920x1080",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "burst-after @2560x1440",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "burst-after @2560x1440",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "boss @1024x768",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "boss @1024x768",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "boss @1024x768",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~3) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "boss @1280x720",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "boss @1280x720",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "boss @1280x720",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~3) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "boss @1440x900",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "boss @1440x900",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "boss @1440x900",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~3) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "boss @1920x1080",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "boss @1920x1080",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "boss @1920x1080",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~3) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "boss @2560x1440",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "boss @2560x1440",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~2) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        },
-        {
-          "code": "screen.tip-missing",
-          "path": "boss @2560x1440",
-          "message": "the control \"Surprise! Pick a thing. Fright\" (control:aim~3) anchors no tooltip: a hover on it says nothing of what it does",
-          "row": "B5.4-tip-every-control",
-          "fix": "give the control a tooltip that says what it does in a player's words: the shell's `useTip` spread on it, `tip` on ActionButton or UiButton, or `TipButton` (packages/shell/src/ui/Button.tsx)"
-        }
-      ],
-      "evidence": "535 pages (107 frames at 5 sizes), client build d7c5d4788ff6, walker f604c17d1770; 445 faults on 265 pages, the first 150 listed; 5085 controls read on 535 pages drawn on the shell; 0 pages of a game's own client, whose walker reads no tooltip"
+      "faults": [],
+      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker f604c17d1770; no fault; 5085 controls read on 535 pages drawn on the shell; 0 pages of a game's own client, whose walker reads no tooltip"
     },
     {
       "check": "screen.truth",
@@ -2021,12 +970,12 @@
         "acts": "none",
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
-        "contentHash": "c03cf9a8f85662d1",
-        "commit": "4a13432c47a4",
-        "load": 64.11
+        "contentHash": "9ddd321c47f96269",
+        "commit": "0bfcf16c7d98",
+        "load": 120.19
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build d7c5d4788ff6, walker f604c17d1770; no fault; 410 pages: 915 figures and 1680 controls with an action held to the state; 0 pages whose facts say nothing of the state; 125 pages held at a step's moment, read at their step's end"
+      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker f604c17d1770; no fault; 410 pages: 915 figures and 1680 controls with an action held to the state; 0 pages whose facts say nothing of the state; 125 pages held at a step's moment, read at their step's end"
     },
     {
       "check": "screen.words-at-rest",
@@ -2038,16 +987,16 @@
         "acts": "none",
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
-        "contentHash": "c03cf9a8f85662d1",
-        "commit": "4a13432c47a4",
-        "load": 64.11
+        "contentHash": "9ddd321c47f96269",
+        "commit": "0bfcf16c7d98",
+        "load": 120.19
       },
       "entries": [],
-      "evidence": "535 pages, client build d7c5d4788ff6, walker f604c17d1770; 0 over their screen's budget (advisory: a list, it blocks nothing)"
+      "evidence": "535 pages, client build 1fe893c933ef, walker f604c17d1770; 0 over their screen's budget (advisory: a list, it blocks nothing)"
     },
     {
       "check": "screen.words-at-rest-fight",
-      "state": "fail",
+      "state": "pass",
       "examined": 535,
       "stamp": {
         "player": "none",
@@ -2055,72 +1004,479 @@
         "acts": "none",
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
-        "contentHash": "c03cf9a8f85662d1",
-        "commit": "4a13432c47a4",
-        "load": 64.11
+        "contentHash": "9ddd321c47f96269",
+        "commit": "0bfcf16c7d98",
+        "load": 120.19
       },
-      "faults": [
-        {
-          "code": "screen.words-at-rest",
-          "path": "fight-hand-9 @1280x720",
-          "message": "33 words at rest on the fight screen, over 30: Act The Deep Cells subscribed Route Duck Lean on It Put Up Bars Surprise! Last to Leave Surprise! Read Me the Rules Lights Out Take Cover Door stays open END TURN Like subscribe",
-          "row": "L108",
-          "fix": "put the words behind a hover or turn them into a glyph and a number"
-        },
-        {
-          "code": "screen.words-at-rest",
-          "path": "fight-hand-9 @1440x900",
-          "message": "33 words at rest on the fight screen, over 30: Act The Deep Cells subscribed Route Duck Lean on It Put Up Bars Surprise! Last to Leave Surprise! Read Me the Rules Lights Out Take Cover Door stays open END TURN Like subscribe",
-          "row": "L108",
-          "fix": "put the words behind a hover or turn them into a glyph and a number"
-        },
-        {
-          "code": "screen.words-at-rest",
-          "path": "fight-hand-9 @1920x1080",
-          "message": "33 words at rest on the fight screen, over 30: Act The Deep Cells subscribed Route Duck Lean on It Put Up Bars Surprise! Last to Leave Surprise! Read Me the Rules Lights Out Take Cover Door stays open END TURN Like subscribe",
-          "row": "L108",
-          "fix": "put the words behind a hover or turn them into a glyph and a number"
-        },
-        {
-          "code": "screen.words-at-rest",
-          "path": "fight-hand-9 @2560x1440",
-          "message": "33 words at rest on the fight screen, over 30: Act The Deep Cells subscribed Route Duck Lean on It Put Up Bars Surprise! Last to Leave Surprise! Read Me the Rules Lights Out Take Cover Door stays open END TURN Like subscribe",
-          "row": "L108",
-          "fix": "put the words behind a hover or turn them into a glyph and a number"
-        }
-      ],
-      "evidence": "535 pages (107 frames at 5 sizes), client build d7c5d4788ff6, walker f604c17d1770; 4 faults on 4 pages; 355 fight pages, the most words at rest 33 against 30"
+      "faults": [],
+      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker f604c17d1770; no fault; 355 fight pages, the most words at rest 25 against 30"
     },
     {
       "check": "words.cold-read-list",
       "state": "fail",
-      "examined": 0,
+      "examined": 349,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
-        "contentHash": "c03cf9a8f85662d1",
-        "commit": "4a13432c47a4",
-        "load": 64.11
+        "contentHash": "9ddd321c47f96269",
+        "commit": "0bfcf16c7d98",
+        "load": 120.19
       },
-      "evidence": "0 model readers passed the cold read's calibration on these lines; 2 must decide. Run the reader stage (node harness/readers/stage.ts --game beast --question words)",
-      "faults": [
+      "faults": [],
+      "entries": [
         {
-          "code": "verdict.under-least",
-          "path": "",
-          "message": "examined 0 of a least of 1 (the plan: yard/games/beast/bible/plan.ts); a check that looked at too little has not passed",
-          "row": null,
-          "fix": null
+          "path": "title @1440x900: \"Like & shut the door\" (words on the screen: a heading, a button or a note): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "title @1440x900: \"Like & shut the door\" (words on the screen: a heading, a button or a note): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "title @1440x900: \"Every monster in the Site breaks out, you included, and you'd rather lock every one of ...\" (a line of the story): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "title-settings @1440x900: \"Close\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "new-run @1440x900: \"REGULAR: Play at normal difficulty.\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "intro @1440x900: \"Door stays open\" (words on the screen: a heading, a button or a note): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "intro @1440x900: \"The Beast\" (words on the screen: a heading, a button or a note): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "reward @1440x900: \"Health 65 of 70\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "reward @1440x900: \"subscribed\" (words on the screen: a heading, a button or a note): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "reward @1440x900: \"Every moth's in a cage, and they're all still looking at the light.\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "reward @1440x900: \"Every moth's in a cage, and they're all still looking at the light.\" (a line of the story) does not read cold (2 of 2 trusted readers): \"moth\" is not yet known; a person would say: Everyone's back in their cells, and they're all still staring at the way out."
+        },
+        {
+          "path": "reward @1440x900: \"Take Steel Bars\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "reward @1440x900: \"Take Turn It Up\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "reward @1440x900: \"Take A Week Goes By\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "reward @1440x900: \"Skip the card\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "run-1a @1440x900: \"Stores\" (words on the screen: a heading, a button or a note): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "run-1a @1440x900: \"Rest\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "run-1a @1440x900: \"Pays a trophy\" (words on the screen: a heading, a button or a note): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "run-1a @1440x900: \"You are here: Fight\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "scene-a1-home @1440x900: \"Nan\" (a name the game gives: a person, an enemy, a card, a place or a step): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "scene-a1-home-3 @1440x900: \"Then he'll be ahead of you all night. I've kept these for sixty years. Take one.\" (a line of the story) does not read cold (2 of 2 trusted readers): \"these\" is not yet known; a person would say: Then he'll be a step ahead of you all night. I've kept these sixty years. Go on, take one."
+        },
+        {
+          "path": "scene-a1-shut-out @1440x900: \"the Director\" (a name the game gives: a person, an enemy, a card, a place or a step): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "scene-a1-shut-out-2 @1440x900: \"She shut the shelter with me outside it.\" (a line of the story): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "scene-a1-shut-out-2 @1440x900: \"And you took the camera off the wall.\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "run-6a @1440x900: \"Go to the Stores\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "stores @1440x900: \"Hard rooms walked past: 1\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "stores @1440x900: \"Crowd Pleaser: At the start of your turn, each open dare fri\" (a button) does not read cold (2 of 2 trusted readers): nobody says it this way; \"dare\", \"fri\", \"loose\" is not yet known; a person would say: Crowd Pleaser: at the start of your turn, every open dare scares each loose monster by 1."
+        },
+        {
+          "path": "run-7c @1440x900: \"Crowd Pleaser\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "run-7c @1440x900: \"You are here: Stores\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "run-7c @1440x900: \"Waits ahead\" (words on the screen: a heading, a button or a note): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "reward-trophy @1440x900: \"It's in its cell, with every eye shut tight.\" (a line of the story): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "reward-trophy @1440x900: \"The Old Padlock: The first door you shut each fight leaves i\" (a button): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "reward-trophy @1440x900: \"Take The Old Padlock\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "reward-trophy @1440x900: \"The Bullhorn: The first Hype you gain each fight counts twic\" (a button) does not read cold (2 of 2 trusted readers): \"Hype\" is not yet known; a person would say: The Bullhorn: The first Hype you gain in each fight counts twice."
+        },
+        {
+          "path": "reward-trophy @1440x900: \"Take The Bullhorn\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "run-8c @1440x900: \"You are here: Hard fight\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "shop @1440x900: \"The Shop\" (words on the screen: a heading, a button or a note): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "shop @1440x900: \"Buy Squeeze In for 15\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "shop @1440x900: \"Buy Hype Man for 10\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "shop @1440x900: \"Double or Nothing50\" (a button) does not read cold (2 of 2 trusted readers): nobody says it this way; \"Double or Nothing\" is not yet known; a person would say: Buy Double or Nothing for 50"
+        },
+        {
+          "path": "shop @1440x900: \"Pick Surprise!\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "shop @1440x900: \"Pick Duck\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "shop @1440x900: \"Pick Steel Bars\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "shop @1440x900: \"Pick Read Me the Rules\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "shop @1440x900: \"Pick Wait For It\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "shop @1440x900: \"Pick A Prize Nobody Asked For\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "shop @1440x900: \"Pick Head Count\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "run-10a @1440x900: \"Go to the Read\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "read @1440x900: \"Upgrade Surprise!\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "read @1440x900: \"Upgrade Put Up Bars\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "read @1440x900: \"Upgrade Lean on It\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "read @1440x900: \"Upgrade Duck\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "read @1440x900: \"Upgrade Hello, Everybody!\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "read @1440x900: \"Upgrade Steel Bars\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "read @1440x900: \"Upgrade Wait For It\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "read @1440x900: \"Close the book\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "rest @1440x900: \"Forfeit owed: 7 health\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): nobody says it this way; \"Forfeit\" is not yet known; a person would say: You owe 7 health."
+        },
+        {
+          "path": "rest @1440x900: \"You are here: Rest\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "example-reward @1440x900: \"Mixed Bag: A cell of two kinds or more pays double.\" (a button) does not read cold (2 of 2 trusted readers): \"kinds\" is not yet known; a person would say: Mixed Bag: A cell holding two or more kinds of monster pays double."
+        },
+        {
+          "path": "example-reward @1440x900: \"Take Mixed Bag\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "trophy-taken @1440x900: \"Mixed Bag\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "trophy-taken @1440x900: \"Mixed Bag\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "trophy-taken @1440x900: \"Take Squeeze In\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "fight @1440x900: \"There are moths as big as dogs on my block,\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "fight @1440x900: \"You, health 70 of 70\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "fight @1440x900: \"Safe. Once it's in the pen, it will push on the bars with 6. While you hold the door, i...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): nobody says it this way; \"the pen\", \"hold the door\" is not yet known; a person would say: Safe for now. Once it's in the pen, it pushes on the bars with 6. If you hold the door, it knocks one bar off each turn."
+        },
+        {
+          "path": "fight @1440x900: \"Draw pile 5\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "fight @1440x900: \"Bars: 0. The pen holds as long as its bars are at least as strong as the push of what's...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): nobody says it this way; a person would say: Bars: 0. The pen holds only if its bars are at least as strong as the monster's push. If you hold the door, you'll have 0 bars next turn, and nothing is pushing yet."
+        },
+        {
+          "path": "fight @1440x900: \"Surprise!\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "fight @1440x900: \"Surprise!\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "fight @1440x900: \"Play Hello, Everybody!\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "fight @1440x900: \"Play Lean on It\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "scene-a1-mid @1440x900: \"Roll Into: it hits you for 6.\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): \"Roll Into\" is not yet known; a person would say: Roll Into: it hits you for 6."
+        },
+        {
+          "path": "scene-a1-mid @1440x900: \"Office Chair, Fright 0 out of 8\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "scene-a1-mid @1440x900: \"Drain Hands, Fright 0 out of 10\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "scene-a1-mid @1440x900: \"Euclid. Once it's in the pen, it will push on the bars with 7. While you hold the door,...\" (what a control says when the player points at it) fails by rule: a word of the game's period or trade in its own words to the player (\"Euclid\"): they stay plain"
+        },
+        {
+          "path": "scene-a1-mid @1440x900: \"Play Read Me the Rules\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "scene-a1-mid @1440x900: \"The pot: 0. When you end the turn, it pays a loose thing what it is still short of its ...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): nobody says it this way; \"the pot\", \"loose thing\", \"nerve\" is not yet known; a person would say: The pot is 0. When you end your turn, it gives the nearest loose monster whatever courage it still lacks, and that monster comes into the pen."
+        },
+        {
+          "path": "scene-a1-mid @1440x900: \"Hype: 0. A card that says \"gain Hype\" adds to it, and it lasts the fight. The cards tha...\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "scene-a1-late @1440x900: \"Swarm: it hits you 3 times, for 4 each.\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "scene-a1-late @1440x900: \"The Counting Man. Do not hide from it.\" (a line of the story): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "example-1 @1440x900: \"Keter. Once it's in the pen, it will push on the bars with 18. While you hold the door,...\" (what a control says when the player points at it) fails by rule: a word of the game's period or trade in its own words to the player (\"Keter\"): they stay plain"
+        },
+        {
+          "path": "example-1-scared @1440x900: \"Dare: shut the door on one by the end of next turn. Do it and you get 5 prize money. Mi...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): \"shut the door on one\" is not yet known; a person would say: Dare: shut the door on one monster by the end of next turn. Do it and you get 5 prize money. Miss it and you lose 7 health."
+        },
+        {
+          "path": "example-1-scared @1440x900: \"Runs into the pen when you end the turn\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "example-1-scared @1440x900: \"Safe. It runs into the pen when you end the turn, and pushes on the bars with 6. While ...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): nobody says it this way; \"6\" is not yet known; a person would say: Goes into the pen when you end the turn and pushes on the bars with 6 strength. While you hold the door shut, it breaks 1 bar every turn."
+        },
+        {
+          "path": "example-1-scared @1440x900: \"Bars: 10. The pen holds as long as its bars are at least as strong as the push of what'...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): nobody says it this way; \"a day chalked for each\" is not yet known; a person would say: Bars: 10. The pen holds while its bars are at least as many as the push from inside. If you hold the door, it will have 9 bars on your next turn, against a push of 6."
+        },
+        {
+          "path": "example-1-scared @1440x900: \"The door will be held when you end the turn\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "example-1-scared @1440x900: \"End turn: hold the door\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "example-1-laid @1440x900: \"Safe. It runs into the pen when you end the turn, and pushes on the bars with 7. That's...\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "example-2 @1440x900: \"Blink: it hits you for 4 in all. It's Shaken, and that takes a quarter off.\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "example-2 @1440x900: \"It's held in the pen, so on its turn it does nothing but knock 1 bar off, and you chalk...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): nobody says it this way; a person would say: While it's held in the pen, it does nothing on its turn except knock 1 bar off, and each bar it knocks off adds a day chalked on the door."
+        },
+        {
+          "path": "example-2 @1440x900: \"Safe. In the pen, it pushes on the bars with 7. That's 6 for its kind, 1 more for being...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): nobody says it this way; a person would say: Penned: this one can't hurt you. Its push against the bars is 7 (6 for its kind, plus 1 because it's frightened past its nerve). While you hold the door, it breaks 1 bar each turn."
+        },
+        {
+          "path": "example-2-laid @1440x900: \"Locked up when you end the turn\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "example-2-laid @1440x900: \"Bars: 25. The pen holds as long as its bars are at least as strong as the push of what'...\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "example-2-laid @1440x900: \"Hold the door\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): a name, place or word in it is not yet known; a person would say: Hold the door shut (or \"Keep the cell shut this turn\"), so it's clear what pressing it does."
+        },
+        {
+          "path": "example-2-laid @1440x900: \"End turn: shut the door on one\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "example-2-laid @1440x900: \"The door will be shut when you end the turn\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "example-3 @1440x900: \"I'm right here!\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "example-3 @1440x900: \"Glare: it hits you for 10 in all. It's Shaken, and that takes a quarter off.\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "example-3 @1440x900: \"Cells locked this fight: 1. Things locked up in them: 1.\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "example-4-laid @1440x900: \"Keter. It runs into the pen when you end the turn, and pushes on the bars with 23. That...\" (what a control says when the player points at it) fails by rule: a word of the game's period or trade in its own words to the player (\"Keter\"): they stay plain"
+        },
+        {
+          "path": "cells-1 @1440x900: \"Dive at the Light: it hits you for 5 in all. It's Shaken, and that takes a quarter off.\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "cells @1440x900: \"Safe. In the pen, it pushes on the bars with 6. While you hold the door, it knocks 1 ba...\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "burst-forecast @1440x900: \"Batter: it hits you for 6 in all. Its Fright is at half its nerve, so it will be Shaken...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): far more than anyone would say here at once; \"Riled 3\" is not yet known; a person would say: Batter: 6 damage in total. It's at half fright, so it hits for a quarter less, but when the pen opens at end of turn it gets +3 on each hit."
+        },
+        {
+          "path": "burst-forecast @1440x900: \"The pen breaks open\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "burst-forecast @1440x900: \"The pen will burst when you end the turn, so the door can't be shut.\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "burst-forecast @1440x900: \"End turn: the pen bursts\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "burst @1440x900: \"Riled 3. A burst at the press lets it out riled, and each of its hits that turn lands h...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): nobody says it this way; \"the press\" is not yet known; a person would say: Riled 3: this enemy hits 3 harder this turn. Each time you break one out of a crowd, it gets riled, and each time is worse than the last."
+        },
+        {
+          "path": "burst-after @1440x900: \"The pen has burst once. Each time it bursts, everything in it gets out riled and hits h...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): nobody says it this way; a person would say: The pen has burst once. Every time it bursts, whatever's inside comes out angrier and hits harder. Next time, they'll hit twice as hard."
+        },
+        {
+          "path": "monitor-shuts @1440x900: \"Hey. That's my job.\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "monitor-shuts @1440x900: \"Hey. That's my job.\" (a line of the story): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "monitor-shuts @1440x900: \"Shut the Door: it hits you for 13 in all. It's Shaken, and that takes a quarter off.\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "monitor-shuts @1440x900: \"Shuts the door. Shut the Door: shuts the door as your next turn ends, catching whatever...\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): nobody says it this way; a person would say: Shut the door when your next turn ends, trapping whatever is inside the bars."
+        },
+        {
+          "path": "monitor-shuts @1440x900: \"It's held in the pen, so on its turn it does nothing but knock 2 bars off, and you chal...\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "monitor-shuts @1440x900: \"Night Guard, Fright 20 out of 14\" (what a control says when the player points at it) does not read cold (2 of 2 trusted readers): nobody says it this way; a person would say: Night Guard, Fright 20 of 14: 6 past full."
+        },
+        {
+          "path": "monitor-shuts @1440x900: \"Euclid. In the pen, it pushes on the bars with 14. That's 8 for its kind, 6 more for be...\" (what a control says when the player points at it) fails by rule: a word of the game's period or trade in its own words to the player (\"Euclid\"): they stay plain"
+        },
+        {
+          "path": "monitor-shut @1440x900: \"Patrol: it hits you for 10 in all. It's Shaken, and that takes a quarter off.\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "boss @1440x900: \"with its face to the wall, and it's nearly done.\" (a line of the story): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "boss @1440x900: \"Ready or Not: it gives itself 2 Counted. Counted: every hit lands harder by the count, ...\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "boss @1440x900: \"The Counting Man, Fright 0 out of 68\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "boss-2 @1440x900: \"The Counting Man\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "boss-2 @1440x900: \"Seek: it hits you for 19 in all. It's Counted 2, and that adds 2 to each hit.\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "boss-2 @1440x900: \"Counted 2. Every hit lands harder by the count, which never comes down.\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "fight-hand-9 @1440x900: \"Play Lights Out\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "encounter-beast_chairs @1440x900: \"side by side.\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-beast_coat_rack @1440x900: \"Hidden. Its next move is hidden.\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "encounter-beast_coat_rack @1440x900: \"Hiding\" (what a control says when the player points at it): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-beast_coat_rack @1440x900: \"Hiding\" (what a control says when the player points at it): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "encounter-beast_drain @1440x900: \"out of the drain in my floor,\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-beast_drains @1440x900: \"and they all move together, like one animal.\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-beast_drains @1440x900: \"and they all move together, like one animal.\" (a line of the story): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "encounter-beast_fire_door @1440x900: \"in one of them.\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-beast_guards @1440x900: \"Two night guards have come round the corner with nets,\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-beast_mirror @1440x900: \"I'm already locked in a cell.\" (a line of the story): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "encounter-beast_padded @1440x900: \"very softly.\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-beast_prizes @1440x900: \"This cupboard's full of things nobody wanted: forty left shoes,\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-beast_prizes @1440x900: \"a box of keys to nothing,\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-beast_prizes @1440x900: \"and a cup for second place.\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-beast_showers @1440x900: \"and grey hands are coming up through the plugholes.\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "encounter-beast_years @1440x900: \"At the back of the old wing\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "ending-won @1440x900: \"Keter means it gets out. You keep putting things in.\" (a line of the story): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "ending-won-2 @1440x900: \"Not him. Please, not him.\" (a line of the story): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "ending-won-2 @1440x900: \"The Thing from the Bottom\" (a line of the story): no verdict: the trusted readers split 1 to 1"
+        },
+        {
+          "path": "ending-lost @1440x900: \"Incident closed.\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "ending-lost @1440x900: \"The Beast is back in his cell.\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "ending-lost @1440x900: \"This time it has a lock.\" (a line of the story): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
+        },
+        {
+          "path": "scene:beast_padded: \"Something's tapping inside the wall of this empty cell, very softly. It wants to know i...\" (a line of the story, spoken, augie) does not read cold (2 of 2 trusted readers): \"augie\" is not yet known; a person would say: Something's tapping inside the wall of this empty cell, very softly. It wants to know if it can have the one with the felt on the walls."
+        },
+        {
+          "path": "scene:beast_prizes: \"This cupboard's full of things nobody wanted: forty left shoes, a box of keys to nothin...\" (a line of the story, spoken, augie): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
         }
-      ]
+      ],
+      "evidence": "349 lines on the route (107 recorded pages at 1440x900, client build 1fe893c933ef, walker f604c17d1770; the telling, on one dealt run (seed 1): 9 scenes), 349 in the sample; 275 read by 2 or more of 2 trusted readers (claude-opus@677d17a228, claude-sonnet@9b9e38a4d3); 74 not passed, 74 the readers would cut, 0 the owner's kept; advisory: a list, it blocks nothing"
     }
   ],
   "refused": [],
   "blocking": [
-    "screen.clipping",
-    "screen.tip-every-control",
-    "screen.words-at-rest-fight"
+    "screen.clipping"
   ]
 }

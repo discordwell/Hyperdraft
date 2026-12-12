@@ -1,0 +1,2863 @@
+{
+  "shape": "look-fix",
+  "game": "beast",
+  "stage": "T7",
+  "round": 5,
+  "part": 0,
+  "role": "look-fix",
+  "agents": [
+    {
+      "role": "looker",
+      "name": "looker-rules",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T7/r5/p0/looker-rules.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The cover, the intro and every screen say he is the Beast, an SCP who puts things in cages."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Read the intro's ninety-nine days, the days chalked on the door by held things and by A Week Goes By, and the won ending's 'Ninety-nine to go'."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "The intro's second and third pictures: every door opened, 'everybody back in'."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Played a whole run on the Site's plan as a roguelike, in his video's dress."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Read the card names in hand and on rewards (I Bet I Can, Hello Everybody!, Last to Leave, A Prize Nobody Asked For). No defect."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "Held the tone against the screens and the endings. No defect."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "No real name, logo or red on any screen. Things are caged, never killed. The credits wait on T1-credits."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "The mechanic draft's routes are T3's."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "The module's scales member is T4's."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T2 round 3's brief."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's scratch and treatment rules."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "END TURN is the play disc and keeps its words."
+        },
+        {
+          "id": "LN18",
+          "status": "taken",
+          "how": "The fight is framed as a video: the top bar's views, likes and subscribers, the camera, the subtitles."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "Things cower in idle and are caged with a tag. No new defect."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "The harness's carry-over rule."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Travelled the Site's plan with branching paths, scenes by row, the Stores with no fight."
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "Every stop's kind is marked ahead. Finding 9: 10a is titled Guard post under the Fight mark, and named rooms' tips run into the next sentence."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "The plan is drawn as the Site's floor plan with a title block and a key. A plotted course was kept through two Unknowns."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "The play button ends the turn and says END TURN. No real site's mark."
+        },
+        {
+          "id": "LN25",
+          "status": "taken",
+          "how": "The dress jokes (Like & subscribe, the counts) while every control says what it does."
+        },
+        {
+          "id": "LN26",
+          "status": "taken",
+          "how": "The fight reads as a video by its bar, its subtitles and its camera. Still partly met, as in round 4."
+        },
+        {
+          "id": "LN27",
+          "status": "taken",
+          "how": "'Like & subscribe' stands in chalk by the play disc."
+        },
+        {
+          "id": "LN28",
+          "status": "taken",
+          "how": "Not watched this round. Listed under Left."
+        },
+        {
+          "id": "LN29",
+          "status": "taken",
+          "how": "Checked references.json: last recorded in r1, which finding 5 notes beside LN160's re-record."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "A3's titles list."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "T3 round 2's brief."
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "T3 round 3's brief."
+        },
+        {
+          "id": "LN33",
+          "status": "taken",
+          "how": "The Hard rooms stand on rows 7 and 9 and are fought there."
+        },
+        {
+          "id": "LN34",
+          "status": "not mine",
+          "how": "The scenes' readings before the gate are the fixer's records. The band art.screens is open."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "Withdrawn (LN36). T3's."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "T4's panic path."
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "T5's tuning data."
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "T4's core contract."
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "A1's hard-room count."
+        },
+        {
+          "id": "LN40",
+          "status": "taken",
+          "how": "Row scenes, walked-past marks, trophies offered, the fanned hand and drawn cages all seen."
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "T5 round 3's fixer rule."
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "T5 round 4's brief."
+        },
+        {
+          "id": "LN43",
+          "status": "taken",
+          "how": "Fights end by their rules: each burst hits harder (the burst chip says so), and every fight I played ended."
+        },
+        {
+          "id": "LN44",
+          "status": "not mine",
+          "how": "A2's tuning data."
+        },
+        {
+          "id": "LN115",
+          "status": "not mine",
+          "how": "The pen's source for the strength measure is the module seat's. The live line still says 'Bleeding' (T7-pen-source)."
+        },
+        {
+          "id": "LN116",
+          "status": "taken",
+          "how": "Hand cards carry cost claims. The gate's page.says-true and page.every-card-renders pass."
+        },
+        {
+          "id": "LN119",
+          "status": "taken",
+          "how": "The call is told once, as the intro's third picture. The first row's scene (Nan) does not repeat it."
+        },
+        {
+          "id": "LN124",
+          "status": "taken",
+          "how": "'Prize money' and 'trophy' on screen, and 'it is shut in'. 'Relic:' remains in the live line (T7-relic-word)."
+        },
+        {
+          "id": "LN125",
+          "status": "not mine",
+          "how": "A1's. Nan still says 'Take one.' with nothing offered (T5-nan-take)."
+        },
+        {
+          "id": "LN126",
+          "status": "not mine",
+          "how": "G4's."
+        },
+        {
+          "id": "LN127",
+          "status": "taken",
+          "how": "screen.harder-way and screen.truth pass at the post-merge gate."
+        },
+        {
+          "id": "LN151",
+          "status": "taken",
+          "how": "art.screens is still a band at the post-merge gate (14.9% at 1024). Listed open."
+        },
+        {
+          "id": "LN152",
+          "status": "taken",
+          "how": "Over-frightened a moth to 18 of 8 against 2 bars: one burst, out at 4 of 8, no relapse."
+        },
+        {
+          "id": "LN155",
+          "status": "taken",
+          "how": "Played The Tenant on Regular. The owner's log is refused on this build (content hash; needs 3c759ab2). Read the class live instead."
+        },
+        {
+          "id": "LN153",
+          "status": "taken",
+          "how": "Duck is in every starter and the first hand. Its text, preview and the plate tip say it calms a thing past its nerve, and it did under the Ceiling."
+        },
+        {
+          "id": "LN154",
+          "status": "taken",
+          "how": "Finding 7: The One with the High Ceiling reintroduces walk-out-with-Fright-kept. It was escapable in play but no reading covers it."
+        },
+        {
+          "id": "LN156",
+          "status": "taken",
+          "how": "Half arm verified live, and the burst forecast says what it leaves. Finding 7: the Ceiling's short-pen forecast does not."
+        },
+        {
+          "id": "LN160",
+          "status": "taken",
+          "how": "Checked each part. kinds absent, handRow called with no rule, the client's own quiet and wells kept, the floor not re-recorded, and tips missing (findings 1, 2, 5)."
+        },
+        {
+          "id": "LN161",
+          "status": "not mine",
+          "how": "A1's. Dead Air's face says only 'Can never be removed.'"
+        }
+      ],
+      "found": [
+        {
+          "what": "screen.tip-every-control fails at this head (150 faults): aimed hand cards (client/fight.tsx:920 UiButton control=aim with no tip), the cover's NEW RUN and SETTINGS (client/cover.tsx:76,85), and the ending's CONTINUE and TITLE SCREEN show no tooltip when hovered. B5.4, LN160.",
+          "worst": 2,
+          "of": "gate"
+        },
+        {
+          "what": "screen.words-at-rest-fight fails at this head: fight-hand-9 shows nine names, 33 words over 30, at 1280 and up. client/table.tsx:315 handSlots calls handRow with no {wholeLeast 96, wholeMost 7} rule (LN160). If handRow's rule 1 still lays nine whole at full size, the shell needs an ask. L108.",
+          "worst": 2,
+          "of": "gate"
+        },
+        {
+          "what": "screen.clipping fails at this head (29). 25 faults are the hidden ':' in the shell's ThingOffer (Offer.tsx:24 UNSEEN, 1x1) on trophy offers. Nothing is cut on screen, and this needs an ask to the harness. 4 are 'A Week Goes By' 0.58-0.78 px past its box on the reward at 1920 and 2560. L140.",
+          "worst": 2,
+          "of": "gate"
+        },
+        {
+          "what": "At 1024 the Read page ('Make one card better') cuts I Bet I Can+'s title 'I' and the words 'lose' and 'per' at the card's left edge. Shot 59-read-ibet-zoom. Not in the gate's frames. L140.",
+          "worst": 2,
+          "of": "gate"
+        },
+        {
+          "what": "LN160's client half is not done. GameWords.kinds is absent, so a kind tag has no tooltip of its own. The client keeps its own PlayDisc quiet (fight.tsx:959) and its wells removal (fight.tsx:878). references.json has not been re-recorded since r1.",
+          "worst": 2,
+          "of": "gate"
+        },
+        {
+          "what": "The forfeit words ignore the Stunt Mat. The dare chip, the press forecast and the bar each say 7 health, but the engine takes the first landing forfeit for nothing (dare/index.ts:305-318). On the run's last fight the forecast names a next fight that does not exist, and the won ending's bar shows 7 owed. B5.29-page-says.",
+          "worst": 2,
+          "of": "gate"
+        },
+        {
+          "what": "The One with the High Ceiling (Hard trophy) brings back walk-out-with-Fright-kept, the 'stays' relapse (press.ts:216-248), and no reading covers it: r4's sweep had no trophies. In my play it was escapable (bars pile, Duck). Its short-pen forecast is titled 'HOLD THE DOOR' while the door reads 'Door stays open', and it does not say the thing walks back out. LN154, LN156(3).",
+          "worst": 2,
+          "of": "gate"
+        },
+        {
+          "what": "The dare forecast says nothing at a press that meets a dare without clearing the room. Boss turn 1, shut on two: the chip said 'Dare met' only on the next turn.",
+          "worst": 1,
+          "of": "gate"
+        },
+        {
+          "what": "Plan tips: named rooms run into the next sentence with no full stop ('The Night Shift's Lockers Click to plot...', 'Cell Nine Click to plot...'). Room 10a is titled 'Guard post' under the Fight mark, and the key has no Guard post. L20, LN22.",
+          "worst": 1,
+          "of": "gate"
+        },
+        {
+          "what": "Small words: the tip 'TAKE TAKE COVER'; 'Hall Moth 1 mends 4, to 4.' for a calm; at 1024 the Hall Monitor's caption wraps narrow and covers the Beast's fingers; Cell Nine's scene names the Counting Man, who is not in that fight; 'waiting further on' on the last fight; a hand of eight at 1024 fans into spines with no names (70 px in sight, against 72).",
+          "worst": 1,
+          "of": "gate"
+        }
+      ],
+      "open": [
+        {
+          "what": "art.screens band: the figure band holds 14.9% edges at 1024, over the accepted 12.1% (LN151).",
+          "worst": 2,
+          "ask": [],
+          "band": "art.screens"
+        },
+        {
+          "what": "Nan says 'Take one.' and nothing is offered.",
+          "worst": 1,
+          "ask": [
+            "T5-nan-take"
+          ],
+          "band": ""
+        },
+        {
+          "what": "A Hard fight's trophy offer has no leave.",
+          "worst": 1,
+          "ask": [
+            "T5-trophy-leave"
+          ],
+          "band": ""
+        },
+        {
+          "what": "'Gus is back in his locker' before Gus is met.",
+          "worst": 1,
+          "ask": [
+            "T5-gus-early"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The Tenant's lines name a man with a paper, but the room deals a moth.",
+          "worst": 1,
+          "ask": [
+            "T7-tenant-moth"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Rooms whose lines name what they do not deal (One Wish, Cell Nine's scene).",
+          "worst": 1,
+          "ask": [
+            "T7-room-lines"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The won ending's speaker is met cold.",
+          "worst": 1,
+          "ask": [
+            "T7-won-speaker"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The lost ending has no count of what was locked up.",
+          "worst": 1,
+          "ask": [
+            "T7-lost-cells"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The Rest and the travel after it happen in one step, off screen.",
+          "worst": 1,
+          "ask": [
+            "T7-rest-seen"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The pen's scare is told as 'loses 2 to Bleeding'.",
+          "worst": 1,
+          "ask": [
+            "T7-pen-source"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The live line says 'Relic:' for a trophy.",
+          "worst": 1,
+          "ask": [
+            "T7-relic-word"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Shaken's chip shows '1' for a status with no count.",
+          "worst": 1,
+          "ask": [
+            "T7-shaken-count"
+          ],
+          "band": ""
+        },
+        {
+          "what": "'loses 5 nerve left' and 'mends 4, to 4' health forms.",
+          "worst": 1,
+          "ask": [
+            "T7-health-forms"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Rarity pins stand over card titles.",
+          "worst": 1,
+          "ask": [
+            "T7-rarity-pin"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The bar's dress counts have no tooltips.",
+          "worst": 1,
+          "ask": [
+            "T7-dress-tips"
+          ],
+          "band": ""
+        },
+        {
+          "what": "A wrapped caption stands centred away from its speaker label.",
+          "worst": 1,
+          "ask": [
+            "T7-caption-wrap"
+          ],
+          "band": ""
+        },
+        {
+          "what": "No SCP credits in the client.",
+          "worst": 1,
+          "ask": [
+            "T1-credits"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "Did not run the gate, the loops or the cold read; read the post-merge gate's verdicts (07:01:48Z at 4a13432c).",
+        "The owner's run r-df8d1870 does not replay on this build (content hash; needs 3c759ab2); the burst was read live.",
+        "Did not watch the Counting Man's attack frames (LN28) or motion OFF this round.",
+        "Did not try a pending choice by click-to-aim (L100); the gate's screen.pending-choice passes.",
+        "No reading of any trophy against relapse (finding 7) was made; that is for the fixer or the harness."
+      ],
+      "decisions": [
+        {
+          "kind": "method",
+          "what": "Served a copy of the post-merge gate's build (4a13432c) from scratch",
+          "alternative": "Rebuild in the lane",
+          "evidence": "A looker writes nothing in the lane; this is the build the gate read",
+          "overrule": "Rebuild and play again"
+        },
+        {
+          "kind": "weight",
+          "what": "No finding weighs 4",
+          "alternative": "Weigh the High Ceiling relapse 4",
+          "evidence": "The burst no longer relapses; under the Ceiling I recovered in two turns (bars pile, Duck calms)",
+          "overrule": "Weigh finding 7 at 4"
+        },
+        {
+          "kind": "method",
+          "what": "Took The One with the High Ceiling on purpose to test the soft-lock class",
+          "alternative": "Take the trophy a reference player takes",
+          "evidence": "'The pen never bursts' is what a first-timer picks after a burst; r4's sweep read no trophies",
+          "overrule": "Ask for a sweep with each trophy instead"
+        },
+        {
+          "kind": "ownership",
+          "what": "Counted the gate's 25 trophy clip faults as the harness's (needing an ask)",
+          "alternative": "Count them as the lane's",
+          "evidence": "The ':' is the UNSEEN span in the shell's ThingOffer (Offer.tsx:24); nothing is cut on screen",
+          "overrule": "Mend it in the client"
+        },
+        {
+          "kind": "weight",
+          "what": "Weighed the Stunt Mat forfeit words at 2",
+          "alternative": "1",
+          "evidence": "Three page claims of 7 health that the engine does not take (B5.29-page-says)",
+          "overrule": "Weigh it 1"
+        }
+      ],
+      "tests": [],
+      "model_runs": 0
+    },
+    {
+      "role": "looker",
+      "name": "looker-screen",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T7/r5/p0/looker-screen.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "Checked that the title, intro and screens say he is the Beast, who lives to put things in cages."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Read the intro's ninety-nine days and the act close's 'day one, ninety-nine to go'."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "The intro's screens say every door opened and 'everybody back in'; a whole run locks things up."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Played a whole run on the Site's plan as a roguelike, in the video dress."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Card names in hand, rewards, Shop and Read seen (Last to Leave, A Prize Nobody Asked For, You Haven't Heard the Prize!). No screen defect."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "Held the tone against the scenes and endings; no screen defect."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "No real name, logo or red rounded box on any screen; the play disc is the made-up site's. Things are caged, never killed."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "The mechanic drafts' routes are T3's."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "The module's scales member is T4's contract."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "A T2 round note."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's scratch and treatment rules."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "The end-turn control is the play disc, keeps END TURN in words, with LIKE & SUBSCRIBE beside it, at all five sizes."
+        },
+        {
+          "id": "LN18",
+          "status": "taken",
+          "how": "Checked the video dress on every page; finding 15 (views and likes never move)."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "Read the won ending's exchange: the thing from the bottom begs 'Not him'."
+        },
+        {
+          "id": "LN20",
+          "status": "taken",
+          "how": "Held the slice to the earlier games' rows the brief lists (L20 to B5.29)."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Travelled the plan: spine rows, walked-past rooms marked, row scenes, a Shop, a Read, a Rest, the boss."
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "Every stop's kind and corridor shows ahead; a plotted course is kept after each fight. Finding 7 (room tips)."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "The plan is drawn as a sheet of the Site with a key, on which I plotted a course; checked at five sizes."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "The dress never passes for a control; END TURN keeps its words; the control check flags none."
+        },
+        {
+          "id": "LN25",
+          "status": "taken",
+          "how": "The dress jokes (subscribers, LIKE & SUBSCRIBE) while every control keeps its plain tooltip."
+        },
+        {
+          "id": "LN26",
+          "status": "taken",
+          "how": "Read the fight as a video at every size; finding 15 (only the subscriber count moves)."
+        },
+        {
+          "id": "LN27",
+          "status": "taken",
+          "how": "LIKE & SUBSCRIBE in his chalk stands by the play disc on every fight at every size."
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "The attack paintings are the style's; I did not capture the boss's attack frames this round."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "Recording the style's screens floor is the graphics seat's gate step, not a looker's."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "A3's titles list."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "A T3 round note."
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "A T3 round note."
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "T3's map rows; the plan I saw put Hard rooms on rows 7 to 9."
+        },
+        {
+          "id": "LN34",
+          "status": "not mine",
+          "how": "Recording scene readings is the graphics seat's gate step."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "Withdrawn T3 round brief."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "T4's module work."
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "T5's tuning data."
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "T4's core contract."
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "A1's map counts."
+        },
+        {
+          "id": "LN40",
+          "status": "taken",
+          "how": "Seen: row scenes drawn, walked-past marks, a relic offered, cages from the observation; the fan is finding 5."
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "T5's fixer rule."
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "A T5 round note."
+        },
+        {
+          "id": "LN43",
+          "status": "taken",
+          "how": "Cell Nine and every fight I entered ended by its rules; the lines and menu I read had no new screen defect."
+        },
+        {
+          "id": "LN44",
+          "status": "taken",
+          "how": "Finding 14: the boss cost 13 health and asked no choice on turns 2 to 5 (gameplay's, A2)."
+        },
+        {
+          "id": "LN115",
+          "status": "not mine",
+          "how": "The press's loseHp source is the module's, not on the screen."
+        },
+        {
+          "id": "LN116",
+          "status": "taken",
+          "how": "Every card I was dealt drew in hand, reward, Shop and Read with no blank page; the Prize card's missing Loud chip is finding 2."
+        },
+        {
+          "id": "LN119",
+          "status": "taken",
+          "how": "The call is told once, as intro screen 3, which leads straight into fight 1."
+        },
+        {
+          "id": "LN124",
+          "status": "taken",
+          "how": "The screen says prize money, trophy and ends; the plan passes its inks."
+        },
+        {
+          "id": "LN125",
+          "status": "not mine",
+          "how": "A1's content; Nan's 'Take one' with nothing offered is the known ask T5-nan-take."
+        },
+        {
+          "id": "LN126",
+          "status": "not mine",
+          "how": "G4's opening view and either-stop drawing."
+        },
+        {
+          "id": "LN127",
+          "status": "taken",
+          "how": "Each Hard room's tip says 'pays a trophy' and the trophy mark is drawn; finding 13 (mark reads as an hourglass at 1024)."
+        },
+        {
+          "id": "LN151",
+          "status": "taken",
+          "how": "Played round 4's build whole by mouse; art.screens is the fixer's."
+        },
+        {
+          "id": "LN152",
+          "status": "taken",
+          "how": "Replayed the owner's first turn in the Tenant on his seed: the burst calmed the moth to 4/8 and turn 2 caged it."
+        },
+        {
+          "id": "LN155",
+          "status": "taken",
+          "how": "Played the named instance: the Tenant, Hard, seed 3919102971, on this build; it is won now."
+        },
+        {
+          "id": "LN153",
+          "status": "taken",
+          "how": "Duck's text, plate tip and preview show the means on screen; used it to cage things past their nerve in four fights."
+        },
+        {
+          "id": "LN154",
+          "status": "taken",
+          "how": "No fight I entered trapped me; the harness part is ask T7-abandoned-run, not mine."
+        },
+        {
+          "id": "LN156",
+          "status": "taken",
+          "how": "Checked the forecast says what a burst leaves, and replayed the run's fight; finding 9 (the plate's moment number during a burst)."
+        },
+        {
+          "id": "LN160",
+          "status": "taken",
+          "how": "Findings 3 and 5: the new-run and title controls lack tooltips and the client still draws its own nameless fan at 1024."
+        },
+        {
+          "id": "LN161",
+          "status": "not mine",
+          "how": "A1's words and Cell Nine's rules; I saw Dead Air drawn with 'Can never be removed.'"
+        }
+      ],
+      "found": [
+        {
+          "what": "A card dealt or moved under the pointer stays raised with its forecast and its tooltip after the pointer leaves: first deal of 2A (Steel Bars) and 3A (Surprise!) entered from the plan, and 'PLAY LEAN ON IT' after Head Count's draw in the boss fight. Clears only by hovering on and off. Shots 24b, 24c, 32-3a, 80b.",
+          "worst": 2
+        },
+        {
+          "what": "You Haven't Heard the Prize! is Loud 1 but wears no Loud chip on any page or size (reward, hand, compact, fan, Read); on the Read page at 1024 no card shows its Loud chip. Shots 59-map-row8, 64-hover-prize, 69-read-sheet.",
+          "worst": 2
+        },
+        {
+          "what": "The new-run page's REGULAR, HARD, BACK and START anchor no tooltip at any size, and the gate's frames never reach that page, so screen.tip-every-control cannot see it (B5.4, LN160).",
+          "worst": 2
+        },
+        {
+          "what": "screen.clipping's 'words cut inside' faults on the trophy offer and Stores are the shell's hidden ': ' separator (packages/shell/src/ui/Offer.tsx UNSEEN, line 46, from the T7-offer-words answer e64d1ab42); no word is cut on screen. Needs an ask to the harness.",
+          "worst": 2
+        },
+        {
+          "what": "A hand of eight at 1024 is still nameless spines; the client draws its own fan instead of the shell's handRow (LN160, ask T7-fan-names answered). 8A, Cell Nine, boss.",
+          "worst": 2
+        },
+        {
+          "what": "A held thing's pen frame is narrower than the thing: a Rat Swarm has bars over a third of it, a moth's wings stand outside; the held-door picture carries a pink tick like the plates' 'runs in' tick. All five sizes.",
+          "worst": 1
+        },
+        {
+          "what": "Plan room tips run the scene name into the sentence ('Win a card. The Night Shift's Lockers Click to plot your course through it.', '... Cell Nine Click ...'); an open room's tip does not say a click goes there.",
+          "worst": 1
+        },
+        {
+          "what": "After TAKE A CARD OUT the deck row and take-out row vanish and LEAVE jumps 370 px up (718 to 348 at 1024), with no word of which card went; a buy moves the deck row 5 px.",
+          "worst": 1
+        },
+        {
+          "what": "During a burst's press the plate reads 7/8 with the +3 past-nerve mark for 2.2 s (neither 11 nor 4) and the pen strip keeps 8 / 9; the step tells 'mends 4, to 4' before 'The pen bursts'. Tenant, Hard, seed 3919102971.",
+          "worst": 1
+        },
+        {
+          "what": "Hits total reads '0 +?' while END TURN says the hidden-move chair runs in and the room clears (5A).",
+          "worst": 1
+        },
+        {
+          "what": "Compact faces leave out a main effect: A Week Goes By shows bars and Block but not days; Head Count and the Prize card show no chip.",
+          "worst": 1
+        },
+        {
+          "what": "With NAMES on, the hand's chips (Frighten, Loud, bars, Block) carry no names.",
+          "worst": 1
+        },
+        {
+          "what": "The Hard rooms' trophy mark reads as an hourglass at 1024 (about 10 px).",
+          "worst": 1
+        },
+        {
+          "what": "The boss fight's turns 2 to 5 asked no choice (play every card, hold the door) and cost 13 health; LN44's boss that does not threaten, gameplay lane (A2).",
+          "worst": 1
+        },
+        {
+          "what": "The view count (214) and likes (1) never move all run; only subscribers move (LN26).",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "A card dealt or moved under the pointer stays raised with forecast and tooltip after the pointer leaves (2A, 3A, Head Count's draw).",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Loud chip missing on You Haven't Heard the Prize! everywhere, and on every Read-page card at 1024.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "New-run page controls have no tooltips and no recorded frame reaches the page.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The shell's hidden ': ' separator in Offer.tsx trips screen.clipping on trophy and Stores offers; the fixer files an ask to the harness.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Nameless fanned spines for a hand of eight at 1024 until the client takes the shell's handRow (LN160).",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "A held thing's pen frame is narrower than wide figures, with a pink tick like the runs-in tick.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Plan room tips run the scene name into the sentence; open rooms do not say a click goes there.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "LEAVE jumps 370 px after a take-out; no word of which card went.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Burst press plate reads 7/8 +3 for 2.2 s; the calm is told before the burst.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Hits total '0 +?' while the forecast says the room clears.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Compact faces leave out days (A Week Goes By) and show no chip (Head Count, the Prize).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "With NAMES on, hand chips are unnamed.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Hard rooms' trophy mark reads as an hourglass at 1024.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The boss asks no choice on turns 2 to 5 and costs 13 health (gameplay, A2, LN44).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Views and likes never move in the video dress.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "Not reached: the Stores page, an Unknown that deals no fight, Indoor Voice in play, the forfeit chip.",
+        "The gate, the composed screens and art.screens were not read; those are the fixer's.",
+        "No whole run at 1440, 1920 or 2560; at those sizes I checked states only.",
+        "No asks filed: findings 3 and 4 name what the fixer should file to the harness."
+      ],
+      "decisions": [
+        {
+          "kind": "build",
+          "what": "Played the lane's build at 4a13432c (the head's code) from a copy in my scratch",
+          "alternative": "Wait for the round-5 fixer's build",
+          "evidence": "Lookers run before the fixer in this round; a copy writes nothing in the lane",
+          "overrule": "Rebuild at the fixer's head and replay act.py from the scratch folder"
+        },
+        {
+          "kind": "asks",
+          "what": "Filed no asks; the hidden-separator conflict and the new-run tooltips are named for the fixer to file",
+          "alternative": "Append asks to run/asks.jsonl",
+          "evidence": "The brief's Paths rule lets a looker write only its report and notes",
+          "overrule": "File them from findings 3 and 4"
+        },
+        {
+          "kind": "seed",
+          "what": "Used ?hooks&seed=3919102971&record=1 for the owner's soft-lock fight",
+          "alternative": "Random seeds only",
+          "evidence": "LN155 names the seed; the hooks page records with record=1 and the run replays with 0 refused",
+          "overrule": "Replay at random seeds"
+        },
+        {
+          "kind": "rating",
+          "what": "Rated nothing at 4; the stuck card at 2",
+          "alternative": "Rate the stuck card higher",
+          "evidence": "Every page could be left; both endings were reached",
+          "overrule": "Raise it in the result"
+        },
+        {
+          "kind": "sizes",
+          "what": "Played whole at 1024 and 1280 (Hard), checked states at all five sizes and at 1728x923",
+          "alternative": "Play whole runs at every size",
+          "evidence": "The brief names two play sizes",
+          "overrule": "Replay at 1440, 1920 and 2560"
+        }
+      ],
+      "tests": []
+    },
+    {
+      "role": "looker",
+      "name": "looker-first-timer",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T7/r5/p0/looker-first-timer.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "taken",
+          "how": "The intro and every screen say he is the Beast, who puts things in cages."
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "Read the intro's ninety-nine days and the days chalked on the door."
+        },
+        {
+          "id": "LN8",
+          "status": "taken",
+          "how": "Intro screens 2 and 3 say every door opened and 'everybody back in'."
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "Played two whole runs as a roguelike on the Site's plan."
+        },
+        {
+          "id": "LN10",
+          "status": "taken",
+          "how": "Card names read in hand, rewards and shop (Hello, Everybody!, I Bet I Can, Last to Leave, A Prize Nobody Asked For, The Unboxing)."
+        },
+        {
+          "id": "LN11",
+          "status": "taken",
+          "how": "Held the tone against the screens; the boss's attack still reads as a stomp (LN28, open from r4)."
+        },
+        {
+          "id": "LN12",
+          "status": "taken",
+          "how": "No real name, logo or brand on any screen; things are caged, never killed."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "The mechanic drafts' routes are T3's."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "The module's scales member is T4's contract."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "A T2 round note."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's scratch and treatment rules."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "END TURN is the play disc, keeps its words, with LIKE & SUBSCRIBE beside it."
+        },
+        {
+          "id": "LN18",
+          "status": "taken",
+          "how": "Checked the video dress (views, thumbs, subscribed) on every page."
+        },
+        {
+          "id": "LN19",
+          "status": "taken",
+          "how": "The close's 'Not him. Please, not him.' and the afraid idles seen."
+        },
+        {
+          "id": "LN20",
+          "status": "taken",
+          "how": "Read the build against earlier games' rows (map golden rule, no one-choice page, hidden intents, tooltips)."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "Travelled the Site's branching map on both runs."
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "Every stop's kind visible ahead; plotted a course and walked it."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "The map is drawn as the Site's plan sheet."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "The dress never acts as a control; the play button says END TURN."
+        },
+        {
+          "id": "LN25",
+          "status": "taken",
+          "how": "Dress jokes in the counts; every control says what it does."
+        },
+        {
+          "id": "LN26",
+          "status": "taken",
+          "how": "Read the fight as a video; round 4's finding stands, nothing new."
+        },
+        {
+          "id": "LN27",
+          "status": "taken",
+          "how": "LIKE & SUBSCRIBE stands by the play button in chalk."
+        },
+        {
+          "id": "LN28",
+          "status": "taken",
+          "how": "Watched the Counting Man's attack (104): still a stomp, not dreadful; listed as seen."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "The graphics seat's reference record, the fixer's."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "A3's titles list."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "A T3 round note."
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "A T3 round note."
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "T3's map rows."
+        },
+        {
+          "id": "LN34",
+          "status": "not mine",
+          "how": "The scene readings record before the gate, the fixer's."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "A withdrawn T3 brief."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "T4's module work."
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "T5's tuning rounds."
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "T4's contract note."
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "A1's map counts."
+        },
+        {
+          "id": "LN40",
+          "status": "taken",
+          "how": "Row scenes drawn (rows 3, 6, 10), walked-past marks, a trophy offered, cages restored on CONTINUE."
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "T5's fixer rule; the walked-past consequence noted as seen."
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "A T5 round note."
+        },
+        {
+          "id": "LN43",
+          "status": "taken",
+          "how": "Played Cell Nine on Regular and Hard: each ended in 2 turns; the burst chip says the next burst hits twice as hard."
+        },
+        {
+          "id": "LN44",
+          "status": "not mine",
+          "how": "A2's tuning data; my flat-fight and dead-reward readings are in the report as data."
+        },
+        {
+          "id": "LN115",
+          "status": "not mine",
+          "how": "The module's source naming for the strength measure."
+        },
+        {
+          "id": "LN116",
+          "status": "taken",
+          "how": "Checked every END TURN forecast against what the step did (bursts, holds, shuts, dares): all matched."
+        },
+        {
+          "id": "LN119",
+          "status": "taken",
+          "how": "The call is told once, on intro screen 3; Nan's scene does not repeat it."
+        },
+        {
+          "id": "LN124",
+          "status": "taken",
+          "how": "Screens say prize money and trophy; the narration still says 'Relic:' (finding 11, ask T7-relic-word)."
+        },
+        {
+          "id": "LN125",
+          "status": "not mine",
+          "how": "A1's opening choice; Nan's 'Take one.' with nothing offered seen (039)."
+        },
+        {
+          "id": "LN126",
+          "status": "not mine",
+          "how": "G4's reward and map pages."
+        },
+        {
+          "id": "LN127",
+          "status": "not mine",
+          "how": "Round 2's gate, superseded by LN151."
+        },
+        {
+          "id": "LN151",
+          "status": "taken",
+          "how": "Played round 4's build whole, title to ending on both difficulties; the band probe is the fixer's."
+        },
+        {
+          "id": "LN152",
+          "status": "taken",
+          "how": "Made the owner's over-scare three times (Regular fight 1, Hard fight 1, the Tenant on Hard): no lock."
+        },
+        {
+          "id": "LN155",
+          "status": "taken",
+          "how": "Played the Tenant on Hard with the owner's turn-1 over-scare: burst to 4 of 8, next hand held and shut."
+        },
+        {
+          "id": "LN153",
+          "status": "taken",
+          "how": "Duck in every starter, its text, plate tip and preview checked; noted the shop can take it out (finding 5)."
+        },
+        {
+          "id": "LN154",
+          "status": "taken",
+          "how": "Looked for a state that undoes work every turn: only the High Ceiling walk-out (finding 5), not driven to a lock."
+        },
+        {
+          "id": "LN156",
+          "status": "taken",
+          "how": "Read its parts (2) and (3) on the page: the means shown and the forecast saying what a burst leaves."
+        },
+        {
+          "id": "LN160",
+          "status": "taken",
+          "how": "Hands of 8 and 9 at 1024 still spines; the aim card and the title's buttons have no tooltip (findings 3, 6, 9)."
+        },
+        {
+          "id": "LN161",
+          "status": "not mine",
+          "how": "A1's words and Cell Nine rules; Dead Air's tip read and fine."
+        }
+      ],
+      "found": [
+        {
+          "what": "A Rest happens off screen and the next stop opens with no map: run 1 Rest 11A straight into the boss (only a +21 chip, shot 100); run 2 Rest 9B straight into Cell Nine's scene (199-202) and 11A into the boss.",
+          "worst": 2,
+          "of": "gate",
+          "band": "",
+          "ask": [
+            "T7-rest-seen"
+          ]
+        },
+        {
+          "what": "Plate Fright preview clipped at 1024 with three things: hovering Duck in run 2's Lockers, the Drain Hands plate (14/10 with its +4 chip) draws '->10' as '->1', the chip running off the plate (176, 176-crop).",
+          "worst": 2,
+          "of": "gate",
+          "band": "",
+          "ask": []
+        },
+        {
+          "what": "A hand card that needs aiming (two or more loose things) has no tooltip: UiButton control='aim' with no tip (games/beast/client/fight.tsx line 920); LN160 / screen.tip-every-control.",
+          "worst": 2,
+          "of": "gate",
+          "band": "",
+          "ask": []
+        },
+        {
+          "what": "The first reward offers three cards that do nothing in the starter (Crowd Barrier by Hype, You Haven't Heard the Prize! by the pot, Day One Hundred by days; 034); Crowd Barrier then put up 0 bars and frightened 1 for two fights, its hover preview never showing the 0 bars (049).",
+          "worst": 2,
+          "of": "tuning",
+          "band": "",
+          "ask": [
+            "T5-card-now",
+            "T7-act1-wall"
+          ]
+        },
+        {
+          "what": "The One with the High Ceiling walks things out 'with its Fright kept, neither riled nor calmer' (mechanics/pen/press.ts rattle): the kept-Fright relapse LN156 took off the burst; a short pen cannot be shut while the rattle takes twice the bars; Duck answers it but the shop offers to take Duck out (081). Run 1's Lockers stood short two turns (069-072). Not driven to a lock.",
+          "worst": 2,
+          "of": "gate",
+          "band": "",
+          "ask": []
+        },
+        {
+          "what": "A hand of eight or nine at 1024 is nameless spines (162, 203, 209); the shell's handRow (ask T7-fan-names, answered) is not in the client yet (LN160).",
+          "worst": 2,
+          "of": "gate",
+          "band": "",
+          "ask": []
+        },
+        {
+          "what": "The Barricade's close says 'They've each got a cell of their own' after two guards were shut in one cell (145).",
+          "worst": 1,
+          "of": "gate",
+          "band": "",
+          "ask": [
+            "T7-close-true"
+          ]
+        },
+        {
+          "what": "I Bet I Can can be played with only one thing loose (a dare no play can meet) with no warning until END TURN; the won page's top bar then keeps 'Forfeit owed: 7 health ... next fight' (112-114).",
+          "worst": 1,
+          "of": "gate",
+          "band": "",
+          "ask": []
+        },
+        {
+          "what": "The title's CONTINUE, NEW RUN and SETTINGS open no tooltip: games/beast/client/cover.tsx draws plain buttons (LN160).",
+          "worst": 1,
+          "of": "gate",
+          "band": "",
+          "ask": []
+        },
+        {
+          "what": "At 1024 a hovered card's name tip covers the pen's bar count (rightmost card, 129-crop) and the draw pile (leftmost card, 132).",
+          "worst": 1,
+          "of": "gate",
+          "band": "",
+          "ask": []
+        },
+        {
+          "what": "Words misread cold: the narration tells the burst's calm as 'Hall Moth mends 4, to 4.', the pen's scare as Bleeding (T7-pen-source), a trophy as 'Relic:' (T7-relic-word); the new-run page says Hard means 'less healing' while a Rest heals 21 on both.",
+          "worst": 1,
+          "of": "gate",
+          "band": "",
+          "ask": [
+            "T7-pen-source",
+            "T7-relic-word"
+          ]
+        }
+      ],
+      "open": [
+        {
+          "what": "A Rest happens off screen; the stop after it opens with no map (finding 1).",
+          "worst": 2,
+          "ask": [
+            "T7-rest-seen"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Plate Fright preview '->10' clipped to '->1' at 1024 with three things (finding 2).",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Aim cards have no tooltip (finding 3, LN160).",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "First reward offers three cards dead in the starter; hover preview hides the 0 (finding 4, tuning).",
+          "worst": 2,
+          "ask": [
+            "T5-card-now",
+            "T7-act1-wall"
+          ],
+          "band": ""
+        },
+        {
+          "what": "High Ceiling walk-out keeps Fright: the relapse loop LN156 removed from the burst; Duck removable at the shop (finding 5).",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Hands of eight or nine at 1024 are nameless spines (finding 6, LN160).",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The Barricade's close line contradicts the cells made (finding 7).",
+          "worst": 1,
+          "ask": [
+            "T7-close-true"
+          ],
+          "band": ""
+        },
+        {
+          "what": "An unmeetable dare playable without warning; stale forfeit chip on the won page (finding 8).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Title buttons have no tooltip (finding 9, LN160).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Hovered card tip covers the bar count and draw pile at 1024 (finding 10).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Narration's 'mends' for the calm, Bleeding, 'Relic:', and Hard's 'less healing' line (finding 11).",
+          "worst": 1,
+          "ask": [
+            "T7-pen-source",
+            "T7-relic-word"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "Not played: an Unknown that is not a fight, a Hard room, a dare lost on Hard, motion LIGHT and OFF, NAMES on.",
+        "The High Ceiling loop (finding 5) is read from the rule and one fight, not driven to its end.",
+        "The gate's verdicts and the cold read are the fixer's; not read."
+      ],
+      "decisions": [
+        {
+          "kind": "process",
+          "what": "Played in a browser without taking the machine's browser slot",
+          "alternative": "Take the slot through packages/lock for the 80 minutes of play",
+          "evidence": "The slot is for browser jobs (loops, records, screens tools); the two other lookers drove browsers the same way; the lock showed 0 of 1 held; holding it would stall every game's loops",
+          "overrule": "Wrap the driver's launch in openInSlot next round"
+        },
+        {
+          "kind": "process",
+          "what": "Run 3 ended its turns with no plays to reach the lost ending",
+          "alternative": "Lose a run by hand",
+          "evidence": "Both hand runs were won; the lost ending is part of the slice",
+          "overrule": "Play a loss by hand"
+        },
+        {
+          "kind": "severity",
+          "what": "No finding takes worst 4",
+          "alternative": "Finding 5 (High Ceiling walk-out) at 3 or 4",
+          "evidence": "Every fight I played ended; the Ceiling loop was not driven to a lock",
+          "overrule": "Read finding 5 higher"
+        }
+      ]
+    },
+    {
+      "role": "fixer",
+      "name": "fixer",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T7/r5/p0/fixer.md",
+      "late_notes": [
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "T1's premise row; the slice keeps the Beast who cages."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "T1's example; the pen's hundred days keep it."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "T2's row."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "T1's row."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "T1's row."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "T2's row."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "T3's row; nothing added this round takes a name, face or brand."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "T3's row."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "T4's row."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "T2's round 3."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "T6's row."
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "The play disc and the like-and-subscribe joke are kept (screen.dress passes); the view count now climbs."
+        },
+        {
+          "id": "LN18",
+          "status": "taken",
+          "how": "The video's view count climbs with what he cages (dress.tsx watching)."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "T2's row; the slice plays the exchanges as before."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "The harness's row."
+        },
+        {
+          "id": "LN21",
+          "status": "taken",
+          "how": "The Site's plan is kept; the guard post's kind is now worded as its mark ('Fight')."
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "Every stop's kind is shown ahead; screen.map-shows-ahead passes at the final gate."
+        },
+        {
+          "id": "LN23",
+          "status": "taken",
+          "how": "The in-universe plan is kept."
+        },
+        {
+          "id": "LN24",
+          "status": "taken",
+          "how": "The dress is never a control and END TURN keeps its words (screen.dress passes)."
+        },
+        {
+          "id": "LN25",
+          "status": "taken",
+          "how": "The dress's jokes are kept, and every control says what it does."
+        },
+        {
+          "id": "LN26",
+          "status": "taken",
+          "how": "The views now climb; the rest stays open at weight 1 (listed in open)."
+        },
+        {
+          "id": "LN27",
+          "status": "taken",
+          "how": "The joke by the play disc is kept."
+        },
+        {
+          "id": "LN28",
+          "status": "taken",
+          "how": "Still open at weight 1: the Counting Man's attack is not repainted (listed in open)."
+        },
+        {
+          "id": "LN29",
+          "status": "taken",
+          "how": "The style's screens floor is recorded again with record.ts --style-screens (16 screens, 28.1%)."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "A3's row."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "T3's row."
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "T3's row."
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "T3's row."
+        },
+        {
+          "id": "LN34",
+          "status": "taken",
+          "how": "The scenes' readings stand in references.json; this round's record read the screens alone (LN160)."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "Withdrawn; T3's."
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "T4's row."
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "T5's row."
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "T4's row."
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "A1's row."
+        },
+        {
+          "id": "LN40",
+          "status": "taken",
+          "how": "The template's parts are kept: row scene, marks, relic offer, fanned hand, caged from screen.caged."
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "T5's row."
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "T5's row."
+        },
+        {
+          "id": "LN43",
+          "status": "taken",
+          "how": "Held: sim:ends reads 0 fights that cannot end after this round's pen change (dev and confirm seeds)."
+        },
+        {
+          "id": "LN44",
+          "status": "not mine",
+          "how": "A2's tuning data; ask T7-act1-wall."
+        },
+        {
+          "id": "LN115",
+          "status": "taken",
+          "how": "Held: the press names its card (port.ts), unchanged."
+        },
+        {
+          "id": "LN116",
+          "status": "taken",
+          "how": "page.says-true and page.every-card-renders pass at the final gate."
+        },
+        {
+          "id": "LN119",
+          "status": "taken",
+          "how": "The call is told once (lookers confirmed); content/map.ts is in game.json's lanes, and this round words its post kind."
+        },
+        {
+          "id": "LN124",
+          "status": "taken",
+          "how": "Held (lookers confirmed the words)."
+        },
+        {
+          "id": "LN125",
+          "status": "not mine",
+          "how": "A1's row."
+        },
+        {
+          "id": "LN126",
+          "status": "not mine",
+          "how": "G4's row."
+        },
+        {
+          "id": "LN127",
+          "status": "taken",
+          "how": "screen.harder-way and screen.truth pass at the final gate."
+        },
+        {
+          "id": "LN151",
+          "status": "taken",
+          "how": "Round 4 named the cause; art.screens stays a band item (38 faults)."
+        },
+        {
+          "id": "LN152",
+          "status": "taken",
+          "how": "The burst's mend holds; the Ceiling's walk-out relapse is mended (letOut); the soft-lock tests are rebuilt on the merged trunk."
+        },
+        {
+          "id": "LN155",
+          "status": "taken",
+          "how": "The owner's Tenant on Hard is dealt from the pack on seed 22, whose two hands are his; the tests hold it."
+        },
+        {
+          "id": "LN153",
+          "status": "taken",
+          "how": "Held: Duck in every starter, its calm on the page."
+        },
+        {
+          "id": "LN154",
+          "status": "taken",
+          "how": "The Ceiling's equivalent state is mended and read by the Loud-first player; the harness's measure waits on T7-abandoned-run."
+        },
+        {
+          "id": "LN156",
+          "status": "taken",
+          "how": "The Ceiling's walk calms as a burst's does, its forecast says what walks out, read on 1,575 fights and by sim:ends."
+        },
+        {
+          "id": "LN160",
+          "status": "taken",
+          "how": "GameWords.kinds, the shell's handRow with wholeLeast 96 and wholeMost 7, PlayDisc's quiet dropped, the screens floor recorded, a tooltip on every control (gate passes)."
+        },
+        {
+          "id": "LN161",
+          "status": "not mine",
+          "how": "A1's row (goal one, hardJunk, HERO, Dead Air's says, Cell Nine's loop)."
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "screen.clipping (gate) fails on the shell's offer: its hidden ': ' separator (ThingOffer UNSEEN) reads as words cut, 25 faults on the trophy offers and the Stores; nothing is cut on the screen",
+          "worst": 2,
+          "ask": [
+            "T7-unseen-cut"
+          ],
+          "band": ""
+        },
+        {
+          "what": "screen.clipping (gate) fails on A Week Goes By's words 0.58 and 0.78 px past their box on the reward at 1920 and 2560, on the shell's card fit",
+          "worst": 2,
+          "ask": [
+            "T7-words-past-slack"
+          ],
+          "band": ""
+        },
+        {
+          "what": "pnpm gfx:input is red on the harness's recorded-run spec: its policy sets the door to shut, back to hold, and ends every turn held, so beast's first fight (three moths) never ends in 200 clicks",
+          "worst": 2,
+          "ask": [
+            "T7-record-progress"
+          ],
+          "band": ""
+        },
+        {
+          "what": "art.screens band: the fight screens' figure band holds more edges than the accepted screens at every size, two screens at 1280 by 720 and eleven scene pictures are under the hue line",
+          "worst": 2,
+          "ask": [],
+          "band": "art.screens"
+        },
+        {
+          "what": "On the Read page at 1024, the shell's narrow face cuts I Bet I Can+'s title and its rules' lines at the frame's edges",
+          "worst": 2,
+          "ask": [
+            "T7-narrow-fit"
+          ],
+          "band": ""
+        },
+        {
+          "what": "A Rest and the travel after it happen off screen",
+          "worst": 2,
+          "ask": [
+            "T7-rest-seen"
+          ],
+          "band": ""
+        },
+        {
+          "what": "Act 1 is flat until a wall, the first reward offers cards the starter cannot use, and the boss asks for no choices (tuning data, LN44)",
+          "worst": 2,
+          "ask": [
+            "T7-act1-wall",
+            "T5-card-now"
+          ],
+          "band": ""
+        },
+        {
+          "what": "A hand card's tooltip at the hand's ends at 1024 covers the pen's counts or the piles",
+          "worst": 1,
+          "ask": [
+            "T7-tip-clear"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The shell's new-run page says Hard heals less; beast's Rest heals the same on both",
+          "worst": 1,
+          "ask": [
+            "T7-hard-healing"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The chassis's words: a calm told as 'mends', the pen's scare as Bleeding, 'Relic:', Shaken's '1', a keyword split from its number, a wrapped caption away from its speaker, the bar's counts with no tooltip, the rarity pin over a long name, the last blow barely seen, the lost ending with no count",
+          "worst": 1,
+          "ask": [
+            "T7-health-forms",
+            "T7-pen-source",
+            "T7-relic-word",
+            "T7-shaken-count",
+            "T7-keyword-break",
+            "T7-caption-wrap",
+            "T7-dress-tips",
+            "T7-rarity-pin",
+            "T7-last-blow-hold",
+            "T7-lost-cells"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The story's lines: Cell Nine's scene names the Counting Man over a fight he is not in, the Tenant's and the gym's and One Wish's lines, the Barricade's close, Ruth named cold, the won ending's speaker, the bible's burst promises, Nan's 'Take one.', the trophy offer with no leave, Gus named early, the loss report, the SCP credits",
+          "worst": 1,
+          "ask": [
+            "T7-cell-nine-line",
+            "T7-tenant-moth",
+            "T7-room-lines",
+            "T7-close-true",
+            "T7-ruth-cold",
+            "T7-won-speaker",
+            "T7-burst-half",
+            "T5-nan-take",
+            "T5-trophy-leave",
+            "T5-gus-early",
+            "T7-loss-report",
+            "T1-credits"
+          ],
+          "band": ""
+        },
+        {
+          "what": "The fight reads more as a game with counters than as a video, though the views now climb (LN26)",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The Counting Man's attack reads cross rather than dreadful (LN28)",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The row-6 scene's picture shows no lockers",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The cold-read list (advisory) holds 148 lines; one is this round's (the disc's tooltip title 'End turn: the pen bursts', 2 of 2 would cut it)",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "S10 ('0 +?' beside 'That clears the room' in 5A) is not reproduced: the hits strip and the disc read the same plan, and no save of it was kept.",
+        "With the Stunt Mat and one forfeit owed, the bar reads 'Forfeit owed: 0 health' with the Mat's line behind its hover; an item with nothing to pay could go instead.",
+        "The cold-read list is not worked through line by line.",
+        "The lookers have not played this build; that is the next look round's.",
+        "The burst's arms were not read again (its rule did not change); the Ceiling's walk was read by the Loud-first sweep on 1,575 fights and by sim:ends on dev and confirm seeds.",
+        "A hand of eight or more stays nameless spines, by the owner's word budget (decision 2)."
+      ],
+      "tests": [
+        "yard/games/beast/test/press.test.ts: The One with the High Ceiling: a short pen never bursts and cannot be shut; what is in it keeps its move, rattles twice as hard, and walks out back down to half its nerve once the last bar goes",
+        "yard/games/beast/test/probes-t7.test.ts: the Ceiling's words say what walks out comes back down to half its nerve",
+        "yard/games/beast/test/soft-lock.test.ts: tells the pen bursting before what it does to the moth: its calm, then its riled hit",
+        "yard/games/beast/test/soft-lock.test.ts: the LN152 and LN153 tests rebuilt on the pack's Tenant (seed 22, the owner's two hands)",
+        "yard/games/beast/test/map.test.ts: names each kind in the key's plain words (post worded Fight)",
+        "yard/games/beast/client/test/tips.test.tsx: anchors a tooltip with words, on every scripted frame at every size of the grid",
+        "yard/games/beast/client/test/fight.test.tsx: titles the play disc with the door as its switch says it, and says what a short pen does and what walks out",
+        "yard/games/beast/client/test/fight.test.tsx: says a press meets an open dare due next turn when the door it shuts catches as many as the bet",
+        "yard/games/beast/client/test/fight.test.tsx: says what a forfeit costs as the rules land it: the Stunt Mat takes the first each fight, and the last fight owes none",
+        "yard/games/beast/client/test/fight.test.tsx: reads a pointed card again at each move of the pointer, and ends the pointing once the pointer is off it",
+        "yard/games/beast/client/test/fight.test.tsx: lays the hand's row, while a turn's hand is dealt, for the hand it is dealt to",
+        "yard/games/beast/client/test/fight.test.tsx: puts a held card's number in the past-nerve chip's place on a plate past its nerve",
+        "yard/games/beast/client/test/fight.test.tsx: draws no Fright past its nerve on a thing the replay has given nerve back to",
+        "yard/games/beast/client/test/fight.test.tsx: draws the held door as wide as the thing it holds reaches",
+        "yard/games/beast/client/test/fight.test.tsx: shows on a narrow hand card the numbers its rules print, each by its glyph (extended: days and scalers)",
+        "yard/games/beast/client/test/fight.test.tsx: names every glyph of the pen and a thing's plate under it when the NAMES setting is on (extended: a narrow card's chips)",
+        "yard/games/beast/client/test/run-pages.test.tsx: says what got out waits further on while a fight is to come, and only that it got out at the last fight and after",
+        "yard/games/beast/client/test/run-pages.test.tsx: shows a forfeit owed in the bar between fights (extended: owedNow, the Stunt Mat and the ending)",
+        "yard/games/beast/client/test/run-pages.test.tsx: draws a card for sale with its whole name, and a narrow face's Loud chip off its title",
+        "yard/games/beast/client/test/run-pages.test.tsx: keeps the take-out's place once a card is out: that it is done, and the deck row at its size",
+        "yard/games/beast/client/test/run-pages.test.tsx: names itself once in its tooltip, and says a click adds it to the deck",
+        "yard/games/beast/client/test/run-pages.test.tsx: says a room's name as a sentence of its own, and gives each mark of the plan one word",
+        "yard/games/beast/client/test/dress.test.tsx: counts the subscribed only from the engine's count (extended: the views climb as he cages)"
+      ],
+      "decisions": [
+        {
+          "kind": "rules",
+          "what": "Under the Ceiling, what walks out is calmed as a burst's are (back to half its nerve) and not riled",
+          "alternative": "Keep its Fright and leave it to Duck, or rile it too",
+          "evidence": "Loud-first sweep, Hard starter with the Ceiling, 525 fights: 1,355 relapses before, none after; won 448 against 404",
+          "overrule": "The letOut call in yard/games/beast/mechanics/pen/press.ts rattle"
+        },
+        {
+          "kind": "layout",
+          "what": "A hand of eight or more fans by nameless spines; seven or fewer keep their names",
+          "alternative": "Name every spine with 72 px in sight",
+          "evidence": "Nine named read 33 words at rest against the owner's 30 (L108, screen.words-at-rest-fight)",
+          "overrule": "spinesNamed in yard/games/beast/client/table.tsx"
+        },
+        {
+          "kind": "look",
+          "what": "The off-title Loud chip stands at the picture's foot; a face whose words took the picture wears none (its words say the Loud number)",
+          "alternative": "Over the words, or no chip on any narrow face",
+          "evidence": "On the Read page at 1024 the chip stood over I Bet I Can's rules",
+          "overrule": "LoudOver in yard/games/beast/client/fight.tsx"
+        },
+        {
+          "kind": "look",
+          "what": "The view count climbs by 37 for each thing caged",
+          "alternative": "The packet's fixed 214",
+          "evidence": "The looker-screen: the video never moved (LN26); it still never moves with danger",
+          "overrule": "WATCHING_PER_CAGED in yard/games/beast/client/dress.tsx"
+        },
+        {
+          "kind": "look",
+          "what": "The held door keeps his chalk tick",
+          "alternative": "Take it off (S6: it looks like the plate's runs-in tick)",
+          "evidence": "The packet's section 9 puts his tick 'in' on the door",
+          "overrule": "tick in yard/games/beast/client/art.tsx heldDoor"
+        },
+        {
+          "kind": "look",
+          "what": "A plate's preview number takes the past-nerve chip's place while a card is held",
+          "alternative": "Smaller type for both",
+          "evidence": "At 1024 a three-thing plate holds one of them; the bar's run still shows what is past",
+          "overrule": "ThingPlate in yard/games/beast/client/fight.tsx"
+        },
+        {
+          "kind": "words",
+          "what": "The last guard post's kind is worded 'Fight', its room's name in the line",
+          "alternative": "A mark of its own and a key line for a guard post",
+          "evidence": "The key gives a mark one word; screen.map-shows-ahead wants the kind's own word, so a client-only title was refused at the gate",
+          "overrule": "PLAN.kinds.post.word in yard/games/beast/content/map.ts"
+        },
+        {
+          "kind": "tests",
+          "what": "The soft-lock tests deal the owner's Tenant from the pack on the seed whose two hands are his",
+          "alternative": "Pin the round-2 build to replay his keys",
+          "evidence": "The trunk's merge changed the run's draw; his keys no longer reach The Tenant",
+          "overrule": "OWNER_HANDS in yard/games/beast/test/soft-lock.test.ts"
+        },
+        {
+          "kind": "words",
+          "what": "With one door setting, the disc's tooltip says 'End turn: the door stays open' (or 'the pen bursts')",
+          "alternative": "Keep the plan's 'hold the door'",
+          "evidence": "The switch said 'Door stays open' under it (looker-rules R7)",
+          "overrule": "discTitle in yard/games/beast/client/pen.tsx"
+        }
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN6",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (The cover, the intro and every screen say he is the Beast, an SCP who puts things in cages.)",
+        "looker-screen: taken (Checked that the title, intro and screens say he is the Beast, who lives to put things in cages.)",
+        "looker-first-timer: taken (The intro and every screen say he is the Beast, who puts things in cages.)",
+        "fixer: not mine (T1's premise row; the slice keeps the Beast who cages.)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (Read the intro's ninety-nine days, the days chalked on the door by held things and by A Week Goes By, and the won ending's 'Ninety-nine to go'.)",
+        "looker-screen: taken (Read the intro's ninety-nine days and the act close's 'day one, ninety-nine to go'.)",
+        "looker-first-timer: taken (Read the intro's ninety-nine days and the days chalked on the door.)",
+        "fixer: not mine (T1's example; the pen's hundred days keep it.)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (The intro's second and third pictures: every door opened, 'everybody back in'.)",
+        "looker-screen: taken (The intro's screens say every door opened and 'everybody back in'; a whole run locks things up.)",
+        "looker-first-timer: taken (Intro screens 2 and 3 say every door opened and 'everybody back in'.)",
+        "fixer: not mine (T2's row.)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (Played a whole run on the Site's plan as a roguelike, in his video's dress.)",
+        "looker-screen: taken (Played a whole run on the Site's plan as a roguelike, in the video dress.)",
+        "looker-first-timer: taken (Played two whole runs as a roguelike on the Site's plan.)",
+        "fixer: not mine (T1's row.)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (Read the card names in hand and on rewards (I Bet I Can, Hello Everybody!, Last to Leave, A Prize Nobody Asked For). No defect.)",
+        "looker-screen: taken (Card names in hand, rewards, Shop and Read seen (Last to Leave, A Prize Nobody Asked For, You Haven't Heard the Prize!). No screen defect.)",
+        "looker-first-timer: taken (Card names read in hand, rewards and shop (Hello, Everybody!, I Bet I Can, Last to Leave, A Prize Nobody Asked For, The Unboxing).)",
+        "fixer: not mine (T1's row.)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (Held the tone against the screens and the endings. No defect.)",
+        "looker-screen: taken (Held the tone against the scenes and endings; no screen defect.)",
+        "looker-first-timer: taken (Held the tone against the screens; the boss's attack still reads as a stomp (LN28, open from r4).)",
+        "fixer: not mine (T2's row.)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (No real name, logo or red on any screen. Things are caged, never killed. The credits wait on T1-credits.)",
+        "looker-screen: taken (No real name, logo or red rounded box on any screen; the play disc is the made-up site's. Things are caged, never killed.)",
+        "looker-first-timer: taken (No real name, logo or brand on any screen; things are caged, never killed.)",
+        "fixer: not mine (T3's row; nothing added this round takes a name, face or brand.)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "not mine",
+      "by": [
+        "looker-rules: not mine (The mechanic draft's routes are T3's.)",
+        "looker-screen: not mine (The mechanic drafts' routes are T3's.)",
+        "looker-first-timer: not mine (The mechanic drafts' routes are T3's.)",
+        "fixer: not mine (T3's row.)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "not mine",
+      "by": [
+        "looker-rules: not mine (The module's scales member is T4's.)",
+        "looker-screen: not mine (The module's scales member is T4's contract.)",
+        "looker-first-timer: not mine (The module's scales member is T4's contract.)",
+        "fixer: not mine (T4's row.)"
+      ]
+    },
+    {
+      "id": "LN15",
+      "status": "not mine",
+      "by": [
+        "looker-rules: not mine (T2 round 3's brief.)",
+        "looker-screen: not mine (A T2 round note.)",
+        "looker-first-timer: not mine (A T2 round note.)",
+        "fixer: not mine (T2's round 3.)"
+      ]
+    },
+    {
+      "id": "LN16",
+      "status": "not mine",
+      "by": [
+        "looker-rules: not mine (T6's scratch and treatment rules.)",
+        "looker-screen: not mine (T6's scratch and treatment rules.)",
+        "looker-first-timer: not mine (T6's scratch and treatment rules.)",
+        "fixer: not mine (T6's row.)"
+      ]
+    },
+    {
+      "id": "LN17",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (END TURN is the play disc and keeps its words.)",
+        "looker-screen: taken (The end-turn control is the play disc, keeps END TURN in words, with LIKE & SUBSCRIBE beside it, at all five sizes.)",
+        "looker-first-timer: taken (END TURN is the play disc, keeps its words, with LIKE & SUBSCRIBE beside it.)",
+        "fixer: taken (The play disc and the like-and-subscribe joke are kept (screen.dress passes); the view count now climbs.)"
+      ]
+    },
+    {
+      "id": "LN18",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (The fight is framed as a video: the top bar's views, likes and subscribers, the camera, the subtitles.)",
+        "looker-screen: taken (Checked the video dress on every page; finding 15 (views and likes never move).)",
+        "looker-first-timer: taken (Checked the video dress (views, thumbs, subscribed) on every page.)",
+        "fixer: taken (The video's view count climbs with what he cages (dress.tsx watching).)"
+      ]
+    },
+    {
+      "id": "LN19",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (Things cower in idle and are caged with a tag. No new defect.)",
+        "looker-screen: taken (Read the won ending's exchange: the thing from the bottom begs 'Not him'.)",
+        "looker-first-timer: taken (The close's 'Not him. Please, not him.' and the afraid idles seen.)",
+        "fixer: not mine (T2's row; the slice plays the exchanges as before.)"
+      ]
+    },
+    {
+      "id": "LN20",
+      "status": "taken",
+      "by": [
+        "looker-rules: not mine (The harness's carry-over rule.)",
+        "looker-screen: taken (Held the slice to the earlier games' rows the brief lists (L20 to B5.29).)",
+        "looker-first-timer: taken (Read the build against earlier games' rows (map golden rule, no one-choice page, hidden intents, tooltips).)",
+        "fixer: not mine (The harness's row.)"
+      ]
+    },
+    {
+      "id": "LN21",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (Travelled the Site's plan with branching paths, scenes by row, the Stores with no fight.)",
+        "looker-screen: taken (Travelled the plan: spine rows, walked-past rooms marked, row scenes, a Shop, a Read, a Rest, the boss.)",
+        "looker-first-timer: taken (Travelled the Site's branching map on both runs.)",
+        "fixer: taken (The Site's plan is kept; the guard post's kind is now worded as its mark ('Fight').)"
+      ]
+    },
+    {
+      "id": "LN22",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (Every stop's kind is marked ahead. Finding 9: 10a is titled Guard post under the Fight mark, and named rooms' tips run into the next sentence.)",
+        "looker-screen: taken (Every stop's kind and corridor shows ahead; a plotted course is kept after each fight. Finding 7 (room tips).)",
+        "looker-first-timer: taken (Every stop's kind visible ahead; plotted a course and walked it.)",
+        "fixer: taken (Every stop's kind is shown ahead; screen.map-shows-ahead passes at the final gate.)"
+      ]
+    },
+    {
+      "id": "LN23",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (The plan is drawn as the Site's floor plan with a title block and a key. A plotted course was kept through two Unknowns.)",
+        "looker-screen: taken (The plan is drawn as a sheet of the Site with a key, on which I plotted a course; checked at five sizes.)",
+        "looker-first-timer: taken (The map is drawn as the Site's plan sheet.)",
+        "fixer: taken (The in-universe plan is kept.)"
+      ]
+    },
+    {
+      "id": "LN24",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (The play button ends the turn and says END TURN. No real site's mark.)",
+        "looker-screen: taken (The dress never passes for a control; END TURN keeps its words; the control check flags none.)",
+        "looker-first-timer: taken (The dress never acts as a control; the play button says END TURN.)",
+        "fixer: taken (The dress is never a control and END TURN keeps its words (screen.dress passes).)"
+      ]
+    },
+    {
+      "id": "LN25",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (The dress jokes (Like & subscribe, the counts) while every control says what it does.)",
+        "looker-screen: taken (The dress jokes (subscribers, LIKE & SUBSCRIBE) while every control keeps its plain tooltip.)",
+        "looker-first-timer: taken (Dress jokes in the counts; every control says what it does.)",
+        "fixer: taken (The dress's jokes are kept, and every control says what it does.)"
+      ]
+    },
+    {
+      "id": "LN26",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (The fight reads as a video by its bar, its subtitles and its camera. Still partly met, as in round 4.)",
+        "looker-screen: taken (Read the fight as a video at every size; finding 15 (only the subscriber count moves).)",
+        "looker-first-timer: taken (Read the fight as a video; round 4's finding stands, nothing new.)",
+        "fixer: taken (The views now climb; the rest stays open at weight 1 (listed in open).)"
+      ]
+    },
+    {
+      "id": "LN27",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken ('Like & subscribe' stands in chalk by the play disc.)",
+        "looker-screen: taken (LIKE & SUBSCRIBE in his chalk stands by the play disc on every fight at every size.)",
+        "looker-first-timer: taken (LIKE & SUBSCRIBE stands by the play button in chalk.)",
+        "fixer: taken (The joke by the play disc is kept.)"
+      ]
+    },
+    {
+      "id": "LN28",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (Not watched this round. Listed under Left.)",
+        "looker-screen: not mine (The attack paintings are the style's; I did not capture the boss's attack frames this round.)",
+        "looker-first-timer: taken (Watched the Counting Man's attack (104): still a stomp, not dreadful; listed as seen.)",
+        "fixer: taken (Still open at weight 1: the Counting Man's attack is not repainted (listed in open).)"
+      ]
+    },
+    {
+      "id": "LN29",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (Checked references.json: last recorded in r1, which finding 5 notes beside LN160's re-record.)",
+        "looker-screen: not mine (Recording the style's screens floor is the graphics seat's gate step, not a looker's.)",
+        "looker-first-timer: not mine (The graphics seat's reference record, the fixer's.)",
+        "fixer: taken (The style's screens floor is recorded again with record.ts --style-screens (16 screens, 28.1%).)"
+      ]
+    },
+    {
+      "id": "LN30",
+      "status": "not mine",
+      "by": [
+        "looker-rules: not mine (A3's titles list.)",
+        "looker-screen: not mine (A3's titles list.)",
+        "looker-first-timer: not mine (A3's titles list.)",
+        "fixer: not mine (A3's row.)"
+      ]
+    },
+    {
+      "id": "LN31",
+      "status": "not mine",
+      "by": [
+        "looker-rules: not mine (T3 round 2's brief.)",
+        "looker-screen: not mine (A T3 round note.)",
+        "looker-first-timer: not mine (A T3 round note.)",
+        "fixer: not mine (T3's row.)"
+      ]
+    },
+    {
+      "id": "LN32",
+      "status": "not mine",
+      "by": [
+        "looker-rules: not mine (T3 round 3's brief.)",
+        "looker-screen: not mine (A T3 round note.)",
+        "looker-first-timer: not mine (A T3 round note.)",
+        "fixer: not mine (T3's row.)"
+      ]
+    },
+    {
+      "id": "LN33",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (The Hard rooms stand on rows 7 and 9 and are fought there.)",
+        "looker-screen: not mine (T3's map rows; the plan I saw put Hard rooms on rows 7 to 9.)",
+        "looker-first-timer: not mine (T3's map rows.)",
+        "fixer: not mine (T3's row.)"
+      ]
+    },
+    {
+      "id": "LN34",
+      "status": "taken",
+      "by": [
+        "looker-rules: not mine (The scenes' readings before the gate are the fixer's records. The band art.screens is open.)",
+        "looker-screen: not mine (Recording scene readings is the graphics seat's gate step.)",
+        "looker-first-timer: not mine (The scene readings record before the gate, the fixer's.)",
+        "fixer: taken (The scenes' readings stand in references.json; this round's record read the screens alone (LN160).)"
+      ]
+    },
+    {
+      "id": "LN35",
+      "status": "not mine",
+      "by": [
+        "looker-rules: not mine (Withdrawn (LN36). T3's.)",
+        "looker-screen: not mine (Withdrawn T3 round brief.)",
+        "looker-first-timer: not mine (A withdrawn T3 brief.)",
+        "fixer: not mine (Withdrawn; T3's.)"
+      ]
+    },
+    {
+      "id": "LN36",
+      "status": "not mine",
+      "by": [
+        "looker-rules: not mine (T4's panic path.)",
+        "looker-screen: not mine (T4's module work.)",
+        "looker-first-timer: not mine (T4's module work.)",
+        "fixer: not mine (T4's row.)"
+      ]
+    },
+    {
+      "id": "LN37",
+      "status": "not mine",
+      "by": [
+        "looker-rules: not mine (T5's tuning data.)",
+        "looker-screen: not mine (T5's tuning data.)",
+        "looker-first-timer: not mine (T5's tuning rounds.)",
+        "fixer: not mine (T5's row.)"
+      ]
+    },
+    {
+      "id": "LN38",
+      "status": "not mine",
+      "by": [
+        "looker-rules: not mine (T4's core contract.)",
+        "looker-screen: not mine (T4's core contract.)",
+        "looker-first-timer: not mine (T4's contract note.)",
+        "fixer: not mine (T4's row.)"
+      ]
+    },
+    {
+      "id": "LN39",
+      "status": "not mine",
+      "by": [
+        "looker-rules: not mine (A1's hard-room count.)",
+        "looker-screen: not mine (A1's map counts.)",
+        "looker-first-timer: not mine (A1's map counts.)",
+        "fixer: not mine (A1's row.)"
+      ]
+    },
+    {
+      "id": "LN40",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (Row scenes, walked-past marks, trophies offered, the fanned hand and drawn cages all seen.)",
+        "looker-screen: taken (Seen: row scenes drawn, walked-past marks, a relic offered, cages from the observation; the fan is finding 5.)",
+        "looker-first-timer: taken (Row scenes drawn (rows 3, 6, 10), walked-past marks, a trophy offered, cages restored on CONTINUE.)",
+        "fixer: taken (The template's parts are kept: row scene, marks, relic offer, fanned hand, caged from screen.caged.)"
+      ]
+    },
+    {
+      "id": "LN41",
+      "status": "not mine",
+      "by": [
+        "looker-rules: not mine (T5 round 3's fixer rule.)",
+        "looker-screen: not mine (T5's fixer rule.)",
+        "looker-first-timer: not mine (T5's fixer rule; the walked-past consequence noted as seen.)",
+        "fixer: not mine (T5's row.)"
+      ]
+    },
+    {
+      "id": "LN42",
+      "status": "not mine",
+      "by": [
+        "looker-rules: not mine (T5 round 4's brief.)",
+        "looker-screen: not mine (A T5 round note.)",
+        "looker-first-timer: not mine (A T5 round note.)",
+        "fixer: not mine (T5's row.)"
+      ]
+    },
+    {
+      "id": "LN43",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (Fights end by their rules: each burst hits harder (the burst chip says so), and every fight I played ended.)",
+        "looker-screen: taken (Cell Nine and every fight I entered ended by its rules; the lines and menu I read had no new screen defect.)",
+        "looker-first-timer: taken (Played Cell Nine on Regular and Hard: each ended in 2 turns; the burst chip says the next burst hits twice as hard.)",
+        "fixer: taken (Held: sim:ends reads 0 fights that cannot end after this round's pen change (dev and confirm seeds).)"
+      ]
+    },
+    {
+      "id": "LN44",
+      "status": "taken",
+      "by": [
+        "looker-rules: not mine (A2's tuning data.)",
+        "looker-screen: taken (Finding 14: the boss cost 13 health and asked no choice on turns 2 to 5 (gameplay's, A2).)",
+        "looker-first-timer: not mine (A2's tuning data; my flat-fight and dead-reward readings are in the report as data.)",
+        "fixer: not mine (A2's tuning data; ask T7-act1-wall.)"
+      ]
+    },
+    {
+      "id": "LN115",
+      "status": "taken",
+      "by": [
+        "looker-rules: not mine (The pen's source for the strength measure is the module seat's. The live line still says 'Bleeding' (T7-pen-source).)",
+        "looker-screen: not mine (The press's loseHp source is the module's, not on the screen.)",
+        "looker-first-timer: not mine (The module's source naming for the strength measure.)",
+        "fixer: taken (Held: the press names its card (port.ts), unchanged.)"
+      ]
+    },
+    {
+      "id": "LN116",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (Hand cards carry cost claims. The gate's page.says-true and page.every-card-renders pass.)",
+        "looker-screen: taken (Every card I was dealt drew in hand, reward, Shop and Read with no blank page; the Prize card's missing Loud chip is finding 2.)",
+        "looker-first-timer: taken (Checked every END TURN forecast against what the step did (bursts, holds, shuts, dares): all matched.)",
+        "fixer: taken (page.says-true and page.every-card-renders pass at the final gate.)"
+      ]
+    },
+    {
+      "id": "LN119",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (The call is told once, as the intro's third picture. The first row's scene (Nan) does not repeat it.)",
+        "looker-screen: taken (The call is told once, as intro screen 3, which leads straight into fight 1.)",
+        "looker-first-timer: taken (The call is told once, on intro screen 3; Nan's scene does not repeat it.)",
+        "fixer: taken (The call is told once (lookers confirmed); content/map.ts is in game.json's lanes, and this round words its post kind.)"
+      ]
+    },
+    {
+      "id": "LN124",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken ('Prize money' and 'trophy' on screen, and 'it is shut in'. 'Relic:' remains in the live line (T7-relic-word).)",
+        "looker-screen: taken (The screen says prize money, trophy and ends; the plan passes its inks.)",
+        "looker-first-timer: taken (Screens say prize money and trophy; the narration still says 'Relic:' (finding 11, ask T7-relic-word).)",
+        "fixer: taken (Held (lookers confirmed the words).)"
+      ]
+    },
+    {
+      "id": "LN125",
+      "status": "not mine",
+      "by": [
+        "looker-rules: not mine (A1's. Nan still says 'Take one.' with nothing offered (T5-nan-take).)",
+        "looker-screen: not mine (A1's content; Nan's 'Take one' with nothing offered is the known ask T5-nan-take.)",
+        "looker-first-timer: not mine (A1's opening choice; Nan's 'Take one.' with nothing offered seen (039).)",
+        "fixer: not mine (A1's row.)"
+      ]
+    },
+    {
+      "id": "LN126",
+      "status": "not mine",
+      "by": [
+        "looker-rules: not mine (G4's.)",
+        "looker-screen: not mine (G4's opening view and either-stop drawing.)",
+        "looker-first-timer: not mine (G4's reward and map pages.)",
+        "fixer: not mine (G4's row.)"
+      ]
+    },
+    {
+      "id": "LN127",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (screen.harder-way and screen.truth pass at the post-merge gate.)",
+        "looker-screen: taken (Each Hard room's tip says 'pays a trophy' and the trophy mark is drawn; finding 13 (mark reads as an hourglass at 1024).)",
+        "looker-first-timer: not mine (Round 2's gate, superseded by LN151.)",
+        "fixer: taken (screen.harder-way and screen.truth pass at the final gate.)"
+      ]
+    },
+    {
+      "id": "LN151",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (art.screens is still a band at the post-merge gate (14.9% at 1024). Listed open.)",
+        "looker-screen: taken (Played round 4's build whole by mouse; art.screens is the fixer's.)",
+        "looker-first-timer: taken (Played round 4's build whole, title to ending on both difficulties; the band probe is the fixer's.)",
+        "fixer: taken (Round 4 named the cause; art.screens stays a band item (38 faults).)"
+      ]
+    },
+    {
+      "id": "LN152",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (Over-frightened a moth to 18 of 8 against 2 bars: one burst, out at 4 of 8, no relapse.)",
+        "looker-screen: taken (Replayed the owner's first turn in the Tenant on his seed: the burst calmed the moth to 4/8 and turn 2 caged it.)",
+        "looker-first-timer: taken (Made the owner's over-scare three times (Regular fight 1, Hard fight 1, the Tenant on Hard): no lock.)",
+        "fixer: taken (The burst's mend holds; the Ceiling's walk-out relapse is mended (letOut); the soft-lock tests are rebuilt on the merged trunk.)"
+      ]
+    },
+    {
+      "id": "LN155",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (Played The Tenant on Regular. The owner's log is refused on this build (content hash; needs 3c759ab2). Read the class live instead.)",
+        "looker-screen: taken (Played the named instance: the Tenant, Hard, seed 3919102971, on this build; it is won now.)",
+        "looker-first-timer: taken (Played the Tenant on Hard with the owner's turn-1 over-scare: burst to 4 of 8, next hand held and shut.)",
+        "fixer: taken (The owner's Tenant on Hard is dealt from the pack on seed 22, whose two hands are his; the tests hold it.)"
+      ]
+    },
+    {
+      "id": "LN153",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (Duck is in every starter and the first hand. Its text, preview and the plate tip say it calms a thing past its nerve, and it did under the Ceiling.)",
+        "looker-screen: taken (Duck's text, plate tip and preview show the means on screen; used it to cage things past their nerve in four fights.)",
+        "looker-first-timer: taken (Duck in every starter, its text, plate tip and preview checked; noted the shop can take it out (finding 5).)",
+        "fixer: taken (Held: Duck in every starter, its calm on the page.)"
+      ]
+    },
+    {
+      "id": "LN154",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (Finding 7: The One with the High Ceiling reintroduces walk-out-with-Fright-kept. It was escapable in play but no reading covers it.)",
+        "looker-screen: taken (No fight I entered trapped me; the harness part is ask T7-abandoned-run, not mine.)",
+        "looker-first-timer: taken (Looked for a state that undoes work every turn: only the High Ceiling walk-out (finding 5), not driven to a lock.)",
+        "fixer: taken (The Ceiling's equivalent state is mended and read by the Loud-first player; the harness's measure waits on T7-abandoned-run.)"
+      ]
+    },
+    {
+      "id": "LN156",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (Half arm verified live, and the burst forecast says what it leaves. Finding 7: the Ceiling's short-pen forecast does not.)",
+        "looker-screen: taken (Checked the forecast says what a burst leaves, and replayed the run's fight; finding 9 (the plate's moment number during a burst).)",
+        "looker-first-timer: taken (Read its parts (2) and (3) on the page: the means shown and the forecast saying what a burst leaves.)",
+        "fixer: taken (The Ceiling's walk calms as a burst's does, its forecast says what walks out, read on 1,575 fights and by sim:ends.)"
+      ]
+    },
+    {
+      "id": "LN160",
+      "status": "taken",
+      "by": [
+        "looker-rules: taken (Checked each part. kinds absent, handRow called with no rule, the client's own quiet and wells kept, the floor not re-recorded, and tips missing (findings 1, 2, 5).)",
+        "looker-screen: taken (Findings 3 and 5: the new-run and title controls lack tooltips and the client still draws its own nameless fan at 1024.)",
+        "looker-first-timer: taken (Hands of 8 and 9 at 1024 still spines; the aim card and the title's buttons have no tooltip (findings 3, 6, 9).)",
+        "fixer: taken (GameWords.kinds, the shell's handRow with wholeLeast 96 and wholeMost 7, PlayDisc's quiet dropped, the screens floor recorded, a tooltip on every control (gate passes).)"
+      ]
+    },
+    {
+      "id": "LN161",
+      "status": "not mine",
+      "by": [
+        "looker-rules: not mine (A1's. Dead Air's face says only 'Can never be removed.')",
+        "looker-screen: not mine (A1's words and Cell Nine's rules; I saw Dead Air drawn with 'Can never be removed.')",
+        "looker-first-timer: not mine (A1's words and Cell Nine rules; Dead Air's tip read and fine.)",
+        "fixer: not mine (A1's row (goal one, hardJunk, HERO, Dead Air's says, Cell Nine's loop).)"
+      ]
+    }
+  ],
+  "open": [
+    {
+      "what": "screen.clipping (gate) fails on the shell's offer: its hidden ': ' separator (ThingOffer UNSEEN) reads as words cut, 25 faults on the trophy offers and the Stores; nothing is cut on the screen",
+      "worst": 2,
+      "ask": [
+        "T7-unseen-cut"
+      ],
+      "band": ""
+    },
+    {
+      "what": "screen.clipping (gate) fails on A Week Goes By's words 0.58 and 0.78 px past their box on the reward at 1920 and 2560, on the shell's card fit",
+      "worst": 2,
+      "ask": [
+        "T7-words-past-slack"
+      ],
+      "band": ""
+    },
+    {
+      "what": "pnpm gfx:input is red on the harness's recorded-run spec: its policy sets the door to shut, back to hold, and ends every turn held, so beast's first fight (three moths) never ends in 200 clicks",
+      "worst": 2,
+      "ask": [
+        "T7-record-progress"
+      ],
+      "band": ""
+    },
+    {
+      "what": "art.screens band: the fight screens' figure band holds more edges than the accepted screens at every size, two screens at 1280 by 720 and eleven scene pictures are under the hue line",
+      "worst": 2,
+      "ask": [],
+      "band": "art.screens"
+    },
+    {
+      "what": "On the Read page at 1024, the shell's narrow face cuts I Bet I Can+'s title and its rules' lines at the frame's edges",
+      "worst": 2,
+      "ask": [
+        "T7-narrow-fit"
+      ],
+      "band": ""
+    },
+    {
+      "what": "A Rest and the travel after it happen off screen",
+      "worst": 2,
+      "ask": [
+        "T7-rest-seen"
+      ],
+      "band": ""
+    },
+    {
+      "what": "Act 1 is flat until a wall, the first reward offers cards the starter cannot use, and the boss asks for no choices (tuning data, LN44)",
+      "worst": 2,
+      "ask": [
+        "T7-act1-wall",
+        "T5-card-now"
+      ],
+      "band": ""
+    },
+    {
+      "what": "A hand card's tooltip at the hand's ends at 1024 covers the pen's counts or the piles",
+      "worst": 1,
+      "ask": [
+        "T7-tip-clear"
+      ],
+      "band": ""
+    },
+    {
+      "what": "The shell's new-run page says Hard heals less; beast's Rest heals the same on both",
+      "worst": 1,
+      "ask": [
+        "T7-hard-healing"
+      ],
+      "band": ""
+    },
+    {
+      "what": "The chassis's words: a calm told as 'mends', the pen's scare as Bleeding, 'Relic:', Shaken's '1', a keyword split from its number, a wrapped caption away from its speaker, the bar's counts with no tooltip, the rarity pin over a long name, the last blow barely seen, the lost ending with no count",
+      "worst": 1,
+      "ask": [
+        "T7-health-forms",
+        "T7-pen-source",
+        "T7-relic-word",
+        "T7-shaken-count",
+        "T7-keyword-break",
+        "T7-caption-wrap",
+        "T7-dress-tips",
+        "T7-rarity-pin",
+        "T7-last-blow-hold",
+        "T7-lost-cells"
+      ],
+      "band": ""
+    },
+    {
+      "what": "The story's lines: Cell Nine's scene names the Counting Man over a fight he is not in, the Tenant's and the gym's and One Wish's lines, the Barricade's close, Ruth named cold, the won ending's speaker, the bible's burst promises, Nan's 'Take one.', the trophy offer with no leave, Gus named early, the loss report, the SCP credits",
+      "worst": 1,
+      "ask": [
+        "T7-cell-nine-line",
+        "T7-tenant-moth",
+        "T7-room-lines",
+        "T7-close-true",
+        "T7-ruth-cold",
+        "T7-won-speaker",
+        "T7-burst-half",
+        "T5-nan-take",
+        "T5-trophy-leave",
+        "T5-gus-early",
+        "T7-loss-report",
+        "T1-credits"
+      ],
+      "band": ""
+    },
+    {
+      "what": "The fight reads more as a game with counters than as a video, though the views now climb (LN26)",
+      "worst": 1,
+      "ask": [],
+      "band": ""
+    },
+    {
+      "what": "The Counting Man's attack reads cross rather than dreadful (LN28)",
+      "worst": 1,
+      "ask": [],
+      "band": ""
+    },
+    {
+      "what": "The row-6 scene's picture shows no lockers",
+      "worst": 1,
+      "ask": [],
+      "band": ""
+    },
+    {
+      "what": "The cold-read list (advisory) holds 148 lines; one is this round's (the disc's tooltip title 'End turn: the pen bursts', 2 of 2 would cut it)",
+      "worst": 1,
+      "ask": [],
+      "band": ""
+    }
+  ],
+  "tests": [
+    "yard/games/beast/test/press.test.ts: The One with the High Ceiling: a short pen never bursts and cannot be shut; what is in it keeps its move, rattles twice as hard, and walks out back down to half its nerve once the last bar goes",
+    "yard/games/beast/test/probes-t7.test.ts: the Ceiling's words say what walks out comes back down to half its nerve",
+    "yard/games/beast/test/soft-lock.test.ts: tells the pen bursting before what it does to the moth: its calm, then its riled hit",
+    "yard/games/beast/test/soft-lock.test.ts: the LN152 and LN153 tests rebuilt on the pack's Tenant (seed 22, the owner's two hands)",
+    "yard/games/beast/test/map.test.ts: names each kind in the key's plain words (post worded Fight)",
+    "yard/games/beast/client/test/tips.test.tsx: anchors a tooltip with words, on every scripted frame at every size of the grid",
+    "yard/games/beast/client/test/fight.test.tsx: titles the play disc with the door as its switch says it, and says what a short pen does and what walks out",
+    "yard/games/beast/client/test/fight.test.tsx: says a press meets an open dare due next turn when the door it shuts catches as many as the bet",
+    "yard/games/beast/client/test/fight.test.tsx: says what a forfeit costs as the rules land it: the Stunt Mat takes the first each fight, and the last fight owes none",
+    "yard/games/beast/client/test/fight.test.tsx: reads a pointed card again at each move of the pointer, and ends the pointing once the pointer is off it",
+    "yard/games/beast/client/test/fight.test.tsx: lays the hand's row, while a turn's hand is dealt, for the hand it is dealt to",
+    "yard/games/beast/client/test/fight.test.tsx: puts a held card's number in the past-nerve chip's place on a plate past its nerve",
+    "yard/games/beast/client/test/fight.test.tsx: draws no Fright past its nerve on a thing the replay has given nerve back to",
+    "yard/games/beast/client/test/fight.test.tsx: draws the held door as wide as the thing it holds reaches",
+    "yard/games/beast/client/test/fight.test.tsx: shows on a narrow hand card the numbers its rules print, each by its glyph (extended: days and scalers)",
+    "yard/games/beast/client/test/fight.test.tsx: names every glyph of the pen and a thing's plate under it when the NAMES setting is on (extended: a narrow card's chips)",
+    "yard/games/beast/client/test/run-pages.test.tsx: says what got out waits further on while a fight is to come, and only that it got out at the last fight and after",
+    "yard/games/beast/client/test/run-pages.test.tsx: shows a forfeit owed in the bar between fights (extended: owedNow, the Stunt Mat and the ending)",
+    "yard/games/beast/client/test/run-pages.test.tsx: draws a card for sale with its whole name, and a narrow face's Loud chip off its title",
+    "yard/games/beast/client/test/run-pages.test.tsx: keeps the take-out's place once a card is out: that it is done, and the deck row at its size",
+    "yard/games/beast/client/test/run-pages.test.tsx: names itself once in its tooltip, and says a click adds it to the deck",
+    "yard/games/beast/client/test/run-pages.test.tsx: says a room's name as a sentence of its own, and gives each mark of the plan one word",
+    "yard/games/beast/client/test/dress.test.tsx: counts the subscribed only from the engine's count (extended: the views climb as he cages)"
+  ],
+  "left": [
+    "Did not run the gate, the loops or the cold read; read the post-merge gate's verdicts (07:01:48Z at 4a13432c).",
+    "The owner's run r-df8d1870 does not replay on this build (content hash; needs 3c759ab2); the burst was read live.",
+    "Did not watch the Counting Man's attack frames (LN28) or motion OFF this round.",
+    "Did not try a pending choice by click-to-aim (L100); the gate's screen.pending-choice passes.",
+    "No reading of any trophy against relapse (finding 7) was made; that is for the fixer or the harness.",
+    "Not reached: the Stores page, an Unknown that deals no fight, Indoor Voice in play, the forfeit chip.",
+    "The gate, the composed screens and art.screens were not read; those are the fixer's.",
+    "No whole run at 1440, 1920 or 2560; at those sizes I checked states only.",
+    "No asks filed: findings 3 and 4 name what the fixer should file to the harness.",
+    "Not played: an Unknown that is not a fight, a Hard room, a dare lost on Hard, motion LIGHT and OFF, NAMES on.",
+    "The High Ceiling loop (finding 5) is read from the rule and one fight, not driven to its end.",
+    "The gate's verdicts and the cold read are the fixer's; not read.",
+    "S10 ('0 +?' beside 'That clears the room' in 5A) is not reproduced: the hits strip and the disc read the same plan, and no save of it was kept.",
+    "With the Stunt Mat and one forfeit owed, the bar reads 'Forfeit owed: 0 health' with the Mat's line behind its hover; an item with nothing to pay could go instead.",
+    "The cold-read list is not worked through line by line.",
+    "The lookers have not played this build; that is the next look round's.",
+    "The burst's arms were not read again (its rule did not change); the Ceiling's walk was read by the Loud-first sweep on 1,575 fights and by sim:ends on dev and confirm seeds.",
+    "A hand of eight or more stays nameless spines, by the owner's word budget (decision 2)."
+  ],
+  "claims": [],
+  "asks": [],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "method",
+      "what": "Served a copy of the post-merge gate's build (4a13432c) from scratch",
+      "alternative": "Rebuild in the lane",
+      "evidence": "A looker writes nothing in the lane; this is the build the gate read",
+      "overrule": "Rebuild and play again"
+    },
+    {
+      "kind": "weight",
+      "what": "No finding weighs 4",
+      "alternative": "Weigh the High Ceiling relapse 4",
+      "evidence": "The burst no longer relapses; under the Ceiling I recovered in two turns (bars pile, Duck calms)",
+      "overrule": "Weigh finding 7 at 4"
+    },
+    {
+      "kind": "method",
+      "what": "Took The One with the High Ceiling on purpose to test the soft-lock class",
+      "alternative": "Take the trophy a reference player takes",
+      "evidence": "'The pen never bursts' is what a first-timer picks after a burst; r4's sweep read no trophies",
+      "overrule": "Ask for a sweep with each trophy instead"
+    },
+    {
+      "kind": "ownership",
+      "what": "Counted the gate's 25 trophy clip faults as the harness's (needing an ask)",
+      "alternative": "Count them as the lane's",
+      "evidence": "The ':' is the UNSEEN span in the shell's ThingOffer (Offer.tsx:24); nothing is cut on screen",
+      "overrule": "Mend it in the client"
+    },
+    {
+      "kind": "weight",
+      "what": "Weighed the Stunt Mat forfeit words at 2",
+      "alternative": "1",
+      "evidence": "Three page claims of 7 health that the engine does not take (B5.29-page-says)",
+      "overrule": "Weigh it 1"
+    },
+    {
+      "kind": "build",
+      "what": "Played the lane's build at 4a13432c (the head's code) from a copy in my scratch",
+      "alternative": "Wait for the round-5 fixer's build",
+      "evidence": "Lookers run before the fixer in this round; a copy writes nothing in the lane",
+      "overrule": "Rebuild at the fixer's head and replay act.py from the scratch folder"
+    },
+    {
+      "kind": "asks",
+      "what": "Filed no asks; the hidden-separator conflict and the new-run tooltips are named for the fixer to file",
+      "alternative": "Append asks to run/asks.jsonl",
+      "evidence": "The brief's Paths rule lets a looker write only its report and notes",
+      "overrule": "File them from findings 3 and 4"
+    },
+    {
+      "kind": "seed",
+      "what": "Used ?hooks&seed=3919102971&record=1 for the owner's soft-lock fight",
+      "alternative": "Random seeds only",
+      "evidence": "LN155 names the seed; the hooks page records with record=1 and the run replays with 0 refused",
+      "overrule": "Replay at random seeds"
+    },
+    {
+      "kind": "rating",
+      "what": "Rated nothing at 4; the stuck card at 2",
+      "alternative": "Rate the stuck card higher",
+      "evidence": "Every page could be left; both endings were reached",
+      "overrule": "Raise it in the result"
+    },
+    {
+      "kind": "sizes",
+      "what": "Played whole at 1024 and 1280 (Hard), checked states at all five sizes and at 1728x923",
+      "alternative": "Play whole runs at every size",
+      "evidence": "The brief names two play sizes",
+      "overrule": "Replay at 1440, 1920 and 2560"
+    },
+    {
+      "kind": "process",
+      "what": "Played in a browser without taking the machine's browser slot",
+      "alternative": "Take the slot through packages/lock for the 80 minutes of play",
+      "evidence": "The slot is for browser jobs (loops, records, screens tools); the two other lookers drove browsers the same way; the lock showed 0 of 1 held; holding it would stall every game's loops",
+      "overrule": "Wrap the driver's launch in openInSlot next round"
+    },
+    {
+      "kind": "process",
+      "what": "Run 3 ended its turns with no plays to reach the lost ending",
+      "alternative": "Lose a run by hand",
+      "evidence": "Both hand runs were won; the lost ending is part of the slice",
+      "overrule": "Play a loss by hand"
+    },
+    {
+      "kind": "severity",
+      "what": "No finding takes worst 4",
+      "alternative": "Finding 5 (High Ceiling walk-out) at 3 or 4",
+      "evidence": "Every fight I played ended; the Ceiling loop was not driven to a lock",
+      "overrule": "Read finding 5 higher"
+    },
+    {
+      "kind": "rules",
+      "what": "Under the Ceiling, what walks out is calmed as a burst's are (back to half its nerve) and not riled",
+      "alternative": "Keep its Fright and leave it to Duck, or rile it too",
+      "evidence": "Loud-first sweep, Hard starter with the Ceiling, 525 fights: 1,355 relapses before, none after; won 448 against 404",
+      "overrule": "The letOut call in yard/games/beast/mechanics/pen/press.ts rattle"
+    },
+    {
+      "kind": "layout",
+      "what": "A hand of eight or more fans by nameless spines; seven or fewer keep their names",
+      "alternative": "Name every spine with 72 px in sight",
+      "evidence": "Nine named read 33 words at rest against the owner's 30 (L108, screen.words-at-rest-fight)",
+      "overrule": "spinesNamed in yard/games/beast/client/table.tsx"
+    },
+    {
+      "kind": "look",
+      "what": "The off-title Loud chip stands at the picture's foot; a face whose words took the picture wears none (its words say the Loud number)",
+      "alternative": "Over the words, or no chip on any narrow face",
+      "evidence": "On the Read page at 1024 the chip stood over I Bet I Can's rules",
+      "overrule": "LoudOver in yard/games/beast/client/fight.tsx"
+    },
+    {
+      "kind": "look",
+      "what": "The view count climbs by 37 for each thing caged",
+      "alternative": "The packet's fixed 214",
+      "evidence": "The looker-screen: the video never moved (LN26); it still never moves with danger",
+      "overrule": "WATCHING_PER_CAGED in yard/games/beast/client/dress.tsx"
+    },
+    {
+      "kind": "look",
+      "what": "The held door keeps his chalk tick",
+      "alternative": "Take it off (S6: it looks like the plate's runs-in tick)",
+      "evidence": "The packet's section 9 puts his tick 'in' on the door",
+      "overrule": "tick in yard/games/beast/client/art.tsx heldDoor"
+    },
+    {
+      "kind": "look",
+      "what": "A plate's preview number takes the past-nerve chip's place while a card is held",
+      "alternative": "Smaller type for both",
+      "evidence": "At 1024 a three-thing plate holds one of them; the bar's run still shows what is past",
+      "overrule": "ThingPlate in yard/games/beast/client/fight.tsx"
+    },
+    {
+      "kind": "words",
+      "what": "The last guard post's kind is worded 'Fight', its room's name in the line",
+      "alternative": "A mark of its own and a key line for a guard post",
+      "evidence": "The key gives a mark one word; screen.map-shows-ahead wants the kind's own word, so a client-only title was refused at the gate",
+      "overrule": "PLAN.kinds.post.word in yard/games/beast/content/map.ts"
+    },
+    {
+      "kind": "tests",
+      "what": "The soft-lock tests deal the owner's Tenant from the pack on the seed whose two hands are his",
+      "alternative": "Pin the round-2 build to replay his keys",
+      "evidence": "The trunk's merge changed the run's draw; his keys no longer reach The Tenant",
+      "overrule": "OWNER_HANDS in yard/games/beast/test/soft-lock.test.ts"
+    },
+    {
+      "kind": "words",
+      "what": "With one door setting, the disc's tooltip says 'End turn: the door stays open' (or 'the pen bursts')",
+      "alternative": "Keep the plan's 'hold the door'",
+      "evidence": "The switch said 'Door stays open' under it (looker-rules R7)",
+      "overrule": "discTitle in yard/games/beast/client/pen.tsx"
+    }
+  ],
+  "shrinks": [],
+  "modelRuns": 0,
+  "stopped": []
+}

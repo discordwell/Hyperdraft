@@ -301,17 +301,17 @@
       }
     },
     "T7": {
-      "status": "running",
-      "round": 5,
+      "status": "ready",
+      "round": 6,
       "part": 0,
-      "role": "look-fix",
-      "why": "the gate failed: screen.clipping (fail: the words of \"A Week Goes By\" stand 0.58 px past their box at 1061,466 to 1243,721); screen.tip-every-control (fail: the control \"NEW RUN\" (move-on:new-run) anchors no tooltip: a hover on it says nothing of what it does); screen.words-at-rest-fight (fail: 33 words at rest on the fight screen, over 30: Act The Deep Cells subscribed Route Duck Lean on It Put Up Bars Surprise! Last to Leave Surprise! Read Me the Rules Lights Out Take Cover Door stays open END TURN Like subscribe)",
+      "role": "premise",
+      "why": "a premise attack: T7 is at twice its plan in agent-hours",
       "work": [
-        "look-fix"
+        "solo"
       ],
-      "run": "wf_2a7822bd-297",
-      "started": "2026-12-12T07:02:31.758Z",
-      "progress": "2026-12-12T07:02:31.758Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-12T10:04:00.685Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -320,7 +320,7 @@
       "hold": null,
       "loop": {
         "fix": 3,
-        "premise": false,
+        "premise": true,
         "look": 1,
         "redo": 0,
         "amended": false,
@@ -329,7 +329,7 @@
         "flat": 0,
         "gap": null,
         "since": "2026-12-11T12:05:32.490Z",
-        "cost": null
+        "cost": "taken"
       },
       "listed": {
         "bands": [],
