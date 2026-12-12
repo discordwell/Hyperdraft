@@ -1923,6 +1923,48 @@ What was done (rows LN186 and LN187):
   in play (things frightened into a pen whose door the player shuts, with
   the answer to a thing frightened past its nerve).
 
+### 5.35 The third game: story and style stand, boxes stay, 3D pictures, the last boss (2026-12-12)
+
+Told that the research was done again and that the story and style stages
+would follow before the mechanic was drafted fresh, he said:
+
+> the story and the style are fine. I would like the visuals redone to be
+> fully 3D. This is something where I'm going to use Astra because it's much
+> better at this. The story is basically okay and style and aesthetics, I
+> think, are fine so that does not need to be changed.
+
+And then, in a second message:
+
+> Normally I say mechanics. The reason that I have it do, going in that
+> order, is that I do want the mechanic of putting things into boxes to
+> continue. That does not have to be through bars or it could be through
+> bars, changed in a certain way. It could be simply that you could maintain
+> the mechanic while doing something where, if you beat something, it just
+> goes into a box. It ends up being just a very traditional basic bitch
+> roguelike so it is possible to change the mechanics without changing the
+> rest of the game.
+>
+> Oh and for Act 2 and 3, I want the final boss to be the enemy from "There
+> is no Antimemetics Division." And you basically overwhelm it by forcing it
+> to use its antimemetic properties on everyone at once by putting it on
+> video and that's the ending. I mean you have to beat it obviously because
+> it's a final boss but that's sort of what it looks like.
+
+Rows LN192 to LN197. The maintainer's readings, which he may overrule:
+
+- **Story and style stand** (LN192). Their stages follow the new research
+  and change only what it makes false.
+- **Boxes stay; the rest of the mechanic is free** (LN194, LN195). Bars may
+  stay, change or go. The plain form, a beaten thing goes into a box, is the
+  floor a draft may fall back to, not the target: 5.33 still asks for depth.
+- **Pictures go 3D, by Astra** (LN193). Read as: he runs that model himself,
+  as on the fourth game, so this run makes no new flat pictures for the
+  third game. Not confirmed by him.
+- **The last boss** (LN196, LN197). Read as the boss that ends Act 3, which
+  Act 2 may lead up to: SCP-3125, taken from the SCP wiki's text (CC BY-SA
+  3.0, credited in the game) and not from the 2025 book edition. The fight
+  is a real fight; its close is the Beast putting it on video.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
