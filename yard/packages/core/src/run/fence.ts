@@ -85,12 +85,13 @@ function removable(game: Game, run: RunState) {
   const attacks = deckCards(run).filter((c) => cardDef(game.content, c.card).type === "attack").length;
   return deckCards(run).filter((c) => {
     const def = cardDef(game.content, c.card);
-    if (def.type === "attack") return attacks > 1;
-    return def.type !== "junk" || def.leaves !== "never";
+    if (def.type === "junk") return def.leaves !== "never";
+    if (def.kept === true) return false;
+    return def.type !== "attack" || attacks > 1;
   });
 }
 
-/** Affordable unsold items, removable cards (not `never` Junk) while the removal is unused, and leaveFence. */
+/** Affordable unsold items, removable cards (not `never` Junk, not a card its def keeps) while the removal is unused, and leaveFence. */
 export function fenceActions(game: Game, state: GameState): Action[] {
   const screen = state.screen;
   if (screen.screen !== "fence") return [];
