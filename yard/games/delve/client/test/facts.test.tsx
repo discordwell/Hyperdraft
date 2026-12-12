@@ -9,12 +9,15 @@ import { introScreens } from "../../../../packages/shell/src/game.ts";
 import { INTRO_SCREEN_TAG, INTRO_TAG, STAGING_TAG, encounterTag } from "../../../../packages/shell/src/page.ts";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../../content/index.ts";
+import { KIT } from "../../content/kit.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { engine } from "../engine.tsx";
-import { RUN_SEED, facts, frames, script } from "../facts.tsx";
+import { CREDITS_TAG, PEEK_TAG, PRESS_TAG, RUN_SEED, SCENE_TAG, SEAM_SCENE, facts, frames, script } from "../facts.tsx";
+import { KEEPSAKES, PIECE } from "../fixtures.ts";
 import { INTRO } from "../intro.ts";
 import type { DelveObs, DelveState, Msg } from "../shape.tsx";
-import { COMPOSED, FRAME, HERO, VALUE, composeTag, foeFigure } from "../shape.tsx";
+import { COMPOSED, COUNTS, FRAME, HERO, VALUE, composeTag, foeFigure } from "../shape.tsx";
+import { runCounts } from "../stats.tsx";
 
 const variants = [null, ...engine.variants.filter((v) => !v.isDefault).map((v) => v.name)];
 const scripts = new Map(variants.map((v) => [v, script(v)]));
@@ -241,6 +244,156 @@ describe("the scripted frames", () => {
   });
 });
 
+// G2 (2026-12-12): the frames of the screen list (parity.ts), each showing its moment, from a real state where the engine
+// reaches it and on a fixture where the pack lacks the content.
+describe("the screen list's frames", () => {
+  const tag = (id: string, k: string): string | undefined => byId(id).tags.find((t) => t.startsWith(`${k}:`))?.slice(k.length + 1);
+  const presses = (id: string): string[] => byId(id).tags.filter((t) => t.startsWith(`${PRESS_TAG}:`)).map((t) => t.slice(PRESS_TAG.length + 1));
+  const raises = (o: DelveObs): number[] => o.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "mech" ? [Number(/raise:(\d+)$/.exec(l.key)![1])] : []));
+  const oreOf = (s: DelveState): Record<string, number> => ((s.inner.run.mech?.["course"] ?? {}) as { ore?: Record<string, number> }).ore ?? {};
+  const fixtureFrames = new Set<string>([FRAME.barFull, FRAME.rewardKeepsake, FRAME.bossKeepsakes, FRAME.cache, FRAME.piece]);
+
+  it("name a fixture on the frames that stand on one, and on no other", () => {
+    for (const v of variants)
+      for (const f of scripts.get(v)!.frames) {
+        if (f.save === null) continue;
+        expect((f.save as DelveState).fixture, `${f.id} under ${v ?? "the default"}`).toBe(fixtureFrames.has(f.id) ? (f.id === FRAME.piece ? "piece" : "keepsakes") : undefined);
+      }
+  });
+
+  it("open a card's peek on a card the page draws, in the hand with a card laid, on a reward, at the forge and in the deck", () => {
+    const fight = screenOf(FRAME.fightPeek);
+    const peek = Number(tag(FRAME.fightPeek, PEEK_TAG));
+    expect(fight.view === "encounter" && fight.hand.some((c) => c.uid === peek)).toBe(true);
+    expect(stateOf(FRAME.fightPeek).row.length).toBeGreaterThan(0);
+    expect(stateOf(FRAME.fightPeek).row.some((l) => l.uid === peek)).toBe(false);
+    // The reward page draws its offers from 1000 (views.tsx `Reward`).
+    const reward = screenOf(FRAME.rewardPeek);
+    const offered = Number(tag(FRAME.rewardPeek, PEEK_TAG)) - 1000;
+    expect(reward.view === "reward" && reward.choice.choice === "card" && offered >= 0 && offered < reward.choice.options.length).toBe(true);
+    expect(raises(obsOf(FRAME.forgePeek))).toContain(Number(tag(FRAME.forgePeek, PEEK_TAG)));
+    expect(byId(FRAME.deckPeek).tags).toContain("drawer:deck");
+    expect(obsOf(FRAME.deckPeek).inner.run.deck.map((c) => c.uid as unknown as number)).toContain(Number(tag(FRAME.deckPeek, PEEK_TAG)));
+  });
+
+  it("open the run page's drawers: the deck, the run's counts and the pause", () => {
+    for (const [id, drawer] of [
+      [FRAME.deckRun, "deck"],
+      [FRAME.stats, "stats"],
+      [FRAME.pause, "settings"],
+    ] as const) {
+      expect(screenOf(id).view, id).toBe("board");
+      expect(tag(id, "drawer"), id).toBe(drawer);
+    }
+  });
+
+  it("press on the page what the hints' frames name, each legal in turn, and leave the first fight going with nothing dug", () => {
+    expect(presses(FRAME.hintFight)).toHaveLength(1);
+    expect(presses(FRAME.hintDig)).toHaveLength(2);
+    for (const id of [FRAME.hintFight, FRAME.hintDig]) {
+      expect(stateOf(id), id).toEqual(stateOf("fight"));
+      let s = stateOf(id);
+      for (const key of presses(id)) {
+        const r = engine.step(s, key as never);
+        if (!r.ok) throw new Error(`${id}: ${key} refused: ${r.reason}`);
+        s = r.state;
+      }
+      const o = engine.observe(s);
+      expect(o.inner.screen.view, id).toBe("encounter");
+      expect(o.turn?.course.dug, id).toBe(0);
+    }
+    // The dig's frame: the seam holds ore and a card of the hand digs the face laid alone (the course's `reach`).
+    let s = stateOf(FRAME.hintDig);
+    for (const key of presses(FRAME.hintDig)) {
+      const r = engine.step(s, key as never);
+      if (r.ok) s = r.state;
+    }
+    const course = engine.observe(s).turn!.course;
+    expect(course.seam.ore).toBeGreaterThan(0);
+    expect(course.reach.some((r) => (r.after ?? []).length === 0)).toBe(true);
+  });
+
+  it("list the forge's raises with some short of ore, and raise a forged card to roots-metal in the last act", () => {
+    // Every raise: some in reach, and a card the forge raised a tier is short of the next metal.
+    const all = obsOf(FRAME.forgeAll);
+    expect(all.inner.screen.view).toBe("board");
+    expect(raises(all).length).toBeGreaterThan(0);
+    const raised = all.inner.run.deck.filter((c) => c.tier > game.content.tuning.starterTier!);
+    expect(raised.length).toBeGreaterThan(0);
+    for (const c of raised) expect(raises(all)).not.toContain(c.uid as unknown as number);
+    // Roots-metal: the last act, a card forged to lake-iron offered its raise to roots-metal, and that ore in the pack.
+    const roots = stateOf(FRAME.forgeRoots);
+    const top = Math.max(...game.content.acts.map((a) => a.act));
+    expect(roots.inner.run.act).toBe(top);
+    const metals = courseTuning(game).seamMetal;
+    const rootsMetal = metals[metals.length - 1]!;
+    expect(oreOf(roots)[String(rootsMetal)]).toBeGreaterThan(0);
+    const tiers = new Map(obsOf(FRAME.forgeRoots).inner.run.deck.map((c) => [c.uid as unknown as number, c.tier]));
+    expect(raises(obsOf(FRAME.forgeRoots)).some((uid) => tiers.get(uid) === rootsMetal - 1)).toBe(true);
+  });
+
+  it("draw the run bar of the last act with the kit the keepers gave, and the bar holding everything it can", () => {
+    const top = Math.max(...game.content.acts.map((a) => a.act));
+    const kit = stateOf(FRAME.barKit);
+    expect([kit.inner.run.act, kit.inner.screen.screen]).toEqual([top, "board"]);
+    expect(kit.inner.run.flags.filter((f) => (Object.values(KIT) as string[]).includes(f)).length).toBeGreaterThan(0);
+    const full = stateOf(FRAME.barFull);
+    expect(full.inner.run.relics).toEqual(expect.arrayContaining([...KEEPSAKES]));
+    expect(full.inner.run.gold).toBeGreaterThan(0);
+    for (const m of new Set(courseTuning(game).seamMetal)) expect(oreOf(full)[String(m)], `ore ${m}`).toBeGreaterThan(0);
+    // Drawn with Wren's own health, not the walk's.
+    for (const id of [FRAME.barKit, FRAME.barFull]) expect(stateOf(id).inner.run.maxHp, id).toBeLessThan(999);
+  });
+
+  it("offer the keepsakes as each reward offers them: a harder fight's one of two, a boss's one of three, a find's one", () => {
+    const offers = [
+      [FRAME.rewardKeepsake, "eliteRelic", 2],
+      [FRAME.bossKeepsakes, "bossRelic", 3],
+      [FRAME.cache, "prizeRelic", 1],
+    ] as const;
+    for (const [id, choice, n] of offers) {
+      const o = screenOf(id);
+      expect(o.view === "reward" ? [o.choice.choice, o.choice.options.length] : o.view, id).toEqual([choice, n]);
+      const keys = obsOf(id).legal.flatMap((l) => (l.action.t === "inner" ? [l.action.action.t] : []));
+      expect(keys.filter((k) => k === "takeRelic"), id).toHaveLength(n);
+    }
+  });
+
+  it("open a pool piece's fight on its opening line", () => {
+    const s = stateOf(FRAME.piece);
+    expect(s.inner.screen.screen === "encounter" && s.inner.screen.enc.caseId).toBe(PIECE.case);
+    const o = obsOf(FRAME.piece).inner.screen;
+    expect(o.view === "encounter" && o.case.id).toBe(PIECE.case);
+    // The line said over the stage as the fight opens (core StageView.line, rule 175), the fixture's.
+    expect(o.view === "encounter" && o.stage.line?.says).toBe(PIECE.says);
+  });
+
+  it("end a whole run won: its summary past the ending's pictures, then the credits", () => {
+    for (const id of [FRAME.summary, FRAME.credits]) {
+      const o = screenOf(id);
+      expect(o.view === "over" && o.result, id).toBe("won");
+      expect(tag(id, SCENE_TAG), id).toBe(String(o.view === "over" ? o.ending.length : -1));
+      // A run walked to its end, every act's last fight closed on the way, not a new run put into the King's fight.
+      expect(stateOf(id).inner.run.closed.length, id).toBeGreaterThan(game.content.acts.length);
+    }
+    expect(byId(FRAME.credits).tags).toContain(CREDITS_TAG);
+    expect(byId(FRAME.summary).tags).not.toContain(CREDITS_TAG);
+  });
+
+  it("place a frame's peek after its presses, and its credits after its pictures", () => {
+    const sent = (id: string): unknown[] => {
+      const out: unknown[] = [];
+      frames.place(byId(id).tags, (x) => void out.push(x));
+      return out;
+    };
+    expect(sent(FRAME.fightPeek)).toEqual([{ kind: "local", msg: { t: "peek", card: Number(tag(FRAME.fightPeek, PEEK_TAG)) } satisfies Msg }]);
+    expect(sent(FRAME.hintDig)).toEqual(presses(FRAME.hintDig).map((key) => ({ kind: "act", key })));
+    const credits = sent(FRAME.credits);
+    expect(credits.at(-1)).toEqual({ kind: "local", msg: { t: "credits" } satisfies Msg });
+    expect(credits.filter((x) => (x as { msg?: Msg }).msg?.t === "scene")).toHaveLength(Number(tag(FRAME.credits, SCENE_TAG)));
+  });
+});
+
 // Round 9 (2026-12-11, ask T5-frames-starter): the example runs on a deck of its own, its first hand 9.1's, since LN109's
 // starter holds no Cairn and no Drive Home; Drive Home's count is the Cairns standing (synthesis 9.0: "one Cairn
 // standing makes it 2M, 16 at bluesilver").
@@ -319,6 +472,19 @@ describe("the facts", () => {
       const t = facts.truth(o);
       expect([t[valueField.hp(HERO)], t[VALUE.gold], t[VALUE.deck]], id).toEqual([o.inner.run.hp, o.inner.run.gold, o.inner.run.deck.length]);
     }
+    // G2 (2026-12-12): the act and the row of the map the run stands on, from 1, on every frame; the run's counts the
+    // observation holds, and no number for a count it does not.
+    for (const f of all) {
+      if (f.save === null) continue;
+      const o = engine.observe(f.save as DelveState);
+      const t = facts.truth(o);
+      const map = o.inner.run.map;
+      const at = map?.stops.find((x) => x.id === map.at);
+      expect([t[VALUE.act], t[VALUE.row]], f.id).toEqual([o.inner.run.act, at === undefined ? 0 : at.row + 1]);
+      const counts = runCounts(o);
+      for (const k of COUNTS) expect(t[VALUE.count(k)], `${f.id} ${k}`).toBe(counts[k] ?? undefined);
+    }
+    expect(facts.truth(obsOf(FRAME.barKit))[VALUE.row]).toBeGreaterThan(1);
     // The ore the full row dug, kept in its metal.
     const t = facts.truth(obsOf("run"));
     expect(Object.entries(obsOf("run").ore).every(([m, n]) => t[VALUE.ore(Number(m))] === n)).toBe(true);
@@ -352,6 +518,17 @@ describe("the facts", () => {
     expect(hidden, "a hidden intent").toBeGreaterThan(0);
     expect(numbers, "an intent's numbers").toBeGreaterThan(0);
     expect(facts.figures!(obsOf("reward"))).toEqual([]);
+  });
+
+  // G2 (2026-12-12): screen.scene-shown read the seam's frame and found none of the stated scene's lines drawn: the facts
+  // stated the next act's row scene alone, while the page draws the act's closing first. The seam is a scene playing now.
+  it("state an act's seam as a scene playing now, before the row's scenes, and no scene on a frame drawn past them", () => {
+    const scenes = facts.scenes!(obsOf(FRAME.seam));
+    expect(scenes[0]?.id).toBe(SEAM_SCENE);
+    expect(scenes[0]!.lines).toEqual(stateOf(FRAME.seam).seam!.flatMap((p) => p.lines.map((l) => l.says)));
+    expect(scenes[0]!.lines.length).toBeGreaterThan(0);
+    expect(scenes.slice(1).map((x) => x.id)).toEqual((obsOf(FRAME.seam).inner.run.map?.scenes ?? []).map((x) => x.id));
+    for (const f of all) if (f.save !== null && f.id !== FRAME.seam && f.id !== FRAME.rowScene) expect(facts.scenes!(engine.observe(f.save as DelveState)), f.id).toEqual([]);
   });
 
   it("name no pending choice on any frame", () => {

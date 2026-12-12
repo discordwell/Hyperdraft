@@ -42,7 +42,8 @@ export const words: GameWords = {
   intro: INTRO,
   title: env["VITE_YARD_TITLE"] ?? id,
   hook: env["VITE_YARD_HOOK"] ?? null,
-  drawers: { deck: "Deck", draw: "Draw pile", discard: "Discard pile" },
+  // G2 (the architect, 2026-12-12): the statistics drawer (stats.tsx), the run's counts.
+  drawers: { deck: "Deck", draw: "Draw pile", discard: "Discard pile", stats: "This run" },
   // The plate's shield is Guard, as every screen of this game says it (T7 r4 fixer, 2026-12-09, LN37 (2)).
   block: { word: "Guard", line: "A hit takes Guard before it takes health." },
   keywords: {
