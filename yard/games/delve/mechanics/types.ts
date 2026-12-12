@@ -645,8 +645,8 @@ export type WorkFn = (c: CourseState, row: readonly LaidCard[], port: WorkPort, 
 // ---- public events ------------------------------------------------------------------------------------------------
 
 /**
- * The course's public events, `{ e: "mech", by: "course", ev, n }`. The noise hears `dug` and `rang` and nothing
- * else; the rest are for the screen, the text game and the forks' measures.
+ * The course's public events, `{ e: "mech", by: "course", ev, n }`. The noise hears `dug`, `rang` and `hushed` (A3 r1,
+ * P-noise), and `fired` only for Rings of Felt; the rest are for the screen, the text game and the forks' measures.
  */
 export const COURSE_EVENTS = {
   built: "a card stood on the course (n: 1)",

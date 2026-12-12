@@ -74,6 +74,8 @@ export type Say = {
   readonly tier: Tier;
   readonly t: CourseTuning;
   readonly n: (s: Size) => number;
+  /** The noise one ring makes in this game (`noiseWords`), so a card that rings says the game's noise (P-noise, open 2). */
+  readonly ring?: number;
 };
 
 /**
@@ -279,7 +281,7 @@ export function courseText(data: CourseCardData, tier: number, t: CourseTuning, 
   const parts: string[] = [];
   const spike = data.kind === "spike";
   const beside = goesBeside(data, t);
-  const say: Say = { spike, grows: data.spike?.grows ?? 0, beside, edges, starter, tier, t, n: (s) => sizeAt(t, s, tier) };
+  const say: Say = { spike, grows: data.spike?.grows ?? 0, beside, edges, starter, tier, t, n: (s) => sizeAt(t, s, tier), ring: noise.ring };
   // A light first, then what it does at each fire, then what holds while it stands (Struck Lode's ore hits).
   const lights = data.ops.filter((o) => o.op === "light");
   const ops = data.ops.filter((o) => o.op !== "oreHits" && o.op !== "light");

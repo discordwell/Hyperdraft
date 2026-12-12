@@ -12,6 +12,7 @@ import { poolScales, poolWords } from "../../mechanics/course/ops/index.ts";
 import { SCALES } from "../../mechanics/course/scales.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
 import type { Say } from "../../mechanics/course/words.ts";
+import { courseText } from "../../mechanics/course/words.ts";
 import { NOISE_TUNING } from "../../mechanics/noise/tuning.ts";
 import type { NoiseState } from "../../mechanics/types.ts";
 import { callsOf, eventsOf } from "../helpers/fake-port.ts";
@@ -124,5 +125,15 @@ describe("P-noise: the ops fire on the pack's fight through the real port", () =
     const pick = uid("delve_pick");
     const r = packWork(heard, `${uid("delve_echo")}@0,${pick}@1`);
     expect(flatOf(r.events).filter((e) => e.e === "mech" && e.ev === "fired" && e.about?.card === pick).length).toBe(3);
+  });
+});
+
+// Regression (the integrator, 2026-12-12; P-noise's open 2): the op's words said the pack's ring whatever the game's, so
+// under the variant ring-and-a-half a card that rang 3 said "3 noise" where it made 4.5.
+describe("the noise op's words follow the game's ring", () => {
+  it("a card that rings 3 says the game's noise for them: 3 at the pack's ring, 4.5 at a ring and a half", () => {
+    const card = { kind: "move" as const, ops: [{ op: "noise" as const, n: 3 }] };
+    expect(courseText(card, 1, COURSE_TUNING)).toContain(`makes ${3 * (NOISE_TUNING.ring / NOISE_TUNING.unit)} noise`);
+    expect(courseText(card, 1, COURSE_TUNING, undefined, undefined, { ring: 1.5, ore: 1 })).toContain("makes 4.5 noise");
   });
 });

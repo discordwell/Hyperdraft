@@ -21,7 +21,9 @@ import { sizeAt } from "../../mechanics/course/tiers.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
 import type { CourseCardData, CourseState, NoiseState, WorkRules } from "../../mechanics/types.ts";
 import { COURSE, NOISE } from "../../mechanics/types.ts";
-import { courseOf } from "../helpers/fake-port.ts";
+import { NOISE_TUNING } from "../../mechanics/noise/tuning.ts";
+import { courseOf, fakeFight, hitsBy, lay } from "../helpers/fake-port.ts";
+import { work } from "../../mechanics/course/work.ts";
 import { rulesWith } from "./kit.ts";
 
 const relicOf = (key: string): RelicDef | undefined => game.content.relics[`delve_${key}` as keyof typeof game.content.relics];
@@ -380,6 +382,29 @@ describe("P-keepsakes: the points that act on a fight of the pack", () => {
     // A fight that something arrived in pays nothing more.
     noise.arrived = 1;
     expect(atPoint("close", { es: esOf(holding(s, ["oresack"])), c: null, n: 3 })).toBe(3);
+  });
+
+  // Regression (the integrator, 2026-12-12; P-noise's report, open 1): Rope and Bell's words promised ore for each foe
+  // the noise woke, and no close paid it, since the noise writes none of the course's run state.
+  it("close: Rope and Bell's ore for each arrival felled is paid by the course's close", () => {
+    const s = holding(fightWith(4, []), ["ropebell" as CourseKeepsake]);
+    const es = esOf(s);
+    const noise = es.enc.mech![NOISE] as unknown as NoiseState & { came?: { uid: number; level: number }[] };
+    noise.came = [{ uid: 999, level: 1 }];
+    es.enc.enemies = [];
+    expect(atPoint("close", { es, c: courseIn(es), n: 3 })).toBe(3 + NOISE_TUNING.ropeOre);
+    expect(atPoint("close", { es: esOf(holding(s, [])), c: null, n: 3 })).toBe(3);
+  });
+
+  // Regression (the integrator, 2026-12-12; P-keepsakes's join, footing): Dovetail Gauge's words said Set the Foot
+  // counts as two Cairns, and the Work's count weighed every footing one.
+  it("footing (ops/counts.ts, the rules carry the keepsakes held): with Dovetail Gauge Set the Foot counts two Cairns for Drive Home", () => {
+    const hits = (held: readonly string[]): number => {
+      const f = fakeFight([{ hp: 999 }]);
+      work(courseOf("fell"), [lay(1, "foot", 0), lay(2, "drive", 1)], f.port, withHeld(rulesWith("fell", []), held));
+      return hitsBy(f.calls, 2).length;
+    };
+    expect([hits([]), hits([keepsakeId("dovetail")])]).toEqual([2, 4]);
   });
 
   it("hit: Stonemason's Gloves add 1 to each of Wren's hits for each Cairn standing", () => {

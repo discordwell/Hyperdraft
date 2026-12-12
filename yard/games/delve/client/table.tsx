@@ -24,7 +24,7 @@ import { oneOf } from "../mechanics/noise/index.ts";
 import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, Size as OpSize, WallData, Who } from "../mechanics/types.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
 import { figureAspect, look } from "./art.tsx";
-import { countGlyph } from "./ops/counts.tsx";
+import { countGlyph, fieldLine } from "./ops/counts.tsx";
 import { poolLine } from "./ops/index.tsx";
 import { statusGlyph } from "./ops/status.tsx";
 import type { Beside, BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphName, Idle, Laid, Material, Model, NoiseView, Outcome, Place, Scale, Spot } from "./shape.tsx";
@@ -1159,6 +1159,9 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
   // moves (ask T5-fold-chip).
   if (data.spike !== undefined) parts.push(data.spike.grows > 0 ? `${g("spike")}+${data.spike.grows}` : g("spike"));
   for (const op of data.ops) parts.push(opLine(op, tier, t, counted));
+  // A3 r1 (the integrator, P-counts's join): what a card counts as (a Cairn, two, a footing for the cards to its right).
+  const field = fieldLine(data);
+  if (field !== "") parts.push(field);
   if (data.digs !== undefined) parts.push(`${g("seam")}${data.digs * digAt(t, tier)}`);
   if (data.usedUp === true) parts.push(g("exhausted"));
   return parts.map(held).join(" ");
@@ -1363,9 +1366,10 @@ export function scaleWords(name: string, s: Scale, size: number): Said {
         line: s.count === 0 ? `No Cairn stands on the course when it fires, so it hits for ${size}. Each Cairn standing makes it hit harder.` : `${s.count === 1 ? "One Cairn stands" : `${s.count} Cairns stand`} on the course when it fires, so it hits for ${size * s.times}.`,
       };
     case "foldMend": {
-      const title = `${name}: ${plural(s.count, "drystone wall", "drystone walls")}`;
+      // The integrator (2026-12-12): the Fold counts every wall, Turf Wall, Gate Hurdle and Rampart among them.
+      const title = `${name}: ${plural(s.count, "wall", "walls")}`;
       if (!s.counts) return { title, line: "Two of these don't add up: only the larger counts, so this one is a plain wall that makes no noise." };
-      if (s.steps === 0) return { title, line: `With ${s.count <= 1 ? "one drystone wall" : `${s.count} drystone walls`} standing, the walls gain nothing more yet. With two or more, each wall gains more each time it fires, and hits the front foe for it.` };
+      if (s.steps === 0) return { title, line: `With ${s.count <= 1 ? "one wall" : `${s.count} walls`} standing, the walls gain nothing more yet. With two or more, each wall gains more each time it fires, and hits the front foe for it.` };
       return { title, line: `${s.count} drystone walls stand, so each wall gains ${s.steps * size} more each time it fires, and hits the front foe for all it gains.` };
     }
     case "edgeTier": {

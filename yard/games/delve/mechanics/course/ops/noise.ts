@@ -52,7 +52,8 @@ export const NOISE_OPS: Family<"repeat" | "noise" | "hush"> = {
     fire: (op, x) => {
       for (let i = 0; i < op.n; i++) x.port.emit("rang", 1, aboutAt(x.s.uid, x.b));
     },
-    words: (op) => `it makes ${ringsSaid(op.n)} noise as it fires`,
+    // The integrator (2026-12-12; P-noise's open 2): the game's ring where the words are said for a game, the pack's else.
+    words: (op, s) => `it makes ${s.ring === undefined ? ringsSaid(op.n) : noiseNumber(op.n * s.ring)} noise as it fires`,
     // Its price is the noise module's: what the noise wakes is priced at the leaf as an arrival told (noise `value`).
     worth: () => 0,
     scales: () => [],

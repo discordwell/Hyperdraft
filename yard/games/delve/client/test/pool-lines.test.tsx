@@ -40,4 +40,15 @@ describe("the pool's lines on a card's face", () => {
       for (const op of opsOf(d)) if (isPoolOp(op)) expect([def.id, op.op, poolLine(op, 1, t).startsWith(STUB_MARK)]).toEqual([def.id, op.op, false]);
     }
   });
+
+  // Regression (the integrator, 2026-12-12; P-cairn's report section 5 item 4): Set the Foot's face drew its width and
+  // tier alone, and the Cairns that are not called Cairn drew no mark of the count they feed.
+  it("a card that counts as a Cairn wears the Cairn's mark on its face, Heaped Cairn's twice and Set the Foot's to its right", () => {
+    const t = courseTuning(game);
+    const face = (key: string): string => faceLine(cardData(game, `delve_${key}`)!, 1, 1, t);
+    const cairnMark = faceLine({ kind: "stands", feeds: "cairn", ops: [] }, 1, 1, t).split(" ").at(-1)!;
+    expect(face("foot")).toContain(cairnMark);
+    expect(face("waymark")).toContain(cairnMark);
+    expect(face("heaped")).toContain(`${cairnMark}×2`);
+  });
 });

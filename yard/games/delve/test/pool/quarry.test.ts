@@ -230,7 +230,7 @@ const G: Game = { ...fixture, statuses: STATUSES };
 const foeOf = (s: GameState, i = 0) => read(s, G).enc.enemies[i]!;
 
 describe("P-quarry: the statuses in the real engine", () => {
-  it("a Wedge's Cracks take the foe's health as its turn starts, past its Guard, and stay for the next turn (they never fall)", () => {
+  it("promise 35: a Wedge's Cracks take the foe's health as its turn starts, past its Guard, and stay for the next turn (they never fall)", () => {
     const s = fightOf("wolf", Array.from({ length: 10 }, () => "wedge" as const), { game: G });
     const [w] = inHand(s, "wedge", G);
     const after = work(s, `${w}@0`, G).state;

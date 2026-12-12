@@ -30,6 +30,7 @@ import { is } from "./family.ts";
 import type { Family, WorkCtx } from "./family.ts";
 import { oreBeyondOf, oreDugOf } from "./dig.ts";
 import { workedEdge } from "./edges.ts";
+import { atPoint, heldInWork } from "../keepsakes.ts";
 
 /** The rise of a count (round 5): k(k+1)/2, so 0, 1, 3, 6, 10 for k = 0..4; nothing for a count under one. */
 export function rise(k: number): number {
@@ -83,14 +84,20 @@ export function fedCount(c: CourseState, data: (card: string) => CourseCardData,
 }
 
 /** A road's kind as a person says it (round 5; types.ts `FeedKind`): one, and several. */
-export const FED_WORDS: Readonly<Record<FeedKind, readonly [string, string]>> = { cairn: ["Cairn", "Cairns"], wall: ["drystone wall", "drystone walls"], light: ["light", "lights"] };
+// The integrator (2026-12-12; P-mason's join 3, synthesis T4): the Fold and Pen Them In count every wall (Turf Wall,
+// Gate Hurdle and Rampart among them), so the counted word is "wall", not the starter's Drystone Wall alone.
+export const FED_WORDS: Readonly<Record<FeedKind, readonly [string, string]>> = { cairn: ["Cairn", "Cairns"], wall: ["wall", "walls"], light: ["light", "lights"] };
 
 /** The thing that reads a count in a Work: what it stands as (for `own`) and its last block (a footing counts to its right). */
 export type Reader = { readonly built: Built | null; readonly end: number };
 
 /** S14: the footings of `kind` laid this Work to the left of the reader; every one laid this Work when no reader is named. */
 function footings(x: WorkCtx, kind: FeedKind, self?: Reader): number {
-  return x.row.filter((l) => l.data.footing === kind && (self === undefined || l.at + l.width - 1 < self.end)).length;
+  // The integrator (2026-12-12; P-keepsakes's join): each footing weighed by the keepsakes held (Dovetail Gauge: two).
+  const held = heldInWork(x.r);
+  return x.row
+    .filter((l) => l.data.footing === kind && (self === undefined || l.at + l.width - 1 < self.end))
+    .reduce((n, l) => n + (held.length === 0 ? 1 : atPoint("footing", { held, c: x.c, n: 1, data: l.data })), 0);
 }
 
 // ---- L28's kinds: a Cairn, a wall, an edge, a light and a Cracks card ------------------------------------------------

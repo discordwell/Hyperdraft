@@ -37,7 +37,7 @@ const hitsOn = (calls: Parameters<typeof callsOf>[0], foe: number): number[] => 
 const total = (calls: Parameters<typeof callsOf>[0], card: number): number => hitsBy(calls, card).reduce((a, b) => a + b, 0);
 
 describe("P-cairn: Landslide (synthesis 12.2 S23)", () => {
-  it("S23 cairnfall: two Cairns thrown down to the discard pile, their blocks free, and every foe takes rise(2) separate hits of 2M", () => {
+  it("promise 38: S23 cairnfall: two Cairns thrown down to the discard pile, their blocks free, and every foe takes rise(2) separate hits of 2M", () => {
     const slide = move("slide", { op: "cairnfall", who: "every", size: size(2) });
     const { f, c } = workOnce([laid(3, slide, 2)], { foes: [{ hp: 999 }, { hp: 999 }], cards: [cairn], course: { built: [built(1, cairn, 0), built(2, cairn, 1)] } });
     expect(callsOf(f.calls, "toppled").map((t) => t.card).sort()).toEqual([1, 2]);
@@ -151,14 +151,14 @@ describe("P-cairn: the cairn road's cards", () => {
     expect(total(f.calls, 2)).toBe(2 * 4 * M(2));
   });
 
-  it("Heaped Cairn counts as two Cairns and lifts only the next card", () => {
+  it("promise 37: Heaped Cairn counts as two Cairns and lifts only the next card", () => {
     const { f } = workOnce([lay(2, "drive", 1), lay(3, "pick", 2)], { foes: [{ hp: 9999 }], course: { built: [built(1, kind("heaped"), 0)] } });
     // Drive Home in the next block, a tier up, with two Cairns counted: 1 + rise(2) = 4 sizes at bluesilver.
     expect(total(f.calls, 2)).toBe(4 * M(2));
     expect(callsOf(f.calls, "fired").find((x) => x.card === 3)?.tier).toBe(1);
   });
 
-  it("Set the Foot counts as a Cairn for the Work it is laid in, to its right, and stands nowhere after it; promise 25", () => {
+  it("Set the Foot counts as a Cairn for the Work it is laid in, to its right, and stands nowhere after it; promise 25; promise 37", () => {
     const { f, c } = workOnce([lay(1, "foot", 0), lay(2, "drive", 1)], { foes: [{ hp: 999 }] });
     expect(total(f.calls, 2)).toBe(2 * M());
     expect(c.built).toEqual([]);

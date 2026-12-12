@@ -66,10 +66,13 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // The dark: a block with a shut eye.
   unread: { svg: block(1.8, 2.4, 20.4, 19.2, INK.unread) + line("M5.4 11.4C8.4 15.6 15.6 15.6 18.6 11.4", 2, INK.paperDim) + line("M7.2 14.4L6 16.8M12 15.6V18M16.8 14.4L18 16.8", 1.6, INK.paperDim), title: "Hidden" },
 
-  // ---- the chassis's four statuses, for a scripted frame ----
+  // ---- the chassis's four statuses: Undermined and Blinded are the pool's (core's exposed and shaken), and Cracks the
+  // pool's own (A3 r1, the integrator, 2026-12-12: a foe's chip wears its status id; P-quarry's join) ----
+  // A block split by a crack in the strike's rose.
+  cracks: { svg: block(2.4, 2.4, 19.2, 19.2, INK.stone) + line("M12 2.4L9.6 8.4L14.4 12L10.2 16.8L12 21.6", 2, INK.hit), title: "Cracks" },
   grit: { svg: inked("M12 2.4L14.4 8.4H21L15.6 12.6L17.4 19.8L12 15.6L6.6 19.8L8.4 12.6L3 8.4H9.6Z", INK.stone), title: "Grit" },
-  exposed: { svg: line("M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z") + flat(10.2, 10.2, 3.6, 3.6, INK.hit), title: "Exposed" },
-  shaken: { svg: line("M3.6 8.4H7.2V4.8H12V8.4H16.8V4.8H20.4M3.6 18H7.2V14.4H12V18H16.8V14.4H20.4"), title: "Shaken" },
+  exposed: { svg: line("M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z") + flat(10.2, 10.2, 3.6, 3.6, INK.hit), title: "Undermined" },
+  shaken: { svg: line("M3.6 8.4H7.2V4.8H12V8.4H16.8V4.8H20.4M3.6 18H7.2V14.4H12V18H16.8V14.4H20.4"), title: "Blinded" },
   bleeding: { svg: inked("M12 1.8L18 10.8V18L14.4 21.6H9.6L6 18V10.8Z", INK.rose), title: "Bleeding" },
 
   // ---- a foe's marks on the course ----

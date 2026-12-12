@@ -61,7 +61,7 @@
     {
       "id": "course.wall-flat",
       "by": "course",
-      "text": "A drystone wall at no health goes to the discard pile, and its block is free. A spike that is a wall, and a wall whose card says it lies flat, lie flat instead: each takes no hit, keeps its block, and stands again when it next fires.",
+      "text": "A wall at no health goes to the discard pile, and its block is free. A spike that is a wall, and a wall whose card says it lies flat, lie flat instead: each takes no hit, keeps its block, and stands again when it next fires.",
       "kind": "behaviour",
       "examples": [
         "wall-falls",
@@ -82,7 +82,7 @@
     {
       "id": "course.count",
       "by": "course",
-      "text": "Each road counts its own kind, and the count rises: one is 1, two is 3, three is 6, four is 10. Drive Home counts the Cairns standing, Raise the Fold the drystone walls standing from the second, and Temper the worked edges to its right. A card that counts what stands reads the course as it fires: a thing built to its left this Work counts, one laid to its right does not yet, and a thing beside the course, lying flat or gone is no road's.",
+      "text": "Each road counts its own kind, and the count rises: one is 1, two is 3, three is 6, four is 10. Drive Home counts the Cairns standing, Raise the Fold the walls standing from the second, and Temper the worked edges to its right. A card that counts what stands reads the course as it fires: a thing built to its left this Work counts, one laid to its right does not yet, and a thing beside the course, lying flat or gone is no road's. Drive Home's hits are separate: each lands on the front foe as it stands, so a hit that fells it passes the next one on.",
       "kind": "stacks",
       "examples": [
         "drive-home",
@@ -93,7 +93,7 @@
     {
       "id": "course.fold-strike",
       "by": "course",
-      "text": "While Raise the Fold stands and is not flat, each wall, the Fold among them, gains more each time it fires after it is built. It gains the Fold's own size once for each step of the drystone walls standing, counted from the second: nothing with one, 1 with two, 3 with three and 6 with four. Each wall hits the front foe for all it gains. A drystone wall built while the Fold stands hits at once, for what it will gain. Every Fold standing counts, what each gives adds up, and each rings.",
+      "text": "While Raise the Fold stands and is not flat, each wall, the Fold among them, gains more each time it fires after it is built. It gains the Fold's own size once for each step of the walls standing, counted from the second: nothing with one, 1 with two, 3 with three and 6 with four. Each wall hits the front foe for all it gains. A wall built while the Fold stands hits at once, for what it will gain. Every Fold standing counts, what each gives adds up, and each rings.",
       "kind": "exact",
       "examples": [
         "fold-strike",
@@ -172,7 +172,7 @@
     {
       "id": "course.first-hand",
       "by": "course",
-      "text": "A fight's first hand holds Wren's built things first: up to two of the cards that stand. Raise the Fold comes first where the deck holds a drystone wall, and Temper where it holds an edge above the starter's tier. Of the two, the one whose kind the deck holds more of comes first, and of two alike the higher tier. The Fold comes with a wall, then the rest in the shuffle's order, with no second of the first's kind. No light comes where it would light nothing: on the meadow with one foe, in the caves with no night thing, or in a fight already lit. Light the Room and Struck Lode come as any other card.",
+      "text": "A fight's first hand holds Wren's built things first: up to two of the cards that stand. Raise the Fold comes first where the deck holds a wall, and Temper where it holds an edge above the starter's tier. Of the two, the one whose kind the deck holds more of comes first, and of two alike the higher tier. The Fold comes with a wall, then the rest in the shuffle's order, with no second of the first's kind. No light comes where it would light nothing: on the meadow with one foe, in the caves with no night thing, or in a fight already lit. Light the Room and Struck Lode come as any other card.",
       "kind": "pile",
       "examples": [
         "first-hand",
@@ -541,7 +541,7 @@
     },
     {
       "n": 18,
-      "text": "A drystone wall at no health goes to the discard pile and frees its block; a spike that is a wall, and a wall whose card says it lies flat, lie flat, keep their block, take no hit, and stand again when they next fire.",
+      "text": "A wall at no health goes to the discard pile and frees its block; a spike that is a wall, and a wall whose card says it lies flat, lie flat, keep their block, take no hit, and stand again when they next fire.",
       "rules": [
         "course.wall-flat"
       ],
@@ -718,6 +718,55 @@
       "rules": [],
       "examples": [],
       "test": "test/pack.test.ts: promise 34"
+    },
+    {
+      "n": 35,
+      "text": "Cracks never fall by themselves: each foe loses its Cracks in health as its turn starts, and its Guard does not stop it.",
+      "rules": [],
+      "examples": [],
+      "test": "test/pool/quarry.test.ts: promise 35: a Wedge's Cracks take the foe's health as its turn starts, past its Guard, and stay for the next turn (they never fall)"
+    },
+    {
+      "n": 36,
+      "text": "A light counts where it stands, on the course or beside it, for every card that counts the lights set this fight.",
+      "rules": [],
+      "examples": [],
+      "test": "test/pool/counts.test.ts: promise 36: light counts every light set this fight, on the course and beside it (S10)"
+    },
+    {
+      "n": 37,
+      "text": "A thing that counts two counts two, and a footing counts as one of its kind for the cards to its right in the Work it is laid in.",
+      "rules": [],
+      "examples": [],
+      "test": "test/pool/cairn.test.ts: promise 37: Heaped Cairn counts as two Cairns and lifts only the next card"
+    },
+    {
+      "n": 38,
+      "text": "Landslide throws every Cairn standing down to the discard pile and frees their blocks.",
+      "rules": [],
+      "examples": [],
+      "test": "test/pool/cairn.test.ts: promise 38: S23 cairnfall: two Cairns thrown down to the discard pile, their blocks free, and every foe takes rise(2) separate hits of 2M"
+    },
+    {
+      "n": 39,
+      "text": "No reward offer holds a card of the starter's kinds.",
+      "rules": [],
+      "examples": [],
+      "test": "test/pool/rules.test.ts: promise 39: LN77: no offer of any fight holds a starter kind, over many rolls"
+    },
+    {
+      "n": 40,
+      "text": "A boss offers rare cards only, and each common shown raises the next card's chance of a rare until one is shown.",
+      "rules": [],
+      "examples": [],
+      "test": "test/pool/rules.test.ts: promise 40: B5.14-rarity-boss: a boss offers rares only"
+    },
+    {
+      "n": 41,
+      "text": "The course has no top: a prop always adds its blocks.",
+      "rules": [],
+      "examples": [],
+      "test": "test/pool/roads.test.ts: promise 41: cap 5: every Fold standing counts (foldCopies), and cap 1: the course has no top"
     }
   ]
 }

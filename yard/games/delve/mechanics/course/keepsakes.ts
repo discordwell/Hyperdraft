@@ -26,6 +26,7 @@ import { workedEdge } from "./ops/edges.ts";
 import type { WorkCtx } from "./ops/family.ts";
 import { temperTiers } from "./standing.ts";
 import { COURSE, NOISE } from "../types.ts";
+import { noiseOre } from "../noise/index.ts";
 import { NOISE_TUNING } from "../noise/tuning.ts";
 import { sizeAt } from "./tiers.ts";
 import { courseTuning } from "./tuning.ts";
@@ -338,7 +339,9 @@ export function atPoint(point: KeepsakePoint, x: KeepsakeCtx): number {
       return has("bottomless") ? x.n * KEEP.bottomless.times : x.n;
     case "close":
       if (x.es !== undefined && has("heavypack")) addRubble(x.es);
-      return x.n + (has("oresack") && x.es !== undefined && nothingArrived(x.es) ? KEEP.oresack.ore : 0);
+      // The integrator (2026-12-12; P-noise's join): Rope and Bell's ore for each arrival felled, which the noise counts
+      // (`noiseOre`) and the course pays, since the noise writes none of the course's run state.
+      return x.n + (has("oresack") && x.es !== undefined && nothingArrived(x.es) ? KEEP.oresack.ore : 0) + (x.es === undefined ? 0 : noiseOre(x.es));
     case "forge": {
       let price = x.n;
       if (has("heavyhammer")) price = Math.ceil((price * KEEP.heavyhammer.priceHalves) / 2);

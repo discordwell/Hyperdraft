@@ -278,17 +278,17 @@ describe("P-rules: the course reads the keepsakes and the row's marks where the 
 describe("P-rules: the offers as a run rolls them (LN77, B5.14-rarity-boss)", () => {
   const runOf = (n: number) => cloneState(newRun(game, { seed: seed(n), difficulty: "hard" })).run;
 
-  it("LN77: no offer of any fight holds a starter kind, over many rolls", () => {
+  it("promise 39: LN77: no offer of any fight holds a starter kind, over many rolls", () => {
     const starter = new Set<string>(game.content.starterDeck);
     for (let n = 1; n <= 40; n++)
       for (const tier of ["normal", "elite", "boss"] as const) for (const o of rollCardOffer(game, runOf(n), `offer/p-rules-${n}-${tier}` as RngKey, tier)) expect([n, tier, o.card, starter.has(o.card)]).toEqual([n, tier, o.card, false]);
   });
 
-  it("B5.14-rarity-boss: a boss offers rares only", () => {
+  it("promise 40: B5.14-rarity-boss: a boss offers rares only", () => {
     for (let n = 1; n <= 20; n++) for (const o of rollCardOffer(game, runOf(n), `offer/p-rules-boss-${n}` as RngKey, "boss")) expect([n, game.content.cards[o.card]!.rarity]).toEqual([n, "rare"]);
   });
 
-  it("B5.14-rarity-boss: each common shown raises the next card's chance of a rare, and a rare shown sets it back to the start", () => {
+  it("B5.14-rarity-boss: each common shown raises the next card's chance of a rare, and a rare shown sets it back to the start; promise 40", () => {
     const run = runOf(7);
     expect(run.rarePity).toBe(game.content.economy.rarePity.start);
     let rolled = 0;

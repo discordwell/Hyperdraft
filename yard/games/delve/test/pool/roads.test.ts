@@ -44,7 +44,7 @@ describe("P-roads: the roads' rules the pool decides", () => {
     expect(callsOf(f.calls, "fired").find((c) => c.card === 3)?.tier).toBe(2 + 2 * COURSE_TUNING.temperPer);
   });
 
-  it("cap 5: every Fold standing counts (foldCopies), and cap 1: the course has no top", () => {
+  it("promise 41: cap 5: every Fold standing counts (foldCopies), and cap 1: the course has no top", () => {
     expect([COURSE_TUNING.foldCopies, COURSE_TUNING.cap]).toEqual(["add", 0]);
     const prop = { card: kindId("prop"), data: KINDS.prop.course };
     const { c, f } = workOnce([laid(1, prop, 0)], { course: { len: 8 } });

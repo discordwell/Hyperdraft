@@ -179,8 +179,11 @@ export function orePrice(game: Game, run: RunState, place: Place, t: CourseTunin
 
 /** The ore the pack will be paid for this fight as it stands: all of it by the ore; under "whole" the seam's share dug. */
 export function orePaid(c: CourseState, t: CourseTuning): number {
-  if (t.seamPays === "by-ore" || c.seam.ore === 0) return c.dug + c.loose;
-  return c.loose + (c.seam.start === 0 ? 0 : (c.dug * c.dug) / c.seam.start);
+  // The integrator (2026-12-12; P-lode's open 2): the ore put in the pack beside what was dug (Ore Cart's, Lucky Find's
+  // `extra`) is paid at the close as the rest is (index.ts `paid`).
+  const extra = c.extra ?? 0;
+  if (t.seamPays === "by-ore" || c.seam.ore === 0) return c.dug + c.loose + extra;
+  return c.loose + extra + (c.seam.start === 0 ? 0 : (c.dug * c.dug) / c.seam.start);
 }
 
 /** A foe's hits a turn on average over its pattern's moves (each attack's amount times its hits). */

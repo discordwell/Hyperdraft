@@ -35,6 +35,12 @@ describe("the pool's terms at the leaf (P-quarry, P-lode, P-lamplight, P-neutral
     expect(value(owed) - value(s)).toBeCloseTo(t.forgeOre[0]! * price, 6);
   });
 
+  it("the ore put in the pack beside what was dug is worth its price, as the close pays it (P-lode: Ore Cart, Lucky Find)", () => {
+    const s = fightOf("tor", BRACES);
+    const price = orePrice(fixture, s.run, "fell");
+    expect(value(edit(s, (_es, c) => void (c.extra = 2))) - value(s)).toBeCloseTo(2 * price, 6);
+  });
+
   it("a block the course gained is worth a card's hit for three turns, and a frozen block a card's hit lost (P-neutral: Set a Prop, Sand the Blocks)", () => {
     const s = fightOf("tor", BRACES);
     const wider = edit(s, (_es, c) => void (c.len += 1));

@@ -22,9 +22,9 @@ import { QUARRY_KINDS } from "../../content/pool/quarry.ts";
 import { STARTER_KINDS } from "../../content/pool/starter.ts";
 
 /**
- * A card kind: its name, its width, how the chassis lists it, and its course data. Every kind has a rarity the rewards
- * offer: the starter's kinds were "starter", which no reward offers, so a run could take no second wall, Swing Through
- * or Read the Grain, and no Brace at all, and the plan's mason and edge decks could not be built (T5 r4 looker-rules R1).
+ * A card kind: its name, its width, how the chassis lists it, and its course data. A3 r1 (LN77): the starter's kinds are
+ * rarity "starter" again, which no reward offers; a second wall or Lampstone comes from Keld's bench, and every reward
+ * kind is common, uncommon or rare (T5 r4 looker-rules R1 had given the starter's kinds a reward's rarity).
  */
 export type Kind = {
   readonly name: string;

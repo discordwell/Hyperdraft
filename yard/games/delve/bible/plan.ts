@@ -53,7 +53,7 @@ export const PROMISES = [
   "Everything heard goes on to the act's count: what was dug and what a spike rang.",
   "`progress` never falls.",
   "Each keeper's thing takes one thing off the King's side.",
-  "A drystone wall at no health goes to the discard pile and frees its block; a spike that is a wall, and a wall whose card says it lies flat, lie flat, keep their block, take no hit, and stand again when they next fire.",
+  "A wall at no health goes to the discard pile and frees its block; a spike that is a wall, and a wall whose card says it lies flat, lie flat, keep their block, take no hit, and stand again when they next fire.",
   "A thing built on the last block covers the face.",
   // T5 r9 (2026-12-11; looker-rules R2, looker-first-timer F3; LN88, LN90): a spike first only where the deck holds what
   // it counts, the Fold with a wall, no second of its kind and no light that lights nothing.
@@ -74,6 +74,15 @@ export const PROMISES = [
   "Doing a thing twice is better than doing it once: the Cairns', the walls', the worked edges' and the lights' counts rise, so the second of a kind adds more than the first, and the third more again.",
   "Light the Room and Struck Lode are offered as rewards; Light the Room holds its block only for the Work it is set, then stands beside the course, where it lights every foe, rings at every Work, and lifts every card laid a tier for each step of the other lights set this fight, from the second.",
   "A road is built during the run: for each road, a deck that takes rewards other than copies of its own kind wins more Hard runs than its first-morning card with no reward taken; no test fails a road because more copies of its own kind do not lift it.",
+  // A3 r1 (the integrator, 2026-12-12; synthesis 12.4's added promises, L52-examples): the pool's own, each shown by
+  // the test its title names.
+  "Cracks never fall by themselves: each foe loses its Cracks in health as its turn starts, and its Guard does not stop it.",
+  "A light counts where it stands, on the course or beside it, for every card that counts the lights set this fight.",
+  "A thing that counts two counts two, and a footing counts as one of its kind for the cards to its right in the Work it is laid in.",
+  "Landslide throws every Cairn standing down to the discard pile and frees their blocks.",
+  "No reward offer holds a card of the starter's kinds.",
+  "A boss offers rare cards only, and each common shown raises the next card's chance of a rare until one is shown.",
+  "The course has no top: a prop always adds its blocks.",
 ] as const;
 
 export const plan: Plan = {
