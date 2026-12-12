@@ -452,3 +452,242 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: For the premise round and what follows it. (1) Three asks of this stage are answered on the trunk (the commit after d3f07ef7e): T7-keep-answer (a card def may say kept: true and the shop never takes it out; mark Duck kept in the game's card defs, say on the shop page why Duck is not on the take-out list, and hold it with a test that plays to a shop), T7-tip-orphan and T7-record-progress (the shell's; read pnpm gfx:input's recorded-run spec again once the lane holds the trunk). (2) The band art.screens: four rounds have named one cause (the cage bars drawn on caged figures, the plates and the ground lift the figure band over the accepted screens' line) and none has moved it. The assumption worth writing down and testing is that the accepted line, read off screens with no cage drawn, is the right line for this game's fight screens, whose subject is cages; a cheap probe is the same five screens composed with the cage bars and plates off, read by the same check. Where they then read inside the line, the fault is in what the line was read from, and the mend is the style's accepted screens recorded with caged figures (LN29), or an ask to the harness on how the band reads a game's own overlay, with the numbers. This adds to the round's work; every other finding of the round is still the round's.
 - placed: T7
+
+## LN170
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: The third game's mechanics, as its preview builds play, feel janky to the owner.
+- quote: I do feel like the mechanics for the beast run feels a little bit janked.
+- mark: verdict, kept
+- placed: T7
+
+## LN171
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: After playing it, a player can say what the tally on the pen's door (the days) does and why they would want it higher; as built he cannot.
+- quote: I still don't understand what the tallies do.
+- mark: complaint, kept
+- placed: T7
+
+## LN181
+
+- at: 2026-12-12T17:21:52.319Z
+- by: maintainer
+- rule: Fix the instance the owner named: The days on the door, the card Tally, the hundred days (from LN171).
+- placed: T7
+
+## LN172
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: Every count a fight keeps on the screen is one a person can explain after a run (what raises it, and what it does for them), and a count a first-time player cannot explain after playing is a fault of the mechanic or of its page.
+- quote: I still don't understand what the tallies do.
+- mark: guideline, loose
+- placed: T3
+
+## LN173
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: The pot asks a decision of its own; as built it plays as a second kind of bars.
+- quote: Pot, it feels like it's basically just bars, but a slightly different version.
+- mark: complaint, kept
+- placed: T7
+
+## LN182
+
+- at: 2026-12-12T17:21:52.319Z
+- by: maintainer
+- rule: Fix the instance the owner named: The pot beside the bars (from LN173).
+- placed: T7
+
+## LN174
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: Two counts of one mechanic ask different decisions of the player, and one that does another's job under a new name is given a job of its own or taken out.
+- quote: Pot, it feels like it's basically just bars, but a slightly different version.
+- mark: guideline, loose
+- placed: T3
+
+## LN175
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: Hype is understood as built.
+- quote: The hype, I do understand
+- mark: verdict, kept
+- placed: T7
+
+## LN176
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: The third game's mechanic gets more cards and more depth: more cards that act on the pen, the bars, Fright, Hype and what the pot and the tally become.
+- quote: really I think the problem is the mechanics kind of need more cards and more depth.
+- mark: complaint, kept
+- placed: A3
+
+## LN183
+
+- at: 2026-12-12T17:21:52.319Z
+- by: maintainer
+- rule: Fix the instance the owner named: The third game's mechanic gets more cards and more depth: more cards that act on the pen, the bars, Fright, Hype and what the pot and the tally become. (from LN176).
+- placed: A3
+
+## LN177
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: A game's core mechanics are what a large share of its cards and relics act on, read or pay off, about the share the reference game gives a character's core mechanics (in Slay the Spire, the Silent's poison and shivs and the Ironclad's exhaust), and the pool stage counts that share for each core mechanic against the reference's, counted from the reference itself.
+- quote: A lot of things have to interact with the mechanic for them to be interesting. Look at the Silent. Look at how many cards involve poison interactions. How many relics involve poison interactions? Same for Shivs. Those are her two core mechanics. Look at ratios. Same for Ironclad and Exhaust. This is Slay This Fire.
+- mark: philosophy, kept
+- placed: T1
+
+## LN178
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: Count, from Slay the Spire itself, how many of the Silent's cards and relics involve poison and how many involve shivs, and how many of the Ironclad's involve exhaust, each as a share of that character's pool, and carry the numbers to every game's pool stage.
+- quote: Look at how many cards involve poison interactions. How many relics involve poison interactions? Same for Shivs. ... Look at ratios. Same for Ironclad and Exhaust.
+- mark: direction, kept
+- placed: T1
+
+## LN179
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: Holding things in the pen with the door unshut is not a safe place to wait: as built, a thing in the pen does not attack, so bars and a little Block let the player take as long as they like, and that line wins without a hard choice.
+- quote: Also I went with the strategy of playing super defensive, just focusing on bars, because a dude who's in the cage, even when I haven't shut the cage yet, he's not attacking me. / And really as long as I can build up enough bars and I can defend a little bit, I can take my time scaring them properly.
+- mark: complaint, kept
+- placed: T7
+
+## LN184
+
+- at: 2026-12-12T17:21:52.319Z
+- by: maintainer
+- rule: Fix the instance the owner named: His runs on the preview builds: bars first, a little Block, the door held (from LN179).
+- placed: T7
+
+## LN180
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: No line of play lets the player wait in safety: a state that stops the enemies' threat without ending the fight costs more the longer it is held, and the harness's players look for the safest slow line of every game and report what it wins and what it risks.
+- quote: as long as I can build up enough bars and I can defend a little bit, I can take my time scaring them properly.
+- mark: guideline, loose
+- placed: T3
+
+## LN185
+
+- at: 2026-12-12T17:22:25.726Z
+- by: maintainer
+- rule: For the band round, with rows LN170 to LN180 (2026-12-12) in hand. (1) The band's cause is the premise round's (run/results/T7/r8/p0/premise.md): what the page draws under the figures' feet, the plates first. Draw the plates as the kept style's own screens drew them (a pill under the figure), then the rows under the feet (the hand's top, the pen's box, the rule), and read each step with the premise's probe; cells has 0.3 of a point of room at 1920, so say what it would take there. No rule of the pen changes in this round: rows LN171, LN173, LN176 and LN179 are the rules, pool and foes stages' after the stop. (2) First work once the lane holds the trunk: mark Duck kept (ask T7-keep-answer, answered), say on the shop page why Duck is not on the take-out list, with a test that plays to a shop; and read the recorded-run spec again. (3) Two readings the lookers make while they play, as data for those later stages, each written in the looker's report under its own heading. The first-timer, before reading any rule or tooltip list and again after the run: what do you think each of these does and why would you want it higher: the bars, a thing's Fright, Hype, the pot, the days on the door (LN172); quote the screen's own words that told you, or say none did. The rules looker: play the safest slow line you can find on Regular and on Hard for an act (bars first, a little Block, the door held, no hurry), and report what it wins, what health it loses, how many turns its fights take beside a line that shuts the door as soon as it can, and what, if anything, pressed you to finish (LN180). This adds to the round's work; every other finding of the round is still the round's.
+- placed: T7
+
+## LN186
+
+- at: 2026-12-12T17:48:43.337Z
+- by: owner
+- rule: The third game as it stood on 2026-12-12, the slice he played, is kept as beast v0.5: its source under a tag and a build that can still be played.
+- quote: you can keep the current beast as a beast v0.5.
+- mark: direction, kept
+
+## LN187
+
+- at: 2026-12-12T17:48:43.337Z
+- by: owner
+- rule: The third game goes back to its research stage and its mechanic stage, done again on his words of 2026-12-12 about its thin mechanics, and every stage after them follows.
+- quote: Go ahead and take it back to the research and mechanic design stages.
+- mark: direction, kept
+
+## LN188
+
+- at: 2026-12-12T17:49:32.230Z
+- by: maintainer
+- rule: For research done again, on rows LN170 to LN180. (1) Keep the theme's research: LN177 and LN178 ask for research the first rounds did not do, so this round adds to the theme's files and rewrites none that its words do not touch. (2) The count LN178 asks for is being made now by another run, two independent counts and a referee, and lands at docs/yard/research/reference-mechanic-share.md in the trunk's checkout (uncommitted until its check is done; a section 'Checked' at its end says it is finished). Do not count it a second time: read it when it is there, and where it is not there yet, do the rest first and say in the result that it was not in hand. (3) What this round researches, each from the reference games' own pages and rules, with the pages named: (a) how deckbuilders build depth on one core mechanic: for the three the row names (poison, shivs, exhaust) and two more of your choosing from other games, the parts a deck on it is made of (what makes it, what scales it, what converts it, what protects it, what cashes it in) and which relics change how it plays; (b) mechanics of a kind with this game's pen in reference games (a thing brought to a threshold and then taken out of the fight or turned: capture, charm, stun-to-kill, marks that pay at a count), and what each game hangs on it; (c) how reference games price waiting: what stops a player who has made themselves safe from taking as long as they like (foes that grow, a clock, a cost that rises, a hand that clogs), with what the players of those games say of each, for row LN180; (d) how many counts a reference character's fight keeps on the screen at once and how a new player learns each, for rows LN172 and LN174. Each ends in what it means for a mechanic of this game's theme, as questions the mechanic stage answers, not as a design. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T1
+
+## LN189
+
+- at: 2026-12-12T18:14:53.783Z
+- by: maintainer
+- rule: The count rows LN177 and LN178 ask for is made: docs/yard/research/reference-mechanic-share.md (two counts, a referee, a check; its section 9.1 is this game as built). What it found, for the mechanic drafted fresh. (1) By share of the pool this game is not under the reference: bars and Fright each hold 34% of its 32 card kinds, Hype 19%, the days 12.5%, the pot 9%, against 6.7% to 14.7% for the three reference mechanics the rows name. What is thin is the count and the parts: five counts share 32 cards, so the pot has 3 cards, the days 4 and Hype 6, each with one trophy; no card reads the bars (nothing pays them); no card turns bars or Fright into another count; Hype is cashed in by its own three cards alone, with no rule that reads it. (2) What makes the reference's mechanics deep is their parts, not their share (the note's section 6): several makers, each in a different shape (once, spread, every turn, from attacks, on a death); one multiplier that multiplies all of them; a card that cashes the count in; relics that each change which maker is best; and, for the deepest, a count many other cards already read (a Shiv is a card played and an Attack played) or a price ordinary cards pay (Exhaust). (3) So a draft is read by this, beside rows LN172, LN174 and LN180: how many counts it keeps (the reference's characters keep one or two core mechanics, and one count done whole reads deeper than five done thin); for each count, its makers by shape, its multiplier, its converter, its cash-in and its trophies, by name; which ordinary cards feed it as a price; and the pool size it is written for, with section 8's floors applied at that size. This adds to the stage's work; every other finding of the stage is still the stage's.
+- placed: T3
+
+## LN192
+
+- at: 2026-12-12T21:10:33.854Z
+- by: owner
+- rule: The third game's story, its style and its look stand as built on 2026-12-12 and are not designed again when its mechanic is.
+- quote: The story is basically okay and style and aesthetics, I think, are fine so that does not need to be changed.
+- mark: verdict, kept
+- placed: T2
+
+## LN193
+
+- at: 2026-12-12T21:10:33.854Z
+- by: owner
+- rule: The third game's visuals are to be redone fully 3D with the model he names for it (Astra), so this run's picture stages make no new flat pictures for it.
+- quote: I would like the visuals redone to be fully 3D. This is something where I'm going to use Astra because it's much better at this.
+- mark: direction, kept
+- placed: T7
+
+## LN194
+
+- at: 2026-12-12T21:10:33.854Z
+- by: owner
+- rule: Whatever the third game's mechanic becomes, putting things into boxes stays in it, with or without bars, and at the least a thing that is beaten goes into a box.
+- quote: I do want the mechanic of putting things into boxes to continue. That does not have to be through bars or it could be through bars, changed in a certain way.
+- mark: direction, kept
+- placed: T3
+
+## LN195
+
+- at: 2026-12-12T21:10:33.854Z
+- by: owner
+- rule: The third game's mechanic may be changed as far as a plain traditional deckbuilder fight where a beaten thing goes into a box, with the rest of the game left as it is.
+- quote: It ends up being just a very traditional basic bitch roguelike so it is possible to change the mechanics without changing the rest of the game.
+- mark: guideline, loose
+- placed: T3
+
+## LN196
+
+- at: 2026-12-12T21:10:33.854Z
+- by: owner
+- rule: The third game's last boss, met when Acts 2 and 3 are built, is the enemy of 'There Is No Antimemetics Division'.
+- quote: for Act 2 and 3, I want the final boss to be the enemy from "There is no Antimemetics Division."
+- mark: direction, kept
+- placed: T2
+
+## LN197
+
+- at: 2026-12-12T21:10:33.854Z
+- by: owner
+- rule: The third game ends with the last boss beaten in a real fight and overwhelmed by being put on video, which forces it to use its antimemetic property on everyone watching at once.
+- quote: you basically overwhelm it by forcing it to use its antimemetic properties on everyone at once by putting it on video and that's the ending. I mean you have to beat it obviously
+- mark: direction, kept
+- placed: T2
+
+## LN198
+
+- at: 2026-12-12T21:10:55.083Z
+- by: maintainer
+- rule: The story and the style stand as built (LN192): this following round changes only what the research done again makes false, and adds what LN196 and LN197 ask, the last boss of the whole game and the ending. The last boss is SCP-3125 as the SCP wiki's own pages write it (the Antimemetics Division tales by qntm, CC BY-SA 3.0): take names and facts from the wiki's text, never from the 2025 book edition, and add its credit to the game's credits list. It ends Act 3 and Act 2 may lead up to it; Act 1's villain and outline stay. The ending: it is beaten in a real fight, and the close is the Beast putting it on video, so that it must work its antimemetic property on everyone watching at once and is overwhelmed. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T2
+
+## LN199
+
+- at: 2026-12-12T21:10:56.795Z
+- by: maintainer
+- rule: Rows LN194 and LN195 bound the fresh drafts: putting things into boxes stays in the mechanic, bars may stay, change or go, and the plain form (a beaten thing goes into a box) is a floor a draft may fall back to, not the target: rows LN170 to LN180 and LN189 still ask for a core mechanic with depth and many cards acting on it. The story, the style and the look are not this stage's to change (LN192), so a draft says what of them it relies on and changes none. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T3
+
+## LN200
+
+- at: 2026-12-12T21:10:58.286Z
+- by: maintainer
+- rule: Row LN193: the third game's pictures are to be redone fully 3D with another model, outside this run. This stage makes no new flat pictures and runs no art batch for the game: it builds the new mechanic into the screen with the pictures it has, and where a new thing needs a picture it files an ask naming it and uses the nearest existing one. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T7

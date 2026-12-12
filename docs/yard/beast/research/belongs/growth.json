@@ -1,0 +1,97 @@
+{
+ "unit": "growth",
+ "written": "2026-12-12",
+ "rows": [
+  {
+   "id": "growth-1",
+   "name": "Ascender's Bane, the curse Slay the Spire adds to every deck from Ascension 10",
+   "kind": "name",
+   "owner": "a video game (Slay the Spire)",
+   "match": ["ascender's bane", "ascenders bane"],
+   "instead": "a dead card named in the Beast's own world, if a harder tier adds one",
+   "why": "The curse's own name, locked behind that game's difficulty ladder [read: growth R4, R5]."
+  },
+  {
+   "id": "growth-2",
+   "name": "Slay the Spire's card-removal relics Empty Cage and Smiling Mask",
+   "kind": "name",
+   "owner": "a video game (Slay the Spire)",
+   "match": [],
+   "look": "a trophy named Empty Cage or Smiling Mask, above all one that takes cards out of the deck under that name",
+   "instead": "a trophy that takes cards out, named in the Beast's own words",
+   "why": "Two relics of one game whose names a cage game with a grinning host could take by accident; 'empty cage' and 'smiling mask' are ordinary phrases in prose, so the row is checked by eye [read: growth R6; judged]."
+  },
+  {
+   "id": "growth-3",
+   "name": "Skip a card reward and gain 2 Max HP instead (Singing Bowl)",
+   "kind": "mechanic",
+   "owner": "a video game (Slay the Spire)",
+   "match": [],
+   "instead": "a skipped reward that pays in the game's own currency, by a rule of its own",
+   "why": "One relic's defining rule; a later stage answering whether a skip should pay could copy it whole [read: growth R6; judged]."
+  },
+  {
+   "id": "growth-4",
+   "name": "Every player starts from the same deck of weak money and dead victory cards, buys from a shared market, and wins on the victory cards held in the deck",
+   "kind": "mechanic",
+   "owner": "a board game (Dominion)",
+   "match": [],
+   "instead": "a starter of weak basic cards built over a run, the genre's common shape, without points held as dead cards in the deck",
+   "why": "Dominion's defining deck: seven Coppers and three Estates, a buy a turn, the most victory points in the deck wins [read: growth R10, R12]."
+  },
+  {
+   "id": "growth-5",
+   "name": "Train Steward, Monster Train's starter unit",
+   "kind": "name",
+   "owner": "a video game (Monster Train)",
+   "match": ["train steward", "train stewards"],
+   "instead": "a starter card named in the Beast's own world",
+   "why": "The filler unit every Monster Train starter deck holds four of [read: growth R13, R14]."
+  },
+  {
+   "id": "growth-6",
+   "name": "A difficulty ladder whose ranks grow the starting deck with extra starter copies and an unpurgeable dead card (Covenant ranks, Deadweight)",
+   "kind": "mechanic",
+   "owner": "a video game (Monster Train)",
+   "match": [],
+   "instead": "a harder tier the game builds from its own rules, without that ladder's rank-by-rank starter growth",
+   "why": "Monster Train's Covenant table adds starter copies at ranks 6, 8, 13 and 15 and Deadweight at 2 and 17 [read: growth R13]."
+  },
+  {
+   "id": "growth-7",
+   "name": "Wildfrost's starter cards and card-eater: Scrappy Sword, Woodhead, the Muncher (Monchi)",
+   "kind": "name",
+   "owner": "a video game (Wildfrost)",
+   "match": ["scrappy sword", "woodhead", "monchi"],
+   "instead": "starter cards and a card-taker named in the Beast's own world",
+   "why": "Card and character names of one game's starter and its card-removal event [read: growth R15, R16]."
+  },
+  {
+   "id": "growth-8",
+   "name": "A creature met on the map that eats up to two cards from the deck for good (the Muncher)",
+   "kind": "mechanic",
+   "owner": "a video game (Wildfrost)",
+   "match": [],
+   "instead": "a take-out the game builds from its own world and rules, never a card-eating creature met on the map",
+   "why": "Wildfrost's map event that removes cards; in a game of monsters it could be copied whole [read: growth R15; judged]."
+  },
+  {
+   "id": "growth-9",
+   "name": "Equipment chosen from a backpack into six slots before a fight, each used by placing a rolled die on it",
+   "kind": "mechanic",
+   "owner": "a video game (Dicey Dungeons)",
+   "match": [],
+   "instead": "a hand of cards with no draw cost, by the game's own rule, without dice placed into equipment slots",
+   "why": "Dicey Dungeons' defining fight: no draw, equipment slots filled from a backpack, dice as the turn's resource [read: growth R18]."
+  },
+  {
+   "id": "growth-10",
+   "name": "A side deck of free sacrifice cards (Squirrels) drawn instead of the main deck",
+   "kind": "mechanic",
+   "owner": "a video game (Inscryption)",
+   "match": [],
+   "instead": "a free resource of the game's own kind, never a second draw pile of fodder to sacrifice",
+   "why": "Inscryption's Act I draw: each turn the player draws from the main deck or the side deck of ten Squirrels [read: growth R20]."
+  }
+ ]
+}

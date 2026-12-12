@@ -1,0 +1,282 @@
+{
+ "unit": "threshold",
+ "written": "2026-12-12",
+ "rows": [
+  {
+   "id": "threshold-1",
+   "name": "Doom as Slay the Spire 2 builds it: a debuff count that kills a foe at the end of its turn once it reaches the foe's health",
+   "kind": "mechanic",
+   "owner": "a video game (Slay the Spire 2)",
+   "match": [],
+   "instead": "a count a thing carries toward a bar of its own, judged at one set moment of the turn",
+   "why": "The Necrobinder's Doom kills at the end of the foes' turn when it is at or above the foe's HP, with cards that make, scale, convert and cash it in [read: threshold R1, R3]."
+  },
+  {
+   "id": "threshold-2",
+   "name": "Slay the Spire 2's Necrobinder, Osty, and her Doom cards and relics",
+   "kind": "name",
+   "owner": "a video game (Slay the Spire 2)",
+   "match": [
+    "necrobinder",
+    "osty",
+    "undying sigil",
+    "book repair knife",
+    "reaper form",
+    "deathbringer",
+    "blight strike",
+    "negative pulse"
+   ],
+   "instead": "",
+   "why": "The Necrobinder, her companion Osty, and the Doom cards and relics the wiki's data tables list [read: threshold R2, R3]."
+  },
+  {
+   "id": "threshold-3",
+   "name": "Poison counters: ten lose the game; infect and toxic give them, proliferate adds to them, corrupted reads three or more",
+   "kind": "mechanic",
+   "owner": "a card game (Magic: The Gathering), Wizards of the Coast",
+   "match": [],
+   "instead": "a count on a foe that ends it at a number, with cards that read it on the way up",
+   "why": "Ten poison counters lose the game, counters cannot be removed, and corrupted reads three or more [read: threshold R6, R7, R8, R9]."
+  },
+  {
+   "id": "threshold-4",
+   "name": "Poison counter and proliferate (infect, toxic and corrupted are words too common to match)",
+   "kind": "name",
+   "owner": "a card game (Magic: The Gathering), Wizards of the Coast",
+   "match": [
+    "poison counter",
+    "poison counters",
+    "proliferate"
+   ],
+   "instead": "",
+   "why": "Magic's poison words, as its wiki and Scryfall's search hold them [read: threshold R6, R7]."
+  },
+  {
+   "id": "threshold-5",
+   "name": "A hidden status buildup on a monster whose threshold rises, and whose effect shortens, each time the status lands",
+   "kind": "mechanic",
+   "owner": "a video game series (Monster Hunter)",
+   "match": [],
+   "instead": "a bar that is set higher after each time it is met",
+   "why": "Monster Hunter raises a status threshold and shortens its duration after each time it lands [read: threshold R11, R12]."
+  },
+  {
+   "id": "threshold-6",
+   "name": "Pokémon's ball kinds and False Swipe",
+   "kind": "name",
+   "owner": "a video game series (Pokémon), Nintendo and The Pokémon Company",
+   "match": [
+    "great ball",
+    "quick ball",
+    "timer ball",
+    "dusk ball",
+    "dream ball",
+    "repeat ball",
+    "net ball",
+    "nest ball",
+    "heal ball",
+    "luxury ball",
+    "premier ball",
+    "false swipe"
+   ],
+   "instead": "",
+   "why": "The ball kinds of Bulbapedia's table and the move that leaves 1 HP [read: threshold R14, R15]."
+  },
+  {
+   "id": "threshold-7",
+   "name": "A move that cannot make the target faint, leaving it at 1 HP so it can be caught",
+   "kind": "mechanic",
+   "owner": "a video game series (Pokémon), Nintendo and The Pokémon Company",
+   "match": [],
+   "instead": "a scare that stops at a thing's bar and never pushes past it",
+   "why": "False Swipe and Hold Back leave the target at 1 HP [read: threshold R15]."
+  },
+  {
+   "id": "threshold-8",
+   "name": "Palworld's capture items: Lifmunk Effigies, the Statue of Power and the sphere tiers",
+   "kind": "name",
+   "owner": "a video game (Palworld)",
+   "match": [
+    "lifmunk",
+    "lifmunk effigy",
+    "statue of power",
+    "mega sphere",
+    "giga sphere",
+    "hyper sphere",
+    "ultra sphere",
+    "legendary sphere",
+    "exotic sphere"
+   ],
+   "instead": "",
+   "why": "The Capture Power page's sources of capture power [read: threshold R16]."
+  },
+  {
+   "id": "threshold-9",
+   "name": "Knock every foe down with weaknesses and critical hits, then hold them up: an all-out attack, a talk for a mask, money or an item, or break formation",
+   "kind": "mechanic",
+   "owner": "a video game series (Persona)",
+   "match": [],
+   "instead": "a moment when every thing in the room is cornered, offering more than one way to end the fight",
+   "why": "Persona 5's Down, One More and Hold Up, and its three options [read: threshold R17, R18, R19, R20]."
+  },
+  {
+   "id": "threshold-10",
+   "name": "Persona 5, the Phantom Thieves, All-out Attack, Baton Pass",
+   "kind": "name",
+   "owner": "a video game series (Persona)",
+   "match": [
+    "persona 5",
+    "phantom thieves",
+    "all out attack",
+    "baton pass"
+   ],
+   "instead": "",
+   "why": "The game's title, its party and its battle terms [read: threshold R17, R19]."
+  },
+  {
+   "id": "threshold-11",
+   "name": "A Mercy bar that ACTs fill until a foe can be spared; a foe at half health is Tired and a spell spares it; a foe beaten down is lost to recruiting",
+   "kind": "mechanic",
+   "owner": "a video game (Deltarune)",
+   "match": [],
+   "instead": "a second bar on a thing, filled by a different act from the first",
+   "why": "Deltarune's Mercy, Tired, sparing spells and LOST [read: threshold R22, R23, R24]."
+  },
+  {
+   "id": "threshold-12",
+   "name": "Deltarune, Darkners, Sleep Mist, Scythemare",
+   "kind": "name",
+   "owner": "a video game (Deltarune)",
+   "match": [
+    "deltarune",
+    "darkner",
+    "darkners",
+    "sleep mist",
+    "scythemare"
+   ],
+   "instead": "",
+   "why": "The game's title, its people and two of its sparing spells [read: threshold R22, R24]."
+  },
+  {
+   "id": "threshold-13",
+   "name": "A panic meter on health: a fighter brought below it surrenders for three turns, then rallies harder; the player executes or spares the survivors, and a murder makes enemies",
+   "kind": "mechanic",
+   "owner": "a video game (Griftlands)",
+   "match": [],
+   "instead": "a thing that gives up short of the end, and a choice of what to do with it that the run remembers",
+   "why": "Griftlands' panic, surrender, Rally, execute or spare, and Hated [read: threshold R25, R30]."
+  },
+  {
+   "id": "threshold-14",
+   "name": "A posture bar that deflections and hits fill and that recovers faster at high vitality; a foe with no posture left takes a deathblow",
+   "kind": "mechanic",
+   "owner": "a video game (Sekiro: Shadows Die Twice)",
+   "match": [],
+   "instead": "a second bar that fills from blows and empties again if not kept pressed",
+   "why": "Sekiro's posture and its recovery [read: threshold R31]."
+  },
+  {
+   "id": "threshold-15",
+   "name": "Sekiro, Mikiri Counter, Shinobi Firecracker",
+   "kind": "name",
+   "owner": "a video game (Sekiro: Shadows Die Twice)",
+   "match": [
+    "sekiro",
+    "mikiri counter",
+    "shinobi firecracker"
+   ],
+   "instead": "",
+   "why": "The game's title and two of its posture tools [read: threshold R32]."
+  },
+  {
+   "id": "threshold-16",
+   "name": "A Stagger Resist bar beside health: at zero the guest loses its dice and pages and takes Fatal damage until the Scene ends",
+   "kind": "mechanic",
+   "owner": "a video game (Library of Ruina)",
+   "match": [],
+   "instead": "a second bar whose emptying leaves a thing helpless for a turn",
+   "why": "Library of Ruina's Stagger Resist and Staggered [read: threshold R34, R35]."
+  },
+  {
+   "id": "threshold-17",
+   "name": "Stagger Resist, Combat Page",
+   "kind": "name",
+   "owner": "a video game (Library of Ruina)",
+   "match": [
+    "stagger resist",
+    "combat page",
+    "combat pages"
+   ],
+   "instead": "",
+   "why": "Library of Ruina's terms [read: threshold R34, R35]."
+  },
+  {
+   "id": "threshold-18",
+   "name": "A Toughness bar only the foe's weakness types lower; breaking it delays the foe and adds a type's debuff; Super Break turns further reduction into damage",
+   "kind": "mechanic",
+   "owner": "a video game (Honkai: Star Rail), HoYoverse",
+   "match": [],
+   "instead": "a bar that only some kinds of act can lower",
+   "why": "Honkai: Star Rail's Toughness, Weakness Break and Super Break [read: threshold R37, R38]."
+  },
+  {
+   "id": "threshold-19",
+   "name": "Honkai, Weakness Break, Super Break, Break Effect, Exo-Toughness, Light Cone",
+   "kind": "name",
+   "owner": "a video game (Honkai: Star Rail), HoYoverse",
+   "match": [
+    "honkai",
+    "weakness break",
+    "super break",
+    "break effect",
+    "exo toughness",
+    "light cone",
+    "light cones"
+   ],
+   "instead": "",
+   "why": "The game's name and its break terms [read: threshold R37, R38, R39]."
+  },
+  {
+   "id": "threshold-20",
+   "name": "Pressure, then stagger: a gauge that fills faster while the foe is Pressured; at full the foe is stunned and takes a damage bonus that some moves raise",
+   "kind": "mechanic",
+   "owner": "a video game (Final Fantasy VII Remake), Square Enix",
+   "match": [],
+   "instead": "a window opened by filling a bar, worth more the more it is used",
+   "why": "Final Fantasy VII Remake's Pressured and Staggered states [read: threshold R40]."
+  },
+  {
+   "id": "threshold-21",
+   "name": "Final Fantasy",
+   "kind": "name",
+   "owner": "a video game (Final Fantasy VII Remake), Square Enix",
+   "match": [
+    "final fantasy"
+   ],
+   "instead": "",
+   "why": "The series' name [read: threshold R40]."
+  },
+  {
+   "id": "threshold-22",
+   "name": "Stress from 0 to 200 on each hero: at 100 resolve is tested for an affliction or a virtue, at 200 a heart attack",
+   "kind": "mechanic",
+   "owner": "a video game (Darkest Dungeon)",
+   "match": [],
+   "instead": "a fear count that tips a creature into a new state at a bar",
+   "why": "Darkest Dungeon's stress, resolve test and heart attack [read: threshold R42]."
+  },
+  {
+   "id": "threshold-23",
+   "name": "Slay the Spire's kill cards and relics: Hand of Greed, Ritual Dagger, Gremlin Horn",
+   "kind": "name",
+   "owner": "a video game (Slay the Spire)",
+   "match": [
+    "hand of greed",
+    "ritual dagger",
+    "gremlin horn"
+   ],
+   "instead": "",
+   "why": "Cards and a relic that pay on a foe's death [read: threshold R4, R5]."
+  }
+ ]
+}

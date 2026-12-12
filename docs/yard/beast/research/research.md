@@ -1,5 +1,8 @@
 # Beast research: what the readers found, and the forks it opens
 
+Round 3, 2026-12-12, adds five readers and the titles list on LN170 to LN180 and LN188, and rewrites none of round 1's
+(section 10).
+
 Stage T1 (research) for the third YARD game, `beast`, round 1, 2026-12-10. This is the stage's one document. It joins
 the eight readers' files in this folder, the measured visual references, the entries read for the SCP licence and the
 list of what belongs to one work. Research informs and does not decide: the title, the world and the mechanic belong
@@ -15,8 +18,14 @@ to later stages.
 | capture | `capture.md` | How a fight ends in a cage: 20 works, one card pool, a typology, the copy checks |
 | engine | `engine-costs.md`, `engine/` | What the engine carries at this head and what each kind of caging costs; the search probe |
 | binds | `what-binds.md` | The rows that bind beast, the yard's spent stories and turns, the house SCP card game |
-| belongs | `belongs/*.json` | What belongs to one work or one person, with what the game uses instead |
-| tools | `tools/` | `tags.py` (the gate's tag count) and `belongs.py` (the names check) |
+| belongs | `belongs/*.json`, `belongs/own.txt` | What belongs to one work or one person, with what the game uses instead; the hero's own word, never a match string |
+| depth | `depth.md` | Round 3: five core mechanics of reference deckbuilders by their parts, and the relics that change how each plays |
+| threshold | `threshold.md` | Round 3: fifteen mechanics of a thing brought to a bar, then taken out or turned, and what each game hangs on it |
+| waiting | `waiting.md` | Round 3: how eight games price a player who has made himself safe, with what their players say |
+| counts | `counts.md` | Round 3: the counts a reference fight keeps on screen, how a new player learns each, beast v0.5's beside them |
+| growth | `growth.md` | Round 3: how six games make a growing deck worth more than a thin one (LN76) |
+| titles | `titles/scp-entries.json` | Round 3: the SCP Wiki's entry titles, 10,425, written by `titles.py fill` |
+| tools | `yard/tools/research` | The harness's one copy: `tags.py` (the gate's tag count), `belongs.py` (the names check), `titles.py` (the titles list) |
 
 **Tags.** Every claim in sections 1 to 9 carries one. **read**: a reader read it at the source; the citation names
 the reader and that reader's own reference id, as [read: genre R1]. **counted**: a reader counted it (the method and
@@ -28,21 +37,24 @@ Late notes are cited as LN6 to LN12 of this run's `late-notes.md`. A size S, M o
 
 ## The gate
 
-The T1 gate, as `yard/harness/graph.ts` states it: every claim tagged read, counted, inferred or judged; 40
-references with no stops. No check is registered for this stage, so the session judges the gate by hand. Beast's run
-has stops (1, 2 and 3), so "40 references" is asked and not a bar; 41 were measured. Part by part:
+The T1 gate is the registered check `research.tags` (gate), which `pnpm yard check --stage T1 --game beast` runs: every
+claim tagged read, counted, inferred or judged, every citation resolved and no address, over this file and every
+reader its table names, and the measured references. Beast's run has stops (1, 2 and 3), so "40 references" is asked
+and not a bar; 41 were measured. At round 3's join it passes, examined 2,322: 2,281 blocks over 14 files and 41
+references; after round 3's fixes, examined 2,328: 2,287 blocks and the 41 references [counted: `pnpm yard check
+--stage T1 --game beast` in the lane's `yard/`, 2026-12-12, at the join and after the fixes]. Part by part:
 
-1. **Every claim tagged read, counted, inferred or judged. Met.** `python3 tools/tags.py` lists every block with no
-   tag and no tagging caption, every sentence after a block's last tag, every citation whose reader row does not
-   exist and every address. It lists nothing on this file and nothing on the eight readers: no untagged claim, no
-   unresolved citation, no address. It reads 208 blocks in sections 1 to 9 of this file, with 144 citations, and
-   1,170 blocks in the readers, with 1,294 citations, all resolved against the readers' References tables [counted:
-   the two commands below, exit 0, and `readers.blocks` and `readers.citations` over the same files, at the T1
-   round 2 fixer's end].
+1. **Every claim tagged read, counted, inferred or judged. Met.** `yard/tools/research/tags.py` lists every block with
+   no tag and no tagging caption, every sentence after a block's last tag, every citation whose reader row does not
+   exist and every address. It lists nothing on this file and nothing on the thirteen readers. It reads 408 blocks in
+   sections 1 to 10 of this file, with 215 citations (208 and 144 of them in sections 1 to 9, as at round 1); 1,170
+   blocks in round 1's eight readers, with 1,294 citations; and 703 blocks in round 3's five, with 716 citations, all
+   resolved against the readers' References tables [counted: the two commands below, exit 0 and pass, and
+   `tags.py --json` file by file, at round 3's join].
 
    ```
-   python3 tools/tags.py research.md
-   python3 tools/tags.py genre.md look.md licence.md format.md comedy.md capture.md engine-costs.md what-binds.md
+   python3 yard/tools/research/tags.py --dir docs/yard/beast/research
+   pnpm yard check --stage T1 --game beast
    ```
 
 2. **40 references. Met.** 41 references in five families (the facility 8, the set 9, the mascot 8, the cage 8, the
@@ -50,19 +62,41 @@ has stops (1, 2 and 3), so "40 references" is asked and not a bar; 41 were measu
    `measure.py`, unchanged (`references/references.json`, method `6fb7d8d6992a`). Measured again from an empty cache
    at the join, the list gave the same file: 41 references, 243 pictures, 0 failed, every value equal
    [counted: `measure_refs.py measure` with `BEAST_REF_CACHE` set to a new empty folder, compared key by key with
-   `references/references.json`]. The harness records them for the art check on ask `T1-refs`.
+   `references/references.json`]. The harness records them for the art check on ask `T1-refs`. Round 3 fetched no
+   picture.
 3. **The rest of the T1 row.** Every figure carries its population, in the reader that counted it. No parity table
    is owed: the theme names no game beyond the reference game (the architect's decision D1); `format.md` section 4
    writes the videos' on-screen grammar instead. The deckbuilders are delve's reading, cited and not repeated, and
    the reference game's card pool is the first game's (L5).
+4. **The names (round 3).** The titles list, `titles/scp-entries.json`, holds 10,425 titles from the SCP Wiki's
+   eleven series and joke pages, saved 2026-12-10 and written by `titles.py fill`; a second fill gives the same bytes.
+   Of section 4.4's 31 names, 5 are entry titles, all the setting's own words that 4.4 lists with the wiki's credit:
+   the Foundation (SCP-3301), Site (SCP-2423, "Site-██"), Safe (SCP-216, "The Safe"), Euclid (SCP-4721) and Special
+   Containment Procedures (SCP-5101); the Beast is not one. Of beast v0.5's 254 names, 3 are: the card Dead Air
+   (SCP-3370), the move Ram (SCP-9809, "The Ram.") and the move Ready or Not (SCP-1629). `belongs/own.txt` holds the
+   hero's own word, which belongs lint refuses as a match string. The same run of v0.5's words against the belongs
+   rows finds one hit the base already had: `content/fights.ts` line 105 names the first game's detective (row
+   `house-2`). Section 4.4's names check, run again over the 324 rows of `belongs/`, finds no hit in it
+   [counted: `titles.py lint`, `titles.py check`, `belongs.py check --section "4.4"` and `pnpm yard check --check
+   research.names-list --game beast` at the join and again at round 3's fix; read: the names unit's report,
+   run/results/T1/r3/p0/unit-6-names.md]. About 17 rows of the
+   titles list are the pages' navigation links, not works (ask `T1-titles-nav`).
 
-The tools' own tests pass: `tools/test_tools.py` 32, `references/test_measure_refs.py` 28, `entries/test_entries.py`
-34, delve's probe tests 16 (run by `house`). `tools/belongs.py lint` passes over 7 files and 263 rows.
+The tools are the harness's one copy in `yard/tools/research`, with its own tests (47 pass). The game's own scripts'
+tests pass: `references/test_measure_refs.py` 28, `entries/test_entries.py` 34, and `test_research.py` 9, which holds
+these files to what round 3's verifier found no tool held (no code host's account, the sequel wiki's name, `own.txt`
+and the titles list kept, counts section 8 recounted from its tables, the belongs rows stated as they are).
+`yard/tools/research/belongs.py lint
+--dir docs/yard/beast/research` passes over 12 files and 324 rows, and `entries/entries.py check` names no entry in
+the five round 3 readers [counted: each command at round 3's join, and again after its fixes, exit 0].
 
 The asks this research leaves the harness and graphics, in `run/asks.jsonl`: `T1-tools` (promote the tools and
 register the tag check), `T1-refs` (record the measured references), `T1-census-holders` (three census rows no T1
 unit writes), `T1-ln12-rows` (LN12 has no ledger row), `T1-entries-check` (run `entries.py check` from T2 on),
-`T1-notice` (the repository's licence notice, the owner's choice) and `T1-credits` (the Credits drawer).
+`T1-notice` (the repository's licence notice, the owner's choice) and `T1-credits` (the Credits drawer). Round 3
+adds `T1-browser-hold` (no command holds the machine's browser slot for a fetch), `T1-titles-nav` (the fill takes
+navigation links as titles) and `T1-questions-answered` (no check holds the mechanic stage to section 10.6's
+questions).
 
 ## 1. Findings that should change what later stages do
 
@@ -413,8 +447,9 @@ directions; counted: the figures, by `measure_refs.py counts` and `hues`].
 
 ### 4.4 Every proper name the research proposes
 
-Caption: every name a reader proposes for the game, checked by `tools/belongs.py check research.md --section 4.4`;
-none is final [judged: the readers' proposals, listed by the integrator].
+Caption: every name a reader proposes for the game, checked by `yard/tools/research/belongs.py check --dir
+docs/yard/beast/research research.md --section 4.4`; none is final [judged: the readers' proposals, listed by the
+integrator].
 
 - **Frames (4.1):** The Hundred-Day Special; He Is the Box; By the Book; Last One Out.
 - **Ability seeds (format section 3):** A Hundred Days; Last One Out; You Won a House; Count to a Million; Tip Them a
@@ -428,8 +463,9 @@ none is final [judged: the readers' proposals, listed by the integrator].
 - **No real entry is proposed.** The usable ones are in 3.3; LN12 (2) prefers invented entries [read: late notes
   LN12].
 
-The names check finds no hit in this section over the 263 rows of `belongs/` [counted: `python3 tools/belongs.py
-check research.md --section 4.4`, exit 0, at the join's last commit].
+The names check finds no hit in this section over the 263 rows of `belongs/` [counted: `python3
+yard/tools/research/belongs.py check --dir docs/yard/beast/research research.md --section 4.4`, exit 0, at round 1's
+join, 2026-12-10].
 
 ## 5. What binds and what the engine carries
 
@@ -506,7 +542,8 @@ Caption: each line joins the readers' hand-offs; its sources are named [inferred
   straight man (comedy). Start from the hundred days read as a containment procedure, and the Beast's own thumbnail
   with him in the cell (format). Draw counters as things in the scene (format, look). Pick a frame from 4.1 and a
   villain who is neither a light-hoarder nor a gloved banker; say why the run is or is not the lead board renamed
-  (binds). Check every name with `tools/belongs.py check` and every entry with `entries/entries.py check`.
+  (binds). Check every name with `yard/tools/research/belongs.py check --dir docs/yard/beast/research` and every entry
+  with `entries/entries.py check`.
 - **T3.** Start from caging (LN12 (3)) and say how a fight ends: a cage off the board (S) or a `won` member (M)
   (engine, binds). Say how overkill is prevented and how a hold fails on screen (capture). Build the hundred days
   first as given, with a dated comment, and L75's variant beside it (format, binds). A caged thing stays dangerous and
@@ -584,15 +621,456 @@ Not reached].
 - **Delve's client** (not on this lane), the ledger's Markdown row by row, and the house SCP game's AI and frontend
   (binds, engine).
 
+## 10. Round 3: depth, threshold, waiting, counts and growth
+
+The owner played beast's preview builds and faulted its mechanic, not its theme: the tally not understood, the pot
+played as a second kind of bars, a mechanic with too few cards and too little depth, and a safe place to wait; he
+understood Hype [read: late notes LN170 to LN180]. Round 3 reads what LN188 (3) and LN76 ask in five new readers, each
+ending in questions for the mechanic stage. It proposes no rule, card or number for beast and rewrites none of
+sections 1 to 9 [read: late notes LN188; read: the architect's contract for round 3, run/results/T1/r3/p0/architect.md].
+Beast v0.5 is the game as the owner played it, kept under the tag `beast-v0.5` (LN186), and every reader reads it there
+[read: late notes LN186].
+
+### 10.1 Depth: one core mechanic, by its parts
+
+- **The count LN178 asks for is in hand and checked.** `docs/yard/research/reference-mechanic-share.md` ends in a
+  "Checked" section dated 2026-12-12: an independent check recounted poison and exhaust from its own copies of the list
+  pages and moved nothing [read: docs/yard/research/reference-mechanic-share.md, Checked]. It is committed on the trunk
+  and not yet in this lane, so round 3 cites it by path and section, with no R id [counted: `git merge-base
+  --is-ancestor` on the trunk's commit and the lane's base, at the join].
+
+Caption: the share count's section 2 table as it stands. Card shares are of the character's own 75 cards, or of those
+75 without its starter cards; relic shares are of its own relics and of every relic it can find. Strict counts the
+cards that make the mechanic, pay it off, or both; wide adds the cards that only carry its keyword or lean on it
+[read: docs/yard/research/reference-mechanic-share.md sections 2 and 4].
+
+| Mechanic | Cards strict, of 75 | Cards wide, of 75 | Strict, without starters | Wide, without starters | Own relics | All relics it can find |
+|---|---|---|---|---|---|---|
+| Silent: poison | 9 (12.0%) | 9 (12.0%) | 9 of 71 (12.7%) | 9 of 71 (12.7%) | 3 of 11 (27.3%) | 3 of 150 (2.0%) |
+| Silent: shivs | 5 (6.7%) | 10 (13.3%) | 5 of 71 (7.0%) | 10 of 71 (14.1%) | 1 of 11 (9.1%); wide 2 (18.2%) | 1 of 150 (0.7%); wide 5 (3.3%) |
+| Silent: either, a card counted once | 14 (18.7%) | 18 (24.0%) | 14 of 71 (19.7%) | 18 of 71 (25.4%) | 4 of 11 (36.4%); wide 5 (45.5%) | 4 of 150 (2.7%); wide 8 (5.3%) |
+| Ironclad: exhaust | 11 (14.7%) | 25 (33.3%) | 11 of 72 (15.3%) | 25 of 72 (34.7%) | 1 of 11 (9.1%) | 5 of 150 (3.3%) |
+| Ironclad: Strength (his own) | 7 (9.3%) | 13 (17.3%) | 7 of 72 (9.7%) | 13 of 72 (18.1%) | 2 of 11 (18.2%) | 8 of 150 (5.3%) |
+| Ironclad: either, a card counted once | 18 (24.0%) | 34 (45.3%) | 18 of 72 (25.0%) | 34 of 72 (47.2%) | 3 of 11 (27.3%) | 13 of 150 (8.7%) |
+| Defect: orbs and Focus | 30 (40.0%) | 30 (40.0%) | 28 of 71 (39.4%) | 28 of 71 (39.4%) | 9 of 9 (100%) | 9 of 148 (6.1%) |
+| Watcher: stances | 24 (32.0%) | 24 (32.0%) | 22 of 71 (31.0%) | 22 of 71 (31.0%) | 3 of 9 (33.3%) | 3 of 148 (2.0%) |
+
+- **Its reason, which goes forward with the numbers (L80).** The depth is not in the count: each maker grows at its
+  own rate, one multiplier multiplies them all, each relic changes which maker is best, and the deepest counts are ones
+  many other cards already read (a Shiv is a card played and an Attack played) or a price ordinary cards pay (Exhaust)
+  [read: docs/yard/research/reference-mechanic-share.md section 6]. A character keeps one core mechanic or two [read:
+  docs/yard/research/reference-mechanic-share.md section 3]. Its section 8 gives the floors a pool stage holds, and its
+  section 9.1 counts beast v0.5 by the same roles [read: docs/yard/research/reference-mechanic-share.md sections 8 and
+  9.1].
+- **Beast v0.5 by that count.** Five counts share 32 card kinds and 10 trophies: bars 11 cards, Fright 11 strict and 22
+  wide, Hype 6, the pot 3, the days 4, each route count with one trophy. No card reads the bars, no card turns bars or
+  Fright into another count, and Hype is cashed in by its own three cards, with no rule that reads it [read:
+  docs/yard/research/reference-mechanic-share.md section 9.1]. By share, v0.5 is not under the reference; what is thin
+  is the number of counts and their parts [read: late notes LN189].
+- **Depth is in the parts, and the parts are uneven.** Makes is the largest part in four of the five mechanics read;
+  protects holds at most one card and one relic in any of them, scales at most two cards, and every one has a card
+  that cashes it in [counted: depth section 8].
+- **Every reference count pays from its first point, and the player times the cash-in.** None of the five waits for a
+  fixed number and none is spent by a rule alone. Beast v0.5's pot is spent by the press's rule, and its days pay at a
+  hundred [inferred: depth sections 3, 6, 7 and 9].
+- **A relic changes how a mechanic plays when it changes which maker is best, when to cash in, or what counts as
+  fuel:** Snecko Skull, Mini Regent against Galactic Dust, Medical Kit, Dead Branch ("all of a sudden your run is
+  likely all about exhausting now") [read: depth R7, depth R31, depth R3, depth R17].
+- **Snow, the held door's nearest kin, buys turns and never wins alone.** Its pay-offs turn a held foe into damage, the
+  strongest foes hold one Snow at a time, and before release the makers turned boss immunity into that resistance
+  [read: depth R18, depth R19, depth R20, depth R27].
+- **Stars, the pot's nearest kin, ask bank-or-spend every turn.** They carry over between turns and buy cards that cost
+  1 to 7 Stars, or X [read: depth R28; counted: depth R30, depth section 7].
+- **The makers build foes against each mechanic.** Slay the Spire's enemies were designed so that no single strategy
+  always wins; Artifact, debuff removal, Time Eater and the Awakened One each answer one [read: depth R16, depth R12,
+  depth R13, depth R15].
+- **The deepest mechanics are read by cards that are not about them.** Shivs sit on cards played and Attacks played;
+  Exhaust is the price 14 ordinary Ironclad cards pay [read: docs/yard/research/reference-mechanic-share.md section 6].
+- **The two other mechanics, counted.** Snow: 10 of the Snowdwellers' 89 cards and 2 of their 50 charms (the Wildfrost
+  Wiki's card data, game 1.2.3). Stars: 33 of the Regent's 84 cards strict and 34 wide, 5 of his 9 own relics, 0 of 261
+  shared (Slay the Spire 2, V0.111.1) [counted: depth sections 6 and 7].
+
+Caption: D1s, the five side by side, cards then relics (charms for Wildfrost), copied from depth section 8, where each
+cell is counted from that file's D1 tables [counted: depth section 8].
+
+| Mechanic | Game and character | Pool counted (what, where, when, version) | Makes | Scales | Converts | Protects | Cashes in | Relics that change how it plays | Why it is deep, in a line |
+|---|---|---|---|---|---|---|---|---|---|
+| Poison | Slay the Spire, the Silent | 75 cards, 11 own and 139 shared relics; the wiki's lists, 2026-12-12; final build, Patch V2.2's changes | 6 cards, 1 relic | 1, 1 | 0, 0 | 0, 1 | 2, 0 | Snecko Skull (which maker is best), The Specimen (whom to poison), Runic Pyramid (when to Catalyst) | each maker grows its own way, one multiplier multiplies them all, and foes that clear it make its timing a decision |
+| Shivs | Slay the Spire, the Silent | as above | 4, 1 | 1, 1 | 2, 3 | 0, 0 | 3, 0 | Ninja Scroll (turn one), Kunai, Shuriken and Ornamental Fan (every third Attack pays) | a few named cards sit on counters many other cards read: cards played, Attacks played |
+| Exhaust | Slay the Spire, the Ironclad | 75 cards, 11 own and 139 shared relics; as above | 19 (5, and 14 that bear it), 2 | 0, 0 | 4, 1 | 1, 1 | 1, 1 | Dead Branch (a run "all about exhausting"), Strange Spoon (both ways), Medical Kit (statuses as fuel) | a theme and a common price at once: ordinary cards' price feeds every pay-off |
+| Snow | Wildfrost, the Snowdwellers | 89 cards and 50 charms; the wiki's card data, revision of 2025-12-15, read 2026-12-12; game 1.2.3 | 6, 1 (and 3 leader rows) | 0, 0 | 1, 1 | 0, 0 | 3, 0 | Snowball Charm (any attacker stalls), Pengu Charm (the foes' Snow as fuel) | a cheap hold in every hand, cashed in by pay-offs, and only half a hold on the strongest foes |
+| Stars | Slay the Spire 2, the Regent | 84 cards, 9 own and 261 shared relics; the wiki's tables, read 2026-12-12; V0.111.1 | 10, 3 | 2, 0 | 10, 2 | 0, 0 | 12, 0 | Mini Regent (spend a little each turn), Galactic Dust (spend a lot), Lunar Pastry (income) | a bank kept between turns and spent by choice on many prices |
+
+### 10.2 Threshold: a thing brought to a bar, then taken out or turned
+
+- **Every bar is a moment that opens a choice, and the choice is the mechanic.** Persona 5's Hold Up offers three
+  answers and Griftlands' end of a fight two, each paying something the others do not. Beast v0.5's press offers two
+  settings of one door, held or shut [read: threshold R17, threshold R20, threshold R25; read:
+  docs/yard/beast/mechanic/synthesis.md 2.4].
+- **A count that pays only at its bar makes the steps below it worth nothing.** Magic's poison counters "were mostly
+  all or nothing", so the game added readings at one and at three of ten. The hundred days read nothing before a
+  hundred, which is the shape of the tally the owner could not explain (LN171) [read: threshold R8; inferred:
+  threshold section 1].
+- **Past the bar, stun-to-kill pays, and capture and charm take the prize away.** v0.5's panic is a price, as
+  capture's is, with no prize for stopping at the bar [read: threshold R37, threshold R40, threshold R34; inferred:
+  threshold section 3].
+- **No work read lets a stopped foe stay stopped for free.** Each restores it by rule: full Toughness at its next turn,
+  a refill at the next Scene, a rally after three turns with 25% more damage, a threshold that rises after each landing
+  [read: threshold R37, threshold R34, threshold R25, threshold R11]. v0.5's held door takes the things' moves while
+  the bars hold, which the owner found safe to wait behind (LN179) [inferred: threshold section 1].
+- **The share of a pool hung on a bar runs from none to a sixth.** Slay the Spire 2's Necrobinder hangs 13 of her 80
+  regular cards on Doom. Library of Ruina, Persona 5 and Griftlands, whose bar is a rule of every fight, hang 1.8% to
+  3.4% on it and hang the run on what comes after. v0.5's 32 card kinds hold none that reads a thing at its nerve
+  [counted: threshold sections 2.4 and 4, over threshold R3, threshold R21, threshold R27, threshold R36].
+- **Two bars on one thing ask two decisions when each has its own way in:** Deltarune's Mercy and Tired, Sekiro's
+  vitality and posture, Honkai: Star Rail's Toughness that only weakness types lower [read: threshold R22, threshold
+  R31, threshold R37].
+- **Most works give the player a tool that keeps the catch from being overshot:** False Swipe, Stop, Sabimaru's
+  poison. v0.5's Duck calms everything past its nerve back to it (LN153) [read: threshold R15, threshold R40, threshold
+  R32; read: beast-v0.5 yard/games/beast/mechanics/pen/cards.ts].
+- **Beast v0.5, counted.** Of 32 card kinds, 22 make Fright, none reads a thing at its nerve, 1 reads a thing past it
+  (Duck) and 4 read what is in the pen. Of 10 trophies, 1 acts past the bar and 3 on a shut door [counted: threshold
+  section 4].
+
+Caption: D2, a row a mechanic of a work, copied from threshold section 3; Kind is the architect's list, "Hung on it"
+gives the count with its pool, and the last column says where `capture.md` read the work [read: threshold sections 2.1
+to 2.5; counted: threshold section 3].
+
+| Work | Kind | What fills, against what bar | What happens at the bar | Hung on it: n of what pool, by part | What the player decides at the bar | Past the bar: what overfilling does | In capture.md |
+|---|---|---|---|---|---|---|---|
+| Pokémon | capture | lost HP and a status raise the odds; the roll is the bar | the ball shakes; caught or broken free | 27 ball kinds, all cash-ins: 3 read the fight, 13 the target or place, 8 flat, 3 pay after; 2 moves protect | throw now, or push lower; which ball for this target and turn | a fainted target is lost | yes, section 2.1 |
+| Monster Hunter: capture | capture | HP to a hidden capture moment | trap, tranquilize, captured | traps, tranquilizers, a skill that reveals the moment and one that adds rewards (capture.md) | capture now, or fight on and carve | killed: carves, no capture rewards | yes, section 2.4 |
+| Palworld 1.0 | capture | capture power against level; HP moves it ×0.769 to ×1.0 | one roll; the reticle undersells it | 10 spheres (cash-ins); 6 modules, 15 effigy ranks, 3 partner skills (scale); 8 statuses, 2 traps | which sphere; whether weakening is worth it | not read | yes, section 2.2 |
+| Persona 5 | charm | weakness hits and criticals; every foe Down | Hold Up | 12 of 581 skills: 9 make, 1 converts, 2 cash in; every elemental attack makes | All-out Attack, Talk (mask, money, item) or Break Formation | +25% damage to the Downed; pressing a talk risks a free hit | no (Shin Megami Tensei, section 2.8) |
+| Deltarune | charm | Mercy from ACTs; HP at half makes Tired | spareable | 3 of 9 spells cash in; 2 items scale them; ACTs make, uncounted | spare, or fight on | the kind is LOST; the party grows stronger | no (Undertale, section 2.7) |
+| Griftlands | charm | damage against a panic meter on health | surrender 3 turns, then Rally +25% | Sal 2 of 109 (1 scales, 1 converts); Rook 0 of 99; 1 item makes; 1 graft removes it | execute or spare each survivor | murder: items from animals, Hated people | no (its negotiation, section 5) |
+| Sekiro | stun-to-kill | deflections and hits fill posture; lost vitality slows recovery | deathblow | sample of 18 pages: 6 make, 4 scale, 2 protect; 6 on his own posture | take the deathblow in the window | none read | no |
+| Library of Ruina | stun-to-kill | every offensive die lowers Stagger Resist | Staggered: no dice or pages, Fatal ×2.0, refill next Scene | 15 of 439 pages: 12 make, 2 scale, 1 cashes in; 7 on the user's own | which pages to spend on the Staggered | the staggering attacker gets 1 Light | yes, section 2.11 |
+| Honkai: Star Rail | stun-to-kill | weakness types lower Toughness | Break DMG, delay 25%, a type debuff; full at its next turn | 6 of 64 relic sets, 15 of 174 light cones scale; 8 abilities convert | who breaks, and when | Super Break turns reduction on a broken foe into damage; Exo-Toughness breaks again | no |
+| Final Fantasy VII Remake | stun-to-kill | damage fills the gauge, faster when Pressured | stunned, 160% damage taken | 7 make faster, 6 raise the bonus (the wiki's table); Stop protects | rush the stagger or prepare; spend Limits in the window | the bonus climbs toward 300% | no |
+| Slay the Spire 2, the Necrobinder | marks at a count | Doom against current HP | dies at the end of the foes' turn | 13 of 80 cards: 7 make, 1 scales, 2 convert, 2 cash in, 1 price; 2 of 9 own relics | defend through its last turn, cash in now, or lower its HP | nothing, but Time's Up and No Escape | no |
+| Magic: The Gathering | marks at a count | poison counters against ten | the player loses | 144 of 34,063 cards: 106 make, 30 read below the bar, 5 convert, 3 answer; proliferate scales | race poison or damage; reach three for corrupted | none; a loss | yes, section 3 (imprisoning only) |
+| Monster Hunter: statuses | marks at a count | buildup against a hidden total | the status lands | 19 of 136 Wilds skills: 6 make, 11 scale, 1 protects, 1 cashes in | how to spend the window | the next threshold rises and the effect shortens | no |
+| Slay the Spire | other: the last point | damage against HP; Judgment's line at 30 (40) | a kill | Watcher 3 of 75; 1 kill payoff in each colour's 75; 2 of 53 colourless; 2 relics | which card lands the last point | wasted | no (section 6, the standing check) |
+| Darkest Dungeon | other: the heroes' own bar | stress against 100, then 200 | resolve tested: affliction or virtue | not counted | none at the test; relief before it | a heart attack at 200 | no |
+
+### 10.3 Waiting: what stops a safe player from taking as long as he likes
+
+- **No game read lets a safe player wait for free.** All eight price it, with six of the contract's kinds and one
+  other, and six of the eight use two kinds or more [counted: waiting section 8.2].
+- **Slay the Spire prices waiting mostly with foes that grow.** 8 of its 10 boss fights and 5 of its 10 elites hurt
+  more as the fight runs. Its makers took healing out of random combat cards and named slow, grindy optimal lines as
+  what they most wanted to remove [counted: waiting section 2.1; read: waiting R12; read:
+  docs/yard/research/spire-economy.md section 9].
+- **Every reference hold breaks by itself:** a stun resist that stacks, a boss capped at one Snow, bosses that cannot be
+  Rooted, a Freeze that lasts one attack, sleep and freeze that end by turns or by chance. No game read charges a hold a
+  flat cost each turn, as v0.5's rattle does [read: waiting R20, waiting R35, waiting R31, waiting R48, waiting R51;
+  inferred: waiting section 6].
+- **Holds were cut after players stalled with them:** Darkest Dungeon in 2015 and 2018, Wildfrost after its demo,
+  Pokémon across its generations, whose competitive players also wrote their own Sleep Clause [read: waiting R21,
+  waiting R24, waiting R37, waiting R51, waiting R53].
+- **Players hate a price that hits a player who was not waiting:** Darkest Dungeon's misfires and its hidden counter,
+  Inscryption's Starvation ("simply mean spirited"), Griftlands' Impatience [read: waiting R25, waiting R28, waiting
+  R40, waiting R45].
+- **The theme's own formats price the wait.** In "Every day you last, paid" each day's payment costs the room one of
+  its things, so staying is a trade made again each day [read: format R14, format R30; inferred: waiting section 7].
+- **v0.5's held door is paid for waiting, not priced.** It costs a flat 1, 2 or 4 bars a turn, which cards rebuild, and
+  each bar taken chalks a day toward the lock at a hundred [read: beast-v0.5
+  yard/games/beast/mechanics/pen/tuning.ts; inferred: waiting section 7].
+
+Caption: D3s, the price kinds of waiting's D3 table, a game counted once under each kind it uses, beast v0.5 left out;
+copied from waiting section 8.2 [counted: waiting section 8.2].
+
+| Price kind | Games | n |
+|---|---|---|
+| foes grow | Slay the Spire, Darkest Dungeon, Inscryption, Griftlands | 4 |
+| a clock | Monster Train, Wildfrost, Hearthstone | 3 |
+| a rising cost | Hearthstone | 1 |
+| the hand clogs | Slay the Spire | 1 |
+| a supply runs out | Inscryption, Hearthstone | 2 |
+| the hold breaks | Darkest Dungeon, Monster Train, Wildfrost, Hearthstone, Pokémon | 5 |
+| none | | 0 |
+| other | Slay the Spire, Darkest Dungeon | 2 |
+
+### 10.4 Counts: what a fight keeps on screen, and how a new player learns it
+
+- **v0.5 keeps more counts at once than any reference read:** 17 kinds in a starter fight and 24 with a grown deck,
+  against 13 in each Slay the Spire fight read, 9 in Balatro, 8 in Monster Train, 7 in Wildfrost and Into the Breach
+  [counted: counts section 8].
+- **Slay the Spire scripts three counts and tooltips the rest; v0.5 scripts none.** Its first fight teaches Energy,
+  Block and the enemy's intent in three pages; every other count is taught by a keyword box or a hover. v0.5 teaches
+  every count by a hover [read: counts R1, counts R2; read: beast-v0.5 yard/games/beast/client/pen.tsx].
+- **The reference draws a core mechanic's count where it pays:** Poison inside the foe's health bar, the exhaust pile
+  only once a card is exhausted, a Shiv relic's counter on the relic. v0.5 draws the days, the pot and Hype on the
+  pen's plate, away from the things they act on [read: counts R3, counts R4, counts R7; read: beast-v0.5
+  yard/games/beast/client/pen.tsx].
+- **Two reference counts on one thing answer two questions; the pot and the bars answer one.** Each reference pair
+  differs in when it ends, the size of what it answers, or how it scales. The pot lowers the push the bars must meet,
+  which is the bars' question, brings in a thing short of its nerve, which is Fright's job, and picks its own targets
+  [inferred: counts section 6].
+- **No reference count read pays nothing until one far number.** The days pay only at a hundred, rise from a held
+  thing's rattle or from day cards while someone is held, and their chalk drawing stops changing at ten marks; their
+  tooltip says what they do, and the owner still could not say (LN171) [inferred: counts sections 1 and 7].
+- **Hype has the shape of Slay the Spire's Strength:** one way up, no way down in a fight, and named cards that turn it
+  into numbers the screen already shows. It is the count the owner understood (LN175) [inferred: counts section 7].
+- **The makers' reasons favour showing the outcome over describing it:** exact attack numbers once testers proved
+  hiding them tested memory (Mega Crit), weapons shown by animation and not sentences (Subset), simple consistent words
+  (Wildfrost), short Joker text and tooltips added after release (Balatro) [read: counts R16, counts R42, counts R26,
+  counts R37].
+
+Caption: D4s, a row a fight, copied from counts section 8; each reference fight is put together from its pages and,
+for Slay the Spire, its render code, and v0.5 from the tag [counted: counts section 8].
+
+| Game and character | Counts at once | Raised by the player | Core-mechanic counts | Taught by a script | By a tooltip | By nothing |
+|---|---|---|---|---|---|---|
+| Slay the Spire, the Ironclad (Gremlin Nob) | 13 | 5 | 2 (Feel No Pain, the exhaust pile) | 3 (Energy, Block, intent) | 9 | 1 (Nob's health) |
+| Slay the Spire, the Silent (Jaw Worm) | 13 | 5 | 4 (Poison, Accuracy, Kunai's counter, the exhaust pile) | 3 | 9 | 1 (the worm's health) |
+| Wildfrost, the Snowdwellers | 7 | 3 | 2 (counter, Snow) | a tutorial run; which counts, not read | 3 read (counter, both bells) | not read |
+| Monster Train | 8 | 4 | 1 (floor capacity) | not read | not read | not read |
+| Balatro | 9 | 3 | 2 (chips, mult) | a tutorial run that explains the interfaces | Joker counts on a hover | not read |
+| Into the Breach | 7 | 0 | 2 (Grid Power, the attacks shown) | not read | weapons by animation | not read |
+| beast v0.5, a starter fight | 17 | 10 | 10 | 0 | 16 | 1 (a cell's days) |
+| beast v0.5, a grown deck | 24 | 16 | 14 | 0 | 23 | 1 (a cell's days) |
+
+Caption: D4v, every count beast v0.5's fight screen keeps, from counts section 7 with eight of its ten columns; the
+screen's own words for each, at rest and in its tooltip, and the source files are in that section [read: counts
+section 7, from the tag `beast-v0.5`].
+
+| Count | In a starter fight, or a grown deck only | Where the fight screen draws it | What raises it | Raised by the player | What it does for the player | Core mechanic | The owner's word (LN171, LN173, LN175, or none) |
+|---|---|---|---|---|---|---|---|
+| Fright of nerve ("7/8" and a bar) | starter | each thing's plate | every card's Loud number (on every loose thing), an aimed scare, the pen's scare at the next turn (1 a thing held) | yes: every Loud number, an aimed scare, the pen's scare while a door is held | at its nerve the thing runs into the pen at the press; at half its nerve it is Shaken | yes: Fright | none |
+| Panic ("+n" past the nerve, in hazard yellow) | starter | each thing's plate | Fright past the nerve: any Loud card after a thing reaches it | yes, unwanted: a Loud card after a thing reaches its nerve | nothing good: the thing pushes that much harder | yes: Fright past the nerve | none |
+| A thing's push (its class mark and a number) | starter | each thing's plate | its kind's strain, its panic, Indoor Voice; less what the pot paid it | yes, unwanted: its panic; Indoor Voice | what it will push the bars with in the pen | yes: the pen | none |
+| A thing's intent (a glyph and its hit) | starter | over each thing | the foe | no | the hit it will make; Shaken softens it | no | none |
+| A thing's Block | grown deck only | each thing's plate, when above 0 | the foe | no | none for the player | no | none |
+| Shaken (a status) | starter | each thing's plate | his Fright to half its nerve | yes: his Fright | it hits a quarter softer | yes: Fright at half the nerve | none |
+| Riled (a status) | grown deck only | each thing's plate; its note on the intent | his bursts | yes, unwanted: his bursts | nothing good: each of its hits that turn lands harder by the count | yes: the pen's bursts | none |
+| Counted (a status, the last boss's own; left out of section 8) | the last boss only | each thing's plate | the boss's turns | no: the boss's turns | nothing good: every hit lands harder by the count | no | none |
+| Bars | starter | the pen's plate | Put Up Bars, Lean on It, Steel Bars, Crowd Barrier, Squeeze In and others; they fall to the rattle, to a foe's Cut the Bars, to none at a burst, and go with a shut cell | yes | the pen holds while the bars are at least the push | yes: the bars | none |
+| The push at the press ("bars / push") | starter | the pen's plate | what is in the pen and what runs in; panic raises it, the pot lowers it | yes, unwanted: each thing his Fright brings in; panic | what the bars must meet when he ends the turn; drawn in hazard yellow when it will burst | yes: the pen | none |
+| The days on the door (the tally) | starter | the pen's plate, a number beside a chalk tally drawn with at most ten marks | a day for each bar a held thing rattles off; A Week Goes By (+7), Tally (+2) and Jump Cut (doubles) only while someone is behind the door; the days stay when a door shuts | yes: a door he holds (a day for each bar a held thing rattles off), and the day cards | at a hundred the door locks by itself on whatever is in the pen, whatever the bars; nothing before | yes: the days | LN171: "I still don't understand what the tallies do." |
+| The pot | grown deck only | the pen's plate, once the deck names it | A Prize Nobody Wanted (+8), Raise the Stakes (doubles) | yes | at the press it pays loose things what they are short of their nerve, nearest first; each comes in and pushes less by what it took; And the Prize Is... frightens by it without spending it | yes: the pot | LN173: "Pot, it feels like it's basically just bars, but a slightly different version." |
+| Hype | grown deck only | the pen's plate, once the deck names it | Turn It Up (+3), Hype Man (+5), Wait For It (+4); never falls in a fight | yes | the cards that read it grow: The Unboxing (3 Fright a Hype), Crowd Barrier (3 bars a Hype), Megaphone (Hype on every aimed card) | yes: Hype | LN175: "The hype, I do understand" |
+| Everybody Back In's number | grown deck only | the pen's plate, once played | the card (2, or 3 upgraded) | yes: the card | each thing that runs in frightens every loose thing by it for each thing in the pen | yes: Fright | none |
+| Cells locked this fight | starter | the pen's plate, after the first shut | shutting the door | yes: a door he sets to shut | a count of what is done | yes: the pen | none |
+| Bursts so far | starter | the pen's plate, after the first burst | each burst | yes, unwanted: a press with the bars short of the push | each burst riles what gets out harder than the last | yes: the pen | none |
+| Hits coming (all of it, and what gets past his Block) | starter | by the play disc | the foes' intents with the door in force | no: the foes' intents (a held door takes the held things' hits away) | what the press will cost him | no | none |
+| His health, of its most | starter | his plate | no card in the pack; a Rest between fights | no | the run ends at none | no | none |
+| His Block | starter | his plate | Lean on It, Duck, Take Cover, Wait For It, A Week Goes By | yes | stops the hits | no | none |
+| An open dare: its bet, its forfeit, its pay | grown deck only | a chip beside his plate | a dare card played | yes: a dare card | prize money if the door shuts on that many in time | no: the dares | none |
+| A forfeit due | grown deck only | a chip beside his plate | a dare lost | yes, unwanted: a dare he lost | health lost at the next turn's start | no: the dares | none |
+| Draw pile | starter | the band by the hand | none | no | cards still to draw | no | none |
+| Discard pile | starter | the band by the hand | none | no | cards from earlier turns | no | none |
+| Cards played this turn | starter | the band by the hand | each card played | no: the ordinary flow of cards, as D4 reads the draw and discard piles | none; no card is played twice in a turn | no | none |
+| A shut cell's days | starter | a chalk tally drawn on each cage | the days on the door when it shut | no: fixed when its door shuts | none in the fight | yes: the days | none |
+
+### 10.5 Growth: a growing deck worth more than a thin one (LN76)
+
+- **Every reference starter is a floor that most reward cards clear.** Of Slay the Spire's 76 class commons, 39 do more
+  of a Strike's or a Defend's own job with no condition, 6 do the same with a rider, 15 do a job no starter card does,
+  and none is a bare Strike or Defend [counted: growth section 2.2, over growth R2].
+- **One maker tested a strong start and cut it.** Dicey Dungeons' Witch began with six useful spells; players "tended
+  not to replace them", so her start went to two and the found spells grew stronger [read: growth R19].
+- **Where a hand is drawn, a card costs the draws it dilutes, and every such game sells a way to shed cards.** Slay the
+  Spire's first removal costs 75 gold against 45 to 55 for a common, and rises 25 each use [read: growth R3; inferred:
+  growth section 1].
+- **Harder tiers make the starter heavier:** Ascension 10's unremovable curse, Monster Train's Covenant ranks that add
+  starter copies and Deadweight [read: growth R4, growth R13].
+- **A game without a draw prices a card by a slot.** Dicey Dungeons' equipment is all there every turn, and its maker
+  names the cost the "equipment problem": a set chosen before the fight must meet every enemy [read: growth R18, growth
+  R19].
+- **Beast v0.5 has the shape of Dicey Dungeons and the prices of Slay the Spire.** Its hand is half the deck, so a card
+  found costs no draws, yet its shop sells a take-out above a common card's price [read: growth section 9, from the tag
+  `beast-v0.5`; inferred: growth section 9].
+- **The makers' stated reasons are few, and point one way:** a start weakened so found cards are taken (Cavanagh), a
+  near-free trasher kept because trashing the starter teaches (Dominion's designer), a skip added because players asked
+  (Wildfrost). No Mega Crit source read says why Strike and Defend are as weak as they are [read: growth R19, growth
+  R11, growth R17; read: growth, Not reached].
+
+Caption: D5, a row a game, copied from growth section 8; a cell's ids are growth's [read: growth sections 2 to 7;
+counted where growth counts].
+
+| Game | Starter: size and what it holds | How weak: a starter card's output beside the reward cards (population) | What a card taken must beat | How a large deck is priced: remove, skip, upgrade, transform, other | The makers' reason | Cite |
+|---|---|---|---|---|---|---|
+| Slay the Spire | 10 or 12 cards; 8 to 10 Strikes and Defends; one or two signature cards | 39 of 76 commons do more of a Strike's or Defend's job unconditionally; none is a bare one (Slay the Spire 1 commons, the wiki's Cards table, 2026-12-12) | the card it dilutes in a 5-card draw: early a Strike, later the deck's average | remove (shop 75 +25, Cleric, Neow, Peace Pipe, Empty Cage), transform, upgrade at rest, skip (Singing Bowl pays for it); A10 adds an unremovable curse | "every card should have its place"; the curse made unremovable, then Ethereal; no stated reason for weak starters | growth R1 to R9 |
+| Dominion | 10 cards: 7 Copper, 3 Estate | Copper 1 coin against Silver 2 and Gold 3; Estate nothing in play (base rules) | 0.7 coin a card, the starter's average; a Victory card makes it worse | trash (Chapel and other trashers), skip the buy | "a weak initial deck"; trashing kept near-free because it teaches and is "such a rush" | growth R10 to R12 |
+| Monster Train | 15 at Covenant 0: champion, 5 + 5 clan starters, 4 Train Stewards; 22 from rank 17 | Steward 5/8 in 2 capacity; 34 of 51 uncommon units carry more per capacity (the wiki's card data, 2024-01-19) | a Steward for floor space; any card for its place in a 5-card draw | purge 50 rising to 250; Covenant adds starter copies and Deadweight (unpurgeable) | none found; the Covenant table grades difficulty by deck weight | growth R13, R14 |
+| Wildfrost | leader, pet and 8: 3 Scrappy Sword, 2 Snow Stick, Sun Rod, Flamewater, Woodhead | Scrappy Sword attack 2 and no effect; 69 of 72 non-starter items carry an effect (the wiki's card data, 2025-12-15) | a Scrappy Sword, for one play a turn from a hand of 6 | the Muncher removes 2; treasure skip since 1.0.5; companions reserved outside the deck | the skip "highly requested" by players | growth R15 to R17 |
+| Dicey Dungeons | the Warrior: one Sword; the Witch: two spells | "not a very good card": others do the same plus a bonus (the wiki's Sword page) | the piece it displaces from six slots | slots: a piece not equipped stays in the backpack; the shop removes | a start of six good spells was not replaced, so it was cut to two and found spells were made stronger | growth R18, R19 |
+| Inscryption | 4 cards and a side deck of 10 Squirrels | a Squirrel is 0 power, 1 health, there to be sacrificed (the wiki's Squirrel page) | the free Squirrel, for the turn's one draw | the weak resource lives in a side deck; the Bone Lord takes a card for a boon | not reached | growth R20 |
+
+### 10.6 Questions for the mechanic stage
+
+The readers end in 58 questions, 12 from depth, 11 from threshold, 12 from waiting, 13 from counts and 10 from growth.
+Each is listed once below, under the row it answers first, shortened; its reader holds it whole, with the rows it
+serves, the piece of v0.5 it is about and what in the references raises it. The pieces the owner did not fault stand
+in every question: Hype, the premise, the answer to a thing past its nerve (LN152 to LN154) and the hundred days as
+given (LN7) [counted: `grep -o 'Q-[a-z]*-[0-9]*'` over the five readers and over this section, 58 ids each way, at the
+join; read: the architect's contract, rule 11].
+
+Caption: LN171 and LN172, a count a person can explain after a run, and the days on the door [inferred: from the
+readers named on each line].
+
+- **Q-depth-3** (depth): What do the days do for the player before the hundredth, with the hundred kept as given?
+- **Q-threshold-5** (threshold): Should the days carry readings below a hundred, as Shaken reads half a thing's nerve?
+- **Q-waiting-2** (waiting): What should feed the days, if waiting is not to pay, with the hundred kept as given?
+- **Q-waiting-7** (waiting): How is the wait's price shown before it bites?
+- **Q-counts-1** (counts): Which counts must a first-time player explain after a run, and which go, merge or wait
+  behind a hover?
+- **Q-counts-3** (counts): Which counts does the first fight teach by a script, if any?
+- **Q-counts-4** (counts): What does a day do for the player before the hundredth?
+- **Q-counts-5** (counts): Should a day mark something the player chooses to do, rather than a bar lost to a held
+  thing's rattle?
+- **Q-counts-6** (counts): Where are the days drawn so they read as working, and with a drawing that keeps changing
+  past ten marks?
+- **Q-counts-7** (counts): Is the Beast's own hundred days in the intro the same count as the door's tally, or a second
+  count under one word?
+- **Q-counts-12** (counts): Should a thing's push and panic be drawn into its nerve bar, so one bar answers whether it
+  will run and how hard it will push?
+- **Q-counts-13** (counts): Do the open dare's numbers, the cells locked and the bursts so far need to be counts at
+  rest, or lines said when they change?
+
+Caption: LN173 and LN174, the pot beside the bars, and two counts that do one job [inferred: from the readers named on
+each line].
+
+- **Q-depth-2** (depth): Who decides when the pot is spent, and on what?
+- **Q-depth-10** (depth): What decision does each count ask that no other does?
+- **Q-threshold-2** (threshold; also LN170): What does a player decide when a thing reaches its nerve, and should the
+  press offer more than held or shut, each answer paying differently?
+- **Q-threshold-6** (threshold): Should the pot be a second bar on a thing, an offer it takes or refuses beside its
+  nerve?
+- **Q-counts-8** (counts): What decision does the pot ask that the bars do not?
+- **Q-counts-9** (counts): Should the player choose whom the pot pays?
+- **Q-counts-10** (counts): If the pot or the days keep no job of their own, which goes, and what becomes of the route
+  each carries?
+
+Caption: LN176 and LN177, more cards and more depth, and the share of the pool [inferred: from the readers named on
+each line].
+
+- **Q-depth-1** (depth): Which of beast's counts are its core mechanics, and which only support them?
+- **Q-depth-4** (depth): For each count kept, what are its makers by shape, its multiplier, its converter, its cash-in
+  and its trophies, by name?
+- **Q-depth-5** (depth): What reads the bars, and what pays for the Fright a Loud number makes?
+- **Q-depth-6** (depth): Which kinds of trophy change how a count plays, not only how much?
+- **Q-depth-8** (depth): Which of beast's things are built against which count?
+- **Q-depth-9** (depth): How many cards and trophies does each core count need at the pool size it is written for, and
+  for what reason?
+- **Q-depth-11** (depth): Which cards should join two of beast's counts?
+- **Q-threshold-1** (threshold): Which cards and trophies should read the moment a thing reaches its nerve, runs in, or
+  is shut in?
+- **Q-threshold-7** (threshold): What should a thing shut in give back inside the fight, beside prize money at home?
+- **Q-threshold-8** (threshold): Should a thing have something like a weakness that some scares meet and others do
+  not?
+- **Q-counts-2** (counts): Should each core mechanic add at most one or two counts, drawn on the thing it acts on?
+- **Q-waiting-9** (waiting): Should the cards that act on the pen include cards that answer the wait's price?
+
+Caption: LN179 and LN180, no safe place to wait [inferred: from the readers named on each line].
+
+- **Q-waiting-1** (waiting): What does the held door cost the longer it is held?
+- **Q-waiting-3** (waiting): Which price kinds are open to beast under L75, and is a foe that grows every turn a rule
+  on an announced turn?
+- **Q-waiting-4** (waiting): Which price fits a cage: the thing held, the room around it, or the Beast?
+- **Q-waiting-5** (waiting): What do the loose things do while the door is held?
+- **Q-waiting-6** (waiting): How does the price tell a player who waits from one who cannot finish yet, without ever
+  making a fight the player cannot leave (LN154)?
+- **Q-waiting-8** (waiting): How should the harness's players name the safest slow line and report it?
+- **Q-waiting-10** (waiting): Can the hand clog when a hand is half the deck and every card is free?
+- **Q-waiting-11** (waiting): Is a door that locks itself at a hundred days a payment for lingering under L76?
+- **Q-waiting-12** (waiting): What, in the theme, presses the Beast to finish?
+- **Q-threshold-4** (threshold): What brings a held thing back out, and does it come back stronger?
+- **Q-threshold-9** (threshold): What should a thing at its nerve do before the press, and should a card catch a thing
+  now rather than at the press?
+- **Q-depth-7** (depth): What turns a held thing into the player's gain, so that a hold is a setup and not a place to
+  wait?
+
+Caption: LN76, a growing deck worth more than a thin one [inferred: from growth section 10].
+
+- **Q-growth-1** (growth): With a hand of half the deck, what does a card taken cost, and what must it beat to earn its
+  place?
+- **Q-growth-2** (growth): What is the starter's weak card, the one most reward cards clear?
+- **Q-growth-3** (growth): What makes a large deck worth building when every card comes round every two turns?
+- **Q-growth-4** (growth): What does a take-out buy when a card's presence costs nothing?
+- **Q-growth-5** (growth): Is Loud, the one price a card pays when played, enough to make a player turn a card down?
+- **Q-growth-6** (growth): Should the starter hold none of the makers of the core counts, so taking cards is how a deck
+  reaches them?
+- **Q-growth-7** (growth): Can Hard make the starter heavier when a dead card costs nothing?
+- **Q-growth-8** (growth): Should a skipped reward pay something?
+- **Q-growth-9** (growth): What is the pen's answer to the "equipment problem", a set chosen before the fight that
+  meets every room alike?
+- **Q-growth-10** (growth): How plain must the starter be for a found card to replace it?
+
+Caption: the rest, Hype (LN175) and a thing past its nerve (LN152 to LN154) [inferred: from the readers named on each
+line].
+
+- **Q-depth-12** (depth): What in Hype's parts made it read, and does any other count have them?
+- **Q-counts-11** (counts): Should every new count keep what made Hype read: one way up, named cards that read it, and
+  a payoff in a number the screen already shows?
+- **Q-threshold-11** (threshold): Should some of Hype's cards read a thing at its nerve?
+- **Q-threshold-3** (threshold): What should Fright past a thing's nerve do, with Duck standing?
+- **Q-threshold-10** (threshold): Should a thing that has burst the pen once be easier or harder to bring back to its
+  nerve, and should the screen say so?
+
+Caption: beside the questions, what round 3's readers hand the stages after this one [inferred: the five readers'
+hand-offs, in run/results/T1/r3/p0].
+
+- **T3.** Read each draft count by its five parts and by who times its cash-in, with D1s beside it (depth); take D2 and
+  threshold section 4 as a parts list for each count LN189 asks a draft to name (threshold); take D3, D3s and the hold
+  table of waiting section 6, the makers' reasons and not their numbers, with Darkest Dungeon's stalling round as a
+  model for LN180's measure (waiting); weigh the pot's and the days' jobs beside the bars, and the count total (counts).
+  Q-growth-1 to Q-growth-5 turn on synthesis 2.2's hand rule, and under LN75 a thin deck being stronger is no fault
+  (growth).
+- **A3.** The share is the pool stage's to count (LN177), against the share count's section 8 at the pool's own size;
+  a bar's hang by part (threshold section 3); growth's "what a card taken must beat" beside its section 2.2 buckets.
+  v0.5's card Dead Air and its moves Ram and Ready or Not are SCP entry titles, so a pool kept from v0.5 renames them
+  or answers the list (the gate section, part 4).
+- **A4.** The things built against a count (Q-depth-8); a weakness, or a threshold that moves after a burst
+  (Q-threshold-8, Q-threshold-10); a price on waiting that sits on the things and the room needs things that grow or a
+  room that worsens (waiting); a reference foe carries health, Block, an intent and its powers, where a v0.5 thing
+  carries up to six counts (counts).
+- **T2.** Darkest Dungeon tells its price in its fiction (Q-waiting-12). The intro's "ninety-nine days in here" shares
+  its word with the door's tally (Q-counts-7). The story's names are now held to the entry titles, and
+  `docs/yard/beast/story/draft-2.md` line 957 still names the removed copy of the tools.
+- **Every stage (B5.26-licence).** The wiki text quoted in round 3's readers is under each wiki's own licence and stays
+  cited quotation; the game takes no wording from it.
+
+### 10.7 What round 3 could not reach
+
+Caption: each round 3 reader's Not reached, joined; what was tried is in that reader's own section [read: the Not
+reached sections of depth, threshold, waiting, counts and growth].
+
+- **Store reviews.** Steam's review API redirected to the store's front page for every call, as in round 1; the
+  players' words came from each game's own community discussions instead (waiting).
+- **Bot checks.** Bulbapedia, the MTG Wiki's own site and the Dominion Strategy Wiki answered 403 or a bot check on the
+  page and the API; their Wayback copies, or the Fandom MTG Wiki, were read. The copy of Dominion's Trashing page timed
+  out. Reddit's search answered 403 (threshold, waiting, growth).
+- **Makers' reasons not found.** No Mega Crit statement of why Strike and Defend are weak or why removal costs what it
+  does; no Shiny Shoe statement on the Covenant's added cards; no Inscryption maker on the side deck (growth). No
+  makers' talk on Doom, Weakness Break, Stagger Resist, posture or Mercy; the wikis' readings stand in (threshold).
+- **Pools with no denominator, or not read.** Final Fantasy VII Remake's ability pool (no single list), Sekiro's skills
+  (18 pages counted as a sample), Griftlands' Smith (no cards listed), Darkest Dungeon's trinkets and camping skills,
+  and what Palworld does past the bar (threshold). Monster Train's statuses that stop a unit acting, and a Slay the
+  Spire 2 foe that takes Stars away (depth).
+- **Teaching.** No page states which counts Monster Train's, Into the Breach's or Wildfrost's tutorials teach;
+  Subset's GDC talk and the "War Stories" video on Slay the Spire's interface are videos. Each reference fight in
+  counts.md is put together from pages and code, not a screenshot, since no picture was fetched this round (counts).
+- **Single pages.** PC Gamer's "The timeless power of Shiv" (its standfirst only, and a Wayback copy with no
+  paragraphs), the Slay the Spire Wiki's text search (no results; its data tables were read) (depth); the Wildfrost
+  Wiki's Counter and Battle pages (none; delve's reading stands in), the source behind the Hearthstone Wiki's Fatigue
+  story (waiting).
+- **The browser.** No unit used it: every source answered through its page, its API or a Wayback copy, or a browser
+  would have read the same pages. Ask `T1-browser-hold` stands for the next fetch that needs it (all five readers).
+
 ## Belongs to one work
 
-Printed by `python3 tools/belongs.py table`: every row of `belongs/*.json`, grouped by owner, then by kind. Before a
-stage ships a name, it runs `python3 docs/yard/beast/research/tools/belongs.py check FILE...` on it.
+Printed by `python3 yard/tools/research/belongs.py table --dir docs/yard/beast/research`: every row of
+`belongs/*.json`, grouped by owner, then by kind. Before a stage ships a name, it runs
+`python3 yard/tools/research/belongs.py check --dir docs/yard/beast/research FILE...` on it.
 
 | Owner | Kind | Name | Checked by | Instead | Why | Id |
 |---|---|---|---|---|---|---|
 | a board game (Arkham Horror) and its family (Eldritch Horror) | name | Elder Sign | `elder sign`, `elder signs` | nothing | Arkham Horror's sealing item and a spin-off's title [read: capture R35]. | capture-36 |
 | a board game (Arkham Horror) and its family (Eldritch Horror) | mechanic | Seal gates with clues against a doom track that wakes an Ancient One | a copy check | a breach clock and seals that stop a place breaching again, in beast's own terms | Arkham Horror's gates and doom [read: capture R35, R36, R37]. | capture-18 |
+| a board game (Dominion) | mechanic | Every player starts from the same deck of weak money and dead victory cards, buys from a shared market, and wins on the victory cards held in the deck | a copy check | a starter of weak basic cards built over a run, the genre's common shape, without points held as dead cards in the deck | Dominion's defining deck: seven Coppers and three Estates, a buy a turn, the most victory points in the deck wins [read: growth R10, R12]. | growth-4 |
 | a board game (Ghost Stories) | mechanic | Exorcise ghosts by rolling dice that match their colour; haunted village tiles lose the game | a copy check | a cage roll that must match the target, without coloured dice or a village | Ghost Stories' exorcism [read: capture R40]. | capture-20 |
 | a board game (Horrified), Ravensburger | mechanic | A task to finish before each monster can be defeated, each with its own defeat verb | a copy check | an enemy-specific condition before the cage closes | Horrified's monster mats [read: capture R38, R39]. | capture-19 |
 | a board game (Pandemic) | mechanic | Cubes that break out into every neighbour past a threshold; cure all to win | a copy check | a breach that spreads, without cubes, cities or cures | Pandemic's outbreak chain [read: capture R33, R34]. | capture-17 |
@@ -600,9 +1078,13 @@ stage ships a name, it runs `python3 docs/yard/beast/research/tools/belongs.py c
 | a book series: Dungeon Crawler Carl (Matt Dinniman) | name | Dungeon Crawler Carl, its cast and its corporation | `dungeon crawler carl`, `princess donut`, `borant`, `dungeon crawler world` | nothing | The series, its cat and its dungeon's corporation [read: format R47]. | format-37 |
 | a book series: Dungeon Crawler Carl (Matt Dinniman) | mechanic | A system AI hosting a lethal dungeon as a game show for a galactic audience, with loot boxes | a copy check | the Beast is the host and the captor himself; no separate snide machine voice handing out loot boxes | The series' frame, the nearest comic neighbour to beast's [read: format R47] [judged]. | format-38 |
 | a car maker: Automobili Lamborghini | brand | Lamborghini, the channel's recurring prize car | `lamborghini` | a supercar with no badge | In 10 of 496 main-channel titles [counted: format R8 population]; LN12 (1) bars real product names [read: late notes LN12]. | format-23 |
+| a card game (Hearthstone), Blizzard Entertainment | name | Hearthstone | `hearthstone` | nothing | The game's title, read for Fatigue and Freeze [read: waiting R47, R48]. | waiting-7 |
 | a card game (Hearthstone), Blizzard Entertainment | mechanic | Dormant minions that are imprisoned and wake after a count of turns | a copy check | a hold for a set count, in beast's own words | Hearthstone's Dormant [read: capture R31]. | capture-16 |
+| a card game (Hearthstone), Blizzard Entertainment | mechanic | Hearthstone's Fatigue: each draw from an empty deck deals one more damage than the last, and never resets | a copy check | a rising cost on a player who has run out of cards | The game's answer to running out of cards, made to replace an instant loss [read: waiting R47]. | waiting-6 |
 | a card game (Magic: The Gathering), Wizards of the Coast | name | Oblivion Ring, Banisher Priest | `oblivion ring`, `banisher priest` | nothing | Magic's best-known imprison cards [read: capture R30]. | capture-35 |
+| a card game (Magic: The Gathering), Wizards of the Coast | name | Poison counter and proliferate (infect, toxic and corrupted are words too common to match) | `poison counter`, `poison counters`, `proliferate` | nothing | Magic's poison words, as its wiki and Scryfall's search hold them [read: threshold R6, R7]. | threshold-4 |
 | a card game (Magic: The Gathering), Wizards of the Coast | mechanic | Exile a permanent until the card that took it leaves play | a copy check | a cage on the board that frees its prisoner when broken, in beast's own words | Magic's imprison pattern, 150 cards [counted: capture R30]; the pattern is common, its wording is Magic's [judged]. | capture-15 |
+| a card game (Magic: The Gathering), Wizards of the Coast | mechanic | Poison counters: ten lose the game; infect and toxic give them, proliferate adds to them, corrupted reads three or more | a copy check | a count on a foe that ends it at a number, with cards that read it on the way up | Ten poison counters lose the game, counters cannot be removed, and corrupted reads three or more [read: threshold R6, R7, R8, R9]. | threshold-3 |
 | a circus brand and a museum (Ringling Bros. and Barnum & Bailey; the John and Mable Ringling Museum of Art) | brand | Ringling Bros. and Barnum & Bailey, and the museum named for the Ringlings | `ringling`, `barnum & bailey` | a circus of the game's own naming | The circus wagons' Commons titles name the circus and the museum that holds them [read: look R28]. | look-28 |
 | a clothing company in Foshan, China (United States trade marks for clothing, class 25) | brand | SCP FOUNDATION SECURE CONTAIN PROTECT and SCPFOUNDATION, on clothing | `scp foundation secure contain protect`, `scpfoundation` | the wiki's motto alone, in the game's text; never the whole phrase on goods | [read: licence R15, R22] registered 2023-02-14 and filed 2021-07-09; [judged] the motto alone is the wiki's, under the licence | licence-11 |
 | a film (Beetlejuice) | name | Beetlejuice and its Handbook for the Recently Deceased | `beetlejuice`, `handbook for the recently deceased` | nothing | [read: comedy R35] the film's title and its handbook | comedy-31 |
@@ -655,8 +1137,10 @@ stage ships a name, it runs `python3 docs/yard/beast/research/tools/belongs.py c
 | a TV series: Squid Game (Netflix, created by Hwang Dong-hyuk) | mechanic | Squid Game's candy game: cutting a shape out of a sugar candy without breaking it | a copy check | nothing | A game from the drama [read: format R41]. | format-28 |
 | a TV show: Beast Games (Amazon MGM Studios and the real man's company) | name | Beast Games, its places Beast City and Beast Island, and its numbered contestants | `beast games`, `beast city`, `beast island` | a challenge show of the game's own, named without 'Beast' plus a noun (decision D5) | His Prime Video competition and the names of its sets [read: format R1, R2]. | format-12 |
 | a TV show: Takeshi's Castle (TBS) | name | Takeshi's Castle | `takeshi's castle` | nothing | The show [read: format R48]. | format-36 |
+| a video game (Balatro) | name | Small Blind, Big Blind and Boss Blind as a round's names | `boss blind` | the game's own names for its fights | Balatro's three blinds an ante [read: counts R45]. | counts-7 |
 | a video game (Balatro) | character | Balatro and its talking Joker, Jimbo | `balatro`, `jimbo the joker` | nothing | [read: comedy R48, comedy R49] the game's title and mascot | comedy-40 |
 | a video game (Balatro) | look | Balatro's table and score | eye: pixel playing cards on a coloured felt under a screen filter, the felt a different colour each screen, a score shown as chips times mult in big blocky numbers | cards, table and counter of the game's own | Seen on its six store screenshots, each with its own dominant band [read: look R35] [counted: measure_refs.py counts]. | look-19 |
+| a video game (Balatro) | mechanic | A hand scored as chips times mult against a blind's score, with set hands and discards a round | a copy check | nothing | Balatro's round [read: counts R32, R33, R35]. | counts-6 |
 | a video game (Bendy and the Ink Machine) | character | Bendy and the Ink Machine, its studio and Alice Angel | `bendy and the ink machine`, `joey drew studios`, `joey drew`, `alice angel` | a cartoon studio of our own, if any | [read: comedy R17] the game's title, studio and characters | comedy-9 |
 | a video game (Bendy and the Ink Machine) | look | Bendy and the Ink Machine's sepia ink studio | eye: a cartoon studio in brown and sepia yellow, cartoon cut-outs and posters on wooden walls, black ink dripping | the game's own place; no sepia ink studio | All six store screenshots are sepia, 93% of their saturated pixels orange [read: look R20, words mine] [counted: look.md's measures]. | look-7 |
 | a video game (Cassette Beasts) | name | Cassette Beasts | `cassette beasts`, `cassette beast` | nothing | The game's title, close to the hero's word [read: capture R6] [judged]. | capture-26 |
@@ -679,29 +1163,53 @@ stage ships a name, it runs `python3 docs/yard/beast/research/tools/belongs.py c
 | a video game (Cultist Simulator) | look | Cultist Simulator's table | eye: small cards laid out on a dark teal baize, round tokens with timers, a tarot-like map card | a table of the game's own | Seen on its six store screenshots [read: look R38, words mine]. | look-27 |
 | a video game (Cuphead) | character | Cuphead and Ms. Chalice | `cuphead`, `ms chalice` | the game's own cast | The store's first screenshot is a title card naming Ms. Chalice [read: look R21]. | look-5 |
 | a video game (Cuphead) | look | Cuphead's finish: hand-drawn 1930s cel animation over watercolour backgrounds | eye: rubber-hose cartoon bosses with pie-cut eyes, watercolour backdrops, film grain and a jazz-age title card | if a 1930s cartoon is wanted, take it from the period's own cartoons, not from this game's finish or characters | The store says it is inspired by 1930s cartoons and made with that era's techniques, hand-drawn cel animation and watercolour backgrounds [read: look R21]; the period style is older than the game [judged]. | look-6 |
+| a video game (Darkest Dungeon) | name | Darkest Dungeon | `darkest dungeon` | nothing | The game's title, read for its stall penalty and its stun [read: waiting R19, R20]. | waiting-2 |
+| a video game (Darkest Dungeon) | mechanic | Stress from 0 to 200 on each hero: at 100 resolve is tested for an affliction or a virtue, at 200 a heart attack | a copy check | a fear count that tips a creature into a new state at a bar | Darkest Dungeon's stress, resolve test and heart attack [read: threshold R42]. | threshold-22 |
+| a video game (Darkest Dungeon) | mechanic | Darkest Dungeon's stall penalty: stress on the whole party, then enemy reinforcements, when a fight with two foes or fewer is drawn out | a copy check | a fight whose room grows worse the longer the player draws it out, in the game's own terms | The game's defining answer to stalling: three stalling rounds bring party-wide stress, a fourth brings reinforcements, tuned in its makers' patches from 2015 to 2018 [read: waiting R19, R21, R22, R24]. | waiting-1 |
+| a video game (Deltarune) | name | Deltarune, Darkners, Sleep Mist, Scythemare | `deltarune`, `darkner`, `darkners`, `sleep mist`, `scythemare` | nothing | The game's title, its people and two of its sparing spells [read: threshold R22, R24]. | threshold-12 |
+| a video game (Deltarune) | mechanic | A Mercy bar that ACTs fill until a foe can be spared; a foe at half health is Tired and a spell spares it; a foe beaten down is lost to recruiting | a copy check | a second bar on a thing, filled by a different act from the first | Deltarune's Mercy, Tired, sparing spells and LOST [read: threshold R22, R23, R24]. | threshold-11 |
 | a video game (Dicey Dungeons) | character | Dicey Dungeons' Lady Luck and her game show of adventurers turned into dice | `dicey dungeons` | nothing | [read: comedy R43] the game's title and frame; "Lady Luck" is a common phrase and is checked by eye | comedy-43 |
 | a video game (Dicey Dungeons) | look | Dicey Dungeons' dice contestants on a game-show stage | eye: contestants turned into giant walking dice, a purple spotlit stage, equipment as bright flat panels with dice slots | contestants and stage of the game's own (comedy's rows hold its host) | Seen on its six store screenshots; the store says you become a giant walking dice [read: look R39]. | look-21 |
+| a video game (Dicey Dungeons) | mechanic | Equipment chosen from a backpack into six slots before a fight, each used by placing a rolled die on it | a copy check | a hand of cards with no draw cost, by the game's own rule, without dice placed into equipment slots | Dicey Dungeons' defining fight: no draw, equipment slots filled from a backpack, dice as the turn's resource [read: growth R18]. | growth-9 |
 | a video game (Don't Starve) | look | Don't Starve's scratchy paper cut-out look | eye: scratchy ink outlines, thin gothic figures like paper cut-outs, brown and olive wilds | a line and figure of the game's own | Seen on its six store screenshots [read: look R22, words mine]; delve's research listed the same look as this series' [read: docs/yard/delve/research/look.md]. | look-8 |
 | a video game (Dredge) | mechanic | Aberrant catch packed into a shaped hold, with dread rising at night | a copy check | a limited cage space, without a shaped grid of fish | Dredge's loop [read: capture R19, R20]. | capture-10 |
 | a video game (Fall Guys) | name | Fall Guys | `fall guys` | the game's own show, contestants and rounds | The store names it a party royale of absurd obstacle courses [read: look R9]. | look-1 |
 | a video game (Fall Guys) | look | Fall Guys' contestants and courses | eye: soft jelly-bean figures in costumes tumbling over pink, lavender and sky-blue inflatable obstacles and rainbow tracks | contestants and obstacles of the game's own shape; bright studio colour without the bean figure | Seen on all six of its store screenshots [read: look R9, words mine]. | look-2 |
+| a video game (Final Fantasy VII Remake), Square Enix | name | Final Fantasy | `final fantasy` | nothing | The series' name [read: threshold R40]. | threshold-21 |
+| a video game (Final Fantasy VII Remake), Square Enix | mechanic | Pressure, then stagger: a gauge that fills faster while the foe is Pressured; at full the foe is stunned and takes a damage bonus that some moves raise | a copy check | a window opened by filling a bar, worth more the more it is used | Final Fantasy VII Remake's Pressured and Staggered states [read: threshold R40]. | threshold-20 |
 | a video game (Five Nights at Freddy's) | character | Five Nights at Freddy's and its mascots (Freddy Fazbear, Bonnie, Chica, Foxy) | `five nights at freddy's`, `freddy fazbear`, `fazbear` | mascots of our own; no pizzeria animatronics | [read: comedy R15] the game's title and characters; Bonnie, Chica and Foxy are common words and are checked by eye | comedy-6 |
 | a video game (Five Nights at Freddy's) | look | Five Nights at Freddy's animatronic mascots and pizzeria | eye: a brown bear in a top hat and bow tie, a purple rabbit, a yellow chicken in a bib, on a stage of a pizzeria with black-and-white checkered tiles | mascots and places of the game's own design (comedy's rows hold the names) | Seen on its store screenshots; the store calls the three animatronic robots the pizzeria's attraction [read: look R23]. | look-9 |
 | a video game (Five Nights at Freddy's) | interface | Five Nights at Freddy's' guard office: a camera tablet and two doors on a power meter | eye: a night guard's desk seen from the chair: a tablet of camera feeds, two door buttons, a draining power percentage | nothing | [read: comedy R15] the game's premise | comedy-7 |
 | a video game (Five Nights at Freddy's) | interface | Five Nights at Freddy's night clock | eye: the hour of a night shift (1 AM, 2 AM, 3 AM) in a top corner over grainy camera feeds and a map of camera buttons | a counter of the game's own: the owner's hundred days (LN7) is the game's clock | Seen on four of its six store screenshots [read: look R23]. | look-10 |
+| a video game (Griftlands) | name | Griftlands | `griftlands` | nothing | The game's title, read for Impatience [read: waiting R43]. | waiting-5 |
+| a video game (Griftlands) | mechanic | A panic meter on health: a fighter brought below it surrenders for three turns, then rallies harder; the player executes or spares the survivors, and a murder makes enemies | a copy check | a thing that gives up short of the end, and a choice of what to do with it that the run remembers | Griftlands' panic, surrender, Rally, execute or spare, and Hated [read: threshold R25, R30]. | threshold-13 |
+| a video game (Griftlands) | mechanic | Griftlands' Impatience: a stack the opponent gains every few turns of a negotiation, each making its intents and arguments hit harder for good | a copy check | an opponent who grows harder the longer the player sets up | The negotiation's personality that works as its timer [read: waiting R43, R44]. | waiting-4 |
 | a video game (Hades) | interface | Hades' clerk who greets each death by its cause, read from a list | eye: a sleepy clerk at the respawn point naming what killed the hero | a loss line of our own; the Beast caged, not a clerk with a list | [read: comedy R46, comedy R47] the game's loss convention; Hypnos is a Greek god's name and is checked by eye | comedy-37 |
+| a video game (Honkai: Star Rail), HoYoverse | name | Honkai, Weakness Break, Super Break, Break Effect, Exo-Toughness, Light Cone | `honkai`, `weakness break`, `super break`, `break effect`, `exo toughness`, `light cone`, `light cones` | nothing | The game's name and its break terms [read: threshold R37, R38, R39]. | threshold-19 |
+| a video game (Honkai: Star Rail), HoYoverse | mechanic | A Toughness bar only the foe's weakness types lower; breaking it delays the foe and adds a type's debuff; Super Break turns further reduction into damage | a copy check | a bar that only some kinds of act can lower | Honkai: Star Rail's Toughness, Weakness Break and Super Break [read: threshold R37, R38]. | threshold-18 |
 | a video game (Inscryption) | name | Inscryption | `inscryption` | nothing | [read: comedy R44] the game's title; Leshy is a folk spirit's name and the Stoat a common word, checked by eye | comedy-39 |
 | a video game (Inscryption) | look | Inscryption's cabin table | eye: a card table in a dark wooden cabin lit by candles, a game master's eyes glowing in the dark across the table | a table and dealer of the game's own; the Beast's cages are not a cabin | Seen on its six store screenshots, 81% near-black [read: look R18] [counted: look.md's measures]. | look-14 |
 | a video game (Inscryption) | mechanic | A camera that turns a beaten being into a card | a copy check | a cage, not a camera, if a caught thing becomes a card | Inscryption's death cards [read: capture R29]. | capture-14 |
 | a video game (Inscryption) | mechanic | Inscryption's death card: the loser made into a card with the host's camera | a copy check | nothing | [read: comedy R44] the game's loss; a copy check for any camera that turns a caught thing into a card | comedy-38 |
+| a video game (Inscryption) | mechanic | A side deck of free sacrifice cards (Squirrels) drawn instead of the main deck | a copy check | a free resource of the game's own kind, never a second draw pile of fodder to sacrifice | Inscryption's Act I draw: each turn the player draws from the main deck or the side deck of ten Squirrels [read: growth R20]. | growth-10 |
+| a video game (Inscryption) | mechanic | Inscryption's Starvation: once the player's deck is empty, a card each turn on the foe's side, each stronger than the last, the later ones tipping the scale | a copy check | a price on a player with nothing left to draw that grows each turn | The game's own countermeasure to soft-locks, a card that cannot be taken in normal play [read: waiting R39]. | waiting-3 |
+| a video game (Into the Breach) | creature | The Vek, Into the Breach's enemies | `vek` | a thing of the Site's own | Into the Breach's enemies [read: counts R41]. | counts-10 |
+| a video game (Into the Breach) | mechanic | Every enemy attack shown on the tile it will hit, a set number of turns to hold, and a shared Grid Power lost when a building is hit | a copy check | the forecast of the press, said before it and drawn on the things | Into the Breach's mission [read: counts R39, R42, R43]. | counts-9 |
 | a video game (Lethal Company) | name | Lethal Company and its sell moon, 71-Gordion | `lethal company`, `71 gordion` | nothing | [read: comedy R39] the game's title and place; "the Company" is a common phrase and is checked by eye | comedy-35 |
 | a video game (Lethal Company) | interface | Lethal Company's helmet view | eye: a hand-scrawled scanner overlay and a body outline top left, orange suits, a flashlight beam in dark industrial rooms | the game's own screen furniture | Seen on its six store screenshots [read: look R8, words mine]. | look-18 |
 | a video game (Lethal Company) | mechanic | Lethal Company's rising profit quotas every three days until the crew fails | a copy check | nothing | [read: comedy R39] the game's loop | comedy-36 |
 | a video game (Library of Ruina) | name | Key Page | `key page`, `key pages` | nothing | Library of Ruina's armour pages from burned books [read: capture R24]. | capture-33 |
+| a video game (Library of Ruina) | name | Stagger Resist, Combat Page | `stagger resist`, `combat page`, `combat pages` | nothing | Library of Ruina's terms [read: threshold R34, R35]. | threshold-17 |
 | a video game (Library of Ruina) | mechanic | A beaten guest becomes a book, burned for pages; invitations are paid in books | a copy check | a caught thing that becomes something the Beast uses, not a book burned for pages | Library of Ruina's loop [read: capture R24, R25]. | capture-12 |
+| a video game (Library of Ruina) | mechanic | A Stagger Resist bar beside health: at zero the guest loses its dice and pages and takes Fatal damage until the Scene ends | a copy check | a second bar whose emptying leaves a thing helpless for a turn | Library of Ruina's Stagger Resist and Staggered [read: threshold R34, R35]. | threshold-16 |
 | a video game (Lobotomy Corporation) | mechanic | Work types on contained entities, a counter per entity, meltdown timers, breach and suppression | a copy check | caged things that pay and can breach, without work types, per-entity counters of that kind or meltdown timers | Lobotomy Corporation's management loop [read: capture R21, R22, R23]; its names are the genre unit's. | capture-11 |
 | a video game (Luck be a Landlord) | interface | Luck be a Landlord, and its rent counter | `luck be a landlord` | a counter of the game's own | Seen on its five store screenshots; the store calls it a slot-machine deckbuilder about earning rent [read: look R41]. | look-20 |
+| a video game (Monster Train) | name | Train Steward, Monster Train's starter unit | `train steward`, `train stewards` | a starter card named in the Beast's own world | The filler unit every Monster Train starter deck holds four of [read: growth R13, R14]. | growth-5 |
+| a video game (Monster Train) | mechanic | A train of floors, each with a unit capacity, that enemies climb toward the Pyre on top, whose health is the run's | a copy check | nothing | Monster Train's battle [read: counts R27, R28, R31]. | counts-8 |
+| a video game (Monster Train) | mechanic | A difficulty ladder whose ranks grow the starting deck with extra starter copies and an unpurgeable dead card (Covenant ranks, Deadweight) | a copy check | a harder tier the game builds from its own rules, without that ladder's rank-by-rank starter growth | Monster Train's Covenant table adds starter copies at ranks 6, 8, 13 and 15 and Deadweight at 2 and 17 [read: growth R13]. | growth-6 |
+| a video game (Monster Train) | mechanic | Monster Train's Relentless boss: once it fights on a floor, combat there runs round after round with no card played until one side is dead, and it cannot be Rooted | a copy check | a boss that cannot be held for long | Every boss of the game has it, and it is what ends each battle [read: waiting R30, R31]. | waiting-8 |
 | a video game (Palworld) | name | Pal Sphere | `pal sphere`, `pal spheres` | the Beast's cage | Palworld's capture item [read: capture R3]. | capture-25 |
+| a video game (Palworld) | name | Palworld's capture items: Lifmunk Effigies, the Statue of Power and the sphere tiers | `lifmunk`, `lifmunk effigy`, `statue of power`, `mega sphere`, `giga sphere`, `hyper sphere`, `ultra sphere`, `legendary sphere`, `exotic sphere` | nothing | The Capture Power page's sources of capture power [read: threshold R16]. | threshold-8 |
 | a video game (Palworld) | mechanic | Throw a sphere at a creature in an open world; caught creatures fight or work at the player's base | a copy check | caught things that serve the Beast in the fight or the run, without a thrown sphere or a base of workers | Palworld's defining loop [read: capture R3, R4]. | capture-3 |
 | a video game (Party Animals) | look | Party Animals' plush brawlers | eye: soft plush puppies, kittens and other fuzzy animals brawling with floppy physics | the game's own creatures | Seen on its store screenshots; the store sells fighting friends as fuzzy creatures [read: look R13]. | look-24 |
 | a video game (Poppy Playtime) | character | Poppy Playtime, its company and its toys (Huggy Wuggy, Mommy Long Legs, Kissy Missy, the Smiling Critters) | `poppy playtime`, `playtime co`, `huggy wuggy`, `mommy long legs`, `kissy missy`, `smiling critters` | toys of our own; no blue fur giant with a zipper grin | [read: comedy R16] the game's title, company and characters | comedy-8 |
@@ -715,12 +1223,37 @@ stage ships a name, it runs `python3 docs/yard/beast/research/tools/belongs.py c
 | a video game (SCP: Contain and Extract), announced for 2027 | mechanic | Contain, extract and collect all the SCPs: a creature-collecting extraction shooter in a breached site | a copy check | beast's own cage loop, checked against this one by T3 | The nearest announced game to beast's goal [read: genre R63]. | genre-23 |
 | a video game (SCP: Secret Laboratory) | character | C.A.S.S.I.E., the site announcer, and its containment lines | `c a s s i e`, `central autonomic service system`, `awaiting re containment of` | a site announcer of beast's own, with its own name and its own lines | The game's announcer and its lines ('contained successfully', 'Awaiting re-containment of') [read: genre R46]; an announcer named Cassie is a copy too and is checked by eye [judged]. | genre-21 |
 | a video game (SCP: Secret Laboratory) | mechanic | Respawn tickets won by escorting captives out | a copy check | beast's own reward for a caught thing | The game's team tickets [read: genre R47]. A mechanic row carries no match strings; 'respawn ticket' is checked by eye [judged]. | genre-22 |
+| a video game (Sekiro: Shadows Die Twice) | name | Sekiro, Mikiri Counter, Shinobi Firecracker | `sekiro`, `mikiri counter`, `shinobi firecracker` | nothing | The game's title and two of its posture tools [read: threshold R32]. | threshold-15 |
+| a video game (Sekiro: Shadows Die Twice) | mechanic | A posture bar that deflections and hits fill and that recovers faster at high vitality; a foe with no posture left takes a deathblow | a copy check | a second bar that fills from blows and empties again if not kept pressed | Sekiro's posture and its recovery [read: threshold R31]. | threshold-14 |
+| a video game (Slay the Spire 2) | name | Slay the Spire 2's Regent and his Star cards and relics | `sovereign blade`, `the sealed throne`, `divine destiny`, `lunar pastry`, `mini regent`, `neutron aegis`, `crescent spear`, `royal gamble` | nothing | The character's own words and the cards and relics section 7 of depth.md reads [read: depth R29, R30, R31]. | depth-8 |
+| a video game (Slay the Spire 2) | name | Slay the Spire 2's Necrobinder, Osty, and her Doom cards and relics | `necrobinder`, `osty`, `undying sigil`, `book repair knife`, `reaper form`, `deathbringer`, `blight strike`, `negative pulse` | nothing | The Necrobinder, her companion Osty, and the Doom cards and relics the wiki's data tables list [read: threshold R2, R3]. | threshold-2 |
+| a video game (Slay the Spire 2) | mechanic | Stars as Slay the Spire 2 builds them: a second cost on some cards, gained by cards and relics, kept between turns and never refilled by itself | a copy check | a resource the player banks between turns | The Regent's core mechanic, read by depth.md as the pot's nearest kin [read: depth R28, R29, R30]. | depth-7 |
+| a video game (Slay the Spire 2) | mechanic | Doom as Slay the Spire 2 builds it: a debuff count that kills a foe at the end of its turn once it reaches the foe's health | a copy check | a count a thing carries toward a bar of its own, judged at one set moment of the turn | The Necrobinder's Doom kills at the end of the foes' turn when it is at or above the foe's HP, with cards that make, scale, convert and cash it in [read: threshold R1, R3]. | threshold-1 |
+| a video game (Slay the Spire) | name | Slay the Spire's Poison, Shiv and exhaust card and relic names | `noxious fumes`, `corpse explosion`, `bouncing flask`, `poisoned stab`, `crippling cloud`, `blade dance`, `infinite blades`, `storm of steel`, `a thousand cuts`, `feel no pain`, `dark embrace`, `fiend fire`, `sever soul`, `burning pact`, `snecko skull`, `twisted funnel`, `ninja scroll`, `wrist blade`, `ornamental fan`, `charon's ashes`, `dead branch`, `strange spoon` | nothing | The cards and relics the D1 tables of depth.md read for the three mechanics [read: depth R1, R2, R3]. | depth-4 |
+| a video game (Slay the Spire) | name | Ascender's Bane, the curse Slay the Spire adds to every deck from Ascension 10 | `ascender's bane`, `ascenders bane` | a dead card named in the Beast's own world, if a harder tier adds one | The curse's own name, locked behind that game's difficulty ladder [read: growth R4, R5]. | growth-1 |
+| a video game (Slay the Spire) | name | Slay the Spire's card-removal relics Empty Cage and Smiling Mask | eye: a trophy named Empty Cage or Smiling Mask, above all one that takes cards out of the deck under that name | a trophy that takes cards out, named in the Beast's own words | Two relics of one game whose names a cage game with a grinning host could take by accident; 'empty cage' and 'smiling mask' are ordinary phrases in prose, so the row is checked by eye [read: growth R6; judged]. | growth-2 |
+| a video game (Slay the Spire) | name | Slay the Spire's kill cards and relics: Hand of Greed, Ritual Dagger, Gremlin Horn | `hand of greed`, `ritual dagger`, `gremlin horn` | nothing | Cards and a relic that pay on a foe's death [read: threshold R4, R5]. | threshold-23 |
+| a video game (Slay the Spire) | name | Corrupt Heart, Beat of Death, Time Eater | `corrupt heart`, `beat of death`, `time eater` | nothing | The game's last bosses and the power each turn of play pays at one of them [read: waiting R1, R2]. | waiting-9 |
+| a video game (Slay the Spire) | creature | Gremlin Nob and Jaw Worm, Act 1 enemies of Slay the Spire | `gremlin nob`, `jaw worm` | a thing of the Site's own | The two foes of the fights read in counts.md section 3 [read: counts R9, R10]. | counts-1 |
 | a video game (Slay the Spire) | look | Slay the Spire's Merchant | eye: a masked, blue-skinned merchant in a blue cloak on a rug, with cards, a chest and a knife | a shop of our own | [read: comedy R50] the Merchant's description | comedy-41 |
+| a video game (Slay the Spire) | interface | The intent icons: a weapon over each enemy that grows from a small sword to a scythe with the damage, with its number and hits | eye: a sword, scimitar, cleaver, axe or scythe over a foe's head with a damage number and a hit count | the game's own intent glyph and number, in its own drawing | The intent's icons and their ranges [read: counts R11, R16]. | counts-2 |
+| a video game (Slay the Spire) | interface | Poison drawn as a green length at the end of a creature's health bar, the health its next tick takes | eye: a red health bar whose last stretch turns green by the poison's amount | a forecast drawn into the thing's own bar in the game's own colours and marks | The decompiled health bar [read: counts R3]. | counts-3 |
 | a video game (Slay the Spire) | mechanic | A turn of energy spent on cards against the enemies' shown intents | a copy check | a turn whose main decision is about the cage, not energy against intents | The standing check against the reference game's turn [read: docs/yard/delve/research/deckbuilders.md §1]. | capture-21 |
+| a video game (Slay the Spire) | mechanic | Poison as Slay the Spire builds it: a stack on a foe that costs it that much health each turn and falls by 1, doubled or tripled by Catalyst, with one more per application from Snecko Skull | a copy check | harm over time on a foe that wears off a little each turn, as any game's damage over time | The Silent's core mechanic, the owner's first example (LN177) [read: depth R1, R4, R7, R8]. | depth-1 |
+| a video game (Slay the Spire) | mechanic | Shivs: free Attack tokens that other cards add to the hand, read by every card that counts cards or Attacks played | a copy check | a token card made by another card | The Silent's second core mechanic, the owner's second example (LN177) [read: depth R1, R5]. | depth-2 |
+| a video game (Slay the Spire) | mechanic | Exhaust as a keyword price that ordinary cards pay, with pay-offs for each card exhausted (Feel No Pain, Dark Embrace, Dead Branch) | a copy check | a card that leaves the fight once it is played | The Ironclad's core mechanic, the owner's third example (LN177) [read: depth R2, R6, R11]. | depth-3 |
+| a video game (Slay the Spire) | mechanic | Skip a card reward and gain 2 Max HP instead (Singing Bowl) | a copy check | a skipped reward that pays in the game's own currency, by a rule of its own | One relic's defining rule; a later stage answering whether a skip should pay could copy it whole [read: growth R6; judged]. | growth-3 |
+| a video game (Slay the Spire) | mechanic | Slay the Spire's last bosses against loops: a boss that ends the player's turn every twelve cards, and one that deals damage for each card played and loses no more than a set amount a turn | a copy check | a last fight that makes an endless turn cost | Time Warp, Beat of Death and Invincible are the reference game's answers to a deck that plays without end [read: waiting R1, R2]. | waiting-10 |
 | a video game (Spooky's Jump Scare Mansion) | character | Spooky's Jump Scare Mansion and its little ghost host | `spooky's jump scare mansion` | the game's own host | Seen on its store screenshots; the store sells "1000 rooms of cute terror" [read: look R25]. | look-12 |
 | a video game (Spooky's Jump Scare Mansion) | interface | Spooky's Jump Scare Mansion's room counter | eye: ROOM: and a number in yellow capitals in the top right, with pink and teal bars top left | a counter of the game's own lettering and place | Seen on all six of its store screenshots [read: look R25]. | look-13 |
 | a video game (Undertale) | interface | The fight, act, item and spare command menu | `fight act item mercy` | the shell's own action bar | Undertale's battle menu [read: capture R16]; the button word 'mercy' is my reading [judged]. | capture-31 |
 | a video game (Undertale) | mechanic | Act until a monster can be spared, from a menu of fight, act, item and spare | a copy check | an enemy-specific condition that opens the cage, without a spare command | Undertale's defining non-kill ending [read: capture R16]. | capture-8 |
+| a video game (Wildfrost) | name | The Wave Bell and the Redraw Bell | `wave bell`, `redraw bell` | a count of turns in the game's own words | The two bells beside Wildfrost's field [read: counts R23, R24]. | counts-5 |
+| a video game (Wildfrost) | name | Wildfrost's Snow cards, charms and tribe names | `snowdwellers`, `snowdweller`, `snowdwell`, `snoffel`, `snobble`, `snoof`, `snowcake`, `stormbear spirit`, `kobonker`, `pengu charm`, `snowball charm`, `resist snow`, `snow stick` | nothing | The cards, charms and words section 6 of depth.md reads [read: depth R18, R19, R20, R21]. | depth-6 |
+| a video game (Wildfrost) | name | Wildfrost's starter cards and card-eater: Scrappy Sword, Woodhead, the Muncher (Monchi) | `scrappy sword`, `woodhead`, `monchi` | starter cards and a card-taker named in the Beast's own world | Card and character names of one game's starter and its card-removal event [read: growth R15, R16]. | growth-7 |
+| a video game (Wildfrost) | mechanic | Wildfrost's counter: a countdown on every unit that fires its action at zero and resets, stopped by Snow | a copy check | a thing held behind the door loses its move | The counter and Snow, the stall nearest a held door [read: counts R18, R19]. | counts-4 |
+| a video game (Wildfrost) | mechanic | Snow on a counter, as Wildfrost builds it: a count on a unit that stops its counter and its reactions and falls by 1 a turn, with Resist Snow holding the strongest foes to one Snow at a time | a copy check | a status that makes a foe lose its next move | The stall depth.md reads as the held door's nearest kin [read: depth R18, R19]. | depth-5 |
+| a video game (Wildfrost) | mechanic | A creature met on the map that eats up to two cards from the deck for good (the Muncher) | a copy check | a take-out the game builds from its own world and rules, never a card-eating creature met on the map | Wildfrost's map event that removes cards; in a game of monsters it could be copied whole [read: growth R15; judged]. | growth-8 |
 | a video game series (Fallout) | character | Vault Boy and Vault-Tec | `vault boy`, `vault tec`, `pip boy` | a mascot of our own; no thumbs-up boy | [read: comedy R18] the mascot, his company and his look | comedy-10 |
 | a video game series (Lobotomy Corporation, Library of Ruina, Limbus Company) | name | Lobotomy Corporation, L Corp, the City and its Wings | `lobotomy corporation`, `l corp` | beast's own company or site | The series' company and world [read: genre R50]. | genre-8 |
 | a video game series (Lobotomy Corporation, Library of Ruina, Limbus Company) | name | Abnormalities, Enkephalin, PE-Boxes and NE-Boxes, E.G.O. gear, the Qliphoth gauge and meltdowns | `qliphoth`, `enkephalin`, `pe box`, `ne box`, `e g o gear` | anomaly; beast's own resource and counter names | The game's names for its monsters, energy, boxes, gear and breach gauge [read: genre R50, R51]; 'abnormality' is a common word and is checked by eye [judged]. | genre-9 |
@@ -734,11 +1267,16 @@ stage ships a name, it runs `python3 docs/yard/beast/research/tools/belongs.py c
 | a video game series (Luigi's Mansion), Nintendo | mechanic | Stun a ghost with a light, then a vacuum tug-of-war that drains its hit points | a copy check | a hold whose strength reads as time, without a light-then-vacuum order | Luigi's Mansion's defining catch [read: capture R12, R13]. | capture-6 |
 | a video game series (Monster Hunter) | name | Tranq Bomb | `tranq bomb`, `tranq bombs` | nothing | Monster Hunter's capture item [read: capture R8]. | capture-27 |
 | a video game series (Monster Hunter) | mechanic | Weaken a monster, trap it, then tranquilize it; one trap on the field | a copy check | a hold that needs the target weakened first, without the trap-then-sedative order | Monster Hunter's capture [read: capture R8, R9]. | capture-5 |
+| a video game series (Monster Hunter) | mechanic | A hidden status buildup on a monster whose threshold rises, and whose effect shortens, each time the status lands | a copy check | a bar that is set higher after each time it is met | Monster Hunter raises a status threshold and shortens its duration after each time it lands [read: threshold R11, R12]. | threshold-5 |
+| a video game series (Persona) | name | Persona 5, the Phantom Thieves, All-out Attack, Baton Pass | `persona 5`, `phantom thieves`, `all out attack`, `baton pass` | nothing | The game's title, its party and its battle terms [read: threshold R17, R19]. | threshold-10 |
+| a video game series (Persona) | mechanic | Knock every foe down with weaknesses and critical hits, then hold them up: an all-out attack, a talk for a mask, money or an item, or break formation | a copy check | a moment when every thing in the room is cornered, offering more than one way to end the fight | Persona 5's Down, One More and Hold Up, and its three options [read: threshold R17, R18, R19, R20]. | threshold-9 |
 | a video game series (Pokémon), Nintendo and The Pokémon Company | name | Poké Ball, Master Ball, Ultra Ball | `poke ball`, `pokeball`, `master ball`, `ultra ball` | the Beast's cage | The series' capture items [read: capture R1, R2]. | capture-22 |
+| a video game series (Pokémon), Nintendo and The Pokémon Company | name | Pokémon's ball kinds and False Swipe | `great ball`, `quick ball`, `timer ball`, `dusk ball`, `dream ball`, `repeat ball`, `net ball`, `nest ball`, `heal ball`, `luxury ball`, `premier ball`, `false swipe` | nothing | The ball kinds of Bulbapedia's table and the move that leaves 1 HP [read: threshold R14, R15]. | threshold-6 |
 | a video game series (Pokémon), Nintendo and The Pokémon Company | brand | Pokémon and Pokédex | `pokemon`, `pokedex` | nothing | The series' name and its catalogue of caught species [read: capture R2]. | capture-23 |
 | a video game series (Pokémon), Nintendo and The Pokémon Company | phrase | Gotta catch 'em all | `gotta catch em all`, `gotta catch them all` | nothing | The series' English slogan [read: capture R41]. | capture-24 |
 | a video game series (Pokémon), Nintendo and The Pokémon Company | mechanic | Weaken a wild creature, throw a ball at it, watch the ball shake before it holds or breaks; a party of six | a copy check | a cage made in the fight from the player's own cards, whose hold is shown as the cage's own beat | The series' defining catch: odds rise as the target weakens, the ball shakes before it breaks free, and the party holds six [read: capture R1, R2]. | capture-1 |
 | a video game series (Pokémon), Nintendo and The Pokémon Company | mechanic | Catching a creature by throwing an item at it in an open game world | a copy check | a cage played as a card in a turn-based fight | Nintendo and The Pokémon Company sued Palworld's maker over patents on a mechanic like catching Pokémon in a virtual field, and the maker patched its game [read: capture R3]. | capture-2 |
+| a video game series (Pokémon), Nintendo and The Pokémon Company | mechanic | A move that cannot make the target faint, leaving it at 1 HP so it can be caught | a copy check | a scare that stops at a thing's bar and never pushes past it | False Swipe and Hold Back leave the target at 1 HP [read: threshold R15]. | threshold-7 |
 | a video game series (Portal) | character | GLaDOS, Aperture Science and the Weighted Companion Cube | `glados`, `aperture science`, `weighted companion cube`, `companion cube`, `enrichment center` | a host of our own; the Beast is the bright voice | [read: comedy R19, comedy R20] the games' AI, company and props | comedy-11 |
 | a video game series (Portal) | look | Portal's test chambers | eye: white square wall panels in a ruined test facility, a blue and an orange portal oval, a round robot core with one glowing blue eye | test rooms and machines of the game's own design | Seen on its six store screenshots [read: look R7, words mine]. | look-17 |
 | a video game series (Portal) | phrase | "The cake is a lie" | `the cake is a lie` | a promised prize of our own | [read: comedy R19] graffiti in the game, now a meme | comedy-12 |

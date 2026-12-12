@@ -4925,5 +4925,316 @@
       "told": "No play leaves the player in a fight they can neither win nor get out of: any state an enemy can be driven into that undoes the player's work every turn has an answer the player always holds, and the harness finds such a state before a person does."
     },
     "proposed": []
+  },
+  {
+    "id": "LN170",
+    "date": "2026-12-12",
+    "quote": "I do feel like the mechanics for the beast run feels a little bit janked.",
+    "rule": "The third game's mechanics, as its preview builds play, feel janky to the owner.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "A verdict on this game's build.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:balance.beast-mechanics-janky",
+      "told": "The third game's mechanics, as its preview builds play, feel janky to the owner."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN171",
+    "date": "2026-12-12",
+    "quote": "I still don't understand what the tallies do.",
+    "rule": "After playing it, a player can say what the tally on the pen's door (the days) does and why they would want it higher; as built he cannot.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's own tally of days and its hundred-day lock.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:screen.tally-not-understood-census",
+      "told": "After playing it, a player can say what the tally on the pen's door (the days) does and why they would want it higher; as built he cannot."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN172",
+    "date": "2026-12-12",
+    "quote": "I still don't understand what the tallies do.",
+    "rule": "Every count a fight keeps on the screen is one a person can explain after a run (what raises it, and what it does for them), and a count a first-time player cannot explain after playing is a fault of the mechanic or of its page.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.every-count-explained-after-play-census",
+      "told": "Every count a fight keeps on the screen is one a person can explain after a run (what raises it, and what it does for them), and a count a first-time player cannot explain after playing is a fault of the mechanic or of its page."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN173",
+    "date": "2026-12-12",
+    "quote": "Pot, it feels like it's basically just bars, but a slightly different version.",
+    "rule": "The pot asks a decision of its own; as built it plays as a second kind of bars.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's own pot and bars.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:screen.pot-reads-as-bars-census",
+      "told": "The pot asks a decision of its own; as built it plays as a second kind of bars."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN174",
+    "date": "2026-12-12",
+    "quote": "Pot, it feels like it's basically just bars, but a slightly different version.",
+    "rule": "Two counts of one mechanic ask different decisions of the player, and one that does another's job under a new name is given a job of its own or taken out.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.no-count-twice-census",
+      "told": "Two counts of one mechanic ask different decisions of the player, and one that does another's job under a new name is given a job of its own or taken out."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN175",
+    "date": "2026-12-12",
+    "quote": "The hype, I do understand",
+    "rule": "Hype is understood as built.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "A verdict on this game's Hype.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:balance.hype-understood",
+      "told": "Hype is understood as built."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN176",
+    "date": "2026-12-12",
+    "quote": "really I think the problem is the mechanics kind of need more cards and more depth.",
+    "rule": "The third game's mechanic gets more cards and more depth: more cards that act on the pen, the bars, Fright, Hype and what the pot and the tally become.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's own mechanic and pool.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.beast-mechanic-thin-census",
+      "told": "The third game's mechanic gets more cards and more depth: more cards that act on the pen, the bars, Fright, Hype and what the pot and the tally become."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN177",
+    "date": "2026-12-12",
+    "quote": "A lot of things have to interact with the mechanic for them to be interesting. Look at the Silent. Look at how many cards involve poison interactions. How many relics involve poison interactions? Same for Shivs. Those are her two core mechanics. Look at ratios. Same for Ironclad and Exhaust. This is Slay This Fire.",
+    "rule": "A game's core mechanics are what a large share of its cards and relics act on, read or pay off, about the share the reference game gives a character's core mechanics (in Slay the Spire, the Silent's poison and shivs and the Ironclad's exhaust), and the pool stage counts that share for each core mechanic against the reference's, counted from the reference itself.",
+    "mark": "philosophy",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:design.core-mechanic-share-of-pool",
+      "told": "A game's core mechanics are what a large share of its cards and relics act on, read or pay off, about the share the reference game gives a character's core mechanics (in Slay the Spire, the Silent's poison and shivs and the Ironclad's exhaust), and the pool stage counts that share for each core mechanic against the reference's, counted from the reference itself."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN178",
+    "date": "2026-12-12",
+    "quote": "Look at how many cards involve poison interactions. How many relics involve poison interactions? Same for Shivs. ... Look at ratios. Same for Ironclad and Exhaust.",
+    "rule": "Count, from Slay the Spire itself, how many of the Silent's cards and relics involve poison and how many involve shivs, and how many of the Ironclad's involve exhaust, each as a share of that character's pool, and carry the numbers to every game's pool stage.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN179",
+    "date": "2026-12-12",
+    "quote": "Also I went with the strategy of playing super defensive, just focusing on bars, because a dude who's in the cage, even when I haven't shut the cage yet, he's not attacking me. / And really as long as I can build up enough bars and I can defend a little bit, I can take my time scaring them properly.",
+    "rule": "Holding things in the pen with the door unshut is not a safe place to wait: as built, a thing in the pen does not attack, so bars and a little Block let the player take as long as they like, and that line wins without a hard choice.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's own pen, bars and held door.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:screen.safe-slow-bars-line-census",
+      "told": "Holding things in the pen with the door unshut is not a safe place to wait: as built, a thing in the pen does not attack, so bars and a little Block let the player take as long as they like, and that line wins without a hard choice."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN180",
+    "date": "2026-12-12",
+    "quote": "as long as I can build up enough bars and I can defend a little bit, I can take my time scaring them properly.",
+    "rule": "No line of play lets the player wait in safety: a state that stops the enemies' threat without ending the fight costs more the longer it is held, and the harness's players look for the safest slow line of every game and report what it wins and what it risks.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.no-safe-place-to-wait-census",
+      "told": "No line of play lets the player wait in safety: a state that stops the enemies' threat without ending the fight costs more the longer it is held, and the harness's players look for the safest slow line of every game and report what it wins and what it risks."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN186",
+    "date": "2026-12-12",
+    "quote": "you can keep the current beast as a beast v0.5.",
+    "rule": "The third game as it stood on 2026-12-12, the slice he played, is kept as beast v0.5: its source under a tag and a build that can still be played.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's present build.",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN187",
+    "date": "2026-12-12",
+    "quote": "Go ahead and take it back to the research and mechanic design stages.",
+    "rule": "The third game goes back to its research stage and its mechanic stage, done again on his words of 2026-12-12 about its thin mechanics, and every stage after them follows.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "A decision about this game's run.",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN192",
+    "date": "2026-12-12",
+    "quote": "The story is basically okay and style and aesthetics, I think, are fine so that does not need to be changed.",
+    "rule": "The third game's story, its style and its look stand as built on 2026-12-12 and are not designed again when its mechanic is.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's story and style as built.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:balance.beast-story-style-stand",
+      "told": "The third game's story, its style and its look stand as built on 2026-12-12 and are not designed again when its mechanic is."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN193",
+    "date": "2026-12-12",
+    "quote": "I would like the visuals redone to be fully 3D. This is something where I'm going to use Astra because it's much better at this.",
+    "rule": "The third game's visuals are to be redone fully 3D with the model he names for it (Astra), so this run's picture stages make no new flat pictures for it.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's pictures.",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN194",
+    "date": "2026-12-12",
+    "quote": "I do want the mechanic of putting things into boxes to continue. That does not have to be through bars or it could be through bars, changed in a certain way.",
+    "rule": "Whatever the third game's mechanic becomes, putting things into boxes stays in it, with or without bars, and at the least a thing that is beaten goes into a box.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's mechanic.",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN195",
+    "date": "2026-12-12",
+    "quote": "It ends up being just a very traditional basic bitch roguelike so it is possible to change the mechanics without changing the rest of the game.",
+    "rule": "The third game's mechanic may be changed as far as a plain traditional deckbuilder fight where a beaten thing goes into a box, with the rest of the game left as it is.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:beast",
+    "alone": "This game's mechanic.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.beast-mechanic-free-to-plain-census",
+      "told": "The third game's mechanic may be changed as far as a plain traditional deckbuilder fight where a beaten thing goes into a box, with the rest of the game left as it is."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN196",
+    "date": "2026-12-12",
+    "quote": "for Act 2 and 3, I want the final boss to be the enemy from \"There is no Antimemetics Division.\"",
+    "rule": "The third game's last boss, met when Acts 2 and 3 are built, is the enemy of 'There Is No Antimemetics Division'.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's last boss.",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN197",
+    "date": "2026-12-12",
+    "quote": "you basically overwhelm it by forcing it to use its antimemetic properties on everyone at once by putting it on video and that's the ending. I mean you have to beat it obviously",
+    "rule": "The third game ends with the last boss beaten in a real fight and overwhelmed by being put on video, which forces it to use its antimemetic property on everyone watching at once.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's ending.",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
   }
 ]

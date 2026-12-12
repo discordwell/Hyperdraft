@@ -33,7 +33,7 @@ import type { Verdict } from "../checks/types.ts";
 import type { Lane } from "../graph.ts";
 import { LIMITS } from "../targets.ts";
 import { unlistedFaults } from "../brief/late-notes.ts";
-import { type Reading, bench } from "./bench.ts";
+import { type Memory, type Reading, bench, memoryLine } from "./bench.ts";
 import { type Fault, STATED_FAULTS, declaredPaths, gameLanesIn, guard, matchesAny, unstatedShrinks } from "./guard.ts";
 import { ensureLane, holdCones } from "./game-lanes.ts";
 import * as L from "./lanes.ts";
@@ -611,8 +611,10 @@ function benchBefore(a: StageArgs, c: L.LaneConfig, runs: string | null): Promis
  * bench read as loaded from outside at the most a budget is scaled, it is the machine's fault (`machine.loaded`), which
  * holds the stage at its gate and opens no round; any other fault, or the same on a machine with room, is the stage's.
  */
-export function clientFaultAt(f: Fault, reading: { readonly capped: boolean; readonly lines: readonly string[] }): Fault {
-  if (f.code !== "client.over-budget" || !reading.capped) return f;
+export function clientFaultAt(f: Fault, reading: { readonly capped: boolean; readonly lines: readonly string[]; readonly short?: boolean; readonly memory?: Memory }): Fault {
+  if (f.code !== "client.over-budget") return f;
+  if (reading.short === true && !reading.capped) return { code: "machine.memory", path: "client suite", message: `${f.message}, on a machine its system reported as short of memory before the suite began (${reading.memory === undefined ? "" : (memoryLine(reading.memory) ?? "")}): the machine's fault, not the stage's` };
+  if (!reading.capped) return f;
   return { code: "machine.loaded", path: "client suite", message: `${f.message}, while the bench read the machine as loaded from outside the harness past the most a budget is scaled (${reading.lines.at(-1) ?? ""}): the machine's fault, not the stage's` };
 }
 
@@ -701,6 +703,7 @@ async function runLoops(a: StageArgs, c: GameConfig, lanes: readonly Lane[], wt:
     if (r.hung) {
       const over = `${loop.what} ran past its budget of ${budgetText(loop.budget, budget)}${waited} at the merged head and was stopped`;
       if (reading.capped) return { code: "machine.loaded", path: loop.what, message: `${over}, while the bench read the machine as loaded from outside the harness past the most a budget is scaled (${reading.lines.at(-1) ?? ""}): the machine's fault, not the stage's` };
+      if (reading.short) return { code: "machine.memory", path: loop.what, message: `${over}, on a machine its system reported as short of memory before the loop began (${memoryLine(reading.memory) ?? ""}): the machine's fault, not the stage's` };
       if (r.waitedAll > capMs) return { code: "machine.lock-wait", path: loop.what, message: `${over}, after waiting ${duration(r.waitedAll)} for the machine's worker lock, past the ${duration(capMs)} a budget forgives: the machine's fault, not the stage's` };
       return { code: "loop.over-budget", path: loop.what, message: `${over} (L86)` };
     }
@@ -1098,12 +1101,13 @@ function renewLine(repo: string, c: L.LaneConfig): string {
 
 /**
  * The faults of a stage's end that are the machine's and not the stage's work: a loop past its budget while the bench
- * read the machine as loaded from outside at its cap (`machine.loaded`), or past the wait for the worker lock a budget
+ * read the machine as loaded from outside at its cap (`machine.loaded`), or on a machine its system reported as short
+ * of memory before the loop began (`machine.memory`, 2026-12-12), or past the wait for the worker lock a budget
  * forgives (`machine.lock-wait`); a lane whose packages did not install after the trunk's merge (`lane.install`). A
  * fix round would send agents to revise work that was not at fault, so `advance` halts the run on an end refused by
  * these alone, with the one command that reads the gate again once the machine is free.
  */
-export const MACHINE_FAULTS: ReadonlySet<string> = new Set(["machine.loaded", "machine.lock-wait", "lane.install"]);
+export const MACHINE_FAULTS: ReadonlySet<string> = new Set(["machine.loaded", "machine.memory", "machine.lock-wait", "lane.install"]);
 
 /** Whether a stage end said no only for what the session states in a line, changing no file (guard.ts STATED_FAULTS). */
 export const statedOnly = (e: Pick<EndOut, "state" | "faults">): boolean => e.state === "refused" && e.faults.length > 0 && e.faults.every((f) => STATED_FAULTS.has(f.code));

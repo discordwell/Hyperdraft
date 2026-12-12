@@ -1838,6 +1838,133 @@ where a person does it on the first turn, so the harness is asked for a
 measuring player that plays as a first-time person does and for recorded
 runs that stop inside a fight to be played on.
 
+### 5.33 The owner plays the third game's previews: thin mechanics, and a safe place to wait (2026-12-12)
+
+He played two preview builds of the third game's slice (rounds 6 and 7,
+runs `r-edae975c` and `r-59205152` in `yard/playtests/runlogs/`), ahead of
+its first stop, and said:
+
+> I do feel like the mechanics for the beast run feels a little bit janked.
+>
+> I still don't understand what the tallies do. Pot, it feels like it's
+> basically just bars, but a slightly different version. The hype, I do
+> understand but really I think the problem is the mechanics kind of need
+> more cards and more depth.
+>
+> A lot of things have to interact with the mechanic for them to be
+> interesting. Look at the Silent. Look at how many cards involve poison
+> interactions. How many relics involve poison interactions? Same for Shivs.
+> Those are her two core mechanics. Look at ratios. Same for Ironclad and
+> Exhaust. This is Slay This Fire.
+>
+> Also I went with the strategy of playing super defensive, just focusing on
+> bars, because a dude who's in the cage, even when I haven't shut the cage
+> yet, he's not attacking me.
+
+And a few minutes later:
+
+> And really as long as I can build up enough bars and I can defend a little
+> bit, I can take my time scaring them properly.
+
+The maintainer's reading (the third game's rows LN170 to LN180; "Slay This
+Fire" is Slay the Spire, by dictation; "tallies" is read as the days chalked
+on the pen's door):
+
+- **The tally is not understood** (a complaint). After several fights he
+  cannot say what the days on the door do. For every game: every count a
+  fight keeps on the screen is one a person can explain after a run.
+- **The pot plays as bars** (a complaint). In the rules as built, what a
+  thing takes of the prize it does not push the bars with, so the pot does
+  the bars' job. For every game: two counts of one mechanic ask different
+  decisions, and one that does another's job is given its own or taken out.
+- **Hype is understood** (a verdict).
+- **The mechanic is thin** (a complaint, and a design philosophy for every
+  game): a core mechanic is what a large share of the cards and relics act
+  on, at about the share Slay the Spire gives the Silent's poison and shivs
+  and the Ironclad's exhaust. "Look at ratios" is a direction: the shares
+  are counted from that game's own lists
+  (`docs/yard/research/reference-mechanic-share.md`), and a pool is held to
+  the count.
+- **There is a safe place to wait** (a complaint). A thing behind a held
+  door loses its move, so enough bars and a little Block let the player take
+  as long as they like. For every game: no line of play lets the player wait
+  in safety; a state that stops the enemies' threat without ending the fight
+  costs more the longer it is held, and the harness's players look for the
+  safest slow line and report it.
+
+What the maintainer did with it: the rows are told to the third game's
+rules, pilot, pool and foes stages (A1 to A4), which come after its first
+stop, and to the mechanic and first-tuning stages of every later game; the
+reference's shares are being counted by two independent counts and a referee,
+then the same count on the three games' pools. The harness offered to send
+the third game back to its research and mechanic stages; that is the owner's
+to say, and it was not done.
+
+### 5.34 The owner sends the third game back, and keeps it as v0.5 (2026-12-12)
+
+Told that the harness offered to send the third game back to its research
+and mechanic stages on his words of 5.33, and that the maintainer had not
+taken the offer, he said:
+
+> Yeah go ahead and you can keep the current beast as a beast v0.5. Go ahead
+> and take it back to the research and mechanic design stages.
+
+What was done (rows LN186 and LN187):
+
+- **Beast v0.5 is kept.** The screen stage's lane as it stood after round 7
+  is the tag `beast-v0.5` (pushed), and its build is kept at
+  `art-runs/yard-beast/review/beast-v0.5`. The round then running on the art
+  band was stopped; nothing of it was merged.
+- **The run went back** with `pnpm yard back --game beast --to T1,T3` on rows
+  LN170 to LN180 and LN187. Research and the mechanic are done again, the
+  mechanic drafted fresh; the story, the style, the mechanic in text, the
+  probes and the slice follow, each from its last result. Said to stand, as
+  what his words did not fault: Hype, the theme's research, and the premise
+  in play (things frightened into a pen whose door the player shuts, with
+  the answer to a thing frightened past its nerve).
+
+### 5.35 The third game: story and style stand, boxes stay, 3D pictures, the last boss (2026-12-12)
+
+Told that the research was done again and that the story and style stages
+would follow before the mechanic was drafted fresh, he said:
+
+> the story and the style are fine. I would like the visuals redone to be
+> fully 3D. This is something where I'm going to use Astra because it's much
+> better at this. The story is basically okay and style and aesthetics, I
+> think, are fine so that does not need to be changed.
+
+And then, in a second message:
+
+> Normally I say mechanics. The reason that I have it do, going in that
+> order, is that I do want the mechanic of putting things into boxes to
+> continue. That does not have to be through bars or it could be through
+> bars, changed in a certain way. It could be simply that you could maintain
+> the mechanic while doing something where, if you beat something, it just
+> goes into a box. It ends up being just a very traditional basic bitch
+> roguelike so it is possible to change the mechanics without changing the
+> rest of the game.
+>
+> Oh and for Act 2 and 3, I want the final boss to be the enemy from "There
+> is no Antimemetics Division." And you basically overwhelm it by forcing it
+> to use its antimemetic properties on everyone at once by putting it on
+> video and that's the ending. I mean you have to beat it obviously because
+> it's a final boss but that's sort of what it looks like.
+
+Rows LN192 to LN197. The maintainer's readings, which he may overrule:
+
+- **Story and style stand** (LN192). Their stages follow the new research
+  and change only what it makes false.
+- **Boxes stay; the rest of the mechanic is free** (LN194, LN195). Bars may
+  stay, change or go. The plain form, a beaten thing goes into a box, is the
+  floor a draft may fall back to, not the target: 5.33 still asks for depth.
+- **Pictures go 3D, by Astra** (LN193). Read as: he runs that model himself,
+  as on the fourth game, so this run makes no new flat pictures for the
+  third game. Not confirmed by him.
+- **The last boss** (LN196, LN197). Read as the boss that ends Act 3, which
+  Act 2 may lead up to: SCP-3125, taken from the SCP wiki's text (CC BY-SA
+  3.0, credited in the game) and not from the 2025 book edition. The fight
+  is a real fight; its close is the Beast putting it on video.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
