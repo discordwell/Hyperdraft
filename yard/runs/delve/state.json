@@ -680,18 +680,17 @@
       }
     },
     "G2": {
-      "status": "running",
-      "round": 1,
-      "part": 1,
-      "role": "first",
-      "why": "its first round",
+      "status": "ready",
+      "round": 2,
+      "part": 0,
+      "role": "look-fix",
+      "why": "open items name what is not there: screen.clipping fails at 2560x1440 on the shell's card fit: Burst the Vein and Read the Grain on names-faces, and Drystone Wall on the Names-on fight, 1.33 px past their box (the base's three faces). It waits on the trunk's fit, 623728783, which the stage's end merges (LN168). (gives late note LN168 as its reason: a note adds work to a round and never excuses a finding, so take it)",
       "work": [
-        "build",
         "look-fix"
       ],
-      "run": "wf_79a2dfdb-cfa",
-      "started": "2026-12-12T11:27:43.151Z",
-      "progress": "2026-12-12T15:40:44.398Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-12T18:23:19.028Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -699,7 +698,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -708,7 +707,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-12T11:27:43.151Z",
         "cost": null
       },
       "listed": {
