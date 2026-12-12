@@ -301,7 +301,7 @@
       }
     },
     "T7": {
-      "status": "ready",
+      "status": "running",
       "round": 8,
       "part": 0,
       "role": "premise",
@@ -309,9 +309,9 @@
       "work": [
         "solo"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-12T16:51:09.184Z",
+      "run": "wf_378aef0e-380",
+      "started": "2026-12-12T17:00:04.467Z",
+      "progress": "2026-12-12T17:00:04.467Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
