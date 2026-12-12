@@ -577,3 +577,5 @@
 {"at":"2026-12-12T04:12:38.232Z","key":"note-taken|LN124","event":"note","row":"LN124","state":"taken","by":["T7 r3 p0"]}
 {"at":"2026-12-12T04:12:38.232Z","key":"note-taken|LN127","event":"note","row":"LN127","state":"taken","by":["T7 r3 p0"]}
 {"at":"2026-12-12T04:12:38.232Z","key":"ready|T7|r4|p0","event":"ready","stage":"T7","round":4,"part":0,"work":"look-fix","role":"look-fix"}
+{"at":"2026-12-12T04:17:19.187Z","key":"ask|T7-moment-truth-gate|closed","event":"ask","ask":"T7-moment-truth-gate","to":"harness","status":"closed","by":"maintainer","how":"screen.truth does not read a frame held at a step's moment (its tag moment:<key>); its truth is read on the frame of its step's end, as the frames pass already did (harness/checks/screen/truth.check.ts; test truth-moment.test.ts)"}
+{"at":"2026-12-12T04:17:19.486Z","key":"ask|T7-harder-each|closed","event":"ask","ask":"T7-harder-each","to":"harness","status":"closed","by":"maintainer","how":"screen.harder-way reads what a harder fight pays against the plain fights on the page; a stop with no fight (a prize room, a shop, a rest) is not counted among them (harder-way.check.ts; test map-checks.test.ts)"}

@@ -188,7 +188,12 @@ const check: Check = {
           faults.push(pageFault("screen.harder-unmarked", page, `the harder way ${name} draws no word or mark saying it is harder (${markWords(game).map((m) => `"${m.join(" ")}"`).join(", ")})${plainMarked ? ", or a plain way draws one too" : ""}`, ROW, "mark the harder way where a glance sees it, in words its label or tooltip title says as well"));
         const pay = payOf(w);
         if (pay === undefined) continue;
-        const plainPays = plain.map((p) => payOf(p)).filter((p) => p !== undefined);
+        // What a harder fight pays is read against the plain fights on the page. A stop with no fight (a prize room, a
+        // shop, a rest) is another kind of choice: what it gives is not what a plain fight pays, and counted with the
+        // fights it left a Hard room that pays a trophy and a card, beside a plain room that pays a card and a prize
+        // room that gives a trophy, with nothing beyond them (ask beast T7-harder-each, 2026-12-11).
+        const isFight = (p: Way): boolean => p.stop === undefined || game.content.map?.kinds[p.stop.kind]?.does.does === "fight";
+        const plainPays = plain.filter(isFight).map((p) => payOf(p)).filter((p) => p !== undefined);
         // The words of what it pays beyond the plain ways on the page, and a relic by the game's word for one where it pays
         // more of them than every plain way (ask beast T7-harder-pay-words: a Hard room pays a trophy, and payWords counts
         // no relic).
