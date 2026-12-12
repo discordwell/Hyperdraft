@@ -581,7 +581,7 @@ export async function readStop(i: StopInput): Promise<StopData> {
     return t === undefined ? null : `${t.what} is out of its band.`;
   };
   const openAll = openThings(i.dir, s, bandWords);
-  const decide = questions.map((q) => `${q.ask.replace(/\s+/g, " ").trim()} If you say nothing: ${q.default}.`.replace(/\.\.$/, "."));
+  const decide = questions.map((q) => `${q.ask.replace(/\s+/g, " ").trim()} ${q.default === NO_DEFAULT ? "Nothing is taken until you answer." : `If you say nothing: ${q.default}.`.replace(/\.\.$/, ".")}`);
   const first: FirstScreen = { play: playLine, pictures: shots.pictures, changed: changedLines(i.dir, s, n, run.created), worst: openAll.flatMap((x) => (x.plain === null ? [] : [x.plain])).slice(0, 5), decide };
   if (i.marks && registry === null) unread.push("the marks page was asked for, and it needs the harness's registry");
   return {
