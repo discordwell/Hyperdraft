@@ -785,3 +785,5 @@
 {"at":"2026-12-12T13:20:20.909Z","key":"round|T7|r7","event":"round","stage":"T7","round":7,"role":"look-fix","why":"3 defects still open: The Counting Man's attack reads cross, not dreadful (LN28); seven repaints rejected; Every fight room stands in the one corridor; The cold-read list (advisory) holds 140 entries, three on the renamed card's tooltips"}
 {"at":"2026-12-12T13:20:20.909Z","key":"note-taken|LN163","event":"note","row":"LN163","state":"taken","by":["T7 r6 p0"]}
 {"at":"2026-12-12T13:20:20.909Z","key":"ready|T7|r7|p0","event":"ready","stage":"T7","round":7,"part":0,"work":"look-fix","role":"look-fix"}
+{"at":"2026-12-12T13:26:16.311Z","key":"note|LN165","event":"note","row":"LN165","by":"maintainer","what":"appended to late-notes.md","placed":"T7"}
+{"at":"2026-12-12T13:26:29.962Z","key":"started|T7|r7|p0|wf_50f35741-5b1","event":"started","stage":"T7","round":7,"part":0,"work":"look-fix","run":"wf_50f35741-5b1"}
