@@ -1,0 +1,117 @@
+# Lake Serpent (Act 2's elite), the thing under the lake come up onto the shore: much bigger than the eels, its body
+# arching out of the ground in two humps behind it and rearing high in front, a strong rose hide with a pale
+# belly (an ink the Stair's teal, azure and blue do not hold), a violet frill fanned round a long horned head, white
+# tips on the frill, lit pale eyes, a jaw of fangs. Built at 1.15 of its first size: alone on the Stair it carried too
+# little of its rose for the screen to hold the accepted screens' hues (3.76 at 1280 wide against 3.83).
+# Faces +x.
+model delve_serpent
+use palette
+colour serp      #e0709e jitter 0.04
+colour serpdeep  #c05484 jitter 0.04
+colour serpbelly #fbe4f0
+colour frilltip  #f4f6ff
+
+part coils pivot -6.9 2.3 0
+  ball -18.4 0 0 6.32 8.05 3.68 serp    # a hump of its body arching out of the ground
+  -ball -18.4 0 0 2.99 4.83 4.6
+  ball -31.05 0 0 4.6 5.75 2.99 serp    # and another, smaller, toward the tail
+  -ball -31.05 0 0 2.07 3.22 3.45
+  paint -37 0 -3 6 7 6 serpdeep
+  box -38 0 -1 4 2 2 serpdeep    # the tail's tip
+  ball -4.6 2.88 0 6.9 3.45 4.83 serp    # where the front of it comes up out of the ground
+  paint -12 0 -6 6 5 12 serpdeep
+  -box -46 -14 -14 64 14 28    # nothing below the shore: the humps are arches
+
+part neck1 parent coils pivot -2.3 4.6 0
+  ball -1.15 8.05 0 4.6 4.14 4.14 serp
+  ball 0 12.65 0 4.37 4.14 3.91 serp
+  ball 1.15 17.25 0 4.14 3.91 3.68 serp
+  paint 3 5 -3 4 16 6 serpbelly    # the belly, on its front
+  box -5 9 -1 3 3 2 violet    # a ridge of violet down its back
+  box -3 15 -1 2 2 2 violet
+
+part neck2 parent neck1 pivot 1.15 19.55 0
+  ball 2.3 21.85 0 3.79 3.68 3.45 serp
+  ball 3.45 26.45 0 3.56 3.45 3.33 serp
+  paint 5 20 -2 2 10 4 serpbelly
+  box -1 22 -1 2 2 2 violet
+  box 0 28 -1 2 2 2 violet
+
+part head parent neck2 pivot 4.6 29.9 0
+  ball 9.2 33.35 0 6.9 3.45 3.91 serp    # the long head
+  box 5 36 -3 10 1 6 serpdeep    # its brow
+  paint 10 30 -2 7 1 4 serpbelly
+  box 16 32 -1 1 2 2 serpdeep    # the snout's tip
+
+part horns parent head pivot 4.6 35.65 0
+  box 3 37 -3 2 4 1 fang
+  box 2 40 -3 1 3 1 fang
+  box 3 37 2 2 4 1 fang
+  box 2 40 2 1 3 1 fang
+
+part frill parent head pivot 4.6 33.35 0
+  box 1 30 -8 2 10 3 violet    # the frill, fanned out each side of the head
+  box 1 30 5 2 10 3 violet
+  box 0 32 -10 2 7 2 violetdeep
+  box 0 32 8 2 7 2 violetdeep
+  box 1 40 -8 1 1 3 frilltip
+  box 1 40 5 1 1 3 frilltip
+  box 0 39 -10 1 1 2 frilltip
+  box 0 39 8 1 1 2 frilltip
+
+part eyes parent head pivot 4.6 29.9 0
+  box 12 34 2 1 2 1 beasteye
+  box 12 34 -3 1 2 1 beasteye
+
+part shut parent head pivot 4.6 29.9 0 hidden
+  box 12 34 2 1 2 1 serpdeep
+  box 12 34 -3 1 2 1 serpdeep
+
+part jaw parent head pivot 5.75 31.05 0
+  box 6 29 -2 10 2 4 serpdeep    # the lower jaw, hinged at the back
+  paint 6 30 -1 10 1 2 gum
+  box 9 31 1 1 1 1 fang
+  box 13 31 -2 1 1 1 fang
+  box 15 31 1 1 1 1 fang
+
+# idle: reared high over the shore, the frill half up, the head level.
+pose idle
+  neck1   rz 4
+  neck2   rz -6
+  head    rz 2
+
+# attack: the wind-up: drawn back in a high S, the jaw wide, the frill raised.
+pose attack
+  neck1   rz 20 dx -1
+  neck2   rz 16
+  head    rz -24
+  jaw     rz -32
+  frill   rz 12
+
+# hit: struck, the neck thrown back, the head tossed, the eyes shut, the frill flat.
+pose hit
+  neck1   rz 26 dx -2
+  neck2   rz 18
+  head    rz 22
+  jaw     rz -8
+  frill   rz -14
+  eyes    hide
+  shut    show
+
+# recover: settling back.
+pose recover
+  neck1   rz 10
+  neck2   rz 2
+  head    rz 6
+  frill   rz -4
+
+# defeat: fallen along the shore, the head on the ground, the frill flat, the humps sunk.
+pose defeat
+  coils   dy -2
+  neck1   rz -76 dx 1
+  neck2   rz -8
+  head    rz 76 dy -1
+  jaw     rz -16
+  frill   rz -20
+  eyes    hide
+  shut    show

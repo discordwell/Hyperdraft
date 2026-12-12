@@ -1,0 +1,5 @@
+# Keld's face: her figure's own head, close, a cut-out. One face: the same cubes as her figure.
+size square
+camera px 44 turn -48 pitch 8 ss 2
+origin 0.5 1.38
+object ../figures/smith.vox pose idle keyline creases face left

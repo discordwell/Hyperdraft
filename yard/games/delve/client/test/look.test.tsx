@@ -243,6 +243,17 @@ describe("the figures", () => {
     for (const id of act1) for (const pose of ["idle", "attack", "hit"]) expect(art.figure(look.figureArt(id), pose), `${id} ${pose}`).not.toBeNull();
   });
 
+  // G1 (2026-12-11; LN22: the whole cast and every boss painted ahead): no foe of any act stands in. Each is built in
+  // every pose the game's pose plan asks of it, a boss with its contact frame, and each is drawn from its final.
+  it("draws every foe of every act from its built model, in each pose its plan asks", () => {
+    for (const id of ENEMIES) {
+      const key = look.figureArt(id);
+      const role = game.content.enemies[id as keyof typeof game.content.enemies]!.role;
+      const poses = ["idle", "attack", "hit", "recover", "defeat", ...(role === "boss" ? ["contact"] : [])];
+      for (const pose of poses) expect(art.figure(key, pose), `${id} ${pose}`).not.toBeNull();
+    }
+  });
+
   it("draws every foe of the pack idle first, with its attack and its hit, each as a final or a stand-in", () => {
     for (const id of ENEMIES) {
       const key = look.figureArt(id);
@@ -266,10 +277,10 @@ describe("the figures", () => {
 
   // LN48 (the owner, 2026-12-10): the figures are voxel-built, and LN9's rule against box creatures is withdrawn; packet
   // section 7: a head is a rounded mass of cubes, never one box with a face drawn on it.
+  // G1 (2026-12-11): every foe now has its final, so the stand-in each key would draw is read for every foe, not only
+  // for the ones still missing: a figure a later stage adds stands in the same way.
   it("stands in for a figure with no final with cubes in its own inks, the same for its key every time", () => {
-    const missing = ENEMIES.filter((id) => art.figure(look.figureArt(id), "idle") === null);
-    expect(missing.length).toBeGreaterThan(0);
-    const drawings = missing.map((id) => [id, art.standIn(look.figureArt(id))(STAND_IN_BOX)] as const);
+    const drawings = ENEMIES.map((id) => [id, art.standIn(look.figureArt(id))(STAND_IN_BOX)] as const);
     for (const [id, svg] of drawings) {
       expect(svg, id).toMatch(/<rect /);
       expect(coloursIn(svg).filter((c) => !INKS.has(c)), id).toEqual([]);
@@ -442,12 +453,16 @@ describe("the skin", () => {
 
 describe("the packet", () => {
   // LN31 (1): the art catalog finds a style's packet by the manifest's `art.style`, and the packet is in its one format.
+  // G1 (2026-12-11): the cast stage copies the style stage's packet into the graphics lane, where the catalog reads it
+  // first, and gives it the stage lines and the plate's closing a place needs, so the art plan counts the places.
   it("is read by the art catalog under the manifest's style", () => {
     const file = packetFile(MANIFEST, STYLE);
-    expect(file).toBe(join(MANIFEST.root, "docs", "yard", "delve", "style", `packet-${STYLE}.md`));
+    expect(file).toBe(join(MANIFEST.root, "yard", "games", "delve", "style", `packet-${STYLE}.md`));
     const recipe = readPacket(file!, STYLE);
     expect(recipe.id).toBe(STYLE);
     expect(recipe.style("figure", 1, { hero: true, accent: "" }).join(" ")).toMatch(/small cubes/);
     expect(readFileSync(file!, "utf8")).toMatch(/^## 8\. The furniture/m);
+    for (const act of [1, 2, 3]) expect(recipe.cleared?.stage(act, false), `Act ${act}`).toMatch(/\w/);
+    expect(recipe.style("scenery", 1, { hero: false, accent: "" }).join(" ")).toMatch(/floor of blocks/);
   });
 });
