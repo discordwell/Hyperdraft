@@ -1348,3 +1348,4 @@
 {"at":"2026-12-12T11:17:42.147Z","key":"merge|A1|r2|regate3","event":"merge","stage":"A1","round":2,"commit":"50f092f368dc3b8f4f1c0a19a9e0cd1fa8b481b6","outcome":"passed"}
 {"at":"2026-12-12T11:17:42.147Z","key":"ready|A2|r1|p0","event":"ready","stage":"A2","round":1,"part":0,"work":"job","role":"first"}
 {"at":"2026-12-12T11:17:42.147Z","key":"ready|G2|r1|p0","event":"ready","stage":"G2","round":1,"part":0,"work":"build","role":"first"}
+{"at":"2026-12-12T11:27:19.725Z","key":"started|A2|r1|p0|job","event":"started","stage":"A2","round":1,"part":0,"work":"job","run":"job"}

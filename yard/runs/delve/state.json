@@ -409,7 +409,7 @@
       }
     },
     "A2": {
-      "status": "ready",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -418,9 +418,9 @@
         "job",
         "solo"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "job",
+      "started": "2026-12-12T11:27:19.725Z",
+      "progress": "2026-12-12T11:27:19.725Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
