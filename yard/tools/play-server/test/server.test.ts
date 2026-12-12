@@ -133,15 +133,16 @@ describe("the play server", () => {
     expect([...g.files].filter((f) => /packages\/shell\/(node|src)\/|games\/[^/]+\/client\/|packages\/client\//.test(f))).toEqual([]);
     expect(g.outside).toEqual([]);
     const copy = mkdtempSync(join(tmpdir(), "yard-play-stop-copy-"));
-    writeFileSync(join(copy, "index.html"), "<!doctype html><title>The King Below</title>");
-    writeFileSync(join(copy, "save-format.json"), `${JSON.stringify({ game: "delve" })}\n`);
-    writeFileSync(join(copy, "play.json"), `${JSON.stringify({ name: "The King Below", variants: [{ name: "base", title: "As made", about: null, isDefault: true }] })}\n`);
+    // What a copy's folder says is read before anything of the game it is: its client is never loaded to learn it.
+    writeFileSync(join(copy, "index.html"), "<!doctype html><title>Stub, played</title>");
+    writeFileSync(join(copy, "save-format.json"), `${JSON.stringify({ game: "stub" })}\n`);
+    writeFileSync(join(copy, "play.json"), `${JSON.stringify({ name: "Stub, played", variants: [{ name: "base", title: "As made", about: null, isDefault: true }] })}\n`);
     expect(copyGameOf(copy)?.variants.map((v) => v.name)).toEqual(["base"]);
     const s = await startPlayServer({ dir: copy, logs, port: 0, host: "127.0.0.1" });
     try {
       const r = await fetch(s.url);
       expect(new URL(r.url).search).toBe("?variant=base");
-      expect(await r.text()).toContain("The King Below");
+      expect(await r.text()).toContain("Stub, played");
     } finally {
       await s.close();
     }

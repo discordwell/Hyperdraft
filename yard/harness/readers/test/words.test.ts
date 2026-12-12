@@ -161,7 +161,7 @@ describe("the question", () => {
     expect(fromRef.name).toMatch(/of the reference's lines$/);
     // The second game's slice as it stood: short told lines in the second person, and the King's one line.
     const slice: Route = {
-      game: "delve",
+      game: "g",
       lines: [
         { key: "b", text: "New run", kind: "own", by: null, as: "a button", shown: { page: "title" }, screen: "title" },
         ...["You're Wren. You came into this valley this morning with nothing.", "By dark you have a pick, a door, and a house dug into the foot of the hill.", "That night the big rock on top of the hill gets up, and a king climbs out of the hole it was standing in."].map((text, i): Said => ({ key: `i${i}`, text, kind: "story", by: null, as: "a line of the story, told", shown: { page: `intro @${i}` }, screen: "intro" })),
