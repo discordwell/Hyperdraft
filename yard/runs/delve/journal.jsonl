@@ -1418,3 +1418,5 @@
 {"at":"2026-12-12T15:40:20.261Z","key":"result|G2|r1|p0","event":"result","stage":"G2","round":1,"part":0,"work":"build","result":"results/G2/r1/p0.json"}
 {"at":"2026-12-12T15:40:20.261Z","key":"hours|G2|r1|p0","event":"agent-hours","stage":"G2","round":1,"hours":4.0806241666666665,"from":"the workflow's wall time"}
 {"at":"2026-12-12T15:40:20.261Z","key":"ready|G2|r1|p1","event":"ready","stage":"G2","round":1,"part":1,"work":"look-fix","role":"first"}
+{"at":"2026-12-12T15:40:33.256Z","key":"note|LN168","event":"note","row":"LN168","by":"maintainer","what":"appended to late-notes.md","placed":"G2"}
+{"at":"2026-12-12T15:40:44.398Z","key":"started|G2|r1|p1|wf_79a2dfdb-cfa","event":"started","stage":"G2","round":1,"part":1,"work":"look-fix","run":"wf_79a2dfdb-cfa"}

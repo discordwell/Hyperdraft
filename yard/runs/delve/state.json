@@ -680,7 +680,7 @@
       }
     },
     "G2": {
-      "status": "ready",
+      "status": "running",
       "round": 1,
       "part": 1,
       "role": "first",
@@ -689,9 +689,9 @@
         "build",
         "look-fix"
       ],
-      "run": null,
+      "run": "wf_79a2dfdb-cfa",
       "started": "2026-12-12T11:27:43.151Z",
-      "progress": "2026-12-12T15:40:20.261Z",
+      "progress": "2026-12-12T15:40:44.398Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,

@@ -1,4 +1,4 @@
-# delve: launches printed
+# delve: waiting
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-14T09:22:42.398Z.
@@ -6,7 +6,7 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 85.8 of 250 agent-hours planned; 107 model runs (not planned); most: T7 21.9 of 8.9, T3 17.5 of 8.9, T5 12.2 of 8.9, T4 8.4 of 8.9, A1 7.1 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 143 rows; 141 taken, 2 placed, 0 open, 0 red.
+Late notes: 144 rows; 141 taken, 3 placed, 0 open, 0 red.
 Lanes: gameplay held by A3, graphics held by G2, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -28,7 +28,7 @@ Lanes: gameplay held by A3, graphics held by G2, words not made yet, harness not
 | A6 | pending | 1 | first |  | needs A5, A4 |  |
 | A7 | pending | 1 | first |  | needs A6 |  |
 | G1 | done, passed | 1 | first |  |  | - Report: run/results/G1/r1/p0/pilot.md. Left: the 20 fights' plates (G3). Asks: G1-story-pictures,  |
-| G2 | ready | 1 | first |  |  | - report written: run/results/G2/r1/p0/verifier.md. Findings 1-8; open 4 items on asks. Late notes r |
+| G2 | running | 1 | first | 4.2 h (over 3 h) |  | - report written: run/results/G2/r1/p0/verifier.md. Findings 1-8; open 4 items on asks. Late notes r |
 | G3 | pending | 1 | first |  | needs A4 |  |
 | G4 | pending | 1 | first |  | needs G2, G3 |  |
 | G5 | pending | 1 | first |  | lane graphics (G2) |  |
