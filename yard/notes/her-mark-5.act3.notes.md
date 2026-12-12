@@ -229,3 +229,43 @@ midpoint is). Bleeding's cost grows with its square (a stack of n bleeds n, n-1,
 a rite): 2 gave +2, 3 gave +11 to +15, 5 gave +31. The pick for the whole-run read is 4 (about +25 at the house for a
 deck that comes in at 44: in the boss band's 28 to 35 for the decks that come in lower, deaths among those under about
 30), with health up a fifth. Read next as whole runs, base against all of it, on confirm seeds.
+
+## The house won through its ending's steps (question 10's story half)
+
+- **Why beating everyone won it before this step:** the house's only enemies before the glass opens are its two Ushers
+  and the Faceless Guests (the last wave). Ashworth is not in the room until the rite's last step fills (beat 2's
+  onOpen brings him). Rule 182 brought the Guests back each time the room was cleared, up to 40 times, and then passed
+  the case, which closes as a crack does. So a deck that killed 82 Guests and never finished the rite won the run
+  without ever meeting Ashworth, and the close then said "Ashworth came apart like an old coat. I opened every window
+  and came back through the glass." The expert did exactly this in 23 of 42 houses (it priced the fill that brings
+  Ashworth at his health and held it back).
+- **What the story wants:** STORY v3 5.3 is a rite, then Ashworth behind the glass, then the way back: "Augie works the
+  ritual while the house's men fight", then "Together: Defeat Corwin Ashworth and Open the windows", then *Back through
+  the glass*, and the close narrates those steps. A pass by returns tells an ending that did not happen. The story wants
+  the steps.
+- **What makes the steps the reason it ends well (not a ban on the other way):** refusing them now costs, twice over.
+  The returns a player buys with kills alone grow (rule 182's growth: 2 Grit and x1.5 health a return in a row), so
+  grinding the Guests ends in a loss well before 40; and the glass cuts every other turn of the rite (4 Bleeding), so a
+  slow rite bleeds. Working the rite fast pays: the glass stops reaching once it opens, and each fill sends the grown
+  Guests back as they first came (rule 140 with the growth's reset). Passing by fighting stays in the rules.
+
+## 1b. A second player defect, found with the glass: Bleeding priced at a flat 1.5 a stack
+
+- **Found (measured, one board; `a3trace.ts`):** the behaviour test's house board (dev 1000297's deck, at full health,
+  dealt on 1000298) under the glass's 4 Bleeding: the expert filled three rite steps by turn 4 and then held *Light the
+  candle* at 1 of 2 from turn 5 to turn 9 with a lens or a wild in hand every turn (Jimmy, Inside Man, Snoop, Low Blow,
+  Stakeout, Gumshoe), while the glass's cuts stacked to 9 Bleeding, and bled out at turn 11. The fill brings Ashworth
+  (on the track since the first fix) and also sends the Guests off, which clears the room and brings a fresh pair (rule
+  182, reset by the fill): about 45 more enemy health than the leaf's one-turn view of waiting. Waiting cost the bleed,
+  which the leaf priced at 1.5 a stack: 9 Bleeding, 45 HP still to take, read as 13.5.
+- **Cause and fix (`eval.ts` `playerBleed`):** the player's Bleeding is priced by what it will still take before the case
+  ends (n, n - 1, ... over the case's turns left, at least the next), 1 as an HP is; the other statuses stay a stack
+  each. Same board, same deal: the candle filled on turn 5, Ashworth out, the house won at 31 HP. Elsewhere the price
+  barely moves: the Act 1 razor's 2 Bleeding read 3 before and 3 now; the Crawlers' 1 reads 1 against 1.5.
+- **Test:** `opens-the-beat.soak.test.ts`'s house case now asks that the rite be done (the first beat filled) by turn 10
+  and the fight be over by turn 20, won or lost, never passed by returns; the board is dealt at full health so it reads
+  the player's choice, not the glass's toll. Red on the leaf before this fix: the rite never finished on the second deal
+  (the candle held four turns, dead at turn 11).
+- **What it means for the readings before it:** battery 2b and the two Act 3 reads ran on the leaf with this defect, so
+  the house costs there are an upper bound (a slow rite bleeds more). The whole-run confirm read runs on the fixed leaf
+  (`snap-final2`); its base arm is the shipped expert as before.

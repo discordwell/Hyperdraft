@@ -15,9 +15,13 @@ import { applyOverrides, fightState, loadGame, makeBot, NOIR, parseFlags, public
 const deckOf = (cards: readonly (readonly [string, boolean, number])[]) => cards.flatMap(([card, upgraded, n]) => Array.from({ length: n }, () => ({ card, upgraded })));
 const piece = (kind: KitPiece["kind"], name: string, from: string, elite: boolean): KitPiece => ({ kind, name, from, elite }) as KitPiece;
 
-/** Dev seed 1000297's Ashworth House: the expert stood at the rite's last step to the 100-turn cut (Grit 392, 34 returns). */
+/**
+ * Dev seed 1000297's Ashworth House: the expert stood at the rite's last step to the 100-turn cut (Grit 392, 34 returns).
+ * Dealt at full health (the logged board came in at 27): since the glass cuts (4 Bleeding a reach, Her Mark 5), 27 HP is
+ * a deck the house may kill, and this test reads the player's choice, not the glass's toll.
+ */
 const HOUSE = {
-  seed: 1000297, caseId: "the_ashworth_house_bell_candle_chant", day: 11, hp: 27,
+  seed: 1000297, caseId: "the_ashworth_house_bell_candle_chant", day: 11, hp: 70,
   relics: ["bar_tab", "lamp_pin", "switchblade", "violin_case", "umbrella", "flashlight", "field_glasses", "hair_of_the_dog"],
   flags: ["letter_burned", "word_out", "ragman_paying", "sal_page", "walt_home", "special_police", "survey_read", "coyle_pages", "strike_broken", "lapel_lamp", "league_knows", "tenants_out", "joe_named"],
   kit: [piece("bell", "A service bell", "ashworths_mirrors", true), piece("candle", "A black candle", "every_death_in_harrow", true), piece("chant", "The choir's hymn", "the_athenaeum_choir", true), piece("book", "The Trust's books", "the_reading_room", false)],
@@ -64,7 +68,7 @@ const GRAVES_REGULAR = {
 type Board = (typeof HOUSE | typeof MIRRORS) & { readonly difficulty?: "regular" | "hard" };
 
 /** The expert plays the board's fight (dealt on `seed`, on Hard unless the board says) to its end or to turn 40; how it ended and when. */
-async function play(b: Board, seed: number): Promise<{ readonly way: string | null; readonly turns: number; readonly came: number }> {
+async function play(b: Board, seed: number): Promise<{ readonly way: string | null; readonly turns: number; readonly came: number; readonly opened: number | null }> {
   const difficulty = b.difficulty ?? "hard";
   const flags = parseFlags(["--skill", "expert", ...(difficulty === "hard" ? ["--hard"] : [])]);
   const game = applyOverrides(await loadGame(NOIR), flags.overrides);
@@ -72,24 +76,30 @@ async function play(b: Board, seed: number): Promise<{ readonly way: string | nu
   let s: GameState = fightState(game, { seed, difficulty, build: { deck: b.deck, relics: b.relics }, hp: b.hp, day: b.day, act: 3, kit: b.kit, flags: b.flags, caseId: b.caseId });
   let turn = 0;
   let came = 0;
+  // The turn the case's first beat filled (for the house: the rite done and the glass opened, Ashworth through it).
+  let opened: number | null = null;
   for (let i = 0; i < 8000 && s.screen.screen === "encounter"; i++) {
     const enc = s.screen.enc;
     turn = enc.turn;
     came = enc.waves[enc.waves.length - 1]?.came ?? 0;
+    if (opened === null && enc.progress.beats[0]!.steps.every((x) => x.filled)) opened = turn;
     if (turn > 40) break;
     const d = bot.decide(observe(game, s), publicModel(game, s));
     const r = step(game, s, legalAction(game, s, d.key)!.action, { events: false });
     if (!r.ok) throw new Error("rejected");
     s = r.state;
   }
-  return { way: s.screen.screen === "encounter" ? null : (s.run.lastEncounter?.way ?? null), turns: s.run.lastEncounter?.turns ?? turn, came };
+  return { way: s.screen.screen === "encounter" ? null : s.screen.screen === "over" && s.screen.result === "lost" ? "lost" : (s.run.lastEncounter?.way ?? null), turns: s.run.lastEncounter?.turns ?? turn, came, opened };
 }
 
 describe("the expert opens the beat it can win (Her Mark 5, Act 3)", () => {
-  it("in the Ashworth House it finishes the rite, and Ashworth comes through the glass and falls", async () => {
+  it("in the Ashworth House it finishes the rite and brings Ashworth through the glass, and the fight ends, never passed by returns", async () => {
     for (const seed of [HOUSE.seed, HOUSE.seed + 1]) {
       const r = await play(HOUSE, seed);
-      expect(r.way).toBe("cracked");
+      expect(r.opened).not.toBeNull();
+      expect(r.opened!).toBeLessThanOrEqual(10);
+      // Won or lost (the glass's Bleeding kills some decks, this one on the second deal), but over, and never by returns.
+      expect(["cracked", "lost"]).toContain(r.way);
       expect(r.turns).toBeLessThanOrEqual(20);
     }
   }, 600_000);

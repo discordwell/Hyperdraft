@@ -107,7 +107,8 @@ export const EVAL_WEIGHTS: EvalWeights = {
   // over dev[0..500) -1.33 [-1.98, -0.68] (1: -1.02, 0: -1.28), confirm[0..400) -1.22 [-1.93, -0.50], HP as the act's
   // last fight ends +0.54 [+0.17, +0.90]. Shaken 2 -> 1 moved nothing (+0.04 [-0.68, +0.77]), so it stays.
   enemyStatus: { grit: -1.5, exposed: 0.5, shaken: 2, bleeding: 1 },
-  playerStatus: { grit: 2, exposed: -2.5, shaken: -2, bleeding: -1.5 },
+  // bleeding: per HP of Bleeding still to take (playerBleed), 1 as HP is (Her Mark 5, Act 3; was 1.5 a stack).
+  playerStatus: { grit: 2, exposed: -2.5, shaken: -2, bleeding: -1 },
   // 14 -> 40 (Her Mark 5, Act 3): at 14 a filled step was worth less than a turn of Grit gained on enemies that come
   // back (rule 182), so the expert farmed them and held the fill back: Ashworth's Mirrors passed at Grit 539 on turn 56,
   // the house stood at the rite's last step to the 100-turn cut. At 40 both are cracked (opens-the-beat.soak.test.ts); the
@@ -559,6 +560,17 @@ export function wavesToCome(es: EncSim, w: EvalWeights, ctx: LeafContext, pace: 
  */
 const stacks = (n: number | undefined): number => n ?? 0;
 
+/**
+ * What the player's Bleeding will still take (rules 76 and 77: n HP as a turn starts, then a stack less): n, n - 1, ...,
+ * over the turns the case has left, at least the next. Her Mark 5, Act 3: priced 1.5 a stack, 7 Bleeding (28 HP to come)
+ * read as 10.5, and the expert stood four turns at the Ashworth House's last rite step with the lens in hand while the
+ * glass's cuts stacked, and bled out (opens-the-beat.soak.test.ts).
+ */
+export function playerBleed(n: number, turnsLeft: number): number {
+  const m = Math.min(n, Math.max(1, Math.ceil(turnsLeft)));
+  return n <= 0 ? 0 : (m * (2 * n - m + 1)) / 2;
+}
+
 function statusValue(s: Statuses, w: Statuses): number {
   return stacks(s.grit) * w.grit + stacks(s.exposed) * w.exposed + stacks(s.shaken) * w.shaken + stacks(s.bleeding) * w.bleeding;
 }
@@ -741,7 +753,9 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
     if (i > open && b.onOpen !== undefined) v -= fillArrivals(es, b.onOpen, w, named);
   });
   v -= wavesToCome(es, w, ctx, pace, named);
-  v += statusValue(enc.player.statuses, w.playerStatus);
+  // The player's Bleeding is priced by the HP it will still take before the case ends (playerBleed), the rest of the
+  // player's statuses a stack each.
+  v += statusValue({ ...enc.player.statuses, bleeding: 0 }, w.playerStatus) + w.playerStatus.bleeding * playerBleed(stacks(enc.player.statuses.bleeding), caseTurnsLeft(es, pace).turns);
   for (const uid of enc.piles.habits) v += ctx.habits.get(uid) ?? 0;
   // 2026-12-04, drinking's third design: the next turn reads this Drunk before it drops (rules 13, 165), and each
   // turn after reads it 1 lower. An encounter that has ended returned above, so its Drunk costs nothing (rule 83).
