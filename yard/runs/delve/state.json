@@ -640,7 +640,7 @@
       }
     },
     "G1": {
-      "status": "running",
+      "status": "done",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -650,9 +650,9 @@
       ],
       "run": "wf_35d86ac9-4f7",
       "started": "2026-12-12T02:24:09.169Z",
-      "progress": "2026-12-12T02:24:09.169Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-12T03:31:36.923Z",
+      "merged": "0d50c15fd21104758450e6019db8c1da64d49deb",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -667,14 +667,16 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-12T02:24:09.169Z",
         "cost": null
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
-        "advisories": []
+        "advisories": [
+          "art.likeness (1)"
+        ]
       }
     },
     "G2": {
@@ -695,7 +697,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs G1, A1",
+      "hold": "needs A1",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -733,7 +735,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs G1, A4",
+      "hold": "needs A4",
       "loop": {
         "fix": 0,
         "premise": false,

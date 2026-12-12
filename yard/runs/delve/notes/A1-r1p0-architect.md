@@ -1,0 +1,17 @@
+# A1 r1 p0 architect notes
+
+- 2026-12-12T02:24:21Z start. Lane: yard-trunk-lanes/gameplay. Scratch: yard-trunk-lanes/delve/scratch/A1/r1/p0/architect. Late notes read: LN1..LN145 (131 rows). Mine by placement: LN28, LN34, LN36, LN38, LN40, LN46, LN53, LN55, LN112, LN120, LN122.
+- Read: worker.md, brief, late notes LN1..LN145, the eleven asks, X4-contract, core examples types/run, MapRules, map.ts, beast's map.ts, stub-map, plan.ts (34 promises), course/noise RULES lists.
+- State at lane head 28b40f2dc: no rules.json, no examples/ folder, no `examples` export; content has no map, no firstChoice, words lack LN40/LN120 members; course value has no runWorth (LN112), no endTurn.forecast member, no standing (LN38, LN40); noise has coming but no cleared (LN36 (3)).
+- Core Example is the first game's shape: no tier on DeckEntry, no module checks, no module run state, no stated module roll. Delve's examples need these: a core unit extends them.
+- Gate at base (running): map-made, owner-numbers, player-text-words, promise-examples, text-from-data pass.
+- Base gate (28b40f2dc, gameplay lane): 6 gates pass (fights.every-fight-ends examined 2316); page.every-card-renders and page.says-true throw examined 0: the client imports art-runs/yard-delve/final/voxel/manifest.json and the gameplay lane holds no art run. Filed ask A1-page-art to harness.
+- LN55's stall does not show in the base gate's fight-ends reading; its regression test from seed 1000927 is still owed.
+- Shape written in the lane (uncommitted): core examples/types.ts (DeckEntry.tier, ExampleSetup act/mech/rolls, MechCheck, MechAction, generic Example<C, A>, ModuleExample), examples/run.ts runExample(ModuleExample) signature, examples/rules-file.ts (RulesFile types, parseRulesFile and rulesFileFaults stubs), core index export; content.ts StopDoes prize.cards; map.ts MapStopView.modules; delve examples/{index,row,spikes,noise,run}.ts skeletons; content/index.ts `export { examples }`; tsconfig includes examples and variants; bible/rules.json skeleton (33 rules, 34 promises, 47 example ids; from scratch rules-skeleton.ts).
+- Why generic Example<C, A>: the wiki (words lane) switches exhaustively on Check and ExampleAction under noImplicitReturns; new union members would break `tsc packages/wiki` in the loop. With defaults never, wiki, protocol, sim, content-noir, beast typecheck clean; the only errors are in run.ts's body (examples-core's).
+- Rule sentences over 45 words: course.fold-strike 56, course.first-hand 85, course.snaps 47 (text.rule-sentence).
+- Moved the pack's `words` to content/words.ts (shape) so a words unit owns it apart from content/index.ts. Delve typechecks clean outside core run.ts.
+- Units (10): examples-core, map-core, course, noise, words, run, rules, examples-row, examples-spikes, examples-noise. Order: the first six, then the three example units, then rules.
+- Decisions: generic Example; module rules stay the engine's source, rules.json mirrors them; P31 and P34 by test; bench as prize.cards; one forge raise a visit (synthesis 4.2); prop on the meadow stands (section 3, the later rule); bread waits on the larder (A4); the door is gold's use; cell noise added at the noise's run.close by tier; LN55 test of the cause.
+- 2026-12-12T02:42:13Z late notes re-read: LN146 to LN150 added (Temper and Cairn priced, A3's; LN148 a question). None placed at A1. 136 rows.
+- 2026-12-12T02:43:27Z report written: run/results/A1/r1/p0/architect.md. Final late-notes read: 136 rows (LN1..LN150), none new at A1 since LN122.
