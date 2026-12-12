@@ -25,6 +25,7 @@ export const LookRouteContext = createContext<LookRoute | null>(null);
 export function ActionButton(props: {
   /** The legal key this control sends, or null for a control with nothing legal to send now. */
   readonly actionKey: string | null;
+  readonly keyboardOnly?: boolean;
   readonly children: ReactNode;
   /** Shown under a disabled control. */
   readonly reason?: string | undefined;
@@ -67,8 +68,8 @@ export function ActionButton(props: {
         props.tip?.onFocus(e);
         props.onFocus?.();
       }}
-      onClick={() => {
-        if (key === null) return;
+      onClick={(event) => {
+        if (key === null || (props.keyboardOnly && event.detail !== 0)) return;
         props.onPressed?.();
         if (look === null) store.press(key);
         else look.press(key);

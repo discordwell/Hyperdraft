@@ -146,13 +146,13 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
         // a press on the symbol band selected the card and put PLAY under the pointer.
         <div className="row" data-card-controls={uid} data-words="prompt" data-controls-at={controlsAt(pressY.current, r.h)} style={{ position: "absolute", ...(controlsAt(pressY.current, r.h) === "top" ? { top: 3 } : { bottom: 3 }), left: ctlLeft, width: ctlW, gap: 4, flexWrap: "nowrap", alignItems: "stretch", zIndex: 2 }}>
           {control.kind === "play" && (
-            <ActionButton actionKey={control.key} style={{ flex: 1 }}>
-              PLAY ▲
+            <ActionButton keyboardOnly actionKey={control.key} style={{ flex: 1 }}>
+              P: PLAY ▲
             </ActionButton>
           )}
           {control.kind === "playOn" && (
-            <ActionButton actionKey={control.key} style={{ flex: 1, whiteSpace: "nowrap" }}>
-              PLAY ON {m.enemyName(control.target).toUpperCase()}
+            <ActionButton keyboardOnly actionKey={control.key} style={{ flex: 1, whiteSpace: "nowrap" }}>
+              P: PLAY ON {m.enemyName(control.target).toUpperCase()}
             </ActionButton>
           )}
           {control.kind === "aim" && (
