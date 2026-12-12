@@ -25,3 +25,12 @@ Branch `yard-hu-c`, cut at HT's merge. Scratch: `yard-hu-scratch/c/`.
   only by a press in the window; SceneWindow keeps two caption rows; StageApp.placed waits for the page's tell and fade;
   director holds a pictured attack pose from the wind-up (no post-blow hold: it moved the return's timing the motion
   tests hold); sweep reads scripted frames' claims (template test frame-claims.test.tsx).
+- gfx run 2 (stub-frame, after every item-1..3 mend): green; the screen gates read on it: tip-every-control, clipping,
+  text-contrast, hand-veiled, words-at-rest-fight, dress pass (170 pages). gfx:input: 52 of 52 green, my tip-press,
+  rest, intro (press outside the window), ink and names specs among them. tip-press read red with the mend off (115
+  frames with End turn's tooltip open during the replay).
+- Item 4 (ca10a9c3b): Words heldParts, goal, hardJunk; reward/run line relic word; map pay from data. Not mine (core
+  outside text): T5-status-count, T5-trophy-leave, T5-close-speaker, T5-card-now, T5-offer-gloss, T7-unknown-ahead,
+  T4-cage-words' rest, study plural; T4-relic-words' RelicDef.says already built by beast T5 r3 (5393051dc).
+- Item 5: f2e642ed0 (style screens alone), f94bb05b0 (kept cast with the batch in it; runParts passes the finals).
+- Item 6: template tests tips.test.tsx (red with two tips off), hand.test.tsx; template plate tip and kind meanings.
