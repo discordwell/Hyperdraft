@@ -49,6 +49,12 @@ describe("the pool's terms at the leaf (P-quarry, P-lode, P-lamplight, P-neutral
     expect(value(frozen) - value(s)).toBeCloseTo(-FOE_HP * m, 6);
   });
 
+  it("a tier a card keeps for the fight is worth its step on the turns left: Hone is laid for what it keeps (P-edge, LN90)", () => {
+    const s = fightOf("tor", ["pick", ...BRACES]);
+    const pick = deckOf(s, "pick")[0]!;
+    expect(value(edit(s, (_es, c) => void (c.kept = { [pick]: 1 })))).toBeGreaterThan(value(s));
+  });
+
   it("a fight whose moves Night Eyes shows is worth a light's reading in the dark (P-lamplight)", () => {
     const s = fightOf("hall", BRACES);
     const shown = edit(s, (_es, c) => void ((c as CourseState & { revealed?: true }).revealed = true));

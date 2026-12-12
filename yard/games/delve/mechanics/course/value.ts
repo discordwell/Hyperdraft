@@ -124,7 +124,8 @@ export const WALL_HOLD = 0.01;
  * light set while the deck holds Light the Room, and the reverse, as each road's kind and scaler are (P-lamplight); a
  * fight whose moves Night Eyes shows, priced as a light's reading is (P-lamplight's theory); and what the row's run
  * cards buy (P-neutral's probe): a block more on the course is a card's hit for three turns, a frozen block a card's hit
- * lost, a raise Keld owes and the pack's ore their price in ore.
+ * lost, a raise Keld owes and the pack's ore their price in ore; the ore put in the pack beside the dig (P-lode); and a
+ * tier a card keeps for the fight (Hone; P-edge).
  */
 export const LODE_TERM = 0.25;
 
@@ -425,6 +426,14 @@ function poolTerms(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number
   const burst = drawShare(es, c, t, (cd) => cd.ops.some((o) => o.op === "hitPer" && o.count === "oreBeyond"));
   if (leaf.lodeTerm > 0) v += leaf.lodeTerm * lodeTerm(c, t, data, { foes: es.enc.enemies.length, m }, burst, horizon);
   if (revealed(c) && !c.litAlways && !c.built.some((x) => isLight(data(x.card)))) v += lightWorth(es, c, t, horizon);
+  // A tier a card keeps for the fight (Hone, S15 `tierKeep`; P-edge's join 5.4, LN90): the place's step on its hit each
+  // turn the fight has left that the deck draws it.
+  const kept = Object.entries(c.kept ?? {}).reduce((a, [, k]) => a + k, 0);
+  if (kept > 0) {
+    const step = magnitudeAt(t, placeTier(c.place) + 1) - m;
+    const share = Math.min(1, handSize(c, t) / Math.max(1, Object.keys(es.run.deck).length - c.built.length));
+    v += kept * step * FOE_HP * horizon * share;
+  }
   return v;
 }
 
