@@ -6,7 +6,7 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 75.7 of 250 agent-hours planned; 105 model runs (not planned); most: T7 21.9 of 8.9, T3 17.5 of 8.9, T5 12.2 of 8.9, T4 8.4 of 8.9, T6 5.5 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 136 rows; 114 taken, 20 placed, 0 open, 2 red (LN142, LN148: back to intake).
+Late notes: 136 rows; 114 taken, 22 placed, 0 open, 0 red.
 Lanes: gameplay held by A1, graphics free, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -44,7 +44,7 @@ Lanes: gameplay held by A1, graphics free, words not made yet, harness not made 
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 41 to the harness, 8 a stage must close, 6 with no stage named, 0 to the owner
+## Open asks: 40 to the harness, 8 a stage must close, 6 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - T3-routes-tier (to harness, about yard/packages/discover/src/routes.ts): pnpm discover:routes reads every card at the starter's tier (yard/notes/harness-HJ.md, 'The run's growth'; delve's LN58). Delve
@@ -74,7 +74,6 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - LN139-holder (to harness, about yard/harness/ledger/rows.json): Row LN139 ("A card that makes what the starting deck already holds into a win condition asks no sacrifice and is too strong for that rea
 - LN140-holder (to harness, about yard/harness/ledger/rows.json): Row LN140 ("Raise the Fold looks very strong to the owner, unplayed, because it makes walls hit while they still defend: its strength is
 - LN141-holder (to harness, about yard/harness/ledger/rows.json): Row LN141 ("A card that turns defense into offense while the defense still protects pays twice for one play, and is measured as carefull
-- A1-page-art (to harness, about yard/harness/checks/page/pages.ts): page.every-card-renders and page.says-true gate A1, a gameplay-lane stage, and run in the gameplay lane, whose sparse checkout holds 
 - LN146-holder (to harness, about yard/harness/ledger/rows.json): Row LN146 ("Temper's idea is kept: a one-time power-up for the attack cards the run starts with, which the player cannot remove, fits th
 - LN147-holder (to harness, about yard/harness/ledger/rows.json): Row LN147 ("Temper and Cairn are priced against each other with the Cairn's place counted: a Cairn's lift is paid for by the place it ke
 - A1-loops-blind (to harness, about yard/packages/sim/src/loops.ts): pnpm sim:loops cannot read a game whose turn is one end payload. packages/sim/src/loops.ts counts only `play` actions toward rule 160
