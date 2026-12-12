@@ -1,5 +1,5 @@
 # The trace gate (packages/sim/src/trace.ts), recorded by bin/trace.ts --write. Never re-record for a speed-up.
-run expert regular 1063003: stalled act 3 day 12 actions 1099 433e57a6a6ae1cbfb5c008f7
+run expert regular 1063003: won act 3 day 12 actions 1130 04406717bf83fd93f195f8b2
 run expert regular 1063010: won act 3 day 12 actions 879 3b7a54383056e0423a9fb0ea
 run expert regular 1063017: won act 3 day 12 actions 906 42490e8e5dca9d70acc53750
 run expert regular 1063024: won act 3 day 12 actions 722 56c71a73023e8edc7a5781a3
@@ -19,12 +19,12 @@ encounter expert 7300009: victory actions 2 426b5cc1c767de20b8046945
 encounter expert 7300010: victory actions 54 09b8f950aef898db69f74c61
 encounter expert 7300011: victory actions 16 8eec4e272a55a47b96d7bb97
 encounter expert 7300012: victory actions 503 28a97a66509ac3932db5fdda
-run mid regular 1063003: won act 3 day 12 actions 840 2302bf5677d051730d06c48d
+run mid regular 1063003: won act 3 day 12 actions 1075 67742d80c63762df3744ea40
 run mid regular 1063010: lost act 2 day 12 actions 381 2d2c68e4aee3f71c61cf770f
 run mid regular 1063017: lost act 1 day 12 actions 174 1940ce9a5b5806d796cf5424
 run mid regular 1063024: won act 3 day 12 actions 1032 8be08f2c3e773cdd9a8ca95d
 run mid regular 1063031: won act 3 day 12 actions 954 cc2d1ac09c16e94fd7ad0756
-run mid regular 1063038: won act 3 day 12 actions 809 511a9d071931e57a0ce52dd5
+run mid regular 1063038: won act 3 day 12 actions 799 ade880d390f8315eb0b6aa69
 run mid hard 1063045: lost act 1 day 8 actions 110 d691b536f399188f174df14c
 run mid hard 1063052: won act 3 day 12 actions 938 11b08b10ebf9a4251a1b5561
 encounter mid 7300001: victory actions 9 a96b80bf00ebf9ce0ff98844
@@ -80,11 +80,11 @@ encounter careless 7300010: victory actions 100 63784a7885e71ba8334e9753
 encounter careless 7300011: victory actions 19 c457a1f0a5faaccd368849e4
 encounter careless 7300012: victory actions 103 47e0aecf5a0654f18b03aabb
 run greedy regular 1063003: lost act 2 day 12 actions 234 22b760e37861ebe5880aba88
-run greedy regular 1063010: lost act 2 day 10 actions 243 ac5aa68f6aa37213f1dfb7f2
+run greedy regular 1063010: lost act 2 day 12 actions 282 898218bfd0d51917b46addaf
 run greedy regular 1063017: lost act 1 day 12 actions 115 3d63c8bc5a3311eec410aa48
 run greedy regular 1063024: won act 3 day 12 actions 760 9f0de188edd3f00195699ed1
 run greedy regular 1063031: won act 3 day 12 actions 600 c4231cb78640982c4091676a
-run greedy regular 1063038: lost act 2 day 12 actions 249 c89495791d899c0d85d6f89c
+run greedy regular 1063038: lost act 2 day 12 actions 257 604b0bba62b249f07004b00f
 run greedy hard 1063045: lost act 2 day 12 actions 423 46f87fd9c359f6cdfe20c6e6
 run greedy hard 1063052: lost act 2 day 12 actions 300 3c86013a0f17408441f2823d
 encounter greedy 7300001: victory actions 5 b9f8540fa598101fe4eaea23
@@ -99,4 +99,4 @@ encounter greedy 7300009: victory actions 2 b02a869272c35243fa744892
 encounter greedy 7300010: victory actions 41 dfc742a54e2fed39cf3923a9
 encounter greedy 7300011: victory actions 14 8c34dae5928cbc432aff24e9
 encounter greedy 7300012: victory actions 65 d4e6563849fcf65332cb0652
-bench expert-build 1063003: fights 10 lost 23 ccf33aa784b65f6efe440385
+bench expert-build 1063003: fights 10 lost 10 3cecab9e962360184838e447

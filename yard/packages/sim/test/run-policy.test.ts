@@ -198,6 +198,20 @@ describe("the shipped table", () => {
     }
   });
 
+  // Her Mark 5's read (2026-12-11): the expert never rested, so it walked into Hard's forced elite and the Act 2 boss at
+  // 1 to 25 HP. A player rests on the day he needs it (BRIEF 5.2): hurt on a day off it rests; whole, it does not.
+  it("rests on a day off when hurt, and not when whole", () => {
+    const rest: Action = { t: "offDuty", what: "rest" };
+    expect(boardObs.legal.some((l) => actionKey(l.action) === actionKey(rest))).toBe(true);
+    const max = boardObs.run.maxHp;
+    for (const hp of [Math.round(max * 0.1), Math.round(max * 0.2), Math.round(max * 0.3)]) {
+      expect(runChoice(noir, withRun(boardObs, { hp }))[0]!.legal.action, `at ${hp} of ${max}`).toEqual(rest);
+    }
+    for (const hp of [max, Math.round(max * 0.8)]) {
+      expect(runChoice(noir, withRun(boardObs, { hp }))[0]!.legal.action, `at ${hp} of ${max}`).not.toEqual(rest);
+    }
+  });
+
   it("reads an elite's risk from the census's elite fights: a fight that cannot kill at full HP can at a low one", () => {
     expect(RUN_POLICY.rates.loss?.["elite"]?.length).toBeGreaterThan(0);
     expect(eliteRisk(70, RUN_POLICY.rates).death).toBe(0);

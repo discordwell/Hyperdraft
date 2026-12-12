@@ -12,6 +12,7 @@
    "rest",
    "restLow"
   ],
+  "edited": "restLow 0 -> 120 by hand (Her Mark 5's read, 2026-12-11): held at the prior's 0, a Rest scored 52 against Study's 108 to 271 and the expert never rested; with 120 it rests at a third of its health or less, and up to about 40% where a day off buys little else. Measured on Hard, paired by seed with the shipped table, dev 0 to 36, 50 to 74 and 100 to 122 (85 seeds): reached Act 3 +15.3 points [+7.6, +23.0], health at Hale +4.7 [+2.6, +6.7], deaths at Coyle's Furnace -9.1 [-15.6, -2.6]. A refit holds restLow at the prior's 0 (fit.ts --hold): the test 'rests on a day off when hurt' fails until it is set again.",
   "heldOut": {
    "all": {
     "n": 153,
@@ -92,7 +93,7 @@
   "eliteCost": -75.8938,
   "restBase": 36.6839,
   "rest": 63.2813,
-  "restLow": 0,
+  "restLow": 120,
   "study": 38.1754,
   "studyDay": -11.0927,
   "studyNone": -60,
