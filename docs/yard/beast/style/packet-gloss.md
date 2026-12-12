@@ -8,8 +8,21 @@ The owner sent the first round back on four things and faulted nothing in the lo
 block for block, and this round redraws what his words name: the frame round every screen, the two controls a player
 touches most, the run's page, and who is afraid of whom.
 
+On 2026-12-12 the owner said the style stands as built (LN192), and that the game's pictures are to be redone in 3D
+outside this run (LN193). So the style's third round changed no look, painted nothing and composed no screen. It added
+two parts in words, after "Belongs to one work": "The last boss and the ending", for the redraw, and "What the mechanic
+may rely on", for the mechanic designed again.
+
+The slice changed parts of the look as it built the game the owner played: an old thing's attack painted as its worst
+(LN28), the fight's video marks (LN26), the Deep Cells' rooms, and the pen on the fight screen. Those are in this
+packet as the tag `beast-v0.5` holds it, and they come to the trunk with the slice's next round.
+
 ## On one page
 
+- **It stands as built, and no more flat pictures are made (LN192, LN193).** This packet is what the redraw keeps:
+  the colours and who wears which, the line, the frame, the plan, and who is afraid of whom.
+- **The last boss has no ink line (LN196, LN197).** SCP-3125 is a pale smudge on his lens: no line, no colour of its
+  own, no eyes, and the same place in every shot. Its fear is its size. See "The last boss and the ending".
 - **The look.** A flat-colour cartoon with one even ink line of deep bottle green, laid like gloss paint under tube
   light. The Site is bright, cold and washable: pool-tile cyan, institutional green, cream, slate blue. Nothing hides
   in shadow, so the horror is what stands in plain light. The Beast is the one hot thing in it: plum fur, and a hot
@@ -262,6 +275,9 @@ element a path, which is how T7 draws this plan.
 The layout is this stage's mock. The turn's furniture is the mechanic's (T3) and the client's (T7): the hand of five,
 the costs, the card names and every number are stand-ins.
 
+These sixteen screens and the scene stand as composed on 2026-12-10, and none is composed again in this run (LN192,
+LN193). None shows the last boss, the room by the gatehouse or the ending: the story added those after them.
+
 ## 12. Measured
 
 By the art check (`pnpm yard art check`), against `docs/yard/beast/style/references.json`.
@@ -305,6 +321,9 @@ and the Offices' six cabinets are two flat banks. No figure is drawn smaller on 
 ## 13. The tools
 
 Every picture is made with the art tools in `yard/tools/art`, and no other pipeline is to be written.
+
+For this game they paint nothing more in this run: the owner wants its pictures redone in 3D, by his own means
+(LN193). What they made stays where "On one page" says, and no stage of this run adds a flat picture to it.
 
 - `pnpm art:catalog --game beast gloss` writes the jobs from this packet and the art tables.
 - `python3 yard/tools/art/codex_image.py batch <jobs>` paints them, three at a time, one batch at a time under the
@@ -350,6 +369,89 @@ What the look draws near, and how it is held off. The research's list is `docs/y
 | Portal's test chambers | `look-17` | Glazed square tile and gloss paint, doors with handles; no white panels, no ovals, no robot |
 | The wiki's figures (096, 682, 106) | story section 10 | The Counting Man is huge, heavy and humped, its hands never over its face. The Thing from the Bottom is a low heap with no jaws, scales, claws or lizard shape. The Porter is small, neat and uniformed |
 | Slay the Spire's map, turn and Merchant | `comedy-41` | The plan keeps the reference's affordances (every kind seen ahead, branching paths) and is the Site's own drawing: corridors and rooms, a title block, the guards' marks, his chalk. No floating icons, no tower, no parchment. The screens' furniture is a stand-in for T3 and T7; Nan sits in an armchair in a cell |
+| The shape a tale of the wiki gives SCP-3125 | story section 10; the story's fifth round, its referee's finding 1 | A tale draws it as a hand of five fingers pointing five ways. The game's credit names the entry's page alone, and that page shows no picture. So ours is a smudge with no arm, finger, limb, eye or face, and no count of five in its shape, its marks or the things round it |
+| A camera's faults, and a ghost in the footage | `look-4` | The smudge is a smear on glass: no static, no glitch, no scan lines, no torn frames, and no face or figure to be made out in it |
+
+## The last boss and the ending (LN196, LN197)
+
+The story's fifth round made SCP-3125 Act 3's boss and put three pictures at the head of the ending (story sections
+3, 5.4 and 8). Its look is the game's own, since the wiki's page shows no picture. This part says how the kept style
+shows each new thing. It is for the redraw: nothing here is painted, composed or measured in this run (LN193).
+
+**SCP-3125 is the one thing with no ink line.** Every figure, door and thing in this style wears the same even line
+(section 1). The smudge wears none, so it reads as on his lens and not in the room.
+
+- **Its shape.** A soft-edged oval, like a thumbprint on glass. No arm, finger, limb, eye, face or joint.
+- **Its colour.** None of its own. The picture under it goes pale, towards cream, and the lines under it go soft. It
+  is never pink. It is never a dark either: nothing in this style hides in shadow, and this does not.
+- **It keeps its place.** From the Offices' control room on, it sits in the same spot of the player window in every
+  shot: a fight, the plan, home, a scene. The room changes behind it and it does not move, as a mark on a lens does
+  not. Before that scene it is in no shot, since the story hints at nothing in Act 1.
+- **Where.** The picture's upper left, over the wall or the sky behind him, about as wide as a card in the hand. It
+  never lies on a figure, a plate, an intent, a caption or a card. It is in the picture, never on the page or the bar.
+- **The video inside the video.** A monitor that shows his video shows the smudge in it.
+- **Its fear is its size.** An old thing's fear is in its eyes and its body (section 5). This has neither. It is the
+  one old thing not afraid of him, until everybody looks at it; then the more who look, the smaller it is.
+
+| The story's picture | How this style shows it |
+|---|---|
+| The smudge in a shot | As above. Read plainly it is a dirty lens, which is what he takes it for |
+| The page with a number | The boss's page, pinned by the gate on the Yard's plan (section 4). The number is in the Site's slate print where a name would be. Where the other pages have a drawing, this one has a thumb's pale smear on the paper |
+| The room by the gatehouse | A concrete box in the Yard's blue-grey, with two slate-blue steel doors one behind the other and a printed sign between them. It is seen from outside only: the doors stand open in *One at a Time* and shut in the ending |
+| The dark picture, while he is in the room | The frame holds: the bar, the dress and the Route bar stay lit. The window is one flat field of deep bottle green, the style's darkest tone. No black, no static, no test card, no turning mark and no words in it |
+| The thing at the gate | The smudge is gone from its spot on the lens and stands in the yard, as tall as the gatehouse, behind everything that crosses the yard. It still has no line and no colour: the gate's stripes and the floodlights' pools go pale and soft where it stands, the floodlights do not light it, and it casts nothing. Its attack is close (section 1): the pale spreads over the yard behind the figures, and every figure, plate and number keeps its line and its colour |
+| Beaten | Small enough for a cage. The cage has its ink line, its four bars and his pink tag (section 9); what lies under it has no line |
+| The ending's first picture | Seen from across the yard, as a comic shot is. The cage on the wet concrete, and the Beast holding the Site's cream camera on it at arm's length |
+| The ending's second picture | Every screen in the Site, drawn as the Offices' monitors are (section 2, "The video inside the video"): the control room's wall, the shelter doors' small screens, a caged guard's monitor. Each showed him waving all night and now shows the cage, and on each the smudge is smaller. The staff's faces are in plain tube light |
+| The ending's third picture | The room's outer door, shut, with one tally of his pink on it. It is the last mark his colour makes (section 1, "His colour grows") |
+
+**One step beyond, in words (L138).** The dress's *watching* is the one number of the frame the ending turns on. In
+the second picture it stands at everybody the Site holds, and the smudge is at its smallest beside it. It is still
+nothing a player spends.
+
+**Not painted, and not to be in this run:** SCP-3125 in any pose, its page, the room, the three pictures and the
+Offices' room *No Such Department*. Section 14's count of what the image tool would paint at the full count is spent
+by no stage of this run.
+
+**Decided in the style's third round,** each with how to overrule it:
+
+- **(a) No ink line and no colour of its own.** The other choice is section 15's rule for an old thing: pale, with one
+  strong cold colour. The story calls it a smudge on his lens, and with no line it reads as on the lens at a glance.
+  To overrule: give it an entry under "Character colours" that names its outline and its colour.
+- **(b) No arm and no count of five.** The story's synthesis gives it "five blunt arms" and calls the look ours; a
+  tale of the wiki draws that shape, and the credit does not name the tale. To overrule: the story stage reads the
+  tale's page with the research's entries tool and adds its credit, and then the thing at the gate may take that
+  shape (ask `T6-smudge-shape`).
+- **(c) The smudge is in every shot from the control room on, fights among them.** The story asks nothing of the
+  fight screen. But his line says "in every shot" three times, and the screen is his video (LN18). To overrule: strike
+  "a fight" from "It keeps its place", and keep the smudge to scenes.
+- **(d) The dark picture is deep bottle green.** The other choice is black. This style has no black (section 1).
+- **(e) The step beyond is the watching count at the ending.** To overrule: strike that paragraph.
+
+## What the mechanic may rely on (LN172, LN194)
+
+The mechanic is designed again after this round (LN187). The look asks one thing of it and leaves the rest free.
+
+- **A beaten thing goes into a box (LN194).** Every enemy's `defeat` pose is the thing in its cage with his pink tag
+  (section 9), and the last boss's box is the room by the gatehouse. No picture shows a death. The look holds nothing
+  else of the mechanic: the hand, the costs, the card names and every number on the composed screens are stand-ins
+  (section 11).
+- **Energy has a drawing ready.** If a fight spends energy, it is the tin the style's second round drew: fat sticks
+  of his chalk standing in a slate tin, a spent one a grey stub. If it spends none, the tin goes; the slice the owner
+  played had none.
+- **End turn is the play disc,** and its label says so (section 3).
+- **His chalk tallies are the story's days.** A tally on a door or a cage is a picture of days held (story section
+  12). A count drawn as his tally means days held, or it takes another drawing.
+- **A mark of what he has done is his pink; a warning is the Site's hazard yellow, nowhere large** (section 1).
+  Nothing on a fight's frame is red (section 2).
+- **A count is drawn on the thing it acts on.** A thing's count sits on its plate, as its health does, and his on
+  his. The research found that the reference games draw each count where it pays, and that the slice drew three of
+  its counts by the play disc, away from what they acted on (`docs/yard/beast/research/counts.md`, section 1).
+- **The frame already keeps numbers, and the dress's three are not a fight's.** At rest the bar holds his health, the
+  prize money, the hard rooms left behind, the deck, and the dress's watching, likes and subscribed. The dress's
+  three sit beside an eye, a thumb and a bell, on no plate and no chip, and do nothing in a fight (section 2). The
+  same research found the slice's fight kept more kinds of count than any reference fight it read. So a new count
+  pays for its place on the screen.
 
 ## 15. Decided here
 
