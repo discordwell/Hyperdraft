@@ -5138,5 +5138,103 @@
       "example": "the asked step and one beyond, both served"
     },
     "proposed": []
+  },
+  {
+    "id": "LN192",
+    "date": "2026-12-12",
+    "quote": "The story is basically okay and style and aesthetics, I think, are fine so that does not need to be changed.",
+    "rule": "The third game's story, its style and its look stand as built on 2026-12-12 and are not designed again when its mechanic is.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's story and style as built.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:balance.beast-story-style-stand",
+      "told": "The third game's story, its style and its look stand as built on 2026-12-12 and are not designed again when its mechanic is."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN193",
+    "date": "2026-12-12",
+    "quote": "I would like the visuals redone to be fully 3D. This is something where I'm going to use Astra because it's much better at this.",
+    "rule": "The third game's visuals are to be redone fully 3D with the model he names for it (Astra), so this run's picture stages make no new flat pictures for it.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's pictures.",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN194",
+    "date": "2026-12-12",
+    "quote": "I do want the mechanic of putting things into boxes to continue. That does not have to be through bars or it could be through bars, changed in a certain way.",
+    "rule": "Whatever the third game's mechanic becomes, putting things into boxes stays in it, with or without bars, and at the least a thing that is beaten goes into a box.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's mechanic.",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN195",
+    "date": "2026-12-12",
+    "quote": "It ends up being just a very traditional basic bitch roguelike so it is possible to change the mechanics without changing the rest of the game.",
+    "rule": "The third game's mechanic may be changed as far as a plain traditional deckbuilder fight where a beaten thing goes into a box, with the rest of the game left as it is.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:beast",
+    "alone": "This game's mechanic.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.beast-mechanic-free-to-plain-census",
+      "told": "The third game's mechanic may be changed as far as a plain traditional deckbuilder fight where a beaten thing goes into a box, with the rest of the game left as it is."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN196",
+    "date": "2026-12-12",
+    "quote": "for Act 2 and 3, I want the final boss to be the enemy from \"There is no Antimemetics Division.\"",
+    "rule": "The third game's last boss, met when Acts 2 and 3 are built, is the enemy of 'There Is No Antimemetics Division'.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's last boss.",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN197",
+    "date": "2026-12-12",
+    "quote": "you basically overwhelm it by forcing it to use its antimemetic properties on everyone at once by putting it on video and that's the ending. I mean you have to beat it obviously",
+    "rule": "The third game ends with the last boss beaten in a real fight and overwhelmed by being put on video, which forces it to use its antimemetic property on everyone watching at once.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's ending.",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
   }
 ]

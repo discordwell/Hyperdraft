@@ -609,3 +609,85 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: For research done again, on rows LN170 to LN180. (1) Keep the theme's research: LN177 and LN178 ask for research the first rounds did not do, so this round adds to the theme's files and rewrites none that its words do not touch. (2) The count LN178 asks for is being made now by another run, two independent counts and a referee, and lands at docs/yard/research/reference-mechanic-share.md in the trunk's checkout (uncommitted until its check is done; a section 'Checked' at its end says it is finished). Do not count it a second time: read it when it is there, and where it is not there yet, do the rest first and say in the result that it was not in hand. (3) What this round researches, each from the reference games' own pages and rules, with the pages named: (a) how deckbuilders build depth on one core mechanic: for the three the row names (poison, shivs, exhaust) and two more of your choosing from other games, the parts a deck on it is made of (what makes it, what scales it, what converts it, what protects it, what cashes it in) and which relics change how it plays; (b) mechanics of a kind with this game's pen in reference games (a thing brought to a threshold and then taken out of the fight or turned: capture, charm, stun-to-kill, marks that pay at a count), and what each game hangs on it; (c) how reference games price waiting: what stops a player who has made themselves safe from taking as long as they like (foes that grow, a clock, a cost that rises, a hand that clogs), with what the players of those games say of each, for row LN180; (d) how many counts a reference character's fight keeps on the screen at once and how a new player learns each, for rows LN172 and LN174. Each ends in what it means for a mechanic of this game's theme, as questions the mechanic stage answers, not as a design. This adds to the round's work; every other finding of the round is still the round's.
 - placed: T1
+
+## LN189
+
+- at: 2026-12-12T18:14:53.783Z
+- by: maintainer
+- rule: The count rows LN177 and LN178 ask for is made: docs/yard/research/reference-mechanic-share.md (two counts, a referee, a check; its section 9.1 is this game as built). What it found, for the mechanic drafted fresh. (1) By share of the pool this game is not under the reference: bars and Fright each hold 34% of its 32 card kinds, Hype 19%, the days 12.5%, the pot 9%, against 6.7% to 14.7% for the three reference mechanics the rows name. What is thin is the count and the parts: five counts share 32 cards, so the pot has 3 cards, the days 4 and Hype 6, each with one trophy; no card reads the bars (nothing pays them); no card turns bars or Fright into another count; Hype is cashed in by its own three cards alone, with no rule that reads it. (2) What makes the reference's mechanics deep is their parts, not their share (the note's section 6): several makers, each in a different shape (once, spread, every turn, from attacks, on a death); one multiplier that multiplies all of them; a card that cashes the count in; relics that each change which maker is best; and, for the deepest, a count many other cards already read (a Shiv is a card played and an Attack played) or a price ordinary cards pay (Exhaust). (3) So a draft is read by this, beside rows LN172, LN174 and LN180: how many counts it keeps (the reference's characters keep one or two core mechanics, and one count done whole reads deeper than five done thin); for each count, its makers by shape, its multiplier, its converter, its cash-in and its trophies, by name; which ordinary cards feed it as a price; and the pool size it is written for, with section 8's floors applied at that size. This adds to the stage's work; every other finding of the stage is still the stage's.
+- placed: T3
+
+## LN192
+
+- at: 2026-12-12T21:10:33.854Z
+- by: owner
+- rule: The third game's story, its style and its look stand as built on 2026-12-12 and are not designed again when its mechanic is.
+- quote: The story is basically okay and style and aesthetics, I think, are fine so that does not need to be changed.
+- mark: verdict, kept
+- placed: T2
+
+## LN193
+
+- at: 2026-12-12T21:10:33.854Z
+- by: owner
+- rule: The third game's visuals are to be redone fully 3D with the model he names for it (Astra), so this run's picture stages make no new flat pictures for it.
+- quote: I would like the visuals redone to be fully 3D. This is something where I'm going to use Astra because it's much better at this.
+- mark: direction, kept
+- placed: T7
+
+## LN194
+
+- at: 2026-12-12T21:10:33.854Z
+- by: owner
+- rule: Whatever the third game's mechanic becomes, putting things into boxes stays in it, with or without bars, and at the least a thing that is beaten goes into a box.
+- quote: I do want the mechanic of putting things into boxes to continue. That does not have to be through bars or it could be through bars, changed in a certain way.
+- mark: direction, kept
+- placed: T3
+
+## LN195
+
+- at: 2026-12-12T21:10:33.854Z
+- by: owner
+- rule: The third game's mechanic may be changed as far as a plain traditional deckbuilder fight where a beaten thing goes into a box, with the rest of the game left as it is.
+- quote: It ends up being just a very traditional basic bitch roguelike so it is possible to change the mechanics without changing the rest of the game.
+- mark: guideline, loose
+- placed: T3
+
+## LN196
+
+- at: 2026-12-12T21:10:33.854Z
+- by: owner
+- rule: The third game's last boss, met when Acts 2 and 3 are built, is the enemy of 'There Is No Antimemetics Division'.
+- quote: for Act 2 and 3, I want the final boss to be the enemy from "There is no Antimemetics Division."
+- mark: direction, kept
+- placed: T2
+
+## LN197
+
+- at: 2026-12-12T21:10:33.854Z
+- by: owner
+- rule: The third game ends with the last boss beaten in a real fight and overwhelmed by being put on video, which forces it to use its antimemetic property on everyone watching at once.
+- quote: you basically overwhelm it by forcing it to use its antimemetic properties on everyone at once by putting it on video and that's the ending. I mean you have to beat it obviously
+- mark: direction, kept
+- placed: T2
+
+## LN198
+
+- at: 2026-12-12T21:10:55.083Z
+- by: maintainer
+- rule: The story and the style stand as built (LN192): this following round changes only what the research done again makes false, and adds what LN196 and LN197 ask, the last boss of the whole game and the ending. The last boss is SCP-3125 as the SCP wiki's own pages write it (the Antimemetics Division tales by qntm, CC BY-SA 3.0): take names and facts from the wiki's text, never from the 2025 book edition, and add its credit to the game's credits list. It ends Act 3 and Act 2 may lead up to it; Act 1's villain and outline stay. The ending: it is beaten in a real fight, and the close is the Beast putting it on video, so that it must work its antimemetic property on everyone watching at once and is overwhelmed. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T2
+
+## LN199
+
+- at: 2026-12-12T21:10:56.795Z
+- by: maintainer
+- rule: Rows LN194 and LN195 bound the fresh drafts: putting things into boxes stays in the mechanic, bars may stay, change or go, and the plain form (a beaten thing goes into a box) is a floor a draft may fall back to, not the target: rows LN170 to LN180 and LN189 still ask for a core mechanic with depth and many cards acting on it. The story, the style and the look are not this stage's to change (LN192), so a draft says what of them it relies on and changes none. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T3
+
+## LN200
+
+- at: 2026-12-12T21:10:58.286Z
+- by: maintainer
+- rule: Row LN193: the third game's pictures are to be redone fully 3D with another model, outside this run. This stage makes no new flat pictures and runs no art batch for the game: it builds the new mechanic into the screen with the pictures it has, and where a new thing needs a picture it files an ask naming it and uses the nearest existing one. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T7

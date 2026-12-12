@@ -131,6 +131,21 @@ describe("each game's own lanes", () => {
     expect(existsSync(lane)).toBe(false);
   });
 
+  // The third game's style stage, 2026-12-12: its lane kept `client/node_modules` from the slice's round, the folder
+  // held nothing git knows, and `git commit -- <paths>` refused the whole checkpoint on it.
+  it("a checkpoint whose paths include a folder of ignored files only commits the rest", () => {
+    const s = fresh();
+    const a = { repo: s.repo, game: "demo", stage: "A3" };
+    expect(startStage(a).ok).toBe(true);
+    const wt = whereStage(a);
+    write(wt, "yard/games/demo/content/left/.gitignore", "*\n");
+    write(wt, "yard/games/demo/content/left/node_modules/x.js", "1\n");
+    write(wt, "yard/games/demo/content/made/a3.ts", "export const a3 = 1;\n");
+    const c = checkpoint({ ...a, unit: "the round", paths: ["yard/games/demo/content/left", "yard/games/demo/content/made"] });
+    expect(c.ok, JSON.stringify(c.faults)).toBe(true);
+    expect(c.files).toEqual(["yard/games/demo/content/made/a3.ts"]);
+  });
+
   it("two games' stage ends reaching the trunk together lose no commit: the trunk lock takes them one at a time, by fast-forwards", async () => {
     const s = fresh();
     secondGame(s, "other");
