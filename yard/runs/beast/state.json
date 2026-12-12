@@ -302,16 +302,16 @@
     },
     "T7": {
       "status": "running",
-      "round": 7,
+      "round": 8,
       "part": 0,
-      "role": "look-fix",
-      "why": "3 defects still open: The Counting Man's attack reads cross, not dreadful (LN28); seven repaints rejected; Every fight room stands in the one corridor; The cold-read list (advisory) holds 140 entries, three on the renamed card's tooltips",
+      "role": "premise",
+      "why": "a premise attack: T7 is at twice its plan in agent-hours",
       "work": [
-        "look-fix"
+        "solo"
       ],
-      "run": "wf_50f35741-5b1",
-      "started": "2026-12-12T13:26:29.962Z",
-      "progress": "2026-12-12T13:26:29.962Z",
+      "run": "wf_378aef0e-380",
+      "started": "2026-12-12T17:00:04.467Z",
+      "progress": "2026-12-12T17:00:04.467Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -320,7 +320,7 @@
       "hold": null,
       "loop": {
         "fix": 3,
-        "premise": false,
+        "premise": true,
         "look": 3,
         "redo": 0,
         "amended": false,
@@ -329,27 +329,26 @@
         "flat": 0,
         "gap": null,
         "since": "2026-12-11T12:05:32.490Z",
-        "cost": "due"
+        "cost": "taken"
       },
       "listed": {
         "bands": [],
         "defects": [
-          "Nan's hatch can take Duck out of a deck (core run/fence.ts removable), so LN153's means is not in every deck (waits on ask T7-keep-answer)",
-          "Once, an aim card's tooltip stayed open over the stage after its anchor was swapped: the shell's Tips never closes a tooltip whose anchor unmounted (waits on ask T7-tip-orphan)",
-          "A Rest and the travel after it happen off screen (waits on ask T7-rest-seen)",
-          "Act 1 is flat until a wall, and the first rewards read counts the starter does not make (tuning data) (waits on ask T7-act1-wall, T5-card-now)",
-          "The harness's recorded-run spec in pnpm gfx:input passed on the final build and failed on the one before: its policy can hold beast's first fight (waits on ask T7-record-progress)",
-          "On the Read page at 1024, the shell's narrow face cuts a long card's words (waits on ask T7-narrow-fit)",
-          "A hand card's tooltip at the hand's ends covers the pen's counts or the piles (waits on ask T7-tip-clear)",
-          "The new-run page says Hard heals less, and it does not (waits on ask T7-hard-healing)",
-          "The chassis's words: a calm told as 'mends', Relic:, the pen's scare as Bleeding, Shaken's 1 (waits on ask T7-health-forms, T7-relic-word, T7-pen-source, T7-shaken-count)",
-          "The bar's dress counts have no tooltips; the rarity pin over long names; a wrapped caption away from its speaker (waits on ask T7-dress-tips, T7-rarity-pin, T7-caption-wrap)",
-          "Room lines name what the fight does not deal: the Coat Rack, the Tenant, the gym, Cell Nine (waits on ask T5-room-story, T7-tenant-moth, T7-room-lines, T7-cell-nine-line)",
-          "Story lines: Gus named early, Ruth named cold, Nan's 'Take one.', the Barricade's close, the won ending's speaker (waits on ask T5-gus-early, T7-ruth-cold, T5-nan-take, T7-close-true, T7-won-speaker)",
-          "A Hard fight's trophy offer has no way to leave it (waits on ask T5-trophy-leave)"
+          "The fight still reads more as a game with counters than as a video (LN26). Nothing was added this round, because L74 and packet section 2 rule out a timer, knob or scrubber.",
+          "words.cold-read-list (advisory) holds 136 entries: 73 to cut, 38 split, 25 not read cold, 0 by rule. It is carried as data for the next look round.",
+          "Nan's hatch can take Duck out of a deck, so LN153's means is not in every deck. Core's removable() is gameplay's. (waits on ask T7-keep-answer)",
+          "A Rest and the travel after it happen off screen, even when the Rest is clicked. (waits on ask T7-rest-seen)",
+          "Act 1 is flat until a wall, the first rewards offer cards the starter cannot use, and the last boss takes little health. (waits on ask T7-act1-wall, T5-card-now)",
+          "The harness's recorded-run spec in pnpm gfx:input failed in 4 of 6 runs this round. Its policy holds beast's first fight for ever. (waits on ask T7-record-progress)",
+          "At lively motion, guards that hit in turn walk into one clump by the hero for about 1.5 s. (waits on ask T7-step-clump)",
+          "One-line card titles sit flush left and two-line titles centred. The shop's deck row flips between the two after a take-out. (waits on ask T7-title-align)",
+          "Lines the lookers saw again that wait on open asks: the lost ending's cells, close lines the fight did not do, the Tenant, Cell Nine, Ruth, Nan's 'Take one.', the trophy's leave, Hard's healing, health forms, the relic word, the pen as a source, the Shaken count, rarity pins, narrow Read faces, caption wraps, and an orphaned tip. (waits on ask T7-lost-cells, T7-close-true, T5-gus-early, T5-room-story, T7-tenant-moth, T7-cell-nine-line, T7-ruth-cold, T5-nan-take, T5-trophy-leave, T7-hard-healing, T7-health-forms, T7-relic-word, T7-pen-source, T7-shaken-count, T7-rarity-pin, T7-narrow-fit, T7-caption-wrap, T7-tip-orphan)"
         ],
         "pictures": [],
-        "advisories": []
+        "advisories": [
+          "research.names-list (1)",
+          "words.cold-read-list (142)"
+        ]
       }
     },
     "T8": {

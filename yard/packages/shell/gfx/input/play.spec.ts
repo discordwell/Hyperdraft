@@ -20,6 +20,8 @@ import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Gesture, ShellHooks, StageProbe } from "../../src/page.ts";
+import type { Control } from "./progress.ts";
+import { pick, pressed, start } from "./progress.ts";
 import { perform, still } from "../drive.ts";
 
 type Win = { __yard: ShellHooks };
@@ -358,18 +360,22 @@ test("a run recorded as a player's page records it: kept in the browser and sent
     if ((await kind(page)) === "fight") break;
     await page.locator("[data-action-key]:not([disabled])").first().click();
   }
-  // The first fight played to its end by its own controls: the first enabled action not taken in the last two, until
-  // the page is no longer a fight. Two actions that undo each other (the third game's door, hold and shut) are not taken
-  // in turn for ever (ask beast T7-record-undo: 200 clicks and the fight never ended).
-  const recent: string[] = [];
+  // The first fight played to its end by its own controls (progress.ts): the first enabled action that does not undo
+  // and was not taken in the last two, until the page is no longer a fight. Two actions that undo each other (the third
+  // game's door, hold and shut) are not taken in turn for ever (asks beast T7-record-undo and T7-record-progress: 200
+  // clicks and the fight never ended).
+  const settled = () => page.waitForFunction(() => document.body.getAttribute("data-busy") === "false" && document.body.getAttribute("data-inert") === "false");
+  const controls = (): Promise<Control[]> => page.locator("[data-action-key]").evaluateAll((els) => els.map((e) => ({ key: e.getAttribute("data-action-key") ?? "", enabled: !(e as HTMLButtonElement).disabled })));
+  await settled();
+  const progress = start(await controls());
   for (let i = 0; i < 200; i++) {
-    await page.waitForFunction(() => document.body.getAttribute("data-busy") === "false" && document.body.getAttribute("data-inert") === "false");
+    await settled();
     if ((await kind(page)) !== "fight") break;
-    const keys = await page.locator("[data-action-key]:not([disabled])").evaluateAll((els) => els.map((e) => e.getAttribute("data-action-key") ?? ""));
-    const key = keys.find((x) => !recent.includes(x)) ?? keys[0]!;
-    recent.push(key);
-    if (recent.length > 2) recent.shift();
+    const key = pick(progress, await controls());
+    if (key === null) break;
     await page.locator(`[data-action-key="${key}"]:not([disabled])`).first().click();
+    await settled();
+    pressed(progress, key, await controls());
   }
   expect(await kind(page)).not.toBe("fight");
   await expect.poll(() => sent.length, { message: "a chunk of the record sent once the fight closed it" }).toBeGreaterThan(0);
