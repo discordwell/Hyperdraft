@@ -223,9 +223,9 @@ that stage's own lane:
   `fights.every-fight-ends` with recorded runs; its lane's content already passes board-ways (385 map boards) and
   act-seams (read in place, only read). G2 (graphics): `screen.tip-every-control`, the new `screen.clipping` faults,
   and the map's rule of `screen.map-shows-ahead`: each the client's, its own lane. A3 (gameplay):
-  `content.card-words` reads 20 faces over 40 words (Raise the Fold 79, Temper 78), a band its pool's lane can shorten; `players.wins-through` fails while its
-  measuring player wins under 5 runs, which its tuning can mend. Right in each case. The one that was not,
-  `screen.seam-unshown` at G2, is defect 4.
+  `content.card-words` reads 20 faces over 40 words (Raise the Fold 79, Temper 78), a band its pool's lane can
+  shorten; `players.wins-through` fails while its measuring player wins under 5 runs, which its tuning can mend. Right
+  in each case. The one that was not, `screen.seam-unshown` at G2, is defect 4.
 - **The third game** (T7 running, round 3; T8, A1, G1 next). Its next T7 gate: `screen.tip-every-control` and the new
   clipping faults (its own lane's client), and stop 1's copy at T7's end (its lane's manifest names its client). T8:
   `stop.page` (285 words of 300 today). A1: `fights.every-fight-ends` reads the looker's walk (item 7): a loop in its
