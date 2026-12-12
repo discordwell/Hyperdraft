@@ -356,3 +356,21 @@ final game and player, the baseline's 42 house boards played once each; `out/bos
 16.4% of 177 foe turns after the set-up did nothing (passes; the line 25%), the first threat on the first turn (waits
 0); bell, chant and chalk 12.5% of 8; bell, candle and chalk 0% of 7. HT read the forms the runs reached at 38 to 63%
 on the stalling player. The forms no run reached are read above by kit (every one costs 19 to 30 HP).
+
+## Question 9: the kit by route and difficulty (measured, R4's property `kit.soak.test.ts`, dev[0..1000), every fight won
+## as it starts, each route's own run choices; 74 s)
+
+| Route, difficulty | Three pieces | Two | Bell / candle / chant / chalk | Topped up | Forms |
+|---|---|---|---|---|---|
+| expert, Regular | 958 | 42 | 901 / 789 / 999 / 269 | 0 | bell, candle, chant 692; bell, chant, chalk 192; candle, chant, chalk 73; others 43 |
+| deferrer, Regular | 964 | 36 | 914 / 744 / 999 / 307 | 0 | bell, candle, chant 658; bell, chant, chalk 242; candle, chant, chalk 63; others 37 |
+| every elite, Regular | 988 | 12 | 1000 / 698 / 1000 / 290 | 0 | bell, candle, chant 698; bell, chant, chalk 290; bell, chant 12 |
+| expert, Hard | 990 | 10 | 1000 / 886 / 972 / 132 | 0 | bell, candle, chant 858; bell, chant, chalk 114; bell, candle, chalk 18; bell, candle 10 |
+| deferrer, Hard | 984 | 16 | 1000 / 759 / 806 / 419 | 0 | bell, candle, chant 565; bell, chant, chalk 241; bell, candle, chalk 178; bell, candle 16 |
+| every elite, Hard | 1000 | 0 | 1000 / 1000 / 1000 / 0 | 0 | bell, candle, chant 1000 |
+
+Nearly every run reaches the house with three pieces; no route needed the top-up in 6,000 runs; on Hard every route
+holds the bell (Hard's forced Act 3 elite is the Mirrors). The chalk is the rare piece, pushed out by the elites'
+pieces (rule 191): 13% of the expert's Hard kits, none of the every-elite route's. The every-elite route on Hard answers
+every one of Ashworth's weapons in every run, and the house still costs it a fight (the forms table: 22.5 HP, 4 deaths in
+15 boards with that kit). Four pieces never happen (the cap of three). The kit's rules are not touched (the read).

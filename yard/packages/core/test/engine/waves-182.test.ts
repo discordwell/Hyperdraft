@@ -58,14 +58,21 @@ function fightOnly(kase: string, cap: number, g: Game = game): { readonly state:
 
 describe("rule 182: an elite's or boss's last wave comes in again a bounded number of times", () => {
   // The Spur, the boss this ran on at first, went with C10 (Her Mark 4c): the boss is the Ashworth House, one case a kit.
-  for (const kase of ["ashworths_mirrors", "the_ashworth_house_bell_candle_chant"]) {
-    it(`${kase}: a deck that can only fight passes the case once the last wave has come back ${LAST_WAVE_AGAIN} times`, () => {
-      const { state, again } = fightOnly(kase, 2000);
-      expect(state.screen.screen).not.toBe("encounter");
-      expect(again).toBe(LAST_WAVE_AGAIN);
-      expect(state.run.lastEncounter).toMatchObject({ case: kase, result: "victory", way: "passed" });
-    });
-  }
+  it(`ashworths_mirrors: a deck that can only fight passes the case once the last wave has come back ${LAST_WAVE_AGAIN} times`, () => {
+    const { state, again } = fightOnly("ashworths_mirrors", 2000);
+    expect(state.screen.screen).not.toBe("encounter");
+    expect(again).toBe(LAST_WAVE_AGAIN);
+    expect(state.run.lastEncounter).toMatchObject({ case: "ashworths_mirrors", result: "victory", way: "passed" });
+  });
+
+  it("the_ashworth_house_bell_candle_chant: a deck that can only fight is bled out by the glass before the bound, the fight over all the same", () => {
+    // Since Her Mark 5 the glass's reach leaves 4 Bleeding every other turn of the rite, and a deck that never fills the
+    // rite never closes the glass: it ends the fight, with the deck beaten, before the 40th return.
+    const { state, again } = fightOnly("the_ashworth_house_bell_candle_chant", 2000);
+    expect(state.screen.screen).toBe("over");
+    expect(again).toBeLessThan(LAST_WAVE_AGAIN);
+    expect(state.run.lastEncounter).toMatchObject({ case: "the_ashworth_house_bell_candle_chant", result: "loss" });
+  });
 });
 
 describe("rule 182's growth, the first game's (Her Mark 5): what repeats with no step filled costs more", () => {
