@@ -4598,6 +4598,20 @@
     "proposed": []
   },
   {
+    "id": "B5.21-card-words",
+    "date": "2026-12-11",
+    "quote": "my guy these words are absolutely insane and you added a whole bunch of claudeslop text as well.",
+    "rule": "A card says what it does in the words a card's face holds, at every tier a run reaches: the budget is the card's, set between the cards the owner accepted and those a looker found too long, never a sentence's.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "content.card-words"
+    },
+    "proposed": []
+  },
+  {
     "id": "LN110",
     "date": "2026-12-11",
     "quote": "",
