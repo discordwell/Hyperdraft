@@ -139,28 +139,47 @@ describe("the question", () => {
     expect(words(speech.text)).toBeGreaterThanOrEqual(speechLength(referenceRoute()));
     expect(long!.name).toMatch(/of the reference's lines$/);
     expect(long!.route.game).toBe("reference");
-    const longer: Route = { ...r, lines: [...r.lines, ...Array.from({ length: 8 }, (_, i): Said => ({ ...r.lines[3]!, key: `more${i}`, text: `She came back on the ${i + 2}th night and asked for her room again.` }))] };
+    // A route whose people say enough has the speech of its own spoken lines (ask T7-cold-read-seat-2: never its told ones).
+    const longer: Route = { ...r, lines: [...r.lines, ...Array.from({ length: 8 }, (_, i): Said => ({ ...r.lines[3]!, key: `more${i}`, by: "Ida Pruitt", text: `She came back on the ${i + 2}th night and asked for her room again.` }))] };
     const own = plantsOn(longer, referenceRoute())[2]!;
     expect(words(own.route.lines[own.at]!.text)).toBeGreaterThanOrEqual(LONG_SPEECH);
-    expect(own.route.lines.some((l) => l.key === "more0")).toBe(true);
+    expect(own.route.game).toBe("g");
+    expect(own.route.lines[own.at]!.text).toContain("She came back on the 2th night");
   });
 
-  // The second game's slice, 2026-12-09 (ask T7-cold-read-seat): its story opens on four paragraphs of plain told
-  // narration, the third 63 words. The speech was those paragraphs joined to 66 words and told, like the paragraphs
-  // themselves: three of four model readers passed it, one was seated, and the cold read asked no line.
-  it("makes the long speech one person's words, twice the longest line the route shows, on a game whose story is told in long paragraphs", () => {
-    const para = (n: number, w: number): Said => ({ key: `p${n}`, text: `${Array.from({ length: w - 1 }, (_, i) => (i % 9 === 8 ? "stone." : "the")).join(" ")} end.`, kind: "story", by: null, as: "a line of the story, told", shown: { page: `intro @${n}` }, screen: "intro" });
+  // The second game's slice, 2026-12-09 (ask T7-cold-read-seat): its story opened on four paragraphs of plain told
+  // narration, the third 63 words, joined to 66 words and told; three of four readers passed it. Then (2026-12-11, ask
+  // T7-cold-read-seat-2) its story was a few short told lines in the second person and the King's one line, and the
+  // speech of them in the King's mouth was passed by three readers of four again: a narrator's lines in any mouth read
+  // as told. The speech is made of lines a person says, and a route with too few of them takes the reference's.
+  it("makes the long speech of lines a person says, twice the longest line the route shows; a story told, not spoken, takes the reference's", () => {
+    const para = (n: number, w: number, by: string | null = null): Said => ({ key: `p${n}`, text: `${Array.from({ length: w - 1 }, (_, i) => (i % 9 === 8 ? "stone." : "the")).join(" ")} end.`, kind: "story", by, as: by === null ? "a line of the story, told" : "a line of the story, spoken", shown: { page: `intro @${n}` }, screen: "intro" });
     const told: Route = { game: "g", lines: [{ key: "b", text: "Begin", kind: "own", by: null, as: "a button", shown: { page: "title" }, screen: "title" }, para(1, 40), para(2, 35), para(3, 63), para(4, 50)], from: [], blind: [] };
     expect(speechLength(told)).toBe(126);
-    const long = plantsOn(told, referenceRoute())[2]!;
-    const speech = long.route.lines[long.at]!;
-    expect(long.route.game).toBe("g");
-    expect(words(speech.text)).toBeGreaterThanOrEqual(126);
-    expect([speech.by, speech.as]).toEqual([SOMEONE, "a line of the story, spoken"]);
-    expect(askOf(long.route, long.at).ask).toContain(`The line (a line of the story, spoken, said by ${SOMEONE}):`);
-    // Its first speaker says it, where the route names one.
-    const named: Route = { ...told, lines: [...told.lines, { ...para(5, 12), by: "Wren" }] };
-    expect(plantsOn(named, referenceRoute())[2]!.route.lines[long.at]!.by).toBe("Wren");
+    const fromRef = plantsOn(told, referenceRoute())[2]!;
+    expect(fromRef.route.game).toBe("reference");
+    expect(fromRef.name).toMatch(/of the reference's lines$/);
+    // The second game's slice as it stood: short told lines in the second person, and the King's one line.
+    const slice: Route = {
+      game: "delve",
+      lines: [
+        { key: "b", text: "New run", kind: "own", by: null, as: "a button", shown: { page: "title" }, screen: "title" },
+        ...["You're Wren. You came into this valley this morning with nothing.", "By dark you have a pick, a door, and a house dug into the foot of the hill.", "That night the big rock on top of the hill gets up, and a king climbs out of the hole it was standing in."].map((text, i): Said => ({ key: `i${i}`, text, kind: "story", by: null, as: "a line of the story, told", shown: { page: `intro @${i}` }, screen: "intro" })),
+        { key: "k", text: "You're building on my roof.", kind: "story", by: "The King", as: "a line of the story, spoken", shown: { page: "intro @3" }, screen: "intro" },
+      ],
+      from: [],
+      blind: [],
+    };
+    const king = plantsOn(slice, referenceRoute())[2]!;
+    expect(king.route.game).toBe("reference");
+    expect(king.route.lines[king.at]!.text).not.toContain("You're Wren");
+    // Spoken lines enough: the route's own, said by its first speaker.
+    const spoken: Route = { ...told, lines: [...told.lines.slice(0, 1), para(5, 70, "Wren"), para(6, 70, "Wren")] };
+    const own = plantsOn(spoken, referenceRoute())[2]!;
+    const speech = own.route.lines[own.at]!;
+    expect(own.route.game).toBe("g");
+    expect(words(speech.text)).toBeGreaterThanOrEqual(speechLength(spoken));
+    expect([speech.by, speech.as]).toEqual(["Wren", "a line of the story, spoken"]);
   });
 
   it("borrows the reference's lines for each plant a game too small to calibrate on cannot hold, and lays no owner's line on it", () => {

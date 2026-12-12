@@ -26,6 +26,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { type AddressInfo, createServer } from "node:net";
 import { dirname, join, relative } from "node:path";
 import { madeWhy } from "../../loops/made.ts";
+import { withBrowser } from "../../packages/lock/src/index.ts";
 import { graphHash } from "./modules.ts";
 
 /** The records in the order a gate makes them. */
@@ -163,6 +164,23 @@ const onPort = (p: LoopPlan, port: string): LoopPlan => ({ ...p, first: p.first.
  * tree's. `root` is the yard/ folder the checks read; `stage` holds the whole-game record to the stage's acts.
  */
 export async function recordAtGate(o: { readonly root: string; readonly gameId: string; readonly kinds: readonly RecordKind[]; readonly stage: string | null; readonly run?: PlanRunner }): Promise<GateRecords> {
+  // The steps that make the records each start a browser: one browser job at a time on the machine (slots.browsers;
+  // ask delve T7-browser-slot). A test's runner starts none, and takes no slot.
+  if (o.run !== undefined) return recordsMade(o);
+  return withBrowser(`the gate's records of ${o.gameId}`, async (env) => {
+    // The steps it starts are covered while it holds the slot, and no longer: the gate's checks start browsers too.
+    const was = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]));
+    Object.assign(process.env, env);
+    try {
+      return await recordsMade(o);
+    } finally {
+      for (const [k, v] of Object.entries(was)) if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  });
+}
+
+async function recordsMade(o: { readonly root: string; readonly gameId: string; readonly kinds: readonly RecordKind[]; readonly stage: string | null; readonly run?: PlanRunner }): Promise<GateRecords> {
   const c = clientOfGame(o.gameId);
   // The composed screens are a record a gate makes only for a game that states its screens tool; else read as they stand.
   const kinds = RECORDS.filter((x) => o.kinds.includes(x) && (x !== "screens" || ("client" in c && screensOf(o.gameId) !== null)));
