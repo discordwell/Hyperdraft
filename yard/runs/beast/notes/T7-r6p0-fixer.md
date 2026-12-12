@@ -1,0 +1,28 @@
+# T7 r6 p0 fixer notes
+
+- Start: lane graphics at b375535cf (r5 fixer + trunk merge f248720e1 + records), clean. Scratch: yard-trunk-lanes/beast/scratch/T7/r6/p0/fixer.
+- Late notes read at start: 55 rows (LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161, LN163). LN163 added after launch list.
+- R1/F6 trophy+card not-now tip: inner ActionButton gets the full words (views.tsx CardButton notNowTip, TrophySale why). Test run-pages 'fades a card for sale...' extended (red without).
+- R2 Duck after take-out: frightLine names the deck's calming card (calmerIn) or none; test in fight.test (Indoor Voice/LN153 block). Ask T7-keep-answer (gameplay: core removable reads a kept flag).
+- E (S4/F1) scare reach: pen.tsx scaredIn + scareLine reach; frightLine scare param on loose plates. S13 namesSaid 'the X'. D (R8/S3) cardNumbers calm glyph + dare bet; calm glyph added. C/F4 SpineMarks: numbers on spines + own fitted name for hands <=7 (shell name no longer passed inSight); frame fight-hand-7 added.
+- F2 figureWidth: FigureTip and a second drop zone as wide as the thing reaches (test 'takes the pointer...wide thing'). R6 kinds reworded (words.test 'each kind of card's meaning', red with old). S1 stuck aim tip: not reproduced; cause likely the shell's useTip leaves an open tip when its anchor unmounts (AimCard<->ActionButton swap) -> ask to harness.
+- R7 LoudOver under (foot chip on rules-less faces; run-pages test). S5 zero counts: OwedItem hides n=0, ForfeitNote trophy glyph at 0, HitsAfter none at 0 and shield when stopped (tests).
+- S13: finishUpgrades 'leave without making a card better' (content/index.ts); takenOutWords names the card (Shop gone state). S11 lethal forecast next.
+- S11 lethal forecast (forecastLine hp). F9 Mat forecast reworded (dareSaid). Tests updated.
+- F10 push chip named Push (Count name prop). S6 narrow chips NamedUnder around chip + card ink; LoudOver chip card ink. Tests in NAMES test.
+- S7 plotCourse same-row swap keeps tail; open room tip 'Click to go there.' (tests).
+- R10 hits preview: PlayPreview.hits from endTurnPlan after the play (turn.tsx), HitsAfter ghost; engine test Duck preview hits.
+- LN26/S12: likes climb (LIKES_PER_CAGED 3), Timeline chapters (one per thing), ChannelMark in stage top-right (captions clear). Tests in dress.test and fight.test. Packet dress rows updated.
+- Scenes (R4/S9/F11, LN163): art.tsx roomProps lockers (a1-mid) and tally (a1-late) drawn on the hall stand-in; look.test. Game fast tests: 378 pass + 2 expected fail.
+- S8 burstLetOut (pen plate/plan as the press leaves it, no held door/ticks once calm folds; unit test). Ask T7-tip-orphan filed (S1). R11 Coat Rack = T5-room-story (existing).
+- gfx-1 red: fight-hand-7 @1440 'a block of 5 words: Never Seen Anything Like It'. Cause: 5-word card names stand whole at rest. Mend: renamed prize 'A Prize Nobody Wanted', heard_prize 'And the Prize Is...', never_seen 'Never Seen This Before' (cards.ts dated); test words.test 'a card's name' <=4 words. Game tests 378+2xfail. Rerunning gfx-2.
+- gfx-2: frames 108 0 failing, facts ok 26/26; client tests 1 fail (long title test premise: 'And the Prize Is...' is 19 letters). Test updated. Rerunning gfx-3.
+- gfx-3 green 307 s (108 frames 0 failing; facts 26/26 plants). Chain started: gfx:input, screens, gate --record, cold read, gate.
+- gfx:input-1 on 5a99729b0d3c: 43 pass, 1 fail (record spec; ask T7-record-progress, as r5). Chain on to screens, gate --record.
+- screens-1 ok; gate-1 (--record) on 5a99729b0d3c: every gate check passes; art.screens band 38 faults (as r5: figure band; 2 screens and 11 scenes under hue line; row scenes not composed); words.cold-read-list advisory. Cold read running.
+- R10 intents: PlayPreview.caught via planOf on the played copy; Fight draws caught intents from the preview (caughtAt). engine test. Needs a final loop chain after the cold read.
+- Cold read: run 1 FAIL (99 left), run 2 FAIL (fight-hand-7 not photographed), run 3 ok: 351 lines, 694 answers, 2 trusted readers. gate-2: nothing blocks; art.screens band 38; cold-read list 141 entries (r5 148), new: 'Never Seen This Before' tooltip x2 and its buy tooltip. Now chain2 on the final build (intents preview change): gfx, gfx:input, screens, gate --record.
+- chain2 on 9d55856c0b8b: gfx-4 green 179 s (108 frames 0 failing, 26/26 plants, client tests in loop); gfx:input-2 44 pass (the record spec passed this time); screens-2 ok; gate-3 --record: nothing blocks; art.screens 38; cold-read list 142 (2 fight-hand-9 lines unanswered). Running coldread-4 + gate-4.
+- coldread-4: 4 asked, 690 on file; fight-hand-9 not photographed (drawn otherwise than its facts), so 2 of its lines unread. gate-4: nothing blocks; art.screens 38; cold-read list 140. Trying coldread-5 + gate-5.
+- coldread-5 ok (0 asked, 694 on file); gate-5: nothing blocks; art.screens band 38; cold-read list 140. Report updated.
+- Late notes re-read before finishing: 55 rows, unchanged. Servers closed. Report complete.

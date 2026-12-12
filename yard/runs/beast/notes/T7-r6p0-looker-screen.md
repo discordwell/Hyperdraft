@@ -17,3 +17,16 @@
 - Shop 7E: take-out keeps place (LEAVE moves 10px only); buy moves deck 5px; "A card is taken out" names no card. Tips all present.
 - 8B (gym: rat swarm + Night Guard): STUCK TOOLTIP: entered fight with pointer over the hand area (LEAVE spot), moved pointer away twice; "PLAY SURPRISE! Drag it onto a thing..." stayed open over the rats' plate (61, 61b). Cleared only by hovering that spine and leaving. r5 S1 not mended for aim cards' tooltips.
 - Forfeit owed chip shows "0" in the bar (Stunt Mat takes it) - a chip at nothing. Likes stuck at 1 all run.
+- Read 9C: I Bet I Can+ title/lines cut at 1024 (T7-narrow-fit known). SKIP button's tooltip says "Close the book" (label mismatch, nit).
+- Cell Nine (no Counting Man; known). Repro try of stuck tooltip with pointer moving in during deal: cleared OK. Needs a still pointer under the deal.
+- Rest off screen (known). Boss won turn 4 (Duck again key). CM attack reads cross/grumpy, not dreadful (LN163 open, seen again).
+- Run 1 won: LOCKED UP 22 IN 12 CELLS (count checked correct). Announce log says forfeit "owed at the next fight" after the run ends, forecast said none paid (announce only).
+- Run 2 Hard 1280x720 seed 3919102971: F1 guards won. Tenant via 2A with still pointer: Surprise (single target, play card) pointed then cleared on move (play-card S1 mended). Owner's turn reproduced: 11/8 +3, 9 vs 8 -> burst -> moth 4/8, bars 0; turn 2 Steel Bars etc + Duck -> shut, won. LN152/155 mended on screen.
+- Keyboard end turn with still pointer over hand: PUT UP BARS dealt under it pointed, cleared on move.
+- NAMES on at 1024: compact faces' Loud chips unnamed; names overlap chip glyphs. Hits strip "✸ 0" when nothing hits (hold set).
+- Hard run 2 lost at the Barricade (LOCKED UP 3 IN 2 CELLS, correct). Lethal END TURN forecast doesn't say the run ends. Lively motion alive.
+- Run 3 Regular 1440 seed 1001: four more tries at a still-pointer deal (keyboard end turn x2, map stop, Read Me the Rules draw in a 1024 fan) did not repeat the stuck aim tooltip. Resize sweep stable. Drawers, Undo fine. Title with save shows Continue.
+- Replay: 3 runs, 219 decisions, 0 refused (won, lost, unfinished). Browser and server closed.
+- Gate verdicts at 10:25Z: all gates pass; art.screens band fails 38. Coat rack line is ask T5-room-story (known).
+- Late notes re-read: still 55 rows. Writing report.
+- Final late-notes read: 55 rows, none new. Report written to results/T7/r6/p0/looker-screen.md.

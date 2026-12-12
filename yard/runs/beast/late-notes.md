@@ -438,3 +438,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Round 5's gate, read again on the merged harness, passes every gate check: the facts walker no longer reads the offer's unseen separator as words cut, and a card's words fail a whole pixel past their box and not a part of one (asks T7-unseen-cut and T7-words-past-slack, answered), so round 5's two open items that named screen.clipping are settled and the fixer says so. What stands open is the look's: the fight reads more as a game with counters than as a video (LN26), the Counting Man's attack reads cross where it should read dreadful (LN28), the row-6 scene's picture shows no lockers, and the band art.screens, whose cause round 4's probe named (the cage bars drawn on caged figures, the plates, the ground). The lookers play round 5's build whole, the soft lock's mend and Duck's calm among it, and say plainly whether a person who has read nothing can play Act 1 through from the cover. This adds to the round's work; every other finding of the round is still the round's.
 - placed: T7
+
+## LN165
+
+- at: 2026-12-12T13:26:16.311Z
+- by: maintainer
+- rule: Round 7's three open items, with a direction for each. (1) The Counting Man's attack (LN28): seven repaints of his face are rejected, so make the dread without the face: his pose, his size in the frame and the light (he leans over the pen, lit from behind, his count shown), judged at fight size beside round 6's frame; an image job goes through python3 yard/tools/art/codex_image.py with -j 3 and starts when no other batch runs on this machine (pgrep -fl codex_image). (2) The rooms in one corridor: probe first whether a painted backdrop for a room moves the figure band of art.screens, and draw rooms of their own where it does not; say the band's reading with and without. (3) The cold-read list is advisory and is carried as data. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T7
