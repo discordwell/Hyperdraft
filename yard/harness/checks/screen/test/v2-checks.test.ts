@@ -95,7 +95,7 @@ describe("each check fails its v2 plant, on the planted page alone", () => {
     const broken = baseFrameV2("fight");
     const named = { ...broken, id: "names/fight" };
     for (const p of Object.values(named.pages)) {
-      const card = (p as { cards: { zone: string; title?: unknown }[] }).cards.find((c) => c.zone === "hand")!;
+      const card = (p as unknown as { cards: { zone: string; title?: unknown }[] }).cards.find((c) => c.zone === "hand")!;
       card.title = { words: "Everybody Back In", broken: ["Everybody"], cut: false };
     }
     const v = await clipping.run(NO_GAME, plantRoot(t.ctx, "names", [baseFrameV2("fight")], [named]));
