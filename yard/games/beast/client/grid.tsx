@@ -33,7 +33,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
-import { behindCount, behindTip, mapWithBehind } from "./behind.ts";
+import { behindCount, behindTip, mapWithBehind, moreAhead } from "./behind.ts";
 import type { GlyphName, Model, Place, Shape } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
@@ -175,7 +175,7 @@ export function layerOf(m: Model): RunLayer<Place> {
 export function BehindItem(props: { readonly o: Observation | null }) {
   const n = behindCount(game, props.o);
   if (n === null) return null;
-  return <BarItem glyph={MARKS.left} n={n} valueOf={VALUE.left} label={`Hard rooms walked past: ${n}`} tip={behindTip(n, props.o)} />;
+  return <BarItem glyph={MARKS.left} n={n} valueOf={VALUE.left} label={`Hard rooms walked past: ${n}`} tip={behindTip(n, moreAhead(game, props.o))} />;
 }
 
 // ---- the plan of the floor --------------------------------------------------------------------------------------------
@@ -720,13 +720,28 @@ function RoomMark(props: { readonly stop: string; readonly mark: "left" | "waits
   );
 }
 
+/** The least a room's trophy mark is drawn: its cup's glyph then stands 16 px. */
+export const PAY_MARK_LEAST = 19;
+
 /** The trophy a room pays, on its top corner: a picture of the pay its tooltip says. */
 function PayMark(props: { readonly size: number }) {
   return (
     <span aria-hidden="true" data-stop-pays="trophy" style={{ position: "absolute", right: -Math.round(props.size * 0.45), top: -Math.round(props.size * 0.45), width: props.size, height: props.size, borderRadius: "50%", background: INK.sheet, boxShadow: `0 0 0 1.5px ${INK.print}`, display: "grid", placeItems: "center", pointerEvents: "none" }}>
-      <Glyph name="trophy" size={Math.round(props.size * 0.8)} />
+      <Glyph name="trophy" size={Math.round(props.size * 0.86)} />
     </span>
   );
+}
+
+/**
+ * A room's tooltip line: its name, as a sentence of its own, then what it holds and pays, what it left behind and what
+ * waits there, and what a click does to the course (`plot`). Regression (the lookers, T7 r5, 2026-12-12): "Win a card.
+ * The Night Shift's Lockers Click to plot your course through it."
+ */
+export function roomLine(s: MapStopFacts, plot: string): string {
+  const says = s.says === undefined || s.says === "" ? "" : `${s.says.charAt(0).toUpperCase()}${s.says.slice(1)}.`;
+  const named = s.name === undefined ? "" : /[.!?]$/.test(s.name) ? s.name : `${s.name}.`;
+  const been = s.name !== undefined ? "" : s.been === "taken" ? "Done." : s.been === "passed" ? "Walked past." : "";
+  return [named, says, been, s.left?.says ?? "", s.waits?.says ?? "", plot].filter((x) => x !== "").join(" ");
 }
 
 /** One room: its kind's mark in the guards' pencil; a control where it is open now (taken by its action) or ahead (plotted). */
@@ -738,8 +753,7 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   // The kind is the title and what it holds the line: the shell sets a title in capitals, and a whole sentence there read
   // as four lines of shouting (the first-timer, T7 r4, 2026-12-12). A room ahead says what a click does to the course.
   const plot = props.state === "ahead" ? (props.planned ? "It's on your course: click to take it off." : "Click to plot your course through it.") : "";
-  const says = s.says === undefined || s.says === "" ? "" : `${s.says.charAt(0).toUpperCase()}${s.says.slice(1)}.`;
-  const line = [says, s.name ?? (s.been === "taken" ? "Done." : s.been === "passed" ? "Walked past." : ""), s.left?.says ?? "", s.waits?.says ?? "", plot].filter((x) => x !== "").join(" ");
+  const line = roomLine(s, plot);
   // A harder room keeps its pay in its title, short, so it is said on the choice itself (B5.24-harder-shown; the gate's
   // screen.harder-way reads a way's own words and its tooltip's title).
   const tip = useTip({ title: paysTrophy(s) ? `${word}: pays a trophy` : word, line });
@@ -766,7 +780,9 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   // What a harder room pays beyond a plain one, drawn on it before it is chosen (B5.24-harder-shown): a trophy on its
   // corner. Regression (the looker-rules, T7 r2, 2026-12-11): a Hard room showed the guards' ringed cross and nothing
   // else; "win a trophy and a card" was in its tooltip alone.
-  const pays = paysTrophy(s) ? <PayMark size={Math.max(14, Math.round(b.h * 0.62))} /> : null;
+  // Big enough that the cup reads as a cup. Regression (the looker-screen, T7 r5, 2026-12-12): at 1024 by 768 the 14 px
+  // mark drew an 11 px glyph that read as an hourglass.
+  const pays = paysTrophy(s) ? <PayMark size={Math.max(PAY_MARK_LEAST, Math.round(b.h * 0.62))} /> : null;
   const glyph = (
     <>
       <Glyph name={props.glyph} size={Math.max(14, Math.round(b.h * 0.72))} title={word} />

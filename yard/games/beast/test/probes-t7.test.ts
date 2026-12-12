@@ -147,8 +147,8 @@ describe("S22: under the Ceiling, the walk-out and the scarecrow are forecast as
     expect(e.maxHp - e.hp).toBe(4);
   });
 
-  it("the Ceiling's words say what walks out keeps its Fright", () => {
-    expect(TROPHIES.ceiling.says).toMatch(/walks out with its Fright kept/);
+  it("the Ceiling's words say what walks out comes back down to half its nerve", () => {
+    expect(TROPHIES.ceiling.says).toMatch(/walks out, back down to half its nerve/);
   });
 });
 

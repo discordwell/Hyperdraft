@@ -108,7 +108,7 @@ describe("the plan as the bible writes it (story 6.1 to 6.3, synthesis 10.6)", (
 
   it("names each kind in the key's plain words, and hides only the Unknown room", () => {
     const words = Object.fromEntries(Object.entries(PLAN.kinds).map(([k, d]) => [k, d.word]));
-    expect(words).toEqual({ fight: "Fight", hard: "Hard fight", odd: "Unknown", stores: "Stores", rest: "Rest", page: "Read", shop: "Shop", open: "Fight", middle: "Fight", post: "Guard post" });
+    expect(words).toEqual({ fight: "Fight", hard: "Hard fight", odd: "Unknown", stores: "Stores", rest: "Rest", page: "Read", shop: "Shop", open: "Fight", middle: "Fight", post: "Fight" });
     expect([PLAN.last.word, PLAN.unknown]).toEqual(["Boss", "Unknown"]);
     expect(Object.entries(PLAN.kinds).filter(([, d]) => d.hidden === true).map(([k]) => k)).toEqual(["odd"]);
     expect(PLAN.kinds["stores"]!.does).toEqual({ does: "prize", relics: 1 });

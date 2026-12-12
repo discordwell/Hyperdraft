@@ -11,7 +11,7 @@ import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { PIECES, SAID_BY_ROW, pieceCaseId, sceneOf } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
-import { CHAPTER_NARROW, DRESS, DRESSED_BAR, FIGHT_CLOSES, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, WATCHING, beatsOf, captions, captionsOf, route, speakerName } from "../dress.tsx";
+import { CHAPTER_NARROW, DRESS, DRESSED_BAR, FIGHT_CLOSES, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, WATCHING, beatsOf, watching, captions, captionsOf, route, speakerName } from "../dress.tsx";
 import type { BeastObs } from "../shape.tsx";
 import { GLYPHS } from "../shape.tsx";
 import { sheetOf, sheetSvg } from "../grid.tsx";
@@ -89,6 +89,9 @@ describe("beast's dress is never a control", () => {
   it("counts the subscribed only from the engine's count of what is in his cells", () => {
     const counted = { ...o, inCells: 3 } as Observation;
     expect(DRESS.bar(counted).items.at(-1)).toEqual({ glyph: "subscribed", n: 3, word: "subscribed", field: IN_CELLS_FIELD });
+    // Regression (the looker-screen, T7 r5, 2026-12-12): the views stood at 214 the whole run; they climb as he cages.
+    expect(DRESS.bar(counted).items[0]).toEqual({ glyph: "watching", n: watching(3), word: "" });
+    expect(watching(3)).toBeGreaterThan(watching(0));
     // An observation that holds no count (not the engine's) draws no bell: a count the engine does not hold is never shown.
     const { inCells: _, ...bare } = o;
     expect(DRESS.bar(bare as Observation).items.some((it) => it.glyph === "subscribed")).toBe(false);
@@ -173,7 +176,9 @@ describe("the lines said over a fight", () => {
     // The way in is said whole on the first turn.
     expect(captions(at(boss, 1)).map((l) => l.text).join(" ")).toBe("It's at the end of the block with its face to the wall, and it's nearly done.");
     expect(captions(at(boss, 1))[0]!.by).toBe("The Beast");
-    const guards = FIGHT_LINES.get(opening().screen.view === "encounter" ? (opening().screen as { case: { id: string } }).case.id : "")!;
+    // By the guards' own room: which first fight a seed deals is the core's draw (the trunk's merge, T7 r5, dealt seed 7 the moths).
+    const first = inRoom(opening(), "guards");
+    const guards = FIGHT_LINES.get(first.screen.view === "encounter" ? (first.screen.case.id as string) : "")!;
     expect(guards.at(-1)).toEqual([{ by: "The Beast", text: "You first." }]);
   });
   it("say nothing before the fight's first turn folds in, off a fight, or in a room whose lines its row's scene says", () => {

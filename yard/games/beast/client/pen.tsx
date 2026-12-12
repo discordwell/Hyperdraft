@@ -9,7 +9,6 @@
 // line's ink, which is his), the Site's steel as a button's own inks.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useEffect, useRef } from "react";
 import type { ActionKey, Legal, Rect } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -123,7 +122,7 @@ export function Ghost(props: { readonly n: number; readonly style?: CSSPropertie
 // ---- the press, in words ---------------------------------------------------------------------------------------------
 
 /** What the press will do with a door, in a sentence or two, for the play disc's tooltip: who runs, the pen, the door, the hits. */
-export function forecastLine(plan: DoorPlan, pen: Pick<PenShown, "bars" | "holds" | "pushAtPress" | "short" | "forcedShut"> & Partial<Pick<PenShown, "scareNext">>, nameOf: (uid: number) => string, onBoard: ReadonlyMap<string, number> = new Map(), mat = false): string {
+export function forecastLine(plan: DoorPlan, pen: Pick<PenShown, "bars" | "holds" | "pushAtPress" | "short" | "forcedShut"> & Partial<Pick<PenShown, "scareNext" | "walksOut">>, nameOf: (uid: number) => string, onBoard: ReadonlyMap<string, number> = new Map(), mat = false, owing: Owing = OWING_PLAIN, met: string | null = null): string {
   const out: string[] = [];
   const namesSaid$ = (xs: readonly string[]) => namesSaid(xs, onBoard);
   const runs = plan.runs.filter((u) => !plan.lured.includes(u)).map(nameOf);
@@ -133,7 +132,9 @@ export function forecastLine(plan: DoorPlan, pen: Pick<PenShown, "bars" | "holds
   // What the burst leaves, said before the press (LN156 (3), T7 r4): the bars go, and what gets out is back down to half
   // its nerve. Regression (the owner, 2026-12-12): "everything in it gets out" left out that the bars go to none.
   else if (plan.bursts) out.push(`The pen breaks open: a push of ${pen.pushAtPress} against ${pen.holds} ${bars(pen.holds)}. The bars go to none, and everything in it gets out riled, back down to half its nerve.`);
-  else if (pen.short) out.push(`The pen can't hold: a push of ${pen.pushAtPress} against ${pen.holds} ${bars(pen.holds)}.`);
+  // Under the Ceiling: what a short pen does, and what walks out, said before the press (LN156 (3) for the Ceiling's leak;
+  // the looker-rules, T7 r5, 2026-12-12: it said only the push against the bars).
+  else if (pen.short) out.push(`The pen can't hold: a push of ${pen.pushAtPress} against ${pen.holds} ${bars(pen.holds)}. What's in it keeps its move and knocks off twice the bars${pen.walksOut === true ? ", and once the last bar goes, it walks out, back down to half its nerve" : ""}.`);
   else if (plan.runs.length + plan.held.length + plan.caught.length > 0) out.push(`The pen holds: ${pen.holds} ${bars(pen.holds)} against a push of ${pen.pushAtPress}.`);
   if (plan.caught.length > 0) out.push(`The door shuts on ${namesSaid$(plan.caught.map(nameOf))}${pen.forcedShut && plan.door === "hold" ? ", whatever you choose" : ""}.`);
   if (plan.held.length > 0) out.push(`${cap(namesSaid$(plan.held.map(nameOf)))} ${plan.held.length === 1 ? "stays" : "stay"} behind the door and ${plan.held.length === 1 ? "loses its" : "lose their"} next move.`);
@@ -141,18 +142,43 @@ export function forecastLine(plan: DoorPlan, pen: Pick<PenShown, "bars" | "holds
   else if (plan.hits.total > 0 || plan.hits.unknown) out.push(hitsLine(plan.hits, "Then they"));
   const scare = plan.door === "hold" && !plan.clears && !plan.bursts ? scareLine({ scareNext: pen.scareNext ?? 0 }) : null;
   if (scare !== null) out.push(scare);
-  out.push(...dareSaid(plan.dare, mat));
+  out.push(...dareSaid(plan.dare, mat, owing));
+  if (met !== null) out.push(met);
   return out.length === 0 ? "Nothing runs in, and nothing is in the pen." : out.join(" ");
 }
 
 const healthList = (ns: readonly number[]): string => (ns.length === 1 ? `${ns[0]} health` : `${ns.slice(0, -1).join(", ")} and ${ns[ns.length - 1]} health`);
 
 /**
+ * The open dares a press meets without judging them: due next turn, not met yet, and a door this press shuts catches as
+ * many as each bets on (a dare is met by the most one shut door catches). Regression (the looker-rules, T7 r5,
+ * 2026-12-12): shutting the door on two moths met I Bet I Can, and the forecast said nothing of the dare; the chip said
+ * "Dare met" only the next turn.
+ */
+export function metSaid(open: DareView["open"], pays: DareView["pays"], plan: Pick<DoorPlan, "caught" | "clears">): string | null {
+  if (plan.clears) return null;
+  const met = open.filter((d) => !d.met && d.turns > 0 && plan.caught.length >= d.bet);
+  if (met.length === 0) return null;
+  const what = met.map((d) => payWords(d.pays, pays)).join(" and ");
+  return `That meets ${met.length === 1 ? "the dare" : `${numberWord(met.length)} dares`}: you get ${what} at the end of next turn.`;
+}
+
+/**
+ * What a forfeit owed at the next fight costs, as the dare's rules land it (mechanics/dare `turnStart`): `matHeld`, the
+ * Stunt Mat takes the first to land each fight, so the first owed costs nothing; `ahead`, the run has a next fight
+ * (behind.ts `moreAhead`), else it is never paid.
+ */
+export type Owing = { readonly matHeld: boolean; readonly ahead: boolean };
+const OWING_PLAIN: Owing = { matHeld: false, ahead: true };
+
+/**
  * What the press does to the dares, in sentences: each won and what it pays, each lost and its forfeit, landing at the
  * next turn's start or owed at the next fight as the room clears. `mat`: the Stunt Mat will take the first forfeit to land
- * this fight (no forfeit is booked before it).
+ * this fight (no forfeit is booked before it). `owing`: what an owed forfeit costs. Regression (the looker-rules and the
+ * first-timer, T7 r5, 2026-12-12): with the Stunt Mat held, and on the run's last fight, it said "a forfeit of 7 health is
+ * owed at your next fight".
  */
-export function dareSaid(d: DoorPlan["dare"], mat = false): string[] {
+export function dareSaid(d: DoorPlan["dare"], mat = false, owing: Owing = OWING_PLAIN): string[] {
   const out: string[] = [];
   const many = (n: number, one: string): string => (n === 1 ? `the ${one}` : `${numberWord(n)} ${one}s`);
   if (d.won.length > 0) out.push(`You win ${many(d.won.length, "dare")}: ${d.won.join(" and ")} ${MONEY}.`);
@@ -162,7 +188,8 @@ export function dareSaid(d: DoorPlan["dare"], mat = false): string[] {
   }
   if (d.owed.length > 0) {
     const what = d.owed.length === 1 ? `a forfeit of ${healthList(d.owed)} is` : `forfeits of ${healthList(d.owed)} are`;
-    out.push(`Clearing the room loses ${many(d.owed.length, "dare")}: ${what} owed at your next fight.`);
+    if (!owing.ahead) out.push(`Clearing the room loses ${many(d.owed.length, "dare")}, but the run ends with this fight, so no forfeit is paid.`);
+    else out.push(`Clearing the room loses ${many(d.owed.length, "dare")}: ${what} owed at your next fight.${owing.matHeld ? ` The Stunt Mat takes the first.` : ""}`);
   }
   return out;
 }
@@ -241,7 +268,7 @@ export function outcomeOf(pen: Pick<PenShown, "short" | "walksOut">, plan: DoorP
   const bursts = preview?.bursts ?? plan?.bursts ?? false;
   if (locks) return { glyph: "lock", tip: { title: "The door locks", line: "It has a hundred days on it: when you end the turn it locks by itself on whatever is in the pen." } };
   if (bursts) return { glyph: "burst", tip: { title: "The pen breaks open", line: "When you end the turn, the push beats the bars: they go to none, and everything in the pen gets out riled, back down to half its nerve." } };
-  if (pen.short) return { glyph: "still", tip: { title: "The pen can't hold", line: pen.walksOut ? "It can't hold its push and won't burst. Its rattle takes the last bar, so everything in it walks out." : "It can't hold its push and won't burst: the door can't be shut, and what's in it keeps its move." } };
+  if (pen.short) return { glyph: "still", tip: { title: "The pen can't hold", line: pen.walksOut ? "It can't hold its push and won't burst. Its rattle takes the last bar, so everything in it walks out, back down to half its nerve." : "It can't hold its push and won't burst: the door can't be shut, and what's in it keeps its move." } };
   if (plan?.clears === true) return { glyph: "cage", tip: { title: "This ends the fight", line: "When you end the turn, the door shuts on the last of them." } };
   return null;
 }
@@ -409,30 +436,24 @@ export function DiscFace(props: { readonly size: number }) {
 export const discTipAnchor = (): HTMLElement | null => (typeof document === "undefined" ? null : document.querySelector<HTMLElement>('[data-region="pen"]'));
 
 /**
- * Closes the play disc's tooltip, open or still waiting on the hover's delay, by the disc's own leave: the tooltip stands
- * by the pen's plate (`discTipAnchor`), so it is found by the disc's own tooltip and never by where it stands. Regression
- * (all three lookers, T7 r3, 2026-12-12): the press closed only a tooltip standing inside the disc, and none ever does,
- * so after a click on END TURN its tooltip stayed over the rightmost thing's plate through the things' turn and the next.
+ * The play disc's title: the press's name, or, with one setting offered, the door as its switch says it. Regression (the
+ * looker-rules, T7 r5, 2026-12-12): under the Ceiling, with the pen short, the switch said "Door stays open" and the
+ * disc's forecast was titled "End turn: hold the door".
  */
-export function hushDisc(tip: Pick<ReturnType<typeof useTip>, "onPointerLeave">): void {
-  tip.onPointerLeave({ pointerType: "mouse" } as Parameters<ReturnType<typeof useTip>["onPointerLeave"]>[0]);
+export function discTitle(turn: PenTurn | null): string {
+  const plan = turn === null ? null : (turn.plans[turn.door] ?? null);
+  if (turn === null || plan === null) return "End turn";
+  if (turn.menu.length >= 2 || turn.door === "shut") return plan.name;
+  return plan.bursts || turn.pen.bursts ? "End turn: the pen bursts" : "End turn: the door stays open";
 }
 
 /**
- * The play disc. `quiet` while the press plays out: its tooltip closes and opens no more until the turn is the player's
- * again. Regression (the lookers, T7 r2, 2026-12-11): with the pointer left on the disc after END TURN, its tooltip stood
- * over the thing being caged and the plates through the things' turn, so the turn's climax was hidden.
+ * The play disc. The shell closes its tooltip at the press and keeps every tooltip shut while the press plays out (Tip.tsx
+ * `pressed` and `quiet`; LN160): with the pointer left on the disc after END TURN, its tooltip stood over the thing being
+ * caged through the things' turn (the lookers, T7 r2 and r3).
  */
-export function PlayDisc(props: { readonly pressKey: ActionKey | null; readonly plan: DoorPlan | null; readonly line: string; readonly disc: Rect; readonly label: Rect; readonly face?: ReactNode; readonly quiet?: boolean }) {
-  const name = props.plan?.name ?? "End turn";
-  const words = useTip({ title: name, line: props.line, key: PRESS_KEY }, { anchor: discTipAnchor });
-  const quiet = props.quiet === true;
-  const hush = useRef(words);
-  hush.current = words;
-  useEffect(() => {
-    if (quiet) hushDisc(hush.current);
-  }, [quiet]);
-  const tip = quiet ? undefined : words;
+export function PlayDisc(props: { readonly pressKey: ActionKey | null; readonly title: string; readonly line: string; readonly disc: Rect; readonly label: Rect; readonly face?: ReactNode }) {
+  const tip = useTip({ title: props.title, line: props.line, key: PRESS_KEY }, { anchor: discTipAnchor });
   const box: Rect = { x: Math.min(props.disc.x, props.label.x), y: props.disc.y, w: Math.max(props.disc.w, props.label.w), h: props.label.y + props.label.h - props.disc.y };
   const size = Math.min(props.disc.w, props.disc.h);
   return (
@@ -481,12 +502,15 @@ const byWords = (turns: number): string => (turns <= 0 ? "this turn" : "next tur
  * things still in it, loose or held, fewer than its bet) says so. Regression (the first-timer, T7 r3, 2026-12-12): I Bet I
  * Can, "shut the door on two", was taken in a room of one, and nothing said it could not be won.
  */
-export function dareLine(d: DareView["open"][number], pays: DareView["pays"], left = Infinity): { readonly title: string; readonly line: string } {
+export function dareLine(d: DareView["open"][number], pays: DareView["pays"], left = Infinity, mat: DareView["mat"] = null): { readonly title: string; readonly line: string } {
   // The bet, never the count the door shut on, which may be more (the looker-rules, T7 r4, 2026-12-12: "You shut the door
   // on one" after it shut on two).
   if (d.met) return { title: "Dare met", line: `You shut the door on ${d.bet === 1 ? "one or more" : `${numberWord(d.bet)} or more`}. You get ${payWords(d.pays, pays)} at the end of ${byWords(d.turns)}.` };
-  if (left < d.bet) return { title: `Dare: shut the door on ${numberWord(d.bet)}`, line: `${leftWords(left)}, so this dare can't be won. You lose ${d.forfeit} health when it ends.` };
-  return { title: `Dare: shut the door on ${numberWord(d.bet)} by the end of ${byWords(d.turns)}`, line: `Do it and you get ${payWords(d.pays, pays)}. Miss it and you lose ${d.forfeit} health.` };
+  // The Stunt Mat takes the first forfeit to land each fight (the looker-rules, T7 r5, 2026-12-12: the chip said "You
+  // lose 7 health" with it held).
+  const matSays = mat === null ? "" : " The Stunt Mat takes the first forfeit each fight.";
+  if (left < d.bet) return { title: `Dare: shut the door on ${numberWord(d.bet)}`, line: `${leftWords(left)}, so this dare can't be won. You lose ${d.forfeit} health when it ends.${matSays}` };
+  return { title: `Dare: shut the door on ${numberWord(d.bet)} by the end of ${byWords(d.turns)}`, line: `Do it and you get ${payWords(d.pays, pays)}. Miss it and you lose ${d.forfeit} health.${matSays}` };
 }
 
 /** How many things are still in the room, as a person says it. */
@@ -517,7 +541,7 @@ export function Dares(props: { readonly dare: DareView; readonly spot: Rect; rea
   return (
     <div data-region="dares" style={{ ...at(props.spot), display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4 }}>
       {v.open.map((d, i) => (
-        <DareChip key={`o${i}`} i={i} d={d} pays={v.pays} left={props.left ?? Infinity} />
+        <DareChip key={`o${i}`} i={i} d={d} pays={v.pays} left={props.left ?? Infinity} mat={v.mat} />
       ))}
       {v.due.map((n, i) => (
         <Forfeit key={`d${i}`} n={n} />
@@ -542,9 +566,9 @@ export const DARE_W = 124;
 
 const CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 4, padding: "2px 6px", background: "var(--chip)", color: "var(--on-chip)", borderRadius: 6, fontSize: "var(--fs-md)", whiteSpace: "nowrap" };
 
-function DareChip(props: { readonly i: number; readonly d: DareView["open"][number]; readonly pays: DareView["pays"]; readonly left: number }) {
+function DareChip(props: { readonly i: number; readonly d: DareView["open"][number]; readonly pays: DareView["pays"]; readonly left: number; readonly mat: DareView["mat"] }) {
   const d = props.d;
-  const w = dareLine(d, props.pays, props.left);
+  const w = dareLine(d, props.pays, props.left, props.mat);
   const tip = useTip(w);
   const lost = !d.met && props.left < d.bet;
   return (

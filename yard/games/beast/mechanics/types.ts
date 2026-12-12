@@ -243,7 +243,7 @@ export type PressResult = {
  * What the run's trophies change in the press and the rattle (7.3), read by the pen from `es.run.relics` at each call:
  * The One with the High Ceiling (the pen never bursts; what the bars cannot hold stays in, keeps its move and rattles
  * twice as hard, a short pen cannot be shut, and when the rattle has taken the last bar, or a short pen has none,
- * everything in it walks out with its Fright kept); The Old Padlock
+ * everything in it walks out calmed as a burst lets things out, `PenTuning.burst`); The Old Padlock
  * (the first door shut each fight leaves its bars standing); the Tally Stick (each thing shut in leaves days on the next
  * door by its class, `PenTuning.tallyStick`); Indoor Voice's price (`louder`: his last card each turn is
  * `PenTuning.indoorLast` louder, so every loose thing takes that Fright as the press begins; 0 without the trophy or on

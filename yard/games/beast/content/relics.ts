@@ -25,8 +25,9 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   // 7.3: lift a limit of the pen, each keeping a price.
   ceiling: {
     name: "The One with the High Ceiling",
-    // What walks out keeps its Fright (press.ts `rattle`): "at its nerve" read as calmed to it (T5 r4, S22).
-    says: "The pen never bursts: what the bars cannot hold stays in, keeps its moves and rattles twice as hard. A pen short of what it holds cannot be shut, and when its last bar is gone, everything in it walks out with its Fright kept.",
+    // What walks out calms as a burst's does (press.ts `letOut`; T7 r5, 2026-12-12: with its Fright kept it ran back in at
+    // the next press, the relapse LN156 took off the burst).
+    says: "The pen never bursts: what the bars cannot hold stays in, keeps its moves and rattles twice as hard. A pen short of what it holds cannot be shut, and when its last bar is gone, everything in it walks out, back down to half its nerve.",
     rarity: "rare",
   },
   // Said as the press does it (the first-timer, T7 r4, 2026-12-12): "your last is one louder" read as the last card's own

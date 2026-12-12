@@ -15,7 +15,7 @@ import type { ActionKey, CardFace, DesignBox, Legal, Rect, Route, ViewProps, Vie
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -29,9 +29,12 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Cover } from "./cover.tsx";
 import type { Dress } from "./dress.tsx";
 import { story } from "../bible/story.ts";
+import { game } from "../content/index.ts";
+import { trophyId } from "../content/keys.ts";
+import { moreAhead } from "./behind.ts";
 import { closing, speakerName } from "./dress.tsx";
 import { CHALK } from "./pen.tsx";
-import { DECK_LINE, Fight, MAP_LINE, PRIZE_LINE, RESTED_CHIP, RestedNote, fightKeys } from "./fight.tsx";
+import { DECK_LINE, Fight, LoudOver, MAP_LINE, PRIZE_LINE, RESTED_CHIP, RestedNote, fightKeys } from "./fight.tsx";
 import { BehindItem, SitePlan, layerOf } from "./grid.tsx";
 import type { BeastObs, GlyphName, Model, Shape } from "./shape.tsx";
 import { ART, CONTROL, DROP, HERO, HERO_ART, VALUE, ZONE } from "./shape.tsx";
@@ -119,11 +122,25 @@ function Bar(props: Dressed) {
  * with nothing on any page, and landed at the next fight's start unannounced.
  */
 export function OwedItem(props: { readonly o: BeastObs }) {
-  const owed = props.o.owed ?? [];
-  if (owed.length === 0) return null;
-  const n = owed.reduce((a, b) => a + b, 0);
-  const line = `A dare was lost as the room cleared. You take ${n} at the start of your next fight's first turn.`;
-  return <BarItem glyph="forfeit" n={n} valueOf={undefined} label={`Forfeit owed: ${n} health`} tip={{ title: `Forfeit owed: ${n} health`, line }} />;
+  const owed = owedNow(props.o);
+  if (owed === null) return null;
+  return <BarItem glyph="forfeit" n={owed.n} valueOf={undefined} label={`Forfeit owed: ${owed.n} health`} tip={{ title: `Forfeit owed: ${owed.n} health`, line: owed.line }} />;
+}
+
+/**
+ * The forfeits owed, as the dare's rules will land them at the next fight's first turn: the Stunt Mat takes the first,
+ * and with no fight to come nothing is owed. Regression (the looker-rules and the first-timer, T7 r5, 2026-12-12): with
+ * the Stunt Mat held the bar said "You take 7", and the won ending's bar still showed 7 owed.
+ */
+export function owedNow(o: BeastObs): { readonly n: number; readonly line: string } | null {
+  const owed = o.owed ?? [];
+  if (owed.length === 0 || !moreAhead(game, o)) return null;
+  const all = owed.reduce((a, b) => a + b, 0);
+  const mat = o.run.relics.some((r) => r.relic === trophyId("stunt_mat"));
+  const n = mat ? all - owed[0]! : all;
+  const lost = owed.length === 1 ? "A dare was lost as the room cleared." : "Dares were lost as the room cleared.";
+  if (!mat) return { n, line: `${lost} You take ${n} at the start of your next fight's first turn.` };
+  return { n, line: n === 0 ? `${lost} The Stunt Mat takes it at the start of your next fight.` : `${lost} At the start of your next fight, the Stunt Mat takes the first, and you take ${n}.` };
 }
 
 /** A page's body: in its window, its parts in a column. */
@@ -215,14 +232,22 @@ const TALL = 1.56;
  * and said nothing.
  */
 function CardButton(props: { readonly face: CardFace; readonly k: ActionKey | null; readonly zone: string; readonly w: number; readonly h: number; readonly reason?: string; readonly under?: ReactNode }) {
+  // A card won names itself once: the engine's name for the take said "Take Take Cover" (the looker-rules, T7 r5,
+  // 2026-12-12). A card for sale keeps the engine's "Buy ..., for ...".
+  const tip = useTip(TAKE_TIP(props.face));
   const button = (
-    <ActionButton actionKey={props.k} reason={props.reason} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, ...(props.k === null ? { opacity: 0.5, filter: "grayscale(0.5)" } : {}) }}>
-      <Card face={small(props.face, props.w)} w={props.w} h={props.h} zone={props.zone} tips={props.w >= HAND_W} />
+    <ActionButton actionKey={props.k} reason={props.reason} {...(props.zone === ZONE.reward ? { tip } : {})} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, ...(props.k === null ? { opacity: 0.5, filter: "grayscale(0.5)" } : {}) }}>
+      <LoudOver face={small(props.face, props.w)} w={props.w} h={props.h}>
+        <Card face={small(props.face, props.w)} w={props.w} h={props.h} zone={props.zone} tips={props.w >= HAND_W} />
+      </LoudOver>
       {props.under}
     </ActionButton>
   );
   return props.k === null && props.reason !== undefined ? <NotNow title={props.face.title} why={props.reason}>{button}</NotNow> : button;
 }
+
+/** A card won's tooltip: its name, what it does, and that a click takes it into the deck. */
+export const TAKE_TIP = (f: Pick<CardFace, "title" | "text">): { readonly title: string; readonly line: string } => ({ title: f.title, line: `${f.text} Click to add it to your deck.` });
 
 /**
  * A card drawn narrower than a hand card off the hand (the deck drawer, the deck in Nan's hatch): its name, picture,
@@ -234,7 +259,9 @@ function SmallFace(props: { readonly face: CardFace; readonly w: number; readonl
   const tip = useTip({ title: props.face.title, line: props.face.text }, { focusable: false });
   return (
     <span {...tip} data-rules-hover="" style={{ display: "inline-block", lineHeight: 0 }}>
-      <Card face={{ ...small(props.face, props.w), text: "" }} w={props.w} h={props.h} zone={props.zone} kindWord={false} selected={props.selected === true} onPointerDown={props.onPointerDown} />
+      <LoudOver face={small(props.face, props.w)} w={props.w} h={props.h}>
+        <Card face={{ ...small(props.face, props.w), text: "" }} w={props.w} h={props.h} zone={props.zone} kindWord={false} selected={props.selected === true} onPointerDown={props.onPointerDown} />
+      </LoudOver>
     </span>
   );
 }
@@ -513,8 +540,8 @@ const HEADING_H = 34;
  * wraps the row. Regression (the first-timer, T7 r4, 2026-12-12): a card bought wrapped the deck row to a second line and
  * the page moved up by 84 px.
  */
-export function shopDeckSize(parts: Pick<ReturnType<typeof shopParts>, "remove" | "cards">, w: number, h: number): { readonly w: number; readonly h: number; readonly perRow: number } {
-  return fitCards(parts.remove.length + parts.cards.filter((c) => !c.sold).length, w, h, 96);
+export function shopDeckSize(parts: Pick<ReturnType<typeof shopParts>, "remove" | "cards">, w: number, h: number, takenFrom = 0): { readonly w: number; readonly h: number; readonly perRow: number } {
+  return fitCards(Math.max(parts.remove.length, takenFrom) + parts.cards.filter((c) => !c.sold).length, w, h, 96);
 }
 
 /**
@@ -534,7 +561,10 @@ function Shop(props: Dressed) {
         const leave = parts.plain.length > 0 ? 44 : 0;
         const rested = props.model.rest === null ? 0 : 30 + GAP;
         const left = room.h - (goods.h + PRICE_H) - leave - head - HEADING_H - 4 * GAP - rested;
-        const deck = shopDeckSize(parts, room.w, left - DECK_LABEL_H - GAP);
+        const o = pageObs(props.model);
+        // A take-out done keeps its place: the deck row stands as it did, the card it took counted (`TakenOut`).
+        const taken = o?.screen.view === "fence" && o.screen.removalUsed;
+        const deck = shopDeckSize(parts, room.w, left - DECK_LABEL_H - GAP, taken ? (o?.run.deck.length ?? 0) + 1 : 0);
         return (
           <>
             <RestedNote heal={props.model.rest?.heal ?? null} />
@@ -555,7 +585,8 @@ function Shop(props: Dressed) {
                 </div>
               )}
             </div>
-            {parts.removal !== null && <TakeOut n={parts.removal} cards={parts.remove} o={pageObs(props.model)} size={deck} send={props.send} />}
+            {parts.removal !== null && <TakeOut n={parts.removal} cards={parts.remove} o={o} size={deck} send={props.send} />}
+            {taken && o !== null && <TakenOut o={o} size={deck} />}
             <Plain legal={parts.plain} />
           </>
         );
@@ -576,6 +607,32 @@ const BIN = DROP.takeOut;
  */
 export function takeOutKey(cards: readonly Offered[], picked: number | null): ActionKey | null {
   return cards.find((c) => c.uid === picked)?.k ?? null;
+}
+
+/**
+ * A take-out done, in the take-out's place: that it is done, and the deck as it now stands, to look at. Regression (the
+ * looker-screen, T7 r5, 2026-12-12): after TAKE A CARD OUT the deck row and the take-out went, LEAVE jumped 370 px up at
+ * 1024 by 768, and nothing said a card had gone.
+ */
+function TakenOut(props: { readonly o: Observation; readonly size: { readonly w: number; readonly h: number; readonly perRow: number } }) {
+  const { w, h, perRow } = props.size;
+  const cards = props.o.run.deck;
+  return (
+    <>
+      <span data-taken-out="" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 36, padding: "2px 14px", flex: "none", fontSize: "var(--fs-md)", opacity: 0.8 }}>
+        <Glyph name="discard" size={22} />
+        A card is taken out
+      </span>
+      <span className="small" data-deck-row="" style={{ height: DECK_LABEL_H, lineHeight: `${DECK_LABEL_H}px`, flex: "none" }}>
+        Your deck
+      </span>
+      <div className="row" data-zone="remove" style={{ justifyContent: "center", gap: 8, width: Math.min(cards.length, perRow) * (w + 8) - 8, flex: "none" }}>
+        {cards.map((c) => (
+          <SmallFace key={c.uid} face={faceOf(c, c.uid, props.o)} w={w} h={h} zone="remove" />
+        ))}
+      </div>
+    </>
+  );
 }
 
 /**
@@ -681,7 +738,9 @@ function StudyCard(props: { readonly face: CardFace; readonly k: ActionKey | nul
   const tip = useTip(props.was === null ? { title: props.face.title, line: props.face.text } : { title: props.was.title, line: `${props.was.line} Made better: ${props.face.text}` });
   return (
     <ActionButton actionKey={props.k} tip={tip} attrs={props.was === null ? {} : { "data-was": props.was.title }} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-      <Card face={small(props.face, props.w)} w={props.w} h={props.h} zone="study" tips={false} />
+      <LoudOver face={small(props.face, props.w)} w={props.w} h={props.h}>
+        <Card face={small(props.face, props.w)} w={props.w} h={props.h} zone="study" tips={false} />
+      </LoudOver>
     </ActionButton>
   );
 }
@@ -709,6 +768,15 @@ export function endingLines(won: boolean): readonly { readonly by: string | null
 
 /** What the won ending says it is, plainly, beside what he locked up: the run is over, and won. */
 export const WON_WORDS = "You won the run!";
+
+/**
+ * The ending's controls' tooltips (B5.4-tip-every-control, LN160). Regression (screen.tip-every-control, T7 r5,
+ * 2026-12-12): its CONTINUE and TITLE SCREEN anchored none.
+ */
+export const ENDING_TIPS = {
+  next: { title: "Continue", line: "See the next part of the ending." },
+  title: { title: "Title screen", line: "Back to the cover, to start a new run." },
+} as const;
 
 /**
  * The ending's pages, each the lines said over its picture: won, the act's close two lines a page as a scene says them
@@ -772,9 +840,9 @@ function Ending(props: Dressed) {
                 )}
                 {o !== null && <Caged o={o as BeastObs} />}
               </span>
-              <button type="button" data-control={CONTROL.toTitle} data-move-on="title" onClick={() => props.send({ kind: "title" })}>
+              <TipButton words={ENDING_TIPS.title} data-control={CONTROL.toTitle} data-move-on="title" onClick={() => props.send({ kind: "title" })}>
                 TITLE SCREEN
-              </button>
+              </TipButton>
             </>
           ) : (
             <>
@@ -783,9 +851,9 @@ function Ending(props: Dressed) {
                   <span key={i} style={{ width: 10, height: 10, borderRadius: 5, background: i === n ? "var(--paper)" : "transparent", border: "var(--stroke-hair) solid var(--paper)" }} />
                 ))}
               </span>
-              <button type="button" data-control="ending-continue" data-move-on="scene" onClick={() => props.send({ kind: "local", msg: { t: "scene" } })}>
+              <TipButton words={ENDING_TIPS.next} data-control="ending-continue" data-move-on="scene" onClick={() => props.send({ kind: "local", msg: { t: "scene" } })}>
                 CONTINUE
-              </button>
+              </TipButton>
             </>
           )}
         </div>
@@ -829,7 +897,7 @@ function Deck(props: Props) {
     <div className="row" data-zone={ZONE.deck} style={{ gap: 6, marginTop: 8, width: Math.min(groups.length, size.perRow) * (size.w + 6) - 6 }}>
       {groups.map(({ card: c, n }) => (
         <span key={c.uid} data-copies={n} style={{ position: "relative", display: "inline-block", lineHeight: 0 }}>
-          {size.w < HAND_W ? <SmallFace face={faceOf(c, c.uid, o)} w={size.w} h={size.h} zone={ZONE.deck} /> : <Card face={small(faceOf(c, c.uid, o), size.w)} w={size.w} h={size.h} zone={ZONE.deck} kindWord={false} />}
+          {size.w < HAND_W ? <SmallFace face={faceOf(c, c.uid, o)} w={size.w} h={size.h} zone={ZONE.deck} /> : <LoudOver face={small(faceOf(c, c.uid, o), size.w)} w={size.w} h={size.h}><Card face={small(faceOf(c, c.uid, o), size.w)} w={size.w} h={size.h} zone={ZONE.deck} kindWord={false} /></LoudOver>}
           {n > 1 && (
             <span className="display" aria-label={`${n} copies`} style={{ position: "absolute", right: -4, bottom: -4, minWidth: 26, height: 26, padding: "0 6px", boxSizing: "border-box", display: "grid", placeItems: "center", borderRadius: 13, background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", fontSize: "var(--fs-md)", lineHeight: 1 }}>
               ×{n}

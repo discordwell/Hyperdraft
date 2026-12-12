@@ -10,8 +10,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it, vi } from "vitest";
-import { TIP_HOVER_MS, tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { describe, expect, it } from "vitest";
+import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import type { CardId } from "../../../../packages/core/src/index.ts";
 import { cloneState, createLog, gameForRun, newRun, seed, startEncounter } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
@@ -36,14 +36,14 @@ import { script } from "../facts.tsx";
 import { WON_WORDS, endingPages, viewsOf } from "../views.tsx";
 import { story } from "../../bible/story.ts";
 import { engine } from "../engine.tsx";
-import { CAPTION_CLEAR, CAPTION_GAP, CAPTION_H, FigureTip, chipWhileFlying, forfeitLanded, captionRows, captionSpot, classLine, frightLine, deadLine, livePeek, stillPointed, unpointed, discTurn, dropKey, endTurnKey, fightKeys, keepPlaces, pressLine, previewKey } from "../fight.tsx";
+import { CAPTION_CLEAR, CAPTION_GAP, CAPTION_H, FigureTip, chipWhileFlying, forfeitLanded, captionRows, captionSpot, classLine, frightLine, deadLine, dealtTo, heldDoorWidth, ThingPlate, livePeek, stillPointed, unpointed, watchPointed, discTurn, dropKey, endTurnKey, fightKeys, keepPlaces, pressLine, previewKey } from "../fight.tsx";
 import { gestures, handCard } from "../gestures.tsx";
 import client from "../index.tsx";
-import { DARE_W, HitsAfter, dareLine, ONE_DOOR_WORD, oneDoorWord, PenPlate, PlayDisc, dareSaid, hushDisc, penDense, burstCostLine, doorTip, forecastLine, namesSaid, oneDoorWhy, scareLine } from "../pen.tsx";
+import { DARE_W, HitsAfter, dareLine, ONE_DOOR_WORD, oneDoorWord, PenPlate, dareSaid, discTitle, metSaid, penDense, burstCostLine, doorTip, forecastLine, namesSaid, oneDoorWhy, scareLine } from "../pen.tsx";
 import type { BeastObs, BeastState, Model, PenShown, Shape } from "../shape.tsx";
 import { ART, CONTROL, DROP, HERO, HERO_ART, KEY, VALUE, WHERE, composeTag, thingFigure } from "../shape.tsx";
 import { COVER_LINE } from "../cover.tsx";
-import { CARD_WHOLE_LEAST, END_TURN_W, KIND_WORD, betOf, handSlots, revealed, cardGlyph, cardNumbers, loudBesideTitle, LOUD_TITLE_MOST, faceOf, hitWhy, statusName, framedOf, intentOf, layoutOf, layoutOfModel, sceneOf, sceneWith, sizeOf, statusGlyph } from "../table.tsx";
+import { CARD_WHOLE_LEAST, END_TURN_W, KIND_WORD, betOf, handSlots, revealed, cardGlyph, cardNumbers, thingShown, loudBesideTitle, LOUD_TITLE_MOST, faceOf, hitWhy, statusName, framedOf, intentOf, layoutOf, layoutOfModel, sceneOf, sceneWith, sizeOf, statusGlyph } from "../table.tsx";
 
 // ---- states ----------------------------------------------------------------------------------------------------------
 
@@ -406,6 +406,10 @@ describe("the fight's gestures", () => {
     expect(cardNumbers(o, { card: kindId("lean") as never, tier: 0 })).toEqual([{ glyph: "block", n: 5 }, { glyph: "bars", n: 2 }]);
     expect(cardNumbers(o, { card: kindId("put_up_bars") as never, tier: 0 })).toEqual([{ glyph: "bars", n: 6 }]);
     expect(cardNumbers(o, { card: kindId("surprise") as never, tier: 0 })).toEqual([{ glyph: "scare", n: 5 }]);
+    // Regression (the looker-screen, T7 r5, 2026-12-12): A Week Goes By's days, and a scaler's number, showed nowhere.
+    expect(cardNumbers(o, { card: kindId("week") as never, tier: 0 }).map((x) => x.glyph)).toEqual(["bars", "block", "days"]);
+    expect(cardNumbers(o, { card: kindId("head_count") as never, tier: 0 })).toEqual([{ glyph: "draw", n: 3, per: "held", scaled: true }]);
+    expect(cardNumbers(o, { card: kindId("heard_prize") as never, tier: 0 })).toEqual([{ glyph: "scare", n: 2, per: "pot", scaled: true }]);
   });
 
   // Regression (the first-timer, T7 r3, 2026-12-12): with a hand of six at 1440 by 900, the Loud chip left Megaphone a 49
@@ -629,16 +633,20 @@ describe("the fight page", () => {
     expect(drawn(pen({}))).not.toContain("data-pen-dense");
   });
 
-  // Regression (the lookers, T7 r2, 2026-12-11): with the pointer left on the disc after END TURN, its tooltip stood over
-  // the thing being caged and the plates through the things' turn.
-  it("gives the play disc no tooltip while the press plays out, and its forecast while the turn is the player's", () => {
-    const store = storeOf(example());
-    const disc = (quiet: boolean) =>
-      renderToStaticMarkup(
-        createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(PlayDisc, { pressKey: null, plan: null, line: "Ends your turn.", disc: { x: 0, y: 0, w: 60, h: 60 }, label: { x: 0, y: 64, w: 118, h: 30 }, quiet })),
-      );
-    expect(tagsWith(disc(false), { "data-control": CONTROL.endTurn })[0]).toContain("data-tip=");
-    expect(tagsWith(disc(true), { "data-control": CONTROL.endTurn })[0]).not.toContain("data-tip=");
+  // Regression (the looker-rules, T7 r5, 2026-12-12): under the Ceiling, with the pen short, the switch said "Door stays
+  // open" and the disc's forecast was titled "End turn: hold the door", and the forecast did not say what walks out.
+  it("titles the play disc with the door as its switch says it, and says what a short pen does and what walks out", () => {
+    const t = engine.observe(example()).turn!;
+    const plan = t.plans[t.door]!;
+    expect(discTitle(null)).toBe("End turn");
+    expect(discTitle({ ...t, menu: ["hold", "shut"] })).toBe(plan.name);
+    expect(discTitle({ ...t, door: "hold", menu: ["hold"], plans: { ...t.plans, hold: { ...plan, bursts: false } }, pen: { ...t.pen, bursts: false } })).toBe("End turn: the door stays open");
+    expect(discTitle({ ...t, door: "hold", menu: ["hold"], plans: { ...t.plans, hold: { ...plan, bursts: true } } })).toBe("End turn: the pen bursts");
+    const short = { ...t.pen, short: true, holds: 2, pushAtPress: 18 };
+    const said = forecastLine({ ...plan, bursts: false, runs: [], held: [], caught: [] }, { ...short, walksOut: true }, () => "Hall Moth");
+    expect(said).toContain("can't hold: a push of 18 against 2 bars");
+    expect(said).toContain("walks out, back down to half its nerve");
+    expect(forecastLine({ ...plan, bursts: false, runs: [], held: [], caught: [] }, { ...short, walksOut: false }, () => "Hall Moth")).not.toContain("walks out");
   });
 
   // Regression (the looker-screen, T7 r3, 2026-12-12): with Surprise! held and the pointer on a guard's figure, both
@@ -666,43 +674,6 @@ describe("the fight page", () => {
       expect(seen).toEqual([true, false]);
     }
     tips.clear();
-  });
-
-  // Regression (all three lookers, T7 r3, 2026-12-12): after a click on END TURN its tooltip stayed open over the rightmost
-  // thing's plate through the things' turn and the next, since the press closed only a tooltip standing inside the disc and
-  // the disc's stands by the pen's plate.
-  it("closes the play disc's tooltip as the press starts, though it stands by the pen's plate, and one still waiting on its hover", () => {
-    const el = (): HTMLElement => ({ isConnected: true, closest: () => null }) as unknown as HTMLElement;
-    const pen = el();
-    const discEl = el();
-    let tip: ReturnType<typeof useTip> | undefined;
-    function Probe() {
-      tip = useTip({ title: "End turn: hold the door", line: "Then they hit you for 6." }, { anchor: () => pen });
-      return null;
-    }
-    renderToStaticMarkup(createElement(Probe));
-    vi.useFakeTimers();
-    try {
-      let x = 1;
-      const hover = () => {
-        tip!.onPointerEnter({ pointerType: "mouse", currentTarget: discEl } as unknown as Parameters<NonNullable<typeof tip>["onPointerEnter"]>[0]);
-        tips.moved({ pointerType: "mouse", clientX: x, clientY: x++ });
-      };
-      // Open, standing by the pen's plate: the press closes it.
-      hover();
-      vi.advanceTimersByTime(TIP_HOVER_MS + 10);
-      expect(tips.get()?.el).toBe(pen);
-      hushDisc(tip!);
-      expect(tips.get()).toBeNull();
-      // Clicked before the hover's delay ran out: the press closes it before it opens.
-      hover();
-      hushDisc(tip!);
-      vi.advanceTimersByTime(TIP_HOVER_MS + 10);
-      expect(tips.get()).toBeNull();
-    } finally {
-      tips.clear();
-      vi.useRealTimers();
-    }
   });
 
   // Regression (the looker-screen, T7 r2, 2026-12-11): a card's forecast stayed on screen after the card was played by a
@@ -762,6 +733,75 @@ describe("the fight page", () => {
     expect(stillPointed(el(false, true))).toBe(true);
     expect(stillPointed(el(false, false))).toBe(false);
     expect(stillPointed(undefined)).toBe(false);
+  });
+
+  // Regression (the first-timer, T7 r5, 2026-12-12): at 1024 by 768 with three things, Duck's "→10" on a plate at 14/10
+  // with its "+4" ran off the plate's edge and read "→1".
+  it("puts a held card's number in the past-nerve chip's place on a plate past its nerve", () => {
+    const o = engine.observe(example());
+    const enc = o.screen.view === "encounter" ? o.screen : null;
+    const e = enc!.enemies[0]!;
+    const line = o.turn!.pen.things.find((x) => x.uid === (e.uid as unknown as number))!;
+    const t = { ...thingShown(e, o.turn!.pen, null), fright: e.maxHp + 4, panic: 4 };
+    const plate = (preview: { readonly fright: number; readonly push: number; readonly runs: null } | null) =>
+      renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeOf(example()) as unknown as Store<GameShape> }, createElement(ThingPlate, { t, rect: { x: 0, y: 0, w: 160, h: 66 }, actionKey: null, preview: preview as never, press: null, says: null, louder: 0, onOver: () => {} })));
+    expect(plate(null)).toContain("data-danger-chip");
+    const held = plate({ fright: e.maxHp, push: line.push, runs: null });
+    expect(held).not.toContain("data-danger-chip");
+    expect(held).toContain(`→${e.maxHp}`);
+  });
+
+  // Regression (the looker-screen, T7 r5, 2026-12-12): in the Tenant's burst the moth's plate held "7/8" with "+3", the
+  // calm's nerve given back with the panic the burst had already taken.
+  it("draws no Fright past its nerve on a thing the replay has given nerve back to", () => {
+    const o = engine.observe(example());
+    const enc = o.screen.view === "encounter" ? o.screen : null;
+    const e = enc!.enemies[0]!;
+    const pen = { ...o.turn!.pen, things: o.turn!.pen.things.map((x) => (x.uid === (e.uid as unknown as number) ? { ...x, panic: 3 } : x)) };
+    const at = (hp: number) => thingShown(e, pen, { enemies: [{ ...e, hp }] } as never);
+    expect([at(4).fright, at(4).panic]).toEqual([e.maxHp - 4, 0]);
+    expect([at(0).fright, at(0).panic]).toEqual([e.maxHp + 3, 3]);
+  });
+
+  // Regression (the looker-screen, T7 r5, 2026-12-12): a held Rat Swarm's bars stood over a third of the swarm, and a held
+  // moth's wings stood outside its bars.
+  it("draws the held door as wide as the thing it holds reaches", () => {
+    for (const k of ["rats", "moth", "chair"] as const) {
+      const enemy = `beast_${k}`;
+      const reach = sizeOf(enemy).reach;
+      expect(heldDoorWidth(200, enemy), k).toBeGreaterThanOrEqual(Math.min(Math.round(200 * 1.4), Math.round(2 * reach * 200)));
+    }
+    expect(heldDoorWidth(200, "beast_rats")).toBeGreaterThan(Math.round(200 * 0.72));
+  });
+
+  // Regression (gfx:input tip-open at 1024 by 768, T7 r5, 2026-12-12): the sixth card dealt re-laid the row under a still
+  // pointer, so a card slid in under it, and the hover stayed with the card that had stood there.
+  it("lays the hand's row, while a turn's hand is dealt, for the hand it is dealt to", () => {
+    const o = engine.observe(example());
+    const enc = o.screen.view === "encounter" ? o.screen : null;
+    expect(dealtTo(o, enc!.turn)).toBe(enc!.hand.length);
+    expect(dealtTo(o, enc!.turn + 1)).toBe(0);
+    expect(dealtTo(null, 1)).toBe(0);
+  });
+
+  // Regression (the looker-screen, T7 r5, 2026-12-12): Steel Bars, dealt under where the plan's stop had been, stood raised
+  // with its forecast after the pointer moved away twice: its enter came, and its leave never did.
+  it("reads a pointed card again at each move of the pointer, and ends the pointing once the pointer is off it", () => {
+    const win = new EventTarget();
+    let over = true;
+    let cleared = 0;
+    const queued: (() => void)[] = [];
+    const stop = watchPointed(win, () => over, () => cleared++, (f) => (queued.push(f), () => void queued.splice(queued.indexOf(f), 1)));
+    win.dispatchEvent(new Event("pointermove"));
+    queued.splice(0).forEach((f) => f());
+    expect(cleared).toBe(0);
+    over = false;
+    win.dispatchEvent(new Event("pointermove"));
+    queued.splice(0).forEach((f) => f());
+    expect(cleared).toBe(1);
+    stop();
+    win.dispatchEvent(new Event("pointermove"));
+    expect(queued).toEqual([]);
   });
 
   // Regression (the first-timer, T7 r2, 2026-12-11): with a thing held in the pen, every loose thing took a Fright at the
@@ -889,6 +929,29 @@ describe("the fight page", () => {
     expect(dareSaid({ won: [], lost: [], owed: [7] })).toEqual(["Clearing the room loses the dare: a forfeit of 7 health is owed at your next fight."]);
     expect(dareSaid({ won: [], lost: [7, 10], owed: [] }, true)).toEqual(["You lose two dares: forfeits of 7 and 10 health land at the start of your next turn. The Stunt Mat takes the first."]);
     expect(dareSaid({ won: [10], lost: [], owed: [] })).toEqual(["You win the dare: 10 prize money."]);
+  });
+
+  // Regression (the looker-rules and the first-timer, T7 r5, 2026-12-12): with the Stunt Mat held the chip said "You lose
+  // 7 health" and the forecast "a forfeit of 7 health is owed at your next fight"; on the run's last fight it named a
+  // next fight that does not exist.
+  // Regression (the looker-rules, T7 r5, 2026-12-12): a press that shut the door on two moths met I Bet I Can, and the
+  // forecast said nothing of the dare.
+  it("says a press meets an open dare due next turn when the door it shuts catches as many as the bet", () => {
+    const d = { bet: 2, forfeit: 7, pays: 10, turns: 1, met: false };
+    expect(metSaid([d], "gold", { caught: [1, 2], clears: false })).toBe("That meets the dare: you get 10 prize money at the end of next turn.");
+    expect(metSaid([d], "gold", { caught: [1], clears: false })).toBeNull();
+    expect(metSaid([{ ...d, met: true }], "gold", { caught: [1, 2], clears: false })).toBeNull();
+    expect(metSaid([{ ...d, turns: 0 }], "gold", { caught: [1, 2], clears: false })).toBeNull();
+    expect(metSaid([d], "gold", { caught: [1, 2], clears: true })).toBeNull();
+  });
+
+  it("says what a forfeit costs as the rules land it: the Stunt Mat takes the first each fight, and the last fight owes none", () => {
+    expect(dareSaid({ won: [], lost: [], owed: [7] }, false, { matHeld: true, ahead: true })).toEqual(["Clearing the room loses the dare: a forfeit of 7 health is owed at your next fight. The Stunt Mat takes the first."]);
+    expect(dareSaid({ won: [], lost: [], owed: [7] }, false, { matHeld: false, ahead: false })).toEqual(["Clearing the room loses the dare, but the run ends with this fight, so no forfeit is paid."]);
+    const d = { bet: 2, forfeit: 7, pays: 10, turns: 1, met: false };
+    expect(dareLine(d, "gold", 1, true).line).toMatch(/The Stunt Mat takes the first forfeit each fight\.$/);
+    expect(dareLine(d, "gold", 2, false).line).toMatch(/The Stunt Mat takes the first forfeit each fight\.$/);
+    expect(dareLine(d, "gold", 2, null).line).not.toContain("Stunt Mat");
   });
 
   // Regression (the looker-rules, T7 r3, 2026-12-12): with nothing in the pen the disc was named "End turn: hold the
@@ -1116,6 +1179,15 @@ describe("the fight page", () => {
       const name = small.split(`data-label-of="${g}"`)[1]!.split(">")[1]!.split("<")[0]!;
       expect([g, name.split(" ").length, name.length <= 7]).toEqual([g, 1, true]);
     }
+    // Regression (the looker-screen, T7 r5, 2026-12-12): the chips of a narrow hand card (Frighten, Loud, bars, Block) had
+    // no names: a hand of eight at 1024 by 768 under NAMES.
+    const six = storeOf(enter("moths", EXAMPLE_SEED, [...STARTER, "last_to_leave", "bet_i_can"]));
+    six.setSettings({ labels: true });
+    const narrow = renderToStaticMarkup(createElement(StoreContext.Provider, { value: six as unknown as Store<GameShape> }, createElement(Page, { box: boxAt(1024, 768) })));
+    const cards = narrow.split("data-narrow-card=").slice(1).join("");
+    expect(cards.length).toBeGreaterThan(0);
+    const inHand = new Set([...cards.matchAll(/data-label-of="([a-z-]+)"/g)].map((m) => m[1]!));
+    for (const g of ["loud", "scare", "bars"]) expect(inHand.has(g), `${g} named in the hand`).toBe(true);
   });
 
   // Regression (the looker-rules, T7 r1 p1, 2026-12-11): a burst coming, the push past the bars and a thing's panic were

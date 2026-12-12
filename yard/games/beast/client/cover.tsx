@@ -11,9 +11,21 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { CHALK, DiscFace } from "./pen.tsx";
 import type { Shape } from "./shape.tsx";
 import { ART, HERO_ART } from "./shape.tsx";
+
+/**
+ * Each control's tooltip, as the shell's title page says them (B5.4-tip-every-control, LN160). Regression
+ * (screen.tip-every-control, T7 r5, 2026-12-12): the cover's NEW RUN and SETTINGS anchored none.
+ */
+export const COVER_TIPS = {
+  continue: { title: "Continue", line: "Go back to your saved run, where you left it." },
+  newRun: { title: "New run", line: "Choose how hard, then start a run from the beginning." },
+  settings: SETTINGS_TIP,
+} as const;
 
 /** The cover's tagline, in his chalk (packet section 2: "*Like & shut the door* in his chalk"; LN17, 2026-12-10). */
 export const COVER_LINE = "Like & shut the door";
@@ -66,29 +78,29 @@ export function Cover(props: ViewProps<Shape>) {
             CONTINUE was the small button, so the plain press threw the run away for a new-run page. */}
         <div style={{ display: "flex", alignItems: "center", gap: 18, marginTop: 4 }}>
           {save.kind === "ok" ? (
-            <button type="button" data-control="continue" data-move-on="continue" onClick={() => props.send({ kind: "continue" })} style={DISC_BUTTON}>
+            <TipButton words={COVER_TIPS.continue} data-control="continue" data-move-on="continue" onClick={() => props.send({ kind: "continue" })} style={DISC_BUTTON}>
               <DiscFace size={76} />
               <span className="display" style={CHIP}>
                 CONTINUE
               </span>
-            </button>
+            </TipButton>
           ) : (
-            <button type="button" data-control="new-run" data-move-on="new-run" onClick={() => props.send({ kind: "newRunPage" })} style={DISC_BUTTON}>
+            <TipButton words={COVER_TIPS.newRun} data-control="new-run" data-move-on="new-run" onClick={() => props.send({ kind: "newRunPage" })} style={DISC_BUTTON}>
               <DiscFace size={76} />
               <span className="display" style={CHIP}>
                 NEW RUN
               </span>
-            </button>
+            </TipButton>
           )}
           <div className="col" style={{ gap: 10, alignItems: "stretch", minWidth: 180 }}>
             {save.kind === "ok" && (
-              <button type="button" data-control="new-run" data-move-on="new-run" onClick={() => props.send({ kind: "newRunPage" })}>
+              <TipButton words={COVER_TIPS.newRun} data-control="new-run" data-move-on="new-run" onClick={() => props.send({ kind: "newRunPage" })}>
                 NEW RUN
-              </button>
+              </TipButton>
             )}
-            <button type="button" data-control="settings" onClick={() => props.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
+            <TipButton words={COVER_TIPS.settings} data-control="settings" onClick={() => props.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
               SETTINGS
-            </button>
+            </TipButton>
           </div>
         </div>
         {save.kind === "stale" && (

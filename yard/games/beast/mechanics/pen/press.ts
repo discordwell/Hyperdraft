@@ -75,22 +75,35 @@ export function burstPen(pen: PenState, port: PressPort, t: PenTuning): number[]
   const out = pen.inside.map((u) => viewOf(port, u));
   // A save from before S21 has no count: its fight had burst no more than the rules then told it.
   pen.bursts = (pen.bursts ?? 0) + 1;
+  // The burst is told before what it does to each thing: its calm, then its riled hit (the looker-screen, T7 r5,
+  // 2026-12-12: "Hall Moth mends 4, to 4." came before "The pen bursts").
+  port.emit("burst", out.length);
   for (const x of out) {
-    const k = key(x.uid);
-    const left = x.nerve - x.fright + panicOf(pen, x.uid);
-    delete pen.took[k];
-    if (t.burst !== "stays") delete pen.past[k];
-    if (t.burst === "half" || t.burst === "braver") {
-      const calm = x.nerve - idiv(x.nerve, t.burst === "half" ? 2 : 4);
-      if (left < calm) port.restoreNerve(x.uid, calm);
-    }
+    letOut(pen, port, t, x);
     port.rile(x.uid, pen.bursts);
     if (!pen.riled.includes(x.uid)) pen.riled.push(x.uid);
   }
   pen.bars = 0;
   pen.inside = [];
-  port.emit("burst", out.length);
   return out.map((x) => x.uid);
+}
+
+/**
+ * A thing let out of the pen, by a burst or by a walk under the Ceiling: its share of the prize and (but under `stays`)
+ * its panic gone, and under `half` (or `braver`) its Fright down to half (a quarter) of its nerve, so it never runs back
+ * in from Fright that had already landed (LN156 (1)). Regression (looker-rules and the first-timer, T7 r5, 2026-12-12):
+ * under the Ceiling a moth 10 past its nerve walked out with its Fright kept and ran back in at the next press, the
+ * relapse LN156 took off the burst (Loud-first player, Hard starter and the Ceiling: 1,355 relapses in 525 fights).
+ */
+function letOut(pen: PenState, port: PressPort, t: PenTuning, x: ThingView): void {
+  const k = key(x.uid);
+  const left = x.nerve - x.fright + panicOf(pen, x.uid);
+  delete pen.took[k];
+  if (t.burst !== "stays") delete pen.past[k];
+  if (t.burst === "half" || t.burst === "braver") {
+    const calm = x.nerve - idiv(x.nerve, t.burst === "half" ? 2 : 4);
+    if (left < calm) port.restoreNerve(x.uid, calm);
+  }
 }
 
 /** A thing goes into the pen: the pot's share taken (its last nerve lowered through the port), its event emitted. */
@@ -214,7 +227,7 @@ export const press: PressFn = (pen, door, port, t, r) => {
  * thing takes its class's rattle off the bars, and a day is chalked for each bar taken (`rattled`, `chalked`). With
  * `pen.still` nothing rattles, and `still` clears. In the count-up variant the days' bars are not the rattle's to take.
  * The One with the High Ceiling: a pen short of its push rattles twice as hard, and once the rattle has taken its last
- * bar, or a short pen has none left to take, everything in it walks out with its Fright kept, neither riled nor calmer.
+ * bar, or a short pen has none left to take, everything in it walks out, not riled, calmed as a burst's are (`letOut`).
  */
 export function rattle(pen: PenState, port: PressPort, t: PenTuning, r: PressRules): void {
   if (pen.still) {
@@ -243,7 +256,7 @@ export function rattle(pen: PenState, port: PressPort, t: PenTuning, r: PressRul
   // finding 1: it held for ever, rattling nothing).
   if (r.ceiling && pen.bars === 0 && (chalked > 0 || short)) {
     port.emit("walked", pen.inside.length);
-    for (const u of pen.inside) delete pen.took[key(u)];
+    for (const u of pen.inside) letOut(pen, port, t, viewOf(port, u));
     pen.inside = [];
   }
 }

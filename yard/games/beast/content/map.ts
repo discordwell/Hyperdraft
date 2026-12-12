@@ -106,7 +106,10 @@ export const PLAN: MapRules = {
     // The spine's rooms, each one stop every path runs through: the cold open, the middle room, the last guard post.
     open: { does: { does: "fight", tier: "normal", cases: casesOf("open") }, word: "Fight", weight: 0 },
     middle: { does: { does: "fight", tier: "normal", cases: casesOf("middle") }, word: "Fight", weight: 0, named: true },
-    post: { does: { does: "fight", tier: "normal", cases: casesOf("post") }, word: "Guard post", weight: 0, named: true },
+    // Worded as its mark is (the fight's cross), its room named in the line ("Cell Nine"). Regression (the looker-rules,
+    // T7 r5, 2026-12-12): room 10a was titled "Guard post" under the fight's cross, a word the key does not have (ask
+    // T7-post-word).
+    post: { does: { does: "fight", tier: "normal", cases: casesOf("post") }, word: "Fight", weight: 0, named: true },
   },
   last: { word: "Boss" },
   unknown: "Unknown",

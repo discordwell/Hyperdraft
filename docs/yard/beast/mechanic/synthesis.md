@@ -609,6 +609,11 @@ multiplier that is not an act's content.
   > as hard and keeps its moves (event `short`), and a short pen with no bar left walks out at the rattle though the
   > rattle took none. Held, a short pen cost every thing in it every move with no bars up, so the Counting Man never
   > acted and bars stopped mattering (T5 r2, looker-rules finding 1).
+  >
+  > **As built (T7 r5).** What walks out is let out as a burst lets things out (`PenTuning.burst`, `half`): its panic
+  > gone and its Fright back down to half its nerve, not riled. With its Fright kept, a thing past its nerve ran back in
+  > at the next press, the relapse LN156 took off the burst: the Loud-first player with the Hard starter and the
+  > trophy, every fight of the pack on 21 seeds, read 1,355 relapses in 525 fights before, and none after.
 - *Indoor Voice*: his first card each turn is quiet; his last is one louder.
 - *The Old Padlock*: the first door shut each fight leaves its bars standing.
 

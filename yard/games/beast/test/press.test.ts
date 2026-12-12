@@ -487,7 +487,9 @@ describe("the press's other rules", () => {
 });
 
 describe("the trophies that change the press (synthesis 7.3)", () => {
-  it("The One with the High Ceiling: a short pen never bursts and cannot be shut; what is in it keeps its move, rattles twice as hard, and walks out at its nerve once the last bar goes", () => {
+  // Regression (looker-rules and the first-timer, T7 r5, 2026-12-12): what walked out kept its Fright, 1 past its nerve
+  // here, so it ran back in at the next press: the relapse LN156 took off the burst.
+  it("The One with the High Ceiling: a short pen never bursts and cannot be shut; what is in it keeps its move, rattles twice as hard, and walks out back down to half its nerve once the last bar goes", () => {
     const r = rules({ ceiling: true });
     const room = fakeRoom(penWith({ bars: 5 }), [{ nerve: 8, strain: 6, fright: 9, cls: "euclid" }]);
     const first = press(room.pen, "shut", room.port, T, r);
@@ -500,7 +502,7 @@ describe("the trophies that change the press (synthesis 7.3)", () => {
     room.events.length = 0;
     rattle(room.pen, room.port, T, r);
     expect([room.pen.bars, room.pen.days, room.pen.inside]).toEqual([0, 5, []]);
-    expect([room.fright(1), room.thing(1).riled]).toEqual([9, false]);
+    expect([room.fright(1), room.thing(1).riled]).toEqual([4, false]);
     // The walk-out is told: the narration and the screen hear it (the integrator, 2026-12-10, at unit press's ask).
     expect(room.events).toEqual([{ ev: "rattled", n: 1, foe: 1 }, { ev: "chalked", n: 5 }, { ev: "walked", n: 1 }]);
     // A pen that holds rattles as ever, and shuts.

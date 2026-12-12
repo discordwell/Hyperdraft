@@ -291,31 +291,29 @@ function cameraSpot(win: Rect, ground: number, hero: Placed): Rect {
 
 /**
  * The narrowest a hand card is drawn whole, side by side, before the hand fans: its name and its Loud number still read
- * (the second game's hand cards stood at 96 px at 1024 by 768), and the least gap between two.
+ * (the second game's hand cards stood at 96 px at 1024 by 768).
  */
 export const CARD_WHOLE_LEAST = 96;
 const CARD_GAP_LEAST = 4;
 /**
- * The most cards laid side by side smaller than a card's size: a hand's names are words at rest, and the fight's word
- * budget (the owner's, `screen.words-at-rest-fight`) holds seven names beside the screen's own words, not nine (the
- * frame `fight-hand-9` at 1440 by 900 read over it). A larger hand fans, its names behind the peek.
+ * The most names a hand shows at rest: a hand's names are words at rest, and the fight's word budget (the owner's,
+ * `screen.words-at-rest-fight`, L108) holds seven names beside the screen's own words, not nine (the frame `fight-hand-9`
+ * read 33 words at 1280 to 2560 with nine named). A larger hand fans by nameless spines, its names behind the peek.
  */
 export const HAND_WHOLE_MOST = 7;
 
 /**
- * The hand's slots in a row `room` wide: a card's size side by side while that fits; else each card as wide as lays them
- * all side by side, down to `CARD_WHOLE_LEAST`; only past that a fan of spines (ui/hand.ts), bottoms on one line.
- * Regression (the lookers, T7 r1 p1, 2026-12-11): at 1024 by 768 a hand of six fanned with 98 px of each card in sight and
- * drew five of them as spines with no name, so the hand was read by hovering each card.
+ * The hand's slots in a row `room` wide, by the shell's rule (ui/hand.ts `handRow`; LN160): a card's size side by side
+ * while that fits; else smaller, down to `CARD_WHOLE_LEAST`, for a hand of `HAND_WHOLE_MOST` or fewer; else a fan, bottoms
+ * on one line. Regression (the lookers, T7 r1 p1, 2026-12-11): at 1024 by 768 a hand of six fanned with 98 px of each
+ * card in sight and drew five of them as spines with no name, so the hand was read by hovering each card.
  */
 export function handSlots(count: number, room: number): readonly HandSlot[] {
-  const k = Math.max(count, SLOTS, 1);
-  const whole = k === 1 || (room - SLOT.w) / (k - 1) >= SLOT.w;
-  const w = Math.min(SLOT.w, Math.floor((room - (k - 1) * CARD_GAP_LEAST) / k));
-  if (whole || w < CARD_WHOLE_LEAST || k > HAND_WHOLE_MOST) return handRow(count, room, SLOT, SLOT.gap, SLOTS);
-  const card = { w, h: Math.round((SLOT.h * w) / SLOT.w) };
-  return handRow(count, room, card, CARD_GAP_LEAST, SLOTS).map((r) => ({ ...r, y: r.y + SLOT.h - card.h }));
+  return handRow(count, room, SLOT, SLOT.gap, SLOTS, { wholeLeast: CARD_WHOLE_LEAST, wholeMost: HAND_WHOLE_MOST });
 }
+
+/** Whether a hand of `count` shows its spines' names where the fan leaves them in sight: not past `HAND_WHOLE_MOST` (L108). */
+export const spinesNamed = (count: number): boolean => count <= HAND_WHOLE_MOST;
 
 /**
  * The hand's slots with the cards in them (`filled`, by slot): a fanned card whose right-hand neighbours have been played
@@ -527,25 +525,47 @@ export function cardGlyph(o: Pick<Observation, "run"> | null, c: Pick<CardFaceVi
 const NUMBER_GLYPH: Readonly<Record<string, GlyphName>> = { scare: "scare", bars: "bars", days: "days", pot: "pot", hype: "hype", block: "block", draw: "draw" };
 
 /**
- * What a card does, as the glyphs and numbers its rules print (at most two, in its rules' order): a narrow hand face has
- * no room for its rules, so it shows these. A scaler's count (bars for each thing in the pen) and its Loud number (drawn
- * apart) are not among them. Regression (the first-timer, T7 r3, 2026-12-12): at 1024 by 768 a hand of six showed each
+ * What a card does, as the glyphs and numbers its rules print (at most three, in its rules' order): a narrow hand face
+ * has no room for its rules, so it shows these. A scaler's number is said for each of what it counts (`CardNumber.per`);
+ * its Loud number is drawn apart. Regression (the first-timer, T7 r3, 2026-12-12): at 1024 by 768 a hand of six showed each
  * card's name, glyph and Loud chip and nothing else, so Put Up Bars and Lean on It wore one bars glyph and neither said
  * how many, and Lean on It's 5 Block showed nowhere.
  */
-export function cardNumbers(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, "card" | "tier">): readonly { readonly glyph: GlyphName; readonly n: number }[] {
+export function cardNumbers(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, "card" | "tier">): readonly CardNumber[] {
   const def = defOf(o, c.card as string);
   if (def === null || def.type === "junk") return [];
   const face = c.tier > 0 ? def.upgraded : def.base;
   return face.effect
-    .flatMap((op) => {
+    .flatMap((op): CardNumber[] => {
       const key = op.op === "mech" ? (op.id === PEN_ID ? String(op.ev) : "") : op.op;
       const n = op.op === "block" ? (op as { readonly amount: number }).amount : (op as { readonly n?: unknown }).n;
+      if (typeof n !== "number" || n <= 0) return [];
       const glyph = NUMBER_GLYPH[key];
-      return glyph === undefined || typeof n !== "number" || n <= 0 ? [] : [{ glyph, n }];
+      if (glyph !== undefined) return [{ glyph, n }];
+      const scaled = SCALED_GLYPH[key];
+      return scaled === undefined ? [] : [{ glyph: scaled.glyph, n, ...(scaled.per === undefined ? {} : { per: scaled.per }), scaled: true }];
     })
-    .slice(0, 2);
+    .slice(0, 3);
 }
+
+/**
+ * A number a narrow face shows: its glyph and number; a scaler's number is so much for each of what it counts (`per`,
+ * drawn "2×" and the glyph of what it counts). Regression (the looker-screen, T7 r5, 2026-12-12): A Week Goes By showed
+ * its bars and Block but not its days, and Head Count and You Haven't Heard the Prize! showed nothing.
+ */
+export type CardNumber = { readonly glyph: GlyphName; readonly n: number; readonly per?: GlyphName; readonly scaled?: boolean };
+
+/** A scaler's operation: what it makes, and the glyph of what it counts, where the game draws one. */
+const SCALED_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly per?: GlyphName }>> = {
+  barsByHeld: { glyph: "bars", per: "held" },
+  barsByHype: { glyph: "bars", per: "hype" },
+  barsByKinds: { glyph: "bars" },
+  drawByHeld: { glyph: "draw", per: "held" },
+  frightByDays: { glyph: "scare", per: "days" },
+  frightByHype: { glyph: "scare", per: "hype" },
+  frightByPot: { glyph: "scare", per: "pot" },
+  frightByStatuses: { glyph: "scare" },
+};
 
 /** A dare card's bet: the head count its dare operation bets on, or null for a card that takes no dare. */
 export function betOf(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, "card" | "tier">): number | null {
@@ -587,9 +607,10 @@ const LOUD_TITLE_ROOM = 71;
  * its glyph. An offered card (no uid) takes the one given. `o` is the observation the card is shown in, for the run's
  * tuning.
  */
-export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number = c.uid ?? 0, o: Pick<Observation, "run"> | null = null): CardFace {
+export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number = c.uid ?? 0, o: Pick<Observation, "run"> | null = null): BeastFace {
   const { word, plus } = c.tierMark;
   const title = word !== null ? cardLabel(c) : `${c.name}${"+".repeat(Math.max(0, plus - 1))}`;
+  const loud = loudNumber(o, c);
   return {
     uid,
     title,
@@ -598,10 +619,22 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
     rarity: c.rarity,
     art: look.cardArt(c.card as string),
     glyph: cardGlyph(o, c),
-    cost: title.length > LOUD_TITLE_MOST ? null : loudNumber(o, c),
+    cost: title.length > LOUD_TITLE_MOST ? null : loud,
+    loud,
     upgraded: plus > 0,
   };
 }
+
+/**
+ * A face with its Loud number kept beside the cost slot (`loud`): a face whose title or width leaves its chip no room
+ * beside the title draws the chip off the title (fight.tsx `LoudOver`), never none. Regression (the looker-screen, T7 r5,
+ * 2026-12-12): You Haven't Heard the Prize! is Loud 1 and wore no Loud chip anywhere, and on the Read page at 1024 by 768
+ * no card wore one.
+ */
+export type BeastFace = CardFace & { readonly loud: number | null };
+
+/** The face its Loud chip is drawn from: its Loud number in the cost slot, wherever the chip stands. */
+export const loudFace = (f: CardFace): CardFace => ({ ...f, cost: (f as Partial<BeastFace>).loud ?? f.cost });
 
 // ---- a thing's plate, its statuses and its intent --------------------------------------------------------------------------
 
@@ -752,8 +785,11 @@ export function thingShown(e: EnemyView, pen: PenShown | null, v: Presented | nu
   const line = lineOf(pen, uid);
   const now = v?.enemies.find((x) => x.uid === e.uid);
   const nerve = line?.nerve ?? e.maxHp;
-  const panic = line?.panic ?? 0;
   const hp = now?.hp ?? e.hp;
+  // Fright past its nerve is only ever on a thing at its nerve (its nerve left 0): a replay that has folded a burst's calm
+  // (its nerve given back) shows none. Regression (the looker-screen, T7 r5, 2026-12-12): in the Tenant's burst the moth's
+  // plate held "7/8" with "+3" for 2.2 s, the calm's nerve with the panic the burst had already taken, then "4/8".
+  const panic = hp > 0 ? 0 : (line?.panic ?? 0);
   const fright = now === undefined ? (line?.fright ?? nerve - hp) : nerve - hp + panic;
   return {
     uid,

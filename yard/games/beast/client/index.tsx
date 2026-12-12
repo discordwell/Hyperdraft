@@ -76,6 +76,13 @@ export const words: GameWords = {
     kind: "Things with the same name are one kind.",
     status: "A chip under a thing, like Shaken or Riled.",
   },
+  // What each kind of card means, by the word its face shows (table.tsx KIND_WORD): its kind tag's tooltip (LN160, ask
+  // T7-kind-tip; the first-timer, T7 r1 p1: the tag's tooltip said the card's name again).
+  kinds: {
+    scare: "A card that frightens things.",
+    skill: "A card that does something else: bars, Block, cards or Hype.",
+    junk: "It takes a place in your hand and can't be played.",
+  },
 };
 
 /**

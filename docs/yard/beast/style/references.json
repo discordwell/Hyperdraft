@@ -9022,16 +9022,6 @@
      "file": "art-runs/yard-beast/style/gloss/screens/8-one-beyond-the-run.2560x1440.png",
      "sha256": "58c3fb30bd8e594bd32c6d04154751495bd48365e1fdf34bdfc6201fc773dcc8",
      "strong": 0.403
-    },
-    {
-     "file": "art-runs/yard-beast/style/gloss/scenes/the-Act-1-close.1024x768.png",
-     "sha256": "d9ac39c0fad13d1a64fb3cbad6305e594d4fb3815b428a1b3c942bf82e7ce228",
-     "strong": 0.5076
-    },
-    {
-     "file": "art-runs/yard-beast/style/gloss/scenes/the-Act-1-close.2560x1440.png",
-     "sha256": "7cca51b41c838c6cd87d9412ab1a3c88a102baa09a2a20f8ca808bbcdc488bc8",
-     "strong": 0.4495
     }
    ],
    "strong": 0.2814

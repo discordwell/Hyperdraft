@@ -103,6 +103,13 @@ const frame: Frame = {
 
 /** Who is watching: the staff in the shelters. A joke's own number; it never moves with danger (packet, section 2). */
 export const WATCHING = 214;
+/**
+ * More of the staff tune in for each thing he has caged: the count climbs with the run, so the video reads as one being
+ * watched (LN26). Regression (the looker-screen, T7 r5, 2026-12-12): the views stood at 214 the whole run.
+ */
+export const WATCHING_PER_CAGED = 37;
+/** Who is watching, by what he has caged this run (null: the engine gives no count, so the first number). */
+export const watching = (caged: number | null): number => WATCHING + WATCHING_PER_CAGED * (caged ?? 0);
 /** The likes: Ruth, his one viewer. */
 export const LIKES = 1;
 
@@ -131,7 +138,7 @@ function items(o: Observation): readonly DressItem[] {
   const caged = inCellsOf(o);
   const item = (glyph: GlyphName, n: number, word: string): DressItem => ({ glyph, n, word });
   return [
-    item("watching", WATCHING, ""),
+    item("watching", watching(caged), ""),
     item("liked", LIKES, ""),
     ...(caged === null ? [] : [{ ...item("subscribed", caged, "subscribed"), field: IN_CELLS_FIELD }]),
   ];

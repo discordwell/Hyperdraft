@@ -90,11 +90,24 @@ export function behindCount(g: Game, o: Observation | null): number | null {
 }
 
 /**
- * The run bar's tip on the hard rooms walked past: what got out of them waits further on while the run goes on, and is
- * only said to have got out once it is over. Regression (the looker-screen, T7 r4, 2026-12-12): the won ending's bar
- * still said it "is waiting further on".
+ * Whether the run has a fight after the one it is at or has just won: not over, and not at or past the last act's last
+ * fight (its stop taken). Regression (the looker-rules, T7 r5, 2026-12-12): on the Counting Man's fight and its ending the
+ * bar still said what got out "is waiting further on", and a forfeit lost there was "owed at your next fight".
  */
-export function behindTip(n: number, o: Pick<Observation, "screen"> | null): { readonly title: string; readonly line: string } {
+export function moreAhead(g: Game, o: Pick<Observation, "screen" | "run"> | null): boolean {
+  if (o === null || o.screen.view === "over") return false;
+  const lastAct = Math.max(...g.content.acts.map((a) => a.act));
+  if (o.run.act < lastAct) return true;
+  const map = o.run.map;
+  return map === undefined || map.stops.some((s) => s.kind === LAST_STOP && s.been !== "taken");
+}
+
+/**
+ * The run bar's tip on the hard rooms walked past: what got out of them waits further on while the run has a fight to
+ * come (`moreAhead`), and is only said to have got out after that. Regression (the looker-screen, T7 r4, 2026-12-12): the
+ * won ending's bar still said it "is waiting further on".
+ */
+export function behindTip(n: number, ahead: boolean): { readonly title: string; readonly line: string } {
   const what = `What was in ${n === 1 ? "it" : "them"} got out`;
-  return { title: `Hard rooms walked past: ${n}`, line: o?.screen.view === "over" ? `${what}.` : `${what}, and is waiting further on.` };
+  return { title: `Hard rooms walked past: ${n}`, line: ahead ? `${what}, and is waiting further on.` : `${what}.` };
 }
