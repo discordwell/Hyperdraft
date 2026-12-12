@@ -401,3 +401,41 @@ every one of Ashworth's weapons in every run, and the house still costs it a fig
   fight in the trace runs to the 100-turn fence any more (the expert's stalled item is won in 520 actions). The long
   fights were the cause; the slowest rungs' whole runs are what is left. On 3 workers the work is about 540 s with a
   358 s item in it, so the 600 s test passes only on a quiet machine.
+
+## Where Act 3 stands on Hard (the result)
+
+- **The reference opens the beat it can win.** Two defects of the leaf fixed with behaviour tests: a beat's onOpen
+  arrivals priced on the track and a filled step worth 40 (was 14); the player's Bleeding priced by what it will still
+  take. The house is cracked through its steps in every fight the reference wins (19 of 19 on confirm; 41 of 42 on the
+  dev boards), the Mirrors in 7.5 turns (all), HT's Regular Graves board ends.
+- **What repeats costs more (rule 182, the first game's form):** a return in a row with no step filled brings 2 more Grit
+  and half again the health; a fill resets it. The reference never meets it; a player who farms the returns meets it
+  within a few, and even the old leaf then cracks every fight it used to pass by returns or cut.
+- **A last boss that threatens:** the glass cuts (4 Bleeding every other turn of the rite). On confirm the house kills
+  26.9% of the decks that reach it (band 24%), all of them come in under 23 HP, is 7 of Act 3's 8 deaths, lasts 9.2 turns
+  when won (band 9 to 10) and costs 20.5 HP (median 14); every form costs a built deck 19 to 30 HP on the dev boards, the
+  every-elite kit 22.5, the worst kit 23.2; content.boss-threatens passes on the forms the runs met (16.4% idle, line
+  25%).
+- **Act 3's enemies a fifth more health:** Act 3's ordinary fights take the won runs longer than Act 2's (4.51 turns
+  against 4.37) and Act 3 survival is 70.4% (was 89.7%).
+- **The run on Hard:** 47.5% won on confirm[0..40) (was 65.0%: -17.5 points [-34.5, -0.5]), inside the band.
+
+## Open, worst first
+
+1. **The trace gate test still times out under load** (600.4 s at 600, 3 workers, load 22 to 65); the work is about
+   540 s on 3 quiet threads with one 358 s item (the newcomer's Regular 1063017, now a won run). Run again alone when the
+   machine allows; if it still does not fit, the slowest rungs' whole runs are the items to look at, not fights.
+2. **The weaker rungs moved with the leaf** (38 of 40 trace runs, Act 1 results of the careless and newcomer rungs
+   among them): `skill.ladder` and F2's "every rung beats the one below" are not re-read here (the whole-run step).
+3. **The run policy is still fitted on Act 1** (the read's step 3): the confirm read is on the shipped table for both
+   arms; this step makes health before the house worth more, so the refit's rest weight may move the run's rate.
+4. **Act 3's elites are cheap for a built deck:** 7.5 HP mean (median 7) against the elite band's 14 to 21, no death in
+   71; the Choir 6.6, Every Death 8.2, the Mirrors 8.0. Graves was held as the read asked. If the whole run must harden
+   more, the elites' hits are the lever (Act 2's elites read the same way).
+5. **Ashworth acts once or twice** (rule 54 and a built deck's burst); the house's threat is the glass and the rite's
+   window. His cycle past its first actions and his Reflection are rarely met. A design question for the owner if he
+   wants Ashworth himself to land blows.
+6. **Not run here:** `fights.every-fight-ends` and `content.boss-threatens` as the harness checks (hours each on this
+   game; read here with their own functions on this step's boards), `bold.goes-off` (the ratchet), Regular.
+7. **For the maintainer:** `tools/words/bible.ts` appended two lines already in `games/four-dollars/bible/told.ts`
+   (Dunne's and Hale's) though no scene's words changed; not kept.
