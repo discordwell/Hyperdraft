@@ -4570,6 +4570,34 @@
     "proposed": []
   },
   {
+    "id": "B5.21-one-way-board",
+    "date": "2026-12-11",
+    "quote": "a whole selection screen at the beginning (fine with multiple games but I can't play block world yet)",
+    "rule": "The run's own board, read through the engine with no page, offers no day with one way on and nothing else: such a day goes straight on to its fight, as a boss's day does, or keeps another way open.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "content.board-ways"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.24-harder-offered",
+    "date": "2026-12-11",
+    "quote": "I don't know what the hard fight is.",
+    "rule": "A harder fight the content has is offered on the run's own board beside a plain way, read through the engine with no page, so a player can choose it before the screens draw it.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "content.board-ways"
+    },
+    "proposed": []
+  },
+  {
     "id": "LN110",
     "date": "2026-12-11",
     "quote": "",
