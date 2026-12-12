@@ -12,14 +12,25 @@ import type { ActNo, Difficulty, FindDef, Rarity, RelicRarity } from "../content
 import type { StatusId } from "../statuses.ts";
 import type { EncounterWay } from "../events.ts";
 import type { Sym } from "../symbols.ts";
+import type { Json, MechanicId } from "../mechanic.ts";
 
 /** A label for a deck card in the example, such as "JabA". */
 export type CardLabel = string;
 /** A label for an enemy, such as "R1". */
 export type EnemyLabel = string;
 
-/** A deck card in an example: its label and what it is. */
-export type DeckEntry = { readonly label: CardLabel; readonly card: CardId; readonly upgraded: boolean };
+/**
+ * A deck card in an example: its label and what it is. `tier` is the card's tier where a module reads tiers (X4's
+ * `CardInstance.tier`, as `RunSetup.deck` takes it); absent, the tier a card named with no tier starts at (new-run.ts
+ * `untiered`).
+ */
+export type DeckEntry = { readonly label: CardLabel; readonly card: CardId; readonly upgraded: boolean; readonly tier?: number };
+
+/**
+ * A stated roll of a module's own stream (core `rollIndex` on a key the module names, as delve's noise names
+ * `noise/<encounter>/<turn>`): the key, with `{enc}` in it read as the example's encounter key, and the index it lands on.
+ */
+export type StatedRoll = { readonly key: string; readonly index: number };
 
 /** Stated random picks: which action an actor's pattern picks for a turn (rule 48). */
 export type StatedPick = { readonly actor: "scene" | EnemyLabel; readonly turn: number; readonly action: ActionId };
@@ -50,6 +61,12 @@ export type ExampleSetup = {
   readonly enemies: Readonly<Record<EnemyLabel, number>>;
   /** Rules 189-193: the kit the run holds as the encounter starts, in the order its pieces went in. Absent: none. */
   readonly kit?: readonly FindDef[];
+  /** The act the run is in as the encounter starts (a module keys its run state by `run.act`). Absent: the first. */
+  readonly act?: ActNo;
+  /** Each module's run state as the encounter starts (`run.mech[id]`), by module. Absent: the module's `run.init`. */
+  readonly mech?: Readonly<Record<MechanicId, Json>>;
+  /** Rolls of a module's own streams, stated. A roll not stated is drawn on the seed. */
+  readonly rolls?: readonly StatedRoll[];
 };
 
 export type ExampleAction =
@@ -138,25 +155,77 @@ export type Check =
   | { readonly check: "optional"; readonly is: StepCheck };
 
 /**
+ * A check of a game's modules (mechanic.ts), for a game whose rules live in its modules' state. `expect` only. Kept out
+ * of `Check`, so a reader of the first game's examples (the wiki) still meets every check it words: a module's
+ * examples are `ModuleExample`s.
+ */
+export type MechCheck =
+  /**
+   * What the module shows of its fight state (its `observe(es, s)`, the JSON the observation carries), the value at a
+   * dotted path into it ("blocks.2.stands.name", "level"), compared as JSON. A path that reaches nothing reads null.
+   */
+  | { readonly check: "observed"; readonly id: MechanicId; readonly at: string; readonly is: Json }
+  /**
+   * The module's run state (`run.mech[id]`) at a dotted path ("ore.bluesilver"), compared as JSON: in a fight, or after
+   * it has ended, once its `run.close` has run.
+   */
+  | { readonly check: "carried"; readonly id: MechanicId; readonly at: string; readonly is: Json }
+  /**
+   * The module's public events of the last action, in order (`{ e: "mech", by: id }`), each written `ev:n`, then
+   * `@block` where its `about` names a place, then `/Label` where it names a card: "fire:1@0/Pick", "dug:3@3/Pick".
+   */
+  | { readonly check: "events"; readonly id: MechanicId; readonly are: readonly string[] }
+  /**
+   * What ending the turn on `payload` (each `{label}` read as that card's uid) would fire, in order (core
+   * `payloadForecast`): each fire written `Label@at:tier`, then `x2` for a card's second fire and so on; `["refused"]`
+   * where the defining module refuses the payload.
+   */
+  | { readonly check: "forecast"; readonly payload: string; readonly fires: readonly string[] }
+  /** The defining module's words refusing `payload` (`endTurn.problem`), or null where it takes it. */
+  | { readonly check: "refused"; readonly payload: string; readonly is: string | null }
+  /** A deck card's tier (`CardInstance.tier`). */
+  | { readonly check: "tier"; readonly card: CardLabel; readonly is: number };
+
+/** The module checks, by name: none is a name of `Check`, so a step's check is told by its name. */
+export const MECH_CHECKS: ReadonlySet<MechCheck["check"]> = new Set(["observed", "carried", "events", "forecast", "refused", "tier"]);
+
+/** Whether a step's check is a module check. */
+export function isMechCheck(c: Check | MechCheck): c is MechCheck {
+  return (MECH_CHECKS as ReadonlySet<string>).has(c.check);
+}
+
+/**
+ * An action of a game's modules: an act between fights (`hub`), taken where the run lists it (after a fight won, on the
+ * reward screen), its payload with each `{label}` read as that card's uid. The engine's `{ t: "mech", id, payload }`.
+ */
+export type MechAction = { readonly do: "hub"; readonly id: MechanicId; readonly payload: string };
+
+/**
  * `expect` checks the state after the previous action. `afterEnemyTurn` checks
  * the moment the bible's replay describes after an end of turn: the enemy turn
  * done, the next turn not yet started (Block still up, Drunk not yet dropped).
  * It is read from view.ts: projectView of the state before the last action,
  * folded over that action's events up to the last `turnStart` block.
+ *
+ * `C` and `A` are the further checks and actions a step may hold: none for the first game's examples (`Example`), the
+ * modules' for a `ModuleExample`.
  */
-export type ExampleStep =
-  | { readonly act: ExampleAction }
-  | { readonly expect: readonly Check[] }
+export type ExampleStep<C = never, A = never> =
+  | { readonly act: ExampleAction | A }
+  | { readonly expect: readonly (Check | C)[] }
   | { readonly afterEnemyTurn: readonly Check[] };
 
-export type Example = {
+export type Example<C = never, A = never> = {
   readonly id: string;
   readonly title: string;
-  /** Rule numbers of bible part 1 this example shows. The wiki checks every rule is covered (lint 10). */
+  /** Rule numbers of bible part 1 this example shows. The wiki checks every rule is covered (lint 10). A game whose rules are `rules.json`'s ids names them there and leaves this empty. */
   readonly teaches: readonly number[];
   readonly setup: ExampleSetup;
-  readonly script: readonly ExampleStep[];
+  readonly script: readonly ExampleStep<C, A>[];
 };
+
+/** An example of a game whose rules live in its modules: its checks may read the modules, its actions take their acts. `runExample` runs it. */
+export type ModuleExample = Example<MechCheck, MechAction>;
 
 // ---------------------------------------------------------------------------
 // Run-level examples (rules 96-150): days, leads, rewards, the Fence, Study,
@@ -338,12 +407,17 @@ export type RunExample = {
 /** An example's end of the turn as its payload: the spend form's (engine/turn.ts spendPayload), or the payload with each `{label}` read as its card's uid. */
 export function examplePayload(a: Extract<ExampleAction, { readonly do: "endTurn" }>, uidOf: (label: CardLabel) => CardUid): string {
   if ("spend" in a) return spendPayload(a.spend.map(uidOf), a.optionalFirst);
-  return a.payload
+  return payloadOfLabels(a.payload, uidOf);
+}
+
+/** A module's payload as an example writes it, with each `{label}` in it read as that card's uid. */
+export function payloadOfLabels(payload: string, uidOf: (label: CardLabel) => CardUid): string {
+  return payload
     .split("{")
     .map((part, i) => {
       if (i === 0) return part;
       const close = part.indexOf("}");
-      if (close < 0) throw new Error(`example payload "${a.payload}": a "{" has no "}"`);
+      if (close < 0) throw new Error(`example payload "${payload}": a "{" has no "}"`);
       return `${uidOf(part.slice(0, close))}${part.slice(close + 1)}`;
     })
     .join("");
