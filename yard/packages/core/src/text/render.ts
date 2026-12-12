@@ -161,7 +161,7 @@ function heldNow(tc: TextCtx, effect: Effect): string | null {
   const stopped = unless ? op.then : op.else;
   if (stopped.length === 0) return null;
   const taken = [...effect.slice(0, at), ...(unless ? op.else : op.then), ...effect.slice(at + 1)];
-  const why = capitalize(said.replace(/^(unless|if) /, ""));
+  const why = capitalize(said.slice(unless ? "unless ".length : said.startsWith("if ") ? "if ".length : 0));
   const lands = taken.length === 0 ? "nothing" : clauses(tc, taken);
   return `${lands}. ${why}, which stops “${clauses(tc, stopped)}”`;
 }

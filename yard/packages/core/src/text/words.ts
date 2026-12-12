@@ -198,8 +198,10 @@ export type Words = {
 
 /** More than one of a noun ("relic" "relics", "trophy" "trophies"), as a list names them. */
 export function pluralOf(noun: string): string {
-  if (/[^aeiou]y$/i.test(noun)) return `${noun.slice(0, -1)}ies`;
-  if (/(s|x|z|ch|sh)$/i.test(noun)) return `${noun}es`;
+  const w = noun.toLowerCase();
+  const before = w.at(-2) ?? "";
+  if (w.endsWith("y") && before !== "" && !"aeiou".includes(before)) return `${noun.slice(0, -1)}ies`;
+  if (["s", "x", "z", "ch", "sh"].some((end) => w.endsWith(end))) return `${noun}es`;
   return `${noun}s`;
 }
 
