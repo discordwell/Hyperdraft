@@ -116,6 +116,9 @@ describe('HSGameView', () => {
   it('sends the hero power with no DOM event and no targets', async () => {
     renderView();
     fireEvent.click(screen.getByRole('button', { name: /Fireblast/ }));
+    // At the base the click event rode along as a target and JSON.stringify
+    // threw "Converting circular structure to JSON" before any request.
+    expect(useGameStore.getState().ui.error).toBeNull();
 
     await waitFor(() => expect(bodyOf('/match/m-1/action')).toBeDefined());
     const body = bodyOf('/match/m-1/action');
