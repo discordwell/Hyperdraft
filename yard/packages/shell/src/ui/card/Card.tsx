@@ -223,8 +223,34 @@ export function windowHeight(artW: number, h: number, pad: number, step: number)
  * Whether the words stand inside their box: no taller and no wider. Regression (ask T7-names-width, the second game's
  * slice, 2026-12-11): read by height alone, a glyph and the words touching it, which no line breaks inside, ran 4 to 12 px
  * past the face's edge and passed; with a pixel's slack a laid card's last line stood 2 px past its face at 1920 by 1080.
+ * And by its line boxes, as the checks read them (`wordsPast`).
  */
-const wordsFit = (text: HTMLElement): boolean => text.scrollHeight <= text.clientHeight && text.scrollWidth <= text.clientWidth;
+export const wordsFit = (text: HTMLElement): boolean => text.scrollHeight <= text.clientHeight && text.scrollWidth <= text.clientWidth && wordsPast(text) <= WORDS_PAST_FIT;
+
+/**
+ * The most the words' line boxes may stand past their box for the face to fit, in CSS px. The checks read the same
+ * rects in window px: the input loop's names spec fails a face over 0.5 and `screen.clipping` one at 1 or over, and the
+ * grid's largest window draws a CSS px as 1.6 (2560 by 1440), so 0.3 here is under both at every size of the grid.
+ */
+export const WORDS_PAST_FIT = 0.3;
+
+/**
+ * How far the words' line boxes stand past their box, in CSS px: the measure the checks make (gfx/facts.ts `wordsPast`,
+ * gfx/input/names.spec.ts), divided by the scale the face is drawn at. Regression (asks G2-fit-subpixel and
+ * G2-fit-input, the second game's G2, 2026-12-12): the fit read the whole numbers `scrollHeight` and `clientHeight`
+ * alone, so words 0.83 CSS px past their box passed it, and the check, which reads window px, passed the same face at
+ * 1920 by 1080 (0.99) and failed it at 2560 by 1440 (1.33). 0 where the page lays nothing out.
+ */
+export function wordsPast(text: HTMLElement): number {
+  const range = text.ownerDocument.createRange();
+  if (typeof range.getClientRects !== "function") return 0;
+  range.selectNodeContents(text);
+  const b = text.getBoundingClientRect();
+  const scale = text.offsetHeight > 0 && b.height > 0 ? b.height / text.offsetHeight : 1;
+  let past = 0;
+  for (const x of range.getClientRects()) if (x.width > 0.5 && x.height > 0.5) past = Math.max(past, x.right - b.right, b.left - x.left, x.bottom - b.bottom, b.top - x.top);
+  return past / scale;
+}
 
 /**
  * The largest text size that fits the face's text box, with the picture window whole; past the smallest, the smallest

@@ -1,0 +1,24 @@
+# G2 r1 p0 verifier notes
+
+- start 2026-12-12. Lane: yard-trunk-lanes/words (branch yard/delve/G2). Scratch: yard-trunk-lanes/delve/scratch/G2/r1/p0/verifier.
+- late-notes read at start: 139 rows LN1..LN166 (LN164, LN166 added after launch). G2-placed: LN121, LN158. T7-placed graphics rows read too.
+- read architect, units 1-6, integrator reports. All asks to graphics closed (T4-lr-keeps declined). Gate verdicts at head b63498bef: 20/21 pass, screen.clipping blocks (3 faults at 2560, base had them).
+- made scratch copy repo/ (rsync of lane yard + docs, node_modules symlinked) for deliberate breaks. Baseline suite running.
+- by eye: fight, run, run-elite, rest, reward, boss-keepsakes, ending-summary, credits, ending-lost, fight-peek, piece-opening.
+- F? piece-opening: fixture line "Your pick breaks into a cave..." (narration, story n()) drawn under a WREN speaker tab (fixtures.ts withPiece who: HERO; fight.tsx StageLine always draws by).
+- F? fight-peek: the raised Pick stands over block 4 (the dig face, a drop target) and hides its ore chip.
+- late notes re-read: no new rows since start (LN166 last).
+- baseline client suite on scratch copy: 498 pass + 1 expected fail (2 look.test fails were my symlink of art-runs; finals copied, look.test 39/39).
+- 36 deliberate breaks written (scratch muts.json, mutate.py); running in background -> mut-results.jsonl.
+- rest page: one way on only shows when the forge has an offer (one-way.test, engine straight-on); rests sit at rows 2/5 so one way on is by map rules. Not a finding.
+- breaks so far: M03 (Escape-first), M05 (press elsewhere closes), M06 (no peek over a drawer) survive peek.test+bar.test. Others caught.
+- by eye more: cache frame's heading names the bench's three cards while the page offers a keepsake only; stats drawer in acts 1-2 holds only the bar's own depth (counts wait on asks); acts 2-3 run page upper half is a flat cover (T7-era stand-in, base had it).
+- re-running 8 screen checks into scratch runs-checks (lane read-only).
+- late notes re-read 08:05: still 142 rows, LN166 last.
+- 8 screen checks re-run at b63498befb08 into scratch runs-checks: clipping fails (same 3 faults at 2560), the 7 others pass. Lane tree clean after.
+- breaks M07-M13 caught. Batch 2 (6 breaks: stats row, keepsake fold, keepers shown, ending words, Escape order, null counts) queued after batch 1.
+- G2-relic-none and G2-keepsake-leave are one fault filed twice to the harness.
+- batch 1 done: 36 breaks; survived M03 M05 M06 (peek DOM), M19 (reward card peek emptied), M21 (hand peek side: equivalent, peekAt slides above anyway), M24 (hints not kept on reload), M30 (rest ways-on harder tags: unreachable, rests never precede a harder way), M31 (Wren mark line). Rest caught.
+- batch 2 running.
+- batch 2: 6 of 6 caught. Total 42 breaks, 34 caught, 6 real misses (M03 M05 M06 M19 M24 M31), M21 equivalent, M30 unreachable.
+- report written: run/results/G2/r1/p0/verifier.md. Findings 1-8; open 4 items on asks. Late notes re-read at finish: 142 rows, LN166 last.
