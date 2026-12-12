@@ -15,6 +15,7 @@ import { fires } from "./forecast.ts";
 import { forge, forgePrice, freeOf, harderPay, harderPayWords, harderPays, oreOf } from "./forge.ts";
 import { atPoint, keptRow, withHeld } from "./keepsakes.ts";
 import { KINDS } from "./kinds.ts";
+import { canDig, digsOf } from "./ops/dig.ts";
 import { workedCard, workedRuleWords } from "./ops/edges.ts";
 import { revealed } from "./ops/lights.ts";
 import { reachMeetsWalls, rowTurnStart, saltedNow } from "./ops/row.ts";
@@ -332,7 +333,9 @@ function observe(es: EncSim, s: Json): Json {
   // beside the course raising it as the Work does (`tierAt`). One that does not fit is said to need its blocks, never to
   // be too low a tier.
   const open = face !== null && free[face] === true;
-  const diggers = handOf(es, r.t).filter((h) => h.digs > 0);
+  // The integrator (2026-12-12; P-lode's join 5): a hand card digs as the Work's dig reads it, with the keepsakes held
+  // (Keld's Stamp's Picks dig nothing) and a deep digger's any metal (the Auger).
+  const diggers = handOf(es, r.t).filter((h) => digsOf(h.card, r.data(h.card), es.run.relics) > 0);
   const firstOf = (h: { readonly width: number }) => (face ?? 0) - h.width + 1;
   const fits = (h: { readonly width: number }) => firstOf(h) >= 0 && free.slice(firstOf(h), (face ?? 0) + 1).every((f) => f);
   // T5 r8 F3 (player-model-d: "no digging card in your hand is a high enough tier", and the next Work a Pick laid right
@@ -342,7 +345,7 @@ function observe(es: EncSim, s: Json): Json {
   const lifters = handOf(es, r.t).filter((h) => r.data(h.card).ops.some((o) => o.op === "tier" || o.op === "edgeTier"));
   const digsWith = (h: (typeof diggers)[number], before: readonly { readonly uid: number; readonly at: number }[]): boolean => {
     const [laid, ...rest] = laidCards(es, [{ uid: h.uid, at: firstOf(h) }, ...before], r.t);
-    return reachesSeam(r.t, tierAt(c, laid!, r, rest) ?? h.tier, c.seam.metal);
+    return canDig(laid!.data, tierAt(c, laid!, r, rest) ?? h.tier, r.t, c.seam.metal, digsOf(h.card, laid!.data, es.run.relics));
   };
   /** Each way to lay these lifters, in this order, in the free blocks left of `end`: every start for one, the first that fits for the next. */
   const placings = (cards: readonly (typeof lifters)[number][], end: number): { uid: number; at: number }[][] => {

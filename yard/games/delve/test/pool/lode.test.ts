@@ -5,6 +5,12 @@
 // their words and leaf.
 
 import { describe, expect, it } from "vitest";
+import { observe } from "../../../../packages/core/src/index.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
+import { game } from "../../content/index.ts";
+import { fightId } from "../../content/fights.ts";
+import type { CourseView } from "../../mechanics/course/words.ts";
+import { COURSE } from "../../mechanics/types.ts";
 import { TARGETS } from "../../../../harness/targets.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
@@ -328,3 +334,16 @@ describe("P-lode: the words and the leaf of the dig's ops, and the lode's term (
     expect(term(courseOf("fell", { seam: { metal: 2, ore: 0, start: 4 }, dug: 4, built: [built(1, pack("motherlode"), 0)] }), 0.5)).toBe(0);
   });
 });
+
+// Regression (the integrator, 2026-12-12; P-lode's join 5): the course's view read a digger's reach by its tier alone,
+// so the hand's Auger, which digs a seam of any metal, was never offered on the face of a seam harder than stone reaches.
+describe("the course's view reads a digger as the Work digs", () => {
+  it("in the caves a stone Auger is offered on the face, and a stone Pick is not", () => {
+    const s = encounterState(game, { caseId: fightId(9), difficulty: "regular", soured: false, deck: (["auger", "pick", "brace", "brace", "brace"] as const).map((k) => ({ card: kindId(k), upgraded: false, tier: 1 })), relics: [], flags: [], hp: 70 }, 1);
+    const v = observe(game, s).screen;
+    if (v.view !== "encounter") throw new Error("not a fight");
+    const reach = (v.mech![COURSE] as unknown as CourseView).reach.map((r) => r.name);
+    expect(reach).toEqual(["Auger"]);
+  });
+});
+
