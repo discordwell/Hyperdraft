@@ -161,12 +161,15 @@ function RaisedFace(props: { readonly faced: Faced; readonly uid: number; readon
  * it is (the uid the page draws it under: `Local.peek` names it), `o` the observation its face is read against. `side`:
  * where the peek stands, by the page's room (default right, or left where the card is in the window's right half); a
  * side that leaves the window gives way to the next (`peekAt`). The wrapper is a box of `w` by `h` that draws its card;
- * `face` sizes the raised face where the page draws the card as no card (default `w` by `h`).
+ * `face` sizes the raised face where the page draws the card as no card (default `w` by `h`). The card it holds is drawn
+ * in its metal (LN121: the skin's `card.frame` is the game's, and `cardFrame` sets the frame's ink to the tier's metal;
+ * left undone by the units, every card's frame was the keyline's ink; G2 integrator, 2026-12-12), but where `frame` is
+ * false: a card laid in its block, whose frame is the block's own (course.tsx `LAID_WINDOW`).
  *
  * In a page drawn in the app's box (a browser) the open peek is drawn over the whole box, beside where the card stands;
  * drawn alone (a test's markup), it stands beside the card in the wrapper.
  */
-export function Peekable(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation; readonly w: number; readonly h: number; readonly side?: "left" | "right" | "above"; readonly face?: { readonly w: number; readonly h: number }; readonly children: ReactNode }): ReactNode {
+export function Peekable(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation; readonly w: number; readonly h: number; readonly side?: "left" | "right" | "above"; readonly face?: { readonly w: number; readonly h: number }; readonly frame?: boolean; readonly children: ReactNode }): ReactNode {
   const store = useStore();
   // The raised face's size: the card's own, or a card's where the page draws the card as no card (a forge's tile, 150 by
   // 60: its raised face drawn in the tile's box cut its words 30 px past it with Names on; G2 integrator, 2026-12-12).
@@ -294,7 +297,7 @@ export function Peekable(props: { readonly card: CardFaceView; readonly uid: num
       onPointerUp={stop}
       onPointerCancel={stop}
       onClickCapture={onClickCapture}
-      style={{ position: "relative", display: "block", width: props.w, height: props.h, flex: "none" }}
+      style={{ position: "relative", display: "block", width: props.w, height: props.h, flex: "none", ...(props.frame === false ? {} : cardFrame(props.card.tier)) }}
     >
       {props.children}
       {face}
