@@ -23,7 +23,7 @@ import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { harderPay, harderPayWords, oreOf } from "../../mechanics/course/forge.ts";
 import { metalInk } from "../bar.tsx";
-import { HARDER, SECTION, coverOf, harderAhead, layerOf, mapGlyphs, sectionFit, stopCentres, stopPays } from "../grid.tsx";
+import { HARDER, HERE_ART, SECTION, coverOf, harderAhead, layerOf, mapGlyphs, sectionFit, stopCentres, stopPays } from "../grid.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
 import { BAR, forgeOffers, mapBox, rewardParts, runForge, runParts } from "../views.tsx";
@@ -291,15 +291,21 @@ describe("the run page: the act's map", () => {
     for (const g of harder) expect(plain.has(g), String(g)).toBe(false);
   });
 
-  // Regression (A1 r2 verifier finding 6, G08): the map's mark of where the player stands names the game's hero.
-  it("marks the stop Wren stands on with her name", () => {
+  // Regression (A1 r2 verifier finding 6, G08): the map's mark of where the player stands names the game's hero. G2
+  // (2026-12-12, L60): it is her picture, her name its tooltip; her name drawn there stood in the focus ink on the
+  // section's sky at 1:1 (screen.text-contrast) and named what the mark shows.
+  it("marks the stop Wren stands on with her picture, her name its tooltip, and no word", () => {
     const o = obsOf(harderBehind);
     const hero = o.inner.words?.hero ?? "Wren";
     const page = render(harderBehind);
     const here = tagsWithAttr(page, "aria-current");
     expect(here.length).toBe(1);
     expect(here[0]).toContain(`data-stop="${o.inner.run.map!.at}"`);
-    expect(page).toContain(`>${hero}</span>`);
+    const mark = tagsWithAttr(page, "data-here-mark");
+    expect(mark).toHaveLength(1);
+    expect(mark[0]).toContain(`data-tip="${hero}"`);
+    expect(page).toContain(`data-art="${HERE_ART}"`);
+    expect(page).not.toContain(`>${hero}</span>`);
   });
 
   it("names no place or foe of the old story", () => {

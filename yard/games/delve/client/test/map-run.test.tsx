@@ -316,7 +316,7 @@ describe("a rest (A1 r2 verifier finding 5)", () => {
       expect(page, r.to).toContain(`aria-label="${html(restedWords(heal))}"`);
       if (r.to === "board") {
         expect(route(m)).toEqual({ view: "rest" });
-        // The rest's page is the run page: the map, its stops open now each a control.
+        // The rest's page is the house's bunk (G2, 2026-12-12): each way on from it, and the forge, a control.
         for (const l of m.legal) expect(page, l.key).toContain(`data-action-key="${html(l.key)}"`);
       } else {
         // The fight the rest went on to, which the player did not choose, opens with its name.
