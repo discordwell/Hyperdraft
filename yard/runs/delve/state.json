@@ -371,7 +371,7 @@
       }
     },
     "A1": {
-      "status": "ready",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -379,9 +379,9 @@
       "work": [
         "build"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_6017cb13-392",
+      "started": "2026-12-12T02:24:00.055Z",
+      "progress": "2026-12-12T02:24:00.055Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
