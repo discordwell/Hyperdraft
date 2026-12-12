@@ -9,11 +9,14 @@ server waited forever for a card that could not come.
 from __future__ import annotations
 
 import asyncio
+import itertools
 import random
 from collections import Counter
+from unittest import mock
 
 from fastapi import BackgroundTasks
 
+import src.engine.cats as cats_engine
 from src.cards.cats.CATS.decks import CATS_DECKS
 from src.engine.cats import (
     CATS_HAND_SIZE,
@@ -76,14 +79,29 @@ def _human_action(state, human: str):
 
 def _waiting_on(state, human: str) -> str:
     trick = state.cats_current_trick
-    hands = {pid: len(state.zones[f"HAND_{pid}"].objects) for pid in state.players}
+    hands = sorted(len(state.zones[f"HAND_{pid}"].objects) for pid in state.players)
+    if trick.get("winner") is not None:
+        return f"waiting on the bot's claim, hands {hands}"
     who = "human" if (trick.get("pounce_card") is None) != (state.cats_lead_player == human) else "bot"
-    return f"waiting on {who}'s card, hands {sorted(hands.values())}"
+    return f"waiting on the {who}'s card, hands {hands}"
 
 
 async def _play_game(seed: int, *, empty_bot_library: bool = False) -> dict:
-    """One human-vs-bot game on the server path: create, start, then handle_action until done."""
+    """One human-vs-bot game on the server path: create, start, then handle_action until done.
+
+    The seed fixes the shuffles and the easy bot's picks; card ids (random by
+    default) are numbered so the medium and hard bots, which break ties by id,
+    replay the same game too. A few games still vary run to run: the engine
+    marks handled draw events by id(), which CPython reuses, so a draw can be
+    skipped. Every game must reach round 9 either way.
+    """
     random.seed(seed)
+    ids = (f"c{n:04d}" for n in itertools.count())
+    with mock.patch.object(cats_engine, "new_id", lambda: next(ids)):
+        return await _play_seeded_game(seed, empty_bot_library)
+
+
+async def _play_seeded_game(seed: int, empty_bot_library: bool) -> dict:
     response = await create_match(
         request=CreateMatchRequest(
             mode="human_vs_bot",
