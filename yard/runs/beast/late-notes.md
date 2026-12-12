@@ -369,3 +369,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Round 2's gate, read again on the merged harness, fails two checks, and both are this round's to mend first. screen.harder-way wants the word the game says for what a Hard room pays (LN124: the game's words state relic 'trophy'), drawn on that room. screen.truth still read the burst frame as round 2's gfx recorded it, before the shell's frames pass stopped holding a moment frame to its step's last numbers (4c46d1b5b): the round's own pnpm gfx remakes the record on the merged shell, and a truth fault left on burst after that is a finding of the round. This adds to the round's work; every other finding of the round is still the round's.
 - placed: T7
+
+## LN151
+
+- at: 2026-12-12T04:19:54.270Z
+- by: maintainer
+- rule: Round 3's gate, read again on the merged harness, passes every gate check: screen.truth no longer reads a frame held at a step's moment and screen.harder-way reads a Hard room's pay against the plain fights alone (asks T7-moment-truth-gate and T7-harder-each, answered), so round 3's two open items that named them are settled and the fixer says so. What is still out is the band art.screens, 38 faults: the fight screens' figure band holds 12.3 to 16.3 percent edges against the accepted screens' 10.5 to 12.1, and eleven scene pictures are under the hue line. The fixer finds what in the figure band adds the edges with a probe that takes one thing out at a time (the captions, the chips over the figures, the timeline, the figures' own outlines, the ground), says the cause, and mends that; the lookers have not played round 3's build and play it whole. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T7
