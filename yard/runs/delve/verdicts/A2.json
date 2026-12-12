@@ -3,12 +3,12 @@
   "ran": {
     "stage": "A2"
   },
-  "at": "2026-12-12T13:11:41.006Z",
+  "at": "2026-12-12T13:27:36.931Z",
   "machine": {
     "mechanicsHash": "b2fbee6ff9916086",
     "contentHash": "791f722418d71e91",
-    "commit": "e2544bb876dc",
-    "load": 33.22
+    "commit": "f364e58e69df",
+    "load": 22.44
   },
   "plan": {
     "source": "yard/games/delve/bible/plan.ts",
@@ -96,8 +96,7 @@
   "classes": {
     "content.player-cause": "advisory",
     "players.growth-use": "advisory",
-    "players.pilot": "gate",
-    "run.stage-end": "gate"
+    "players.pilot": "gate"
   },
   "verdicts": [
     {
@@ -111,8 +110,8 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "791f722418d71e91",
-        "commit": "e2544bb876dc",
-        "load": 33.22
+        "commit": "f364e58e69df",
+        "load": 22.44
       },
       "entries": [],
       "evidence": "the measuring player is trusted on game=delve p4 probes=true policy=games/delve/players/run-policy.json lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199 (runs/delve/lab/player-cause.json)"
@@ -127,8 +126,8 @@
         "seeds": "none",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "791f722418d71e91",
-        "commit": "e2544bb876dc",
-        "load": 33.22
+        "commit": "f364e58e69df",
+        "load": 22.44
       },
       "examined": 0,
       "evidence": "no reading at runs/delve/lab/growth-use.json: pnpm sim:growth --game delve --hard --out runs/delve/lab/growth-use.json (with the measuring player's flags)"
@@ -144,40 +143,13 @@
         "seeds": "100 dev",
         "mechanicsHash": "b2fbee6ff9916086",
         "contentHash": "791f722418d71e91",
-        "commit": "e2544bb876dc",
-        "load": 33.22
+        "commit": "f364e58e69df",
+        "load": 22.44
       },
       "faults": [],
       "evidence": "A2's job result /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/A2/r1/p0.json; 100 runs, 0 won, 0 never ended; 6 cards drawn; not read here: the job refused each mechanic action's uses by the pilot, each scored against the other choices of its turn: it lacks a choice log from the turn search (packages/sim): each turn's plans with their scores and the mechanic actions each holds, which no command writes; the stage's seat counts it; no fault"
-    },
-    {
-      "check": "run.stage-end",
-      "state": "fail",
-      "examined": 1,
-      "stamp": {
-        "player": "none",
-        "difficulty": "none",
-        "acts": "none",
-        "seeds": "none",
-        "mechanicsHash": "b2fbee6ff9916086",
-        "contentHash": "791f722418d71e91",
-        "commit": "e2544bb876dc",
-        "load": 33.22
-      },
-      "faults": [
-        {
-          "code": "loop.failed",
-          "path": "pnpm game",
-          "message": "pnpm game failed at the merged head (exit 1): FAIL harness shapes and briefs (185.4 s): Test Files 1 failed | 7 passed (8); Tests 1 failed | 90 passed (91); FAIL harness shapes and briefs: runner.test.ts timed out under load, run again alone (242.1 s): Test Files 1 failed (1); Tests 2 failed | 3 passed (5) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/delve/A2.pnpm-game.log)",
-          "row": null,
-          "fix": null
-        }
-      ],
-      "evidence": "stage end failed: loop.failed"
     }
   ],
   "refused": [],
-  "blocking": [
-    "run.stage-end"
-  ]
+  "blocking": []
 }

@@ -32,3 +32,18 @@ Lane: `yard-trunk-lanes/words` (branch `yard/delve/G2`, base `50f092f36`). Scrat
     read the same. The shell's fit and the specs measure differently: ask **G2-fit-input** (harness, Card.tsx) filed;
     names part is G2-fit-subpixel's cause.
 - Next: whole gfx, gfx:input, gate.
+- gfx 3 green (315 s); gfx:input 3: resize ok; 34 input specs pass, 6 fail, all the shell fit's measure (Drystone Wall
+  in hand; Raise the Fold on names-faces at 1024/1280, 0.67 px): G2-fit-input, G2-fit-subpixel. play.spec passes.
+- Gate 1 started at `2b1c74f8a` (background).
+- LN121 found half done: the skin sets `card.frame: "game"`, but no card wrapper set its metal (only the peek's raised
+  face), so every card's frame drew in the keyline ink. Taken: `Peekable` sets `cardFrame(card.tier)` on every card it
+  wraps; laid cards pass `frame={false}` (LAID_WINDOW). Regression test in `test/peek.test.tsx`. (Edited during gate 1:
+  gate 1 is preliminary; final gfx, gfx:input and gate follow on the committed tree.)
+- Gate 1 (at `2b1c74f8a`, 3 min): 19 of 21 pass. Blocking: `page.says-true` (16 unread: lay:3/5/6/7@0-3, the
+  hint-dig frame pressed a lay and Work on the page from the first turn's save, so its new hand's lays were not legal
+  in the save) and `screen.clipping` (1.33 px at 2560 on names-faces and fight+names: the base's, ask
+  G2-fit-subpixel).
+- Fixed the hint frames: saves are the pages drawn (`hintNow` reads lay/work from row and turn, so no press is
+  needed); regression test in `test/facts.test.tsx`. Checkpoints: LN121 `a5f6a46ac` (peek.tsx, course.tsx; its test
+  landed in the next), hint frames `b63498bef`. `page.says-true` alone: pass (examined 110123).
+- Next: final gfx, gfx:input, gate on `b63498bef`.
