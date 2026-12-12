@@ -307,3 +307,16 @@ describe("the hard setting's junk", () => {
     expect(cardText({ game: g, combat: null }, junk, false)).not.toBe(line);
   });
 });
+
+// Builder B's line (harness unit HU, ask beast T7-junk-words): JunkCardDef.says was added to the content and no text
+// read it, so a junk card still said only its rule.
+describe("a junk card that says what it is for", () => {
+  it("says it after its rule, and its rule alone where the content gives none", () => {
+    const g = makeGame();
+    const junk = Object.values(g.content.cards).find((c) => c.type === "junk");
+    if (junk === undefined) throw new Error("the fixture has no junk card");
+    const plain = cardText({ game: { ...g, words: {} } as typeof g, combat: null }, { ...junk, id: "other" } as CardDef, false);
+    const says = "Dead air: nothing on it plays.";
+    expect(cardText({ game: { ...g, words: {} } as typeof g, combat: null }, { ...junk, id: "other", says } as CardDef, false)).toBe(`${plain} ${says}`);
+  });
+});
