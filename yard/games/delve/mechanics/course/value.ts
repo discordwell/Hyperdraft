@@ -23,7 +23,10 @@ import { placeIndex } from "../types.ts";
 import { cardData, frontOf, isNight } from "./data.ts";
 import { foldSteps, isWorked, temperTiers } from "./standing.ts";
 import { countAtLeaf, fedCount, onCourse, rise } from "./ops/counts.ts";
+import { lodeTerm } from "./ops/dig.ts";
 import { isPoolOp, poolWorth } from "./ops/index.ts";
+import { revealed } from "./ops/lights.ts";
+import { statusAtLeaf } from "./ops/status.ts";
 import { courseTuning } from "./tuning.ts";
 import { magnitudeAt, sizeAt } from "./tiers.ts";
 
@@ -114,6 +117,20 @@ export const CAIRN_PLACE = 1;
  */
 export const WALL_HOLD = 0.01;
 
+/**
+ * A3 r1's pool terms (the integrator, 2026-12-12, from the parts' probes; LN90: a measure is untrusted while its player
+ * misses the play), each outside the mend's cap and read while nothing stands too: the foes' Cracks and Wren's Rise
+ * (P-quarry `statusAtLeaf`); the lode's count to come at a quarter weight (P-lode `lodeTerm`, its probe's weight); a
+ * light set while the deck holds Light the Room, and the reverse, as each road's kind and scaler are (P-lamplight); a
+ * fight whose moves Night Eyes shows, priced as a light's reading is (P-lamplight's theory); and what the row's run
+ * cards buy (P-neutral's probe): a block more on the course is a card's hit for three turns, a frozen block a card's hit
+ * lost, a raise Keld owes and the pack's ore their price in ore.
+ */
+export const LODE_TERM = 0.25;
+
+/** A block the course gained in the fight (Set a Prop) is worth a card's hit for this many turns (P-neutral's probe). */
+export const WIDER_TURNS = 3;
+
 /** The leaf's sizes. The module's are `LEAF`; a planted copy (a break's test) sets them otherwise. */
 export type Leaf = {
   /** `STAND_CAP`; `Infinity` is no cap (the leaf as round 2 built it). */
@@ -127,6 +144,8 @@ export type Leaf = {
   readonly cairnPlace: number;
   /** `WALL_HOLD`; 0 is a leaf that prices a wall's health against the coming hit alone. */
   readonly wallHold: number;
+  /** `LODE_TERM`; 0 is a leaf blind to the lode's count to come. */
+  readonly lodeTerm: number;
 };
 export const LEAF: Leaf = {
   standCap: STAND_CAP,
@@ -137,6 +156,7 @@ export const LEAF: Leaf = {
   roadBonus: { cairn: ROAD_BONUS, mason: ROAD_BONUS, edge: ROAD_BONUS },
   cairnPlace: CAIRN_PLACE,
   wallHold: WALL_HOLD,
+  lodeTerm: LODE_TERM,
 };
 
 /** The tier a place's own cards fire at as the act opens: stone on the meadow, bluesilver in the caves, lake-iron in the Old Country. */
@@ -374,15 +394,46 @@ const roadOfKind = (kind: FeedKind): Road => (kind === "cairn" ? "cairn" : "maso
  * the ore paid at that share of what the forge makes of it: 1 in the module; fork dig-price's policies are players
  * that price it otherwise (players/forks.ts), the rules unchanged. `leaf` is the module's `LEAF` but in a break's test.
  */
+/** A card that lifts the cards by the lights set (Light the Room's `tierPer`). */
+const readsLights = (cd: CourseCardData): boolean => cd.ops.some((o) => o.op === "tierPer" && o.count === "light");
+
+/** A light: a card whose ops light every foe. */
+const isLight = (cd: CourseCardData): boolean => cd.ops.some((o) => o.op === "light");
+
+/** The pack's ore and the raises Keld owes for nothing (the run's `mech.course`). */
+function runOre(es: EncSim): { readonly ore: number; readonly free: number } {
+  const r = (es.run.mech?.["course"] ?? null) as { readonly ore?: Readonly<Record<string, number>>; readonly free?: number } | null;
+  return { ore: Object.values(r?.ore ?? {}).reduce((a, n) => a + n, 0), free: r?.free ?? 0 };
+}
+
+/** The pool's terms (`LODE_TERM`'s note): read whether or not anything stands. `orePrice` is the leaf's price of an ore. */
+function poolTerms(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number, data: (card: string) => CourseCardData, leaf: Leaf): number {
+  const pi = placeIndex(c.place);
+  const run = runOre(es);
+  const metal = t.seamMetal[pi]!;
+  const forge = t.forgeOre[Math.max(0, t.seamMetal.findIndex((x) => x >= metal))] ?? t.forgeOre.at(-1)!;
+  let v = statusAtLeaf(es) + orePrice * (run.ore + run.free * forge);
+  if (es.enc.outcome !== null || es.enc.enemies.length === 0) return v;
+  const m = magnitudeAt(t, placeTier(c.place));
+  let foeHp = 0;
+  for (const e of es.enc.enemies) foeHp += e.hp + e.block / 2;
+  const horizon = Math.min(HORIZON, foeHp / Math.max(1, 0.7 * c.len * m));
+  v += Math.max(0, c.len - t.lengths[pi]!) * WIDER_TURNS * FOE_HP * m - c.rime.n * FOE_HP * m;
+  const burst = drawShare(es, c, t, (cd) => cd.ops.some((o) => o.op === "hitPer" && o.count === "oreBeyond"));
+  if (leaf.lodeTerm > 0) v += leaf.lodeTerm * lodeTerm(c, t, data, { foes: es.enc.enemies.length, m }, burst, horizon);
+  if (revealed(c) && !c.litAlways && !c.built.some((x) => isLight(data(x.card)))) v += lightWorth(es, c, t, horizon);
+  return v;
+}
+
 export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf = LEAF): number {
   const t = courseTuning(es.game);
   const ore = orePrice(es.game, es.run, c.place, t);
   const going = es.enc.outcome === null;
   // A written wave still to come, as foes already in the room, while the fight goes on.
-  const paid = oreShare * ore * orePaid(c, t) - (going ? leaf.waveTerm * wavesToCome(es) : 0);
+  const data = (card: string): CourseCardData => cardData(es.game, card) ?? { kind: "move", ops: [] };
+  const paid = oreShare * ore * orePaid(c, t) - (going ? leaf.waveTerm * wavesToCome(es) : 0) + poolTerms(es, c, t, oreShare * ore, data, leaf);
   // What stands is worth what it yields past the leaf, only while the fight goes on.
   if (!going || es.enc.enemies.length === 0 || c.built.length === 0) return paid;
-  const data = (card: string): CourseCardData => cardData(es.game, card) ?? { kind: "move", ops: [] };
   let threat = 0;
   let foeHp = 0;
   for (const e of es.enc.enemies) {
@@ -492,6 +543,11 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
       road += 2 * leaf.roadBonus.edge;
       temperPaid = t.temperCopies !== "add";
     }
+    // A3 r1 P-lamplight (LN167 R2; its probe lifted the lamplight best deck from 36 to 59 of 100 Hard runs): a light
+    // standing, on the course or beside it, while the deck holds a Light the Room, and a Light the Room standing while
+    // the deck holds a light, as the other roads' kind and scaler are paid.
+    if (isLight(d) && !readsLights(d) && deckHolds(es, readsLights)) road += ROAD_BONUS;
+    if (readsLights(d) && deckHolds(es, (cd) => isLight(cd) && !readsLights(cd))) road += 2 * ROAD_BONUS;
   }
 
   // Where a thing that raises the cards after it stands (a Cairn, a Hone), outside the cap: its tier for the blocks it

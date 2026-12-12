@@ -246,7 +246,9 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
     case "statuses":
       return ["different status on the front foe", "different statuses on the front foe"];
     case "kinds": {
-      const list = `a Cairn, a wall, a light, a ${say?.edges ?? "card that hits"}, a card that gives Cracks`;
+      // The integrator (2026-12-12; LN159, `cards.words`): "an edge", the keyword whose tooltip names the edges, in place
+      // of every edge by name (Tinker's Kit said itself in 48 words).
+      const list = "a Cairn, a wall, a light, an edge, a card that gives Cracks";
       return [`kind laid or standing this Work (${list})`, `kinds laid or standing this Work (${list})`];
     }
     case "cracksFront":
@@ -312,9 +314,10 @@ export function tierPerTiers(op: OpOf<"tierPer">, k: number): number {
 /** S13: the Guard `guardRise` gives for a count of `k`, `m` its size at the card's tier: m times (base + rise(k)). */
 export const guardRiseOf = (op: OpOf<"guardRise">, m: number, k: number): number => m * (op.base + rise(k));
 
-/** The blocks a word reaches from a thing standing, at the leaf: next is the block after its last, if any; nothing from beside the course. */
+/** The blocks a word reaches from a thing standing, at the leaf: next is the block after its last, if any; from beside the course, next none and right every block. */
 function reachedAtLeaf(at: "next" | "right", thing: Built, len: number): number {
-  if (thing.at < 0) return 0;
+  // The integrator (2026-12-12; P-lamplight's join 4): from beside the course "right" reaches every block (work.ts `reach`).
+  if (thing.at < 0) return at === "right" ? len : 0;
   const after = Math.max(0, len - (thing.at + thing.width));
   return at === "next" ? Math.min(1, after) : after;
 }
@@ -334,7 +337,9 @@ export const COUNT_OPS: Family<"tierPer" | "countDouble" | "guardPer" | "guardRi
       for (const b of x.reach(op.at, x.end)) x.w.gain[b]! += tiers;
     },
     words: (op, s) => {
-      const who = op.at === "next" ? "the next card" : "every card to the right";
+      // The integrator (2026-12-12; LN167 R2): a thing that goes beside the course after its Work lifts every card after
+      // it in the order the Work fires, to its right in its first Work and every card laid from beside (work.ts `reach`).
+      const who = op.at === "next" ? "the next card" : s.beside ? "every card after it" : "every card to the right";
       const nouns = countNouns(op.count, s);
       const from = op.from ?? 1;
       if (op.per === "rise") {

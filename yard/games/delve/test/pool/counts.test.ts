@@ -220,7 +220,8 @@ describe("P-counts: the words, the measure's words and the lines", () => {
     const one = COUNTS.filter((c) => c !== "own").map((c) => [c, countWords(c)] as const);
     const clash = one.flatMap(([a, wa]) => one.filter(([b, wb]) => a !== b && wa.includes(wb)).map(([b]) => `${a} holds ${b}`));
     expect([one.every(([, w]) => w.length > 0), clash]).toEqual([true, []]);
-    expect(countNouns("kinds", { edges: "Pick or Chisel", starter: STONE, t: COURSE_TUNING })[0]).toBe("kind laid or standing this Work (a Cairn, a wall, a light, a Pick or Chisel, a card that gives Cracks)");
+    // The integrator (2026-12-12; LN159): "an edge", the keyword, in place of every edge by name (Tinker's Kit was 48 words).
+    expect(countNouns("kinds", { edges: "Pick or Chisel", starter: STONE, t: COURSE_TUNING })[0]).toBe("kind laid or standing this Work (a Cairn, a wall, a light, an edge, a card that gives Cracks)");
   });
 
   it("what a card counts as is said (S10, S14): a feeder as a Cairn, Heaped Cairn as two, Set the Foot for the cards to its right; a wall by its own words", () => {
