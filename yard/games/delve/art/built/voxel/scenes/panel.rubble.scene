@@ -1,0 +1,12 @@
+# Act 1's close (story a1.close, "Rubble"): the morning after. The Great Tor has come apart into blocks on the hilltop,
+# the hole it stood in goes on down into the dark, Wren stands at its rim and Marl holds his lamp over it from the far
+# side.
+size plate
+camera px 8 turn 10 pitch 42 ss 2
+origin -0.42 1.43
+sky #4a6cc4 #f0b6d4 horizon 0.66
+point 168 58 -156 #c8ffe0 30 strength 0.9
+object ../props/panel_rubble.vox fog #b4a4d8 60 320 0.55
+object ../figures/delve_tor.vox pose defeat at 206 48 -142 scale 1 keyline creases ground face left
+object ../figures/surveyor.vox pose idle at 168 60 -160 scale 1 keyline creases ground
+object ../figures/player.vox pose idle at 147 42 -141 scale 1 keyline creases ground

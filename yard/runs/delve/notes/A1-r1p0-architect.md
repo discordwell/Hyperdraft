@@ -14,3 +14,4 @@
 - Units (10): examples-core, map-core, course, noise, words, run, rules, examples-row, examples-spikes, examples-noise. Order: the first six, then the three example units, then rules.
 - Decisions: generic Example; module rules stay the engine's source, rules.json mirrors them; P31 and P34 by test; bench as prize.cards; one forge raise a visit (synthesis 4.2); prop on the meadow stands (section 3, the later rule); bread waits on the larder (A4); the door is gold's use; cell noise added at the noise's run.close by tier; LN55 test of the cause.
 - 2026-12-12T02:42:13Z late notes re-read: LN146 to LN150 added (Temper and Cairn priced, A3's; LN148 a question). None placed at A1. 136 rows.
+- 2026-12-12T02:43:27Z report written: run/results/A1/r1/p0/architect.md. Final late-notes read: 136 rows (LN1..LN150), none new at A1 since LN122.
