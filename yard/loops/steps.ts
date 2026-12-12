@@ -185,6 +185,23 @@ export function needClient(game: Manifest, what: string): ClientPart {
 }
 
 /**
+ * A game's own client that the shell draws (`games/<id>/client`), where it has one: its types and its tests' types are
+ * checked, and its unit tests run (ask delve T5-client-loop: a gameplay change turned 39 of the second game's client
+ * tests red and left its types broken unseen, since the loop compiled the shell and the template but not the game's own
+ * client). A client with its own build (the first game's) is the contract step's.
+ */
+export function clientSteps(game: Manifest, exists: (path: string) => boolean = (p) => existsSync(join(YARD, p))): Step[] {
+  const c = clientOf(game);
+  if (c === null || c.kind !== "shell") return [];
+  const dir = relative(YARD, dirname(pathIn(game, c.module)));
+  return [
+    ...(exists(`${dir}/tsconfig.json`) ? [tsc(dir)] : []),
+    ...(exists(`${dir}/test/tsconfig.json`) ? [tsc(`${dir}/test`)] : []),
+    ...(exists(`${dir}/vitest.config.ts`) ? [{ name: `${dir} tests`, cmd: "node_modules/.bin/vitest", args: ["run", "--config", `${dir}/vitest.config.ts`] }] : []),
+  ];
+}
+
+/**
  * The tests and types of a game's own art and audio tables (`yard/games/<id>/art`, `yard/games/<id>/audio`; BUILD.md
  * M2), where the game has them: a `vitest.config.ts` there is run, a `tsconfig.json` there is typechecked. A game
  * without the folders has no step, so nothing of one game's tables runs for another.

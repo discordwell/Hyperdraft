@@ -22,6 +22,7 @@ import { TARGETS } from "../../../harness/targets.ts";
 import { clientOf, readManifest } from "../../core/node/manifest.ts";
 import { FROZEN_PAGE, launch } from "./browser.ts";
 import type { ShellHooks } from "../src/page.ts";
+import { MOMENT_TAG } from "../src/page.ts";
 import { collectFacts, pageProblems } from "./facts.ts";
 import type { Frame } from "./frames.ts";
 import { YARD, hasTags, pageFrames, tagValue, writeFrames } from "./frames.ts";
@@ -102,6 +103,13 @@ async function openPage(browser: Browser, url: string): Promise<Worker> {
   return { page, console };
 }
 
+/** The worker's page loaded again from its address, its hooks ready: what a frame that threw left is gone. */
+async function fresh(w: Worker): Promise<void> {
+  await w.page.reload();
+  await w.page.evaluate("window.__yard.ready()");
+  w.console.length = 0;
+}
+
 type Hooks = { __yard: { loadSave(s: unknown): Promise<void>; place(t: readonly string[]): Promise<void>; settled(): Promise<void>; errors(): readonly string[] } };
 
 /**
@@ -118,6 +126,20 @@ function controlsMissing(): string[] {
     const at = g === null ? null : g.kind === "click" ? g.at : g.kind === "drag" ? g.from : null;
     return at !== null && document.querySelector(at) === null ? [`${l.key} is legal and its control ${at} is not on the ${kind} page`] : [];
   });
+}
+
+/** A frame held at a step's moment (page.ts MOMENT_TAG): the page draws the numbers the replay has folded by then. */
+export const atMoment = (f: Pick<Frame, "tags">): boolean => f.tags.some((t) => t.startsWith(`${MOMENT_TAG}:`));
+
+/**
+ * What is wrong with a frame, from what its page said and what the facts read. A frame held at a step's moment is not
+ * held to the step's last observation: its numbers are the replay's by then, and the next turn's controls are not yet
+ * drawn (ask beast T7-moment-truth: every staging frame of a blow that is not its step's last change failed truth and
+ * controls, whatever the page drew). Its truth is read on the frame of the step's end.
+ */
+export function frameProblems(f: Pick<Frame, "tags">, got: { readonly said: readonly string[]; readonly loads: readonly string[]; readonly page: readonly string[]; readonly missing: readonly string[] }): string[] {
+  const moment = atMoment(f);
+  return [...got.said.map((e) => `page: ${e}`), ...got.loads.map((e) => `page: ${e}`), ...got.page.filter((p) => !(moment && p.startsWith("truth: "))), ...(moment ? [] : got.missing.map((m) => `control: ${m}`))];
 }
 
 /** Loads one frame at one size, photographs it, and reads what is wrong with it. */
@@ -141,13 +163,19 @@ async function shoot(w: Worker, f: Frame, size: Size, out: string, shots: boolea
     const said = await page.evaluate(() => (window as unknown as Hooks).__yard.errors());
     const read = await page.evaluate(collectFacts, { png: null });
     const loads = w.console.filter((e) => e.startsWith("page:") || e.includes("Failed to load resource"));
-    const missing = await page.evaluate(controlsMissing);
-    const problems = [...said.map((e) => `page: ${e}`), ...loads.map((e) => `page: ${e}`), ...pageProblems(read, fightBudget()), ...missing.map((m) => `control: ${m}`)];
+    const missing = atMoment(f) ? [] : await page.evaluate(controlsMissing);
+    const problems = frameProblems(f, { said, loads, page: pageProblems(read, fightBudget()), missing });
     return { frame: f.id, size: label, file, ms: performance.now() - t0, problems, failed: null };
   } catch (e) {
     return { frame: f.id, size: label, file: null, ms: performance.now() - t0, problems: [], failed: e instanceof Error ? e.message.split("\n")[0]! : String(e) };
   }
 }
+
+/**
+ * Whether a frame left its page broken: it did not load, or the page threw. Every frame drawn after it on that page
+ * failed for the throw (ask delve T5-frames-reload: 26 of 37 failing, 3 on fresh pages), so the page is loaded again.
+ */
+export const threw = (s: Shot): boolean => s.failed !== null || s.problems.some((p) => p.startsWith("page: "));
 
 export type PassResult = { readonly id: string; readonly frames: number; readonly shots: readonly Shot[]; readonly ms: number };
 
@@ -178,7 +206,11 @@ export async function pass(argv: readonly string[]): Promise<PassResult> {
     let next = 0;
     await Promise.all(
       pages.map(async (w) => {
-        for (let j = next++; j < jobs.length; j = next++) shots.push(await shoot(w, jobs[j]!.f, jobs[j]!.size, where.out, !values["no-shots"]));
+        for (let j = next++; j < jobs.length; j = next++) {
+          const shot = await shoot(w, jobs[j]!.f, jobs[j]!.size, where.out, !values["no-shots"]);
+          shots.push(shot);
+          if (threw(shot)) await fresh(w);
+        }
       }),
     );
   } finally {

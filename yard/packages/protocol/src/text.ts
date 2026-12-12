@@ -2,7 +2,7 @@
 // Tier 2). Unit: protocol (U7).
 
 import type { BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
-import { UNKNOWN_STOP, beatWord, blockWord, cagedWord, cardLabel, healthWord, heroHealthWord, midSentence, ruleCited, statusNameIn } from "@yard/core";
+import { UNKNOWN_STOP, beatWord, blockWord, cagedWord, cardLabel, healthWord, heroHealthWord, midSentence, moneyWord, ruleCited, statusNameIn } from "@yard/core";
 import { actionNames, foeName, hubName, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
 import type { NamedAction } from "./names.ts";
@@ -143,7 +143,7 @@ function cardList(label: string, cards: readonly CardView[], card: CardLine): st
 function nothing(why: NonNullable<IntentView["nothing"]>, w: Words): string {
   switch (why) {
     case "falls":
-      return "it will not live to act";
+      return w.outFirst ?? "it will not live to act";
     case "closes":
       return `the ${w.fight} closes first`;
     case "noEffect":
@@ -195,7 +195,8 @@ function step(s: StepView | OptionalStepView, n: string, open: boolean): string 
 function stageLines(v: EncounterView, w: Words): string[] {
   const out: string[] = [];
   const st = v.stage;
-  if (st.line !== null) out.push(`${st.line.name}: “${st.line.says}”`);
+  // The hero's name leads the line with a capital, as a scene line's does (ask beast T5-wayin-case: "the Beast: ...").
+  if (st.line !== null) out.push(`${st.line.who.by === "augie" ? capital(st.line.name) : st.line.name}: “${st.line.says}”`);
   if (st.people.length > 0) out.push(`Not in the fight: ${st.people.map((p) => p.name).join(", ")}${rule(w, 184)}.`);
   if (st.waiting.length > 0) out.push(`Waiting to come in: ${st.waiting.map((w) => `${w.cast ?? w.name}${w.due ? " (next turn)" : ""}`).join(", ")}${rule(w, 184)}.`);
   const c = v.ifCleared;
@@ -286,7 +287,8 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   for (const e of v.enemies) {
     // Rule 188: its traits beside its statuses, each with what it means, no count.
     const st = [statusText(e.statuses, names.statuses, e.exposedFresh, w.ruleNumbers), ...(e.traits ?? []).map((t) => `${t.name} (${t.says.replace(/\.$/, "")})`)].filter((x) => x !== "").join(", ");
-    const who = foeName(e, v.enemies, w, e.cast === null ? e.name : `${e.cast} (${e.name})`);
+    // Told apart from the caged too, so a foe keeps its name through the fight (ask beast T5-foe-names).
+    const who = foeName(e, [...v.enemies, ...(v.caged ?? [])], w, e.cast === null ? e.name : `${e.cast} (${e.name})`);
     // Rule 54 (2026-12-06, BRIEF 5.8): one just in sits out this enemy turn, and its intent is its move in the one after.
     // V34f hides every enemy's intent; a module may hide one enemy's (ask T3-contract 6).
     const shown = intent(e.intent, v.intentsHidden || e.intentHidden === true, names);
@@ -295,7 +297,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     if (e.moves !== undefined) lines.push(`    ${movesLine(e.moves)}`);
   }
   // Ask T3-caged: who a module caged this fight, in the game's word ("Scaffold Dummy is roped in.").
-  for (const c of v.caged ?? []) lines.push(`  ${c.cast ?? c.name} ${cagedWord(w)}.`);
+  for (const c of v.caged ?? []) lines.push(`  ${foeName(c, [...v.enemies, ...(v.caged ?? [])], w)} ${cagedWord(w)}.`);
   // Rule 179: the tell, the wave that comes in at the end of this enemy turn.
   const tell = v.scene.tell === null ? "" : `; then ${midSentence(v.scene.tell.text)} at the end of the enemy turn${rule(w, 179)}`;
   // HG (ask T5-chassis-text 3): a game none of whose Scenes act prints no Scene, only what comes in (chassis.ts unusedParts).
@@ -307,7 +309,17 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   // hides every enemy's intent one by one (delve's Noon Hall glare) hides them all too: "Incoming: 0" was printed while
   // three hidden hits of 14 came (T5 r2 looker-screen S2).
   const allHidden = v.intentsHidden || v.enemies.every((e) => e.intentHidden === true);
-  lines.push(allHidden && v.enemies.length > 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} ${w.incomingAfter ?? "after Block"}${v.enemies.some((e) => e.intentHidden === true) ? ", and what the hidden intents bring" : ""}`);
+  // A foe whose intent is hidden while the screen names its next move: Incoming says the move, and the hidden-intents
+  // clause covers only the foes nothing names (ask delve T5-hidden-incoming: "and what the hidden intents bring" left
+  // out a Digger whose Strike the screen named).
+  const hidden = v.enemies.filter((e) => e.intentHidden === true);
+  const named = hidden.flatMap((e) => {
+    const m = e.moves;
+    const next = m === undefined || m.next === undefined ? undefined : [...m.opener, ...(m.then.kind === "cycle" ? m.then.order : [])][m.next];
+    return next === undefined ? [] : [`${foeName(e, v.enemies, w)} will ${midSentence(next)}`];
+  });
+  const unnamed = hidden.length > named.length ? ", and what the hidden intents bring" : "";
+  lines.push(allHidden && v.enemies.length > 0 && named.length === 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} ${w.incomingAfter ?? "after Block"}${named.length === 0 ? "" : `; ${named.join("; ")}`}${unnamed}`);
   // Each module's own lines (core mechanic.ts narrate), as the observation carries them.
   for (const l of v.mechLines ?? []) lines.push(l);
   if (known !== undefined) lines.push("(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)");
@@ -391,6 +403,23 @@ function hubLines(hub: BoardView["hub"], before: string): string[] {
  * then what each kind holds and pays. A stop hidden on purpose says its kind is unknown; one behind you says taken or
  * passed.
  */
+/**
+ * The hidden stops the player can still reach from where they stand, along the paths (ask beast T5-unknown-passed: every
+ * stop ahead was known and the line said "6 stops are unknown until reached", counting the rows' stops off the way).
+ */
+function hiddenAhead(m: MapView): number {
+  const reach = new Set<string>(m.at === null ? m.stops.filter((s) => s.row === 0).map((s) => s.id) : [m.at]);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const [a, b] of m.paths)
+      if (reach.has(a) && !reach.has(b)) {
+        reach.add(b);
+        grew = true;
+      }
+  }
+  return m.stops.filter((s) => s.kind === UNKNOWN_STOP && s.been === undefined && reach.has(s.id)).length;
+}
+
 export function mapLines(m: MapView): string[] {
   const here = m.at === null ? "you stand before the first row" : `you stand on ${m.at}, ${m.kinds[m.stops.find((s) => s.id === m.at)?.kind ?? ""] ?? ""}`;
   const next = m.next.length === 0 ? "" : `; next: ${m.next.join(", ")}`;
@@ -414,7 +443,8 @@ export function mapLines(m: MapView): string[] {
     says.set(word, (says.get(word) ?? new Set()).add(s.says));
   }
   if (says.size > 0) lines.push(`  Ahead: ${[...says].map(([word, v]) => `${word}, ${[...v].join(" or ")}`).join("; ")}.`);
-  if (m.hidden > 0) lines.push(`  ${m.hidden} ${m.hidden === 1 ? "stop is" : "stops are"} ${(m.kinds[UNKNOWN_STOP] ?? "unknown").toLowerCase()} until reached.`);
+  const hidden = hiddenAhead(m);
+  if (hidden > 0) lines.push(`  ${hidden} ${hidden === 1 ? "stop is" : "stops are"} ${(m.kinds[UNKNOWN_STOP] ?? "unknown").toLowerCase()} until reached.`);
   return lines;
 }
 
@@ -475,9 +505,9 @@ function reward(v: RewardView): string[] {
 function fence(v: FenceView, w: Words): string[] {
   return [
     `${w.dayOffName.fence}:`,
-    ...v.cards.map((c) => `  ${cardHead(c.card)}${rarityOf(c.card)}, ${c.sold ? "sold" : `${c.price} gold`}: ${c.card.text}`),
-    ...v.relics.map((r) => `  ${r.name}, ${r.sold ? "sold" : `${r.price} gold`}: ${r.text}`),
-    `  Remove a card: ${v.removalUsed ? "done this visit" : `${v.removalPrice} gold`}`,
+    ...v.cards.map((c) => `  ${cardHead(c.card)}${rarityOf(c.card)}, ${c.sold ? "sold" : `${c.price} ${moneyWord(w)}`}: ${c.card.text}`),
+    ...v.relics.map((r) => `  ${r.name}, ${r.sold ? "sold" : `${r.price} ${moneyWord(w)}`}: ${r.text}`),
+    `  Remove a card: ${v.removalUsed ? "done this visit" : `${v.removalPrice} ${moneyWord(w)}`}`,
   ];
 }
 
@@ -497,7 +527,7 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
   const carried = (r.carried ?? []).map((c) => `, ${c}`).join("");
   // Rule 189: the kit, in the act that keeps one, each piece with its kind.
   const kit = r.kit === undefined ? "" : `, kit: ${r.kit.length === 0 ? "empty" : r.kit.map((p) => `${p.name} (${p.kind})`).join(", ")}`;
-  const lines = [`Act ${r.act}, day ${r.day} (${r.difficulty}${tuned}). ${capital(heroHealthWord(w))} ${r.hp}/${r.maxHp}, gold ${r.gold}${carried}, deck ${r.deck.length}${relics}${kit}`];
+  const lines = [`Act ${r.act}, day ${r.day} (${r.difficulty}${tuned}). ${capital(heroHealthWord(w))} ${r.hp}/${r.maxHp}, ${moneyWord(w)} ${r.gold}${carried}, deck ${r.deck.length}${relics}${kit}`];
   const s = obs.screen;
   // A scene of the map's row the run has come to, one printed line a spoken line, on whatever screen the step left: it
   // shows until the next action (core MapView.scenes), so it is said once, and again on a save resumed on it. No
@@ -513,6 +543,8 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
       lines.push(...(r.map === undefined ? board(s, w) : [...mapLines(r.map), ...hubLines(s.hub, "Before the next stop")]));
       break;
     case "reward":
+      // The run's own first choice is titled in the game's words, apart from a fight's reward (HT-a, content firstChoice).
+      if (s.opening === true && w.opening !== undefined) lines.push(w.opening);
       lines.push(...reward(s));
       break;
     case "fence":

@@ -403,6 +403,7 @@ export function briefText(input: BriefInput, cast: Cast, seat: Seat): string {
     "## Late notes at launch",
     "",
     late.length ? `${late.map((r) => code(r.id)).join(", ")} ${late.length === 1 ? "is" : "are"} in \`run/late-notes.md\` now. Read them, and every row added while you work.` : "`run/late-notes.md` holds no row yet. Read it anyway: a row can arrive while you work.",
+    "A note adds work to the round and never narrows it: what it asks is done beside every finding, never instead of one.",
     "",
     ...asksToClose(input),
     ...backSection(input),

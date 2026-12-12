@@ -6,7 +6,7 @@
 
 import type { Finding, StoryRule } from "./rule.ts";
 import { guarded } from "./rule.ts";
-import type { PersonId, PictureKey, Shown, Story } from "./types.ts";
+import type { OnePerson, PersonId, PictureKey, Shown, Story } from "./types.ts";
 
 /** A name as the plate shows it, compared without case or a leading article. */
 export const norm = (name: string): string => name.toLowerCase().replace(/^(the|a|an)\s+/, "").replace(/\s+/g, " ").trim();
@@ -57,6 +57,9 @@ export const oneFaceOnePerson: StoryRule = {
       const pics = new Map(story.pictures.map((p) => [p.key, p]));
       const byName = new Map(story.cast.map((c) => [norm(c.name), c]));
       const nameOf = (p: PersonId | undefined) => story.cast.find((c) => c.id === p)?.name;
+      // One person under two entries, by the story's ruling (`Story.onePerson`): a painting carries both names.
+      const ruled = (a: string, b: string): OnePerson | undefined => (story.onePerson ?? []).find((o) => { const n = o.names.map(norm); return (n[0] === norm(a) && n[1] === norm(b)) || (n[0] === norm(b) && n[1] === norm(a)); });
+      const pairs = new Map<string, string>();
       // The labels each painting carries: the name shown, the kind it stands for, and where.
       type Label = { readonly name: string; readonly kind: string | undefined; readonly where: Set<string> };
       const carried = new Map<PictureKey, Map<string, Label>>();
@@ -75,7 +78,13 @@ export const oneFaceOnePerson: StoryRule = {
         const own = nameOf(pic.person);
         const ownerless = own === undefined && pic.kind === undefined;
         const firstPerson = ownerless ? [...labels.values()].map((l) => byName.get(norm(l.name))?.id).find((x) => x !== undefined) : undefined;
+        const first = own ?? pic.kind ?? nameOf(firstPerson) ?? key;
         const foreign = [...labels.values()].filter((l) => {
+          const one = ruled(first, l.name);
+          if (one !== undefined) {
+            pairs.set(`${key}: ${first} and ${l.name}`, one.why);
+            return false;
+          }
           const person = byName.get(norm(l.name));
           if (person !== undefined) return person.id !== (pic.person ?? firstPerson);
           if (l.kind !== undefined && pic.kind !== undefined && l.kind !== pic.kind && l.kind !== pic.person) return true;
@@ -83,7 +92,6 @@ export const oneFaceOnePerson: StoryRule = {
           return pic.members !== undefined && norm(l.name) !== norm(pic.kind ?? "") && !pic.members.map(norm).includes(norm(l.name));
         });
         if (foreign.length > 0) {
-          const first = own ?? pic.kind ?? nameOf(firstPerson) ?? key;
           found.push({ code: "story.painting-two-names", path: key, message: `${key} carries two names: ${first} and ${foreign.map((l) => `${l.name} (${[...l.where].join(", ")})`).join("; ")}` });
         }
       }
@@ -108,7 +116,8 @@ export const oneFaceOnePerson: StoryRule = {
       const owners = new Set(story.pictures.flatMap((p) => (p.person === undefined ? [] : [p.person])));
       const shownNames = new Set(allShown(story).flatMap((sh) => (sh.as === undefined ? [] : [norm(sh.as)])));
       for (const c of story.cast) if (shownNames.has(norm(c.name)) && !owners.has(c.id)) found.push({ code: "story.no-own-picture", path: c.id, message: `${c.name} is shown in a scene and has no painting of their own` });
-      return { read: true, examined: story.pictures.length, found, printed: [`${story.pictures.length} cast paintings, ${carried.size} shown; ${listed.length} labels on two paintings, for a reader`], listed };
+      const one = [...pairs].map(([which, why]) => `one person, two entries: ${which} (${why})`);
+      return { read: true, examined: story.pictures.length, found, printed: [`${story.pictures.length} cast paintings, ${carried.size} shown; ${listed.length} labels on two paintings, for a reader`, ...one], listed };
     });
   },
 };

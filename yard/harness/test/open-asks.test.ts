@@ -7,7 +7,9 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PLAN } from "../run/bill.ts";
 import type { GateInput, RunState } from "../run/state.ts";
-import { Tx, afterGate, initState, parseResult, placeOpen } from "../run/state.ts";
+import { BLOCKS_PLAY, Tx, afterGate, initState, noteExcuses, parseResult, placeOpen } from "../run/state.ts";
+import { DUTIES } from "../brief/roles.ts";
+import { commonText } from "../brief/shapes.ts";
 import type { VerdictFile } from "../run/verdict.ts";
 
 const run = { game: "x", theme: "x", stops: [], harness: "N1", plan: DEFAULT_PLAN, restartJob: false, proved: [], created: "2026-12-09T00:00:00.000Z" };
@@ -25,14 +27,14 @@ const FILED: Filed = [
   { id: "T7-unread-chip", status: "closed" },
 ];
 
-async function gate(open: readonly Record<string, unknown>[], o: { filed?: Filed; band?: number | null | "untrusted"; look?: number; bandRounds?: number } = {}): Promise<{ readonly s: RunState; readonly t: Tx }> {
+async function gate(open: readonly Record<string, unknown>[], o: { filed?: Filed; band?: number | null | "untrusted"; look?: number; bandRounds?: number; notes?: readonly string[] } = {}): Promise<{ readonly s: RunState; readonly t: Tx }> {
   const s = initState(run, run.created);
   const st = s.stages[ID]!;
   st.status = "running";
   st.loop.look = o.look ?? 0;
   st.loop.band = o.bandRounds ?? 0;
   const t = new Tx("2026-12-09T01:00:00.000Z");
-  const input: GateInput = { run, id: ID, file: verdicts(o.band ?? null), gateError: null, results: [parseResult({ open })], asks: [], filed: o.filed ?? FILED, lineOf: () => null, flatGame: async () => null, evidence: "verdicts/T7.json", commit: "abc" };
+  const input: GateInput = { run, id: ID, file: verdicts(o.band ?? null), gateError: null, results: [parseResult({ open })], asks: [], filed: o.filed ?? FILED, ...(o.notes ? { notes: o.notes } : {}), lineOf: () => null, flatGame: async () => null, evidence: "verdicts/T7.json", commit: "abc" };
   await afterGate(s, t, input);
   return { s, t };
 }
@@ -155,6 +157,106 @@ describe("a band this gate could not read, waiting on an ask", () => {
     expect(failed.s.stages[ID]!.why).toBe(`open items name what is not there: ${item.what} (names both asks and a band: one defect an item)`);
     const answered = await gate([{ ...item, ask: ["T7-unread-chip"] }], { band: "untrusted" });
     expect(answered.s.stages[ID]!.why).toContain("names both asks and a band");
+  });
+});
+
+// Regression (the third game's slice, 2026-12-11): a maintainer's note said round 4 "does one thing", and its fixer left
+// about twenty of the lookers' findings "Not taken (LN42)" on the stage's last look round, so the stage closed with them
+// listed (runs/beast/results/T5/r4/p0). A note adds work to a round and never narrows it: an item that gives one as its
+// reason names a reason that is not there, and fails the round as an unfiled ask does.
+describe("a late note never excuses a finding", () => {
+  const NOTES = ["LN27", "LN37", "LN42", "LN48", "LN108", "LN110"];
+  // The live rounds' items, word for word: each gives a note as its reason for leaving the finding.
+  const EXCUSES = [
+    "S21 (looker-screen): a fight can go on for ever with no control that ends it (stays-arm burst loop past every bar the deck can raise). Not taken: LN42 confines round 4 to the routes.",
+    "S23 (looker-screen): when the door will lock at the press the menu still offers 'hold the door'. Not taken (LN42).",
+    "M7 (first-timer, LN74 data): the last boss cost a new player's two winning decks 0 and 1 health. Not taken (LN42).",
+    "The Fell is easier for the reference player with the new starter: 8.2 health a fight against 15.7, 100% won, and some fights won on turn 1. Not re-sized here, since LN27 limits the change and O4 is A3's.",
+    "The smith is all forge: with every edge worked it wins 98.0% of Hard runs with no card taken, so promise 34 fails for it (LN110 sends it to A2's tuning).",
+    "12 of 65 figures lose their outline on their ground in the composed screens; left because LN48 sends the figures to a new look at the style stage",
+  ];
+  // Items that name a note as the work still open, or in passing: no excuse.
+  const NAMES_ONLY = [
+    "LN37 (1): a deck of only quiet bars and Block is read, not settled; more than one answer is for the next T5 round.",
+    "LN37 (4) / r1 O1: each route deck was not read again this round beside the strongest plain decks of its size.",
+    "The fight page still draws a built Light the Room as a light that keeps its block (LN108). Since F2 it leaves its block after its Work.",
+    "The hundred days give nothing the strongest plain deck does not: its scalers are dead until a thing is held.",
+  ];
+
+  it("reads the note an item gives as its reason, and none where it names a note as the work", () => {
+    expect(EXCUSES.map((w) => noteExcuses(w, NOTES))).toEqual([["LN42"], ["LN42"], ["LN42"], ["LN27"], ["LN110"], ["LN48"]]);
+    expect(NAMES_ONLY.map((w) => noteExcuses(w, NOTES))).toEqual([[], [], [], []]);
+    // Only the game's own notes: LN74 is another game's here.
+    expect(noteExcuses("M7: the last boss is soft. Not taken (LN74).", NOTES)).toEqual([]);
+  });
+
+  it("fails the round on the stage's last look round, where the items were listed: a fix round takes them", async () => {
+    const items = [
+      { what: EXCUSES[0], worst: 3, ask: [], band: "" },
+      { what: EXCUSES[1], worst: 2, ask: [], band: "" },
+      { what: "The hundred days give nothing a plain deck does not.", worst: 3, ask: [], band: "" },
+    ];
+    const { s } = await gate(items, { look: 3, notes: NOTES });
+    const st = s.stages[ID]!;
+    expect([st.round, st.status, st.role, st.loop.fix, st.loop.look]).toEqual([2, "pending", "look-fix", 1, 3]);
+    expect(st.why).toBe(`open items name what is not there: ${EXCUSES[0]} (gives late note LN42 as its reason: a note adds work to a round and never excuses a finding, so take it); ${EXCUSES[1]} (gives late note LN42 as its reason: a note adds work to a round and never excuses a finding, so take it)`);
+    expect(st.listed.defects).toEqual([]);
+  });
+
+  // The HT check (2026-12-11): the same excuse in other words a fixer may write, each read past the first list.
+  it("reads the excuse in other words too", () => {
+    const OTHER = [
+      "S21: a fight can go on for ever. Out of scope for this round per LN42.",
+      "S21: a fight can go on for ever. Not addressed this round (LN42).",
+      "S21: a fight can go on for ever. Per LN42 this round does one thing: the routes.",
+      "S21: a fight can go on for ever. LN42 says this round only reads the routes.",
+      "S21: a fight can go on for ever. Waiting on LN42's routes work first.",
+    ];
+    expect(OTHER.map((w) => noteExcuses(w, NOTES))).toEqual(OTHER.map(() => ["LN42"]));
+    expect(NAMES_ONLY.map((w) => noteExcuses(w, NOTES))).toEqual([[], [], [], []]);
+  });
+
+  it("goes as before for an item that names a note only as its work", async () => {
+    const { s } = await gate([{ what: NAMES_ONLY[0], worst: 2, ask: [], band: "" }], { look: 3, notes: NOTES });
+    expect([s.stages[ID]!.status, s.stages[ID]!.outcome, s.stages[ID]!.listed.defects]).toEqual(["done", "listed", [NAMES_ONLY[0]]]);
+  });
+});
+
+// Regression (the third game's slice, 2026-12-11): S21, a fight neither side can finish, was open at the last look round
+// and the stage closed with it listed among ordinary defects. The ceiling row said "A defect that blocks play is a
+// gate", and nothing made it one.
+describe("a defect that blocks play", () => {
+  const ENDLESS = { what: "S21: a fight can go on for ever with no control that ends it", worst: BLOCKS_PLAY, ask: [], band: "" };
+  const CLIPPED = { what: "the end-turn button is clipped at 1024 by 768", worst: 3, ask: [], band: "" };
+
+  it("is the value the lookers' and the fixer's duties name, as the result's schema gives it", () => {
+    for (const duty of ["looker", "fixer"]) expect(DUTIES[duty]!.does, duty).toContain("A defect a player cannot go on past (a fight with no end, a blank page, a control that does nothing with no other way on) takes the top value of `worst`");
+    expect(commonText()).toContain(`maximum: ${BLOCKS_PLAY}, description: '1 to ${BLOCKS_PLAY - 1}, higher is worse; ${BLOCKS_PLAY} only for a defect a player cannot go on past`);
+  });
+
+  it("at the look rounds' ceiling opens the gate's fix ladder instead of going to the page", async () => {
+    const { s, t } = await gate([ENDLESS, CLIPPED], { look: 3 });
+    const st = s.stages[ID]!;
+    expect([st.round, st.status, st.role, st.loop.fix, st.loop.look]).toEqual([2, "pending", "look-fix", 1, 3]);
+    expect(st.why).toBe(`a defect blocks play past the look rounds, so the gate fails: ${ENDLESS.what}`);
+    expect(st.listed.defects).toEqual([]);
+    expect(t.rows.find((r) => r.key === `ceiling|look-fix|${ID}|r1`)).toMatchObject({ then: "Open defects go to the page, worst first. A defect that blocks play is a gate." });
+  });
+
+  // The HT check (2026-12-11): named beside an open ask, it waited, was listed, and the stage passed.
+  it("never waits on an ask: at the ceiling it opens the fix ladder, its ask still filed", async () => {
+    const { s } = await gate([{ ...ENDLESS, ask: ["T7-card-name-ink"] }, CLIPPED], { look: 3 });
+    const st = s.stages[ID]!;
+    expect([st.round, st.status, st.role, st.loop.fix]).toEqual([2, "pending", "look-fix", 1]);
+    expect(st.why).toBe(`a defect blocks play past the look rounds, so the gate fails: ${ENDLESS.what}`);
+    expect(st.listed.defects).toEqual([]);
+  });
+
+  it("goes round as any defect before the ceiling, and ordinary defects at the ceiling are listed as before", async () => {
+    const before = await gate([ENDLESS], { look: 1 });
+    expect([before.s.stages[ID]!.role, before.s.stages[ID]!.loop.look, before.s.stages[ID]!.loop.fix]).toEqual(["look-fix", 2, 0]);
+    const ordinary = await gate([CLIPPED], { look: 3 });
+    expect([ordinary.s.stages[ID]!.outcome, ordinary.s.stages[ID]!.listed.defects]).toEqual(["listed", [CLIPPED.what]]);
   });
 });
 

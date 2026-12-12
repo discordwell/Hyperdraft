@@ -8,6 +8,7 @@ import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { CardFace, Skin } from "../src/game.ts";
 import { Card } from "../src/ui/card/Card.tsx";
+import { ThingOffer } from "../src/ui/Offer.tsx";
 import { glyphGroups, textParts } from "../src/ui/card/keywords.ts";
 import { Glyph, glyphErrors } from "../src/ui/Glyph.tsx";
 import { IntentRow, UNREAD_GLYPH } from "../src/ui/plate/IntentChips.tsx";
@@ -45,6 +46,26 @@ describe("a card", () => {
     expect(tagsWith(m, { "data-own-band": "yes" })).toHaveLength(1);
     expect(m).not.toContain("card-cost");
     expect(m).not.toContain("data-rarity-mark");
+  });
+
+  // Regression (ask delve T7-card-metal, 2026-12-11): an uncommon or rare face was stroked in its rarity's ink over the
+  // game's frame, so a game whose frame is its card's metal could not draw it.
+  it("strokes the frame in the game's ink where its skin keeps the frame, and marks the rarity by the corner alone", () => {
+    const own: Skin = { ...tinySkin, card: { frame: "game" } };
+    const { store } = testStore({ game: { ...tiny, skin: { skins: [own], pick: () => own } } });
+    const frameInk = (html: string): string | undefined => /style="fill:var\(--card\);stroke:([^;"]+)/.exec(html)?.[1];
+    const kept = render(store, createElement(Card, { face: face({ rarity: "rare" }), w: 152, h: 212 }));
+    expect(frameInk(kept)).toBe("var(--card-frame)");
+    expect(tagsWith(kept, { "data-rarity-mark": "rare" })).toHaveLength(1);
+    expect(frameInk(render(testStore().store, createElement(Card, { face: face({ rarity: "rare" }), w: 152, h: 212 })))).toBe("var(--rarity-rare)");
+  });
+
+  // Regression (ask beast T7-trophy-keywords, 2026-12-11): a trophy's text printed plain where a card's marks the game's
+  // keywords, so its terms had no meaning a hover away.
+  it("marks the game's keywords in a thing offered, as on a card", () => {
+    const { store } = testStore();
+    const m = render(store, createElement(ThingOffer, { thing: { picture: "relic/x", name: "A Tin", text: "Gain 2 Block each fight." }, actionKey: null, width: 300, take: { title: "Take it", line: "" } }));
+    expect(tagsWith(m, { "data-keyword": "Block" })).toHaveLength(1);
   });
 
   it("splits rules text into words, keywords (any case, plural) and glyphs", () => {

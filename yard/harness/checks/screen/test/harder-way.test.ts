@@ -8,7 +8,7 @@ import { loadGame } from "../../../cmd/check.ts";
 import type { FrameFactsV2 } from "../facts.ts";
 import type { Mutable } from "../../../plants/screen/base.ts";
 import { GRID_NAMES } from "../facts.ts";
-import harderWay, { waysOn } from "../harder-way.check.ts";
+import harderWay, { waysOn, wordsOf } from "../harder-way.check.ts";
 import unmarked, { harderWayFrame } from "../../../plants/screen/harder-way-unmarked.plant.ts";
 import type { TestRoot } from "./ctx.ts";
 import { faultsOf, testRoot } from "./ctx.ts";
@@ -51,6 +51,19 @@ describe("screen.harder-way", () => {
     }
     const v = await onPage(stub, f);
     expect(faultsOf(v).filter((x) => x.startsWith("screen.one-way"))).toHaveLength(GRID_NAMES.length);
+  });
+
+  // Regression (ask delve T7-pay-title, 2026-12-11): the act 3 elite The Shield-bearer pays "The shield-bearer's
+  // shield", drawn in a chip under its way; with the lead's title cut out of everything the way draws, the chip read
+  // "s shield" and the pay read as not drawn.
+  it("cuts the lead's title from the way's own control for its pay, and from all it draws for its mark", () => {
+    const game = { content: { leads: { tor: { title: "The Shield-bearer" } } } } as unknown as Game;
+    const way = { control: { aria: "Follow The Shield-bearer" }, lead: "tor", harder: true } as never;
+    const box = { x: 0, y: 0, w: 10, h: 10 };
+    const drawn = [{ box, words: "Follow The Shield-bearer", attrs: {} }, { box, words: "The shield-bearer's shield", attrs: {} }];
+    const own = wordsOf(game, way, drawn, "own");
+    for (const x of ["the", "shield", "bearer", "s"]) expect(own.has(x), x).toBe(true);
+    expect(wordsOf(game, way, drawn).has("bearer")).toBe(false);
   });
 
   it("reads the first game's lead pins as ways on, its elite's as harder", async () => {

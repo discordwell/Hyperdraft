@@ -1816,6 +1816,9 @@ export class Director {
       r.walk = null;
       r.homing = Number.NEGATIVE_INFINITY;
       r.hits = 0;
+      // A figure the scene names down lies down on a frozen page too (ask beast T7-snap-down: a caged thing stood in its
+      // idle on every frozen frame).
+      if (r.kind === "down") this.lieDown(r);
     }
     this.light = this.acting;
     for (const r of this.rigs.values()) r.pool.place(r.who === this.light ? 1 : r.kind === "fighter" ? POOL_REST : 0);

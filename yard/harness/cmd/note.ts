@@ -45,7 +45,7 @@ import { openHarness } from "../checks/registry.ts";
 import { HELD_GRAMMAR, heldLine, parseHeld } from "../ledger/held.ts";
 import { type Mark, MARKS } from "../ledger/schema.ts";
 import { readJournal } from "../run/journal.ts";
-import { readState } from "../run/state.ts";
+import { type RunState, readState } from "../run/state.ts";
 import { backHint } from "./back.ts";
 import { appendLateNote, lateNotesFile, ledgerBeside, nextId, noteIsMaintainers, noteStates, placeLateNote, readLateNotes } from "../brief/late-notes.ts";
 import { CARRY, briefHeld, readCarry } from "../intake/carry.ts";
@@ -73,6 +73,24 @@ export function maintainerRefusal(n: { readonly by: string; readonly quote: stri
   if (quoted && n.alone !== undefined) return "the owner's words a maintainer files are every game's lesson; they reach one game alone only through intake (pnpm yard note apply), which reads the message they came in and says why";
   if (!quoted && CITES_OWNER.test(n.rule)) return "this note cites the owner: name the ledger row that holds his words by its id, or give his words with --quote, a --mark and --held, and it is written as an every-game row";
   return null;
+}
+
+/** Words that read as narrowing a round to what the note names: "Round 4 does one thing", "only", "nothing else". */
+const NARROWING = /\b(?:does|do|is for) (?:only |just )?one thing\b|\bone thing (?:only|alone)\b|\bonly\b|\bnothing (?:else|more)\b|\bnarrow(?:s|ed)?\b|\bconfine[sd]?\b|\blimit(?:s|ed)? (?:the|this|its) (?:round|work)\b|\b(?:the )?(?:other|rest of the|remaining) findings (?:wait|are left|go)\b|\b(?:leaves?|left) (?:the )?(?:other|remaining) findings\b/i;
+
+/**
+ * The warning for a note placed at a round under way whose words read as narrowing it, or null (the third game's slice,
+ * 2026-12-11: LN42 said round 4 "does one thing", and its fixer left about twenty findings "Not taken (LN42)" on the
+ * stage's last look round). A note adds work to a round and never narrows it; the gate refuses an open item that gives a
+ * note as its reason (run/state.ts `noteExcuses`), so a narrowing note costs a fix round and saves nothing.
+ */
+export function narrowingWarning(s: Pick<RunState, "stages">, row: { readonly id: string; readonly rule: string; readonly placed: string | null }): string | null {
+  const said = NARROWING.exec(row.rule)?.[0];
+  if (said === undefined || row.placed === null) return null;
+  const running = row.placed.split(/[,\s]+/).filter((x) => x in s.stages && ["ready", "running", "gating"].includes(s.stages[x]!.status));
+  if (running.length === 0) return null;
+  const at = running.map((x) => `${x} round ${s.stages[x]!.round}`).join(" and ");
+  return `${row.id} is placed at ${at}, which is under way, and reads as narrowing it ("${said}"). A note adds work to a round and never narrows it: its fixer still takes every finding, and an open item that gives a note as its reason fails the gate. To keep a finding for later, file what it waits on (an ask, a band) instead.`;
 }
 
 /**
@@ -251,7 +269,10 @@ export async function main(argv: readonly string[]): Promise<number> {
       counted,
     );
     // The owner's kept row or complaint placed on a stage already done reaches nobody there: say so, and how the run goes back.
-    const back = row.by === "owner" ? backHint(readState(dir), game, [{ id: row.id, mark: row.mark, binding: row.binding, stages: row.placed === null ? [] : [row.placed] }]) : [];
+    const state = readState(dir);
+    const back = row.by === "owner" ? backHint(state, game, [{ id: row.id, mark: row.mark, binding: row.binding, stages: row.placed === null ? [] : [row.placed] }]) : [];
+    const narrows = narrowingWarning(state, row);
+    if (narrows !== null) console.error(`yard note: warning: ${narrows}`);
     if (values.json && values.held === undefined) console.log(JSON.stringify({ ...row, back }));
     else if (!values.json) {
       console.log(`${row.id} appended to ${lateNotesFile(dir)}. Running stages read it before they finish and list it as taken or not mine; pending stages carry it in their briefs.`);

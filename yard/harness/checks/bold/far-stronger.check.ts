@@ -10,12 +10,18 @@
 // fault says the number, the card, the next strongest and the fix in his terms: make it need arranging, or raise its
 // rivals; never a cap (L125).
 //
+// Each card is read again at every tier the run's growth gives by the second act (`pnpm discover:tiers`; the second
+// game's ask T5-strength-tier): in the starter raised to the tier, the card itself at the tier. A card ordinary at the
+// starter's tier that carries the raised starter fails there as the starter's scaler did at its own (the second game's
+// Temper: three worked edges lift it six tiers in its own Work). A game whose cards rise no tier past the starter's
+// reads none.
+//
 // When the result is missing or of other content or another engine, the check makes it before it reads, holding its
 // slots of the worker lock, so a gate reads the tree it gates (a stage's job makes it earlier: T5's).
 
 import type { Check, Fault, Verdict } from "../types.ts";
 import { LIMITS } from "../../targets.ts";
-import { readStrength, strengthCommand, strengthStamp } from "./strength-result.ts";
+import { readStrength, readTiers, strengthCommand, strengthLine, strengthStamp, tiersCommand } from "./strength-result.ts";
 
 const ROW = "LN70";
 
@@ -29,9 +35,9 @@ const check: Check = {
   stages: ["T5", "A3", "A6", "F3"],
   on: { player: "lab", difficulty: "hard", acts: [1, 3] },
   target: "strength.far-stronger",
-  plants: ["bold.far-stronger-card", "bold.far-stronger-starter", "bold.far-stronger-work"],
+  plants: ["bold.far-stronger-card", "bold.far-stronger-starter", "bold.far-stronger-work", "bold.far-stronger-tier"],
   least: () => 2,
-  needs: "The strength measure's result for the content and engine the gate reads (`pnpm discover:strength --game <game>`, which reads every card a player can hold, the starter's included); the gate makes it when it is missing or stale.",
+  needs: "The strength measure's result for the content and engine the gate reads (`pnpm discover:strength --game <game>`, which reads every card a player can hold, the starter's included), and its reading at the tiers a run reaches where cards rise past the starter's tier (`pnpm discover:tiers --game <game>`); the gate makes each when it is missing or stale.",
   async run(game, ctx): Promise<Verdict> {
     let r = await readStrength(game, ctx, ROW);
     if (ctx.plant === null && r.faults.some((f) => f.code === "bold.no-strength" || f.code === "bold.stale-strength" || f.code === "bold.strength-unread")) {
@@ -39,10 +45,39 @@ const check: Check = {
       await makeStrength(ctx);
       r = await readStrength(game, ctx, ROW);
     }
-    const faults: Fault[] = [...r.faults];
+    // The tiers a run reaches, where the game raises a card past the starter's tier.
+    const { starterTier, topTier } = await import("../../../packages/core/src/index.ts");
+    const tiered = topTier(game) > starterTier(game);
+    let t = tiered ? await readTiers(game, ctx, ROW) : null;
+    if (t !== null && ctx.plant === null && t.measured === null) {
+      const { makeTiers } = await import("./strength-make.ts");
+      await makeTiers(ctx);
+      t = await readTiers(game, ctx, ROW);
+    }
+    // A plant of the starter's reading plants no tier reading: there, a missing one is not read, never a fault.
+    const tierFaults = t === null || (ctx.plant !== null && t.faults.every((f) => f.code === "bold.no-strength")) ? [] : t.faults;
+    const faults: Fault[] = [...r.faults, ...tierFaults];
     const j = r.judged;
     const m = r.measured;
     const hp = m?.hp ?? 0;
+    const { judgeTiers } = await import("../../../packages/discover/src/tiers.ts");
+    const tiers = t?.measured === null || t?.measured === undefined ? [] : judgeTiers(t.measured, strengthLine());
+    const baseFails = new Set((j?.fails ?? []).map((x) => x.card));
+    for (const tier of tiers)
+      for (const id of tier.judged.carries) {
+        // A card that carries the starter as dealt is failed there already.
+        if (baseFails.has(id)) continue;
+        const x = tier.judged.cards.find((c) => c.card === id)!;
+        const nx = tier.judged.cards.find((c) => c.card === tier.judged.next);
+        const at0 = j?.contexts.find((c) => c.context === "starter")?.cards.find((c) => c.card === id);
+        faults.push({
+          code: "bold.far-stronger",
+          path: id,
+          message: `${x.name}${x.inStarter ? " (a starter card)" : ""} carries the starter raised to tier ${tier.tier}, a tier the run's growth gives by the second act, with nothing arranged: it adds ${f1(x.excess)} health a fight over the median card there (${Math.round((100 * x.excess) / Math.max(1, t!.measured!.hp))}% of the starting health), ${Number.isFinite(tier.judged.times) ? `${tier.judged.times.toFixed(1)} times the next strongest, ${nx?.name ?? "none"} (${f1(nx?.excess ?? NaN)}), at least ${tier.judged.timesLo} times beyond the noise` : "where no other card adds anything over the median"}${at0 === undefined ? "" : `; at the starter's tier it adds ${f1(at0.excess)}`}; the line is ${LIMITS["strength.times"].value} times (strength.times, proposed: move it in targets.ts)`,
+          row: ROW,
+          fix: `make ${x.name}'s growth need arranging (what the tier lifts is something the player builds or chooses), or raise at least two rivals to its height at that tier; keep its height, never cap it or its tiers (L125). Then run ${tiersCommand(ctx)} again`,
+        });
+      }
     if (j !== null && m !== null)
       for (const x of j.fails) {
         const deck = x.context === "starter" ? "the starter as dealt" : "random drafts of the starter and pool cards";
@@ -101,6 +136,7 @@ const check: Check = {
         `the line: ${LIMITS["strength.times"].value} times the next strongest (strength.times†), bound ${LIMITS["strength.bound"].value} (strength.bound†), ${Math.round(LIMITS["strength.share"].value * 100)}% of the starting health a fight (strength.share†), ${LIMITS["strength.group"].value === 1 ? "one card at a time" : `at most ${LIMITS["strength.group"].value} cards together`} (strength.group†); a starter card's damage share over its effort share by ${Math.round(100 * LIMITS["strength.work"].value)} points (strength.work†)`,
         j === null || j.work.fights === 0 ? "the starter's work: not read" : j.work.cards.every((x) => x.dealt === 0) ? `the starter's work over ${j.work.fights} fights: no card of the starter is credited with any damage` : `the starter's work over ${j.work.fights} fights: ${j.work.cards.filter((x) => x.dealt > 0).slice(0, 3).map((x) => `${x.name} ${Math.round(100 * x.dealt)}% of the damage for ${Math.round(100 * x.effort)}% of the effort`).join(", ")}`,
         ctxLine(starter, "in the starter"),
+        !tiered ? "no card rises past the starter's tier: no tier read" : t?.measured != null && t.measured.tiers.length === 0 ? "the runs' decks reach no tier above the starter's by the second act: no tier read" : tiers.length === 0 ? `at the tiers a run reaches: not read (${t?.shown ?? ""})` : tiers.map((x) => `at tier ${x.tier}: ${x.judged.cards.slice(0, 3).map((c) => `${c.name} ${f1(c.excess)}`).join(", ")}; the strongest ${Number.isFinite(x.judged.times) ? `${x.judged.times.toFixed(1)} times` : "far past"} the next`).join("; "),
         ctxLine(drafts, "in random drafts (printed; they decide nothing)"),
         ...(blindWork && j !== null ? [`the starter's work is untrusted: ${Math.round(100 * j.work.uncredited)}% of the health it takes off foes is put on no card of the starter (${Math.round(100 * j.work.unnamed)}% in events that name no card, the rest as lost health or a status's ticks, which the balance read's crediting names apart from every card), over the ${Math.round(100 * LIMITS["strength.unnamed"].value)}% the reading allows (strength.unnamed)`] : []),
         faults.length === 0 ? "no card carries a deck" : `${faults.length} faults`,

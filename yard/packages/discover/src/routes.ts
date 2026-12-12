@@ -380,11 +380,16 @@ export function routesOf(verdicts: readonly ScalerVerdict[]): { readonly scalers
   });
 }
 
-/** Whether a deck rides a route: a self-starting route when it holds a scaler that starts by itself; an arranged one when it holds a scaler and a partner. */
-export function rides(cards: readonly string[], r: Pick<Route, "scalers" | "partners" | "kind" | "starts">): boolean {
+/**
+ * Whether a deck rides a route: a self-starting route when it holds a scaler that starts by itself; an arranged one when
+ * it holds a scaler and a partner beyond the copies the starter deals (`added`, where the deck says what it took): a
+ * partner every deck is dealt is no arrangement (the second game's ask T3-rides-by-damage: its starter holds Drive Home
+ * and a Cairn, so every deck rode the cairn road and the band failed by construction, whatever won).
+ */
+export function rides(cards: readonly string[], r: Pick<Route, "scalers" | "partners" | "kind" | "starts">, added: readonly string[] = cards): boolean {
   if (r.kind === "self-starting") return r.starts.some((s) => cards.includes(s));
   const held = r.scalers.filter((s) => cards.includes(s));
-  return held.length > 1 || (held.length === 1 && (r.partners.length === 0 || r.partners.some((p) => cards.includes(p))));
+  return held.length > 1 || (held.length === 1 && (r.partners.length === 0 || r.partners.some((p) => added.includes(p))));
 }
 
 /** The judgement at a line and a share of filler hands (`startsShare`); a share of wins is read on at least `least` decks. */
@@ -406,7 +411,7 @@ export function judge(m: RoutesMeasured, line: number, least: number, startsShar
   const routes: Route[] = routesOf(scalers).map((r) => {
     const starts = r.scalers.filter((id) => ["self-starting", "pool-fed"].includes(scalers.find((v) => v.id === id)?.verdict ?? ""));
     const route = { scalers: r.scalers, partners: r.partners, kind: r.selfStarting ? ("self-starting" as const) : ("arranged" as const), starts };
-    const share = decks.length === 0 ? null : decks.filter((d) => rides(d.cards, route)).length / decks.length;
+    const share = decks.length === 0 ? null : decks.filter((d) => rides(d.cards, route, d.added)).length / decks.length;
     return { id: r.scalers.join(" + "), ...route, share };
   });
   const separate = routes.filter((r) => r.kind === "arranged").length;
@@ -636,13 +641,14 @@ export async function measureScalers(x: MeasureInput): Promise<{ base: Reading; 
     const shortlist = quick.filter((q) => q.gain > 0).sort((a, b) => b.gain - a.gain).slice(0, x.shape.shortlist).map((q) => q.c);
     // A partner is taken only once its gain holds on fights it was not picked on: the best of several noisy gains,
     // picked and judged on the same fights, padded a route with a partner that adds nothing at about half of seeds
-    // (HP's check). Each is taken once.
+    // (HP's check). A partner may be taken again, its next copy on the same terms: a scaler that counts copies of a kind
+    // the player builds is arranged by the count rising (the second game's ask T4-routes-copies: Drive Home counts the
+    // Cairns standing and read 3.99 with one where 17.75 with three).
     const again: Gauntlet = { ...x.stressed.gauntlet, seedBase: x.stressed.gauntlet.seedBase + CONFIRM_FIGHTS };
     let chosen: string[] = [];
     for (let step = 0; step < x.shape.partners; step++) {
       let best: { c: string; gain: Est } | null = null;
       for (const c of shortlist) {
-        if (chosen.includes(c)) continue;
         const g = await gain(chosen, c);
         if (g.lo > 0 && (best === null || g.mean > best.gain.mean)) best = { c, gain: g };
       }

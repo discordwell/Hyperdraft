@@ -46,8 +46,22 @@ export type RunMapProps = {
    * a later fight reads, and the stop where it waits. The game's own glyphs (a chalked arrow); absent, `left` and `waits`.
    */
   readonly marks?: { readonly left: string; readonly waits: string };
+  /**
+   * The map's inks by part, each a value of the game's skin (a token, `var(--game-chalk)`), so a plan is drawn as its
+   * style draws it (ask beast T7-plan-inks: slate print on pale paper, the way taken in chalk, the ways open under a
+   * highlighter): `taken` the way walked, `ahead` the paths still ahead, `open` the ways open now, `shut` the ways left
+   * behind, `course` the plotted course, `stop` a stop ahead, `here` the mark of the stop the player stands on. Absent:
+   * the skin's shared tokens, as before.
+   */
+  readonly inks?: Partial<MapInks>;
   readonly style?: CSSProperties;
 };
+
+/** The parts of the map a game may ink its own way (`RunMapProps.inks`). */
+export type MapInks = { readonly taken: string; readonly ahead: string; readonly open: string; readonly shut: string; readonly course: string; readonly stop: string; readonly here: string };
+
+/** The shell's inks for the map's parts: the skin's shared tokens. */
+export const MAP_INKS: MapInks = { taken: "var(--paper)", ahead: "var(--paper)", open: "var(--focus)", shut: "var(--line)", course: "var(--hot)", stop: "var(--paper)", here: "var(--focus)" };
 
 /** Each stop's row (its own, else its longest way from a first stop) and place along its row, from 0 to 1 each way. */
 export function mapLayout(map: MapFacts): ReadonlyMap<string, { readonly x: number; readonly y: number; readonly row: number }> {
@@ -120,6 +134,7 @@ export function RunMap(props: RunMapProps) {
   const [course, toggle] = useCourse(map);
   const byId = new Map(map.stops.map((s) => [s.id, s]));
   const taken = new Set(map.stops.filter((s) => s.been === "taken").map((s) => s.id));
+  const ink: MapInks = { ...MAP_INKS, ...props.inks };
   const next = new Set(map.next ?? Object.keys(props.open));
   const onCourse = (a: string, b: string) => (course.includes(b) && (course.includes(a) || a === map.at || next.has(a))) || (course.includes(a) && course.includes(b));
   // The key names each thing once: kinds a game words alike (its spine's fights are each "Fight") are one entry.
@@ -151,23 +166,23 @@ export function RunMap(props: RunMapProps) {
           const onNow = a === map.at && next.has(b);
           const behind = byId.get(a)?.been === "passed" || byId.get(b)?.been === "passed" || (byId.get(b)?.been === "taken" && !walked);
           const look = walked
-            ? { stroke: "var(--paper)", width: 6, dash: undefined, opacity: 1 }
+            ? { stroke: ink.taken, width: 6, dash: undefined, opacity: 1 }
             : onNow
-              ? { stroke: "var(--focus)", width: 5, dash: "10 6", opacity: 1 }
+              ? { stroke: ink.open, width: 5, dash: "10 6", opacity: 1 }
               : behind
-                ? { stroke: "var(--line)", width: 2, dash: "3 6", opacity: 0.45 }
-                : { stroke: "var(--paper)", width: 3, dash: undefined, opacity: 0.8 };
+                ? { stroke: ink.shut, width: 2, dash: "3 6", opacity: 0.45 }
+                : { stroke: ink.ahead, width: 3, dash: undefined, opacity: 0.8 };
           return (
             <g key={`${a}>${b}`}>
               <line data-path={`${a}>${b}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={look.stroke} strokeWidth={look.width * unit} strokeDasharray={look.dash} strokeLinecap="round" opacity={look.opacity} />
-              {onCourse(a, b) && !walked && <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="var(--hot)" strokeWidth={4 * unit} strokeLinecap="round" opacity={0.9} />}
+              {onCourse(a, b) && !walked && <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={ink.course} strokeWidth={4 * unit} strokeLinecap="round" opacity={0.9} />}
             </g>
           );
         })}
       </svg>
       {map.stops.map((s) => {
         const p = px(s.id);
-        return <Stop key={s.id} stop={s} map={map} x={p.x} y={p.y} size={stop} actionKey={props.open[s.id]} here={map.at === s.id} hereWord={props.here ?? "You"} planned={course.includes(s.id)} plot={toggle} glyph={props.glyphs?.[s.kind] ?? s.kind} />;
+        return <Stop key={s.id} stop={s} map={map} x={p.x} y={p.y} size={stop} actionKey={props.open[s.id]} here={map.at === s.id} hereWord={props.here ?? "You"} planned={course.includes(s.id)} plot={toggle} glyph={props.glyphs?.[s.kind] ?? s.kind} ink={ink} />;
       })}
       {/* What a route left behind, drawn beside the stops, never faded with a stop walked past (BRIEF 5.27). */}
       {map.stops.flatMap((s) => {
@@ -185,6 +200,15 @@ export function RunMap(props: RunMapProps) {
       </div>
     </div>
   );
+}
+
+/**
+ * A stop's tooltip line: its name or what became of it, then what it left behind and what waits there, each a sentence
+ * of its own (ask beast T7-stop-line: "The Hall Monitor Walked past. What was in it is loose up ahead now.").
+ */
+export function stopLine(s: Pick<MapStopFacts, "name" | "been" | "left" | "waits">): string {
+  const said = (x: string): string => (/[.!?”"]$/.test(x) ? x : `${x}.`);
+  return [s.name ?? (s.been === "taken" ? "Done." : s.been === "passed" ? "Walked past." : ""), s.left?.says ?? "", s.waits?.says ?? ""].filter((x) => x !== "").map(said).join(" ");
 }
 
 /**
@@ -233,12 +257,13 @@ function Stop(props: {
   readonly planned: boolean;
   readonly plot: (id: string) => void;
   readonly glyph: string;
+  readonly ink: MapInks;
 }) {
   const s = props.stop;
   const word = props.map.kinds[s.kind] ?? s.kind;
   // The tooltip says the kind and what it holds and pays, so a harder fight says its pay before it is chosen.
   // What it left behind or what waits there is said with it, so pointing at the stop tells its whole story.
-  const line = [s.name ?? (s.been === "taken" ? "Done." : s.been === "passed" ? "Walked past." : ""), s.left?.says ?? "", s.waits?.says ?? ""].filter((x) => x !== "").join(" ");
+  const line = stopLine(s);
   const tip = useTip({ title: s.says === undefined || s.says === "" ? word : `${word}: ${s.says}`, line });
   const open = props.actionKey !== undefined;
   const size = open ? props.size * 1.12 : props.size;
@@ -255,10 +280,10 @@ function Stop(props: {
     display: "grid",
     placeItems: "center",
     textTransform: "none",
-    background: open ? "var(--hot)" : s.been === "taken" ? "var(--ink)" : "var(--paper)",
+    background: open ? "var(--hot)" : s.been === "taken" ? "var(--ink)" : props.ink.stop,
     color: open ? "var(--on-hot)" : s.been === "taken" ? "var(--paper)" : "var(--on-paper)",
-    border: `${props.here ? 4 : 2}px solid ${props.here ? "var(--focus)" : "var(--line)"}`,
-    boxShadow: props.planned ? "0 0 0 4px var(--hot)" : undefined,
+    border: `${props.here ? 4 : 2}px solid ${props.here ? props.ink.here : "var(--line)"}`,
+    boxShadow: props.planned ? `0 0 0 4px ${props.ink.course}` : undefined,
     opacity: s.been === "passed" ? 0.45 : 1,
   };
   const attrs: Record<string, string> = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}) };

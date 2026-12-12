@@ -7,6 +7,7 @@
 //     tests, and the rules' text (packages/wiki/test/build.test.ts builds the first game's wiki with every check);
 //   - runs the harness's fast checks: the ledger as a test, its own tests, the screen checks' and the art check's;
 //   - runs the art tool's and the audio report's tests, and the game's own art and audio tables' where it has them;
+//   - for a game whose client the shell draws, that client's types and unit tests (games/<id>/client);
 //   - for a game whose manifest names a wiki, that wiki's check (`pnpm wiki:check --game <id>`: built in memory from the
 //     game's wiki module with every check of its build); a game with none lists the step as not run.
 // The slow tests that play whole runs, and the sweeps whose samples run here, are `pnpm game:soak`. Its budget is 120 s
@@ -19,7 +20,7 @@
 // have is listed as not run; the game's pack is always typechecked (steps.ts forGame).
 
 import type { Manifest } from "../packages/core/node/manifest.ts";
-import { YARD, finish, forGame, gameTableSteps, loopGame, rerunTimeouts, runStep, tsc, vitest, workersOf } from "./steps.ts";
+import { YARD, clientSteps, finish, forGame, gameTableSteps, loopGame, rerunTimeouts, runStep, tsc, vitest, workersOf } from "./steps.ts";
 import type { Step } from "./steps.ts";
 
 const withArgs = (s: Step, ...more: string[]): Step => ({ ...s, args: [...s.args, ...more] });
@@ -71,6 +72,8 @@ export function gameSteps(game: Manifest, workers: number): Step[] {
     // The shell and the client template a game's T7 copies (X5): both read core's and the protocol's types.
     tsc("packages/shell"),
     tsc("harness/scaffold/client"),
+    // The game's own client the shell draws, where it has one: its types, its tests' types and its unit tests.
+    ...clientSteps(game),
   ];
 }
 

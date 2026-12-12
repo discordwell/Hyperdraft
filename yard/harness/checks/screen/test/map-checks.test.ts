@@ -83,6 +83,47 @@ describe("screen.harder-way on a map", () => {
   });
 });
 
+// Regression (asks beast T7-harder-near and T7-harder-pay-words, 2026-12-11): the next row's rooms stand right over the
+// rooms open now, each saying its kind, so a plain way under a Hard room ahead read as marked harder; and a Hard room
+// that pays a trophy where a plain room pays none read as paying nothing a word could draw.
+describe("screen.harder-way on a map's stops, by their own words", () => {
+  /** The page of `mapPage`, with the next row's elite stop drawn right over the plain stop open now, saying its kind. */
+  const underAhead = (): BaseFrame<FrameFactsV2> => {
+    const f = mapPage({ mark: true, pay: true }) as Mutable<BaseFrame<FrameFactsV2>>;
+    for (const size of GRID_NAMES) {
+      const page = f.pages[size] as Mutable<FrameFactsV2>;
+      const plain = page.controls.find((c) => c.attrs["stop"] === "1a")! as Control;
+      const ahead: Control = { ...plain, i: page.controls.length, id: "stop-2b", aria: "Elite fight", attrs: { tip: "Elite fight: 30 gold and a card", control: "stop-2b", stop: "2b", "stop-kind": "elite" }, box: { ...plain.box, y: plain.box.y - plain.box.h - 4 } };
+      page.controls = [...page.controls, ahead] as Mutable<FrameFactsV2>["controls"];
+    }
+    return f as BaseFrame<FrameFactsV2>;
+  };
+
+  it("reads a stop's own words and marks, not a stop ahead drawn over it", async () => {
+    const v = await harderWay.run(map, plantRoot(t.ctx, "map-under-ahead", [underAhead()]));
+    expect(faultsOf(v)).toEqual([]);
+  });
+
+  /** A map whose harder room pays a relic and a card, its plain room a card, the game's word for a relic "trophy". */
+  const trophies = (said: boolean): BaseFrame<FrameFactsV2> => {
+    const f = mapPage({ mark: true, pay: true }) as Mutable<BaseFrame<FrameFactsV2>>;
+    for (const size of GRID_NAMES) {
+      const page = f.pages[size] as Mutable<FrameFactsV2>;
+      const fight = { gold: 0, relic: false, card: true, takes: [] };
+      page.game = { ...page.game!, map: { ...page.game!.map!, stops: page.game!.map!.stops.map((x) => (x.id === "1a" ? { ...x, pays: fight } : x.id === "1b" ? { ...x, pays: { ...fight, relic: true } } : x)) } };
+      page.controls = page.controls.map((c) => (c.attrs["stop"] === "1b" ? { ...c, attrs: { ...c.attrs, tip: said ? "Elite fight: win a trophy and a card" : "Elite fight: win a card" } } : c.attrs["stop"] === "1a" ? { ...c, attrs: { ...c.attrs, tip: "Fight: win a card" } } : c)) as Mutable<FrameFactsV2>["controls"];
+    }
+    return f as BaseFrame<FrameFactsV2>;
+  };
+
+  it("reads a relic in a harder room's pay by the game's word for one", async () => {
+    const trophyGame: Game = { ...map, words: { ...map.words!, relic: "trophy" } };
+    expect(faultsOf(await harderWay.run(trophyGame, plantRoot(t.ctx, "map-trophy", [trophies(true)])))).toEqual([]);
+    const undrawn = await harderWay.run(trophyGame, plantRoot(t.ctx, "map-trophy-unsaid", [trophies(false)]));
+    expect(undrawn.faults![0]!.message).toMatch(/does not draw what it pays beyond a plain way \(trophy\)/);
+  });
+});
+
 describe("screen.map-shows-ahead, a stop hidden", () => {
   /** The contract page's map with stop `c` shown as unknown, its word said. */
   const hidden = (): BaseFrame<FrameFactsV2> =>
