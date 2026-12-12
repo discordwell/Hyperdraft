@@ -4,7 +4,7 @@
 // Country's seams, so the ladder's jump waits behind its dig. Owned by the T4 unit "course".
 
 import type { CardUid, Game, HubActs, HubOffer, Json, ModulePay, RunState, Sim } from "../../../../packages/core/src/index.ts";
-import { raiseTier } from "../../../../packages/core/src/index.ts";
+import { cardOnScreen, raiseTier } from "../../../../packages/core/src/index.ts";
 import type { CourseRun, CourseTuning, OreByMetal } from "../types.ts";
 import { placeIndex } from "../types.ts";
 import { cardData, caseData, placeOf } from "./data.ts";
@@ -84,8 +84,16 @@ const raisable = (game: Game, run: RunState, uid: CardUid): boolean => {
   return courseText(data, inst.tier + 1, t) !== courseText(data, inst.tier, t);
 };
 
-/** What the forge offers now, best first: one offer for each card and tier the pack's ore can raise, or nothing. */
+/** Whether Keld has raised a card on this visit (`CourseRun.raised`): he works one whole piece a visit (4.2). */
+export const raisedThisVisit = (r: Json | null): boolean => (r as CourseRun | null)?.raised === true;
+
+/**
+ * What the forge offers now, best first: one offer for each card and tier the pack's ore can raise, or nothing. Nothing
+ * once a card was raised on this visit (synthesis 4.2, ask T7-forge-one-piece: one whole piece a visit; on Hard after
+ * Three Wolves the page raised a Drystone Wall and then a Chisel).
+ */
 export function forgeMenu(game: Game, run: RunState, r: Json | null): HubOffer[] {
+  if (raisedThisVisit(r)) return [];
   const ore = oreOf(r);
   const t = courseTuning(game);
   const seen = new Set<string>();
@@ -97,11 +105,13 @@ export function forgeMenu(game: Game, run: RunState, r: Json | null): HubOffer[]
     if (seen.has(sig)) continue;
     seen.add(sig);
     const def = game.content.cards[inst.card];
-    const name = def?.name ?? inst.card;
-    // "Forge", not "Raise": a card named Raise the Fold read "Raise Raise the Fold" (T5 r1 finding F5).
+    // "Forge", not "Raise": a card named Raise the Fold read "Raise Raise the Fold" (T5 r1 finding F5). The card by
+    // core's `cardOnScreen`, its tier said as every screen says it (LN36 (1): "Forge Mattock #3 to salt-iron" named a
+    // bluesilver Mattock bare).
+    const name = def === undefined ? `${inst.card} #${inst.uid}` : cardOnScreen(game, def, inst.tier, inst.uid);
     const gives = def === undefined ? null : cardText(game, def, inst.tier + 1);
     out.push({
-      offer: { payload: `raise:${inst.uid}`, name: `Forge ${name} #${inst.uid} to ${tierName(inst.tier + 1)}`, price: `${forgePrice(t, metal)} ${tierName(metal)} ore`, ...(gives === null ? {} : { gives }) },
+      offer: { payload: `raise:${inst.uid}`, name: `Forge ${name} to ${tierName(inst.tier + 1)}`, price: `${forgePrice(t, metal)} ${tierName(metal)} ore`, ...(gives === null ? {} : { gives }) },
       rank: RANK.get(inst.card) ?? FORGE_ORDER.length,
       uid: inst.uid,
     });
@@ -109,16 +119,19 @@ export function forgeMenu(game: Game, run: RunState, r: Json | null): HubOffer[]
   return out.sort((a, b) => a.rank - b.rank || a.uid - b.uid).map((x) => x.offer);
 }
 
-/** Takes one offer: raises the card a tier (core's `raiseTier`) and spends a tier's price of the metal it is paid in. */
+/**
+ * Takes one offer: raises the card a tier (core's `raiseTier`), spends a tier's price of the metal it is paid in, and
+ * marks the visit's piece as worked (`raised`), so the forge offers nothing more until the next fight closes.
+ */
 export function forgeApply(sim: Sim, r: Json | null, payload: string): Json {
   const m = /^raise:([1-9][0-9]*)$/.exec(payload);
   const run = sim.state.run;
   const ore = oreOf(r);
   const uid = Number(m?.[1]) as CardUid;
-  const metal = m === null || !raisable(sim.game, run, uid) ? null : payWith(sim.game, ore, run.deck[uid]!.tier);
+  const metal = m === null || raisedThisVisit(r) || !raisable(sim.game, run, uid) ? null : payWith(sim.game, ore, run.deck[uid]!.tier);
   if (metal === null) throw new Error(`the forge does not take ${payload} now`);
   raiseTier(sim, uid);
-  return { ore: { ...ore, [metal]: ore[metal]! - forgePrice(courseTuning(sim.game), metal) } } satisfies CourseRun;
+  return { ore: { ...ore, [metal]: ore[metal]! - forgePrice(courseTuning(sim.game), metal) }, raised: true } satisfies CourseRun;
 }
 
 /** The forge as the course's `hub`. */

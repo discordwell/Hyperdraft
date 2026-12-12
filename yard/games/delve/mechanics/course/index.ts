@@ -11,6 +11,7 @@ import { cardOnScreen, changeStacks, emitMech, hesitate, starterTier, statusTabl
 import type { Built, CourseRun, CourseState, CourseTuning, FeedKind, Place } from "../types.ts";
 import { COURSE, placeIndex } from "../types.ts";
 import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, isNight, laidCards, placeOf, rimeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
+import { fires } from "./forecast.ts";
 import { forge, forgePrice, harderPay, harderPayWords, harderPays, oreOf } from "./forge.ts";
 import { cardName, coursePort, emitAbout } from "./port.ts";
 import { grown, grownInto, liftedFirst, payloadOf, rowName, rowOf, rowProblem, rowRead } from "./row.ts";
@@ -31,6 +32,15 @@ const FOLD_FRESH: Readonly<Record<CourseTuning["foldFresh"], string>> = {
   base: "A drystone wall built while the Fold stands hits at once, for its own gain alone. ",
   none: "",
 };
+
+/**
+ * Rule course.forge's sentence (4.2; forge.ts `forgeMenu`, `forgePrice`): one raise a visit, as high as the ore's metal,
+ * at each metal's price from the tuning.
+ */
+function forgeRule(t: CourseTuning): string {
+  const prices = t.seamMetal.map((m) => `${forgePrice(t, m)} ${tierName(m)}`);
+  return `After each fight won, the forge may raise one card by one tier, no higher than the metal of the ore it is paid in: ${prices.slice(0, -1).join(", ")} or ${prices.at(-1)} ore a tier.`;
+}
 
 /** A light set down on the course stands (a Lampstone, Light the Room): not Wren's own lamp, nor the kit's sack. */
 function lightStands(es: EncSim, c: CourseState): boolean {
@@ -385,7 +395,8 @@ const RULES: readonly MechRule[] = [
   { id: "course.count", text: "Each road counts its own kind, and the count rises: one is 1, two is 3, three is 6, four is 10. Drive Home counts the Cairns standing, Raise the Fold the drystone walls standing from the second, and Temper the worked edges laid in the Work. A card that counts what stands reads the course as it fires: a thing built to its left this Work counts, one laid to its right does not yet, and a thing beside the course, lying flat or gone is no road's." },
   // Rounds 5 and 6 (section 3, promise 28); T5 r8 closed fork mason-blow on strike-base, so its first strike is read off
   // the tuning as decided (`foldFresh`). An `exact` rule.
-  { id: "course.fold-strike", text: `While Raise the Fold stands and is not flat, each wall, the Fold among them, gains more each time it fires after it is built: the Fold's own size once for each step of the drystone walls standing, counted from the second, so nothing with one, 1 with two, 3 with three and 6 with four. Each wall hits the front foe for all it gains. ${FOLD_FRESH[COURSE_TUNING.foldFresh]}Two Folds do not add up: the larger counts, and the other is a wall that rings no noise.` },
+  // A1 (text.rule-sentence, at most 45 words a sentence): its first sentence split in two.
+  { id: "course.fold-strike", text: `While Raise the Fold stands and is not flat, each wall, the Fold among them, gains more each time it fires after it is built. It gains the Fold's own size once for each step of the drystone walls standing, counted from the second: nothing with one, 1 with two, 3 with three and 6 with four. Each wall hits the front foe for all it gains. ${FOLD_FRESH[COURSE_TUNING.foldFresh]}Two Folds do not add up: the larger counts, and the other is a wall that rings no noise.` },
   // Round 5 (section 3, promise 29), with LN92 (4) (2026-12-11, the maintainer): in the Work it is set Temper lifts the
   // edges to its right one step fewer, as decided (`temperSet` "fewer"; fork temper-step), and no rule forbids a
   // first-Work kill (LN74). An `exact` rule.
@@ -396,15 +407,20 @@ const RULES: readonly MechRule[] = [
   { id: "course.face-covered", text: "A thing built on the last block covers the face: nothing digs the seam while it stands there." },
   // LN117 (2026-12-11, the maintainer; LN45 (3)): what a harder fight pays, read off the tuning (`harderOre`).
   { id: "course.harder-pay", text: `A harder fight, when it is won, pays ore beyond what was dug there, in its place's metal: ${COURSE_TUNING.harderOre[0]} on the meadow, ${COURSE_TUNING.harderOre[1]} in the caves, ${COURSE_TUNING.harderOre[2]} in the Old Country, about one raise at the forge.` },
+  // Synthesis 4.2 (ask T7-forge-one-piece): Keld works one whole piece a visit, read off the tuning's prices (`forgeOre`)
+  // and its seams' metals (`seamMetal`).
+  { id: "course.forge", text: forgeRule(COURSE_TUNING) },
   { id: "course.draw", text: "Each turn Wren draws two more cards than the course has blocks." },
   // Round 6 (2.12, promise 20): a spike first. T5 r9 (looker-rules R2, looker-first-timer F3): a spike first only where
   // it counts something, never in place of its kind, and no light that lights nothing.
-  { id: "course.first-hand", text: "A fight's first hand holds Wren's built things first: up to two of the cards that stand. Raise the Fold or Temper comes first where the deck holds what it counts (a drystone wall; an edge above the starter's tier), the one whose kind the deck holds more of and of two alike the higher tier, and the Fold with a wall; then the rest in the shuffle's order, with no second of the first's kind and no light where it would light nothing (on the meadow with one foe, in the caves with no night thing, in a fight already lit). Light the Room and Struck Lode come as any other card." },
+  // A1 (text.rule-sentence): its middle sentence, 62 words, said as five.
+  { id: "course.first-hand", text: "A fight's first hand holds Wren's built things first: up to two of the cards that stand. Raise the Fold comes first where the deck holds a drystone wall, and Temper where it holds an edge above the starter's tier. Of the two, the one whose kind the deck holds more of comes first, and of two alike the higher tier. The Fold comes with a wall, then the rest in the shuffle's order, with no second of the first's kind. No light comes where it would light nothing: on the meadow with one foe, in the caves with no night thing, or in a fight already lit. Light the Room and Struck Lode come as any other card." },
   { id: "course.used-up", text: "A used-up card leaves the fight when it fires." },
   // The rules' ids keep the old places' words (6.1); their text takes this world's (T3 round 3).
   { id: "light.fell", text: "On the meadow the front foe stands in the light of Wren's lamp. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A lampstone lights every foe." },
   // T5 r2 (LN27): the meadow's first foes ask for an order.
-  { id: "course.snaps", text: "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, a hit of its own that meets her Guard even from the dark; its Rise does not add to it. A wall laid to the left of the hits stands before they land. A foe the hit fells or stops still does not snap, and neither does one struck by a thing that stood before this Work." },
+  // A1 (text.rule-sentence): its first sentence split in two.
+  { id: "course.snaps", text: "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number. The snap is a hit of its own: it meets her Guard even from the dark, and its Rise does not add to it. A wall laid to the left of the hits stands before they land. A foe the hit fells or stops still does not snap, and neither does one struck by a thing that stood before this Work." },
   { id: "light.fell-shy", text: "On the meadow a night thing in the dark shies once when a set-down light first falls on it, or as it comes in to a standing light: it loses its next move." },
   // A light settles a thing: it is not Ravenous, and nothing more (2.11; the text half of ask T7-sleep-words).
   { id: "light.salt", text: "In the caves every unlit night thing is Ravenous: each of its hits deals more. A light settles it, and it is no longer Ravenous." },
@@ -426,7 +442,8 @@ export const course: Mechanic = {
   init: (es) => init(es),
   run: {
     init: () => ({ ore: {} }) satisfies CourseRun,
-    // The ore paid goes to the pack as the seam's metal, loose ore with it (4.2: ore keeps its metal).
+    // The ore paid goes to the pack as the seam's metal, loose ore with it (4.2: ore keeps its metal). Each close starts
+    // a new visit to the forge: the run state it returns holds no `raised` (ask T7-forge-one-piece).
     close: (es, s, r): CourseRun => {
       const ore = oreOf(r);
       if (s === null) return { ore };
@@ -487,6 +504,9 @@ export const course: Mechanic = {
       return row === null || "refused" in row ? row : payloadOf(row);
     },
     cards: (payload) => (rowOf(payload) ?? []).map((l) => l.uid as CardUid),
+    // What the row would fire, from the Work itself (forecast.ts `fires`; LN38, harness HG-B): core's `payloadForecast`
+    // runs it on a public copy of the fight, and every screen reads it there.
+    forecast: fires,
     search: {
       seeds: (es) => ["", ...grown(rowView(es, courseOf(es)), []).map(payloadOf)],
       // By insertion (LN100), and each card that changes the cards to its right swapped before one it changes (T5 r9
@@ -515,7 +535,12 @@ export const course: Mechanic = {
     const c = st(s);
     return c.seam.start === 0 ? 0 : Math.min(1, c.dug / c.seam.start);
   },
-  value: (es, s) => courseValue(es, st(s)),
+  // LN112 (2026-12-11, the maintainer): the run's price of ore (the game's `Tuning.runWorth`) multiplies only the ore the
+  // fight carries into the run, as every harness player prices it.
+  value: (es, s, runWorth) => courseValue(es, st(s), runWorth ?? 1),
+  // What stands on the course and beside it waits in the exhausted pile while it stands, and is not spent (LN40; harness
+  // HH): the screen counts it apart from the cards used up.
+  standing: (_es, s) => st(s).built.map((b) => b.uid as CardUid),
   cardText,
   // What each card it fires grows with, for the routes measure and the gate's mechanic.scales (LN57; scales.ts).
   scales: courseScales,

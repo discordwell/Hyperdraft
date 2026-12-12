@@ -132,7 +132,8 @@ describe("F7: a row laid over a thing that stands while a block is free says why
 
   it("F7: the refusal says a card goes over a thing that stands only when no block is free", () => {
     // T5 r9 looker-screen V7: the rule's clause became the way to lay it.
-    expect(why()).toMatch(/lay Drive Home on free blocks \(1, 3 and 4\)/);
+    // Ask T7-refusal-fit: the places it fits, each by its first block.
+    expect(why()).toMatch(/lay Drive Home on block 1, 3 or 4/);
   });
 });
 

@@ -84,7 +84,7 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
         const s = standingWith(op.count, k);
         return driveTimes(op, s.c, s.data) * n(op.size);
       };
-      return `hit ${whoObject(op.who)} for ${at(0)}. Each ${FED_WORDS[op.count][0]} standing on the course makes it hit harder: ${at(1)} with one, ${at(2)} with two, ${at(3)} with three, ${at(4)} with four, and more with each one after`;
+      return `hit ${whoObject(op.who)} for ${at(0)}, harder with each ${FED_WORDS[op.count][0]} standing on the course: ${at(1)} with one, ${at(2)} with two, ${at(3)} with three, ${at(4)} with four, and more with each one after`;
     }
     case "hitPer": {
       if (op.count === "oreDug") return `for each ore dug this fight, hit ${whoObject(op.who)} for ${op.per}`;
@@ -113,29 +113,25 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       // False Dawn (synthesis section 3; T3 round 3): it stops a night thing as dawn would; the op keeps its key.
       return `${whoFor(op.who).trim() || "the front foe"} stops still, as it would at dawn, for a turn (it loses its next move) and takes ${n(op.size)}`;
     case "light":
-      // The meadow's shy is the light's to say (T5 r3 looker-first-timer F1, looker-screen S18). "The meadow" is a plain
-      // word the intro's first picture shows (story section 8), as section 3's Lampstone says it.
-      return t.fellShy ? "every foe is lit. On the meadow, a night thing in the dark loses its next move when this light first reaches it" : "every foe is lit";
+      // The meadow's shy is the light's to say (T5 r3 looker-first-timer F1, looker-screen S18). "The meadow" is the place
+      // the first act's title and every one of its fights name before a card is dealt ("The Long Meadow"), and a keyword
+      // on the card (ask T7-lamp-place). Ask T7-lamp-words: its condition, since a foe the splinter already lights loses
+      // nothing (work.ts `shy`).
+      return t.fellShy ? "every foe is lit. On the meadow, a night thing still in the dark when this light reaches it loses its next move" : "every foe is lit";
     case "edgeTier": {
       // Temper (round 5; LN92 (4)): the edges by name, since no card is called an edge on any screen (T5 r4 looker-screen
       // S31), and a worked edge by its metal (the bar `temperBar`). Its tiers are standing.ts `temperTiers`: 2, 6, 12
-      // from beside the course as T5 r8 closed fork temper-step; in the Work it is set, by `temperSet`. T5 r9
-      // looker-first-timer F5 (c): the longest card's words, shorter (113 words; the Pick has 14).
+      // from beside the course as T5 r8 closed fork temper-step. T5 r9 looker-first-timer F5 (c): the longest card's
+      // words, shorter (113 words; the Pick has 14).
       const bar = t.temperBar === "place" ? "as hard as the seam here or harder" : `${tierName(say.starter + 1)} or better`;
       const later = (k: number) => temperTiers(t, k, false);
-      const set = (k: number) => temperTiers(t, k, true);
-      const from = say.beside ? "From the next Work on" : "At every Work after this one";
-      // T5 r8 F6 (player-first-timer-b: moving a Pick that dug lost 120 damage): one laid on the face to dig counts too.
+      const from = say.beside ? "From then on" : "At every Work after this one";
       // T5 r10 looker-first-timer F4: "if one of them is" read as the deck's edges; it is those laid in the same Work.
-      // looker-rules R4: the count has no top (promise 29), so the words go on past three as Drive Home's do.
-      const after = `${from}, each ${say.edges} you lay fires ${later(1)} tiers up if one laid that Work is ${bar}, ${later(2)} if two are, ${later(3)} if three are, and more with each one after, digging on the face counted too`;
-      const first =
-        t.temperSet === "waits"
-          ? "In the Work you lay it, it lifts nothing"
-          : t.temperSet === "whole"
-            ? "In the Work you lay it, it lifts only those to its right"
-            : `In the Work you lay it, it lifts only those to its right, one step less: ${set(2)} tiers if two are, ${set(3)} if three are`;
-      return `${after}. ${first}. If two stand, only one counts`;
+      // T5 r8 F6 (player-first-timer-b: moving a Pick that dug lost 120 damage): one laid on the face to dig counts too.
+      // looker-rules R4: the count has no top (promise 29), so the words go on past three as Drive Home's do. A1 (ask
+      // T7-card-words-long: Temper's words were 112): the Work it is laid in and a second Temper are rule
+      // course.temper-row's, and the forecast shows each fire's tier.
+      return `${from}, each ${say.edges} you lay fires ${later(1)} tiers up if one laid that Work is ${bar}, ${later(2)} if two are, ${later(3)} if three are, and more with each one after, digging on the face counted too`;
     }
     case "foldMend": {
       // Raise the Fold (round 5, round 6): its steps are standing.ts `foldSteps` for the drystone walls standing, times its
@@ -149,21 +145,18 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       const who = whoObject(op.who);
       // T5 r10 looker-first-timer F3: with the Fold and one drystone wall standing a newcomer counted two walls; the Fold
       // is not one of those it counts. looker-rules R4: the count has no top, so the words go on past four.
+      // A1 (ask T7-card-words-long: the Fold's words were 140): what it does while it stands, at its numbers, with the
+      // walls it counts named as others (T5 r10 looker-first-timer F3: the Fold is not one of them). The strike of a wall
+      // built under it and a second Fold are rule course.fold-strike's.
       const out = [
-        `while it stands, every wall hits ${who} for all the health it gains, and gains more with more ${FED_WORDS[op.count][1]} on the course, not counting this one: ${step(ws[0]!)} more with ${numberWord(ws[0]!)}, ${step(ws[1]!)} with ${numberWord(ws[1]!)}, ${step(ws[2]!)} with ${numberWord(ws[2]!)}, and more with each one after`,
+        `while it stands, every wall hits ${who} for the health it gains, and gains ${step(ws[0]!)} more with ${numberWord(ws[0]!)} other ${FED_WORDS[op.count][1]}, ${step(ws[1]!)} with ${numberWord(ws[1]!)}, ${step(ws[2]!)} with ${numberWord(ws[2]!)}, and more with each one after`,
       ];
-      // The first strike as a wall is built under it (fork mason-blow's foldFresh).
-      if (t.foldFresh === "whole") out.push(`A ${FED_WORDS[op.count][0]} built while it stands hits ${who} at once, for what it will gain each time it fires`);
-      else if (t.foldFresh === "base") out.push(`A ${FED_WORDS[op.count][0]} built while it stands hits ${who} at once, for its own gain alone`);
       // Fork mason-blow's topple-fold.
       if (t.toppleFold > 0) out.push(`While it stands, Topple hits for the walls' health ${timesWord(t.toppleFold)} more for each wall it throws down`);
-      // T5 r10 (LN111; looker-first-timer F3: "only one counts" hid what a second Fold still does): the other is a wall
-      // that adds nothing to the count and rings nothing (work.ts).
-      out.push("If two of these stand, only the larger counts, and the other is a plain wall that makes no noise");
       return out.join(". ");
     }
     case "loose":
-      return `it shakes ${op.n} ore loose each time it fires, yours when the fight is won`;
+      return `it shakes ${op.n} ore loose each time it fires`;
     case "oreHits":
       return `while it stands, every ore dug from the seam also hits ${whoObject(op.who)} for ${op.per}`;
   }
@@ -177,10 +170,16 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
  */
 function standsText(data: CourseCardData, beside: boolean): string {
   if (!beside) return "Stays on its block and fires at every Work";
+  // That it leaves its block (LN87: the owner saw Light the Room stay); what standing beside the course is (no block,
+  // and it keeps working at every Work) is the keyword's to say.
   const light = data.ops.some((o) => o.op === "light");
-  const more = data.ops.some((o) => o.op !== "light");
-  const where = light ? (more ? ", where it keeps shining and fires at every Work" : ", where it keeps shining") : "";
-  return `It holds its block only for the Work you lay it in, then stands beside the course${where}`;
+  return `After the Work you lay it in, it leaves its block and stands beside the course${light ? ", still shining" : ""}`;
+}
+
+/** When a card on the face digs (tiers.ts `reachesSeam`): no more than `digReach` metals softer than the seam. */
+function digCondition(t: CourseTuning): string {
+  if (t.digReach <= 0) return "if it is as hard as the seam or harder";
+  return `if it is no more than ${numberWord(t.digReach)} ${t.digReach === 1 ? "metal" : "metals"} softer than the seam`;
 }
 
 /**
@@ -231,8 +230,7 @@ export function courseText(data: CourseCardData, tier: number, t: CourseTuning, 
   const steady = data.ops.filter((o) => o.op === "oreHits");
   const sentence = (o: CourseOp) => cap(opText(o, tier, t, say));
   if (data.wall !== undefined) {
-    const health = sizeAt(t, data.wall.health, tier);
-    parts.push(`Stays on its block as a wall with ${health} health. Each time it fires after it is built, it gains ${sizeAt(t, data.wall.mend, tier)} health, even past ${health}`);
+    parts.push(`A wall with ${sizeAt(t, data.wall.health, tier)} health that gains ${sizeAt(t, data.wall.mend, tier)} each time it fires after it is built`);
     const order = wallOrder(t);
     if (order !== null) parts.push(order);
     parts.push(wallFlat(t, spike));
@@ -245,7 +243,9 @@ export function courseText(data: CourseCardData, tier: number, t: CourseTuning, 
   if (where !== null && beside && lights.length > 0) parts.push(where);
   // A spike that grows and says no hit of its own (no pack card does): its number, plainly.
   if (spike && say.grows > 0 && !data.ops.some((o) => o.op === "hitPer" && o.count === "own")) parts.push(`It grows by ${say.grows} each time it fires, with no limit`);
-  if (data.digs !== undefined) parts.push(`Laid on the seam's face, it digs ${data.digs * digAt(t, tier)} ore instead`);
+  // Ask T7-dig-words: the condition, from the tuning's `digReach` (rule course.face), in the words the face's mark says
+  // ("too soft to dig").
+  if (data.digs !== undefined) parts.push(`Laid on the seam's face, it digs ${data.digs * digAt(t, tier)} ore instead ${digCondition(t)}`);
   const ring = ringText(data, t, noise);
   if (ring !== null) parts.push(ring);
   if (data.usedUp === true) parts.push("Once it fires, it is gone for the rest of the fight");
@@ -264,8 +264,10 @@ export function edgeNames(game: Game): string {
 }
 
 /**
- * X4b's `cardText`: the words of a card the course fires, at a tier; null for a card it does not lay. They open with its
- * width, its only cost (rule course.width): no screen showed it (T5 r1 finding F9).
+ * X4b's `cardText`: the words of a card the course fires, at a tier; null for a card it does not lay. They open on what
+ * the card does and what stays or leaves, and end on its width, its only cost (rule course.width; LN28 keeps it in its
+ * words, T5 r1 finding F9): every card opened "Width N." and read alike (ask T7-width-opening), and the face draws the
+ * width first.
  */
 export function cardText(game: Game, card: CardDef, tier: number): string | null {
   // Hard's Rubble is junk: never laid, and on no screen did it say what it does (T5 r3, LN32 (3)).
@@ -273,7 +275,7 @@ export function cardText(game: Game, card: CardDef, tier: number): string | null
   const data = cardData(game, card.id);
   if (data === null) return null;
   const t = courseTuning(game);
-  return `Width ${cardWidth(card, data, t)}. ${courseText(data, tier, t, edgeNames(game), starterTier(game), noiseWords(game))}${unseenKind(game, data)}`;
+  return `${courseText(data, tier, t, edgeNames(game), starterTier(game), noiseWords(game))}${unseenKind(game, data)} Width ${cardWidth(card, data, t)}.`;
 }
 
 /**
@@ -592,7 +594,8 @@ function blockLine(b: BlockView): string {
  * beside the Enemies list's "intent hidden", and a line that needed a second reading).
  */
 const DARK: Readonly<Record<Place, string>> = {
-  fell: "The foes behind the front are in the dark. You can't see what they will do, and their hits get past your Guard, though walls still stop them. A light you set down lights them all, and a night thing it first reaches loses its next move.",
+  // Ask T7-lamp-words: the condition the lights' words say, here too.
+  fell: "The foes behind the front are in the dark. You can't see what they will do, and their hits get past your Guard, though walls still stop them. A light you set down lights them all, and a night thing still in the dark when the light reaches it loses its next move.",
   // A light settles them: it ends Ravenous and nothing more (2.11; ask T7-sleep-words: "back to sleep" read as a foe
   // that does nothing).
   salt: "Night things in the dark are Ravenous: their hits deal more. A light you set down settles them, so they are no longer Ravenous.",
