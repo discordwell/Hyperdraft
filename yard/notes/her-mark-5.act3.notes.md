@@ -374,3 +374,30 @@ holds the bell (Hard's forced Act 3 elite is the Mirrors). The chalk is the rare
 pieces (rule 191): 13% of the expert's Hard kits, none of the every-elite route's. The every-elite route on Hard answers
 every one of Ashworth's weapons in every run, and the house still costs it a fight (the forms table: 22.5 HP, 4 deaths in
 15 boards with that kit). Four pieces never happen (the cap of three). The kit's rules are not touched (the read).
+
+## The trace, the digests and the loop
+
+- **Trace re-recorded** (`bin/trace.ts --write --workers 2`, 07:00 to 07:11, load 25 to 65): 101 items in **665.1 s** on
+  two workers (Act 2's step 1,467.6 s, the read's 2,453 s). 38 of the 40 runs moved in result or actions, as a change to
+  the leaf every skill reads must move them: the expert's 8 (Regular 1063003 from stalled in Act 3 to won in 520
+  actions, was 1,104; Regular 1063010 and Hard 1063045 from won to lost in Act 3; the rest won in a third fewer
+  actions), mid's 8, the newcomer's 8, the careless 8, greedy 6. The weaker rungs' Act 1 and 2 play moved with the
+  leaf (careless Regular 1063017 lost on Act 1's day 2, was Act 2's day 12; newcomer Regular 1063017 now wins): the
+  whole-run step's re-certification of the ladder reads them.
+- **Text digest sample** re-recorded (3 items, 2.1 s). The behaviour digest's sampled encounter now takes 11 decisions
+  (9): a filled step is worth 40 to the leaf.
+- `pnpm game --workers 3`: first pass red on one step, rule 182's bound test on the house (the glass now bleeds out a
+  deck that only fights at its 34th return; the bound is read on the Mirrors and the house's own end asserted);
+  then **ok in 190.3 s** (07:24, load 24).
+- **The trace gate test** (`trace.soak.test.ts`, 3 workers, its timeout 600 s): timed out at 600.4 s (07:27 to 07:37,
+  load 22 rising to 65 during it; 1,442 s of CPU on 3 workers, 2.4 cores in use). Per the task's rule a timeout under
+  load is run again alone; see below.
+- **Where the trace's time goes now** (measured: each of the 101 items alone on a thread, three threads, 07:38 to 07:50,
+  load 30 to 155; `a3tracetime.ts`): 1,607 s summed. The newcomer's 6 Regular runs 405 s (25%), the expert's 6 Regular
+  283 s (18%), the careless 6 Regular 272 s (17%), the expert's 2 Hard 208 s (13%), mid's 2 Hard 173 s (11%), mid's 6
+  Regular 147 s (9%); the bench build 42 s; the 60 sampled encounters 46 s together; greedy 16 s. Two items are 38% of
+  it: the newcomer's Regular 1063017 (358 s; it now wins, where it died in Act 2: a whole run of the slowest rung's
+  search, 0.7 s an action against the expert's 0.08) and the careless Regular 1063038 (250 s, won, 978 actions). No
+  fight in the trace runs to the 100-turn fence any more (the expert's stalled item is won in 520 actions). The long
+  fights were the cause; the slowest rungs' whole runs are what is left. On 3 workers the work is about 540 s with a
+  358 s item in it, so the 600 s test passes only on a quiet machine.
