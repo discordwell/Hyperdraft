@@ -57,16 +57,62 @@ type At = { readonly x: number; readonly y: number; readonly side: PeekSide; rea
 /** The sides tried, in order, from the one wanted: the other side across, then above (or, from above, right then left). */
 const ORDER: Readonly<Record<PeekSide, readonly PeekSide[]>> = { right: ["right", "left", "above"], left: ["left", "right", "above"], above: ["above", "right", "left"] };
 
+/** A box in the app box's design px. */
+type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+
+const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
 /**
- * Where a peek of `w` by `h` stands by a card at `card` (each in the box's design px) inside a box of `box`: the first
- * side of `ORDER` from `want` where it stands whole inside the box, else `want`; its top or left kept inside the box.
+ * Where a peek of `w` by `h` stands by a card at `card` (each in the box's design px) inside a box of `box`, clear of
+ * every box in `avoid` (the page's controls and its other cards: a peek over the Work button hid it, G2 integrator,
+ * 2026-12-12): the first side of `ORDER` from `want` where it stands whole inside the box and clear; else the place
+ * nearest the card, beside or above it, that is, slid along an edge of the card or of a thing in its way; else the
+ * first side inside the box, else `want`, its top or left kept inside the box.
  */
-export function peekAt(card: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }, size: { readonly w: number; readonly h: number }, box: { readonly w: number; readonly h: number }, want: PeekSide): { readonly x: number; readonly y: number; readonly side: PeekSide } {
+export function peekAt(card: Box, size: { readonly w: number; readonly h: number }, box: { readonly w: number; readonly h: number }, want: PeekSide, avoid: readonly Box[] = []): { readonly x: number; readonly y: number; readonly side: PeekSide } {
   const place = (s: PeekSide) => (s === "right" ? { x: card.x + card.w + PEEK_GAP, y: card.y } : s === "left" ? { x: card.x - PEEK_GAP - size.w, y: card.y } : { x: card.x, y: card.y - PEEK_GAP - size.h });
   const inside = (p: { readonly x: number; readonly y: number }) => p.x >= 0 && p.y >= 0 && p.x + size.w <= box.w && p.y + size.h <= box.h;
+  const fits = (p: { readonly x: number; readonly y: number }) => inside(p) && !meets({ ...p, ...size }, card) && avoid.every((o) => !meets({ ...p, ...size }, o));
+  const plain = ORDER[want].find((s) => fits(place(s)));
+  if (plain !== undefined) return { ...place(plain), side: plain };
+  if (avoid.length > 0) {
+    const edges = [card, ...avoid];
+    const xs = new Set(edges.flatMap((o) => [o.x, o.x - PEEK_GAP - size.w, o.x + o.w + PEEK_GAP]));
+    const ys = new Set(edges.flatMap((o) => [o.y, o.y - PEEK_GAP - size.h, o.y + o.h + PEEK_GAP]));
+    let best: { readonly x: number; readonly y: number; readonly d: number } | null = null;
+    for (const x of xs)
+      for (const y of ys) {
+        // Beside the card or above it: a peek under its card would stand over the hand or off the page's foot.
+        if (y + size.h > card.y && x < card.x + card.w && x + size.w > card.x) continue;
+        if (!fits({ x, y })) continue;
+        const d = Math.hypot(x + size.w / 2 - (card.x + card.w / 2), y + size.h / 2 - (card.y + card.h / 2));
+        if (best === null || d < best.d) best = { x, y, d };
+      }
+    if (best !== null) return { x: best.x, y: best.y, side: best.y + size.h <= card.y ? "above" : best.x >= card.x + card.w ? "right" : "left" };
+  }
   const side = ORDER[want].find((s) => inside(place(s))) ?? want;
   const p = place(side);
   return { x: Math.max(0, Math.min(box.w - size.w, p.x)), y: Math.max(0, Math.min(box.h - size.h, p.y)), side };
+}
+
+/** What a peek stands clear of: a control, a card, and anything that takes a press. */
+const IN_THE_WAY = '[data-move-on], [data-control], [data-action-key], [data-card-uid], button, a[href], [role="button"]';
+
+/**
+ * The boxes a peek of the card in `el` stands clear of, in `host`'s design px (`k` its scale): the controls and cards
+ * of the layer the card is drawn in (a drawer, else the page), never the card itself, what holds it, or a peek.
+ */
+function inTheWay(el: HTMLElement, host: HTMLElement, k: number): readonly Box[] {
+  const b = host.getBoundingClientRect();
+  const layer = el.closest<HTMLElement>('[data-region^="drawer-"]') ?? host;
+  const out: Box[] = [];
+  for (const e of layer.querySelectorAll<HTMLElement>(IN_THE_WAY)) {
+    if (el.contains(e) || e.contains(el) || e.closest('[data-region="peek"]') !== null) continue;
+    const r = e.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1 || e.checkVisibility?.({ visibilityProperty: true }) === false) continue;
+    out.push({ x: (r.left - b.left) / k, y: (r.top - b.top) / k, w: r.width / k, h: r.height / k });
+  }
+  return out;
 }
 
 /**
@@ -188,7 +234,7 @@ export function Peekable(props: { readonly card: CardFaceView; readonly uid: num
     const card = { x: (r.left - b.left) / k, y: (r.top - b.top) / k, w: r.width / k, h: r.height / k };
     const box = { w: host.offsetWidth, h: host.offsetHeight };
     const want: PeekSide = props.side ?? (card.x + card.w / 2 > box.w / 2 ? "left" : "right");
-    const p = peekAt(card, { w: props.w, h: props.h }, box, want);
+    const p = peekAt(card, { w: props.w, h: props.h }, box, want, inTheWay(el, host, k));
     if (at === null || at.host !== host || Math.abs(at.x - p.x) > 0.5 || Math.abs(at.y - p.y) > 0.5 || at.side !== p.side) setAt({ ...p, host });
   });
 

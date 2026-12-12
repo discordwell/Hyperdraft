@@ -205,6 +205,19 @@ describe("where a peek stands", () => {
     }
   });
 
+  // The frame `fight-peek` at 1440x900 (G2 integrator, 2026-12-12): a hand card's peek stood above it, over Work.
+  it("from the hand, slides clear of a control and the laid cards that stand where above would put it", () => {
+    const hand = Array.from({ length: 5 }, (_, i) => ({ x: 300 + i * (SIZE.w + 6), y: BOX.h - SIZE.h - 12, ...SIZE }));
+    const card = hand[1]!;
+    const work = { x: card.x + 60, y: card.y - 130, w: 110, h: 64 };
+    const laid = { x: card.x - SIZE.w - 30, y: card.y - SIZE.h - 24, ...SIZE };
+    const avoid = [work, laid, ...hand.filter((c) => c !== card)];
+    const p = peekAt(card, SIZE, BOX, "above", avoid);
+    expect(inside(p)).toBe(true);
+    for (const o of [card, ...avoid]) expect(meets({ ...p, ...SIZE }, o), JSON.stringify(o)).toBe(false);
+    expect(peekAt(card, SIZE, BOX, "above")).toEqual({ x: card.x, y: card.y - PEEK_GAP - SIZE.h, side: "above" });
+  });
+
   it("is drawn on the side it stands, in a test's markup beside its card in the wrapper", () => {
     const store = storeOf({ inner: REGULAR, row: [] });
     const o = observe(game, REGULAR);
