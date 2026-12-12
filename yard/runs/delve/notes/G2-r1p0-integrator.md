@@ -47,3 +47,9 @@ Lane: `yard-trunk-lanes/words` (branch `yard/delve/G2`, base `50f092f36`). Scrat
   needed); regression test in `test/facts.test.tsx`. Checkpoints: LN121 `a5f6a46ac` (peek.tsx, course.tsx; its test
   landed in the next), hint frames `b63498bef`. `page.says-true` alone: pass (examined 110123).
 - Next: final gfx, gfx:input, gate on `b63498bef`.
+- Final, all on `b63498bef`: gfx 4 green (325 s, load 128); gfx:input 4: resize ok, 34 pass, 6 fail (the same shell-fit
+  six: G2-fit-input, G2-fit-subpixel); gate 2: 20 of 21 pass, `screen.clipping` blocks on the base's 1.33 px at 2560
+  (G2-fit-subpixel). Verdicts: scratch/checks/delve/verdicts/G2.json.
+- `pnpm game --game delve` started (whole-game loop).
+- `pnpm game --game delve`: 38 of 39 steps; the red one (harness registry.test.ts, beforeAll under load) passes alone.
+- Report written: run/results/G2/r1/p0/integrator.md. Late notes re-read: LN166 added (placed A3, not mine).
