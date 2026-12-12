@@ -44,7 +44,7 @@ Lanes: gameplay free, graphics held by T7, words not made yet, harness not made 
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 39 to the harness, 11 a stage must close, 1 with no stage named, 1 to the owner
+## Open asks: 37 to the harness, 11 a stage must close, 1 with no stage named, 1 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-notice (to owner, about docs/yard/beast/research/licence.md): The repository has no licence. beast's SCP-derived text and pictures must be offered under CC BY-SA 3.0 or a later version with the sam
@@ -82,13 +82,11 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T7-scene-steady (to harness, about yard/packages/shell/src/ui/Frame.tsx): SceneWindow (packages/shell/src/ui/Frame.tsx) stands its picture in a flex:1 box above the lines, so a page of a scene with on
 - T7-name-break (to harness, about yard/packages/shell/src/ui/card/name.ts): The shell's card title (packages/shell/src/ui/card/name.ts nameBox, last step: overflowWrap anywhere) breaks a word wider tha
 - T7-attack-hold (to harness, about yard/packages/shell/src/stage/director.ts): In a press the stage shows an old thing's painted attack pose for about one frame in ten of its move (beast's looker-rules
-- T7-harder-each (to harness, about yard/harness/checks/screen/harder-way.check.ts): screen.harder-way reads what a harder way pays beyond the plain ways on its page as the most of each part over all of
 - T7-dress-tips (to harness, about yard/packages/shell/src/game.ts): The shell's DressItem (packages/shell/src/game.ts: glyph, n, word, field) takes no tooltip, so the bar's dress counts on beast's vide
 - T7-lost-cells (to harness, about yard/packages/core/src/engine/encounter.ts): Core closes a fight's mechanic run state only on a win (packages/core/src/engine/encounter.ts finishEncounter: runFightClo
 - T7-last-blow-hold (to harness, about yard/packages/shell/src/app/store.ts): The step that wins a fight goes to its reward page with its last blow barely seen: at motion off the page changed in under 2
 - T7-rarity-pin (to harness, about yard/packages/shell/src/ui/card/Card.tsx): The shell's card draws its rarity pin over the end of a long name on a narrow face: 'A Prize Nobody Asked For' on Ruth's pag
 - T7-health-forms (to harness, about yard/packages/core/src/text/words.ts): Words.health is both a label and a noun in the chassis's sentences: beast says a thing's health is 'nerve left' (its row 'nerv
-- T7-moment-truth-gate (to harness, about yard/harness/checks/screen/truth.ts): Ask T7-moment-truth asked for a frame held at a step's moment (page.ts MOMENT_TAG) to be read as the presented view has fo
 
 A stage must close (each blocks that stage's end):
 - T1-credits (to graphics, for G1, about yard/packages/client/src/run/Credits.tsx): The client's Credits drawer lists only the type faces and the music. Each SCP entry the game takes must be credited wi
