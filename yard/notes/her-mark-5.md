@@ -94,8 +94,13 @@ This step's rows of the table; the read's, Act 2's and Act 3's are above them.
   Act 3's won ordinary fights cost 4.9 HP, against Act 2's 3.8.
 - **The receipt names the exhibit a fight gave** (client, 5ba87c0f9). The tooltip is its meaning, in the table's words,
   with a regression test.
-- **The trace gate is cheaper per item** (482848c13, f3093ab11, 2da8fb656). Five speed-ups that change no play, each
-  replayed against the recorded digest. TRACE_RESULT
+- **The trace gate is cheaper per item** (482848c13, f3093ab11, 2da8fb656, 616f6e016, 30128ffa2). Eight speed-ups
+  change no play, and each was replayed against the recorded digest. Hooks and static lookups now skip what nothing in
+  play holds; the spend payload is read by a pattern; the hot tip's leads, a face's worth and a scry's unseen average
+  are each read once; and the bench reuses its run. Side by side at one load they cut an item by 21% and 35%. The gate's 101 items are
+  still about 1,380 s of one thread at a quiet hour, because the final game's whole runs are longer (the priced expert
+  and mid win more Regular runs). That is about 690 s on two workers at best: the 600 s test does not fit two workers
+  (Open). TRACE_TAIL
 
 ## What a probe disproved
 
@@ -110,7 +115,14 @@ This step's rows of the table; the read's, Act 2's and Act 3's are above them.
 
 ## Open, worst first
 
-1. **The trace gate's 600 s test on two workers.** TRACE_OPEN
+1. **The trace gate's 600 s test does not fit two workers.** It timed out at 600 s twice on two workers (load 45 to 65,
+   then 9 to 51) and once on three (load 20 rising to 105). Each item was timed on one thread with every line compared
+   to the record: 1,376 s summed at load 9 to 11. The slowest items are the newcomer's Regular 1063017 (231 s), the
+   expert's Hard 1063052 (189 s), mid's Regular 1063017 (141 s) and the careless Regular 1063038 (135 s). From those
+   times: about 690 s on two workers and about 480 on three. The speed-ups cut an item by 21 to 35%.
+   The rest is the turn search itself: 95% of each item, its leaf playing the turn's end and the enemy turn for every
+   payload. Fitting two workers needs that search about a fifth cheaper again, or fewer whole-run items, which the task
+   forbids. BD_OPEN
 2. **The run policy is the Act 1 fit plus four weights set by hand** (`restLow`, `energy`, `spend`, `heal`). Each was
    measured on paired whole runs and holds a behaviour test. A three-act refit is paused at 96 of 380 labels. It cannot
    label the boss relic choice, and a full one costs about ten hours of four workers. Until it runs, the reference's

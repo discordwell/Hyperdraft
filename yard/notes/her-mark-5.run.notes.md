@@ -248,3 +248,50 @@ the house +18.4 [+4.8, +32.0]. Head Start held at the end 41 of 100 (shipped; 14
   deaths, a quarter of it in HP; the take keeps paying in every later fight, the exhibits only where they are read. An
   exhibit is worth less to a run than an elite's pay (inferred from the two probes); the ruling's "one of a kind, never
   less" stands as a ruling.
+
+## The trace gate on the final game (measured, 14:45 to 16:00)
+
+- **The 600 s test on two workers** (`YARD_TRACE_WORKERS=2`): timed out twice, at 600.4 s (load 45 to 65) and at 600.4 s
+  again (load 9 to 12, a spike to 51 at minute 6). The check (`bin/trace.ts --workers 2`) with the static precheck:
+  identical, 1,172.5 s at load 10 to 56 (1,535 s of CPU).
+- **Each item on one thread** (`rtracetime.ts`, 4 threads, every line compared with the record: all 101 identical):
+  1,376 s summed at load 9 to 11 with every speed-up but the hook's; 1,435 s at load 8 to 18 with it. The slowest: the
+  newcomer's Regular 1063017 231 s (it loses in Act 3 now, 484 actions), the expert's Hard 1063052 189 s, mid's Regular
+  1063017 141 s, the careless Regular 1063038 135 s, the expert's Regular 1063017 105 s. Scheduled from those times: two
+  workers 707 s in the items' order (688 longest first), three 511 (459).
+- **The speed-ups side by side** (the content and player before this step, so the items are the same; both copies at
+  once, load 10): the expert's Hard 1063052 100.7 s to 79.2 s, mid's Regular 1063024 68.3 s to 44.7 s; identical lines.
+- **Why it still does not fit two workers:** the final game's whole runs are longer than the Act 3 step's (the priced
+  expert and mid win more Regular runs: mid's Regular 1063003 and 1063017 now won, 717 and 731 actions, were lost at
+  562 and 162), and the gate's work is the turn search (95% of each item; its leaf plays the turn's end and the enemy
+  turn for every payload). About 1,376 s of one thread is 690 s on two workers at best.
+- Profile of the slowest item on the final code (236 s): `triggers.ts` 18.5% self (the static and hook walks, now
+  pruned), cloning 9.7%, the end-of-turn spend 9.2%, `eval.ts` 8.2%.
+- **The trace test on three workers**: timed out at 600.3 s (15:52 to 16:02, load 20 rising to 105, with the behaviour
+  digest's two workers beside it).
+- **The behaviour digest on two workers** (its timeout 2,400 s): timed out at 2,400.3 s (15:52 to 16:32, load 17 to 105,
+  beside the trace test and `pnpm game`); run again alone from 16:33.
+- **`pnpm game --workers 3`** on the final code (16:02 to 16:12, load 52 to 105): ok in 583.9 s, every step green (the
+  art tool's catalog test timed out under load and passed run again alone).
+- The words tools after the last code edits: the census current, rekey plans nothing.
+
+## The skill ladder and Regular (measured, dev[0..20), every rung on the same seeds)
+
+| Rung, Hard | Won | Reached Act 2 | Reached Act 3 | Act 1 deaths (most) |
+|---|---|---|---|---|
+| the reference | 6 of 20 (30%) | 90% | 70% | Sorkin's vault 1, the Ledger Cage 1 |
+| mid | 2 (10%) | 40% | 20% | the Ledger Cage 7, Big Sal 3 |
+| greedy | 1 (5%) | 35% | 10% | Big Sal 7, the Ledger Cage 4 |
+| the newcomer | 0 | 20% | 0% | Big Sal 7, the Ledger Cage 4 |
+| careless | 0 | 15% | 0% | Big Sal 9, Sorkin's vault 2 |
+
+Paired: the reference over mid +20.0 points won [+2.0, +38.0], +50.0 reaching Act 3 [+23.4, +76.6]; the lower gaps 5 to
+15 points, inside their intervals on 20 seeds. On Regular: the reference 11 of 20 (55% [34, 74]), the newcomer 2 of 20
+(10% [3, 30]); Regular over Hard on the same seeds, the reference +25.0 [+5.5, +44.5], the newcomer +10.0 [-3.5, +23.5]
+(reaching Act 2 +40.0 [+13.8, +66.2]); `skill.gap` +45.0 [+18.5, +71.5]. The Regular reference's decks reach Act 3 with
+4.8 relics against Hard's 5.5 on the same seeds (two elites an act, not three), and still win more.
+
+## The heal between acts at 80% (measured, dev[0..20), paired with the final game at 90%)
+
+Acts 2 and 3 start at 63.1 and 62.5 HP (66.3 and 65.0 at 90%); runs won +5.0 points [-12.3, +22.3], reached Act 3 -5.0
+[-22.3, +12.3]. No measured effect; 90% stays (the owner's "heal fully or near-fully", BRIEF 5.14).
