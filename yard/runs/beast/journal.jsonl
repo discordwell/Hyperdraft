@@ -926,3 +926,13 @@
 {"at":"2026-12-12T20:00:22.285Z","key":"note-taken|LN188","event":"note","row":"LN188","state":"taken","by":["T1 r3 p0"]}
 {"at":"2026-12-12T20:00:22.285Z","key":"note-taken|LN189","event":"note","row":"LN189","state":"taken","by":["T1 r3 p0"]}
 {"at":"2026-12-12T20:00:22.285Z","key":"ready|T1|r4|p0","event":"ready","stage":"T1","round":4,"part":0,"work":"build","role":"gap-briefs"}
+{"at":"2026-12-12T21:10:33.854Z","key":"note|LN192","event":"note","row":"LN192","by":"owner","what":"appended to late-notes.md","placed":"T2"}
+{"at":"2026-12-12T21:10:33.854Z","key":"note|LN193","event":"note","row":"LN193","by":"owner","what":"appended to late-notes.md","placed":"T7"}
+{"at":"2026-12-12T21:10:33.854Z","key":"note|LN194","event":"note","row":"LN194","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-12T21:10:33.854Z","key":"note|LN195","event":"note","row":"LN195","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-12T21:10:33.854Z","key":"note|LN196","event":"note","row":"LN196","by":"owner","what":"appended to late-notes.md","placed":"T2"}
+{"at":"2026-12-12T21:10:33.854Z","key":"note|LN197","event":"note","row":"LN197","by":"owner","what":"appended to late-notes.md","placed":"T2"}
+{"at":"2026-12-12T21:10:33.854Z","key":"intake|2026-12-12T21:10:33.854Z","event":"note","what":"intake","rows":["LN192","LN193","LN194","LN195","LN196","LN197"],"fixes":[]}
+{"at":"2026-12-12T21:10:55.083Z","key":"note|LN198","event":"note","row":"LN198","by":"maintainer","what":"appended to late-notes.md","placed":"T2"}
+{"at":"2026-12-12T21:10:56.795Z","key":"note|LN199","event":"note","row":"LN199","by":"maintainer","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-12T21:10:58.286Z","key":"note|LN200","event":"note","row":"LN200","by":"maintainer","what":"appended to late-notes.md","placed":"T7"}
