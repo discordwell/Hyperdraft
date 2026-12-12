@@ -63,6 +63,14 @@ describe("plain words", () => {
     expect(plainOf("S21 (looker-screen): a fight can go on for ever with no control that ends it (stays-arm burst loop). Not taken (LN42).")).toBe("A fight can go on for ever with no control that ends it.");
     expect(plainOf("Looker-rules finding 4: a card that draws leads the reference player into a burst.")).toBe("A card that draws leads the reference player into a burst.");
   });
+
+  // The HU check: the second game's first stop, read after its G1, put "Promise 34 as worded fails for the cairn road and
+  // the mason" fifth on its first screen. "Promise 34" is the plan's own numbering, which the owner cannot read cold.
+  it("folds an item that names a workshop thing by its number, and keeps a game's own numbered words", () => {
+    expect(plainOf("T5 defect: Promise 34 as worded (rewards other than copies of the road's own kind) fails for the cairn road and the mason: the seed alone wins 0% (looker-rules R2)")).toBeNull();
+    expect(plainOf("The midpoint is forced by rule 120 on day 5.")).toBeNull();
+    expect(plainOf("Lake Eel 1 hits for 6 on day 3 of act 2.")).toBe("Lake Eel 1 hits for 6 on day 3 of act 2.");
+  });
 });
 
 /** Seven long open items at T7, each with its worst in the round's result, and a round of the slice. */

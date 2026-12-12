@@ -32,6 +32,7 @@ export const PLAIN = {
     { what: "a check's or a file's dotted name (screen.harder-way, play.spec)", re: /\b[a-z][a-z0-9]*\.[a-z][a-z0-9-]*\b/ },
     { what: "a stage, a ledger row or a finding (T7, LN22, B5.27, F1)", re: /\b[A-Z]{1,2}\d+(?:\.\d+)?\b/ },
     { what: "a round (r9)", re: /\br\d+\b/ },
+    { what: "a workshop thing by its number (promise 34, rule 120, finding 5, probe 3)", re: /\b(?:promise|rule|finding|item|probe|ask|round|row|stage|step|gap|plant|lane|band|check|seat|premise|defect|fault|line|note)s? \d+\b/i },
     { what: "a commit", re: /\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b/ },
     { what: "a path", re: /[\w.-]+\/[\w.-]+\/?/ },
     { what: "code", re: /`[^`]*`|\b[a-z]+[A-Z][A-Za-z]+\b|\b[A-Za-z]+_[A-Za-z_]+\b/ },
