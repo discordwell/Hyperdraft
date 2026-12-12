@@ -417,3 +417,17 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: The soft lock of rows LN152 and LN153, read from the recorded run it happened in: the main worktree's yard/playtests/runlogs/r-df8d1870-fe68-4383-af39-5b1da000d550.jsonl, Hard, seed 3919102971, the round-2 build 3c759ab2, which stands as a read-only checkout at yard-beast-replay beside the trunk (pnpm sim:runlog <the file> --bot none there gives the turns). In The Tenant the player put up 8 bars and frightened the Hall Moth 3 past its nerve, so it pushed 9 and burst the pen. Under tuning burst 'stays' it kept that Fright, the bars went to none, and a hand raises 8 bars at most while Put Up Bars is itself Loud and frightens it 1 more each time: it pushed 10, 11 and 16 at the next presses, and the last turn offered a single way to end it, the burst. The growing riled hit (S21's mend) turns the lock into a slow loss and does not end it in the player's favour. The fork that settled 'stays' was read on a player that over-frightens in 0.14 percent of fights; a person does it on turn one, because the card that builds the pen frightens. The fixer mends it in the pen's rules in this stage, with a cause tested first: (1) no thing bursts the pen twice running from Fright that had already landed (probe the 'half' arm, and an arm where a burst spends just the Fright past its nerve), so over-frightening costs the bars and one riled hit and never a spiral; (2) the player holds a means from the first fight, shown on the page, to deal with a thing past its nerve, as LN153 asks; (3) the forecast says before the press what the burst will leave; never a turn limit or a skip. Each arm is read on that run replayed from the fight's start, on Cell Nine (run seed 1001515) and the Barricade (1000703), by pnpm sim:ends, and by a player that plays every Loud card it holds, which is what a first-time person does and what the reference player does not. A fight a person cannot leave blocks play, and it is mended, never listed. This adds to the round's work; every other finding of the round is still the round's.
 - placed: T7
+
+## LN160
+
+- at: 2026-12-12T06:42:22.898Z
+- by: maintainer
+- rule: The client gives each kind its meaning in GameWords.kinds, takes the shell's handRow with wholeLeast 96 and wholeMost 7 in place of its own row, drops its PlayDisc's own quiet and its own wells removal (the shell does both now), records its style's screens floor again with record.ts --style-screens, and anchors a tooltip on every control it draws, which screen.tip-every-control now gates (asks T7-kind-tip, T7-fan-names, T7-hand-wells, T7-style-screens-scenes; harness HU-c). This adds to the round's work; every other finding of the round is still the round's.
+- placed: T7
+
+## LN161
+
+- at: 2026-12-12T06:42:23.257Z
+- by: maintainer
+- rule: The game's words state goal 'one' and hardJunk, its lines say the Beast through core's HERO, Dead Air states its says, and Cell Nine's loop is mended in its rules so that what repeats costs more, which fights.every-fight-ends now fails from the looker's walk on run seed 1001515 (asks T5-clear-line, T7-junk-words, T4-hero-speaker; harness HU-b, HU-c).
+- placed: A1
