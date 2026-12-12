@@ -911,6 +911,14 @@ export type Content = {
    * and goes on as before.
    */
   readonly firstChoice?: FirstChoice;
+  /**
+   * A day of the lead board with one way on and nothing else of the day's own to do (a forced day's one route, rules 120
+   * and 132; one lead and no day off; walkBeat alone). `on`: the run goes straight on to that way's fight as the step
+   * before it ends, as it goes to a boss, so no page offers one choice (WORDS.md rule 8; ask delve T7-forced-day). The
+   * modules' acts between fights stood on the page the step left. Absent: the board shows the page, the first game's play.
+   * A run on a map goes on by its own rule (run/map.ts).
+   */
+  readonly oneWay?: "on";
 };
 
 /**

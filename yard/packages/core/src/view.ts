@@ -344,6 +344,7 @@ function apply(v: MView, ev: GameEvent, table: StatusTable): void {
     case "day":
     case "leadArrived":
     case "leadGone":
+    case "wentOn":
     case "runEnded":
       return;
   }

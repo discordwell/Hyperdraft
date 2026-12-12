@@ -94,7 +94,27 @@ export function startDay(sim: Sim): void {
   if (run.day === 1) playCase(sim, coldOpen(game, run), false);
   else if (run.day === lastDay) playCase(sim, bossCase(game, run), false);
   else if (run.day === lastDay - 1 && late !== undefined) playCase(sim, late, false);
-  else state.screen = { screen: "board" };
+  else {
+    state.screen = { screen: "board" };
+    goStraightOn(sim);
+  }
+}
+
+/**
+ * A board day with one way on and nothing else of the day's own (content `oneWay` "on"; ask delve T7-forced-day; WORDS.md
+ * rule 8): the run takes that way at once, as a boss's day starts its fight. Its fight is the one the player would have
+ * pressed, by the board's own rules, so nothing is skipped; the modules' acts between fights stood on the page the step
+ * left (the reward before, or the board of a day off), where they are still offered.
+ */
+function goStraightOn(sim: Sim): void {
+  const { game, state } = sim;
+  if (game.content.oneWay !== "on") return;
+  const ways = dayActions(game, state);
+  const way = ways.length === 1 ? ways[0]! : null;
+  if (way === null || (way.t !== "follow" && way.t !== "walkBeat")) return;
+  const lead = way.t === "follow" ? way.lead : null;
+  sim.log.emit({ e: "wentOn", lead, title: lead === null ? null : leadDef(game.content, lead).title, why: mustFollow(game, state)?.rule ?? "one" });
+  boardAction(sim, way);
 }
 
 /**
