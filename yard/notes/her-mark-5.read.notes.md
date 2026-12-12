@@ -109,3 +109,31 @@ Appended as the read goes. The report is `her-mark-5-read.md`.
   `trace-base.txt`.
 - House and Mirrors probe stopped at 27 boards: the house (13): returns out, 5 of 13 cut at 100; Mirrors (14): flee out
   25.1 to 7.4 turns (-17.8 [-30.0, -5.6]).
+- **restLow 120, all 85 seeds (measured, final):** reached Act 3 +15.3 [+7.6, +23.0] (51.8% to 67.1%); HP at Hale +4.7
+  [+2.6, +6.7]; Hale won given reached +7.8 [+1.2, +14.4]; HP into the Furnace +4.4 [+2.3, +6.5]; Furnace deaths -9.1
+  [-15.6, -2.6]; 0.31 Rests in Act 2. The arm alone: Act 2 survival 70% [59, 78]; Hale kills 21 of 78 (27%), 10 of 12
+  arrivals under 20 HP, 0 of 25 at 50 or more. (Its rows that reach Act 3 book a fight's end after the case's heal, so
+  its HP-lost columns read about 3 low; only health going in, survival and deaths are compared.)
+- **The Ball with no exhibits (21 boards, measured):** 4.6 to 4.9 turns (+0.3 [-0.1, +0.8]), no death, passed by
+  fighting 16 and 18 of 21. (The probe's board is taken before the heal between acts, so its HP-lost column is negative
+  for a cold open and is not read.)
+- **Stall probe, first 7 boards (measured, direction):** `--eval stepFilled=40` ends the stall: the house 27.3 to 11.3
+  turns (-16.0 [-28.9, -3.2], 3 boards), the Mirrors 35.0 to 7.0 (4 boards), no HP cost; `stepFilled=80` the same;
+  `stepProgress=30` does not (+6 and +10 turns). The leaf's price of a filled step (14) against the enemies a fill
+  brings is the cause. Not shipped here: it moves every fight's play, so it needs a whole-run A/B (and the trace again).
+- **sim:cause (measured):** fixed reference, Hard, dev 0 to 5, `--every 4`: 0 of 59 turns beaten by more than 1 HP,
+  runs won 0.333 both ways, trusted (2,316 s on two workers).
+- **Trace re-recorded** (21:48): 101 items, 6 moved (expert regular 1063003 stalled to won; mid regular 1063003 and
+  1063038; greedy regular 1063010 and 1063038; bench expert-build 1063003), 2,453 s on two workers. `pnpm game` then
+  failed only the text digest's sample (greedy regular 1063010's play moved); re-recorded with `--sample`. Committed
+  cd993a0f0 with the fix and its test.
+- **The ladder (measured, fixed table, Hard, dev 0-36 and 50-74, to Act 3):** reached Act 2 / Act 3: reference 95% /
+  65%; mid 56% / 21%; greedy 42% / 6%; newcomer 21% / 3%. Act 1 elites lost: 0 of 84, 10 of 76, 19 of 73, 19 of 86.
+- **Graves's Regular stall (seed 1000052, fixed reference):** the run stalls at Ashworth's Mirrors on Act 3 day 6, cut
+  at 101 turns, Grit 798, 34 returns. Probe on that board: Guest's flee out, cracked in 7; `stepFilled` 40, in 8.
+- **`stepFilled` 40 on Acts 1 and 2 (measured, 62 seeds, against the fixed reference, to Act 3):** reached Act 3 +0.0
+  [-11.0, +11.0]; HP at Hale -1.1 [-4.6, +2.5]; Furnace deaths -1.8 [-7.8, +4.2]. No harm measured where it was read.
+  Not shipped: it moves every fight, so the trace, the whole run with Act 3 and a behaviour test go with it (step 2).
+- `pnpm game --workers 4` at the fixed head (cd993a0f0 plus notes): ok, 164 s.
+- Every process this read started has ended; none of the others' (yard-hu-a, yard-hu-b traces) was touched.
+- The report: `her-mark-5-read.md`; the changes table: `her-mark-5-changes.tsv` (one row, the player fix).
