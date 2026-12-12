@@ -25,8 +25,8 @@ taken about three rounds and the owner's send-back.
 
 ## For the maintainer
 
-Branch `yard-hu-a` (cut from the trunk at HT's merge, `d3255c9a5`; the trunk has not moved since, last fetched at the
-end of this unit). Notes: `yard/notes/harness-HU-a.notes.md`. Scratch (outside every checkout):
+Branch `yard-hu-a` (cut from the trunk at HT's merge, `d3255c9a5`; `origin/yard-trunk` merged at the end,
+`fc19c5854`, with no conflict). Notes: `yard/notes/harness-HU-a.notes.md`. Scratch (outside every checkout):
 `yard-hu-scratch/a/` (`page/delve-1.html` and its screenshots, `probe/seat2.jsonl`).
 
 ### What was built, item by item
@@ -196,12 +196,16 @@ send-back; one round of build and look, ended at once: three rounds before the s
 
 ### Suites at the final head
 
-At `ff5274617` (the trunk merged: it had not moved past `d3255c9a5`), two workers, with the machine's load at 16 to
+At `ff5274617`, two workers, with the machine's load at 16 to
 130 from other runs: `pnpm typecheck` 37 projects clean; `harness/test` 496 of 496 (61 files); `harness/brief/test`
 91; `harness/intake/test` 135 (it runs `harness/stop/test`); `harness/test/stage` 71; `harness/test/lanes-run` 25;
 `harness/test/dryrun` 43 of 43 (1,059 s); `harness/checks/screen/test` with the readers' tests 235; the lock's tests
 39; the play server's 31; `loops/ports.test.ts` 3; `pnpm yard ledger check` ok; the first game's text digest's sample
 "the same text as packages/sim/test/text/digest.txt" (3 items).
+
+After merging the trunk (`fc19c5854`: delve's run record, notes and its intake change `harness/intake/apply.ts`): `pnpm
+typecheck` clean, `pnpm yard ledger check` ok, `harness/intake/test` 136 of 136, the ledger, live-games and stop-page
+tests 36 of 36.
 
 On a first run `harness/test` read one red file, `live-games.test.ts`: two of my tests named the second game in code;
 they read fixture games now (`1a15c2001`). `harness/intake/test` read N5's recorded edit of `advance.ts` stale after I
