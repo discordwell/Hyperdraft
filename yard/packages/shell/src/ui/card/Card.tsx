@@ -233,7 +233,10 @@ export function Card(props: CardProps) {
   const nameRef = useRef<HTMLSpanElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
   const windowRef = useRef<HTMLDivElement>(null);
-  const kindTip = useTip({ title: f.kind, line: f.title }, { focusable: false });
+  // The kind tag says what the kind means where the game says it, and carries no tooltip where it does not: never the
+  // card's own name again (ask T7-kind-tip, the third game's first-timer: "SKILL / Megaphone").
+  const kindLine = store.game.words.kinds?.[f.kind];
+  const kindTip = useTip({ title: f.kind, line: kindLine ?? "" }, { focusable: false });
   useLayoutEffect(() => {
     const name = nameRef.current;
     const text = textRef.current;
@@ -315,7 +318,7 @@ export function Card(props: CardProps) {
         <div ref={windowRef} className="card-window" style={{ position: "relative", height: artH, flex: "none", marginBottom: 6, overflow: "hidden", borderRadius: 2, ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
           {f.art !== null ? <Art artKey={f.art} w={artW} h={Math.round(artW / 2)} /> : f.glyph !== null && <Glyph name={f.glyph} size={Math.max(16, Math.min(artH - 6, 48))} />}
           {props.kindWord !== false && (
-            <span {...kindTip} className="display card-kind">
+            <span {...(kindLine === undefined ? {} : kindTip)} className="display card-kind">
               {f.kind}
             </span>
           )}
