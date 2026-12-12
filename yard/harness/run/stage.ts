@@ -606,6 +606,16 @@ function benchBefore(a: StageArgs, c: L.LaneConfig, runs: string | null): Promis
   return bench({ roots: L.everyWorktree(a.repo), pids: recorded, ...(c.bench ?? {}) });
 }
 
+/**
+ * The client suite's fault at a stage's end, read with the bench's reading before it: past its time on a machine the
+ * bench read as loaded from outside at the most a budget is scaled, it is the machine's fault (`machine.loaded`), which
+ * holds the stage at its gate and opens no round; any other fault, or the same on a machine with room, is the stage's.
+ */
+export function clientFaultAt(f: Fault, reading: { readonly capped: boolean; readonly lines: readonly string[] }): Fault {
+  if (f.code !== "client.over-budget" || !reading.capped) return f;
+  return { code: "machine.loaded", path: "client suite", message: `${f.message}, while the bench read the machine as loaded from outside the harness past the most a budget is scaled (${reading.lines.at(-1) ?? ""}): the machine's fault, not the stage's` };
+}
+
 const duration = (ms: number): string => (ms < 120_000 ? `${Math.round(ms / 100) / 10} s` : `${Math.round(ms / 60_000)} min`);
 
 const budgetText = (base: number, budget: number): string => (budget === base ? `${base} s` : `${Math.round(budget * 10) / 10} s (${base} s, scaled for load from outside the harness)`);
@@ -702,10 +712,16 @@ async function runLoops(a: StageArgs, c: GameConfig, lanes: readonly Lane[], wt:
   if (!L.isHarnessStage(a.stage) && trunkAt !== null) {
     const began = Date.now();
     const gfx = loopsOf(c, lanes).some((l) => l.cmd.join(" ") === "pnpm gfx");
-    const cl = await clientAtEnd({ wt, game: a.game, trunk: trunkAt, gfx, writes: lanes.includes("graphics") || runs === null, report: join(L.yardDir(a.repo), "client-suite", a.game, `${a.stage.replace(":", "-")}.json`), limitMs: LIMITS["loop.game"].value * 1000 });
+    // Its time is a loop's: scaled for load from outside the harness as a loop's budget is, and past it on a machine
+    // loaded at the bench's cap the fault is the machine's (the second game's rules stage, 2026-12-12: its client's
+    // 385 tests passed in 466 s at a load of 44 to 71 on 16 cores, and its end was refused at a flat 120 s, which
+    // opened a fix round with nothing to fix).
+    const reading = await benchBefore(a, c, runs);
+    const limit = L.scaledBudget(LIMITS["loop.game"].value, reading.scale);
+    const cl = await clientAtEnd({ wt, game: a.game, trunk: trunkAt, gfx, writes: lanes.includes("graphics") || runs === null, report: join(L.yardDir(a.repo), "client-suite", a.game, `${a.stage.replace(":", "-")}.json`), limitMs: limit * 1000 });
     if (cl.lines.length > 0 || cl.fault !== null) await afterLoop(c, lanes, wt, began, "client suite", lines);
     lines.push(...cl.lines);
-    if (cl.fault !== null) return cl.fault;
+    if (cl.fault !== null) return clientFaultAt(cl.fault, reading);
     if (cl.carried !== undefined && runs !== null) {
       const carried = carryClientRed(join(runs, a.game), a.game, a.stage, cl.carried, new Date().toISOString());
       if (carried === null) return { code: "client.red", path: a.game, message: `the ${a.game} client is red where the trunk's rules leave it green (${cl.carried.length} lines), and no later stage draws the game to mend it` };
