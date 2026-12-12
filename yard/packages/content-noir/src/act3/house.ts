@@ -6,7 +6,7 @@
 import type { ActDef, BeatDef, BossDef, CaseDef, CaseId, CaseStepDef, Condition, EnemySlot, PieceKind, Place, Sym } from "@yard/core";
 import { caseId, stepKey, wayId } from "@yard/core";
 import { MARK_COPIED, TUESDAY_TAUGHT } from "../flags.ts";
-import { LAST_WAVE_TURN, action, cycle, damage, defeat, fleeAll, player, step, summon, symbols, together, wave } from "../dsl.ts";
+import { LAST_WAVE_TURN, action, apply, cycle, damage, defeat, fleeAll, player, step, summon, symbols, together, wave } from "../dsl.ts";
 import { ASHWORTH, ASHWORTHS_REFLECTION, GUEST_FROM_BELOW, USHER } from "./enemies.ts";
 
 /** A piece of the kit other than the book, in rule 1's order: the four kinds a house case is told apart by. */
@@ -73,8 +73,15 @@ function theRite(kinds: readonly HouseKind[]): BeatDef {
   return together(first!, ...rest);
 }
 
-/** The glass (the Scene): it reaches for Augie and lets a Guest out, by turns, until Ashworth comes through it. */
-const somethingReachesOut = action("something_reaches_out", "Something Reaches Out", [damage(7, { target: player })], "reach");
+/**
+ * The glass (the Scene): it reaches for Augie and lets a Guest out, by turns, until Ashworth comes through it. Her Mark 5,
+ * Act 3 (2026-12-12): what reaches through the glass cuts, 4 Bleeding a reach, so the house threatens from its first
+ * turn with a cost no Block stops and that only the rite worked fast ends (the owner, BRIEF 5.29: "maybe he's like a slow
+ * burn, maybe he increases the danger"). Measured on the fixed reference: as built the house cost 3 HP (median 0) and
+ * killed 1 deck in 42; Ashworth's own numbers doubled added under 10 (rule 54 keeps him out of his first enemy turn and a
+ * built deck fells him in the next two).
+ */
+const somethingReachesOut = action("something_reaches_out", "Something Reaches Out", [damage(7, { target: player }), apply("bleeding", 4, player)], "reach");
 const aGuestStepsOut = action("a_guest_steps_out", "A Guest Steps Out", [summon(GUEST_FROM_BELOW, 1, 1)]);
 /** The split's ruling 22: once Ashworth has come through, the glass stands open and does nothing (a name the table lacked). */
 const theGlassStandsOpen = action("the_glass_stands_open", "The Glass Stands Open", []);

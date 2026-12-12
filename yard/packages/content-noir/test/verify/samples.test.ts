@@ -453,12 +453,13 @@ describe("section 6.4 enemies", () => {
     expect(log.map((l) => l.intents[0])).toEqual(["Feed the Fire: Advance 1", 'Turn Down the Lamps: Advance 1 and "Search the study" now asks 4 of lens', "Feed the Fire: Advance 1"]);
     expect(enc(s).enemies[0]!.maxHp).toBe(18);
   });
-  // Act3-staged.md section 2.1 (2026-12-06): 40 HP and Hymnal 9, from the committed sample's 34 and 6.
-  it("Chorister: 40 HP; Hold the Note (every enemy 1 Grit), then Hymnal 9 and Hold the Note in turn", () => {
+  // Act3-staged.md section 2.1 (2026-12-06): 40 HP and Hymnal 9, from the committed sample's 34 and 6; 48 HP since Her
+  // Mark 5, Act 3 (2026-12-12), Act 3's regulars a fifth more health.
+  it("Chorister: 48 HP; Hold the Note (every enemy 1 Grit), then Hymnal 9 and Hold the Note in turn", () => {
     const { log, s } = fight(["chorister", "sewer_rat"], 4);
     expect(log.map((l) => l.intents[0])).toEqual(["Hold the Note: every enemy gains 1 Grit", "Hymnal 10", "Hold the Note: every enemy gains 1 Grit", "Hymnal 11"]);
     expect(enc(s).enemies.map((e) => e.statuses.grit)).toEqual([2, 2]);
-    expect(enc(s).enemies[0]!.maxHp).toBe(40);
+    expect(enc(s).enemies[0]!.maxHp).toBe(48);
   });
 });
 

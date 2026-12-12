@@ -929,3 +929,11 @@ A consistency pass against `02-story.md` and BRIEF.md on 2026-12-02. The section
 **For the owner.**
 - BRIEF §5 asks for "25 enemy types, 3 bosses". This file now reads the 25 as regular types, with 9 elites beside them. With elites included, the count is 34. Please confirm the reading.
 - BRIEF §1.4 lists the off-duty action as "upgrade a card". Study upgrades 2 cards (§3.1): the owner ruled so in BRIEF 5.11 (2026-12-06), after tune-economy had cut it to 1.
+
+### 11.28 Her Mark 5, the tuning wave: Act 3 (2026-12-12)
+
+Measured on Hard against the reference (the sim's expert with its fixed leaf), in `yard/notes/her-mark-5.act3.notes.md`.
+
+- **Rule 182 grows what repeats.** A last wave that comes in again with no step filled since it last came brings each of its enemies 2 more Grit and half again the health of the time before; after a step fills, it comes as it first came. The owner's rule for a fight nobody finishes: what repeats costs more each time, so the fight ends one way or the other, and never by a turn limit. The bound of 40 stays. A player who works the case never meets the growth; one who farms the returns meets it within a few, and even the old leaf, which farmed them to Grit 954, then cracked every house and Mirrors it had passed by returns.
+- **The Ashworth House's glass cuts.** Its reach leaves 4 Bleeding on Augie every other turn while the rite is worked, and stops when the glass opens: the house threatens from its first turn with a cost Block cannot stop and the rite worked fast ends. Ashworth's own numbers are unchanged: doubled, they added under 10 HP to a built deck's house, since rule 54 keeps him out of the enemy turn after he comes through and a built deck fells him in the next two.
+- **Act 3's enemies have a fifth more health:** the Lamplighter 41, the Masked Guest 38, the Usher 46, the Chorister 48, the Dead Man 96, the Faceless Guest 31, the Pale Crawler 50, Honoria Vail 120, the County Recorder 144. Their hits and Graves stay as they were.

@@ -119,3 +119,113 @@ board (`out/probe-a3B`); the as-built play is each run's own logged fight.
   deck that only fights passes both rooms after 40 returns, as before); with the first game's growth, at Ashworth's
   Mirrors that deck meets the k-th return in a row at 26 x 1.5^k with 2k Grit and the fight ends, the player beaten,
   long before 40 returns; and a step filled between two returns brings the next one back as the wave first came.
+- `node tools/words/bible.ts` (W12) wrote two duplicate lines into `games/four-dollars/bible/told.ts` (Dunne's and
+  Hale's lines twice) though no scene's words changed; not kept (a defect of the tool for the maintainer: it appends a
+  scene's lines when they are already there).
+- Committed 28ff59c47 and pushed (the player fix, the rule, their texts and tests; the trace and digests wait for the
+  step's last change).
+
+## 3. A last boss that threatens
+
+**Battery 2, his numbers grown (measured, partial: 14 house boards of 42, stopped as its answer was plain; the fixed
+player, the rule on, paired against the house as built; `out/probe-a3H-numbers`).** As built here: 1.8 HP mean, 1 death.
+
+| Arm | HP lost, B-A | Deaths |
+|---|---|---|
+| Ashworth 260 to 420 HP | +1.4 [-0.5, +3.3] (turns +1.2) | 1 of 14 |
+| His hits: Glass Edge 24, Make You Look 14, the answered actions 14 | +1.2 [-0.7, +3.1] | 2 |
+| The glass keeps reaching after he comes through (7, every other turn) | +1.0 [-0.8, +2.8] | 2 |
+| 360 HP, 20/12/10, the glass 10 and kept | +3.9 [+1.5, +6.3] | 2 |
+| 420 HP, 24/14/14, the glass 12 and kept | +5.6 [+3.1, +8.2] | 2 |
+| 500 HP, 28/16/16, the glass 14 and kept | +9.8 [+4.3, +15.3] | 5 (+28.6 points [+4.0, +53.1]) |
+
+Disproved as the lever: numbers alone. Twice his health and twice his hits add under 10 HP, and the deaths they add
+are the boards that came in low. Why: Ashworth comes through the glass during the player's turn, so rule 54 keeps him
+out of the enemy turn that follows; a built deck (Grit 50 to 125 in the house) fells him in the two or three turns
+after, so he acts once or twice; and a hit the size of a deck's Block (the reference lays 20 to 40 a turn by then) is
+blocked. What a built deck cannot block or race is a cost that runs on by itself while the rite is worked: the
+analogue of Hale's turn 2, which kills by landing before the deck is set up.
+
+**The rule on the grinder (measured, 04:15 to 04:40, `out/probe-a3G`).** The old leaf (the shipped expert before the
+player fix: it farms what comes back) on the 33 boards where the baseline did not crack the house or the Mirrors,
+under the rule as kept, against its own logged fight (the old leaf with no growth plays as built):
+
+| | As built (no growth) | The rule (the same player) |
+|---|---|---|
+| House, 16 boards | 14 passed by 40 returns, 1 cut at 100 turns, 1 lost; 51.8 turns | 15 cracked, 1 lost (came in at 3 HP); 25.9 turns |
+| Mirrors, 17 boards | 5 passed by returns; 32.1 turns | 17 cracked; 9.6 turns |
+
+Even the player that farms ends every fight through the steps: the returns it buys with kills alone grow until the
+leaf prices them as worse than a fill, and a fill sends them back as they first came. No fight cut, none passed by
+returns. With the fixed player the rule is never met (battery 1). This is the owner's rule at work: the fight comes to
+an end one way or the other, and the case's steps are the way it ends well.
+
+**Battery 2b, the glass that cuts (measured, partial: 14 house boards, the fixed player, the rule on, paired against
+the house as built; `out/probe-a3H2`).** Theory: Ashworth acts from turn 1 behind the glass (the read's first
+candidate, BRIEF 5.29 "maybe he's like a slow burn"), with a cost Block cannot stop: the glass's reach, every other turn
+of the rite, leaves Bleeding (unblockable, it runs down a stack a turn). Its answer is the rite worked fast: once the
+glass opens it stops reaching.
+
+| Arm | HP lost, B-A | Deaths (of 14) | Turns, B-A |
+|---|---|---|---|
+| As built (here) | 1.9 mean, median 0 | 1 | 10.2 |
+| The glass's reach 7 and 3 Bleeding | +15.1 [+10.9, +19.4] | 5 (+28.6 points [+4.0, +53.1]) | -1.7 [-3.1, -0.3] |
+| Ashworth's Glass Edge with 3 Bleeding | +1.0 [-0.1, +2.1] | 1 | 0 |
+| Both, and Ashworth 360 HP, Glass Edge 18, answered 10 | +16.4 [+12.1, +20.7] | 5 | -1.9 |
+| As the last, with 5 Bleeding each | +31.5 [+22.3, +40.7] | 10 (+64.3 [+38.2, +90.3]) | -3.2 |
+
+The glass's Bleeding is the lever; Ashworth's own numbers add nothing past it. With 3, decks that come in at 36 to 70
+HP lose 6 to 29 and live, and every death came in at 27 or less: an HP check spread over the rite, the shape Hale has in
+Act 2. Every kit meets it (no piece answers the house itself), so the every-elite run still finds a fight. Next: the
+same on Act 3's grown enemies, at 2 and 3 Bleeding, and Act 3's fights under growth.
+
+## 4. Act 3's enemies grow for the built deck
+
+**Battery 3a (measured, partial: 88 of Act 3's other fights' boards, the fixed player and the rule, paired;
+`out/probe-a3F`).** Act 3's regulars (Lamplighter, Masked Guest, Usher, Chorister, Dead Man, Faceless Guest, Pale
+Crawler) and two of its elites (Honoria Vail, the County Recorder) at 1.25 their health and hits, rounded; Graves is
+left as he is, as the read asked (the Mirrors' length was the stall's, now gone).
+
+- All boards: +4.35 HP a fight [+2.72, +5.97], +0.25 turns [+0.06, +0.44], deaths 0 to 2 of 84 (+2.4 points [-0.9,
+  +5.7]). By case (B-A, HP): the Ball +5.4 [+1.3, +9.6], the Reading Room +4.2 [+1.1, +7.3] (2 deaths of 11), Every
+  Death +4.8 [+1.6, +8.1], the Choir +4.2 [-0.5, +8.9], the Mirrors +3.4 [-0.2, +7.1] (their Lamplighters, Masked
+  Guest and Guests), the Lamplighters' Round +4.6 [-0.7, +9.9].
+- So a quarter more puts Act 3's fights over Act 2's for the built deck (the baseline's won runs: an ordinary fight
+  5.9 HP in Act 2, 6.1 in Act 3, turns 4.36 and 4.31), and over Act 3's seven or so fights before the house it is about
+  30 HP the deck no longer brings to the house: the act's growth and the house's threat compound.
+
+**Battery 3b (measured, partial: 15 house boards, under the growth; `out/probe-a3H3`).** The glass's 3 Bleeding: +19.8
+HP [+13.0, +26.6], deaths 1 to 5 of 14; 2 Bleeding: +9.2 [+6.1, +12.3], deaths 1 to 2. Fight-level, the deck coming in
+as it did with no growth before the house. Next: Act 3 whole, from each run's first Act 3 board, so the HP the act takes
+reaches the house (24 runs, `out/probe-a3A2`).
+
+**Act 3 whole, first read (measured, partial: 12 runs of the 24, from each run's first Act 3 board to the run's end,
+the fixed player and the rule, paired; `out/probe-a3A2`).**
+
+| Arm | Act 3 survived | Deaths | The house: HP lost mean (median), deaths |
+|---|---|---|---|
+| As built | 10 of 12 | the Reading Room 2 | 0.6 (0), 0 of 10 |
+| The glass's 3 Bleeding | 10 of 12 | the Reading Room 2 | 13.4 (13), 0 of 10, met at 44 HP |
+| A quarter more health and hits, and the glass's 2 Bleeding | 6 of 12 (-33 points [-61, -5]) | the Reading Room 4, Every Death 1, a street case 1 | 6.3 (6), 0 of 6 |
+| A quarter more, and 3 Bleeding | 5 of 12 (-42 [-71, -13]) | as above and the house 1 | 13.0 (15), 1 of 6 |
+
+A quarter more health and hits is far too strong as a whole: the midpoint (the Reading Room, forced, with its Ushers,
+Lamplighters and the reading lamps' Guest) goes from 2 to 4 deaths in 12 and Act 3's elites from 4.1 to 11.3 HP a
+fight; the act would be decided before the house. Not kept. The owner's words are about health ("enemies gain
+significantly in health over each act"); the next read grows health alone, by a fifth, with the glass at 2 and 3.
+
+**Act 3 whole, second read (measured, 19 of the 24 runs, paired; `out/probe-a3A3`).** Health alone up a fifth on
+Act 3's regulars and Vail and the Recorder (Graves as he is), with the glass at 3 or 2 Bleeding:
+
+| Arm | Act 3 survived | Deaths | The house |
+|---|---|---|---|
+| As built (the fixed player, the rule) | 17 of 19 (89.5%) | the Reading Room 2 | met 17 at 42.1 HP; 4.9 HP lost (median 0); no death; 9.2 turns |
+| A fifth more health, the glass 3 Bleeding | 14 of 19 (73.7%; -15.8 points [-32.6, +1.1]) | the Reading Room 4, a street case 1 | met 14 at 44.1; 16.0 (median 15), +10.9 [+3.8, +18.1]; no death; 10.3 turns |
+| A fifth more health, the glass 2 Bleeding | 14 of 19 | as above | 7.1 (median 6), +2.1 [-1.8, +5.9] |
+
+Health growth lengthens Act 3's fights and costs the built deck more across the act; the house at 3 Bleeding costs a
+deck that comes in at 44 HP about 16, kills none of them, and is not yet the act's largest share of deaths (the
+midpoint is). Bleeding's cost grows with its square (a stack of n bleeds n, n-1, ... 1: n(n+1)/2 a cut, two or three cuts
+a rite): 2 gave +2, 3 gave +11 to +15, 5 gave +31. The pick for the whole-run read is 4 (about +25 at the house for a
+deck that comes in at 44: in the boss band's 28 to 35 for the decks that come in lower, deaths among those under about
+30), with health up a fifth. Read next as whole runs, base against all of it, on confirm seeds.

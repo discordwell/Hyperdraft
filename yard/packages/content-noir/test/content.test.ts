@@ -698,8 +698,9 @@ describe("section 6.4: seven enemies", () => {
   it("hit points", () => {
     const hp = Object.fromEntries(["sewer_rat", "mugger", "pickpocket", "goon", "big_sal", "butler", "chorister"].map((id) => [id, enemyOf(id).hp]));
     // tune-attrition (2026-12-05): the Mugger 32, the Pickpocket 18, the Goon 18.
-    // Act3-staged.md section 2.1 (2026-12-06): the Chorister 40. Tune-cards (2026-12-06): Big Sal 50.
-    expect(hp).toEqual({ sewer_rat: 5, mugger: 32, pickpocket: 18, goon: 18, big_sal: 72, butler: 18, chorister: 40 });
+    // Act3-staged.md section 2.1 (2026-12-06): the Chorister 40. Tune-cards (2026-12-06): Big Sal 50. Her Mark 5, Act 3
+    // (2026-12-12): Act 3's regulars a fifth more health, the Chorister 48.
+    expect(hp).toEqual({ sewer_rat: 5, mugger: 32, pickpocket: 18, goon: 18, big_sal: 72, butler: 18, chorister: 48 });
   });
 
   it("rule 48: the Sewer Rat always bites for 2", () => {
