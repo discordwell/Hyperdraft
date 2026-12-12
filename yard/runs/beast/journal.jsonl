@@ -715,3 +715,5 @@
 {"at":"2026-12-12T10:04:00.685Z","key":"round|T7|r6","event":"round","stage":"T7","round":6,"role":"premise","why":"a premise attack: T7 is at twice its plan in agent-hours"}
 {"at":"2026-12-12T10:04:00.685Z","key":"note-taken|LN160","event":"note","row":"LN160","state":"taken","by":["T7 r5 p0"]}
 {"at":"2026-12-12T10:04:00.685Z","key":"ready|T7|r6|p0","event":"ready","stage":"T7","round":6,"part":0,"work":"solo","role":"premise"}
+{"at":"2026-12-12T10:07:55.268Z","key":"ask|T7-unseen-cut|closed","event":"ask","ask":"T7-unseen-cut","to":"harness","status":"closed","by":"maintainer","how":"the facts walker does not read an element a pixel square or smaller as words cut: words kept for a screen reader and never drawn (packages/shell/gfx/facts.ts labelCutOf)"}
+{"at":"2026-12-12T10:07:55.778Z","key":"ask|T7-words-past-slack|closed","event":"ask","ask":"T7-words-past-slack","to":"harness","status":"closed","by":"maintainer","how":"screen.clipping fails a card's words a whole pixel or more past their box; a part of a pixel, which a page drawn larger than its design size leaves, passes (clipping.check.ts WORDS_SLACK 1; test in v2-checks.test.ts)"}

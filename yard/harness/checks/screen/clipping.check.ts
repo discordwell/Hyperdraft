@@ -29,8 +29,13 @@ import type { FrameFacts, Page } from "./facts.ts";
 import { GRID_NAMES, gateVerdict, noFacts, openFacts, pageFault, tally } from "./facts.ts";
 import { isV2, screenOf } from "./screen.ts";
 
-/** How far a card's words may stand past their box, in window px: the walker's rounding. */
-const WORDS_SLACK = 0.5;
+/**
+ * How far a card's words may stand past their box, in window px: under one whole pixel. The shell's fit is made in
+ * the page's design size, and a page drawn larger than that stands its words a part of a pixel past their box (the
+ * third game's reward at 1920 and 2560 wide: 0.58 and 0.78 px, and none at 1440; ask T7-words-past-slack, 2026-12-12).
+ * Nothing a player sees is cut under a pixel.
+ */
+export const WORDS_SLACK = 1;
 
 /** The least part of a cut picture that stays in view, each way: WCAG 2.2's least pointer target (2.5.8), 24 CSS px. */
 export const POINTER = 24;
@@ -100,7 +105,7 @@ export function clipping(f: FrameFacts): { readonly faults: readonly Clipped[]; 
       const name = c.title?.words ?? c.name;
       if (c.title !== undefined && c.title.broken.length > 0) faults.push({ code: "screen.name-broken", control: `card:${c.uid}`, message: `the card name "${name}" is broken inside a word (${c.title.broken.map((w) => `"${w}"`).join(", ")}) at ${at(c.box)}` });
       if (c.title?.cut === true) faults.push({ code: "screen.name-cut", control: `card:${c.uid}`, message: `the card name "${name}" is cut by its box at ${at(c.box)}` });
-      if (c.wordsPast !== undefined && c.wordsPast > WORDS_SLACK) faults.push({ code: "screen.card-words-past", control: `card:${c.uid}`, message: `the words of "${name}" stand ${c.wordsPast} px past their box at ${at(c.box)}` });
+      if (c.wordsPast !== undefined && c.wordsPast >= WORDS_SLACK) faults.push({ code: "screen.card-words-past", control: `card:${c.uid}`, message: `the words of "${name}" stand ${c.wordsPast} px past their box at ${at(c.box)}` });
     }
   // Ink cut (TextRun.inkCut, version 2 facts): the words, where they stand.
   for (const t of s.text) if ((t as { readonly inkCut?: true }).inkCut === true) faults.push({ control: `text:${t.text.slice(0, 30)}`, message: `the words "${t.text.replace(/\s+/g, " ").slice(0, 40)}" have their letters' ink cut by a box around them (${at(t.box)})` });
