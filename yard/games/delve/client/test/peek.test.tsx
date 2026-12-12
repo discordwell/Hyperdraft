@@ -27,7 +27,7 @@ import type { Listens } from "../peek.tsx";
 import { IN_THE_WAY, PEEK_GAP, PEEK_LIFT, Peekable, closesOn, inDrawer, nextFace, peekAt } from "../peek.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { DRAWER, FRAME } from "../shape.tsx";
-import { courseOf, faceOf } from "../table.tsx";
+import { PEEK_LINE, courseOf, faceOf, raisesTo } from "../table.tsx";
 
 const frames = script(null).frames;
 const scripted = (id: string): DelveState => {
@@ -93,6 +93,21 @@ function laidFight(): DelveState {
   return s;
 }
 
+/** Every card face the observation holds with this name (the deck's, a reward's, the trader's, a hand's), in no order. */
+function facesNamed(o: unknown, name: string): CardFaceView[] {
+  const out: CardFaceView[] = [];
+  const walk = (x: unknown): void => {
+    if (Array.isArray(x)) x.forEach(walk);
+    else if (typeof x === "object" && x !== null) {
+      const r = x as Record<string, unknown>;
+      if (r["name"] === name && "upgrade" in r && "tier" in r) out.push(r as unknown as CardFaceView);
+      Object.values(r).forEach(walk);
+    }
+  };
+  walk(o);
+  return out;
+}
+
 describe("a card's next tier", () => {
   it("is the card as the pack shows it one tier up, drawn as faceOf draws it, for every card of the deck at every tier below the top", () => {
     for (let t = 0; t < TOP; t++) {
@@ -102,7 +117,9 @@ describe("a card's next tier", () => {
       for (const c of o.run.deck) {
         const uid = c.uid as unknown as number;
         const next = nextFace(c, uid, o);
-        expect(next, `${c.name} at ${t}`).not.toBeNull();
+        // A card a raise changes nothing of has no next tier to show (G2 r2, looker-first-timer F8).
+        expect(next === null, `${c.name} at ${t}`).toBe(!raisesTo(c));
+        if (next === null) continue;
         // The raised face is a picture no press peeks further: its words are the raised card's, with no word of a peek.
         const truth = faceOf({ ...cardIn(up, uid), upgrade: null }, uid, up);
         expect(next!.face, `${c.name} at ${t}`).toEqual(truth.face);
@@ -110,6 +127,38 @@ describe("a card's next tier", () => {
         expect(next!.said.title).toBe(`${c.name}, raised to ${tierName(t + 1)}`);
       }
     }
+  });
+
+  // Regression (G2 r2, looker-first-timer F8): the Lampstone's and the Cairn's tooltips said "Right-click it to see it
+  // raised." and their peek differed only by the tier's number, where the forge, which raises only a card whose words a
+  // tier changes (course/forge.ts `raisable`), never offers them.
+  it("is none, and its card says nothing of one, where a tier up changes nothing of the card", () => {
+    const o = observe(game, REGULAR);
+    const pool = Object.values(game.content.cards).filter((d) => d.type !== "junk");
+    let none = 0;
+    for (const d of pool) {
+      const s = { ...REGULAR, run: { ...REGULAR.run, deck: { ...REGULAR.run.deck, 9001: { uid: 9001, card: d.id, tier: 1, lifetime: "run", origin: "9001" } } } } as typeof REGULAR;
+      const ob = observe(game, s);
+      const c = ob.run.deck.find((x) => (x.uid as unknown as number) === 9001)!;
+      const said = faceOf(c, 9001, ob).said.line;
+      if (raisesTo(c)) {
+        expect(said, d.name).toContain(PEEK_LINE);
+        expect(nextFace(c, 9001, ob), d.name).not.toBeNull();
+      } else {
+        none++;
+        expect(said, d.name).not.toContain(PEEK_LINE);
+        expect(nextFace(c, 9001, ob), d.name).toBeNull();
+      }
+    }
+    // The Lampstone and the Cairn among them, as the finding names them.
+    for (const name of ["Lampstone", "Cairn"]) {
+      const d = pool.find((x) => x.name === name)!;
+      const s = { ...REGULAR, run: { ...REGULAR.run, deck: { ...REGULAR.run.deck, 9002: { uid: 9002, card: d.id, tier: 1, lifetime: "run", origin: "9002" } } } } as typeof REGULAR;
+      const c = observe(game, s).run.deck.find((x) => (x.uid as unknown as number) === 9002)!;
+      expect(raisesTo(c), name).toBe(false);
+    }
+    expect(none).toBeGreaterThan(0);
+    expect(o.run.deck.length).toBeGreaterThan(0);
   });
 
   it("is none for a card at the top tier, and for junk", () => {
@@ -390,6 +439,23 @@ describe("where a peek stands", () => {
     expect({ dx: blocked.x - moved.x, dy: blocked.y - moved.y }).not.toEqual(rel);
   });
 
+  // Regression (G2 r2, looker-screen 6): a kept place that stopped fitting was given up for a fresh search, so on a sweep
+  // from 1280 to 1568 px fight-peek stood up and left of its card, straight above it, then up and left again.
+  it("moves, when where it stood no longer fits, to the place nearest to it", () => {
+    const card = { x: 500, y: 560, ...SIZE };
+    const rel = { dx: -60, dy: -PEEK_GAP - SIZE.h };
+    const kept = { x: card.x + rel.dx, y: card.y + rel.dy };
+    // A thing comes into a corner of where it stood.
+    const thing = { x: kept.x + 5, y: kept.y + 5, w: 10, h: 10 };
+    const fresh = peekAt(card, SIZE, BOX, "above", [thing]);
+    expect(fresh).toEqual({ x: card.x, y: card.y - PEEK_GAP - SIZE.h, side: "above" });
+    const p = peekAt(card, SIZE, BOX, "above", [thing], rel);
+    expect(meets({ ...p, ...SIZE }, thing)).toBe(false);
+    expect(Math.hypot(p.x - kept.x, p.y - kept.y)).toBeLessThan(Math.hypot(fresh.x - kept.x, fresh.y - kept.y));
+    // Slid just past the thing, still up and left of its card, never moved straight above it.
+    expect(p).toEqual({ x: thing.x + thing.w + PEEK_GAP, y: kept.y, side: "above" });
+  });
+
   it("stands inside the window wherever its card is", () => {
     for (let x = 0; x + SIZE.w <= BOX.w; x += 37) for (let y = 0; y + SIZE.h <= BOX.h; y += 41) for (const side of ["left", "right", "above"] as const) expect(inside(peekAt({ x, y, ...SIZE }, SIZE, BOX, side)), `${x},${y} ${side}`).toBe(true);
   });
@@ -438,6 +504,16 @@ describe("where a peek stands", () => {
     for (const o of [card, ...avoid]) expect(meets({ ...p, ...size }, o), JSON.stringify(o)).toBe(false);
     // With no room above at all, it stands beside its card.
     expect(peekAt({ x: 300, y: 20, ...size }, size, box, "above", [work]).side).not.toBe("above");
+  });
+
+  // Regression (G2 r2, looker-screen 7): with part of the course laid, a hand card's peek stood over the plates, the
+  // front wolf's health and statuses hidden while the card was read against them.
+  it("stands clear of every plate, its marks and each foe's intent on the fight page", () => {
+    const named = [...IN_THE_WAY.matchAll(/\[([a-z-]+)\]/g)].map((m) => m[1]!);
+    for (const a of ["data-plate-of", "data-marks-of", "data-head-of"]) expect(named, a).toContain(a);
+    const s = scripted(FRAME.fightPeek);
+    const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeOf(s) as unknown as Store<GameShape> }, createElement(Page, { box: PAGE_BOX })));
+    for (const a of ["data-plate-of", "data-marks-of", "data-head-of"]) expect(page, a).toContain(`${a}="`);
   });
 
   // G2 verifier, finding 7: on `fight-peek` at 1440 by 900 the raised Pick stood over the seam's face and hid its ore
@@ -528,9 +604,11 @@ describe("a peek opens on every page that draws a card (any card anywhere shows 
         peekOf(store, uid);
         const page = drawnOn(store, p.drawer ?? null);
         const at = page.indexOf(`data-peek-of="${uid}"`);
-        // A card at the top tier, and junk, have none: the deck's own card says which.
-        const own = o.run.deck.find((c) => (c.uid as unknown as number) === uid);
-        if (own !== undefined && own.upgrade === null) {
+        // A card at the top tier, junk, and a card a tier up changes nothing of have none (G2 r2, looker-first-timer F8):
+        // the card as the observation holds it says which.
+        const name = /data-card="([^"]+)"/.exec(page.slice(page.indexOf(`data-peekable="${uid}"`)))?.[1];
+        const own = o.run.deck.find((c) => (c.uid as unknown as number) === uid) ?? facesNamed(o, name ?? "")[0];
+        if (own !== undefined && !raisesTo(own)) {
           expect(at, `${p.name}: ${own.name}`).toBe(-1);
           continue;
         }
@@ -554,7 +632,9 @@ describe("a peek opens on every page that draws a card (any card anywhere shows 
     uids.forEach((uid, i) => {
       peekOf(store, uid);
       const page = drawnOn(store, null);
-      expect(page, offered[i]!.name).toContain(`data-peek-of="${uid}" data-peek-tier="${offered[i]!.tier + 1}"`);
+      // A card a tier up changes nothing of opens none (G2 r2, looker-first-timer F8).
+      if (!raisesTo(offered[i]!)) expect(page, offered[i]!.name).not.toContain(`data-peek-of="${uid}"`);
+      else expect(page, offered[i]!.name).toContain(`data-peek-of="${uid}" data-peek-tier="${offered[i]!.tier + 1}"`);
     });
   });
 });

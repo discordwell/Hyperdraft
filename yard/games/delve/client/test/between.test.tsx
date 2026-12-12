@@ -153,6 +153,34 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
     }
   });
 
+  // Regression (G2 r2, looker-first-timer F1): asked with ore of every metal, the module priced each raise in the lowest
+  // metal, so in Act 2, holding 2 lake-iron and no bluesilver, the Chisel's short tile said "You need 3 more bluesilver
+  // ore", where the reward then charged 4 lake-iron, and the Salt's seam gives no bluesilver. Looker-screen 9: in Act 3 the
+  // forge's line said "A raise here takes 6 roots-metal ore." over a tile that raised a Brace for 3 bluesilver.
+  it("prices a raise short of ore in a metal the run can pay in here, and names no price a tile does not take", () => {
+    const base = frame("run");
+    const stone = (o: DelveObs) => forgeRaises(o).find((r) => r.card.tier === 1 && r.ore !== null)!;
+    const act2 = { ...base, inner: { ...base.inner, run: { ...base.inner.run, act: 2 } } } as DelveState;
+    const held = stone(engine.observe(withOre(act2, { "3": 2 })));
+    expect(held.ore, held.card.name).toEqual({ metal: 3, n: 4 });
+    // Once the ore is held, the module's own offer for that card is the same price.
+    const rich = engine.observe(withOre(act2, { "3": 4 }));
+    expect(forgeOffers(rich, rich.legal).find((f) => f.card?.uid === held.card.uid)?.ore).toEqual(held.ore);
+    // Holding bluesilver too, the raise nearest in reach is drawn: one more bluesilver.
+    expect(stone(engine.observe(withOre(act2, { "2": 2, "3": 2 }))).ore).toEqual({ metal: 2, n: 3 });
+    // The page: the short tile says the lake-iron it lacks.
+    const page = pageOf(storeOf(withOre(frame("run"), { "2": 1 })));
+    expect(page).toContain(html("You need 2 more bluesilver ore for it."));
+    // Act 3 with 4 roots-metal and 2 bluesilver (the frame bar-full): its tiles take different ore, so the line names none.
+    const act3 = engine.observe(frame("bar-full"));
+    const prices = new Set(forgeRaises(act3).map((r) => JSON.stringify(r.ore)));
+    expect(prices.size).toBeGreaterThan(1);
+    expect(forgeOffers(act3, act3.legal)).toEqual([]);
+    const p3 = pageOf(storeOf(frame("bar-full")));
+    expect(p3).toContain("data-forge-short");
+    expect(p3).not.toContain("A raise here takes");
+  });
+
   it("gives every legal raise its tile and its key, at each count of ore", () => {
     for (const ore of [{}, { "2": 1 }, { "2": 3 }, { "2": 7 }, { "2": 99 }]) {
       const s = withOre(frame("run"), ore);
@@ -229,7 +257,8 @@ describe("the first choice under the run's introduction", () => {
     const reward = client.views.reward!;
     const under = viewOf(store, reward, { ...model, shell: { ...model.shell, intro: true } });
     const after = viewOf(store, reward, { ...model, shell: { ...model.shell, intro: false } });
-    const heading = engine.observe(frame(FRAME.opening)).inner.words?.opening ?? "";
+    // As the page draws it: a colon that brings on the text game's list ends on a full stop (G2 r2, looker-rules 7).
+    const heading = (engine.observe(frame(FRAME.opening)).inner.words?.opening ?? "").replace(/:\s*$/, ".");
     for (const page of [under, after]) {
       expect(page).toContain(html(heading));
       expect(page).toContain("data-next-fight");
@@ -330,7 +359,7 @@ describe("the ending (screens.json: Death and victory; Winning)", () => {
     expect(page).toContain('data-ending="lost"');
     expect(page).toContain(html(ENDING.lost));
     const took = tookWren(o);
-    if (took !== null) expect(page).toContain(`>${html(took.name)}<`);
+    if (took !== null) expect(page).toContain(`>${html(took.by?.name ?? took.name)}<`);
     const { act, row } = runCounts(o);
     expect(page).toContain(`data-value-of="${VALUE.count("act")}">${act}<`);
     expect(page).toContain(`data-value-of="${VALUE.count("row")}">${row}<`);
@@ -354,12 +383,36 @@ describe("the ending (screens.json: Death and victory; Winning)", () => {
     const map = s.inner.run.map!;
     const last = map.stops.find((x) => x.kind === LAST_STOP)!;
     const boss = Object.values(game.content.cases).find((c) => c.act === map.act && c.tier === "boss")!;
-    const atBoss = { ...s, inner: { ...s.inner, run: { ...s.inner.run, map: { ...map, at: last.id }, lastEncounter: { case: boss.id, result: "loss" as const, way: null, turns: 4 } } } } as DelveState;
+    // The fight alone, with no foe's hit recorded: the fight by its stop's glyph and its name.
+    const { took: _, ...noFoe } = s;
+    const atBoss = { ...noFoe, inner: { ...s.inner, run: { ...s.inner.run, map: { ...map, at: last.id }, lastEncounter: { case: boss.id, result: "loss" as const, way: null, turns: 4 } } } } as DelveState;
     const o = engine.observe(atBoss);
     expect(tookWren(o)).toEqual({ name: boss.name, kind: LAST_STOP });
     const page = pageOf(storeOf(atBoss));
     expect(page).toContain(`>${html(boss.name)}<`);
     expect(tagsWithAttr(page, "data-took").length).toBe(1);
+  });
+});
+
+describe("what took Wren", () => {
+  // Regression (G2 r2, looker-rules 5): the lost ending named only the fight, and three fights are named for a place
+  // (Under the Floor, The Ice Cave, Out of the Lake), so "THE ICE CAVE" said nothing of the Thaw whose hit took her
+  // (screens.json, Death and victory: "Death names what took Wren and the depth she reached").
+  it("names the foe whose hit took her last health, by its picture and its name, and the fight in its tooltip", () => {
+    const s = frame("ending-lost");
+    const o = engine.observe(s);
+    const took = tookWren(o)!;
+    expect(took.by, "the step that ended the run records the foe").toBeDefined();
+    expect(took.by).toEqual(s.took);
+    expect(game.content.enemies[took.by!.enemy as keyof typeof game.content.enemies]).toBeDefined();
+    const page = pageOf(storeOf(s));
+    const tag = tagsWithAttr(page, "data-took");
+    expect(tag).toHaveLength(1);
+    expect(tag[0]).toContain(`data-took="${took.by!.enemy}"`);
+    expect(page).toContain(`>${html(took.by!.name)}<`);
+    expect(page).toContain(html(`It took you down in ${took.name}.`));
+    // A run that ends by any other step names no foe.
+    expect(engine.observe(frame(FRAME.summary)).fell).toBeUndefined();
   });
 });
 

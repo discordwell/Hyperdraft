@@ -24,7 +24,7 @@ import { tierName } from "../mechanics/course/words.ts";
 import type { Model, Msg } from "./shape.tsx";
 import { cardFrame } from "./skin.tsx";
 import type { Faced } from "./table.tsx";
-import { faceFor, faceOf } from "./table.tsx";
+import { faceFor, faceOf, raisesTo } from "./table.tsx";
 
 /**
  * The card one tier up as `faceOf` draws it, or null for a card with no next tier: junk, and a card at the game's top
@@ -32,7 +32,7 @@ import { faceFor, faceOf } from "./table.tsx";
  * metal it would be raised to; its line is the raised card's words.
  */
 export function nextFace(c: CardFaceView, uid: number, o: Observation): Faced | null {
-  if (c.upgrade === null) return null;
+  if (c.upgrade === null || !raisesTo(c)) return null;
   const tier = c.tier + 1;
   const up: CardFaceView = { ...c, tier, upgraded: true, cost: c.upgrade.to.cost, text: c.upgrade.to.text, tierMark: { word: c.tierMark.word === null ? null : tierName(tier), plus: c.tierMark.plus + 1 }, upgrade: null };
   const f = faceOf(up, uid, o);
@@ -94,11 +94,21 @@ export function peekAt(card: Box, size: { readonly w: number; readonly h: number
   const inside = (p: At) => p.x >= 0 && p.y >= 0 && p.x + size.w <= box.w && p.y + size.h <= box.h;
   const fits = (p: At) => inside(p) && !meets({ ...p, ...size }, card) && avoid.every((o) => !meets({ ...p, ...size }, o));
   const sideOf = (p: At): PeekSide => (p.y + size.h <= card.y ? "above" : p.x >= card.x + card.w ? "right" : "left");
-  if (keep !== null) {
-    const kept = { x: card.x + keep.dx, y: card.y + keep.dy };
-    if (fits(kept)) return { ...kept, side: sideOf(kept) };
-  }
+  const kept = keep === null ? null : { x: card.x + keep.dx, y: card.y + keep.dy };
+  if (kept !== null && fits(kept)) return { ...kept, side: sideOf(kept) };
   const nearest = (ok: (p: At) => boolean): { readonly x: number; readonly y: number; readonly side: PeekSide } | null => {
+    // Where it stood no longer fits: the place nearest to it, so it moves as little as it can (G2 r2, looker-screen 6:
+    // asked afresh at each size, fight-peek stood up and left of its card, then straight above it, then up and left
+    // again as the window was swept from 1280 to 1568 px).
+    if (kept !== null) {
+      const sides = ORDER[want].flatMap((s) => (s === "above" ? [place(s)] : [place(s, true), place(s)]));
+      const edges = [card, ...avoid];
+      const xs = [...new Set([kept.x, ...edges.flatMap((o) => [o.x, o.x - PEEK_GAP - size.w, o.x + o.w + PEEK_GAP])])];
+      const ys = [...new Set([kept.y, ...edges.flatMap((o) => [o.y, o.y - PEEK_GAP - size.h, o.y + o.h + PEEK_GAP])])];
+      const all = [...sides, ...xs.flatMap((x) => ys.map((y) => ({ x, y })))].filter((p) => !(p.y + size.h > card.y && p.x < card.x + card.w && p.x + size.w > card.x) && ok(p) && fits(p));
+      const best = all.reduce<At | null>((a, p) => (a === null || Math.hypot(p.x - kept.x, p.y - kept.y) < Math.hypot(a.x - kept.x, a.y - kept.y) ? p : a), null);
+      if (best !== null) return { ...best, side: sideOf(best) };
+    }
     for (const s of ORDER[want])
       for (const p of s === "above" ? [place(s)] : [place(s, true), place(s)]) if (ok(p) && fits(p)) return { ...p, side: s };
     if (avoid.length === 0) return null;
@@ -125,10 +135,12 @@ export function peekAt(card: Box, size: { readonly w: number; readonly h: number
 
 /**
  * What a peek stands clear of: a control, a card, anything that takes a press, what the course shows to read (a block
- * that holds the seam's face, a thing built or frost, and the face's ore; course.tsx `Block`), and a first-time hint
- * (hints.tsx `HintMark`), which stands clear of them too. An empty block is none.
+ * that holds the seam's face, a thing built or frost, and the face's ore; course.tsx `Block`), a first-time hint
+ * (hints.tsx `HintMark`), which stands clear of them too, and what a fight's turn is read by: each plate, its marks, and
+ * each foe's intent over its head (G2 r2, looker-screen 7: a hand card's peek stood over the front wolf's health and
+ * statuses). An empty block is none.
  */
-export const IN_THE_WAY = '[data-move-on], [data-control], [data-action-key], [data-card-uid], button, a[href], [role="button"], [data-block-shows], [data-seam-row], [data-hint]';
+export const IN_THE_WAY = '[data-move-on], [data-control], [data-action-key], [data-card-uid], button, a[href], [role="button"], [data-block-shows], [data-seam-row], [data-hint], [data-plate-of], [data-marks-of], [data-head-of]';
 
 /**
  * The boxes a peek of the card in `el` stands clear of, in `host`'s design px (`k` its scale): the controls and cards

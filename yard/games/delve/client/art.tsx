@@ -749,12 +749,18 @@ export const SCENE_CAST: Readonly<Record<string, SceneCast>> = {
   "a1.mid": { ground: "bg.meadow.night", place: "fell", friends: ["player", "surveyor"], foes: ["delve_stone", "delve_stone"] },
   // The bottom of the hole: rocks in a ring round something much bigger.
   "a1.late": { ground: "bg.meadow.night", place: "fell", friends: ["player"], foes: ["delve_stone", "delve_tor", "delve_stone"] },
+  // After the fight in the old tunnel: the rocks are down, and Marl speaks (G2 r2, looker-rules 4: the scene after the
+  // fight drew the before scene's picture, the rocks still cornering him; drawn once content/map.ts gives it this id,
+  // ask G2-after-scene).
+  "a1.mid.after": { ground: "bg.meadow.night", place: "fell", friends: ["player", "surveyor"], foes: [] },
   // The caves, and the stair: Marl says what is coming up.
   "a2.open": { ground: "bg.caves.stair", place: "salt", friends: ["player", "surveyor"], foes: [] },
   // Far down the stair, the Mason sets one stone on another.
   "a2.call": { ground: "bg.caves.stair", place: "salt", friends: ["player", "surveyor"], foes: ["delve_maren"] },
   // Marl's lamp on the stair, and Marl gone; the door in the floor at the stair's foot.
   "a2.mid": { ground: "bg.caves.stair", place: "salt", friends: ["player"], foes: [], thing: "lamp" },
+  // After it: Marl's chalk on the step, and Wren alone on the stair.
+  "a2.mid.after": { ground: "bg.caves.stair", place: "salt", friends: ["player"], foes: [] },
   "a2.late": { ground: "bg.caves.stair", place: "salt", friends: ["player"], foes: [], thing: "door" },
   // No roof: Keld held the cellar.
   "a3.open": { ground: "bg.home.day", place: null, friends: ["player", "smith"], foes: [] },
@@ -762,6 +768,8 @@ export const SCENE_CAST: Readonly<Record<string, SceneCast>> = {
   "a3.call": { ground: "bg.oldcountry.hall", place: "hall", friends: ["player", "surveyor"], foes: ["delve_household", "delve_stowe", "delve_household"] },
   // Marl finds the keystone, and the King's folk come for it.
   "a3.mid": { ground: "bg.oldcountry.hall", place: "hall", friends: ["player", "surveyor"], foes: ["delve_household", "delve_household"] },
+  // After it: the folk are beaten, and Wren carries the keystone on.
+  "a3.mid.after": { ground: "bg.oldcountry.hall", place: "hall", friends: ["player", "surveyor"], foes: [] },
   // His folk in rows before his hall, and the King behind them.
   "a3.late": { ground: "bg.oldcountry.hall", place: "hall", friends: ["player"], foes: ["delve_household", "delve_stowe", "delve_household"] },
 };
@@ -832,6 +840,12 @@ export const art: ArtTable = {
     return missing;
   },
 };
+
+/**
+ * A foe's picture as a page draws it beside its name (the lost ending's foe that took Wren): its idle final where the
+ * cast stage built it, else its stand-in's silhouette.
+ */
+export const portraitArt = (enemy: string): string => (FINALS[`char.${enemy}.idle`] === undefined ? `enemy/${enemy}` : `char/${enemy}/idle`);
 
 /** A figure's poses in the order the shell reads them, idle first (packet section 9). */
 const POSES = ["idle", "attack", "contact", "hit", "recover", "defeat"] as const;

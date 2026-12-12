@@ -33,7 +33,7 @@ import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { FRAME, KEY } from "../shape.tsx";
 import { pictureOf } from "../slice.tsx";
-import { REMOVE_LINE, TAKE_LINE, playedNow, removeRowWidth, rewardKind, route, traderLine } from "../views.tsx";
+import { REMOVE_LINE, TAKE_LINE, playedNow, removeRowWidth, rewardKind, route, stockLine, traderLine } from "../views.tsx";
 
 const frames = script(null).frames;
 const frame = (id: string): DelveState => {
@@ -144,7 +144,11 @@ describe("the run's first choice (LN122, LN123)", () => {
     expect(o.inner.screen).toMatchObject({ view: "reward", opening: true });
     expect(rewardKind(o.inner)).toBe("opening");
     const page = pageOf(storeOf(s));
-    expect(page).toContain(`>${html(title)}<`);
+    // Regression (G2 r2, looker-rules 7): the title's colon brings on the text game's list, and on the page it brought on
+    // nothing: "TAKE ONE BEFORE THEY REACH YOUR DOOR:". It ends on a full stop where the cards stand under it.
+    const shown = title.replace(/:\s*$/, ".");
+    expect(page).toContain(`>${html(shown)}<`);
+    expect(page).not.toMatch(/data-reward-of="opening"[^>]*>[^<]*:</);
     expect(page).toContain('data-reward-of="opening"');
     // Never a fight's reward: no fight was won, and with nothing to raise the forge says nothing.
     expect(page).not.toContain("data-won");
@@ -261,6 +265,40 @@ describe("the stops of the map that are no fight", () => {
     const poor = { ...s, inner: { ...s.inner, run: { ...s.inner.run, gold: 10 } } } as DelveState;
     const page = pageOf(storeOf(poor));
     expect(page).not.toContain(html("Buy a card"));
+  });
+
+  // Regression (G2 r2, looker-rules 1, looker-first-timer F7): a card bought stood in her row at its price, faded as a
+  // card the gold did not reach was, and only its hover said "Sold."; looker-screen 10: a card the gold did not reach was
+  // drawn at full ink, and its tooltip said "Buy it for 75 gold.".
+  it("marks a card bought on this visit apart from a card the gold does not reach, each at rest", () => {
+    const base = frame(FRAME.trader);
+    const stockOf = (st: DelveState) => {
+      const o = engine.observe(st);
+      return o.inner.screen.view === "fence" ? o.inner.screen.cards : [];
+    };
+    const cheapest = Math.min(...stockOf(base).map((c) => c.price));
+    // Gold for the cheapest card alone: once it is bought, no other is in reach.
+    const s = { ...base, inner: { ...base.inner, run: { ...base.inner.run, gold: cheapest } } } as DelveState;
+    const buyKey = engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "buyCard")!;
+    const r = engine.step(s, buyKey.key);
+    if (!r.ok) throw new Error(r.reason);
+    const cards = stockOf(r.state);
+    const gold = engine.observe(r.state).inner.run.gold;
+    const sold = cards.filter((c) => c.sold);
+    const short = cards.filter((c) => !c.sold && c.price > gold);
+    expect(sold.length).toBe(1);
+    expect(short.length).toBeGreaterThan(0);
+    const page = pageOf(storeOf(r.state));
+    const shop = page.slice(page.indexOf('data-zone="shop"'), page.indexOf('data-zone="remove"') < 0 ? undefined : page.indexOf('data-zone="remove"'));
+    expect(shop.split('data-stock="sold"').length - 1).toBe(1);
+    expect(shop.split("data-sold-mark").length - 1).toBe(1);
+    expect(shop).toContain(html(stockLine("sold", sold[0]!.price, gold)));
+    expect(shop).not.toContain(">Sold.<");
+    expect(shop.split('data-stock="short"').length - 1).toBe(short.length);
+    for (const c of short) {
+      expect(shop, c.card.name).toContain(html(stockLine("short", c.price, gold)));
+      expect(shop, c.card.name).not.toContain(html(`Buy it for ${c.price} gold.`));
+    }
   });
 
   // Regression (A1 r2 verifier finding 2): every card of the deck was drawn for her removal, each saying "Take it out of
@@ -628,6 +666,19 @@ describe("what the run plays over the page, in the shell's scene panel (LN162)",
     }
     // Marl is drawn from the cast stage's own figure of him.
     expect(art.standIn("scene/a1.mid")({ w: 1408, h: 600 })).toMatch(/data-figure="surveyor"[^>]*><image href="data:image\/webp;base64,/);
+  });
+
+  // Regression (G2 r2, looker-rules 4): the scene after the middle fight drew the scene before it, the rocks still
+  // cornering Marl after the fight the player had just won. Each after-scene's stand-in stands no foe; the content gives
+  // it a picture of its own (ask G2-after-scene).
+  it("draws each scene after a middle fight with no foe standing, and apart from the scene before it", () => {
+    for (const act of [1, 2, 3]) {
+      const after = art.standIn(`scene/a${act}.mid.after`)({ w: 1408, h: 600 });
+      const before = art.standIn(`scene/a${act}.mid`)({ w: 1408, h: 600 });
+      expect(after, `act ${act}`).toContain('data-figure="player"');
+      expect(after, `act ${act}`).not.toMatch(/data-figure="delve_/);
+      expect(after, `act ${act}`).not.toBe(before);
+    }
   });
 
   it("plays a won run's ending over the ending page, and the way back to the title stays under it", () => {

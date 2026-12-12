@@ -23,7 +23,7 @@ import { COURSE } from "../mechanics/types.ts";
 import { gameOf, narrated } from "./fixtures.ts";
 import type { Next } from "./shape.tsx";
 import { KEY, ROW_BLOCK } from "./shape.tsx";
-import type { CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, Laid, OrePay, RowEvent, Shape } from "./shape.tsx";
+import type { CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, DelveTook, Laid, OrePay, RowEvent, Shape } from "./shape.tsx";
 import { takes, turnOf, waits, withCard } from "./turn.tsx";
 
 /** Delve's statuses: an arrival and a fight's start fold with every one of them at 0, as the pack's state holds them. */
@@ -111,7 +111,24 @@ const fixed = (s: DelveState): Pick<DelveState, "fixture"> => (s.fixture === und
  */
 function packed(s: DelveState, inner: GameState, events: readonly LogEntry[]): DelveState {
   const seam = seamOf(events);
-  return { inner, row: [], ...(seam.length === 0 ? {} : { seam }), ...fixed(s) };
+  const took = inner.screen.screen === "over" ? tookOf(gameOf(s), s.inner, events) : undefined;
+  return { inner, row: [], ...(seam.length === 0 ? {} : { seam }), ...(took === undefined ? {} : { took }), ...fixed(s) };
+}
+
+/**
+ * The foe whose hit took Wren's last health, in a step that ended the run: the foe whose act (the log's `enemyAct` block,
+ * labelled with its name) holds the last loss of her health, by that name and its content id. Regression (G2 r2,
+ * looker-rules 5): the lost ending named only the fight, and three fights are named for a place (Under the Floor, The
+ * Ice Cave, Out of the Lake), so "THE ICE CAVE" said nothing of the Thaw whose hit took her.
+ */
+function tookOf(g: Game, before: GameState, entries: readonly LogEntry[]): DelveTook | undefined {
+  // The actor of the last loss of her health in the log, depth first.
+  const walk = (xs: readonly LogEntry[], actor: string | null, last: string | null): string | null =>
+    xs.reduce<string | null>((at, x) => ("block" in x ? walk(x.children, x.block === "enemyAct" ? x.label : actor, at) : x.e === "hp" && x.unit.unit === "player" && x.delta < 0 ? actor : at), last);
+  const by = walk(entries, null, null);
+  const nameOf = (e: { readonly enemy: string; readonly cast: string | null }): string => e.cast ?? g.content.enemies[e.enemy as keyof Game["content"]["enemies"]]?.name ?? e.enemy;
+  const foe = by === null || before.screen.screen !== "encounter" ? undefined : before.screen.enc.enemies.find((e) => nameOf(e) === by);
+  return foe === undefined ? undefined : { name: nameOf(foe), enemy: foe.enemy };
 }
 
 /** The state with a new row laid, the seam's pictures and the fixture kept. */
@@ -282,18 +299,18 @@ function paidOf(g: Game, state: GameState): OrePay | null {
  * stop). Regression (G2 r1 p1, looker-first-timer F1): the ending named the fight by its stop on the map, and an act's
  * last stop has no name, so every run lost to a boss ended with no fight named.
  */
-function fellIn(g: Game, state: GameState, o: Observation): { readonly name: string; readonly kind: string } | undefined {
+function fellIn(g: Game, state: GameState, o: Observation, by: DelveTook | undefined): NonNullable<DelveObs["fell"]> | undefined {
   const last = state.run.lastEncounter;
   if (state.screen.screen !== "over" || last === null || last.result !== "loss") return undefined;
   const name = g.content.cases[last.case]?.name;
   if (name === undefined) return undefined;
   const map = o.run.map;
   const at = map?.stops.find((s) => s.id === map.at);
-  return { name, kind: at?.kind ?? "" };
+  return { name, kind: at?.kind ?? "", ...(by === undefined ? {} : { by }) };
 }
 
-const fellOf = (g: Game, state: GameState, o: Observation): Pick<DelveObs, "fell"> => {
-  const fell = fellIn(g, state, o);
+const fellOf = (g: Game, s: DelveState, o: Observation): Pick<DelveObs, "fell"> => {
+  const fell = fellIn(g, s.inner, o, s.took);
   return fell === undefined ? {} : { fell };
 };
 
@@ -313,7 +330,7 @@ export const engine: Engine<Shape> = {
     const g = gameOf(s);
     const inner = observe(g, s.inner);
     const turn = turnOf(g, s.inner, s.row);
-    return { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...(s.seam === undefined ? {} : { seam: s.seam }), ...(narrated(s) ? { narrated: true as const } : {}), ...fellOf(g, s.inner, inner) };
+    return { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...(s.seam === undefined ? {} : { seam: s.seam }), ...(narrated(s) ? { narrated: true as const } : {}), ...fellOf(g, s, inner) };
   },
   legal: (o) => o.legal,
   step: (s, key) => {

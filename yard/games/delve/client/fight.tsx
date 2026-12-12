@@ -38,10 +38,10 @@ import { Chip, Course, workPressed } from "./course.tsx";
 import { HintMark, hintNow, hintRoom } from "./hints.tsx";
 import { Peekable } from "./peek.tsx";
 import { wholeSentence } from "./turn.tsx";
-import type { CourseTurn, DelveObs, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
+import type { CourseTurn, DelveObs, GlyphName, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
 import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure } from "./shape.tsx";
 import type { Faced, FightLayout, LineItem, Mark, Waiting } from "./table.tsx";
-import { EDGE, JUST_IN_LINE, LINE_GAP, VILLAIN, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foePlate, foeSaid, handSlots, heroPlate, heroSaid, intentOf, layFor, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, LOST_LINE } from "./table.tsx";
+import { EDGE, JUST_IN_LINE, LINE_GAP, VILLAIN, handFull, movesLine, movesOfKind, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foePlate, foeSaid, handSlots, heroPlate, heroSaid, intentOf, layFor, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, LOST_LINE } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -208,12 +208,13 @@ function FoeHead(props: { readonly figure: FigureId; readonly intent: ReturnType
  * A foe's mark on the course, on its plate's paper: its glyph and its number, with no frame of its own (a frame round
  * each of four marks in every plate made the composed fights busier than the screens the owner accepted, L57).
  */
-function MarkView(props: { readonly mark: Mark; readonly u: number }) {
+function MarkView(props: { readonly mark: Mark; readonly u: number; readonly named: boolean }) {
   const { mark: k, u } = props;
   const tip = useTip(k.tip);
   // With Names on, each mark prints its glyph's name under it, as the intents' and the statuses' chips do (T7 r2 fixer,
-  // 2026-12-09, looker-first-timer F5: only the intents and the seam took a name).
-  const labels = useSnap().shell.settings.labels;
+  // 2026-12-09, looker-first-timer F5: only the intents and the seam took a name); the first of its kind on the stage
+  // only (`namedFirst`).
+  const labels = useSnap().shell.settings.labels && props.named;
   return (
     <span {...tip} role="img" aria-label={`${k.tip.title}. ${k.tip.line}`} data-mark={k.glyph} className="display" style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", padding: `0 ${2 * u}px`, lineHeight: 1, color: "var(--on-plate)" }}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 2 * u, minHeight: 26 * u, fontSize: 18 * u }}>
@@ -230,9 +231,21 @@ function MarkView(props: { readonly mark: Mark; readonly u: number }) {
 }
 
 /** A foe's status line's items, as `FoeLine` draws them: its statuses, its marks, and what the row leaves of it, last. */
-export function foeLineItems(statuses: readonly StatusChipModel[], marks: readonly Mark[], after: After | null, names: boolean): LineItem[] {
+export function foeLineItems(statuses: readonly StatusChipModel[], marks: readonly Mark[], after: After | null, names: boolean, named: (glyph: GlyphName) => boolean = () => true): LineItem[] {
   const tag = after === null ? [] : [chipItem(afterDigits(after))];
-  return [...statuses.map((c) => chipItem(digitsOf(c.n), names ? glyphTitle(c.glyph) : "")), ...marks.map((k) => markItem(digitsOf(k.n), names ? markName(k.glyph) : "")), ...tag];
+  return [...statuses.map((c) => chipItem(digitsOf(c.n), names ? glyphTitle(c.glyph) : "")), ...marks.map((k) => markItem(digitsOf(k.n), names && named(k.glyph) ? markName(k.glyph) : "")), ...tag];
+}
+
+/**
+ * Which foe's plate names each kind of mark with Names on: the first, left to right, that wears it. A mark the stage has
+ * named already is drawn with no name, its name in its tooltip (L60: no label names what the screen already shows).
+ * Regression (G2 r2, looker-screen 5): with Names on, a live fight of the Great Tor and two wolves read 34 words at rest
+ * against the owner's 30, "Lit, Night, Snaps" under each wolf among them.
+ */
+export function namedFirst(marks: readonly { readonly uid: number; readonly marks: readonly Mark[] }[]): ReadonlyMap<GlyphName, number> {
+  const out = new Map<GlyphName, number>();
+  for (const f of marks) for (const k of f.marks) if (!out.has(k.glyph)) out.set(k.glyph, f.uid);
+  return out;
 }
 
 /**
@@ -240,14 +253,14 @@ export function foeLineItems(statuses: readonly StatusChipModel[], marks: readon
  * in the dark, a night thing, what it snaps back for), at the scale that keeps them inside the plate (table.tsx
  * `lineScale`). The plate itself is drawn with no statuses.
  */
-function FoeLine(props: { readonly figure: FigureId; readonly statuses: readonly StatusChipModel[]; readonly marks: readonly Mark[]; readonly after: After | null; readonly plate: Rect; readonly won: boolean; readonly clears: boolean; readonly justIn: boolean }) {
+function FoeLine(props: { readonly figure: FigureId; readonly statuses: readonly StatusChipModel[]; readonly marks: readonly Mark[]; readonly named: (glyph: GlyphName) => boolean; readonly after: After | null; readonly plate: Rect; readonly won: boolean; readonly clears: boolean; readonly justIn: boolean }) {
   const arrived = useArrived(props.figure);
   const line = statusLine(props.plate);
   // What the row as laid leaves of it is the line's last chip, at its right: a tag at the plate's foot stood over the
   // marks (T7 r1 p1 fixer, 2026-12-09).
   // With Names on, each name under its glyph is counted in the line's scale, as the plate is taller by a names' line.
   const names = useSnap().shell.settings.labels;
-  const u = lineScale(foeLineItems(props.statuses, props.marks, props.after, names), line, names);
+  const u = lineScale(foeLineItems(props.statuses, props.marks, props.after, names, props.named), line, names);
   return (
     // The line's words are in the plate's ink: a status chip's name, printed under it with Names on, takes the ink of
     // what holds it, and on the page's ink it stood white on the plate's paper (T7 r3 fixer, 2026-12-09).
@@ -259,7 +272,7 @@ function FoeLine(props: { readonly figure: FigureId; readonly statuses: readonly
           <StatusChip key={`status-${c.glyph}`} figure={props.figure} chip={c} u={u} />
         ))}
         {props.marks.map((k) => (
-          <MarkView key={`mark-${k.glyph}`} mark={k} u={u} />
+          <MarkView key={`mark-${k.glyph}`} mark={k} u={u} named={props.named(k.glyph)} />
         ))}
         {props.after !== null && <AfterTag figure={props.figure} after={props.after} u={u} won={props.won} clears={props.clears} justIn={props.justIn} />}
       </span>
@@ -345,6 +358,7 @@ function Told(props: { readonly t: Waiting; readonly p: { readonly x: number; re
 function Rim(props: { readonly l: FightLayout; readonly m: Model; readonly noise: NoiseView | null; readonly after: Outcome | null }) {
   const { l, noise } = props;
   const waiting = waitingOf(props.m);
+  const page = pageObs(props.m);
   const won = props.after?.won === true;
   const clears = clearsRoom(props.after);
   const wakes = wakesOf(props.after);
@@ -359,7 +373,7 @@ function Rim(props: { readonly l: FightLayout; readonly m: Model; readonly noise
         // Its figure has a hover too, as every figure does (T7 r2 fixer, 2026-12-09, looker-rules 8).
         return f === undefined ? null : (
           <span key={t.id}>
-            <FigureTip figure={t.id} r={figureBox(f, figureAspect(look.figureArt(t.enemy)))} words={{ title: t.name, line: `It waits past the light. ${line}` }} />
+            <FigureTip figure={t.id} r={figureBox(f, figureAspect(look.figureArt(t.enemy)))} words={{ title: t.name, line: [`It waits past the light. ${line}`, page === null ? null : movesLine(movesOfKind(page.inner, t.enemy), false)].filter((x) => x !== null).join(" ") }} />
             <Told t={t} p={f.intent} line={line} />
           </span>
         );
@@ -767,6 +781,13 @@ export function Fight(props: Props) {
   // button stands on that row.
   const hint = hintNow(m);
   const hintAt = hint === null || others.length > 0 ? null : hintRoom(l);
+  // Each foe's marks on the course, and which plate names each kind of mark (`namedFirst`).
+  const marksAll = foes.map((e) => {
+    const uid = e.uid as unknown as number;
+    const next = after?.foes.find((x) => x.uid === uid) ?? null;
+    return { uid, marks: marksOf(course?.foes.find((x) => x.uid === uid), place, after === null ? null : { laid: lights, lost: next?.lost === true }) };
+  });
+  const named = namedFirst(marksAll);
   return (
     <div data-region="fight" style={FIGHT}>
       <CutFace place={place} l={l} />
@@ -778,6 +799,7 @@ export function Fight(props: Props) {
       {foes.map((e) => {
         const uid = e.uid as unknown as number;
         const fig = foeFigure(uid);
+        const marks = marksAll.find((x) => x.uid === uid)?.marks ?? [];
         const f = placed(fig);
         const now = v.enemies.find((x) => (x.uid as unknown as number) === uid) ?? null;
         const guard = now?.block ?? e.block;
@@ -793,7 +815,7 @@ export function Fight(props: Props) {
             <FigureTip figure={fig} r={figureBox(f, figureAspect(look.figureArt(e.enemy)))} words={foeWords(e.name, plate.hp, plate.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves)} />
             <FoeHead figure={fig} intent={plate.intent} p={f.intent} place={place} />
             <Plate plate={{ ...plate, statuses: [] }} name={e.name} rect={f.plate} u={plateScale(f.plate.w, plate.maxHp, plate.maxHp)} style={PLATE_INKS} />
-            <FoeLine figure={fig} statuses={plate.statuses} marks={marksOf(course?.foes.find((x) => x.uid === uid), place, after === null ? null : { laid: lights, lost: next?.lost === true })} after={next !== null && (next.hp !== plate.hp || next.block !== guard || next.lost || next.hit !== null) ? next : null} plate={f.plate} won={after?.won === true} clears={clearsRoom(after)} justIn={e.justIn} />
+            <FoeLine figure={fig} statuses={plate.statuses} marks={marks} named={(g) => named.get(g) === uid} after={next !== null && (next.hp !== plate.hp || next.block !== guard || next.lost || next.hit !== null) ? next : null} plate={f.plate} won={after?.won === true} clears={clearsRoom(after)} justIn={e.justIn} />
           </FoeParts>
         );
       })}
@@ -816,7 +838,7 @@ export function Fight(props: Props) {
       <Pile glyph="exhausted" n={dealt ? v.exhausted.length : null} title="Out of the fight" line="Cards that stand on the course, and cards used up, until the fight ends." zone={ZONE.exhausted} r={l.piles.exhausted} />
       <div data-zone={ZONE.hand} style={{ ...at(l.hand) }}>
         {hand.map((h, i) => (
-          <HandCard key={h.uid} faced={h.faced} card={h.card} o={o.inner} r={slots[i]!} full={l.card} z={i + 1} aimed={m.aim === h.uid} can={laysAnywhere(turn, h.uid)} says={costSays(o, h.uid)} onDown={turn !== null ? drag(h.uid) : undefined} onPick={() => turn !== null && pick(h.uid)} />
+          <HandCard key={h.uid} faced={h.faced} card={h.card} o={o.inner} r={slots[i]!} full={handFull(l, slots[i]!, names)} z={i + 1} aimed={m.aim === h.uid} can={laysAnywhere(turn, h.uid)} says={costSays(o, h.uid)} onDown={turn !== null ? drag(h.uid) : undefined} onPick={() => turn !== null && pick(h.uid)} />
         ))}
       </div>
       <UndoButton style={{ ...at(l.undo) }} />

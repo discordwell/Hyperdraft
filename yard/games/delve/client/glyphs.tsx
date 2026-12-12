@@ -84,7 +84,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   stone: { svg: inked("M4.8 22.8V9.6L7.2 4.8L12 2.4L16.8 4.8L19.2 9.6V22.8Z", INK.slate) + flat(8.4, 9.6, 3.6, 2.4, INK.slateDeep) + flat(13.2, 14.4, 3.6, 2.4, INK.slateDeep), title: "Turned to stone" },
   // A move lost, whatever took it: a light it shied from or a card's stone (T7 r1 p1 fixer, 2026-12-09, looker-rules 2,
   // looker-first-timer F4: a wolf that shied read "Turned to stone").
-  lost: { svg: `<circle cx="12" cy="12" r="9.6" fill="${INK.paper}" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.2"/>` + flat(8.4, 7.2, 2.4, 9.6, INK.text) + flat(13.2, 7.2, 2.4, 9.6, INK.text), title: "Loses its move" },
+  lost: { svg: `<circle cx="12" cy="12" r="9.6" fill="${INK.paper}" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.2"/>` + flat(8.4, 7.2, 2.4, 9.6, INK.text) + flat(13.2, 7.2, 2.4, 9.6, INK.text), title: "Skips" },
   // A move that comes to nothing by itself, its foe felled or the fight over before it acts: the strike's head struck
   // through, never the pause a light or a stone puts on a move (T7 r7 fixer, 2026-12-10, looker-rules 4). Its name is
   // one word (G2 r1 p1, looker-screen 9): with Names on, "Comes to nothing" under each of three foes took the fight past
@@ -126,6 +126,15 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // A card's own picture where the art run has none, named for what the card does (T7 r6 fixer, 2026-12-09,
   // looker-first-timer F10).
   far: { svg: line("M3 19.2C4.8 7.2 14.4 4.8 19.2 12", 2.2) + line("M16.2 11.4L19.6 12.6L20.4 9", 2.2) + flat(2.4, 19.2, 3, 3, INK.rose) + inked("M16.8 22.8V16.8H22.8V22.8Z", INK.rose), title: "Farthest foe" },
+  // G2 r2 (looker-first-timer F5, F6): pictures of cards with none of their own, one for each card the forge raises. A
+  // mattock: a wooden haft under a heavy head with an edge at each end.
+  mattock: { svg: line("M6 21.6L13.8 8.4", 2.6, INK.wood) + inked("M1.8 7.8L10.8 2.4L22.2 5.4L21 9.6L12 6.6L3.6 10.8Z", INK.iron), title: "Mattock" },
+  // A sledge: a haft under a block of a head.
+  sledge: { svg: line("M5.4 22.2L13.2 11.4", 2.6, INK.wood) + `<g transform="rotate(-30 15 7)">${block(8.4, 3, 13.2, 8.4, INK.stone)}</g>`, title: "Sledge" },
+  // A flash of the lamp's light.
+  dazzle: { svg: inked("M12 1.2L14.4 8.4L21.6 6L16.8 12L21.6 18L14.4 15.6L12 22.8L9.6 15.6L2.4 18L7.2 12L2.4 6L9.6 8.4Z", INK.lamp) + flat(10.2, 10.2, 3.6, 3.6, INK.moss), title: "Dazzle" },
+  // A wall with an arrow rising from it: walls raised.
+  fold: { svg: block(1.2, 15.6, 10.8, 6.6, INK.stone) + block(12, 15.6, 10.8, 6.6, INK.stone) + block(6.6, 9, 10.8, 6.6, INK.stone) + keyed("M12 7.2V1.8M8.4 5.1L12 1.5L15.6 5.1", INK.moss, 2), title: "Raised walls" },
   topple: { svg: `<g transform="rotate(-24 15 21)">${block(10.8, 13.2, 8.4, 7.2, INK.stone)}${block(10.8, 4.8, 8.4, 7.2, INK.stone)}</g>` + line("M2.4 8.4L6.6 12L2.4 15.6", 2.4, INK.hit) + line("M1.8 22.2H22.2", 1.8), title: "Topple" },
 
   // ---- between fights ----

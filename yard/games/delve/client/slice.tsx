@@ -10,7 +10,7 @@ import type { CardView, EndingPanel } from "../../../packages/core/src/index.ts"
 import type { Committed, Slice } from "../../../packages/shell/src/game.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { game } from "../content/index.ts";
-import { forgeOffers } from "./views.tsx";
+import { forgeOffers, forgeTiles } from "./views.tsx";
 import { hintsAfter } from "./hints.tsx";
 import type { DelveEvent, Gained, HintId, Local, Opening, Shape } from "./shape.tsx";
 import { HINT_IDS, actWord } from "./shape.tsx";
@@ -26,6 +26,19 @@ const hintsRead = (raw: unknown): readonly HintId[] | null => {
   const ids = (raw as { hintsDone: readonly unknown[] }).hintsDone;
   return HINT_IDS.filter((h) => ids.includes(h));
 };
+
+/** What a fight's end put in the run, as a save keeps it; null for anything else. */
+function gainedRead(raw: unknown): Gained | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const g = raw as { readonly gold?: unknown; readonly ore?: unknown };
+  const whole = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0;
+  if (!whole(g.gold) || !Array.isArray(g.ore)) return null;
+  const ore = (g.ore as readonly unknown[]).flatMap((x) => {
+    const o = (typeof x === "object" && x !== null ? x : {}) as { readonly metal?: unknown; readonly n?: unknown };
+    return whole(o.metal) && whole(o.n) && o.n > 0 ? [{ metal: o.metal, n: o.n }] : [];
+  });
+  return g.gold === 0 && ore.length === 0 ? null : { gold: g.gold, ore };
+}
 
 /** Every event of a step's log, depth first. */
 const events = (log: Committed<Shape>["shown"]): DelveEvent[] => log.flatMap((x) => ("children" in x ? events(x.children) : [x as DelveEvent]));
@@ -183,13 +196,17 @@ export const slice: Slice<Shape> = {
   // The pictures gone on from are kept too: the state keeps what the run plays until the next step, and a reload played
   // them again from the first (G2 r1 p1, looker-first-timer F5: a scene read, then the run continued from the title, opened
   // under the same scene each time). Every local message writes the save again (the shell's store), CONTINUE's among them.
+  // What a fight's end gave back and put in the run is kept too, while its reward stands, so a reload there still says it
+  // (G2 r2, looker-first-timer F10: after a reload on the reward page, "+15 gold +4 ore" was gone from beside "You won
+  // the fight.").
   kept: {
-    write: (local) => ({ hintsDone: local.hintsDone ?? [], scene: local.scene }),
+    write: (local) => ({ hintsDone: local.hintsDone ?? [], scene: local.scene, healed: local.healed ?? 0, gained: local.gained ?? null }),
     read: (raw) => {
       const hintsDone = hintsRead(raw);
       if (hintsDone === null) return null;
-      const scene = (raw as { readonly scene?: unknown }).scene;
-      return { ...NONE, hintsDone, scene: typeof scene === "number" && Number.isInteger(scene) && scene > 0 ? scene : 0 };
+      const r = raw as { readonly scene?: unknown; readonly healed?: unknown; readonly gained?: unknown };
+      const count = (n: unknown): number => (typeof n === "number" && Number.isInteger(n) && n > 0 ? n : 0);
+      return { ...NONE, hintsDone, scene: count(r.scene), healed: count(r.healed), gained: gainedRead(r.gained) };
     },
   },
   // A forge's raise is kept for its page, so the page shows the card raised and keeps the forge's place (T7 r1 p1 fixer,
@@ -201,9 +218,11 @@ export const slice: Slice<Shape> = {
     const offers = forgeOffers(step.before, step.before.legal);
     const forged = offers.find((f) => f.key === step.key)?.card ?? null;
     const opened = openingOf(step);
+    // Where the raised card's tile stood among the forge's tiles before the raise (G2 r2, looker-first-timer F10).
+    const at = forged === null ? -1 : forgeTiles(step.before, step.before.legal).findIndex((t) => ("open" in t ? t.open.card : t.short.card)?.uid === forged.uid);
     return {
       aim: null,
-      raised: forged === null ? null : { uid: forged.uid as unknown as number, tier: forged.tier + 1, offers: Math.max(offers.length, local.raised?.offers ?? 0) },
+      raised: forged === null ? null : { uid: forged.uid as unknown as number, tier: forged.tier + 1, offers: Math.max(offers.length, local.raised?.offers ?? 0), ...(at < 0 ? {} : { at }) },
       opening: opened === null ? null : { ...opened, n: (local.opening?.n ?? 0) + 1 },
       healed: healedOf(step, local),
       gained: gainedOf(step, local),

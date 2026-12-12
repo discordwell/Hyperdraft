@@ -8,17 +8,19 @@
 import { describe, expect, it } from "vitest";
 import type { GameState, IntentView, Statuses } from "../../../../packages/core/src/index.ts";
 import { NEW_PROFILE, createLog, gameForRun, newRun, observe, seed, startEncounter } from "../../../../packages/core/src/index.ts";
-import { SIZE_GRID } from "../../../../harness/targets.ts";
+import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
 import type { ActionKey, Legal, Log, LogEntry, Rect } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { CLASS } from "../../../../packages/shell/src/stage/director.ts";
 import { FIGURE_LEAST } from "../../../../harness/checks/screen/figure-size.check.ts";
 import { sel } from "../../../../packages/shell/src/page.ts";
+import { NAME_PX } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { game } from "../../content/index.ts";
 import { forecast } from "../../mechanics/course/forecast.ts";
 import type { CourseOp } from "../../mechanics/types.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { cardData } from "../../mechanics/course/data.ts";
+import { courseText } from "../../mechanics/course/words.ts";
 import { rise, temperTiers } from "../../mechanics/course/standing.ts";
 import { magnitudeAt, sizeAt } from "../../mechanics/course/tiers.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
@@ -27,7 +29,7 @@ import { figureAspect, look } from "../art.tsx";
 import { gestures, handCard } from "../gestures.tsx";
 import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, Shape, Spot } from "../shape.tsx";
 import { CONTROL, DROP, HERO, KEY, foeFigure } from "../shape.tsx";
-import { HIT_REACH, LINE_GAP, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceFor, faceLine, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextOf, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf } from "../table.tsx";
+import { HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceFor, faceLine, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextOf, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf } from "../table.tsx";
 import { script } from "../facts.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
@@ -48,7 +50,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import client from "../index.tsx";
 import { DRAWER, FRAME } from "../shape.tsx";
-import { PEEK_LINE, faceOf, foeSaid, heroSaid, withoutPeek } from "../table.tsx";
+import { PEEK_LINE, faceOf, foeSaid, heroSaid, raisesTo, withoutPeek } from "../table.tsx";
 import { laidWords } from "../course.tsx";
 import { openingOf } from "../slice.tsx";
 import { wholeSentence } from "../turn.tsx";
@@ -92,6 +94,31 @@ describe("the fight's layout", () => {
       for (const f of l.figures) expect(f.intent.y - 40).toBeGreaterThanOrEqual(l.bar.y + l.bar.h);
     });
   }
+
+  // Regression (G2 r2, LN191; looker-screen 1, 3 and 4): with Names on at 1024 by 768 and 1280 by 720 a hand card was
+  // 96 px, so its marks' names took two to four lines and its picture gave them its height (Mattock, Hone, Cairn and
+  // Sledge a strip; Drive Home, Temper and Raise the Fold none), and a face at the edge of the shell's last two picture
+  // steps blanked the page. With Names on every hand card is laid out at its widest, the size the window then only scales.
+  for (const { name, box } of boxes)
+    it(`lays out every hand card at its widest with Names on, and holds 8 blocks, Work and 10 cards inside ${name}`, () => {
+      const { w, h } = box.size;
+      const l = fightLayout(box, [1, 2, 3], 2, 8, 8, {}, 0, 3, true);
+      expect(l.card).toEqual({ w: HAND_WIDEST, h: Math.round(HAND_WIDEST * 1.4) });
+      const hand = handSlots(l, 10).map((r) => ({ ...r, x: r.x + l.hand.x, y: r.y + l.hand.y }));
+      const parts: [string, Rect][] = [...Array.from({ length: 8 }, (_, at): [string, Rect] => [`block ${at + 1}`, cellAt(l.course, at)]), ["work", l.work], ...l.figures.map((f): [string, Rect] => [`plate of ${f.id}`, f.plate]), ["hand", l.hand], ["undo", l.undo]];
+      for (const [what, r] of [...parts, ...hand.map((r, i): [string, Rect] => [`card ${i + 1}`, r])]) expect(inside(r, w, h), `${what} inside ${w}x${h}`).toBe(true);
+      for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) expect(meet(parts[i]![1], parts[j]![1]), `${parts[i]![0]} and ${parts[j]![0]} overlap`).toBe(false);
+      // Names off keeps the size the window gives.
+      expect(fightLayout(box, [1, 2, 3], 2, 8).card.w).toBe(h >= 900 ? HAND_WIDEST : Math.round(96 + ((HAND_WIDEST - 96) * Math.max(0, h - 768)) / 132));
+      // A crowded hand is laid out no wider than keeps a glyph's name at the text floor once scaled to its slot (pnpm
+      // gfx:input's names spec on hall-8 at 1024 by 768: ten cards of 80 px laid out at 112 drew names at 7.85 px).
+      const floor = LIMITS["screen.text-floor"].value[SIZE_GRID.findIndex(([gw, gh]) => `${gw}x${gh}` === name)]!;
+      for (let n = 1; n <= 10; n++)
+        for (const slot of handSlots(l, n)) {
+          const full = handFull(l, slot, true);
+          expect(NAME_PX * (slot.w / full.w) * box.scale, `${n} cards`).toBeGreaterThanOrEqual(floor - 0.01);
+        }
+    });
 
   // T7 integrator, 2026-12-09: every foe stood at a person's height whatever its figure, so the Fell's two wolves (each
   // twice as wide as tall) overlapped by most of a wolf at every size and read as one beast. A foe's drawn width now
@@ -314,6 +341,23 @@ describe("a card's face", () => {
     expect(glyphTable[windowGlyph(data("Chisel"))].title).toBe("Farthest foe");
   });
 
+  // Regression (G2 r2, looker-first-timer F5, F6): the forge's tiles draw each card by its picture glyph, and Drystone
+  // Wall and Raise the Fold were one stack of blocks side by side, the Sledge, Drive Home and Dazzle one pick-head; the
+  // Mattock wore the lump of ore, read as a card about ore and its tile as ore for sale.
+  it("gives every card the forge raises a picture of its own, and the Mattock no lump of ore", () => {
+    const raised = new Map<string, string>();
+    for (const def of Object.values(game.content.cards)) {
+      const d = cardData(game, def.id);
+      if (d === null || ![1, 2, 3].some((k) => courseText(d, k + 1, t) !== courseText(d, k, t))) continue;
+      const glyph = windowGlyph(d);
+      expect(raised.get(glyph), `${def.name} and ${raised.get(glyph)} wear ${glyph}`).toBeUndefined();
+      raised.set(glyph, def.name);
+    }
+    expect(raised.size).toBeGreaterThan(5);
+    expect(windowGlyph(data("Mattock"))).not.toBe("ore");
+    for (const name of new Set(raised.keys())) expect(glyphTable[name as keyof typeof glyphTable], name).toBeDefined();
+  });
+
   // T7 r9 p1 fixer, 2026-12-11 (looker-screen 4): the width and the tier were one group no line broke inside, so with
   // Names on the Mattock's face ran "Width Width Tier 1" past its edge at every size, the tier's number cut off. The
   // width's blocks are a group of their own, and the tier another.
@@ -339,17 +383,22 @@ describe("a card's face", () => {
       const d = cardData(game, def.id);
       if (d === null) continue;
       const width = def.type === "junk" ? 1 : d.kind === "spike" ? t.spikeWidth : def.base.cost;
-      for (const tier of [1, 3]) for (const group of faceFor(faceOfData(d, width, tier), true).text.split(" ")) expect(kindsIn(group).size, `${def.name}: ${group}`).toBe(1);
+      // G2 r2 (LN191): the width and the tier are written as their words, "Width 2" and "tier 1", with no mark.
+      const groups = (tier: number) => faceFor(faceOfData(d, width, tier), true).text.split(" ");
+      for (const tier of [1, 3]) for (const group of groups(tier).slice(2)) expect(kindsIn(group).size, `${def.name}: ${group}`).toBe(1);
       // G2 (the gate's screen.clipping on names-faces, 2026-12-12): one mark a group, a run of one mark cut too.
-      for (const group of faceFor(faceOfData(d, width, 1), true).text.split(" ")) expect([...group.matchAll(/\{glyph:/g)].length, `${def.name}: ${group}`).toBe(1);
+      for (const group of groups(1).slice(2)) expect([...group.matchAll(/\{glyph:/g)].length, `${def.name}: ${group}`).toBe(1);
+      expect(groups(1).slice(0, 2), def.name).toEqual([`Width\u00a0${Math.max(1, width)}`, "tier\u00a01"]);
     }
     const named = (n: string) => faceFor(faceOfData(data(n)!, 1, 1), true).text.split(" ");
     expect(named("False Dawn")).toEqual(expect.arrayContaining(["{glyph:stone}", "{glyph:night}"]));
     expect(named("Drive Home")).toContain("{glyph:cairn}");
     // Sledge's three width blocks and Raise the Fold's walls stood 55 and 37 px past a hand card at 1024 by 768 with Names
     // on, "Width Width Width" and "Wall +5/15/30 Wall" each held whole.
+    // G2 r2 (LN191): its width is one group of words, "Width 3".
     const sledge = faceFor(faceOfData(data("Sledge")!, 3, 1), true).text.split(" ");
-    expect(sledge.slice(0, 3)).toEqual(["{glyph:width}", "{glyph:width}", "{glyph:width}"]);
+    expect(sledge[0]).toBe("Width\u00a03");
+    expect(sledge.join(" ")).not.toContain("{glyph:width}");
     expect(named("Raise the Fold").filter((g) => g === "{glyph:wall}")).toHaveLength(1);
     // Names off: as faceLine holds it.
     const plain = faceOfData(data("False Dawn")!, 1, 1);
@@ -567,6 +616,48 @@ describe("an arrival coming in during a Work", () => {
         const half = (f.height * figureAspect(look.figureArt("delve_wolf"))) / 2;
         expect(f.feet.x + half + (30 * box.size.w) / 1440, f.id).toBeLessThanOrEqual(box.size.w);
       }
+    });
+});
+
+describe("the press of Work", () => {
+  // Regression (G2 r2, looker-screen 2): the layout counted what waits off the newest page, which while a Work plays is
+  // the Work's end. An arrival the Work's own noise told made the foes jump to a smaller line-up at the press, their
+  // plates, statuses and intents blinking out, before the replay reached the tell.
+  const modelOf = (obs: DelveObs, shown: DelveObs | null, st: DelveState): Model => ({ obs, shown, view: engine.present(st), legal: obs.legal, aim: null, dug: [], raised: null, shell: { settings: { labels: false } } }) as unknown as Model;
+  for (const { name, box } of [boxes[0]!, boxes[2]!])
+    it(`keeps every foe standing at rest in its place at the press, at ${name}`, () => {
+      let toldMore = 0;
+      for (const id of ["fight", "fell-lit", "fell-told", "beside", "salt-row", "hall-row", "tor"]) {
+        let s = frameState(id);
+        for (let i = 0; i < 6; i++) {
+          // Each card laid on the furthest block that takes it, so the seam is dug and its noise tells what comes.
+          for (let k = 0; k < 10; k++) {
+            const lays = engine.observe(s).legal.filter((l) => l.key.startsWith("lay:"));
+            if (lays.length === 0) break;
+            const far = lays.reduce((a, b) => (Number(b.key.split("@")[1]) > Number(a.key.split("@")[1]) ? b : a));
+            const laid = engine.step(s, far.key);
+            if (!laid.ok) break;
+            s = laid.state;
+          }
+          const ob = engine.observe(s);
+          if (ob.turn === null) break;
+          const r = engine.step(s, KEY.work);
+          if (!r.ok) throw new Error(r.reason);
+          const oa = engine.observe(r.state);
+          if (oa.turn === null) break;
+          if ((oa.turn.noise?.told.length ?? 0) > (ob.turn.noise?.told.length ?? 0)) toldMore++;
+          const rest = layoutOfModel(modelOf(ob, null, s), box);
+          // At the press: the page the Work started on is presented, the newest is the Work's end, nothing folded yet.
+          const press = layoutOfModel(modelOf(oa, ob, s), box);
+          for (const f of rest.figures) {
+            const p = press.figures.find((x) => x.id === f.id);
+            expect([p?.feet, p?.plate, p?.height], `${id} Work ${i + 1}: ${f.id}`).toEqual([f.feet, f.plate, f.height]);
+          }
+          s = r.state;
+        }
+      }
+      // The case the finding names happened: a Work told an arrival the page before it did not.
+      expect(toldMore).toBeGreaterThan(0);
     });
 });
 
@@ -1226,7 +1317,8 @@ describe("a card's peek on the fight's page (G2; L118, L143)", () => {
     const o = engine.observe(startFight(1, "regular"));
     for (const c of o.inner.run.deck) {
       const f = faceOf(c, c.uid as unknown as number, o.inner);
-      if (c.upgrade === null) expect(f.said.line, c.name).not.toContain(PEEK_LINE);
+      // A card a tier up changes nothing of says nothing of a peek (G2 r2, looker-first-timer F8).
+      if (!raisesTo(c)) expect(f.said.line, c.name).not.toContain(PEEK_LINE);
       else expect(f.said.line.endsWith(` ${PEEK_LINE}`), c.name).toBe(true);
       const up = nextFace(c, c.uid as unknown as number, o.inner);
       if (up !== null) expect(up.said.line, `${c.name} raised`).not.toContain(PEEK_LINE);

@@ -11,6 +11,9 @@
 import type { CardFaceView, EncounterView, EnemyView, IntentView, MovesView, Observation, PartView, Statuses } from "../../../packages/core/src/index.ts";
 import { gameForRun } from "../../../packages/core/src/index.ts";
 import { CLASS } from "../../../packages/shell/src/stage/director.ts";
+import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
+import { NAME_PX } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { LIMITS, SIZE_GRID } from "../../../harness/targets.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Rect, Size, StageFigure, StageScene, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import VOXEL from "../../../../art-runs/yard-delve/final/voxel/manifest.json" with { type: "json" };
 import { game } from "../content/index.ts";
@@ -171,6 +174,8 @@ export function tallOf(enemy: string): number | undefined {
 const COMMON_PACK = 3;
 const PILE_W = 78;
 const RIGHT_COL = 96;
+/** A hand card's width at 1440 by 900, its widest. */
+export const HAND_WIDEST = 112;
 
 /** A cell's box on the course: block `at`, `width` blocks wide (a wide card spans its blocks and the gaps between). */
 export function cellAt(c: CourseBox, at: number, width = 1): Rect {
@@ -201,8 +206,10 @@ export function fightLayout(box: Pick<DesignBox, "size">, foes: readonly number[
   const fx = clamp01((W - 1024) / 416);
   const fy = clamp01((H - 768) / 132);
   const bar: Rect = { x: 0, y: 0, w: W, h: BAR_H };
-  // The hand's band.
-  const card = { w: Math.round(lerp(96, 112, fy)), h: 0 };
+  // The hand's band. With Names on a card is drawn at its widest at every size, so a line holds a mark's name beside
+  // another's (G2 r2, LN191: at 96 px, Chisel's, the Cairn's, Drive Home's and Set a Prop's two marks and their names
+  // took two lines, and Temper's and Raise the Fold's three and four, so their pictures gave the words their height).
+  const card = { w: names ? HAND_WIDEST : Math.round(lerp(96, HAND_WIDEST, fy)), h: 0 };
   card.h = Math.round(card.w * 1.4);
   const bandTop = H - 10 - card.h - 14;
   // The course: blocks sized so the cap fits the width with Work at its end, no taller than the height allows.
@@ -352,6 +359,27 @@ export function hitRoom(w: number, h: number): number {
 const HAND_GAP = 6;
 
 /**
+ * The least a hand card may be scaled from the size it is laid out at, with Names on, so a glyph's name on its face (the
+ * shell's `NAME_PX`) stays at the text floor (`screen.text-floor`) at every size of the grid.
+ */
+export const NAMES_LEAST = Math.ceil(100 * Math.max(...SIZE_GRID.map(([w, h], i) => {
+  const b = boxFor({ w, h });
+  return b.ok ? LIMITS["screen.text-floor"].value[i]! / (NAME_PX * b.box.scale) : 0;
+}))) / 100;
+
+/**
+ * The size a hand card in `slot` is laid out at, then scaled to its slot: the hand's card (`FightLayout.card`); with
+ * Names on, no wider than keeps its names at the text floor once scaled. Regression (G2 r2, pnpm gfx:input's names
+ * spec on hall-8 at 1024 by 768): a hand of ten, each card 80 px, laid out at the widest card's 112 px, drew the names
+ * at 7.85 px against the floor of 8.
+ */
+export function handFull(l: Pick<FightLayout, "card">, slot: Pick<Rect, "w">, names: boolean): { readonly w: number; readonly h: number } {
+  if (!names || slot.w >= l.card.w * NAMES_LEAST) return l.card;
+  const w = Math.floor(slot.w / NAMES_LEAST);
+  return { w, h: Math.round(w * 1.4) };
+}
+
+/**
  * The hand's cards' boxes inside the hand's rect: centred, side by side, never one over another. A hand too full for
  * that draws its cards smaller (T7 r2 fixer, 2026-12-09, looker-screen 2: ten cards at 1024 by 768 stood 78 px apart,
  * and each card's right 18 px lay under the next card; T7 r4 fixer, 2026-12-09, looker-rules 2 and LN37 (5): laid over
@@ -483,10 +511,13 @@ export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { reado
   const enc = encounterOf(o?.inner ?? null);
   const foes = rosterOf(m);
   const waiting = waitingOf(m);
-  // What still waits on the newest page of the fight (the page itself at rest).
-  const newest = m.obs !== null && o !== null && sameFight(o.inner, m.obs.inner) ? m.obs : o;
-  const newestEnc = encounterOf(newest?.inner ?? null);
-  const ahead = (noiseOf(newest)?.told.length ?? 0) + (newestEnc === null ? 0 : wavesComing(newestEnc).arrivals.reduce((n, a) => n + a.count, 0));
+  // What waits on the page presented, less each foe the replay brings in from it: so while a Work plays, every foe keeps
+  // the place it stood in at rest, and an arrival this Work's noise tells takes its room once the page comes to rest
+  // with it. Regression (G2 r2, looker-screen 2): read off the newest page, which during a replay is the Work's end, an
+  // arrival the Work's own noise told made the foes jump to a smaller line-up at the press of Work, their plates, statuses
+  // and intents blinking out, before the replay came to the tell.
+  const told = (noiseOf(o)?.told.length ?? 0) + (enc === null ? 0 : wavesComing(enc).arrivals.reduce((n, a) => n + a.count, 0));
+  const ahead = Math.max(0, told - (foes.length - (enc?.enemies.length ?? 0)));
   const shapes: FigureShapes = { foes: foes.map((e) => figureAspect(look.figureArt(e.enemy))), told: waiting.map((t) => figureAspect(look.figureArt(t.enemy))), heavy: foes.map((e) => weightOf(e.enemy) !== "medium"), tall: foes.map((e) => tallOf(e.enemy)) };
   const group = foes.length + ahead;
   const pack = o === null || enc === null ? 0 : Math.max(packOf(o, enc), group);
@@ -1169,7 +1200,27 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
  */
 export function faceFor(face: CardFace, names: boolean): CardFace {
   if (!names) return face;
-  return { ...face, text: face.text.split(" ").flatMap((g) => byMark(g.replaceAll(NBSP, " "))).map(held).join(" ") };
+  return { ...face, text: face.text.split(" ").map(namedMark).flatMap((g) => byMark(g.replaceAll(NBSP, " "))).map(held).join(" ") };
+}
+
+/** A card's width as `faceLine` writes it, its blocks one group; and its tier, the mark and the number. */
+const WIDTH_GROUP = /^(?:\{glyph:width\})+$/;
+const TIER_GROUP = /^\{glyph:tier\}(\d+)$/;
+
+/**
+ * With Names on, the two marks every card carries, its width and its tier, are written as their words and numbers
+ * ("Width 2", "tier 1": both keywords, each a tooltip away), not as marks with a name under each. Every other mark keeps
+ * its name under it. Regression (G2 r2, LN191; looker-screen 3 and 4, looker-rules 2, looker-first-timer F4): each mark's
+ * name under it made a line of marks 24 px tall at 11 px, and "Width" and "Tier" alone took the first of a hand face's
+ * lines, so at 1024 by 768 and 1280 by 720 every hand and laid face gave its picture's height to its words (the Mattock's,
+ * Hone's, Cairn's and Sledge's a strip, Drive Home's, Temper's and Raise the Fold's none), Raise the Fold's words still
+ * stood 0.67 px past its face, and a face at the edge of the shell's last two picture steps never came to rest, which
+ * blanked the fight page (looker-screen 1).
+ */
+function namedMark(group: string): string {
+  if (WIDTH_GROUP.test(group)) return `Width ${group.split("{glyph:width}").length - 1}`;
+  const tier = TIER_GROUP.exec(group);
+  return tier === null ? group : `tier ${tier[1]}`;
 }
 
 /**
@@ -1183,11 +1234,15 @@ export function windowGlyph(data: CourseCardData | null): GlyphName {
   const has = (op: CourseOp["op"]) => data.ops.some((o) => o.op === op);
   // Light the Room, a light that grows, never wears the Lampstone's lamp (LN108).
   if (has("light")) return data.kind === "spike" ? "light-room" : "lamp";
-  if (data.wall !== undefined) return "wall";
+  // A wall that raises the walls is not the wall's picture (G2 r2, looker-first-timer F6: on the forge's tiles Drystone
+  // Wall and Raise the Fold were one stack of blocks).
+  if (data.wall !== undefined) return has("foldMend") ? "fold" : "wall";
   // On the course every card wears its glyph (laidFace), so no two cards of the starter share one there (T7 r2 fixer,
   // 2026-12-09, looker-screen 9: Pick and Mattock wore one seam, Chisel and Read the Grain one tier): the Mattock digs
   // twice as deep as the Pick, and the Chisel's hit reaches the farthest foe.
-  if (data.digs !== undefined) return data.digs > 1 ? "ore" : "seam";
+  // The Mattock wears its own head, never the lump of ore (G2 r2, looker-first-timer F5: read as a card about ore, and its
+  // forge tile as ore for sale).
+  if (data.digs !== undefined) return data.digs > 1 ? "mattock" : "seam";
   if (data.ops.some((op) => op.op === "hit" && op.who === "farthest")) return "far";
   if (has("stone")) return "stone";
   if (has("topple")) return "topple";
@@ -1199,6 +1254,10 @@ export function windowGlyph(data: CourseCardData | null): GlyphName {
   if (data.kind === "stands") return "stands";
   if (has("tier")) return "tier";
   if (has("guard")) return "guard";
+  // Three cards that hit wore one pick-head on the forge's tiles (G2 r2, looker-first-timer F6's kin): a hit on every
+  // foe is the Sledge's, a hit on the lit ones the Dazzle's.
+  if (data.ops.some((op) => op.op === "hit" && op.who === "every")) return "sledge";
+  if (data.ops.some((op) => op.op === "hit" && op.who === "lit")) return "dazzle";
   return "hit";
 }
 
@@ -1232,6 +1291,17 @@ export type Faced = { readonly face: CardFace; readonly said: { readonly title: 
  */
 export const PEEK_LINE = "Right-click it to see it raised.";
 
+/**
+ * Whether a card has a next tier that changes it (core `CardFaceView.upgrade`: its words or its cost one tier up), so
+ * its peek shows something and the forge can raise it. Regression (G2 r2, looker-first-timer F8): the Lampstone and the
+ * Cairn said "Right-click it to see it raised." and their peek differed only by the tier's number, while the forge, which
+ * raises only a card whose words change (course/forge.ts `raisable`), never offered them.
+ */
+export function raisesTo(c: Pick<CardFaceView, "upgrade">): boolean {
+  const u = c.upgrade ?? null;
+  return u !== null && (u.from.text !== u.to.text || u.from.cost !== u.to.cost);
+}
+
 /** A card's words with no word of its peek: for a thing built on the course, which no right-click opens. */
 export const withoutPeek = (line: string): string => (line.endsWith(` ${PEEK_LINE}`) ? line.slice(0, -PEEK_LINE.length - 1) : line === PEEK_LINE ? "" : line);
 
@@ -1254,7 +1324,7 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   const strikes = scale?.op === "hitStanding" ? scaleSize(data, tier, t) * scale.times : counted;
   // Every card with a next tier says how to see it raised (`PEEK_LINE`), as peek.tsx `nextFace` reads it (core
   // `CardFaceView.upgrade`): junk and a card at the top tier have none.
-  const peek = (c.upgrade ?? null) === null ? "" : ` ${PEEK_LINE}`;
+  const peek = raisesTo(c) ? ` ${PEEK_LINE}` : "";
   return {
     // Not drawn as upgraded: every card has a tier (the starter's is slate), and the face says it by its tier mark.
     face: { uid, title: c.name, text: faceLine(data, tier, w, t, strikes), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false },
@@ -1399,6 +1469,21 @@ const listed = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? ""
  * comes next, never the order. The next one is named while it can be read (core `MovesView.next`), and a foe that picks
  * at random says so. Null for a foe whose moves the game does not show.
  */
+/**
+ * A kind of foe's moves in order, as its content writes them (`PatternDef`), from the first: what a foe that has not
+ * come in yet will do once it does. Undefined where the pack does not show a foe's moves (`movesShown`). Regression (G2
+ * r2, looker-rules 3): a foe waiting past the light gave only when it comes in, where every foe in the fight gave its
+ * pattern in its hover.
+ */
+export function movesOfKind(o: Observation, enemy: string): MovesView | undefined {
+  const g = playedGame(o);
+  const def = g.content.enemies[enemy as keyof typeof g.content.enemies];
+  if (g.content.movesShown !== true || def === undefined) return undefined;
+  const p = def.pattern;
+  const name = (id: string) => p.actions.find((a) => a.id === id)?.name ?? id;
+  return { opener: p.opener.map(name), then: p.then.kind === "cycle" ? { kind: "cycle", order: p.then.order.map(name) } : { kind: "pick", options: p.then.options.map((x) => name(x.action)) } } as MovesView;
+}
+
 export function movesLine(m: MovesView | undefined, sayNext = true): string | null {
   if (m === undefined) return null;
   if (m.then.kind === "pick") return `${m.opener.length > 0 ? `It opens with ${listed(m.opener)}. After that it` : "It"} picks its move at random from ${listed(m.then.options)}.`;

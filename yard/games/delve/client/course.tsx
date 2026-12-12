@@ -171,14 +171,20 @@ function SeamChip(props: { readonly course: CourseView; readonly cover?: { reado
   const { seam } = props.course;
   const c = props.cover ?? null;
   const title = `${seam.ore} ${tierName(seam.metal)} ore`;
-  if (c !== null) return <Chip glyph="seam" n={seam.ore} field={VALUE.seam} dashed tip={{ title: `${title}, covered`, line: coverWords(c.name, c.now) }} />;
+  // With Names on, the chip and its name stand on a plate of the tooltip's inks: "Seam" lay half on the seam block's pale
+  // top, white on it at 1.9:1 (G2 r2, looker-screen 8).
+  const plate = useSnap().shell.settings.labels ? { style: NAMED_CHIP } : {};
+  if (c !== null) return <Chip glyph="seam" n={seam.ore} field={VALUE.seam} dashed tip={{ title: `${title}, covered`, line: coverWords(c.name, c.now) }} {...plate} />;
   // The card laid on the face never fires when the fight ends first: the seam keeps its ore (T7 r3 fixer, 2026-12-09, looker-rules 2).
-  if (props.unfired === true) return <Chip glyph="seam" n={seam.ore} field={VALUE.seam} dashed tip={{ title, line: UNFIRED_FACE }} />;
+  if (props.unfired === true) return <Chip glyph="seam" n={seam.ore} field={VALUE.seam} dashed tip={{ title, line: UNFIRED_FACE }} {...plate} />;
   // A digging card laid here at a tier too soft for the seam hits instead (T7 r5 fixer, 2026-12-09, looker-rules 2, looker-first-timer F1).
   const soft = props.soft ?? null;
-  if (soft !== null) return <Chip glyph="seam" n={seam.ore} field={VALUE.seam} dashed tip={{ title, line: softWords(soft) }} />;
-  return <Chip glyph="seam" n={seam.ore} field={VALUE.seam} tip={{ title, line: `${faceWords(props.floor)} Ore is yours when the fight is won.` }} />;
+  if (soft !== null) return <Chip glyph="seam" n={seam.ore} field={VALUE.seam} dashed tip={{ title, line: softWords(soft) }} {...plate} />;
+  return <Chip glyph="seam" n={seam.ore} field={VALUE.seam} tip={{ title, line: `${faceWords(props.floor)} Ore is yours when the fight is won.` }} {...plate} />;
 }
+
+/** A chip whose name Names prints under it, on a plate of the tooltip's inks, read on any ground under it. */
+export const NAMED_CHIP: CSSProperties = { background: "var(--tip)", color: "var(--on-tip)", borderRadius: 6, padding: "0 2px 2px" };
 
 /**
  * The seam's face in words: a Pick or a Mattock laid here digs, and below which tier it cannot (2.9), where the starter's

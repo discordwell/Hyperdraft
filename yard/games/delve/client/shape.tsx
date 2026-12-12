@@ -41,7 +41,10 @@ export type { CourseView, Fire, Laid, NoiseView, OreByMetal, Place };
  * act's closing, then the next act's opening), kept until the pack's next step, as the core keeps a row's scene until
  * the player's next action, so a save taken on them shows them again (A1 r2, 2026-12-12, LN162). Absent: none.
  */
-export type DelveState = { readonly inner: GameState; readonly row: readonly Laid[]; readonly seam?: readonly EndingPanel[]; readonly fixture?: FixtureId };
+export type DelveState = { readonly inner: GameState; readonly row: readonly Laid[]; readonly seam?: readonly EndingPanel[]; readonly fixture?: FixtureId; readonly took?: DelveTook };
+
+/** G2 r2: on a lost run's ending, the foe whose hit took Wren's last health (engine.tsx `tookOf`). */
+export type DelveTook = { readonly name: string; readonly enemy: string };
 
 /**
  * G2 (the architect, 2026-12-12): the screens are built on fixtures before the content exists (harness/stages/G2.md;
@@ -123,7 +126,7 @@ export type DelveObs = {
    * On a lost run's ending: the fight Wren fell in, by the pack's own record of the run's last fight (core
    * `RunState.lastEncounter`), and the kind of the map's stop she fell at; absent on every other page.
    */
-  readonly fell?: { readonly name: string; readonly kind: string };
+  readonly fell?: { readonly name: string; readonly kind: string; readonly by?: DelveTook };
 };
 
 /**
@@ -350,8 +353,12 @@ export type Local = {
 export type Opening = { readonly over: string | null; readonly title: string; readonly n: number };
 /** What a fight's end put in the run: its gold, and its ore by metal, each more than none. */
 export type Gained = { readonly gold: number; readonly ore: readonly { readonly metal: number; readonly n: number }[] };
-/** A card the forge raised: its uid and its new tier, and how many offers the forge held before the raise. */
-export type Raised = { readonly uid: number; readonly tier: number; readonly offers: number };
+/**
+ * The card the forge raised on this page: its uid, the tier it went to, how many raises the forge offered before it, and
+ * the place its tile stood in among the forge's tiles (`at`), so the raised card's tile keeps that place (G2 r2,
+ * looker-first-timer F10: it jumped from fifth place to first). Absent `at`: first.
+ */
+export type Raised = { readonly uid: number; readonly tier: number; readonly offers: number; readonly at?: number };
 export type Msg =
   | { readonly t: "aim"; readonly card: number }
   | { readonly t: "drop" }
@@ -554,6 +561,10 @@ export const GLYPHS = [
   "depth", "stats", "hint", "house", "kit", "peek",
   // G2 r1 p1 (2026-12-12, looker-screen 2, looker-first-timer F2): a card of the deck the trader takes out, on its price
   "out",
+  // G2 r2 (looker-first-timer F5, F6): a card's own picture where it has none, so no two cards the forge raises share
+  // one and the Mattock wears no lump of ore: a mattock's two-ended head, a sledge's block, a flash that dazzles, a wall
+  // raised
+  "mattock", "sledge", "dazzle", "fold",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
 

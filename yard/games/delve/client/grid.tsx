@@ -66,7 +66,10 @@ export function mapGlyphs(): Readonly<Record<string, GlyphName>> {
   const of = Object.entries(kinds).map(([k, d]): readonly [string, GlyphName] => {
     const does = d.does;
     if (does.does === "fight") return [k, does.tier === "elite" ? "elite" : "fight"];
-    if (does.does === "rest") return [k, "health"];
+    // A rest is the climb back up to the house's bunk (content/map.ts `bunk`; screens.json, Rest site: "Rest is the
+    // house's bunk ... None is a place in the ground"), so the map draws it as the house. Regression (G2 r2, looker-rules
+    // 6): it was a heart down in the rock, and nothing on the map said the rest is a climb back home.
+    if (does.does === "rest") return [k, "house"];
     if (does.does === "prize") return [k, "card"];
     if (does.does === "fence") return [k, "gold"];
     return [k, "on"];

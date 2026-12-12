@@ -177,6 +177,33 @@ describe("the run page: the act's map", () => {
     for (const stop of map.stops.filter((x) => x.been === undefined && x.says !== "")) expect(page, stop.id).toContain(html(stop.says));
   });
 
+  // Regression (G2 r2, looker-screen 11): with Names on, "Tier" and "Ore" stood under each of the forge's five tiles,
+  // ten of the run page's 25 to 27 words at rest where its budget is 24, the same two marks named five times over.
+  it("names the forge tiles' tier and ore marks once, on the first tile, with Names on", () => {
+    for (const s of [board, ...boards]) {
+      const page = render(s, 1024, 768, true);
+      const forge = page.slice(page.indexOf('data-region="forge"'));
+      const tiles = (forge.match(/data-forge-tiles="(\d+)"/)?.[1] ?? "0");
+      if (Number(tiles) < 2) continue;
+      expect(forge.split('data-label-of="tier"').length - 1, "Tier").toBe(1);
+      expect(forge.split('data-label-of="ore"').length - 1, "Ore").toBeLessThanOrEqual(1);
+    }
+  });
+
+  // Regression (G2 r2, looker-rules 6): the rest was a heart down in the rock, where the screen list's rest is the
+  // house's bunk, a climb back home, and the page the rest goes to is the house above ground.
+  it("draws a rest as the house it climbs back up to, never a place in the ground", () => {
+    const kinds = game.content.map?.kinds ?? {};
+    const rests = Object.entries(kinds).filter(([, d]) => d.does.does === "rest").map(([k]) => k);
+    expect(rests.length).toBeGreaterThan(0);
+    for (const k of rests) expect(mapGlyphs()[k], k).toBe("house");
+    const map = obsOf(board).inner.run.map!;
+    const page = render(board);
+    const rest = map.stops.find((x) => rests.includes(x.kind));
+    expect(rest, "the board's map has a rest").toBeDefined();
+    expect(page).toContain('data-glyph="house"');
+  });
+
   it("gives every legal action of the run page a control: the stops open now and the forge", () => {
     const m = modelOf(obsOf(board));
     const { stops, forge, rest } = runParts(m);
