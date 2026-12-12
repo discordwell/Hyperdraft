@@ -1387,7 +1387,7 @@ export function observe(game: Game, state: GameState): Observation {
         return named.length === 0 ? {} : { flagNames: Object.fromEntries(named) };
       })(),
       ...((): { readonly carried?: readonly string[] } => {
-        const carried = carriedOf(game, run);
+        const carried = carriedOf(game, run, state.screen.screen === "encounter" ? encSim({ game, state, log: quietLog }) : undefined);
         return carried.length === 0 ? {} : { carried };
       })(),
       ...((): { readonly map?: MapView } => {
