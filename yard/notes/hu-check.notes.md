@@ -28,3 +28,29 @@ The checker's and merger's progress, appended as it goes.
   held at G2. Removed the fault from the screen check (named in evidence); content.act-seams keeps the rule (fd...).
 - B's text lines: straightOn and junk says built (2601bfecf); ahead and harder marks in the text game not built.
 - A's docs lines: WORDS.md speech, DESIGN.md 1.3 and 2.4 (e0f14fac2).
+- Item 2 (stop page, scratch check/page/delve-1.html from trunk runs/delve copied): first screen 268 words, then 262
+  after the PLAIN fix (51e8cf2ba: "Promise 34 as worded fails..." stood fifth on the first screen, a plan number).
+  Play line one sentence; 6 pictures; 2 change lines; nothing to decide (stop 1 already left).
+- Item 5 (text game, scaffold, greedy, 10 runs a difficulty): as written 73 boards, 0 list one action, 7 days gone
+  straight on, said "“Scaffold elite” cannot wait past today: you go straight to it."; bare (oneWay out) 80 boards,
+  7 list one action (Hard's elite by day 4, rule 132).
+- Item 6, what the three games read today (scratch tools/item6-read.ts, facts read in place): the first game (her-acts
+  lane's facts, 408 frames) fails screen.ahead-undeclared on 135 lead-board run pages, but runs no harness stage; delve
+  (graphics lane, build 0e2eb4d0e3a3) fails it on 5 pages (one frame, every size); beast: 70 map run pages, no fault.
+- Beast's stop 1 page written to scratch (its run copied, frames from its graphics lane, a stand-in copy record): 285
+  first-screen words of 300; worst five all plain; its one "decide" item (the licence, T1-notice) carries
+  "licence.md section 4" and "(forks F1, F2)": decide lines are not put through PLAIN nor trimmed by fitFirst.
+- Delve now travels on a map at A1 (its A1 asks talk of map row scenes and MapStopView.modules): its G2 reads the map
+  rules of screen.map-shows-ahead, not the lead board's ahead.
+- Delve's A1 lane content (gameplay lane, read only; this tree's checks, the lane's engine): it travels on a map now
+  (content map: MAP). content.board-ways pass (385 map boards, 0 one way, 44 with a harder way beside a plain one);
+  content.act-seams pass (2 seams, 2 with a scene: its A1 already wrote them); content.card-words fail, 20 faces over 40
+  (Raise the Fold 79, Temper 78, Light the Room 67): a band its A3 meets.
+- launch() on a real browser (scratch tools/shot.ts): the slot held while open ("a browser of shot.ts"), none after close.
+- Trace gate at the merge (2b32eb786, every engine and player change of A, B and C): 101 items, 0 differ, identical
+  (1,790 s on 2 workers). Later commits touch no engine or player file (text, shell, harness only).
+- Item 7, theory before the run: `yard check --check fights.every-fight-ends --game beast --workers 1 --runs <scratch
+  copy of the trunk's runs/beast>` fails with fights.never-ends naming the walk run-hard-1001515, Cell Nine its fight 7
+  (the looker's player and one 5 times as wide still going at turn 100, a board that comes back every 2 turns); the
+  measuring player's 200 runs pass with slow fights listed. Cost: about 1.5 h on one worker (the 200 runs about 0.5 h;
+  the four named walks, Cell Nine's 2,783 s at B's reading the most).
