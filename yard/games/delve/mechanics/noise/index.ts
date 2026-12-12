@@ -1,36 +1,145 @@
 // `noise`, delve's risk module (docs/yard/delve/mechanic/synthesis.md 2.10, 6.2, 6.3), behind the mechanic contract
-// (docs/yard/harness/X4-contract.md). As a turn ends it hears the course's `dug` and `rang`, counts the fight's marks,
-// and owes one tell for a Work that passed one. At the next turn's start the tell shows; at the start of the turn after
-// the tell, or the one after that, the told arrival comes in through the chassis's arrival, at the fight's noise level.
-// What a fight heard goes on to the act's count, and each later fight of the act opens at the level that count reached.
+// (docs/yard/harness/X4-contract.md). As a turn ends it hears the course's `dug`, `rang` and `hushed`, counts the
+// fight's marks, and owes one tell for a Work that passed one. At the next turn's start the tell shows; at the start of
+// the turn after the tell, or the one after that, the told arrival comes in through the chassis's arrival, at the fight's
+// noise level. What a fight heard goes on to the act's count, and each later fight of the act opens at the level that
+// count reached.
 //
-// It writes its own state, arrivals and an arrival's Rise, and none of the course's state (L62): it reads two of the
-// course's public events and nothing else of it (6.3). At the search's leaf a told arrival is priced as the leaf prices
-// the same enemy standing (`value`), and its events have words of their own (`tell`).
+// It writes its own state, arrivals and an arrival's Rise, and none of the course's state (L62): it reads the course's
+// public events and nothing else of it (6.3). A3 r1 (part P-noise): it hears `hushed` too (Hush, S43), and `fired` only
+// to know whether a Muffle was laid in the Work (Rings of Felt); it records each arrival's uid and level, which the
+// course's port reads (`marksOf`, `arrivedOf`; Deep Echo, Ambush); and it reads the noise keepsakes by id at their
+// points (keepsakes.ts). At the search's leaf a told arrival is priced as the leaf prices the same enemy standing
+// (`value`), and its events have words of their own (`tell`).
 
-import type { CaseDef, CaseId, EncSim, EncounterKey, EnemyId, Game, Json, Mechanic, MechEvent, MechFault, MechRule, RngKey, RunState, Words } from "../../../../packages/core/src/index.ts";
-import { addEnemy, arrivalOrigin, caseDef, changeStacks, emitMech, enemyDef, enemyId, enemyMaxHp, rollIndex, statusTableOf } from "../../../../packages/core/src/index.ts";
-import type { NoiseCaseData, NoiseEvent, NoiseRun, NoiseState, NoiseTuning, Told } from "../types.ts";
+import type { CaseDef, CaseId, EncSim, EncounterKey, EnemyId, EnemyUid, Game, Json, Mechanic, MechEvent, MechFault, MechRule, RngKey, RunState, Words } from "../../../../packages/core/src/index.ts";
+import { addBlock, addEnemy, applyStatus, arrivalOrigin, caseDef, changeStacks, emitMech, enemyDef, enemyId, enemyMaxHp, gainGold, rollIndex, statusTableOf } from "../../../../packages/core/src/index.ts";
+import type { NoiseCaseData, NoiseEvent, NoiseRun, NoiseState, Told } from "../types.ts";
 import { COURSE, NOISE } from "../types.ts";
+import { holds, keepsakeId } from "./keepsakes.ts";
+import type { NoiseTuningAll } from "./tuning.ts";
 import { NOISE_TUNING, noiseNumber, noiseTuning } from "./tuning.ts";
 
 /** The pack's status an arrival gains for each level above the first (a `hitBonus`: each of its hits deals that much more). */
 export const RISE = "rise";
 
-const st = (s: Json): NoiseState => s as unknown as NoiseState;
+/** The pack's status Cracked Bell gives every foe each time the dark hears you (content/statuses.ts, P-quarry's). */
+export const CRACKS = "cracks";
+
+/** An arrival that came in this fight: its uid and the level it came at (S44; Rope and Bell, Toll Jar). */
+export type Came = { readonly uid: number; readonly level: number };
+
+/**
+ * `enc.mech.noise` as A3 r1 widens it (types.ts `NoiseState`, the contract's): each arrival that came, and the noise of
+ * rings heard this fight in units (Sacking Cloth). Both absent in a fight saved before the pool: none.
+ */
+export type NoiseFight = NoiseState & { came?: Came[]; rung?: number };
+
+const st = (s: Json): NoiseFight => s as unknown as NoiseFight;
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const levelOf = (n: NoiseState): number => n.level0 + n.marks;
-const markUnits = (t: NoiseTuning): number => t.mark * t.unit;
+const markUnits = (t: NoiseTuningAll): number => t.mark * t.unit;
 
-/** What one of the course's public events adds to the fight's noise, in units: an ore dug, a spike's ring. The rest is not heard. */
-function unitsOf(t: NoiseTuning, ev: MechEvent): number {
-  if (ev.by !== COURSE) return 0;
-  if (ev.ev === "dug") return ev.n * t.ore;
-  if (ev.ev === "rang") return ev.n * t.ring;
-  return 0;
+/**
+ * The level an arrival woken at fight level `level` comes at, as the keepsakes the run holds change it: Night's Bargain
+ * two higher, Listening Stick one lower, never below the first.
+ */
+export function arrivalLevel(game: Game, run: RunState, level: number): number {
+  const t = noiseTuning(game);
+  const up = holds(run, "bargain") ? t.bargainLevels : 0;
+  const down = holds(run, "listening") ? t.stickLower : 0;
+  return Math.max(1, level + up - down);
+}
+
+/** Whether the card a `fired` event names is a Muffle: its course data holds the op `muffle` (the content's own data). */
+function muffles(es: EncSim, ev: MechEvent): boolean {
+  const uid = ev.about?.card;
+  const id = uid === undefined ? undefined : es.run.deck[uid]?.card;
+  const def = id === undefined ? undefined : (es.game.content.cards[id] as { readonly mech?: Readonly<Record<string, Json>> } | undefined);
+  const course = def?.mech?.[COURSE] as { readonly ops?: readonly { readonly op?: Json }[] } | undefined;
+  return course?.ops?.some((o) => o.op === "muffle") === true;
+}
+
+/**
+ * What one Work's public events add to the fight's noise, in units: each ore dug, each ring, less each hush (S43); and
+ * the rings' share. Under Rings of Felt a Work with a Muffle laid in it rings nothing. The rest is not heard.
+ */
+export function workNoise(es: EncSim, t: NoiseTuningAll, heard: readonly MechEvent[]): { readonly units: number; readonly rings: number } {
+  const course = heard.filter((ev) => ev.by === COURSE);
+  const silent = holds(es.run, "felt") && course.some((ev) => ev.ev === "fired" && muffles(es, ev));
+  let units = 0;
+  let rings = 0;
+  for (const ev of course) {
+    if (ev.ev === "dug") units += ev.n * t.ore;
+    else if (ev.ev === "rang" && !silent) rings += ev.n * t.ring;
+    else if (ev.ev === "hushed") units -= ev.n * t.unit;
+  }
+  return { units: units + rings, rings };
+}
+
+/**
+ * The fight's noise after a Work's: what it heard and what the Work made, summed as the Work ends, so a Hush anywhere in
+ * the row lowers the Work's own noise; never below the last mark passed, since a hush takes back no time the dark heard
+ * you (rule noise.hush). Returns the marks it passes.
+ */
+function hear(es: EncSim, n: NoiseFight, t: NoiseTuningAll, heard: readonly MechEvent[], into: "heard" | "marks"): number {
+  const made = workNoise(es, t, heard);
+  const after = Math.max(n.marks * markUnits(t), n.heard + made.units);
+  const marks = Math.floor(after / markUnits(t));
+  if (into === "heard") {
+    n.heard = after;
+    if (made.rings !== 0) n.rung = (n.rung ?? 0) + made.rings;
+  }
+  return Math.max(0, marks - n.marks);
+}
+
+/**
+ * A Work passed `passed` marks: one arrival is owed at the level they reached (heavier, not a crowd), unless Felt Boots
+ * spare the fight's first; Loud Hammer's Guard and Cracked Bell's Cracks come for each mark (noise@mark). Said.
+ */
+function marked(es: EncSim, n: NoiseFight, t: NoiseTuningAll, passed: number): void {
+  const first = n.marks === 0;
+  n.marks += passed;
+  const spared = first && holds(es.run, "feltboots");
+  if (!spared) n.owed = Math.max(n.owed ?? 0, arrivalLevel(es.game, es.run, levelOf(n)));
+  // T5 r8 F8 (player-first-timer-b, player-model-c: a dig of six passed two marks, said only "The dark heard you.",
+  // and the player looked for two arrivals): a Work past more than one mark says that one thing wakes, heavier.
+  emitMech(es, NOISE, "marked", levelOf(n), () => (spared ? sparedWords(passed) : markedWords(passed)));
+  if (es.enc.outcome !== null) return;
+  if (holds(es.run, "loudhammer")) addBlock(es, { unit: "player" }, t.loudGuard * passed);
+  if (holds(es.run, "crackedbell")) {
+    const ctx = { source: { src: "relic", relic: keepsakeId("crackedbell") }, target: null, subject: null, paired: false } as const;
+    for (const e of [...es.enc.enemies]) applyStatus(es, { unit: "enemy", uid: e.uid }, CRACKS, t.bellCracks * passed, ctx);
+  }
 }
 
 const emit = (es: EncSim, ev: NoiseEvent, n: number): void => emitMech(es, NOISE, ev, n);
+
+// ---- what the course's port reads (ops/noise.ts `noisePort`) ----------------------------------------------------------
+
+/** The noise's state in the fight under way, or null where the noise keeps none. */
+const fightOf = (es: EncSim): NoiseFight | null => (es.enc.mech?.[NOISE] ?? null) as NoiseFight | null;
+
+/** The times the dark has heard you this fight (its marks), as the course's port reads them (Deep Echo, Echo Stone). */
+export const marksOf = (es: EncSim): number => fightOf(es)?.marks ?? 0;
+
+/** The foes standing that arrived this fight, front to back, as the course's port reads them (S44; Ambush). */
+export function arrivedOf(es: EncSim): readonly EnemyUid[] {
+  const came = new Set((fightOf(es)?.came ?? []).map((c) => c.uid));
+  return es.enc.enemies.filter((e) => came.has(e.uid)).map((e) => e.uid);
+}
+
+/**
+ * Rope and Bell (noise@arrivalFelled): the ore of the place's metal a won fight pays for the foes the noise woke, each
+ * felled (a fight is won only when none stands). The noise writes no ore (it is the course's run state, L62): the
+ * course's close pays it with its own (the integrator joins it at the course's `close` point).
+ */
+export function noiseOre(es: EncSim): number {
+  const n = fightOf(es);
+  if (n === null || !holds(es.run, "ropebell")) return 0;
+  const standing = new Set(es.enc.enemies.map((e) => e.uid as number));
+  return noiseTuning(es.game).ropeOre * (n.came ?? []).filter((c) => !standing.has(c.uid)).length;
+}
 
 // ---- content data ------------------------------------------------------------------------------------------------
 
@@ -57,12 +166,12 @@ function carriesRime(v: unknown): boolean {
   return Object.values(o).some(carriesRime);
 }
 
-function tuningFaults(t: NoiseTuning): MechFault[] {
+function tuningFaults(t: NoiseTuningAll): MechFault[] {
   const out: MechFault[] = [];
   const path = "tuning.mech.noise";
   for (const k of ["unit", "mark", "actStep"] as const)
     if (!Number.isInteger(t[k]) || t[k] < 1) out.push({ code: "tuning", path: `${path}.${k}`, message: `${k} is ${t[k]}: a whole number of 1 or more` });
-  for (const k of ["ore", "ring", "hpPerLevel", "hitPerLevel", "cell", "cellHarder"] as const)
+  for (const k of ["ore", "ring", "hpPerLevel", "hitPerLevel", "cell", "cellHarder", "loudGuard", "bellCracks", "ropeOre", "tollGold", "stickLower", "sackLevels", "bargainLevels"] as const)
     if (!Number.isInteger(t[k]) || t[k] < 0) out.push({ code: "tuning", path: `${path}.${k}`, message: `${k} is ${t[k]}: a whole number of 0 or more` });
   if (t.wonFight !== "cancels" && t.wonFight !== "comes")
     out.push({ code: "tuning", path: `${path}.wonFight`, message: `wonFight is ${String(t.wonFight)}: "cancels" (what was told never comes) or "comes" (it comes in as the room would be cleared)` });
@@ -96,18 +205,22 @@ export function weightOf(game: Game, run: RunState, kind: string, level: number)
 export const tellKey = (enc: EncounterKey, toldAt: number): RngKey => `noise/${enc}/${toldAt}` as RngKey;
 
 /** The turn at whose start a told arrival comes in: its first turn (`due`), or up to `delay[1] - delay[0]` turns later, as `sim.ts` draws `1 + rng.int(2)`. */
-export function comesAt(es: EncSim, t: NoiseTuning, x: Told): number {
+export function comesAt(es: EncSim, t: NoiseTuningAll, x: Told): number {
   const least = t.delay[0]!;
   return x.due + rollIndex(es.run, tellKey(es.enc.key, x.due - least), t.delay[1]! - least + 1);
 }
 
-/** One arrival comes in now (core `addEnemy` at its weight's health, its Rise by `changeStacks`), and is said. */
-function bringIn(es: EncSim, n: NoiseState, kind: string, level: number): void {
+/**
+ * One arrival comes in now (core `addEnemy` at its weight's health, its Rise by `changeStacks`), is recorded with its
+ * uid and level (S44: what Ambush strikes; Rope and Bell's and Toll Jar's pay), and is said.
+ */
+function bringIn(es: EncSim, n: NoiseFight, kind: string, level: number): void {
   const w = weightOf(es.game, es.run, kind, level);
   const k = enemyId(kind);
   const uid = addEnemy(es, k, { origin: arrivalOrigin(es, k), cast: null, ownStep: null, from: null, hp: w.hp });
   if (w.rise > 0) changeStacks(es, { unit: "enemy", uid }, RISE, w.rise);
   n.arrived += 1;
+  n.came = [...(n.came ?? []), { uid, level }];
   emit(es, "arrived", level);
 }
 
@@ -135,12 +248,17 @@ export type NoiseView = {
   readonly heard: number;
   readonly of: number;
   readonly level: number;
-  /** The level the fight opened at from the act's count: the noise of the act's earlier fights, carried in. */
+  /**
+   * The level the act's carried tell comes at, where the act's count carried noise into this fight (the noise of the
+   * act's earlier fights); 0 where it carried none. A told arrival at this level is the carried one (client/table.tsx).
+   */
   readonly carried: number;
   readonly owed: ArrivalView | null;
   /** Each arrival told, with the fewest and the most turns from now it may come in (the roll is never shown). */
   readonly told: readonly (ArrivalView & { readonly soonest: number; readonly latest: number })[];
   readonly next: ArrivalView;
+  /** Listening Stick (noise@told): what the mark after the next would wake; null without it. */
+  readonly after: ArrivalView | null;
 };
 
 function arrivalView(game: Game, run: RunState, kind: string, level: number): ArrivalView {
@@ -189,6 +307,9 @@ export function arrivalCost(game: Game, run: RunState, kind: string, level: numb
 export const markedWords = (passed: number): string =>
   passed > 1 ? `The dark heard you ${passed === 2 ? "twice" : `${passed} times`} over. One thing wakes for it, and it will come heavier.` : "The dark heard you.";
 
+/** The fight's first mark under Felt Boots: heard, and nothing wakes for it (noise@mark). */
+export const sparedWords = (passed: number): string => `The dark heard you${passed > 1 ? ` ${passed === 2 ? "twice" : `${passed} times`} over` : ""}, but nothing wakes this time.`;
+
 const TELLS: Readonly<Record<NoiseEvent, (n: number) => string>> = {
   marked: () => "The dark heard you.",
   told: () => "Something stirs out in the dark, and it is coming.",
@@ -206,15 +327,8 @@ function clearedSay(es: EncSim, s: Json, heard: readonly MechEvent[]): void {
   const t = noiseTuning(es.game);
   if (t.wonFight !== "comes") return;
   const n = st(s);
-  let units = 0;
-  for (const ev of heard) units += unitsOf(t, ev);
-  const marks = Math.floor((n.heard + units) / markUnits(t));
-  if (marks > n.marks) {
-    const passed = marks - n.marks;
-    n.marks = marks;
-    n.owed = Math.max(n.owed ?? 0, levelOf(n));
-    emitMech(es, NOISE, "marked", levelOf(n), () => markedWords(passed));
-  }
+  const passed = hear(es, n, t, heard, "marks");
+  if (passed > 0) marked(es, n, t, passed);
   for (const x of n.told) bringIn(es, n, x.kind, x.level);
   if (n.owed !== null) bringIn(es, n, n.sends, n.owed);
   n.told = [];
@@ -234,7 +348,9 @@ function noiseSaid(units: number): string {
 
 const RULES: readonly MechRule[] = [
   // A1 r1 verifier finding 16: the noise of an ore and of a ring read off the tuning (`ore`, `ring` over `unit`).
-  { id: "noise.heard", text: `Each ore dug makes ${noiseSaid(NOISE_TUNING.ore)}, unless a Muffle to its left quiets it. A spike rings ${noiseSaid(NOISE_TUNING.ring)} each time it fires, so twice when a Swing Through before it fires it twice, but a Raise the Fold beside a larger one rings nothing; Struck Lode's ring is the ore it shakes loose, heard as ore is.` },
+  { id: "noise.heard", text: `Each ore dug makes ${noiseSaid(NOISE_TUNING.ore)}, unless a Muffle to its left quiets it. A spike rings ${noiseSaid(NOISE_TUNING.ring)} each time it fires, so twice when a Swing Through before it fires it twice, but a Raise the Fold beside a larger one rings nothing; Struck Lode's ring is the ore it shakes loose, heard as ore is. A card that says it makes noise rings as a spike does.` },
+  // A3 r1 S43 (Hush): summed with the rest of its Work's noise as the Work ends, so its place in the row does not matter.
+  { id: "noise.hush", text: "A card that lowers the noise lowers it as its Work ends, after the noise the Work made is added, so it cancels that noise wherever it lies in the row. It never takes back a time the dark heard you: the count does not fall below where it started after the last one." },
   { id: "noise.mark", text: `Each time the fight's noise reaches a multiple of ${T.mark}, the dark has heard: a mark. The fight's noise level is the level it opened at and its marks.` },
   {
     id: "noise.bill",
@@ -259,8 +375,9 @@ export const noise: Mechanic = {
   id: NOISE,
   role: "risk",
   secondWay: false,
-  // Its own state, the arrivals it brings in (core addEnemy), and an arrival's Rise (core changeStacks). Nothing of the course's.
-  writes: [NOISE, "arrivals", "statuses"],
+  // Its own state, the arrivals it brings in (core addEnemy), and an arrival's Rise (core changeStacks); A3 r1, its
+  // keepsakes': Loud Hammer's Guard (block), Cracked Bell's Cracks (statuses), Toll Jar's gold. Nothing of the course's.
+  writes: [NOISE, "arrivals", "statuses", "block", "gold"],
   tuning: NOISE_TUNING,
   rules: RULES,
   check: (game) => {
@@ -268,6 +385,9 @@ export const noise: Mechanic = {
     const rise = statusTableOf(game).find((d) => d.id === RISE);
     if (rise === undefined || rise.behaviour !== "hitBonus")
       out.push({ code: "rise", path: "statuses", message: `the pack states no \`${RISE}\` status that adds to hits: an arrival above the first level takes it` });
+    // A3 r1: Cracked Bell gives every foe Cracks, so a pack that offers it states the status.
+    if (game.content.relics[keepsakeId("crackedbell")] !== undefined && !statusTableOf(game).some((d) => d.id === CRACKS))
+      out.push({ code: "cracks", path: "statuses", message: `the pack offers Cracked Bell and states no \`${CRACKS}\` status: each time the dark hears you it gives every foe Cracks` });
     const seen = new Set<string>();
     for (const def of Object.values(game.content.cases)) {
       const path = `cases.${def.id}.mech.noise`;
@@ -301,19 +421,26 @@ export const noise: Mechanic = {
     if ("fault" in data) throw new Error(`noise: the case ${es.enc.caseId} ${data.fault} (noise.check)`);
     const r = run as unknown as NoiseRun | null;
     const count = r !== null && r.act === es.run.act ? r.count : 0;
-    const level0 = Math.floor(count / (t.actStep * t.unit));
-    // A fight the act's count opens a level up shows a tell on its first turn (2.10).
-    const s: NoiseState = { sends: data.sends, level0, heard: 0, marks: 0, owed: level0 >= 1 ? level0 : null, told: [], arrived: 0 };
+    // A3 r1, Bottomless Sack's noise side: every fight opens a level higher.
+    const level0 = Math.floor(count / (t.actStep * t.unit)) + (holds(es.run, "bottomless") ? t.sackLevels : 0);
+    // A fight the act's count opens a level up shows a tell on its first turn (2.10), at the level an arrival comes at.
+    const s: NoiseState = { sends: data.sends, level0, heard: 0, marks: 0, owed: level0 >= 1 ? arrivalLevel(es.game, es.run, level0) : null, told: [], arrived: 0 };
     return s;
   },
   run: {
     init: (_game, run) => ({ act: run.act, count: 0 }) satisfies NoiseRun,
     // A won fight's noise goes on to the act's count, and its cell beside it (LN28: a harder fight's is louder); a new act
-    // starts it again. (A lost fight ends the run: no close.)
+    // starts it again. (A lost fight ends the run: no close.) A3 r1: under Sacking Cloth (noise@actCount) the rings' noise
+    // stays in the fight; Toll Jar (noise@arrivalFelled) pays for each arrival felled, all of them in a won fight.
     close: (es, s, r) => {
       const prev = r as unknown as NoiseRun;
-      const added = (s === null ? 0 : st(s).heard) + cellOf(es.game, es.enc.caseId);
-      return { act: es.run.act, count: (prev.act === es.run.act ? prev.count : 0) + added } satisfies NoiseRun;
+      const n = s === null ? null : st(s);
+      const heard = n === null ? 0 : holds(es.run, "cloth") ? Math.max(0, n.heard - (n.rung ?? 0)) : n.heard;
+      if (n !== null && holds(es.run, "toll")) {
+        const gold = noiseTuning(es.game).tollGold * (n.came ?? []).reduce((sum, c) => sum + c.level, 0);
+        if (gold > 0) gainGold(es, gold);
+      }
+      return { act: es.run.act, count: (prev.act === es.run.act ? prev.count : 0) + heard + cellOf(es.game, es.enc.caseId) } satisfies NoiseRun;
     },
   },
   cleared: { most: 1, say: clearedSay },
@@ -344,17 +471,9 @@ export const noise: Mechanic = {
     turnEnd: (es, s, end) => {
       const n = st(s);
       const t = noiseTuning(es.game);
-      for (const ev of end.heard) n.heard += unitsOf(t, ev);
-      const marks = Math.floor(n.heard / markUnits(t));
-      if (marks > n.marks) {
-        const passed = marks - n.marks;
-        n.marks = marks;
-        // One Work wakes one arrival, at the level its marks reached (heavier, not a crowd).
-        n.owed = Math.max(n.owed ?? 0, levelOf(n));
-        // T5 r8 F8 (player-first-timer-b, player-model-c: a dig of six passed two marks, said only "The dark heard you.",
-        // and the player looked for two arrivals): a Work past more than one mark says that one thing wakes, heavier.
-        emitMech(es, NOISE, "marked", levelOf(n), () => markedWords(passed));
-      }
+      // One Work wakes one arrival, at the level its marks reached (heavier, not a crowd).
+      const passed = hear(es, n, t, end.heard, "heard");
+      if (passed > 0) marked(es, n, t, passed);
       if (es.enc.outcome === "victory") {
         const left = n.told.length + (n.owed === null ? 0 : 1);
         if (left > 0) emit(es, "neverCame", left);
@@ -366,15 +485,19 @@ export const noise: Mechanic = {
     const t = noiseTuning(es.game);
     const level = levelOf(n);
     const spread = t.delay[1]! - t.delay[0]!;
+    // The act's count's share of the level the fight opened at (Bottomless Sack's is not the earlier fights' noise).
+    const fromAct = n.level0 - (holds(es.run, "bottomless") ? t.sackLevels : 0);
+    const comes = (at: number): ArrivalView => arrivalView(es.game, es.run, n.sends, arrivalLevel(es.game, es.run, at));
     const view: NoiseView = {
       rings: Math.floor((n.heard % markUnits(t)) / t.unit),
       heard: (n.heard % markUnits(t)) / t.unit,
       of: t.mark,
       level,
-      carried: n.level0,
+      carried: fromAct >= 1 ? arrivalLevel(es.game, es.run, n.level0) : 0,
       owed: n.owed === null ? null : arrivalView(es.game, es.run, n.sends, n.owed),
       told: n.told.map((x) => ({ ...arrivalView(es.game, es.run, x.kind, x.level), soonest: Math.max(1, x.due - es.enc.turn), latest: Math.max(1, x.due + spread - es.enc.turn) })),
-      next: arrivalView(es.game, es.run, n.sends, level + 1),
+      next: comes(level + 1),
+      after: holds(es.run, "listening") ? comes(level + 2) : null,
     };
     return view;
   },
@@ -383,6 +506,8 @@ export const noise: Mechanic = {
     // A count and what reaching it does, in words the screen has shown (T5 r4 looker-screen S29: "o.." had no legend, and
     // "mark" and "noise level" were never explained). After a mark the count starts again.
     const lines = [`Noise: ${noiseNumber(v.heard)} of ${v.of}. At ${v.of} the dark hears you, and ${weightText(v.next)} wakes.`];
+    // Listening Stick: the one after it, which the next time after wakes.
+    if (v.after !== null && v.after !== undefined) lines.push(`The time after that, ${weightText(v.after)} wakes.`);
     // The act's noise carried into this fight, said where it shows (T5 r4 looker-first-timer F3: something stirred on a
     // boss fight's first turn before any dig, and no line said why).
     if (v.carried > 0) lines.push("The noise of your earlier fights in this act still carries here.");

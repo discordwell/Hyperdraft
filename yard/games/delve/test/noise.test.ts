@@ -4,15 +4,19 @@
 // each deliberate break of 16.3 runs the same example on a planted copy and is caught.
 
 import { describe, expect, it } from "vitest";
-import type { EventBlock, GameState, Json, LogEntry, Mechanic, MechEvent, StatusStacks } from "../../../packages/core/src/index.ts";
-import { CLASSIC_STATUSES, addEnemy, arrivalOrigin, caseId, cloneState, createLog, endTurnPlan, legalAction, observe, startEncounter, step, wordsOf } from "../../../packages/core/src/index.ts";
+import type { CardId, EventBlock, Game, GameState, Json, LogEntry, Mechanic, MechEvent, RelicDef, StatusStacks } from "../../../packages/core/src/index.ts";
+import { CLASSIC_STATUSES, addEnemy, arrivalOrigin, caseId, cloneState, createLog, endTurnPlan, indexById, legalAction, observe, startEncounter, step, wordsOf } from "../../../packages/core/src/index.ts";
 import { narrate, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { EVAL_WEIGHTS, encounterState, makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import check, { contractFaults } from "../../../harness/checks/mechanic/contract.check.ts";
 import type { Ctx } from "../../../harness/checks/types.ts";
 import { plan } from "../bible/plan.ts";
-import type { NoiseView } from "../mechanics/noise/index.ts";
-import { LEAF_PRICES, RISE, arrivalCost, noise, oneOf, tellKey, weightOf } from "../mechanics/noise/index.ts";
+import type { NoiseFight, NoiseView } from "../mechanics/noise/index.ts";
+import { CRACKS, LEAF_PRICES, RISE, arrivalCost, arrivalLevel, arrivedOf, marksOf, noise, noiseOre, oneOf, sparedWords, tellKey, weightOf, workNoise } from "../mechanics/noise/index.ts";
+import type { NoiseKeepsake } from "../mechanics/noise/keepsakes.ts";
+import { NOISE_KEEPSAKES, keepsakeId, noiseKeepsake } from "../mechanics/noise/keepsakes.ts";
+import { noisePort } from "../mechanics/course/ops/noise.ts";
+import { KEEPSAKE_POOL } from "../content/pool/skeleton.ts";
 import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 import type { NoiseState } from "../mechanics/types.ts";
 import { game as pack } from "../content/index.ts";
@@ -727,8 +731,198 @@ describe("the noise's words", () => {
   });
 
   it("states one rule a part, each with its text", () => {
-    expect(noise.rules.map((r) => r.id)).toEqual(["noise.heard", "noise.mark", "noise.bill", "noise.one-a-work", "noise.level", "noise.won", "noise.act-count"]);
+    expect(noise.rules.map((r) => r.id)).toEqual(["noise.heard", "noise.hush", "noise.mark", "noise.bill", "noise.one-a-work", "noise.level", "noise.won", "noise.act-count"]);
     expect(noise.rules.every((r) => r.text.length > 0)).toBe(true);
   });
 });
 
+
+// ---------------------------------------------------------------------------------------------------------------------
+// A3 r1 (part P-noise): the pool's side of the noise. Hush heard as the course's `hushed`, each arrival recorded by its
+// uid, and the noise keepsakes read by id at their points (content/pool/skeleton.ts `KEEPSAKE_POOL`, `noise@<point>`),
+// on the fixture with the keepsakes in its content and Cracks in its statuses.
+
+/** Bottomless Sack and Night's Bargain are P-keepsakes's; the fixture holds a bare relic of each, which the noise reads by id. */
+const SIDE: readonly RelicDef[] = (["bottomless", "bargain"] as const).map((k) => ({ id: keepsakeId(k), name: KEEPSAKE_POOL[k].name, rarity: "boss", passives: { triggers: [], statics: [] } }));
+const MUFFLE = "delve_muffle" as CardId;
+const kept: Game = {
+  ...fixture,
+  content: { ...fixture.content, relics: { ...fixture.content.relics, ...indexById([...NOISE_KEEPSAKES, ...SIDE]) }, cards: { ...fixture.content.cards, [MUFFLE]: pack.content.cards[MUFFLE]! } },
+  statuses: [...fixture.statuses!, { id: CRACKS, behaviour: "overTime", ticks: "never", name: "Cracks" }],
+};
+
+/** A fight of the fixture holding `keys`, with a Muffle in the deck beside the scaffold's starter. */
+function holding(keys: readonly (NoiseKeepsake | "bottomless" | "bargain")[], key = "first", runSeed = 7, game: Game = kept): GameState {
+  const deck = [...fixture.content.starterDeck, MUFFLE].map((card) => ({ card, upgraded: false }));
+  return encounterState(game, { caseId: caseId(`scaffold_${key}`), difficulty: "regular", soured: false, deck, relics: keys.map(keepsakeId), flags: [], hp: 60 }, runSeed);
+}
+
+const fightOf = (s: GameState, game: Game = kept): NoiseFight => noiseOf(s, game) as NoiseFight;
+/** The levels of the arrivals told and owed: after a turn's end the next turn's start has shown its tell. */
+const toldLevels = (s: GameState, game: Game = kept): number[] => [...fightOf(s, game).told.map((x) => x.level), ...(fightOf(s, game).owed === null ? [] : [fightOf(s, game).owed!])];
+/** Plays empty turns until a told arrival is in; the state then. */
+function untilCame(s: GameState, game: Game = kept): GameState {
+  for (let i = 0; i < 4; i++) {
+    if ((fightOf(s, game).came ?? []).length > 0) return s;
+    s = work(s, "", game).state;
+  }
+  throw new Error("no told arrival came in four turns");
+}
+/** Wins the fight from `s`. */
+function win(s: GameState, game: Game = kept): GameState {
+  for (let i = 0; s.screen.screen === "encounter"; i++) {
+    if (i > 10) throw new Error("the fight did not end");
+    s = work(s, "hit:99", game).state;
+  }
+  expect(s.run.lastEncounter?.result).toBe("victory");
+  return s;
+}
+
+describe("A3 r1 S43: Hush lowers the fight's noise, as its Work ends", () => {
+  it("a hush is summed with its Work's noise wherever it lies, so dig 2 and hush 3 from nothing leave nothing and wake nothing", () => {
+    const s = work(fight("first"), "hushed:3,dug:2").state;
+    expect([noiseOf(s).heard, noiseOf(s).marks, toldLevels(s, fixture)]).toEqual([0, 0, []]);
+    const t = work(fight("first"), "dug:4,hushed:1").state;
+    expect([noiseOf(t).heard, noiseOf(t).marks, toldLevels(t, fixture)]).toEqual([30, 1, [1]]);
+  });
+
+  it("it never takes back a time the dark heard you: after a mark the count falls no lower than where the mark left it", () => {
+    const s = work(work(fight("first"), "dug:4").state, "hushed:3").state;
+    expect([noiseOf(s).heard, noiseOf(s).marks]).toEqual([30, 1]);
+    // And the next mark is three noise on, not more.
+    expect(noiseOf(work(s, "dug:3").state).marks).toBe(2);
+  });
+
+  it("what it takes off is off the act's count too", () => {
+    const won = work(fight("first", 7), "dug:2,hushed:1,hit:99").state;
+    expect(noiseRunOf(won)).toEqual({ act: 1, count: NOISE_TUNING.ore + NOISE_TUNING.cell });
+  });
+
+  it("the course's port says a hush as the course's `hushed`, which the noise hears as the Work ends", () => {
+    const hushing: Mechanic = { ...stubCourse, hooks: { turnEnd: (es, s, end) => (stubCourse.hooks.turnEnd!(es, s, end), noisePort(es).hush(3)) } };
+    const game = withRisk(noise, hushing);
+    const r = work(fight("first", 7, game), "dug:3", game);
+    expect(mechEvents(r.events)).toEqual(["course.dug:3", "course.hushed:3"]);
+    expect([noiseOf(r.state, game).heard, noiseOf(r.state, game).owed]).toEqual([0, null]);
+  });
+});
+
+describe("A3 r1 S44 and the port: each arrival is recorded, and the course reads the marks and the arrivals", () => {
+  it("an arrival that came is recorded by its uid and level; the port names it while it stands and not once it falls", () => {
+    const s = untilCame(work(fight("first"), "dug:3").state, fixture);
+    const came = fightOf(s, fixture).came!;
+    expect(came).toHaveLength(1);
+    expect(came[0]!.level).toBe(1);
+    const es = read(s);
+    expect([noisePort(es).marks(), marksOf(es)]).toEqual([1, 1]);
+    expect(noisePort(es).arrived()).toEqual([came[0]!.uid]);
+    expect(es.enc.enemies.map((e) => e.uid)).toContain(came[0]!.uid);
+    const felled = edit(s, (x) => void (x.enc.enemies = x.enc.enemies.filter((e) => e.uid !== came[0]!.uid)));
+    expect(arrivedOf(read(felled))).toEqual([]);
+  });
+
+  it("a foe the room began with is not an arrival", () => {
+    const es = read(fight("first"));
+    expect(es.enc.enemies.length).toBeGreaterThan(0);
+    expect(arrivedOf(es)).toEqual([]);
+  });
+});
+
+describe("A3 r1: the noise keepsakes, each at its point", () => {
+  it("each is written as the skeleton says, with no passives and its words from the number the noise reads (T10)", () => {
+    const mine = Object.entries(KEEPSAKE_POOL).filter(([, k]) => k.part === "P-noise");
+    expect(NOISE_KEEPSAKES.map((r) => [r.id, r.name, r.rarity])).toEqual(mine.map(([key, k]) => [`delve_${key}`, k.name, k.rarity]));
+    for (const r of NOISE_KEEPSAKES) expect([r.id, r.passives, typeof r.says]).toEqual([r.id, { triggers: [], statics: [] }, "string"]);
+    const says = (key: NoiseKeepsake) => noiseKeepsake(key).says!;
+    expect(says("loudhammer")).toContain(`${NOISE_TUNING.loudGuard} Guard`);
+    expect(says("crackedbell")).toContain(`${NOISE_TUNING.bellCracks} Cracks`);
+    expect(says("ropebell")).toContain(`${NOISE_TUNING.ropeOre} ore`);
+    expect(says("toll")).toContain(`${NOISE_TUNING.tollGold} gold`);
+  });
+
+  it("Felt Boots (noise@mark): the fight's first mark wakes nothing and says so; the next one wakes as ever", () => {
+    const r = work(holding(["feltboots"]), "dug:3", kept);
+    expect([fightOf(r.state).marks, toldLevels(r.state)]).toEqual([1, []]);
+    expect(flat(r.events).some((e) => e.e === "mech" && e.ev === "marked" && "told" in e && e.told === sparedWords(1))).toBe(true);
+    const again = work(r.state, "dug:3", kept).state;
+    expect([fightOf(again).marks, toldLevels(again)]).toEqual([2, [2]]);
+    // Without the boots the first mark wakes one.
+    expect(toldLevels(work(holding([]), "dug:3", kept).state)).toEqual([1]);
+  });
+
+  it("Loud Hammer (noise@mark): Guard for each mark the Work passed", () => {
+    // Guard lasts through the foes' turn, so it is read where it is gained: Wren's block events of the turn's end.
+    const gained = (keys: readonly NoiseKeepsake[], payload: string) =>
+      flat(work(holding(keys), payload, kept).events).flatMap((e) => (e.e === "block" && e.unit.unit === "player" && e.delta > 0 ? [e.delta] : []));
+    expect(gained(["loudhammer"], "dug:3")).toEqual([NOISE_TUNING.loudGuard]);
+    expect(gained(["loudhammer"], "dug:6")).toEqual([2 * NOISE_TUNING.loudGuard]);
+    expect(gained(["loudhammer"], "dug:2")).toEqual([]);
+    expect(gained([], "dug:3")).toEqual([]);
+  });
+
+  it("Cracked Bell (noise@mark): every foe gains Cracks for each mark; the noise's check asks the pack to state Cracks", () => {
+    const s = work(holding(["crackedbell"]), "dug:3", kept).state;
+    const foes = read(s, kept).enc.enemies;
+    expect(foes.length).toBeGreaterThan(0);
+    for (const e of foes) expect((e.statuses as StatusStacks)[CRACKS]).toBe(NOISE_TUNING.bellCracks);
+    expect(noise.check(kept)).toEqual([]);
+    expect(noise.check({ ...kept, statuses: fixture.statuses! }).map((f) => f.code)).toEqual(["cracks"]);
+  });
+
+  it("Listening Stick (noise@told): what wakes comes a level lighter, and the rim shows the next two", () => {
+    const s = work(holding(["listening"]), "dug:6", kept).state;
+    expect(toldLevels(s)).toEqual([2 - NOISE_TUNING.stickLower]);
+    const v = observe(kept, holding(["listening"])).screen;
+    const view = (v as { readonly mech?: Readonly<Record<string, Json>> }).mech?.["noise"] as unknown as NoiseView;
+    expect([view.next.level, view.after?.level]).toEqual([1, 2 - NOISE_TUNING.stickLower]);
+    expect(renderObservation(observe(kept, holding(["listening"])))).toContain("The time after that, a Stirrer");
+    expect((observe(kept, holding([])).screen as { readonly mech?: Readonly<Record<string, Json>> }).mech?.["noise"]).toMatchObject({ after: null });
+  });
+
+  it("Night's Bargain's noise side: every arrival comes two levels higher, and the rim shows it so", () => {
+    expect(toldLevels(work(holding(["bargain"]), "dug:3", kept).state)).toEqual([1 + NOISE_TUNING.bargainLevels]);
+    expect(arrivalLevel(kept, holding(["bargain", "listening"]).run, 1)).toBe(1 + NOISE_TUNING.bargainLevels - NOISE_TUNING.stickLower);
+    const view = (observe(kept, holding(["bargain"])).screen as { readonly mech?: Readonly<Record<string, Json>> }).mech?.["noise"] as unknown as NoiseView;
+    expect(view.next.level).toBe(1 + NOISE_TUNING.bargainLevels);
+  });
+
+  it("Bottomless Sack's noise side: every fight opens a level higher, with its tell on the first turn, which no earlier fight carried", () => {
+    const s = holding(["bottomless"]);
+    expect([fightOf(s).level0, toldLevels(s)]).toEqual([NOISE_TUNING.sackLevels, [NOISE_TUNING.sackLevels]]);
+    const view = (observe(kept, s).screen as { readonly mech?: Readonly<Record<string, Json>> }).mech?.["noise"] as unknown as NoiseView;
+    expect(view.carried).toBe(0);
+    expect([fightOf(holding([])).level0, toldLevels(holding([]))]).toEqual([0, []]);
+  });
+
+  it("Sacking Cloth (noise@actCount): the rings' noise stays in the fight, and dug ore's goes on to the act's count", () => {
+    const won = win(work(holding(["cloth"]), "dug:1,rang:2", kept).state);
+    expect(noiseRunOf(won)).toEqual({ act: 1, count: NOISE_TUNING.ore + NOISE_TUNING.cell });
+    const plain = win(work(holding([]), "dug:1,rang:2", kept).state);
+    expect(noiseRunOf(plain)).toEqual({ act: 1, count: NOISE_TUNING.ore + 2 * NOISE_TUNING.ring + NOISE_TUNING.cell });
+  });
+
+  it("Toll Jar and Rope and Bell (noise@arrivalFelled): a won fight pays for each foe the noise woke, by its level and by the head", () => {
+    const s = untilCame(work(holding(["toll", "ropebell"]), "dug:6", kept).state);
+    const level = fightOf(s).came![0]!.level;
+    expect(level).toBe(2);
+    // The same fight won without the jar pays the case's own gold alone.
+    const plain = untilCame(work(holding(["ropebell"]), "dug:6", kept).state);
+    expect(win(s).run.gold - win(plain).run.gold).toBe(NOISE_TUNING.tollGold * level);
+    // The ore is the course's to pay (L62): the noise says how much as the fight closes, once its arrivals are down.
+    const closing = edit(s, (x) => void (x.enc.enemies = []), kept);
+    expect(noiseOre(read(closing, kept))).toBe(NOISE_TUNING.ropeOre);
+    expect(noiseOre(read(s, kept))).toBe(0);
+    expect(noiseOre(read(edit(untilCame(work(holding([]), "dug:6", kept).state), (x) => void (x.enc.enemies = []), kept), kept))).toBe(0);
+  });
+
+  it("Rings of Felt (noise@ring): in a Work with a Muffle laid, no ring is heard; dug ore still is", () => {
+    const s = holding(["felt"]);
+    const es = read(s, kept);
+    const muffle = Object.values(es.run.deck).find((c) => c.card === MUFFLE)!.uid;
+    const work1 = [{ by: "course", ev: "fired", n: 1, about: { card: muffle } }, { by: "course", ev: "rang", n: 2 }, { by: "course", ev: "dug", n: 1 }] satisfies MechEvent[];
+    expect(workNoise(es, NOISE_TUNING, work1)).toEqual({ units: NOISE_TUNING.ore, rings: 0 });
+    // No Muffle laid, or no Rings of Felt: the rings are heard.
+    expect(workNoise(es, NOISE_TUNING, work1.slice(1))).toEqual({ units: NOISE_TUNING.ore + 2 * NOISE_TUNING.ring, rings: 2 * NOISE_TUNING.ring });
+    expect(workNoise(read(holding([]), kept), NOISE_TUNING, work1)).toEqual({ units: NOISE_TUNING.ore + 2 * NOISE_TUNING.ring, rings: 2 * NOISE_TUNING.ring });
+  });
+});
