@@ -27,4 +27,6 @@ export const words: Partial<Words> = {
   // LN122 (harness HT, ask T5-first-morning): the run's own first choice, after the intro's last screen (the king's
   // things coming down the hill toward your door) and before the first night's fight at that door.
   opening: "Take one before they reach your door:",
+  // A3 r1 (the integrator, 2026-12-12): the pack holds keepsakes, and the game's word for a relic is keepsake.
+  relic: "keepsake",
 };

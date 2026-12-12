@@ -25,7 +25,7 @@ export const SCALES = {
   /** Light the Room and Struck Lode: their own number rises each Work with no top (core's word for a thing that grows each turn by itself). */
   turns: "turns",
   // A3 r1 (the contract seat, 2026-12-12): the pool's counts (types.ts `Count`), each a word a family's `scales` names.
-  /** Light the Room, Lamp in the Eyes, Bright as Noon: the lights set this fight, on the course and beside it (S10). */
+  /** Light the Room, Lamp in the Eyes, Bright as Day: the lights set this fight, on the course and beside it (S10). */
   light: "course:lights set this fight",
   /** Burst the Vein (LN167 R5): the ore dug this fight beyond the seam's own. */
   oreBeyond: "course:ore dug beyond the seam's own this fight",

@@ -45,8 +45,11 @@ const tagOf = (def: CardDef): string => (def.type === "junk" ? "junk" : (cardDat
 /** The parts, by name, each with the cards and keepsakes the skeleton gives it, unwritten. */
 function missingByPart(): Record<string, string[]> {
   const out: Record<string, string[]> = {};
-  for (const [key, c] of CARDS) if (cardOf(game, key) === undefined) (out[c.part] ??= []).push(key);
-  for (const [key, k] of Object.entries(KEEPSAKE_POOL)) if (game.content.relics[idOf(key) as keyof Game["content"]["relics"]] === undefined) (out[k.part] ??= []).push(key);
+  // The integrator (2026-12-12; the referee's finding 16): a thing that waits on a harness ask is held out of the pack,
+  // and the plan names it in `unfired` with the ask, so no player is offered what does nothing.
+  const held = (key: string, waits: readonly string[] | undefined): boolean => waits !== undefined && waits.length > 0 && (plan.unfired?.[idOf(key)] ?? "").includes(waits[0]!);
+  for (const [key, c] of CARDS) if (cardOf(game, key) === undefined && !held(key, c.waits)) (out[c.part] ??= []).push(key);
+  for (const [key, k] of Object.entries(KEEPSAKE_POOL)) if (game.content.relics[idOf(key) as keyof Game["content"]["relics"]] === undefined && !held(key, (k as { readonly waits?: readonly string[] }).waits)) (out[k.part] ??= []).push(key);
   return out;
 }
 

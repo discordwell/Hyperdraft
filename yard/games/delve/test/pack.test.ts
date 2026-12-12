@@ -266,8 +266,9 @@ describe("the probe pack", () => {
       const edges = edgeNames(game);
       // T5 r10 looker-first-timer F5: the starter holds no Cairn, so Drive Home's words say where Cairns come from.
       const unseen = k === "drive" ? " You find Cairns among the rewards." : "";
-      // Ask T7-width-opening (A1): the words open on what the card does and end on its width.
-      for (let tier = 0; tier <= topTier(game); tier++) expect([k, tier, cardTextAt(tc, def, tier)]).toEqual([k, tier, `${courseText(KINDS[k].course, tier, t, edges)}${unseen} Width ${KINDS[k].width}.`]);
+      // Ask T7-width-opening (A1): the words open on what the card does and end on its width. A3 r1 (the integrator): a
+      // thing that counts as a Cairn says so by its own name's measure (words.ts `fieldText`).
+      for (let tier = 0; tier <= topTier(game); tier++) expect([k, tier, cardTextAt(tc, def, tier)]).toEqual([k, tier, `${courseText(KINDS[k].course, tier, t, edges, undefined, undefined, def.name)}${unseen} Width ${KINDS[k].width}.`]);
     }
   });
 

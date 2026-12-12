@@ -30,9 +30,10 @@
 
 import type { About, Built, CourseCardData, CourseOp, CourseState, FeedKind, FoeRef, LaidCard, StatusWord, Tier, WallData, Where, Who, WorkFn, WorkPort, WorkRules } from "../types.ts";
 import { STATUS_WORDS } from "../types.ts";
-import { driveTimes, foldSteps, goesBeside, isWorked, temperTiers } from "./standing.ts";
-import { countOf, onCourse } from "./ops/counts.ts";
-import { dig, digsHere } from "./ops/dig.ts";
+import { foldSteps, goesBeside, isWorked, temperTiers } from "./standing.ts";
+import { atWorkStart, openFace } from "./keepsakes.ts";
+import { countOf, onCourse, rise } from "./ops/counts.ts";
+import { dig, digsHere, faceOps } from "./ops/dig.ts";
 import { keptTiers, workedNow } from "./ops/edges.ts";
 import type { FireCtx, Slot, StrikeOpts, WorkCtx, WorkScratch } from "./ops/family.ts";
 import { QUIET_POOL_PORT } from "./ops/family.ts";
@@ -49,20 +50,16 @@ const holds = (b: Built, x: number): boolean => b.at >= 0 && b.at <= x && x < b.
  */
 const open = (b: Built, r: WorkRules): boolean => b.flat && r.t.wallFlat === "open" && r.data(b.card).kind === "stands" && r.data(b.card).wall?.fall !== "flat";
 
-/**
- * S38's one read the contract's port does not name (A3 r1, P-roads): what a hit must deal to fell a foe now, its health
- * and its Guard. The fake fight gives it (test/helpers/fake-port.ts); the real port's is the integrator's to join
- * (course/port.ts, P-rules's; the part's report names it, and test/pool/roads.test.ts holds the real port to it). A
- * port without it carries nothing on.
- */
-export type FellRead = { readonly toFell?: (foe: FoeRef) => number };
+/** S38's read of what fells a foe (WorkPort `toFell`), which a fake fight gives as the real port does. */
+export type FellRead = Pick<WorkPort, "toFell">;
 
 /**
  * The blocks a word names from a card whose last block is `end`, on a course of `len` blocks (2.4). Nothing points left.
- * A thing beside the course is on no block, so it is to no card's left, and its words reach nothing.
+ * A thing beside the course is on no block: "next" reaches nothing from there, and "right" reaches every block (A3 r1
+ * P-lamplight, LN167 R2: Light the Room beside the course lifts every card laid, a count that needs no block).
  */
 function reach(at: Where, end: number, len: number): number[] {
-  if (end < 0) return [];
+  if (end < 0) return at === "right" ? Array.from({ length: len }, (_, i) => i) : [];
   switch (at) {
     case "next":
       return end + 1 < len ? [end + 1] : [];
@@ -222,8 +219,10 @@ export const work: WorkFn = (c, row, port, r) => {
     sized,
     reach: (at, end) => reach(at, end, c.len),
     count: (n, self) => countOf(x, n, self),
-    face: () => faceOf(c),
+    // A3 r1 P-keepsakes: the face as the keepsakes held leave it (Mossy Cairn), and their points as the Work starts.
+    face: () => openFace(c, r),
   };
+  atWorkStart(x);
 
   /** Each status a foe holds, before a hit that may fell it (a rider of a fall reads them: Fault Line). */
   const heldBy = (f: FoeRef): Partial<Record<StatusWord, number>> => Object.fromEntries(STATUS_WORDS.map((st) => [st, port.stacks(f, st)]));
@@ -248,7 +247,7 @@ export const work: WorkFn = (c, row, port, r) => {
    * behind it, as one more hit that carries on the same way.
    */
   const overflowHit = (fx: FireCtx, foes: readonly FoeRef[], amount: (foe: FoeRef) => number): void => {
-    const toFell = (port as WorkPort & FellRead).toFell;
+    const toFell = port.toFell;
     for (const first of foes) {
       let f: FoeRef | undefined = first;
       let n = amount(first);
@@ -384,8 +383,9 @@ export const work: WorkFn = (c, row, port, r) => {
    * a Swing Through before an empty block showed as fired, and nothing more).
    */
   const nextEmpty = (s: Slot, b: number, end: number): void => {
-    // A3 r1: every op that reaches "next" or "right" by its `at`, the pool's among them (`reaches`).
-    if (s.data.ops.some((op) => reaches(op, "next")) && (slots[end + 1] ?? null) === null) port.emit("nothing", 1, { card: s.uid, block: b });
+    // A3 r1: every op that reaches "next" or "right" by its `at`, the pool's among them (`reaches`); Rebuild's is not,
+    // since an empty next block is the one it stands a wall in (P-mason).
+    if (s.data.ops.some((op) => op.op !== "rebuild" && reaches(op, "next")) && (slots[end + 1] ?? null) === null) port.emit("nothing", 1, { card: s.uid, block: b });
     // The same for a word that reaches every block to its right, with nothing there, and for a Temper on its block with
     // no edge to its right (T5 r4 looker-screen S27: a Temper on the last block rang at 12 Works, changed nothing, and no
     // line said so).
@@ -411,8 +411,12 @@ export const work: WorkFn = (c, row, port, r) => {
       fresh,
       hit: (foes, amount, stoned) => strike(s.uid, foes, amount, { stoned: stoned === true, block: b, edge: s.data.kind === "edge" }),
     });
-    // The face's dig (2.9) is family `dig`'s (ops/dig.ts, A3 r1).
-    if (digsHere(at(null, false))) return dig(at(null, false));
+    // The face's dig (2.9) is family `dig`'s (ops/dig.ts, A3 r1), and a digger's `onFace` ops fire after it (S31: Plug
+    // Drill's Cracks), as its ops would.
+    if (digsHere(at(null, false))) {
+      dig(at(null, false));
+      return fireOps(faceOps(s.data), at(null, false), null, b, end, tier);
+    }
     let fresh = false;
     if ((s.data.kind === "stands" || s.data.kind === "spike") && s.built === null) {
       build(s, b);
@@ -442,7 +446,12 @@ export const work: WorkFn = (c, row, port, r) => {
     if (s.data.wall !== undefined && self !== null) wallFires(self, s.data.wall, tier, fresh, end);
     if (b >= 0) nextEmpty(s, b, end);
     // A3 r1 S34: a thing's `onBuild` ops fire once, as it is built.
-    for (const op of [...(fresh ? (s.data.onBuild ?? []) : []), ...s.data.ops]) {
+    fireOps([...(fresh ? (s.data.onBuild ?? []) : []), ...s.data.ops], fx, self, b, end, tier);
+  };
+
+  /** A fire's ops in order (`fire`), through the pool's families or the course's own. */
+  const fireOps = (ops: readonly CourseOp[], fx: FireCtx, self: Built | null, b: number, end: number, tier: Tier): void => {
+    for (const op of ops) {
       if (port.over()) return;
       // A3 r1: the pool's ops fire through their family (ops/index.ts); the ops below are the course's own.
       if (isPoolOp(op)) {
@@ -459,8 +468,9 @@ export const work: WorkFn = (c, row, port, r) => {
           // this Work counts and one laid to its right does not yet. Nothing laid before it adds to the count. A3 r1 B2
           // (synthesis 3, decision 2): its hits are separate, each on the foes its op names as they stand, so a hit
           // that fells the front foe moves the rest on to the next, and each draws its own snap.
+          // A3 r1 S14: the count through the one reader, so a footing laid to its left this Work counts (Set the Foot).
           const each = sized(tier, op.size);
-          const times = driveTimes(op, c, r.data);
+          const times = op.base + rise(x.count(op.count, { built: self, end }));
           for (let k = 0; k < times && !port.over(); k++) fx.hit(fx.foes(op.who), each);
           break;
         }
@@ -487,7 +497,7 @@ export const work: WorkFn = (c, row, port, r) => {
           for (const x of reach(op.at, end, len)) quiet[x] = true;
           break;
         case "topple":
-          topple(s.uid, b, op.who);
+          topple(fx.s.uid, b, op.who);
           break;
         case "stone": {
           const hit = sized(tier, op.size);
@@ -506,9 +516,9 @@ export const work: WorkFn = (c, row, port, r) => {
           // T5 r8 F4 (player-model-a: "Struck Lode on block 1 rings: 1 noise." and no line named the ore): heard, the ore
           // is said as it falls, then its ring.
           if (t.lodeHeard && !(quiet[b] ?? false)) {
-            port.emit("loosed", op.n, aboutAt(s.uid, b));
-            port.emit("rang", 1, aboutAt(s.uid, b));
-          } else port.emit("quiet", op.n, aboutAt(s.uid, b));
+            port.emit("loosed", op.n, aboutAt(fx.s.uid, b));
+            port.emit("rang", 1, aboutAt(fx.s.uid, b));
+          } else port.emit("quiet", op.n, aboutAt(fx.s.uid, b));
           break;
         case "light":
         case "edgeTier":

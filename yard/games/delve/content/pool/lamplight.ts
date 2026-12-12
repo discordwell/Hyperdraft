@@ -48,7 +48,7 @@ export const LAMPLIGHT_KINDS = {
   // B5: one hit of M on the front foe for each light set this fight.
   ineyes: { name: "Lamp in the Eyes", width: 1, type: "attack", rarity: "common", course: { kind: "move", arch: "lamplight", ops: [{ op: "hitPer", who: "front", count: "light", per: s(1) }] } },
   // Blinded 1 on every foe for each light set this fight (a flat stack a count: Blinded counts turns).
-  noon: { name: "Bright as Noon", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "lamplight", ops: [{ op: "statusPer", who: "every", status: "blinded", count: "light", per: s(0, 1) }] } },
+  noon: { name: "Bright as Day", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "lamplight", ops: [{ op: "statusPer", who: "every", status: "blinded", count: "light", per: s(0, 1) }] } },
   // S35: whatever the next card does to a foe, it does to every foe (a payload's partner: Lamp in the Eyes, Drive Home).
   cast: { name: "Cast the Light", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "lamplight", ops: [{ op: "spread", at: "next" }] } },
   // S39: every foe's next move shows for the rest of the fight, even in the dark (mechanics/course/ops/lights.ts says why

@@ -13,8 +13,10 @@ import { COURSE, placeIndex } from "../types.ts";
 import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, isNight, laidCards, placeOf, rimeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
 import { fires } from "./forecast.ts";
 import { forge, forgePrice, freeOf, harderPay, harderPayWords, harderPays, oreOf } from "./forge.ts";
-import { atPoint } from "./keepsakes.ts";
+import { atPoint, keptRow, withHeld } from "./keepsakes.ts";
 import { KINDS } from "./kinds.ts";
+import { workedCard, workedRuleWords } from "./ops/edges.ts";
+import { revealed } from "./ops/lights.ts";
 import { reachMeetsWalls, rowTurnStart, saltedNow } from "./ops/row.ts";
 import { unbattered } from "./ops/walls.ts";
 import { cardName, coursePort, emitAbout } from "./port.ts";
@@ -53,9 +55,10 @@ const isFound = (game: Game, card: string): boolean => {
  * `drawPerFound` of them (0: off). Read off the run's deck, which no fight changes, so it is the deck as the fight
  * opened. Two copies of one card are one; a found card's tier is no matter.
  */
-export function foundDraw(game: Game, deck: Readonly<Record<string, { readonly card: string }>>, t: CourseTuning): number {
+export function foundDraw(game: Game, deck: Readonly<Record<string, { readonly card: string; readonly lifetime?: string }>>, t: CourseTuning): number {
   if (t.drawPerFound <= 0) return 0;
-  const found = new Set(Object.values(deck).map((d) => d.card).filter((card) => isFound(game, card)));
+  // A card made for one fight (a keepsake's Cairn, lifetime `encounter`) was not found on the way (P-keepsakes).
+  const found = new Set(Object.values(deck).filter((d) => d.lifetime !== "encounter").map((d) => d.card).filter((card) => isFound(game, card)));
   return Math.floor(found.size / t.drawPerFound);
 }
 
@@ -117,7 +120,7 @@ function ravenous(es: EncSim, c: CourseState, t: CourseTuning): void {
 
 /** Rime (2.8): the rightmost `n` free blocks freeze through Wren's next turn. Two rimes in one foes' turn add up (sim.ts `nextFrozen`). */
 function rime(es: EncSim, c: CourseState, frost: number): void {
-  // Keepsake point `rime` (Salt Pouch: one block fewer); nothing freezes while Salt the Blocks holds (ops/row.ts).
+  // Keepsake point `rime` (Salt Pouch: one block fewer); nothing freezes while Sand the Blocks holds (ops/row.ts).
   const n = saltedNow(c) ? 0 : atPoint("rime", { es, c, n: frost });
   if (n <= 0) return;
   const until = es.enc.turn + 1;
@@ -245,7 +248,8 @@ function init(es: EncSim): Json {
     if (count === null) return 0;
     return deck.filter((d) => {
       const cd = cardData(es.game, d.card);
-      return cd !== null && (count === "worked" ? isWorked({ kind: cd.kind, tier: d.tier }, t, starter, data?.seam?.metal ?? t.seamMetal[pi]!) : cd.feeds === count);
+      // A3 r1 (P-edge): a worked edge by every way the Work reads one, Keld's Heirloom's `worked` among them.
+      return cd !== null && (count === "worked" ? workedCard(cd, d.tier, t, starter, data?.seam?.metal ?? t.seamMetal[pi]!) : cd.feeds === count);
     }).length;
   };
   const fed = (u: CardUid): boolean => feeding(u) > 0;
@@ -381,6 +385,8 @@ function observe(es: EncSim, s: Json): Json {
     seam: { ...c.seam },
     dug: c.dug,
     loose: c.loose,
+    // A3 r1 (LN167 R5): the ore beyond the seam's own, Burst the Vein's count.
+    beyond: c.beyond ?? 0,
     // Only while there is a face a card may be laid on: a thing built on the last block covers it (rule
     // course.face-covered), and rime on it leaves no card a way there this turn (T5 r2 looker-screen S8). Each card by
     // name, at the block it is laid on to end on the face, and only where its blocks are free (T5 r4 looker-rules R5).
@@ -447,11 +453,15 @@ function spikeRule(): string {
 /** Temper's two-copies sentence (cap 4, `temperCopies`). */
 const temperCopiesWords = (t: CourseTuning): string => (t.temperCopies === "add" ? "Every Temper standing lifts, and their lifts add up." : "Two Tempers do not add up.");
 
+/** The starter's tier as the content states it (content/index.ts `starterTier`: stone), for the rules' words. */
+const STARTER_TIER = 1;
+
 /** Rule course.temper-row, by where Temper stands (B1), what it lifts in the Work it is set (`temperSet`) and its copies. */
 function temperRule(t: CourseTuning): string {
   const steps = `${temperTiers(t, 1, false)}, ${temperTiers(t, 2, false)} and ${temperTiers(t, 3, false)} for one to three`;
   // A3 r1 (S15, the referee's finding 2): Hone, Keld's Mark and Keld's Heirloom make an edge worked by their own words.
-  const worked = `A worked edge is one of bluesilver or better${TEMPER_BESIDE ? "" : ", or one a card's words say is worked"}, and one laid on the seam's face to dig counts.`;
+  // The integrator (2026-12-12): every way the Work reads a worked edge, by the pack's own names (ops/edges.ts).
+  const worked = TEMPER_BESIDE ? "A worked edge is one of bluesilver or better, and one laid on the seam's face to dig counts." : `${workedRuleWords(t, STARTER_TIER)}. One laid on the seam's face to dig counts.`;
   const end = `${temperCopiesWords(t)} It rings as it is laid and in each Work it lifts an edge.`;
   if (TEMPER_BESIDE) {
     const set = t.temperSet === "fewer" ? `In the Work it is laid it lifts only the edges to its right, one step fewer: ${temperTiers(t, 2, true)} for two, ${temperTiers(t, 3, true)} for three.` : t.temperSet === "waits" ? "In the Work it is laid it lifts nothing." : "In the Work it is laid it lifts only the edges to its right, as much as later.";
@@ -578,7 +588,7 @@ export const course: Mechanic = {
       const c = st(s);
       const t = courseTuning(es.game);
       if (c.rime.n > 0 && es.enc.turn > c.rime.until) c.rime = { n: 0, until: 0 };
-      // The row's marks (Salt the Blocks, Get Behind the Wall, Dig In) hold until Wren's next turn starts.
+      // The row's marks (Sand the Blocks, Get Behind the Wall, Dig In) hold until Wren's next turn starts.
       rowTurnStart(c);
       shy(es, c, t);
       ravenous(es, c, t);
@@ -589,7 +599,8 @@ export const course: Mechanic = {
       const c = st(s);
       const row = rowOf(end.payload);
       if (row === null) throw new Error(`course: "${end.payload}" is not a row`);
-      const r = workRules(es.game, c.place);
+      // A3 r1 P-keepsakes: the Work reads the keepsakes held through its rules and each card's data.
+      const r = withHeld(workRules(es.game, c.place), es.run.relics);
       // A light set down falls on the foes as it is built, before the cards to its right fire (rule light.fell-shy): a
       // night thing in the dark then shies, though the front foe falls later in the same Work (T5 r1 finding F4).
       const port = coursePort(es);
@@ -597,7 +608,7 @@ export const course: Mechanic = {
         port.built(card);
         shy(es, c, r.t);
       };
-      const laid = laidCards(es, row, r.t);
+      const laid = keptRow(es.run.relics, laidCards(es, row, r.t));
       work(c, laid, { ...port, built }, r);
       // Keepsake point `workEnd`: the rings the keepsakes make once the Work is done (Ever-Lit Stone, Stone Annex, ...).
       atPoint("workEnd", { es, c, n: 0, row: laid });
@@ -648,7 +659,8 @@ export const course: Mechanic = {
   },
   intentHidden: (es, s, enemy) => {
     const c = st(s);
-    if (lit(c, dataFn(es.game))) return false;
+    // A3 r1 S39: once Night Eyes has fired, no foe's move is hidden for the rest of the fight.
+    if (lit(c, dataFn(es.game)) || revealed(c)) return false;
     const hidden = c.place === "hall" || (c.place === "fell" && courseTuning(es.game).fellDark !== "none" && enemy !== frontOf(es));
     // Keepsake point `reveal` (Pocket Mirror): a hidden move, `block` the foe's uid, shows when the point gives back 1.
     return hidden && atPoint("reveal", { es, c, n: 0, block: enemy }) === 0;

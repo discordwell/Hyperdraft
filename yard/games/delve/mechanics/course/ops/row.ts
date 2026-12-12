@@ -7,7 +7,7 @@
 //   - The after-Work step. Long Shift's second fire, the card Wheelbarrow sends back and the cards Set Aside keeps all
 //     happen once the Work is done. The Work calls `againAfterWork` when `WorkScratch.again` is set, so each of those ops
 //     sets it and notes what it wants in `AFTER`, keyed by the Work's scratch; Long Shift's fire is one of them.
-//   - `RowMarks` on the course's fight state (types.ts `CourseState` has no field for them yet): Salt the Blocks'
+//   - `RowMarks` on the course's fight state (types.ts `CourseState` has no field for them yet): Sand the Blocks'
 //     `salted`, Get Behind the Wall's `reach` and Dig In's `guard`, each until the next turn starts. The course reads
 //     them where the foes act (index.ts `rime`, `beforeBlock`) and clears them as Wren's turn starts (`rowTurnStart`).
 //   - `free` on the course's run state (forge.ts `ForgeRun`, part P-rules's): Keld's Commission's free raises, written
@@ -37,7 +37,7 @@ type RowOp = "again" | "acrossGap" | "drawNext" | "drawPer" | "keep" | "returnNe
 
 /**
  * The marks the row's ops leave on the course's fight state, each until Wren's next turn starts (`rowTurnStart`):
- * `salted`, no block freezes (Salt the Blocks); `reach`, foes' hits that reach past walls meet them (Get Behind the
+ * `salted`, no block freezes (Sand the Blocks); `reach`, foes' hits that reach past walls meet them (Get Behind the
  * Wall); `guard`, Wren's Guard does not fall as her turn starts (Dig In; ask A3-guard-stays). Plain JSON in the save.
  */
 export type RowMarks = { readonly salted?: true; readonly reach?: true; readonly guard?: true };
@@ -56,7 +56,7 @@ export function rowTurnStart(c: CourseState): void {
   delete (c as Marked).row;
 }
 
-/** No block freezes now (Salt the Blocks): index.ts `rime` freezes nothing while it holds. */
+/** No block freezes now (Sand the Blocks): index.ts `rime` freezes nothing while it holds. */
 export const saltedNow = (c: CourseState): boolean => rowMarks(c).salted === true;
 
 /** A foe's hit that reaches past walls meets them now (Get Behind the Wall): index.ts `beforeBlock` reads it. */
@@ -272,7 +272,7 @@ export const ROW_OPS: Family<RowOp> = {
     () => "the farthest foe moves to the front",
   ),
 
-  // S40 Salt the Blocks: every frozen block thaws, and no block freezes before the next Work. A thaw alone was a card that
+  // S40 Sand the Blocks: every frozen block thaws, and no block freezes before the next Work. A thaw alone was a card that
   // did nothing: rime frozen for this turn is spent once this Work fires, and the Work is where a card fires, so the frost
   // it cleared would have cleared itself before it mattered again. The salt is what it buys: the foes' rime in the turn
   // after it freezes nothing (index.ts `rime` reads `saltedNow`).

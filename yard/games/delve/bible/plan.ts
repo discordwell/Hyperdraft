@@ -126,4 +126,19 @@ export const plan: Plan = {
   // The house's services (story 6.2): the bunk, Keld's forge, Tansy at the door, and one thing built on the house an act.
   hub: ["the bunk", "the forge", "Tansy at the door", "the thing built on the house"],
   promises: [...PROMISES],
+  // The integrator (A3 r1, 2026-12-12; the referee's finding 16): the decided cards and keepsakes held out of the pack
+  // until a harness ask lands, each with the ask; no player is offered one, so none fires. content.fire-census reads it.
+  unfired: {
+    delve_digin: "held out until ask A3-guard-stays: core drops Wren's Guard as her turn starts, before any module hook",
+    delve_counterweight: "held out until ask A3-block-strip: no core verb takes Guard off a unit",
+    delve_breakguard: "held out until ask A3-block-strip: no core verb takes Guard off a unit",
+    delve_hook: "held out until ask A3-move-foe: no core verb moves a foe in the line",
+    delve_stick: "held out until ask A1-bread: nothing in the run counts bread",
+    delve_luckystone: "held out until ask A3-run-keepsakes: no relic hook leans a card offer",
+    delve_ledger: "held out until ask A3-run-keepsakes: no relic hook prices the trader's removal",
+    delve_ration: "held out until ask A3-run-keepsakes: no relic hook sizes a rest",
+    delve_scale: "held out until ask A3-run-keepsakes: no relic hook prices the trader",
+    delve_tongs: "held out until ask A3-bench-keepsakes: no relic hook changes what Keld's bench gives",
+    delve_goodstone: "held out until ask A3-bench-keepsakes: no relic hook changes what Keld's bench gives",
+  },
 };

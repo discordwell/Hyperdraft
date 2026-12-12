@@ -259,7 +259,7 @@ describe("P-rules: the course reads the keepsakes and the row's marks where the 
     expect([reach(false), reach(true)]).toEqual([10, 7]);
   });
 
-  it("S40 (Salt the Blocks): while its mark holds, a foe's rime freezes nothing, and the mark is spent as Wren's turn starts", () => {
+  it("S40 (Sand the Blocks): while its mark holds, a foe's rime freezes nothing, and the mark is spent as Wren's turn starts", () => {
     const s = fightOf("thaw", ["brace", "brace"]);
     const rimed = (marked: boolean) =>
       edit(s, (es, c) => {

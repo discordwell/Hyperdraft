@@ -241,8 +241,8 @@ describe("the story on the map: scenes by row, the seams and the ending (story 6
     const text = renderObservation(observe(game, boardAt(7, 1, (map) => map.stops.find((x) => x.row === 0)!.id, 2)));
     expect(text).toMatch(/^Map \(7 rows/m);
     // A3 r1 (the pool's offers, synthesis 6): a harder fight offers a keepsake too (economy `eliteRelicOffer` 1).
-    expect(text).toMatch(/Ahead: .*Hard fight, \d+ gold, a relic, a card and \d+ bluesilver ore/);
-    // A3 r1: the pool holds keepsakes, so a relic is said where a stop pays one (the harder fight, the boss), and no lead.
+    expect(text).toMatch(/Ahead: .*Hard fight, \d+ gold, a keepsake, a card and \d+ bluesilver ore/);
+    // A3 r1: the pool holds keepsakes, said by the game's word where a stop pays one (the harder fight, the boss), and no lead.
     expect(text).not.toMatch(/Leads:/);
   });
 });

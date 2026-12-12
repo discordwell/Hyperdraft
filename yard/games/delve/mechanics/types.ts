@@ -186,7 +186,7 @@ export type PoolOp =
   // ---- statuses (family `status`, part P-quarry: S1 to S8) ----
   /** S1: `who` (or Wren, `self`) gains `stacks` of a status. Wedge, Adze, Sap, Find the Grain, Spit on Your Hands, Moonstone. */
   | { readonly op: "status"; readonly who: Who | "self"; readonly status: StatusWord; readonly stacks: Size }
-  /** S2: `who` gains `per` stacks for each of `count` (Bright as Noon by lights, Pen Them In by walls). */
+  /** S2: `who` gains `per` stacks for each of `count` (Bright as Day by lights, Pen Them In by walls). */
   | { readonly op: "statusPer"; readonly who: Who; readonly status: StatusWord; readonly count: Count; readonly per: Size }
   /** S3: the status does its damage now, as it would as its owner's turn starts, with the card as its source (Split the Stone). */
   | { readonly op: "tick"; readonly who: Who; readonly status: StatusWord }
@@ -280,7 +280,7 @@ export type PoolOp =
   | { readonly op: "hits"; readonly who: Who; readonly size: Size; readonly times: number | Size }
   /** S39: the farthest foe moves to the front (Hook; ask A3-move-foe). */
   | { readonly op: "pull"; readonly who: "farthest" }
-  /** S40: every frozen block thaws now (Salt the Blocks). */
+  /** S40: every frozen block thaws now (Sand the Blocks). */
   | { readonly op: "thaw" }
   /** S41: Wren's Guard stays to her next turn (Dig In). */
   | { readonly op: "guardStays" }
@@ -618,6 +618,11 @@ export type BasePort = {
   readonly fired: (at: number, card: number, tier: number, times: number) => void;
   /** The fight has ended (every foe down): the Work stops. */
   readonly over: () => boolean;
+  /**
+   * What a hit must deal to fell the foe now: its health and its Guard (S38, a hit's overflow; A3 r1 the integrator). A
+   * port without it carries no hit on.
+   */
+  readonly toFell?: (foe: FoeRef) => number;
 };
 
 /** What a course event is about, for its words: a card (a uid) and the block it is in (from 0), or a foe. */

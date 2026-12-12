@@ -147,7 +147,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     worth: (op, _n, thing, r) => stacksWorth(op.status, sizeAt(r.t, op.stacks, thing.tier), op.who === "self" ? 1 : foesNamed(op.who, r), op.who === "self", r),
     scales: () => [],
   },
-  // S2 (Pen Them In by the walls, Bright as Noon by the lights): its size for each of its count, as the Work counts it.
+  // S2 (Pen Them In by the walls, Bright as Day by the lights): its size for each of its count, as the Work counts it.
   statusPer: {
     part: "P-quarry",
     fields: { who: is.who, status: is.status, count: is.counted, per: is.size },

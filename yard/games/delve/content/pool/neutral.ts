@@ -46,7 +46,7 @@ export const NEUTRAL_KINDS = {
   spit: { name: "Spit on Your Hands", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "status", who: "self", status: "rise", stacks: s(1) }] } },
   hail: { name: "Hail of Stones", width: 1, type: "attack", rarity: "uncommon", course: { kind: "move", ops: [{ op: "hits", who: "front", size: s(1), times: 2 }] } },
   getbehind: { name: "Get Behind the Wall", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "reachToWalls" }] } },
-  salt: { name: "Salt the Blocks", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "thaw" }] } },
+  salt: { name: "Sand the Blocks", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "thaw" }] } },
   peg: { name: "Take Down a Peg", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "strip", who: "front", what: "rise" }] } },
   sap: { name: "Sap", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", ops: [{ op: "status", who: "front", status: "undermined", stacks: s(0, 3) }] } },
   findgrain: { name: "Find the Grain", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", ops: [{ op: "status", who: "every", status: "undermined", stacks: s(0, 1) }] } },

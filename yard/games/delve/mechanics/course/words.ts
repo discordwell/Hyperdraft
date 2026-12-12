@@ -275,7 +275,7 @@ function wallText(wall: WallData, tier: number, t: CourseTuning, counted: boolea
  * of the rest"). T4 round 4 (asks T7-spike-words, T7-wall-mend-words): a spike says what it does each time it fires,
  * never "its number"; a wall gains its mend each time it fires after it is built, in the same Work too.
  */
-export function courseText(data: CourseCardData, tier: number, t: CourseTuning, edges = "card that hits", starter: Tier = STONE, noise: NoiseWords = ONE_NOISE): string {
+export function courseText(data: CourseCardData, tier: number, t: CourseTuning, edges = "card that hits", starter: Tier = STONE, noise: NoiseWords = ONE_NOISE, name?: string): string {
   const parts: string[] = [];
   const spike = data.kind === "spike";
   const beside = goesBeside(data, t);
@@ -300,7 +300,7 @@ export function courseText(data: CourseCardData, tier: number, t: CourseTuning, 
   // A3 r1: the pool's card fields (types.ts `CourseCardData`; each read by its family) say what they do, so no card's
   // words leave out what the Work does with it (L52): Heaped Cairn's count, Set the Foot's footing, Glowworm Jar's draw
   // as it is built, Keld's Heirloom's metal and its rise at the forge.
-  parts.push(...fieldText(data, tier, t, say));
+  parts.push(...fieldText(data, tier, t, say, name));
   // A spike that grows and says no hit of its own (no pack card does): its number, plainly.
   if (spike && say.grows > 0 && !data.ops.some((o) => o.op === "hitPer" && o.count === "own")) parts.push(`It grows by ${say.grows} each time it fires, with no limit`);
   // Ask T7-dig-words: the condition, from the tuning's `digReach` (rule course.face), in the words the face's mark says
@@ -320,10 +320,12 @@ export function courseText(data: CourseCardData, tier: number, t: CourseTuning, 
  * The words of a card's pool fields (A3 r1; types.ts `CourseCardData`): what each makes the Work do with the card, one
  * sentence each, after its ops.
  */
-function fieldText(data: CourseCardData, tier: number, t: CourseTuning, say: Say): string[] {
+function fieldText(data: CourseCardData, tier: number, t: CourseTuning, say: Say, name?: string): string[] {
   const out: string[] = [];
-  // S10: it counts as this many of its kind while it stands.
+  // S10: it counts as this many of its kind while it stands. A thing that is no wall and not the kind's own card says it
+  // counts as one (the integrator, joining P-counts's `fieldWords`: Waymark, Standing Stone and Guide Stone are Cairns).
   if (data.feeds !== undefined && data.feedsAs !== undefined && data.feedsAs !== 1) out.push(`It counts as ${numberWord(data.feedsAs)} ${FED_WORDS[data.feeds][1]}`);
+  else if (data.feeds !== undefined && data.wall === undefined && name !== undefined && name !== FED_WORDS[data.feeds][0]) out.push(`It counts as a ${FED_WORDS[data.feeds][0]}`);
   // S14: a move that counts as one of its kind standing, for the Work it is laid in (to the cards on its right).
   if (data.footing !== undefined) out.push(`For this Work it counts as a ${FED_WORDS[data.footing][0]} standing to the cards on its right`);
   // S34: ops that fire once, as the thing is built.
@@ -358,7 +360,7 @@ export function cardText(game: Game, card: CardDef, tier: number): string | null
   const data = cardData(game, card.id);
   if (data === null) return null;
   const t = courseTuning(game);
-  return `${courseText(data, tier, t, edgeNames(game), starterTier(game), noiseWords(game))}${unseenKind(game, data)} Width ${cardWidth(card, data, t)}.`;
+  return `${courseText(data, tier, t, edgeNames(game), starterTier(game), noiseWords(game), card.name)}${unseenKind(game, data)} Width ${cardWidth(card, data, t)}.`;
 }
 
 /**

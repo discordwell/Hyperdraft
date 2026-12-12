@@ -3,7 +3,7 @@
 // (2026-12-12); P-lamplight built them in mechanics/course/ops/lights.ts and content/pool/lamplight.ts.
 //
 // The cards' tests read ops other families build: Light the Room's `tierPer`, the `light` count and Mirror Stone's
-// `countDouble` (P-counts), Moonstone's and Bright as Noon's statuses (P-quarry), Glowworm Jar's draw (P-neutral). Each
+// `countDouble` (P-counts), Moonstone's and Bright as Day's statuses (P-quarry), Glowworm Jar's draw (P-neutral). Each
 // says which, so a red one names the family it waits on until the integrator joins the pool. Their numbers are the
 // decided pool's (synthesis 8.4, 10.1): Light the Room lifts rise(L - 1) tiers, L the other lights, "five other lights:
 // 10 tiers"; Mirror Stone doubles every light, Light the Room's own count among them, and a second doubles again (R3:
@@ -141,7 +141,7 @@ describe("P-lamplight: the lamplight road's cards", () => {
     expect(callsOf(cast.f.calls, "hit").map((h) => [h.foe, h.amount])).toEqual([[100, 2 * M()], [101, 2 * M()]]);
   });
 
-  it("Bright as Noon blinds every foe 1 for each light (P-quarry's statusPer)", () => {
+  it("Bright as Day blinds every foe 1 for each light (P-quarry's statusPer)", () => {
     const { f } = workOnce([lay(1, "noon", 0)], { place: "hall", course: hall(lampsBeside(2)), foes: [{}, {}] });
     expect(callsOf(f.calls, "pool").filter((c) => c.verb === "status").map((c) => c.args.slice(0, 3))).toEqual([[100, "blinded", 2], [101, "blinded", 2]]);
   });
@@ -191,7 +191,8 @@ describe("P-lamplight: the lamplight road's cards", () => {
     const stays = (["niche"] as const).map(opening);
     const leaves = (["lamp", "glowworm"] as const).map(opening);
     for (const s of stays) for (const l of leaves) expect([s, l, s === l]).toEqual([s, l, false]);
-    expect(courseText(KINDS.lamp.course, 1, t)).toContain("leaves its block");
+    // The integrator (2026-12-12): "Leaves its block" is a keyword now (P-roads, LN159), so it opens its sentence.
+    expect(courseText(KINDS.lamp.course, 1, t)).toMatch(/leaves its block/i);
     expect(courseText(KINDS.niche.course, 1, t)).toContain("Stays on its block");
   });
 });

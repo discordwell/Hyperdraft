@@ -112,6 +112,11 @@ export function coursePort(es: EncSim): WorkPort {
         { card: card as CardUid, block: at },
       ),
     over: () => es.enc.outcome !== null,
+    // A3 r1 S38: what fells a foe now, its health and its Guard (a hit's overflow carries what passes it).
+    toFell: (foe) => {
+      const e = enemyByUid(es, foe as EnemyUid);
+      return e === null ? 0 : e.hp + e.block;
+    },
     // A3 r1: the pool's verbs, each family's slice over core (ops/index.ts `poolPort`).
     ...poolPort(es),
   };

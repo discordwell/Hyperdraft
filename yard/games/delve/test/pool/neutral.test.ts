@@ -61,7 +61,7 @@ describe("P-neutral: the row's and the run's ops (synthesis 12.2)", () => {
     expect([verbs(f, "pull"), hitsBy(f.calls, 2).length, callsOf(f.calls, "hit")[0]?.foe]).toEqual([[[102]], 1, 102]);
   });
 
-  it("S40 thaw: Salt the Blocks thaws every frozen block", () => {
+  it("S40 thaw: Sand the Blocks thaws every frozen block", () => {
     const { c, f } = workOnce([laid(1, move("salt", { op: "thaw" }), 0)], { course: { rime: { n: 2, until: 99 } } });
     expect([c.rime.n, eventsOf(f.calls, "thawed")]).toEqual([0, [2]]);
   });
@@ -143,7 +143,7 @@ describe("P-neutral: what each op does at its edges", () => {
     expect([twice.c.extra ?? 0, none.c.extra ?? 0]).toEqual([2, 0]);
   });
 
-  it("Salt the Blocks leaves its mark on the course until Wren's next turn, whether or not anything was frozen", () => {
+  it("Sand the Blocks leaves its mark on the course until Wren's next turn, whether or not anything was frozen", () => {
     const { c } = workOnce([laid(1, move("salt", { op: "thaw" }), 0)]);
     const marked = saltedNow(c);
     rowTurnStart(c);
@@ -272,10 +272,10 @@ describe("P-neutral: the real port's row and run verbs (over core)", () => {
 
 // ---- the course reads the row's marks where the foes act (mechanics/course/index.ts, part P-rules's) -----------------
 //
-// They hold two cards' words true through the course module as a whole: Salt the Blocks and Get Behind the Wall.
+// They hold two cards' words true through the course module as a whole: Sand the Blocks and Get Behind the Wall.
 
 describe("P-neutral: the course reads the row's marks where the foes act", () => {
-  it("Salt the Blocks: the foes' rime in the turn after it freezes no block (index.ts `rime` reads saltedNow; the regression for a thaw that did nothing)", () => {
+  it("Sand the Blocks: the foes' rime in the turn after it freezes no block (index.ts `rime` reads saltedNow; the regression for a thaw that did nothing)", () => {
     const s = dealt("thaw", ["salt", ...FILL], ["salt"]);
     const salt = inHand(s, "salt")[0]!;
     const salted = work(s, `${salt}@0`).state;
