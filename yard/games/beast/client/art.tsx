@@ -831,7 +831,10 @@ export const art: ArtTable = {
   },
 };
 
+import { Theatre } from "./skin/theatre.tsx";
+
 export const stage: StageTable = {
+  renderer: Theatre,
   poses: posesOf,
   // A blow flashes toward paper; a caught thing sits in its cage, and the Beast sulks, for the rest of the fight.
   looks: () => ({ hit: "flash", defeat: "stays" }),

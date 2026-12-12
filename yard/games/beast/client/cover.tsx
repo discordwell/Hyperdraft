@@ -16,6 +16,8 @@ import { SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { CHALK, DiscFace } from "./pen.tsx";
 import type { Shape } from "./shape.tsx";
 import { ART, HERO_ART } from "./shape.tsx";
+import { Broadcast } from "./skin/theatre.tsx";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 
 /**
  * Each control's tooltip, as the shell's title page says them (B5.4-tip-every-control, LN160). Regression
@@ -59,6 +61,7 @@ export function Cover(props: ViewProps<Shape>) {
         <div style={{ position: "absolute", left: Math.round(centre - boxW / 2), top: Math.round(H * FEET) - him, width: boxW, height: him }}>
           <Art artKey={`char/${HERO_ART}/idle`} w={boxW} h={him} fit="contain" style={{ objectPosition: "bottom" }} />
         </div>
+        <Broadcast still={levelOf(snap.shell.settings.motion) === "off"} />
       </div>
       <div data-region="cover" className="col" style={{ position: "absolute", left: edge, bottom: Math.round(H * 0.06), width: cardW, gap: 10, padding: "18px 22px", boxSizing: "border-box", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke) solid var(--plate-frame)", borderRadius: "var(--radius)" }}>
         {/* On one line: the display face's capitals run about 0.6 of their size wide. */}

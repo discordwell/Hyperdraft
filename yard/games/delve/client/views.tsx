@@ -16,6 +16,8 @@ import type { CardFaceView, CardView, HubView, Observation, RelicId } from "../.
 import type { ActionKey, Legal, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { SCENE_OVER, saysAttrs } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { Title } from "../../../packages/shell/src/app/Title.tsx";
+import { Descent, mineStyle } from "./skin/theatre.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
@@ -874,6 +876,12 @@ export function route(m: Model): Route {
 }
 
 export const views: Views<Shape> = {
+  title: ({ model }) => <div className="mine-title">
+    <style>{mineStyle}</style>
+    <Descent still={levelOf(model.shell.settings.motion) === "off"} />
+    <div className="veil" />
+    <div style={{ position:"absolute", inset:"0 50% 0 0" }}><Title /></div>
+  </div>,
   run: Run,
   layer: layerOf,
   fight: Fight,

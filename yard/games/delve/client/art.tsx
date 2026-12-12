@@ -644,7 +644,10 @@ const POSES = ["idle", "attack", "contact", "hit", "recover", "defeat"] as const
 /** How each kin goes down once it is in its defeat pose: a stone thing back to stone, everything else fades. */
 const DEFEAT: { readonly [K in Kin]: DefeatLook } = { stone: "stone", person: "fade", beast: "fade" };
 
+import { Theatre } from "./skin/theatre.tsx";
+
 export const stage: StageTable = {
+  renderer: Theatre,
   // Every pose the style built for the figure, idle first; a stand-in leans its one drawing as idle, attack and hit.
   poses: (key) => (figureUrl(key, "idle") === null ? ["idle", "attack", "hit"] : POSES.filter((p) => figureUrl(key, p) !== null)),
   // A struck figure flashes toward the skin's pale rime, never red (packet section 7).
