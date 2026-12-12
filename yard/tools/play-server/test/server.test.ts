@@ -12,7 +12,7 @@ import type { RunLogChunk } from "../../../packages/protocol/src/index.ts";
 import { RunRecorder, parseRunLog, readRunLog, replayRunLog } from "../../../packages/protocol/src/index.ts";
 import { MAX_BODY } from "../handler.ts";
 import { banner, copyGameOf, gameOfDir, playGameOf, playPage, startPlayServer, straightIn } from "../serve.ts";
-import { moduleGraph } from "../../../harness/run/play-copy.ts";
+import { moduleGraph } from "../../../harness/run/modules.ts";
 
 const site = mkdtempSync(join(tmpdir(), "yard-play-site-"));
 const logs = mkdtempSync(join(tmpdir(), "yard-play-logs-"));
