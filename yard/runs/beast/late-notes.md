@@ -452,3 +452,130 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: For the premise round and what follows it. (1) Three asks of this stage are answered on the trunk (the commit after d3f07ef7e): T7-keep-answer (a card def may say kept: true and the shop never takes it out; mark Duck kept in the game's card defs, say on the shop page why Duck is not on the take-out list, and hold it with a test that plays to a shop), T7-tip-orphan and T7-record-progress (the shell's; read pnpm gfx:input's recorded-run spec again once the lane holds the trunk). (2) The band art.screens: four rounds have named one cause (the cage bars drawn on caged figures, the plates and the ground lift the figure band over the accepted screens' line) and none has moved it. The assumption worth writing down and testing is that the accepted line, read off screens with no cage drawn, is the right line for this game's fight screens, whose subject is cages; a cheap probe is the same five screens composed with the cage bars and plates off, read by the same check. Where they then read inside the line, the fault is in what the line was read from, and the mend is the style's accepted screens recorded with caged figures (LN29), or an ask to the harness on how the band reads a game's own overlay, with the numbers. This adds to the round's work; every other finding of the round is still the round's.
 - placed: T7
+
+## LN170
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: The third game's mechanics, as its preview builds play, feel janky to the owner.
+- quote: I do feel like the mechanics for the beast run feels a little bit janked.
+- mark: verdict, kept
+- placed: T7
+
+## LN171
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: After playing it, a player can say what the tally on the pen's door (the days) does and why they would want it higher; as built he cannot.
+- quote: I still don't understand what the tallies do.
+- mark: complaint, kept
+- placed: T7
+
+## LN181
+
+- at: 2026-12-12T17:21:52.319Z
+- by: maintainer
+- rule: Fix the instance the owner named: The days on the door, the card Tally, the hundred days (from LN171).
+- placed: T7
+
+## LN172
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: Every count a fight keeps on the screen is one a person can explain after a run (what raises it, and what it does for them), and a count a first-time player cannot explain after playing is a fault of the mechanic or of its page.
+- quote: I still don't understand what the tallies do.
+- mark: guideline, loose
+- placed: T3
+
+## LN173
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: The pot asks a decision of its own; as built it plays as a second kind of bars.
+- quote: Pot, it feels like it's basically just bars, but a slightly different version.
+- mark: complaint, kept
+- placed: T7
+
+## LN182
+
+- at: 2026-12-12T17:21:52.319Z
+- by: maintainer
+- rule: Fix the instance the owner named: The pot beside the bars (from LN173).
+- placed: T7
+
+## LN174
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: Two counts of one mechanic ask different decisions of the player, and one that does another's job under a new name is given a job of its own or taken out.
+- quote: Pot, it feels like it's basically just bars, but a slightly different version.
+- mark: guideline, loose
+- placed: T3
+
+## LN175
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: Hype is understood as built.
+- quote: The hype, I do understand
+- mark: verdict, kept
+- placed: T7
+
+## LN176
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: The third game's mechanic gets more cards and more depth: more cards that act on the pen, the bars, Fright, Hype and what the pot and the tally become.
+- quote: really I think the problem is the mechanics kind of need more cards and more depth.
+- mark: complaint, kept
+- placed: A3
+
+## LN183
+
+- at: 2026-12-12T17:21:52.319Z
+- by: maintainer
+- rule: Fix the instance the owner named: The third game's mechanic gets more cards and more depth: more cards that act on the pen, the bars, Fright, Hype and what the pot and the tally become. (from LN176).
+- placed: A3
+
+## LN177
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: A game's core mechanics are what a large share of its cards and relics act on, read or pay off, about the share the reference game gives a character's core mechanics (in Slay the Spire, the Silent's poison and shivs and the Ironclad's exhaust), and the pool stage counts that share for each core mechanic against the reference's, counted from the reference itself.
+- quote: A lot of things have to interact with the mechanic for them to be interesting. Look at the Silent. Look at how many cards involve poison interactions. How many relics involve poison interactions? Same for Shivs. Those are her two core mechanics. Look at ratios. Same for Ironclad and Exhaust. This is Slay This Fire.
+- mark: philosophy, kept
+- placed: T1
+
+## LN178
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: Count, from Slay the Spire itself, how many of the Silent's cards and relics involve poison and how many involve shivs, and how many of the Ironclad's involve exhaust, each as a share of that character's pool, and carry the numbers to every game's pool stage.
+- quote: Look at how many cards involve poison interactions. How many relics involve poison interactions? Same for Shivs. ... Look at ratios. Same for Ironclad and Exhaust.
+- mark: direction, kept
+- placed: T1
+
+## LN179
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: Holding things in the pen with the door unshut is not a safe place to wait: as built, a thing in the pen does not attack, so bars and a little Block let the player take as long as they like, and that line wins without a hard choice.
+- quote: Also I went with the strategy of playing super defensive, just focusing on bars, because a dude who's in the cage, even when I haven't shut the cage yet, he's not attacking me. / And really as long as I can build up enough bars and I can defend a little bit, I can take my time scaring them properly.
+- mark: complaint, kept
+- placed: T7
+
+## LN184
+
+- at: 2026-12-12T17:21:52.319Z
+- by: maintainer
+- rule: Fix the instance the owner named: His runs on the preview builds: bars first, a little Block, the door held (from LN179).
+- placed: T7
+
+## LN180
+
+- at: 2026-12-12T17:21:52.319Z
+- by: owner
+- rule: No line of play lets the player wait in safety: a state that stops the enemies' threat without ending the fight costs more the longer it is held, and the harness's players look for the safest slow line of every game and report what it wins and what it risks.
+- quote: as long as I can build up enough bars and I can defend a little bit, I can take my time scaring them properly.
+- mark: guideline, loose
+- placed: T3

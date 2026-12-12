@@ -1838,6 +1838,68 @@ where a person does it on the first turn, so the harness is asked for a
 measuring player that plays as a first-time person does and for recorded
 runs that stop inside a fight to be played on.
 
+### 5.33 The owner plays the third game's previews: thin mechanics, and a safe place to wait (2026-12-12)
+
+He played two preview builds of the third game's slice (rounds 6 and 7,
+runs `r-edae975c` and `r-59205152` in `yard/playtests/runlogs/`), ahead of
+its first stop, and said:
+
+> I do feel like the mechanics for the beast run feels a little bit janked.
+>
+> I still don't understand what the tallies do. Pot, it feels like it's
+> basically just bars, but a slightly different version. The hype, I do
+> understand but really I think the problem is the mechanics kind of need
+> more cards and more depth.
+>
+> A lot of things have to interact with the mechanic for them to be
+> interesting. Look at the Silent. Look at how many cards involve poison
+> interactions. How many relics involve poison interactions? Same for Shivs.
+> Those are her two core mechanics. Look at ratios. Same for Ironclad and
+> Exhaust. This is Slay This Fire.
+>
+> Also I went with the strategy of playing super defensive, just focusing on
+> bars, because a dude who's in the cage, even when I haven't shut the cage
+> yet, he's not attacking me.
+
+And a few minutes later:
+
+> And really as long as I can build up enough bars and I can defend a little
+> bit, I can take my time scaring them properly.
+
+The maintainer's reading (the third game's rows LN170 to LN180; "Slay This
+Fire" is Slay the Spire, by dictation; "tallies" is read as the days chalked
+on the pen's door):
+
+- **The tally is not understood** (a complaint). After several fights he
+  cannot say what the days on the door do. For every game: every count a
+  fight keeps on the screen is one a person can explain after a run.
+- **The pot plays as bars** (a complaint). In the rules as built, what a
+  thing takes of the prize it does not push the bars with, so the pot does
+  the bars' job. For every game: two counts of one mechanic ask different
+  decisions, and one that does another's job is given its own or taken out.
+- **Hype is understood** (a verdict).
+- **The mechanic is thin** (a complaint, and a design philosophy for every
+  game): a core mechanic is what a large share of the cards and relics act
+  on, at about the share Slay the Spire gives the Silent's poison and shivs
+  and the Ironclad's exhaust. "Look at ratios" is a direction: the shares
+  are counted from that game's own lists
+  (`docs/yard/research/reference-mechanic-share.md`), and a pool is held to
+  the count.
+- **There is a safe place to wait** (a complaint). A thing behind a held
+  door loses its move, so enough bars and a little Block let the player take
+  as long as they like. For every game: no line of play lets the player wait
+  in safety; a state that stops the enemies' threat without ending the fight
+  costs more the longer it is held, and the harness's players look for the
+  safest slow line and report it.
+
+What the maintainer did with it: the rows are told to the third game's
+rules, pilot, pool and foes stages (A1 to A4), which come after its first
+stop, and to the mechanic and first-tuning stages of every later game; the
+reference's shares are being counted by two independent counts and a referee,
+then the same count on the three games' pools. The harness offered to send
+the third game back to its research and mechanic stages; that is the owner's
+to say, and it was not done.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
