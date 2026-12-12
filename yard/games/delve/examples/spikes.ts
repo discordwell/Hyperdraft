@@ -1,7 +1,7 @@
 // The spikes', the roads' and the light's examples (unit examples-spikes, A1). Owed, by id: spike-grows (played twice:
 // the second Work's number beside the first's), drive-home, count-rises (each road's count with one of its kind, then
 // two, the second beside what the first arranged), fold-strike, fold-two, temper-row, temper-set, temper-forecast,
-// light-room, lode-ore, unlit-strike, shy-once, shy-lit-already, ravenous, hall-dark, moves-order. Which rule each plays
+// light-room, lode-ore, unlit-strike, shy-once, shy-lit-already, ravenous, hall-dark, moves-order, moves-skip. Which rule each plays
 // is bible/rules.json's.
 //
 // Every number below is what the pack's own cards and foes give through the real `step` (a stone card's size is 5, a
@@ -530,6 +530,29 @@ const MOVES_ORDER: ModuleExample = {
   ],
 };
 
+// light.order, promise 27, its last clause: a foe that loses a move skips it, and its order runs on from the move after.
+// The Bear repeats Maul, Swipe and Roar. False Dawn makes it lose the Maul it shows; it makes no move in the foes' turn,
+// and its next move is Swipe, not the Maul it lost.
+const MOVES_SKIP: ModuleExample = {
+  id: "moves-skip",
+  title: "A foe that loses a move skips it and goes on in order: the Bear loses its Maul to False Dawn and next makes its Swipe",
+  teaches: [],
+  setup: {
+    ...base,
+    case: fightId(4),
+    deck: [card("Dawn", "pail"), ...braces(5)],
+    shuffles: [["Dawn", "BraceA", "BraceB", "BraceC", "BraceD", "BraceE"], ["BraceA", "BraceB", "BraceC", "BraceD", "BraceE"]],
+    picks: [],
+    enemies: { B: 1 },
+  },
+  script: [
+    { expect: [{ check: "intent", actor: "B", is: "Maul 17" }] },
+    { act: { do: "endTurn", payload: "{Dawn}@0" } },
+    { afterEnemyTurn: [{ check: "hp", is: 70 }] },
+    { expect: [{ check: "intent", actor: "B", is: "Swipe 9x2" }] },
+  ],
+};
+
 export const SPIKE_EXAMPLES: readonly ModuleExample[] = [
   SPIKE_GROWS,
   DRIVE_HOME,
@@ -547,4 +570,5 @@ export const SPIKE_EXAMPLES: readonly ModuleExample[] = [
   RAVENOUS,
   HALL_DARK,
   MOVES_ORDER,
+  MOVES_SKIP,
 ];

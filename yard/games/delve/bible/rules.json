@@ -233,7 +233,8 @@
       "text": "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. A foe that loses a move skips it, and its order runs on from the move after.",
       "kind": "exact",
       "examples": [
-        "moves-order"
+        "moves-order",
+        "moves-skip"
       ]
     },
     {
@@ -604,7 +605,8 @@
         "light.order"
       ],
       "examples": [
-        "moves-order"
+        "moves-order",
+        "moves-skip"
       ]
     },
     {
