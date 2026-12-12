@@ -330,6 +330,19 @@ export function noteExcuses(what: string, notes: readonly string[]): string[] {
   return [...out];
 }
 
+/**
+ * The gate checks an open item says are failing: a check's id and, in the same sentence, that it fails, is red or blocks
+ * the gate. An item that only names a check ("screen.clipping passes and cannot see it") says no such thing.
+ */
+export function saysFailing(what: string, checks: readonly string[]): string[] {
+  const out = new Set<string>();
+  for (const sentence of what.split(/(?<=[.;!?])\s+/)) {
+    if (!/\b(?:fails|failed|failing|still fail|is red|reads red|blocks the gate)\b/i.test(sentence)) continue;
+    for (const id of checks) if (new RegExp(idPattern(id)).test(sentence)) out.add(id);
+  }
+  return [...out];
+}
+
 /** Where a gate sends the open items: `wrong` fails the round; the rest are mutually exclusive, worst first. */
 export type Placed = { readonly wrong: readonly string[]; readonly waiting: readonly OpenItem[]; readonly banded: readonly OpenItem[]; readonly settled: readonly OpenItem[]; readonly defects: readonly OpenItem[] };
 
@@ -345,6 +358,11 @@ export type Placed = { readonly wrong: readonly string[]; readonly waiting: read
  * - `settled`: its band is a band check that passed at this gate. The fixer named the band that failed at the gate before
  *   its round; the round's work, or the records this gate made again, brought it in. It opens no round and is not listed
  *   (HI check, 2026-12-09: it failed the round, so a band round that brought its band in opened a fix round on nothing).
+ *   So is an item with no band and no ask still open that says a gate check fails when every check it says so of passed
+ *   at this gate: what it reports is not there any more, whatever reason it gave for leaving it (the second
+ *   game's G2, 2026-12-12: its fixer left "screen.clipping fails at 2560x1440 ... It waits on the trunk's fit, which the
+ *   stage's end merges", the end merged the trunk, the check passed, and a look round was opened on the item's words;
+ *   the third game's slice met the same three times).
  * - `defects`: the lane's own, for a look round.
  * - `wrong`: an ask never filed, a band that is no band check at this stage, both on one item, or a late note given as
  *   the reason the finding was left (`noteExcuses`). The round fails.
@@ -354,23 +372,32 @@ export type Placed = { readonly wrong: readonly string[]; readonly waiting: read
  * pack as untrusted until the harness credits a module's damage to a card, the round's one such item failed the round,
  * and a fix round was opened on nothing a lane could fix).
  */
-export function placeOpen(items: readonly OpenItem[], filed: readonly { readonly id: string; readonly status: string }[], reading: Pick<Reading, "bands">, classes: Readonly<Record<string, string>>, notes: readonly string[] = []): Placed {
+export function placeOpen(items: readonly OpenItem[], filed: readonly { readonly id: string; readonly status: string }[], reading: Pick<Reading, "bands"> & Partial<Pick<Reading, "cells">>, classes: Readonly<Record<string, string>>, notes: readonly string[] = []): Placed {
   const status = new Map(filed.map((a) => [a.id, a.status]));
   const failing = new Set(reading.bands.map((b) => b.check));
+  const gates = (reading.cells ?? []).filter((c) => c.cls === "gate");
+  const passed = new Set(gates.filter((c) => c.state === "pass").map((c) => c.check));
+  /** The lane's own item whose whole report is a gate check failing, where each such check passed at this gate. */
+  const gone = (d: OpenItem): boolean => {
+    // An ask it waited on that is still open keeps it waiting; one never filed is wrong. Answered asks leave the check.
+    if (d.band !== null || d.worst >= BLOCKS_PLAY || d.asks.some((a) => !status.has(a) || status.get(a) === "open")) return false;
+    const said = saysFailing(d.what, gates.map((c) => c.check));
+    return said.length > 0 && said.every((c) => passed.has(c));
+  };
   /**
    * A band this gate could not read, or one it passed that the item says cannot see the defect, named beside the open
    * asks it waits on. A band that was read and failed is the band round's work, so asks beside it stay two defects.
    */
   const blindOnAsks = (d: OpenItem): boolean => d.band !== null && !failing.has(d.band) && d.asks.length > 0 && d.asks.every((a) => status.get(a) === "open");
   const sorted = [...items].sort((a, b) => b.worst - a.worst);
-  const wrong = sorted.flatMap((d) => [
+  const wrong = sorted.filter((d) => !gone(d)).flatMap((d) => [
     ...noteExcuses(d.what, notes).map((n) => `${d.what} (gives late note ${n} as its reason: a note adds work to a round and never excuses a finding, so take it)`),
     ...d.asks.filter((a) => !status.has(a)).map((a) => `${d.what} (names ask ${a}, which is not filed)`),
     ...(d.band !== null && classes[d.band] !== "band" ? [`${d.what} (names band ${d.band}, which is not a band check at this stage)`] : []),
     ...(d.band !== null && d.asks.length > 0 && !blindOnAsks(d) ? [`${d.what} (names both asks and a band: one defect an item)`] : []),
   ]);
   const waits = (d: OpenItem): boolean => d.worst < BLOCKS_PLAY && (blindOnAsks(d) || (d.band === null && d.asks.length > 0 && d.asks.every((a) => status.get(a) === "open")));
-  return { wrong, waiting: sorted.filter(waits), banded: sorted.filter((d) => d.band !== null && failing.has(d.band) && !waits(d)), settled: sorted.filter((d) => d.band !== null && !failing.has(d.band) && !waits(d)), defects: sorted.filter((d) => d.band === null && !waits(d)) };
+  return { wrong, waiting: sorted.filter(waits), banded: sorted.filter((d) => d.band !== null && failing.has(d.band) && !waits(d)), settled: sorted.filter((d) => gone(d) || (d.band !== null && !failing.has(d.band) && !waits(d))), defects: sorted.filter((d) => !gone(d) && (d.band === null && !waits(d))) };
 }
 
 /** The `ask` field: one id or a list, the ids split at commas or spaces. Nothing else is read for an id. */
@@ -1009,7 +1036,7 @@ export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<
   const placed = placeOpen(results.flatMap((x) => x.open), input.filed ?? [], reading, input.file?.classes ?? {}, input.notes ?? []);
   if (placed.wrong.length > 0) return fixLoop(s, tx, input, `open items name what is not there: ${placed.wrong.join("; ")}`);
   const { waiting, settled, defects } = placed;
-  if (settled.length > 0) tx.log("listed", `settled|${id}|r${r}`, { stage: id, round: r, settled: settled.map((d) => ({ what: d.what, band: d.band })), why: "its band passed at this gate" });
+  if (settled.length > 0) tx.log("listed", `settled|${id}|r${r}`, { stage: id, round: r, settled: settled.map((d) => ({ what: d.what, band: d.band })), why: "its band, or the gate check it says is failing, passed at this gate" });
   if (waiting.length > 0) {
     st.listed.defects = [...st.listed.defects.filter((x) => !/ \(waits on ask /.test(x)), ...waiting.map((d) => `${d.what} (waits on ask ${d.asks.join(", ")})`)];
     tx.log("listed", `listed|waiting|${id}|r${r}`, { stage: id, round: r, waiting: waiting.map((d) => ({ what: d.what, asks: d.asks })) });
