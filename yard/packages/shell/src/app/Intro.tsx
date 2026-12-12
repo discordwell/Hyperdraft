@@ -12,7 +12,7 @@ import { introLine, introScreens } from "../game.ts";
 import { Art } from "../ui/Art.tsx";
 import { TipButton } from "../ui/Button.tsx";
 import type { WindowAt } from "../ui/Frame.tsx";
-import { SceneWindow } from "../ui/Frame.tsx";
+import { SceneWindow, inWindow } from "../ui/Frame.tsx";
 
 /** A screen's picture's shape: the catalog's plate (tools/art/jobs.ts SIZE.plate, 1672 by 941), which `panel.<id>` finishes to. */
 const PICTURE_ASPECT = 1672 / 941;
@@ -97,9 +97,9 @@ export function IntroPanel(props: { readonly intro: Intro; readonly at: number; 
   );
   if (props.frame !== undefined && props.frame !== null)
     return (
-      <div data-region="intro" data-intro-screen={at + 1} data-intro-screens={screens.length} onClick={props.onGo} style={{ position: "absolute", inset: 0 }}>
+      <div data-region="intro" data-intro-screen={at + 1} data-intro-screens={screens.length} onClick={(e) => inWindow(e.target) && props.onGo()} style={{ position: "absolute", inset: 0 }}>
         {props.level !== "off" && <style>{KEYFRAMES}</style>}
-        <SceneWindow key={at} at={props.frame} picture={screen.picture} lines={screen.lines.map(introLine)} words="story" by={{ words: "screen", attrs: { "data-intro-by": "" } }} pictureRegion="intro-picture" style={IN_MS[props.level] > 0 ? { animation: `yard-intro-in ${IN_MS[props.level]}ms ease-out both` } : undefined}>
+        <SceneWindow key={at} at={props.frame} picture={screen.picture} lines={screen.lines.map(introLine)} rows={Math.max(...screens.map((s) => s.lines.length))} words="story" by={{ words: "screen", attrs: { "data-intro-by": "" } }} pictureRegion="intro-picture" style={IN_MS[props.level] > 0 ? { animation: `yard-intro-in ${IN_MS[props.level]}ms ease-out both` } : undefined}>
           <div className="row" style={{ alignSelf: "stretch", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
             {controls}
           </div>

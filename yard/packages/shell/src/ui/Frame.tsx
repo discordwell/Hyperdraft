@@ -38,6 +38,14 @@ export function windowClip(at: WindowAt, box: { readonly w: number; readonly h: 
   return `inset(${r.y}px ${box.w - r.x - r.w}px ${box.h - r.y - r.h}px ${r.x}px round ${at.radius}px)`;
 }
 
+/**
+ * Whether a press landed in the scene's window: only there does a press go on. Outside it the page's bar stands drawn as
+ * not live (theme/css.ts: the page under a scene is inert, its controls faded), and a press there turns no page unseen.
+ * Regression (ask T7-scene-click, the third game's slice, 2026-12-11): Settings pressed on the intro's first screen went
+ * to its second, and the deck pressed on a row's scene went to its next page.
+ */
+export const inWindow = (target: EventTarget | null): boolean => target instanceof Element && target.closest('[data-region="scene"]') !== null;
+
 /** One picture of a scene the run plays (page.ts `SCENE_OVER`): its art key (null: none) and the lines said over it. */
 export type ScenePicture = { readonly picture: string | null; readonly lines: readonly Said[] };
 
@@ -57,7 +65,7 @@ export function ScenePanel(props: { readonly at: WindowAt; readonly picture: Sce
   useEffect(() => go.current?.focus({ preventScroll: true }), [props.n]);
   const ms = SCENE_IN_MS[props.level];
   return (
-    <div data-region="scene-over" onClick={props.onGo} style={{ position: "absolute", inset: 0 }}>
+    <div data-region="scene-over" onClick={(e) => inWindow(e.target) && props.onGo()} style={{ position: "absolute", inset: 0 }}>
       {ms > 0 && <style>{SCENE_KEYFRAMES}</style>}
       <SceneWindow key={props.n} at={props.at} picture={props.picture.picture} lines={props.picture.lines} words="story" by={{ words: "screen" }} style={ms > 0 ? { animation: `yard-scene-in ${ms}ms ease-out both` } : undefined}>
         <div className="row" style={{ alignSelf: "stretch", justifyContent: props.of > 1 ? "space-between" : "flex-end", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
@@ -77,12 +85,21 @@ export function ScenePanel(props: { readonly at: WindowAt; readonly picture: Sce
   );
 }
 
+/** The lines' room a scene keeps on every page, in caption rows, so its picture stands still from page to page. */
+export const SCENE_ROWS = 2;
+
+/** The height of `rows` caption rows (Caption.tsx: a row at --fs-lg and 1.3, its padding, the gap between rows). */
+const rowsRoom = (rows: number): string => `calc(${rows} * (var(--fs-lg) * 1.3 + 6px) + ${Math.max(0, rows - 1) * 6}px)`;
+
 /**
  * A scene in the window: its picture filling the window above its lines, drawn as captions, and what goes on from it
  * (`children`) under them. `words`: a fight's lines are `line`, a scene's story words `story` (the intro's, which the
- * intro checks read). The picture's region is named for the checks that read it (`intro-picture` for the intro).
+ * intro checks read). The picture's region is named for the checks that read it (`intro-picture` for the intro). The
+ * lines keep the room of `rows` caption rows (at least SCENE_ROWS) on every page, so the picture's box is the same on a
+ * page of one line as on a page of two. Regression (ask T7-scene-steady, the third game's slice, 2026-12-11): the
+ * picture took what the lines left, and jumped as the player went on through a scene.
  */
-export function SceneWindow(props: { readonly at: WindowAt; readonly picture: string | null; readonly lines: readonly Said[]; readonly words: "line" | "story"; readonly by?: Parameters<typeof Captions>[0]["by"]; readonly pictureRegion?: string; readonly children?: ReactNode; readonly style?: CSSProperties | undefined }) {
+export function SceneWindow(props: { readonly at: WindowAt; readonly picture: string | null; readonly lines: readonly Said[]; readonly words: "line" | "story"; readonly by?: Parameters<typeof Captions>[0]["by"]; readonly pictureRegion?: string; readonly rows?: number; readonly children?: ReactNode; readonly style?: CSSProperties | undefined }) {
   const r = props.at.rect;
   return (
     <div
@@ -93,7 +110,9 @@ export function SceneWindow(props: { readonly at: WindowAt; readonly picture: st
         {props.picture !== null && <Art artKey={props.picture} w={Math.round(r.w)} h={Math.round(r.h * 0.75)} fit="cover" />}
       </div>
       <div className="col" style={{ flex: "none", alignItems: "center", gap: 10, padding: "12px 16px 14px" }}>
-        <Captions lines={props.lines} words={props.words} {...(props.by === undefined ? {} : { by: props.by })} />
+        <div data-scene-lines="" className="col" style={{ alignItems: "center", justifyContent: "center", alignSelf: "stretch", minHeight: rowsRoom(Math.max(SCENE_ROWS, props.rows ?? 0)) }}>
+          <Captions lines={props.lines} words={props.words} {...(props.by === undefined ? {} : { by: props.by })} />
+        </div>
         {props.children}
       </div>
     </div>
