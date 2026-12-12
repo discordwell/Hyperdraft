@@ -1,15 +1,24 @@
-// Delve's pages (packages/shell/src/game.ts `Views`): the run layer between fights (the act's layer dug down in the voxel
-// run's section, grid.tsx, with the forge beside it), the fight (fight.tsx, over the stage table.tsx stands), the reward
-// (a card for the deck or a relic, and the forge), the ending, and the deck drawer. The game has no days off
-// (BoardView.noDaysOff), so neither a rest nor a service page can open: `rest` is null and `services` empty. The run bar
-// (bar.tsx) is on every page. A card is drawn as the fight draws it (table.tsx `faceOf`: its width as blocks and its tier
-// on the face, its sentence a tooltip). Every legal action has one control on its page; one a page draws no part for is
-// a plain button with its name (`Leftover`).
+// Delve's pages (packages/shell/src/game.ts `Views`): the run layer between fights (the act's map over the voxel run's
+// section, grid.tsx, with the forge beside it), the fight (fight.tsx, over the stage table.tsx stands), the reward (a
+// card for the deck or a relic, and the forge; the run's first choice and the bench's are drawn on it too), a rest just
+// taken, the trader (the core's Fence), the ending, the deck drawers, and what the run plays over any page (an act's
+// seam, a row's scenes, a won run's ending) in the shell's scene panel. The run bar (bar.tsx) is on every page. A card
+// is drawn as the fight draws it (table.tsx `faceOf`: its width as blocks and its tier on the face, its sentence a
+// tooltip). Every legal action has one control on its page; one a page draws no part for is a plain button with its
+// name (`Leftover`).
+//
+// A1 r2 (2026-12-12, LN162): the run opens on the first morning's choice and travels the act's map, whose stops hold a
+// rest, Keld's bench and Tansy's trade beside the fights, and the story plays on it. How these pages look is G2's; they
+// are built from the shell's parts and say what the engine does.
 
 import type { CSSProperties, ReactNode } from "react";
 import type { CardFaceView, CardView, HubView, Observation, RelicId } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
+import { SCENE_OVER, saysAttrs } from "../../../packages/shell/src/page.ts";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
+import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -20,13 +29,14 @@ import { PLACE_NAMES } from "../content/fights.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
 import { OreCount, TopBar, metalInk, metalName } from "./bar.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
-import { COLS, HARDER, RunSection, Tag, layerOf, placeOfAct, sectionFit } from "./grid.tsx";
+import { ActMap, HARDER, RunSection, Tag, layerOf, placeOfAct, stopsOpen } from "./grid.tsx";
 import { RUN } from "./skin.tsx";
 import type { DelveObs, GlyphName, Model, Next, OrePay, Shape } from "./shape.tsx";
-import { CONTROL, ZONE, actWord } from "./shape.tsx";
+import { CONTROL, VALUE, ZONE, actWord } from "./shape.tsx";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { forgePrice } from "../mechanics/course/forge.ts";
 import { faceFor, faceOf, playedGame, sceneOf } from "./table.tsx";
+import { pictureOf } from "./slice.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -199,7 +209,7 @@ function RaisedTile(props: { readonly card: CardView; readonly o: Observation })
  * a tile to another row, and a height that follows the window's, so the page never jumps by a row (the owner's B5.13:
  * resizing never pops or jumps). It stays while it shows a raise, though no offer is left.
  */
-function Forge(props: { readonly offers: readonly ForgeOffer[]; readonly raised: CardView | null; readonly o: Observation; readonly cols: number; readonly maxH: number; readonly kept: number; readonly short?: string | null; readonly first?: boolean }) {
+function Forge(props: { readonly offers: readonly ForgeOffer[]; readonly raised: CardView | null; readonly o: Observation; readonly cols: number; readonly maxH: number; readonly kept: number; readonly short?: string | null }) {
   // How high the forge raises a card here: the place's metal (synthesis 2.13; T7 r4 fixer, 2026-12-09,
   // looker-first-timer F8: after one raise Drive Home was no longer offered, and nothing said bluesilver is as high as
   // the Fell's forge goes).
@@ -214,11 +224,7 @@ function Forge(props: { readonly offers: readonly ForgeOffer[]; readonly raised:
     <div data-region="forge" className="col" style={{ gap: 8, alignItems: "center", flex: "none" }}>
       <span {...tip} role="img" aria-label="The forge" className="row" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
         <Glyph name="forge" size={30} />
-        {props.first === true && props.offers.length > 0 ? (
-          <span data-forge-first="" style={{ fontSize: "var(--fs-md)" }}>
-            {FORGE_FIRST}
-          </span>
-        ) : props.offers.length === 0 && props.short != null ? (
+        {props.offers.length === 0 && props.short != null ? (
           // With nothing on offer the forge says why, in place of its invitation: after a raise that left too little ore
           // for another it still read "Raise a card with ore." over the raised tile alone, with nothing to say why no raise
           // was offered (T7 r11 fixer, 2026-12-11, looker-rules 7; it said why only while no tile stood).
@@ -302,9 +308,11 @@ export function nextTip(next: Next): { readonly title: string; readonly line: st
     const heal = next.heal ?? 0;
     return { title: `Act ${actWord(next.act)}`, line: `It ${when}${heal > 0 ? `, and you get back ${heal} more health` : ""}.` };
   }
-  if (next.boss) return { title: next.name, line: `The last fight of this act. It ${when}.` };
+  // A rest the run comes to on the way (the bunk's row before a boss) is said with the fight it leads to (A1 r2, LN162).
+  const rest = (next.heal ?? 0) > 0 ? ` You rest on the way and get back ${next.heal} health.` : "";
+  if (next.boss) return { title: next.name, line: `The last fight of this act. It ${when}.${rest}` };
   const pays = next.harder == null ? "" : ` Win it for ${next.harder.says} on top of what you dig.`;
-  return { title: next.name, line: `${next.harder === undefined ? "It" : "A harder fight. It"} ${when}.${pays}` };
+  return { title: next.name, line: `${next.harder === undefined ? "It" : "A harder fight. It"} ${when}.${rest}${pays}` };
 }
 
 /**
@@ -354,7 +362,7 @@ function Gain(props: { readonly glyph: GlyphName; readonly n: number; readonly s
 /** The reward's line for the fight its choice opens at once, with a harder fight's tags where the run page would have marked its way, and the act's end's heal. */
 function NextFight(props: { readonly next: Next }) {
   const tip = useTip(nextTip(props.next));
-  const heal = props.next.act === null ? 0 : (props.next.heal ?? 0);
+  const heal = props.next.heal ?? 0;
   return (
     <span {...tip} data-next-fight="" className="row" style={{ gap: 8, alignItems: "center", justifyContent: "center", fontSize: "var(--fs-md)", lineHeight: `${NEXT_H}px`, textAlign: "center" }}>
       <span>{nextWords(props.next)}</span>
@@ -374,13 +382,10 @@ export const TAKE_LINE = "Take a card.";
 export const RUN_LINE = "Choose your way down to the king.";
 
 /**
- * The forge's line while a reward's choice opens the next fight at once: the warning stands by the forge it is about,
- * in the forge's own words (T7 r7 fixer, 2026-12-10, looker-screen 3: "Use the forge before that." was the page's
- * smallest type, two blocks above the forge). T7 r10 (2026-12-11, LN117): seven words where it held eleven, so the
- * fullest reward (a harder fight won, the next fight named, five raises on offer) keeps to its 30 at rest; "with ore"
- * went, since the forge's rows show their price.
+ * The forge's line. A1 r2 (2026-12-12, LN162): no reward's choice opens the next fight at once while the forge has a
+ * raise to offer, since the map keeps its run page open for it (core run/days.ts `startDay`), so the forge's warning
+ * that the next fight comes first went with the lead board's forced day.
  */
-export const FORGE_FIRST = "Raise a card before the next fight.";
 export const FORGE_LINE = "Raise a card with ore.";
 
 /** The forge's columns beside the run layer's grid, and under the reward's cards: each fits at 1024 by 768. */
@@ -397,15 +402,17 @@ function leftOver(legal: readonly Legal<Shape>[], drawn: readonly (ActionKey | n
 }
 
 /**
- * The run layer's page: the dig cells, the forge's offers, and any other legal action, each read from the presented
- * page's own observation, so the page holds still while a step it took plays (its controls are live only at rest).
+ * The run layer's page: the map's stops open now, the forge's offers, and any other legal action, each read from the
+ * presented page's own observation, so the page holds still while a step it took plays (its controls are live only at
+ * rest).
  */
 export function runParts(m: Model) {
   const o = pageObs(m);
   const legal = o?.legal ?? [];
   const layer = layerOf(m);
+  const stops = stopsOpen(legal);
   const forge = forgeOffers(o, legal);
-  return { layer, forge, rest: leftOver(legal, [...layer.open.map((x) => x.key), ...forge.map((f) => f.key)]) };
+  return { layer, stops, forge, rest: leftOver(legal, [...Object.values(stops), ...forge.map((f) => f.key)]) };
 }
 
 /**
@@ -457,55 +464,51 @@ function Page(props: Props & { readonly region: string; readonly body?: CSSPrope
   );
 }
 
-/**
- * The forge's columns on the run page, and the room it keeps at the page's right: two while the layer's window stands
- * clear of them, else one.
- */
-export function runForge(room: Size, rows: number, width = COLS): { readonly cols: number; readonly clear: number } {
+/** The narrowest the act's map is drawn beside the forge: under it, the forge keeps one column. */
+const MAP_LEAST = 520;
+
+/** The forge's columns on the run page, and the room it keeps at the page's right: two while the map keeps its least width, else one. */
+export function runForge(room: Size): { readonly cols: number; readonly clear: number } {
   const clear = (cols: number): number => forgeWidth(cols) + 2 * RUN_SLAB + 2 * PAD;
-  const win = sectionFit(room, rows, width, clear(FORGE_COLS.run)).window;
-  return win.x + win.w <= room.w - clear(FORGE_COLS.run) ? { cols: FORGE_COLS.run, clear: clear(FORGE_COLS.run) } : { cols: 1, clear: clear(1) };
+  return room.w - clear(FORGE_COLS.run) - PAD >= MAP_LEAST ? { cols: FORGE_COLS.run, clear: clear(FORGE_COLS.run) } : { cols: 1, clear: clear(1) };
 }
 
 /** The padding of the slabs the run page's words and forge stand on over the section. */
 const RUN_SLAB = 10;
+/** The height the place's name and the run's line keep over the map. */
+const RUN_HEAD = 64;
 /**
  * The slabs are the section's own shut stone, a block of the place and no grey panel over it (T7 r9 integrator,
  * 2026-12-11: on the dark panel the forge alone took 9 to 15% of the page out of strong colour).
  */
 const ON_SLAB: CSSProperties = { background: RUN.shut[1], color: "var(--paper)", border: "var(--stroke) solid var(--ink)", borderRadius: 8, padding: RUN_SLAB };
 
+/** Where the act's map stands on the run page: under the place's name, left of the forge, inside the page's padding. */
+export function mapBox(room: Size): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } {
+  const f = runForge(room);
+  return { x: PAD, y: RUN_HEAD, w: Math.max(1, room.w - f.clear - PAD), h: Math.max(1, room.h - RUN_HEAD - PAD) };
+}
+
 /**
- * The run layer: the act's place by name, its layer dug down in the voxel run's section, which covers the page
- * (B5.27-run-page: the page is the place, the way dug, the ways open and the rock shut), and the forge on a slab at its
- * right, clear of the layer's window. The words and the forge stand on slabs, since the section's sky and rock are
- * light and busy (T7 r9 integrator, 2026-12-11).
+ * The run layer: the act's place by name and what the digging is for, the act's map (grid.tsx `ActMap`: the shell's
+ * RunMap, the stops open now its controls, the harder way marked with its ore) over the voxel run's section, and the
+ * forge on a slab at its right. The words and the forge stand on slabs, since the section's sky and rock are light and
+ * busy (T7 r9 integrator, 2026-12-11).
  */
 function Run(props: Props) {
   const o = pageObs(props.model);
-  const { layer, forge, rest } = runParts(props.model);
+  const { layer, stops, forge, rest } = runParts(props.model);
   if (o === null) return <Page {...props} region="run">{null}</Page>;
   const act = o.inner.run.act;
-  const place = placeOfAct(act);
-  const rows = game.content.economy.daysPerAct;
   const { w, h } = props.box.size;
   const room = { w, h: h - BAR };
-  const width = Math.max(COLS, layer.open.length);
-  const f = runForge(room, rows, width);
-  const win = sectionFit(room, rows, width, f.clear).window;
+  const f = runForge(room);
+  const box = mapBox(room);
   return (
     <Page {...props} region="run" body={{ padding: 0 }}>
-      <RunSection layer={layer} act={act} rows={rows} room={room} clear={f.clear} />
-      <div className="col" style={{ position: "absolute", top: PAD / 2, left: win.x + win.w / 2, transform: "translateX(-50%)", alignItems: "center", whiteSpace: "nowrap", ...ON_SLAB, padding: `4px ${RUN_SLAB * 1.5}px` }}>
-        <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-lg)" }}>
-          {PLACE_NAMES[place]}
-        </h2>
-        {/* What the digging is for, on the page it is done: only the title said "so you dig down to him", and this line
-            tied the digging to nothing (T7 r9 p1 fixer, 2026-12-11, looker-first-timer F7). */}
-        <span className="small" data-run-line="">
-          {RUN_LINE}
-        </span>
-      </div>
+      <RunSection act={act} room={room} clear={f.clear} />
+      <RunHead act={act} x={box.x + box.w / 2} />
+      {layer.map !== undefined && <ActMap map={layer.map} open={stops} w={box.w} h={box.h} style={{ position: "absolute", left: box.x, top: box.y }} />}
       <div style={{ position: "absolute", right: PAD, top: 0, bottom: 0, display: "flex", alignItems: "center" }}>
         <div style={ON_SLAB}>
           <Forge offers={forge} raised={raisedCard(props.model, o)} o={o.inner} cols={f.cols} maxH={room.h - 2 * PAD - 2 * RUN_SLAB} kept={props.model.raised?.offers ?? 0} short={forgeShort(o)} />
@@ -520,7 +523,57 @@ function Run(props: Props) {
   );
 }
 
+/**
+ * The place's name and what the digging is for, on a slab over the map. A rest just taken is said on the run bar, on
+ * whatever page it went on to (bar.tsx `Rested`).
+ */
+function RunHead(props: { readonly act: number; readonly x: number }) {
+  return (
+    <div className="col" style={{ position: "absolute", top: PAD / 2, left: props.x, transform: "translateX(-50%)", alignItems: "center", whiteSpace: "nowrap", ...ON_SLAB, padding: `4px ${RUN_SLAB * 1.5}px` }}>
+      <span className="row" style={{ gap: 12, alignItems: "center" }}>
+        <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-lg)" }}>
+          {PLACE_NAMES[placeOfAct(props.act)]}
+        </h2>
+      </span>
+      {/* What the digging is for, on the page it is done (T7 r9 p1 fixer, 2026-12-11, looker-first-timer F7). */}
+      <span className="small" data-run-line="">
+        {RUN_LINE}
+      </span>
+    </div>
+  );
+}
+
 /** The reward: a card for the deck (or none), and the forge, which leaves the card's choice open. */
+/**
+ * What a reward page offers: the run's own first choice (core `RewardView.opening`, LN122, LN123), the choice of a stop
+ * of the map that gives one (Keld's bench, a prize), or a fight's reward. Only a fight's says it was won.
+ */
+export type RewardKind = "opening" | "prize" | "fight";
+
+/** The kind of the reward a page shows, from its observation: the opening by its mark, a prize by the stop the run stands on. */
+export function rewardKind(o: Observation): RewardKind {
+  if (o.screen.view === "reward" && o.screen.opening === true) return "opening";
+  const map = o.run.map;
+  const here = map?.stops.find((s) => s.id === map.at);
+  const does = here === undefined ? undefined : game.content.map?.kinds[here.kind]?.does.does;
+  // A stop's choice stands on its own row's day; the reward of the fight that ended the day before is a fight's.
+  return does === "prize" && here !== undefined && o.run.day === here.row + 1 ? "prize" : "fight";
+}
+
+/** The bench's heading: the stop's word for it, as the map names it. */
+export const prizeWords = (o: Observation): string => {
+  const map = o.run.map;
+  const here = map?.stops.find((s) => s.id === map.at);
+  return here === undefined ? "Take one." : `${map?.kinds[here.kind] ?? here.kind}: ${here.says === "" ? "take one." : `${here.says}.`}`;
+};
+
+/** The heading of a reward page: the fight won, the bench's choice, or the run's own first choice in the game's words. */
+function rewardHeading(kind: RewardKind, o: Observation): string {
+  if (kind === "opening") return o.words?.opening ?? "Take one.";
+  if (kind === "prize") return prizeWords(o);
+  return "You won the fight.";
+}
+
 function Reward(props: Props) {
   const o = pageObs(props.model);
   const { cards, relics, skip, forge, rest } = rewardParts(props.model);
@@ -531,22 +584,25 @@ function Reward(props: Props) {
   // What the forge's rows may take: the page under the bar, less the win's line, the heading, the cards or the relics,
   // the skip, the forge's mark and the gaps.
   const next = o.next ?? null;
-  const healed = props.model.healed ?? 0;
-  const paid = o.paid ?? null;
+  const kind = rewardKind(o.inner);
+  const healed = kind === "fight" ? (props.model.healed ?? 0) : 0;
+  const paid = kind === "fight" ? (o.paid ?? null) : null;
+  // The forge stands on every page after a fight won; before the first fight, with nothing to raise, it says nothing.
+  const forged = kind !== "opening" || forge.length > 0;
   const left = h - BAR - 2 * PAD - WON_H - (next === null ? 0 : NEXT_H + 16) - 28 - (cards.length > 0 ? CARD.h : 0) - (relics.length > 0 ? RELIC_H : 0) - (skip !== null ? 44 : 0) - 38 - 5 * 16 - (rest.length > 0 ? 56 : 0);
   return (
     <Page {...props} region="reward">
-      {/* The page follows every fight won, and says so: the fight's page cut away from the last foe's fall, and no word on any page said the fight was won (T7 r5 fixer, 2026-12-09, looker-first-timer F5). */}
+      {/* The page follows every fight won, and says so: the fight's page cut away from the last foe's fall, and no word on any page said the fight was won (T7 r5 fixer, 2026-12-09, looker-first-timer F5). The run's first choice and the bench's say what they are (A1 r2, LN123). */}
       <span className="row" style={{ gap: 14, alignItems: "center", justifyContent: "center", height: WON_H }}>
-        <h2 data-won="" className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: `${WON_H}px` }}>
-          You won the fight.
+        <h2 {...{ [kind === "fight" ? "data-won" : "data-reward-of"]: kind === "fight" ? "" : kind }} className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: `${WON_H}px` }}>
+          {rewardHeading(kind, o.inner)}
         </h2>
         {/* What the fight gave, as marks beside the words that it was won: the health got back, and a harder fight's ore. */}
         {healed > 0 && <Gain glyph="health" n={healed} size={26} font="var(--fs-xl)" says={{ title: "Health", line: healedWords(healed) }} attrs={{ "data-healed": String(healed) }} />}
         {paid !== null && <Gain glyph="ore" n={paid.n} size={26} font="var(--fs-xl)" metal={paid.metal} says={{ title: "A harder fight", line: paidWords(paid.says) }} attrs={{ "data-harder-paid": "", "data-pay": String(paid.n) }} />}
       </span>
       {next !== null && <NextFight next={next} />}
-      {cards.length > 0 && (
+      {cards.length > 0 && kind === "fight" && (
         <span className="display" style={{ fontSize: "var(--fs-lg)" }}>
           {TAKE_LINE}
         </span>
@@ -571,7 +627,7 @@ function Reward(props: Props) {
           Skip
         </ActionButton>
       )}
-      <Forge offers={forge} raised={raisedCard(props.model, o)} o={o.inner} cols={FORGE_COLS.reward} maxH={left} kept={props.model.raised?.offers ?? 0} short={forgeShort(o)} first={next !== null} />
+      {forged && <Forge offers={forge} raised={raisedCard(props.model, o)} o={o.inner} cols={FORGE_COLS.reward} maxH={left} kept={props.model.raised?.offers ?? 0} short={forgeShort(o)} />}
       <Leftover legal={rest} />
     </Page>
   );
@@ -666,9 +722,141 @@ function DiscardPile(props: Props) {
   return o === null ? null : <CardList cards={discardOf(o.inner)} o={o.inner} none="No cards are in the discard pile." />;
 }
 
+// ---- a rest, the trader, and what the run plays over a page ------------------------------------------------------
+
 /**
- * Where the model says the page is: the presented observation's screen. A service never opens in this game (no days off);
- * were the pack to open one, its actions would show on the run layer's page (`Leftover`), never on a page that is not there.
+ * A rest just taken (a `travel` to the bunk, which mends and goes on at once): the run page it came to, its head saying
+ * what the rest gave back. A rest that goes straight on into a fight is said on the reward before it (`nextTip`).
+ */
+function Rest(props: Props) {
+  return <Run {...props} />;
+}
+
+/** A card drawn small, as the trader's deck is: its removal's choice. */
+const SMALL = { w: 96, h: 134 } as const;
+
+/**
+ * A card the trader sells or a card of the deck she takes out: pressing it buys or removes it; its price under it. What
+ * pressing it does is drawn as claims the gate holds to the engine's step (page.ts `Says`, B5.29-page-says): the price
+ * costs that much gold, and a card taken out leaves the deck.
+ */
+function TradeCard(props: { readonly face: CardFaceView; readonly uid: number; readonly k: ActionKey | null; readonly o: Observation; readonly price: number; readonly zone: string; readonly line: string; readonly small?: boolean; readonly leaves?: boolean }) {
+  const f = faceOf(props.face, props.uid, props.o);
+  const tip = useTip({ title: f.said.title, line: `${props.line} ${f.said.line}` });
+  const names = useSnap().shell.settings.labels;
+  const size = props.small === true ? SMALL : CARD;
+  const on = props.k === null ? null : [props.k as string];
+  const leaves = on !== null && props.leaves === true ? saysAttrs({ what: "leaves", of: `card:${props.uid}`, n: null, on }) : {};
+  const costs = on === null ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: props.price, on });
+  return (
+    <span className="col" style={{ alignItems: "center", gap: 4 }} {...leaves}>
+      <ActionButton actionKey={props.k} tip={tip} style={bare}>
+        <Card face={faceFor(f.face, names)} w={size.w} h={size.h} zone={props.zone} tips kindWord={false} />
+      </ActionButton>
+      <span className="display" {...costs} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-md)", opacity: props.k === null ? 0.5 : 1 }}>
+        <Glyph name="gold" size={18} />
+        <span>{props.price}</span>
+      </span>
+    </span>
+  );
+}
+
+/**
+ * The trader's words: what she does on this visit, true now. A1 r2 (2026-12-12, verifier finding 4): after a removal the
+ * page still said she would take one out. While the gold does not reach the removal no card of the deck is drawn for it,
+ * so the line names its price.
+ */
+export function traderLine(fence: { readonly removalUsed: boolean; readonly removalPrice: number }, removals: number): string {
+  if (fence.removalUsed) return "Buy a card with gold.";
+  if (removals > 0) return "Buy a card with gold, or pay to take one out of your deck.";
+  return `Buy a card with gold. Taking one out of your deck costs ${fence.removalPrice} gold.`;
+}
+
+/**
+ * Tansy at the door, the trader (the core's Fence, content/map.ts `door`): the cards she sells, each its price in gold;
+ * then, while the visit's removal is not used, each card the engine would take out (its `removeCard` actions) at the
+ * removal's price; and the way on. A card she sells that the gold does not reach is drawn with no control (LN28: gold's
+ * use). Regression (A1 r2 verifier finding 2): every card of the deck was drawn for removal, Hard's Rubble among them,
+ * which the engine never takes out (core run/fence.ts `removable`), so the page kept a rule of its own.
+ */
+function Trader(props: Props) {
+  const o = pageObs(props.model);
+  const legal = props.model.legal;
+  const leaveTip = useTip({ title: "Leave", line: "Go back to the map." });
+  if (o === null || o.inner.screen.view !== "fence") return <Page {...props} region="fence">{null}</Page>;
+  const fence = o.inner.screen;
+  const inner = legal.flatMap((l) => (l.action.t === "inner" ? [{ key: l.key, a: l.action.action }] : []));
+  const buy = (card: string) => inner.find((x) => x.a.t === "buyCard" && x.a.card === card)?.key ?? null;
+  const removals = inner.flatMap((x) => (x.a.t === "removeCard" ? [{ key: x.key, uid: x.a.card as unknown as number }] : []));
+  const removable = o.inner.run.deck.flatMap((c) => {
+    const r = removals.find((x) => x.uid === (c.uid as unknown as number));
+    return r === undefined ? [] : [{ card: c, key: r.key }];
+  });
+  const leave = inner.find((x) => x.a.t === "leaveFence")?.key ?? null;
+  const drawn = [...fence.cards.map((c) => buy(c.card.card)), ...removable.map((r) => r.key), leave];
+  return (
+    <Page {...props} region="fence" body={{ gap: 12 }}>
+      <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)" }}>
+        {traderLine(fence, removable.length)}
+      </h2>
+      {fence.cards.length > 0 && (
+        <div className="row" data-zone="shop" style={{ justifyContent: "center", gap: 18 }}>
+          {fence.cards.map((c, i) => (
+            <TradeCard key={c.card.card} face={c.card} uid={3000 + i} k={c.sold ? null : buy(c.card.card)} o={o.inner} price={c.price} zone="shop" line={c.sold ? "Sold." : `Buy it for ${c.price} gold.`} />
+          ))}
+        </div>
+      )}
+      {removable.length > 0 && (
+        <div className="row" data-zone="remove" style={{ justifyContent: "center", gap: 8, flexWrap: "wrap", maxWidth: (SMALL.w + 8) * 10 }}>
+          {removable.map(({ card: c, key }) => (
+            <TradeCard key={c.uid} face={c} uid={c.uid as unknown as number} k={key} o={o.inner} price={fence.removalPrice} zone="remove" line={`Take it out of your deck for ${fence.removalPrice} gold.`} small leaves />
+          ))}
+        </div>
+      )}
+      {leave !== null && (
+        <ActionButton actionKey={leave} moveOn="leave" tip={leaveTip}>
+          Leave
+        </ActionButton>
+      )}
+      <Leftover legal={leftOver(legal, drawn)} />
+    </Page>
+  );
+}
+
+/**
+ * Every picture the run plays over the page now, in order: the act's seam the last step came through (the act's closing
+ * and the next act's opening, `DelveState.seam`), the scenes of the map's row it came to (core `MapView.scenes`), and a
+ * won run's ending (core `OverView.ending`), each as the presented page's observation holds it.
+ */
+export function playedNow(m: Model): readonly ScenePicture[] {
+  const page = pageObs(m);
+  const o = page?.inner ?? null;
+  const seam = (page?.seam ?? []).map(pictureOf);
+  const scenes = (o?.run.map?.scenes ?? []).flatMap((x) => x.panels.map(pictureOf));
+  const ending = o?.screen.view === "over" ? o.screen.ending.map(pictureOf) : [];
+  return [...seam, ...scenes, ...ending];
+}
+
+/** The window a picture the run plays is drawn in: the page under the run bar, inset. */
+const sceneRect = (box: Props["box"]) => ({ x: PAD, y: BAR + PAD, w: box.size.w - 2 * PAD, h: box.size.h - BAR - 2 * PAD });
+
+/**
+ * What the run plays as a step comes to it, over the page the step left, one picture at a time (the shell's
+ * ScenePanel): CONTINUE goes on, and after the last the page is the player's (LN162: the row scenes, each act's closing
+ * and opening and the ending are drawn with the shell's ScenePanel).
+ */
+function Played(props: Props) {
+  const m = props.model;
+  const pictures = playedNow(m);
+  const n = Math.min(m.scene, pictures.length - 1);
+  const picture = pictures[n];
+  if (picture === undefined) return null;
+  return <ScenePanel at={{ rect: sceneRect(props.box), radius: 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={() => props.send({ kind: "local", msg: { t: "scene" } })} />;
+}
+
+/**
+ * Where the model says the page is: the presented observation's screen; the run page is the rest's while a rest just
+ * taken stands. The trader is the one service of the game's map (content/map.ts `door`).
  */
 export function route(m: Model): Route {
   switch (pageObs(m)?.inner.screen.view) {
@@ -676,10 +864,12 @@ export function route(m: Model): Route {
       return { view: "fight" };
     case "reward":
       return { view: "reward" };
+    case "fence":
+      return { view: "service", service: "fence" };
     case "over":
       return { view: "ending" };
     default:
-      return { view: "run" };
+      return m.rested > 0 ? { view: "rest" } : { view: "run" };
   }
 }
 
@@ -688,12 +878,13 @@ export const views: Views<Shape> = {
   layer: layerOf,
   fight: Fight,
   reward: Reward,
-  rest: null,
-  services: {},
+  rest: Rest,
+  services: { fence: Trader },
   ending: Ending,
   drawers: { deck: Deck, draw: DrawPile, discard: DiscardPile },
   route,
-  over: () => null,
+  // What the run plays now, until the player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1).
+  over: (m) => (m.scene < playedNow(m).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: Played } : null),
   stage: sceneOf,
   keys: (e, m, send) => route(m).view === "fight" && fightKeys(e, m, send),
 };

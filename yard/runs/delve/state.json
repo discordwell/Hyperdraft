@@ -371,19 +371,19 @@
       }
     },
     "A1": {
-      "status": "running",
+      "status": "done",
       "round": 2,
       "part": 0,
       "role": "fix",
-      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL games/delve/client tests (278.9 s): Test Files 8 failed | 4 passed (12); Tests 115 failed | 257 passed | 1 expected fail (373) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/delve/A1.pnpm-game.log))",
+      "why": "the gate failed: page.every-card-renders (fail: threw: Failed to load url ../../../../art-runs/yard-delve/final/voxel/manifest.json (resolved id: ../../../../art-runs/yard-delve/final/voxel/manifest.json) in /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/gameplay/yard/games/delve/client/table.tsx. Does the file exist?); page.says-true (fail: threw: Failed to load url ../../../../art-runs/yard-delve/final/voxel/manifest.json (resolved id: ../../../../art-runs/yard-delve/final/voxel/manifest.json) in /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/gameplay/yard/games/delve/client/table.tsx. Does the file exist?)",
       "work": [
         "build"
       ],
-      "run": "wf_d4c5fd05-5c6",
+      "run": null,
       "started": "2026-12-12T06:42:44.582Z",
-      "progress": "2026-12-12T06:42:44.582Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-12T11:17:42.147Z",
+      "merged": "50f092f368dc3b8f4f1c0a19a9e0cd1fa8b481b6",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -409,9 +409,9 @@
       }
     },
     "A2": {
-      "status": "pending",
+      "status": "ready",
       "round": 1,
-      "part": 0,
+      "part": 1,
       "role": "first",
       "why": "its first round",
       "work": [
@@ -419,14 +419,14 @@
         "solo"
       ],
       "run": null,
-      "started": null,
-      "progress": null,
+      "started": "2026-12-12T11:27:19.725Z",
+      "progress": "2026-12-12T11:27:43.151Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A1",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -680,7 +680,7 @@
       }
     },
     "G2": {
-      "status": "pending",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -689,15 +689,15 @@
         "build",
         "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_f4de2ee8-e96",
+      "started": "2026-12-12T11:27:43.151Z",
+      "progress": "2026-12-12T11:27:43.151Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A1",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -812,7 +812,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A1",
+      "hold": "lane graphics (G2)",
       "loop": {
         "fix": 0,
         "premise": false,

@@ -57,6 +57,40 @@ describe("the map's pay ahead", () => {
   it("reads as the core's words where the game states none", () => {
     expect(ahead(map(15))).toBe("  Ahead: Fight, 15 gold and a card; Hard fight, 35 gold, a relic and a card; Rest, heal 20 at most.");
   });
+  // Regression (A1 r2, 2026-12-12): the pay built again from the data alone dropped every clause the data does not hold,
+  // so delve's harder way lost its ore ("Hard fight, 30 gold and a card") and its bench its stated cards ("Bench, a card").
+  it("keeps what a game's module pays and a prize's stated cards, in the game's words or the core's", () => {
+    const m = {
+      stops: [
+        { id: "0a", kind: "vein", row: 0, col: 0, says: "30 gold, a card and 3 bluesilver ore", pays: { gold: 30, relic: false, card: true, takes: [] }, modules: [{ what: "ore", n: 3, words: "3 bluesilver ore" }] },
+        { id: "0b", kind: "bench", row: 0, col: 1, says: "a Cairn, a Drystone Wall or a Hone", pays: { gold: 0, relic: false, card: true, takes: [] } },
+        { id: "0c", kind: "elite", row: 0, col: 2, says: "0 gold, a relic, a card and 2 lake-iron ore", pays: { gold: 0, relic: true, card: true, takes: [] } },
+      ],
+      paths: [],
+      kinds: { vein: "Hard fight", bench: "Bench", elite: "Elite" },
+      at: null,
+      next: ["0a", "0b", "0c"],
+      rows: 0,
+      hidden: 0,
+    } as never;
+    expect(ahead(m)).toBe("  Ahead: Hard fight, 30 gold, a card and 3 bluesilver ore; Bench, a Cairn, a Drystone Wall or a Hone; Elite, a relic, a card and 2 lake-iron ore.");
+    expect(ahead(m, { money: "prize money", relic: "trophy" })).toBe("  Ahead: Hard fight, 30 prize money, a card and 3 bluesilver ore; Bench, a Cairn, a Drystone Wall or a Hone; Elite, a trophy, a card and 2 lake-iron ore.");
+  });
+  // Regression (A1 r2 verifier finding 7): a prize of no money has no money clause (core run/map.ts `prizePay`), and its
+  // relic kept the core's word under a game's own.
+  it("says a prize of no money's relic by the game's word", () => {
+    const m = {
+      stops: [{ id: "0a", kind: "stores", row: 0, col: 0, says: "a relic", pays: { gold: 0, relic: true, card: false, takes: [] } }],
+      paths: [],
+      kinds: { stores: "Stores" },
+      at: null,
+      next: ["0a"],
+      rows: 0,
+      hidden: 0,
+    } as never;
+    expect(ahead(m)).toBe("  Ahead: Stores, a relic.");
+    expect(ahead(m, { relic: "trophy" })).toBe("  Ahead: Stores, a trophy.");
+  });
 });
 
 // Regression (ask beast T5-clear-line): every ordinary fight said "Clear the room and the fight is won." beside "The last

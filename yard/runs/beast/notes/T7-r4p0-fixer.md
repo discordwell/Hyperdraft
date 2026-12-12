@@ -34,3 +34,6 @@
 - Cold read run 1 going (351 lines, 187 new or changed, at most 120 a run, 3 readers seated). Report written except the cold-read line.
 - Cold read run 1: 3 trusted readers; 360 answers asked, 474 on file; 67 lines left; one page (example-2-laid) not photographed: drawn otherwise than its fact file. Run 2 then gate 3 (no --record) chained.
 - More readings: sim:ends dev 40-79 Hard 326 / Regular 318, confirm 0-79 Hard 619 / Regular 628: 0 cannot end; slow almost all the Counting Man. Loud-first sweeps: Hard 20 seeds x 25 cases under half: 500 fights, 0 relapse; Regular 9 seeds: 225 fights, 0 relapse. spent with Duck still 10 relapses on the named fights.
+- Cold read run 2: 834 answers on file, all lines read. Gate 3 (no --record): every gate passes; art.screens band 38; cold-read list 180 (130 cut, 44 not cold); this round's new: "Waits ahead" (not cold 2/3), "The Stores: a trophy", "Pen will burst" (cut 2/3).
+- Report complete at run/results/T7/r4/p0/fixer.md. Late notes re-read before finishing: 52 rows, unchanged.
+- Last read of late notes: 54 rows. LN160 (T7) and LN161 (A1) added 06:42Z after the last gate. LN160 needs HU-c (shell GameWords.kinds, handRow wholeLeast/wholeMost, tip-every-control) which the lane (7029e7b9c) lacks; trunk merge is not a fixer's: next round. LN161 A1's.

@@ -127,8 +127,10 @@ describe("every control delve draws", () => {
       const store = loaded(f);
       const page = rendered(store, 1440, 900);
       if (page === null) continue;
-      for (const e of elements(page).filter(isControl)) keys.add((e.attrs["data-control"] ?? (e.attrs["data-action-key"] ?? "").split(":")[0]!).replace(/^cell-\d+$/, "cell"));
+      for (const e of elements(page).filter(isControl)) keys.add((e.attrs["data-control"] ?? (e.attrs["data-action-key"] ?? "").split(":")[0]!).replace(/^stop-\w+$/, "stop"));
     }
-    for (const k of [CONTROL.work, CONTROL.toTitle, CONTROL.deck, "lay", "lift", "takeCard", "skipCard", "mech", "cell"]) expect([...keys], k).toContain(k);
+    // A1 r2 (2026-12-12, LN162): a way on is a stop of the act's map (the shell's RunMap, `stop-<id>`), and the trader's
+    // controls are read too. A scene's CONTINUE is the shell's panel over the page (App), with its own tooltip.
+    for (const k of [CONTROL.work, CONTROL.toTitle, CONTROL.deck, "lay", "lift", "takeCard", "skipCard", "mech", "stop", "buyCard", "leaveFence"]) expect([...keys], k).toContain(k);
   });
 });

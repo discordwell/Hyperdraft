@@ -1,13 +1,13 @@
-# delve: waiting
+# delve: launches printed
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-14T09:22:42.398Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 75.7 of 250 agent-hours planned; 105 model runs (not planned); most: T7 21.9 of 8.9, T3 17.5 of 8.9, T5 12.2 of 8.9, T4 8.4 of 8.9, T6 5.5 of 8.9
+Bill: 79.1 of 250 agent-hours planned; 105 model runs (not planned); most: T7 21.9 of 8.9, T3 17.5 of 8.9, T5 12.2 of 8.9, T4 8.4 of 8.9, A1 7.1 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 140 rows; 114 taken, 26 placed, 0 open, 0 red.
-Lanes: gameplay held by A1, graphics free, words not made yet, harness not made yet.
+Late notes: 140 rows; 116 taken, 24 placed, 0 open, 0 red.
+Lanes: gameplay held by A2, graphics held by G2, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
@@ -20,18 +20,18 @@ Lanes: gameplay held by A1, graphics free, words not made yet, harness not made 
 | T5 | done, listed | 10 | look-fix |  |  | - Final late-notes read: LN1..LN110, nothing new. Lane still c50265e35, clean. Scratch copies left i |
 | T7 | done, listed | 11 | look-fix |  |  | - 10:55 report written to results/T7/r9/p1/looker-screen.md; server stopped; late notes 114 at last  |
 | T8 | done, passed | 3 | following |  |  |  |
-| A1 | running | 2 | fix |  |  | - report written: results/A1/r1/p0/verifier.md; late notes 136 at last read. |
-| A2 | pending | 1 | first |  | needs A1 |  |
+| A1 | done, passed | 2 | fix |  |  | - Report written: results/A1/r2/p0/verifier.md. Late notes at last read: 140 rows, last LN162. |
+| A2 | ready | 1 | first |  |  |  |
 | A3 | pending | 1 | first |  | needs A2 |  |
 | A4 | pending | 1 | first |  | needs A3 |  |
 | A5 | pending | 1 | first |  | needs A4 |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |
 | A7 | pending | 1 | first |  | needs A6 |  |
 | G1 | done, passed | 1 | first |  |  | - Report: run/results/G1/r1/p0/pilot.md. Left: the 20 fights' plates (G3). Asks: G1-story-pictures,  |
-| G2 | pending | 1 | first |  | needs A1 |  |
+| G2 | running | 1 | first |  |  |  |
 | G3 | pending | 1 | first |  | needs A4 |  |
 | G4 | pending | 1 | first |  | needs G2, G3 |  |
-| G5 | pending | 1 | first |  | needs A1 |  |
+| G5 | pending | 1 | first |  | lane graphics (G2) |  |
 | W1 | pending | 1 | first |  | needs A4 |  |
 | J1 | pending | 1 | first |  | needs A7, G4, G5, W1 |  |
 | J2 | pending | 1 | first |  | needs J1 |  |
@@ -44,7 +44,7 @@ Lanes: gameplay held by A1, graphics free, words not made yet, harness not made 
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 23 to the harness, 8 a stage must close, 6 with no stage named, 0 to the owner
+## Open asks: 25 to the harness, 8 a stage must close, 3 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - T3-routes-tier (to harness, about yard/packages/discover/src/routes.ts): pnpm discover:routes reads every card at the starter's tier (yard/notes/harness-HJ.md, 'The run's growth'; delve's LN58). Delve
@@ -70,6 +70,8 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - A1-doc-forge-prop (to harness, about docs/yard/delve/mechanic/synthesis.md): Two sentences of delve's mechanic document no longer say what the game does, and no lane after the theme phase may write do
 - A1-fence-one-choice (to harness, about yard/packages/core/src/run/fence.ts): After a buy or a removal that leaves nothing the player can still pay for, core's Fence keeps its page open with one action
 - A1-client-follows (to harness, about yard/harness/graph.ts): A gameplay stage that changes what a game's own client reads cannot end: pnpm game at the merged head runs the client's unit tests (ask T5-
+- A1-map-marks (to harness, about yard/packages/shell/src/ui/RunMap.tsx): The shell's RunMap (packages/shell/src/ui/RunMap.tsx) draws a stop by its kind's glyph alone, so a game cannot hang its own mark
+- A1-says-unclaimed (to harness, about yard/harness/checks/page/says-true.check.ts): page.says-true holds only the claims a page declares, so a page whose controls cost gold or take a card out and decla
 
 A stage must close (each blocks that stage's end):
 - T5-king-idles (to gameplay, for A4): The King still idles (results/T5/r9/p0/looker-rules.md R4; LN74, LN45, LN54): in 100 Hard runs a road for the strong player, Wren loses no health at all in 96 of 9
@@ -85,6 +87,3 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - T7-temper-counts (to gameplay, about yard/games/delve/mechanics/course/work.ts): The fight page marks which Temper the Work counts (client Scale.counts; 'If two stand, only one counts') and shows the 
 - G1-story-pictures (to gameplay, about yard/games/delve/bible/story.ts): The story's picture table is empty ('Rule 9's table waits for G1'). G1 made a picture for every person and kind: Wren char/playe
 - A1-refusal-stop (to graphics, about yard/games/delve/client/fight.tsx): A refused lay's words are the course's `problem`, a clause as every refusal in the engine is (the text game prints it after 'can
-- A1-client-start (to graphics, about yard/games/delve/client/test): Delve's run now opens on the first morning's choice (content.firstChoice at start, LN122: the reward screen marked opening, the three
-- A1-client-map (to graphics, about yard/games/delve/client): Delve's content now holds the run layer the client draws (A1, content/map.ts, acts.ts, fights.ts): MapRules (each act a layer of six rows do
-- A1-client-suite (to graphics, about yard/games/delve/client/test): Delve's client suite read whole on A1's tree, with the art run's voxel finals present (a scratch copy of the gameplay lane at A1's he

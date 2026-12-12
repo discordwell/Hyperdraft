@@ -432,13 +432,21 @@ function hiddenAhead(m: MapView): number {
  * What a stop pays, in the game's words, where the map gives its pay as data and no take: its money by the game's word
  * and no clause for none, a relic by the game's word (ask beast T4-money-words: "Fight, 0 gold and a card" for a fight
  * that pays no money, and "gold" for prize money). Else, and for a stop that pays nothing, the map's own words.
+ *
+ * The map's words are the core's sentence of that same pay (run/leads.ts `rewardText`, run/map.ts `prizePay`), money
+ * first: only its money and relic clauses are said again, so every other clause it holds stands, what a game's module
+ * pays and a prize's stated cards among them. Regression (A1 r2, 2026-12-12): built again from the data alone, delve's
+ * harder way read "Hard fight, 30 gold and a card", its 3 bluesilver ore gone, and its bench "Bench, a card". A pay of
+ * no money may have no money clause (a prize's: run/map.ts `prizePay` writes none); its relic is still the game's word.
+ * Regression (A1 r2 verifier finding 7): a relic-only prize kept "a relic" under a game's own word for it.
  */
 function paySays(s: MapView["stops"][number], w: Pick<Words, "money" | "relic">): string {
   const p = s.pays;
-  if (p === undefined || p.takes.length > 0) return s.says;
-  const parts = [...(p.gold > 0 ? [`${p.gold} ${moneyWord(w)}`] : []), ...(p.relic ? [`a ${relicWord(w)}`] : []), ...(p.card ? ["a card"] : [])];
-  if (parts.length === 0) return s.says;
-  return parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]!}`;
+  const money = p === undefined ? "" : p.gold > 0 || s.says.startsWith("0 gold") ? `${p.gold} gold` : "";
+  if (p === undefined || p.takes.length > 0 || !s.says.startsWith(money)) return s.says;
+  const rest = s.says.slice(money.length);
+  const said = p.gold > 0 ? `${p.gold} ${moneyWord(w)}${rest}` : rest.replace(/^(, | and )/, "");
+  return said === "" ? s.says : said.replace(/\ba relic\b/, `a ${relicWord(w)}`);
 }
 
 export function mapLines(m: MapView, w: Pick<Words, "money" | "relic"> = {}): string[] {

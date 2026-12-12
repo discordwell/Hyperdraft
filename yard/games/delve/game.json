@@ -17,6 +17,7 @@
   "client": "yard/games/delve/client/index.tsx",
   "lanes": {
     "gameplay": [
+      "yard/games/delve/client/**",
       "yard/games/delve/test/**",
       "yard/games/delve/tsconfig.json",
       "yard/games/delve/game.json"

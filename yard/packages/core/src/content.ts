@@ -778,14 +778,14 @@ export const UNKNOWN_STOP: StopKind = "unknown";
  * - `rest`, `study`, `fence`: rule 110's Rest and Study and rule 126's Fence, as on the lead board, with no day off spent,
  *   by the game's economy (`restHeal`, `studyUpgrades`, `fence`).
  * - `prize`: no fight. Its own pay: `gold` at once, then a choice of `relics` relics (common to rare) that may be left,
- *   then a card offer at the odds of a `card` fight. At least one of the three.
+ *   then its card (`PrizeCard`). At least one of them.
  */
 export type StopDoes =
   | { readonly does: "fight"; readonly tier: "normal" | "elite"; readonly cases?: readonly CaseId[] }
   | { readonly does: "rest" }
   | { readonly does: "study" }
   | { readonly does: "fence" }
-  | { readonly does: "prize"; readonly gold?: number; readonly relics?: number; readonly card?: "normal" | "elite" }
+  | ({ readonly does: "prize"; readonly gold?: number; readonly relics?: number } & PrizeCard)
   /**
    * One thing or another, in one stop (harness unit HR's not-built; ask beast T3-map-rules (2), the story's Rest room):
    * entering it waits on the player's choice of one of `of` before the next row, and the one taken does what a stop of
@@ -795,6 +795,14 @@ export type StopDoes =
 
 /** What a stop of one thing or another offers (`StopDoes` either): a rest, a study or a shop, each as its own stop's. */
 export type EitherDoes = "rest" | "study" | "fence";
+
+/**
+ * A prize stop's card, one or the other, and either may be skipped:
+ * - `card`: an offer rolled at the odds of a fight of that tier;
+ * - `cards`: a choice of one of these, stated and not rolled, each at the starter's tier (`Tuning.starterTier`) as a card
+ *   found is (delve's bench, synthesis 12.1: Keld makes a Cairn, a Drystone Wall or a Hone; A1 unit map-core).
+ */
+export type PrizeCard = { readonly card?: "normal" | "elite"; readonly cards?: never } | { readonly cards: readonly CardId[]; readonly card?: never };
 
 export type StopKindDef = {
   readonly does: StopDoes;
