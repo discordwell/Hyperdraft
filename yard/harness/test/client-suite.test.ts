@@ -144,5 +144,11 @@ describe("the client at a stage's end", () => {
     expect(clientFaultAt(over, { capped: false, lines: [] })).toBe(over);
     const red = { code: "client.red", path: "x", message: "the x client is red" };
     expect(clientFaultAt(red, loaded)).toBe(red);
+    // 2026-12-12: short of memory by the system's own report is the machine's too, though the bench read no load.
+    const short = { capped: false, lines: [], short: true, memory: { pressure: 2, swapUsedMb: 38899, swapTotalMb: 39936 } };
+    expect(clientFaultAt(over, short)).toMatchObject({ code: "machine.memory", path: "client suite" });
+    expect(clientFaultAt(over, short).message).toMatch(/short of memory before the suite began \(the memory: the system's pressure level is warning \(2\), swap 38\.0 of 39\.0 GB in use\): the machine's fault, not the stage's$/);
+    expect(MACHINE_FAULTS.has("machine.memory")).toBe(true);
+    expect(clientFaultAt(red, short)).toBe(red);
   });
 });

@@ -219,8 +219,8 @@ export type LaneConfig = {
   readonly folder: string;
   readonly loops?: Partial<Record<Lane, LoopSpec>>;
   /** How `stage end` reads the bench before each loop (bench.ts): the workload's threads, by default the worker lock's
-   * slots. A test gives a small workload, a file for its best speed, and the load split it means. */
-  readonly bench?: Pick<BenchOptions, "threads" | "units" | "file" | "load">;
+   * slots. A test gives a small workload, a file for its best speed, and the load split and the memory it means. */
+  readonly bench?: Pick<BenchOptions, "threads" | "units" | "file" | "load" | "memory">;
   /** A push's time limit in seconds, and how many rejected pushes are fetched, merged and retried. */
   readonly push?: { readonly limit?: number; readonly tries?: number };
   /** Renews the art store's write token. Run before a push that carries pictures: an expired one loops (2.3). */
