@@ -74,49 +74,49 @@
     ],
     "cards": [
       {
-        "card": "delve_wall",
-        "drawn": 1442,
-        "played": 0,
-        "held": 1442,
-        "playedShare": 0
+        "card": "delve_pick",
+        "drawn": 7144,
+        "played": 2634,
+        "held": 4510,
+        "playedShare": 36.9
       },
       {
         "card": "delve_lamp",
         "drawn": 787,
-        "played": 0,
-        "held": 787,
-        "playedShare": 0
+        "played": 357,
+        "held": 430,
+        "playedShare": 45.4
       },
       {
         "card": "delve_brace",
         "drawn": 7277,
-        "played": 0,
-        "held": 7277,
-        "playedShare": 0
+        "played": 3309,
+        "held": 3968,
+        "playedShare": 45.5
       },
       {
         "card": "delve_chisel",
         "drawn": 2456,
-        "played": 0,
-        "held": 2456,
-        "playedShare": 0
-      },
-      {
-        "card": "delve_pick",
-        "drawn": 7144,
-        "played": 0,
-        "held": 7144,
-        "playedShare": 0
+        "played": 1543,
+        "held": 913,
+        "playedShare": 62.8
       },
       {
         "card": "delve_mattock",
         "drawn": 856,
-        "played": 0,
-        "held": 856,
-        "playedShare": 0
+        "played": 576,
+        "held": 280,
+        "playedShare": 67.3
+      },
+      {
+        "card": "delve_wall",
+        "drawn": 1442,
+        "played": 1327,
+        "held": 115,
+        "playedShare": 92
       }
     ]
   },
   "decisions": [],
-  "sig": "1d07322c877e3db93c2d115f47614d115075445e4960b68635791594ce530aab"
+  "sig": "d7400a5b6101d026425fa553818de00197443b952aa31dba44cdfb1496a348c0"
 }
