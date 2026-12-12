@@ -4,6 +4,12 @@ Story, cast and world for the third YARD game (id `beast`). Stage T2's synthesis
 five blind drafts and three judges. It replaces round 3's story, which the owner sent back on three things: how the run
 is travelled, whose video it is, and who is afraid of the Beast (LN17 to LN24).
 
+**Round 5, 2026-12-12.** The owner said the story stands (LN192), and named the game's last boss and its ending
+(LN196, LN197). This round revises round 4's synthesis and draws no drafts. It adds one boss to Act 3, SCP-3125 from the
+SCP Wiki, with a lead-up in Act 2 and three new pictures at the head of the ending, and it changes nothing else in the
+story: Act 1 is as it was built and played, line for line. Section 13, "Decided in round 5", says what was kept and what
+changed, part by part.
+
 Everything the owner did not fault is carried: the hook, the title, the Porter and "After you.", the three acts and
 their bosses, the ending "Day one", Ruth, Nan and Gus, the book of pages, the send-up and the licence lines (LN12). What
 changed is drawn from the drafts: the Beast telling his own video is draft-2's, the camera's rule and price are
@@ -24,12 +30,16 @@ is `docs/yard/beast/words/VOICE.md`.
 - **The villain.** The Porter: a small, neat, very old man in a hall porter's coat, who smiles at doors and never at
   you. Anything that locks, opens for him. He holds a door for whoever is behind him and goes through last. On the
   first night of every run he is holding the Beast's own cell door: "After you."
+- **The last boss.** SCP-3125, the one thing the Site never caged: nobody who sees it is left remembering it. The Site's
+  book gives it a number and no name, and a page about a room. It is fought and caged at the front gate, with the Porter
+  still holding the gate, and it is finished on the Beast's video (LN196, LN197).
 - **The premise in three sentences.** You are the Beast, a monster who loves a cell so much that yours has no lock,
   and you are on day ninety-nine of a hundred in it, talking to the camera on your wall. That night the Porter opens
   every door in the Site, and when you politely tell him to go first he does, all the way up toward the front gate,
   with everything in the Site running out ahead of him, mostly to get away from you. You take your camera and go after
   him floor by floor, chalking your route on each floor's plan, and you put every monster, every guard and the
-  Director back in a cell before you shut the gate from the inside.
+  Director back in a cell, and last of all the one thing nobody is allowed to know about, which you beat at the gate and
+  then show to everybody at once on your video, before you shut the gate from the inside.
 - **The run, act by act.** The run goes up, one floor an act, each travelled on the floor's own plan.
   - Act 1, *The Deep Cells*. Your own floor, at the bottom of the Site. Fill the cells again, and catch the Counting
     Man, which the Porter let out by hand and which found the whole night shift.
@@ -37,14 +47,16 @@ is `docs/yard/beast/words/VOICE.md`.
     your video. Cage the staff by their own rule, and cage the Director, who is opening the way out so that her people
     can go home.
   - Act 3, *The Yard*. The front gate, at night in the rain, with a town at the bottom of the hill. Cage everything
-    that got this far, and then the Porter, who is holding the gate.
+    that got this far; then SCP-3125, the smudge that has been in the back of your video all night; and then the
+    Porter, who is holding the gate.
 - **What it costs.** Each floor's plan shows every room and the kind of every stop, and a route through it takes some
   rooms and leaves the rest. A hard fight left behind is not gone: its thing climbs ahead of you and is at the front
   gate in the last fight, so every hard room is a fight now or a fight at the end. Your own video costs you Ruth: the
   Director has watched her on your camera all night, orders her held, and you shut her in yourself. To use the rule on
   the Director you have to open a cell, which you have never done. The Director turns her key before you reach her,
-  so the gate opens whatever you do. And the only thing that holds the Porter is you: he holds your cell door for as
-  long as you do not walk out of it, so you never can.
+  so the gate opens whatever you do. To find out what the last thing is, you have to know about it, and it comes for
+  whoever knows, and for Ruth, who has learned to think as you do. And the only thing that holds the Porter is you: he
+  holds your cell door for as long as you do not walk out of it, so you never can.
 
 ## 1. The hook
 
@@ -71,7 +83,7 @@ away from you."
 | Abilities are video references (LN10) | The formats are in the pieces (section 12), for A3 to name cards from | Section 7's pool |
 | Make it look like a video; the protagonist is the host (LN18) | The run is his video, shot on his own camera, watched by the whole Site tonight (5.4) | The screen dressed as a video of the game's own: a player frame, a Route bar, a play triangle |
 | The next-turn button a play button; like and subscribe (LN17) | Three jokes in his mouth: "If you liked that, please shut the door behind you.", "don't forget to subscribe" on the yard's speakers, and his wrong copies getting it backwards | The end-turn control is a play triangle that says End turn (section 9) |
-| The eldritch horrors are scared of him; show it in exchanges (LN19) | The bigger and older the thing, the more it dreads him, and it tells him so. One runs from him all night (5.5) | One exchange on the spine of every act; eight more in the pool |
+| The eldritch horrors are scared of him; show it in exchanges (LN19) | The bigger and older the thing, the more it dreads him, and it tells him so. One runs from him all night (5.5) | One exchange on the spine of every act, and the last boss's at the end; in the pool, six old things and a wrong copy of him answer in their own voices, and two more show it without a line |
 | A map of the Site with branching paths, every stop's kind seen ahead, drawn in-universe, a course plotted on it (LN21, LN22, LN23) | Each floor's plan, off the wall of its guard post, marked by the guards before they ran, with his route in chalk (6.1) | Section 6 |
 
 **Its stakes fit the tone.** There are two, one for each half of the tone, and both carry the whole run.
@@ -96,16 +108,19 @@ camera's light off.
 | *Nobody Leaves Early* | draft-2's search found a small horror game, *No One Ever Leaves*, close enough in words and sense to be confused | Dropped for the near neighbour |
 
 **Neither the title nor the hook is in any identifier.** The title is `title` in the manifest and the hook is `hook`
-beside it. Keys name roles (`player`, `villain`, `keeper`, `trader`, `guard`, `runner`, `boss-1`, `boss-2`, and the
-voices of one scene `dread-1` to `dread-6`, `double`, `sentry`), facts (`hook.*`, `frame.*`, `fear.*`, `rule.*`,
-`boss-1.*`, `boss-2.*`, `villain.*`) and slots. `yard/games/beast/test/story.test.ts` fails on any key that carries a
-word of the title or of a cast member's name.
+beside it. Keys name roles (`player`, `villain`, `keeper`, `trader`, `guard`, `runner`, `boss-1`, `boss-2`, `boss-3`,
+and the voices of one scene `dread-1` to `dread-6`, `double`, `sentry`), facts (`hook.*`, `frame.*`, `fear.*`,
+`rule.*`, `boss-1.*`, `boss-2.*`, `boss-3.*`, `villain.*`) and slots. `yard/games/beast/test/story.test.ts` fails on
+any key that carries a word of the title or of a cast member's name.
 
 ## 3. The villain, and why each boss must fall
 
 ### The Porter
 
-Carried whole, with one addition: he is the one thing in the Site, beside Nan, that is not afraid of the Beast.
+Carried whole, with one addition: he is the one thing in the Site, beside Nan, that is not afraid of the Beast. In
+round 5 he is still the villain behind every act, and he still holds the gate in the last fight. What changed is who is
+fought there: the thing under the cage at the end of that fight is SCP-3125 (below), and the Porter's own end is where
+it was.
 
 - **Who.** A small, neat, very old man in a long hall porter's coat with brass buttons and a peaked cap. His hands
   are bare. He smiles at doors and never at people, and he never once looks at the camera. He does not hurry, and
@@ -125,7 +140,8 @@ Carried whole, with one addition: he is the one thing in the Site, beside Nan, t
   comes out of it. Act 2: he is heard over the Director's open microphone, offering to hold the gate for her staff.
   Act 3: he holds the front gate, and lets things out one at a time.
 - **How he fights.** He never raises a hand. He holds the gate and opens doors round the yard, and what comes through
-  them is the hard rooms the run left behind (6.2). A4 writes the moves.
+  them is the hard rooms the run left behind (6.2). He does this in SCP-3125's fight, which is the last one. A4 writes
+  the moves.
 - **How he ends.** In the Beast's own cell, holding its door open from the inside, waiting for the Beast to go first.
   The Beast never will.
 
@@ -136,13 +152,54 @@ lockers." (draft-codex) makes him send the thing after the night shift, and "The
 **Why this villain.** He is the Beast turned inside out: the Beast cannot walk past an open door, and the Porter cannot
 leave one shut. Nobody needs that said; it is in every scene they share.
 
+### SCP-3125, the last boss
+
+The owner named it (LN196): the enemy of *There Is No Antimemetics Division*. It is taken from the SCP Wiki's own page,
+"SCP-3125" by qntm, under CC BY-SA 3.0, and from no other source (LN198). Section 10 gives the credit and the check.
+
+**What the wiki's page says, and the game keeps** (read 2026-12-12; `research/licence.md` R24):
+
+- Its class is Keter. Its page in the Foundation's database describes only a room, Cognitohazard Containment Unit 3125:
+  clad in lead, soundproofing and telepathic shielding, with an airlock that lets one person in at a time. No
+  information may leave the room, and the page names video recordings among what may not. On the way out the airlock
+  fills with amnestic gas, so the visitor forgets. A senior member of the Antimemetics Division visits every six weeks.
+- The containment is inverted. It is not in the room. It is everywhere else, and the room is the one place that has
+  been cleared of it, so the room is the only place where it is safe to know about it.
+- To put together a full picture of it lets it see whoever did. It then attacks them, and those who think as they do,
+  and the attack leaves nobody who knows it was there.
+
+**What is the game's own, in the wiki's manner.**
+
+- **How it looks.** A pale smudge, like a thumbprint on a lens. It has been in the back of every shot of his video
+  all night, and he takes it for his lens. At the gate it stands up, the size of the gatehouse, on five blunt arms.
+  The wiki's page draws no picture of it, so the look is ours; five is the number's own (3125 is five fives
+  multiplied).
+- **What he calls it.** The number. Ruth reads it off the page, and he says it to the camera once. The wiki's index
+  titles the entry "The Escapee"; the game credits that title and uses it in no line.
+- **Why tonight.** The Porter opened both doors of the room's airlock with every other door. A room that cannot shut
+  cannot gas anyone on the way out, so whoever walks through it now walks out knowing.
+- **Its voice.** It speaks twice, flat, from the yard's speakers and then from every screen: "You have not seen me."
+  and "Stop looking at me."
+- **What it wants.** Nobody left who knows what it is. **What it fears.** Everybody looking at it at once.
+- **Why it is the Beast's.** He is a host: what he does to a thing is make people look at it. Everything else in the
+  Site runs from being kept. This runs from being known, and he puts it on his video.
+- **How it ends** (LN197). Beaten in a real fight, under a cage on the concrete. Then he holds his camera on it for the
+  whole Site, and it cannot make everybody forget it at once. It shrinks to the size of a smudge, and he shuts it in
+  the room by the gatehouse: the one room it has never been in. That is its box (LN194).
+
+**What the game leaves in the wiki.** No person of the tales, no site number, no machine, and no name or fact from the
+2025 book edition. Nobody in the game dies of it: the game's words are that it "comes for" whoever knows.
+
 ### The chain from each boss to him
 
 | Boss | Tie | Where every run gets it |
 |---|---|---|
 | The Counting Man (Act 1) | serves | The call's picture: halfway up the block the Porter holds one more door, and a big stooped thing shuffles out of it and starts counting |
 | The Director (Act 2) | answers to | Act 2's call, over her open microphone. The Porter: "I'll hold the gate for them myself, Director. The shutters I leave to you." |
-| The Porter (Act 3) | the villain | |
+| SCP-3125 (Act 3) | let at him by the Porter's doors (in the bible's four words, "serves", as the Counting Man is) | *One at a Time*, on the way to the gate: the room's two doors standing open, "like every door tonight" |
+
+In round 4 the bible named the Porter as Act 3's boss, though he was never fought: he held the gate, and nothing at
+the gate was his to be caged in. He is the villain still, the boss is SCP-3125, and he is held at the end as he was.
 
 ### Why each boss must fall, in the words heard before the fight
 
@@ -164,10 +221,16 @@ leave one shut. Nobody needs that said; it is in every scene they share.
     her." Ruth: "Six years, and she doesn't know my name."
   - Act 2's late scene, the Beast at the glass: "She's turned her key, and the front gate's light just went green."
   - At the fight: "Stand aside. My people are going home."
-- **The Porter.**
-  - The intro: he holds the Beast's door on day ninety-nine. The Beast: "I had one day to go!"
+- **SCP-3125, and the Porter at the gate.**
+  - The intro: the Porter holds the Beast's door on day ninety-nine. The Beast: "I had one day to go!"
   - Act 3's opening: the Porter holding the gate open, and everything in the yard running for it. The Porter:
     "Everyone's leaving. You could go too."
+  - Act 3's late scene, Ruth reading the page pinned by the gate: "This one's got a number where its name should be.
+    SCP-3125. It's a page about a room by the gatehouse, and it doesn't say what's kept in it." Then: "Nothing learned
+    in that room is to leave it." The Beast: "A room with nothing on its page. Then there's one I've missed."
+  - On the way to the gate, the Beast, coming out of the room: "They say it comes for whoever knows what it looks like,
+    and for anybody who thinks like them, until nobody's left who remembers it." Ruth: "Nobody thinks like you." The
+    Beast: "You've been taking notes for six years."
   - At the fight, Ruth: "If they get through that gate, all of it goes down my street."
 
 The Director is not a villain. She is saving her own people at the cost of strangers, by the book, and she is going in
@@ -175,8 +238,8 @@ a cell for it.
 
 ## 4. The cast
 
-Eight people, and eight voices of one scene each. The seven the owner did not fault are carried; the eighth carries
-LN19 through every act.
+Nine people, and eight voices of one scene each. The seven the owner did not fault are carried; the eighth carries
+LN19 through every act; the ninth is the last boss the owner named (LN196).
 
 | Person | Key | Who | Wants | Fears | A line of theirs | Introduced by, where |
 |---|---|---|---|---|---|---|
@@ -188,6 +251,7 @@ LN19 through every act.
 | **The Thing from the Bottom** | `runner` | the biggest thing in the Site: a heap of grey hide and far too many eyes that has lived under the bottom floor since before anyone wrote it a page. It runs from the Beast all night, up every stair ahead of him | to be as far from the Beast as the Site goes | the Beast, and a hundred days as his contestant | "Not him. Please, not him." | itself, Act 1's closing cutscene |
 | **The Counting Man** | `boss-1` | Act 1's boss | to finish its count and find whoever is hiding | something that will not hide | "Ninety-nine." | the call's picture; Ruth names it, Act 1's late scene |
 | **The Director** | `boss-2` | Act 2's boss; she has no name in the game, only her title | her two hundred staff out of the shelters and home, whatever walks out behind them | a cell of her own | "This is the Director." | herself, on the speakers, Act 1 |
+| **SCP-3125** | `boss-3` | Act 3's boss and the game's last (section 3); the Site's book gives it a number and no name | nobody left who knows what it is | everybody looking at it at once | "You have not seen me." | Ruth, reading its page, Act 3's late scene |
 
 **Voices of one scene.** Each is a person of the cast so that it can answer him in its own voice, met in its own scene
 by him: the thing in gold (*One Wish*), the thing with a thousand eyes (*A Thousand Eyes*), the thing in the old wing
@@ -200,7 +264,8 @@ asks to be locked in something in Act 3. Ruth is shut in the cell next to Nan's 
 let out at its close; she is the only thing he ever lets out. The Director is in a cell from Act 2's end, with her coat
 on. The Thing from the Bottom gets out of the gate first and is carried back up the hill in a cage. The Counting Man
 sits in its cell and asks whether he has gone. The staff stay in their shelters, and each shelter door gets a chalk
-mark. Nan never leaves Cell One. The Beast ends in his own cell, with the Porter.
+mark. Nan never leaves Cell One. SCP-3125 ends the size of a smudge, in the room by the gatehouse, with a chalk mark
+on the door. The Beast ends in his own cell, with the Porter.
 
 **The Beast.** He is built from the SCP side and looks like no real person: no human face, no mark on his clothes, his
 number blacked out on his jumpsuit and on his page (LN12 (1); every number up to 9999 is an entry of the wiki). He
@@ -235,6 +300,13 @@ page is drawn by the client, so its words are type and can be read. Nobody reads
 - **The plans.** Every floor has a guard post at the foot of its stair, and the plan of that floor hangs on its wall.
   When the doors opened, the guards on duty marked on it in grease pencil what they saw in every room, and then they
   ran. It is how the Beast plans his night (section 6).
+- **The page with a number.** Every page of the book has a name and a flat rule. One has a number where its name
+  should be, SCP-3125, and its rule is about a room: nothing learned in that room is to leave it. The page does not say
+  what the room is for. It is the page pinned by the front gate on the yard's plan.
+- **The room by the gatehouse.** A concrete box on the yard's floor, lined with lead, with two doors one behind the
+  other. One person goes in at a time, and is gassed on the way out so as to forget. Its walls are covered in other
+  visitors' drawings and notes. Tonight both doors stand open. The wiki puts this room on the first floor of a site it
+  numbers; the game's Site keeps no number, and no line gives one.
 
 ### 5.2 Three floors, going up
 
@@ -266,6 +338,8 @@ seen close until the ending.
 - **The old things are grand, and frightened of him.** They talk like things that have been feared for a very long
   time. The joke is their dignity against his delight, never their danger: a frightened thing still bites, and the
   next fight does not treat it as harmless.
+- **SCP-3125 is flat.** Two short sentences all night, from the yard's speakers and then from every screen. It gives
+  orders about being seen, and the second is a plea. It never jokes and nobody explains it.
 - **Nan and Gus are dry**, as people are on a bad night. Neither is having a good one. **The Porter** is soft and
   polite, and never funny.
 - **The horror stays heavy.** Each act keeps one thing his cheer does not undo, and he says it plainly: the night
@@ -316,6 +390,21 @@ as round 3 wrote it. The Director has to be able to see her on it.
   control still says what it does (LN24). The research's older line that a game draws no progress bar or subscribe
   button (`format.md` 4.2) is outranked by LN24, which names both as anyone's.
 
+**What the video does at the end** (LN197, built as the owner gave it, with a dated comment in the bible's head).
+All night the video has cost him things: it showed the Director where Ruth was. At the end it is what he wins with.
+
+- **The smudge.** From Act 2's control room on, he notices a smudge in every shot and takes it for his lens. It is in
+  the story's pictures and his lines only. Nothing is asked of the frame or of the fight screen: the style stands
+  (LN192), and whether a later picture stage draws the smudge in a cutscene is that stage's.
+- **The room is lined with lead.** While he is inside it, no picture leaves: the frame holds and the picture in it is
+  dark. He warns the audience first, as a host would. The Site's two rules meet here: his page says a camera stays on
+  him at all times, and the room's page says no recording may leave it. Inside, the lead keeps both.
+- **The fight, then the video.** He beats it at the gate first. Then he holds his camera on the thing under the cage,
+  and every screen in the Site shows it: the control room's wall, the small screen by each shelter door, Ruth's desk.
+  It has to make each one who sees it forget, and it cannot do everybody at once.
+- **The views are still not a resource.** Nothing in the ending reads the count or moves it. The count is the Site
+  watching, and tonight that is everybody.
+
 **Like and subscribe** (LN17). Three times, each his own, each turned into a cage:
 
 - After Act 2's first fight, to the shelters' screens: "If you liked that, please shut the door behind you."
@@ -336,7 +425,9 @@ Nothing in the dark knows what to do with that. In every exchange the old thing 
 would, and its next words show the fear. Nobody says why.
 
 **Who is not afraid of him.** The Porter, who cannot be kept. Nan, who has seen worse. The Director, who is not a thing.
-The staff and guards, who think he is one more monster and fight him for it.
+The staff and guards, who think he is one more monster and fight him for it. And SCP-3125, until the end: nothing has
+ever known it for long enough to frighten it, and it is the one thing all night that comes for him. What it is afraid
+of is his camera, and its last words show it.
 
 **Where every run sees it.**
 
@@ -348,6 +439,8 @@ The staff and guards, who think he is one more monster and fight him for it.
 | Act 3's opening | His voice on the yard's speakers, and everything in the yard running for the gate, looking back over its shoulder |
 | Act 3's home | The Counting Man, very quietly, through its door: "Is he gone?" Nan: "No, dear. He lives here." |
 | Act 3's midpoint | The Thing from the Bottom, caught on the road: "I won't fit in any of your rooms." The Beast: "I brought the one with the high ceiling." Then, carrying it back up the hill: "Nobody leaves early." |
+| Act 3's boss | SCP-3125, from every speaker in the yard: "You have not seen me." The Beast: "Seen you? You're in my video!" |
+| The ending | The Beast, holding his camera on the cage: "Let's see it manage all of you at once!" SCP-3125, on every screen in the Site: "Stop looking at me." The Beast: "Congratulations! You're famous." |
 
 **Where some runs see more.** *One Wish*, *A Thousand Eyes*, *The Mirror* and *Ten Thousand Years* in Act 1; *The
 Copier*, *Every Warning* and *The Quiet Room* in Act 2; *The Flagpole* and *Very Still* in Act 3 (section 7).
@@ -358,8 +451,13 @@ the thing he frightens most is the first thing loose on Ruth's road. He carries 
 
 ### 5.6 What is left out, and why
 
-- **No real entry of the wiki, and no entry number.** Every thing here is the game's own, in the wiki's manner (LN12
-  (2)). The setting's general words (the Foundation, a Site, an anomaly, the classes) are the wiki's, credited to it.
+- **One real entry of the wiki, and one entry number.** SCP-3125 is the last boss by the owner's word (LN196), taken
+  from the wiki's own page and credited (section 10). Every other thing here is the game's own, in the wiki's manner
+  (LN12 (2)), and has no number. The setting's general words (the Foundation, a Site, an anomaly, the classes) are the
+  wiki's, credited to it.
+- **Nothing else of the tales.** No person of them, no site number, no machine and no second room. No name or fact
+  from the 2025 book edition, which renames them (LN198). And no death: the wiki's page says the thing kills whoever
+  pictures it, and the game says only that it comes for them (B5.14-tone).
 - **No escape plot.** The way out is offered and turned down.
 - **No clock.** Nothing counts down, the Route bar fires nothing, and the town is a place in a picture (L75). The
   hundred days in a fight are T3's.
@@ -402,7 +500,7 @@ the owner asked, and not who.
 | Stores | a store room, drawn as a crate | a trophy, taken or left | Treasure |
 | Rest | the bunk room, drawn as two bunks | he sleeps with the door shut, or Ruth reads him a page and a card gets its better face: one or the other | Rest site |
 | Shop | the hatch of the tray lift | Nan, at the bottom of the shaft (6.4) | Merchant |
-| Boss | the stair up, with the boss's page pinned beside it; in Act 3 the front gate | the act's boss | Boss |
+| Boss | the stair up, with the boss's page pinned beside it; in Act 3 the front gate, and the page pinned there has a number where its name should be | the act's boss | Boss |
 
 The words are the game's own words to the player, so they are plain (WORDS rule 9), and they are draft-1's: all three
 judges named them the key that passes. The class words (Keter, Euclid) are never on a control; the voice page lists
@@ -426,7 +524,7 @@ The route is the cost, as on the reference's map: rooms taken are rooms not take
 
 - **A Hard fight he leaves behind is not gone.** Once he is past its row, its stamp on the plan gets a chalk arrow
   pointing up the sheet, and the top bar counts the hard fights loose ahead. Its thing climbs the stairs ahead of him,
-  and it is in the queue at the front gate in Act 3 and in the Porter's last fight, coming through the doors he opens.
+  and it is in the queue at the front gate in Act 3 and in the last fight, coming through the doors the Porter opens.
   The yard's plan draws the queue at the gate, one mark for each. A route that fights the hard rooms reaches the gate
   tired and finds it thin; a route round them reaches it fresh and finds a crowd.
 - **Only the hard rooms.** Every route walks past most rooms on a floor, and if all of them climbed, every run's last
@@ -461,6 +559,11 @@ this shape, and says why each part is there.
 
 No Rest room stands below row 4 in Act 1, so that Ruth is back to read a page the first time he rests. Pool pieces
 stand on rows 2 to 9; a test holds it.
+
+In Act 3 one more scene plays on the way from the Rest row to the gate, whatever Rest room he took: *One at a Time*
+(7.3), at row 11.5 in the bible's days. It plays as *Shut Out* plays at row 3 in Act 1, and it is no stop on the plan.
+The kinds the plan shows on rows 1, 6 and 10, and where a hard room may stand, were settled by the mechanic stage
+(`docs/yard/beast/mechanic/synthesis.md` 10.6), as LN21 gives them to it; this round changes none.
 
 ### 6.4 Home, and the services
 
@@ -536,7 +639,7 @@ the kinds and rules it asks for are this section's, `T2-plan-settled`).
 ## 7. The spine, the pool, and three runs
 
 The spine is what every run sees, act by act (L15). The pool sits round it, in the plan's rooms, and Act 1's is the
-largest (19, 13, 12). Every case has a way in and a way out (L111). A pool piece names only people and things the spine
+largest (19, 14, 12). Every case has a way in and a way out (L111). A pool piece names only people and things the spine
 has shown by its row, or that it shows itself. Every optional step pays at once, and a way out is true whether or not
 the run takes the step: it never says the step was done. One pair an act is linked as a follow-up (L14).
 
@@ -603,7 +706,7 @@ him. *The Room With No Door* stands no lower than row 4, after Nan has named the
 | home | 0.7 | *The Block, Busier* | "Most of the doors on my block are shut now, and every one has my mark on it." Gus, running past the end of the block: "Don't look at me. I got out." Nan: "Prices have gone up, dear. There's a breach on." Ruth: "They'll come for me up there. I've been on your camera all night." |
 | cold open, one of 2 | 1 | *Nets* / *Lab Rats* | Below |
 | midpoint | 6 | *Held* | The Director, on the speakers: "The junior with the binder has been on the Beast's camera all night. She is off my staff. Hold her." Ruth: "Six years, and she doesn't know my name." "Nobody puts Ruth in a cell but me." Ruth, after the fight: "You didn't mean that." "It's a very nice cell. It's next to Nan's." Its close: "Ruth's in the cell next to Nan's. She's pushed the book out through the bars to me." |
-| late | 10 | *The Control Room* | "The last guards are three deep outside the control room, and the big one from the bottom is hiding behind them." The Thing from the Bottom: "Don't let him near me." office security: "Get behind us!" Its close: (after the fight, at the glass) "She's turned her key, and the front gate's light just went green. The big one's already gone up the lift shaft." |
+| late | 10 | *The Control Room* | "The last guards are three deep outside the control room, and the big one from the bottom is hiding behind them." The Thing from the Bottom: "Don't let him near me." office security: "Get behind us!" (after the fight, at the glass) "I'm on every screen in there. There's a smudge on my lens, and it's in every shot." Its close: (after the fight, at the glass) "She's turned her key, and the front gate's light just went green. The big one's already gone up the lift shaft." |
 | boss | 12 | *The Director* | "The Director's at the lift to the yard, with her coat on and her key in her hand." The Director: "Stand aside. My people are going home." "Congratulations, Director. You've won a hundred days in a cell!" Its close: "She's in a cell with her coat still on." |
 | cutscene | 13 | *The Only Door* | Section 8 |
 
@@ -614,7 +717,7 @@ him. *The Room With No Door* stands no lower than row 4, after Nan has named the
 | *Nets* | "There are guards with nets waiting at the top of the stairs." (after the fight, to the camera) "If you liked that, please shut the door behind you." | "They're going down the stairs in cages, still holding their nets." |
 | *Lab Rats* | "The rats from Lab Two are out, and they're the size of cats." (after the fight, to the camera) "If you liked that, please shut the door behind you." | "Every rat in this corridor is in a cage, and not one of them looks sorry." |
 
-**Pool** (13).
+**Pool** (14).
 
 | Piece | Row | On the plan | Way in | Way out | Optional step, and its pay |
 |---|---|---|---|---|---|
@@ -627,6 +730,7 @@ him. *The Room With No Door* stands no lower than row 4, after Nan has named the
 | *The White Room* | 4 | Unknown | "This room's all white, with the lights on full and a tally on the wall up to ninety-nine. Something in here is waiting for one more day." "One more day. I can do one more day." | "I've shut its door for it." | Give it its hundredth day: prize money |
 | *Her Desk* | 4 | Unknown | "There's a desk in the corner of the typing pool with six years of notes about me pinned over it, all in Ruth's writing. I'm on its monitor right now." | "I've put everything back where it was." | Read what she wrote about you: a card |
 | *The Quiet Room* | 4 | Unknown | "The sign on this lab door asks for silence. Whatever's in there eats every sound it hears, and nothing on this corridor has made one in years." (as loud as he can) "Hello, everybody!" | "It's at the back of its cell with every hand it's got over its ears." | Sit in the quiet for a minute: healing |
+| *No Such Department* | 4 | Unknown | "The sign on this door says Antimemetics Division. I've asked everyone I've caged on this floor, and nobody's heard of it." | "There's one desk, one coat on the hook, and a calendar with every sixth week ringed. I've shut the door." | See what's ringed for tonight: a tip |
 | *Burned Open* | 5 | Fight | "A cage I filled an hour ago has been burned open, and there's nothing left in it. There are men in masks walking away." "That one was mine." | "They're in the cage next to it." |  |
 | *The Copier* | 5 | Hard fight | "The copier in the print room is running in the dark, and wrong copies of me are walking off the tray." A wrong copy: "Subscribe and like!" "That's not how it goes." A wrong copy: "Oh no. It's the real one." | "The copier's jammed. The last wrong me is in a cell, sulking." |  |
 | *Every Warning* | 6 | Hard fight | "This door's got every warning the Site has on it, and something behind it is singing like a whole choir." The thing behind every warning: "Look on me and lose your mind." "Do you want to be in my video?" The thing behind every warning: "Is that him? The one with the cages?" | "It's in a cell with every warning on the door, and it's facing the wall." |  |
@@ -636,16 +740,23 @@ No piece gives Ruth or Gus a line: she is held from the midpoint on, and a piece
 whether or not the step gave the thing its hundredth day. Round 3's referee left both open; both are fixed, each with a
 test.
 
+**The lead-up to the last boss** (LN198: Act 2 may lead up to it). Every run gets one line: at the control room's
+glass he sees himself on every monitor and a smudge in every shot, and takes it for his lens. Some runs pass *No Such
+Department*: the Antimemetics Division's office, with one desk left and every sixth week ringed on its calendar, which
+is how often the wiki's page has the room visited. Neither is explained in Act 2, and each has a plain reading: a dirty
+lens, and an out-of-the-way office.
+
 ### 7.3 Act 3, *The Yard*
 
 | Slot | Row | Scene | What it shows and says |
 |---|---|---|---|
 | cutscene | 0 | *The Yard* | Section 8 |
-| home | 0.7 | *The Block, Full* | Nan: "Much quieter. I haven't heard it this quiet in sixty years." The Counting Man, very quietly, through its door: "Is he gone?" Nan: "No, dear. He lives here." Gus, on the floor outside his locker, with his arm in a sling: "I've hidden in six rooms tonight, and he's opened every one. Lock me in something. Please." "Gladly." |
+| home | 0.7 | *The Block, Full* | Nan: "Much quieter. I haven't heard it this quiet in sixty years." The Counting Man, very quietly, through its door: "Is he gone?" Nan: "No, dear. He lives here." "Nan, I've wiped this lens twice, and the smudge is still in every shot." Nan: "Then it's a scratch, dear." Gus, on the floor outside his locker, with his arm in a sling: "I've hidden in six rooms tonight, and he's opened every one. Lock me in something. Please." "Gladly." |
 | cold open, one of 2 | 1 | *Loose Dogs* / *The Loading Dock* | Below |
 | midpoint | 6 | *First One Out* | "The big one from the bottom just got through the gate, and the Porter's waving it off down the road." The Thing from the Bottom: "I won't fit in any of your rooms." "I brought the one with the high ceiling." (after the fight, carrying it back up the hill) "Nobody leaves early." Its close: "It's in a cage with a view of the gate." |
-| late | 10 | *The Queue* | "Everything left in the yard has lined up at the gate, and the Porter's letting it out one at a time." "Excuse me. Sorry. Coming through." Its close: "The front of the queue is in cages, and the rest have gone very quiet." |
-| boss | 12 | *The Front Gate* | "The Porter's standing in the open gate with the town's lights behind him, and everything still loose in the Site is coming across the yard." The Porter: "Do come through, all of you." Ruth: "If they get through that gate, all of it goes down my street." "Nobody's leaving. Everybody back in!" Its close: "The yard's empty. The Porter's standing alone in the gateway, still holding the gate." |
+| late | 10 | *The Queue* | "Everything left in the yard has lined up at the gate, and the Porter's letting it out one at a time." "Excuse me. Sorry. Coming through." Ruth, after the fight, reading the page pinned by the gate: "This one's got a number where its name should be. SCP-3125. It's a page about a room by the gatehouse, and it doesn't say what's kept in it." Ruth: "Nothing learned in that room is to leave it." "A room with nothing on its page. Then there's one I've missed." Its close: "The front of the queue is in cages, and the rest have gone very quiet." |
+| on the way, after the Rest row | 11.5 | *One at a Time* | "Here's the room. Both its doors are standing open, like every door tonight." Ruth, reading the sign between the two doors: "One at a time. It's meant to gas you on the way out, so you forget what you saw." (to the camera, going in) "It's lined with lead, everybody, so you'll lose me for a minute. Don't go anywhere." (coming out, with the picture back) "It isn't a scratch. It's been behind me in every shot, and the walls in there are covered in drawings of it." "They say it comes for whoever knows what it looks like, and for anybody who thinks like them, until nobody's left who remembers it." Ruth: "Nobody thinks like you." "You've been taking notes for six years." |
+| boss | 12 | *The Front Gate* | "The Porter's standing in the open gate with the town's lights behind him, and everything still loose in the Site is coming across the yard. Behind all of it the smudge off my lens is standing up, and it's the size of the gatehouse." The Porter: "Do come through, all of you." Ruth: "If they get through that gate, all of it goes down my street." SCP-3125, from every speaker in the yard: "You have not seen me." "Seen you? You're in my video!" "Nobody's leaving. Everybody back in!" Its close: "It's flat on the concrete with a cage over it. The yard's empty, and the Porter's standing alone in the gateway, still holding the gate." |
 | ending | 13 | *Day One* | Section 8 |
 
 **The cold opens** (a run sees one).
@@ -674,18 +785,38 @@ test.
 The queue at the gate is as long as the hard rooms the run left behind, and the yard's plan shows it before the fight
 asks for it; *The Old Watchtower* shows it from above.
 
+**The last boss on Act 3's spine.** The smudge at home, with Nan's plain answer. The page at the last guard post,
+read by Ruth as she read the Counting Man's in Act 1; from there the Rest row is chosen knowing what waits. The room on
+the way to the gate, where he learns what it is and what that costs. Then the fight, in the place the last fight always
+was: the Porter holds the gate and opens doors for the hard rooms left behind, and the thing to cage is SCP-3125. No
+pool piece of Act 3 names it, so a run reads it the same whatever rooms it took.
+
 ### 7.4 No kit: what the run left behind, instead
 
 Default 6 of the method, a kit built from finds and spent at the last boss, is not taken. What makes a run's route its
 own is the hard rooms it left behind: those things are the queue and the last fight, and the last picture is the run's
-own block with its own catches behind its own marks. Two routes meet two last fights. A kit that took the Porter's doors
+own block with its own catches behind its own marks. Two routes meet two last fights, and round 5's boss does not
+change that: SCP-3125 is in every run's last fight, and what comes through the Porter's doors beside it is the run's
+own. A kit that took the Porter's doors
 off one by one would pay the same thoroughness a second time, and make the last fight easier for exactly the routes that
 already find it thin. No report claims a catch the run did not make.
 
-### 7.5 No genre turn
+### 7.5 One turn, teased
 
-Defaults 2 and 7 are dropped. Comedy against horror is on the screen from the first picture, and the video from the
-first frame, so there is no second genre to turn into. A teased turn would be story text in every act.
+Round 4 took no turn, and its reason holds for the tone: comedy against horror is on the screen from the first
+picture, and the video from the first frame, so there is no second genre to turn into. Round 5 has a turn of the plot.
+The last thing to cage is not the Porter. It is something nobody is allowed to know about, and it has been in the shot
+all night. A turn that is sprung is a fault (B5.14-tease), so defaults 2 and 7 are taken, and their checks hold it.
+
+| Where | The hint | Its plain reading, in the same scene |
+|---|---|---|
+| Act 2's late scene, every run | "There's a smudge on my lens, and it's in every shot." | a dirty lens; he says so |
+| Act 2's pool, *No Such Department* | a door marked Antimemetics Division, which nobody on the floor has heard of | an out-of-the-way office on a floor of them |
+| Act 3's home, every run | "I've wiped this lens twice, and the smudge is still in every shot." | Nan: "Then it's a scratch, dear." |
+| Act 3's late scene, every run: **the turn** | Ruth reads a page with a number where its name should be, and no word of what it is | none: it is the first thing nothing explains |
+| *One at a Time*, every run | "It isn't a scratch." | none |
+
+Act 1 holds no hint, Act 2 two and Act 3 three, so the count rises. Act 1 is unchanged, as LN198 asks.
 
 ### 7.6 Three runs, as players would tell them
 
@@ -697,25 +828,32 @@ went through every red-ringed Keter room I could reach. There's a mirror that sh
 have that one?', and a thing in gold that grants a wish, so I wished it back in its cell. The counting thing gets to
 ninety-nine, I shout a hundred, and it goes 'No, you're meant to hide.' Upstairs the Director's been watching me on my
 own camera, and she orders my girl held. So I held her. Me. In a very nice cell. I had to let her out to read the rule
-to the Director. Up top the gate was nearly empty, because I'd cleared the red rooms. Then he walks the porter down to
-his own cell, says 'After you,' and the porter goes in. He's still holding the door. Day one."
+to the Director. Up top the gate was nearly empty, because I'd cleared the red rooms. And there's this smudge on his
+camera all night, and it turns out it's a thing nobody's allowed to know about. So he fights it at the gate, and then
+he puts it on his video for the whole place, and it can't make everybody forget at once. It ends up the size of a
+thumbprint, in a lead box. Then he walks the porter down to his own cell, says 'After you,' and the porter goes in.
+He's still holding the door. Day one."
 
 **A fast run, on Hard.** "I chalked a line straight up every map, round every red room. On the first floor this
 enormous thing with loads of eyes is squeezing up the stairs to get away from me. On the second it's hiding behind the
 guards going 'Don't let him near me.' In the yard it's first out of the gate, and I had to carry it back up the hill.
 Then the queue at the gate was every red room I'd skipped: the van, the tall thing that thinks you can't see it, the
-copies of me. The map had been drawing arrows on them all along. Hardest fight I've had. Same ending, though. He's
-still waiting for me to go first."
+copies of me, all coming through doors while I'm trying to cage the smudge thing, the one off his lens that says
+'You have not seen me.' The map had been drawing arrows on them all along. Hardest fight I've had. Same ending,
+though. He shows it to everybody and tells it it's famous, and the porter's still waiting for me to go first."
 
 **A thin run.** "My route kept going through the question-mark rooms. A man in a dressing gown who wouldn't leave his
 cell. A room where something eats every sound, and he yells 'Hello, everybody!' and it hides. A thing that's waited
 ten thousand years, and he goes 'Then a hundred days will fly by!' Hardly any big fights, so hardly any trophies.
-Upstairs the men with flamethrowers had burned one of my cages open, and there was nothing left in it. Then it's him on
-his bunk, the porter holding his door, and the girl comes round with the tray as if nothing had happened."
+Upstairs the men with flamethrowers had burned one of my cages open, and there was nothing left in it. There's an
+office nobody's heard of with one desk in it. The last boss is a thing you can't know about, and he beats it by
+filming it. Then it's him on his bunk, the porter holding his door, and the girl comes round with the tray as if
+nothing had happened."
 
 None needs a piece another run had, and the spine gives each the same story: the cell with no lock and its camera,
 "After you", the plan, the rule, the counting, the thing from the bottom running, Ruth on his camera, held and let
-out, the key, the gate, the door held open, day one.
+out, the key, the smudge, the page with a number, the room, the gate, the thing on his video, the door held open, day
+one.
 
 ## 8. The intro, the seams, the ending and the loss
 
@@ -757,21 +895,33 @@ Ruth says one line about it, once.
 ever opens; no line says so (the narrator's "For the first time in your life..." is gone with the narrator, and the
 judges' cut of draft-2's spoken version is kept).
 
-**The ending, *Day One*.** The panels every run sees:
+**The ending, *Day One*.** The panels every run sees. The first three are the owner's (LN197): the last boss, beaten
+in the fight, is put on video, and it has to work on everyone watching at once.
 
-1. The front gate at first light, shut, with the town below. Then the way back down: every cell full, a mark on every
+1. The yard, the rain easing. The thing lies under a cage on the concrete, and the Beast holds his camera on it at
+   arm's length. The Beast: "Everybody, this is SCP-3125. It makes whoever sees it forget it. Let's see it manage all
+   of you at once!"
+2. Every screen in the Site showing it: the control room's wall, the small screen by each shelter door with staff
+   crowded round it, a guard's monitor seen through the bars of a cage. On each screen it is smaller. SCP-3125: "Stop
+   looking at me." The Beast: "Congratulations! You're famous."
+3. The room by the gatehouse, both doors shut at last, one chalk mark on the outer door, and the Beast dusting his
+   hands. The Beast: "It's small enough to carry now. I've shut it in the one room it's never been in."
+4. The front gate at first light, shut, with the town below. Then the way back down: every cell full, a mark on every
    shelter door. The Beast: "The gate's shut, from the inside. Come on. I'll walk you down."
-2. His own cell, the door with no lock. The Beast holds it open. The Beast: "After you."
-3. The Porter steps into the cell, and the Beast follows him in and sits on his bunk. The Beast, whispering to the
+5. His own cell, the door with no lock. The Beast holds it open. The Beast: "After you."
+6. The Porter steps into the cell, and the Beast follows him in and sits on his bunk. The Beast, whispering to the
    camera: "He can't say no to that."
-4. The Porter holds the cell door open from the inside. The Porter: "After you." The Beast: "Oh, I'm not going
+7. The Porter holds the cell door open from the inside. The Porter: "After you." The Beast: "Oh, I'm not going
    anywhere."
-5. The same, later. The Beast, whispering: "He's still waiting."
-6. Morning. Ruth in the doorway with a tray and the book, writing a new class on his page. Ruth: "There's a word for
+8. The same, later. The Beast, whispering: "He's still waiting."
+9. Morning. Ruth in the doorway with a tray and the book, writing a new class on his page. Ruth: "There's a word for
    the one that holds all the rest. I never thought I'd write it."
-7. Ruth: "Morning. Same rules as always. No boxes, no locks, and no counting."
-8. The camera is back on its bracket in the corner. The Beast makes one chalk mark on a freshly painted wall, and says
-   it up at the camera. The Beast: "Day one."
+10. Ruth: "Morning. Same rules as always. No boxes, no locks, and no counting."
+11. The camera is back on its bracket in the corner. The Beast makes one chalk mark on a freshly painted wall, and says
+    it up at the camera. The Beast: "Day one."
+
+Panels 4 to 11 are round 4's eight, word for word. The room's rule was that nothing learned in it may leave. With the
+thing inside it and both doors shut, the rule holds the right way round for the first time, and nobody says so.
 
 Under it, the run's own block: only what this run caged, each behind its door. Then the video ends, and its end card
 offers the next one: the same cell with one mark on the wall (T6 draws it; no line, no title).
@@ -814,13 +964,23 @@ lines are marked. The marks are `yard/games/beast/bible/screens.json`; the table
 Each name was checked on 2026-12-10: with `belongs.py check` and `entries.py check` on this file, the voice page and
 the bible (section 14), by the stage's names checks (`research.names-list`, `research.entries-list`, 1,094 runs of the
 bible's words, no hit), and against the SCP Wiki's entry titles, compared as `titles.py` compares, using the extract
-draft-1 read today (10,236 distinct titles). No check holds that third list yet (ask `T2-titles-list`, open).
+draft-1 read today (10,236 distinct titles).
+
+Round 5 checked its new names on 2026-12-12 against the titles list the research now keeps
+(`docs/yard/beast/research/titles/scp-entries.json`, 10,425 titles; ask `T2-titles-list`, closed), with
+`yard/tools/research/titles.py check`, and the stage's names checks read the bible again: the bible adds no hit. The
+four hits the list shows are in the pack, and are the pool stage's (section 15).
 
 | Name | What it is | Result |
 |---|---|---|
 | *Everybody Back In* | the title | Clear of the titles; no game found |
 | the Beast | the player | The owner's word (LN6), bare, never with a common noun after it |
 | the Porter, the Counting Man, the Director | the villain and two bosses | Carried; clear. "The Doorman" (entry 303's title) stays dropped |
+| SCP-3125 | the last boss | A real entry, taken on the owner's word (LN196). `entries.py` read its page on 2026-12-12 and marks it usable: its text is under CC BY-SA 3.0 and none of its 39 revisions shows a picture. The game's own entries check passes on the bible |
+| "The Escapee" | the wiki's title for that entry, on its Series 4 index | In the credit only. It is on the titles list, as every entry's title is, so no line, scene or key uses it |
+| the Antimemetics Division | the sign on one office door (*No Such Department*) | The entry's own text names the Division. Its hub page is recorded as unsettled, for one picture its licence box does not list; the game takes no picture and names no other page |
+| *No Such Department*, *One at a Time* | round 5's new scenes | Clear of the titles |
+| the room by the gatehouse | the wiki's Cognitohazard Containment Unit 3125 | Named in no line; it is "the room". The wiki's long name stays in the wiki |
 | Ruth, Nan, Gus | the cast | Carried; clear of the titles and of every row of `belongs/` |
 | the Thing from the Bottom | the runner | Carried from round 3's Act 3 elite; clear. One title holds "the Bottomless Pit" (entry 5012), and this is not it |
 | the Site | the place | Equal to the titles of entries 2423 and 6068. It is the setting's general word, credited to the wiki, as in round 3; the game takes nothing from either entry |
@@ -831,6 +991,16 @@ draft-1 read today (10,236 distinct titles). No check holds that third list yet 
 | the plan, the guard post, the tray lift, the Route bar | the map, the shop, the frame | Plain things. The plan is not the handheld map of `genre-16`; the tray lift carries trays, not cages (`comedy-28`) |
 | prize money, trophies | the coin, the relics | Plain words; no real brand. A trophy is the game's own design, never a platform's plaque (`format-21`) |
 | "like and subscribe", a play triangle, a thumbs-up, a bell, a view count | the video's dress | Anyone's (LN24). No real site's name, logo, layout or plaque (`format-19` to `format-22`) |
+
+**The credit** (LN12 (2), LN198; `research/licence.md` sections 2 and 5). The game takes one entry, so it owes one
+entry's credit beside the line for the SCP Wiki and its authors. The words are in the bible's `strings`, at
+`credits/entries/scp-3125`, for the Credits drawer and the wiki's credits page to show:
+
+> "SCP-3125" ("The Escapee") by qntm, from the SCP Wiki, page scp-3125, licensed under CC BY-SA 3.0. The last boss is
+> based on it.
+
+The entry is in `research/entries/entries.json` with its authors and its page, where ask `T1-credits` has the drawer
+read it; asks `T2-credit-3125` (to graphics) and `T2-credit-wiki` (to words) name the line.
 
 **Overlap with the yard's other games.** Row `house-8` holds the first game's names for its shop and its upgrade; here
 they are Nan's hatch and a page read. Row `genre-3` holds another game's overseer called the Board; the word board is
@@ -848,6 +1018,9 @@ gone from this story. "Keepsakes" is the second game's word, and the relics here
   wiki's statue (173), whose photograph the research names as not under the licence. It is thin, many-jointed and
   pale, not a concrete figure, and nothing about it moves when unwatched.
 - **The frame.** A player frame, not a viewfinder: no recording dot, no battery mark, no frame lines (`look-4`).
+- **SCP-3125.** The wiki's page shows no picture of it, in any revision, so there is no look to copy and none to
+  avoid. Ours is a pale smudge that stands up on five blunt arms. It must not read as the tall thing of *Very Still*
+  (thin, many-jointed) or as the Thing from the Bottom (grey hide and eyes): it has no eyes, no face and no joints.
 
 ## 11. The owner's rows and late notes, met
 
@@ -871,9 +1044,20 @@ gone from this story. "Keepsakes" is the second game's word, and the relics here
 | LN12 (1) to (4) | (1) 5.4, 5.6 and section 10. (2) No entry taken; the setting's words credited. (3) Every fight ends in a cage; the villain ends in a cell. (4) 5.3 |
 | LN17 (the play button; like and subscribe; example, loose) | Built first as given, with a dated comment: the play triangle says End turn (section 9's Combat mark); three jokes in his lines (5.4). The control is T6's |
 | LN18 (a video, the Beast its host; example, loose) | Built first as given, with a dated comment: his camera, his telling, the Site watching (5.4, 5.3) |
-| LN19 (the eldritch things scared of him, in exchanges) | 5.5: one exchange on the spine of every act, a runner across all three, nine more in the pool |
+| LN19 (the eldritch things scared of him, in exchanges) | 5.5: one exchange on the spine of every act, a runner across all three, and the last boss's two. In the pool, six old things and a wrong copy of him answer in their own voices, and two more (*The Mirror*, *The Quiet Room*) show it without a line |
 | LN21, LN22, LN23 (a branching in-universe map, every stop's kind seen ahead) | 6.1 to 6.3 and section 9's Map mark. Drawing it is T6's; the run layer is the harness's (`T2-site-plan`) |
 | LN24 (the video dress is our own; the frame never costs reading) | 5.4 and section 9: every control still says what it does; the Route bar fires nothing |
+| LN192 (the story stands) | Round 5 changes no line of Act 1 and no line of round 4's but two (section 13); the hook, the title, the villain, the cast, the plan and "Day one" stand |
+| LN196 (the last boss is the enemy of *There Is No Antimemetics Division*) | Section 3: SCP-3125 is Act 3's boss, `boss-3`, built first as given with a dated comment in the bible's head |
+| LN197 (beaten in a real fight, then overwhelmed on video) | 7.3's boss scene ends with it under a cage; section 8's first three panels put it on every screen in the Site. Dated comment in the bible's head |
+| LN198 (the wiki's text, never the 2025 book; its credit; Act 2 may lead up; Act 1 stays) | Section 3 lists what is the wiki's and what is ours; section 10 has the credit; 7.2 has the lead-up; Act 1 is untouched |
+| LN194 (a beaten thing goes into a box) | The last boss too: a cage at the gate, then the room by the gatehouse. The story relies on nothing of the mechanic but that (section 12) |
+| B5.14-tease (a turn is teased) | 7.5: two hints in Act 2 and three in Act 3, each before the turn with a plain reading; `story.turn-teased` reads them |
+| B5.14-villain (one villain behind every act) | The Porter still: SCP-3125 is at the Beast because the Porter's doors opened its room (section 3's chain) |
+| B5.14-boss-reason | Section 3: the page, the room, and that it comes for Ruth too, all before the fight |
+| B5.14-seams (no forced fight after a boss) | Unchanged: nothing follows the last fight but the ending |
+| B5.14-tone (the darkest material lightly) | The wiki's thing kills; the game's "comes for" people, nobody dies of it on screen, and no joke is on what it has done |
+| B5.26-send-up | The ending's "You're famous" and "Let's see it manage all of you at once!" are the host's formats, in nobody's real words |
 
 ## 12. Handed to the later stages, by name
 
@@ -899,6 +1083,8 @@ gone from this story. "Keepsakes" is the second game's word, and the relics here
 | the spine rooms | Row 6 and row 10, which every path crosses | A1 |
 | the Rest row | Row 11, under the stair | A1 |
 | the tray lift | A Shop room's hatch; Nan at the bottom | A1, T6 |
+| the page with a number | Pinned by the gate on the yard's plan: a number where a name should be | A1, the picture stage |
+| the room by the gatehouse | No stop on the plan. *One at a Time* plays on the way from the Rest row to the gate, and the ending's third panel is its shut door | A1, the picture stage |
 
 ### The video
 
@@ -911,6 +1097,9 @@ gone from this story. "Keepsakes" is the second game's word, and the relics here
 - The play triangle ends the turn and says so; the Route bar fires nothing; a thumbs-up, a bell and a view count are
   dress, never a resource (LN17, LN24; T6, T7).
 - The end card offers the next video: the same cell with one mark on the wall.
+- While he is in the room by the gatehouse the frame holds and its picture is dark (5.4). At the ending his shot is on
+  every screen in the Site. Neither asks a new control, a new count or a new picture of this run's picture stage
+  (LN193, LN200): each is listed for the stage that redraws the game.
 
 ### The light and dark of each place
 
@@ -928,7 +1117,7 @@ and rain, and pale at the end. The Beast's one colour is on his things only, his
 | A trophy | A hard room, a store room, a boss's own room |
 | A cell | Any door he shuts |
 | A tip | A chart, a notice, a page or a look from the watchtower: it marks on the plan who waits in one room ahead whose kind is already shown, or in Act 3 who waits at the gate. When nothing ahead is left to tell, the step pays a card instead and says so before it is taken (draft-codex). Eight steps pay one |
-| The last fight | The Porter, the gate's own guards, and the hard rooms the run left behind |
+| The last fight | SCP-3125; the Porter, who holds the gate and opens the doors; the gate's own guards; and the hard rooms the run left behind |
 
 ### The kinds, by act
 
@@ -938,7 +1127,7 @@ A handful of kinds an act, grown from act to act (L123), each with its own pictu
 |---|---|---|---|
 | 1 | hall moths, as big as dogs, drawn to any light; drain hands; rats that move as one; night guards with nets; the block's walking furniture (the coat rack, the chairs) | the thing with a thousand eyes; the Hall Monitor; Side by Side | the Counting Man |
 | 2 | office security; office staff; lab things, small and frightened; lab rats the size of cats; typewriters | the Copier, with its wrong copies of the Beast; the thing behind every warning; the Burn Team | the Director, with her last guards |
-| 3 | floodlight moths, as big as cars; storm hands; kennel dogs; fence walkers; gate guards; the thing up the flagpole | the Van; the tall thing; the fog | the Porter, with the hard rooms the run left behind |
+| 3 | floodlight moths, as big as cars; storm hands; kennel dogs; fence walkers; gate guards; the thing up the flagpole | the Van; the tall thing; the fog | SCP-3125, with the Porter opening doors for the hard rooms the run left behind |
 
 ### The formats the story already gives a place
 
@@ -954,6 +1143,8 @@ For A3 (LN10). Every card name is held to `belongs/format.json`.
 | Giving a stranger something absurd | *The Barricade*: an enormous tip; *One Wish* |
 | The host talking to his camera | The whole telling; the camera on its bracket, in his fist, and back |
 | Like and subscribe | "If you liked that, please shut the door behind you."; "don't forget to subscribe"; *The Copier* |
+| Making somebody famous | The ending: "Congratulations! You're famous." |
+| A stunt on the whole audience at once | The ending: "Let's see it manage all of you at once!" |
 
 ### To T3, the mechanic
 
@@ -964,6 +1155,25 @@ For A3 (LN10). Every card name is held to `belongs/format.json`.
 - The class is how hard a thing is to hold, never a stat line; the Beast's own page runs the ladder backwards.
 - A Hard fight left behind is at the gate. How many a run may leave, and how one fight caps them, are A1's and A4's.
 - His camera is no card-maker and no resource (`capture-14`, `comedy-34`).
+
+**Round 5, for the mechanic done again** (LN170 to LN180, LN194, LN195, LN199). The story is not the mechanic's to
+change, and it asks little of it.
+
+- **What the story relies on.** One thing: what he beats goes into a box. A cage in a fight, a cell after it. That
+  holds for the last boss, whose box is the room by the gatehouse. No line or picture of the story names bars, the
+  pot, the tally, Fright or Hype as a count, so each may stay, change or go.
+- **The word "day"** (research Q-counts-7). In the story a day is one thing: a chalk mark for one day a thing has been
+  held. His own ninety-nine are his days in his own cell, and a mark on a door is that thing's first. If a fight keeps
+  a count under that word, it should mean days held, as the intro's does; a count that means something else wants
+  another word.
+- **What presses him to finish** (research Q-waiting-12; LN179, LN180). The story already holds three things a price on
+  waiting could be told as, and the choice is the mechanic's. An open cage is an open door, and open doors are the
+  Porter's: a thing put in and not shut in is not held. A frightened thing still bites (5.3), and a cornered one bites
+  harder the longer it is left. And the Porter is ahead of him all night: every door behind an unfinished fight is one
+  more standing open.
+- **The last boss's fight is A4's and the mechanic's.** The story gives it this much: it comes for whoever knows it,
+  it would rather not be seen, and the Porter opens doors beside it. It keeps no clock (L75). The video that ends it is
+  the ending's, after the fight is won, and is no move in the fight.
 
 ## 13. Decided here
 
@@ -993,8 +1203,19 @@ For A3 (LN10). Every card name is held to `belongs/format.json`.
 ### Carried from round 3, dropped, and why
 
 - **Carried word for word:** the hook, the title, the Porter's lines, Ruth's rules, the book's rule and its two uses,
-  Nan's lines, Gus's lines, the Director's lines, "Keter means it gets out.", "Day one", the loss's two lines, the
-  chronology, the cutscene budget, every cold open's and pool piece's picture.
+  Nan's lines, "Keter means it gets out.", "Day one", the loss's two lines, the chronology, the cutscene budget, every
+  cold open's and pool piece's picture.
+- **Nine lines of round 3 that round 4 changed or cut** (round 4's referee, finding 2: this list first said every line
+  of Ruth, Gus and the Director was carried word for word, and a diff by script found these):
+  - Four for the camera (LN18): Ruth's "I've been with you all night." became "on your camera"; the Director's "has
+    been near the Beast" became "has been on the Beast's camera"; Gus's "You can't put me in a cell. I'm staff." gained
+    "I'm paid to watch you."; the Beast's "Gus! There's a cell free next to mine." gained "My biggest fan!"
+  - Two for *Shut Out* moving to row 3 of the plan, where Ruth climbs into no cell: her "She shut the shelter with me
+    outside it. Move over." lost "Move over.", and the Beast's "That's my cell." was cut.
+  - One for LN17: "Please go back to your cells." gained "and don't forget to subscribe".
+  - Two that follow from neither: Ruth's fire-door line changed "fitted it with a fire door" to "put in a fire door",
+    and the mirror's "Looks good on me." became "Can I have that one?" Both are kept as round 4 wrote them: Act 1 is
+    built and played on them (LN192).
 - **Carried, retold in his mouth:** every way in and way out (the narrator is gone). Each says what it said, in the
   first person and the present tense.
 - **Changed by the owner's words:** the map (round 3's floor of open doors, never shown whole, is gone: LN21 and LN22
@@ -1013,13 +1234,13 @@ For A3 (LN10). Every card name is held to `belongs/format.json`.
 
 | Default | Taken | Why |
 |---|---|---|
-| 2, 7: a genre turn, teased | no | Comedy against horror and the video are on the screen from the first frame |
+| 2, 7: a turn, teased | yes, from round 5 | The tone does not turn. The plot does: the last thing to cage is one nobody may know about (7.5) |
 | 3: each boss's reason felt | yes | Section 3 |
 | 4: one villain behind every act | yes | Section 3's chain |
 | 5: the cast's wants and lines | yes | Section 4 |
 | 6: a kit | no | 7.4 |
 | 8: seams | yes | Section 8 |
-| 10: an optional step pays | yes | 30 steps: heal 7, card 10, prize money 5, tip 8 |
+| 10: an optional step pays | yes | 31 steps: heal 7, card 10, prize money 5, tip 9 |
 | 11: one object carries the hook | yes | The chalk; the book and the camera are traced at every seam |
 | 12: a refrain once a speaker | no | Three refrains on purpose: Ruth's rules open and end the run, the book's rule cages Gus and then the Director, "one more day" comes back in the white room. "Everybody back in" opens the run and the last fight |
 
@@ -1035,20 +1256,72 @@ For A3 (LN10). Every card name is held to `belongs/format.json`.
 | The video site has no name | A name of the game's own | A name is one more thing to hold against the real man's ground, and nothing needs it | T6 names it; the names check holds it |
 | Trophies, not keepsakes | Keep "keepsakes" | It is the second game's word for its own growth | Rename in the bible's notes and the screen marks |
 
+### Decided in round 5
+
+**Part by part: kept or changed, and why.**
+
+| Part | Kept or changed | Why |
+|---|---|---|
+| The hook and the title | Kept, word for word | The owner did not fault them (LN192). The hook is still true: he would rather lock everything up than leave, and the last thing he locks up is the one that was never in |
+| The manifest (`game.json`) | Kept | Its title and hook are unchanged, so it agrees with this file and the bible as it did |
+| The villain | Kept: the Porter | LN192; LN198 keeps Act 1's villain, and one villain behind every act is the method's default. He was never fought, so nothing of his is lost by another boss standing at the gate |
+| Act 1: spine, pool, intro, close | Kept, every line and every row | LN198: "Act 1's villain and outline stay". It is the act that is built and was played |
+| Act 2: spine | One line added, at the control room's glass | LN198: Act 2 may lead up to the last boss. No line of round 4's is changed |
+| Act 2: pool | One piece added, *No Such Department* (14 pieces) | The same lead-up, for the runs that pass its door. Act 1's pool is still the largest (L15) |
+| Act 3: home | Two lines added | The smudge again, with Nan's plain answer |
+| Act 3: midpoint, cold opens, pool | Kept | Nothing asks for a change |
+| Act 3: late scene | Three lines added after the fight; its way in, its joke and its close kept | Ruth reads the boss's page here, as she does in Act 1's late scene |
+| Act 3: *One at a Time* | New, on the way to the gate | Every run must learn what the boss is, why it is at him and what it costs before the fight (B5.14-boss-reason) |
+| Act 3: the boss scene | Its title, place, the Porter's line, Ruth's line and "Everybody back in!" kept. The way in gains a sentence, two lines are added, the close is rewritten | LN196: the thing fought here is SCP-3125. The Porter still stands in the gateway at its close |
+| The ending | Three panels added at its head; round 4's eight kept word for word | LN197: the video is the ending's first beat. "Day one" is still the last word |
+| The loss, the seams, the heal, the cutscene budget | Kept | Nothing asks for a change |
+| The cast | One added, `boss-3` | LN196 |
+| The world: the Site, the plan, home, the services, the video's frame | Kept. Two things added to the Site: the page with a number and the room by the gatehouse | They are the wiki's, and the boss needs them |
+| No kit (7.4) | Kept | The last fight is still the run's own leavings |
+| No genre turn (7.5) | Changed: one turn of the plot, teased | B5.14-tease |
+| The screen marks (`screens.json`) | Kept | No screen changes: the win is still *Day One*, then the end card |
+| The voice page | One voice added | SCP-3125's two lines |
+| Round 4's referee, findings 2, 4 and 5 | Mended here: the nine changed lines are listed (above), section 15 is brought up to date, and the pool's exchanges are counted one way | They are faults of this file's account, and mending them changes no line of the game |
+| Round 4's referee, findings 1, 3 and 6 | Left | Each asks a change to Act 1 as built: the kinds of rows 1, 6 and 10 and the rows of five pool pieces are settled since by the mechanic stage (its 10.6) and the pack reads them; the camera exchange in *Shut Out* was played by the owner, who said the story stands |
+
+**What the research done again makes false in the story: nothing.** Round 3 of the research is about the mechanic's
+depth, counts and waiting. It hands the story two questions, answered in section 12 (the word "day"; what presses him
+to finish), a titles list, which section 10 now uses, and one stale path in `draft-2.md`, mended.
+
+**Choices the owner might have been asked about.**
+
+| What | The alternative | Evidence | To overrule |
+|---|---|---|---|
+| SCP-3125 is Act 3's boss, and the Porter stays the villain, at the gate and in the Beast's cell at the end | SCP-3125 replaces the Porter as the villain of Acts 2 and 3; or a fourth act after the Porter's | LN192 (the story stands); LN198 ("It ends Act 3"; "Act 1's villain and outline stay"); the Porter never fought, so the gate fight had no boss to cage | Make `boss-3` the bible's `spine.villain` from Act 2, and cut the ending's panels 4 to 8; the Porter's end then needs a new home |
+| The fight is at the front gate, and the hard rooms left behind still come through the Porter's doors in it | A fight of its own in the room, with no leavings | Section 6.2's price is the run's own last fight, and the owner did not fault it | Move the leavings to the late scene's queue; A4 then builds two fights |
+| It is fought because he learned what it is, in the room, and the Porter's open doors let him walk out knowing | It attacks for no stated reason; or it was let out of a cell | The wiki: it is in no cell, and it attacks whoever pictures it. A cause on the spine is what makes the boss's fall felt | Cut *One at a Time* and state the three facts in the boss scene |
+| The audience at the end is the whole Site, as it has been all night | The video goes out past the Site for the first time, to the town | Round 4's choice, which the owner let stand: the video site has no public, and the town is told it is a storage company. "Everyone at once" is everybody watching | Add the town's screens to the ending's second panel, and one line of the radio room's |
+| Nobody dies of it on screen; the game says it "comes for" people and makes them forget | The wiki's own words: it kills the observer and those who think alike | B5.14-tone; "nobody the player knows dies" is the story's rule since round 1 | Ruth reads the page's sentence as the wiki has it |
+| It speaks, twice | It never speaks, and the staff forgetting carries it | LN19 asks for exchanges between the horrors and him, and the last one closes the joke: the thing nobody may know is made famous | Cut its two lines; the Beast's answers stand without them |
+| Its look is a smudge on his lens | A shape from the tales | The wiki's page has no picture; the tales' shapes are not on that page, and LN198 keeps to the wiki's text. A smudge in the shot is how a video would show a thing that is everywhere | The picture stage redraws it; the lines say only "smudge" |
+| "SCP-3125" is said in two lines, the first "SCP" in any line of the game | Call it by a name of our own | The owner named the entry; its page has no name, which is the joke of Ruth's line | Have Ruth say "a number" and never read it out |
+| "The Escapee", the wiki's title, is in the credit and nowhere else | Title the boss scene with it | It is on the titles list the names are held to, and "The Front Gate" keeps the scene's name | Rename the scene; the names list then shows one hit, with its credit |
+| Defaults 2 and 7 are taken | Leave them dropped and tease by hand | The check then holds the tease: each hint's plain reading, and a count that rises by act | Set `spine.turn` to null and both defaults to dropped; the hints stay as lines |
+| The two entries were joined to `entries.json` by a script, not by `entries.py add` | Run `add`, which reads all 107 pages again | The first cache is gone; a rebuild would restamp every entry and could move ones the first round settled. `entries.py` itself derived the two | Run `entries.py add scp-3125 antimemetics-division-hub --by story` and take what comes back |
+
 ## 14. The story as data, checked
 
-- **The bible.** `yard/games/beast/bible/story.ts`: 8 people and 8 voices of one scene; 21 facts, 10 of them on
-  `spine.must` with each boss's reasons; 72 scenes (28 spine, 44 pool, three follow-up pairs); 231 lines, 172 of them
-  his and none the narrator's; 30 optional steps; three objects (the chalk, the book, the camera) traced at every seam.
-  Every line above is the bible's, word for word.
-- **The gate.** `pnpm yard check --stage T2 --game beast`, in the lane, with its verdicts in the game's scratch: 16 of
-  16 pass, the four gates among them. `story.pieces-read-as-intended` read 60 cases and 72 scenes over 1,000 sampled
-  runs; `story.spine-must` read 21 facts and 3 bosses; `story.dates-agree` read 7 dated mentions; `story.seams` read
-  both seams; `parity.screen-list` 15 of 15.
+- **The bible.** `yard/games/beast/bible/story.ts`, as round 5 leaves it: 9 people and 8 voices of one scene; 24
+  facts, 11 of them on `spine.must`, and all 24 on the spine with each boss's reasons; 74 scenes (29 spine, 45 pool,
+  three follow-up pairs); 252 lines, 186 of them his and none the narrator's; 31 optional steps; three objects (the
+  chalk, the book, the camera) traced at every seam; one turn and five hints. Every line above is the bible's, word for
+  word. Round 4's counts were 8 people, 21 facts, 72 scenes, 231 lines and 30 steps.
+- **The gate.** `pnpm yard check --stage T2 --game beast`, in the lane, with its verdicts in the seat's scratch: 16 of
+  16 pass, the four gates among them. `story.pieces-read-as-intended` read 61 cases and 74 scenes over 1,000 sampled
+  runs; `story.spine-must` read 24 facts and 3 bosses; `story.dates-agree` read 8 dated mentions; `story.seams` read
+  both seams; `story.turn-teased` read five hints, none by act 1, two by act 2 and three by act 3;
+  `story.villain-graph` reads all three bosses up to the Porter; `parity.screen-list` 15 of 15. The entries check reads
+  109 entries with no hit. The names list shows four hits, all in the pack and none in the bible.
 - **Cutscene words**, with the act card: Act 1's close 27, *The Offices* 24, Act 2's close 27, *The Yard* 27; the budget
   is 48.
 - **Refrains** (default 12 dropped, listed): Ruth's rules twice, the book's rule twice, "one more day" twice, "everybody
-  back in" twice. All four are on purpose.
+  back in" twice. All four are on purpose. Round 5 adds none: the smudge is said three times and never in the same
+  words.
 - **The game's tests**, `yard/games/beast/test/story.test.ts`, 23 of 23 with the pack's:
   - *The White Room*'s close never says the thing still has a day to go (round 3's referee, open; fails on round 3's
     bible).
@@ -1061,19 +1334,34 @@ For A3 (LN10). Every card name is held to `belongs/format.json`.
   - Carried: no key carries the title or a cast name; the hook's home; the loss in `strings`; the first boss is "it"
     and never drawn with its hands over its face; one home scene before the first door; the keeper silent before she
     comes back; no close says its step was done; no cell in sight of the gate.
-- **Names.** `belongs.py check` and `entries.py check` on this file, the voice page and the bible: exit 0. The entry
-  titles by script (section 10).
+  - Round 5, "the last boss": Act 3's boss is not the villain, and the villain still speaks in its fight; Ruth reads
+    its page on a scene every run sees before the fight; no scene of Act 1 or Act 2 names it or gives it a line, and
+    Act 1 holds no hint of it; its fight ends with it under a cage and the ending shuts it in a room (LN194); the
+    ending puts it on video before the gate is shut and still ends on round 4's last word; the credit names the entry,
+    its author, the wiki and the licence.
+- **Names.** `belongs.py check` and `entries.py check` (both in `yard/tools/research`, with `--dir` for belongs) on
+  this file, the voice page and the bible: exit 0. The new names against the titles list (section 10).
 
 ## 15. Left for later stages
 
-- **The run layer.** The plan is not in core or the shell (`T2-site-plan`, open to the harness; its kinds and rules are
-  section 6, `T2-plan-settled`). Until it lands, the story checks read the rows as days, which section 6.1 makes true:
-  every path crosses rows 6 and 10.
-- **Checks for the new rows.** No check holds LN19, LN21, LN22 or LN23 yet (`LN19-holder`, `LN21-holder`,
-  `LN22-holder`, `LN23-holder`, open). The game's own tests hold the story's share.
-- **Titles.** The game keeps no list of the SCP Wiki's entry titles (`T2-titles-list`, open); section 10's check is by
-  script on one seat's extract.
-- **The cold read.** No line has had one. T7's is the first, and a whole run in the Beast's mouth is new to this yard.
+- **The run layer.** Landed since round 4 (round 4's referee, finding 4): core has the map's rules and the shell draws
+  it (`T2-site-plan` and `T2-plan-settled`, closed), and Act 1's plan is built from this file's rows. A scene that
+  plays on the way to a row, as *One at a Time* does at 11.5, is the kind *Shut Out* already is.
+- **Checks for the owner's rows.** LN22 is held by the gate `screen.map-shows-ahead`; LN19, LN21 and LN23 are carried
+  by brief lines (their holder asks are closed). No check holds LN196 or LN197 yet: the game's own tests hold the
+  story's share, and the bible's head carries both as dated comments.
+- **Titles.** The research keeps the list (`T2-titles-list`, closed). The four hits it shows are the pack's: three
+  names of the first pool that are entry titles, and one name of the first game's. They are the pool stage's.
+- **The cold read.** Act 1's lines have had T7's. No line of Acts 2 and 3 has had one, round 5's among them.
+- **The last boss's fight** (A4, with the mechanic): its moves, how the Porter's doors and the hard rooms left behind
+  stand beside it, and what "beaten" is under the mechanic done again.
+- **The last boss's pictures** (the stage that redraws the game, LN193): the smudge in a shot, the page with a number,
+  the room and its two doors, the thing at the gate, the three new panels of the ending, and the dark picture in the
+  frame while he is in the room. This run's picture stages make none (LN200).
+- **The credit on the screen** (`T2-credit-3125` and `T2-credit-wiki`, with `T1-credits`): the Credits drawer and the
+  wiki's credits page show the bible's line.
+- **The notice** (`T1-notice`, the owner's): the game now takes a real entry's text, so the choice of where the
+  licence notice goes is no longer only about the setting.
 - **The frame's drawing** (T6): the player frame, the play triangle, the Route bar, the camera in the pictures, the
   plan and the guards' marks, the tray lift.
 - **The gate's cap** (A1, A4): how many hard rooms a floor marks, and how the last fight holds every one left behind.

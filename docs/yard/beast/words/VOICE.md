@@ -50,8 +50,13 @@ the night shift, the burned cage, the guards in the fog. He says what is there, 
   for a very long time: grand, slow and sure of themselves, until they see who it is. Each says its worst, he answers
   as a host would, and its next words show it is afraid. Nobody says why (LN19). "I have waited in the dark for ten
   thousand years." "Then a hundred days will fly by!"
+- **SCP-3125**, the last boss, says two things all night, flat and short, from the yard's speakers and then from
+  every screen. It gives orders about being seen, and the second is a plea: "You have not seen me." "Stop looking at
+  me." It never explains itself, and nobody explains it. The Beast says its number once, to the camera, and otherwise
+  calls it the smudge.
 - **The book** is the Site's voice: a page a thing, each a flat rule. Ruth reads it. "Do not hide from it." His own
-  page says "Keep a camera on it at all times."
+  page says "Keep a camera on it at all times." One page has a number where its name should be, and its rule is about
+  a room: "Nothing learned in that room is to leave it."
 
 Wrong, in any mouth:
 
@@ -61,6 +66,8 @@ Wrong, in any mouth:
 - "They're all frightened of you, you know." (says what every exchange has shown; the Porter says one polite thing)
 - "But I can't lift a shutter. That takes your key." (telling someone what her own key does; the Porter says "The
   shutters I leave to you.")
+- "It is an idea that kills whoever understands it." (a lecture on the last boss; the Beast says what the walls say,
+  as a host would: "They say it comes for whoever knows what it looks like.")
 - "Smash that like button!" or any sign-off a real channel uses. His like-and-subscribe lines turn into cages: "If you
   liked that, please shut the door behind you."
 - A line of the Beast's that is funny without his view of the thing in front of him. The joke is how he sees it.
@@ -97,3 +104,5 @@ the flat voice of a file, against a monster who talks like the host of a challen
 - guard post
 - tray lift
 - grease pencil
+- SCP-3125 (the one page of the book with a number where its name should be)
+- the Antimemetics Division (the sign on one office door)

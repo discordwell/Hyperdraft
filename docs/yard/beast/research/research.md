@@ -12,7 +12,7 @@ to later stages.
 |---|---|---|
 | genre | `genre.md` | The SCP entry as a form, the Foundation as a world, the wiki's own comedy, the SCP games on screen |
 | look | `look.md`, `references/` | 41 visual references measured for hue, chroma and edge; five look directions |
-| licence | `licence.md`, `entries/` | What the SCP Wiki's licence asks; 107 entries read for whether the game may use them |
+| licence | `licence.md`, `entries/` | What the SCP Wiki's licence asks; 109 entries read for whether the game may use them (107 in round 1, two for the story's last boss) |
 | format | `format.md` | The challenge-video formats the send-up draws on, the hundred days first; the send-up's lines |
 | comedy | `comedy.md` | Comedy against horror: why one thing can scare or amuse, 27 works, the devices, where it fails |
 | capture | `capture.md` | How a fight ends in a cage: 20 works, one card pool, a typology, the copy checks |
@@ -185,6 +185,9 @@ Strongest first, by how much each changes a later stage's work; each headline re
 - 107 entries read: 18 usable, 69 unsettled, 20 not used; none of the 15 best-known is usable [counted:
   `entries/entries.json`, rebuilt by the T1 fixer on 2026-12-10 with every revision read for a page its picture
   comments pass].
+- Two more were read for the story on 2026-12-12, when the owner named the last boss (LN196): SCP-3125 is usable, and
+  the hub of its tales is unsettled by one picture, which makes 109 [counted: `entries/entries.json`; read: licence
+  R24, licence R25].
 - Of the 69 unsettled, 37 wait only on pictures since removed with no licence on record, twelve of the best-known
   among them; SCP-096, the one the join found usable, showed three pictures in April Fools edits [counted: licence
   section 6].
@@ -322,8 +325,10 @@ Caption: each nearest work's defining mechanic is a `mechanic` row in `belongs/`
 ### 3.3 The entries
 
 Caption: `entries/entries.json`, built from `entries/seed.json` by `entries.py`, 107 pages, rebuilt by the T1 fixer
-on 2026-12-10 [counted: the file].
+on 2026-12-10, and 109 since the story stage added two on 2026-12-12 [counted: the file].
 
+- **Taken by the story** (LN196, LN198): SCP-3125, "The Escapee", by qntm, usable, as the game's last boss; its
+  credit is in the bible's `strings` [read: licence R24; read: licence section 6].
 - **Usable today**: SCP-169, SCP-2052, SCP-2451, SCP-2998, SCP-3001, SCP-5000, SCP-2317 and SCP-2000; the
   object-classes and clearance-levels guides; 8 group hubs. Each carries
   its credit (id, title, authors, page) into the game's data [inferred: licence section 9].
