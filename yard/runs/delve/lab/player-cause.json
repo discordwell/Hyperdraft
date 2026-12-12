@@ -1,0 +1,159 @@
+{
+ "tool": "player-cause",
+ "game": "delve",
+ "arm": "game=delve p4 probes=true policy=games/delve/players/run-policy.json lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199",
+ "player": {
+  "bot": "p4",
+  "t2": {
+   "probes": true
+  },
+  "policy": "games/delve/players/run-policy.json",
+  "lookahead": {
+   "kinds": [
+    "hub"
+   ],
+   "rollout": {
+    "beam": 4
+   },
+   "samples": 2,
+   "horizon": 0
+  }
+ },
+ "wider": {
+  "bot": "p4",
+  "t2": {
+   "probes": true,
+   "beam": 50,
+   "maxNodes": 600
+  },
+  "policy": "games/delve/players/run-policy.json",
+  "lookahead": {
+   "kinds": [
+    "hub"
+   ],
+   "rollout": {
+    "beam": 4
+   },
+   "samples": 2,
+   "horizon": 0
+  }
+ },
+ "limits": {
+  "width": 5,
+  "margin": 1,
+  "turnShare": 0.02,
+  "every": 1
+ },
+ "turns": {
+  "read": 10792,
+  "beaten": 113,
+  "share": 0.010470719051149,
+  "meanGain": 42.01,
+  "chance": 0,
+  "worst": [
+   {
+    "seed": 1000010,
+    "fight": 11,
+    "turn": 4,
+    "gain": 1068.56,
+    "made": "Work: Mattock on 1, Read the Grain on 3, Drystone Wall on 4, Brace on 6",
+    "wider": "Work: Read the Grain on 1, Chisel on 2, Drystone Wall on 3, Brace on 4, Brace on 6"
+   },
+   {
+    "seed": 1000101,
+    "fight": 5,
+    "turn": 2,
+    "gain": 244.92,
+    "made": "Work: Swing Through on 1, Drystone Wall on 2, Swing Through on 4, Brace on 5",
+    "wider": "Work: Swing Through on 1, Swing Through on 2, Mattock on 4"
+   },
+   {
+    "seed": 1001130,
+    "fight": 4,
+    "turn": 3,
+    "gain": 211.66,
+    "made": "Work: Read the Grain on 1",
+    "wider": "Work: Chisel on 2, Mattock on 4"
+   },
+   {
+    "seed": 1001291,
+    "fight": 9,
+    "turn": 2,
+    "gain": 201.6,
+    "made": "Work: Mattock on 1, Chisel on 3",
+    "wider": "Work: Chisel on 1, Swing Through on 4, Mattock on 5"
+   },
+   {
+    "seed": 1000493,
+    "fight": 11,
+    "turn": 2,
+    "gain": 161.28,
+    "made": "Work: Struck Lode on 2, Mattock on 3, Mattock on 5",
+    "wider": "Work: Chisel on 2, Struck Lode on 3, Swing Through on 4, Mattock on 5"
+   },
+   {
+    "seed": 1000549,
+    "fight": 11,
+    "turn": 2,
+    "gain": 161.28,
+    "made": "Work: Mattock on 2, Struck Lode on 4, Sledge on 5",
+    "wider": "Work: Cairn on 2, Sledge on 3, Struck Lode on 6, Mattock on 7"
+   },
+   {
+    "seed": 1001144,
+    "fight": 9,
+    "turn": 2,
+    "gain": 156.8,
+    "made": "Work: Swing Through on 1, Mattock on 3, Chisel on 5, Chisel on 6",
+    "wider": "Work: Chisel on 1, Chisel on 3, Swing Through on 4, Mattock on 5"
+   },
+   {
+    "seed": 1000213,
+    "fight": 12,
+    "turn": 3,
+    "gain": 153.6,
+    "made": "Work: Chisel on 2, Chisel on 3, Sledge on 4",
+    "wider": "Work: Chisel on 2, Chisel on 3, Swing Through on 4, Mattock on 5"
+   },
+   {
+    "seed": 1000542,
+    "fight": 13,
+    "turn": 2,
+    "gain": 153.6,
+    "made": "Work: Struck Lode on 1, Mattock on 3, Chisel on 5",
+    "wider": "Work: Chisel on 1, Struck Lode on 3, Swing Through on 4, Mattock on 5"
+   },
+   {
+    "seed": 1000115,
+    "fight": 9,
+    "turn": 2,
+    "gain": 148.55,
+    "made": "Work: Mattock on 2, Swing Through on 4, Struck Lode on 5, Chisel on 6",
+    "wider": "Work: Chisel on 2, Struck Lode on 3, Swing Through on 5, Mattock on 6"
+   }
+  ]
+ },
+ "headline": {
+  "name": "runs won",
+  "n": 200,
+  "base": 0.18,
+  "wider": 0.19,
+  "diff": 0.01,
+  "lo": -0.02103700498424351,
+  "hi": 0.041037004984243515,
+  "gained": 6,
+  "lost": 4,
+  "stalled": {
+   "base": 7,
+   "wider": 6
+  }
+ },
+ "verdict": "trusted",
+ "reasons": [],
+ "contentHash": "791f722418d71e91",
+ "code": {
+  "engineHash": "8ffa960796872984",
+  "playerHash": "d44ecd3c7d878a03",
+  "measuring": "--bot p4 --policy games/delve/players/run-policy.json --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1"
+ }
+}

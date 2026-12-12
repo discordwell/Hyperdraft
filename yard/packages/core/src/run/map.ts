@@ -24,7 +24,7 @@ import type { Game, Sim } from "../rules.ts";
 import type { GameState, MapState, MapStop, RunState, StopId } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { rollBelow, rollWeighted, shuffled } from "../rng.ts";
-import { caseDef } from "../engine/lookup.ts";
+import { cardDef, caseDef } from "../engine/lookup.ts";
 import { startEncounter } from "../engine/encounter.ts";
 import { setFlag } from "./flags.ts";
 import { bossCase } from "./days.ts";
@@ -37,6 +37,9 @@ import type { EndingPanel, MapSceneShown } from "../events.ts";
 import { openPrize, panelsOf } from "./rewards.ts";
 import { economyValue } from "./economy.ts";
 import { idivCeil, mulBps } from "../math.ts";
+import type { ModulePay } from "../mechanic.ts";
+import { modulesOf } from "../mechanic.ts";
+import { andList, article, orList } from "../text/grammar.ts";
 
 /** The game's map rules, or null for a run on the lead board. */
 export function mapRulesOf(game: Game): MapRules | null {
@@ -360,6 +363,7 @@ export function mapFaults(game: Game, map: Pick<MapState, "stops"> & Partial<Pic
       out.push(`${s.id} is a ${s.kind} with no case of its pool that may stand on row ${r + 1} on any route`);
     if (s.case !== null && (rules.caseRows?.[s.case] ?? 0) > r) out.push(`${s.id} holds ${s.case} below its row ${(rules.caseRows?.[s.case] ?? 0) + 1}`);
     if (s.case !== null && rules.follows?.[s.case] !== undefined) out.push(`${s.id} holds the follow-up ${s.case} as the map is made, before any route has met ${rules.follows[s.case]}`);
+    if (d?.does.does === "prize") for (const c of d.does.cards ?? []) if (game.content.cards[c] === undefined) out.push(`${s.id} is a ${s.kind} that offers ${c}, which is not a card of the game`);
   }
   // The kinds' counts (`MapRules.counts`): how many, and by how many routes each is reached.
   if (rules.counts !== undefined) {
@@ -525,6 +529,12 @@ export type MapStopView = {
   readonly name?: string;
   /** What a fight there pays, as data (rules 100, 118): the last fight's by the boss its flags choose now. */
   readonly pays?: LeadPay;
+  /**
+   * What the game's modules pay for a fight there beyond the chassis's pay (`modulePays`: delve's harder fight's ore), each
+   * in its own words, which `says` also carries; absent when no module pays there (LN46, LN117, LN118: the harder way
+   * shows what it pays before it is chosen).
+   */
+  readonly modules?: readonly ModulePay[];
   /** What is there and what it pays, in a line: its tooltip's ("30 gold, a relic and a card"); empty for a hidden stop. */
   readonly says: string;
 };
@@ -551,19 +561,42 @@ export type MapView = {
   readonly scenes?: readonly { readonly id: string; readonly panels: readonly EndingPanel[] }[];
 };
 
-/** What a prize stop gives, as data and in words as a fight's pay is said: "40 gold, a relic and a card". */
-export function prizePay(prize: Extract<StopDoes, { does: "prize" }>): { readonly says: string; readonly pays: LeadPay } {
+/**
+ * What a prize stop gives, as data and in words as a fight's pay is said: "40 gold, a relic and a card"; its stated
+ * cards by name, one of which is taken: "a Cairn, a Drystone Wall or a Hone".
+ */
+export function prizePay(game: Game, prize: Extract<StopDoes, { does: "prize" }>): { readonly says: string; readonly pays: LeadPay } {
   const relics = prize.relics ?? 0;
-  const parts = [...((prize.gold ?? 0) > 0 ? [`${prize.gold} gold`] : []), ...(relics > 0 ? ["a relic"] : []), ...(prize.card === undefined ? [] : ["a card"])];
-  const says = parts.length <= 1 ? (parts[0] ?? "") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]!}`;
-  return { says, pays: { gold: prize.gold ?? 0, relic: relics > 0, card: prize.card !== undefined, takes: [] } };
+  const stated = (prize.cards ?? []).map((c) => article(cardDef(game.content, c).name));
+  const card = prize.card !== undefined ? ["a card"] : stated.length > 0 ? [orList(stated)] : [];
+  const says = andList([...((prize.gold ?? 0) > 0 ? [`${prize.gold} gold`] : []), ...(relics > 0 ? ["a relic"] : []), ...card]);
+  return { says, pays: { gold: prize.gold ?? 0, relic: relics > 0, card: card.length > 0, takes: [] } };
+}
+
+/** What the game's modules pay for winning a case's fight beyond the chassis's pay (`Mechanic.pays`), none at 0. */
+export function modulePays(game: Game, kase: CaseId): ModulePay[] {
+  return modulesOf(game).flatMap((m) => m.pays?.(game, kase) ?? []).filter((o) => o.n > 0);
+}
+
+/**
+ * What the modules pay at a fight stop: its case's; for a case dealt as it is entered and not dealt yet, what every case
+ * of its pool that may stand on its row pays alike, and nothing where they differ.
+ */
+function stopModulePays(game: Game, rules: MapRules, act: ActNo, s: MapStop, kase: CaseId | null): ModulePay[] {
+  if (kase !== null) return modulePays(game, kase);
+  const each = entryCases(game, rules, s.kind, act)
+    .filter((c) => (rules.caseRows?.[c] ?? 0) <= s.row)
+    .map((c) => modulePays(game, c));
+  const first = each[0] ?? [];
+  return each.every((p) => JSON.stringify(p) === JSON.stringify(first)) ? first : [];
 }
 
 /** What a stop holds and pays, in words. */
-function saysOf(game: Game, run: RunState, s: MapStop, rules: MapRules): { readonly says: string; readonly pays?: LeadPay } {
+function saysOf(game: Game, run: RunState, s: MapStop, rules: MapRules): Pick<MapStopView, "says" | "pays" | "modules"> {
   if (s.kind === LAST_STOP) {
     const boss = caseDef(game.content, bossCase(game, run));
-    return { says: rewardText(game, run, boss, false), pays: rewardOf(game, run, boss, false) };
+    const modules = modulePays(game, boss.id);
+    return { says: rewardText(game, run, boss, false, modules.map((m) => m.words)), pays: rewardOf(game, run, boss, false), ...(modules.length === 0 ? {} : { modules }) };
   }
   const d = rules.kinds[s.kind]!;
   switch (d.does.does) {
@@ -572,7 +605,8 @@ function saysOf(game: Game, run: RunState, s: MapStop, rules: MapRules): { reado
       // A fight dealt as it is entered pays what its tier pays (rule 100) until then.
       const c = kase === null ? (d.dealt === "entered" ? { tier: d.does.tier, onClose: [] } : null) : caseDef(game.content, kase);
       if (c === null) return { says: "" };
-      return { says: rewardText(game, run, c, false), pays: rewardOf(game, run, c, false) };
+      const modules = stopModulePays(game, rules, run.map?.act ?? run.act, s, kase);
+      return { says: rewardText(game, run, c, false, modules.map((m) => m.words)), pays: rewardOf(game, run, c, false), ...(modules.length === 0 ? {} : { modules }) };
     }
     case "rest":
       // What a rest heals from empty: what it heals is no more than is missing when it is reached (rule 110).
@@ -582,7 +616,7 @@ function saysOf(game: Game, run: RunState, s: MapStop, rules: MapRules): { reado
     case "fence":
       return { says: "spend gold on cards, or pay to remove one" };
     case "prize":
-      return prizePay(d.does);
+      return prizePay(game, d.does);
     case "either":
       return { says: d.does.of.map((x) => doesSays(game, run, x)).join(", or ") };
   }

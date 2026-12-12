@@ -371,19 +371,19 @@
       }
     },
     "A1": {
-      "status": "running",
+      "status": "done",
       "round": 2,
       "part": 0,
       "role": "fix",
-      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL games/delve/client tests (278.9 s): Test Files 8 failed | 4 passed (12); Tests 115 failed | 257 passed | 1 expected fail (373) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/delve/A1.pnpm-game.log))",
+      "why": "the gate failed: page.every-card-renders (fail: threw: Failed to load url ../../../../art-runs/yard-delve/final/voxel/manifest.json (resolved id: ../../../../art-runs/yard-delve/final/voxel/manifest.json) in /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/gameplay/yard/games/delve/client/table.tsx. Does the file exist?); page.says-true (fail: threw: Failed to load url ../../../../art-runs/yard-delve/final/voxel/manifest.json (resolved id: ../../../../art-runs/yard-delve/final/voxel/manifest.json) in /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/gameplay/yard/games/delve/client/table.tsx. Does the file exist?)",
       "work": [
         "build"
       ],
-      "run": "wf_d4c5fd05-5c6",
+      "run": null,
       "started": "2026-12-12T06:42:44.582Z",
-      "progress": "2026-12-12T06:42:44.582Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-12T11:17:42.147Z",
+      "merged": "50f092f368dc3b8f4f1c0a19a9e0cd1fa8b481b6",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -409,26 +409,25 @@
       }
     },
     "A2": {
-      "status": "pending",
-      "round": 1,
+      "status": "ready",
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "fix",
+      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL harness shapes and briefs (185.4 s): Test Files 1 failed | 7 passed (8); Tests 1 failed | 90 passed (91); FAIL harness shapes and briefs: runner.test.ts timed out under load, run again alone (242.1 s): Test Files 1 failed (1); Tests 2 failed | 3 passed (5) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/delve/A2.pnpm-game.log))",
       "work": [
-        "job",
         "solo"
       ],
       "run": null,
       "started": null,
-      "progress": null,
+      "progress": "2026-12-12T12:38:11.227Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A1",
+      "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -437,7 +436,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-12T11:27:19.725Z",
         "cost": null
       },
       "listed": {
@@ -680,7 +679,7 @@
       }
     },
     "G2": {
-      "status": "pending",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -689,15 +688,15 @@
         "build",
         "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_f4de2ee8-e96",
+      "started": "2026-12-12T11:27:43.151Z",
+      "progress": "2026-12-12T11:27:43.151Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A1",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -812,7 +811,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A1",
+      "hold": "lane graphics (G2)",
       "loop": {
         "fix": 0,
         "premise": false,

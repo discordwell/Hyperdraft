@@ -9,7 +9,7 @@ import type { CardOffer, GameState, RewardChoice, RewardRoll, RunState } from ".
 import type { RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, rollBelow } from "../rng.ts";
-import { caseDef, createCard, gainPlace } from "../engine/lookup.ts";
+import { cardDef, caseDef, createCard, gainPlace } from "../engine/lookup.ts";
 import { healPlayer } from "../engine/damage.ts";
 import { drive, runEffect } from "../engine/interpreter.ts";
 import { activeTriggers, fireHook } from "../engine/triggers.ts";
@@ -304,6 +304,7 @@ function openingChoice(game: Game, run: RunState, of: "cards" | "relics"): Rewar
 /** Rolls a choice as it comes up (rules 123-125, 101). */
 function rollChoice(game: Game, run: RunState, roll: RewardRoll): RewardChoice {
   if (roll.choice === "opening") return openingChoice(game, run, roll.of);
+  if (roll.choice === "prizeCards") return { choice: "card", options: roll.cards.map((c) => ({ card: cardDef(game.content, c).id, tier: foundTier(game) })) };
   if (roll.choice === "card") return { choice: "card", options: rollCardOffer(game, run, roll.key, roll.tier, roll.joins), ...(roll.take === true ? { take: true as const } : {}) };
   if (roll.choice === "eliteRelic") return { choice: "eliteRelic", options: rollRelics(run, roll.key, relicPool(game, run, ["common", "uncommon", "rare"]), game.content.economy.eliteRelicOffer, 0) };
   if (roll.choice === "prizeRelic") return { choice: "prizeRelic", options: rollRelics(run, roll.key, relicPool(game, run, ["common", "uncommon", "rare"]), roll.count, 0) };
@@ -323,7 +324,8 @@ function nextChoice(sim: Sim, screen: RewardScreen): void {
 
 /**
  * A prize stop of a map (content `StopDoes` prize): no fight. Its gold at once, then the reward screen with its relics
- * (one taken, or the choice left) and its card offer, each rolled as it comes up; with nothing to choose, the day ends.
+ * (one taken, or the choice left) and its card (`PrizeCard`: an offer rolled as it comes up, or the stated cards), each
+ * of which may be skipped; with nothing to choose, the day ends.
  */
 export function openPrize(sim: Sim, prize: Extract<StopDoes, { does: "prize" }>, stop: string): void {
   const run = sim.state.run;
@@ -331,6 +333,7 @@ export function openPrize(sim: Sim, prize: Extract<StopDoes, { does: "prize" }>,
   const later: RewardRoll[] = [];
   if ((prize.relics ?? 0) > 0) later.push({ choice: "prizeRelic", key: rngKeys.prize(run.act, stop, "relics"), count: prize.relics! });
   if (prize.card !== undefined) later.push({ choice: "card", key: rngKeys.prize(run.act, stop, "card"), tier: prize.card });
+  if (prize.cards !== undefined) later.push({ choice: "prizeCards", cards: prize.cards });
   const screen = { screen: "reward" as const, queue: [], later, followUps: [], bossClosed: false };
   sim.state.screen = screen;
   nextChoice(sim, screen);

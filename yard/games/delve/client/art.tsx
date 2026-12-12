@@ -534,7 +534,7 @@ const runStandIn: Drawn = (size) => {
  * dusk, night), with the hill's door and the lampstone on its post; at night the crag stands out of its hole.
  */
 function panelStandIn(key: string): Drawn {
-  const id = key.slice("panel/".length);
+  const id = key.slice(key.indexOf("/") + 1);
   const night = id.includes("night");
   const dusk = id.includes("dusk");
   return (size) => {
@@ -630,7 +630,8 @@ export const art: ArtTable = {
     const place = placeOfKey(key);
     if (place !== null) return plateStandIn(place);
     if (finalOfKey(key) === ALIAS[RUN_ART]) return runStandIn;
-    if (key.startsWith("panel/")) return panelStandIn(key);
+    // A row's scene and an act's opening (`scene/<id>`, content/map.ts and acts.ts) are panels too: the art run's (LN47).
+    if (key.startsWith("panel/") || key.startsWith("scene/")) return panelStandIn(key);
     if (key.startsWith("relic/")) return relicStandIn;
     if (key.startsWith("card/")) return cardStandIn(key);
     return missing;

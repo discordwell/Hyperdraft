@@ -541,6 +541,17 @@ export type NoiseTuning = {
   readonly hpPerLevel: number;
   /** Rise an arrival gains for each level above the first: what each hit adds. */
   readonly hitPerLevel: number;
+  /**
+   * What a fight won adds to the act's count beside what it heard, in units (LN28; synthesis 2.10 and 12.1: each cell
+   * opened is heard): `cell` for a plain fight, `cellHarder` for a harder one (its case's tier `elite`).
+   */
+  readonly cell: number;
+  readonly cellHarder: number;
+  /**
+   * Fork won-fight (synthesis F3; LN36 (3)): "cancels", what the noise told never comes once the room is cleared (as
+   * decided); "comes", it all comes in at once as the room would be cleared, through the contract's `cleared`.
+   */
+  readonly wonFight: "cancels" | "comes";
 };
 
 /**

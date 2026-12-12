@@ -565,6 +565,8 @@ export type RewardRoll =
   | { readonly choice: "eliteRelic"; readonly key: RngKey }
   | { readonly choice: "bossRelic"; readonly key: RngKey }
   | { readonly choice: "prizeRelic"; readonly key: RngKey; readonly count: number }
+  /** A prize stop's stated cards (content `PrizeCard` cards), offered as a card choice as the data lists them: no roll. */
+  | { readonly choice: "prizeCards"; readonly cards: readonly CardId[] }
   /** The run's own first choice (content `FirstChoice`), its cards or its relics, as the data lists them: no roll. */
   | { readonly choice: "opening"; readonly of: "cards" | "relics" };
 

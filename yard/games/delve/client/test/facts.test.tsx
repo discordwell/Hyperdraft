@@ -29,6 +29,7 @@ const stateOf = (id: string): DelveState => byId(id).save as DelveState;
 const obsOf = (id: string): DelveObs => engine.observe(stateOf(id));
 const screenOf = (id: string): Observation["screen"] => obsOf(id).inner.screen;
 const fightFrames = all.filter((f) => f.save !== null && (f.save as DelveState).inner.screen.screen === "encounter");
+const x = (f: FrameRecord): DelveState => f.save as DelveState;
 
 describe("the scripted frames", () => {
   it.each(variants.map((v) => [v ?? "the default"] as const))("reach every moment they name, under %s", (name) => {
@@ -59,14 +60,15 @@ describe("the scripted frames", () => {
   });
 
   // screen.intro-pictured (B5.24-intro-pictured): one frame of each of the intro's screens, in order, tagged with it.
-  it("open the run on its introduction, one frame a screen in order, over the first fight", () => {
+  // A1 r2 (2026-12-12, LN122): a new run opens on its first choice, so the intro is drawn over that.
+  it("open the run on its introduction, one frame a screen in order, over the run's first choice", () => {
     const intro = all.filter((f) => f.tags.includes(INTRO_TAG));
     const n = introScreens(INTRO).length;
     expect(intro.map((f) => f.tags.find((t) => t.startsWith(`${INTRO_SCREEN_TAG}:`)))).toEqual(Array.from({ length: n }, (_, i) => `${INTRO_SCREEN_TAG}:${i + 1}`));
     expect(intro[0]!.id).toBe("intro");
     for (const f of intro) {
-      expect(f.tags, f.id).toContain("page:fight");
-      expect(f.save, f.id).toEqual(byId("fight").save);
+      expect(f.tags, f.id).toContain("page:reward");
+      expect(f.save, f.id).toEqual(byId(FRAME.opening).save);
     }
   });
 
@@ -78,9 +80,16 @@ describe("the scripted frames", () => {
   });
 
   // Ask T5-frames-starter (2026-12-11): the opening is a real new run on LN109's starter, never a deck of the script's own.
-  it("open on a new run of the game's own starter", () => {
+  // A1 r2 (2026-12-12, LN122): the run opens on its first choice; left, the first fight is the starter's alone.
+  it("open on a new run of the game's own starter: its first choice, and the first fight with the choice left", () => {
+    const opening = stateOf(FRAME.opening);
+    expect(opening).toEqual(engine.newRun({ seed: RUN_SEED, difficulty: "regular", variant: null }, engine.profiles.fresh));
+    expect(opening.inner.screen.screen === "reward" && opening.inner.screen.opening).toBe(true);
+    const skip = engine.observe(opening).legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")!;
+    const left = engine.step(opening, skip.key);
+    if (!left.ok) throw new Error(left.reason);
     const s = stateOf("fight");
-    expect(s).toEqual(engine.newRun({ seed: RUN_SEED, difficulty: "regular", variant: null }, engine.profiles.fresh));
+    expect(s).toEqual(left.state);
     expect(Object.values(s.inner.run.deck).map((d) => d.card).sort()).toEqual([...game.content.starterDeck].sort());
   });
 
@@ -96,8 +105,9 @@ describe("the scripted frames", () => {
 
   // T7 r9 p1 fixer, 2026-12-11 (looker-rules 2, looker-screen 1): on Hard a run page offered one way, which no check
   // saw. LN117 (2) (2026-12-11, the maintainer): the run goes straight on from the reward before it, so the frame is
-  // that reward, and no frame is a run page with one way on.
-  it("record the reward before a day with one way on, on Hard, and no run page with one way", () => {
+  // that reward, and no frame is a run page with one way on. A1 r2 (2026-12-12): on the map a row of one stop is gone
+  // straight on to (core run/days.ts `startDay`), unless the forge has a raise to offer, which is a second thing to do.
+  it("record the reward before a row with one way on, on Hard, and no run page with one way and nothing else", () => {
     const s = stateOf(FRAME.rewardOneWay);
     expect(s.inner.run.difficulty).toBe("hard");
     expect(s.inner.screen.screen).toBe("reward");
@@ -115,8 +125,10 @@ describe("the scripted frames", () => {
     for (const v of variants)
       for (const fr of scripts.get(v)!.frames) {
         if (fr.save === null || (fr.save as DelveState).inner.screen.screen !== "board") continue;
-        const ways = engine.observe(fr.save as DelveState).legal.filter((l) => l.action.t === "inner" && (l.action.action.t === "follow" || l.action.action.t === "walkBeat"));
-        expect(ways.length, `${fr.id} offers more than one way on`).toBeGreaterThan(1);
+        const legal = engine.observe(fr.save as DelveState).legal;
+        const ways = legal.filter((l) => l.action.t === "inner" && l.action.action.t === "travel");
+        const forge = legal.filter((l) => l.action.t === "inner" && l.action.action.t === "mech");
+        expect(ways.length > 1 || forge.length > 0, `${fr.id} offers more than one way on, or the forge`).toBe(true);
       }
   });
 
@@ -178,10 +190,38 @@ describe("the scripted frames", () => {
     const fold = standing.filter((x) => x.spike).map((x) => folds.scales[x.uid]);
     expect(fold.map((x) => x?.op)).toEqual(["foldMend", "foldMend"]);
     expect(fold.filter((x) => x?.op === "foldMend" && x.counts)).toHaveLength(1);
-    // The run page offering the harder way beside a plain one.
-    const ways = obsOf(FRAME.runElite).legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "follow" ? [game.content.leads[l.action.action.lead]?.kind === "elite"] : []));
+    // The run page offering the harder way beside a plain one: stops of the map open now, by their kind.
+    const map = obsOf(FRAME.runElite).inner.run.map!;
+    const ways = obsOf(FRAME.runElite).legal.flatMap((l) => {
+      if (l.action.t !== "inner" || l.action.action.t !== "travel") return [];
+      const stop = l.action.action.stop;
+      const d = game.content.map?.kinds[map.stops.find((x) => x.id === stop)!.kind]?.does;
+      return [d?.does === "fight" && d.tier === "elite"];
+    });
     expect(ways).toContain(true);
     expect(ways).toContain(false);
+    // A1 r2 (2026-12-12, LN162): the run's first choice; the stops that are no fight, each the page it opens; a row's
+    // scene over its page; an act's seam, pressed from the act's last reward; a won run's ending with its pictures.
+    expect(screenOf(FRAME.opening)).toMatchObject({ view: "reward", opening: true });
+    expect(screenOf(FRAME.bench)).toMatchObject({ view: "reward", choice: { choice: "card" } });
+    const bench = screenOf(FRAME.bench);
+    expect(bench.view === "reward" && bench.opening).toBeFalsy();
+    expect(screenOf(FRAME.trader).view).toBe("fence");
+    expect(byId(FRAME.trader).tags).toContain("page:service");
+    expect(screenOf(FRAME.rest).view).toBe("board");
+    expect(byId(FRAME.rest).tags).toContain("page:rest");
+    expect(Number(byId(FRAME.rest).tags.find((t) => t.startsWith("rested:"))!.slice(7))).toBeGreaterThan(0);
+    expect(obsOf(FRAME.rowScene).inner.run.map?.scenes?.length ?? 0).toBeGreaterThan(0);
+    // Every other frame is its page drawn past the scenes it plays, but the seam's, which plays them after the act's.
+    for (const f of all.filter((y) => y.id !== FRAME.rowScene && y.id !== FRAME.seam && y.save !== null)) expect((x(f).inner.run.map?.scenes ?? []).length, `${f.id} is drawn past its scenes`).toBe(0);
+    // The seam's frame is the next act's first fight, the act's closing and opening kept by the state (DelveState.seam).
+    const seam = stateOf(FRAME.seam);
+    expect(seam.inner.screen.screen).toBe("encounter");
+    expect(seam.inner.run.act).toBe(stateOf(FRAME.rewardActEnd).inner.run.act + 1);
+    expect(seam.seam?.length ?? 0).toBeGreaterThan(1);
+    const ending = screenOf(FRAME.ending);
+    expect(ending.view === "over" && ending.result === "won" && ending.ending.length > 0).toBe(true);
+    expect(byId("ending-won").tags).toContain(`scene:${ending.view === "over" ? ending.ending.length : 0}`);
     expect(course("tor-flat").blocks.some((b) => b.stands?.flat === true && b.stands.spike)).toBe(true);
     expect(course("tor-stood").blocks.some((b) => b.stands !== null && b.stands.wall && b.stands.spike && !b.stands.flat && b.stands.health > 0)).toBe(true);
     // The widest course: the cap's blocks and the hand's cap of cards.

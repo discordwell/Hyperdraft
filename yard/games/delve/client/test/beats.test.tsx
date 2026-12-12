@@ -19,6 +19,7 @@ import { COURSE } from "../../mechanics/types.ts";
 import { cues } from "../beats.tsx";
 import type { DelveEvent, DelveObs, DelveView, Laid, RowEvent, Shape } from "../shape.tsx";
 import { HERO, ROW_BLOCK, ZONE, foeFigure } from "../shape.tsx";
+import { intoFirstFight } from "./first-fight.tsx";
 
 const STATUSES = statusTableOf(game);
 
@@ -54,15 +55,24 @@ const mech = (ev: string, n = 1): DelveEvent => ({ e: "mech", by: COURSE, ev, n 
 type Work = { readonly from: DelveView; readonly shown: Log<DelveEvent>; readonly after: Observation; readonly row: readonly Laid[] };
 
 /**
- * A new run on Wolves at the Fold played Work by Work: each call lays the cards named, left to right from block 0, out
- * of the hand as it stands, and Works the row. The deck is LN109's starter with `extra` added (seed 1's first hand: a
- * Drystone Wall, a Lampstone, two Braces, two Picks; with Struck Lode added, Struck Lode in place of a Pick).
+ * A new run on Wolves at the Door played Work by Work: each call lays the cards named, left to right from block 0, out
+ * of the hand as it stands, and Works the row. The deck is LN109's starter with `extra` added (its first hand: a
+ * Drystone Wall, a Lampstone, two Braces, two Picks; with Struck Lode added, Struck Lode in place of a Pick). A1 r2
+ * (2026-12-12): the run opens on its first choice and enters its first fight from the map, which keys the fight's
+ * draws by its row, so the seeds were found again with the same hands, draws and wolves' moves (seed 1 before; with
+ * Struck Lode, seed 1 too).
  */
+const FIGHT_SEED: Readonly<Record<string, number>> = { "": 2734, lode: 137948 };
+
 function fight(extra: readonly KindKey[] = []): (names: readonly string[]) => Work {
   const tier = game.content.tuning.starterTier ?? 0;
   const deck = extra.length === 0 ? {} : { deck: [...game.content.starterDeck, ...extra.map(kindId)].map((card) => ({ card, upgraded: false, tier })) };
-  let s: GameState = newRun(game, { seed: seed(1), difficulty: "regular", profile: NEW_PROFILE, ...deck });
-  const g = gameForRun(game, s.run);
+  const at = FIGHT_SEED[extra.join("+")];
+  if (at === undefined) throw new Error(`no seed found for the starter with ${extra.join(" and ")}`);
+  const fresh: GameState = newRun(game, { seed: seed(at), difficulty: "regular", profile: NEW_PROFILE, ...deck });
+  const g = gameForRun(game, fresh.run);
+  // The run's first choice left (LN122): its first fight is the cold open.
+  let s: GameState = intoFirstFight(g, fresh);
   return (names) => {
     const o = observe(g, s);
     if (o.screen.view !== "encounter") throw new Error("the fight is over");

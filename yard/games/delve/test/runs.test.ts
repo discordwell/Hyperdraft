@@ -6,13 +6,14 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseId, Game, GameState, LegalAction, LogEntry, Mechanic } from "../../../packages/core/src/index.ts";
-import { actionKey, caseDef, cloneState, createLog, encSim, legalAction, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import { actionKey, caseDef, cloneState, createLog, encSim, legalAction, legalActions, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
 import { publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import { SEEDS } from "../content/seeds.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 import { noiseTuning } from "../mechanics/noise/tuning.ts";
 import type { Built, CourseState } from "../mechanics/types.ts";
+import { intoFirstFight } from "./helpers/first-fight.ts";
 import { ROADS } from "../mechanics/types.ts";
 import { seedDeck } from "../players/decks.ts";
 import { ROAD_PLANS, fightsOf } from "../players/forks.ts";
@@ -21,7 +22,7 @@ import { courseData, fightStart, widthOn } from "../players/record.ts";
 import { courseOf, rowView, workRules } from "../mechanics/course/data.ts";
 import { grown, payloadOf, rowOf } from "../mechanics/course/row.ts";
 import type { RunPlan, RunRecord } from "../players/runs.ts";
-import { OTHER, dealtIn, fightOf, firedKind, forgeChoice, kindOf, noiseIn, playRun, runSeat, workOf } from "../players/runs.ts";
+import { OTHER, dealtIn, fightOf, fightsFirst, firedKind, forgeChoice, kindOf, noiseIn, playRun, runSeat, workOf } from "../players/runs.ts";
 
 const GREEDY = { bot: "greedy" } as const;
 const seat = () => runSeat(pack, GREEDY);
@@ -106,6 +107,33 @@ const boss = fellFights.find((c) => c.tier === "boss")!;
 /** A fight of the pack's at its start, with the starter at stone, as the forks' runner makes one. */
 const startOf = (caseId: CaseId): GameState =>
   fightStart(pack, { caseId, deck: STARTER.map((k) => ({ card: kindId(k), tier: 1 })), hp: 70, maxHp: 70, mech: null, seed: DEV0, difficulty: "hard" });
+
+describe("a plan's run on the run's map (A1)", () => {
+  /** A run's board on act 1, standing on its stop of row `row`, the map's ways on read from there. */
+  const boardOn = (n: number, row: number): GameState => {
+    const s = cloneState(intoFirstFight(pack, newRun(pack, { seed: seed(n), difficulty: "hard" })));
+    s.screen = { screen: "board" };
+    s.run.day = row + 2;
+    s.run.map!.at = s.run.map!.stops.find((x) => x.row === row)!.id;
+    return s;
+  };
+  const kinds = (s: GameState, legal: readonly LegalAction[]): string[] => legal.flatMap((a) => (a.action.t === "travel" ? [s.run.map!.stops.find((x) => x.id === (a.action as { readonly stop: string }).stop)!.kind] : []));
+
+  it("goes on to a fight wherever one is a way on, and to the bunk's row and the boss when nothing else is", () => {
+    let mixed = 0;
+    for (let n = 0; n < 40; n++) {
+      const s = boardOn(n, 0);
+      const ways = legalActions(pack, s);
+      const kept = fightsFirst(pack, s, ways);
+      const fights = kinds(s, ways).filter((k) => k === "hollow" || k === "vein");
+      if (fights.length > 0 && fights.length < kinds(s, ways).length) mixed++;
+      expect(kinds(s, kept)).toEqual(fights.length > 0 ? fights : kinds(s, ways));
+      const bunks = boardOn(n, 4);
+      expect(new Set(kinds(bunks, fightsFirst(pack, bunks, legalActions(pack, bunks))))).toEqual(new Set(["bunk"]));
+    }
+    expect(mixed).toBeGreaterThan(0);
+  });
+});
 
 describe("a boss felled on its first Work", () => {
   it("is counted on the record and by temper-step's (b): a planted Great Tor at 1 health falls to the first Work", () => {
@@ -263,15 +291,8 @@ function firstWork(game: Game, runSeed: number): string[] {
   const s0 = runSeat(game);
   s0.bot.reset();
   const deck = [...LN100_DECK.map((k) => ({ card: kindId(k), upgraded: false, tier: 1 })), { card: game.content.hardJunk, upgraded: false }];
-  let s: GameState = newRun(game, { seed: seed(runSeed), difficulty: "hard", deck });
-  for (let i = 0; s.screen.screen !== "encounter"; i++) {
-    if (i > 50) throw new Error(`seed ${runSeed}: no fight`);
-    const l = legalAction(game, s, s0.bot.decide(observe(game, s), publicModel(game, s)).key);
-    if (l === null) throw new Error(`seed ${runSeed}: the player chose an action that is not legal`);
-    const r = step(game, s, l.action);
-    if (!r.ok) throw new Error(`seed ${runSeed}: a legal action was refused`);
-    s = r.state;
-  }
+  // The first choice is left, so the deck is LN100's as given; the run then goes straight into its first fight.
+  const s: GameState = intoFirstFight(game, newRun(game, { seed: seed(runSeed), difficulty: "hard", deck }));
   const payload = s0.bot.decide(observe(game, s), publicModel(game, s)).key.replace(/^endTurn:/, "");
   return (rowOf(payload) ?? []).map((l) => `${kindOf(s.run.deck[l.uid as never]!.card)}@${l.at}`);
 }
@@ -284,9 +305,10 @@ describe("LN100: the strong player's first Work of a run on Hard, the search gro
     for (const s of [1000234, 1000360, 1000374]) expect(firstWork(pack, s)[0], `seed ${s}`).toBe("cairn@0");
   }, 120_000);
 
-  // T4 r4 fixer (2026-12-11): the first Works of dev seeds 0 to 399 where the two searches differ, Read the Grain's four:
-  // it lifts every card to its right, so alone it is worth nothing and the search as built pruned it.
-  const GRAIN_SEEDS = [1000248, 1001438, 1001697, 1002341];
+  // T4 r4 fixer (2026-12-11): the first Works of dev seeds where the two searches differ, Read the Grain's: it lifts
+  // every card to its right, so alone it is worth nothing and the search as built pruned it. These are the first four of
+  // dev seeds 0 to 399 on the run's map, whose first fight opens under its own roll (A1).
+  const GRAIN_SEEDS = [1000062, 1000098, 1000103, 1000121];
 
   it("LN100: on dev seeds where the hand holds Read the Grain and a row to lift, the first Work lays it on block 1, before the cards it lifts", () => {
     for (const s of GRAIN_SEEDS) expect(firstWork(pack, s), `seed ${s}`).toEqual(["grain@0", "wall@1", "chisel@2", "pick@3"]);

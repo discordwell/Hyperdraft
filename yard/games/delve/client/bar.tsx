@@ -109,6 +109,24 @@ export function oreItems(o: DelveObs): readonly { readonly metal: number; readon
  */
 export const BAR_INK = "var(--game-band)";
 
+/** The health a rest gave back, as the bar says it beside the health. */
+export const restedWords = (n: number): string => `You rested and got back ${n} health.`;
+
+/**
+ * A rest just taken: "+N" by the health glyph beside the bar's health, its sentence a tooltip, on whatever page the rest
+ * went on to, until the next step. A1 r2 (2026-12-12, verifier finding 5): every rest the sim took went straight on into
+ * a fight, and its heal was said only on the run page, which that step never shows.
+ */
+function Rested(props: { readonly n: number }) {
+  const tip = useTip({ title: "Rest", line: restedWords(props.n) });
+  return (
+    <span {...tip} data-rested={String(props.n)} role="img" aria-label={restedWords(props.n)} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+      <Glyph name="health" size={18} />
+      <span>{`+${props.n}`}</span>
+    </span>
+  );
+}
+
 export function TopBar(props: TopBarProps): ReactNode {
   const { model, send, rect } = props;
   const o = model.shown ?? model.obs;
@@ -116,10 +134,20 @@ export function TopBar(props: TopBarProps): ReactNode {
   const run = o.inner.run;
   const hp = model.view?.inner.hp ?? run.hp;
   const deck = run.deck.length;
+  const health = <BarItem glyph="health" n={`${hp}/${run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${run.maxHp}`} tip={{ title: `Health ${hp} of ${run.maxHp}`, line: "At 0 the run is over." }} />;
   return (
     <RunBar
       style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, boxSizing: "border-box", background: BAR_INK }}
-      left={<BarItem glyph="health" n={`${hp}/${run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${run.maxHp}`} tip={{ title: `Health ${hp} of ${run.maxHp}`, line: "At 0 the run is over." }} />}
+      left={
+        model.rested > 0 ? (
+          <>
+            {health}
+            <Rested n={model.rested} />
+          </>
+        ) : (
+          health
+        )
+      }
       right={
         <>
           {oreItems(o).map((x) => (

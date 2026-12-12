@@ -15,6 +15,7 @@
 // shell's Page, `facts.truth` for the numbers a claim names and `facts.where` for the things. It runs in a test (vitest
 // transforms the client) and in a check (pages.ts loads it through vite's module runner, as the build would). It lives
 // with the page checks, not in the shell: it builds the pack's states with the chassis, which the shell never imports.
+// The check reads it whole (`whole`); a client's unit test reads its first place at the narrow size (sweep-types.ts).
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -213,9 +214,11 @@ function fateOf<G extends GameShape>(client: GameClient<G>, s0: StateOf<G>, o0: 
 export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, opts: SweepOpts = {}): SweepOut {
   const engine = client.engine;
   const enter = engine.pack === undefined ? (p: unknown) => p as StateOf<G> : (engine.pack.enter ?? null);
-  const sizes = opts.sizes ?? SIZES;
+  const whole = opts.whole === true;
+  const sizes = opts.sizes ?? (whole ? SIZES : SIZES.slice(0, 1));
   const expand = opts.expand ?? 4;
-  const places = placesOf(game, opts.places);
+  const every = placesOf(game, opts.places);
+  const places = whole || opts.places !== undefined ? every : every.slice(0, 1);
   const kinds = (Object.values(game.content.cards) as CardDef[]).filter((k) => opts.kinds === undefined || opts.kinds.includes(k.id));
   const empty = { read: 0, held: 0, unread: 0, unreadWhy: [] };
   if (enter === null) return { blind: "the client's engine keeps a state of its own (engine.pack) and names no way in from the pack's (PackBridge.enter), so no page of it can be drawn from the pack", places: 0, kinds: 0, pages: 0, renders: [], claims: empty, says: [], seen: [] };

@@ -20,6 +20,7 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, startDrag } from "../../../packages/shell/src/ui/drag.ts";
+import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { glyphs as glyphTable } from "./glyphs.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
@@ -434,6 +435,27 @@ function OpeningCard(props: { readonly opening: Opening; readonly l: FightLayout
 }
 
 /**
+ * The line the fight's stage holds (core `StageView.line`): a boss's opening, said as its fight opens and held until the
+ * player's next action (A1 r2, 2026-12-12, LN162; LN46: "the boss's day goes straight to its fight with its own
+ * opening"). It is drawn as a caption at the foot of the room the opening stands in, clear of every intent, plate and
+ * control; null when the stage holds none.
+ */
+export function stageLineOf(o: DelveObs): { readonly by: string; readonly text: string } | null {
+  const e = o.inner.screen;
+  const line = e.view === "encounter" ? e.stage.line : null;
+  return line === null ? null : { by: line.name, text: line.says };
+}
+
+function StageLine(props: { readonly line: { readonly by: string; readonly text: string }; readonly l: FightLayout }) {
+  const room = openingRoom(props.l);
+  return (
+    <div data-stage-line="" style={{ position: "absolute", left: room.x, top: room.y, width: room.w, height: room.h, display: "flex", alignItems: "flex-end", justifyContent: "center", pointerEvents: "none", zIndex: "var(--z-live)" }}>
+      <Captions lines={[props.line]} style={{ maxWidth: "100%" }} />
+    </div>
+  );
+}
+
+/**
  * A foe's parts on the page (its hover, intent, plate, marks and Guard), held together. They stand where its figure
  * stands: the shell's stage waits for a figure on its way, so the page keeps no glide of its own (LN39 (2); T7 r9 fight
  * unit, 2026-12-11).
@@ -727,6 +749,7 @@ export function Fight(props: Props) {
       })}
       <Rim l={l} m={m} noise={noise} after={after} />
       {m.opening !== null && <OpeningCard key={m.opening.n} opening={m.opening} l={l} />}
+      {stageLineOf(o) !== null && <StageLine line={stageLineOf(o)!} l={l} />}
       <Course m={m} l={l} act={act} say={say} />
       {refusal !== null && (
         <div role="status" data-refusal={refusal.at} style={{ position: "absolute", ...refusalBox(l, refusal.at), padding: "3px 10px", background: "var(--tip)", color: "var(--on-tip)", border: "var(--stroke-hair) solid var(--line)", borderRadius: 6, fontSize: "var(--fs-md)", textAlign: "center", zIndex: "var(--z-live)", pointerEvents: "none" }}>

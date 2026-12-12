@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T7"
   },
-  "at": "2026-12-12T10:07:32.341Z",
+  "at": "2026-12-12T10:25:57.660Z",
   "machine": {
     "mechanicsHash": "dffe5100fc8e8f50",
     "contentHash": "9ddd321c47f96269",
-    "commit": "0bfcf16c7d98",
-    "load": 120.19
+    "commit": "f248720e16eb",
+    "load": 24.56
   },
   "plan": {
     "source": "yard/games/beast/bible/plan.ts",
@@ -122,8 +122,8 @@
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
         "contentHash": "9ddd321c47f96269",
-        "commit": "0bfcf16c7d98",
-        "load": 120.19
+        "commit": "f248720e16eb",
+        "load": 24.56
       },
       "faults": [
         {
@@ -407,8 +407,8 @@
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
         "contentHash": "9ddd321c47f96269",
-        "commit": "0bfcf16c7d98",
-        "load": 120.19
+        "commit": "f248720e16eb",
+        "load": 24.56
       },
       "faults": [],
       "evidence": "66 card faces read (every card at tiers 0 to 1); the longest 29 words; 0 over 40"
@@ -424,8 +424,8 @@
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
         "contentHash": "9ddd321c47f96269",
-        "commit": "0bfcf16c7d98",
-        "load": 120.19
+        "commit": "f248720e16eb",
+        "load": 24.56
       },
       "faults": [],
       "evidence": "16974 pages: 33 card kinds in 25 places, each in hand, laid or played, and offered, at two sizes; 0 pages failed"
@@ -441,8 +441,8 @@
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
         "contentHash": "9ddd321c47f96269",
-        "commit": "0bfcf16c7d98",
-        "load": 120.19
+        "commit": "f248720e16eb",
+        "load": 24.56
       },
       "entries": [],
       "evidence": "33 card kinds read from the engine's words, 0 played by the chassis's own play; 33 card kinds drawn, 31 with their place once the turn has ended; no look-alike pair"
@@ -458,8 +458,8 @@
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
         "contentHash": "9ddd321c47f96269",
-        "commit": "0bfcf16c7d98",
-        "load": 120.19
+        "commit": "f248720e16eb",
+        "load": 24.56
       },
       "faults": [],
       "evidence": "16974 pages: 33 card kinds in 25 places, each in hand, laid or played, and offered, at two sizes; 153 claims read, 153 held to the engine's step, 0 not, 0 unread"
@@ -475,8 +475,8 @@
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
         "contentHash": "9ddd321c47f96269",
-        "commit": "0bfcf16c7d98",
-        "load": 120.19
+        "commit": "f248720e16eb",
+        "load": 24.56
       },
       "evidence": "5149 runs of words from yard/games/beast/bible, yard/games/beast/content, yard/games/beast/client, held to 107 entries of docs/yard/beast/research: no hit"
     },
@@ -491,8 +491,8 @@
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
         "contentHash": "9ddd321c47f96269",
-        "commit": "0bfcf16c7d98",
-        "load": 120.19
+        "commit": "f248720e16eb",
+        "load": 24.56
       },
       "entries": [
         {
@@ -503,7 +503,7 @@
     },
     {
       "check": "screen.clipping",
-      "state": "fail",
+      "state": "pass",
       "examined": 535,
       "stamp": {
         "player": "none",
@@ -512,215 +512,11 @@
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
         "contentHash": "9ddd321c47f96269",
-        "commit": "0bfcf16c7d98",
-        "load": 120.19
+        "commit": "f248720e16eb",
+        "load": 24.56
       },
-      "faults": [
-        {
-          "code": "screen.card-words-past",
-          "path": "reward @1920x1080",
-          "message": "the words of \"A Week Goes By\" stand 0.58 px past their box at 1061,466 to 1243,721",
-          "row": "L140",
-          "fix": "draw the card with the shell's Card, whose fit reads its words' width as well as their height; else give the face more room"
-        },
-        {
-          "code": "screen.card-words-past",
-          "path": "reward @2560x1440",
-          "message": "the words of \"A Week Goes By\" stand 0.78 px past their box at 1414,622 to 1658,961",
-          "row": "L140",
-          "fix": "draw the card with the shell's Card, whose fit reads its words' width as well as their height; else give the face more room"
-        },
-        {
-          "code": "screen.clipped",
-          "path": "stores @1024x768",
-          "message": "\"Crowd Pleaser: At the start of your turn\" has its words cut inside it (322,266 to 702,547)",
-          "row": "L140",
-          "fix": "keep every control whole inside the window and its frames at every size of the grid"
-        },
-        {
-          "code": "screen.clipped",
-          "path": "stores @1280x720",
-          "message": "\"Crowd Pleaser: At the start of your turn\" has its words cut inside it (462,249 to 818,513)",
-          "row": "L140",
-          "fix": "keep every control whole inside the window and its frames at every size of the grid"
-        },
-        {
-          "code": "screen.clipped",
-          "path": "stores @1440x900",
-          "message": "\"Crowd Pleaser: At the start of your turn\" has its words cut inside it (530,332 to 910,613)",
-          "row": "L140",
-          "fix": "keep every control whole inside the window and its frames at every size of the grid"
-        },
-        {
-          "code": "screen.clipped",
-          "path": "stores @1920x1080",
-          "message": "\"Crowd Pleaser: At the start of your turn\" has its words cut inside it (732,398 to 1188,736)",
-          "row": "L140",
-          "fix": "keep every control whole inside the window and its frames at every size of the grid"
-        },
-        {
-          "code": "screen.clipped",
-          "path": "stores @2560x1440",
-          "message": "\"Crowd Pleaser: At the start of your turn\" has its words cut inside it (976,531 to 1584,981)",
-          "row": "L140",
-          "fix": "keep every control whole inside the window and its frames at every size of the grid"
-        },
-        {
-          "code": "screen.clipped",
-          "path": "reward-trophy @1024x768",
-          "message": "\"The Old Padlock: The first door you shut\" has its words cut inside it (163,316 to 503,597)",
-          "row": "L140",
-          "fix": "keep every control whole inside the window and its frames at every size of the grid"
-        },
-        {
-          "code": "screen.clipped",
-          "path": "reward-trophy @1024x768",
-          "message": "\"The Bullhorn: The first Hype you gain ea\" has its words cut inside it (521,316 to 861,597)",
-          "row": "L140",
-          "fix": "keep every control whole inside the window and its frames at every size of the grid"
-        },
-        {
-          "code": "screen.clipped",
-          "path": "reward-trophy @1280x720",
-          "message": "\"The Old Padlock: The first door you shut\" has its words cut inside it (313,296 to 632,560)",
-          "row": "L140",
-          "fix": "keep every control whole inside the window and its frames at every size of the grid"
-        },
-        {
-          "code": "screen.clipped",
-          "path": "reward-trophy @1280x720",
-          "message": "\"The Bullhorn: The first Hype you gain ea\" has its words cut inside it (648,296 to 967,560)",
-          "row": "L140",
-          "fix": "keep every control whole inside the window and its frames at every size of the grid"
-        },
-        {
-          "code": "screen.clipped",
-          "path": "reward-trophy @1440x900",
-          "message": "\"The Old Padlock: The first door you shut\" has its words cut inside it (371,382 to 711,663)",
-          "row": "L140",
-          "fix": "keep every control whole inside the window and its frames at every size of the grid"
-        },
-        {
-          "code": "screen.clipped",
-          "path": "reward-trophy @1440x900",
-          "message": "\"The Bullhorn: The first Hype you gain ea\" has its words cut inside it (729,382 to 1069,663)",
-          "row": "L140",
-          "fix": "keep every control whole inside the window and its frames at every size of the grid"
-        },
-        {
-          "code": "screen.clipped",
-          "path": "reward-trophy @1920x1080",
-          "message": "\"The Old Padlock: The first door you shut\" has its words cut inside it (541,458 to 949,796)",
-          "row": "L140",
-          "fix": "keep every control whole inside the window and its frames at every size of the grid"
-        },
-        {
-          "code": "screen.clipped",
-          "path": "reward-trophy @1920x1080",
-          "message": "\"The Bullhorn: The first Hype you gain ea\" has its words cut inside it (971,458 to 1379,796)",
-          "row": "L140",
-          "fix": "keep every control whole inside the window and its frames at every size of the grid"
-        },
-        {
-          "code": "screen.clipped",
-          "path": "reward-trophy @2560x1440",
-          "message": "\"The Old Padlock: The first door you shut\" has its words cut inside it (722,611 to 1266,1061)",
-          "row": "L140",
-          "fix": "keep every control whole inside the window and its frames at every size of the grid"
-        },
-        {
-          "code": "screen.clipped",
-          "path": "reward-trophy @2560x1440",
-          "message": "\"The Bullhorn: The first Hype you gain ea\" has its words cut inside it (1294,611 to 1838,1061)",
-          "row": "L140",
-          "fix": "keep every control whole inside the window and its frames at every size of the grid"
-        },
-        {
-          "code": "screen.clipped",
-          "path": "example-reward @1024x768",
-          "message": "\"Mixed Bag: A cell of two kinds or more p\" has its words cut inside it (163,316 to 503,597)",
-          "row": "L140",
-          "fix": "keep every control whole inside the window and its frames at every size of the grid"
-        },
-        {
-          "code": "screen.clipped",
-          "path": "example-reward @1024x768",
-          "message": "\"The Bullhorn: The first Hype you gain ea\" has its words cut inside it (521,316 to 861,597)",
-          "row": "L140",
-          "fix": "keep every control whole inside the window and its frames at every size of the grid"
-        },
-        {
-          "code": "screen.clipped",
-          "path": "example-reward @1280x720",
-          "message": "\"Mixed Bag: A cell of two kinds or more p\" has its words cut inside it (313,296 to 632,560)",
-          "row": "L140",
-          "fix": "keep every control whole inside the window and its frames at every size of the grid"
-        },
-        {
-          "code": "screen.clipped",
-          "path": "example-reward @1280x720",
-          "message": "\"The Bullhorn: The first Hype you gain ea\" has its words cut inside it (648,296 to 967,560)",
-          "row": "L140",
-          "fix": "keep every control whole inside the window and its frames at every size of the grid"
-        },
-        {
-          "code": "screen.clipped",
-          "path": "example-reward @1440x900",
-          "message": "\"Mixed Bag: A cell of two kinds or more p\" has its words cut inside it (371,382 to 711,663)",
-          "row": "L140",
-          "fix": "keep every control whole inside the window and its frames at every size of the grid"
-        },
-        {
-          "code": "screen.clipped",
-          "path": "example-reward @1440x900",
-          "message": "\"The Bullhorn: The first Hype you gain ea\" has its words cut inside it (729,382 to 1069,663)",
-          "row": "L140",
-          "fix": "keep every control whole inside the window and its frames at every size of the grid"
-        },
-        {
-          "code": "screen.clipped",
-          "path": "example-reward @1920x1080",
-          "message": "\"Mixed Bag: A cell of two kinds or more p\" has its words cut inside it (541,458 to 949,796)",
-          "row": "L140",
-          "fix": "keep every control whole inside the window and its frames at every size of the grid"
-        },
-        {
-          "code": "screen.clipped",
-          "path": "example-reward @1920x1080",
-          "message": "\"The Bullhorn: The first Hype you gain ea\" has its words cut inside it (971,458 to 1379,796)",
-          "row": "L140",
-          "fix": "keep every control whole inside the window and its frames at every size of the grid"
-        },
-        {
-          "code": "screen.clipped",
-          "path": "example-reward @2560x1440",
-          "message": "\"Mixed Bag: A cell of two kinds or more p\" has its words cut inside it (722,611 to 1266,1061)",
-          "row": "L140",
-          "fix": "keep every control whole inside the window and its frames at every size of the grid"
-        },
-        {
-          "code": "screen.clipped",
-          "path": "example-reward @2560x1440",
-          "message": "\"The Bullhorn: The first Hype you gain ea\" has its words cut inside it (1294,611 to 1838,1061)",
-          "row": "L140",
-          "fix": "keep every control whole inside the window and its frames at every size of the grid"
-        },
-        {
-          "code": "screen.card-words-past",
-          "path": "reward+names @1920x1080 (Names on)",
-          "message": "the words of \"A Week Goes By\" stand 0.58 px past their box at 1061,466 to 1243,721",
-          "row": "L140",
-          "fix": "draw the card with the shell's Card, whose fit reads its words' width as well as their height; else give the face more room"
-        },
-        {
-          "code": "screen.card-words-past",
-          "path": "reward+names @2560x1440 (Names on)",
-          "message": "the words of \"A Week Goes By\" stand 0.78 px past their box at 1414,622 to 1658,961",
-          "row": "L140",
-          "fix": "draw the card with the shell's Card, whose fit reads its words' width as well as their height; else give the face more room"
-        }
-      ],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker f604c17d1770; 29 faults on 19 pages; 35 pages drawn with Names on read too"
+      "faults": [],
+      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker b66cab81f469; no fault; 35 pages drawn with Names on read too"
     },
     {
       "check": "screen.covered",
@@ -733,11 +529,11 @@
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
         "contentHash": "9ddd321c47f96269",
-        "commit": "0bfcf16c7d98",
-        "load": 120.19
+        "commit": "f248720e16eb",
+        "load": 24.56
       },
       "entries": [],
-      "evidence": "535 pages, client build 1fe893c933ef, walker f604c17d1770; no control under another (advisory: a list, it blocks nothing)"
+      "evidence": "535 pages, client build 1fe893c933ef, walker b66cab81f469; no control under another (advisory: a list, it blocks nothing)"
     },
     {
       "check": "screen.dress",
@@ -750,11 +546,11 @@
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
         "contentHash": "9ddd321c47f96269",
-        "commit": "0bfcf16c7d98",
-        "load": 120.19
+        "commit": "f248720e16eb",
+        "load": 24.56
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker f604c17d1770; no fault; 535 pages drawn on the shell: 4305 dress parts and 910 lines said over a stage read; 0 pages of a game's own client, which has no frame"
+      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker b66cab81f469; no fault; 535 pages drawn on the shell: 4305 dress parts and 910 lines said over a stage read; 0 pages of a game's own client, which has no frame"
     },
     {
       "check": "screen.figure-size",
@@ -767,11 +563,11 @@
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
         "contentHash": "9ddd321c47f96269",
-        "commit": "0bfcf16c7d98",
-        "load": 120.19
+        "commit": "f248720e16eb",
+        "load": 24.56
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker f604c17d1770; no fault; 355 fight pages read; the least tallest figure stands 28.9% of its screen's height (the line 20.8%)"
+      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker b66cab81f469; no fault; 355 fight pages read; the least tallest figure stands 28.9% of its screen's height (the line 20.8%)"
     },
     {
       "check": "screen.glyphs",
@@ -784,11 +580,11 @@
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
         "contentHash": "9ddd321c47f96269",
-        "commit": "0bfcf16c7d98",
-        "load": 120.19
+        "commit": "f248720e16eb",
+        "load": 24.56
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker f604c17d1770; no fault; 995 intent chips and 130 status chips read"
+      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker b66cab81f469; no fault; 995 intent chips and 130 status chips read"
     },
     {
       "check": "screen.hand-veiled",
@@ -801,11 +597,11 @@
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
         "contentHash": "9ddd321c47f96269",
-        "commit": "0bfcf16c7d98",
-        "load": 120.19
+        "commit": "f248720e16eb",
+        "load": 24.56
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker f604c17d1770; no fault; 0 cards in reach read under a pending choice; 1555 cards in reach read on a play turn, the least shown 0.55"
+      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker b66cab81f469; no fault; 0 cards in reach read under a pending choice; 1555 cards in reach read on a play turn, the least shown 0.55"
     },
     {
       "check": "screen.harder-way",
@@ -818,11 +614,11 @@
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
         "contentHash": "9ddd321c47f96269",
-        "commit": "0bfcf16c7d98",
-        "load": 120.19
+        "commit": "f248720e16eb",
+        "load": 24.56
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker f604c17d1770; no fault; 70 pages offer ways on; a harder way on 10 of them"
+      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker b66cab81f469; no fault; 70 pages offer ways on; a harder way on 10 of them"
     },
     {
       "check": "screen.intro-pictured",
@@ -835,11 +631,11 @@
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
         "contentHash": "9ddd321c47f96269",
-        "commit": "0bfcf16c7d98",
-        "load": 120.19
+        "commit": "f248720e16eb",
+        "load": 24.56
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker f604c17d1770; no fault; the intro: 3 screens; words a screen 1: 28, 2: 19, 3: 14"
+      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker b66cab81f469; no fault; the intro: 3 screens; words a screen 1: 28, 2: 19, 3: 14"
     },
     {
       "check": "screen.map-shows-ahead",
@@ -852,11 +648,11 @@
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
         "contentHash": "9ddd321c47f96269",
-        "commit": "0bfcf16c7d98",
-        "load": 120.19
+        "commit": "f248720e16eb",
+        "load": 24.56
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker f604c17d1770; no fault; 75 run pages declare the act's map; 1650 stops ahead read, 315 of them hidden on purpose (shown as unknown)"
+      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker b66cab81f469; no fault; 75 run pages declare the act's map; 1650 stops ahead read, 315 of them hidden on purpose (shown as unknown)"
     },
     {
       "check": "screen.pending-choice",
@@ -869,11 +665,11 @@
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
         "contentHash": "9ddd321c47f96269",
-        "commit": "0bfcf16c7d98",
-        "load": 120.19
+        "commit": "f248720e16eb",
+        "load": 24.56
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker f604c17d1770; no fault; 0 pages with a pending choice; disabled and listed, not failed (they move nothing on): Undo (Undo) (395), Double or Nothing50 (Not enough prize money.) (5), Take a card out15 (Take a card out: 15 prize money) (5)"
+      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker b66cab81f469; no fault; 0 pages with a pending choice; disabled and listed, not failed (they move nothing on): Undo (Undo) (395), Double or Nothing50 (Not enough prize money.) (5), Take a card out15 (Take a card out: 15 prize money) (5)"
     },
     {
       "check": "screen.resize-sweep",
@@ -886,11 +682,11 @@
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
         "contentHash": "9ddd321c47f96269",
-        "commit": "0bfcf16c7d98",
-        "load": 120.19
+        "commit": "f248720e16eb",
+        "load": 24.56
       },
       "faults": [],
-      "evidence": "7 screens, 3126 frames, swept 1024x768 > 1280x720 > 1440x900 > 1920x1080 > 2560x1440 > 1024x768 at 2026-12-12T09:42:16.319Z, client build 1fe893c933ef; no fault; live plants: resize-blank fails blank; resize-stale fails fresh; resize-jump fails jump"
+      "evidence": "7 screens, 3130 frames, swept 1024x768 > 1280x720 > 1440x900 > 1920x1080 > 2560x1440 > 1024x768 at 2026-12-12T10:24:39.075Z, client build 1fe893c933ef; no fault; live plants: resize-blank fails blank; resize-stale fails fresh; resize-jump fails jump"
     },
     {
       "check": "screen.scene-shown",
@@ -903,11 +699,11 @@
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
         "contentHash": "9ddd321c47f96269",
-        "commit": "0bfcf16c7d98",
-        "load": 120.19
+        "commit": "f248720e16eb",
+        "load": 24.56
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker f604c17d1770; no fault; 4 scenes declared by row and at the acts' seams; 45 pages play one, 45 of them draw it"
+      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker b66cab81f469; no fault; 4 scenes declared by row and at the acts' seams; 45 pages play one, 45 of them draw it"
     },
     {
       "check": "screen.text-contrast",
@@ -920,11 +716,11 @@
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
         "contentHash": "9ddd321c47f96269",
-        "commit": "0bfcf16c7d98",
-        "load": 120.19
+        "commit": "f248720e16eb",
+        "load": 24.56
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker f604c17d1770; no fault; the faintest text 3:1 (\"Like & subscribe\", fight @1024x768) against a floor of 2.5:1; 2211 of 26807 runs not measured (a colour not opaque, too small or covered to sample: the readers judge those, and words inside a canvas or a picture)"
+      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker b66cab81f469; no fault; the faintest text 3:1 (\"Like & subscribe\", fight @1024x768) against a floor of 2.5:1; 2211 of 26807 runs not measured (a colour not opaque, too small or covered to sample: the readers judge those, and words inside a canvas or a picture)"
     },
     {
       "check": "screen.text-size",
@@ -937,11 +733,11 @@
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
         "contentHash": "9ddd321c47f96269",
-        "commit": "0bfcf16c7d98",
-        "load": 120.19
+        "commit": "f248720e16eb",
+        "load": 24.56
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker f604c17d1770; no fault; the smallest text by size: 1024x768 10.76 px (floor 8), 1280x720 10.09 px (floor 7.5), 1440x900 10.76 px (floor 8), 1920x1080 12.92 px (floor 9.5), 2560x1440 17.22 px (floor 13); with Names on (35 pages): 1024x768 10.79 px, 1280x720 10.12 px, 1440x900 10.79 px, 1920x1080 12.95 px, 2560x1440 17.27 px"
+      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker b66cab81f469; no fault; the smallest text by size: 1024x768 10.76 px (floor 8), 1280x720 10.09 px (floor 7.5), 1440x900 10.76 px (floor 8), 1920x1080 12.92 px (floor 9.5), 2560x1440 17.22 px (floor 13); with Names on (35 pages): 1024x768 10.79 px, 1280x720 10.12 px, 1440x900 10.79 px, 1920x1080 12.95 px, 2560x1440 17.27 px"
     },
     {
       "check": "screen.tip-every-control",
@@ -954,11 +750,11 @@
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
         "contentHash": "9ddd321c47f96269",
-        "commit": "0bfcf16c7d98",
-        "load": 120.19
+        "commit": "f248720e16eb",
+        "load": 24.56
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker f604c17d1770; no fault; 5085 controls read on 535 pages drawn on the shell; 0 pages of a game's own client, whose walker reads no tooltip"
+      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker b66cab81f469; no fault; 5085 controls read on 535 pages drawn on the shell; 0 pages of a game's own client, whose walker reads no tooltip"
     },
     {
       "check": "screen.truth",
@@ -971,11 +767,11 @@
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
         "contentHash": "9ddd321c47f96269",
-        "commit": "0bfcf16c7d98",
-        "load": 120.19
+        "commit": "f248720e16eb",
+        "load": 24.56
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker f604c17d1770; no fault; 410 pages: 915 figures and 1680 controls with an action held to the state; 0 pages whose facts say nothing of the state; 125 pages held at a step's moment, read at their step's end"
+      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker b66cab81f469; no fault; 410 pages: 915 figures and 1680 controls with an action held to the state; 0 pages whose facts say nothing of the state; 125 pages held at a step's moment, read at their step's end"
     },
     {
       "check": "screen.words-at-rest",
@@ -988,11 +784,11 @@
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
         "contentHash": "9ddd321c47f96269",
-        "commit": "0bfcf16c7d98",
-        "load": 120.19
+        "commit": "f248720e16eb",
+        "load": 24.56
       },
       "entries": [],
-      "evidence": "535 pages, client build 1fe893c933ef, walker f604c17d1770; 0 over their screen's budget (advisory: a list, it blocks nothing)"
+      "evidence": "535 pages, client build 1fe893c933ef, walker b66cab81f469; 0 over their screen's budget (advisory: a list, it blocks nothing)"
     },
     {
       "check": "screen.words-at-rest-fight",
@@ -1005,11 +801,11 @@
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
         "contentHash": "9ddd321c47f96269",
-        "commit": "0bfcf16c7d98",
-        "load": 120.19
+        "commit": "f248720e16eb",
+        "load": 24.56
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker f604c17d1770; no fault; 355 fight pages, the most words at rest 25 against 30"
+      "evidence": "535 pages (107 frames at 5 sizes), client build 1fe893c933ef, walker b66cab81f469; no fault; 355 fight pages, the most words at rest 25 against 30"
     },
     {
       "check": "words.cold-read-list",
@@ -1022,8 +818,8 @@
         "seeds": "none",
         "mechanicsHash": "dffe5100fc8e8f50",
         "contentHash": "9ddd321c47f96269",
-        "commit": "0bfcf16c7d98",
-        "load": 120.19
+        "commit": "f248720e16eb",
+        "load": 24.56
       },
       "faults": [],
       "entries": [
@@ -1472,11 +1268,9 @@
           "path": "scene:beast_prizes: \"This cupboard's full of things nobody wanted: forty left shoes, a box of keys to nothin...\" (a line of the story, spoken, augie): 2 of 2 trusted readers would cut it: the screen loses nothing a player needs without it"
         }
       ],
-      "evidence": "349 lines on the route (107 recorded pages at 1440x900, client build 1fe893c933ef, walker f604c17d1770; the telling, on one dealt run (seed 1): 9 scenes), 349 in the sample; 275 read by 2 or more of 2 trusted readers (claude-opus@677d17a228, claude-sonnet@9b9e38a4d3); 74 not passed, 74 the readers would cut, 0 the owner's kept; advisory: a list, it blocks nothing"
+      "evidence": "349 lines on the route (107 recorded pages at 1440x900, client build 1fe893c933ef, walker b66cab81f469; the telling, on one dealt run (seed 1): 9 scenes), 349 in the sample; 275 read by 2 or more of 2 trusted readers (claude-opus@677d17a228, claude-sonnet@9b9e38a4d3); 74 not passed, 74 the readers would cut, 0 the owner's kept; advisory: a list, it blocks nothing"
     }
   ],
   "refused": [],
-  "blocking": [
-    "screen.clipping"
-  ]
+  "blocking": []
 }

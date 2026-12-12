@@ -163,14 +163,19 @@
         {
           "name": "as-decided",
           "sets": {}
+        },
+        {
+          "name": "told-comes",
+          "sets": {
+            "tuning.mech.noise.wonFight": "comes"
+          }
         }
       ],
-      "waits": "Its alternative (a cleared room brings in what the noise told) has no arm: the chassis ends a cleared room (rule 180) before any module can bring an arrival in, and the contract gives the risk module no say there; it needs a core path (ask T4-won-fight).",
       "settled": {
         "state": "closed",
         "arm": "as-decided",
         "by": "T5 r1 triage",
-        "why": "Its one arm: 9.2% of the 1,019 dig turns are on the winning turn, 0.36 health to arrivals an ore. Its other arm has no switch (ask T4-won-fight), so it cannot be kept as a variant. Players found the measure undercounts the free dig: a dig the turn before the win is free too, as the win cancels what was told (model-a 39 told arrivals cancelled over two runs, model-d 29). A core path for ask T4-won-fight reopens it with that count as its measure. T5 r6: 10.4% of 896 dig turns are on the winning turn, 0.096 health to arrivals an ore. No player dug on a winning Work (the face is the last block and the Work ends at the kill); the free dig is the Work before, as round 1 found (player-model-c: 9 of 13 digs; 29 told arrivals cancelled). The waiting arm can now be wired through Mechanic.cleared: A1 wires it and A2 decides it (LN36). Stays closed here. T5 r8: 11.4% of 519 dig turns are on the winning turn, 0.046 health to arrivals an ore. No player dug on a winning Work; the free dig is the Work before (told arrivals a win cancelled: player-model-a 21 and 15, player-model-b 15 and 12, player-model-c 12, player-first-timer-a 17 and 9). The waiting arm stays A1's and A2's (LN36). results/T5/r8/p1/triage.md in the run. T5 r8 fixer, re-read on LN109's starter: 4.4% of 835 dig turns dig on the winning turn (11.4% before), 0.032 health to arrivals an ore. Fewer free digs, the direction's way; kept.",
+        "why": "Its one arm: 9.2% of the 1,019 dig turns are on the winning turn, 0.36 health to arrivals an ore. Its other arm has no switch (ask T4-won-fight), so it cannot be kept as a variant. Players found the measure undercounts the free dig: a dig the turn before the win is free too, as the win cancels what was told (model-a 39 told arrivals cancelled over two runs, model-d 29). A core path for ask T4-won-fight reopens it with that count as its measure. T5 r6: 10.4% of 896 dig turns are on the winning turn, 0.096 health to arrivals an ore. No player dug on a winning Work (the face is the last block and the Work ends at the kill); the free dig is the Work before, as round 1 found (player-model-c: 9 of 13 digs; 29 told arrivals cancelled). The waiting arm can now be wired through Mechanic.cleared: A1 wires it and A2 decides it (LN36). Stays closed here. T5 r8: 11.4% of 519 dig turns are on the winning turn, 0.046 health to arrivals an ore. No player dug on a winning Work; the free dig is the Work before (told arrivals a win cancelled: player-model-a 21 and 15, player-model-b 15 and 12, player-model-c 12, player-first-timer-a 17 and 9). The waiting arm stays A1's and A2's (LN36). results/T5/r8/p1/triage.md in the run. T5 r8 fixer, re-read on LN109's starter: 4.4% of 835 dig turns dig on the winning turn (11.4% before), 0.032 health to arrivals an ore. Fewer free digs, the direction's way; kept. A1 r1 (LN36 (3)): the other arm is wired as told-comes (tuning.mech.noise.wonFight \"comes\", through the contract's cleared: what was told comes in as the room would be cleared, the winning Work's dig with it, once a fight); A2 measures it on the whole run and decides. Stays closed at as-decided until then.",
         "report": "results/T5/r1/p1/triage.md in the run"
       }
     },
@@ -468,7 +473,7 @@
   ],
   "job": {
     "what": "delve's forks on the real module, each arm on its population for the reference player (players/forks.ts; whole runs by players/runs.ts)",
-    "arms": 38,
+    "arms": 39,
     "seeds": 20,
     "interval": "about 7 points either way on a share near one half, read over 700 to 2,800 fights' turns an arm (the populations in each fork); 40 seeds for fell-light; the three whole-run forks (mason-blow, temper-step, light-room) play 200 dev seeds an arm in ten chunks of 20, about 7 points either way on a share near one half",
     "chunks": [
@@ -803,6 +808,29 @@
           "won-fight",
           "--arm",
           "as-decided",
+          "--pool",
+          "dev",
+          "--from",
+          "{from}",
+          "--to",
+          "{to}",
+          "--workers",
+          "{workers}",
+          "--out",
+          "{out}"
+        ],
+        "from": 0,
+        "to": 20
+      },
+      {
+        "id": "won-fight-told-comes",
+        "cmd": [
+          "node",
+          "games/delve/players/forks.ts",
+          "--fork",
+          "won-fight",
+          "--arm",
+          "told-comes",
           "--pool",
           "dev",
           "--from",
