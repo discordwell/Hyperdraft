@@ -942,3 +942,4 @@
 {"at":"2026-12-12T21:11:27.400Z","key":"gate|T1|r3|regate1","event":"gate","stage":"T1","round":3,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T1.json"}
 {"at":"2026-12-12T21:11:27.400Z","key":"merge|T1|r3|regate1","event":"merge","stage":"T1","round":3,"commit":"78c5487cb260f675d2b50454cfa0c46ead4ae1cf","outcome":"passed"}
 {"at":"2026-12-12T21:11:27.400Z","key":"ready|T2|r5|p0","event":"ready","stage":"T2","round":5,"part":0,"work":"several","role":"following"}
+{"at":"2026-12-12T21:17:26.150Z","key":"started|T2|r5|p0|wf_cd37b7b3-f0f","event":"started","stage":"T2","round":5,"part":0,"work":"several","run":"wf_cd37b7b3-f0f"}
