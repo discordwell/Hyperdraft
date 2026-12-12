@@ -1,12 +1,12 @@
-# beast: waiting
+# beast: launches printed
 
 Grade so far: complete, untuned (bands open at T5: bold.far-stronger: no change may be made from its reading; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-10T17:01:07.844Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 45.1 of 250 agent-hours planned; 39 model runs (not planned); most: T7 19.5 of 8.9, T3 9.2 of 8.9, T5 6.3 of 8.9, T1 3.5 of 8.9, T2 3.4 of 8.9
+Bill: 47.6 of 250 agent-hours planned; 39 model runs (not planned); most: T7 22 of 8.9, T3 9.2 of 8.9, T5 6.3 of 8.9, T1 3.5 of 8.9, T2 3.4 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 55 rows; 49 taken, 6 placed, 0 open, 0 red.
+Late notes: 55 rows; 50 taken, 5 placed, 0 open, 0 red.
 Lanes: gameplay free, graphics held by T7, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -18,7 +18,7 @@ Lanes: gameplay free, graphics held by T7, words not made yet, harness not made 
 | T3 | done, passed | 3 | revise |  |  | - Open, for whoever carries on: decks of 24 are level at Act 3's size as drafted (the hand makes siz |
 | T4 | done, passed | 1 | first |  |  | - Final late-notes read: LN6..LN40, no new rows. Lane clean at bb63807ae. |
 | T5 | done, listed | 4 | look-fix |  |  | - Final late-notes read: LN6..LN42, no new rows. Report written: run/results/T5/r4/p0/looker-screen. |
-| T7 | running | 6 | look-fix |  |  | - 08:30Z Report written: run/results/T7/r5/p0/looker-screen.md (15 findings). Final late-notes read: |
+| T7 | ready | 7 | look-fix |  |  | - Final late-notes read: 55 rows, none new. Report written to results/T7/r6/p0/looker-screen.md. |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8 |  |
 | A2 | pending | 1 | first |  | needs A1 |  |
@@ -44,7 +44,7 @@ Lanes: gameplay free, graphics held by T7, words not made yet, harness not made 
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 33 to the harness, 13 a stage must close, 4 with no stage named, 1 to the owner
+## Open asks: 34 to the harness, 13 a stage must close, 5 with no stage named, 1 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-notice (to owner, about docs/yard/beast/research/licence.md): The repository has no licence. beast's SCP-derived text and pictures must be offered under CC BY-SA 3.0 or a later version with the sam
@@ -83,6 +83,7 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T7-tip-clear (to harness, about yard/packages/shell/src/ui/Tip.tsx): A hand card's tooltip opens centred over the card and, at the hand's ends at 1024 by 768, stands over the numbers the card's own pr
 - T7-record-progress (to harness, about yard/packages/shell/gfx/input/play.spec.ts): The input spec play.spec.ts 'a run recorded as a player's page records it' still never ends beast's first fight after
 - T7-unseen-spec (to harness, about yard/packages/shell/gfx/input/contract.spec.ts): The facts walker's rule that an element a pixel square or smaller holds no words cut (ask T7-unseen-cut, mended 2026-
+- T7-tip-orphan (to harness, about yard/packages/shell/src/ui/Tip.tsx): A tooltip stays open over the stage once its anchor has left the page: the shell's useTip (packages/shell/src/ui/Tip.tsx) opens on
 
 A stage must close (each blocks that stage's end):
 - T1-credits (to graphics, for G1, about yard/packages/client/src/run/Credits.tsx): The client's Credits drawer lists only the type faces and the music. Each SCP entry the game takes must be credited wi
@@ -104,3 +105,4 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - T7-burst-half (to gameplay, about yard/games/beast/bible/plan.ts): The pack's burst now calms what it lets out to half its nerve, its panic gone (mechanics/pen/tuning.ts burst "half", T7 r4, LN152 to 
 - T7-room-lines (to gameplay, about yard/games/beast/content/fights.ts): Two rooms' lines name what the room does not deal, the class of T7-tenant-moth: 8A's line 'Something in the gym is doing push-ups
 - T7-won-speaker (to gameplay, about yard/games/beast/bible/story.ts): The won ending's speaker, 'The Thing from the Bottom', is not named anywhere before the ending, so a player meets a name cold at th
+- T7-keep-answer (to gameplay, about yard/packages/core/src/run/fence.ts): LN153 asks for a means every deck holds from the first fight to deal with a thing past its nerve: Duck. Nan's hatch offers to t
