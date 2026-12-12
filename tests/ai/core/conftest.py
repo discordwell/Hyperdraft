@@ -29,8 +29,8 @@ def pools_for(game, seat: str) -> list[list[str]]:
 class PoolPort:
     """The one port method the core's tests need."""
 
-    def redeal(self, fork, seat: str, rng: random.Random) -> None:
-        redeal_pools(fork, seat, rng, pools_for(fork, seat))
+    def redeal(self, world, seat: str, rng: random.Random) -> None:
+        redeal_pools(world, seat, rng, pools_for(world, seat))
 
 
 @dataclass

@@ -71,7 +71,7 @@ class View:
     """What one seat may see, as canonical JSON (keys sorted), so two equal views compare equal."""
 
     seat: str
-    facts: str = "{}"
+    facts: str
 
     @classmethod
     def of(cls, seat: str, facts: dict[str, Any]) -> View:
