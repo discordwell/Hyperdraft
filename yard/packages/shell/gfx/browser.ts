@@ -1,14 +1,18 @@
 // The browser the graphics loop draws in: Playwright's Chromium in its new headless mode, which renders WebGL on the
 // machine's GPU (ANGLE on Metal here). Playwright's default headless shell renders it in software (SwiftShader).
-// Copied from the first game's client (packages/client/gfx/browser.ts).
+// Copied from the first game's client (packages/client/gfx/browser.ts). It opens in the machine's browser slot, held
+// until it disconnects (slots.browsers; ask delve T7-browser-slot), so a browser tool run alone waits its turn as a loop
+// does; under a loop or a gate that holds the slot it takes none.
 
+import { basename } from "node:path";
 import type { Browser, LaunchOptions } from "@playwright/test";
 import { chromium } from "@playwright/test";
+import { openInSlot } from "../../lock/src/index.ts";
 
 export const LAUNCH: LaunchOptions = { channel: "chromium" };
 
 export function launch(): Promise<Browser> {
-  return chromium.launch(LAUNCH);
+  return openInSlot(`a browser of ${basename(process.argv[1] ?? "node")}`, () => chromium.launch(LAUNCH));
 }
 
 /** The page's address with the test hooks and time held (page.ts ShellHooks). */

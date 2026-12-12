@@ -20,7 +20,8 @@ import type { Share } from "./shares.ts";
 export { STALE_MS, lockDir } from "./folder.ts";
 export type { Holder } from "./folder.ts";
 export { shares } from "./shares.ts";
-export { BROWSER_COVER_ENV, browserDir, browserHolders, browserSlots, withBrowser } from "./browsers.ts";
+export { BROWSER_COVER_ENV, browserDir, browserHolders, browserSlots, openInSlot, withBrowser } from "./browsers.ts";
+export type { Closes } from "./browsers.ts";
 export type { Claim, Share } from "./shares.ts";
 
 /** How often a lease reads the folder. A dead holder's slots go to a waiter within one poll. */

@@ -7,7 +7,7 @@ import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { BROWSER_COVER_ENV, browserDir, browserHolders, withBrowser } from "../src/index.ts";
+import { BROWSER_COVER_ENV, browserDir, browserHolders, openInSlot, withBrowser } from "../src/index.ts";
 
 let dir: string;
 const saved = { lock: process.env["YARD_LOCK_DIR"], cover: process.env[BROWSER_COVER_ENV], slots: process.env["YARD_BROWSER_SLOTS"] };
@@ -72,5 +72,50 @@ describe("the browser slots", () => {
     child.kill("SIGKILL");
     await waiting;
     expect(ran).toBe(true);
+  });
+});
+
+describe("a browser held open", () => {
+  // Builder A's line for the checker (harness unit HU): only the loops and the gate took the slot; a browser tool run
+  // alone (a game's screens tool, the pilot, the facts step) launched with no slot. The shell's launch() now opens its
+  // browser in a slot held until the browser disconnects, and a process's browsers open together share one slot.
+  const fake = () => {
+    const on = new Map<string, () => void>();
+    return { on: (e: "disconnected", f: () => void) => void on.set(e, f), close: () => on.get("disconnected")?.() };
+  };
+
+  it("holds one slot while any browser the process opened is open, and gives it back when the last closes", async () => {
+    const a = await openInSlot("the screens tool", async () => fake());
+    const b = await openInSlot("the screens tool", async () => fake());
+    expect(browserHolders().map((h) => h.what)).toEqual(["the screens tool"]);
+    const said: string[] = [];
+    let other = false;
+    const waiting = withBrowser("the input loop", async () => void (other = true), { onWait: (l) => said.push(l) });
+    await sleep(1400);
+    expect(other).toBe(false);
+    a.close();
+    await sleep(300);
+    expect(other).toBe(false);
+    b.close();
+    await waiting;
+    expect(other).toBe(true);
+    expect(said[0]).toMatch(/the input loop waits for the screens tool/);
+    expect(browserHolders()).toEqual([]);
+  });
+
+  it("gives the slot back when the browser does not start", async () => {
+    await expect(openInSlot("a tool", async () => Promise.reject(new Error("no chromium")))).rejects.toThrow("no chromium");
+    expect(browserHolders()).toEqual([]);
+  });
+
+  it("takes no slot under a job that covers it", async () => {
+    process.env[BROWSER_COVER_ENV] = "1";
+    try {
+      const a = await openInSlot("a step", async () => fake());
+      expect(browserHolders()).toEqual([]);
+      a.close();
+    } finally {
+      delete process.env[BROWSER_COVER_ENV];
+    }
   });
 });

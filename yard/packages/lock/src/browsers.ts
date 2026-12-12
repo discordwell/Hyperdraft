@@ -88,3 +88,53 @@ export async function withBrowser<T>(what: string, fn: (env: Readonly<Record<str
 export function browserHolders(): readonly { readonly what: string; readonly pid: number; readonly since: number }[] {
   return readHolders(browserDir(), LIVE).map((h) => ({ what: h.what, pid: h.pid, since: h.since }));
 }
+
+/** What `openInSlot` opens: a thing that says when it has gone (a Playwright Browser's "disconnected"). */
+export type Closes = { on(event: "disconnected", fn: () => void): unknown };
+
+let openNow = 0;
+let slot: { readonly ready: Promise<void>; readonly free: () => void } | null = null;
+
+const giveBack = (): void => {
+  openNow--;
+  if (openNow > 0 || slot === null) return;
+  const s = slot;
+  slot = null;
+  s.free();
+};
+
+/**
+ * Opens a browser in a slot held until it disconnects (packages/shell/gfx/browser.ts `launch`), so a browser tool run
+ * alone holds the machine's slot as a loop does. The browsers one process has open share one slot; under a job that
+ * covers it (BROWSER_COVER_ENV) it takes none.
+ */
+export async function openInSlot<T extends Closes>(what: string, start: () => Promise<T>): Promise<T> {
+  if (process.env[BROWSER_COVER_ENV] !== "1") {
+    if (slot === null) {
+      let free!: () => void;
+      const gone = new Promise<void>((r) => (free = r));
+      let ready!: () => void;
+      let fail!: (e: unknown) => void;
+      const got = new Promise<void>((res, rej) => {
+        ready = res;
+        fail = rej;
+      });
+      slot = { ready: got, free };
+      void withBrowser(what, async () => {
+        ready();
+        await gone;
+      }).catch(fail);
+    }
+    await slot.ready;
+  }
+  openNow++;
+  let b: T;
+  try {
+    b = await start();
+  } catch (e) {
+    giveBack();
+    throw e;
+  }
+  b.on("disconnected", giveBack);
+  return b;
+}
