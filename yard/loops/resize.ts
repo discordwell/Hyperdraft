@@ -28,6 +28,8 @@
 // 2 minutes on 2 pages for the first game's 14 screens and the plants.
 
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { stampMade } from "./made.ts";
+import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import type { LivePlant, Rect, SweepRecord, SweepSample, SweepScreen, SweepStop, TestId } from "../harness/checks/screen/sweep.ts";
 import { SWEEP_VERSION, TESTS, caught, failedTests, sweepFindings } from "../harness/checks/screen/sweep.ts";
@@ -472,6 +474,7 @@ export async function run(argv: readonly string[]): Promise<boolean> {
   if (!a.plantsOnly) {
     mkdirSync(dirname(record), { recursive: true });
     writeFileSync(record, JSON.stringify(out));
+    if (g !== null && a.out === undefined) stampMade(fileURLToPath(new URL("..", import.meta.url)), g.id, "resize", out.build);
   }
 
   let ok = true;

@@ -417,3 +417,38 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: The soft lock of rows LN152 and LN153, read from the recorded run it happened in: the main worktree's yard/playtests/runlogs/r-df8d1870-fe68-4383-af39-5b1da000d550.jsonl, Hard, seed 3919102971, the round-2 build 3c759ab2, which stands as a read-only checkout at yard-beast-replay beside the trunk (pnpm sim:runlog <the file> --bot none there gives the turns). In The Tenant the player put up 8 bars and frightened the Hall Moth 3 past its nerve, so it pushed 9 and burst the pen. Under tuning burst 'stays' it kept that Fright, the bars went to none, and a hand raises 8 bars at most while Put Up Bars is itself Loud and frightens it 1 more each time: it pushed 10, 11 and 16 at the next presses, and the last turn offered a single way to end it, the burst. The growing riled hit (S21's mend) turns the lock into a slow loss and does not end it in the player's favour. The fork that settled 'stays' was read on a player that over-frightens in 0.14 percent of fights; a person does it on turn one, because the card that builds the pen frightens. The fixer mends it in the pen's rules in this stage, with a cause tested first: (1) no thing bursts the pen twice running from Fright that had already landed (probe the 'half' arm, and an arm where a burst spends just the Fright past its nerve), so over-frightening costs the bars and one riled hit and never a spiral; (2) the player holds a means from the first fight, shown on the page, to deal with a thing past its nerve, as LN153 asks; (3) the forecast says before the press what the burst will leave; never a turn limit or a skip. Each arm is read on that run replayed from the fight's start, on Cell Nine (run seed 1001515) and the Barricade (1000703), by pnpm sim:ends, and by a player that plays every Loud card it holds, which is what a first-time person does and what the reference player does not. A fight a person cannot leave blocks play, and it is mended, never listed. This adds to the round's work; every other finding of the round is still the round's.
 - placed: T7
+
+## LN160
+
+- at: 2026-12-12T06:42:22.898Z
+- by: maintainer
+- rule: The client gives each kind its meaning in GameWords.kinds, takes the shell's handRow with wholeLeast 96 and wholeMost 7 in place of its own row, drops its PlayDisc's own quiet and its own wells removal (the shell does both now), records its style's screens floor again with record.ts --style-screens, and anchors a tooltip on every control it draws, which screen.tip-every-control now gates (asks T7-kind-tip, T7-fan-names, T7-hand-wells, T7-style-screens-scenes; harness HU-c). This adds to the round's work; every other finding of the round is still the round's.
+- placed: T7
+
+## LN161
+
+- at: 2026-12-12T06:42:23.257Z
+- by: maintainer
+- rule: The game's words state goal 'one' and hardJunk, its lines say the Beast through core's HERO, Dead Air states its says, and Cell Nine's loop is mended in its rules so that what repeats costs more, which fights.every-fight-ends now fails from the looker's walk on run seed 1001515 (asks T5-clear-line, T7-junk-words, T4-hero-speaker; harness HU-b, HU-c).
+- placed: A1
+
+## LN163
+
+- at: 2026-12-12T10:26:53.407Z
+- by: maintainer
+- rule: Round 5's gate, read again on the merged harness, passes every gate check: the facts walker no longer reads the offer's unseen separator as words cut, and a card's words fail a whole pixel past their box and not a part of one (asks T7-unseen-cut and T7-words-past-slack, answered), so round 5's two open items that named screen.clipping are settled and the fixer says so. What stands open is the look's: the fight reads more as a game with counters than as a video (LN26), the Counting Man's attack reads cross where it should read dreadful (LN28), the row-6 scene's picture shows no lockers, and the band art.screens, whose cause round 4's probe named (the cage bars drawn on caged figures, the plates, the ground). The lookers play round 5's build whole, the soft lock's mend and Duck's calm among it, and say plainly whether a person who has read nothing can play Act 1 through from the cover. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T7
+
+## LN165
+
+- at: 2026-12-12T13:26:16.311Z
+- by: maintainer
+- rule: Round 7's three open items, with a direction for each. (1) The Counting Man's attack (LN28): seven repaints of his face are rejected, so make the dread without the face: his pose, his size in the frame and the light (he leans over the pen, lit from behind, his count shown), judged at fight size beside round 6's frame; an image job goes through python3 yard/tools/art/codex_image.py with -j 3 and starts when no other batch runs on this machine (pgrep -fl codex_image). (2) The rooms in one corridor: probe first whether a painted backdrop for a room moves the figure band of art.screens, and draw rooms of their own where it does not; say the band's reading with and without. (3) The cold-read list is advisory and is carried as data. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T7
+
+## LN169
+
+- at: 2026-12-12T16:59:52.598Z
+- by: maintainer
+- rule: For the premise round and what follows it. (1) Three asks of this stage are answered on the trunk (the commit after d3f07ef7e): T7-keep-answer (a card def may say kept: true and the shop never takes it out; mark Duck kept in the game's card defs, say on the shop page why Duck is not on the take-out list, and hold it with a test that plays to a shop), T7-tip-orphan and T7-record-progress (the shell's; read pnpm gfx:input's recorded-run spec again once the lane holds the trunk). (2) The band art.screens: four rounds have named one cause (the cage bars drawn on caged figures, the plates and the ground lift the figure band over the accepted screens' line) and none has moved it. The assumption worth writing down and testing is that the accepted line, read off screens with no cage drawn, is the right line for this game's fight screens, whose subject is cages; a cheap probe is the same five screens composed with the cage bars and plates off, read by the same check. Where they then read inside the line, the fault is in what the line was read from, and the mend is the style's accepted screens recorded with caged figures (LN29), or an ask to the harness on how the band reads a game's own overlay, with the numbers. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T7

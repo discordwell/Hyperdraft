@@ -201,10 +201,13 @@ the pool is asked.
   game a reader fails it because "carbon" and "Dot" are unknown there, not
   because nobody would say it, so it is not laid there.
 - The workshop's words on the game's first button ("draft, not measured"), and
-  a long speech. The speech is the game's own story, sentence after sentence
-  from its first, cut at the first sentence's end past twice the longest story
-  line the game shows (and never under sixty words), said at once by one
-  person: the game's first speaker, or "one of the people on the screen". No
+  a long speech. The speech is the game's own spoken story (only the lines a
+  person says, never a narrator's), sentence after sentence from its first, cut
+  at the first sentence's end past twice the longest story line the game shows
+  (and never under sixty words), said at once by one person: the game's first
+  speaker. A game whose story is told rather than spoken has it laid on the
+  reference's lines (the second game's slice: its told lines in the King's
+  mouth passed three readers of four, and the cold read asked no line). No
   screen of that game carries it, and in one mouth no reading of it as a
   narrator's paragraph excuses it. A reader that passes it hears nothing wrong
   in one person saying twice what the game ever puts on a screen, so its "a

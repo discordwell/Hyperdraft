@@ -1,5 +1,7 @@
 // The generated sweep of this client's pages (harness/checks/page/sweep.tsx; WHY.md asks 7 and 8), with no code of the
-// game's own: every card kind of the pack, in every place it names, drawn in hand, laid or played, and offered.
+// game's own: every card kind of the pack, drawn in hand, laid or played, and offered. Here, as a unit test, in the
+// pack's first place at the narrow size; the gate's page checks read every place at every size
+// (`pnpm yard check --check page.says-true --game <id>`).
 //
 // - Every card renders: no page throws, draws nothing or leaves the card out.
 // - The page keeps no copy of an engine rule: each claim it draws (a cost mark, a forecast's words, a word on what stays
@@ -15,7 +17,7 @@ import client from "../index.tsx";
 
 const out = sweep(client, game);
 
-describe("this client's pages, every card kind in every place", () => {
+describe("this client's pages, every card kind", () => {
   it("reaches the game's pages from its pack", () => {
     expect(out.blind).toBeNull();
     expect(out.pages).toBeGreaterThan(0);

@@ -6,7 +6,7 @@
 // in the shell is the only holder of the state, and it records the run from the setup and the keys, so `newRun` and
 // `step` are deterministic.
 
-import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile } from "../../../packages/core/src/index.ts";
+import type { Action, EndingPanel, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile } from "../../../packages/core/src/index.ts";
 import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import type { RunMark } from "../../../packages/protocol/src/index.ts";
 import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/protocol/src/index.ts";
@@ -90,35 +90,24 @@ function actionOf(s: DelveState, key: ActionKey): DelveAction | null {
 // ---- the steps -------------------------------------------------------------------------------------------------------
 
 /**
- * The one way on of a run page that offers no other, or null on any other page. The board forces a day (core
- * run/days.ts `mustFollow`: an act's midpoint on its last free day, on Hard its harder fight the day before) and then
- * lists that fight alone; a row with one lead left, or none and the way down alone, is the same page. The forge is no
- * way on: it stands on the reward before the page as well, where its raise is taken first (views.tsx `FORGE_FIRST`).
+ * The pictures of the act's seam a step of the pack's came through: the act's closing, then the next act's opening (core
+ * rule 186: `actEnded`, `actStarted`), in the log's order.
  */
-export function onlyWay(g: ReturnType<typeof played>, s: GameState): Action | null {
-  if (s.screen.screen !== "board") return null;
-  const day = observe(g, s).legal.filter((l) => l.action.t !== "mech");
-  const a = day.length === 1 ? day[0]!.action : null;
-  return a !== null && (a.t === "follow" || a.t === "walkBeat") ? a : null;
+function seamOf(entries: readonly LogEntry[]): EndingPanel[] {
+  return entries.flatMap((x): EndingPanel[] => ("block" in x ? seamOf(x.children) : x.e === "actEnded" || x.e === "actStarted" ? [...x.panels] : []));
 }
 
 /**
- * A step of the pack's, and the fight it goes straight on to. LN117 (2) (2026-12-11, the maintainer: "where the day is
- * forced, as before a boss, the run goes straight on with the fight's name over its first frame"; WORDS.md rule 8;
- * B5.24-harder-shown: "a page that offers one way is a page with one choice"): a step that comes to a run page with one
- * way on takes that way at once, as the pack itself goes from a reward to an act's boss. The player never meets the
- * page; the reward before it names the fight and says the forge comes first (views.tsx `nextWords`), and the fight
- * opens with its name over its first frame (slice.tsx `openingOf`). No fight is skipped and none is capped: the step is
- * the one the player would have pressed. A step taken on a run page stays the pack's own.
+ * The state after a step of the pack's: the pack's own, the row emptied, and the seam's pictures that step came through
+ * kept until the pack's next step (`DelveState.seam`). A lay or a lift is the client's staging and keeps them.
  */
-export function packStep(g: ReturnType<typeof played>, s: GameState, a: Action): ReturnType<typeof step> {
-  const r = step(g, s, a);
-  if (!r.ok || s.screen.screen === "board") return r;
-  const way = onlyWay(g, r.state);
-  if (way === null) return r;
-  const on = step(g, r.state, way);
-  return on.ok ? { ...on, events: [...r.events, ...on.events] } : r;
+function packed(inner: GameState, events: readonly LogEntry[]): DelveState {
+  const seam = seamOf(events);
+  return seam.length === 0 ? { inner, row: [] } : { inner, row: [], seam };
 }
+
+/** The state with a new row laid, the seam's pictures kept. */
+const relaid = (s: DelveState, row: readonly Laid[]): DelveState => (s.seam === undefined ? { inner: s.inner, row } : { inner: s.inner, row, seam: s.seam });
 
 function stepOf(s: DelveState, a: DelveAction): Stepped<Shape> | { readonly ok: false; readonly reason: string } {
   const g = played(s.inner);
@@ -126,23 +115,23 @@ function stepOf(s: DelveState, a: DelveAction): Stepped<Shape> | { readonly ok: 
   switch (a.t) {
     case "lay": {
       const row = withCard(s.row, { uid: a.card, at: a.at });
-      return { ok: true, state: { inner: s.inner, row }, action: a, log: [rowBlock({ e: "row", row, card: a.card, from: "hand", to: `block:${a.at}` })] };
+      return { ok: true, state: relaid(s, row), action: a, log: [rowBlock({ e: "row", row, card: a.card, from: "hand", to: `block:${a.at}` })] };
     }
     case "lift": {
       const row = s.row.filter((l) => l.uid !== a.card);
-      return { ok: true, state: { inner: s.inner, row }, action: a, log: [rowBlock({ e: "row", row, card: a.card, from: `block:${blockOf(a.card)}`, to: "hand" })] };
+      return { ok: true, state: relaid(s, row), action: a, log: [rowBlock({ e: "row", row, card: a.card, from: `block:${blockOf(a.card)}`, to: "hand" })] };
     }
     case "work": {
-      const r = packStep(g, s.inner, { t: "endTurn", payload: payloadOf(s.row) });
+      const r = step(g, s.inner, { t: "endTurn", payload: payloadOf(s.row) });
       if (!r.ok) return { ok: false, reason: (r.rejected.reason === "illegal" && r.rejected.why) || REFUSED };
-      return { ok: true, state: { inner: r.state, row: [] }, action: a, log: [...r.events, rowBlock({ e: "row", row: [], card: null, from: null, to: null })] };
+      return { ok: true, state: packed(r.state, r.events), action: a, log: [...r.events, rowBlock({ e: "row", row: [], card: null, from: null, to: null })] };
     }
     case "inner": {
-      const r = packStep(g, s.inner, a.action);
+      const r = step(g, s.inner, a.action);
       if (!r.ok) return { ok: false, reason: REFUSED };
       // Every step that is not a lay or a lift empties the row; one that empties a laid row says so, as a Work does.
       const cleared = s.row.length === 0 ? [] : [rowBlock({ e: "row", row: [], card: null, from: null, to: null })];
-      return { ok: true, state: { inner: r.state, row: [] }, action: a, log: [...r.events, ...cleared] };
+      return { ok: true, state: packed(r.state, r.events), action: a, log: [...r.events, ...cleared] };
     }
   }
 }
@@ -179,18 +168,12 @@ function innerName(o: Observation, key: ActionKey): string {
     }
     case "skipCard":
       return "Skip the card";
-    case "walkBeat":
-      return "Dig on";
-    case "follow": {
-      const lead = screen.view === "board" ? screen.leads.find((l) => l.lead === a.lead) : undefined;
-      const title = lead?.title ?? "Dig there";
-      // A harder way's name, its aria-label, says what its face draws by marks: that it is harder and the ore it pays,
-      // with its metal, as its tooltip says it. As its title alone the label hid "Harder" and "+3" from a screen reader,
-      // and the harness's reading of the page, which reads a way's label and not its tooltip's line, found no pay drawn
-      // (T7 r11 fixer, 2026-12-11; LN118: the pay's words are the ones its tile, label or tooltip draws).
-      const t = game.content.leads[a.lead]?.target;
-      const more = t?.kind === "case" ? harderPay(gameForRun(game, o.run.tuning === null ? {} : { tuning: o.run.tuning.name }), t.case) : null;
-      return more === null ? title : `${title}, a harder fight for ${harderPayWords(more)}`;
+    case "travel": {
+      // A stop of the act's map by its kind's word and what it holds and pays, as its tooltip says it (shell RunMap):
+      // "Hard fight: 30 gold, a card and 3 bluesilver ore" (A1 r2, 2026-12-12, LN162).
+      const stop = o.run.map?.stops.find((x) => x.id === a.stop);
+      const word = stop === undefined ? "Go on" : (o.run.map?.kinds[stop.kind] ?? stop.kind);
+      return stop === undefined || stop.says === "" ? word : `${word}: ${stop.says}`;
     }
     case "mech": {
       const offer = screen.view === "board" || screen.view === "reward" ? screen.hub?.find((h) => (h.key as string) === key) : undefined;
@@ -249,16 +232,22 @@ function nextFight(g: ReturnType<typeof played>, state: GameState, o: Observatio
   if (o.screen.view !== "reward") return null;
   const choice = o.legal.find((l) => l.action.t === "skipCard") ?? o.legal.find((l) => l.action.t === "takeCard");
   if (choice === undefined) return null;
-  // The step as this engine takes it: on to the fight of a day with one way on, too (LN117 (2); `packStep`).
-  const r = packStep(g, state, choice.action);
+  // The step as the pack takes it. A run on the map goes straight on from a row with one way on and nothing else to do,
+  // a rest's among them, by the map's own rule (core run/days.ts `startDay`; WORDS.md rule 8), so the client takes no
+  // step of its own past such a page (A1 r2, 2026-12-12, LN162: the lead board's forced day, which it stepped past, is
+  // gone with the board).
+  const r = step(g, state, choice.action);
   if (!r.ok || r.state.screen.screen !== "encounter") return null;
   const next = observe(g, r.state).screen;
   if (next.view !== "encounter") return null;
   // Whether it is its act's boss, and the act it begins (T7 r7 fixer, 2026-12-10, looker-first-timer F7, F8).
   const boss = next.enemies.some((e) => game.content.enemies[e.enemy]?.role === "boss");
   if (r.state.run.act === state.run.act) {
+    // A rest the run comes to on the way (the bunk's row before a boss) mends health, and the line says by how much (A1 r2,
+    // 2026-12-12, LN162): a card taken changes no health, so what the step gives back is the rest's.
+    const heal = Math.max(0, r.state.run.hp - state.run.hp);
     // A harder fight the run goes straight on to says what it pays here, where its way would have (LN117 (1)).
-    return { name: next.case.name, boss, act: null, ...(g.content.cases[next.case.id]?.tier === "elite" ? { harder: orePay(g, next.case.id) } : {}) };
+    return { name: next.case.name, boss, act: null, ...(heal > 0 ? { heal } : {}), ...(g.content.cases[next.case.id]?.tier === "elite" ? { harder: orePay(g, next.case.id) } : {}) };
   }
   // A card taken changes no health, so what the step gives back is the heal between the acts.
   return { name: next.case.name, boss, act: r.state.run.act, heal: Math.max(0, r.state.run.hp - state.run.hp) };
@@ -295,7 +284,7 @@ export const engine: Engine<Shape> = {
     const g = played(s.inner);
     const inner = observe(g, s.inner);
     const turn = turnOf(g, s.inner, s.row);
-    return { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner) };
+    return { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...(s.seam === undefined ? {} : { seam: s.seam }) };
   },
   legal: (o) => o.legal,
   step: (s, key) => {
@@ -338,8 +327,8 @@ export const engine: Engine<Shape> = {
   },
   closesChunk: (log) => walk(blocksOf(log), (e) => e.e === "encounterEnded" || e.e === "day" || e.e === "runEnded"),
   marks: (log, before) => marksOf(log, before),
-  // A run that opens on a fight (every run of delve opens on Wolves at the Door): no step opens it, so the first
-  // observation says it.
+  // A run of delve opens on the first morning's choice (LN122), and the step that leaves it starts the first fight, whose
+  // marks say it; a run that opened on a fight would be said by its first observation.
   opening: (first) => coreOpening(first.inner),
   seedIfOver: (s) => (s.inner.screen.screen === "over" ? s.inner.run.seed : null),
   profiles: {

@@ -1,0 +1,574 @@
+// The spikes', the roads' and the light's examples (unit examples-spikes, A1). Owed, by id: spike-grows (played twice:
+// the second Work's number beside the first's), drive-home, count-rises (each road's count with one of its kind, then
+// two, the second beside what the first arranged), fold-strike, fold-two, temper-row, temper-set, temper-forecast,
+// light-room, lode-ore, unlit-strike, shy-once, shy-lit-already, ravenous, hall-dark, moves-order, moves-skip. Which rule each plays
+// is bible/rules.json's.
+//
+// Every number below is what the pack's own cards and foes give through the real `step` (a stone card's size is 5, a
+// bluesilver one's 8, lake-iron 12, roots-metal 24, then 10 more a tier: mechanics/course/tuning.ts `magnitude`). The
+// roads' fights are the Mason's (fight 14): his first two moves strike past walls and call a watch in behind him, so no
+// Guard of his and no wall's fall moves a road's numbers in its first three Works. Each road's count rising is played
+// where its own rule is: the Cairn's in drive-home and count-rises, the Fold's in fold-strike (one counted wall, then
+// two, in one row), Temper's in temper-row (one worked edge, then two).
+
+import type { ActionId, DeckEntry, ModuleExample } from "../../../packages/core/src/index.ts";
+import { actionId } from "../../../packages/core/src/index.ts";
+import { fightId } from "../content/fights.ts";
+import { RAVENOUS as RAVENOUS_STATUS, RISE } from "../content/statuses.ts";
+import type { KindKey } from "../mechanics/course/kinds.ts";
+import { kindId } from "../mechanics/course/kinds.ts";
+
+/** A deck card: its label, its kind, and its tier where it is not the starter's (stone, 1). */
+const card = (label: string, key: KindKey, tier?: number): DeckEntry => (tier === undefined ? { label, card: kindId(key), upgraded: false } : { label, card: kindId(key), upgraded: false, tier });
+
+/** `n` Braces, labelled BraceA, BraceB and on. */
+const braces = (n: number): DeckEntry[] => Array.from({ length: n }, (_, i) => card(`Brace${String.fromCharCode(65 + i)}`, "brace"));
+
+/** A foe's move by its key and its place in the foe's list (content/foes.ts `actionOf`): `move("wolf", 1)` is its Bite. */
+const move = (foe: string, n: number): ActionId => actionId(`${foe}_${n}`);
+
+/** The same move for each of `foes` on each of `turns`: a foe that picks at random, stated. */
+const picks = (foes: readonly string[], turns: readonly number[], action: ActionId) => foes.flatMap((actor) => turns.map((turn) => ({ actor, turn, action })));
+
+const base = { difficulty: "hard", hp: 70, gold: 0, relics: [], flags: [] } as const;
+
+/** The Mason's fight (14): one foe of 413 health on Hard, on the caves' course of five blocks. */
+const MASON = { ...base, case: fightId(14), picks: [], enemies: { M: 1 } } as const;
+
+// course.spike, played twice: Struck Lode adds one to its number each time it fires, and fires with nothing laid.
+const SPIKE_GROWS: ModuleExample = {
+  id: "spike-grows",
+  title: "Struck Lode grows each time it fires: it strikes every foe for 3, then for 6 at a Work with nothing laid",
+  teaches: [],
+  setup: {
+    ...base,
+    case: fightId(2),
+    deck: [card("Lode", "lode"), ...braces(5)],
+    shuffles: [["Lode", "BraceA", "BraceB", "BraceC", "BraceD", "BraceE"], ["BraceA", "BraceB", "BraceC", "BraceD", "BraceE"]],
+    picks: picks(["R"], [1, 2], move("stone", 1)),
+    enemies: { R: 1 },
+  },
+  script: [
+    { expect: [{ check: "enemyHp", enemy: "R", is: 36 }] },
+    { act: { do: "endTurn", payload: "{Lode}@0" } },
+    {
+      expect: [
+        { check: "events", id: "course", are: ["fired:1@0/Lode", "built:1@0/Lode", "loosed:1@0/Lode", "rang:1@0/Lode"] },
+        { check: "observed", id: "course", at: "blocks.0.stands.n", is: 1 },
+        { check: "enemyHp", enemy: "R", is: 33 },
+        { check: "observed", id: "noise", at: "heard", is: 1 },
+      ],
+    },
+    { act: { do: "endTurn", payload: "" } },
+    {
+      expect: [
+        { check: "events", id: "course", are: ["fired:1@0/Lode", "loosed:1@0/Lode", "rang:1@0/Lode"] },
+        { check: "observed", id: "course", at: "blocks.0.stands.n", is: 2 },
+        { check: "enemyHp", enemy: "R", is: 27 },
+        { check: "observed", id: "noise", at: "heard", is: 2 },
+      ],
+    },
+  ],
+};
+
+// course.count, promise 25: Drive Home reads the Cairns standing as it fires. One built to its left this Work counts; one
+// laid to its right does not yet, and counts at the next Work.
+const DRIVE_HOME: ModuleExample = {
+  id: "drive-home",
+  title: "Drive Home hits once, and once more for each step of the Cairns standing as it fires: 2 hits with one, 4 with two",
+  teaches: [],
+  setup: {
+    ...MASON,
+    deck: [card("CairnA", "cairn"), card("CairnB", "cairn"), card("DriveA", "drive"), card("DriveB", "drive"), ...braces(3)],
+    shuffles: [["DriveA", "DriveB", "BraceA", "CairnA", "BraceB", "CairnB", "BraceC"], ["DriveB", "DriveA", "BraceA", "BraceB", "BraceC"]],
+  },
+  script: [
+    { expect: [{ check: "enemyHp", enemy: "M", is: 413 }] },
+    // One Cairn to its left: 2 hits, a tier up at bluesilver, 8 each. CairnB, laid to its right, does not count yet.
+    { act: { do: "endTurn", payload: "{CairnA}@0,{DriveA}@1,{CairnB}@2" } },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 397 }, { check: "forecast", payload: "{DriveB}@3", fires: ["CairnA@0:1", "CairnB@2:2", "DriveB@3:3"] }] },
+    // Two Cairns standing: 4 hits, two tiers up at lake-iron, 12 each.
+    { act: { do: "endTurn", payload: "{DriveB}@3" } },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 349 }] },
+  ],
+};
+
+// course.count, promise 32, played twice and again: each Cairn adds more to Drive Home than the one before (the count
+// 1, 3, 6), beside the Cairns the Works before arranged.
+const COUNT_RISES: ModuleExample = {
+  id: "count-rises",
+  title: "Each Cairn adds more to Drive Home than the one before: 2 hits with one, 4 with two, 7 with three",
+  teaches: [],
+  setup: {
+    ...MASON,
+    deck: [card("CairnA", "cairn"), card("CairnB", "cairn"), card("CairnC", "cairn"), card("DriveA", "drive"), card("DriveB", "drive"), card("DriveC", "drive"), ...braces(1)],
+    shuffles: [
+      ["DriveA", "CairnC", "DriveB", "DriveC", "BraceA", "CairnA", "CairnB"],
+      ["CairnB", "DriveB", "CairnC", "DriveC", "BraceA", "DriveA"],
+      ["CairnC", "DriveC", "BraceA", "DriveA", "DriveB"],
+    ],
+  },
+  script: [
+    // One Cairn: 2 hits at bluesilver, 16.
+    { act: { do: "endTurn", payload: "{CairnA}@0,{DriveA}@1" } },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 397 }] },
+    // Two: 4 hits at lake-iron, 48.
+    { act: { do: "endTurn", payload: "{CairnB}@2,{DriveB}@3" } },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 349 }] },
+    // Three, all to its left: 7 hits at roots-metal, 168.
+    { expect: [{ check: "forecast", payload: "{CairnC}@1,{DriveC}@3", fires: ["CairnA@0:1", "CairnC@1:2", "CairnB@2:3", "DriveC@3:4"] }] },
+    { act: { do: "endTurn", payload: "{CairnC}@1,{DriveC}@3" } },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 181 }] },
+  ],
+};
+
+// course.fold-strike, promise 28: under the Fold each wall gains the Fold's size (5) times the steps of the walls
+// standing from the second, and hits the front foe for all it gains. Built under it, a wall hits at once for what it
+// will gain: 5 with one wall (nothing more), 10 with two (one step), 20 with three (three steps).
+const FOLD_STRIKE: ModuleExample = {
+  id: "fold-strike",
+  title: "Under Raise the Fold each wall gains its size once for each step of the walls standing from the second, and hits the front foe for it",
+  teaches: [],
+  setup: {
+    ...MASON,
+    deck: [card("Fold", "fold"), card("WallA", "wall"), card("WallB", "wall"), card("WallC", "wall"), card("WallD", "wall"), ...braces(2)],
+    shuffles: [["Fold", "WallA", "WallB", "WallC", "WallD", "BraceA", "BraceB"], ["WallD", "BraceA", "BraceB"]],
+  },
+  script: [
+    // Built in order: hits of 5, 10 and 20, 35 in all.
+    { act: { do: "endTurn", payload: "{Fold}@0,{WallA}@1,{WallB}@2,{WallC}@3" } },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 378 }, { check: "observed", id: "course", at: "blocks.3.stands.health", is: 10 }] },
+    // Three walls standing, three steps: the Fold and each wall gain 5 + 15 and hit for 20. A fourth built after them
+    // makes six steps and hits at once for 5 + 30: 80 and 35, 115 in all.
+    { act: { do: "endTurn", payload: "{WallD}@4" } },
+    {
+      expect: [
+        {
+          check: "events",
+          id: "course",
+          are: [
+            "fired:1@0/Fold", "rang:1@0/Fold", "mended:20@0/Fold",
+            "fired:1@1/WallA", "mended:20@1/WallA",
+            "fired:1@2/WallB", "mended:20@2/WallB",
+            "fired:1@3/WallC", "mended:20@3/WallC",
+            "fired:1@4/WallD", "built:1@4/WallD",
+          ],
+        },
+        { check: "enemyHp", enemy: "M", is: 263 },
+      ],
+    },
+  ],
+};
+
+// course.fold-strike's last sentence: of two Folds the larger counts (a bluesilver Fold, 8 a step, over a stone one, 5),
+// and the other is a wall that rings no noise.
+const FOLD_TWO: ModuleExample = {
+  id: "fold-two",
+  title: "Two Folds do not add up: the larger counts, and the other is a wall that rings no noise",
+  teaches: [],
+  setup: {
+    ...MASON,
+    deck: [card("WallA", "wall"), card("WallB", "wall"), card("FoldA", "fold", 2), card("FoldB", "fold"), ...braces(3)],
+    shuffles: [["FoldA", "WallA", "WallB", "FoldB", "BraceA", "BraceB", "BraceC"], ["FoldA", "FoldB", "BraceA", "BraceB", "BraceC"], ["BraceA", "BraceB", "BraceC"]],
+  },
+  script: [
+    { act: { do: "endTurn", payload: "{WallA}@0,{WallB}@1" } },
+    // Both Folds are built; only the larger rings.
+    { act: { do: "endTurn", payload: "{FoldA}@2,{FoldB}@3" } },
+    {
+      expect: [
+        { check: "events", id: "course", are: ["fired:1@0/WallA", "mended:5@0/WallA", "fired:1@1/WallB", "mended:5@1/WallB", "fired:2@2/FoldA", "built:1@2/FoldA", "rang:1@2/FoldA", "fired:1@3/FoldB", "built:1@3/FoldB"] },
+        { check: "observed", id: "noise", at: "heard", is: 1 },
+      ],
+    },
+    // Two drystone walls, one step of the larger Fold: every wall gains 8 more, not 13, and hits for all it gains
+    // (13, 13, the bluesilver Fold's own 8 and 8, then 13): 55. The smaller Fold is silent.
+    { act: { do: "endTurn", payload: "" } },
+    {
+      expect: [
+        {
+          check: "events",
+          id: "course",
+          are: [
+            "fired:1@0/WallA", "mended:13@0/WallA",
+            "fired:1@1/WallB", "mended:13@1/WallB",
+            "fired:2@2/FoldA", "rang:1@2/FoldA", "mended:16@2/FoldA",
+            "fired:1@3/FoldB", "mended:13@3/FoldB",
+            "walled:14@3/FoldB",
+          ],
+        },
+        { check: "enemyHp", enemy: "M", is: 358 },
+        { check: "observed", id: "noise", at: "heard", is: 2 },
+      ],
+    },
+  ],
+};
+
+// course.temper-row, promise 29: beside the course Temper reads each later Work's row. Every edge laid fires 2 tiers up
+// for one worked edge (bluesilver or better), the stone one too, and 6 for two; one laid on the seam's face to dig counts.
+const TEMPER_ROW: ModuleExample = {
+  id: "temper-row",
+  title: "Temper beside the course lifts every edge laid 2 tiers for one worked edge, and 6 for two",
+  teaches: [],
+  setup: {
+    ...MASON,
+    deck: [card("Temper", "temper"), card("PickW", "pick", 2), card("PickS", "pick"), card("PickX", "pick", 2), card("PickY", "pick", 2), ...braces(2)],
+    shuffles: [
+      ["Temper", "PickW", "PickS", "PickX", "PickY", "BraceA", "BraceB"],
+      ["PickW", "PickS", "PickX", "PickY", "BraceA", "BraceB"],
+      ["PickX", "PickY", "PickW", "PickS", "BraceA", "BraceB"],
+    ],
+  },
+  script: [
+    { act: { do: "endTurn", payload: "{Temper}@0" } },
+    { expect: [{ check: "observed", id: "course", at: "beside.0.name", is: "Temper" }, { check: "observed", id: "course", at: "blocks.0.free", is: true }] },
+    // One worked edge: 2 tiers up. The bluesilver Pick hits at roots-metal, 24; the stone one at lake-iron, 12.
+    { act: { do: "endTurn", payload: "{PickW}@0,{PickS}@1" } },
+    { expect: [{ check: "events", id: "course", are: ["fired:1@-1/Temper", "rang:1/Temper", "fired:4@0/PickW", "fired:3@1/PickS"] }, { check: "enemyHp", enemy: "M", is: 377 }] },
+    // Two worked edges, one of them on the face: 6 tiers up. One hits for 72; the other digs the seam's 6 ore.
+    { act: { do: "endTurn", payload: "{PickX}@0,{PickY}@4" } },
+    {
+      expect: [
+        { check: "events", id: "course", are: ["fired:1@-1/Temper", "rang:1/Temper", "fired:8@0/PickX", "fired:8@4/PickY", "dug:6@4/PickY"] },
+        { check: "enemyHp", enemy: "M", is: 305 },
+        { check: "observed", id: "course", at: "dug", is: 6 },
+      ],
+    },
+  ],
+};
+
+// course.temper-row: in the Work it is laid, Temper counts and lifts only the edges to its right, one step fewer: 2
+// tiers for two worked edges, 6 for three. The edge to its left fires at its own tier.
+const TEMPER_SET: ModuleExample = {
+  id: "temper-set",
+  title: "In the Work it is laid, Temper lifts only the edges to its right, one step fewer: 2 tiers for two, 6 for three",
+  teaches: [],
+  setup: {
+    ...MASON,
+    deck: [card("Temper", "temper"), card("PickW", "pick", 2), card("PickX", "pick", 2), card("PickY", "pick", 2), ...braces(3)],
+    shuffles: [["Temper", "PickW", "PickX", "PickY", "BraceA", "BraceB", "BraceC"]],
+  },
+  script: [
+    {
+      expect: [
+        { check: "forecast", payload: "{PickW}@0,{Temper}@1,{PickX}@2,{PickY}@3", fires: ["PickW@0:2", "Temper@1:1", "PickX@2:4", "PickY@3:4"] },
+        { check: "forecast", payload: "{Temper}@0,{PickW}@1,{PickX}@2,{PickY}@3", fires: ["Temper@0:1", "PickW@1:8", "PickX@2:8", "PickY@3:8"] },
+      ],
+    },
+    // 8 from the Pick on its left, 24 and 24 from the two on its right: 56.
+    { act: { do: "endTurn", payload: "{PickW}@0,{Temper}@1,{PickX}@2,{PickY}@3" } },
+    {
+      expect: [
+        { check: "events", id: "course", are: ["fired:2@0/PickW", "fired:1@1/Temper", "built:1@1/Temper", "rang:1@1/Temper", "fired:4@2/PickX", "fired:4@3/PickY", "beside:1@1/Temper"] },
+        { check: "enemyHp", enemy: "M", is: 357 },
+      ],
+    },
+  ],
+};
+
+// course.temper-row, promise 30: the forecast shows each edge at the tier it will fire, Temper's lift in it, and a worked
+// edge added to the right lifts the edge before it. The Work fires them there.
+const TEMPER_FORECAST: ModuleExample = {
+  id: "temper-forecast",
+  title: "Before Work, the forecast shows each edge at the tier it will fire, Temper's lift in it",
+  teaches: [],
+  setup: {
+    ...MASON,
+    deck: [card("Temper", "temper"), card("PickW", "pick", 2), card("PickX", "pick", 2), ...braces(4)],
+    shuffles: [["Temper", "PickW", "PickX", "BraceA", "BraceB", "BraceC", "BraceD"], ["PickW", "PickX", "BraceA", "BraceB", "BraceC", "BraceD"]],
+  },
+  script: [
+    { act: { do: "endTurn", payload: "{Temper}@0" } },
+    // The contract's forecast holds the fires on the course only, so Temper's own fire beside the course is not in it
+    // (mechanics/course/forecast.ts `fires`; ask A1-forecast-bounds). Its lift is: the edges' tiers. The Work's events
+    // below show Temper firing beside the course.
+    {
+      expect: [
+        { check: "forecast", payload: "{PickW}@0", fires: ["PickW@0:4"] },
+        { check: "forecast", payload: "{PickW}@0,{PickX}@1", fires: ["PickW@0:8", "PickX@1:8"] },
+      ],
+    },
+    { act: { do: "endTurn", payload: "{PickW}@0,{PickX}@1" } },
+    { expect: [{ check: "events", id: "course", are: ["fired:1@-1/Temper", "rang:1/Temper", "fired:8@0/PickW", "fired:8@1/PickX"] }, { check: "enemyHp", enemy: "M", is: 269 }] },
+  ],
+};
+
+// course.stands and course.spike, promise 33: Light the Room holds its block for the Work it is laid, then stands beside
+// the course, where it lights every foe and at each later Work adds one to its number, rings and strikes every foe.
+const LIGHT_ROOM: ModuleExample = {
+  id: "light-room",
+  title: "Light the Room keeps its block only for the Work it is laid, then lights every foe from beside the course and strikes each harder at every Work",
+  teaches: [],
+  setup: {
+    ...base,
+    case: fightId(3),
+    deck: [card("Light", "lightroom"), ...braces(5)],
+    shuffles: [["Light", "BraceA", "BraceB", "BraceC", "BraceD", "BraceE"], ["BraceA", "BraceB", "BraceC", "BraceD", "BraceE"]],
+    picks: [],
+    enemies: { D1: 1, D2: 2 },
+  },
+  script: [
+    { expect: [{ check: "intent", actor: "D2", is: "none" }, { check: "observed", id: "course", at: "foes.1.lit", is: false }] },
+    { act: { do: "endTurn", payload: "{Light}@0" } },
+    {
+      expect: [
+        { check: "enemyHp", enemy: "D1", is: 18 },
+        { check: "enemyHp", enemy: "D2", is: 18 },
+        { check: "observed", id: "course", at: "blocks.0.free", is: true },
+        { check: "observed", id: "course", at: "beside.0.name", is: "Light the Room" },
+        { check: "observed", id: "course", at: "beside.0.n", is: 1 },
+        { check: "observed", id: "course", at: "foes.1.lit", is: true },
+        { check: "intent", actor: "D2", is: "Two Blows 6x2" },
+      ],
+    },
+    { act: { do: "endTurn", payload: "" } },
+    {
+      expect: [
+        { check: "events", id: "course", are: ["fired:1@-1/Light", "rang:1/Light"] },
+        { check: "observed", id: "course", at: "beside.0.n", is: 2 },
+        { check: "enemyHp", enemy: "D1", is: 8 },
+        { check: "enemyHp", enemy: "D2", is: 8 },
+      ],
+    },
+  ],
+};
+
+// noise.heard, promise 22: Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling, heard as ore
+// is: a Muffle to its left quiets it.
+const LODE_ORE: ModuleExample = {
+  id: "lode-ore",
+  title: "Struck Lode shakes ore loose that is not the seam's, and its ring is that ore falling, so a Muffle to its left quiets it",
+  teaches: [],
+  setup: {
+    ...base,
+    case: fightId(2),
+    deck: [card("Lode", "lode"), card("Muffle", "muffle"), ...braces(4)],
+    shuffles: [["Lode", "Muffle", "BraceA", "BraceB", "BraceC", "BraceD"], ["Muffle", "BraceA", "BraceB", "BraceC", "BraceD"]],
+    picks: picks(["R"], [1, 2], move("stone", 1)),
+    enemies: { R: 1 },
+  },
+  script: [
+    { act: { do: "endTurn", payload: "{Lode}@1" } },
+    {
+      expect: [
+        { check: "events", id: "course", are: ["fired:1@1/Lode", "built:1@1/Lode", "loosed:1@1/Lode", "rang:1@1/Lode"] },
+        { check: "observed", id: "course", at: "loose", is: 1 },
+        { check: "observed", id: "course", at: "dug", is: 0 },
+        { check: "observed", id: "course", at: "seam.ore", is: 4 },
+        { check: "observed", id: "noise", at: "heard", is: 1 },
+      ],
+    },
+    { act: { do: "endTurn", payload: "{Muffle}@0" } },
+    {
+      expect: [
+        { check: "events", id: "course", are: ["fired:1@0/Muffle", "fired:1@1/Lode", "quiet:1@1/Lode"] },
+        { check: "observed", id: "course", at: "loose", is: 2 },
+        { check: "observed", id: "course", at: "seam.ore", is: 4 },
+        { check: "observed", id: "noise", at: "heard", is: 1 },
+      ],
+    },
+  ],
+};
+
+// light.fell, promises 14 and 21: on the meadow the front Digger stands in Wren's lamp; the one behind is unlit, shows an
+// unread intent, and its hits pass Guard and meet walls, until a lampstone lights every foe.
+const UNLIT_STRIKE: ModuleExample = {
+  id: "unlit-strike",
+  title: "On the meadow the foe behind the front is unlit: its intent is unread and its hits pass Guard but meet walls, until a light stands",
+  teaches: [],
+  setup: {
+    ...base,
+    case: fightId(3),
+    deck: [card("Wall", "wall", 2), card("Lamp", "lamp"), ...braces(4)],
+    shuffles: [["BraceA", "BraceB", "BraceC", "BraceD", "Wall", "Lamp"], ["Wall", "BraceA", "BraceB", "BraceC", "BraceD", "Lamp"], ["Lamp", "BraceD", "BraceA", "BraceB", "BraceC"]],
+    picks: [],
+    enemies: { D1: 1, D2: 2 },
+  },
+  script: [
+    { expect: [{ check: "intent", actor: "D1", is: "Strike 10" }, { check: "intent", actor: "D2", is: "none" }] },
+    // Guard 12: the front Digger's 10 meets it; the unlit one's 10 passes it.
+    { act: { do: "endTurn", payload: "{BraceA}@0,{BraceB}@1" } },
+    { afterEnemyTurn: [{ check: "hp", is: 60 }, { check: "block", is: 2 }] },
+    // Guard 18 and a wall of 16: the front Digger's 6 and 6 meet Guard; the unlit one's 6 and 6 meet the wall.
+    { act: { do: "endTurn", payload: "{Wall}@0,{BraceA}@1,{BraceB}@2,{BraceC}@3" } },
+    { afterEnemyTurn: [{ check: "hp", is: 60 }, { check: "block", is: 6 }] },
+    { expect: [{ check: "observed", id: "course", at: "blocks.0.stands.health", is: 4 }] },
+    // A lampstone lights every foe: the one behind shows its intent.
+    { act: { do: "endTurn", payload: "{Lamp}@1" } },
+    { expect: [{ check: "observed", id: "course", at: "foes.1.lit", is: true }, { check: "intent", actor: "D2", is: "Strike 11" }] },
+  ],
+};
+
+// light.fell-shy, promise 21: the light falls on each foe once. The wolf behind the front shies and loses its next move;
+// the wolf that comes in at turn 2 to the standing light shies as it comes; neither shies again.
+const SHY_ONCE: ModuleExample = {
+  id: "shy-once",
+  title: "On the meadow a night thing in the dark shies once, as a light first falls on it or as it comes in to one, and loses its next move",
+  teaches: [],
+  setup: {
+    ...base,
+    case: fightId(1),
+    deck: [card("Lamp", "lamp"), ...braces(5)],
+    shuffles: [["Lamp", "BraceA", "BraceB", "BraceC", "BraceD", "BraceE"], ["BraceA", "BraceB", "BraceC", "BraceD", "BraceE"]],
+    picks: picks(["W1", "W2"], [1, 2], move("wolf", 1)),
+    enemies: { W1: 1, W2: 2, W3: 3 },
+  },
+  script: [
+    { expect: [{ check: "intent", actor: "W1", is: "Bite 8" }, { check: "intent", actor: "W2", is: "none" }] },
+    // The wolf behind shies as the light falls and does not bite; the third wolf comes in to the light and shies.
+    { act: { do: "endTurn", payload: "{Lamp}@0" } },
+    {
+      expect: [
+        { check: "events", id: "course", are: ["fired:1@0/Lamp", "shied:1", "built:1@0/Lamp", "beside:1@0/Lamp", "shied:1"] },
+        { check: "hp", is: 62 },
+        { check: "intent", actor: "W2", is: "Bite 8" },
+      ],
+    },
+    // The two that shied bite now; the third loses its move.
+    { act: { do: "endTurn", payload: "" } },
+    { expect: [{ check: "events", id: "course", are: ["fired:1@-1/Lamp"] }, { check: "hp", is: 46 }] },
+  ],
+};
+
+// light.fell-shy: a second light shies nothing, since the first already fell on every foe.
+const SHY_LIT_ALREADY: ModuleExample = {
+  id: "shy-lit-already",
+  title: "A second light shies nothing: a foe shies only when the first light falls on it",
+  teaches: [],
+  setup: {
+    ...base,
+    case: fightId(5),
+    deck: [card("LampA", "lamp"), card("LampB", "lamp"), ...braces(4)],
+    shuffles: [["LampA", "LampB", "BraceA", "BraceB", "BraceC", "BraceD"], ["LampB", "BraceA", "BraceB", "BraceC", "BraceD"]],
+    picks: picks(["W1", "W2", "W3"], [1, 2], move("wolf", 1)),
+    enemies: { W1: 1, W2: 2, W3: 3 },
+  },
+  script: [
+    // The two wolves behind the front shy; the front one bites.
+    { act: { do: "endTurn", payload: "{LampA}@0" } },
+    { expect: [{ check: "events", id: "course", are: ["fired:1@0/LampA", "shied:1", "shied:1", "built:1@0/LampA", "beside:1@0/LampA"] }, { check: "hp", is: 62 }] },
+    // The second light shies no one, and all three bite.
+    { act: { do: "endTurn", payload: "{LampB}@0" } },
+    { expect: [{ check: "events", id: "course", are: ["fired:1@-1/LampA", "fired:1@0/LampB", "built:1@0/LampB", "beside:1@0/LampB"] }, { check: "hp", is: 38 }] },
+  ],
+};
+
+// light.salt, promise 14: in the caves an unlit night thing is Ravenous, 3 more on each hit; a light settles it before it
+// acts.
+const RAVENOUS: ModuleExample = {
+  id: "ravenous",
+  title: "In the caves every unlit night thing is Ravenous and hits harder, until a light settles it",
+  teaches: [],
+  setup: {
+    ...base,
+    case: fightId(8),
+    deck: [card("Lamp", "lamp"), ...braces(6)],
+    shuffles: [["BraceA", "BraceB", "BraceC", "BraceD", "BraceE", "BraceF", "Lamp"], ["Lamp", "BraceA", "BraceB", "BraceC", "BraceD", "BraceE", "BraceF"]],
+    picks: picks(["E1", "E2"], [1, 2], move("eel", 1)),
+    enemies: { E1: 1, E2: 2 },
+  },
+  script: [
+    { expect: [{ check: "status", unit: "E1", status: RAVENOUS_STATUS, is: 3 }, { check: "status", unit: "E2", status: RAVENOUS_STATUS, is: 3 }] },
+    // Each Lake Eel bites for 12 and 3 more.
+    { act: { do: "endTurn", payload: "" } },
+    { expect: [{ check: "hp", is: 40 }] },
+    // The light settles them before they act: 12 each.
+    { act: { do: "endTurn", payload: "{Lamp}@0" } },
+    { expect: [{ check: "status", unit: "E1", status: RAVENOUS_STATUS, is: 0 }, { check: "status", unit: "E2", status: RAVENOUS_STATUS, is: 0 }, { check: "hp", is: 16 }] },
+  ],
+};
+
+// light.hall, promise 14: in the Old Country no foe's intent shows, the front one's included, until a light stands.
+const HALL_DARK: ModuleExample = {
+  id: "hall-dark",
+  title: "In the Old Country no foe's intent shows, not even the front one's, until a light stands",
+  teaches: [],
+  setup: {
+    ...base,
+    case: fightId(15),
+    deck: [card("Lamp", "lamp"), ...braces(7)],
+    shuffles: [["Lamp", "BraceA", "BraceB", "BraceC", "BraceD", "BraceE", "BraceF", "BraceG"]],
+    picks: [],
+    enemies: { F1: 1, F2: 2, F3: 3 },
+  },
+  script: [
+    { expect: [{ check: "intent", actor: "F1", is: "none" }, { check: "intent", actor: "F2", is: "none" }, { check: "intent", actor: "F3", is: "none" }, { check: "observed", id: "course", at: "lit", is: false }] },
+    { act: { do: "endTurn", payload: "{Lamp}@0" } },
+    {
+      expect: [
+        { check: "observed", id: "course", at: "lit", is: true },
+        { check: "intent", actor: "F1", is: "Two Blows 8x2" },
+        { check: "intent", actor: "F2", is: "Two Blows 8x2" },
+        { check: "intent", actor: "F3", is: "Two Blows 8x2" },
+      ],
+    },
+  ],
+};
+
+// light.order, promise 27: the dark hides the Mender's next move, never the order of its moves. Unread, it opens on its
+// first (Hammer, 19), then its second (Tend: 20 Guard and 3 Rise); a light then shows the third as its next.
+const MOVES_ORDER: ModuleExample = {
+  id: "moves-order",
+  title: "The dark hides a foe's next move, never the order of its moves: an unread Mender opens on its first move and goes on in order",
+  teaches: [],
+  setup: {
+    ...base,
+    case: fightId(16),
+    deck: [card("Lamp", "lamp"), ...braces(7)],
+    shuffles: [["BraceA", "BraceB", "BraceC", "BraceD", "BraceE", "BraceF", "BraceG", "Lamp"], ["Lamp", "BraceA", "BraceB", "BraceC", "BraceD", "BraceE", "BraceF", "BraceG"]],
+    picks: [],
+    enemies: { M: 1 },
+  },
+  script: [
+    { expect: [{ check: "intent", actor: "M", is: "none" }] },
+    { act: { do: "endTurn", payload: "" } },
+    { afterEnemyTurn: [{ check: "hp", is: 51 }] },
+    { expect: [{ check: "intent", actor: "M", is: "none" }] },
+    { act: { do: "endTurn", payload: "{Lamp}@0" } },
+    { afterEnemyTurn: [{ check: "enemyBlock", enemy: "M", is: 20 }, { check: "status", unit: "M", status: RISE, is: 3 }] },
+    { expect: [{ check: "intent", actor: "M", is: "Tongs 14x3" }] },
+  ],
+};
+
+// light.order, promise 27, its last clause: a foe that loses a move skips it, and its order runs on from the move after.
+// The Bear repeats Maul, Swipe and Roar. False Dawn makes it lose the Maul it shows; it makes no move in the foes' turn,
+// and its next move is Swipe, not the Maul it lost.
+const MOVES_SKIP: ModuleExample = {
+  id: "moves-skip",
+  title: "A foe that loses a move skips it and goes on in order: the Bear loses its Maul to False Dawn and next makes its Swipe",
+  teaches: [],
+  setup: {
+    ...base,
+    case: fightId(4),
+    deck: [card("Dawn", "pail"), ...braces(5)],
+    shuffles: [["Dawn", "BraceA", "BraceB", "BraceC", "BraceD", "BraceE"], ["BraceA", "BraceB", "BraceC", "BraceD", "BraceE"]],
+    picks: [],
+    enemies: { B: 1 },
+  },
+  script: [
+    { expect: [{ check: "intent", actor: "B", is: "Maul 17" }] },
+    { act: { do: "endTurn", payload: "{Dawn}@0" } },
+    { afterEnemyTurn: [{ check: "hp", is: 70 }] },
+    { expect: [{ check: "intent", actor: "B", is: "Swipe 9x2" }] },
+  ],
+};
+
+export const SPIKE_EXAMPLES: readonly ModuleExample[] = [
+  SPIKE_GROWS,
+  DRIVE_HOME,
+  COUNT_RISES,
+  FOLD_STRIKE,
+  FOLD_TWO,
+  TEMPER_ROW,
+  TEMPER_SET,
+  TEMPER_FORECAST,
+  LIGHT_ROOM,
+  LODE_ORE,
+  UNLIT_STRIKE,
+  SHY_ONCE,
+  SHY_LIT_ALREADY,
+  RAVENOUS,
+  HALL_DARK,
+  MOVES_ORDER,
+  MOVES_SKIP,
+];

@@ -379,9 +379,8 @@ describe("the bench before the loop", () => {
     expect(codes(slow.faults)).toEqual(["loop.over-budget"]);
   });
 
-  it("a play copy's rebuild a killed end left running is stopped by the next end, and a rebuild leaves no record", async () => {
+  it("a play copy's build a killed end left running is stopped by the next end, which leaves no record", async () => {
     const s = fresh();
-    s.config({ play: [process.execPath, "-e", "process.exit(0)"] });
     slowStage(s);
     s.loop("pass");
     // What a killed end leaves: the rebuild's record, written by its shell before the command ran, and the rebuild.
@@ -396,7 +395,8 @@ describe("the bench before the loop", () => {
     expect(r.state, JSON.stringify(r.faults)).toBe("merged");
     expect(r.lines.join("\n")).toMatch(/stopped 1 process a killed stage end left running \(recorded by A3 \(play\)\)/);
     await gone(left.pid!);
-    expect(r.lines.join("\n")).toMatch(/the play copy is rebuilt at /);
+    // A3 is no stop's: its end builds no copy (a stop's copy: play-copy.test.ts).
+    expect(r.lines.join("\n")).not.toMatch(/play copy/);
     expect(readdirSync(dir)).toEqual([]);
   });
 });

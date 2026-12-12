@@ -302,16 +302,16 @@
     },
     "T7": {
       "status": "running",
-      "round": 4,
+      "round": 8,
       "part": 0,
-      "role": "look-fix",
-      "why": "3 defects still open: screen.truth fails on the 10 moment frames (burst and the nine encounter-<case>-scare-<level> staging frames, 60 faults): the gate's truth.ts holds a moment frame's drawn intents to the step's last observation; HT mended only the frames runner.; screen.harder-way fails on run-6a at five sizes: the check reads the Hard room's pay against a plain Fight and the Stores together, so nothing is beyond whatever is drawn.; The map drawer's narrow column draws a room's four doors about 2.4 px apart: cramped, never on each other.",
+      "role": "premise",
+      "why": "a premise attack: T7 is at twice its plan in agent-hours",
       "work": [
-        "look-fix"
+        "solo"
       ],
-      "run": "wf_75e8c110-b39",
-      "started": "2026-12-12T04:20:39.745Z",
-      "progress": "2026-12-12T04:20:39.745Z",
+      "run": "wf_378aef0e-380",
+      "started": "2026-12-12T17:00:04.467Z",
+      "progress": "2026-12-12T17:00:04.467Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -319,9 +319,9 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 2,
-        "premise": false,
-        "look": 1,
+        "fix": 3,
+        "premise": true,
+        "look": 3,
         "redo": 0,
         "amended": false,
         "band": 0,
@@ -329,23 +329,26 @@
         "flat": 0,
         "gap": null,
         "since": "2026-12-11T12:05:32.490Z",
-        "cost": null
+        "cost": "taken"
       },
       "listed": {
         "bands": [],
         "defects": [
-          "A fight's way out on the reward page is the bible's fixed close, which can say what the fight did not do (two guards in one cell). (waits on ask T7-close-true)",
-          "A hand of nine at 1440 shows spines with no names. (waits on ask T7-fan-names)",
-          "The lost ending leaves out the lost fight's cages: core closes a fight's run state on a win only. (waits on ask T7-lost-cells)",
-          "A fight's last blow is barely seen before the reward page (under 26 ms at motion off). (waits on ask T7-last-blow-hold)",
-          "Ruth's scene names no one the player has met. (waits on ask T7-ruth-cold)",
-          "The bar's dress counts (watching, likes, subscribed) have no tooltip. (waits on ask T7-dress-tips)",
-          "The screen-reader line says 'loses 5 nerve left'. (waits on ask T7-health-forms)",
-          "The rarity pin stands over the end of a long name on a narrow face. (waits on ask T7-rarity-pin)",
-          "A card name can still break mid-word at the shell's last title step. (waits on ask T7-name-break)"
+          "The fight still reads more as a game with counters than as a video (LN26). Nothing was added this round, because L74 and packet section 2 rule out a timer, knob or scrubber.",
+          "words.cold-read-list (advisory) holds 136 entries: 73 to cut, 38 split, 25 not read cold, 0 by rule. It is carried as data for the next look round.",
+          "Nan's hatch can take Duck out of a deck, so LN153's means is not in every deck. Core's removable() is gameplay's. (waits on ask T7-keep-answer)",
+          "A Rest and the travel after it happen off screen, even when the Rest is clicked. (waits on ask T7-rest-seen)",
+          "Act 1 is flat until a wall, the first rewards offer cards the starter cannot use, and the last boss takes little health. (waits on ask T7-act1-wall, T5-card-now)",
+          "The harness's recorded-run spec in pnpm gfx:input failed in 4 of 6 runs this round. Its policy holds beast's first fight for ever. (waits on ask T7-record-progress)",
+          "At lively motion, guards that hit in turn walk into one clump by the hero for about 1.5 s. (waits on ask T7-step-clump)",
+          "One-line card titles sit flush left and two-line titles centred. The shop's deck row flips between the two after a take-out. (waits on ask T7-title-align)",
+          "Lines the lookers saw again that wait on open asks: the lost ending's cells, close lines the fight did not do, the Tenant, Cell Nine, Ruth, Nan's 'Take one.', the trophy's leave, Hard's healing, health forms, the relic word, the pen as a source, the Shaken count, rarity pins, narrow Read faces, caption wraps, and an orphaned tip. (waits on ask T7-lost-cells, T7-close-true, T5-gus-early, T5-room-story, T7-tenant-moth, T7-cell-nine-line, T7-ruth-cold, T5-nan-take, T5-trophy-leave, T7-hard-healing, T7-health-forms, T7-relic-word, T7-pen-source, T7-shaken-count, T7-rarity-pin, T7-narrow-fit, T7-caption-wrap, T7-tip-orphan)"
         ],
         "pictures": [],
-        "advisories": []
+        "advisories": [
+          "research.names-list (1)",
+          "words.cold-read-list (142)"
+        ]
       }
     },
     "T8": {

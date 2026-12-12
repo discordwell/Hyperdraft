@@ -14,6 +14,12 @@ export const NOISE_TUNING: NoiseTuning = {
   delay: [1, 2],
   hpPerLevel: 3000,
   hitPerLevel: 2,
+  // LN28 (2026-12-09, the maintainer; synthesis 12.1): a plain fight's cell adds one noise to the act's count, a harder
+  // fight's two. A1's first numbers; A2 and A4 tune them.
+  cell: 10,
+  cellHarder: 20,
+  // Fork won-fight (LN36 (3), 2026-12-09, the maintainer): the decided arm stands; "comes" is the arm A2 measures.
+  wonFight: "cancels",
 };
 
 /** The noise's tuning in this game: the content's `tuning.mech.noise` over the defaults. */

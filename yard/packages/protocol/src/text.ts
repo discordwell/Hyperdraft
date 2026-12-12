@@ -2,7 +2,7 @@
 // Tier 2). Unit: protocol (U7).
 
 import type { BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
-import { UNKNOWN_STOP, beatWord, blockWord, cagedWord, cardLabel, healthWord, heroHealthWord, midSentence, moneyWord, ruleCited, statusNameIn } from "@yard/core";
+import { UNKNOWN_STOP, beatWord, blockWord, cagedWord, cardLabel, healthWord, heroHealthWord, midSentence, moneyWord, pluralOf, relicWord, ruleCited, statusNameIn } from "@yard/core";
 import { actionNames, foeName, hubName, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
 import type { NamedAction } from "./names.ts";
@@ -200,8 +200,16 @@ function stageLines(v: EncounterView, w: Words): string[] {
   if (st.people.length > 0) out.push(`Not in the fight: ${st.people.map((p) => p.name).join(", ")}${rule(w, 184)}.`);
   if (st.waiting.length > 0) out.push(`Waiting to come in: ${st.waiting.map((w) => `${w.cast ?? w.name}${w.due ? " (next turn)" : ""}`).join(", ")}${rule(w, 184)}.`);
   const c = v.ifCleared;
-  if (c !== null) out.push(`Clear the room and ${c.text}${rule(w, c.then === "cracked" ? 39 : c.then === "passed" ? 181 : c.then === "again" ? 182 : 180)}.`);
   const ft = v.fightThrough;
+  // One goal line where clearing the room is the only way to win (Words.goal "one"; ask beast T5-clear-line), alike at
+  // every tier: those standing, by the game's verb, and who a module told is still to come.
+  if (w.goal === "one" && c !== null && c.then === "passed") {
+    const n = ft?.standing ?? v.enemies.length;
+    const before = ft?.coming === undefined ? "" : ` before ${ft.coming === 1 ? "the one told comes" : `the ${ft.coming} told come`} in`;
+    out.push(`${capital(beatWord(w))} the ${n} standing to ${w.pass} the ${w.fight}${before}.`);
+    return out;
+  }
+  if (c !== null) out.push(`Clear the room and ${c.text}${rule(w, c.then === "cracked" ? 39 : c.then === "passed" ? 181 : c.then === "again" ? 182 : 180)}.`);
   // HG (ask T5-chassis-text 1): with an arrival a module told still to come, the last of them are not in.
   if (ft !== null && ft.coming === undefined) out.push(`The last of them are in: ${beatWord(w)} the ${ft.standing} standing to ${w.pass} the ${w.fight}${rule(w, 181)}.`);
   if (ft !== null && ft.coming !== undefined) out.push(`${beatWord(w).replace(/^./, (c) => c.toUpperCase())} the ${ft.standing} standing to ${w.pass} the ${w.fight} before ${ft.coming === 1 ? "the one told comes" : `the ${ft.coming} told come`} in.`);
@@ -420,7 +428,28 @@ function hiddenAhead(m: MapView): number {
   return m.stops.filter((s) => s.kind === UNKNOWN_STOP && s.been === undefined && reach.has(s.id)).length;
 }
 
-export function mapLines(m: MapView): string[] {
+/**
+ * What a stop pays, in the game's words, where the map gives its pay as data and no take: its money by the game's word
+ * and no clause for none, a relic by the game's word (ask beast T4-money-words: "Fight, 0 gold and a card" for a fight
+ * that pays no money, and "gold" for prize money). Else, and for a stop that pays nothing, the map's own words.
+ *
+ * The map's words are the core's sentence of that same pay (run/leads.ts `rewardText`, run/map.ts `prizePay`), money
+ * first: only its money and relic clauses are said again, so every other clause it holds stands, what a game's module
+ * pays and a prize's stated cards among them. Regression (A1 r2, 2026-12-12): built again from the data alone, delve's
+ * harder way read "Hard fight, 30 gold and a card", its 3 bluesilver ore gone, and its bench "Bench, a card". A pay of
+ * no money may have no money clause (a prize's: run/map.ts `prizePay` writes none); its relic is still the game's word.
+ * Regression (A1 r2 verifier finding 7): a relic-only prize kept "a relic" under a game's own word for it.
+ */
+function paySays(s: MapView["stops"][number], w: Pick<Words, "money" | "relic">): string {
+  const p = s.pays;
+  const money = p === undefined ? "" : p.gold > 0 || s.says.startsWith("0 gold") ? `${p.gold} gold` : "";
+  if (p === undefined || p.takes.length > 0 || !s.says.startsWith(money)) return s.says;
+  const rest = s.says.slice(money.length);
+  const said = p.gold > 0 ? `${p.gold} ${moneyWord(w)}${rest}` : rest.replace(/^(, | and )/, "");
+  return said === "" ? s.says : said.replace(/\ba relic\b/, `a ${relicWord(w)}`);
+}
+
+export function mapLines(m: MapView, w: Pick<Words, "money" | "relic"> = {}): string[] {
   const here = m.at === null ? "you stand before the first row" : `you stand on ${m.at}, ${m.kinds[m.stops.find((s) => s.id === m.at)?.kind ?? ""] ?? ""}`;
   const next = m.next.length === 0 ? "" : `; next: ${m.next.join(", ")}`;
   const lines = [`Map (${m.rows + 1} rows; the last fight is row ${m.rows + 1}; ${here}${next}):`];
@@ -440,7 +469,7 @@ export function mapLines(m: MapView): string[] {
   for (const s of m.stops) {
     if (s.says === "" || s.been !== undefined) continue;
     const word = m.kinds[s.kind] ?? s.kind;
-    says.set(word, (says.get(word) ?? new Set()).add(s.says));
+    says.set(word, (says.get(word) ?? new Set()).add(paySays(s, w)));
   }
   if (says.size > 0) lines.push(`  Ahead: ${[...says].map(([word, v]) => `${word}, ${[...v].join(" or ")}`).join("; ")}.`);
   const hidden = hiddenAhead(m);
@@ -492,12 +521,14 @@ function rarityOf(c: CardFaceView): string {
   return c.rarity === "common" || c.rarity === "uncommon" || c.rarity === "rare" ? `, ${c.rarity}` : "";
 }
 
-function reward(v: RewardView): string[] {
-  // An elite's take is named by its case (teeth): "Big Sal's take: choose a card:".
+function reward(v: RewardView, w: Words): string[] {
+  // An elite's take is named by its case (teeth): "Big Sal's take: choose a card:". A relic by the game's word for one
+  // (Words.relic; ask beast T4-relic-words: its trophies were offered as "Choose a relic:").
+  const relic = relicWord(w);
   const choice =
     v.choice.choice === "card"
       ? [v.choice.take === null ? "Choose a card:" : `${v.choice.take}: choose a card:`, ...v.choice.options.map((c) => `  ${cardHead(c)}${rarityOf(c)}: ${c.text}`)]
-      : [v.choice.choice === "prizeRelic" ? (v.choice.options.length === 1 ? "Take it, or leave it:" : "Take a relic, or leave them:") : "Choose a relic:", ...v.choice.options.map((r) => `  ${r.name}: ${r.text}`)];
+      : [v.choice.choice === "prizeRelic" ? (v.choice.options.length === 1 ? "Take it, or leave it:" : `Take a ${relic}, or leave them:`) : `Choose a ${relic}:`, ...v.choice.options.map((r) => `  ${r.name}: ${r.text}`)];
   // The modules' acts between fights, here too (T5 r1 finding F2): what the fight paid, spent before the next fight.
   return [...choice, ...hubLines(v.hub, "Before you choose")];
 }
@@ -521,7 +552,7 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
   const r = obs.run;
   const names = vocabularyOf(obs);
   const w = names.words;
-  const relics = r.relics.length === 0 ? "" : `, relics: ${r.relics.map((x) => x.name).join(", ")}`;
+  const relics = r.relics.length === 0 ? "" : `, ${pluralOf(relicWord(w))}: ${r.relics.map((x) => x.name).join(", ")}`;
   const tuned = r.tuning === null || r.tuning.isDefault ? "" : `, ${r.tuning.title.toLowerCase()}`;
   // What the modules' run state holds for the player, beside the gold (core mechanic.ts carriedOf): delve's ore.
   const carried = (r.carried ?? []).map((c) => `, ${c}`).join("");
@@ -540,12 +571,12 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
       break;
     case "board":
       // A run on a map goes on along its paths: the board is the map (core run/map.ts).
-      lines.push(...(r.map === undefined ? board(s, w) : [...mapLines(r.map), ...hubLines(s.hub, "Before the next stop")]));
+      lines.push(...(r.map === undefined ? board(s, w) : [...mapLines(r.map, w), ...hubLines(s.hub, "Before the next stop")]));
       break;
     case "reward":
       // The run's own first choice is titled in the game's words, apart from a fight's reward (HT-a, content firstChoice).
       if (s.opening === true && w.opening !== undefined) lines.push(w.opening);
-      lines.push(...reward(s));
+      lines.push(...reward(s, w));
       break;
     case "fence":
       lines.push(...fence(s, w));

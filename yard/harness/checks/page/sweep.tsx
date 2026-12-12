@@ -6,12 +6,16 @@
 //   fight page went blank whenever its starter's scaler was in hand, after an engine operation was renamed).
 // - The page keeps no copy of an engine rule: each claim the page draws (page.ts `Says`: a cost mark, a forecast's
 //   words, a tooltip's word on what stays or leaves) is held to what the engine's own step does when that action is
-//   taken (the second game's page said a light would leave its block, and the engine kept it there).
+//   taken (the second game's page said a light would leave its block, and the engine kept it there). The claims on the
+//   page of each of the client's scripted frames are read too, the frame placed as the graphics loop places it, so a
+//   claim on any action a game scripts (a turn's end with the game's own staging set: the third game's door set to
+//   shut) is held (ask T7-sweep-press: a claim of what a shutting press leaves was dropped and 148 claims still held).
 //
 // What it reads of the client: its engine (with `pack.enter` when its state is not the pack's), its views through the
 // shell's Page, `facts.truth` for the numbers a claim names and `facts.where` for the things. It runs in a test (vitest
 // transforms the client) and in a check (pages.ts loads it through vite's module runner, as the build would). It lives
 // with the page checks, not in the shell: it builds the pack's states with the chassis, which the shell never imports.
+// The check reads it whole (`whole`); a client's unit test reads its first place at the narrow size (sweep-types.ts).
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -157,6 +161,25 @@ export function drawnCards(markup: string): DrawnCard[] {
   });
 }
 
+/**
+ * The page a scripted frame draws (game.ts `FrameSource`): its save loaded, its tags placed as the graphics loop places
+ * them (hooks.ts `loadSave`, `place`), at a window's size, as markup.
+ */
+export function renderFrame<G extends GameShape>(client: GameClient<G>, frame: { readonly tags: readonly string[]; readonly save: unknown }, size: readonly [number, number]): string {
+  const store = new Store<G>({ randomSeed: () => 1, strict: false, game: client, clock: still, storage: null, replayer: createReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture(frame.save as StateOf<G>);
+  store.settleNow();
+  client.frames.place(frame.tags, (i) => store.send(i));
+  store.settleNow();
+  const b = boxFor({ w: size[0], h: size[1] });
+  if (!b.ok) throw new Error(`no box at ${size[0]} by ${size[1]}`);
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+}
+
+/** A scripted frame's tags that draw a page the sweep does not hold: a moment, an introduction, a drawer, the title's pages. */
+const OFF_PAGE = /^(moment|drawer|intro|intro-screen|page:newRun|names):?/;
+
 /** A card's words as a player first reads them: their first sentence, each number as #. */
 export const openingOf = (text: string): string => (/^.*?[.!?](?=\s|$)/.exec(text.trim())?.[0] ?? text.trim()).replace(/\d+/g, "#").replace(/\s+([.,!?;:])/g, "$1");
 
@@ -191,9 +214,11 @@ function fateOf<G extends GameShape>(client: GameClient<G>, s0: StateOf<G>, o0: 
 export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, opts: SweepOpts = {}): SweepOut {
   const engine = client.engine;
   const enter = engine.pack === undefined ? (p: unknown) => p as StateOf<G> : (engine.pack.enter ?? null);
-  const sizes = opts.sizes ?? SIZES;
+  const whole = opts.whole === true;
+  const sizes = opts.sizes ?? (whole ? SIZES : SIZES.slice(0, 1));
   const expand = opts.expand ?? 4;
-  const places = placesOf(game, opts.places);
+  const every = placesOf(game, opts.places);
+  const places = whole || opts.places !== undefined ? every : every.slice(0, 1);
   const kinds = (Object.values(game.content.cards) as CardDef[]).filter((k) => opts.kinds === undefined || opts.kinds.includes(k.id));
   const empty = { read: 0, held: 0, unread: 0, unreadWhy: [] };
   if (enter === null) return { blind: "the client's engine keeps a state of its own (engine.pack) and names no way in from the pack's (PackBridge.enter), so no page of it can be drawn from the pack", places: 0, kinds: 0, pages: 0, renders: [], claims: empty, says: [], seen: [] };
@@ -258,12 +283,12 @@ export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, op
     }
   };
 
-  const seenKinds = new Map<string, { id: string; name: string; opening: string | null; board: Set<string>; fate: string | null }>();
+  const seenKinds = new Map<string, { id: string; name: string; opening: string | null; words: string | null; board: Set<string>; fate: string | null }>();
   const where = client.facts.where;
 
   for (const [pi, place] of places.entries()) {
     for (const kind of kinds) {
-      const k = seenKinds.get(kind.id) ?? { id: kind.id, name: kind.name, opening: null, board: new Set<string>(), fate: null };
+      const k = seenKinds.get(kind.id) ?? { id: kind.id, name: kind.name, opening: null, words: null, board: new Set<string>(), fate: null };
       seenKinds.set(kind.id, k);
       for (const upgraded of kind.type === "junk" ? [false] : [false, true]) {
         const pack = fightWith(game, place, kind, upgraded);
@@ -275,7 +300,10 @@ export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, op
         if (m0 !== null) claimsOn(s0, m0, at0);
         if (m0 !== null && k.opening === null && !upgraded) {
           const words = drawnCards(m0).find((c) => c.name.includes(kind.name) && c.text !== "")?.text;
-          if (words !== undefined) k.opening = openingOf(words);
+          if (words !== undefined) {
+            k.opening = openingOf(words);
+            k.words = words;
+          }
         }
         const o0 = engine.observe(s0);
         if (k.fate === null && pi === 0 && !upgraded && where !== undefined) k.fate = fateOf(client, s0, o0, where);
@@ -300,7 +328,22 @@ export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, op
       }
     }
   }
-  const seen = [...seenKinds.values()].map((k) => ({ id: k.id, name: k.name, opening: k.opening, board: [...k.board].sort(), fate: k.fate }));
+  // The claims on each scripted frame's page, each held to its action's step from the frame's save.
+  for (const f of client.frames.scripted()) {
+    if (f.save === null || f.tags.some((t) => OFF_PAGE.test(t))) continue;
+    const at = { place: "scripted frame", kind: f.id, how: "scripted" as const, step: null };
+    let markup: string;
+    try {
+      markup = renderFrame(client, f, sizes[0]!);
+    } catch (e) {
+      // A frame whose page throws is the frames pass's to fail (gfx/run.ts); here its claims are not read, and said so.
+      unreadWhy.add(`the page of scripted frame ${f.id} threw, so its claims were not read: ${thrown(e)}`);
+      continue;
+    }
+    pages++;
+    claimsOn(f.save as StateOf<G>, markup, at);
+  }
+  const seen = [...seenKinds.values()].map((k) => ({ id: k.id, name: k.name, opening: k.opening, words: k.words, board: [...k.board].sort(), fate: k.fate }));
   return { blind: null, places: places.length, kinds: kinds.length, pages, renders, claims: { read, held, unread, unreadWhy: [...unreadWhy] }, says, seen };
 }
 

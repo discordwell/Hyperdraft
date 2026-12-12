@@ -46,6 +46,13 @@ type CardCommon = {
   readonly archetype: Archetype;
   readonly symbols: Symbols;
   readonly mech?: MechData;
+  /**
+   * The shop never takes this card out of a deck (run/fence.ts `removable`): a game's answer every deck must hold, as
+   * Junk that `leaves: "never"` stays. Ask beast T7-keep-answer, 2026-12-12 (ledger LN153: a means every deck holds
+   * from the first fight to deal with a thing past its nerve; the shop offered to take that card out). Absent: the
+   * shop may take it.
+   */
+  readonly kept?: true;
 };
 
 export type ActionCardDef = CardCommon & {
@@ -71,6 +78,12 @@ export type JunkCardDef = {
   readonly name: string;
   readonly rarity: "special";
   readonly leaves: "encounter" | "act" | "never";
+  /**
+   * What the card is for, in a sentence a person would say ("The hard setting deals you this: a dead card in every
+   * hand you draw it."), said on its face after its rule (ask beast T7-junk-words: the hard setting's junk said only
+   * that it can never be removed). Absent: its rule alone, the first game's.
+   */
+  readonly says?: string;
 };
 
 export type CardDef = ActionCardDef | HabitCardDef | JunkCardDef;
@@ -325,6 +338,13 @@ export type Person = {
  * holds more than one of, or one shown under a fixed cast name (rule 146), is named by `cast`: Fritz Haller is a Goon.
  */
 export type Speaker = { readonly by: "augie" } | { readonly by: "person"; readonly person: PersonId } | { readonly by: "enemy"; readonly enemy: EnemyId; readonly cast?: string };
+
+/**
+ * The hero's speaker, whatever the game calls its hero (its words' `hero` names him on the screen). A pack says its
+ * hero's lines through this and spells no game's hero (ask beast T4-hero-speaker: its pack wrote the first game's name,
+ * which its research's names list flagged as another work's hero). Its value is the first game's, unchanged.
+ */
+export const HERO: Speaker = { by: "augie" };
 
 /** A line of story, said over the picture, at most 12 words (lint 20). It is never a turn (rule 175). */
 export type Line = { readonly who: Speaker; readonly says: string };
@@ -737,6 +757,12 @@ export type Tuning = {
    * Absent or false: a shuffle takes the whole discard pile (rule 19).
    */
   readonly playedStaysOut?: boolean;
+  /**
+   * Ask delve T3-wave-leaf: the searching players' leaf prices a written wave a cleared room brings (rule 180) as foes
+   * already in the room, so felling the last foe is never read as a loss when the wave's fresh foes cost more than the
+   * old. Absent: such a wave is left to the search's own turn, the first game's leaf.
+   */
+  readonly roomWaves?: true;
 };
 
 // ---------------------------------------------------------------------------
@@ -761,14 +787,14 @@ export const UNKNOWN_STOP: StopKind = "unknown";
  * - `rest`, `study`, `fence`: rule 110's Rest and Study and rule 126's Fence, as on the lead board, with no day off spent,
  *   by the game's economy (`restHeal`, `studyUpgrades`, `fence`).
  * - `prize`: no fight. Its own pay: `gold` at once, then a choice of `relics` relics (common to rare) that may be left,
- *   then a card offer at the odds of a `card` fight. At least one of the three.
+ *   then its card (`PrizeCard`). At least one of them.
  */
 export type StopDoes =
   | { readonly does: "fight"; readonly tier: "normal" | "elite"; readonly cases?: readonly CaseId[] }
   | { readonly does: "rest" }
   | { readonly does: "study" }
   | { readonly does: "fence" }
-  | { readonly does: "prize"; readonly gold?: number; readonly relics?: number; readonly card?: "normal" | "elite" }
+  | ({ readonly does: "prize"; readonly gold?: number; readonly relics?: number } & PrizeCard)
   /**
    * One thing or another, in one stop (harness unit HR's not-built; ask beast T3-map-rules (2), the story's Rest room):
    * entering it waits on the player's choice of one of `of` before the next row, and the one taken does what a stop of
@@ -778,6 +804,14 @@ export type StopDoes =
 
 /** What a stop of one thing or another offers (`StopDoes` either): a rest, a study or a shop, each as its own stop's. */
 export type EitherDoes = "rest" | "study" | "fence";
+
+/**
+ * A prize stop's card, one or the other, and either may be skipped:
+ * - `card`: an offer rolled at the odds of a fight of that tier;
+ * - `cards`: a choice of one of these, stated and not rolled, each at the starter's tier (`Tuning.starterTier`) as a card
+ *   found is (delve's bench, synthesis 12.1: Keld makes a Cairn, a Drystone Wall or a Hone; A1 unit map-core).
+ */
+export type PrizeCard = { readonly card?: "normal" | "elite"; readonly cards?: never } | { readonly cards: readonly CardId[]; readonly card?: never };
 
 export type StopKindDef = {
   readonly does: StopDoes;
@@ -913,6 +947,14 @@ export type Content = {
    * and goes on as before.
    */
   readonly firstChoice?: FirstChoice;
+  /**
+   * A day of the lead board with one way on and nothing else of the day's own to do (a forced day's one route, rules 120
+   * and 132; one lead and no day off; walkBeat alone). `on`: the run goes straight on to that way's fight as the step
+   * before it ends, as it goes to a boss, so no page offers one choice (WORDS.md rule 8; ask delve T7-forced-day). The
+   * modules' acts between fights stood on the page the step left. Absent: the board shows the page, the first game's play.
+   * A run on a map goes on by its own rule (run/map.ts).
+   */
+  readonly oneWay?: "on";
 };
 
 /**

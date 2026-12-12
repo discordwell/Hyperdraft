@@ -10,5 +10,11 @@
     "why": "round 3's gate failed on screen.truth (moment frames) and screen.harder-way (run-6a, a prize room counted as a plain fight), both faults of the checks; both are mended on the trunk with tests (asks T7-moment-truth-gate, T7-harder-each)",
     "at": "2026-12-12T04:17:22.661Z",
     "trunk": "5a5714a0cbb90c2f1bb59946d6b65d9f3aadaa48"
+  },
+  {
+    "round": 5,
+    "why": "round 5's gate failed on screen.clipping alone, 29 faults that are the measure's and not the page's (an unseen screen-reader separator read as words cut; words a part of a pixel past their box); both are mended on the trunk (asks T7-unseen-cut, T7-words-past-slack), and a regate now gives back the premise attack that stood in for the fix round",
+    "at": "2026-12-12T10:20:56.661Z",
+    "trunk": "631cb7618357014d3e70f2a4746ef55c15aa142b"
   }
 ]

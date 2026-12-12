@@ -191,9 +191,8 @@ function wavesToCome(es: EncSim): number {
 type Board = {
   readonly foes: number;
   readonly night: number;
-  /** The foes' hits a turn, and those of the foes behind the front. */
+  /** The foes' hits a turn. */
   readonly threat: number;
-  readonly behind: number;
   /** M and a tier's step at the place's own tier. */
   readonly m: number;
   readonly step: number;
@@ -264,10 +263,8 @@ function opYield(op: CourseOp, n: number, thing: Built, r: Reading): number {
       return r.fold === thing ? foldYield(r, thing, op) : 0;
     case "loose":
       return op.n * b.ore;
+    // Priced once for whatever lights, foe by foe (`lightWorth`).
     case "light":
-      if (c.place === "fell") return t.fellDark === "strike" ? GUARDED * b.behind : READ * b.behind;
-      if (c.place === "salt") return t.ravenous * b.night;
-      return READ * b.threat;
     case "oreHits":
     case "widen":
     case "muffle":
@@ -277,11 +274,32 @@ function opYield(op: CourseOp, n: number, thing: Built, r: Reading): number {
   }
 }
 
+/**
+ * What a light standing is worth over the Works the fight has left (2.11): at each Work, a share of the hits of each foe
+ * it reaches (on the meadow the foes behind the front, whose hits it stops passing Guard; in the caves each night thing,
+ * which it settles; in the Old Country every foe, whose move it shows), and for each foe never more than that foe's fall
+ * is worth at the leaf (its health and its place in the room, the chassis's prices). 2026-12-12, A2 (LN86, LN90): priced
+ * by the hits of the foes alive with no such bound, a light made a foe's fall cost the leaf more than it gave, so every
+ * pilot held a Chisel that would fell the last wolf behind the Great Tor (a Lampstone beside the course, the wolf at 5
+ * health: the leaf 45.6 laying no Chisel, 38.6 felling it).
+ */
+function lightWorth(es: EncSim, c: CourseState, t: CourseTuning, works: number): number {
+  const front = frontOf(es);
+  let v = 0;
+  for (const e of es.enc.enemies) {
+    const hit = meanHit(es.game.content.enemies[e.enemy]);
+    const perWork =
+      c.place === "fell" ? (e.uid === front ? 0 : (t.fellDark === "strike" ? GUARDED : READ) * hit) : c.place === "salt" ? (isNight(es.game, e.enemy) ? t.ravenous : 0) : READ * hit;
+    v += Math.min(perWork * works, FOE_HP * (e.hp + e.block / 2) + FOE_ALIVE);
+  }
+  return v;
+}
+
 /** HP a built thing yields at one Work with its number at `n`, less the blocks it holds (each a card's hit it could have held). */
-function workYield(r: Reading, thing: Built, n: number, lightCounted: boolean): number {
+function workYield(r: Reading, thing: Built, n: number): number {
   const data = r.data(thing.card);
   let y = 0;
-  for (const op of data.ops) if (!(op.op === "light" && lightCounted)) y += opYield(op, n, thing, r);
+  for (const op of data.ops) y += opYield(op, n, thing, r);
   if (data.wall !== undefined) y += Math.min(sizeAt(r.t, data.wall.mend, thing.tier), r.b.threat);
   return y - thing.width * FOE_HP * r.b.m;
 }
@@ -336,14 +354,11 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
   // What stands is worth what it yields past the leaf, only while the fight goes on.
   if (!going || es.enc.enemies.length === 0 || c.built.length === 0) return paid;
   const data = (card: string): CourseCardData => cardData(es.game, card) ?? { kind: "move", ops: [] };
-  const front = frontOf(es);
   let threat = 0;
-  let behind = 0;
   let foeHp = 0;
   for (const e of es.enc.enemies) {
     const h = meanHit(es.game.content.enemies[e.enemy]);
     threat += h;
-    if (e.uid !== front) behind += h;
     foeHp += e.hp + e.block / 2;
   }
   const m = magnitudeAt(t, placeTier(c.place));
@@ -351,7 +366,6 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
     foes: es.enc.enemies.length,
     night: es.enc.enemies.filter((e) => isNight(es.game, e.enemy)).length,
     threat,
-    behind,
     m,
     step: magnitudeAt(t, placeTier(c.place) + 1) - m,
     ore: oreShare * ore,
@@ -365,17 +379,16 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
   const whole = Math.floor(horizon);
   const part = horizon - whole;
   let stands = 0;
-  let lightCounted = c.litAlways;
   for (const thing of c.built) {
     const d = data(thing.card);
     const grows = d.spike?.grows ?? 0;
-    // Each later Work k: a spike's number is n + k x grows by then.
+    // Each later Work k: a spike's number is n + k x grows by then. The light is priced once below (`lightWorth`).
     for (let k = 1; k <= whole + 1; k++) {
       const share = k <= whole ? 1 : part;
-      if (share > 0) stands += share * workYield(r, thing, thing.n + k * grows, lightCounted);
+      if (share > 0) stands += share * workYield(r, thing, thing.n + k * grows);
     }
-    if (d.ops.some((o) => o.op === "light")) lightCounted = true;
   }
+  if (!c.litAlways && c.built.some((x) => data(x.card).ops.some((o) => o.op === "light"))) stands += lightWorth(es, c, t, horizon);
 
   // Round 4's term: what the Cairns standing add to a Drive Home's hits over Drive Home alone (`rise` of them), each
   // turn the fight has left that the deck draws one.

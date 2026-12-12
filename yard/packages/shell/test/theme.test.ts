@@ -74,3 +74,14 @@ describe("the skins' tokens", () => {
     expect(() => skinVars({ ...tinySkin, game: { "Not A Name": "x" } })).toThrow(/lower-case/);
   });
 });
+
+// Regression (ask T7-undo-look, the third game's slice, T7 r1): a disabled Undo kept its fill, its words and opacity 1
+// and differed from a live one only by a faint dashed edge. A disabled control is drawn faded; one that holds a card
+// keeps the card whole, since a card in reach is never veiled (screen.hand-veiled).
+describe("a disabled control", () => {
+  it("is drawn faded, unless it holds a card", () => {
+    const css = skinCss(tinySkin);
+    expect(css).toMatch(/button:disabled:not\(:has\(\[data-card\]\)\) \{ opacity: 0\.45; \}/);
+    expect(css).toMatch(/button:disabled \{[^}]*opacity: 1;/);
+  });
+});

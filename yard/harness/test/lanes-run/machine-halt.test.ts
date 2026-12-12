@@ -89,7 +89,9 @@ describe("a stage's end refused by the machine", () => {
   // facts written before the gate's merge, and opened a round on nothing the stage did. A gate whose checks examined
   // nothing for a record the gate could not make holds the stage at its gate the same way.
   it("a gate whose checks examined nothing halts the run the same way, opens no round, and merges on the regate", async () => {
-    const why = "nothing examined: the gate could not make the frame facts for the tree it gates: a browser that did not start";
+    // The record and the command that makes it, as records.ts and loops/made.ts say them (gap 6 of harness unit HU).
+    const said = "the gate could not make the frame facts for the tree it gates: it was made by other code (yard/loops/facts.ts and what it imports: 0123456789ab, now 456789abcdef): `pnpm gfx --game probe` makes it again";
+    const why = `nothing examined: ${said}`;
     const run = new DryRun({ name: "records not made at T1's gate", stops: [], verdicts: { "dry.t1": { "1": { state: "fail", examined: 0, code: "verdict.nothing-examined", evidence: why } } }, work: {} });
     made.push(run);
     run.lanes.loop("pass");
@@ -98,7 +100,8 @@ describe("a stage's end refused by the machine", () => {
     expect(fails).toEqual([]);
     const st = run.state();
     expect(st.halt).toMatchObject({ reason: "machine", stage: "T1", round: 1 });
-    expect(st.halt!.message).toContain(`Its gates dry.t1 examined nothing: ${why}. No fix round is opened, since the work was not at fault.`);
+    expect(st.halt!.message).toContain(`A record its gates read is not this tree's, and the gate could not make it again: ${said}. No fix round is opened, since the work was not at fault.`);
+    expect(st.halt!.message).not.toContain("dry.t1");
     expect(out.lines.join("\n")).toContain('Once the records can be made: pnpm yard advance --game probe --regate T1 --why "<what mended the records>"');
     expect([st.stages["T1"]!.status, st.stages["T1"]!.round, st.stages["T1"]!.loop.fix]).toEqual(["gating", 1, 0]);
     expect(ofKind(run.journal(), "round").filter((r) => r.stage === "T1")).toEqual([]);

@@ -594,6 +594,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "leadGone":
         if (e.why !== "followed") lines.push(leadGone(`“${e.title}”`, e.why, w));
+        // A day whose one way was this lead went straight on to it (content `oneWay`): why, in the rule's own reason.
+        else if (e.straightOn !== undefined) lines.push(`“${e.title}” ${e.straightOn === "one" ? "is the one way on today" : "cannot wait past today"}: you go straight to it.`);
         break;
       case "runEnded":
         lines.push(e.result === "won" ? "The run is won." : "The run is over.");

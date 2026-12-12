@@ -1,0 +1,32 @@
+# T7 r6 p0 looker-screen notes
+
+- Started 2026-12-12. Read worker.md, brief, late-notes (55 rows: LN6-LN44, LN115, LN116, LN119, LN124-LN127, LN151-LN156, LN160, LN161, LN163).
+- LN163 new since launch: play round 5's build whole, soft lock mend and Duck's calm; say plainly whether a cold person can play Act 1 through from the cover.
+- Lane: yard-trunk-lanes/graphics. Scratch: yard-trunk-lanes/beast/scratch/T7/r6/p0/looker-screen.
+- Build: froze lane dist (index e6fd461dd256, build.json f248720e) to scratch build/beast; served on 4931, driver 4932. Tools copied from r5 looker scratch.
+- Run 1 Regular 1024: title, new-run (tooltips now present: S3 fixed), intro 3 screens fine. Fight 1: held one, pen's scare drove two 7/8 moths to 8/8 -> forced burst next turn (no shut offered, Duck can't help at-nerve). Forecast said it. Duck preview good (LN153). Won turn 5. Mid-burst frame: plates show after (4/8) while pen strip still 17/22 and held door stays drawn (minor). "✚−0" on hits strip when block covers all (nit).
+- Reward 1 clean at 5 sizes; Skip tooltip title only.
+- Nan "Take one." then map, nothing offered (known T5-nan-take). Map: plotting a lower room after a higher one drops every plotted room above it even where the course still joins (27c->27d). Open rooms' tips still don't say a click goes there.
+- 2A "The Coat Rack": caption says a coat rack follows him; stage shows an Office Chair + 2 moths; win line "It's in its cell..." too. Coat rack never drawn (finding).
+- Hand of 6 at 1024 goes compact: Duck's compact face shows only Block 6, not its calm (LN153 means hidden at rest); I Bet I Can compact shows no dare. At 1280+ full faces.
+- "Office Chair and two Hall Moths run into the pen" (no article) - words, minor.
+- 3F won turn 2 with I Bet I Can + Duck; dares won x2. Prize 58.
+- Stores 4F: trophy panel (button, no label at rest) + LEAVE IT; fine at 5 sizes.
+- 5E Drain Hands won t3. Hand of 7 at 1024: spines; every SURPRISE! spine title cut to "SURPRI" (title 44px in 31px box, overflow under next spine). 1280+ full faces. Duck spine shows only shield.
+- Row-6 scene: still no lockers (LN163 open item, seen again). Lockers fight: no locker, no Gus; win line names Gus (T5-gus-early).
+- Shop 7E: take-out keeps place (LEAVE moves 10px only); buy moves deck 5px; "A card is taken out" names no card. Tips all present.
+- 8B (gym: rat swarm + Night Guard): STUCK TOOLTIP: entered fight with pointer over the hand area (LEAVE spot), moved pointer away twice; "PLAY SURPRISE! Drag it onto a thing..." stayed open over the rats' plate (61, 61b). Cleared only by hovering that spine and leaving. r5 S1 not mended for aim cards' tooltips.
+- Forfeit owed chip shows "0" in the bar (Stunt Mat takes it) - a chip at nothing. Likes stuck at 1 all run.
+- Read 9C: I Bet I Can+ title/lines cut at 1024 (T7-narrow-fit known). SKIP button's tooltip says "Close the book" (label mismatch, nit).
+- Cell Nine (no Counting Man; known). Repro try of stuck tooltip with pointer moving in during deal: cleared OK. Needs a still pointer under the deal.
+- Rest off screen (known). Boss won turn 4 (Duck again key). CM attack reads cross/grumpy, not dreadful (LN163 open, seen again).
+- Run 1 won: LOCKED UP 22 IN 12 CELLS (count checked correct). Announce log says forfeit "owed at the next fight" after the run ends, forecast said none paid (announce only).
+- Run 2 Hard 1280x720 seed 3919102971: F1 guards won. Tenant via 2A with still pointer: Surprise (single target, play card) pointed then cleared on move (play-card S1 mended). Owner's turn reproduced: 11/8 +3, 9 vs 8 -> burst -> moth 4/8, bars 0; turn 2 Steel Bars etc + Duck -> shut, won. LN152/155 mended on screen.
+- Keyboard end turn with still pointer over hand: PUT UP BARS dealt under it pointed, cleared on move.
+- NAMES on at 1024: compact faces' Loud chips unnamed; names overlap chip glyphs. Hits strip "✸ 0" when nothing hits (hold set).
+- Hard run 2 lost at the Barricade (LOCKED UP 3 IN 2 CELLS, correct). Lethal END TURN forecast doesn't say the run ends. Lively motion alive.
+- Run 3 Regular 1440 seed 1001: four more tries at a still-pointer deal (keyboard end turn x2, map stop, Read Me the Rules draw in a 1024 fan) did not repeat the stuck aim tooltip. Resize sweep stable. Drawers, Undo fine. Title with save shows Continue.
+- Replay: 3 runs, 219 decisions, 0 refused (won, lost, unfinished). Browser and server closed.
+- Gate verdicts at 10:25Z: all gates pass; art.screens band fails 38. Coat rack line is ask T5-room-story (known).
+- Late notes re-read: still 55 rows. Writing report.
+- Final late-notes read: 55 rows, none new. Report written to results/T7/r6/p0/looker-screen.md.

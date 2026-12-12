@@ -58,3 +58,4 @@ export * from "./growth.ts";
 export * from "./player-cause-fights.ts";
 export * from "./fight-ends.ts";
 export * from "./fight-ends-read.ts";
+export * from "./fight-ends-recorded.ts";

@@ -1,9 +1,13 @@
-// A card title's box (Card.tsx): its sizes in the order tried, and the box its words stand in at each.
+// A card title's box (Card.tsx): its sizes in the order tried, the box its words stand in at each, and where a word too
+// wide for the title's line may break.
 
 import type { CSSProperties } from "react";
 
-/** A size the title is tried at, and whether it may wrap onto a second line. */
-export type NameStep = { readonly px: number; readonly wrap: boolean };
+/**
+ * A size the title is tried at, whether it may wrap onto a second line, and whether its words stand whole each on its
+ * line, a word wider than the line broken only at a syllable with a hyphen (`syllables`, the last steps).
+ */
+export type NameStep = { readonly px: number; readonly wrap: boolean; readonly syllables?: true };
 
 /**
  * The title's line box, in ems, and the room inside its box above its first line and below its last, in ems: room for
@@ -18,24 +22,28 @@ export const NAME_INK = 0.15;
 
 /**
  * The title's sizes in the order tried: on one line down to 14 px (13 narrow), then a title of two words or more on two
- * lines, then smaller on one line and last on two (the tidy look, 2026-12-06: a title stepped down on one line to 11 px
- * where two lines at 14 read better).
+ * lines, then smaller on one line and on two (the tidy look, 2026-12-06: a title stepped down on one line to 11 px where
+ * two lines at 14 read better); last, up to three lines down to 9 px, each word whole on its line and a word wider than
+ * the line broken at a syllable with a hyphen. Regression (ask T7-name-break, the third game's slice, 2026-12-11): the
+ * last step broke a word anywhere, "EVERYB / ODY / BACK IN" and "CROWD / BARRIE+ / R" on 72 px faces in the deck drawer,
+ * and "HELLO, EVERYBOD / Y!". 9 px stays over every size's text floor (targets.ts `screen.text-floor`, 8 px at 1024 by
+ * 768, where the design box is drawn at its own size, and 7.5 at 1280 by 720, where it is drawn at 0.94).
  */
 export function nameSteps(narrow: boolean, words: boolean): readonly NameStep[] {
   const one = (px: readonly number[]) => px.map((n) => ({ px: n, wrap: false }));
   const two = (px: readonly number[]) => px.map((n) => ({ px: n, wrap: true }));
-  if (narrow) return [...one([16, 15, 14, 13]), ...(words ? two([14, 13]) : []), ...one([12, 11]), ...two([12, 11])];
-  return [...one([18, 16, 15, 14]), ...(words ? two([15, 14]) : []), ...one([13, 12, 11]), ...two([13, 12, 11])];
+  const whole = (px: readonly number[]) => px.map((n) => ({ px: n, wrap: true, syllables: true as const }));
+  if (narrow) return [...one([16, 15, 14, 13]), ...(words ? two([14, 13]) : []), ...one([12, 11]), ...two([12, 11]), ...whole([11, 10, 9])];
+  return [...one([18, 16, 15, 14]), ...(words ? two([15, 14]) : []), ...one([13, 12, 11]), ...two([13, 12, 11]), ...whole([11, 10, 9])];
 }
 
 /**
- * The title's own box at a step: room for its letters' ink, at most two lines of it. The last step breaks anywhere and
- * takes a third line where two do not hold the words: on a 96 px card "Scaffold Brace" broke into three lines at 11 px
- * and its third was cut away (the stub's Study and Fence; seen once the facts read ink, HG).
+ * The title's own box at a step: room for its letters' ink, at most two lines of it, three at a step of whole words.
+ * No step breaks a word anywhere: a word breaks only at a syllable `syllables` marks.
  */
-export function nameBox(step: NameStep, last: boolean): CSSProperties {
+export function nameBox(step: NameStep): CSSProperties {
   const room = NAME_INK * step.px;
-  const lines = last ? 3 : 2;
+  const lines = step.syllables === true ? 3 : 2;
   return {
     minWidth: 0,
     whiteSpace: step.wrap ? "normal" : "nowrap",
@@ -45,6 +53,33 @@ export function nameBox(step: NameStep, last: boolean): CSSProperties {
     paddingBottom: room,
     // The box is border-box (theme/css.ts): the lines and the room.
     maxHeight: lines * NAME_LINE * step.px + 2 * room,
-    overflowWrap: step.wrap && !last ? "normal" : "anywhere",
+    overflowWrap: "normal",
+    hyphens: "manual",
   };
+}
+
+/** The soft hyphen: a break a line may take inside a word, drawn as a hyphen when it does. */
+export const SOFT_HYPHEN = "­";
+
+const VOWEL = /[aeiouy]/i;
+const LETTER = /\p{L}/u;
+
+/**
+ * A word with a soft hyphen at each syllable break a line may take: before a consonant that opens a syllable (a vowel,
+ * then one consonant and a vowel: EVE-RY, BO-DY) and between two consonants between vowels (BAR-RIER), never leaving
+ * fewer than three letters on either side. A word of six letters or fewer is left whole.
+ */
+export function syllables(word: string): string {
+  const letters = [...word];
+  if (letters.filter((c) => LETTER.test(c)).length < 7) return word;
+  const isV = (i: number) => i >= 0 && i < letters.length && VOWEL.test(letters[i]!);
+  const isC = (i: number) => i >= 0 && i < letters.length && LETTER.test(letters[i]!) && !VOWEL.test(letters[i]!);
+  const before = (i: number) => letters.slice(0, i).filter((c) => LETTER.test(c)).length;
+  const total = before(letters.length);
+  const breaks = new Set<number>();
+  for (let i = 1; i < letters.length; i++) {
+    const opens = isC(i) && isV(i + 1) && (isV(i - 1) || (isC(i - 1) && isV(i - 2)));
+    if (opens && before(i) >= 3 && total - before(i) >= 3) breaks.add(i);
+  }
+  return letters.map((c, i) => (breaks.has(i) ? SOFT_HYPHEN + c : c)).join("");
 }

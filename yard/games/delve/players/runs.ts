@@ -11,15 +11,15 @@
 // (players/forks.ts).
 
 import type { Bot, BotSpec } from "../../../packages/sim/src/index.ts";
-import type { Difficulty, Game, GameEvent, GameState, LegalAction, LogEntry, Mechanic, RunState } from "../../../packages/core/src/index.ts";
+import type { Difficulty, Game, GameEvent, GameState, LegalAction, LogEntry, RunState } from "../../../packages/core/src/index.ts";
 import { caseDef, cardUid, cloneState, createCard, createLog, encSim, gainPlace, legalAction, newRun, observe, seed, starterTier, step } from "../../../packages/core/src/index.ts";
 import { flat, hpAfterFight, makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../mechanics/course/kinds.ts";
+import { countsOne } from "../mechanics/course/forge.ts";
 import { isWorked, onCourse } from "../mechanics/course/standing.ts";
-import { courseValue } from "../mechanics/course/value.ts";
 import { noiseTuning } from "../mechanics/noise/tuning.ts";
-import type { CourseState, NoiseTuning, Road, Tier } from "../mechanics/types.ts";
+import type { NoiseTuning, Road, Tier } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
 import { seedDeck } from "./decks.ts";
 import { blocksBind } from "./measures.ts";
@@ -28,21 +28,20 @@ import { courseData, isWall, rowFacts } from "./record.ts";
 // ---- the player -------------------------------------------------------------------------------------------------------
 
 /**
- * The searching player with the ore the course is paid priced at `share` of the course's own value of it at the
- * search's leaf (value.ts `courseValue`). The defining module's `value` is wrapped and nothing else: the player changes,
- * not the rules. Fork dig-price's policies and the strong player read it.
+ * The game as a player that prices the ore the course is paid at `share` of the course's own value of it at the
+ * search's leaf searches it: the game's `Tuning.runWorth`, which the course's `value` reads (value.ts `courseValue`;
+ * LN112). Only that price changes, so the player changes and the rules do not. Fork dig-price's policies read it.
  */
 export function oreAt(game: Game, share: number): Game {
-  const course: Mechanic = game.rules.mechanics.defining;
-  if (share === 1) return game;
-  const defining: Mechanic = { ...course, value: (es, s) => courseValue(es, s as unknown as CourseState, share) };
-  return { ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, defining } } };
+  if ((game.content.tuning.runWorth ?? 1) === share) return game;
+  return { ...game, content: { ...game.content, tuning: { ...game.content.tuning, runWorth: share } } };
 }
 
 /**
  * The strong player (synthesis 13.15's footing, the balance read's player that finds the owner's line, LN56): the
- * engine's searching player at a beam of 60, with ore priced at three times the leaf's price. Its leaf is the course's
- * own, so the road and wave terms value.ts holds are in it (the planning player of 13.15).
+ * engine's searching player at a beam of 60, with ore priced at three times the leaf's price, as the content prices it
+ * for every player (LN112). Its leaf is the course's own, so the road and wave terms value.ts holds are in it (the
+ * planning player of 13.15).
  */
 export const STRONG: BotSpec = { bot: "t2", t2: { beam: 60 } };
 export const STRONG_ORE = 3;
@@ -295,10 +294,19 @@ function raiseOf(a: LegalAction): number | null {
   return m === null ? null : Number(m[1]);
 }
 
+/** Of the run's copies of a counting spike, the one the Work counts: the highest tier, then the lowest uid. */
+function countedCopy(run: RunState, card: string): number | null {
+  const copies = Object.values(run.deck).filter((c) => c.lifetime === "run" && c.card === card);
+  copies.sort((a, b) => b.tier - a.tier || a.uid - b.uid);
+  return copies[0]?.uid ?? null;
+}
+
 /**
  * The raise the plan takes among those offered, or null: the plan's order (its kinds first, in order, each kind's lowest
  * tier first, then the lowest uid; a kind not named after them, in the order offered), and no edge raised past the
- * starter's tier once the deck holds `workedCap` worked edges.
+ * starter's tier once the deck holds `workedCap` worked edges. Of a spike that reads a count it raises only the copy
+ * that counts, as a person would: 2026-12-12, A2 (ask T5-forge-fold; LN90, LN111): the forks' mason with a second Fold
+ * raised the two in turn (204 of 890 raises to the Fold that does not count).
  */
 export function forgeChoice(game: Game, run: RunState, plan: RunPlan, offered: readonly LegalAction[]): LegalAction | null {
   const base = starterTier(game);
@@ -308,6 +316,7 @@ export function forgeChoice(game: Game, run: RunState, plan: RunPlan, offered: r
     const uid = raiseOf(a);
     const inst = uid === null ? undefined : run.deck[cardUid(uid)];
     if (uid === null || inst === undefined) return [];
+    if (countsOne(game, inst.card) && countedCopy(run, inst.card) !== uid) return [];
     if (plan.workedCap !== null && edge(inst.card) && inst.tier <= base && worked >= plan.workedCap) return [];
     const at = plan.forge.indexOf(kindOf(inst.card) as KindKey);
     return [{ a, rank: [at === -1 ? 1000 + i : at, inst.tier, uid] as const }];
@@ -330,8 +339,25 @@ function granted(game: Game, state: GameState, plan: RunPlan, won: number, log: 
 }
 
 /**
- * One choice between fights: the plan's raise at the forge while it takes one; on a reward, no card; otherwise the
- * player's choice among what gains nothing and raises nothing (the forge is the plan's).
+ * The ways on a plan's run takes on the run's map (content/map.ts): a fight wherever one is a way on, as every day of the
+ * lead board was a fight, so the roads are read on the fights and the ore they meet, and the plan's grants stand in for
+ * Keld's bench. With no fight a way on (the bunk's row, the boss), every way on. Every other action is kept.
+ */
+export function fightsFirst(game: Game, state: GameState, legal: readonly LegalAction[]): LegalAction[] {
+  const map = state.run.map;
+  const rules = game.content.map;
+  const kindOfStop = (a: LegalAction): string | undefined => (a.action.t === "travel" ? map?.stops.find((x) => x.id === (a.action as { readonly stop: string }).stop)?.kind : undefined);
+  const fight = (a: LegalAction): boolean => {
+    const kind = kindOfStop(a);
+    return kind !== undefined && rules?.kinds[kind]?.does.does === "fight";
+  };
+  return legal.some(fight) ? legal.filter((a) => a.action.t !== "travel" || fight(a)) : [...legal];
+}
+
+/**
+ * One choice between fights: the plan's raise at the forge while it takes one; on a reward, no card; on the map, a
+ * fight where one is a way on (`fightsFirst`); otherwise the player's choice among what gains nothing and raises nothing
+ * (the forge is the plan's).
  */
 function between(seat: RunSeat, plan: RunPlan, state: GameState, raised: string[], taken: string[]): GameState {
   const obs = observe(seat.botGame, state);
@@ -342,7 +368,7 @@ function between(seat: RunSeat, plan: RunPlan, state: GameState, raised: string[
     raised.push(`${kindOf(inst.card)}@${inst.tier + 1}`);
     key = raise.key;
   } else {
-    const kept = obs.legal.filter((a) => !GAINS.has(a.action.t) && raiseOf(a) === null);
+    const kept = fightsFirst(seat.game, state, obs.legal.filter((a) => !GAINS.has(a.action.t) && raiseOf(a) === null));
     const skip = kept.find((a) => a.action.t === "skipCard");
     if (skip !== undefined) key = skip.key;
     else if (kept.length > 0) key = seat.bot.decide({ ...obs, legal: kept }, publicModel(seat.botGame, state)).key;

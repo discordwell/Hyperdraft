@@ -157,7 +157,12 @@ export type GameEvent =
   | { readonly e: "leadArrived"; readonly lead: LeadId; readonly lastDay: number; readonly soured: boolean }
   /** `pushedOut`: rule 116, the board was full. `closedRoute`: rule 122, every case it leads to is closed. */
   /** `title`: the lead as the board showed it, for narration after it has left the board. */
-  | { readonly e: "leadGone"; readonly lead: LeadId; readonly title: string; readonly why: "followed" | "closedRoute" | "pushedOut" | ColdOutcome["cold"] }
+  /**
+   * `straightOn`: the lead was the day's one way on and nothing else, and the run went straight on to it (content
+   * `oneWay`, days.ts `goStraightOn`), as a boss's day does: by the rule that forced the day (120, 132), or `one` where
+   * the board held no other. Absent on a lead the player chose.
+   */
+  | { readonly e: "leadGone"; readonly lead: LeadId; readonly title: string; readonly why: "followed" | "closedRoute" | "pushedOut" | ColdOutcome["cold"]; readonly straightOn?: 120 | 132 | "one" }
   | { readonly e: "runEnded"; readonly result: "won" | "lost" }
   /** CaseDef.told: said in the log as the case closes (Act 2's twist; run-whole.md R1, R8). */
   | { readonly e: "told"; readonly case: CaseId; readonly says: string }

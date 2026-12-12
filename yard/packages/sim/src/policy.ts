@@ -338,12 +338,33 @@ function faceFeatures(def: CardDef, upgraded: boolean, rates: PlayRates): Featur
   return x;
 }
 
+/**
+ * A card its module fires: a face with no effect and data under `mech` (the second game's course lays every card through
+ * its turn's end). Its face says nothing a feature can read, so it carries a feature of its own, `moduleCardKey`, which
+ * the fit values (`priorWeights`) and a table without it leaves at 0. A2 (2026-12-12; ledger LN164): read by its face
+ * alone, every delve card scored its width's cost and the take below a skip, so every harness player skipped every
+ * reward, the run's first choice included.
+ */
+export function firedByModule(def: CardDef): boolean {
+  return def.type !== "junk" && def.base.effect.length === 0 && def.mech !== undefined && Object.keys(def.mech).length > 0;
+}
+
+/** The feature that values a card its module fires (`firedByModule`). */
+export const moduleCardKey = (card: string): string => `card.${card}`;
+
+/** The weights a fit pulls toward for this game: the prior's, and 0 for each card its module fires. */
+export function priorWeights(game: Game, prior: RunWeights): RunWeights {
+  const own = Object.values(game.content.cards).filter((d) => firedByModule(d)).map((d) => [moduleCardKey(d.id), 0] as const);
+  return own.length === 0 ? prior : { ...prior, ...Object.fromEntries(own) };
+}
+
 /** A card's features in a deck with these symbol shares: what it does, and its symbols' share of the deck's. */
 export function cardFeatures(game: Game, card: string, upgraded: boolean, rates: PlayRates, shares: Record<Sym, number>): Features {
   const def = game.content.cards[card as keyof typeof game.content.cards];
   if (def === undefined) return { junk: 1 };
   const x = { ...faceFeatures(def, upgraded, rates) };
   if (def.type !== "junk") for (const s of def.symbols) if (s !== "wild") add(x, "symFit", shares[s]);
+  if (firedByModule(def)) x[moduleCardKey(def.id)] = 1;
   return x;
 }
 

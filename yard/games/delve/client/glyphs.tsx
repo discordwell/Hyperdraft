@@ -141,4 +141,6 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   shut: { svg: block(1.8, 1.8, 20.4, 20.4, INK.folkDeep) + line("M6 6L18 18M18 6L6 18", 2.6, INK.paperDim), title: "Shut" },
   // A relic a fight pays: a keystone.
   relic: { svg: inked("M4.8 2.4H19.2L16.8 21.6H7.2Z", INK.bluesilver) + flat(10.8, 6, 2.4, 9.6, INK.gold) + flat(7.2, 3.4, 9.6, 1.4, INK.paper), title: "Relic" },
+  // The act's boss at the foot of its map (A1 r2, 2026-12-12, LN162): a crown cut square, in rose, on a block of stone.
+  boss: { svg: block(3, 15.6, 18, 6.6, INK.stone) + inked("M3.6 14.4V4.8L8.4 9.6L12 2.4L15.6 9.6L20.4 4.8V14.4Z", INK.rose) + flat(10.8, 9.6, 2.4, 2.4, INK.gold), title: "Boss" },
 };

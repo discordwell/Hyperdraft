@@ -1,0 +1,9 @@
+# A3 r1 p0 draft-1 notes
+
+- 13:33 start. Lane: yard-trunk-lanes/gameplay. Scratch: yard-trunk-lanes/delve/scratch/A3/r1/p0/draft-1.
+- (before 13:57) read: worker.md, brief, late-notes (LN1..LN166, 142 rows; LN166 new at 13:33, placed A3), plan.ts, rules.json, kinds.ts, types.ts (CourseOp), core ops.ts/statuses.ts/RelicDef, synthesis 1-4, 7, 8, 12.1, A2 solo.md, the four asks (T5-pool-copies, T5-first-minute, T5-lightroom-want, T5-p34-kind), Belongs-to-one-game list, VOICE.md.
+- Plan of the design: 6 archetypes (cairn, mason, smith, lamplight, lode, + quarry for the DoT, L122); a route each; Temper keeps its block for the fight and lifts edges to its right by rise(k) (LN138/147); cairn road gets a cash-in (Landslide), Capstone, Counting Stones, Lay a Stone, Waymark (LN136); Light the Room reads lights set this fight and lifts hits on lit foes (T5-lightroom-want); starter kinds leave the reward offers (T5-pool-copies); relics as module-read keepsakes (beast pattern, RelicDef.says).
+- Decision: do not run `yard ask --answer` on the four asks from a blind draft; the pool is not built. Say so in report/left.
+- (before 13:57) design settled: 95 offered cards (C44-45/U33/R16) in 7 groups (cairn 11, mason 12, smith 10, lamplight 10, lode 15, quarry 11, neutral 26), 6 starter kinds kept off the offers, 54 keepsakes (C18/U16/R10/boss7/fence3), 7 statuses (Rise, Ravenous kept; Cracks, Undermined, Blinded, Heft, Mortar new). Renamed to avoid collisions: no "Glare" (retired word), no "anvil", no "prospector", no "spoil", status Blinded (not Dazzled, which looks like the card Dazzle).
+- Next: write the report.
+- 13:57 report written: run/results/A3/r1/p0/draft-1.md (95 cards C46/U33/R16, 54 keepsakes, 7 statuses, 15 broken items). Final late-notes read: 142 rows, last LN166, nothing new. Four asks left open on purpose (blind draft builds nothing). No lane file changed.

@@ -98,7 +98,7 @@ import {
 } from "../run/state.ts";
 import { type VerdictFile, advisoryListsOf } from "../run/verdict.ts";
 import { LANES, everyLane, readConfig, readRecord, sha, spares, topOf } from "../run/lanes.ts";
-import { type EndOut, type TrunkIn, changedSince, checkpoint, dropStage, endStage as endInLane, gateInLane, laneStateOf, machineOnly, parkStage, stagePaths, startStage, trunkIntoHeld, whereStage, withStageEnd } from "../run/stage.ts";
+import { type EndOut, type TrunkIn, changedSince, checkpoint, dropStage, endStage as endInLane, gateInLane, laneStateOf, machineOnly, parkStage, stagePaths, startStage, statedOnly, trunkIntoHeld, whereStage, withStageEnd } from "../run/stage.ts";
 import { RECORD_STAGE, recordReferences } from "../run/references.ts";
 import { carryOlderRound } from "../run/carry.ts";
 import { commitRunFolder } from "../run/run-folder.ts";
@@ -311,6 +311,17 @@ const JUDGED_CHECK = "session.judged";
 const JUDGE_HOLD = "the session's judgment of its gate (no check is registered)";
 
 /**
+ * The hold of a stage whose checks passed and whose end asked only for what one line states, changing no file: a
+ * shrink's reason (run/guard.ts STATED_FAULTS). No round is opened: the session writes the line in the lane, and the
+ * next advance reads the stage's end again on the same verdicts. The second game's slice spent round 11's whole
+ * look-fix round on one such shrink, stated in a commit's subject and not as its reason (ask T7-shrink-early).
+ */
+const STATED_HOLD = "a line the session states: its checks passed and its end asks for a reason that changes no file";
+
+/** Where a stated hold keeps the faults it asks the session to state, and the lane's head when it was set. */
+const statedFile = (dir: string, id: StageId, round: number): string => join(dir, "results", id, `r${round}`, "stated.json");
+
+/**
  * A judgment the session withdrew by a regate (`judged/<stage>.r<round>.withdrawn-<n>.json`): kept beside the one that
  * replaces it. The session's own judgment is a reading like any check's, and a reading found wrong is read again.
  */
@@ -442,7 +453,8 @@ class Again extends Tx {
 
 /**
  * Puts a stage back at its last failed gate and gates it again. Throws, changing nothing, when the stage is not at the
- * fix round its last gate opened, that round has launched, the failure opened a round that is not a fix round, or the
+ * fix round its last gate opened, that round has launched, the failure opened a round that is neither a fix round nor
+ * the premise attack that stood in for one, or the
  * lane changed since the round's checkpoint. A second run with the same reason does nothing. Returns a report line.
  */
 async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState, journal: readonly JournalRow[], commit: (t: Tx) => void, r: Regate, lineOf: (check: string) => Line): Promise<string | null> {
@@ -472,7 +484,12 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
     if (st.round !== round + 1 || !(st.status === "pending" || st.status === "ready") || st.run !== null)
       throw new Error(`--regate ${id}: ${id} is ${st.status} at round ${st.round}; a regate reads again the round a failed gate closed (round ${round}), before the fix round it opened is launched`);
     // The rung a failure opened, or the revise that stood in for fresh drafts (run/state.ts `fixLoop`).
-    if (!(L.fix > 0 && (g.fix[L.fix - 1] === st.role || (FRESH_DRAFTS.has(g.fix[L.fix - 1]!) && g.fix.includes(st.role))))) throw new Error(`--regate ${id}: round ${round}'s gate opened a ${st.role} round, not a fix round; only a fix round is given back`);
+    // A premise round stands in for the fix round where the stage is over its plan in agent-hours or past its fix
+    // ladder (state.ts `premiseRound`): the same failed gate opened it, so it is given back the same way (the third
+    // game's slice, 2026-12-12: round 5 failed on one check whose two faults were the measure's own, both mended on
+    // the trunk, and the regate was refused because the round the failure opened was a premise attack).
+    const premise = st.role === "premise" && L.premise;
+    if (!premise && !(L.fix > 0 && (g.fix[L.fix - 1] === st.role || (FRESH_DRAFTS.has(g.fix[L.fix - 1]!) && g.fix.includes(st.role))))) throw new Error(`--regate ${id}: round ${round}'s gate opened a ${st.role} round, not a fix round; only a fix round is given back`);
   }
   if (g.lanes.length > 0) {
     const a = { repo: o.repo, game: o.game, stage: id };
@@ -513,7 +530,13 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
   else {
   const opened = journal.find((x) => x.key === `round|${id}|r${round}`);
   const role = round === 1 || typeof opened?.["role"] !== "string" ? "first" : opened["role"];
-  L.fix -= 1;
+  if (st.role === "premise" && L.premise) {
+    // The premise attack is withdrawn unspent: the stage is as it was at the gate, its cost due again where that
+    // was the cause, so a gate that fails again opens it once more.
+    const cause = journal.find((x) => x.key === `premise|${id}|r${round + 1}`)?.["cause"];
+    L.premise = false;
+    if (typeof cause === "string" && cause.includes("agent-hours")) L.cost = "due";
+  } else L.fix -= 1;
   st.round = round;
   st.role = role;
   st.why = round === 1 || typeof opened?.["why"] !== "string" ? "its first round" : opened["why"];
@@ -1006,7 +1029,7 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
       if (work === "page") {
         const n = stageOf(id).stop!;
         writePage(dir, s, n);
-        const page = (await writeStopPage({ dir, n, state: s, now: o.now, harness: o.harness })).page;
+        const page = (await writeStopPage({ dir, n, state: s, now: o.now, harness: o.harness, repo: o.repo })).page;
         s.stops[`${n}`].page = page;
         st.status = "gating";
         st.started = o.now;
@@ -1086,6 +1109,11 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
     const r = s.stages[g.id]!.revive;
     return r === null ? [] : [{ stage: g.id, run: r.run, line: reviveLine(o.game, g.id, r.run, r.stopped, r.failed) }];
   });
+  for (const g of STAGES) {
+    const st = s.stages[g.id]!;
+    const said = st.status === "gating" && st.hold === STATED_HOLD ? statedLine(dir, o.game, g.id, st.round) : null;
+    if (said !== null) lines.push(said);
+  }
   const judge = STAGES.flatMap((g) => {
     const st = s.stages[g.id]!;
     return st.status === "gating" && st.hold === JUDGE_HOLD ? [{ stage: g.id, round: st.round, gate: g.gate, line: judgeLine(o.game, dir, g.id, st.round) }] : [];
@@ -1181,6 +1209,10 @@ async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState,
   const g = stageOf(id);
   // Waiting for the session's judgment, with still no check registered: nothing to run again, so nothing changes.
   if (st.hold === JUDGE_HOLD && readJudged(dir, id, st.round) === null && ((await briefIndex(o.harness)).checks[id] ?? []).length === 0) return false;
+  if (st.hold === STATED_HOLD) {
+    const read = await statedEnd(o, dir, run, s, t, id, lineOf);
+    if (read !== "gate again") return read;
+  }
   const roundDir = join(dir, "results", id, `r${st.round}`);
   mkdirSync(roundDir, { recursive: true });
   const scrub = scrubber(o);
@@ -1193,7 +1225,18 @@ async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState,
   else {
     const where = laneStateOf(a);
     if (where === "held") {
-      const cp = checkpoint({ ...a, unit: `${id} r${st.round}`, paths: stagePaths(a) });
+      // What the round's seats shrank, with why (a result's `shrinks`): stated in the round's checkpoint, so its end does
+      // not refuse them.
+      const shrinks = st.work.flatMap((_, p) => {
+        try {
+          return parseResult(JSON.parse(readFileSync(resultFile(dir, id, st.round, p), "utf8"))).shrinks;
+        } catch {
+          return [];
+        }
+      });
+      const paths = stagePaths(a);
+      const stated = shrinks.filter((x) => paths.some((q) => x.path === q || x.path.startsWith(`${q}/`))).map((x) => [x.path, x.why] as const);
+      const cp = checkpoint({ ...a, unit: `${id} r${st.round}`, paths, ...(stated.length > 0 ? { shrinks: stated } : {}) });
       // What a regate holds the lane to: its head once the round's work is committed.
       const head = sha(whereStage(a), "HEAD");
       if (head !== null) writeFileSync(checkpointFile(dir, id, st.round), `${JSON.stringify({ commit: head }, null, 2)}\n`);
@@ -1280,10 +1323,71 @@ async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState,
     haltRun(s, t, "machine", id, `Its checks passed and its end was refused by the machine: ${why}. No fix round is opened, since the work was not at fault.`, false, `Once the machine is free, the session reads the gate again: \`${regateLine(o.game, id)}\`.`);
     return true;
   }
+  // Refused only for what the session states in a line, changing no file: no round is opened (STATED_HOLD).
+  if (statedOnly(e)) return holdStated(o, dir, st, t, id, e);
   // The refusal is the stage's last gate: the fix round's brief points at this file.
   file = withStageEnd(file, { ...e, faults: e.faults.map((f) => ({ ...f, path: scrub(f.path), message: scrub(f.message) })) })!;
   writeFileSync(vfile, `${JSON.stringify(file, null, 2)}\n`);
   return afterGate(s, t, input(file, "")).then(() => true);
+}
+
+/** Holds a stage at its gate for faults the session states in a line, and records them with the lane's head. */
+function holdStated(o: AdvanceOptions, dir: string, st: RunState["stages"][string], t: Tx, id: StageId, e: EndOut): boolean {
+  const scrub = scrubber(o);
+  const faults = e.faults.map((f) => ({ code: f.code, path: scrub(f.path), message: scrub(f.message) }));
+  st.hold = STATED_HOLD;
+  writeFileSync(statedFile(dir, id, st.round), `${JSON.stringify({ head: sha(whereStage({ repo: o.repo, game: o.game, stage: id }), "HEAD"), faults }, null, 2)}\n`);
+  t.log("gate", `stated|${id}|r${st.round}|${t.at}`, { stage: id, round: st.round, faults: faults.map((f) => `${f.code} ${f.path}`), then: "no round: the session states each in a line, and the next advance reads the end again" });
+  return true;
+}
+
+/** The line advance prints for a stage held for faults the session states, or null. */
+function statedLine(dir: string, game: string, id: StageId, round: number): string | null {
+  const f = statedFile(dir, id, round);
+  if (!existsSync(f)) return null;
+  const { faults } = JSON.parse(readFileSync(f, "utf8")) as { faults: { code: string; path: string; message: string }[] };
+  return `${id}'s checks passed, and its end asks only for what one line states, so no round is opened: ${faults.map((x) => `${x.path} ${x.message}`).join("; ")}. Run each line in the stage's lane (\`pnpm yard stage where ${id} --game ${game}\`); the next \`pnpm yard advance --game ${game}\` reads its end again.`;
+}
+
+/**
+ * A stage held for faults the session states (STATED_HOLD): while its lane holds nothing new it waits; once its lane
+ * holds only commits that change no file (the stated lines), its end is read again on the round's verdicts, with no
+ * check run and no round spent; a lane changed in its files is gated again whole.
+ */
+async function statedEnd(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState, t: Tx, id: StageId, lineOf: (check: string) => Line): Promise<boolean | "gate again"> {
+  const st = s.stages[id]!;
+  const a = { repo: o.repo, game: o.game, stage: id, now: o.now };
+  const rec = statedFile(dir, id, st.round);
+  const held = existsSync(rec) ? (JSON.parse(readFileSync(rec, "utf8")) as { head: string | null }).head : null;
+  if (held === null || laneStateOf(a) !== "held") {
+    st.hold = null;
+    return "gate again";
+  }
+  if (sha(whereStage(a), "HEAD") === held) return false;
+  if (changedSince(a, held).length > 0) {
+    st.hold = null;
+    t.log("gate", `stated-changed|${id}|r${st.round}|${t.at}`, { stage: id, round: st.round, what: "the lane changed in its files since its end asked for a stated line: the gate is read again whole" });
+    return "gate again";
+  }
+  const vfile = join(dir, "verdicts", `${id}.json`);
+  const file = existsSync(vfile) ? (JSON.parse(readFileSync(vfile, "utf8")) as VerdictFile) : null;
+  const e = await endInLane({ ...a, runs: o.runs });
+  const scrub = scrubber(o);
+  writeFileSync(join(dir, "results", id, `r${st.round}`, "stage-end.log"), `${scrub([...e.lines, ...e.faults.map((f) => `${f.code} ${f.path}: ${f.message}`), `stage end: ${e.state}`].join("\n"))}\n`);
+  t.log("gate", `stated-read|${id}|r${st.round}|${t.at}`, { stage: id, round: st.round, end: e.state, faults: e.faults.map((f) => f.code) });
+  if (statedOnly(e)) return holdStated(o, dir, st, t, id, e);
+  st.hold = null;
+  const results: StageResult[] = st.work.map((_, p) => {
+    try {
+      return parseResult(JSON.parse(readFileSync(resultFile(dir, id, st.round, p), "utf8")));
+    } catch {
+      return parseResult({});
+    }
+  });
+  const ended = e.state === "merged" ? file : withStageEnd(file, { ...e, faults: e.faults.map((f) => ({ ...f, path: scrub(f.path), message: scrub(f.message) })) });
+  if (ended !== file && ended !== null) writeFileSync(vfile, `${JSON.stringify(ended, null, 2)}\n`);
+  await afterGate(s, t, { run, id, gateWordsRun: 0, file: ended, gateError: null, results, asks: openAsks(dir, id, stageOf(id).lanes), filed: readAsks(dir).map((x) => ({ id: x.id, status: x.status })), notes: readLateNotes(dir).map((n) => n.id), lineOf, flatGame: async () => null, evidence: relative(dir, vfile), commit: e.merged ?? "" });
+  return true;
 }
 
 /**

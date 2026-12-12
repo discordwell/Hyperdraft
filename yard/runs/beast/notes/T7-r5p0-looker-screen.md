@@ -1,0 +1,22 @@
+# T7 r5 p0 looker-screen notes
+
+- 07:05Z Started. Late notes read: 54 rows, LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161.
+- Lane yard-trunk-lanes/graphics at fe52350b7 (r4 records; trunk merged at 4a13432c). Build to play: lane dist/beast, build.json commit 4a13432c, index.html sha 741ad025f654. Copied to scratch build/beast.
+- Scratch: yard-trunk-lanes/beast/scratch/T7/r5/p0/looker-screen. Tools copied from r4 looker-screen (driver.mjs on port 4912, server on 4911).
+- r4 gate after merge: blocks on screen.clipping ("A Week Goes By" 0.58px), screen.tip-every-control (NEW RUN + 149), screen.words-at-rest-fight (33 > 30).
+- 07:45Z Run 1 (Regular, 1024x768, no hooks, recorded): title, new run, intro x3, fight 1 (burst on purpose turn 1, burst calmed moth to 4/8 = half; Duck calm preview works; caged 3 on turn 4), Nan scene, map plotted 3A-4A-5A, 2A, Ruth scene, 3A, Shop (one way on: straight in), 5A, lockers scene, 6A (dare won), 7A Hard (rats), trophy offer. Late notes re-read: unchanged (54 rows).
+- Findings so far:
+  - F-stuck: entering a fight from the map lays the hand under the pointer; the card under the clicked stop stays raised with forecast + its tooltip after the pointer leaves (2A: Steel Bars; 3A: Surprise!). r4 finding 3 not mended for the fight's first deal. Shots 24b, 24c, 32-3a.
+  - F-newrun-tips: new-run page REGULAR/HARD/BACK/START carry no tooltip; gate does not record this page (gate lists title/aim/endings only).
+  - F-room-tip: map room tips run the scene name into the sentence: "Win a card. The Night Shift's Lockers Click to plot..." and "Win a card. Cell Nine Click to plot..."; open rooms' tips don't say a click goes there.
+  - F-held-narrow: a held Rat Swarm draws the pen's bars over a third of its figure, with a stray pink check at the frame's corner, at all five sizes (56z, 57-held-sheet).
+  - F-unseen-colon: gate's screen.clipping "words cut inside" on trophy/stores offers = shell Offer.tsx UNSEEN ": " (1x1, overflow hidden, nowrap) from T7-offer-words fix e64d1ab42. Harness conflict: ask for fixer to file.
+  - F-shop-takeout-jump: after take-out, the deck row and take-out row vanish; LEAVE jumps 370px up (718 -> 348). Buy: rows shift 5px.
+  - F-hidden-plus: hits strip "0 +?" while the hidden-intent chair is forecast to run into the pen and the room to clear (44-5a-set).
+  - F-week-chip: compact hand face of A Week Goes By shows bars 2 + block 4 chips, no days glyph; Head Count shows no chip.
+  - small: trophy mark on hard rooms reads as an hourglass at 1024 (21z-hard).
+- Verified r4 mends: plotted course kept after fights (31-map-row3, 52); Duck preview (12); burst forecast words (08); shop shelf stands still on take-out; END TURN names the dare win.
+- 08:20Z Run 1 finished: won ending "LOCKED UP: 26, IN 14 CELLS" (matches my count). Run 2 Hard seed 3919102971 at 1280x720: fight 1, the Tenant replayed with the owner's first turn (burst; moth calmed to 4/8; turn 2 caged with Duck), then a loss on purpose (lost ending 4 in 4, correct). Run 3 Regular at 1728x923: fight 1, drawers, Undo.
+- More findings: Loud chip missing on You Haven't Heard the Prize! (every page) and on every Read-page card at 1024; stuck tooltip "PLAY LEAN ON IT" after Head Count's draw (boss); burst press plate reads 7/8 +3 for 2.2 s; Names on leaves hand chips unnamed; boss turns 2-5 no choice, cost 13 health.
+- Replay: 3 runs, 224 decisions, 0 refused. No page errors. Browser and server closed. Late notes re-read: 54 rows, unchanged.
+- 08:30Z Report written: run/results/T7/r5/p0/looker-screen.md (15 findings). Final late-notes read: 54 rows, LN6..LN161, unchanged.

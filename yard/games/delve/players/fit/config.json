@@ -1,0 +1,1 @@
+{"game":"delve","spec":{"bot":"t2","policy":"prior"},"overrides":{"tuning":[],"content":[]},"difficulty":"hard","pool":"dev","from":5000,"runs":"40,20","censusRuns":40,"params":{"samples":3,"race":{"cap":8,"z":1,"floor":12},"death":100,"rollout":{"chanceSamples":1},"fullTiers":["elite"],"fenceBuys":4,"explore":0.15,"bench":false}}

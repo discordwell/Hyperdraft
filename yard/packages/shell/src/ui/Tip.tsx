@@ -5,7 +5,9 @@
 // once on keyboard focus, and on a 400 ms long-press with a finger or a pen,
 // which pins it until the next tap anywhere; so a player who cannot hover can
 // still read every word a glyph stands for. A page that changes under a mouse
-// that has not moved opens none. `TipLayer` draws the open one beside its anchor.
+// that has not moved opens none. A press closes what is open and what waits,
+// until the mouse moves again, and none opens while a replay plays (`quiet`).
+// `TipLayer` draws the open one beside its anchor.
 
 import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -31,7 +33,8 @@ function checkWords(w: TipWords): void {
   if (/\bkeys? [A-Z0-9]\b/.test(text)) throw new Error(`a tooltip names a key in its words: "${text}"`);
 }
 
-type Open = { readonly id: number; readonly words: TipWords; readonly el: HTMLElement; readonly pinned: boolean };
+/** `from`: the element the mouse was over when a hover opened it (the anchor itself, or a figure whose tooltip stands by its plate). */
+type Open = { readonly id: number; readonly words: TipWords; readonly el: HTMLElement; readonly pinned: boolean; readonly from?: HTMLElement };
 
 /** An anchor under the mouse: the element that took the pointer, its words now, and the element its tooltip stands by. */
 export type Hover = { readonly id: number; readonly el: HTMLElement; readonly words: () => TipWords; readonly anchor: () => HTMLElement; readonly reduced: boolean };
@@ -61,11 +64,13 @@ class Tips {
   private waiting: number | null = null;
   /** Where the mouse last was, in client px: a move to the same spot is the page's, not the player's. */
   private last: { readonly x: number; readonly y: number } | null = null;
+  /** A replay plays: nothing opens, and what was open closed as it began. */
+  private hushed = false;
   constructor() {
     if (typeof window === "undefined") return;
     // Capture, on the window: the mouse's boundary events for a move (the anchors' enters) come before its move.
     window.addEventListener("pointermove", (e) => this.moved(e), { capture: true, passive: true });
-    window.addEventListener("pointerdown", (e) => this.pressedAt(e), { capture: true, passive: true });
+    window.addEventListener("pointerdown", (e) => this.pressed(e), { capture: true, passive: true });
   }
   readonly subscribe = (l: () => void): (() => void) => {
     this.listeners.add(l);
@@ -75,11 +80,11 @@ class Tips {
   id(): number {
     return this.nextId++;
   }
-  show(id: number, words: TipWords, el: HTMLElement, pinned: boolean): void {
-    if (pinned && this.pressTaken) return;
+  show(id: number, words: TipWords, el: HTMLElement, pinned: boolean, from?: HTMLElement): void {
+    if ((pinned && this.pressTaken) || this.hushed) return;
     this.clearPin();
     if (this.open?.id !== id) looked(tipLook(words.title));
-    this.open = { id, words, el, pinned };
+    this.open = { id, words, el, pinned, ...(from === undefined ? {} : { from }) };
     if (pinned && typeof document !== "undefined") {
       // The next tap anywhere closes a pinned tip; the tap that opened it has already ended.
       const close = () => this.hide(id);
@@ -126,12 +131,38 @@ class Tips {
     if (e.pointerType !== "mouse") return;
     if (this.last !== null && this.last.x === e.clientX && this.last.y === e.clientY) return;
     this.last = { x: e.clientX, y: e.clientY };
+    this.dropOrphan();
     const h = this.waiting === null ? undefined : this.hovered.find((x) => x.id === this.waiting && x.el.isConnected);
     this.waiting = null;
     if (h !== undefined) this.arm(h);
   }
-  private pressedAt(e: PointerAt): void {
-    if (e.pointerType === "mouse") this.last = { x: e.clientX, y: e.clientY };
+  /**
+   * A press: a mouse's closes what is open and what waits to open, until the mouse moves again. Regression (ask
+   * T7-tip-press, the second game's slice, 2026-12-11): Work's tooltip stayed open through the whole replay of a Work
+   * pressed with a still mouse, over the foes' statuses and the forecast, after 56 of 66 Works at 1024 by 768.
+   */
+  pressed(e: PointerAt): void {
+    if (e.pointerType !== "mouse") return;
+    this.last = { x: e.clientX, y: e.clientY };
+    this.disarm();
+    if (this.open !== null && !this.open.pinned) this.clear();
+    this.waiting = this.innermost()?.id ?? null;
+  }
+  /**
+   * While a replay plays (`on`), nothing opens and what is open closes; after it, the anchor under the mouse opens on the
+   * mouse's next move, as after a press. Regression (ask T7-tip-press): a tooltip opened by a still hover during a Work's
+   * replay, and the run log read it as a look before the next action.
+   */
+  quiet(on: boolean): void {
+    if (on === this.hushed) return;
+    this.hushed = on;
+    this.disarm();
+    if (on) this.clear();
+    this.waiting = on || this.open !== null ? null : (this.innermost()?.id ?? null);
+  }
+  /** The innermost anchor the mouse is over, still on the page. */
+  private innermost(): Hover | undefined {
+    return this.hovered.filter((x) => x.el.isConnected).at(-1);
   }
   /**
    * The mouse left an anchor: its tooltip closes, and where the mouse is still over an outer anchor and nothing is
@@ -148,12 +179,33 @@ class Tips {
   }
   private arm(h: Hover): void {
     this.disarm();
-    if (h.reduced) this.show(h.id, h.words(), h.anchor(), false);
+    if (this.hushed) return;
+    if (h.reduced) this.show(h.id, h.words(), h.anchor(), false, h.el);
     else
       this.hoverTimer = setTimeout(() => {
         this.hoverTimer = null;
-        this.show(h.id, h.words(), h.anchor(), false);
+        // The page took the element away while its tooltip waited: it opens none.
+        if (h.el.isConnected) this.show(h.id, h.words(), h.anchor(), false, h.el);
       }, TIP_HOVER_MS);
+  }
+  /**
+   * The open tooltip's anchor, or the element the mouse was over when it opened, has left the page: the tooltip closes.
+   * Read on each move of the mouse. Regression (ask beast T7-tip-orphan, 2026-12-12): a hand card's control changed from
+   * a play to an aim as the hand was dealt, under a still pointer; the element that had taken the pointer was gone, no
+   * leave came for it, and "PLAY SURPRISE!" stayed open over the stage through two moves of the mouse.
+   */
+  private dropOrphan(): void {
+    const o = this.open;
+    if (o !== null && (!o.el.isConnected || (o.from !== undefined && !o.from.isConnected))) this.clear();
+  }
+  /**
+   * An anchor has left the page for good (its component unmounted): it is under the mouse no longer, waits no longer,
+   * and its tooltip closes, pinned or not.
+   */
+  gone(id: number): void {
+    this.hovered = this.hovered.filter((x) => x.id !== id);
+    if (this.waiting === id) this.waiting = null;
+    if (this.open?.id === id) this.clear();
   }
   private disarm(): void {
     if (this.hoverTimer !== null) clearTimeout(this.hoverTimer);
@@ -196,6 +248,8 @@ export const tips = new Tips();
 export type TipProps = {
   readonly tabIndex: number;
   readonly "data-tip": string;
+  /** Its line, for the walker and the tests: what the tooltip says under its title. */
+  readonly "data-tip-line": string;
   readonly "aria-describedby"?: string;
   readonly onPointerEnter: (e: PointerEvent<HTMLElement>) => void;
   readonly onPointerLeave: (e: PointerEvent<HTMLElement>) => void;
@@ -212,9 +266,10 @@ export type TipProps = {
 /**
  * The handlers for one tooltip's anchor. `reduced` opens a hover at once (ui-v2 section 9: reduced motion shows
  * tooltips at once). `focusable` false leaves the element out of Tab's way (a part inside a button that already is).
+ * `focusOpens` false opens none on focus: a control the page itself focuses as it is drawn.
  * `anchor` stands the tooltip by another element: an enemy's figure tips by its plate, as the plate does.
  */
-export function useTip(words: TipWords, opts: { readonly reduced?: boolean; readonly focusable?: boolean; readonly anchor?: () => HTMLElement | null } = {}): TipProps {
+export function useTip(words: TipWords, opts: { readonly reduced?: boolean; readonly focusable?: boolean; readonly focusOpens?: boolean; readonly anchor?: () => HTMLElement | null } = {}): TipProps {
   checkWords(words);
   const id = useRef(0);
   if (id.current === 0) id.current = tips.id();
@@ -226,8 +281,10 @@ export function useTip(words: TipWords, opts: { readonly reduced?: boolean; read
   // An open tooltip says what its anchor says now: a staged card moves the heart tag, a cue flips an intent.
   useLayoutEffect(() => {
     const o = tips.get();
-    if (o?.id === id.current && (o.words.title !== words.title || o.words.line !== words.line || o.words.math !== words.math || o.words.extra?.key !== words.extra?.key)) tips.show(o.id, words, o.el, o.pinned);
+    if (o?.id === id.current && (o.words.title !== words.title || o.words.line !== words.line || o.words.math !== words.math || o.words.extra?.key !== words.extra?.key)) tips.show(o.id, words, o.el, o.pinned, o.from);
   });
+  // Its anchor leaves the page: so does its tooltip (ask beast T7-tip-orphan).
+  useEffect(() => () => tips.gone(id.current), []);
   const stop = () => {
     if (timer.current !== null) clearTimeout(timer.current);
     timer.current = null;
@@ -235,6 +292,7 @@ export function useTip(words: TipWords, opts: { readonly reduced?: boolean; read
   return {
     tabIndex: opts.focusable === false ? -1 : 0,
     "data-tip": words.title,
+    "data-tip-line": words.line,
     ...(open?.id === id.current ? { "aria-describedby": TIP_ID } : {}),
     onPointerEnter: (e) => {
       if (e.pointerType !== "mouse") return;
@@ -267,7 +325,7 @@ export function useTip(words: TipWords, opts: { readonly reduced?: boolean; read
     onPointerCancel: () => stop(),
     onFocus: (e) => {
       // Focus from the keyboard opens it at once; a click's focus leaves it to the pointer.
-      if (e.currentTarget.matches(":focus-visible")) tips.show(id.current, wordsRef.current, e.currentTarget, false);
+      if (opts.focusOpens !== false && e.currentTarget.matches(":focus-visible")) tips.show(id.current, wordsRef.current, e.currentTarget, false);
     },
     onBlur: () => {
       if (tips.get()?.pinned !== true) tips.hide(id.current);

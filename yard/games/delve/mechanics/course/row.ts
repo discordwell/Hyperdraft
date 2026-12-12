@@ -37,9 +37,16 @@ export type RowWords = {
   readonly name: (uid: number) => string;
   /** Why a card in the hand is never laid ("Rubble is never laid"), or null for a card the view's hand holds or none. */
   readonly never: (uid: number) => string | null;
-  /** What keeps a block from the card `uid`: what stands there, or the frost. */
-  readonly holds: (block: number, uid: number) => string;
+  /**
+   * What keeps a block from the card `uid`: what stands there, or the frost. `fits` holds every place the card fits now
+   * beside the rest of the row, its first and last block from 0, so the words send it only where it fits (ask
+   * T7-refusal-fit: a Mattock two blocks wide was told to go to the one free block).
+   */
+  readonly holds: (block: number, uid: number, fits: readonly Span[]) => string;
 };
+
+/** Blocks from `from` to `to`, from 0. */
+export type Span = { readonly from: number; readonly to: number };
 
 const PLAIN: RowWords = { name: (uid) => `card #${uid}`, never: () => null, holds: (b) => `block ${b + 1} is not free` };
 
@@ -72,7 +79,11 @@ export function rowProblem(v: RowView, row: readonly Laid[], w: RowWords = PLAIN
     if (end >= v.len) return card.width === 1 ? `the course has ${blocks(v.len)}, so there is no block ${l.at + 1} for ${w.name(l.uid)}` : `${w.name(l.uid)} is ${card.width} blocks wide, so from block ${l.at + 1} it runs past the course's ${blocks(v.len)}`;
     // T5 r9 looker-screen V7: a card aimed at a block that holds something says so alone; its width is said only when a
     // block past its first is held.
-    for (let b = l.at; b <= end; b++) if (!v.free[b]) return b === l.at ? w.holds(b, l.uid) : `${w.name(l.uid)} is ${card.width} blocks wide, and ${w.holds(b, l.uid)}`;
+    for (let b = l.at; b <= end; b++) {
+      if (v.free[b]) continue;
+      const held = w.holds(b, l.uid, fitsBeside(v, row, card));
+      return b === l.at ? held : `${w.name(l.uid)} is ${card.width} blocks wide, and ${held}`;
+    }
     after = end + 1;
     prev = l;
   }
@@ -84,6 +95,25 @@ function fits(v: RowView, card: HandCard, at: number): boolean {
   if (at + card.width > v.len) return false;
   for (let b = at; b < at + card.width; b++) if (!v.free[b]) return false;
   return true;
+}
+
+/** Every place `card` fits now: touching free blocks inside the course that no other card of the row takes. */
+export function fitsBeside(v: RowView, row: readonly Laid[], card: HandCard): Span[] {
+  const taken = new Set<number>();
+  for (const o of row) {
+    if (o.uid === card.uid) continue;
+    const width = v.hand.find((h) => h.uid === o.uid)?.width ?? 1;
+    for (let b = o.at; b < o.at + width; b++) taken.add(b);
+  }
+  const out: Span[] = [];
+  for (let at = 0; at < v.len; at++) {
+    const to = at + card.width - 1;
+    if (!fits(v, card, at)) continue;
+    let clear = true;
+    for (let b = at; b <= to; b++) if (taken.has(b)) clear = false;
+    if (clear) out.push({ from: at, to });
+  }
+  return out;
 }
 
 /**
@@ -147,22 +177,24 @@ export function grownInto(v: RowView, row: readonly Laid[]): Laid[][] {
 }
 
 /**
- * The rows that lay a card that changes the cards to its right before one it changes (`lifts(a, b)`: `a` laid left of
- * `b` changes `b` this Work): the row with the two swapped, where they are of one width, so each keeps the other's
- * blocks and the row stays legal. The turn search grows by these as well as by `grownInto`. T5 r9 looker-rules R1
- * (LN89, LN90): growth by insertion never moves a card already laid, so a Raise the Fold laid first on block 2 kept its
- * block and the wall went into block 1, to its left: in 100 mason runs a row like "wall, Fold, Brace, Mattock" was laid
- * where "Fold, wall, Brace, Mattock" hit 5 to 24 harder for nothing, in 93 Works, a play a person sees at once.
+ * The rows that swap two cards of the row of one width and of different kinds or tiers, so each keeps the other's
+ * blocks and the row stays legal. The turn search grows by these as well as by `grownInto`, which never moves a card
+ * already laid. T5 r9 looker-rules R1 (LN89, LN90): a Raise the Fold laid first on block 2 kept its block and the wall
+ * went into block 1, to its left: in 100 mason runs "wall, Fold, Brace, Mattock" was laid where "Fold, wall, Brace,
+ * Mattock" hit 5 to 24 harder, in 93 Works, a play a person sees at once; the swap then moved only a card that lifts
+ * the cards to its right before one it lifts. 2026-12-12, A2 (LN90): any two are swapped, so a card that lifts what
+ * follows can also be moved past one to lift the next: the job's pilot laid "Chisel, wall, Brace, Brace" where "wall,
+ * Chisel, Brace, Brace" was better on every sample and at its own leaf (3 Works in 100 runs of the meadow).
  */
-export function liftedFirst(v: RowView, row: readonly Laid[], lifts: (a: number, b: number) => boolean): Laid[][] {
+export function swapped(v: RowView, row: readonly Laid[]): Laid[][] {
   if (rowProblem(v, row) !== null) return [];
-  const width = (uid: number) => v.hand.find((h) => h.uid === uid)!.width;
+  const card = (uid: number) => v.hand.find((h) => h.uid === uid)!;
   const out: Laid[][] = [];
   for (let j = 1; j < row.length; j++)
     for (let i = 0; i < j; i++) {
-      const [a, b] = [row[i]!, row[j]!];
-      if (width(a.uid) !== width(b.uid) || !lifts(b.uid, a.uid) || lifts(a.uid, b.uid)) continue;
-      out.push(row.map((l) => (l === a ? { uid: b.uid, at: a.at } : l === b ? { uid: a.uid, at: b.at } : l)));
+      const [a, b] = [card(row[i]!.uid), card(row[j]!.uid)];
+      if (a.width !== b.width || (a.card === b.card && a.tier === b.tier)) continue;
+      out.push(row.map((l, q) => (q === i ? { uid: b.uid, at: l.at } : q === j ? { uid: a.uid, at: l.at } : l)));
     }
   return out;
 }

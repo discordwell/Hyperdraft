@@ -537,7 +537,7 @@ export function dropClosedLeads(sim: Sim): void {
 }
 
 /** Rule 119: removes the lead (the other route closes) and starts the route's case, soured if the lead is. */
-export function followLead(sim: Sim, lead: LeadId, route: 0 | 1 | null): void {
+export function followLead(sim: Sim, lead: LeadId, route: 0 | 1 | null, straightOn?: 120 | 132 | "one"): void {
   const { game, state } = sim;
   const run = state.run;
   const open = run.leads.find((l) => l.lead === lead);
@@ -545,7 +545,7 @@ export function followLead(sim: Sim, lead: LeadId, route: 0 | 1 | null): void {
   const target = routeCase(leadDef(game.content, lead), route);
   run.leads.splice(run.leads.indexOf(open), 1);
   run.actLog.followed += 1;
-  sim.log.emit({ e: "leadGone", lead, title: leadDef(game.content, lead).title, why: "followed" });
+  sim.log.emit({ e: "leadGone", lead, title: leadDef(game.content, lead).title, why: "followed", ...(straightOn === undefined ? {} : { straightOn }) });
   playCase(sim, target, open.soured);
 }
 
@@ -658,10 +658,13 @@ function takeText(slots: readonly OfferSlot[]): string {
   return `a card of ${slots.length}: ${list}`;
 }
 
-/** rewardOf in words ("30 gold, a relic and a card of 5: a power, a rare and 3 at elite odds"). */
-export function rewardText(game: Game, run: RunState, kase: Pick<CaseDef, "tier" | "onClose">, soured: boolean): string {
+/**
+ * rewardOf in words ("30 gold, a relic and a card of 5: a power, a rare and 3 at elite odds"), with `more` (what the
+ * game's modules pay in their own words, run/map.ts `modulePays`) after the card and before a take.
+ */
+export function rewardText(game: Game, run: RunState, kase: Pick<CaseDef, "tier" | "onClose">, soured: boolean, more: readonly string[] = []): string {
   const pay = rewardOf(game, run, kase, soured);
-  const parts = [`${pay.gold} gold`, ...(pay.relic ? ["a relic"] : []), ...(pay.card ? ["a card"] : []), ...pay.takes.map((t) => takeText(t.slots))];
+  const parts = [`${pay.gold} gold`, ...(pay.relic ? ["a relic"] : []), ...(pay.card ? ["a card"] : []), ...more, ...pay.takes.map((t) => takeText(t.slots))];
   return parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]!}`;
 }
 

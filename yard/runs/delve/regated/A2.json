@@ -1,0 +1,8 @@
+[
+  {
+    "round": 1,
+    "why": "The stage's end failed on one harness test, harness/brief/test/runner.test.ts, which timed out at 120 s in the loop and again alone on a machine at a load of 30; it passes alone in the lane in 51 s (5 of 5). No check of the game failed. The loop's run alone now gets four times the timeout (5c4254040).",
+    "at": "2026-12-12T13:27:33.850Z",
+    "trunk": "5c425404056ce122d31b44758f23ddc4915e1602"
+  }
+]

@@ -37,6 +37,7 @@ import { workPressed } from "../course.tsx";
 import type { Waiting } from "../table.tsx";
 import { views } from "../views.tsx";
 import { glyphs as glyphTable } from "../glyphs.tsx";
+import { firstFight as startFight, intoFirstFight } from "./first-fight.tsx";
 
 const inside = (r: Rect, w: number, h: number): boolean => r.x >= 0 && r.y >= 0 && r.x + r.w <= w && r.y + r.h <= h;
 const meet = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -102,7 +103,7 @@ describe("the fight's layout", () => {
   // T7 r1 p1 fixer, 2026-12-09 (looker-first-timer F7): a foe was sized to its share of the foes standing, so on Hard
   // the third wolf of Wolves at the Fold came in alone at twice the size of the two it replaced.
   it("keeps a foe's size when the others fall", () => {
-    const s = engine.newRun({ seed: 1, difficulty: "hard", variant: null }, engine.profiles.fresh);
+    const s = startFight(1, "hard");
     if (s.inner.screen.screen !== "encounter") throw new Error("the run does not open on a fight");
     const enc = s.inner.screen.enc;
     const alone: typeof s = { ...s, inner: { ...s.inner, screen: { ...s.inner.screen, enc: { ...enc, enemies: enc.enemies.slice(-1) } } } };
@@ -129,7 +130,8 @@ describe("the fight's layout", () => {
  * first cards made `kinds`, each keeping its uid (LN109's starter holds no Cairn, Read the Grain or Swing Through).
  */
 function firstFight(s = 1, kinds: readonly KindKey[] = []): { readonly state: GameState; readonly obs: ReturnType<typeof observe> } {
-  let state = newRun(game, { seed: seed(s), difficulty: "regular", profile: NEW_PROFILE });
+  // The run's first choice left (LN122): its first fight is the cold open.
+  let state = intoFirstFight(game, newRun(game, { seed: seed(s), difficulty: "regular", profile: NEW_PROFILE }));
   if (state.screen.screen !== "encounter") throw new Error("the run does not open on a fight");
   const hand = state.screen.enc.piles.hand;
   kinds.forEach((k, i) => {
@@ -444,7 +446,7 @@ describe("the row during a Work's replay", () => {
   it("draws no laid card on its block once the Work's turn has ended", () => {
     let drawnAgain = 0;
     for (const s of [1, 2, 3, 4, 5, 6, 7, 8]) {
-      let st = engine.newRun({ seed: s, difficulty: "regular", variant: null }, engine.profiles.fresh);
+      let st = startFight(s, "regular");
       for (let n = 0; n < 3; n++) {
         const lay = engine.observe(st).legal.find((l) => l.action.t === "lay");
         const r = lay === undefined ? null : engine.step(st, lay.key);
@@ -476,7 +478,7 @@ describe("a fight's start", () => {
   // brought in, so the first wolf stood alone at the middle and slid aside when the second came in, while its plate
   // already stood at its last place.
   it("keeps each foe's place while the others walk in", () => {
-    const st = engine.newRun({ seed: 1, difficulty: "regular", variant: null }, engine.profiles.fresh);
+    const st = startFight(1, "regular");
     const obs = engine.observe(st);
     const full = engine.present(st);
     const enc = full.inner.encounter!;
@@ -566,7 +568,7 @@ describe("what waits past the light", () => {
   // T7 r3 fixer, 2026-12-09 (looker-first-timer F6): Wolves at the Fold's wave came in at the first Work's end with
   // nothing on the screen to say so, beside a wolf the dig had told.
   it("holds the foes of a wave the fight's tell says come in at this turn's end", () => {
-    let s = engine.newRun({ seed: 1000290, difficulty: "regular", variant: null }, engine.profiles.fresh);
+    let s = startFight(1000290, "regular");
     for (let i = 0; i < 3 && engine.observe(s).inner.screen.view === "encounter"; i++) {
       const o = engine.observe(s);
       const tell = o.inner.screen.view === "encounter" ? o.inner.screen.scene.tell : null;
@@ -739,7 +741,7 @@ describe("a foe's marks, intent and statuses", () => {
   });
 
   it("puts Wren's statuses under her and a foe's under it, as the replay has folded them (M27, M28)", () => {
-    const st = engine.newRun({ seed: 1, difficulty: "regular", variant: null }, engine.profiles.fresh);
+    const st = startFight(1, "regular");
     const o = engine.observe(st);
     const e = (o.inner.screen.view === "encounter" ? o.inner.screen.enemies : [])[0]!;
     expect(heroPlate(70, 70, { rise: 1 } as unknown as Statuses).statuses.map((c) => [c.glyph, c.n])).toEqual([["rise", 1]]);
@@ -747,7 +749,7 @@ describe("a foe's marks, intent and statuses", () => {
   });
 
   it("draws a foe that stands unlit on the Fell in the dark, and the front one lit (M30)", () => {
-    const st = engine.newRun({ seed: 1, difficulty: "regular", variant: null }, engine.profiles.fresh);
+    const st = startFight(1, "regular");
     const o = engine.observe(st);
     const course = o.turn!.course;
     expect(course.place).toBe("fell");
@@ -957,7 +959,7 @@ describe("a drop and a key", () => {
   });
 
   it("works the row on W while Work is legal, and only then (M32)", () => {
-    const st = engine.newRun({ seed: 1, difficulty: "regular", variant: null }, engine.profiles.fresh);
+    const st = startFight(1, "regular");
     const o = engine.observe(st);
     const m = { obs: o, shown: o, view: engine.present(st), legal: o.legal, aim: null, dug: [], shell: {} } as unknown as Model;
     const sent: unknown[] = [];

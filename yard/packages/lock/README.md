@@ -40,10 +40,22 @@ l.release();    // in a finally
 await withSlots(7, ({ slots, env }) => run("vitest", [`--maxWorkers=${slots}`], { env: { ...process.env, ...env } }));
 ```
 
-`node packages/lock/bin/lock.ts` prints the folder: the slots, each holder, what it holds and its share.
+A browser job (a graphics loop, a gate's records, a screens tool) holds one of the machine's browser slots
+(`slots.browsers`, one; `YARD_BROWSER_SLOTS` raises it for a test) while it runs, in a folder of its own beside the
+workers' (`<folder>/browsers`), with the same dead-holder rules. What it starts is covered by it:
+
+```ts
+import { withBrowser } from "../../lock/src/index.ts";
+
+await withBrowser("pnpm gfx --game delve", (env) => run(cmd, { env: { ...process.env, ...env } }));
+```
+
+`node packages/lock/bin/lock.ts` prints the folder: the slots, each holder, what it holds and its share; then the
+browser slots and who holds them.
 
 ## Tests
 
+- `test/browsers.test.ts`: the browser slots (`withBrowser`, `slots.browsers`): one job at a time, a covered step, a dead holder.
 - `test/shares.test.ts`, `test/lock.test.ts`, `test/pools.test.ts`: the fast tests, in a folder of their own with 2
   or 3 slots. They cover the split, killed and stale holders, the mutex, shares and shedding, the order of waiters,
   `withSlots` and covered processes, and the real sim and lab pools.

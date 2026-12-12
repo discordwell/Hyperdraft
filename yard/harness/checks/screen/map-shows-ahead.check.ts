@@ -23,22 +23,64 @@
 //   (`MapStopFacts.waits`, `data-stop-mark="waits"` with the count). Read against the game's content as well as the
 //   page's own word: a stop walked past whose case leaves a flag a fight reads is marked, whatever the client declares.
 //
-// A page that draws a map's stops and declares no map fails: its map cannot be read. A game whose run pages declare no
-// map and draw none has no such map, and the rule asks nothing of it. The shell's map (packages/shell/src/ui/RunMap.tsx)
-// draws a declared map whole, with these attributes, so a game that draws its map with it holds the rule by default.
+// A page that draws a map's stops and declares no map fails: its map cannot be read. The shell's map
+// (packages/shell/src/ui/RunMap.tsx) draws a declared map whole, with these attributes, so a game that draws its map
+// with it holds the rule by default.
+//
+// **A run on the lead board** (no map; ask delve T7-map-gate-zero: its gate read "examined 0" and passed while three
+// lookers found the run page showed only the next row) is planned by its days, so what is ahead is the board's own map
+// (core observe.ts `AheadView`, the board's `ahead`): the act's last day and its boss, and each day to come whose fight
+// the rules fix (the late case, the day the midpoint must be followed by, on Hard the first harder fight's). A run page
+// that offers two ways on or more declares it (`GamePageFacts.ahead`, the observation's `ahead` handed over as the map
+// is) and draws each of those fights by name, seen, in its words, a label or a tooltip's title. What each lead leads to
+// is its own way's (`screen.harder-way`). A game that travels, on a map or by its board, whose recorded pages offer no
+// choice of ways at all has not shown the rule, and fails: "examined 0" is never a pass on a game that travels.
 
-import type { MapFacts } from "../../../packages/shell/src/page.ts";
+import type { AheadFacts, MapFacts } from "../../../packages/shell/src/page.ts";
 import { UNKNOWN_KIND } from "../../../packages/shell/src/page.ts";
 import type { CaseDef, Game } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, caseSlots } from "../../../packages/core/src/index.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
-import type { FrameFactsV2, Page } from "./facts.ts";
+import type { FrameFacts, FrameFactsV2, Page } from "./facts.ts";
 import { gateVerdict, noFacts, openFacts, pageFault } from "./facts.ts";
 import { isV2 } from "./screen.ts";
 
 const ROW = "LN22";
 
 type Part = NonNullable<FrameFactsV2["map"]>["stops"][number];
+
+/** What a lead board's run page declares of the act ahead (`GamePageFacts.ahead`, page.ts `AheadFacts`). */
+export type { AheadFacts };
+
+/** The ways on a page offers, by its legal keys: a lead's route, a walk into a street case, a stop of a map. */
+const waysOffered = (f: FrameFacts): number => ((f as { readonly legal?: readonly string[] | null }).legal ?? []).filter((k) => k.startsWith("follow:") || k === "walkBeat" || k.startsWith("travel:")).length;
+
+/** A run page of the lead board: a shell page of kind run with no map, or the first game's own board (its facts' engine view). */
+const leadBoard = (f: FrameFacts): boolean =>
+  isV2(f) ? f.page.kind === "run" && f.game?.map === undefined : (f as { readonly engine?: { readonly view?: string } }).engine?.view === "board";
+
+/** Every word the page draws where a player reads it: text runs inside the window, and each control's words, label and tooltip. */
+function seenWords(f: FrameFactsV2): Set<string> {
+  const runs = f.text.filter((t) => t.clip === "none").map((t) => t.text);
+  const controls = f.controls.map((c) => [c.text, c.aria ?? "", c.attrs["tip"] ?? ""].join(" "));
+  return new Set([...runs, ...controls].flatMap(wordsOf));
+}
+
+/** What a lead board's run page fails of the rule: its ways without what lies ahead, or what is ahead unshown. */
+export function aheadFaults(page: Page): Fault[] {
+  const f = page.facts;
+  if (!leadBoard(f) || waysOffered(f) < 2) return [];
+  // The first game's own client declares nothing of the game's: what it draws cannot be held to the board's view.
+  const ahead = isV2(f) ? f.game?.ahead : undefined;
+  if (ahead === undefined)
+    return [pageFault("screen.ahead-undeclared", page, `the run page offers ${waysOffered(f)} ways on and declares neither the act's map nor what lies ahead on its board, so no route through the act can be planned`, ROW, AHEAD_FIX)];
+  const seen = seenWords(f as FrameFactsV2);
+  return ahead.days
+    .filter((d) => !wordsOf(d.name).every((w) => seen.has(w)))
+    .map((d) => pageFault("screen.ahead-unshown", page, `${d.name}, the act's ${d.kind === "boss" ? "boss" : d.kind === "late" ? "late fight" : d.kind === "harder" ? "harder fight that must be fought" : "midpoint that must be followed"} on day ${d.day}, is ahead and the run page does not show it by name`, ROW, AHEAD_FIX));
+}
+
+const AHEAD_FIX = "show the act ahead on the run page: its boss and its last day, and each day to come whose fight the rules fix, by name, where a glance sees it (declare it from the board's `ahead` in the run layer, as the map is, and draw it)";
 
 /** The stops and paths ahead of where the player stands: reached along the paths, or the whole map before the first. */
 export function aheadOf(m: MapFacts): { readonly stops: readonly string[]; readonly paths: readonly (readonly [string, string])[] } {
@@ -150,9 +192,9 @@ const check: Check = {
   level: "data",
   cls: "gate",
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
-  plants: ["screen.map-next-row-only", "screen.map-kind-unsaid", "screen.map-left-unmarked"],
+  plants: ["screen.map-next-row-only", "screen.map-kind-unsaid", "screen.map-left-unmarked", "screen.ahead-unshown"],
   needs:
-    "a run travelled on a map of branching paths declares it in its content (`map`, core `yard/packages/core/src/content.ts` `MapRules`: the game's kinds of stop with their words, its rows, widths and spacing; the worked example is `yard/games/stub-map/content/index.ts`), hands the run's map to its run layer as the engine shows it (`RunLayer.map` = the observation's `run.map`, as the client template's `layerOf` does) and draws it with the shell's `RunMap` (`yard/packages/shell/src/ui/RunMap.tsx`) or with its `data-stop`, `data-stop-kind` and `data-path` attributes; a map drawn without them is not read, and its golden rule goes unchecked.",
+    "a run travelled on a map of branching paths declares it in its content (`map`, core `yard/packages/core/src/content.ts` `MapRules`: the game's kinds of stop with their words, its rows, widths and spacing; the worked example is `yard/games/stub-map/content/index.ts`), hands the run's map to its run layer as the engine shows it (`RunLayer.map` = the observation's `run.map`, as the client template's `layerOf` does) and draws it with the shell's `RunMap` (`yard/packages/shell/src/ui/RunMap.tsx`) or with its `data-stop`, `data-stop-kind` and `data-path` attributes; a map drawn without them is not read, and its golden rule goes unchecked. A run on the lead board hands the board's view of the act ahead (the observation's `screen.ahead`, core `AheadView`) to its run layer the same way (`GamePageFacts.ahead`) and draws its boss and each day whose fight the rules fix, by name.",
   reads: ["facts"],
   async run(game, ctx): Promise<Verdict> {
     const got = await openFacts(ctx);
@@ -161,6 +203,7 @@ const check: Check = {
     let maps = 0;
     let stops = 0;
     let hidden = 0;
+    let boards = 0;
     for (const page of got.set.pages()) {
       const f = page.facts;
       const declared = isV2(f) ? f.game?.map : undefined;
@@ -170,14 +213,21 @@ const check: Check = {
         stops += ahead.size;
         hidden += declared.stops.filter((s) => ahead.has(s.id) && s.kind === UNKNOWN_KIND).length;
       }
-      faults.push(...mapFaults(page, game));
+      if (leadBoard(f) && waysOffered(f) >= 2) boards++;
+      faults.push(...mapFaults(page, game), ...aheadFaults(page));
     }
     // A game whose content declares its map (core content.ts `MapRules`) and whose pages declare none drew it where the
     // rule cannot read it (its own markup), or not at all: a game cannot pass the rule by leaving its map unread.
-    const travelled = (game as Partial<Game> | null)?.content?.map !== undefined;
+    const content = (game as Partial<Game> | null)?.content;
+    const travelled = content?.map !== undefined;
     if (maps === 0 && travelled) faults.push({ code: "screen.map-undeclared", path: "frames", message: "the game's run is travelled on a map (its content's map) and no recorded page declares it: the client draws it where the rule cannot read it, or not at all", row: ROW, fix: "hand the run's map to the run layer (RunLayer.map = the observation's run.map) and draw it with the shell's RunMap, or with its data-stop, data-stop-kind and data-path attributes; record the run page" });
-    const said = [maps === 0 ? (travelled ? "the game's content declares a map and no run page declares it" : "no run page declares a map of branching paths: the rule asks nothing of this run") : `${maps} run pages declare the act's map; ${stops} stops ahead read, ${hidden} of them hidden on purpose (shown as unknown)`];
-    return { ...gateVerdict(check.id, ctx, got.set, faults, said), examined: maps };
+    // A run on the lead board travels too: a set with no run page offering a choice of ways read nothing of the rule.
+    if (content !== undefined && !travelled && boards === 0)
+      faults.push({ code: "screen.ahead-unrecorded", path: "frames", message: "the game's run goes on by its board of leads and no recorded run page offers a choice of ways: the rule read nothing, which is never a pass", row: ROW, fix: "record a frame of the run page with two ways on or more, its board's view of the act ahead drawn on it" });
+    const said = [
+      maps > 0 ? `${maps} run pages declare the act's map; ${stops} stops ahead read, ${hidden} of them hidden on purpose (shown as unknown)` : travelled ? "the game's content declares a map and no run page declares it" : `${boards} run pages of the lead board offer a choice of ways, each read for what lies ahead`,
+    ];
+    return { ...gateVerdict(check.id, ctx, got.set, faults, said), examined: maps + boards };
   },
 };
 
