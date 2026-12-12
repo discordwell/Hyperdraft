@@ -87,3 +87,13 @@ The checker's and merger's progress, appended as it goes.
   - clean: tip-every-control, clipping, map-shows-ahead (10 lead-board pages, each drawing its ahead), truth,
     words-at-rest-fight, words-at-rest, text-contrast, hand-veiled, dress, glyphs pass; screen.harder-way failed 20 on
     the template's elite cell (no elite word, no pay). Fixed in the template's cell title (red test); then passes.
+- Item 8, rest: the largest hand the fixture scripts (fight-hand-15) at 1024x768: the top card's name whole ("Scaffold
+  Guard", no break, not cut), the 14 spines fanned with no name drawn (under 72 px in sight, as the rule says);
+  screen.clipping passes all 210 pages. `pnpm gfx:input --game stub-frame tip-press.spec.ts rest.spec.ts --workers=1`:
+  3 of 3 (a press closes the tooltip at 1024 and 1440; the page rests with plates and intents shown).
+- Item 8, the second game's client: built in my worktree (the trunk's delve, merged shell; its art pulled from LFS, the
+  worktree held 110 pointer files) and in a scratch copy of origin/yard-trunk (git archive, node_modules linked, the
+  shell's @yard/protocol pointed at the copy's), five frames (fight, reward, run, hall-8, title) at 1024 and 1440:
+  reward, run and title identical; fight and hall-8 differ under 0.6% of pixels, all in the hand's row: the disabled
+  undo is drawn faded (C's T7-undo-look). Nothing worse. (First try compared with the graphics lane's old shots: those
+  are the pre-voxel style, not this build: discarded.)
