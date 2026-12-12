@@ -390,8 +390,9 @@ every one of Ashworth's weapons in every run, and the house still costs it a fig
   deck that only fights at its 34th return; the bound is read on the Mirrors and the house's own end asserted);
   then **ok in 190.3 s** (07:24, load 24).
 - **The trace gate test** (`trace.soak.test.ts`, 3 workers, its timeout 600 s): timed out at 600.4 s (07:27 to 07:37,
-  load 22 rising to 65 during it; 1,442 s of CPU on 3 workers, 2.4 cores in use). Per the task's rule a timeout under
-  load is run again alone; see below.
+  load 22 rising to 65 during it; 1,442 s of CPU on 3 workers, 2.4 cores in use); run again alone at load 7 to 12
+  (08:18): **passed in 445 s**. `behaviour-digest.soak.test.ts` (2 workers, two passes, its timeout 2,400 s): **passed
+  in 1,651 s** (07:50 to 08:18).
 - **Where the trace's time goes now** (measured: each of the 101 items alone on a thread, three threads, 07:38 to 07:50,
   load 30 to 155; `a3tracetime.ts`): 1,607 s summed. The newcomer's 6 Regular runs 405 s (25%), the expert's 6 Regular
   283 s (18%), the careless 6 Regular 272 s (17%), the expert's 2 Hard 208 s (13%), mid's 2 Hard 173 s (11%), mid's 6
@@ -422,9 +423,12 @@ every one of Ashworth's weapons in every run, and the house still costs it a fig
 
 ## Open, worst first
 
-1. **The trace gate test still times out under load** (600.4 s at 600, 3 workers, load 22 to 65); the work is about
-   540 s on 3 quiet threads with one 358 s item (the newcomer's Regular 1063017, now a won run). Run again alone when the
-   machine allows; if it still does not fit, the slowest rungs' whole runs are the items to look at, not fights.
+1. **The trace gate's tests fit again, on a quiet machine:** `trace.soak.test.ts` passed alone in **445 s** (its
+   timeout 600 s; 3 workers, 08:18 to 08:26, load 7 to 12), after timing out at 600 s under load 22 to 65;
+   `behaviour-digest.soak.test.ts` passed in **1,651 s** (its timeout 2,400 s; 2 workers, 07:50 to 08:18, load 7 to 70).
+   No item was dropped. The margin under load is thin: one item is 358 s (the newcomer's Regular 1063017, now a won
+   run), so on a loaded machine the 600 s test can still time out; the slowest rungs' whole runs are what is left to
+   look at, not fights.
 2. **The weaker rungs moved with the leaf** (38 of 40 trace runs, Act 1 results of the careless and newcomer rungs
    among them): `skill.ladder` and F2's "every rung beats the one below" are not re-read here (the whole-run step).
 3. **The run policy is still fitted on Act 1** (the read's step 3): the confirm read is on the shipped table for both
