@@ -10,5 +10,11 @@
     "why": "round 2's gate passed, and its end stopped the client's suite at a flat 120 s on a loaded machine (the suite passes alone, 385 tests); the client suite is now timed as a loop is and an overrun on a loaded machine is the machine's fault",
     "at": "2026-12-12T10:54:05.273Z",
     "trunk": "53dd650bdaae3a80795c53fbbbcd6a81b1d2203a"
+  },
+  {
+    "round": 2,
+    "why": "round 2's gate passed, and its end ran the client's suite past its time: one file of it, the generated sweep, took 204 s of one core since the run became a map; a client's unit test now sweeps one place at one size and the gate's page checks read the sweep whole",
+    "at": "2026-12-12T11:17:42.147Z",
+    "trunk": "fcb67dec831294b637bbb361d61c863f1ed6941f"
   }
 ]

@@ -1331,3 +1331,25 @@
 {"at":"2026-12-12T10:54:05.273Z","key":"cell|A1|r2|run.stage-end|regate2","event":"cell","stage":"A1","round":2,"check":"run.stage-end","cls":"gate","state":"fail","then":"No merge. The faults go to a fix round."}
 {"at":"2026-12-12T10:54:05.273Z","key":"gate|A1|r2|regate2","event":"gate","stage":"A1","round":2,"blocking":["run.stage-end"],"bands":[],"frozen":[],"verdicts":"verdicts/A1.json"}
 {"at":"2026-12-12T10:54:05.273Z","key":"round|A1|r3|regate2","event":"round","stage":"A1","round":3,"role":"fix","why":"the gate failed: run.stage-end (fail: the delve client's typecheck and suite ran past 152 s at the merged head and were stopped)"}
+{"at":"2026-12-12T11:17:42.147Z","key":"by-hand|regate|A1|r2|3","event":"by hand","stage":"A1","round":2,"what":"read A1's round 2 gate again at the trunk fcb67dec8312, without spending a round of its ceiling (round 3, which that gate opened, was not launched and is withdrawn): round 2's gate passed, and its end ran the client's suite past its time: one file of it, the generated sweep, took 204 s of one core since the run became a map; a client's unit test now sweeps one place at one size and the gate's page checks read the sweep whole"}
+{"at":"2026-12-12T11:17:42.147Z","key":"load|A1|r2|regate3","event":"load","stage":"A1","round":2,"load":39.96}
+{"at":"2026-12-12T11:17:42.147Z","key":"cell|A1|r2|content.board-ways|regate3","event":"cell","stage":"A1","round":2,"check":"content.board-ways","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T11:17:42.147Z","key":"cell|A1|r2|content.map-made|regate3","event":"cell","stage":"A1","round":2,"check":"content.map-made","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T11:17:42.147Z","key":"cell|A1|r2|content.owner-numbers|regate3","event":"cell","stage":"A1","round":2,"check":"content.owner-numbers","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T11:17:42.147Z","key":"cell|A1|r2|engine.player-text-words|regate3","event":"cell","stage":"A1","round":2,"check":"engine.player-text-words","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T11:17:42.147Z","key":"cell|A1|r2|engine.promise-examples|regate3","event":"cell","stage":"A1","round":2,"check":"engine.promise-examples","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T11:17:42.147Z","key":"cell|A1|r2|engine.text-from-data|regate3","event":"cell","stage":"A1","round":2,"check":"engine.text-from-data","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T11:17:42.147Z","key":"cell|A1|r2|fights.every-fight-ends|regate3","event":"cell","stage":"A1","round":2,"check":"fights.every-fight-ends","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T11:17:42.147Z","key":"cell|A1|r2|page.every-card-renders|regate3","event":"cell","stage":"A1","round":2,"check":"page.every-card-renders","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T11:17:42.147Z","key":"cell|A1|r2|page.says-true|regate3","event":"cell","stage":"A1","round":2,"check":"page.says-true","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T11:17:42.147Z","key":"cell|A1|r2|research.entries-list|regate3","event":"cell","stage":"A1","round":2,"check":"research.entries-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-12T11:17:42.147Z","key":"cell|A1|r2|research.names-list|regate3","event":"cell","stage":"A1","round":2,"check":"research.names-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-12T11:17:42.147Z","key":"gate|A1|r2|regate3","event":"gate","stage":"A1","round":2,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/A1.json"}
+{"at":"2026-12-12T11:17:42.147Z","key":"merge|A1|r2|regate3","event":"merge","stage":"A1","round":2,"commit":"50f092f368dc3b8f4f1c0a19a9e0cd1fa8b481b6","outcome":"passed"}
+{"at":"2026-12-12T11:17:42.147Z","key":"ready|A2|r1|p0","event":"ready","stage":"A2","round":1,"part":0,"work":"job","role":"first"}
+{"at":"2026-12-12T11:17:42.147Z","key":"ready|G2|r1|p0","event":"ready","stage":"G2","round":1,"part":0,"work":"build","role":"first"}
+{"at":"2026-12-12T11:27:19.725Z","key":"started|A2|r1|p0|job","event":"started","stage":"A2","round":1,"part":0,"work":"job","run":"job"}
+{"at":"2026-12-12T11:27:43.151Z","key":"started|G2|r1|p0|wf_f4de2ee8-e96","event":"started","stage":"G2","round":1,"part":0,"work":"build","run":"wf_f4de2ee8-e96"}
+{"at":"2026-12-12T11:27:43.151Z","key":"result|A2|r1|p0","event":"result","stage":"A2","round":1,"part":0,"work":"job","result":"results/A2/r1/p0.json"}
+{"at":"2026-12-12T11:27:43.151Z","key":"hours|A2|r1|p0","event":"agent-hours","stage":"A2","round":1,"hours":0,"from":"no agents"}
+{"at":"2026-12-12T11:27:43.151Z","key":"ready|A2|r1|p1","event":"ready","stage":"A2","round":1,"part":1,"work":"solo","role":"first"}

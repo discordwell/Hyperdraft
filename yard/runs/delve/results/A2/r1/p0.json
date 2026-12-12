@@ -1,0 +1,122 @@
+{
+  "job": {
+    "stage": "A2",
+    "round": 1,
+    "game": "delve",
+    "what": "the pilot as it stands (the turn search on the prior run policy) on the draft pack: each card drawn, played and held, and where its runs died",
+    "complete": true,
+    "chunks": 2,
+    "bill": {
+      "arms": 1,
+      "seeds": 100,
+      "interval": "about 10 points either way at a rate of one half",
+      "estimateThreadHours": 0.5555555555555556,
+      "measuredThreadHours": 0.005211111111111111,
+      "wallHours": 0.0013027777777777777
+    },
+    "lacks": [
+      {
+        "part": "each mechanic action's uses by the pilot, each scored against the other choices of its turn",
+        "tool": "a choice log from the turn search (packages/sim): each turn's plans with their scores and the mechanic actions each holds, which no command writes"
+      }
+    ]
+  },
+  "chunks": [
+    {
+      "id": "pilot-0",
+      "file": "../../../jobs/A2/r1/p0/pilot-0.json"
+    },
+    {
+      "id": "pilot-50",
+      "file": "../../../jobs/A2/r1/p0/pilot-50.json"
+    }
+  ],
+  "measured": {
+    "runs": 100,
+    "won": 0,
+    "winRate": 0,
+    "interval": [
+      0,
+      3.7
+    ],
+    "capped": 0,
+    "dies": [
+      {
+        "encounter": "delve_fight_6",
+        "deaths": 75,
+        "played": 122
+      },
+      {
+        "encounter": "delve_fight_7",
+        "deaths": 16,
+        "played": 24
+      },
+      {
+        "encounter": "delve_fight_13",
+        "deaths": 6,
+        "played": 6
+      },
+      {
+        "encounter": "delve_fight_5",
+        "deaths": 1,
+        "played": 15
+      },
+      {
+        "encounter": "delve_fight_12",
+        "deaths": 1,
+        "played": 2
+      },
+      {
+        "encounter": "delve_fight_14",
+        "deaths": 1,
+        "played": 1
+      }
+    ],
+    "cards": [
+      {
+        "card": "delve_wall",
+        "drawn": 1442,
+        "played": 0,
+        "held": 1442,
+        "playedShare": 0
+      },
+      {
+        "card": "delve_lamp",
+        "drawn": 787,
+        "played": 0,
+        "held": 787,
+        "playedShare": 0
+      },
+      {
+        "card": "delve_brace",
+        "drawn": 7277,
+        "played": 0,
+        "held": 7277,
+        "playedShare": 0
+      },
+      {
+        "card": "delve_chisel",
+        "drawn": 2456,
+        "played": 0,
+        "held": 2456,
+        "playedShare": 0
+      },
+      {
+        "card": "delve_pick",
+        "drawn": 7144,
+        "played": 0,
+        "held": 7144,
+        "playedShare": 0
+      },
+      {
+        "card": "delve_mattock",
+        "drawn": 856,
+        "played": 0,
+        "held": 856,
+        "playedShare": 0
+      }
+    ]
+  },
+  "decisions": [],
+  "sig": "1d07322c877e3db93c2d115f47614d115075445e4960b68635791594ce530aab"
+}
