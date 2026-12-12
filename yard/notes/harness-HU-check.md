@@ -15,7 +15,10 @@ written before its run: `yard/notes/hu-check.notes.md`. Scratch: `yard-hu-scratc
   after the row they follow; scratch `tools/union-rows.mjs`): B's five rows, C's one, A's one. LN138 and LN139 differ
   between A's trunk merge and B's later one; the trunk's later text is kept. No row was bound twice; no other row was
   touched. `pnpm typecheck` clean and `pnpm yard ledger check` ok at the merge.
-- PENDING: the final trunk merge.
+- `4a88c0fd2` merged `origin/yard-trunk` again at `ebae1145c` (BRIEF 5.32, rows LN152 to LN154, the third game's
+  records, and the session's own mend of `screen.truth` and `screen.harder-way`, `5a5714a0c`). One conflict,
+  `truth.check.ts`: the session had made the moment mend I made (defect 1) in nearly the same words; the trunk's text is
+  kept, my test beside its `truth-moment.test.ts`. The trunk did not move again before the end.
 
 ## What each builder left for the checker, and what was done
 
@@ -40,14 +43,14 @@ written before its run: `yard/notes/hu-check.notes.md`. Scratch: `yard-hu-scratc
 Each with its test, red before and green after (read red by restoring the file's old text, or by construction).
 
 1. **The third game's regate failed `screen.truth` on frames held at a step's moment** (`00eeb5a23`; the live session
-   made the same mend on the trunk at 22:17 for ask T7-moment-truth-gate, `5a5714a0c`, and the final merge keeps the
-   trunk's text, my test beside its own). The task's gap 6
-   read it as a stale record; builder A found the record fresh and the cause elsewhere, and I reproduced it on the third
-   game's own facts (its graphics lane, read only, the fight frames copied to scratch): the check the gate reads held
-   50 of 125 moment pages to the step's last numbers ("the intent of e1 holds 10 and draws 6" on `burst`, the regate's
-   own fault) and 0 of 270 pages at rest. HT's T7-moment-truth mend reached the frames pass's own list
-   (`gfx/run.ts frameProblems`) and not `truth.check.ts`. Now a moment page is counted and read at the step's end, as
-   the frames pass reads it: 0 faults on those 395 pages. Test: `truth.test.ts`.
+   made the same mend on the trunk at 22:17 for ask T7-moment-truth-gate, `5a5714a0c`, and the last merge keeps the
+   trunk's text, my test beside its own). The task's gap 6 read it as a stale record; builder A found the record fresh
+   and the cause elsewhere, and I reproduced it on the third game's own facts (its graphics lane, read only, the fight
+   frames copied to scratch): the check the gate reads held 50 of 125 moment pages to the step's last numbers ("the
+   intent of e1 holds 10 and draws 6" on `burst`, the regate's own fault) and failed none of the 270 pages at rest.
+   HT's T7-moment-truth mend reached the frames pass's own list (`gfx/run.ts frameProblems`) and not
+   `truth.check.ts`. Now a moment page is counted and read at its step's end, as the frames pass reads it: no fault on
+   those 395 pages. Test: `truth.test.ts`.
 2. **Every new game would have failed T4's gate first** (`83f528156`). B's `content.board-ways` gates from T4, and the
    scaffold's pack, which `yard new` copies into every new game, failed it: 50 of 80 boards with one way and nothing
    else, its elite never beside a plain fight. My first mend (two pool leads to the cold open's fight) still failed: a
@@ -71,19 +74,19 @@ Each with its test, red before and green after (read red by restoring the file's
    its run after G1, put "Promise 34 as worded fails for the cairn road and the mason" fifth on the first screen: the
    plan's own numbering. `PLAIN.ids` now folds an item that names a workshop thing by its number (promise 34, rule 120,
    finding 5, probe 3); a game's own numbered words (Lake Eel 1, day 3, act 2) stay. Test: `first.test.ts`.
+6. **The template stopped every graphics loop once a run met days off on two kinds of row** (`6818dc30c`; found in the
+   browser, item 8). The frames pass throws on a frame id met twice, and the template scripted rest, fence and study
+   from every new kind of board row with days off; the scaffold's pack, once it dealt plain leads beside its days off
+   (defect 2), met two such rows. Each day off is now scripted once. Test: `frames.test.tsx`.
+7. **The template's own run page failed `screen.harder-way`** (`d5e66a8d2`; found in the browser, item 8). Once the
+   pack offered its elite beside a plain fight, the elite's cell said "A hard fight" and nothing of the game's word for
+   an elite or what it pays: 20 faults, and every game made from the template would have failed its slice's first gate
+   on them. The cell's tooltip title now carries `Words.eliteLead` and the lead's reward; the fixture's screen gates
+   pass in the browser. Test: `ahead.test.tsx`.
 
-6. **The template stopped every graphics loop once a run met days off on two kinds of row** (found in the browser,
-   item 8; `6818dc30c`). The frames pass throws on a frame id met twice, and the template scripted rest, fence and study from every
-   new kind of board row with days off; the scaffold's pack, once it dealt plain leads beside its days off (defect 2),
-   met two such rows. Each day off is now scripted once. Test: `frames.test.tsx`.
-7. **The template's own run page failed `screen.harder-way`** (found in the browser, item 8; `d5e66a8d2`). Once the pack offered its
-   elite beside a plain fight, the elite's cell said "A hard fight" and nothing of the game's word for an elite or what
-   it pays: 20 faults, and every game made from the template would fail its slice's first gate on them. The cell's
-   tooltip title now carries `Words.eliteLead` and the lead's reward; the fixture's T7 screen checks pass in the
-   browser. Test: `ahead.test.tsx`.
-
-Two tests the merge's own changes moved, and why: `fights.test.ts` (the stub's elite now out-pays three plain fights,
-not one) and `harder-way.test.ts` (its one-way case takes the pack's new `oneWay` out to read the content's case).
+Three tests the scaffold's new pack moved, and why: `fights.test.ts` (the stub's elite now out-pays three plain fights,
+not one), `harder-way.test.ts` (its one-way case takes the pack's `oneWay` out to read the content's case) and
+`core/test/run/one-way.test.ts` (its fixture takes the pack's pool and rule out, so its boards still force days).
 
 ## The ten items
 
@@ -117,12 +120,12 @@ Each theory was written in the log before its run; where I was wrong is said.
 ### 2. The shrink (`tools/item2-plant.test.ts`, in the dry run)
 
 My plant: the gameplay lane's T4 writes a content table of 60 lines, and T5's first round cuts it to 5. First as
-`table.json`: not caught at all, T5 merged; P11 reads source files only (`guard.ts SOURCE` has no `.json`): I was wrong
-that any tracked file counts. As `table.ts`: the round's checkpoint says it as it commits ("... shrank from 60 to 5 lines
-with no stated reason (P11); `pnpm yard stage checkpoint T5 --game probe --unit reasons --path ... --shrinks
-...="<why it shrank>"` states one"); at the end the gate holds ("T5's checks passed, and its end asks only for what one
-line states, so no round is opened"), T5 stays at round 1 gating; the line run with a reason, the next advance merges
-round 1 and opens no round 2. Stated in the round's result, the stage ends at once.
+`table.json`: not caught at all, T5 merged; P11 reads source files only (`guard.ts SOURCE` has no `.json`): I was
+wrong that any tracked file counts. As `table.ts`: the round's checkpoint says it as it commits ("... shrank from 60 to
+5 lines with no stated reason (P11); `pnpm yard stage checkpoint T5 --game probe --unit reasons --path ...
+--shrinks ...="<why it shrank>"` states one"); at the end the gate holds ("T5's checks passed, and its end asks only
+for what one line states, so no round is opened"), T5 stays at round 1 gating; the line run with a reason, the next
+advance merges round 1 and opens no round 2. Stated in the round's result, the stage ends at once.
 
 ### 3. The regate (`tools/item3-plant.test.ts`)
 
@@ -216,9 +219,9 @@ What would stop a stage a live game has passed: none. Every new gate runs at sta
 (T4, T5) or at stages to come, and none at a finished stage re-runs. What each meets next, and whether its mend is
 that stage's own lane:
 
-- **The second game** (A1 running, G1 done; A2, G2, G5 next). A1 (gameplay): `content.board-ways` and `fights.every-fight-ends`
-  with recorded runs; its lane's content already passes board-ways (385 map boards) and act-seams (read in place,
-  only read). G2 (graphics): `screen.tip-every-control`, the new `screen.clipping` faults, and the map's rule of
+- **The second game** (A1 running, G1 done; A2, G2, G5 next). A1 (gameplay): `content.board-ways` and
+  `fights.every-fight-ends` with recorded runs; its lane's content already passes board-ways (385 map boards) and
+  act-seams (read in place, only read). G2 (graphics): `screen.tip-every-control`, the new `screen.clipping` faults, and the map's rule of
   `screen.map-shows-ahead`: each the client's, its own lane. A3 (gameplay): `content.card-words` reads 20 faces over 40
   words (Raise the Fold 79, Temper 78), a band its pool's lane can shorten; `players.wins-through` fails while its
   measuring player wins under 5 runs, which its tuning can mend. Right in each case. The one that was not,
@@ -252,7 +255,23 @@ T7 round 3. What their next stages meet once the trunk holds this merge:
 
 ## Suites at the merged head
 
-PENDING.
+At most two workers, on a machine shared with two live runs (load 9 to 58 from outside):
+
+- **The first game's trace gate** at the merge of the three builders (`2b32eb786`, which holds every engine and player
+  change of the unit; no later commit touches one): 101 items, 0 differ, identical (1,790 s on two workers).
+- **`pnpm game --game four-dollars --workers 2`** at the final head: ok, 38 of 38 steps (476 s): the fast tests 5,122
+  passed, 4 expected fails (the text digest among them, against the trunk's records); the harness tests 518 of 518; the
+  screen check tests 256; the briefs 91; intake and the stop page 137; the story checks 53 and 1 skipped; the wiki check
+  375 pages; the ledger ok; every typecheck. Its first run read 3 red in `core/test/run/one-way.test.ts`, B's contract
+  test on the scaffold's pack, whose boards no longer force days since defect 2; the test now takes the pack's pool and
+  rule out (`0d392b439`).
+- `pnpm typecheck`: 37 projects clean. `pnpm yard ledger check`: ok.
+- At one worker while item 7 ran: `harness/test` 518 (after two tests the scaffold moved, above);
+  `harness/brief/test` 91; `harness/checks/story/test` 53 and 1 skipped; `harness/intake/test` 137;
+  `harness/checks/screen/test` 256 after the last trunk merge; `harness/test/stage` 71; `harness/test/lanes-run` 25;
+  `harness/test/dryrun` 43 of 43 (1,060 s).
+- The shell's unit tests 350; the client template's 13; the lock's browser slots 6; `gfx:input` on the frame fixture
+  3 of 3 (tip-press, rest); the frame fixture's facts and its screen gates in the browser, item 8.
 
 ## Not held
 

@@ -1,10 +1,9 @@
 # Harness unit HU: a stop you can play and read by eye, content held before its screens, the shell mended once
 
-You said you want to one-shot these games, and that you play first and read second. Against the seven gaps your second
-game hit, the harness now:
+You want to one-shot these games, and you play first and read second. Against the seven gaps, the harness now:
 
-1. Builds a game at the end of the stage before a stop and keeps it, so the stop page gives one command and one address
-   that work from the trunk whatever art it holds. A game that imports something its lane lacks is named before the stop.
+1. Builds the game at the end of the stage before a stop and keeps it, so the page gives one command and one address
+   that work from the trunk whatever art it holds. A game importing something its lane lacks is named before the stop.
 2. Opens a stop page on how to play, six pictures, what changed, the five worst things in plain words and what is yours
    to decide, in under 300 words, the rest folded. Your second game's stop reads 262 words.
 3. Says a file that shrank with no reason the moment it is committed, with the one line that explains it; a stage that
@@ -15,23 +14,20 @@ game hit, the harness now:
    days by name, and a game that travels can no longer pass on "nothing read". New games draw it from the start.
 6. Remakes a record other code made. Your third game's failed regate was not a stale record: frames caught mid-blow
    were judged as if the blow had finished. That is mended.
-7. Answers 38 of your games' asks to the harness; 43 are not, most filed while this ran.
+7. Answers 38 of your games' asks to the harness; 43 are not, most filed while this ran. Every control now has a
+   tooltip, a card's name never breaks inside a word, and a click closes its tooltip.
 
-Also: every control has a tooltip and a page without one fails; a card's name never breaks inside a word; a click
-closes its tooltip; a big hand shrinks before it fans.
-
-Still not done: the text game says nothing of what lies ahead; a few lines (the map's money and trophy words, a status's
-count) still read one game's way; a question on a stop page is not put in plain words; your third game's endless fight
-in Cell Nine is now caught but not mended.
+Still not done: the text game says nothing of what lies ahead; a question on a stop page is not put in plain words;
+your third game's endless fight in Cell Nine is now caught, not mended.
 
 ---
 
 ## For the maintainer
 
 Branch `yard-hu-a`: builder A's commits, builder B's (merged `3110890dc`), builder C's (`55ea6539f`), the checker's
-changes, and `origin/yard-trunk` (merged at `4a88c0fd2` and at the end, PENDING). The independent check, each reading
-with its theory: `yard/notes/harness-HU-check.md` (log `hu-check.notes.md`). The builders' reports: `harness-HU-a.md`,
-`harness-HU-b.md`, `harness-HU-c.md`.
+changes, and `origin/yard-trunk` (merged at `4a88c0fd2`, its head `ebae1145c`, still the trunk's at the end). The
+independent check, each reading with its theory: `yard/notes/harness-HU-check.md` (log `hu-check.notes.md`). The
+builders' reports: `harness-HU-a.md`, `harness-HU-b.md`, `harness-HU-c.md`.
 
 ### What was built, with its commits
 
@@ -101,11 +97,13 @@ first game's own board against the lead-board rule; the asks above.
   300 today). Its client takes the shell's tooltips, hand row and quiet (note below). At A1 it states its words `goal`
   and `hardJunk`, says the Beast through `HERO`, gives Dead Air its `says`, and mends Cell Nine's loop, which
   `fights.every-fight-ends` now fails from the looker's walk (note below).
-- **The first game.** Nothing changes: its trace at the merge reads 101 items, 0 differ; PENDING the text digest.
+- **The first game.** Nothing changes: the trace gate at the merge of the three builders reads 101 items, 0 differ, and
+  `pnpm game --game four-dollars --workers 2` at the final head is ok, its text digest the trunk's.
 
 ### The commands, from `yard/` on the trunk after the merge, in order
 
-This branch holds the trunk as it stood at the end (PENDING); it merges onto the trunk as it stands. Then:
+This branch holds the trunk at `ebae1145c` (brief 5.32 and the third game's records), so it merges onto the trunk as it
+stands. Then:
 
 - `node_modules/.bin/vitest run --config harness/test/vitest.config.ts --maxWorkers=2`
 - `node_modules/.bin/vitest run --config harness/test/dryrun/vitest.config.ts --maxWorkers=2`
