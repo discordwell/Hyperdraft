@@ -122,14 +122,15 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     // A Mender at the Wall: the Mender is the only foe, so every hit lands on it.
     setup: fight(16, [card("Grain", "grain"), card("PickA", "pick", 4), card("Chisel", "chisel"), card("PickB", "pick", 4)], { enemies: { Mender: 1 } }),
     script: [
-      // Read the Grain lifts PickA, the Chisel and PickB; the Chisel lifts PickB once more. 34, 8 and 44.
+      // Read the Grain lifts PickA, the Chisel and PickB; the Chisel lifts PickB once more. 36, 8 and 48: past roots-metal
+      // each tier adds 12, as the step into it did (promise 4: the second gained tier adds no less than the first).
       work("{Grain}@0,{PickA}@1,{Chisel}@2,{PickB}@3"),
-      { expect: [events("fired:1@0/Grain", "fired:5@1/PickA", "fired:2@2/Chisel", "fired:6@3/PickB"), { check: "enemyHp", enemy: "Mender", is: 164 }] },
+      { expect: [events("fired:1@0/Grain", "fired:5@1/PickA", "fired:2@2/Chisel", "fired:6@3/PickB"), { check: "enemyHp", enemy: "Mender", is: 158 }] },
       work("{PickA}@0,{PickB}@1"),
       {
         expect: [
           events("fired:4@0/PickA", "fired:4@1/PickB"),
-          { check: "enemyHp", enemy: "Mender", is: 116 },
+          { check: "enemyHp", enemy: "Mender", is: 110 },
           { check: "tier", card: "PickA", is: 4 },
           { check: "tier", card: "PickB", is: 4 },
         ],

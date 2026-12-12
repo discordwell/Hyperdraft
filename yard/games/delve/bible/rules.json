@@ -306,7 +306,7 @@
     {
       "id": "course.forge",
       "by": "course",
-      "text": "After each fight won, the forge may raise one card by one tier, no higher than the metal of the ore it is paid in: 3 bluesilver, 4 lake-iron or 6 roots-metal ore a tier.",
+      "text": "After each fight won, the forge raises cards one tier at a time while the ore lasts, each no higher than the metal of the ore it is paid in: 3 bluesilver, 4 lake-iron or 6 roots-metal ore a tier.",
       "kind": "exact",
       "examples": [
         "forge-raise"

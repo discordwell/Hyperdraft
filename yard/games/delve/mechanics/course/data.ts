@@ -356,6 +356,14 @@ function tuningFaults(game: Game, t: CourseTuning): MechFault[] {
   };
   list("magnitude", 5);
   list("dig", 5);
+  // Promise 4: a gained tier stacks, so a second is worth at least the first from every tier (stack.second-use): each step
+  // of a ladder, the steps past its top among them, is no smaller than the step before it.
+  for (const [k, past] of [["magnitude", "magnitudePast"], ["dig", "digPast"]] as const) {
+    const v = t[k];
+    if (!Array.isArray(v)) continue;
+    const steps = [...v.slice(1).map((x, i) => x - v[i]!), t[past]];
+    if (steps.some((d, i) => i > 0 && d < steps[i - 1]!)) at(past, `a step of ${k} is smaller than the step before it (${steps.join(", ")}): a second gained tier would add less than the first`);
+  }
   list("lengths", 3);
   list("seamMetal", 3);
   list("seamOre", 3);

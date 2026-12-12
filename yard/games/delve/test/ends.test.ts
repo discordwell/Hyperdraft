@@ -70,8 +70,8 @@ describe("LN55: every fight ends", () => {
    * Raise the Fold on blocks 1 to 3 with their walls standing, Temper and Light the Room beside the course, Wren at 3
    * health, the fight at noise level `level` with two eels of that level in and the Crawlers gone.
    */
-  function stallBoard(level: number, runSeed: number): GameState {
-    const kinds: KindKey[] = [...STARTER, "fold", "fold", "cairn", "temper", "lightroom"];
+  function stallBoard(level: number, runSeed: number, wall = false): GameState {
+    const kinds: KindKey[] = [...STARTER, "fold", "fold", "cairn", "temper", "lightroom", ...(wall ? (["wall", "wall"] as const) : [])];
     const s = encounterState(game, { caseId: fightId(10), difficulty: "hard", soured: false, deck: kinds.map((k) => ({ card: kindId(k), upgraded: true, tier: 2 })), relics: [], flags: [], hp: 70 }, runSeed);
     const es = encSim({ game, state: s, log: createLog(false) });
     const c = es.enc.mech!["course"] as unknown as CourseState;
@@ -89,6 +89,7 @@ describe("LN55: every fight ends", () => {
     stand(fold2!, 2, 20);
     stand(uids("temper")[0]!, -1, 0);
     stand(uids("lightroom")[0]!, -1, 0, 5);
+    if (wall) for (const [i, u] of uids("wall").slice(-2).entries()) stand(u, 3 + i, 16);
     c.built.sort((a, b) => a.at - b.at);
     es.run.hp = 3;
     n.marks = Math.max(0, level - n.level0);
@@ -165,6 +166,52 @@ describe("LN55: every fight ends", () => {
     const n = encSim({ game, state: board, log: createLog(false) }).enc.mech!["noise"] as unknown as NoiseState;
     expect([1, 10, 25].map((l) => weightOf(game, board.run, n.sends, l).rise)).toEqual([0, 18, 48]);
     mendsHold(game);
+  });
+
+  /**
+   * The stall board at level 10 played `works` Works laying nothing on `g`'s rules, Wren, the foes and the walls kept
+   * standing so the board stays the read's: each Work's rings, each wall's mend, and what Temper beside the course holds.
+   */
+  function boardWorks(g: Game, works: number, wall = false): { readonly rang: number[]; readonly mends: ReadonlyMap<number, Set<number>>; readonly temper: number[] } {
+    let s = stallBoard(10, 1, wall);
+    const out = { rang: [] as number[], mends: new Map<number, Set<number>>(), temper: [] as number[] };
+    for (let w = 0; w < works; w++) {
+      s = cloneState(s);
+      const es = encSim({ game: g, state: s, log: createLog(false) });
+      es.run.hp = 999;
+      for (const e of es.enc.enemies) e.hp = 999;
+      // No wall falls, so the walls that stand, and the Fold's count of them, are the board's at every Work.
+      for (const b of (es.enc.mech!["course"] as unknown as CourseState).built) if (b.health > 0) b.health = 999;
+      const r = step(g, s, legalAction(g, s, "endTurn:")!.action, { events: true });
+      if (!r.ok) throw new Error(r.rejected.reason);
+      const evs = flat(r.events).flatMap((e) => (e.e === "mech" && e.by === "course" ? [e] : []));
+      out.rang.push(evs.filter((e) => e.ev === "rang").reduce((n, e) => n + e.n, 0));
+      for (const e of evs.filter((x) => x.ev === "mended")) {
+        const card = Number(e.about?.card);
+        out.mends.set(card, new Set([...(out.mends.get(card) ?? []), e.n]));
+      }
+      const c = encSim({ game: g, state: r.state, log: createLog(false) }).enc.mech!["course"] as unknown as CourseState;
+      out.temper.push(c.built.find((b) => b.card === kindId("temper"))?.n ?? -1);
+      s = r.state;
+    }
+    return out;
+  }
+
+  // Regression (A1 r1 verifier finding 5): this file passed with each of LN55's causes put back in work.ts (a second Fold
+  // that rings, a Temper that rings at every Work, walls whose mend grows with the Works, Temper's lift growing with the
+  // Works), since the seed's run now ends in Act 1 and the board's ends held either way. The board itself says what each
+  // Work does: two rings (the Fold that counts and Light the Room; Temper lifts no edge and the other Fold is a wall), the
+  // same mend at every Work, and a Temper that holds nothing it did not read this Work.
+  it("LN55, the causes: on the stall's board each Work rings 2, the walls mend the same, and Temper holds nothing, Work after Work", () => {
+    const b = boardWorks(game, 5);
+    expect(b.rang).toEqual([2, 2, 2, 2, 2]);
+    expect(b.mends.size).toBe(2);
+    for (const [card, mends] of b.mends) expect([card, mends.size]).toEqual([card, 1]);
+    expect(b.temper).toEqual([0, 0, 0, 0, 0]);
+    // With two drystone walls beside the Folds, the Fold counts a step: every wall's mend holds Work after Work all the same.
+    const w = boardWorks(game, 5, true);
+    expect(w.mends.size).toBe(4);
+    for (const [card, mends] of w.mends) expect([card, mends.size]).toEqual([card, 1]);
   });
 
   // The read's own board grew its Folds by the Works: a Fold's step rose by one at each fire, so its walls mended more

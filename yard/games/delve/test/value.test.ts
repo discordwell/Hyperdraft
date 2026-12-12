@@ -713,7 +713,7 @@ describe("the wave at the leaf: a written wave still to come is priced as its fo
   // the eel standing this Work, so the row there is not the term's alone.
   const atLeaf: Game = { ...pack, content: { ...pack.content, tuning: { ...pack.content.tuning, runWorth: 1 } } };
 
-  it("with a written wave still to come and the last foe of the room in reach, the player fells it and the wave comes in", () => {
+  it("at the leaf's own price of ore, with a written wave still to come and the last foe of the room in reach, the player fells it and the wave comes in", () => {
     const s = lastEel(atLeaf);
     const row = chosen(atLeaf, s);
     expect(row).not.toBe("");

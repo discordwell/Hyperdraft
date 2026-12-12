@@ -28,6 +28,7 @@ import type { CourseState } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
 import type { Entry } from "./helpers/course-fixture.ts";
 import { STARTER_TIER } from "./helpers/fake-port.ts";
+import { plantedCopy } from "./helpers/planted.ts";
 import { COLOUR, FOE, RAVENOUS_STATUS, courseEvents, courseIn, deckOf, edit, fightOf, fixture, flat, foeAt, foeId, handKinds, inHand, raise, read, withCard, withCourse, withTuning, work } from "./helpers/course-fixture.ts";
 
 /** The foes a step made lose their next move (core's `hesitate`, rule 56: its intent turned to Hesitate), in order. */
@@ -639,6 +640,19 @@ describe("promise 20: a fight's first hand holds up to two built things: a spike
     for (let seed = 1; seed <= 20; seed++) expect([seed, FOLD3(fightOf("pack", RAISED_AND_STONE, { seed })).includes(3)]).toEqual([seed, true]);
   });
 
+  // Regression (A1 r1 verifier break B23): with "no second of the first's kind" removed, a deck with two Tempers opened
+  // with both, so the second held the hand's place of a wall or a light; no test failed. Two Tempers do not add up.
+  const TWO_TEMPERS: readonly Entry[] = ["temper", "temper", "wall", "lamp", ["pick", 2], ["pick", 2], "pick", "pick", "brace", "brace"];
+
+  it("B23: a deck with two Tempers opens with one Temper and another built thing, never the second Temper beside it", () => {
+    expect(firstHand(fixture, TWO_TEMPERS)).toEqual({ bad: [], noSpike: [] });
+    for (let seed = 1; seed <= 20; seed++) {
+      const s = fightOf("pack", TWO_TEMPERS, { seed });
+      const two = read(s).enc.piles.hand.slice(0, 2).map((h) => s.run.deck[h.uid as never]!.card as string);
+      expect([seed, two[0], two.filter((c) => c === TEMPER).length]).toEqual([seed, TEMPER, 1]);
+    }
+  });
+
   it("R2: Temper with no worked edge in the deck counts nothing, and is dealt as any other card", () => {
     const DEAD_TEMPER: readonly Entry[] = ["temper", "wall", "lamp", "hone", "pick", "pick", "pick", "pick", "brace", "brace"];
     expect(firstHand(fixture, DEAD_TEMPER).bad).toEqual([]);
@@ -964,11 +978,12 @@ describe("promises 28 and 29 through the engine: 9.0's mason and smith, under ro
   // two worked edges to its right one step fewer, 2 tiers since T5 r8 wrote back two-a-step (3 before): the Chisel and
   // the Pick hit 34 and 44. Round 6's "waits" hits 12 and 24, round 5's "whole" 74 and 84. Turn 2 is the same on each:
   // two worked edges laid, 6 tiers, the Mattock 130, the Pick digs the seam's 6 ore and then hits 64.
-  it("promise 29: the smith's turns on each of temper-step's settings of the Work it is set: 34 and 44 as decided, 12 and 24 waiting, 74 and 84 whole; then 130, 6 ore and 64", () => {
+  // Past roots-metal a tier adds 12 M (promise 4; A1 r1 verifier finding 7).
+  it("promise 29: the smith's turns on each of temper-step's settings of the Work it is set: 36 and 48 as decided, 12 and 24 waiting, 84 and 96 whole; then 146, 6 ore and 72", () => {
     const run = (temperSet: "fewer" | "waits" | "whole") => smith(withTuning({ temperSet }));
-    expect(run("fewer").hits).toEqual([[34, 44], [130, 64]]);
-    expect(run("waits").hits).toEqual([[12, 24], [130, 64]]);
-    expect(run("whole").hits).toEqual([[74, 84], [130, 64]]);
+    expect(run("fewer").hits).toEqual([[36, 48], [146, 72]]);
+    expect(run("waits").hits).toEqual([[12, 24], [146, 72]]);
+    expect(run("whole").hits).toEqual([[84, 96], [146, 72]]);
     const r = smith();
     // Set, it rings, and after the Work it leaves block 1 for beside the course; the block is free at turn 2.
     expect(r.events[0]!.filter((e) => /^(built|rang|beside)/.test(e))).toEqual(["built:1", "rang:1", "beside:1"]);
@@ -1139,7 +1154,7 @@ describe("promise 23: Keld's forge (the course's hub)", () => {
     expect(forgeMenu(fixture, run(), { ore: { 2: 2 } })).toEqual([]);
   });
 
-  it("promise 23: on the board of the meadow, three bluesilver ore raise a stone Pick to bluesilver, and the visit raises nothing more", () => {
+  it("promise 23: on the board of the meadow, three bluesilver ore raise a stone Pick to bluesilver, and the ore left raises again", () => {
     const board = cloneState(newRun(fixture, { seed: seed(3), difficulty: "regular" }));
     board.screen = { screen: "board" };
     board.run.day = 2;
@@ -1151,11 +1166,11 @@ describe("promise 23: Keld's forge (the course's hub)", () => {
     if (l === null) throw new Error(`${key} is not offered`);
     const r = step(fixture, board, l.action, { events: true });
     if (!r.ok) throw new Error(`${key} was refused`);
-    expect([r.state.run.deck[pick as never]!.tier, r.state.run.mech?.[COURSE], r.state.screen.screen]).toEqual([2, { ore: { 2: 3 }, raised: true }, "board"]);
+    expect([r.state.run.deck[pick as never]!.tier, r.state.run.mech?.[COURSE], r.state.screen.screen]).toEqual([2, { ore: { 2: 3 } }, "board"]);
     expect(flat(r.events).filter((e) => e.e === "cardUpgraded")).toEqual([{ e: "cardUpgraded", card: pick }]);
     expect(legalAction(fixture, r.state, key)).toBeNull();
-    // Ask T7-forge-one-piece (synthesis 4.2): one whole piece a visit, though three bluesilver ore are left.
-    expect(legalActions(fixture, r.state).some((x) => x.key.startsWith("mech:course:"))).toBe(false);
+    // LN43: the visit raises while the ore lasts, so the three bluesilver ore left raise another card.
+    expect(legalActions(fixture, r.state).some((x) => x.key.startsWith("mech:course:"))).toBe(true);
   });
 
   const names = (offers: readonly { readonly name: string }[]) => offers.map((o) => o.name.replace(/ #\d+/, ""));
@@ -1184,7 +1199,7 @@ describe("promise 23: Keld's forge (the course's hub)", () => {
     expect(forgeMenu(fixture, r, { ore: { 2: 3, 4: 6 } }).map((o) => o.price)).toEqual(["6 roots-metal ore", "3 bluesilver ore"]);
     const s = cloneState(fightOf("salttor", [["pick", 2], ["brace", 1]]));
     const brace = deckOf(s, "brace")[0]!;
-    expect(forgeApply({ game: fixture, state: s, log: createLog(false) }, { ore: { 2: 3, 4: 6 } }, `raise:${brace}`)).toEqual({ ore: { 2: 0, 4: 6 }, raised: true });
+    expect(forgeApply({ game: fixture, state: s, log: createLog(false) }, { ore: { 2: 3, 4: 6 } }, `raise:${brace}`)).toEqual({ ore: { 2: 0, 4: 6 } });
     expect(s.run.deck[brace]!.tier).toBe(2);
   });
 
@@ -1197,21 +1212,19 @@ describe("promise 23: Keld's forge (the course's hub)", () => {
     expect(() => forgeApply(sim, { ore: { 2: 2 } }, `raise:${deckOf(s, "brace")[0]}`)).toThrow(/does not take/);
   });
 
-  // Regression (ask T7-forge-one-piece; T7 r6 looker-rules finding 4): on Hard after Three Wolves, with 8 bluesilver ore,
-  // the forge raised a Drystone Wall and then a Chisel in one visit. Synthesis 4.2: Keld works one whole piece a visit,
-  // and the next fight's close opens the next visit.
-  it("ask T7-forge-one-piece: one raise a visit, however much ore is left, and the next fight won opens the forge again", () => {
+  // Regression (A1 r1 verifier finding 2; LN43, the owner: "no stage hardens Act 1 for the expert"): A1's one raise a
+  // visit (ask T7-forge-one-piece) cut the owner-line player's Great Tor from 80 of 191 to 43 of 184 on Hard. A visit
+  // raises while the ore lasts, as the run grows at the forge (LN95).
+  it("LN43: a visit raises while the ore lasts, each raise at its own price, and stops when the ore cannot pay a tier", () => {
     const s = cloneState(fightOf("pack", ["pick", "pick", "mattock", "brace"]));
     const sim = { game: fixture, state: s, log: createLog(false) };
     const [a, b] = deckOf(s, "pick");
-    expect(forgeMenu(fixture, s.run, { ore: { 2: 9 } }).length).toBeGreaterThan(1);
-    const after = forgeApply(sim, { ore: { 2: 9 } }, `raise:${a}`);
-    expect(after).toEqual({ ore: { 2: 6 }, raised: true });
-    expect(forgeMenu(fixture, s.run, after)).toEqual([]);
-    expect(() => forgeApply(sim, after, `raise:${b}`)).toThrow(/does not take/);
-    const next = course.run!.close(read(s), courseIn(s) as never, after as never);
-    expect(next).toEqual({ ore: { 2: 6 } });
-    expect(forgeMenu(fixture, s.run, next).map((o) => o.payload)).toContain(`raise:${b}`);
+    const first = forgeApply(sim, { ore: { 2: 8 } }, `raise:${a}`);
+    expect(first).toEqual({ ore: { 2: 5 } });
+    expect(forgeMenu(fixture, s.run, first).map((o) => o.payload)).toContain(`raise:${b}`);
+    const second = forgeApply(sim, first, `raise:${b}`);
+    expect([second, s.run.deck[a!]!.tier, s.run.deck[b!]!.tier]).toEqual([{ ore: { 2: 2 } }, 2, 2]);
+    expect(forgeMenu(fixture, s.run, second)).toEqual([]);
   });
 });
 
@@ -1235,7 +1248,7 @@ describe("the course's words: a card's text from its course data, and the course
     expect(courseText(KINDS.wall.course, 1, t)).toBe("A wall with 10 health that gains 5 each time it fires after it is built. At 0 health it breaks and goes to the discard pile.");
     // Temper's edges are named by the game's cards and its bar by the game's starter tier (cardText).
     expect(course.cardText!(fixture, fixture.content.cards[kindId("temper")]!, 1)).toBe(
-      "After the Work you lay it in, it leaves its block and stands beside the course. From then on, each Pick, Mattock, Sledge or Chisel you lay fires 2 tiers up if one laid that Work is bluesilver or better, 6 if two are, 12 if three are, and more with each one after, digging on the face counted too. It makes 1 noise as you lay it, and 1 more each Work it lifts one. Width 1.",
+      "After the Work you lay it in, it leaves its block and stands beside the course. From then on, each Pick, Mattock, Sledge or Chisel you lay fires 2 tiers up if one laid that Work is bluesilver or better, 6 if two are, 12 if three are, and more with each one after, digging on the face counted too. In the Work you lay it, it counts and lifts only those to its right, one step fewer. It makes 1 noise as you lay it, and 1 more each Work it lifts one. Width 1.",
     );
     expect(courseText(KINDS.prop.course, 1, t)).toBe("After this Work the course gains a block for the rest of the fight, and you draw a card more each turn. Once it fires, it is gone for the rest of the fight.");
     expect(course.cardText!(fixture, fixture.content.cards[kindId("pail")]!, 1)).toBe("Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes 10. Once it fires, it is gone for the rest of the fight. Width 1.");
@@ -1277,8 +1290,8 @@ describe("the course's words: a card's text from its course data, and the course
       burst: "For each ore dug this fight, hit every foe for 1.",
       // A1 (ask T7-card-words-long: 112 and 140 words): Temper's Work it is laid in, the Fold's strike as a wall is built
       // under it, and a second of either are their rules' (course.temper-row, course.fold-strike).
-      temper: "After the Work you lay it in, it leaves its block and stands beside the course. From then on, each Pick, Mattock, Sledge or Chisel you lay fires 2 tiers up if one laid that Work is bluesilver or better, 6 if two are, 12 if three are, and more with each one after, digging on the face counted too. It makes 1 noise as you lay it, and 1 more each Work it lifts one.",
-      fold: "A wall with 10 health that gains 5 each time it fires after it is built. At 0 health it lies flat and keeps its block, and stands again only when it next fires. While it stands, every wall hits the front foe for the health it gains, and gains 5 more with two other drystone walls, 15 with three, 30 with four, and more with each one after. It makes 1 noise each time it fires.",
+      temper: "After the Work you lay it in, it leaves its block and stands beside the course. From then on, each Pick, Mattock, Sledge or Chisel you lay fires 2 tiers up if one laid that Work is bluesilver or better, 6 if two are, 12 if three are, and more with each one after, digging on the face counted too. In the Work you lay it, it counts and lifts only those to its right, one step fewer. It makes 1 noise as you lay it, and 1 more each Work it lifts one.",
+      fold: "A wall with 10 health that gains 5 each time it fires after it is built. At 0 health it lies flat and keeps its block, and stands again only when it next fires. While it stands, every wall hits the front foe for the health it gains, and gains 5 more with two other drystone walls, 15 with three, 30 with four, and more with each one after. A drystone wall you lay while it stands hits at once, for what it will gain. It makes 1 noise each time it fires.",
       // T5 r8 (the fixer; LN88, LN102): Light the Room leaves its block after the Work it is set, as the Lampstone does,
       // LN101's two lights still read apart by what they do.
       lightroom: "Every foe is lit. On the meadow, a night thing still in the dark when this light reaches it loses its next move. It hits every foe for 5, then 10, then 15, 5 more each time it fires. After the Work you lay it in, it leaves its block and stands beside the course, still shining. It makes 1 noise each time it fires.",
@@ -1303,7 +1316,7 @@ describe("the course's words: a card's text from its course data, and the course
     const AT_BLUESILVER: Readonly<Partial<Record<KindKey, string>>> = {
       drive: "Hit the front foe for 8, harder with each Cairn standing on the course: 16 with one, 32 with two, 56 with three, 88 with four, and more with each one after. You find Cairns among the rewards.",
       wall: "A wall with 16 health that gains 8 each time it fires after it is built. At 0 health it breaks and goes to the discard pile.",
-      fold: "A wall with 16 health that gains 8 each time it fires after it is built. At 0 health it lies flat and keeps its block, and stands again only when it next fires. While it stands, every wall hits the front foe for the health it gains, and gains 8 more with two other drystone walls, 24 with three, 48 with four, and more with each one after. It makes 1 noise each time it fires.",
+      fold: "A wall with 16 health that gains 8 each time it fires after it is built. At 0 health it lies flat and keeps its block, and stands again only when it next fires. While it stands, every wall hits the front foe for the health it gains, and gains 8 more with two other drystone walls, 24 with three, 48 with four, and more with each one after. A drystone wall you lay while it stands hits at once, for what it will gain. It makes 1 noise each time it fires.",
     };
     for (const [k, words] of Object.entries(AT_BLUESILVER)) expect([k, course.cardText!(fixture, fixture.content.cards[kindId(k as KindKey)]!, 2)]).toEqual([k, `${words} Width 1.`]);
     for (const k of ["temper", "lightroom", "lode", "cairn", "lamp"] as const) expect([k, course.cardText!(fixture, fixture.content.cards[kindId(k)]!, 2)]).toEqual([k, course.cardText!(fixture, fixture.content.cards[kindId(k)]!, 1)]);
@@ -1313,17 +1326,24 @@ describe("the course's words: a card's text from its course data, and the course
   // and Temper's bar is the game's starter tier: a variant's player reads the rule the variant plays.
   it("the roads' words follow the forks' switches and the game's starter tier", () => {
     const words = (game: Game, k: KindKey) => course.cardText!(game, game.content.cards[kindId(k)]!, 1)!;
-    // A1 (ask T7-card-words-long): what Temper does in the Work it is laid is rule course.temper-row's under every arm,
-    // and its words say only what it does from the next Work on, true under each.
-    for (const set of ["waits", "whole", "fewer"] as const) expect([set, words(withTuning({ temperSet: set }), "temper")]).toEqual([set, words(fixture, "temper")]);
+    // A1 r1 verifier finding 11: what Temper does in the Work it is laid follows fork temper-step's arm.
+    expect((["waits", "whole", "fewer"] as const).map((set) => /\. (It lifts nothing in the Work you lay it|In the Work you lay it, [^.]*)\./.exec(words(withTuning({ temperSet: set }), "temper"))?.[1])).toEqual([
+      "It lifts nothing in the Work you lay it",
+      "In the Work you lay it, it counts and lifts only those to its right",
+      "In the Work you lay it, it counts and lifts only those to its right, one step fewer",
+    ]);
     expect(words(withTuning({ temperPer: 3 }), "temper")).toContain("fires 3 tiers up if one laid that Work is bluesilver or better, 9 if two are, 18 if three are, and more with each one after, digging on the face counted too.");
     expect(words(withTuning({ temperRings: false }), "temper")).toMatch(/ It makes 1 noise as you lay it\. Width 1\.$/);
     expect(words(withTuning({ temperBar: "place" }), "temper")).toContain("fires 2 tiers up if one laid that Work is as hard as the seam here or harder,");
     const lakeIron: Game = { ...fixture, content: { ...fixture.content, tuning: { ...fixture.content.tuning, starterTier: 2 } } };
     expect(words(lakeIron, "temper")).toContain("if one laid that Work is lake-iron or better");
     expect(words(withTuning({ foldShape: "square" }), "fold")).toContain("5 more with two other drystone walls, 20 with three, 45 with four, and more with each one after.");
-    // The strike of a wall built under the Fold is rule course.fold-strike's under every arm (A1, ask T7-card-words-long).
-    for (const fresh of ["whole", "base", "none"] as const) expect(words(withTuning({ foldFresh: fresh }), "fold")).not.toContain("built while it stands");
+    // The strike of a wall laid under the Fold follows fork mason-blow's arm (A1 r1 verifier finding 11).
+    expect((["whole", "base", "none"] as const).map((fresh) => /A drystone wall you lay while it stands hits at once, [^.]*\./.exec(words(withTuning({ foldFresh: fresh }), "fold"))?.[0] ?? null)).toEqual([
+      "A drystone wall you lay while it stands hits at once, for what it will gain.",
+      "A drystone wall you lay while it stands hits at once, for its own gain.",
+      null,
+    ]);
     expect(words(withTuning({ toppleFold: 1 }), "fold")).toContain("While it stands, Topple hits for the walls' health once more for each wall it throws down.");
     expect(words(withTuning({ lampFree: false }), "lamp")).toBe("Stays on its block and fires at every Work. Every foe is lit. On the meadow, a night thing still in the dark when this light reaches it loses its next move. Width 1.");
     // Temper's `beside` is its card's, not the Lampstone's switch (standing.ts goesBeside).
@@ -1379,11 +1399,25 @@ describe("the course's words: a card's text from its course data, and the course
       "course.fold-strike": "While Raise the Fold stands and is not flat, each wall, the Fold among them, gains more each time it fires after it is built. It gains the Fold's own size once for each step of the drystone walls standing, counted from the second: nothing with one, 1 with two, 3 with three and 6 with four. Each wall hits the front foe for all it gains. A drystone wall built while the Fold stands hits at once, for what it will gain. Two Folds do not add up: the larger counts, and the other is a wall that rings no noise.",
       "course.temper-row": "Temper keeps its block for the Work it is laid, then stands beside the course. As each later Work starts it reads the row: every edge laid (a Pick, Mattock, Sledge or Chisel) fires 2 tiers higher for each step of the worked edges laid, so 2, 6 and 12 for one to three. A worked edge is one of bluesilver or better, and one laid on the seam's face to dig counts. In the Work it is laid it lifts only the edges to its right, one step fewer: 2 for two, 6 for three. Two Tempers do not add up. It rings as it is laid and in each Work it lifts an edge.",
       "course.first-hand": "A fight's first hand holds Wren's built things first: up to two of the cards that stand. Raise the Fold comes first where the deck holds a drystone wall, and Temper where it holds an edge above the starter's tier. Of the two, the one whose kind the deck holds more of comes first, and of two alike the higher tier. The Fold comes with a wall, then the rest in the shuffle's order, with no second of the first's kind. No light comes where it would light nothing: on the meadow with one foe, in the caves with no night thing, or in a fight already lit. Light the Room and Struck Lode come as any other card.",
-      // Synthesis 4.2 (ask T7-forge-one-piece), in the tuning's prices.
-      "course.forge": "After each fight won, the forge may raise one card by one tier, no higher than the metal of the ore it is paid in: 3 bluesilver, 4 lake-iron or 6 roots-metal ore a tier.",
+      // Raises while the ore lasts (LN43), in the tuning's prices.
+      "course.forge": "After each fight won, the forge raises cards one tier at a time while the ore lasts, each no higher than the metal of the ore it is paid in: 3 bluesilver, 4 lake-iron or 6 roots-metal ore a tier.",
     };
     for (const [id, text] of Object.entries(RULES)) expect([id, course.rules.find((r) => r.id === id)?.text]).toEqual([id, text]);
     expect(new Set(course.rules.map((r) => r.id)).size).toBe(course.rules.length);
+  });
+
+  // Regression (A1 r1 verifier finding 16): course.draw, course.guard-first and course.face wrote "two", "twice" and "one
+  // below" by hand, so a tuning that changed them left the rules saying the old numbers. The module rebuilt on other
+  // numbers says the new ones.
+  it("the rules' numbers are the tuning's: the draw, the batter and the dig's reach", async () => {
+    const { course: other } = await plantedCopy<{ readonly course: Mechanic }>(new URL("../mechanics/course/index.ts", import.meta.url), [
+      `import { COURSE_TUNING, courseTuning } from "./tuning.ts";`,
+      `import { COURSE_TUNING as REAL, courseTuning } from "./tuning.ts";\nconst COURSE_TUNING = { ...REAL, drawOver: 3, batter: 3, digReach: 2 };`,
+    ]);
+    const text = (id: string) => other.rules.find((r) => r.id === id)!.text;
+    expect(text("course.draw")).toBe("Each turn Wren draws three more cards than the course has blocks.");
+    expect(text("course.guard-first")).toContain("Batter strikes walls 3 times as hard");
+    expect(text("course.face")).toContain("no more than two below the seam's metal");
   });
 
   it("the narration's words for the course's events, and none for another module's", () => {
@@ -1530,7 +1564,11 @@ describe("A1: a card's words say what the slice's players found missing (asks T7
   it("ask T7-card-words-long: the long cards leave their rules' edge cases to the rules, and keep what players needed", () => {
     const n = (k: KindKey) => words(k).split(/\s+/).length;
     expect([n("fold") < 140, n("temper") < 112, n("lightroom") < 75]).toEqual([true, true, true]);
-    for (const k of ["fold", "temper", "lightroom"] as const) expect([k, words(k)]).toEqual([k, expect.not.stringMatching(/If two|only one counts|built while it stands|In the Work you lay it|one step less/)]);
+    for (const k of ["fold", "temper", "lightroom"] as const) expect([k, words(k)]).toEqual([k, expect.not.stringMatching(/If two|only one counts|built while it stands|one step less/)]);
+    // Regression (A1 r1 verifier finding 11): the cut left out what Temper does in the Work it is laid in and that a wall
+    // laid under the Fold hits at once, each of which decides where a card goes in the row.
+    expect(words("temper")).toContain("In the Work you lay it, it counts and lifts only those to its right, one step fewer.");
+    expect(words("fold")).toContain("A drystone wall you lay while it stands hits at once, for what it will gain.");
     expect(words("fold")).toContain("stands again only when it next fires");
     expect(words("temper")).toContain("digging on the face counted too");
     for (const k of ["drive", "fold", "temper"] as const) expect([k, words(k)]).toEqual([k, expect.stringContaining("and more with each one after")]);

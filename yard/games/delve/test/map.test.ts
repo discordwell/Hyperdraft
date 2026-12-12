@@ -27,7 +27,7 @@ import { renderObservation } from "../../../packages/protocol/src/index.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, MIDPOINT, fightId } from "../content/fights.ts";
 import { KIT } from "../content/kit.ts";
-import { BENCH, COLD_OPENS, MIDDLES } from "../content/map.ts";
+import { COLD_OPENS, MIDDLES } from "../content/map.ts";
 import { SEEDS } from "../content/seeds.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import { flat } from "./helpers/course-fixture.ts";
@@ -72,15 +72,15 @@ describe("the plan of every act (synthesis 12.1)", () => {
     for (const k of Object.keys(rules.kinds)) expect([k, (met.get(k) ?? 0) / 200 >= 0.5]).toEqual([k, true]);
   });
 
-  it("six rows of two or three stops: the cold open alone first, the middle fight alone on row 4, the bunk's row before the boss", () => {
+  it("six rows: the cold open alone first, three stops on each row the player chooses in, the middle fight alone on row 4, the bunk alone before the boss", () => {
     for (let n = 1; n <= 50; n++)
       for (const map of mapsOf(n)) {
         const act = map.act - 1;
         expect(map.stops.filter((s) => s.row === 0).map((s) => s.case)).toEqual([fightId(COLD_OPENS[act]!)]);
         expect(map.stops.filter((s) => s.row === 3).map((s) => s.case)).toEqual([fightId(MIDDLES[act]!)]);
-        expect(new Set(rowKinds(map, 5))).toEqual(new Set(["bunk"]));
-        for (const r of [1, 2, 4, 5]) expect(rowKinds(map, r).length, `seed ${n} act ${map.act} row ${r}`).toBeGreaterThanOrEqual(2);
-        for (const r of [1, 2, 4, 5]) expect(rowKinds(map, r).length).toBeLessThanOrEqual(3);
+        expect(rowKinds(map, 5)).toEqual(["bunk"]);
+        // 2026-12-12, LN46, the owner: "You can just pick from one of the three."
+        for (const r of [1, 2, 4]) expect(rowKinds(map, r).length, `seed ${n} act ${map.act} row ${r}`).toBe(3);
         expect(map.stops.filter((s) => s.kind === LAST_STOP).map((s) => s.row)).toEqual([6]);
         // A vein stands from the third row, and every act's map holds one or two.
         const veins = map.stops.filter((s) => s.kind === "vein");
@@ -88,6 +88,30 @@ describe("the plan of every act (synthesis 12.1)", () => {
         expect(veins.length).toBeLessThanOrEqual(2);
         expect(veins.every((s) => s.row >= 2)).toBe(true);
       }
+  });
+
+  // Regression (A1 r1 verifier finding 3): `beforeLast` filled the row before the boss with bunks, so 201 of 481 row-4
+  // stops offered two Rests into the same boss, a choice of the same (WORDS.md rule 8). And finding 4 (LN46): the rows
+  // were two or three wide, so 69 of 115 run pages offered two ways. On 300 seeds: every run page whose ways differ in
+  // kind but a few, and most offer three ways.
+  it("the run pages offer three ways on most pages and a choice of the same on almost none (LN46; WORDS rule 8)", () => {
+    let pages = 0;
+    let three = 0;
+    let same = 0;
+    for (let n = 1; n <= 300; n++)
+      for (const map of mapsOf(n)) {
+        const byId = new Map(map.stops.map((s) => [s.id, s]));
+        for (const s of map.stops) {
+          if (s.to.length < 2) continue;
+          pages++;
+          if (s.to.length === 3) three++;
+          if (new Set(s.to.map((t) => byId.get(t)!.kind)).size === 1) same++;
+        }
+        // No stop leads to two Rests: the bunk before the boss is one stop.
+        for (const s of map.stops) expect(s.to.filter((t) => byId.get(t)!.kind === "bunk").length).toBeLessThanOrEqual(1);
+      }
+    expect(three / pages).toBeGreaterThan(0.7);
+    expect(same / pages).toBeLessThan(0.02);
   });
 
   it("the first minute's fight stays the run's first: the first choice made, the run goes straight into Wolves at the Door", () => {
@@ -124,7 +148,8 @@ describe("what each stop shows and does (LN28, LN46)", () => {
     if (!at.ok || at.state.screen.screen !== "reward") throw new Error("the bench opened no choice");
     const choice = at.state.screen.queue[0]!;
     if (choice.choice !== "card") throw new Error("the bench's choice is not of cards");
-    expect(choice.options).toEqual(BENCH.map((k) => ({ card: kindId(k), tier: foundTier(game) })));
+    // Regression (A1 r1 verifier break C12): compared with `BENCH` itself, the test passed on any bench.
+    expect(choice.options).toEqual(["cairn", "wall", "hone"].map((k) => ({ card: kindId(k as never), tier: foundTier(game) })));
     expect(legalAction(game, at.state, "skipCard")).not.toBeNull();
     const before = Object.keys(at.state.run.deck).length;
     const took = step(game, at.state, legalAction(game, at.state, `takeCard:${kindId("cairn")}`)!.action);

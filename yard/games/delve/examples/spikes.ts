@@ -225,12 +225,12 @@ const TEMPER_ROW: ModuleExample = {
     // One worked edge: 2 tiers up. The bluesilver Pick hits at roots-metal, 24; the stone one at lake-iron, 12.
     { act: { do: "endTurn", payload: "{PickW}@0,{PickS}@1" } },
     { expect: [{ check: "events", id: "course", are: ["fired:1@-1/Temper", "rang:1/Temper", "fired:4@0/PickW", "fired:3@1/PickS"] }, { check: "enemyHp", enemy: "M", is: 377 }] },
-    // Two worked edges, one of them on the face: 6 tiers up. One hits for 64; the other digs the seam's 6 ore.
+    // Two worked edges, one of them on the face: 6 tiers up. One hits for 72; the other digs the seam's 6 ore.
     { act: { do: "endTurn", payload: "{PickX}@0,{PickY}@4" } },
     {
       expect: [
         { check: "events", id: "course", are: ["fired:1@-1/Temper", "rang:1/Temper", "fired:8@0/PickX", "fired:8@4/PickY", "dug:6@4/PickY"] },
-        { check: "enemyHp", enemy: "M", is: 313 },
+        { check: "enemyHp", enemy: "M", is: 305 },
         { check: "observed", id: "course", at: "dug", is: 6 },
       ],
     },
@@ -289,7 +289,7 @@ const TEMPER_FORECAST: ModuleExample = {
       ],
     },
     { act: { do: "endTurn", payload: "{PickW}@0,{PickX}@1" } },
-    { expect: [{ check: "events", id: "course", are: ["fired:1@-1/Temper", "rang:1/Temper", "fired:8@0/PickW", "fired:8@1/PickX"] }, { check: "enemyHp", enemy: "M", is: 285 }] },
+    { expect: [{ check: "events", id: "course", are: ["fired:1@-1/Temper", "rang:1/Temper", "fired:8@0/PickW", "fired:8@1/PickX"] }, { check: "enemyHp", enemy: "M", is: 269 }] },
   ],
 };
 

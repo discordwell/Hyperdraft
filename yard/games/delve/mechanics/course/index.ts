@@ -21,7 +21,7 @@ import { reachesSeam } from "./tiers.ts";
 import { COURSE_TUNING, courseTuning } from "./tuning.ts";
 import { courseValue } from "./value.ts";
 import type { BlockView, CourseView } from "./words.ts";
-import { cardText, courseLines, fixedNumbers, oreText, tell, tierName, tiered } from "./words.ts";
+import { cardText, courseLines, fixedNumbers, numberWord, oreText, tell, tierName, tiered, timesWord } from "./words.ts";
 import { faceOf, freeBlocks, lit, tierAt, work } from "./work.ts";
 
 const st = (s: Json): CourseState => s as unknown as CourseState;
@@ -34,12 +34,12 @@ const FOLD_FRESH: Readonly<Record<CourseTuning["foldFresh"], string>> = {
 };
 
 /**
- * Rule course.forge's sentence (4.2; forge.ts `forgeMenu`, `forgePrice`): one raise a visit, as high as the ore's metal,
- * at each metal's price from the tuning.
+ * Rule course.forge's sentence (4.2; forge.ts `forgeMenu`, `forgePrice`): raises while the ore lasts (LN43), each as high
+ * as the ore's metal, at each metal's price from the tuning.
  */
 function forgeRule(t: CourseTuning): string {
   const prices = t.seamMetal.map((m) => `${forgePrice(t, m)} ${tierName(m)}`);
-  return `After each fight won, the forge may raise one card by one tier, no higher than the metal of the ore it is paid in: ${prices.slice(0, -1).join(", ")} or ${prices.at(-1)} ore a tier.`;
+  return `After each fight won, the forge raises cards one tier at a time while the ore lasts, each no higher than the metal of the ore it is paid in: ${prices.slice(0, -1).join(", ")} or ${prices.at(-1)} ore a tier.`;
 }
 
 /** A light set down on the course stands (a Lampstone, Light the Room): not Wren's own lamp, nor the kit's sack. */
@@ -403,15 +403,17 @@ const RULES: readonly MechRule[] = [
   // first-Work kill (LN74). An `exact` rule.
   // T5 r8 closed fork temper-step on two-a-step: its steps are read off the tuning as decided (`temperPer`).
   { id: "course.temper-row", text: `Temper keeps its block for the Work it is laid, then stands beside the course. As each later Work starts it reads the row: every edge laid (a Pick, Mattock, Sledge or Chisel) fires ${COURSE_TUNING.temperPer} tiers higher for each step of the worked edges laid, so ${temperTiers(COURSE_TUNING, 1, false)}, ${temperTiers(COURSE_TUNING, 2, false)} and ${temperTiers(COURSE_TUNING, 3, false)} for one to three. A worked edge is one of bluesilver or better, and one laid on the seam's face to dig counts. In the Work it is laid it lifts only the edges to its right, one step fewer: ${temperTiers(COURSE_TUNING, 2, true)} for two, ${temperTiers(COURSE_TUNING, 3, true)} for three. Two Tempers do not add up. It rings as it is laid and in each Work it lifts an edge.` },
-  { id: "course.guard-first", text: "A hit on Wren meets her Guard first, then her walls, the standing wall nearest the foes first, then her. Batter strikes walls twice as hard; reach passes them." },
-  { id: "course.face", text: "While the seam holds ore the last block is its face: a card that digs, laid there, digs in place of the rest if its tier is no more than one below the seam's metal. Ore goes to the pack as the fight is won." },
+  // A1 r1 verifier finding 16: the numbers in these sentences are read off the tuning (`batter`, `digReach`, `drawOver`),
+  // as the cards' words are, never written by hand.
+  { id: "course.guard-first", text: `A hit on Wren meets her Guard first, then her walls, the standing wall nearest the foes first, then her. Batter strikes walls ${timesWord(COURSE_TUNING.batter)} as hard; reach passes them.` },
+  { id: "course.face", text: `While the seam holds ore the last block is its face: a card that digs, laid there, digs in place of the rest if its tier is no more than ${numberWord(COURSE_TUNING.digReach)} below the seam's metal. Ore goes to the pack as the fight is won.` },
   { id: "course.face-covered", text: "A thing built on the last block covers the face: nothing digs the seam while it stands there." },
   // LN117 (2026-12-11, the maintainer; LN45 (3)): what a harder fight pays, read off the tuning (`harderOre`).
   { id: "course.harder-pay", text: `A harder fight, when it is won, pays ore beyond what was dug there, in its place's metal: ${COURSE_TUNING.harderOre[0]} on the meadow, ${COURSE_TUNING.harderOre[1]} in the caves, ${COURSE_TUNING.harderOre[2]} in the Old Country, about one raise at the forge.` },
-  // Synthesis 4.2 (ask T7-forge-one-piece): Keld works one whole piece a visit, read off the tuning's prices (`forgeOre`)
-  // and its seams' metals (`seamMetal`).
+  // Raises while the ore lasts (LN43; forge.ts `forgeMenu`), read off the tuning's prices (`forgeOre`) and its seams'
+  // metals (`seamMetal`).
   { id: "course.forge", text: forgeRule(COURSE_TUNING) },
-  { id: "course.draw", text: "Each turn Wren draws two more cards than the course has blocks." },
+  { id: "course.draw", text: COURSE_TUNING.draw === "over" ? `Each turn Wren draws ${numberWord(COURSE_TUNING.drawOver)} more cards than the course has blocks.` : `Each turn Wren draws ${numberWord(COURSE_TUNING.drawFixed)} cards.` },
   // Round 6 (2.12, promise 20): a spike first. T5 r9 (looker-rules R2, looker-first-timer F3): a spike first only where
   // it counts something, never in place of its kind, and no light that lights nothing.
   // A1 (text.rule-sentence): its middle sentence, 62 words, said as five.
@@ -443,8 +445,7 @@ export const course: Mechanic = {
   init: (es) => init(es),
   run: {
     init: () => ({ ore: {} }) satisfies CourseRun,
-    // The ore paid goes to the pack as the seam's metal, loose ore with it (4.2: ore keeps its metal). Each close starts
-    // a new visit to the forge: the run state it returns holds no `raised` (ask T7-forge-one-piece).
+    // The ore paid goes to the pack as the seam's metal, loose ore with it (4.2: ore keeps its metal).
     close: (es, s, r): CourseRun => {
       const ore = oreOf(r);
       if (s === null) return { ore };

@@ -675,7 +675,9 @@ describe("the noise's worth at the search's leaf (X4b value)", () => {
   // searching player digs each of these seams whole with or without the noise's value (4 ore a fight both ways, the
   // run's results/A1/r1/p0/unit-4-noise.md). So the noise's price is read where ore is priced at the leaf's own: there
   // it halves the dig (16 ore against 32).
-  it("without the noise's value the searching player digs every longer Fell fight; with it, it holds back the dig that would wake the dark", () => {
+  // As shipped, at runWorth 3, the noise's value moves no dig on these fights (A1 r1 verifier finding 9): A2 weighs the
+  // noise against the run's price of ore (LN112, LN43). This test reads the term itself, at the leaf's own price.
+  it("at the leaf's own price of ore, without the noise's value the searching player digs every longer Fell fight; with it, it holds back the dig that would wake the dark", () => {
     const own = { ...pack, content: { ...pack.content, tuning: { ...pack.content.tuning, runWorth: 1 } } };
     const { value: _priced, ...unpriced } = noise;
     const deaf = { ...own, rules: { ...own.rules, mechanics: { ...own.rules.mechanics, risk: unpriced } } };

@@ -257,12 +257,8 @@ export type CourseState = {
  */
 export type OreByMetal = { readonly [metal: string]: number };
 
-/**
- * `run.mech.course`: the ore in the pack, paid as each fight closes and spent at the forge (4.2), and whether Keld has
- * raised a card since the last fight closed: he works one whole piece a visit (4.2; ask T7-forge-one-piece). Each
- * fight's close leaves it out, so the next visit may raise again.
- */
-export type CourseRun = { readonly ore: OreByMetal; readonly raised?: true };
+/** `run.mech.course`: the ore in the pack, paid as each fight closes and spent at the forge (4.2). */
+export type CourseRun = { readonly ore: OreByMetal };
 
 // ---- the row: the end-turn payload (2.2, 6.1) ----------------------------------------------------------------------
 

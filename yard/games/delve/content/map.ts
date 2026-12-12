@@ -9,7 +9,8 @@
 //
 // Rows count from 0, as the core counts. Row 0 is the act's cold open alone, so the run's first fight stays the first
 // minute's fight (T5's measures read it). Row 3 is the act's middle fight alone, where the middle band's scene plays on
-// every path (12.1). Row 5, the row before the boss, holds the bunk (12.1). The boss stands alone after it.
+// every path (12.1). Row 5, the row before the boss, is the bunk alone (12.1), which every path runs through: a row of
+// two or three bunks offered a choice of the same (A1 r1 verifier finding 3; WORDS.md rule 8). The boss stands after it.
 
 import type { ActNo, MapRules, RowScene } from "../../../packages/core/src/index.ts";
 import type { Line as StoryLine } from "../../../packages/lint/src/story/types.ts";
@@ -82,9 +83,11 @@ export const MAP: MapRules = {
   },
   last: { word: "Boss" },
   rows: 6,
-  width: [2, 3],
+  // 2026-12-12, LN46, the owner: "You can just pick from one of the three." Every row the player chooses in holds three
+  // stops, so each act's map is dug three tunnels wide.
+  width: [3, 3],
   spacing: {
-    through: { [ROW.call]: "open", [ROW.middle]: "middle" },
+    through: { [ROW.call]: "open", [ROW.middle]: "middle", [ROW.late]: "bunk" },
     beforeLast: ["bunk"],
     from: { vein: 2, bunk: 2, bench: 1, door: 1 },
     notTwice: ["vein", "bunk", "bench", "door"],

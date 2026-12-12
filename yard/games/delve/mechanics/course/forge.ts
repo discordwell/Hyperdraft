@@ -84,16 +84,15 @@ const raisable = (game: Game, run: RunState, uid: CardUid): boolean => {
   return courseText(data, inst.tier + 1, t) !== courseText(data, inst.tier, t);
 };
 
-/** Whether Keld has raised a card on this visit (`CourseRun.raised`): he works one whole piece a visit (4.2). */
-export const raisedThisVisit = (r: Json | null): boolean => (r as CourseRun | null)?.raised === true;
-
 /**
- * What the forge offers now, best first: one offer for each card and tier the pack's ore can raise, or nothing. Nothing
- * once a card was raised on this visit (synthesis 4.2, ask T7-forge-one-piece: one whole piece a visit; on Hard after
- * Three Wolves the page raised a Drystone Wall and then a Chisel).
+ * What the forge offers now, best first: one offer for each card and tier the pack's ore can raise, or nothing. A visit
+ * raises while the ore lasts, each raise its own offer.
+ *
+ * 2026-12-12, LN43 (the owner, 2026-12-10): "no stage hardens Act 1 for the expert". A1's one raise a visit (synthesis
+ * 4.2, ask T7-forge-one-piece) did: the owner-line player won the Great Tor 43 of 184 times against the base's 80 of 191,
+ * and 85 of 200 with raises while ore lasts (results/A1/r1/p0/verifier.md finding 2). The run grows at the forge (LN95).
  */
 export function forgeMenu(game: Game, run: RunState, r: Json | null): HubOffer[] {
-  if (raisedThisVisit(r)) return [];
   const ore = oreOf(r);
   const t = courseTuning(game);
   const seen = new Set<string>();
@@ -119,19 +118,16 @@ export function forgeMenu(game: Game, run: RunState, r: Json | null): HubOffer[]
   return out.sort((a, b) => a.rank - b.rank || a.uid - b.uid).map((x) => x.offer);
 }
 
-/**
- * Takes one offer: raises the card a tier (core's `raiseTier`), spends a tier's price of the metal it is paid in, and
- * marks the visit's piece as worked (`raised`), so the forge offers nothing more until the next fight closes.
- */
+/** Takes one offer: raises the card a tier (core's `raiseTier`) and spends a tier's price of the metal it is paid in. */
 export function forgeApply(sim: Sim, r: Json | null, payload: string): Json {
   const m = /^raise:([1-9][0-9]*)$/.exec(payload);
   const run = sim.state.run;
   const ore = oreOf(r);
   const uid = Number(m?.[1]) as CardUid;
-  const metal = m === null || raisedThisVisit(r) || !raisable(sim.game, run, uid) ? null : payWith(sim.game, ore, run.deck[uid]!.tier);
+  const metal = m === null || !raisable(sim.game, run, uid) ? null : payWith(sim.game, ore, run.deck[uid]!.tier);
   if (metal === null) throw new Error(`the forge does not take ${payload} now`);
   raiseTier(sim, uid);
-  return { ore: { ...ore, [metal]: ore[metal]! - forgePrice(courseTuning(sim.game), metal) }, raised: true } satisfies CourseRun;
+  return { ore: { ...ore, [metal]: ore[metal]! - forgePrice(courseTuning(sim.game), metal) } } satisfies CourseRun;
 }
 
 /** The forge as the course's `hub`. */

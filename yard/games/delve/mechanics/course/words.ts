@@ -30,8 +30,10 @@ const whoObject = (who: Who): string => whoFor(who).trim() || "the front foe";
 const tiers = (n: number): string => (n === 1 ? "a tier" : `${n} tiers`);
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const NUMBER_WORDS = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight"] as const;
-const numberWord = (k: number): string => NUMBER_WORDS[k] ?? String(k);
-const timesWord = (k: number): string => (k === 1 ? "once" : k === 2 ? "twice" : `${k} times`);
+/** A small count as a person says it ("two"); exported for the rules' sentences, which read the tuning as the cards do. */
+export const numberWord = (k: number): string => NUMBER_WORDS[k] ?? String(k);
+/** How many times, as a person says it ("twice"). */
+export const timesWord = (k: number): string => (k === 1 ? "once" : k === 2 ? "twice" : `${k} times`);
 
 /** The noise one ring and one dug ore make, in noise (not the tuning's units). */
 export type NoiseWords = { readonly ring: number; readonly ore: number };
@@ -131,7 +133,10 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       // looker-rules R4: the count has no top (promise 29), so the words go on past three as Drive Home's do. A1 (ask
       // T7-card-words-long: Temper's words were 112): the Work it is laid in and a second Temper are rule
       // course.temper-row's, and the forecast shows each fire's tier.
-      return `${from}, each ${say.edges} you lay fires ${later(1)} tiers up if one laid that Work is ${bar}, ${later(2)} if two are, ${later(3)} if three are, and more with each one after, digging on the face counted too`;
+      // A1 r1 verifier finding 11: what it does in the Work it is laid in decides where it goes in the row, so it is said,
+      // short (rule course.temper-row; standing.ts `temperTiers` under `temperSet`). A second Temper is the rule's.
+      const set = t.temperSet === "waits" ? "It lifts nothing in the Work you lay it" : t.temperSet === "fewer" ? "In the Work you lay it, it counts and lifts only those to its right, one step fewer" : "In the Work you lay it, it counts and lifts only those to its right";
+      return `${from}, each ${say.edges} you lay fires ${later(1)} tiers up if one laid that Work is ${bar}, ${later(2)} if two are, ${later(3)} if three are, and more with each one after, digging on the face counted too. ${set}`;
     }
     case "foldMend": {
       // Raise the Fold (round 5, round 6): its steps are standing.ts `foldSteps` for the drystone walls standing, times its
@@ -148,8 +153,12 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       // A1 (ask T7-card-words-long: the Fold's words were 140): what it does while it stands, at its numbers, with the
       // walls it counts named as others (T5 r10 looker-first-timer F3: the Fold is not one of them). The strike of a wall
       // built under it and a second Fold are rule course.fold-strike's.
+      // A1 r1 verifier finding 11: a wall laid while it stands strikes at once (the tuning's `foldFresh`), which decides the
+      // order of a row, so it is said, short (rule course.fold-strike). A second Fold is the rule's.
+      const fresh = t.foldFresh === "whole" ? `A ${FED_WORDS[op.count][0]} you lay while it stands hits at once, for what it will gain` : t.foldFresh === "base" ? `A ${FED_WORDS[op.count][0]} you lay while it stands hits at once, for its own gain` : null;
       const out = [
         `while it stands, every wall hits ${who} for the health it gains, and gains ${step(ws[0]!)} more with ${numberWord(ws[0]!)} other ${FED_WORDS[op.count][1]}, ${step(ws[1]!)} with ${numberWord(ws[1]!)}, ${step(ws[2]!)} with ${numberWord(ws[2]!)}, and more with each one after`,
+        ...(fresh === null ? [] : [fresh]),
       ];
       // Fork mason-blow's topple-fold.
       if (t.toppleFold > 0) out.push(`While it stands, Topple hits for the walls' health ${timesWord(t.toppleFold)} more for each wall it throws down`);
