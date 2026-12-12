@@ -38,3 +38,6 @@ Branch `yard-hu-c`, cut at HT's merge. Scratch: `yard-hu-scratch/c/`.
   tests) 244; story 53+1 skipped; harness/test 492+1 fail (page-checks: a scripted frame's throw read as a card kind,
   fixed 7af95b435, then 11 of 11); template 10; dryrun 38 of 38; pnpm game four-dollars: determinism lint read three
   regex literals in core/src/text as division (fixed), intake's bind.test timed out under load and passed alone.
+- Final: pnpm game four-dollars 37 of 38 (bin.test read one commit behind because I committed mid-run; 10 of 10 alone),
+  fast tests 5,097 with the text digest; trace gate by its bin 101 items, 0 differ (1,800 s); gfx and gfx:input green
+  at the head; delve's client 371 + 1 expected fail; trunk merged at 45a172477 (brief 5.30, 5.31; ledger ok).

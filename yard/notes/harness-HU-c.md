@@ -3,7 +3,7 @@
 The owner (BRIEF 5.27): "ultimately what I want to do is be able to one-shot these roguelikes." Both live games' lookers
 kept finding the same faults in the shell, round after round, and each game's lane mended its own copy or filed an ask.
 This builder mended them once in the shell, the client template and the chassis's words, on branch `yard-hu-c` (cut at
-HT's merge, `d3255c9a5`; the trunk had not moved when this report was written). Progress log:
+HT's merge, `d3255c9a5`; the trunk's later records, brief 5.30 and 5.31 and their rows merged at `45a172477`). Progress log:
 `yard/notes/harness-HU-c.notes.md`. Scratch: `yard-hu-scratch/c/`.
 
 ## What was built, item by item
@@ -183,4 +183,6 @@ workers, a machine shared with two live runs (load 16 to 59):
   behaviour digest and the trace items among them). The one red, `harness/test/bin.test.ts` "prints each check's last
   verdict and whether it is current", read its verdict as one commit behind because this builder committed during the
   run; alone, 10 of 10. An earlier run's intake `bind.test.ts` timed out under load and passed alone.
-- The first game's trace gate: see the last line.
+- The first game's trace gate (`node packages/sim/bin/trace.ts --workers 2 --game four-dollars`, after the trunk's
+  merge): 101 items, 0 differ, identical (1,800 s on two workers). Its soak test form timed out at its 600 s under a load
+  of 35 to 112, as did the behaviour digest's soak; the bin is the gate's own reading.
