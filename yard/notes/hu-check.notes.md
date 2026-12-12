@@ -78,3 +78,12 @@ The checker's and merger's progress, appended as it goes.
   91; harness/checks/story/test 53 and 1 skipped; harness/intake/test 137; harness/checks/screen/test 252 of 253, the red
   harder-way.test.ts's one-way case read the scaffold as leaving oneWay unstated (test mended to take it out); then
   harness/test/stage 71; harness/test/lanes-run 25. Dry run started (one worker).
+- Item 8, frame fixture in a browser (by hand: build, gfx/run.ts, facts.ts, one worker, YARD_GFX_PORT=5310):
+  - first run: the frames pass threw "frame rest is in __yard.frames() twice": the template scripted rest, fence and
+    study from every new kind of row with days off, and my scaffold change made two such rows. Fixed with a red test
+    (frames.test.tsx).
+  - my plant (a bare "Look" button on the template's run page): the template's tips test names it on run-follow at
+    every size; in the browser screen.tip-every-control fails, 20 faults, every one the plant (4 pages, 5 sizes).
+  - clean: tip-every-control, clipping, map-shows-ahead (10 lead-board pages, each drawing its ahead), truth,
+    words-at-rest-fight, words-at-rest, text-contrast, hand-veiled, dress, glyphs pass; screen.harder-way failed 20 on
+    the template's elite cell (no elite word, no pay). Fixed in the template's cell title (red test); then passes.
