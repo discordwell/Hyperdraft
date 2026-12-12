@@ -47,6 +47,23 @@
     "defeat"
    ]
   },
+  "delve_eel": {
+   "height": 0.3287,
+   "canvas": [
+    1439,
+    759
+   ],
+   "baseline": 755,
+   "anchor": 541,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "recover",
+    "defeat"
+   ]
+  },
   "delve_household": {
    "height": 0.5278,
    "canvas": [
@@ -55,6 +72,41 @@
    ],
    "baseline": 1016,
    "anchor": 509,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "recover",
+    "defeat",
+    "contact"
+   ]
+  },
+  "delve_hungry": {
+   "height": 0.4811,
+   "canvas": [
+    842,
+    1158
+   ],
+   "baseline": 1154,
+   "anchor": 514,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "recover",
+    "defeat"
+   ]
+  },
+  "delve_maren": {
+   "height": 0.6589,
+   "canvas": [
+    1846,
+    1308
+   ],
+   "baseline": 1304,
+   "anchor": 1147,
    "facing": "left",
    "poses": [
     "idle",
@@ -81,6 +133,40 @@
     "recover",
     "defeat",
     "contact"
+   ]
+  },
+  "delve_serpent": {
+   "height": 0.7014,
+   "canvas": [
+    2844,
+    1368
+   ],
+   "baseline": 1364,
+   "anchor": 950,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "recover",
+    "defeat"
+   ]
+  },
+  "delve_shell": {
+   "height": 0.4046,
+   "canvas": [
+    1267,
+    769
+   ],
+   "baseline": 765,
+   "anchor": 597,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "recover",
+    "defeat"
    ]
   },
   "delve_stone": {
@@ -118,6 +204,40 @@
     "contact"
    ]
   },
+  "delve_tender": {
+   "height": 0.5124,
+   "canvas": [
+    1025,
+    975
+   ],
+   "baseline": 971,
+   "anchor": 520,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "recover",
+    "defeat"
+   ]
+  },
+  "delve_tender2": {
+   "height": 0.5591,
+   "canvas": [
+    1075,
+    1064
+   ],
+   "baseline": 1060,
+   "anchor": 520,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "recover",
+    "defeat"
+   ]
+  },
   "delve_thaw": {
    "height": 0.5076,
    "canvas": [
@@ -151,6 +271,23 @@
     "recover",
     "defeat",
     "contact"
+   ]
+  },
+  "delve_watch": {
+   "height": 0.6053,
+   "canvas": [
+    1149,
+    1158
+   ],
+   "baseline": 1154,
+   "anchor": 715,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit",
+    "recover",
+    "defeat"
    ]
   },
   "delve_wolf": {
@@ -197,6 +334,32 @@
    ],
    "baseline": 928,
    "anchor": 181,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ]
+  },
+  "surveyor": {
+   "height": 0.3738,
+   "canvas": [
+    468,
+    711
+   ],
+   "baseline": 707,
+   "anchor": 334,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ]
+  },
+  "trader": {
+   "height": 0.5039,
+   "canvas": [
+    600,
+    956
+   ],
+   "baseline": 952,
+   "anchor": 287,
    "facing": "left",
    "poses": [
     "idle"

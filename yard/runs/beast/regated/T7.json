@@ -1,0 +1,8 @@
+[
+  {
+    "round": 2,
+    "why": "round 2's gate failed on screen.harder-way, screen.truth, screen.text-size and screen.words-at-rest-fight, each on a harness ask (T7-harder-pay-words, T7-harder-near, T7-moment-truth, T7-fx-words); harness unit HT answered all four on the trunk (849d36baf, 4c46d1b5b, 5dc433953; merged 158c3b960)",
+    "at": "2026-12-12T00:57:55.041Z",
+    "trunk": "158c3b9608d27a4b2ff363f6789794a26d3e3c56"
+  }
+]

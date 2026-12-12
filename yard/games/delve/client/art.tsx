@@ -453,7 +453,11 @@ function silhouette(key: string): Drawn {
  * is measured the same way, and the look test fails until its line is here.
  */
 // T7 r11 fixer (2026-12-11, looker-first-timer F1): Act 1's Risen Stone, Digger and Woken Bear, built from their models.
-const FINAL_ASPECT: Readonly<Record<string, number>> = { player: 0.681, delve_wolf: 1.321, delve_crawler: 1.464, delve_household: 0.449, delve_stowe: 0.518, smith: 0.373, delve_tor: 0.783, delve_thaw: 1.253, delve_stone: 0.5, delve_noonman: 0.519, delve_bear: 1.132 };
+// G1 (2026-12-11): the cast of Acts 2 and 3 and the two people the cast stage built, measured the same way.
+const FINAL_ASPECT: Readonly<Record<string, number>> = {
+  player: 0.681, delve_wolf: 1.321, delve_crawler: 1.464, delve_household: 0.449, delve_stowe: 0.518, smith: 0.373, delve_tor: 0.783, delve_thaw: 1.253, delve_stone: 0.5, delve_noonman: 0.519, delve_bear: 1.132,
+  delve_eel: 1.263, delve_shell: 1.139, delve_watch: 0.386, delve_serpent: 1.12, delve_maren: 0.721, delve_tender: 0.832, delve_tender2: 0.845, delve_hungry: 0.576, trader: 0.624, surveyor: 0.654,
+};
 
 /** A stand-in's, width over height of its grid with the keyline's margin. */
 const familyAspect = (f: Family): number => {

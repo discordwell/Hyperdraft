@@ -127,8 +127,11 @@ export type PlaceInks = {
 export const GROUND: { readonly [P in Place]: PlaceInks } = {
   // The Long Meadow at night: a blue night, green turf on violet soil on deep green.
   fell: { sky: "#2A3A92", skyLow: "#6F9CD8", far: "#4F6AAA", top: "#2F8F5E", course: "#8AA0CF", lip: "#26774F", strata: [["#6F5796", 3]], under: "#2B7D58" },
-  // The King's Stair: the caves' teal under a blue wall, the King's violet stair climbing.
-  salt: { sky: "#2F6A96", skyLow: "#2B7F86", far: "#8F7CC8", top: "#2F8A8A", course: "#56AEA2", lip: "#22706F", strata: [["#2A7F68", 2]], under: "#107A8C" },
+  // The King's Stair: the caves' teal under a blue wall, the King's violet stair climbing. G1 (2026-12-11): under the
+  // caves' green stone a row of the Old Country's violet, the next place's ink below this one (packet section 6, "Go
+  // deeper"), because a fight on the Stair with one foe read 3.75 to 3.81 hues at 1280 wide against the accepted
+  // screens' 3.83 with the cut face all teal and green.
+  salt: { sky: "#2F6A96", skyLow: "#2B7F86", far: "#8F7CC8", top: "#2F8A8A", course: "#56AEA2", lip: "#22706F", strata: [["#2A7F68", 2], ["#6A4CB4", 1]], under: "#107A8C" },
   // The Old Country: violet paving under an indigo stone sky, orchid walls.
   hall: { sky: "#34488C", skyLow: "#4468B0", far: "#A855BA", top: "#7A4FC0", course: "#B094E6", lip: "#623E9E", strata: [["#6A4CB4", 2], ["#5450A8", 2]], under: "#5C3A98" },
 };

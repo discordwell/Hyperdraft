@@ -1,0 +1,5 @@
+# Marl's face: his figure's own head and spectacles, close, a cut-out. One face: the same cubes as his figure.
+size square
+camera px 46 turn -48 pitch 8 ss 2
+origin 0.48 1.22
+object ../figures/surveyor.vox pose idle keyline creases face left
