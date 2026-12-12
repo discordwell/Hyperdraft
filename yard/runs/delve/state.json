@@ -409,18 +409,17 @@
       }
     },
     "A2": {
-      "status": "running",
-      "round": 1,
-      "part": 1,
-      "role": "first",
-      "why": "its first round",
+      "status": "ready",
+      "round": 2,
+      "part": 0,
+      "role": "fix",
+      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL harness shapes and briefs (185.4 s): Test Files 1 failed | 7 passed (8); Tests 1 failed | 90 passed (91); FAIL harness shapes and briefs: runner.test.ts timed out under load, run again alone (242.1 s): Test Files 1 failed (1); Tests 2 failed | 3 passed (5) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/delve/A2.pnpm-game.log))",
       "work": [
-        "job",
         "solo"
       ],
-      "run": "wf_50c63056-1a2",
-      "started": "2026-12-12T11:27:19.725Z",
-      "progress": "2026-12-12T11:31:00.811Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-12T12:38:11.227Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -428,7 +427,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -437,7 +436,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-12T11:27:19.725Z",
         "cost": null
       },
       "listed": {

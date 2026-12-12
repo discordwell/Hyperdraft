@@ -1,0 +1,1857 @@
+{
+  "shape": "solo",
+  "game": "delve",
+  "stage": "A2",
+  "round": 1,
+  "part": 1,
+  "role": "first",
+  "agents": [
+    {
+      "role": "solo",
+      "name": "solo",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/A2/r1/p1/solo.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "placed at T0"
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "placed at T3"
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "placed at T3"
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "placed at T1"
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "placed at T0"
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "placed at T1"
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "placed at T2"
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "placed at T2"
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "placed at T6"
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "placed at T3"
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "placed at T1"
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "placed at T2"
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "placed at T2"
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "placed at T2"
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "placed at T6"
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "placed at T6"
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "placed at T3"
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "placed at T6"
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "placed at T3"
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "placed at T3"
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "placed at T8"
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "placed at G3"
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "placed at T4"
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "placed at T4"
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "placed at T7"
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "placed at T4"
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "placed at T5"
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "placed at A1"
+        },
+        {
+          "id": "LN29",
+          "status": "taken",
+          "how": "(1) taken: the job's pilot with the fitted table clears Act 1 in 95 of 100 Hard runs (the reference player cleared 0 of 20). The measuring player weighs forge acts ahead, so it can hold ore back. (2) Reading the forks again on the fixed tree and (3) settling spike-bill over three acts are not done; both are in left."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "placed at A3"
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "placed at T7"
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "placed at T5"
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "placed at T7"
+        },
+        {
+          "id": "LN34",
+          "status": "not mine",
+          "how": "placed at T7, A1, A4, F1, W1"
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "placed at T5"
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "placed at A1"
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "placed at T7"
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "placed at A1"
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "placed at T7"
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "placed at A1"
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "placed at A4"
+        },
+        {
+          "id": "LN42",
+          "status": "taken",
+          "how": "Read the balance read's account of his five Hard runs (notes/delve-balance/his-runs.md) beside the pilot. He won 2 of 5; the fitted measuring player wins 6 of 40. Drive Home did 69 to 74% of his damage; the fitted table weighs Drive Home at -13.6. See the report's LN164 and late-notes sections."
+        },
+        {
+          "id": "LN43",
+          "status": "taken",
+          "how": "In part. Behaviour tests for the light: it is set where it shows a foe or makes it shy, and not where it lights nothing. The leaf no longer prices a light above the fall of the foe it lights (value.ts lightWorth, with a regression test). The job's pilot set a Lampstone in 357 of the 787 Works where it could. How much each fight hides is A3's measure."
+        },
+        {
+          "id": "LN44",
+          "status": "not mine",
+          "how": "placed at A3"
+        },
+        {
+          "id": "LN45",
+          "status": "not mine",
+          "how": "placed at A4"
+        },
+        {
+          "id": "LN46",
+          "status": "not mine",
+          "how": "placed at A1"
+        },
+        {
+          "id": "LN47",
+          "status": "not mine",
+          "how": "placed at G1"
+        },
+        {
+          "id": "LN48",
+          "status": "not mine",
+          "how": "placed at T6"
+        },
+        {
+          "id": "LN49",
+          "status": "not mine",
+          "how": "placed at T7"
+        },
+        {
+          "id": "LN50",
+          "status": "not mine",
+          "how": "placed at T3"
+        },
+        {
+          "id": "LN51",
+          "status": "not mine",
+          "how": "placed at T3,A3"
+        },
+        {
+          "id": "LN52",
+          "status": "taken",
+          "how": "Measured with the fitted job's pilot, Hard, dev seeds 0-99: a first hand of built things against none moves acts cleared by +0.01 [-0.13, +0.15], with 6 wins against 4. The rule stays as built."
+        },
+        {
+          "id": "LN53",
+          "status": "not mine",
+          "how": "placed at T3,A1"
+        },
+        {
+          "id": "LN54",
+          "status": "not mine",
+          "how": "placed at A4"
+        },
+        {
+          "id": "LN55",
+          "status": "not mine",
+          "how": "placed at A1"
+        },
+        {
+          "id": "LN56",
+          "status": "taken",
+          "how": "The gap is stated with numbers in the report's LN164 section: the fitted measuring player wins 15% of Hard runs, the owner won 2 of 5, and the lane's strong player on a planned road wins about 88%."
+        },
+        {
+          "id": "LN57",
+          "status": "not mine",
+          "how": "placed at T4"
+        },
+        {
+          "id": "LN58",
+          "status": "not mine",
+          "how": "placed at A3"
+        },
+        {
+          "id": "LN59",
+          "status": "taken",
+          "how": "His runs were read (his-runs.md) for Act 3. The fitted pilot now reaches Act 3 in 58 of 100 Hard runs, against 0 before. No person has played this build, so players.growth-use has nothing to read."
+        },
+        {
+          "id": "LN60",
+          "status": "not mine",
+          "how": "placed at T6"
+        },
+        {
+          "id": "LN61",
+          "status": "not mine",
+          "how": "placed at T6"
+        },
+        {
+          "id": "LN62",
+          "status": "not mine",
+          "how": "placed at T3"
+        },
+        {
+          "id": "LN63",
+          "status": "not mine",
+          "how": "placed at A3"
+        },
+        {
+          "id": "LN64",
+          "status": "not mine",
+          "how": "placed at T4"
+        },
+        {
+          "id": "LN65",
+          "status": "not mine",
+          "how": "placed at T5"
+        },
+        {
+          "id": "LN66",
+          "status": "taken",
+          "how": "Measured as for LN52 (firstHand 2 against 0, paired by seed). No difference past the interval, so the rule stays as built."
+        },
+        {
+          "id": "LN67",
+          "status": "not mine",
+          "how": "placed at T4"
+        },
+        {
+          "id": "LN68",
+          "status": "not mine",
+          "how": "placed at T7"
+        },
+        {
+          "id": "LN69",
+          "status": "not mine",
+          "how": "placed at G1"
+        },
+        {
+          "id": "LN70",
+          "status": "not mine",
+          "how": "placed at T5"
+        },
+        {
+          "id": "LN71",
+          "status": "not mine",
+          "how": "placed at T3"
+        },
+        {
+          "id": "LN72",
+          "status": "not mine",
+          "how": "placed at T3"
+        },
+        {
+          "id": "LN73",
+          "status": "not mine",
+          "how": "placed at T3"
+        },
+        {
+          "id": "LN74",
+          "status": "not mine",
+          "how": "placed at T3"
+        },
+        {
+          "id": "LN75",
+          "status": "not mine",
+          "how": "placed at T3"
+        },
+        {
+          "id": "LN76",
+          "status": "not mine",
+          "how": "placed at T1"
+        },
+        {
+          "id": "LN77",
+          "status": "not mine",
+          "how": "placed at T3"
+        },
+        {
+          "id": "LN78",
+          "status": "not mine",
+          "how": "placed at T3"
+        },
+        {
+          "id": "LN82",
+          "status": "not mine",
+          "how": "placed at T3"
+        },
+        {
+          "id": "LN79",
+          "status": "not mine",
+          "how": "placed at T5"
+        },
+        {
+          "id": "LN83",
+          "status": "not mine",
+          "how": "placed at T5"
+        },
+        {
+          "id": "LN80",
+          "status": "not mine",
+          "how": "placed at T3"
+        },
+        {
+          "id": "LN81",
+          "status": "not mine",
+          "how": "placed at T5"
+        },
+        {
+          "id": "LN84",
+          "status": "not mine",
+          "how": "placed at T3"
+        },
+        {
+          "id": "LN85",
+          "status": "not mine",
+          "how": "placed at T3"
+        },
+        {
+          "id": "LN86",
+          "status": "taken",
+          "how": "Each weakness found came with a theory that a probe tested: the light's bound in the leaf (why.ts), the search's swaps, the run policy's card features, and six probes of the Tor."
+        },
+        {
+          "id": "LN87",
+          "status": "not mine",
+          "how": "placed at T3"
+        },
+        {
+          "id": "LN91",
+          "status": "not mine",
+          "how": "placed at T3"
+        },
+        {
+          "id": "LN88",
+          "status": "not mine",
+          "how": "placed at T3"
+        },
+        {
+          "id": "LN89",
+          "status": "taken",
+          "how": "Behaviour test: the Cairn goes in the first place of the row (pilot.test.ts), for both pilots."
+        },
+        {
+          "id": "LN90",
+          "status": "taken",
+          "how": "A behaviour test for every action. The search now moves a card past one it lifts (row.ts swapped), and the leaf now fells a foe a light stands against. The job's pilot's plainly wrong uses went from 10 to 0."
+        },
+        {
+          "id": "LN92",
+          "status": "not mine",
+          "how": "placed at T4"
+        },
+        {
+          "id": "LN93",
+          "status": "not mine",
+          "how": "placed at T5"
+        },
+        {
+          "id": "LN94",
+          "status": "not mine",
+          "how": "placed at T4"
+        },
+        {
+          "id": "LN95",
+          "status": "not mine",
+          "how": "placed at T5"
+        },
+        {
+          "id": "LN96",
+          "status": "not mine",
+          "how": "placed at T5"
+        },
+        {
+          "id": "LN97",
+          "status": "not mine",
+          "how": "placed at T4"
+        },
+        {
+          "id": "LN98",
+          "status": "not mine",
+          "how": "placed at T4"
+        },
+        {
+          "id": "LN99",
+          "status": "not mine",
+          "how": "placed at T4"
+        },
+        {
+          "id": "LN100",
+          "status": "not mine",
+          "how": "placed at T4"
+        },
+        {
+          "id": "LN101",
+          "status": "not mine",
+          "how": "placed at T4"
+        },
+        {
+          "id": "LN102",
+          "status": "not mine",
+          "how": "placed at T5"
+        },
+        {
+          "id": "LN103",
+          "status": "not mine",
+          "how": "placed at T5"
+        },
+        {
+          "id": "LN104",
+          "status": "not mine",
+          "how": "placed at T5"
+        },
+        {
+          "id": "LN105",
+          "status": "not mine",
+          "how": "placed at T5"
+        },
+        {
+          "id": "LN106",
+          "status": "not mine",
+          "how": "placed at T7"
+        },
+        {
+          "id": "LN107",
+          "status": "not mine",
+          "how": "placed at T7"
+        },
+        {
+          "id": "LN108",
+          "status": "not mine",
+          "how": "placed at T7"
+        },
+        {
+          "id": "LN109",
+          "status": "not mine",
+          "how": "placed at T5"
+        },
+        {
+          "id": "LN110",
+          "status": "not mine",
+          "how": "placed at T5"
+        },
+        {
+          "id": "LN111",
+          "status": "not mine",
+          "how": "placed at T5"
+        },
+        {
+          "id": "LN112",
+          "status": "not mine",
+          "how": "placed at A1"
+        },
+        {
+          "id": "LN113",
+          "status": "not mine",
+          "how": "placed at A3"
+        },
+        {
+          "id": "LN114",
+          "status": "not mine",
+          "how": "placed at T7"
+        },
+        {
+          "id": "LN117",
+          "status": "not mine",
+          "how": "placed at T7"
+        },
+        {
+          "id": "LN118",
+          "status": "not mine",
+          "how": "placed at T7"
+        },
+        {
+          "id": "LN120",
+          "status": "not mine",
+          "how": "placed at A1"
+        },
+        {
+          "id": "LN121",
+          "status": "not mine",
+          "how": "placed at G2"
+        },
+        {
+          "id": "LN122",
+          "status": "not mine",
+          "how": "placed at A1"
+        },
+        {
+          "id": "LN123",
+          "status": "not mine",
+          "how": "placed at G4"
+        },
+        {
+          "id": "LN135",
+          "status": "not mine",
+          "how": "placed at A3"
+        },
+        {
+          "id": "LN136",
+          "status": "not mine",
+          "how": "placed at A3"
+        },
+        {
+          "id": "LN143",
+          "status": "not mine",
+          "how": "placed at A3"
+        },
+        {
+          "id": "LN144",
+          "status": "not mine",
+          "how": "placed at A3"
+        },
+        {
+          "id": "LN137",
+          "status": "not mine",
+          "how": "placed at T3"
+        },
+        {
+          "id": "LN138",
+          "status": "not mine",
+          "how": "placed at A3"
+        },
+        {
+          "id": "LN145",
+          "status": "not mine",
+          "how": "placed at A3"
+        },
+        {
+          "id": "LN139",
+          "status": "not mine",
+          "how": "placed at T3"
+        },
+        {
+          "id": "LN140",
+          "status": "not mine",
+          "how": "placed at A3"
+        },
+        {
+          "id": "LN141",
+          "status": "not mine",
+          "how": "placed at T3"
+        },
+        {
+          "id": "LN142",
+          "status": "not mine",
+          "how": "placed at docs/yard/BRIEF.md"
+        },
+        {
+          "id": "LN146",
+          "status": "not mine",
+          "how": "placed at A3"
+        },
+        {
+          "id": "LN147",
+          "status": "not mine",
+          "how": "placed at A3"
+        },
+        {
+          "id": "LN149",
+          "status": "not mine",
+          "how": "placed at A3"
+        },
+        {
+          "id": "LN150",
+          "status": "not mine",
+          "how": "placed at A3"
+        },
+        {
+          "id": "LN148",
+          "status": "not mine",
+          "how": "placed at docs/yard/BRIEF.md"
+        },
+        {
+          "id": "LN157",
+          "status": "not mine",
+          "how": "placed at A4"
+        },
+        {
+          "id": "LN158",
+          "status": "not mine",
+          "how": "placed at G2"
+        },
+        {
+          "id": "LN159",
+          "status": "not mine",
+          "how": "placed at A3"
+        },
+        {
+          "id": "LN162",
+          "status": "not mine",
+          "how": "placed at A1"
+        },
+        {
+          "id": "LN164",
+          "status": "taken",
+          "how": "Probed each theory of the Tor's fall: runWorth, the cells, the harder fight's pay, the pilot's leaf and search, and the seeds. None moves it; the visible gap is still the fights the map's route skips (ask A1-route-carry). Cards are now taken by a table fitted to delve (split-half 89.4% where it matters). The job's pilot was paired by seed with the measuring player, and the measuring player is recommended."
+        }
+      ],
+      "found": [],
+      "open": [],
+      "left": [
+        "LN29 (2): the closed forks are not read again on the fixed tree.",
+        "LN29 (3): spike-bill (the ring-and-a-half variant) is not settled over three acts in order.",
+        "The dud census with the fitted measuring player is not run. At its own size, 200 runs an arm across 24 arms, it costs about 145 thread-hours; that is A3's census job. The fit's per-card lookahead verdicts are in yard/games/delve/players/fit/cards.tsv.",
+        "On the map the route skips fights: 2.84 fights before the Great Tor, against 3.85 to 5.00 at the base. This is ask A1-route-carry, open to the harness (packages/sim/src/policy.ts), and it is not mended here.",
+        "A per-card weight cannot value a partner card: the fit weighs Drive Home at -13.6 although his runs won by it. A deck-aware drafter, or a run search over card rewards, is a harness tool.",
+        "The job's pilot takes the forge's first offer (HUB_FIRST); only the measuring player weighs each forge act ahead.",
+        "players.growth-use cannot read until a person plays this build.",
+        "There is no yard/games/delve/players/search.json, so the measuring player searches at T2's beam of 10. Its player-cause reading (sim:cause at 200 runs) is left for the gate to make.",
+        "The table was fitted before this round's leaf and search mends. A refit is about 30 minutes.",
+        "The Great Tor and the King idle by the boss reading (16% and 14%). This goes to A4 (LN45, LN54, LN74).",
+        "Nothing is committed. The stage end commits the lane."
+      ],
+      "tests": [
+        "yard/games/delve/test/pilot.test.ts: 54 tests. They cover 11 end-turn actions, each in a plainly right and a plainly wrong position, for the measuring player and the job's pilot. The rest are regression tests, each red without its fix: 'a card laid to fell a foe a light stands against' (fixture test/fixtures/a2-chisel-held.json; the light's leaf bound); 'a Chisel laid where it lifts the card worth lifting' (fixture test/fixtures/a2-wall-first.json; the search's swaps); 'the forge raises the Raise the Fold that counts' (4 tests; ask T5-forge-fold); and 'the run's first choice: a road's card taken' (the run policy's module card feature).",
+        "yard/games/delve/test/value.test.ts: the plant for break V16 (what stands beside the course is worth nothing) now also plants the light's worth."
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "The run policy now values a card its module fires through a feature of its own, card.<id> (packages/sim/src/policy.ts firedByModule, moduleCardKey, priorWeights; bin/fit.ts), and the fit learns that feature per game. The fitted table is written to yard/games/delve/players/run-policy.json.",
+          "alternative": "Add a core Mechanic member that values a card for the run, or roll out card rewards in the measuring player's run search (RUN_SEARCH, a harness path).",
+          "evidence": "Before, 0 of 6,645 offers were taken: every delve card face is empty, so each scored its width's cost below a skip. After the fit, split-half agreement where the decision matters is 89.4% of 311 (trust.split-half is 60), and held-out value lost fell from 29.4 to 10.1 HP. The job's pilot went from 0 to 9 Hard wins in 100, and the measuring player from 0 to 6 in 40.",
+          "overrule": "Drop the firedByModule line in cardFeatures and the priorWeights call in bin/fit.ts, and delete games/delve/players/run-policy.json."
+        },
+        {
+          "kind": "design",
+          "what": "The light's worth at the leaf is now computed foe by foe, and for each foe it is capped at what that foe's fall is worth at the leaf (games/delve/mechanics/course/value.ts lightWorth).",
+          "alternative": "Add a horizon term for every foe alive (its hits to come). That would move every row the leaf ranks.",
+          "evidence": "Every pilot (t2, t2 at beam 60, c3) held a Chisel that would fell the last wolf behind the Great Tor: 4 Works in 100 runs. The leaf scored 45.6 for holding it and 38.6 for felling the wolf. The regression fixture test is red without the fix.",
+          "overrule": "Restore opYield's light case and Board.behind in value.ts. The fixture test then fails."
+        },
+        {
+          "kind": "design",
+          "what": "The turn search now grows a row by swapping any two cards of one width (row.ts swapped), in place of liftedFirst.",
+          "alternative": "Leave these order misses to the measuring player's probe.",
+          "evidence": "The job's pilot's plainly wrong uses went from 3 to 0 in 100 runs, and 100 runs took 17 s against 19 s before. The fixture test is red without the swaps.",
+          "overrule": "Restore liftedFirst and liftsOf in mechanics/course/index.ts search.grow."
+        },
+        {
+          "kind": "scope",
+          "what": "The fit's 1,014 label files (23 MB) went to the seat's scratch folder (fit-labels/). The lane keeps players/fit/ with its config, both rounds' tables and decisions, the census, cards.tsv and board.tsv: 348 KB in all.",
+          "alternative": "Keep the whole --dir under players/ as the brief words it.",
+          "evidence": "The repository is public and every clone would carry the labels. A refit after any card change makes new labels anyway.",
+          "overrule": "Move scratch A2/r1/p1/solo/fit-labels/round-*/labels back under yard/games/delve/players/fit/round-*/."
+        },
+        {
+          "kind": "scope",
+          "what": "The table was not fitted again after the leaf and search mends.",
+          "alternative": "Refit now: about 30 minutes on 6 workers.",
+          "evidence": "The labels rank choices made between fights, and the mends change play inside fights only.",
+          "overrule": "Delete players/fit/round-*/table.json and rerun the same sim:fit command."
+        },
+        {
+          "kind": "ask",
+          "what": "Declined ask T5-smith-forge (Hard's tuning of Temper) to A3.",
+          "alternative": "Retune Temper's count, its size or the forge's price in A2.",
+          "evidence": "The owner's later rows LN138, LN145, LN147 and LN149 place Temper's pricing at A3. Both fitted players took Temper at every offer (100 of 100, and 243 of 243).",
+          "overrule": "pnpm yard ask --game delve --assign T5-smith-forge --stage A2"
+        },
+        {
+          "kind": "player",
+          "what": "Later stages should measure with the measuring player (measuringRung with the fitted table).",
+          "alternative": "The job's pilot with the fitted table. It is about 100 times cheaper (1 against 109 thread-seconds a run).",
+          "evidence": "Paired on dev seeds 0-39: 6 wins against 4, and +0.07 acts [-0.18, +0.33]. Before the swap mend, the measuring player's probe already avoided the job's pilot's order misses, and it weighs forge acts ahead.",
+          "overrule": "Name the job's pilot's flags in a measure: --bot t2 --policy games/delve/players/run-policy.json."
+        }
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN1",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T0)"
+      ]
+    },
+    {
+      "id": "LN2",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3)"
+      ]
+    },
+    {
+      "id": "LN3",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3)"
+      ]
+    },
+    {
+      "id": "LN4",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T1)"
+      ]
+    },
+    {
+      "id": "LN5",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T0)"
+      ]
+    },
+    {
+      "id": "LN6",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T1)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T2)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T2)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T6)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T1)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T2)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T2)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T2)"
+      ]
+    },
+    {
+      "id": "LN15",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T6)"
+      ]
+    },
+    {
+      "id": "LN16",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T6)"
+      ]
+    },
+    {
+      "id": "LN17",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3)"
+      ]
+    },
+    {
+      "id": "LN18",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T6)"
+      ]
+    },
+    {
+      "id": "LN19",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3)"
+      ]
+    },
+    {
+      "id": "LN20",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3)"
+      ]
+    },
+    {
+      "id": "LN21",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T8)"
+      ]
+    },
+    {
+      "id": "LN22",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at G3)"
+      ]
+    },
+    {
+      "id": "LN23",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T4)"
+      ]
+    },
+    {
+      "id": "LN24",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T4)"
+      ]
+    },
+    {
+      "id": "LN25",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T7)"
+      ]
+    },
+    {
+      "id": "LN26",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T4)"
+      ]
+    },
+    {
+      "id": "LN27",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5)"
+      ]
+    },
+    {
+      "id": "LN28",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A1)"
+      ]
+    },
+    {
+      "id": "LN29",
+      "status": "taken",
+      "by": [
+        "solo: taken ((1) taken: the job's pilot with the fitted table clears Act 1 in 95 of 100 Hard runs (the reference player cleared 0 of 20). The measuring player weighs forge acts ahead, so it can hold ore back. (2) Reading the forks again on the fixed tree and (3) settling spike-bill over three acts are not done; both are in left.)"
+      ]
+    },
+    {
+      "id": "LN30",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3)"
+      ]
+    },
+    {
+      "id": "LN31",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T7)"
+      ]
+    },
+    {
+      "id": "LN32",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5)"
+      ]
+    },
+    {
+      "id": "LN33",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T7)"
+      ]
+    },
+    {
+      "id": "LN34",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T7, A1, A4, F1, W1)"
+      ]
+    },
+    {
+      "id": "LN35",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5)"
+      ]
+    },
+    {
+      "id": "LN36",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A1)"
+      ]
+    },
+    {
+      "id": "LN37",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T7)"
+      ]
+    },
+    {
+      "id": "LN38",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A1)"
+      ]
+    },
+    {
+      "id": "LN39",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T7)"
+      ]
+    },
+    {
+      "id": "LN40",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A1)"
+      ]
+    },
+    {
+      "id": "LN41",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4)"
+      ]
+    },
+    {
+      "id": "LN42",
+      "status": "taken",
+      "by": [
+        "solo: taken (Read the balance read's account of his five Hard runs (notes/delve-balance/his-runs.md) beside the pilot. He won 2 of 5; the fitted measuring player wins 6 of 40. Drive Home did 69 to 74% of his damage; the fitted table weighs Drive Home at -13.6. See the report's LN164 and late-notes sections.)"
+      ]
+    },
+    {
+      "id": "LN43",
+      "status": "taken",
+      "by": [
+        "solo: taken (In part. Behaviour tests for the light: it is set where it shows a foe or makes it shy, and not where it lights nothing. The leaf no longer prices a light above the fall of the foe it lights (value.ts lightWorth, with a regression test). The job's pilot set a Lampstone in 357 of the 787 Works where it could. How much each fight hides is A3's measure.)"
+      ]
+    },
+    {
+      "id": "LN44",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3)"
+      ]
+    },
+    {
+      "id": "LN45",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4)"
+      ]
+    },
+    {
+      "id": "LN46",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A1)"
+      ]
+    },
+    {
+      "id": "LN47",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at G1)"
+      ]
+    },
+    {
+      "id": "LN48",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T6)"
+      ]
+    },
+    {
+      "id": "LN49",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T7)"
+      ]
+    },
+    {
+      "id": "LN50",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3)"
+      ]
+    },
+    {
+      "id": "LN51",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3,A3)"
+      ]
+    },
+    {
+      "id": "LN52",
+      "status": "taken",
+      "by": [
+        "solo: taken (Measured with the fitted job's pilot, Hard, dev seeds 0-99: a first hand of built things against none moves acts cleared by +0.01 [-0.13, +0.15], with 6 wins against 4. The rule stays as built.)"
+      ]
+    },
+    {
+      "id": "LN53",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3,A1)"
+      ]
+    },
+    {
+      "id": "LN54",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4)"
+      ]
+    },
+    {
+      "id": "LN55",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A1)"
+      ]
+    },
+    {
+      "id": "LN56",
+      "status": "taken",
+      "by": [
+        "solo: taken (The gap is stated with numbers in the report's LN164 section: the fitted measuring player wins 15% of Hard runs, the owner won 2 of 5, and the lane's strong player on a planned road wins about 88%.)"
+      ]
+    },
+    {
+      "id": "LN57",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T4)"
+      ]
+    },
+    {
+      "id": "LN58",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3)"
+      ]
+    },
+    {
+      "id": "LN59",
+      "status": "taken",
+      "by": [
+        "solo: taken (His runs were read (his-runs.md) for Act 3. The fitted pilot now reaches Act 3 in 58 of 100 Hard runs, against 0 before. No person has played this build, so players.growth-use has nothing to read.)"
+      ]
+    },
+    {
+      "id": "LN60",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T6)"
+      ]
+    },
+    {
+      "id": "LN61",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T6)"
+      ]
+    },
+    {
+      "id": "LN62",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3)"
+      ]
+    },
+    {
+      "id": "LN63",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3)"
+      ]
+    },
+    {
+      "id": "LN64",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T4)"
+      ]
+    },
+    {
+      "id": "LN65",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5)"
+      ]
+    },
+    {
+      "id": "LN66",
+      "status": "taken",
+      "by": [
+        "solo: taken (Measured as for LN52 (firstHand 2 against 0, paired by seed). No difference past the interval, so the rule stays as built.)"
+      ]
+    },
+    {
+      "id": "LN67",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T4)"
+      ]
+    },
+    {
+      "id": "LN68",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T7)"
+      ]
+    },
+    {
+      "id": "LN69",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at G1)"
+      ]
+    },
+    {
+      "id": "LN70",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5)"
+      ]
+    },
+    {
+      "id": "LN71",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3)"
+      ]
+    },
+    {
+      "id": "LN72",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3)"
+      ]
+    },
+    {
+      "id": "LN73",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3)"
+      ]
+    },
+    {
+      "id": "LN74",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3)"
+      ]
+    },
+    {
+      "id": "LN75",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3)"
+      ]
+    },
+    {
+      "id": "LN76",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T1)"
+      ]
+    },
+    {
+      "id": "LN77",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3)"
+      ]
+    },
+    {
+      "id": "LN78",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3)"
+      ]
+    },
+    {
+      "id": "LN82",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3)"
+      ]
+    },
+    {
+      "id": "LN79",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5)"
+      ]
+    },
+    {
+      "id": "LN83",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5)"
+      ]
+    },
+    {
+      "id": "LN80",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3)"
+      ]
+    },
+    {
+      "id": "LN81",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5)"
+      ]
+    },
+    {
+      "id": "LN84",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3)"
+      ]
+    },
+    {
+      "id": "LN85",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3)"
+      ]
+    },
+    {
+      "id": "LN86",
+      "status": "taken",
+      "by": [
+        "solo: taken (Each weakness found came with a theory that a probe tested: the light's bound in the leaf (why.ts), the search's swaps, the run policy's card features, and six probes of the Tor.)"
+      ]
+    },
+    {
+      "id": "LN87",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3)"
+      ]
+    },
+    {
+      "id": "LN91",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3)"
+      ]
+    },
+    {
+      "id": "LN88",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3)"
+      ]
+    },
+    {
+      "id": "LN89",
+      "status": "taken",
+      "by": [
+        "solo: taken (Behaviour test: the Cairn goes in the first place of the row (pilot.test.ts), for both pilots.)"
+      ]
+    },
+    {
+      "id": "LN90",
+      "status": "taken",
+      "by": [
+        "solo: taken (A behaviour test for every action. The search now moves a card past one it lifts (row.ts swapped), and the leaf now fells a foe a light stands against. The job's pilot's plainly wrong uses went from 10 to 0.)"
+      ]
+    },
+    {
+      "id": "LN92",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T4)"
+      ]
+    },
+    {
+      "id": "LN93",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5)"
+      ]
+    },
+    {
+      "id": "LN94",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T4)"
+      ]
+    },
+    {
+      "id": "LN95",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5)"
+      ]
+    },
+    {
+      "id": "LN96",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5)"
+      ]
+    },
+    {
+      "id": "LN97",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T4)"
+      ]
+    },
+    {
+      "id": "LN98",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T4)"
+      ]
+    },
+    {
+      "id": "LN99",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T4)"
+      ]
+    },
+    {
+      "id": "LN100",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T4)"
+      ]
+    },
+    {
+      "id": "LN101",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T4)"
+      ]
+    },
+    {
+      "id": "LN102",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5)"
+      ]
+    },
+    {
+      "id": "LN103",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5)"
+      ]
+    },
+    {
+      "id": "LN104",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5)"
+      ]
+    },
+    {
+      "id": "LN105",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5)"
+      ]
+    },
+    {
+      "id": "LN106",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T7)"
+      ]
+    },
+    {
+      "id": "LN107",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T7)"
+      ]
+    },
+    {
+      "id": "LN108",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T7)"
+      ]
+    },
+    {
+      "id": "LN109",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5)"
+      ]
+    },
+    {
+      "id": "LN110",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5)"
+      ]
+    },
+    {
+      "id": "LN111",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T5)"
+      ]
+    },
+    {
+      "id": "LN112",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A1)"
+      ]
+    },
+    {
+      "id": "LN113",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3)"
+      ]
+    },
+    {
+      "id": "LN114",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T7)"
+      ]
+    },
+    {
+      "id": "LN117",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T7)"
+      ]
+    },
+    {
+      "id": "LN118",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T7)"
+      ]
+    },
+    {
+      "id": "LN120",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A1)"
+      ]
+    },
+    {
+      "id": "LN121",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at G2)"
+      ]
+    },
+    {
+      "id": "LN122",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A1)"
+      ]
+    },
+    {
+      "id": "LN123",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at G4)"
+      ]
+    },
+    {
+      "id": "LN135",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3)"
+      ]
+    },
+    {
+      "id": "LN136",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3)"
+      ]
+    },
+    {
+      "id": "LN143",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3)"
+      ]
+    },
+    {
+      "id": "LN144",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3)"
+      ]
+    },
+    {
+      "id": "LN137",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3)"
+      ]
+    },
+    {
+      "id": "LN138",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3)"
+      ]
+    },
+    {
+      "id": "LN145",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3)"
+      ]
+    },
+    {
+      "id": "LN139",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3)"
+      ]
+    },
+    {
+      "id": "LN140",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3)"
+      ]
+    },
+    {
+      "id": "LN141",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at T3)"
+      ]
+    },
+    {
+      "id": "LN142",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at docs/yard/BRIEF.md)"
+      ]
+    },
+    {
+      "id": "LN146",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3)"
+      ]
+    },
+    {
+      "id": "LN147",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3)"
+      ]
+    },
+    {
+      "id": "LN149",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3)"
+      ]
+    },
+    {
+      "id": "LN150",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3)"
+      ]
+    },
+    {
+      "id": "LN148",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at docs/yard/BRIEF.md)"
+      ]
+    },
+    {
+      "id": "LN157",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A4)"
+      ]
+    },
+    {
+      "id": "LN158",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at G2)"
+      ]
+    },
+    {
+      "id": "LN159",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A3)"
+      ]
+    },
+    {
+      "id": "LN162",
+      "status": "not mine",
+      "by": [
+        "solo: not mine (placed at A1)"
+      ]
+    },
+    {
+      "id": "LN164",
+      "status": "taken",
+      "by": [
+        "solo: taken (Probed each theory of the Tor's fall: runWorth, the cells, the harder fight's pay, the pilot's leaf and search, and the seeds. None moves it; the visible gap is still the fights the map's route skips (ask A1-route-carry). Cards are now taken by a table fitted to delve (split-half 89.4% where it matters). The job's pilot was paired by seed with the measuring player, and the measuring player is recommended.)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [
+    "yard/games/delve/test/pilot.test.ts: 54 tests. They cover 11 end-turn actions, each in a plainly right and a plainly wrong position, for the measuring player and the job's pilot. The rest are regression tests, each red without its fix: 'a card laid to fell a foe a light stands against' (fixture test/fixtures/a2-chisel-held.json; the light's leaf bound); 'a Chisel laid where it lifts the card worth lifting' (fixture test/fixtures/a2-wall-first.json; the search's swaps); 'the forge raises the Raise the Fold that counts' (4 tests; ask T5-forge-fold); and 'the run's first choice: a road's card taken' (the run policy's module card feature).",
+    "yard/games/delve/test/value.test.ts: the plant for break V16 (what stands beside the course is worth nothing) now also plants the light's worth."
+  ],
+  "left": [
+    "LN29 (2): the closed forks are not read again on the fixed tree.",
+    "LN29 (3): spike-bill (the ring-and-a-half variant) is not settled over three acts in order.",
+    "The dud census with the fitted measuring player is not run. At its own size, 200 runs an arm across 24 arms, it costs about 145 thread-hours; that is A3's census job. The fit's per-card lookahead verdicts are in yard/games/delve/players/fit/cards.tsv.",
+    "On the map the route skips fights: 2.84 fights before the Great Tor, against 3.85 to 5.00 at the base. This is ask A1-route-carry, open to the harness (packages/sim/src/policy.ts), and it is not mended here.",
+    "A per-card weight cannot value a partner card: the fit weighs Drive Home at -13.6 although his runs won by it. A deck-aware drafter, or a run search over card rewards, is a harness tool.",
+    "The job's pilot takes the forge's first offer (HUB_FIRST); only the measuring player weighs each forge act ahead.",
+    "players.growth-use cannot read until a person plays this build.",
+    "There is no yard/games/delve/players/search.json, so the measuring player searches at T2's beam of 10. Its player-cause reading (sim:cause at 200 runs) is left for the gate to make.",
+    "The table was fitted before this round's leaf and search mends. A refit is about 30 minutes.",
+    "The Great Tor and the King idle by the boss reading (16% and 14%). This goes to A4 (LN45, LN54, LN74).",
+    "Nothing is committed. The stage end commits the lane."
+  ],
+  "claims": [],
+  "asks": [],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "design",
+      "what": "The run policy now values a card its module fires through a feature of its own, card.<id> (packages/sim/src/policy.ts firedByModule, moduleCardKey, priorWeights; bin/fit.ts), and the fit learns that feature per game. The fitted table is written to yard/games/delve/players/run-policy.json.",
+      "alternative": "Add a core Mechanic member that values a card for the run, or roll out card rewards in the measuring player's run search (RUN_SEARCH, a harness path).",
+      "evidence": "Before, 0 of 6,645 offers were taken: every delve card face is empty, so each scored its width's cost below a skip. After the fit, split-half agreement where the decision matters is 89.4% of 311 (trust.split-half is 60), and held-out value lost fell from 29.4 to 10.1 HP. The job's pilot went from 0 to 9 Hard wins in 100, and the measuring player from 0 to 6 in 40.",
+      "overrule": "Drop the firedByModule line in cardFeatures and the priorWeights call in bin/fit.ts, and delete games/delve/players/run-policy.json."
+    },
+    {
+      "kind": "design",
+      "what": "The light's worth at the leaf is now computed foe by foe, and for each foe it is capped at what that foe's fall is worth at the leaf (games/delve/mechanics/course/value.ts lightWorth).",
+      "alternative": "Add a horizon term for every foe alive (its hits to come). That would move every row the leaf ranks.",
+      "evidence": "Every pilot (t2, t2 at beam 60, c3) held a Chisel that would fell the last wolf behind the Great Tor: 4 Works in 100 runs. The leaf scored 45.6 for holding it and 38.6 for felling the wolf. The regression fixture test is red without the fix.",
+      "overrule": "Restore opYield's light case and Board.behind in value.ts. The fixture test then fails."
+    },
+    {
+      "kind": "design",
+      "what": "The turn search now grows a row by swapping any two cards of one width (row.ts swapped), in place of liftedFirst.",
+      "alternative": "Leave these order misses to the measuring player's probe.",
+      "evidence": "The job's pilot's plainly wrong uses went from 3 to 0 in 100 runs, and 100 runs took 17 s against 19 s before. The fixture test is red without the swaps.",
+      "overrule": "Restore liftedFirst and liftsOf in mechanics/course/index.ts search.grow."
+    },
+    {
+      "kind": "scope",
+      "what": "The fit's 1,014 label files (23 MB) went to the seat's scratch folder (fit-labels/). The lane keeps players/fit/ with its config, both rounds' tables and decisions, the census, cards.tsv and board.tsv: 348 KB in all.",
+      "alternative": "Keep the whole --dir under players/ as the brief words it.",
+      "evidence": "The repository is public and every clone would carry the labels. A refit after any card change makes new labels anyway.",
+      "overrule": "Move scratch A2/r1/p1/solo/fit-labels/round-*/labels back under yard/games/delve/players/fit/round-*/."
+    },
+    {
+      "kind": "scope",
+      "what": "The table was not fitted again after the leaf and search mends.",
+      "alternative": "Refit now: about 30 minutes on 6 workers.",
+      "evidence": "The labels rank choices made between fights, and the mends change play inside fights only.",
+      "overrule": "Delete players/fit/round-*/table.json and rerun the same sim:fit command."
+    },
+    {
+      "kind": "ask",
+      "what": "Declined ask T5-smith-forge (Hard's tuning of Temper) to A3.",
+      "alternative": "Retune Temper's count, its size or the forge's price in A2.",
+      "evidence": "The owner's later rows LN138, LN145, LN147 and LN149 place Temper's pricing at A3. Both fitted players took Temper at every offer (100 of 100, and 243 of 243).",
+      "overrule": "pnpm yard ask --game delve --assign T5-smith-forge --stage A2"
+    },
+    {
+      "kind": "player",
+      "what": "Later stages should measure with the measuring player (measuringRung with the fitted table).",
+      "alternative": "The job's pilot with the fitted table. It is about 100 times cheaper (1 against 109 thread-seconds a run).",
+      "evidence": "Paired on dev seeds 0-39: 6 wins against 4, and +0.07 acts [-0.18, +0.33]. Before the swap mend, the measuring player's probe already avoided the job's pilot's order misses, and it weighs forge acts ahead.",
+      "overrule": "Name the job's pilot's flags in a measure: --bot t2 --policy games/delve/players/run-policy.json."
+    }
+  ],
+  "shrinks": [],
+  "modelRuns": 0,
+  "stopped": []
+}
