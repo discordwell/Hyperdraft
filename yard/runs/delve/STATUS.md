@@ -1,4 +1,4 @@
-# delve: launches printed
+# delve: waiting
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-14T09:22:42.398Z.
@@ -20,7 +20,7 @@ Lanes: gameplay held by A1, graphics free, words not made yet, harness not made 
 | T5 | done, listed | 10 | look-fix |  |  | - Final late-notes read: LN1..LN110, nothing new. Lane still c50265e35, clean. Scratch copies left i |
 | T7 | done, listed | 11 | look-fix |  |  | - 10:55 report written to results/T7/r9/p1/looker-screen.md; server stopped; late notes 114 at last  |
 | T8 | done, passed | 3 | following |  |  |  |
-| A1 | ready | 2 | fix |  |  | - report written: results/A1/r1/p0/verifier.md; late notes 136 at last read. |
+| A1 | running | 2 | fix |  |  | - report written: results/A1/r1/p0/verifier.md; late notes 136 at last read. |
 | A2 | pending | 1 | first |  | needs A1 |  |
 | A3 | pending | 1 | first |  | needs A2 |  |
 | A4 | pending | 1 | first |  | needs A3 |  |
