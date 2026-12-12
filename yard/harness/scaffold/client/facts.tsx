@@ -140,7 +140,7 @@ function pastScenes(s: GameState): GameState {
  * A state whose fight's hand holds `n` cards: the deck's, then copies of them past its size, every other pile empty. A
  * frame of a hand larger than the pack deals (the fan of a game whose hand is half its deck).
  */
-function withHand(s: GameState, n: number): GameState {
+export function withHand(s: GameState, n: number): GameState {
   const out = structuredClone(s);
   if (out.screen.screen !== "encounter") return out;
   const deck = out.run.deck as unknown as Record<number, { readonly uid: number }>;
