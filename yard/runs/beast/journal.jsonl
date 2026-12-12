@@ -544,3 +544,38 @@
 {"at":"2026-12-12T00:57:55.041Z","key":"round|T7|r3|regate1","event":"round","stage":"T7","round":3,"role":"look-fix","why":"the gate failed: screen.harder-way (fail: the harder way Go to the Hard fight pays nothing beyond a plain way that a word could draw (relic choices 1, card choices 1)); screen.truth (fail: the intent of e1 holds 10 and draws 6)"}
 {"at":"2026-12-12T01:03:57.445Z","key":"note|LN127","event":"note","row":"LN127","by":"maintainer","what":"appended to late-notes.md","placed":"T7"}
 {"at":"2026-12-12T01:04:12.261Z","key":"started|T7|r3|p0|wf_977339b2-ed4","event":"started","stage":"T7","round":3,"part":0,"work":"look-fix","run":"wf_977339b2-ed4"}
+{"at":"2026-12-12T04:12:38.232Z","key":"result|T7|r3|p0","event":"result","stage":"T7","round":3,"part":0,"work":"look-fix","result":"results/T7/r3/p0.json"}
+{"at":"2026-12-12T04:12:38.232Z","key":"hours|T7|r3|p0","event":"agent-hours","stage":"T7","round":3,"hours":3.1408786111111113,"from":"the workflow's wall time"}
+{"at":"2026-12-12T04:12:38.232Z","key":"trunk|T7|r3|gate","event":"trunk","stage":"T7","round":3,"when":"gate","from":"324db9e94d30a4c0bd983cb1b31c5ce1ca5ad606","to":"52d0788230c5602b08079805562ae39d453262f8"}
+{"at":"2026-12-12T04:12:38.232Z","key":"load|T7|r3","event":"load","stage":"T7","round":3,"load":12.92}
+{"at":"2026-12-12T04:12:38.232Z","key":"cell|T7|r3|art.screens","event":"cell","stage":"T7","round":3,"check":"art.screens","cls":"band","state":"fail","then":"Another round. At the ceiling the gap is listed and the run goes on."}
+{"at":"2026-12-12T04:12:38.232Z","key":"cell|T7|r3|page.every-card-renders","event":"cell","stage":"T7","round":3,"check":"page.every-card-renders","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T04:12:38.232Z","key":"cell|T7|r3|page.look-alike","event":"cell","stage":"T7","round":3,"check":"page.look-alike","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-12T04:12:38.232Z","key":"cell|T7|r3|page.says-true","event":"cell","stage":"T7","round":3,"check":"page.says-true","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T04:12:38.232Z","key":"cell|T7|r3|research.entries-list","event":"cell","stage":"T7","round":3,"check":"research.entries-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-12T04:12:38.232Z","key":"cell|T7|r3|research.names-list","event":"cell","stage":"T7","round":3,"check":"research.names-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-12T04:12:38.232Z","key":"cell|T7|r3|screen.clipping","event":"cell","stage":"T7","round":3,"check":"screen.clipping","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T04:12:38.232Z","key":"cell|T7|r3|screen.covered","event":"cell","stage":"T7","round":3,"check":"screen.covered","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-12T04:12:38.232Z","key":"cell|T7|r3|screen.dress","event":"cell","stage":"T7","round":3,"check":"screen.dress","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T04:12:38.232Z","key":"cell|T7|r3|screen.figure-size","event":"cell","stage":"T7","round":3,"check":"screen.figure-size","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T04:12:38.232Z","key":"cell|T7|r3|screen.glyphs","event":"cell","stage":"T7","round":3,"check":"screen.glyphs","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T04:12:38.232Z","key":"cell|T7|r3|screen.hand-veiled","event":"cell","stage":"T7","round":3,"check":"screen.hand-veiled","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T04:12:38.232Z","key":"cell|T7|r3|screen.harder-way","event":"cell","stage":"T7","round":3,"check":"screen.harder-way","cls":"gate","state":"fail","then":"No merge. The faults go to a fix round."}
+{"at":"2026-12-12T04:12:38.232Z","key":"cell|T7|r3|screen.intro-pictured","event":"cell","stage":"T7","round":3,"check":"screen.intro-pictured","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T04:12:38.232Z","key":"cell|T7|r3|screen.map-shows-ahead","event":"cell","stage":"T7","round":3,"check":"screen.map-shows-ahead","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T04:12:38.232Z","key":"cell|T7|r3|screen.pending-choice","event":"cell","stage":"T7","round":3,"check":"screen.pending-choice","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T04:12:38.232Z","key":"cell|T7|r3|screen.resize-sweep","event":"cell","stage":"T7","round":3,"check":"screen.resize-sweep","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T04:12:38.232Z","key":"cell|T7|r3|screen.scene-shown","event":"cell","stage":"T7","round":3,"check":"screen.scene-shown","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T04:12:38.232Z","key":"cell|T7|r3|screen.text-contrast","event":"cell","stage":"T7","round":3,"check":"screen.text-contrast","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T04:12:38.232Z","key":"cell|T7|r3|screen.text-size","event":"cell","stage":"T7","round":3,"check":"screen.text-size","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T04:12:38.232Z","key":"cell|T7|r3|screen.truth","event":"cell","stage":"T7","round":3,"check":"screen.truth","cls":"gate","state":"fail","then":"No merge. The faults go to a fix round."}
+{"at":"2026-12-12T04:12:38.232Z","key":"cell|T7|r3|screen.words-at-rest","event":"cell","stage":"T7","round":3,"check":"screen.words-at-rest","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-12T04:12:38.232Z","key":"cell|T7|r3|screen.words-at-rest-fight","event":"cell","stage":"T7","round":3,"check":"screen.words-at-rest-fight","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T04:12:38.232Z","key":"cell|T7|r3|words.cold-read-list","event":"cell","stage":"T7","round":3,"check":"words.cold-read-list","cls":"advisory","state":"fail","then":"Listed on the page."}
+{"at":"2026-12-12T04:12:38.232Z","key":"gate|T7|r3","event":"gate","stage":"T7","round":3,"blocking":["screen.harder-way","screen.truth"],"bands":["art.screens"],"frozen":[],"verdicts":"verdicts/T7.json"}
+{"at":"2026-12-12T04:12:38.232Z","key":"round|T7|r4","event":"round","stage":"T7","round":4,"role":"look-fix","why":"the gate failed: screen.harder-way (fail: the harder way Go to the Hard fight pays nothing beyond a plain way that a word could draw (relic choices 1, card choices 1)); screen.truth (fail: the intent of e1 holds 10 and draws 6)"}
+{"at":"2026-12-12T04:12:38.232Z","key":"note-taken|LN124","event":"note","row":"LN124","state":"taken","by":["T7 r3 p0"]}
+{"at":"2026-12-12T04:12:38.232Z","key":"note-taken|LN127","event":"note","row":"LN127","state":"taken","by":["T7 r3 p0"]}
+{"at":"2026-12-12T04:12:38.232Z","key":"ready|T7|r4|p0","event":"ready","stage":"T7","round":4,"part":0,"work":"look-fix","role":"look-fix"}
+{"at":"2026-12-12T04:17:19.187Z","key":"ask|T7-moment-truth-gate|closed","event":"ask","ask":"T7-moment-truth-gate","to":"harness","status":"closed","by":"maintainer","how":"screen.truth does not read a frame held at a step's moment (its tag moment:<key>); its truth is read on the frame of its step's end, as the frames pass already did (harness/checks/screen/truth.check.ts; test truth-moment.test.ts)"}
+{"at":"2026-12-12T04:17:19.486Z","key":"ask|T7-harder-each|closed","event":"ask","ask":"T7-harder-each","to":"harness","status":"closed","by":"maintainer","how":"screen.harder-way reads what a harder fight pays against the plain fights on the page; a stop with no fight (a prize room, a shop, a rest) is not counted among them (harder-way.check.ts; test map-checks.test.ts)"}
