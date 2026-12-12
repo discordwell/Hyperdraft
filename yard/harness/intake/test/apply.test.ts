@@ -6,7 +6,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { readLateNotes } from "../../brief/late-notes.ts";
+import { appendLateNote, readLateNotes } from "../../brief/late-notes.ts";
 import { openHarness } from "../../checks/registry.ts";
 import { readGraph } from "../../cmd/ledger.ts";
 import { STAGES } from "../../graph.ts";
@@ -75,6 +75,18 @@ describe("intake's writes", () => {
     ]);
     expect(readIntakeLog(f.dir)[0]).toMatchObject({ kind: "message", judge: "careful", rows: [LN(1), LN(2)] });
     expect(readJournal(f.dir).some((r) => r.key === `intake|${drinking.at}`)).toBe(true);
+  });
+
+  // Regression (2026-12-11): the maintainer's notes of another game hold ids the ledger has no row for, and intake
+  // counted from the ledger and this game's file alone, so the second game's new rows took LN124 to LN127, which the
+  // third game's notes held (`yard ledger check`: "an id names one note"). One counter numbers every game's notes.
+  it("numbers its rows past every other game's late notes, which the ledger has no rows for", async () => {
+    const { f, p } = places();
+    const other = join(f.runs, "another");
+    mkdirSync(other, { recursive: true });
+    appendLateNote(other, "another", { id: LN(4), at: hoursLater(10), by: "maintainer", rule: "A maintainer's note of another game, with no ledger row.", quote: null, mark: null, binding: null, placed: "T7" }, null);
+    const applied = applyIntake(await intake(drinking, recordedJudge("careful", CAREFUL), REAL), drinking, p);
+    expect(applied.rows.map((r) => r.id)).toEqual([LN(5), LN(6)]);
   });
 
   it("puts each instance of a complaint in the late notes as a fix item for the stage that owns the place", async () => {

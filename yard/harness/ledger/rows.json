@@ -4667,5 +4667,136 @@
       "proxy": "a judge, no check: session"
     },
     "proposed": []
+  },
+  {
+    "id": "LN135",
+    "date": "2026-12-12",
+    "quote": "Okay so Block World, fun actually.",
+    "rule": "The block world is fun to play as its slice stands, and what makes it so is kept through tuning.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "A verdict on this game's build at its first stop.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:balance.block-world-fun",
+      "told": "The block world is fun to play as its slice stands, and what makes it so is kept through tuning."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN136",
+    "date": "2026-12-12",
+    "quote": "The problem with Karen stacking is that it's too one-dimensional although it's not necessarily a bad strategy. I think it is, especially near the end.",
+    "rule": "Stacking Cairns is too one-dimensional, most of all near the end of a run: the Cairn route is given more than one thing to decide and something to do late, without being made weak.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "This game's own route: Cairn and the cards that count Cairns.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.cairn-stacking-one-dimensional-census",
+      "told": "Stacking Cairns is too one-dimensional, most of all near the end of a run: the Cairn route is given more than one thing to decide and something to do late, without being made weak."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN137",
+    "date": "2026-12-12",
+    "quote": "The problem with Karen stacking is that it's too one-dimensional although it's not necessarily a bad strategy. I think it is, especially near the end.",
+    "rule": "A route that wins by doing one thing again and again is a problem even when it is strong enough: each route gives the player more than one decision, and still has something to decide late in a run.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.route-more-than-one-dimension-census",
+      "told": "A route that wins by doing one thing again and again is a problem even when it is strong enough: each route gives the player more than one decision, and still has something to decide late in a run."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN138",
+    "date": "2026-12-12",
+    "quote": "Holy hell, Temper is just way OP. It's basically Temper and then all of your picks turn into win conditions and since you have picks in Maddox to start off with, it's not really a sacrifice.",
+    "rule": "Temper is far too strong: it makes the Picks and Mattocks the run starts with into win conditions and asks nothing given up, and it is changed so that what it lifts must be arranged or paid for.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "This game's own card and its starting deck.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.temper-far-too-strong-census",
+      "told": "Temper is far too strong: it makes the Picks and Mattocks the run starts with into win conditions and asks nothing given up, and it is changed so that what it lifts must be arranged or paid for."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN139",
+    "date": "2026-12-12",
+    "quote": "It's basically Temper and then all of your picks turn into win conditions and since you have picks in Maddox to start off with, it's not really a sacrifice.",
+    "rule": "A card that makes what the starting deck already holds into a win condition asks no sacrifice and is too strong for that reason: a build's power costs something given up or arranged, such as cards drafted for it, a place, or turns.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.power-asks-a-sacrifice-census",
+      "told": "A card that makes what the starting deck already holds into a win condition asks no sacrifice and is too strong for that reason: a build's power costs something given up or arranged, such as cards drafted for it, a place, or turns."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN140",
+    "date": "2026-12-12",
+    "quote": "I didn't play the wall card. That seems really powerful too just because it's like, \"Well this turns your defense into offense and you're all still benefiting from the defense.\"",
+    "rule": "Raise the Fold looks very strong to the owner, unplayed, because it makes walls hit while they still defend: its strength is measured in the decks built for it before its numbers move either way.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "This game's own card.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:balance.raise-the-fold-looks-strong",
+      "told": "Raise the Fold looks very strong to the owner, unplayed, because it makes walls hit while they still defend: its strength is measured in the decks built for it before its numbers move either way."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN141",
+    "date": "2026-12-12",
+    "quote": "this turns your defense into offense and you're all still benefiting from the defense.",
+    "rule": "A card that turns defense into offense while the defense still protects pays twice for one play, and is measured as carefully as a card that scales.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.defense-into-offense-pays-twice-census",
+      "told": "A card that turns defense into offense while the defense still protects pays twice for one play, and is measured as carefully as a card that scales."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN142",
+    "date": "2026-12-12",
+    "quote": "when can I play the Beast?",
+    "rule": "The owner asks when the third game can be played.",
+    "mark": "question",
+    "binding": "loose",
+    "scope": "game:delve",
+    "alone": "A question about when the third game's build is ready.",
+    "holder": {
+      "kind": "stop",
+      "part": "Questions"
+    },
+    "proposed": []
   }
 ]
