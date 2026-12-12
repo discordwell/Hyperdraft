@@ -1,0 +1,161 @@
+// Lines the chassis printed wrongly for every game, or in one game's words for all (harness unit HT, builder C): the
+// live games' asks to the harness about the shared engine's words. Each line a game needs said its own way is a word it
+// states (core text/words.ts); a game that states none reads as the first game reads today, so its text digest holds.
+
+import { describe, expect, it } from "vitest";
+import type { EncounterView, GameEvent, MapView, Observation, StatusId, Words } from "@yard/core";
+import { UNKNOWN_STOP } from "@yard/core";
+import { mapLines, narrate, renderObservation } from "../src/index.ts";
+import { copy, encounterObservation, euid, uid } from "./fixtures.ts";
+
+const shaken = "shaken" as StatusId;
+const player = { unit: "player" } as const;
+const rat = (n: number) => ({ unit: "enemy", uid: euid(n) }) as const;
+
+/** The hand-written fight (fixtures.ts) under words of its own, its cards renamed where `names` says. */
+function fight(words: Partial<Words> = {}, names: Readonly<Record<number, string>> = {}): Observation {
+  const o = copy(encounterObservation()) as Observation & { screen: EncounterView };
+  const deck = o.run.deck.map((c) => (names[c.uid] === undefined ? c : { ...c, name: names[c.uid]! }));
+  return { ...o, run: { ...o.run, deck }, words: { ...o.words!, ...words } };
+}
+
+const told = (events: readonly unknown[], o: Observation): string[] => narrate([{ block: "turnEnd", label: "", children: events } as never], o, copy(o));
+const drawOf = (card: number): GameEvent => ({ e: "cardMoved", card: uid(card), from: "unseen", to: "hand" }) as never;
+
+describe("one turn's draw, split by a shuffle (ask beast T7-draw-separator)", () => {
+  it("keeps one separator for the turn's two draw lines", () => {
+    const o = fight({}, { 1: "Hello, Everybody!", 2: "Lean on It", 3: "Surprise!", 4: "Duck" });
+    const shuffle = { e: "shuffled", from: "discard", order: [1, 2, 3] } as never;
+    expect(told([drawOf(2), drawOf(1), shuffle, drawOf(4), drawOf(3)], o)).toEqual([
+      "You draw Lean on It; Hello, Everybody!.",
+      "The discard pile is shuffled into a new draw pile of 3.",
+      "You draw Duck; Surprise!.",
+    ]);
+    // A turn whose cards hold no comma keeps its commas; the next turn decides its own.
+    const turn = { e: "turnStarted", turn: 3 } as never;
+    expect(told([drawOf(2), drawOf(3), turn, drawOf(4), drawOf(1)], o)).toEqual(["You draw Lean on It, Surprise!.", "Turn 3.", "You draw Duck; Hello, Everybody!."]);
+  });
+});
+
+describe("a status that ends (ask delve T5-status-zero)", () => {
+  const ends = (words: Partial<Words>) => told([{ e: "status", unit: rat(1), status: shaken, delta: -1, after: 0 }, { e: "status", unit: player, status: shaken, delta: -2, after: 0 }], fight(words));
+  it("is said as a state that is over where the game says so, and as the first game says it where it states none", () => {
+    expect(ends({ statusEnds: "ends" })).toEqual(["Sewer Rat 1's Shaken ends.", "Your Shaken ends."]);
+    expect(ends({})).toEqual(["Sewer Rat 1 has no Shaken.", "You have no Shaken."]);
+  });
+});
+
+describe("a hit told by what reached health (asks delve T5-take-partial, beast T5-hit-forms)", () => {
+  const hit = (amount: number, absorbed: number, taken?: number) => ({ e: "hit", source: { src: "enemy", enemy: euid(1) }, target: player, amount, absorbed, attack: true, ...(taken === undefined ? {} : { taken }) });
+  const act = (events: readonly unknown[]) => ({ block: "enemyAct", label: "Sewer Rat", children: events });
+  const lines = (words: Partial<Words>, ...hits: ReturnType<typeof hit>[]) => {
+    const o = fight({ actorLead: "name", ...words });
+    return narrate([{ block: "enemyTurn", label: "", children: hits.map((h) => act([h])) } as never], o, copy(o));
+  };
+
+  it("says one form every time: what Block and a module took, and what you take off your health", () => {
+    const w = { hits: "reached", block: "Guard", takenAfterBlock: "taken by your walls" } as const;
+    // Each rat of the fixture's two acts once a turn.
+    expect(lines(w, hit(16, 0, 13), hit(6, 0))).toEqual(["Sewer Rat 1 hits for 16: 13 taken by your walls, and you take 3.", "Sewer Rat 2 hits for 6 and you take 6."]);
+    expect(lines(w, hit(3, 3), hit(6, 5))).toEqual(["Sewer Rat 1 hits for 3: 3 into Guard, and you take nothing.", "Sewer Rat 2 hits for 6: 5 into Guard, and you take 1."]);
+  });
+
+  it("reads as the first game's where the game states none", () => {
+    expect(lines({}, hit(16, 0, 13), hit(6, 0))).toEqual(["Sewer Rat 1: you take 16: 13 taken before Block, 0 into Block, 3 off your HP.", "Sewer Rat 2: you take 6."]);
+  });
+});
+
+describe("health a module takes (ask beast T4-fright-say)", () => {
+  const loss = (by?: unknown) => ({ e: "hp", unit: rat(1), delta: -5, after: 0, cause: "bleeding", ...(by === undefined ? {} : { by }) });
+  it("is told by the card that took it, never by an over-time status that did not", () => {
+    expect(told([loss({ src: "card", card: uid(1), attack: false })], fight({ health: "nerve" }, { 1: "Surprise!" }))).toEqual(["Sewer Rat 1 loses 5 nerve to Surprise!."]);
+    // With no source named: the over-time status, as before; a game with none says no status at all.
+    expect(told([loss()], fight())).toEqual(["Sewer Rat 1 loses 5 to Bleeding."]);
+    const none = { ...fight({ health: "nerve" }), statuses: fight().statuses!.filter((s) => s.behaviour !== "overTime") };
+    expect(told([loss()], none)).toEqual(["Sewer Rat 1 loses 5 nerve."]);
+  });
+});
+
+describe("the run's money (ask beast T4-money-words)", () => {
+  it("is named by the game's word on the run line and in the log, and a gain of nothing is not told", () => {
+    const o = fight({ money: "prize money" });
+    expect(renderObservation(o).split("\n")[0]).toContain(", prize money 99,");
+    expect(told([{ e: "gold", delta: 12, after: 111 }, { e: "gold", delta: 0, after: 111 }], o)).toEqual(["+12 prize money, 111 in all."]);
+    expect(renderObservation(fight()).split("\n")[0]).toContain(", gold 99,");
+  });
+});
+
+describe("a move the coming blow stops (ask beast T4-cage-words)", () => {
+  it("says why in the game's words where its foes are not killed", () => {
+    const falling = (words: Partial<Words>) => {
+      const o = fight(words) as Observation & { screen: EncounterView };
+      const e = o.screen.enemies[0]!;
+      (o.screen as { enemies: EncounterView["enemies"] }).enemies = [{ ...e, intent: { ...e.intent!, nothing: "falls" } }, o.screen.enemies[1]!];
+      return renderObservation(o).split("\n").find((l) => l.startsWith("  Sewer Rat 1"))!;
+    };
+    expect(falling({ outFirst: "it is shut in first" })).toContain("“Bite 2” does nothing now: it is shut in first");
+    expect(falling({})).toContain("“Bite 2” does nothing now: it will not live to act");
+  });
+});
+
+describe("the hidden stops the map counts (ask beast T5-unknown-passed)", () => {
+  // Row 0: 0a (taken) and 0b; row 1: 1a hidden off the way, 1b known; row 2: 2a hidden ahead.
+  const map: MapView = {
+    stops: [
+      { id: "0a", kind: "fight", row: 0, col: 0, been: "taken", says: "" },
+      { id: "0b", kind: UNKNOWN_STOP, row: 0, col: 1, been: "passed", says: "" },
+      { id: "1a", kind: UNKNOWN_STOP, row: 1, col: 0, says: "" },
+      { id: "1b", kind: "rest", row: 1, col: 1, says: "heal 20" },
+      { id: "2a", kind: UNKNOWN_STOP, row: 2, col: 0, says: "" },
+    ],
+    paths: [["0a", "1b"], ["0b", "1a"], ["1a", "2a"], ["1b", "2a"]],
+    kinds: { fight: "Fight", rest: "Rest", [UNKNOWN_STOP]: "Unknown" },
+    at: "0a",
+    next: ["1b"],
+    rows: 2,
+    hidden: 2,
+  } as never;
+
+  it("counts only the hidden stops still ahead on a path from where the player stands", () => {
+    expect(mapLines(map)).toContain("  1 stop is unknown until reached.");
+    expect(mapLines({ ...map, at: "1b", stops: map.stops.map((s) => (s.id === "1b" ? { ...s, been: "taken" } : s.id === "2a" ? { ...s, kind: "fight", says: "a card" } : s)) } as never).join("\n")).not.toContain("unknown until reached");
+  });
+});
+
+describe("the hero's way in (ask beast T5-wayin-case)", () => {
+  it("leads with the hero's name in a capital, as a scene line does, and leaves another speaker's as written", () => {
+    const at = (who: unknown, name: string) => {
+      const o = fight({ hero: "the Beast" }) as Observation & { screen: EncounterView };
+      (o.screen as { stage: EncounterView["stage"] }).stage = { ...o.screen.stage, line: { who, name, says: "There are moths as big as dogs." } as never };
+      return renderObservation(o).split("\n").find((l) => l.includes("moths as big as dogs"));
+    };
+    expect(at({ by: "augie" }, "the Beast")).toBe("The Beast: “There are moths as big as dogs.”");
+    expect(at({ by: "person", person: "nan" }, "the landlady")).toBe("the landlady: “There are moths as big as dogs.”");
+  });
+});
+
+describe("a hidden foe whose next move the screen names (ask delve T5-hidden-incoming)", () => {
+  it("is said in Incoming by its move, and the hidden-intents clause covers only the foes nothing names", () => {
+    const incoming = (shown: boolean) => {
+      const o = fight({ foeNumbers: "every" }) as Observation & { screen: EncounterView };
+      const [a, b] = o.screen.enemies;
+      const moves = { opener: ["Strike"], then: { kind: "cycle", order: ["Bite"] }, ...(shown ? { next: 0 } : {}) } as const;
+      (o.screen as { enemies: EncounterView["enemies"] }).enemies = [{ ...a!, intentHidden: true, moves }, b!];
+      return renderObservation(o).split("\n").find((l) => l.startsWith("Incoming:"));
+    };
+    expect(incoming(true)).toBe("Incoming: 3, 3 after Block; Sewer Rat 1 will Strike");
+    expect(incoming(false)).toBe("Incoming: 3, 3 after Block, and what the hidden intents bring");
+  });
+});
+
+describe("a foe's name through a fight (ask beast T5-foe-names)", () => {
+  it("keeps its number once its twin is caged, on the Enemies list, the caged lines and the narration", () => {
+    const o = fight({ foeNumbers: "twins" }) as Observation & { screen: EncounterView };
+    const [a, b] = o.screen.enemies;
+    (o.screen as { enemies: EncounterView["enemies"] }).enemies = [a!];
+    (o.screen as { caged: EncounterView["caged"] }).caged = [{ uid: b!.uid, enemy: b!.enemy, name: b!.name, cast: null }];
+    const text = renderObservation(o).split("\n");
+    expect(text.filter((l) => l.startsWith("  Sewer Rat"))).toEqual([expect.stringMatching(/^ {2}Sewer Rat 1: /), "  Sewer Rat 2 is caught."]);
+    expect(narrate([{ e: "hit", source: { src: "card", card: uid(1) }, target: { unit: "enemy", uid: 1 }, amount: 6, absorbed: 0, attack: true } as never], o, copy(o))).toEqual(["Sewer Rat 1 takes 6."]);
+  });
+});

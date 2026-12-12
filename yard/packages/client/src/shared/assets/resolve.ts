@@ -12,6 +12,7 @@ import { emblemSvg } from "./draw/emblem.ts";
 import { motifSvg } from "./draw/motif.ts";
 import { dutySvg, panelSvg } from "./draw/plate.ts";
 import { hubSvg } from "./draw/hub.ts";
+import { stagePropSvg } from "./draw/stage-props.ts";
 import { svgUrl } from "./draw/seed.ts";
 import { personBustSvg, personFigureSvg } from "../../assets/busts.ts";
 import { ALT_FIGURES, DRAWN_AS_ENEMY, FIGURES } from "../../assets/cast.ts";
@@ -221,8 +222,10 @@ function drawing(row: CatalogRow, act: number): string | null {
       svg = actPlateSvg(row.act ?? act);
       break;
     case "scene":
-    case "fx":
       svg = null;
+      break;
+    case "fx":
+      svg = stagePropSvg(row.contentId);
       break;
     case "card": {
       const def = content?.cards[row.contentId as keyof Content["cards"]];

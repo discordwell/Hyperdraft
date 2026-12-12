@@ -31,7 +31,8 @@ export function aggOf(over: Partial<ArmAgg> = {}, card = ""): ArmAgg {
   return { ...emptyAgg(), fights: 600, first: { [card]: { with: 150, even: 150 } }, dealt: [60, 60, 60, 60, 60, 60].map((x) => x * 100), reach: [100, 100, 100, 100, 100, 100], lengths: [0, 0, 300, 200, 100], ...over };
 }
 
-export type CardPlant = { readonly pay?: number; readonly raises?: number; readonly actFights?: number; readonly route?: number; readonly agg?: Partial<ArmAgg>; readonly asAny?: number };
+/** `grown`: its pay in the deck the census's table drafter grows (an arm against the grown dead card's). */
+export type CardPlant = { readonly pay?: number; readonly raises?: number; readonly actFights?: number; readonly route?: number; readonly agg?: Partial<ArmAgg>; readonly asAny?: number; readonly grown?: number };
 
 /** The sound census on the game's offered cards; `of(card, player, i)` changes one card's arm for one player. */
 export async function soundCensus(game: Game, gameId: string, of: (card: string, player: string, i: number) => CardPlant | null = () => null): Promise<CensusMeasured> {
@@ -49,6 +50,10 @@ export async function soundCensus(game: Game, gameId: string, of: (card: string,
       const pay = pl?.pay ?? 0.5 + (i % 5) * 0.25;
       arms.push({ arm: arm(p, `card:${c}`, [c]), runs: runsOf(base - 0.5 + pay, 7 + pi, pl?.raises ?? 2, 50, pl?.actFights ?? 4), agg: aggOf(pl?.agg ?? {}, c) });
       if (pl?.asAny !== undefined && pi === 0) arms.push({ arm: arm(p, `card:${c}:dealt-any`, [c], [c]), runs: runsOf(base - 0.5 + pl.asAny, 7 + pi), agg: aggOf() });
+      if (pl?.grown !== undefined && pi === 0) {
+        if (!arms.some((a) => a.arm.id === armId(p, "grown:dead"))) arms.push({ arm: { ...arm(p, "grown:dead", [CENSUS_DEAD]), draft: { table: {} } }, runs: runsOf(base, 11), agg: aggOf() });
+        arms.push({ arm: { ...arm(p, `card:${c}:grown`, [c]), draft: { table: {} } }, runs: runsOf(base + pl.grown, 11), agg: aggOf() });
+      }
       if (pl?.route !== undefined && pi === 0) {
         arms.push({ arm: arm(p, `route:pair:${c}:with`, [c, "a partner"]), runs: runsOf(base + pl.route, 9), agg: aggOf() });
         arms.push({ arm: arm(p, `route:pair:${c}:dead`, [CENSUS_DEAD, "a partner"]), runs: runsOf(base, 9), agg: aggOf() });

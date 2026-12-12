@@ -10,7 +10,7 @@ import { buildCatalog } from "../../src/shared/assets/catalog.ts";
 import { initAssets, resolveAsset } from "../../src/shared/assets/resolve.ts";
 import { hashId } from "../../src/shared/assets/draw/seed.ts";
 import { personBustSvg, personFigureSvg } from "../../src/assets/busts.ts";
-import { CAST, CAST_FIGURES, DRAWN_AS_ENEMY, FIGURES, PAINTED_IN, PEOPLE, SPEAKERS, VOICES } from "../../src/assets/cast.ts";
+import { ALT_FIGURES, CAST, CAST_FIGURES, DRAWN_AS_ENEMY, FIGURES, PAINTED_IN, PEOPLE, POSE_OF, SPEAKERS, VOICES } from "../../src/assets/cast.ts";
 import { ART_OF } from "../../src/shared/assets/catalog.ts";
 import { AUGIE_POSES } from "../../src/shared/theme/poses.ts";
 import { DRAWN_CHARACTERS, figureSvg } from "../../src/assets/figures.ts";
@@ -63,7 +63,20 @@ describe("content names no character the catalog lacks", () => {
 
   it("has a figure for every person content stands in a picture, and knows every voice that has none", () => {
     // Acts 2 and 3 also stand people as an enemy's idle (Benny at the Bell's door) and paint one into his plate (Section Four).
-    for (const p of Object.keys(content.people)) expect([...FIGURES, ...VOICES, ...Object.keys(DRAWN_AS_ENEMY), ...PAINTED_IN] as string[], `content names the person "${p}"`).toContain(p);
+    // A person content stands only on poses of them (Her Mark 4d: Alderman Ashworth at the lectern, Matt Gorski in the
+    // rally's chair) has those poses' figures (ALT_FIGURES) and none of their own that nothing draws (one-face.test.ts).
+    const posed = new Set<string>();
+    const plain = new Set<string>();
+    for (const c of Object.values(content.cases))
+      for (const p of [...c.people, ...c.beats.flatMap((b) => b.people ?? [])]) {
+        const pose = p.figure?.replace(/^person\./, "");
+        if (pose !== undefined && (POSE_OF as Readonly<Record<string, string>>)[pose] === p.who) posed.add(p.who);
+        else plain.add(p.who);
+      }
+    const onlyPosed = [...posed].filter((p) => !plain.has(p));
+    expect(onlyPosed).toEqual(expect.arrayContaining(["ashworth", "chairman"]));
+    for (const p of Object.keys(content.people)) expect([...FIGURES, ...VOICES, ...Object.keys(DRAWN_AS_ENEMY), ...PAINTED_IN, ...onlyPosed] as string[], `content names the person "${p}"`).toContain(p);
+    for (const f of ALT_FIGURES) expect(keys.has(`person/${f}`), f).toBe(true);
     for (const [p, enemy] of Object.entries(DRAWN_AS_ENEMY)) expect(rows.find((r) => r.key === `person/${p}`)?.parent, p).toBe(`char/${enemy}/idle`);
     for (const p of FIGURES) {
       expect(content.people[p as keyof typeof content.people], p).toBeDefined();

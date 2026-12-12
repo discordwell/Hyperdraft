@@ -373,7 +373,7 @@ Five archetypes, one per symbol, each of 13 cards (4 common, 7 uncommon, 2 rare:
 | Pocket cards | at most 4 | Fixer only |
 | Relics | 56 | 23 common, 15 uncommon, 8 rare, 10 boss; by job: 20 archetype (4 each), 8 drinking, 13 case and neutral, 5 Fence-only, 10 boss |
 | Junk cards | 3 | Bruise (enemy-added, leaves at encounter end), Hangover (Hard), Chalked Palm (Act 3, enemy-added, leaves at the end of the act, rule 145) |
-| Enemy types | 25 regular, plus 9 elites | Act 1: 10 regular, 3 elite; Act 2: 8 and 3; Act 3: 7 and 3. A summon that serves one boss (the Debtor, Hale's Shadow) counts with its boss |
+| Enemy types | 25 regular, plus 9 elites | Act 1: 10 regular, 3 elite; Act 2: 8 and 3; Act 3: 7 and 3. A summon that serves one boss (the Debtor, Ashworth's Reflection) counts with its boss |
 | Bosses | 3 | the Act 1 boss has 3 case variants chosen by flags, since every run meets it |
 
 Variant cases split by measured exposure, 4 : 3.1 : 1.7 **[R: gap-spire-run-data rec 2]**, inside the owner's "about 35 authored encounters" **[owner]**.

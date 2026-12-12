@@ -15,7 +15,7 @@
 //   them as content overrides: every table entry the plant changed, set whole.
 
 import { existsSync } from "node:fs";
-import type { CaseId, Game, GameState, LegalAction } from "../../../packages/core/src/index.ts";
+import type { CaseId, Game, GameState, LegalAction, LogEntry } from "../../../packages/core/src/index.ts";
 import type { AnswerProbe, AskFight, BotSpec, CaseBoard, Dealt, Override, Overrides } from "../../../packages/sim/src/index.ts";
 import type { Manifest } from "../../../packages/core/node/manifest.ts";
 import { LIMITS } from "../../targets.ts";
@@ -70,21 +70,28 @@ async function jobs<K extends "caseHarvest" | "asks" | "answers">(kind: K, input
 
 // ---- people's recorded runs, for a game the shell draws -----------------------------------------------------------
 
+/** A person's own fight, as they played it, booked for the boss reading (packages/discover/src/boss.ts BossBook). */
+export type PersonFight = import("../../../packages/discover/src/boss.ts").BoardRead;
+
 /**
  * Every fight a person's recorded run met, as a board: the pack's state before the step that opened the fight, and the
  * pack's action that opens it from there (the case bench's form), or the cold open's seed. Runs whose build is not this
- * tree's are refused by the replay and named.
+ * tree's are refused by the replay and named. With `people`, each fight is also booked as the person played it, turn
+ * by turn, for the boss reading (`people` in the result): what each foe turn took from them, and what it would have
+ * taken had they answered nothing on their turn before it.
  */
-export async function recordedBoards(game: Game, m: Manifest, root: string): Promise<{ readonly boards: CaseBoard[]; readonly said: string[] }> {
+export async function recordedBoards(game: Game, m: Manifest, root: string, o: { readonly people?: boolean } = {}): Promise<{ readonly boards: CaseBoard[]; readonly said: string[]; readonly people: PersonFight[] }> {
   const { clientOf } = await import("../../../packages/core/node/manifest.ts");
-  if (clientOf(m)?.kind !== "shell") return { boards: [], said: [] };
+  if (clientOf(m)?.kind !== "shell") return { boards: [], said: [], people: [] };
   const { humanRunFolders, shown } = await import("../../cmd/owner-runs.ts");
   const { splitRuns } = await import("../../../packages/shell/node/runs.ts");
   const { loadShellClient } = await import("../../../packages/shell/node/load.ts");
   const { legalActions, step } = await import("../../../packages/core/src/index.ts");
   const folders = humanRunFolders(root).filter((f) => existsSync(f));
   const logs = splitRuns(folders, m.id).shell;
-  if (logs.length === 0) return { boards: [], said: [] };
+  if (logs.length === 0) return { boards: [], said: [], people: [] };
+  const { BossBook } = await import("../../../packages/discover/src/boss.ts");
+  const people: PersonFight[] = [];
   const client = await loadShellClient(m);
   const e = client.engine;
   const inner = (s: unknown): GameState => (e.pack === undefined ? s : e.pack.state(s as never)) as GameState;
@@ -108,16 +115,27 @@ export async function recordedBoards(game: Game, m: Manifest, root: string): Pro
     }
     const open = caseOf(first);
     if (open !== null) boards.push({ seed: first.run.seed as unknown as number, day: first.run.day, caseId: open, board: null, follow: null });
+    // The person's own fights, booked as they played them, each with the deck it opened on.
+    const book = o.people === true ? new BossBook(game, { seed: first.run.seed as unknown as number, day: 0, shuffle: 0 }) : null;
+    const decks: string[][] = [];
+    const deckOf = (s: GameState): string[] => Object.values(s.run.deck).map((x) => x.card as string);
+    if (open !== null && book !== null) {
+      book.openOn(first);
+      decks.push(deckOf(first));
+    }
     let n = 0;
     for (const a of log.actions) {
+      const before = inner(state);
+      book?.at(before);
       const r = e.step(state as never, a.key as never);
       if (!r.ok) {
         said.push(`${file}: stopped at action ${a.n} (${r.reason})`);
         break;
       }
-      const before = inner(state);
       const after = inner(r.state);
+      book?.onStep(before, after, r.log as unknown as readonly LogEntry[]);
       const c = caseOf(after);
+      if (c !== null && caseOf(before) !== c) decks.push(deckOf(after));
       if (c !== null && caseOf(before) !== c) {
         // The pack's action that opens this fight from the board: the one whose step lands in it.
         const follow = legalActions(game, before).find((l: LegalAction) => {
@@ -131,9 +149,13 @@ export async function recordedBoards(game: Game, m: Manifest, root: string): Pro
       }
       state = r.state;
     }
+    if (book !== null) {
+      book.finish(inner(state));
+      book.fights("person").forEach((f, i) => people.push({ case: f.case, deck: decks[i] ?? [], fight: f.fight }));
+    }
     said.push(`${file}: ${n} fights`);
   }
-  return { boards, said };
+  return { boards, said, people };
 }
 
 // ---- the measures -------------------------------------------------------------------------------------------------

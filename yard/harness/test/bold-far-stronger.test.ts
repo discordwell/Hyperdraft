@@ -14,6 +14,7 @@ import farStronger from "../checks/bold/far-stronger.check.ts";
 import card from "../plants/bold/far-stronger-card.plant.ts";
 import starter from "../plants/bold/far-stronger-starter.plant.ts";
 import work from "../plants/bold/far-stronger-work.plant.ts";
+import tier from "../plants/bold/far-stronger-tier.plant.ts";
 import { SOUND, plantStrength, soundStrength } from "../plants/bold/strength-base.ts";
 import { openHarness } from "../checks/registry.ts";
 import { CRESCENDO, centre } from "../../packages/discover/test/fixtures/strength.ts";
@@ -29,6 +30,20 @@ const ctx: Ctx = { gameId: "stub", plan: { source: "a test", counts: {} }, root,
 const codes = (v: Verdict) => (v.faults ?? []).map((f) => f.code).sort();
 const planted = async (name: string, of?: (card: string, i: number) => number, change: (r: Awaited<ReturnType<typeof soundStrength>>["result"]) => Awaited<ReturnType<typeof soundStrength>>["result"] = (r) => r) =>
   plantStrength(ctx, name, change((await soundStrength(game, "stub", of)).result));
+
+describe("bold.far-stronger at the tiers a run reaches", () => {
+  // Ask T5-strength-tier (the second game): Temper read as a weak card at the starter's tier, where a run that raised
+  // its edges felled the act's elite on its first Work.
+  it("fails a card ordinary at the starter's tier and far stronger a tier up, naming the tier", async () => {
+    const made = await tier.make(game, ctx);
+    const v = await farStronger.run(made.game, made.ctx);
+    expect(codes(v)).toEqual(["bold.far-stronger"]);
+    const f = v.faults![0]!;
+    expect(f.message).toMatch(/carries the starter raised to tier 1, a tier the run's growth gives by the second act, with nothing arranged: it adds \+2\d\.\d health a fight over the median card there .*; at the starter's tier it adds \+?-?\d\.\d/);
+    expect(f.fix).toMatch(/never cap it or its tiers/);
+    expect(v.evidence).toMatch(/at tier 1: /);
+  });
+});
 
 describe("bold.far-stronger", () => {
   it("passes a sound result: two strong cards close together and the rest ordinary", async () => {
@@ -141,7 +156,7 @@ describe("bold.far-stronger", () => {
     expect(h.registry.refused.filter((r) => r.id.includes("far-stronger"))).toEqual([]);
     const c = h.registry.checks.get("bold.far-stronger")!;
     expect(c.stages).toEqual(["T5", "A3", "A6", "F3"]);
-    expect(c.plants).toEqual(["bold.far-stronger-card", "bold.far-stronger-starter", "bold.far-stronger-work"]);
+    expect(c.plants).toEqual(["bold.far-stronger-card", "bold.far-stronger-starter", "bold.far-stronger-work", "bold.far-stronger-tier"]);
     expect(h.rows.find((r) => r.id === "LN70")?.holder).toEqual({ kind: "check", id: "bold.far-stronger" });
   });
 });

@@ -42,6 +42,8 @@ export type ContentExtras = {
   readonly safe?: Readonly<Record<number, string>>;
   readonly strings?: Story["strings"];
   readonly chronology?: Story["chronology"];
+  /** The bible's entries of one person under two names (`Story.onePerson`), which the content cannot say. */
+  readonly onePerson?: Story["onePerson"];
 };
 
 /**
@@ -125,6 +127,8 @@ export function viewOfGame(game: Game, extras: ContentExtras): Story {
   for (const a of c.acts) {
     for (const id of a.coldOpens) slotOf.set(id, { slot: "cold-open", day: 1, group: `a${a.act}.cold-open` });
     for (const v of [...a.boss.variants.map((x) => x.case), a.boss.fallback]) slotOf.set(v, { slot: "boss", day: 12, group: `a${a.act}.boss` });
+    // Rule 107: the act's late case, on the act's last day but one.
+    if (a.lateCase !== undefined) slotOf.set(a.lateCase, { slot: "late", day: c.economy.daysPerAct - 1 });
     for (const id of leadCases(a.midpoint)) slotOf.set(id, { slot: "midpoint", day: 4 });
     for (const lead of a.elites) for (const id of leadCases(lead)) if (!slotOf.has(id)) slotOf.set(id, { slot: "elite", day: 3 });
     for (const lead of a.street) for (const id of leadCases(lead)) if (!slotOf.has(id)) slotOf.set(id, { slot: "street", day: 2 });
@@ -177,12 +181,33 @@ export function viewOfGame(game: Game, extras: ContentExtras): Story {
       ...(s.group === undefined ? {} : { group: s.group }),
       ...(opening === null ? {} : { opening }),
       ...(told === undefined ? {} : { close: told.close }),
-      lines: [...fightOpens, ...k.beats.flatMap((b) => (b.line === undefined ? [] : [lineOf(b.line)])), ...(told?.answer === undefined ? [] : [told.answer])],
+      // A beat's line as it opens, and each of its steps' lines as the step fills (rule 175): a person says them too.
+      lines: [...fightOpens, ...k.beats.flatMap((b) => [...(b.line === undefined ? [] : [lineOf(b.line)]), ...b.steps.flatMap((x) => (x.line === undefined ? [] : [lineOf(x.line)]))]), ...(told?.answer === undefined ? [] : [told.answer])],
       shows,
       ...(opt === undefined ? {} : { optional: opt }),
       fight: k.enemies.length > 0 || k.waves.length > 0,
     };
   });
+
+  // A boss's forms (BossDef.variants that are one case under one name, its form chosen by what the run holds: the first
+  // game's Ashworth House, ten forms by the kit) are one scene a run always sees, with every form's lines and pictures
+  // once, under the fallback's key. Variants under names of their own (Act 1's three bosses) stay a group, one a run.
+  for (const a of c.acts) {
+    const name = c.cases[a.boss.fallback]?.name;
+    const forms = [...new Set([...a.boss.variants.map((x) => x.case as string), a.boss.fallback])].filter((id) => c.cases[id as keyof typeof c.cases]?.name === name);
+    if (forms.length < 2) continue;
+    const of = forms.map((id) => scenes.find((x) => x.key === id)!);
+    const first = of.find((x) => x.key === a.boss.fallback)!;
+    const once = <T,>(xs: readonly T[], key: (x: T) => string): T[] => [...new Map(xs.map((x) => [key(x), x])).values()];
+    const merged: Scene = {
+      ...first,
+      lines: once(of.flatMap((x) => x.lines ?? []), (l) => `${l.by}|${l.text}`),
+      shows: once(of.flatMap((x) => x.shows ?? []), (sh) => `${sh.picture}|${sh.as ?? ""}|${sh.kind ?? ""}`),
+    };
+    delete (merged as { group?: string }).group;
+    scenes.splice(scenes.indexOf(first), 1, merged);
+    for (const x of of) if (x !== first) scenes.splice(scenes.indexOf(x), 1);
+  }
 
   // Pictures: each painting's owner, then the tables' borrowings.
   const pictures: Story["pictures"][number][] = [];
@@ -258,5 +283,6 @@ export function viewOfGame(game: Game, extras: ContentExtras): Story {
     limits: null,
     method: Object.fromEntries(METHOD.map((d) => [d, { taken: true }])) as Story["method"],
     strings: [...strings, ...(extras.strings ?? [])],
+    ...(extras.onePerson === undefined ? {} : { onePerson: extras.onePerson }),
   };
 }

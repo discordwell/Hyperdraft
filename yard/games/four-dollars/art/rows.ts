@@ -81,22 +81,32 @@ export const ACT_PANELS = ["ledger", "doorstep_home", "doorstep_shut", "last_ima
  */
 export const STORY_PANELS = ["a1.book", "a1.pages", "a1.lighter", "a1.hill", "a2.home", "a2.office", "a2.pithead", "a2.under", "a2.dawn", "a2.dawn_walt", "a3.office", "a3.carbon", "a3.clerk", "a3.road", "mirror_open", "end.windows", "end.court"] as const;
 
+const OLD_HOOK = "with the old hook (story v3, Her Mark, 2026-12-08)";
+const ONE_LOOK = "as one person's second look (story v2 C12, Her Mark 4d)";
+
 /** Cards the written cases give that this worktree's content does not list yet (yard-core2, game2-drink 2026-12-04: the Jungle Buzzard's Sneaky Pete). A brief in subjects/cards.json paints each. */
 // Top-up 4 (2026-12-07): the six cards yard-join's content added with no picture (the spikes and multiply designs,
 // 2026-12-06): Airtight Case, Dead to Rights, Method, On the Payroll, Rub Salt In, Throw the Book at Him.
 export const EXTRA_CARDS = ["sneaky_pete", "airtight_case", "dead_to_rights", "method", "on_the_payroll", "rub_salt_in", "throw_the_book"] as const;
 
 /**
- * Story v3 (Her Mark, docs/yard/noir/story-v3/art-list.md, 2026-12-08): the old hook's pictures, painted no more, each
- * by the key that took its place. Content and the client renamed them, so no row asks for them; the catalog names each
- * among the skipped with why (tables.ts), so the four files that stay in final/B are accounted for (finals.ts removes
- * only a file a row names). A client that still lists one is not asked to paint it.
+ * Pictures painted no more, each by the key that took its place and why. Story v3 (Her Mark, docs/yard/noir/story-v3/
+ * art-list.md, 2026-12-08): the old hook's, which content and the client renamed, so no row asks for them. Her Mark 4d
+ * (story v2 C12, one person, one look): three people's own figures that no picture draws, since each stands only on a
+ * pose painted from it. The catalog names each among the skipped with why (tables.ts), so its file that stays in final/B
+ * is accounted for (finals.ts removes only a file a row names). A client that still lists one is not asked to paint it.
  */
-export const RETIRED: Readonly<Record<string, { readonly kind: string; readonly by: string }>> = {
-  "relic/four_dollars": { kind: "relic", by: "relic/float" },
-  "panel/intro/four_dollars": { kind: "panel", by: "panel/intro/desk" },
-  "panel/intro/stairs": { kind: "panel", by: "panel/intro/stove" },
-  "office/prop/dollars": { kind: "office", by: "office/prop/blotter" },
+export const RETIRED: Readonly<Record<string, { readonly kind: string; readonly by: string; readonly why: string }>> = {
+  "relic/four_dollars": { kind: "relic", by: "relic/float", why: OLD_HOOK },
+  "panel/intro/four_dollars": { kind: "panel", by: "panel/intro/desk", why: OLD_HOOK },
+  "panel/intro/stairs": { kind: "panel", by: "panel/intro/stove", why: OLD_HOOK },
+  "office/prop/dollars": { kind: "office", by: "office/prop/blotter", why: OLD_HOOK },
+  // Alderman Ashworth stands only at the Ball's lectern, and his face beside his lines there is cut from that figure.
+  "person/ashworth": { kind: "person", by: "person/ashworth_lectern", why: ONE_LOOK },
+  // Matt Gorski stands only in the rally's chair, and his face is his bust.
+  "person/chairman": { kind: "person", by: "person/chairman_seated", why: ONE_LOOK },
+  // The old miner (content's old_sandhog) stands on the old miner's painting, his own figure since Her Mark 4d.
+  "person/old_sandhog": { kind: "person", by: "person/old_miner", why: ONE_LOOK },
 };
 
 const BACKGROUND: ReadonlySet<ArtKind> = new Set(["bgCase", "bgDistrict", "bgAct"]);
@@ -170,7 +180,7 @@ export function artRows(rows: readonly CatalogRow[], ownPicture: (row: CatalogRo
     (r) => r.kind === "bust",
     Object.keys(VOICES).map((id) => ahead(`bust/${id}`, "bust", id, `bust.${id}`, "right")),
   );
-  for (const [id, p] of Object.entries(PEOPLE)) if (!have.has(`person/${id}`)) out.push(ahead(`person/${id}`, "person", id, `person.${id}`, p.facing));
+  for (const [id, p] of Object.entries(PEOPLE)) if (!have.has(`person/${id}`) && RETIRED[`person/${id}`] === undefined) out.push(ahead(`person/${id}`, "person", id, `person.${id}`, p.facing));
   for (const id of DUTY_TILES) if (!have.has(`duty/${id}`)) out.push(ahead(`duty/${id}`, "duty", id, `duty.${id}`, "right"));
   // Acts 2 and 3: the figures, the plates, the panels and the overlays, each only while the client does not list it.
   const push = (r: ArtRow): void => void (have.has(r.key) ? undefined : out.push(r));
@@ -178,7 +188,7 @@ export function artRows(rows: readonly CatalogRow[], ownPicture: (row: CatalogRo
   for (const [id, act] of Object.entries(ACT_PLATES)) push(ahead(`bg/case/${id}`, "bgCase", id, `bg.case.${id}`, "right", null, act));
   for (const id of ACT_PANELS) push(ahead(`panel/${id}`, "panel", id, `panel.${id}`, "right", null, 3));
   for (const id of STORY_PANELS) push(ahead(`panel/${id}`, "panel", id, `panel.${id}`, "right", null, null));
-  for (const [id, o] of Object.entries(OVERLAYS)) push(ahead(`${o.kind}/${id}`, o.kind, id, `${o.kind}.${id}`, "right", null, 3));
+  for (const [id, o] of Object.entries(OVERLAYS)) push(ahead(`${o.kind}/${id}`, o.kind, id, `${o.kind}.${id}`, "right", null, o.act ?? 3));
   // The screens between cases (art-hub, 2026-12-06; hub.ts): the map, the office, the shops, the library, the intro panels.
   for (const [key, h] of Object.entries(HUB)) push(ahead(key, h.kind, key, hubFile(key), "right", null, h.act));
   // Words-art (2026-12-09; words.ts): the closes, the lead cards' pictures and the day-off closes the new words need, each a

@@ -1,0 +1,31 @@
+# T7 r2 p0 looker-first-timer notes
+
+- Started. Late notes read (LN6..LN44, LN115, LN116, LN119). Lane: yard-trunk-lanes/graphics. Scratch: yard-trunk-lanes/beast/scratch/T7/r2/p0/looker-first-timer.
+- Build: lane dist/beast build.json 5977ef64 (14:17), copied to scratch/build, served on 4891, driver on 4892.
+- Run 1 Regular 1440x900: intro 3 screens, row-1 scene repeats call (LN119, still there), fights: 2 guards (won t3), moth Unknown (burst then won), chair Unknown, chair+moth (hold then shut, dare won).
+- Candidate findings so far:
+  - call told twice (intro 3 then row-1 scene, same painted picture, same lines) - LN119
+  - DeadCard tip on a merely-targetless Surprise: "can't be played. It does nothing in your hand" (fight.tsx:194, dead= !playable && no plays)
+  - Riled named on hit tip with no cause; burst warning never says hits get harder (first burst)
+  - Read Me the Rules wears Loud speaker glyph, same as Hello Everybody
+  - way-in captions trickle one clause per turn with trailing comma; Tenant room talks of a man while fight is a moth
+  - one-way stop auto-travels from reward straight into next fight, map never shown (3C->4F)
+  - map corridors merge into shared bars: can't trace which stop leads where (check plot)
+  - scene stand-in Beast is a crude purple blob unlike painted Beast; scene picture jumps size on 1-line page
+  - Shaken: hit tip says "It's Shaken" before chip exists; later Shaken chip present but hit tip silent
+  - dare won +5 said only to screen reader
+- Late notes re-read at this append: LN6..LN44, LN115, LN116, LN119 (no new rows).
+- Run 1 (Regular) finished: won at Act 1 boss (shots 001-110). Resized to 1024x768 at row 6 (shot 064) and played to the end at 1024; ending re-shot at 1440.
+- More candidate findings:
+  - hidden scarecrow: held pen frightens every loose thing 1/turn at turn start; no tooltip/forecast says it (068 vs 067)
+  - 1024: fanned spines stay nameless even after plays free room (keepPlaces) (066)
+  - won ending: no "won" word on screen; "Ninety-nine to go" + ROUTE bar 2 empty thirds + "sheet 1 of 3" read as more to come; Beast absent from his ending (108)
+  - Read page: only upgraded faces, no heading, no before/after, no tooltip (101)
+  - Stores: no name/heading, sits under last fight's way-out line, reads as bonus reward (059); one-way auto-travel 3->4->5->6 without map
+  - map key lacks pink underline (walked past) and pink up-arrow (hard room walked past) (081)
+  - hard fight trophy offer: no leave (filed LN41)
+  - unaffordable trophy in shop: dashed but tip silent on why
+- Late notes re-read: no new rows (last LN119).
+- Run 2 Hard 1024: lost by passing (118, clear loss ending). Run 3: read data-path (119); corridor() shares midline ym -> finding 1.
+- sim:runlog: 2 runs, 148 decisions, 0 refused. Browser and server closed.
+- Report written: results/T7/r2/p0/looker-first-timer.md (17 findings). Late notes final read: 42 rows, last LN119.

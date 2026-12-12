@@ -101,6 +101,21 @@ describe("partners, taken only on a gain that holds on fights they were not pick
   });
 });
 
+// Ask T4-routes-copies (the second game): a scaler that counts copies of a kind the player builds (Drive Home the Cairns
+// standing) was read with one copy at most, since each partner was taken once.
+describe("a partner taken again, when its next copy's gain holds", () => {
+  const POOL = ["stack", "k", "d1", "d2"];
+  const copies = (cards: readonly string[], c: string) => cards.filter((x) => x === c).length;
+  const model = (cards: readonly string[], _g: Gauntlet, t: number) => 10 + (cards.includes("stack") ? 0.2 + 0.9 * copies(cards, "k") * t / 3 : 0);
+
+  it("names three copies of the kind the scaler counts", async () => {
+    for (const seed of [1, 2]) {
+      const m = await measure(seed, ["stack"], POOL, model);
+      expect(m.reads[0]!.partners.cards, `seed ${seed}`).toEqual(["k", "k", "k"]);
+    }
+  });
+});
+
 describe("a game whose hand grows with its deck", () => {
   // Every card deals 1 a turn and none grows: a deck's damage is its size, and nothing in it is a route.
   const bySize = (cards: readonly string[]) => cards.length;

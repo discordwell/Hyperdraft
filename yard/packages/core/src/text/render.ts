@@ -165,12 +165,47 @@ export function conditionText(tc: TextCtx, cond: Condition): string {
 /**
  * A flag's meaning is a sentence ("The butler burned the papers."); inside a condition it is a clause: no final period,
  * and a leading article, "Nobody" or "You" in lower case (Her Mark's words table, 2026-12-09, words its meanings to you:
- * "if you took a cufflink", never "if You took").
+ * "if you took a cufflink", never "if You took"). A calendar flag's meaning says what happened, then what it changes
+ * ("The Ragman's men have Dot. One of them joins every case."): the clause is what happened, its first sentence (4d,
+ * story's ask: "if the Ragman's men have Dot. One of them joins every case" read two sentences as one clause).
  */
-/** A sentence as a clause inside another: no full stop, and a leading "The", "You" and the like in lower case. */
+/** Words that make a sentence of a flag's meaning: forms of be and have, and the common verbs a meaning says. */
+const VERBS: ReadonlySet<string> = new Set(
+  "is are was were be been has have had will can could would must know knows join joins show shows take takes took put puts taught lit gave give gives saw see sees found find finds hold holds held keep keeps kept owe owes left leaves went goes came comes made makes said says told tells want wants wait waits lies lay stand stands stood run runs ran".split(" "),
+);
+
+/**
+ * Whether a flag's meaning can stand as a clause after "if" or "unless" (`conditionText`): a sentence with a verb, "You
+ * have Mr. Ashworth's letter.", where a name of a thing, "Mr. Ashworth's letter", read "If Mr. Ashworth's letter when the
+ * fight starts" on the first game's wiki (Her Mark 4c's notes). A heuristic of words: a form of be or have, a common
+ * verb, or a past in -ed. A meaning it refuses is given a verb, and the thing's name goes in the flag's `name`.
+ */
+export function standsAsClause(meaning: string): boolean {
+  const letters = (w: string): string => [...w].filter((c) => (c >= "a" && c <= "z") || c === "'").join("");
+  const words = meaning.toLowerCase().split(" ").map(letters);
+  return words.some((w) => VERBS.has(w) || (w.length > 3 && w.endsWith("ed")));
+}
+
+/** A sentence as a clause inside another: its first sentence, no full stop, and a leading "The", "You" and the like in lower case. */
 export function asClause(sentence: string): string {
-  const bare = sentence.endsWith(".") ? sentence.slice(0, -1) : sentence;
-  return ["The ", "A ", "An ", "Nobody ", "Somebody ", "You "].some((w) => bare.startsWith(w)) ? bare[0]!.toLowerCase() + bare.slice(1) : bare;
+  const first = firstSentence(sentence);
+  const bare = first.endsWith(".") ? first.slice(0, -1) : first;
+  return ["The ", "A ", "An ", "Nobody ", "Somebody ", "You ", "Word "].some((w) => bare.startsWith(w)) ? bare[0]!.toLowerCase() + bare.slice(1) : bare;
+}
+
+/** Titles and initials that end in a stop inside a sentence ("Mr. Ashworth's letter", "C. Ashworth's signature"). */
+const NOT_AN_END = ["Mr", "Mrs", "Dr", "St"];
+
+/** `text` up to the end of its first sentence: a stop and a space before a capital, after no title or initial. */
+function firstSentence(text: string): string {
+  for (let at = text.indexOf(". "); at !== -1; at = text.indexOf(". ", at + 1)) {
+    const next = text.charAt(at + 2);
+    if (next === "" || next !== next.toUpperCase() || next === next.toLowerCase()) continue;
+    const word = text.slice(text.lastIndexOf(" ", at - 1) + 1, at);
+    if (NOT_AN_END.includes(word) || (word.length === 1 && word === word.toUpperCase())) continue;
+    return text.slice(0, at + 1);
+  }
+  return text;
 }
 
 /** `at`: the index in the effect of the group's first operation. */

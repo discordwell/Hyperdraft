@@ -822,13 +822,13 @@
   "why": "VOICE rule 6, once: the heading \"You won.\" says it; CASE CLOSED is the receipt's word for one case"
  },
  {
-  "key": "yard/packages/client/src/run/Over.tsx:198",
+  "key": "yard/packages/client/src/run/Over.tsx:142",
   "old": "The run is won.",
   "new": "You won.",
   "why": "VOICE rule 7: the game's own words, to \"you\"; the cold read found \"The run is won.\" was nobody's sentence. Stands after cold read r2: a heading read at a glance, not a line anybody says; without it a player who skipped the ending's panels cannot tell the run is over"
  },
  {
-  "key": "yard/packages/client/src/run/Over.tsx:39",
+  "key": "yard/packages/client/src/run/Over.tsx:36",
   "old": "{word.charAt(0).toUpperCase()}{word.slice(1)} {n === 1 ? \"telling\" : \"tellings\"}, Mr. Sloane. This is the one we'll keep.",
   "new": "That'll do, Mr. Sloane. We'll keep this one.",
   "why": "Strand, beside his portrait, closing a statement. Shown only on a profile that has lost a run, and so has sat in Room 9 while Strand took the statement from the top (act3): \"keep this one\" answers that. A profile that has never lost sees no line, since nothing has set the statement up. The count is cut: \"once\" contradicted \"keep this one\", and a number dropped into a fixed sentence read as a machine's. Words stand after cold read r2, which met it with no Strand and no Room 9 before it: a player who sees it has sat across from that face in Room 9 (act3 screen 97: \"Take it from the top.\") and met his name at Section Four (act2). The picture now gives \"this one\" its object: Strand's portrait squares the typed statement on Room 9's table"
@@ -840,37 +840,37 @@
   "why": "VOICE rule 1, nobody announces the speaker: Strand's portrait sits beside his line, and his name was under it at Section Four (act2)"
  },
  {
-  "key": "yard/packages/client/src/run/Over.tsx:113",
+  "key": "yard/packages/client/src/run/Over.tsx:59",
   "old": "HP {l.hpClose}.",
   "new": "No HP lost{l.healed > 0 ? `, then healed ${l.healed}` : \"\"}.",
   "why": "a closed case that cost nothing: \"No HP lost.\" (cold read r2 found \"HP 58.\" said nothing a player needs); a heal comes after, in the order it happened"
  },
  {
-  "key": "yard/packages/client/src/run/Over.tsx:113:2",
+  "key": "yard/packages/client/src/run/Over.tsx:59:2",
   "old": "HP {l.hpIn} to {l.hpClose}.",
   "new": "HP {l.hpIn} to {l.hpClose}{l.healed > 0 ? `, then healed ${l.healed}` : \"\"}.",
   "why": "what the fight cost, then what the close healed, in the order they happened. Cold read r2 read \"Closed the case and healed 6. HP 70 to 58.\" as a heal of 6 that left him 12 lower; the heal now follows the fight: \"HP 70 to 58, then healed 6.\" (the heal moves here from Over.tsx:129:2)"
  },
  {
-  "key": "yard/packages/client/src/run/Over.tsx:114",
+  "key": "yard/packages/client/src/run/Over.tsx:60",
   "old": "Augie went down.",
   "new": "You died here.",
   "why": "the lost tile's one line, which the screen reader also reads (it has no HP line: the case never closed). Cold read r2: \"The run ended here.\" is nobody's sentence, and a person says \"You died here.\"; Room 9 calls a loss dying (\"You say you died\"). The game's own words, to \"you\" (VOICE rule 7)"
  },
  {
-  "key": "yard/packages/client/src/run/Over.tsx:114:2",
+  "key": "yard/packages/client/src/run/Over.tsx:60:2",
   "old": "Closed{l.healed > 0 ? `, healed ${l.healed}` : \"\"}.",
   "new": "Closed the case.",
   "why": "a closed case's tooltip starts with how it ended; the heal moves after the HP line (Over.tsx:128:2), since cold read r2 read \"Closed the case and healed 6. HP 70 to 58.\" as numbers that disagree"
  },
  {
-  "key": "yard/packages/client/src/run/Over.tsx:122",
+  "key": "yard/packages/client/src/run/Over.tsx:68",
   "old": "HP {l.hpIn} to {l.hpOut}.",
   "new": "HP {l.hpIn} to {l.hpOut}.",
   "why": "VOICE rule 7: a day tile's tooltip in plain numbers, which the screen reader also reads. Stands after cold read r2, which saw no rest in it: the tooltip's title over it reads \"Day 10: Rest\" (chrome's), and the rise is the rest's heal"
  },
  {
-  "key": "yard/packages/client/src/run/Over.tsx:198:2",
+  "key": "yard/packages/client/src/run/Over.tsx:142:2",
   "old": "The run is lost.",
   "new": "You lost.",
   "why": "VOICE rule 7: the game's own words, to \"you\"; the cold read found \"The run is lost.\" was nobody's sentence. Stands after cold read r2, which thought the struck tile says it: the tile says where, the heading says that the run is over, in two words"
@@ -888,7 +888,7 @@
   "why": "Cut on cold read r2 (\"no idea what a seed is for\"). Nowhere in the game takes a seed (NewRun.tsx: the client picks it; only the test hooks take one), so on the summary it is a workshop id (WORDS rule 7). COPY and COPIED (chrome's, Over.tsx:247) go with it"
  },
  {
-  "key": "yard/packages/client/src/run/Over.tsx:235",
+  "key": "yard/packages/client/src/run/Over.tsx:179",
   "old": "×{g.n}",
   "new": "×{g.n}",
   "why": "a count beside a card's name; a label. Cold read r2: needed, the counts"

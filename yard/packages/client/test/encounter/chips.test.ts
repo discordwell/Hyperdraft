@@ -239,7 +239,8 @@ describe("a Rewrite a wave brings as it comes in", () => {
     const steps = e.beats.flatMap((b) => b.steps);
     expect(steps.find((s) => s.key === "before_the_next_stop")?.size).toBe(4);
     const tell = e.scene.tell!;
-    expect(tell.text).toContain("; then Rewrite");
+    // Her Mark's Rewrite words (Her Mark 4d, item 3; VOICE.md rule 7): the step by its name and what it turns into.
+    expect(tell.text).toContain('; then "Before the next stop" turns into "Off at the car barn" (5 of key or book)');
     const chips = tellChips(tell, { actor: null, you: e.statuses, meter: e.meter, steps });
     expect(chips.map(look)).toEqual([
       { family: "board", sym: "arrive", times: null, n: String(tell.arrivals.reduce((n, a) => n + a.count, 0)), riders: [], byThen: null, faces: [...new Set(tell.arrivals.map((a) => a.enemy))] },
@@ -278,5 +279,17 @@ describe("the water's chips", () => {
     const chips = intentChips({ ...rising([harm("deep_shift", "Deep Shift", 4), { part: "drain", n: 1 }]), name: "Draining" }, ctx);
     expect(chips.map(look).at(-1)).toEqual({ family: "case", sym: "advance", times: null, n: "−1", riders: [], byThen: null, faces: [] });
     expect(chips.at(-1)!.tip).toEqual({ title: "Draining · −1", line: "The water rises: 2 of 3, 1 less if you end now." });
+  });
+});
+
+// Her Mark 4d (the split's ruling 10): the Diver's Stand Between gives Mayor Hale its Block wherever the Diver stands, and
+// its chip says so. Before, every Block given away read "the enemy on its left", the second Diver's shielding the first.
+describe("a Block given to someone by name", () => {
+  it("names who gains it, and wears his face", () => {
+    const ctx = { actor: null, you: { grit: 0, exposed: 0, shaken: 0, bleeding: 0 }, meter: null, steps: [] };
+    const standBetween = { action: "stand_between" as never, name: "Stand Between", text: "Stand Between", hesitate: false, nothing: null, parts: [{ part: "block", amount: 12, to: "named", enemy: "mayor_hale", name: "Mayor Hale" }] as never };
+    const chips = intentChips(standBetween, ctx);
+    expect(chips.map(look)).toEqual([{ family: "self", sym: "shield", times: null, n: "12", riders: [], byThen: null, faces: ["mayor_hale"] }]);
+    expect(chips[0]!.tip).toEqual({ title: "Stand Between · Block 12", line: "Gives Mayor Hale 12 Block." });
   });
 });

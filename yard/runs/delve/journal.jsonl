@@ -1150,3 +1150,4 @@
 {"at":"2026-12-11T21:58:13.409Z","key":"merge|T8|r3","event":"merge","stage":"T8","round":3,"commit":"baf140db8f700fc3625854c5a3ce60709d2ed96f","outcome":"passed"}
 {"at":"2026-12-11T21:58:13.409Z","key":"sent-back-done|back|T2,T6|keep:T3|LN48;back|T3,T4,T5|keep:|LN44,LN70|T8|r3","event":"listed","stage":"T8","round":3,"what":"every stage the owner's send-back moved is done: its words leave the briefs"}
 {"at":"2026-12-11T21:58:13.409Z","key":"stop|1|2","event":"stop","stop":1,"visit":2,"page":"stops/1/index.html"}
+{"at":"2026-12-11T23:56:27.701Z","key":"ask|T7-loop-projects|closed","event":"ask","ask":"T7-loop-projects","to":"harness","status":"closed","by":"maintainer","how":"the test pinned the scaffold folder to one project; HS-C added harness/scaffold/client/test/tsconfig.json, which tsProjects rightly finds; the test now names both (loops/client.test.ts)"}

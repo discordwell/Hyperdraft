@@ -9,6 +9,7 @@ import type { CSSProperties } from "react";
 import type { ActionKey } from "../engine.ts";
 import { Art } from "./Art.tsx";
 import { ActionButton } from "./Button.tsx";
+import { RulesText } from "./card/Card.tsx";
 import { useTip } from "./Tip.tsx";
 
 export type Thing = {
@@ -38,8 +39,9 @@ export function ThingOffer(props: { readonly thing: Thing; readonly actionKey: A
         <span className="display" style={{ fontSize: "var(--fs-lg)", textAlign: "center" }}>
           {props.thing.name}
         </span>
+        {/* The game's keywords marked with their meaning a hover away, as on a card (ask beast T7-trophy-keywords). */}
         <span data-words="rules" style={{ fontSize: "var(--fs-md)", lineHeight: 1.35, textAlign: "center" }}>
-          {props.thing.text}
+          <RulesText text={props.thing.text} size={16} tips={true} />
         </span>
       </ActionButton>
     </div>

@@ -133,8 +133,27 @@ export async function measureCensus(x: CensusInput): Promise<ArmResult[]> {
       ]),
   );
   if (meant.length > 0) x.log(`census: ${meant.length / 2} reads of a failing card in a route's deck it is meant for`);
-  const more = [...again, ...parts, ...meant];
+  // LN79 for a game with no routes measure (HS not-built 7): each failing card read again in a grown deck, the deck the
+  // census's own table drafter grows through the run (it takes the offered card of the highest pay above zero), with
+  // the card against the same with a dead card in its place. A card that finds or draws cards has little to find in the
+  // bare starter; it is a dud only when it pays in neither.
+  const table = grownTable(x.cards, byId, first.name);
+  const grown = failing.length === 0 ? [] : [{ arm: { ...plain(first.name, "grown:dead", [CENSUS_DEAD]), draft: { table } }, bot: first.spec }, ...failing.map((c) => ({ arm: { ...plain(first.name, `card:${c}:grown`, [c]), draft: { table } }, bot: first.spec }))];
+  if (grown.length > 0) x.log(`census: ${failing.length} failing cards read again in the deck the census's table drafter grows`);
+  const more = [...again, ...parts, ...meant, ...grown];
   return [...arms, ...(more.length === 0 ? [] : await playArms(x, more))];
+}
+
+/** The census's own table drafter's table: each card's pay in the bare starter (fights a run), by the first player. */
+export function grownTable(cards: readonly string[], byId: ReadonlyMap<string, ArmResult>, player: string): Record<string, number> {
+  const dead = byId.get(armId(player, "dead"));
+  const out: Record<string, number> = {};
+  if (dead === undefined) return out;
+  for (const c of cards) {
+    const a = byId.get(armId(player, `card:${c}`));
+    if (a !== undefined) out[c] = Math.round(pairBy(a, dead, scoreOf).mean * 1000) / 1000;
+  }
+  return out;
 }
 
 // ---- the judgement ----------------------------------------------------------------------------------------------------
@@ -165,11 +184,16 @@ export type CardRead = {
   readonly payWins: Est;
   /** LN81: the act it feeds the run in (raises over the dead card at that act's end), or null. */
   readonly feeds: { readonly act: number; readonly raises: Est; readonly gold: Est } | null;
-  /** "partners": it pays nothing in the starter, and pays in a route's deck it is meant for (LN79). */
-  readonly verdict: "pays" | "dud" | "feeds" | "partners";
+  /**
+   * "partners": it pays nothing in the starter, and pays in a route's deck it is meant for (LN79); "grown": it pays
+   * nothing in the bare starter and pays in the deck the census's table drafter grows (LN79, for a game with no routes).
+   */
+  readonly verdict: "pays" | "dud" | "feeds" | "partners" | "grown";
   readonly parts: Parts | null;
   /** Its pay in each route's deck that holds it: the route's cards with it against them with a dead card in its place. */
   readonly routes: readonly { readonly route: string; readonly pay: Est }[];
+  /** Its pay in the deck the census's table drafter grows, with it against a dead card in its place; null: not read. */
+  readonly grown: Est | null;
 };
 
 export type RuleRead = { readonly card: string; readonly name: string; readonly inStarter: boolean; /** Read on the starter as dealt, or with the card added to it. */ readonly deck: "starter" | "added"; readonly first: number; readonly even: number; readonly effect: Est; readonly lowers: boolean };
@@ -270,14 +294,17 @@ export function judgeCensus(m: CensusMeasured, line: CensusLine): CensusJudged {
       });
       // Runs won are what the owner reads: a card that wins more runs beyond the noise pays, whatever its score.
       const payWins = pairBy(arm, dead, wonOf);
-      const verdict: CardRead["verdict"] = pay.mean > line.pay || (payWins.n >= 2 && payWins.lo > 0) ? "pays" : feeds !== null ? "feeds" : routes.some((r) => r.pay.mean > line.pay) ? "partners" : "dud";
+      const grownArm = byId.get(armId(p.name, `card:${card}:grown`));
+      const grownDead = byId.get(armId(p.name, "grown:dead"));
+      const grown = grownArm === undefined || grownDead === undefined ? null : pairBy(grownArm, grownDead, scoreOf);
+      const verdict: CardRead["verdict"] = pay.mean > line.pay || (payWins.n >= 2 && payWins.lo > 0) ? "pays" : feeds !== null ? "feeds" : routes.some((r) => r.pay.mean > line.pay) ? "partners" : grown !== null && grown.mean > line.pay ? "grown" : "dud";
       const asAny = byId.get(armId(p.name, `card:${card}:dealt-any`)) ?? null;
       const stated: Partial<Record<CensusPart, ArmResult>> = {};
       for (const part of ["beside", "silent"] as const) {
         const a = byId.get(armId(p.name, `card:${card}:${part}`));
         if (a !== undefined) stated[part] = a;
       }
-      cards.push({ card, name, player: p.name, pay, payWins, feeds, verdict, parts: verdict === "pays" ? null : partsOf(arm, dead, asAny, stated), routes });
+      cards.push({ card, name, player: p.name, pay, payWins, feeds, verdict, parts: verdict === "pays" ? null : partsOf(arm, dead, asAny, stated), routes, grown });
     }
   }
   const first = m.players[0]?.name;

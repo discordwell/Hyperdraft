@@ -220,14 +220,14 @@ const act1: Scene[] = [
   {
     key: "a1.letter", title: "Her Employer's Letter", act: 1, slot: "follow-up", day: 3, follows: "a1.wine-cellar", fight: true,
     meets: meet(["graves", "augie"]), states: ["letter-fenn-stake"], names: { people: ["ashworth", "bridget", "ragman"] },
-    optional: { name: "Pocket the cufflink", pays: [{ kind: "gold", amount: 15 }], sets: ["cufflink"] },
+    optional: { name: "Pocket the cufflink", pays: [{ kind: "gold", amount: 10 }], sets: ["cufflink"] },
     shows: [{ picture: "char.butler.idle", as: "Graves" }],
   },
   {
     key: "a1.water-tower", title: "Chalk on the Water Tower", act: 1, slot: "pool", day: 2, fight: true,
     states: ["homburg-chalks"],
     drawn: [{ what: "A chalk door with a man in it.", hint: { cover: "hobo code" } }, { what: "The men who slept under it were gone, their boots left.", hint: { cover: "men move on" } }, { what: "A gray homburg chalked it from a Packard with a city plate.", hint: { cover: "a rich man slumming" } }],
-    optional: { name: "Copy it into the notebook", pays: [{ kind: "heal", amount: 5 }], sets: ["mark_copied"] },
+    optional: { name: "Copy it into the notebook", pays: [{ kind: "heal", amount: 3 }], sets: ["mark_copied"] },
     shows: [{ picture: "char.yard_bull.idle", kind: "yard_bull" }],
   },
   {
@@ -595,11 +595,17 @@ export const story: Bible = {
   scenes: [...act1, ...act2, ...act3].map(tell),
   pictures,
   strings,
-  // Section 7: the order between acts. The heal is rule 101's, as the story assumes it (all missing HP on Regular, 80%
-  // on Hard); yard-core2 sets and measures the number.
+  // Two paintings that carry one man each under two entries, by Her Mark 4c's rulings: the butler who opens the door is
+  // Graves, and the Reflection is Ashworth's own figure, silvered.
+  onePerson: [
+    { names: ["butler", "Graves"], why: "Her Mark 4c's ruling 11: the butler at the door is Graves" },
+    { names: ["Alderman Ashworth", "Ashworth's Reflection"], why: "Her Mark 4c's ruling 12: the Reflection is his own figure, silvered" },
+  ],
+  // Section 7: the order between acts. The heal is rule 186's, as the content sets it (economy.bossHealMissing: all
+  // missing HP on Regular, 90% on Hard; Her Mark 4d made the bible true of it, where it said 80%).
   seams: [
-    { from: 1, to: 2, steps: [{ kind: "boss-close", scene: "a1.loft.cage" }, { kind: "rewards" }, { kind: "closing", scene: "a1.close" }, { kind: "heal", regular: 1, hard: 0.8 }, { kind: "act-card", words: "ACT TWO" }, { kind: "opening", scene: "a2.open" }, { kind: "case", scene: "a2.section-four" }] },
-    { from: 2, to: 3, steps: [{ kind: "boss-close", scene: "a2.gate" }, { kind: "rewards" }, { kind: "closing", scene: "a2.close" }, { kind: "heal", regular: 1, hard: 0.8 }, { kind: "act-card", words: "ACT THREE" }, { kind: "opening", scene: "a3.open" }, { kind: "case", scene: "a3.ball" }] },
+    { from: 1, to: 2, steps: [{ kind: "boss-close", scene: "a1.loft.cage" }, { kind: "rewards" }, { kind: "closing", scene: "a1.close" }, { kind: "heal", regular: 1, hard: 0.9 }, { kind: "act-card", words: "ACT TWO" }, { kind: "opening", scene: "a2.open" }, { kind: "case", scene: "a2.section-four" }] },
+    { from: 2, to: 3, steps: [{ kind: "boss-close", scene: "a2.gate" }, { kind: "rewards" }, { kind: "closing", scene: "a2.close" }, { kind: "heal", regular: 1, hard: 0.9 }, { kind: "act-card", words: "ACT THREE" }, { kind: "opening", scene: "a3.open" }, { kind: "case", scene: "a3.ball" }] },
   ],
   // 2.2: one object, Ida's paper, from the intro to her doorstep. Its hook words name it and nothing else (W12).
   objects: [

@@ -4124,10 +4124,8 @@
     "scope": "game:delve",
     "alone": "a verdict on this game's own three routes as round 5 of its mechanic measured them",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:balance.rival-routes-accepted",
-      "told": "The mason's and the smith's routes winning beside Drive Home's answer the ask for more than one way to break the game: rival routes that win are what is wanted, and no further count of them is asked."
+      "kind": "check",
+      "id": "bold.routes"
     },
     "proposed": []
   },
@@ -4170,10 +4168,9 @@
     "binding": "loose",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:words.research-deck-size-census",
-      "told": "The research on the reference games reads how they make a growing deck worth building against a thin deck's consistency."
+      "kind": "brief",
+      "line": "How the reference games make a growing deck worth more than a thin deck's consistency (LN76): how weak their starters are, and what a card taken must beat.",
+      "observation": "each drafter against taking none by the second act's boss, and what the starter's next cards cost, live and dead, in balance.growth-pays's evidence"
     },
     "proposed": []
   },
@@ -4201,10 +4198,8 @@
     "scope": "game:delve",
     "alone": "it names one card of this game's own pool",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.light-the-room-weak-census",
-      "told": "Light the Room is too weak to be worth taking and is made a card a deck wants."
+      "kind": "check",
+      "id": "content.dud-census"
     },
     "proposed": []
   },
@@ -4232,10 +4227,8 @@
     "scope": "game:delve",
     "alone": "it names one card of this game's own pool",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:balance.struck-lode-stands",
-      "told": "Struck Lode stays as it is: weak in a fight and sound as a source of ore, a card to play when ahead so that cards can be raised."
+      "kind": "check",
+      "id": "content.dud-census"
     },
     "proposed": []
   },
@@ -4336,10 +4329,8 @@
     "scope": "game:delve",
     "alone": "it names one card of this game and its row",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.cairn-first-census",
-      "told": "The harness's players lay a Cairn in the first place of the row."
+      "kind": "check",
+      "id": "content.player-cause"
     },
     "proposed": []
   },
@@ -4561,6 +4552,20 @@
       "kind": "default",
       "path": "harness/cmd/advance.ts",
       "example": "`advance --judged T3=fail` with no `--unmet <n>` naming the gate's words is refused; `--judged T3=pass --carry \"T5: <finding>\"` writes the finding as a late note placed at T5; run/state.ts fixLoop takes the new-drafts rung only when this failure and the one before were of the gate's words"
+    },
+    "proposed": []
+  },
+  {
+    "id": "B5.29-fights-end",
+    "date": "2026-12-11",
+    "quote": "",
+    "rule": "Every fight ends: under the strongest player and one five times as wide, a fight neither can finish fails the stage with its seed, its board and why, and its mend is the game's rules (what repeats costs more each time it repeats), never a turn limit, a cap on turns or a control that skips the fight; a fight only the narrower player stalls in is the player's, listed.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "fights.every-fight-ends"
     },
     "proposed": []
   },

@@ -1,0 +1,9 @@
+# Her Mark 4d: the split's notes
+
+- 2026-12-11: fetched; yard-her-acts fast-forwarded to origin/yard-trunk at 850dca4d5 (clean, no conflicts); lockfile did not move, so no pnpm install; pushed.
+- Read: worker.md, poteto SKILL.md; story v3 BUILD (whole), v2 BUILD (C1, C1p, C11 to C13, K1 to K8, sections 4 to 6), BUILD-WORDS (whole); her-mark-1.md, 4a.md, 4c.md, 4c-look.md, 4c.fix.notes.md, 4c.split.md (the template), words-build.w12.md.
+- Words tools at the base (850dca4d5): join --check and bible --check pass; census --check, sections --check, apply --check (1 moved, 39 gone) and rekey --dry-run fail on the trunk's protocol/src/narrate.ts (delve and beast T5 lanes): 39 keys moved by 2 lines, three texts changed (the draw line, the Block-stops line, the hit line). Probed by writing the census and copying the three files back byte for byte (scratch census-probe/); git status clean after.
+- Story checks at the base (scratch checks/): one-face 11 faults (Mugger/Haller, Pickpocket/Stanley, Mack/Leon, butler/Graves, pale_crawler alias, Benny Lusk, Ashworth/Reflection, Ashworth 2 looks, Dot 6 looks, Gorski 2 looks, old miner 2 looks); refrains: road kid's lead-in in 3 scenes; cast-wants: Joe, Feld; seams 3+3; optional-step-pays passes; turn-teased Act 2 = Act 1 (10). Guarded story test: 50 pass, 1 skipped.
+- Code read: act1 spine/cases/story, act3 spine, flags (all acts), people, client Over/Seam/seam.ts/Room9/Office/cast/heads/Face/resolve, art tables debtors/finals casts, core FlagDef/conditionText/setFlag/Words/GainBlockOp/selectors, mechanics rewriteStep, wiki behaviour/cases/examples, lint pictures.ts and run.ts face reading.
+- Next: write her-mark-4d.split.md, commit it alone, push.
+- Wrote her-mark-4d.split.md (three parts: story, engine, screen; contract in section 2; 15 rulings in section 3; the integrator's list in section 5). Line numbers checked against the files.

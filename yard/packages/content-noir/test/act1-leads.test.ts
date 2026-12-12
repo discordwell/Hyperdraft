@@ -13,7 +13,7 @@ import { noir, noirStatuses, noirWords } from "../src/index.ts";
 import { WINE_CELLAR } from "../src/act1/wine-cellar.ts";
 import { ANCHOR, ASHWORTH_STUDY, BIG_SAL_OFFICE, NINTH_STREET, TAR_STREET } from "../src/act1/cases.ts";
 import { A1_1, A1_2, A1_6, A1_7, A1_9 } from "../src/act1/leads.ts";
-import { JOE_NAMED, MARK_COPIED, RAGMAN_WARNED, SORKIN_TICKETS } from "../src/flags.ts";
+import { JOE_NAMED, MARK_COPIED, RAGMAN_WARNED, SAL_PAGE, SORKIN_TICKETS } from "../src/flags.ts";
 import * as C from "../src/act1/cases.ts";
 import * as L from "../src/act1/leads.ts";
 import * as S from "../src/act1/street.ts";
@@ -288,6 +288,17 @@ describe("No Name on the Tag (story A1-5)", () => {
     const s = oneSymbolRun(C.CLEAN_HANDS, "lens", 3);
     expect(won(s)).toBe(true);
     expect(s.run.flags).toContain(JOE_NAMED);
+  });
+});
+
+// Story v2 C1 (Her Mark 4d): Ida's page, torn out of Sal's ledger at his close, is the Ball's eighth exhibit. Before C1
+// Big Sal's close set no flag, and sal_page was in no case.
+describe("Big Sal's Back Office (story v2 C1)", () => {
+  it("closing it sets sal_page, an exhibit by name", () => {
+    const s = oneSymbolRun(BIG_SAL_OFFICE, "book", 11, 99);
+    expect(won(s)).toBe(true);
+    expect(s.run.flags).toContain(SAL_PAGE);
+    expect(content.flags[SAL_PAGE]).toMatchObject({ name: "Big Sal's ledger page", meaning: "You tore Ida's page out of Big Sal's ledger." });
   });
 });
 
@@ -586,13 +597,16 @@ describe("engine text", () => {
     const scene = (c: CaseDef, id: string) => actionText(tc, c.scene.pattern!.actions.find((a) => a.id === id)!, "scene");
     expect(scene(S.truckOffThePier, "cold_water")).toBe("Cold water: 5 damage to you");
     // Ruling 27 (2026-12-04): the car barn is the motorman's friend's wave's, not the Scene's.
-    expect(clauses(tc, S.trolleyDips.waves[1]!.onIn!)).toBe("Rewrite step 2 to 5 of key or book");
+    expect(clauses(tc, S.trolleyDips.waves[1]!.onIn!)).toBe('"Before the next stop" turns into "Off at the car barn" (5 of key or book)');
   });
   it("on-fill, on-close and optional rewards", () => {
     expect(clauses(withVoice(tc, "it"), S.shellGame.beats[0]!.steps[0].onFill)).toBe("the shell man flees");
     expect(clauses(tc, C.cleanHands.onClose)).toBe("set *joe_named*");
-    // Ruling 18 (2026-12-04): passed by fighting, the Ragman hears of it.
-    expect(clauses(tc, C.sorkin.onClose)).toBe("set *sorkin_tickets* and if the case was passed by fighting, set *ragman_warned*");
+    // Ruling 18 (2026-12-04): passed by fighting, the Ragman hears of it. The tickets are an exhibit with a name (Her Mark
+    // 4d, item 2), so the close names them: you gain them (engine's setFlag text, 4d).
+    expect(clauses(tc, C.sorkin.onClose)).toBe("gain Sorkin's pawn tickets and if the case was passed by fighting, set *ragman_warned*");
+    // Story v2 C1 (Her Mark 4d): Big Sal's close gives Ida's page from his ledger, the Ball's eighth exhibit.
+    expect(clauses(withVoice(tc, "it"), C.bigSalOffice.onClose)).toBe("gives a power or a rare card and gives Big Sal's ledger page");
     expect(clauses(withVoice(tc, "it"), S.jungleCoffee.optional!.reward, { orders: true })).toBe("heals 4");
   });
 });

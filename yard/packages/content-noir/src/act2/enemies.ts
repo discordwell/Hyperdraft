@@ -59,7 +59,9 @@ const dig = action("dig", "Dig", [attack(10)], "club");
 const hum = action("hum", "The Hum", [apply("grit", 1, allEnemies), apply("shaken", 1, player)]);
 const crawlerBite = action("bite_and_bleed", "Bite", [attack(10), apply("bleeding", 1, player)], "bite");
 const crawlerSinks = action("into_the_dark", "Sinks into the Coal", [gainBlock(12)]);
-const standBetween = action("stand_between", "Stand Between", [{ op: "gainBlock", amount: 12, target: { sel: "leftOfSelf" } }]);
+// Ruling 10 (Her Mark 4d, 2026-12-11): the move's name and STORY v3 say a Diver stands between Augie and Hale, so its
+// Block goes to Mayor Hale wherever the Diver stands; at the enemy on its left, the second Diver shielded the first.
+const standBetween = action("stand_between", "Stand Between", [{ op: "gainBlock", amount: 12, target: { sel: "named", enemy: MAYOR_HALE } }]);
 const shove = action("shove", "Shove", [attack(7)], "fist");
 
 // First pass (acts-build, 2026-12-06): the regulars at about 0.87 of section 7's HP (Bootlegger 26, Torpedo 22, Sandhog
@@ -89,7 +91,7 @@ export const act2Enemies: readonly EnemyDef[] = [
   // Grows: Bleeding on you. Story v2 C4's Act 2 numbers, first pass (34 HP, Bite 10 and 1 Bleeding, 12 Block); Act 3's
   // coal cellar keeps its own. The moves keep Act 3's names for the same kind's same moves (the split's ruling 4).
   { id: PALE_CRAWLER_ACT2, name: "Pale Crawler", acts: [2], role: "bruiser", hp: 34, pattern: cycle([], [crawlerBite, crawlerSinks]), triggers: [] },
-  // Grows: nothing; keeps Block on the enemy at his left (Hale, placed left of him). Story v2 C5, first pass: 34 HP.
+  // Grows: nothing; keeps Block on Mayor Hale. Story v2 C5, first pass: 34 HP.
   {
     id: DIVER, name: "Diver", acts: [2], role: "support", hp: 34, pattern: cycle([], [standBetween, shove]), triggers: [],
     traits: [{ id: "diving_dress", name: "Diving Dress", says: "The water can't reach him." }],

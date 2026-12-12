@@ -9,7 +9,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { contentHash } from "../../../packages/core/src/index.ts";
 import { LIMITS } from "../../targets.ts";
-import { runsOf } from "../players/job-result.ts";
+import { madeRuns } from "../players/job-result.ts";
+import type { Manifest } from "../../../packages/core/node/manifest.ts";
 import type { Ctx, Fault, Game, RowId, Stamp } from "../types.ts";
 
 export type LabTool = "census" | "growth" | "boss";
@@ -17,7 +18,7 @@ export type LabTool = "census" | "growth" | "boss";
 /** What every such result carries for its stamp. */
 export type Stamped = { readonly tool: string; readonly contentHash: string; readonly engineHash: string; readonly playerHash: string; readonly difficulty: string; readonly players: readonly { readonly name: string; readonly what: string }[]; readonly seeds: { readonly pool: string; readonly from: number; readonly runs: number } };
 
-export const labPath = (ctx: Ctx, tool: LabTool): string => join(runsOf(ctx), ctx.gameId, "lab", `${tool}.json`);
+export const labPath = (ctx: Ctx, tool: LabTool): string => join(madeRuns(ctx), ctx.gameId, "lab", `${tool}.json`);
 /** As a verdict names it: from the yard folder, never an absolute path. */
 export const labShown = (ctx: Ctx, tool: LabTool): string => join("runs", ctx.gameId, "lab", `${tool}.json`);
 export const labCommand = (ctx: Ctx, tool: LabTool): string => `pnpm discover:${tool} --game ${ctx.gameId}`;
@@ -37,7 +38,7 @@ export type LabRead<T> = { readonly result: T | null; readonly faults: Fault[]; 
  * Reads the result, or says why it cannot be read: missing, unparsed, of another tool, of other content, another
  * engine or other players. `unread` names what the result should hold and does not.
  */
-export async function readLab<T extends Stamped>(game: Game, ctx: Ctx, tool: LabTool, row: RowId, unread: (r: T) => readonly string[] = () => []): Promise<LabRead<T>> {
+export async function readLab<T extends Stamped>(game: Game, ctx: Ctx, tool: LabTool, row: RowId, unread: (r: T) => readonly string[] = () => [], stale: (r: T) => string | null = () => null): Promise<LabRead<T>> {
   const file = labPath(ctx, tool);
   const shown = labShown(ctx, tool);
   const faults: Fault[] = [];
@@ -70,18 +71,28 @@ export async function readLab<T extends Stamped>(game: Game, ctx: Ctx, tool: Lab
     const players = playerHash(ctx.root, gameDir);
     if (r.engineHash !== engine) fault(`content.stale-${tool}`, `the ${tool} measure read the engine ${r.engineHash}; the engine is ${engine} now`, `run it again: ${cmd}`);
     else if (r.playerHash !== players) fault(`content.stale-${tool}`, `the ${tool} measure was read by players ${r.playerHash}; the players' code is ${players} now`, `run it again: ${cmd}`);
+    else {
+      // The measuring player is the ladder's flags as well as the sim's code (the HT check, 2026-12-11).
+      const { censusPlayers } = await import("../../../packages/discover/bin/players.ts");
+      const now = (await censusPlayers(ctx.gameId))[0]!;
+      const was = r.players.find((p) => p.name === now.name);
+      if (was !== undefined && was.what !== now.what) fault(`content.stale-${tool}`, `the ${tool} measure was played by ${was.what}; the measuring player is ${now.what} now`, `run it again: ${cmd}`);
+    }
   }
+  // A result read another way than the measure reads now (its own version) is read again.
+  const old = faults.length === 0 ? stale(r) : null;
+  if (old !== null) fault(`content.stale-${tool}`, old, `run it again: ${cmd}`);
   const missing = faults.length === 0 ? unread(r) : [];
   if (missing.length > 0) fault(`content.${tool}-unread`, `${missing.length} cards a player can be offered were not read (${missing.join(", ")})`, `run it again over every card: ${cmd}`);
   return { result: faults.length === 0 ? r : null, faults, shown };
 }
 
 /** Reads, and makes the result first when the gate reads the game itself and the result is not the tree's. */
-export async function readOrMake<T extends Stamped>(game: Game, ctx: Ctx, tool: LabTool, row: RowId, unread?: (r: T) => readonly string[]): Promise<LabRead<T>> {
-  let r = await readLab<T>(game, ctx, tool, row, unread);
+export async function readOrMake<T extends Stamped>(game: Game, ctx: Ctx, tool: LabTool, row: RowId, unread?: (r: T) => readonly string[], stale?: (r: T) => string | null): Promise<LabRead<T>> {
+  let r = await readLab<T>(game, ctx, tool, row, unread, stale);
   if (ctx.plant === null && r.result === null) {
     makeLab(ctx, tool);
-    r = await readLab<T>(game, ctx, tool, row, unread);
+    r = await readLab<T>(game, ctx, tool, row, unread, stale);
   }
   return r;
 }
@@ -98,7 +109,7 @@ export function labStamp(ctx: Ctx, r: Stamped | null): Stamp {
 }
 
 /** Where the reading of whether a measure's player is the cause (the sim's `PlayerCause`, builder A's) is kept. */
-export const playerCausePath = (ctx: Ctx): string => join(runsOf(ctx), ctx.gameId, "lab", "player-cause.json");
+export const playerCausePath = (ctx: Ctx): string => join(madeRuns(ctx), ctx.gameId, "lab", "player-cause.json");
 
 export type Trust = { readonly verdict: "trusted" | "player" | "blind"; readonly reasons: readonly string[]; readonly arm: string; readonly shown: string; /** Read on other content than the game's. */ readonly stale?: true };
 
@@ -109,8 +120,7 @@ export type Trust = { readonly verdict: "trusted" | "player" | "blind"; readonly
  */
 export async function makePlayerCause(ctx: Ctx): Promise<void> {
   const { readManifest } = await import("../../../packages/core/node/manifest.ts");
-  const { rungsOf } = await import("../../jobs/ladder.ts");
-  const flags = censusPlayerFlags(rungsOf(readManifest(ctx.gameId)).rungs);
+  const flags = await censusPlayerFlags(readManifest(ctx.gameId));
   if (flags === null) return;
   const out = playerCausePath(ctx);
   mkdirSync(dirname(out), { recursive: true });
@@ -118,11 +128,49 @@ export async function makePlayerCause(ctx: Ctx): Promise<void> {
   const argv = [join(ctx.root, bin!), ...rest];
   const run = spawnSync(process.execPath, argv, { cwd: ctx.root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   writeFileSync(out.replace(/\.json$/, ".log"), `${new Date().toISOString()} node ${argv.join(" ")}\nexit ${run.status}\n${run.stdout ?? ""}${run.stderr ?? ""}`);
+  if (run.status === 0) await stampReading(out, ctx.root, ctx.gameId);
 }
 
-/** The census's strongest player as the ladder states it: its top rung (packages/discover/bin/players.ts censusPlayers). */
-export const censusPlayerFlags = (rungs: readonly { readonly id: string; readonly flags: readonly string[] }[]): readonly string[] | null =>
-  (rungs.find((x) => x.id === "reference") ?? rungs.find((x) => x.id === "search"))?.flags ?? null;
+/**
+ * What a reading made outside the measures' own results (the player's reading, the reading of fights that cannot end)
+ * was read by, beside its content: the engine and the players as the measures stamp theirs (discover's engineHash and
+ * playerHash), and the measuring player's flags. The content hash alone sees neither a rule mended in a module's code
+ * nor a player changed, so a stage that mended a loop in its module was read on the loop for good (the HT check,
+ * 2026-12-11).
+ */
+export type CodeStamp = { readonly engineHash: string; readonly playerHash: string; readonly measuring: string };
+
+/** The tree's own stamp for a game: `root` is the yard folder the gate reads. */
+export async function codeStamp(root: string, gameId: string): Promise<CodeStamp> {
+  const { engineHash } = await import("../../../packages/discover/src/strength.ts");
+  const { playerHash } = await import("../../../packages/discover/src/census.ts");
+  const { readManifest } = await import("../../../packages/core/node/manifest.ts");
+  const gameDir = join(root, "games", gameId);
+  return { engineHash: engineHash(root, gameDir), playerHash: playerHash(root, gameDir), measuring: ((await censusPlayerFlags(readManifest(gameId))) ?? []).join(" ") };
+}
+
+/** Writes the tree's stamp into a reading the gate or a stage's job made (its `code`). */
+export async function stampReading(file: string, root: string, gameId: string): Promise<void> {
+  if (!existsSync(file)) return;
+  const r = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+  writeFileSync(file, `${JSON.stringify({ ...r, code: await codeStamp(root, gameId) }, null, 1)}\n`);
+}
+
+/** Why a reading was read by other code than the tree's, or null. One with no stamp was not made by a gate or a job. */
+export async function codeStale(r: { readonly code?: CodeStamp }, root: string, gameId: string): Promise<string | null> {
+  if (r.code === undefined) return "it carries no stamp of the engine and the players it was read by";
+  const now = await codeStamp(root, gameId);
+  if (r.code.engineHash !== now.engineHash) return `it was read on the engine ${r.code.engineHash}, and the engine is ${now.engineHash} now`;
+  if (r.code.playerHash !== now.playerHash) return `it was read by the players ${r.code.playerHash}, and the players' code is ${now.playerHash} now`;
+  if (r.code.measuring !== now.measuring) return `it was read by ${r.code.measuring}, and the measuring player is ${now.measuring} now`;
+  return null;
+}
+
+/** The census's strongest player as the ladder states it: its measuring player (packages/discover/bin/players.ts censusPlayers). */
+export const censusPlayerFlags = async (m: Manifest): Promise<readonly string[] | null> => {
+  const { measuringRung } = await import("../../jobs/ladder.ts");
+  return measuringRung(m)?.flags ?? null;
+};
 
 /** The player-cause reading's command from yard/: the census's player on Hard over the census's runs, written to `out`. */
 export const causeArgv = (gameId: string, flags: readonly string[], workers: string, out: string): string[] => ["packages/sim/bin/cause.ts", "--game", gameId, ...flags, "--hard", "--runs", String(LIMITS["census.runs"].value), "--workers", workers, "--out", out];
@@ -133,7 +181,7 @@ export const causeArgv = (gameId: string, flags: readonly string[], workers: str
  * 2026-12-11, found that no stage made it, so the second game's census was acted on though its player won no run).
  */
 export async function readOrMakeTrust(ctx: Ctx, game: Game, make: (ctx: Ctx) => Promise<void> = makePlayerCause): Promise<Trust | null> {
-  const t = playerTrust(ctx, game);
+  const t = await playerTrust(ctx, game);
   if (ctx.plant !== null || (t !== null && t.stale !== true)) return t;
   await make(ctx);
   return playerTrust(ctx, game);
@@ -144,20 +192,26 @@ export async function readOrMakeTrust(ctx: Ctx, game: Game, make: (ctx: Ctx) => 
  * play is not trusted until the play is mended"), when the game has one: a census, growth or boss reading by a player
  * the reading names the cause is untrusted, never passed and never failed. Null when there is none.
  */
-export function playerTrust(ctx: Ctx, game: Game): Trust | null {
+export async function playerTrust(ctx: Ctx, game: Game): Promise<Trust | null> {
   const file = playerCausePath(ctx);
   if (!existsSync(file)) return null;
+  let r: { readonly tool?: string; readonly verdict?: string; readonly reasons?: readonly string[]; readonly arm?: string; readonly contentHash?: string; readonly code?: CodeStamp };
   try {
-    const r = JSON.parse(readFileSync(file, "utf8")) as { readonly tool?: string; readonly verdict?: string; readonly reasons?: readonly string[]; readonly arm?: string; readonly contentHash?: string };
+    r = JSON.parse(readFileSync(file, "utf8")) as typeof r;
+  } catch {
+    return null;
+  }
+  {
     if (r.tool !== "player-cause" || (r.verdict !== "trusted" && r.verdict !== "player" && r.verdict !== "blind")) return null;
     const shown = join("runs", ctx.gameId, "lab", "player-cause.json");
     // A reading of other content says nothing of the player on this game: it is set aside, never held or trusted (the
     // HS check, 2026-12-11: a reading kept after the game changed held every measure untrusted, or trusted, for good).
     const now = contentHash(game.content);
     if (r.contentHash !== undefined && r.contentHash !== now) return { verdict: "blind", reasons: [`it was read on content ${r.contentHash}, and the game's is ${now}: read it again`], arm: r.arm ?? "", shown, stale: true };
+    // Nor does a reading by other code: a rule mended in a module, or another player (the HT check, 2026-12-11).
+    const old = ctx.plant === null ? await codeStale(r, ctx.root, ctx.gameId) : null;
+    if (old !== null) return { verdict: "blind", reasons: [`${old}: read it again`], arm: r.arm ?? "", shown, stale: true };
     return { verdict: r.verdict, reasons: r.reasons ?? [], arm: r.arm ?? "", shown };
-  } catch {
-    return null;
   }
 }
 

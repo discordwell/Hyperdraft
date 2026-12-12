@@ -119,7 +119,8 @@ export function installRecorder(): void {
       prologue === null ? "" : `prologue ${prologue.dataset["phase"] ?? ""} ${prologue.dataset["panel"] ?? ""}`,
       document.querySelector("[data-region=case-name]") === null ? "" : "case name",
       document.querySelector("[data-region=act-card]") === null ? "" : "act card",
-      document.querySelector("[data-ending-panel]")?.getAttribute("data-ending-panel") ?? "",
+      // A cutscene's picture (a seam's, the won run's ending since story v2 K7): its id and the picture on screen.
+      [document.querySelector<HTMLElement>("[data-cutscene]")].map((c) => (c === null ? "" : `${c.dataset["cutscene"] ?? ""} ${c.dataset["panel"] ?? ""}`))[0],
     ].join("|");
     rec.samples.push({ i: rec.n++, t: performance.timeOrigin + performance.now(), vw: innerWidth, vh: innerHeight, dpr: devicePixelRatio, screen: document.body.dataset["screen"] ?? "", view, app: app === null ? null : box(app.getBoundingClientRect()), canvas: c, figures, els });
   };

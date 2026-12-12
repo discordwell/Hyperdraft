@@ -13,6 +13,7 @@ const ROW = "B5.24-routes";
 const check: Check = {
   id: "bold.routes",
   rows: [ROW, "L122", "L124"],
+  gameRows: true,
   level: "lab",
   cls: "band",
   stages: ["A3", "A6"],

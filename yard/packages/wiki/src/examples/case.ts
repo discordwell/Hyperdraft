@@ -162,7 +162,7 @@ export const rivalDown: RunExample = {
     // Cross-Reference and Gumshoe show lens, key, book, lens and key: the search's 4 of lens or key fills, and the book is lost.
     endTurn("CrossRef", "Gumshoe"),
     after({ check: "meter", is: 1 }, { check: "case", steps: ["done", [0, 2]] }),
-    expect({ check: "turn", is: 2 }, { check: "intent", actor: "Butler", is: "Turn Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens" }),
+    expect({ check: "turn", is: 2 }, { check: "intent", actor: "Butler", is: 'Turn Down the Lamps: Advance 1 and "Search the study" now asks 4 of lens' }),
     // His lamps feed the meter, and their Rewrite of the filled search does nothing (rule 45).
     endTurn(),
     after({ check: "meter", is: 2 }, { check: "case", steps: ["done", [0, 2]] }),

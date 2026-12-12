@@ -1,10 +1,14 @@
 // P4, the lookahead run policy (auto-balance rec 2: "per reward, lead or shop
 // option, simulate the next few encounters with T2 on sampled seeds";
-// gap-search-bot-cost rec 5). For a card reward, a relic choice, a board day
-// and a Fence purchase, each option is taken on `samples` resampled futures
+// gap-search-bot-cost rec 5). For a card reward, a relic choice, a board day,
+// a Fence purchase and a module's act between fights (the second game's forge:
+// which card to raise), each option is taken on `samples` resampled futures
 // and the run is played on with a cheap T2 for `horizon` days; then, with
 // `boss`, the act's boss case is played from there as a probe of the deck.
-// An option's value is the HP left, or `-death` for a death.
+// An option's value is the HP left, or for a death `-death` times the share of
+// the foes' health still standing, so a deck that nearly fells the boss is
+// worth more than one that does nothing to it (HT-a: with a flat `-death`, a
+// player that dies in every probe sees every option alike).
 //
 // Every option plays the same futures: sample k is the same state for each
 // (common random numbers), so the comparison between options is paired. The
@@ -24,9 +28,9 @@ import { runChoice } from "./run-policy.ts";
 import type { T2Params } from "./turn-search.ts";
 
 /** The run decisions P4 makes by lookahead. */
-export type RunKind = "card" | "relic" | "board" | "fence";
+export type RunKind = "card" | "relic" | "board" | "fence" | "hub";
 
-export const RUN_KINDS: readonly RunKind[] = ["card", "relic", "board", "fence"];
+export const RUN_KINDS: readonly RunKind[] = ["card", "relic", "board", "fence", "hub"];
 
 export type LookaheadParams = {
   /** Resampled futures per option. */
@@ -43,6 +47,8 @@ export type LookaheadParams = {
   readonly removals: number;
   /** Options that get a rollout: the cheap scorer's best this many (a card reward has 4). */
   readonly options: number;
+  /** A module's acts between fights that get a rollout: the first this many it lists (the cheap scorer has no features for them). */
+  readonly hubOptions: number;
   readonly kinds: readonly RunKind[];
 };
 
@@ -60,6 +66,7 @@ export const LOOKAHEAD_DEFAULTS: LookaheadParams = {
   rollout: { beam: 2, maxNodes: 6, chanceSamples: 0 },
   removals: 1,
   options: 4,
+  hubOptions: 12,
   kinds: RUN_KINDS,
 };
 
@@ -68,6 +75,8 @@ const ROLLOUT_CAP = 20_000;
 
 export function runKind(obs: Observation): RunKind | null {
   const s = obs.screen;
+  // A module's act between fights is listed beside the screen's own choices (a reward's, the board's) and costs no day.
+  if (s.view !== "encounter" && obs.legal.some((l) => l.action.t === "mech")) return "hub";
   if (s.view === "reward") return s.choice.choice === "card" ? "card" : "relic";
   if (s.view === "board") return "board";
   if (s.view === "fence") return "fence";
@@ -79,11 +88,23 @@ export type OptionValue = { readonly key: ActionKey; readonly action: Action; re
 
 const quiet = createLog(false);
 
-/** Plays on with `bot` until `done` holds or the run is over; null when the cap is hit. */
-function playOn(game: Game, start: GameState, bot: Bot, done: (s: GameState) => boolean): GameState | null {
+/** The share of the room's foes' health still standing, 0 to 1 (1 when the state is not a fight). */
+export function foesLeft(s: GameState): number {
+  if (s.screen.screen !== "encounter") return 1;
+  const foes = s.screen.enc.enemies;
+  const max = foes.reduce((a, e) => a + e.maxHp, 0);
+  return max <= 0 ? 1 : Math.min(1, foes.reduce((a, e) => a + Math.max(0, e.hp), 0) / max);
+}
+
+/** What a rollout that ended in a death is worth: `-death`, less as the foes it died to stood lower (`lastFight` is its last fight's state). */
+const deathValue = (p: LookaheadParams, lastFight: GameState | null): number => -p.death * (lastFight === null ? 1 : foesLeft(lastFight));
+
+/** Plays on with `bot` until `done` holds or the run is over; null when the cap is hit. `seen` hears each state before it is played from. */
+function playOn(game: Game, start: GameState, bot: Bot, done: (s: GameState) => boolean, seen?: (s: GameState) => void): GameState | null {
   let s = start;
   for (let i = 0; i < ROLLOUT_CAP; i++) {
     if (s.screen.screen === "over" || done(s)) return s;
+    seen?.(s);
     const obs = observe(game, s);
     const d = bot.decide(obs, publicModel(game, s));
     const legal = legalAction(game, s, d.key);
@@ -99,9 +120,10 @@ function playOn(game: Game, start: GameState, bot: Bot, done: (s: GameState) => 
 function bossProbe(game: Game, from: GameState, bot: Bot, p: LookaheadParams): number {
   const state = cloneState(from);
   startEncounter({ game, state, log: quiet }, { caseId: bossCase(game, state.run), soured: false, street: null });
-  const end = playOn(game, state, bot, (s) => s.screen.screen !== "encounter");
-  if (end === null) return -p.death;
-  return end.run.lastEncounter?.result === "victory" ? end.run.hp : -p.death;
+  let last: GameState | null = null;
+  const end = playOn(game, state, bot, (s) => s.screen.screen !== "encounter", (s) => void (last = s));
+  if (end === null) return deathValue(p, last);
+  return end.run.lastEncounter?.result === "victory" ? end.run.hp : deathValue(p, last);
 }
 
 /** One option on one sample: take it, play `horizon` days, then the boss probe. */
@@ -112,9 +134,10 @@ function rolloutValue(game: Game, sample: GameState, action: Action, bot: Bot, p
   // The option's own day ends first (a reward or the Fence closes it; a lead plays its case), then `horizon` more.
   const stopDay = sample.run.day + 1 + p.horizon;
   bot.reset();
-  const end = playOn(game, r.state, bot, (s) => s.run.act !== act || (s.screen.screen === "board" && s.run.day >= stopDay));
-  if (end === null) return -p.death;
-  if (end.screen.screen === "over") return end.screen.result === "won" ? end.run.hp : -p.death;
+  let last: GameState | null = null;
+  const end = playOn(game, r.state, bot, (s) => s.run.act !== act || (s.screen.screen === "board" && s.run.day >= stopDay), (s) => void (last = s.screen.screen === "encounter" ? s : last));
+  if (end === null) return deathValue(p, last);
+  if (end.screen.screen === "over") return end.screen.result === "won" ? end.run.hp : deathValue(p, last);
   if (!p.boss || end.run.act !== act) return end.run.hp;
   return bossProbe(game, end, bot, p);
 }
@@ -163,9 +186,17 @@ export class LookaheadBot implements Bot {
     this.inner.reset();
   }
 
+  /** The plan its fights' search chose last and the sample it searched (player-cause.ts reads it, as a SearchBot's). */
+  get last(): SearchBot["last"] {
+    return this.inner.last;
+  }
+
   decide(obs: Observation, model: PublicModel): Decision {
     const kind = runKind(obs);
     if (kind === null || !this.p.kinds.includes(kind)) return this.inner.decide(obs, model);
+    // A drafter given takes the cards (drafter.ts): the run policy's decision, where it sits.
+    if (kind === "card" && this.o.draft !== null) return this.inner.decide(obs, model);
+    if (kind === "hub") return this.hub(obs, model);
     const ranked = runChoice(this.game, obs, this.o.run, this.o.variant).filter((s) => s.score > -1000);
     const forced = ranked.find((s) => s.score >= 1000);
     if (forced !== undefined) return { key: forced.legal.key, steps: 0, search: null };
@@ -173,6 +204,19 @@ export class LookaheadBot implements Bot {
     if (options.length < 2) return { key: (options[0] ?? ranked[0])!.legal.key, steps: 0, search: null };
     const values = optionValues(this.game, model, options.map((s) => s.legal.action), this.rollouts, this.p);
     // Best mean first; equal means keep the cheap scorer's order.
+    const order = values.map((v, i) => ({ v, i })).sort((a, b) => b.v.mean - a.v.mean || a.i - b.i);
+    return { key: order[0]!.v.key, steps: 0, search: null };
+  }
+
+  /**
+   * A module's acts between fights: one is taken while any is listed (as the run policy takes the first, HUB_FIRST),
+   * and which one by its rollouts: the first `hubOptions` listed, each on the same futures, the best mean taken, the
+   * module's own order between equals.
+   */
+  private hub(obs: Observation, model: PublicModel): Decision {
+    const acts = obs.legal.filter((l) => l.action.t === "mech").slice(0, this.p.hubOptions);
+    if (acts.length < 2) return { key: acts[0]!.key, steps: 0, search: null };
+    const values = optionValues(this.game, model, acts.map((l) => l.action), this.rollouts, this.p);
     const order = values.map((v, i) => ({ v, i })).sort((a, b) => b.v.mean - a.v.mean || a.i - b.i);
     return { key: order[0]!.v.key, steps: 0, search: null };
   }

@@ -2852,8 +2852,8 @@
  {
   "key": "plan:STORY.md §5.1 [Day 9]",
   "old": "The Ragman's men found Dot, and his book. Every hard case on the waterfront wants his money.",
-  "new": "The Ragman's men have Dot. One of them joins every case.",
-  "why": "the plan's day-9 flag in the game's words (rule 7): what happened, and what it changes; \"every hard case on the waterfront\" was a story line in a tooltip"
+  "new": null,
+  "why": "said by key content.flags[ragman_paying].meaning, where Her Mark 4d (C1) built the table's words for it; one string for one thing"
  },
  {
   "key": "noirStory.acts[1].days[9].words[0]",
@@ -2864,20 +2864,20 @@
  {
   "key": "plan:STORY.md §5.1 [Cracked]",
   "old": "Under Dot's lockpicks, a clipping: my picture, from the captain's trial. \"Ragman's kid,\" Tuesday said. \"Ma couldn't pay. Lucky ones learn pockets. The rest go up the Hill. She drew a mark I never taught her.\"",
-  "new": "The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours.",
-  "why": "revision 2: cold read 2 (cold2/act1.r1.md 86, worst line 3): \"teaches the lucky ones pockets\" hid the act's darkest fact in slang; Tuesday now says where they go and that they don't come back, never why (VOICE.md, the people). \"That\" is the tin of lockpicks in front, the clipping under them. The same close either way (the reader read the two as one sentence reshuffled). Revision 3: cold read r2 (cold2/act1.r2.md terms): \"the Hill\" was not tied to Crown Hill; the map's own name, as the crates and the Ragman's close say it Ruling (notes/rulings.md, 2026-12-09): the check: 37 words on every run, two facts and a warning about a later act, and VOICE lists its older form as Tuesday's wrong line. Cut to what he says to this man at his fire, over Dot's tin of picks: whose she was, and the mark. Where the others go is Act 3's to show."
+  "new": null,
+  "why": "said by key noirStory.cases[the_jungle_under_the_viaduct].cracked[0], built in these words («The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours.»); one string for one thing (Her Mark 4d settles it: the row said not built of a line the game shows). Its words' reason: revision 2: cold read 2 (cold2/act1.r1.md 86, worst line 3): \"teaches the lucky ones pockets\" hid the act's darkest fact in slang; Tuesday now says where they go and that they don't come back, never why (VOICE.md, the people). \"That\" is the tin of lockpicks in front, the clipping under them. The same close either way (the reader read the two as one sentence reshuffled). Revision 3: cold read r2 (cold2/act1.r2.md terms): \"the Hill\" was not tied to Crown Hill; the map's own name, as the crates and the Ragman's close say it Ruling (notes/rulings.md, 2026-12-09): the check: 37 words on every run, two facts and a warning about a later act, and VOICE lists its older form as Tuesday's wrong line. Cut to what he says to this man at his fire, over Dot's tin of picks: whose she was, and the mark. Where the others go is Act 3's to show."
  },
  {
   "key": "plan:STORY.md §5.1 [Passed]",
   "old": "The bulls carried their own out. Tuesday brought me her bedroll: lockpicks, and my picture from the captain's trial. \"Ragman's kid. Ma couldn't pay. Lucky ones learn pockets. The rest go up the Hill.\"",
-  "new": "The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours.",
-  "why": "revision 2: cold read 2 (cold2/act1.r1.md 86, worst line 3): \"teaches the lucky ones pockets\" hid the act's darkest fact in slang; Tuesday now says where they go and that they don't come back, never why (VOICE.md, the people). \"That\" is the tin of lockpicks in front, the clipping under them. The same close either way (the reader read the two as one sentence reshuffled). Revision 3: cold read r2 (cold2/act1.r2.md terms): the same as row 477 Ruling (notes/rulings.md, 2026-12-09): the same close either way."
+  "new": null,
+  "why": "said by key noirStory.cases[the_jungle_under_the_viaduct].passed[0], built in these words («The Ragman taught her that. And she drew a mark on my pillar that ain't one of ours.»); one string for one thing (Her Mark 4d settles it: the row said not built of a line the game shows). Its words' reason: revision 2: cold read 2 (cold2/act1.r1.md 86, worst line 3): \"teaches the lucky ones pockets\" hid the act's darkest fact in slang; Tuesday now says where they go and that they don't come back, never why (VOICE.md, the people). \"That\" is the tin of lockpicks in front, the clipping under them. The same close either way (the reader read the two as one sentence reshuffled). Revision 3: cold read r2 (cold2/act1.r2.md terms): the same as row 477 Ruling (notes/rulings.md, 2026-12-09): the same close either way."
  },
  {
   "key": "plan:STORY.md §5.1 [Arrival]",
   "old": "Come about a debt, Mr. Sloane? You witnessed hers, at my stove.",
-  "new": "Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.",
-  "why": "the plan's line as the loft opens, with Dot in his cage: \"this one\" is the girl in the cage, and the stove is panel 4's (rule 1)"
+  "new": null,
+  "why": "said by key content.cases[the_ledger_cage].opening.says, content.cases[sorkins_vault].opening.says and content.cases[the_roofs].opening.says, built in these words («Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove.»); one string for one thing (Her Mark 4d settles it: the row said not built of a line the game shows). Its words' reason: the plan's line as the loft opens, with Dot in his cage: \"this one\" is the girl in the cage, and the stove is panel 4's (rule 1)"
  },
  {
   "key": "plan:STORY.md §5.1 [Read the debts]",
@@ -3176,8 +3176,14 @@
  {
   "key": "content.flags[letter_found].meaning",
   "old": "Augie has the letter Fritz Haller wanted out of the Ashworth study.",
+  "new": "You have Mr. Ashworth's letter.",
+  "why": "Her Mark 4d (item 2), written under VOICE.md and read aloud: the sentence said to you, as the Casebook's other lines are, which a condition reads as its clause, «if you have Mr. Ashworth's letter»; a thing's name there read «if Mr. Ashworth's letter», no sentence. The name this entry held is the flag's name now (content.flags[letter_found].name). Before: Editor (notes/editor.md): F7: an exhibit (STORY.md 6.4) is a thing Augie holds, named as a thing in the Casebook and under the pointer at the Ball's Serve the papers, as Act 2's exhibits are; what happened stays a sentence"
+ },
+ {
+  "key": "content.flags[letter_found].name",
+  "old": null,
   "new": "Mr. Ashworth's letter",
-  "why": "Editor (notes/editor.md): F7: an exhibit (STORY.md 6.4) is a thing Augie holds, named as a thing in the Casebook and under the pointer at the Ball's Serve the papers, as Act 2's exhibits are; what happened stays a sentence"
+  "why": "Her Mark 4d (item 2): the exhibit's name, as this flag's meaning named it until now (its entry says why); the step it starts names it under the pointer (the Ball's Serve the papers), and the wiki and the close's text give it by name"
  },
  {
   "key": "content.flags[cufflink].meaning",
@@ -3206,8 +3212,26 @@
  {
   "key": "content.flags[sorkin_tickets].meaning",
   "old": "Augie read Abe Sorkin's pawn tickets.",
+  "new": "You went through Sorkin's pawn tickets.",
+  "why": "Her Mark 4d (item 2), written under VOICE.md and read aloud: the sentence said to you, as the Casebook's other lines are, which a condition reads as its clause, «if you went through Sorkin's pawn tickets» (went through, not read: «if you read» reads as now); a thing's name there read «if Sorkin's pawn tickets», no sentence. The name this entry held is the flag's name now (content.flags[sorkin_tickets].name). Before: Editor (notes/editor.md): F7: an exhibit, named as a thing, as Act 2's are"
+ },
+ {
+  "key": "content.flags[sal_page].name",
+  "old": null,
+  "new": "Big Sal's ledger page",
+  "why": "Her Mark 4d (C1), written under VOICE.md and read aloud: the Ball's eighth exhibit (story v2 C1; wave c's ruling 9 left it for C1), named as a thing, as the other exhibits are; the table had none (BUILD-WORDS 3, C1's row, gives only its Casebook line to Act 1). The page is Ida's, but «Ida's paper» is the 1921 note on the blotter (VOICE.md, the story's terms), so the name says whose ledger it came out of"
+ },
+ {
+  "key": "content.flags[sal_page].meaning",
+  "old": null,
+  "new": "You tore Ida's page out of Big Sal's ledger.",
+  "why": "Her Mark 4d (C1), written under VOICE.md and read aloud: the plan's line (story v3 BUILD 5, C1: «Augie tore Ida Pruitt's page out of Big Sal's ledger: one girl, on account, 1921, witness A. Sloane.») said to you, as the other Act 1 meanings are, and as the close shows it (Augie's hand tearing the page; Sal: «Tear it out if you like, Sloane.»); the row's words are the close's picture (new:sal-close:ledger-row), so the meaning does not say them again. A condition reads it «if you tore Ida's page out of Big Sal's ledger»"
+ },
+ {
+  "key": "content.flags[sorkin_tickets].name",
+  "old": null,
   "new": "Sorkin's pawn tickets",
-  "why": "Editor (notes/editor.md): F7: an exhibit, named as a thing, as Act 2's are"
+  "why": "Her Mark 4d (item 2): the exhibit's name, as this flag's meaning named it until now (its entry says why); the step it starts names it under the pointer (the Ball's Serve the papers), and the wiki and the close's text give it by name"
  },
  {
   "key": "content.flags[word_out].meaning",
@@ -3218,8 +3242,8 @@
  {
   "key": "content.flags[ragman_paying].meaning",
   "old": "The Ragman is paying for Augie Sloane's teeth, and every hard case on the waterfront wants the money.",
-  "new": "The Ragman has put a price on you. One of his men joins every case.",
-  "why": "the game's own words, to 'you' (rule 7); shown in the Casebook and on what reads the flag; the built flag (the plan's is row 475)"
+  "new": "The Ragman's men have Dot. One of them joins every case.",
+  "why": "Story v2 C1 (Her Mark 4d): the plan's day-9 line, which plan:STORY.md §5.1 [Day 9] held until C1 built it here (its reason: the plan's day-9 flag in the game's words (rule 7): what happened, and what it changes; \"every hard case on the waterfront\" was a story line in a tooltip); from day 9 the road kid says the Ragman's men grabbed her. A condition reads its first sentence, «if the Ragman's men have Dot». Before: the game's own words, to 'you' (rule 7); shown in the Casebook and on what reads the flag; the built flag (the plan's is row 475) It said «The Ragman has put a price on you. One of his men joins every case.»"
  },
  {
   "key": "content.flags[ragman_warned].meaning",

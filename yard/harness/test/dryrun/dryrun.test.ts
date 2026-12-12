@@ -132,6 +132,11 @@ describe("every row of the ceilings table (2.5)", () => {
     expect(ofKind(j, "round").filter((r) => r.stage === "G3" && r["role"] === "redo").map((r) => r.round)).toEqual([2, 3, 4]);
     expect(ofKind(j, "round").find((r) => r.stage === "G3" && r["role"] === "redo")!["why"]).toMatch(/at most 15% of a batch of 40/);
     expect(ofKind(j, "listed").find((r) => r.stage === "G3")!["pictures"]).toEqual(["card.a: drawn in code", "relic.c: drawn in code", "enemy.d: no picture (fails coverage)"]);
+    // A defect that blocks play at the look rounds' ceiling is a gate: G4's fix ladder takes it, and the page never lists it.
+    expect(row("look-fix", "G4")).toMatchObject({ round: 4, then: expect.stringMatching(/A defect that blocks play is a gate\.$/) });
+    expect(ofKind(j, "round").find((r) => r.stage === "G4" && r.round === 5)).toMatchObject({ role: "look-fix", why: "a defect blocks play past the look rounds, so the gate fails: a fight neither side can finish" });
+    expect(ofKind(j, "listed").filter((r) => r.stage === "G4" && r["defects"] !== undefined)).toEqual([]);
+    expect(ran[NO_STOPS.name]!.run.state().stages["G4"]).toMatchObject({ status: "done", outcome: "passed" });
   });
 
   it("with a stop waiting: getting good ends at three rounds, tuning at its hours and at the phase's budget", () => {

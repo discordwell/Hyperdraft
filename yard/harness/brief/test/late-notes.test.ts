@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { main as note } from "../../cmd/note.ts";
 import { appendJournal, type JournalRow, readJournal } from "../../run/journal.ts";
-import { initRun, Tx } from "../../run/state.ts";
+import { initRun, readState, Tx, writeState } from "../../run/state.ts";
 import { lateNotesStep, noteStates, notesStatusLine, readLateNotes, redLines } from "../late-notes.ts";
 
 const scratch = mkdtempSync(join(tmpdir(), "yard-n3-notes-"));
@@ -64,6 +64,26 @@ describe("yard note", () => {
     expect((await yardNote("--game", "notes-b", "--runs", runsOf("notes-b"), "--by", "owner", "short")).code).toBe(2);
     expect((await yardNote("--game", "no-such-game", "--runs", runsOf("no-such-game"), "--by", "owner", "A rule for a game with no run.")).code).toBe(2);
     expect((await yardNote("--game", "notes-b", "--runs", runsOf("notes-b"), "--place", "LN9=A6")).code).toBe(2);
+  });
+});
+
+// Regression (the third game's slice, 2026-12-11): LN42, placed at T5 while its round 4 ran, said the round "does one
+// thing", and the round's fixer left about twenty findings "Not taken (LN42)". A note adds work and never narrows a round.
+describe("a note placed at a round under way that reads as narrowing it", () => {
+  it("is written, with a warning that names the round and what read as narrowing", async () => {
+    const dir = fresh("notes-narrow");
+    const s = readState(dir);
+    s.stages["T5"]!.status = "running";
+    s.stages["T5"]!.round = 4;
+    writeState(dir, s);
+    const at = (rule: string, placed = "T5") => yardNote("--game", "notes-narrow", "--runs", runsOf("notes-narrow"), "--by", "maintainer", "--now", "2026-12-11T10:00:00Z", "--placed", placed, rule);
+    const narrow = await at("Round 4 does one thing in the game and files one ask: it reads the route decks against the strongest plain decks.");
+    expect(narrow.code).toBe(0);
+    expect(narrow.out).toContain('yard note: warning: LN1 is placed at T5 round 4, which is under way, and reads as narrowing it ("does one thing"). A note adds work to a round and never narrows it');
+    expect(readLateNotes(dir).map((r) => r.id)).toEqual(["LN1"]);
+    // A note that adds work, or one placed at a stage not under way, is written with no warning.
+    expect((await at("The fixer also reads the pot deck beside the plain decks of its size.")).out).not.toContain("warning");
+    expect((await at("Round 4 does one thing.", "T7")).out).not.toContain("warning");
   });
 });
 

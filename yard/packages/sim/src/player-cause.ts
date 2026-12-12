@@ -147,11 +147,12 @@ export class WatchedBot implements Bot {
   private fight = -1;
   private last: { readonly caseId: string; readonly turn: number } | null = null;
   private readonly game: Game;
-  private readonly inner: SearchBot;
+  private readonly inner: Bot & Pick<SearchBot, "last">;
   private readonly wider: T2Params;
   private readonly margin: number;
   private readonly every: number;
-  constructor(game: Game, inner: SearchBot, wider: T2Params, margin: number, every = 1) {
+  /** `inner`: a player whose fights are a SearchBot's (T2, G1, or P4, whose `last` is its fights' search). */
+  constructor(game: Game, inner: Bot & Pick<SearchBot, "last">, wider: T2Params, margin: number, every = 1) {
     this.game = game;
     this.inner = inner;
     this.wider = wider;

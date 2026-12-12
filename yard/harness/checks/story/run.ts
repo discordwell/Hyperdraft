@@ -178,6 +178,7 @@ export function contentOf(game: Game, gameId: string, bible: Story | null): Prom
       ...(telling === undefined ? {} : { telling }),
       strings,
       ...(bible?.chronology ? { chronology: bible.chronology } : {}),
+      ...(bible?.onePerson ? { onePerson: bible.onePerson } : {}),
     };
     const story = viewOfGame(game, extras);
     // Without the pictures on disk, a key whose own picture may be missing is read as drawing its own.

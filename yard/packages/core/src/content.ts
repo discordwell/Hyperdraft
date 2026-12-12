@@ -766,7 +766,16 @@ export type StopDoes =
   | { readonly does: "rest" }
   | { readonly does: "study" }
   | { readonly does: "fence" }
-  | { readonly does: "prize"; readonly gold?: number; readonly relics?: number; readonly card?: "normal" | "elite" };
+  | { readonly does: "prize"; readonly gold?: number; readonly relics?: number; readonly card?: "normal" | "elite" }
+  /**
+   * One thing or another, in one stop (harness unit HR's not-built; ask beast T3-map-rules (2), the story's Rest room):
+   * entering it waits on the player's choice of one of `of` before the next row, and the one taken does what a stop of
+   * that kind does.
+   */
+  | { readonly does: "either"; readonly of: readonly EitherDoes[] };
+
+/** What a stop of one thing or another offers (`StopDoes` either): a rest, a study or a shop, each as its own stop's. */
+export type EitherDoes = "rest" | "study" | "fence";
 
 export type StopKindDef = {
   readonly does: StopDoes;
@@ -896,6 +905,23 @@ export type Content = {
    * from the run's seed as the act starts. Absent: the lead board (rules 106-122).
    */
   readonly map?: MapRules;
+  /**
+   * A choice the run offers of its own, from this data (ask delve T5-first-morning; the Beast's opening choice, Nan's
+   * three things): before the first fight, or with the first fight's rewards. Absent: no such choice, and the run starts
+   * and goes on as before.
+   */
+  readonly firstChoice?: FirstChoice;
+};
+
+/**
+ * The run's own first choice. Each list is a choice of one, the cards' first: a card choice may be skipped and a relic
+ * choice left, as a reward's. A card joins at the starter's tier (`Tuning.starterTier`).
+ */
+export type FirstChoice = {
+  /** "start": the run opens on it, before its first fight. "firstFight": after the first fight won, after its rewards. */
+  readonly at: "start" | "firstFight";
+  readonly cards?: readonly CardId[];
+  readonly relics?: readonly RelicId[];
 };
 
 /** Builds a content table from a list, failing on a repeated id. Content packages use it at load. */

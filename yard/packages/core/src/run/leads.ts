@@ -202,12 +202,15 @@ export function caseIsPlayable(game: Game, run: RunState, c: CaseId): boolean {
 }
 
 /**
- * Rule 122: a street case is fresh unless it tells one event (`once`) and has closed. A once case that has closed comes
- * back only when no fresh street case is left to offer or walk (`fresh`).
+ * Rule 122: a street case is fresh unless it tells one event (`once`) and has been told: closed, or offered on the board
+ * (a lead to it that went cold unplayed). A once case told comes back only when no fresh street case is left to offer
+ * or walk (`fresh`). The 4d look: "“The Dead Cart” goes cold and is gone. New lead: The Dead Cart", the same widow the
+ * same morning, where only a closed once case was kept off.
  */
 export function freshStreet(game: Game, run: RunState, c: CaseId): boolean {
   const def = caseDef(game.content, c);
-  return def.once !== true || !run.closed.includes(c);
+  if (def.once !== true) return true;
+  return !run.closed.includes(c) && !run.offered.some((id) => routeCases(leadDef(game.content, id)).includes(c));
 }
 
 /** Rule 122: the street leads or cases whose case is fresh, or all of them when none is. */

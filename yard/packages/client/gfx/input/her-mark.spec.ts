@@ -7,6 +7,8 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Observation } from "@yard/core";
+import { observe } from "@yard/core";
+import { noir } from "@yard/content-noir";
 import { hooks, shot, watchErrors } from "../../e2e/helpers.ts";
 import { frame, frameObs, loadFrame, loadState } from "./frames.ts";
 
@@ -159,20 +161,29 @@ test("a loss in Act 2 plays Where It Says Witness, then the summary offers AGAIN
   expect(errors).toEqual([]);
 });
 
-test("the won run's doorstep: Ida asks what her carbon says, and Dot answers", async ({ page }) => {
+test("the won run's doorstep: Ida asks what her paper says, and Dot answers, each beside her face", async ({ page }) => {
   const errors = await open(page);
   await hooks(page, (y) => y.setSpeed("instant"));
-  await loadFrame(page, [frame(["screen:won"]).id]);
-  // The ending's pictures: the Ledger, the doorstep, the last image (story v3 7.4 as built; R1 adds the rest).
-  await page.evaluate(() => (window as unknown as { __yard: { ending(n: number): void } }).__yard.ending(1));
-  const panel = page.locator('[data-ending-panel="panel.doorstep_home"]');
+  const won = frame(["screen:won"]);
+  await loadFrame(page, [won.id]);
+  // The ending's pictures (story v3 7.4): the Ledger, the court, the doorstep, the last image, played through the
+  // cutscene player (story v2 K7).
+  const o = observe(noir, won.save);
+  const at = (o.screen.view === "over" ? o.screen.ending : []).findIndex((p) => p.panel === "panel.doorstep_home");
+  expect(at).toBeGreaterThan(0);
+  await page.evaluate((n) => (window as unknown as { __yard: { ending(n: number): void } }).__yard.ending(n), at);
+  const panel = page.locator('[data-cutscene="ending"][data-panel-id="panel.doorstep_home"]');
   await expect(panel).toBeVisible();
-  const lines = panel.locator("[data-ending-lines] blockquote");
+  const lines = panel.locator(".cutscene-said");
   await expect(lines).toHaveCount(2);
+  await expect(lines.nth(0)).toHaveAttribute("data-speech", "Ida Pruitt");
   await expect(lines.nth(0)).toContainText("What's it say?");
-  await expect(lines.nth(0)).toContainText("IDA PRUITT");
+  await expect(lines.nth(0).locator('[data-asset="bust/ida"]')).toBeVisible();
+  await expect(lines.nth(1)).toHaveAttribute("data-speech", "Dot Pruitt");
   await expect(lines.nth(1)).toContainText("Nothing now, Ma.");
-  await expect(lines.nth(1)).toContainText("DOT PRUITT");
+  await expect(lines.nth(1).locator('[data-asset="bust/dot"]')).toBeVisible();
+  // Nobody is announced: no name in capitals under a line (VOICE.md rule 1).
+  await expect(panel).not.toContainText("IDA PRUITT");
   await shot(page, "her-mark-doorstep");
   expect(errors).toEqual([]);
 });

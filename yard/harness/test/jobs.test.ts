@@ -165,6 +165,43 @@ describe("the ladder (A5, F2)", () => {
     expect(rungsOf(manifest(join(tmp, "none"), "four-dollars")).rungs[3]!.flags).toEqual(["--bot", "t2"]);
   });
 
+  // The HT check (2026-12-11): the measures read a game by the ladder's reference rung, which on the second game wins 18
+  // of 200 bare Hard runs where the lane's own player wins 91, so every census, growth and boss number of that game was
+  // held untrusted. HT-a's run search won 95; the measures now play by it.
+  it("measures by the run search over a module's acts and the two probes, at the beam the game states", async () => {
+    const { RUN_SEARCH, measuringRung } = await import("../jobs/ladder.ts");
+    const { parseFlags } = await import("../../packages/sim/src/cli.ts");
+    const root = join(tmp, "measure");
+    mkdirSync(join(root, "yard/games/toy/players"), { recursive: true });
+    writeFileSync(join(root, "yard/games/toy/players/run-policy.json"), "{}");
+    const m = manifest(root);
+    const r = measuringRung(m)!;
+    expect(r.flags).toEqual(["--bot", "p4", "--policy", "games/toy/players/run-policy.json", ...RUN_SEARCH]);
+    const spec = parseFlags([...r.flags]).spec;
+    expect(spec.bot).toBe("p4");
+    expect(spec.lookahead?.kinds).toEqual(["hub"]);
+    expect(spec.t2?.probes).toBe(true);
+    // A game without a fitted run policy is measured on the search rung, played so.
+    expect(measuringRung(manifest(join(tmp, "bare")))!.flags.slice(0, 4)).toEqual(["--bot", "p4", "--policy", "prior"]);
+    // The beam is the game's own, found where `pnpm sim:cause` reads the player trusted.
+    writeFileSync(join(root, "yard/games/toy/players/search.json"), JSON.stringify({ beam: 60 }));
+    expect(parseFlags([...measuringRung(m)!.flags]).spec.t2?.beam).toBe(60);
+    writeFileSync(join(root, "yard/games/toy/players/search.json"), JSON.stringify({ beam: "wide" }));
+    expect(() => measuringRung(m)).toThrow(/yard\/games\/toy\/players\/search\.json must be \{ "beam": N \}/);
+  });
+
+  it("plays a game whose modules list no act between fights and grow no row as its rung plays it", async () => {
+    const { RUN_SEARCH } = await import("../jobs/ladder.ts");
+    const { parseFlags } = await import("../../packages/sim/src/cli.ts");
+    const { runTask } = await import("../../packages/sim/src/task.ts");
+    const game = { module: resolve(YARD, "harness/scaffold/content/index.ts"), export: "game" };
+    const play = (flags: readonly string[]) => runTask({ game, spec: parseFlags([...flags]).spec, seeds: [1, 2, 3], difficulty: "hard", overrides: { tuning: [], content: [] } });
+    const rung = await play(["--bot", "t2", "--policy", "prior"]);
+    const measuring = await play(["--bot", "p4", "--policy", "prior", ...RUN_SEARCH]);
+    const played = (rows: readonly { readonly seconds: number; readonly botSeconds: number }[]) => rows.map(({ seconds: _s, botSeconds: _b, ...row }) => row);
+    expect(played(measuring.rows)).toEqual(played(rung.rows));
+  });
+
   it("is the confirm seeds on the hard setting, every rung on the same seeds", () => {
     const sp = parseSpec(ladderJob(manifest(join(tmp, "ladder")), { what: "w" }), "A5");
     expect("seeds" in sp && sp.seeds).toBe(TARGETS_SEEDS);

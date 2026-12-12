@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { CardUid, EncounterView } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { Screen } from "../../src/shared/app/App.tsx";
+import { CutscenePlayer } from "../../src/run/Seam.tsx";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import type { Store } from "../../src/shared/app/store.ts";
 import { initAssets } from "../../src/shared/assets/resolve.ts";
@@ -61,6 +62,13 @@ export function uidOf(store: Store, name: string): CardUid {
 
 export function render(store: Store, frame: Frame = frameAt(1440, 900)): string {
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Screen, { frame })));
+}
+
+/** The screen and, as App lays it over all, the cutscene playing (a seam's, the notebook's, the won run's ending). */
+export function renderWithCutscene(store: Store, frame: Frame = frameAt(1440, 900)): string {
+  const c = store.getSnapshot().cutscene;
+  const layers = [createElement(Screen, { key: "screen", frame }), c === null ? null : createElement(CutscenePlayer, { key: "cutscene", scene: c, frame, next: () => store.advanceCutscene() })];
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, ...layers));
 }
 
 /** Every element's opening tag that carries all of `attrs` (name="value"). */

@@ -23,6 +23,8 @@ import { frameScanJob, frameTakeJob } from "./frames.ts";
 import type { TraceJob } from "./trace.ts";
 import { traceJob } from "./trace.ts";
 import type { Task, TaskResult } from "./task.ts";
+import type { FightEndsReplay, FightEndsReplayJob, FightEndsRunsJob, FightTurns } from "./fight-ends-read.ts";
+import { fightEndsReplayJob, fightEndsRunsJob } from "./fight-ends-read.ts";
 import { runTask } from "./task.ts";
 
 /** Each kind's input and result. */
@@ -47,6 +49,8 @@ export type JobMap = {
   trace: [TraceJob, string[]];
   frameScan: [FrameScanJob, Tagged[]];
   frameTake: [FrameTakeJob, Frame[]];
+  fightEndsRuns: [FightEndsRunsJob, { readonly seed: number; readonly fights: readonly FightTurns[] }[]];
+  fightEndsReplay: [FightEndsReplayJob, FightEndsReplay];
 };
 
 export type JobKind = keyof JobMap;
@@ -95,5 +99,9 @@ export function runJob(job: Job): Promise<unknown> {
       return frameScanJob(job.input);
     case "frameTake":
       return frameTakeJob(job.input);
+    case "fightEndsRuns":
+      return fightEndsRunsJob(job.input);
+    case "fightEndsReplay":
+      return fightEndsReplayJob(job.input);
   }
 }

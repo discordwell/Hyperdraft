@@ -1,9 +1,9 @@
-// The cutscene player (rule 186; story v3 7; story-v3 BUILD 5, K1), built from the intro's (hub/Prologue.tsx): each
-// painting as wide as the screen leaves room for, one or two lines under it in the close's type, a speaker's name under
-// a spoken line; about 3 seconds a panel, longer for a long line, or until a press. Any key or click goes on, Esc ends
-// the cutscene. No timer shows. Words a painting holds are set in code: the pages' witness column and the carbon's band
-// (set-words.ts), the Ledger's masthead and headline (Ledger.tsx). And the beats between the two cutscenes of a seam:
-// the heal, shown as the HP bar filling with no words.
+// The cutscene player (rule 186; story v3 7; story-v3 BUILD 5, K1; the won run's ending since story v2 K7), built from
+// the intro's (hub/Prologue.tsx): each painting as wide as the screen leaves room for, one or two lines under it, each
+// beside its speaker's face; about 3 seconds a panel, longer for a long line, or until a press. Any key or click goes on,
+// Esc ends the cutscene. No timer shows. Words a painting holds are set in code: the pages' witness column and the
+// carbon's band (set-words.ts), the Ledger's masthead and headlines (Ledger.tsx). And the beats between the two
+// cutscenes of a seam: the heal, shown as the HP bar filling with no words.
 
 import type { Content, EndingPanel, Observation } from "@yard/core";
 import { catalogRow } from "../shared/assets/resolve.ts";
@@ -87,7 +87,7 @@ export function CutscenePlayer(props: { readonly scene: Cutscene; readonly frame
   if (p === undefined) return null;
   const key = p.panel.replace(".", "/");
   const box = panelBox(props.frame);
-  const ledger = p.panel === "panel.ledger" && s.id === "2-closing" ? s.id : null;
+  const ledger = p.panel === "panel.ledger" && (s.id === "2-closing" || s.id === "ending") ? s.id : null;
   return (
     <div className="cutscene" data-region="cutscene" data-cutscene={s.id} data-panel={s.at} data-panel-id={p.panel} role="button" tabIndex={0} aria-label="Go on" onClick={props.next}>
       <div className="cutscene-pic" data-cutscene-pic={p.panel} data-panel-pic={p.panel} style={{ position: "relative", width: box.w, height: box.h }}>

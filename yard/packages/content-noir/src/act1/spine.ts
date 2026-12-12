@@ -249,6 +249,14 @@ const defeatTheRagman = (at: number): CaseStepDef => step("defeat_the_ragman", "
  */
 const ragmanArrives = { who: { by: "enemy", enemy: RAGMAN }, says: "Come about a debt, Mr. Sloane? You know this one. You witnessed it, at my stove." } as const;
 
+/**
+ * STORY v3 5.1 item 2 (act1.read.md screen 87, act1.pictures.md; story v2 C1, Her Mark 4d): once the gate step fills
+ * (the vault door, the pigeon lofts, the wire cage) Dot is out, and she stands behind Augie on her own figure
+ * (`person.dot`) for the rest of the fight, left of every spot he works in those beats (0.08 to 0.36); in the Roofs'
+ * last beat, where he works at both ends, a step upstage instead.
+ */
+const dotBehindAugie = { who: DOT, at: 0.04 } as const;
+
 /** The vault under the loft: coats on the lines, the round vault door at the centre with its wheel, bales at the right. */
 const vaultRoom: Place = { plate: "bg/case/sorkins_vault", mirror: false, ways: [] };
 
@@ -298,7 +306,8 @@ export const sorkinsVault: CaseDef = {
     // brings the Ragman down the loft ladder.
     // tune-fights (2026-12-06): 3 (was 4), and the debts 4 (was 3): the Ragman comes down a turn sooner and the debts
     // are read while he swings, so the heist is 10 turns, not 11, with the case moving in more of them.
-    together(step("the_tickets", "The tickets", [symbols(3, "lens", "book")], { at: 0.3, pose: "book", onFill: [call] })),
+    // The door open, Dot is out of the vault and stands behind him (dotBehindAugie).
+    { steps: [step("the_tickets", "The tickets", [symbols(3, "lens", "book")], { at: 0.3, pose: "book", onFill: [call] })], people: [dotBehindAugie] },
     // In the room: the Ragman among his Debtors. The owner, 2026-12-02 (BRIEF 1.4): "defeat the elite and also resolve
     // the symbols." Together: the debts are read to the faces in front of him while he swings, or he is put down first.
     { steps: [readTheDebts(0.3, 4), defeatTheRagman(0.36)], line: { who: { by: "enemy", enemy: RAGMAN }, says: "Reading my tickets, Mr. Sloane? Every one's a debt." } },
@@ -345,14 +354,21 @@ export const theRoofs: CaseDef = {
     together(step("across_the_pigeon_lofts", "Across the pigeon lofts", [symbols(3, "boot", "key")], { at: 0.3, pose: "force", subject: { thing: "the pigeon loft", at: { x: 0.45, lift: 0.35 } } })),
     // In the room: across the lofts, cornered by the chimneys. The owner, 2026-12-02 (BRIEF 1.4): "defeat the elite and
     // also resolve the symbols." Together: talk his Debtors away first, or put him down first.
-    { steps: [readTheDebts(0.3, 5), defeatTheRagman(0.36)], place: { ...roofs, mirror: true } },
+    // Over the lofts, Dot is out of the last one and stands behind him (dotBehindAugie).
+    { steps: [readTheDebts(0.3, 5), defeatTheRagman(0.36)], place: { ...roofs, mirror: true }, people: [dotBehindAugie] },
     // In the room: the ledger off his wrist, read in the rain, and down the fire escape with it while his pickers come
     // over the roofs. Together: two jobs in one place, done in either order.
-    together(
-      step("the_ledgers_last_page", "The book on his wrist", [symbols(2, "lens", "book")], { at: 0.2, pose: "book" }),
-      // The fire escape goes down off the roof's left edge.
-      step("down_the_fire_escape", "Down the fire escape", [symbols(2, "boot", "key")], { at: 0.08, pose: "force", faces: "left", subject: { thing: "the fire escape", at: 0 } }),
-    ),
+    // Screen's look at the frames (Her Mark 4d): here Augie lunges left for the escape (to about 0.16) and reads the book
+    // facing right (to about 0.25), so no mark left of both is clear: at 0.04 his figure covered hers. Dot stands a step
+    // upstage, right of both his spots and short of the pickers (about 0.55).
+    {
+      steps: [
+        step("the_ledgers_last_page", "The book on his wrist", [symbols(2, "lens", "book")], { at: 0.2, pose: "book" }),
+        // The fire escape goes down off the roof's left edge.
+        step("down_the_fire_escape", "Down the fire escape", [symbols(2, "boot", "key")], { at: 0.08, pose: "force", faces: "left", subject: { thing: "the fire escape", at: 0 } }),
+      ],
+      people: [{ who: DOT, at: { x: 0.3, lift: 0.15 } }],
+    },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -385,12 +401,17 @@ export const theLedgerCage: CaseDef = {
     // him (at 0.12 he covered her face, the fix's graphics loop); the first frame showed her in it.
     { steps: [step("the_wire_cage", "The wire cage", [symbols(2, "boot", "key")], { at: 0.24, pose: "key" })], place: loftReversed, people: [] },
     // The owner, 2026-12-02 (BRIEF 1.4): "Elite encounters: defeat the elite and also resolve the symbols."
-    together(
-      // tune-fights (2026-12-06): 5 (was 3), found through the wire while he swings: at 3 it filled on turn 4.5 and the
-      // kill went on alone to turn 7.4, a third of the expert's turns putting nothing on the case (23% at 5).
-      step("dots_page", "The book on his wrist", [symbols(5, "lens", "book")], { at: 0.12, pose: "book" }),
-      defeatTheRagman(0.3),
-    ),
+    // The wire open, Dot is out of the cage and stands behind him (dotBehindAugie).
+    {
+      steps: [
+        // tune-fights (2026-12-06): 5 (was 3), found through the wire while he swings: at 3 it filled on turn 4.5 and the
+        // kill went on alone to turn 7.4, a third of the expert's turns putting nothing on the case (23% at 5).
+        // At 0.18, was 0.12: there his coat covered half of Dot behind him at both sizes (the 4d look).
+        step("dots_page", "The book on his wrist", [symbols(5, "lens", "book")], { at: 0.18, pose: "book" }),
+        defeatTheRagman(0.3),
+      ],
+      people: [dotBehindAugie],
+    },
     // A kick at the hatch in the cage floor: a boot step on an object (the maintainer's ruling 4).
     together(step("out_the_rag_chute", "Out the rag chute", [symbols(2, "boot", "key")], { at: 0.16, pose: "force", subject: { thing: "the hatch in the cage floor", at: 0.22 } })),
   ],

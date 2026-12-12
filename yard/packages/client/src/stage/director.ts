@@ -428,6 +428,18 @@ export type DirectorEnv = {
   guards?(card: number): boolean;
 };
 
+/** The key a person's old painting fades out under when a beat repaints them (`Director.repaint`). */
+function paintedOut(who: Who, id: string): Who {
+  return `${who}~${id}` as Who;
+}
+
+/** The key whose figure a fading old painting was (`paintedOut`), or null for any other figure. */
+export function repaintedFrom(who: Who): Who | null {
+  if (typeof who !== "string") return null;
+  const at = who.indexOf("~");
+  return at < 0 ? null : (who.slice(0, at) as Who);
+}
+
 function newRig(who: Who, side: 1 | -1, kind: FigureKind = "fighter"): Rig {
   return {
     who,
@@ -754,6 +766,11 @@ export class Director {
     const value = kind === "person" ? skin.stage.bystander : skin.stage.waiting;
     const swap = this.swapAt(t);
     let r = this.rigs.get(who);
+    // The same person in another painting (Dot out of her vault bars, her pigeon loft or the wire cage once its step
+    // fills): the old painting fades where it stands and she comes on in the new one from there. A kept rig never took a
+    // beat's new painting, so live she walked to Augie's back still in her bars, where a fresh load drew her free (the
+    // 4d look, finding 1).
+    if (r !== undefined && r.id !== id) r = this.repaint(r, id, role, t);
     if (r !== undefined && r.leaveAt !== null) {
       // Back before its exit ended (a beat put them back): stay.
       r.leaveAt = null;
@@ -797,6 +814,38 @@ export class Director {
     }
     r.height = height;
     r.feetY = y;
+  }
+
+  /**
+   * Puts a new rig in `old`'s place drawn as `id`, from where `old` stands now and as tall as it is drawn there (the walk
+   * `putExtra` starts takes it on to its new spot). The old painting stays under a key of its own and fades out where it
+   * stands; in a cut it is gone in the hold, and with reduced motion or after a snap at once.
+   */
+  private repaint(old: Rig, id: string, role: string, t: number): Rig {
+    const r = newRig(old.who, old.side, old.kind);
+    nameRig(r, id, role, this.named++);
+    r.wave = old.wave;
+    r.height = old.height;
+    r.feetY = old.feetY + old.dy.at(t);
+    r.slot.place(old.slot.at(t));
+    r.grow.place(old.grow.at(t));
+    r.value.place(old.value.final());
+    r.rim.place(old.rim.final());
+    this.rigs.set(old.who, r);
+    const swap = this.swapAt(t);
+    if (this.reduced || this.snapped) return r;
+    const out: Rig = { ...old, who: paintedOut(old.who, old.id) };
+    this.rigs.set(out.who, out);
+    if (swap !== null) {
+      out.alpha.set(swap, 0);
+      out.leaveAt = swap;
+      r.alpha.set(t, 0).set(swap, 1);
+    } else {
+      out.alpha.to(t, beat.exit, 0, ease.in);
+      out.leaveAt = t + beat.exit;
+      r.alpha.set(t, 0).to(t, beat.enter, 1, ease.out);
+    }
+    return r;
   }
 
   /** A bystander leaves the picture (ui-v2 section 9): it slides 30 px toward the nearer edge and fades; in a cut it is simply gone. */

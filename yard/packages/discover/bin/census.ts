@@ -74,7 +74,7 @@ const routes: CensusRoute[] | undefined =
   routesRead === null || routesRead.contentHash !== hash
     ? undefined
     : judgeRoutes(routesRead, TARGETS["routes.line"].value, LIMITS["routes.least-decks"].value, TARGETS["bold.spike-proved"].value).routes.map((r) => ({ id: r.id, cards: [...new Set([...r.scalers, ...r.partners])] }));
-log(`census: ${routes === undefined ? "no routes measure of this content, so a failing card is read in the starter alone" : `${routes.length} routes, each the deck its cards are meant for`}`);
+log(`census: ${routes === undefined ? "no routes measure of this content: a failing card is read again in the deck the census's table drafter grows" : `${routes.length} routes, each the deck its cards are meant for, and the deck the census's table drafter grows`}`);
 const arms = await measureCensus({ pool, ref, game, difficulty, players, cards, runs, seedPool, from, per, engine: engineCards, payLine: censusLine().pay, ...(parts === undefined ? {} : { parts }), ...(routes === undefined ? {} : { routes }), log });
 const result: CensusMeasured = {
   tool: "discover:census",

@@ -68,15 +68,23 @@ export const HEADS: Readonly<Record<string, readonly [number, number, number]>> 
 };
 
 /**
- * Where a person's face is in their own figure, for one whose bust is not painted (Her Mark 4b, W13: Harlan Dunne beside
- * his line at the rally, cut from `person.dunne`): x, y and the disc's radius as shares of the figure's canvas, read off
- * the painting by eye on a 0.05 grid.
+ * Where a person's face is in the figure it is cut from, for one whose bust is not painted (Her Mark 4b, W13: Harlan
+ * Dunne beside his line at the rally, cut from `person.dunne`): x, y and the disc's radius as shares of the figure's
+ * canvas, read off the painting by eye on a 0.05 grid.
  */
 export const PERSON_HEADS: Readonly<Record<string, readonly [number, number, number]>> = {
   dunne: [0.45, 0.084, 0.068],
-  // Alderman Ashworth at the Ball's lectern (Her Mark 4c, C8), read off `person.ashworth` (the lectern figure's face).
-  ashworth: [0.43, 0.083, 0.048],
+  // Alderman Ashworth beside his lines at the Ball (Her Mark 4c, C8), read off `person.ashworth_lectern` (Her Mark 4d,
+  // item 1: 311 x 822, the face from his nose to his ear and his brow to his chin).
+  ashworth: [0.5, 0.085, 0.048],
 };
+
+/**
+ * A person whose face is cut from a figure other than their own `person/<id>`: Alderman Ashworth stands only at the
+ * Ball's lectern, so his face is that figure's and he keeps no figure of his own that nothing draws (Her Mark 4d,
+ * item 1; story v2 C12, one person, one look).
+ */
+export const PERSON_FACE_FIGURE: Readonly<Record<string, string>> = { ashworth: "ashworth_lectern" };
 
 /**
  * Where a painted figure's face is from its feet, as shares of its height: how far down from the top of the figure
