@@ -371,7 +371,7 @@
       }
     },
     "A1": {
-      "status": "held",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -379,15 +379,15 @@
       "work": [
         "build"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_6017cb13-392",
+      "started": "2026-12-12T02:24:00.055Z",
+      "progress": "2026-12-12T02:24:00.055Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "stop 1",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -640,7 +640,7 @@
       }
     },
     "G1": {
-      "status": "held",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -648,15 +648,15 @@
       "work": [
         "art-batch"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_35d86ac9-4f7",
+      "started": "2026-12-12T02:24:09.169Z",
+      "progress": "2026-12-12T02:24:09.169Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "stop 1",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1264,7 +1264,7 @@
       "started": "2026-12-08T02:15:59.438Z"
     },
     "act1": {
-      "started": null
+      "started": "2026-12-12T02:22:42.398Z"
     },
     "finish": {
       "started": null
@@ -1273,7 +1273,7 @@
   "stops": {
     "1": {
       "reached": "2026-12-11T21:58:13.409Z",
-      "left": null,
+      "left": "2026-12-12T02:22:42.398Z",
       "visits": 2,
       "page": "stops/1/index.html"
     },
