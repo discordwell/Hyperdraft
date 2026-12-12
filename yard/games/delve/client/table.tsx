@@ -847,12 +847,25 @@ export function figuresOf(o: Observation): readonly FigureHeld[] {
   ];
 }
 
+/** Wren's words, on her figure's hover and her plate's: her health. */
+export const heroSaid = (hp: number, maxHp: number): { readonly title: string; readonly line: string } => ({ title: "Wren", line: `You have ${hp} of ${maxHp} health.` });
+
+/**
+ * A foe's words, on its figure's hover and its plate's: who it is, its health, what it will do, the move named once
+ * (`intentLine`), and its moves in order where the game shows them, lit or in the dark, the next one named while it can
+ * be read (`movesLine`; ask T3-moves-order).
+ */
+export function foeSaid(name: string, hp: number, maxHp: number, intent: IntentView | null, hidden: boolean, justIn = false, moves?: MovesView): { readonly title: string; readonly line: string } {
+  return { title: name, line: [`It has ${hp} of ${maxHp} health.`, intentLine(intent, hidden, justIn) ?? "", movesLine(moves) ?? ""].join(" ").replace(/ +/g, " ").trim() };
+}
+
 /**
  * Wren's plate: her health bar's ink is the skin's `hero`, and her Guard the shell's shield in it, worded Guard by
- * `GameWords.block` (T7 r4 fixer, 2026-12-09, LN37 (2): delve's own shield beside the plate is gone).
+ * `GameWords.block` (T7 r4 fixer, 2026-12-09, LN37 (2): delve's own shield beside the plate is gone). Its tooltip says
+ * what her figure's does (LN158, the shell's `PlateModel.tip`: the plate said "Health 70 of 70.").
  */
 export function heroPlate(hp: number, maxHp: number, statuses: Statuses, block = 0): PlateModel {
-  return { figure: HERO, hp, maxHp, block, owner: "hero", statuses: statusChips(statuses), intent: null };
+  return { figure: HERO, hp, maxHp, block, owner: "hero", statuses: statusChips(statuses), intent: null, tip: heroSaid(hp, maxHp).line };
 }
 
 /**
@@ -875,9 +888,16 @@ export function plateScale(w: number, hp: number, max: number): number {
   return 0.5;
 }
 
-/** A foe's plate, its numbers as the replay has folded them; the King's bar takes the villain's ink where the skin has one. */
+/**
+ * A foe's plate, its numbers as the replay has folded them; the King's bar takes the villain's ink where the skin has one.
+ * Its tooltip is the foe's words (`foeSaid`), as its figure's hover says them, its moves in order among them (LN158, the
+ * shell's `PlateModel.tip`; ask T7-plate-tip: the plate said only "Health 16 of 16.", so a player who hovered the plate
+ * never read the order).
+ */
 export function foePlate(e: EnemyView, now: { readonly hp: number; readonly statuses: Statuses } | null, villain: boolean, block = 0): PlateModel {
-  return { figure: foeFigure(e.uid as unknown as number), hp: now?.hp ?? e.hp, maxHp: e.maxHp, block, owner: villain ? "villain" : "enemy", statuses: statusChips(now?.statuses ?? e.statuses), intent: intentOf(e.intent, e.intentHidden === true, e.justIn) };
+  const hp = now?.hp ?? e.hp;
+  const hidden = e.intentHidden === true;
+  return { figure: foeFigure(e.uid as unknown as number), hp, maxHp: e.maxHp, block, owner: villain ? "villain" : "enemy", statuses: statusChips(now?.statuses ?? e.statuses), intent: intentOf(e.intent, hidden, e.justIn), tip: foeSaid(e.name, hp, e.maxHp, e.intent, hidden, e.justIn, e.moves).line };
 }
 
 // ---- a foe's status line --------------------------------------------------------------------------------------------
@@ -1082,19 +1102,21 @@ export const held = (part: string): string => part.replaceAll(" ", NBSP);
  * A part of a face line cut before each mark of another kind than the one before it, so a line may break between two
  * marks that Names writes out: False Dawn's "{stone} {night} {hit}10" was one group, which with Names on ran "Turned to
  * stone Night thing" past the face and put "Hit 10" outside it, and Drive Home's "Cairn" after "Hit 5/10/20" was cut to
- * "Cai" (T7 r11 fixer, 2026-12-11, looker-screen 4). A mark keeps the number and words that follow it (`held`), and a
- * run of one mark (the width's blocks) stays one group.
+ * "Cai" (T7 r11 fixer, 2026-12-11, looker-screen 4). A mark keeps the number and words that follow it (`held`). A run of
+ * one mark is cut too: Sledge's three width blocks, "Width Width Width" held as one, and Raise the Fold's "Wall +5/15/30
+ * Wall" stood 55 and 37 px past a hand card's face at 1024 by 768 (the G2 gate, screen.clipping on names-faces; the G2
+ * fight unit, 2026-12-12).
  */
 export function byMark(part: string): string[] {
   const out: string[] = [];
   let from = 0;
-  let last: string | null = null;
+  let first = true;
   for (const m of part.matchAll(/\{glyph:([^}]+)\}/g)) {
-    if (last !== null && m[1] !== last) {
+    if (!first) {
       out.push(part.slice(from, m.index));
       from = m.index;
     }
-    last = m[1]!;
+    first = false;
   }
   out.push(part.slice(from));
   return out.map((x) => x.trim()).filter((x) => x !== "");
@@ -1188,6 +1210,16 @@ function dugSoFar(o: Observation, data: CourseCardData | null): string {
 export type Faced = { readonly face: CardFace; readonly said: { readonly title: string; readonly line: string } };
 
 /**
+ * The last sentence of the tooltip of every card a deal can raise, wherever it is drawn (the G2 architect, 2026-12-12;
+ * L118, the owner: "when I right-click on a card, I should be able to see the upgraded version"): how to open its peek
+ * (peek.tsx `Peekable`). A card with no next tier (junk, the top tier) says nothing of it.
+ */
+export const PEEK_LINE = "Right-click it to see it raised.";
+
+/** A card's words with no word of its peek: for a thing built on the course, which no right-click opens. */
+export const withoutPeek = (line: string): string => (line.endsWith(` ${PEEK_LINE}`) ? line.slice(0, -PEEK_LINE.length - 1) : line === PEEK_LINE ? "" : line);
+
+/**
  * A card's face as the shell's frame draws it: a line of glyphs at its tier (its width as blocks first, which is its
  * only cost: no cost seal, packet section 7) and its picture or glyph; the pack's sentence for it (which opens with its
  * width) is its tooltip. `width`: the course's (turn.widths), else its definition's. `scale`: what the card reads in
@@ -1204,10 +1236,13 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   const tier = firesAt ?? c.tier;
   const raised = tier === c.tier || def === undefined ? null : cardText(played, def, tier);
   const strikes = scale?.op === "hitStanding" ? scaleSize(data, tier, t) * scale.times : counted;
+  // Every card with a next tier says how to see it raised (`PEEK_LINE`), as peek.tsx `nextFace` reads it (core
+  // `CardFaceView.upgrade`): junk and a card at the top tier have none.
+  const peek = (c.upgrade ?? null) === null ? "" : ` ${PEEK_LINE}`;
   return {
     // Not drawn as upgraded: every card has a tier (the starter's is slate), and the face says it by its tier mark.
     face: { uid, title: c.name, text: faceLine(data, tier, w, t, strikes), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false },
-    said: { title: c.name, line: `${raised === null ? c.text : `This Work raises it to ${tierName(tier)}. ${raised}`}${dugSoFar(o, data)}${guardSaid(data)}` },
+    said: { title: c.name, line: `${raised === null ? c.text : `This Work raises it to ${tierName(tier)}. ${raised}`}${dugSoFar(o, data)}${guardSaid(data)}${peek}` },
   };
 }
 

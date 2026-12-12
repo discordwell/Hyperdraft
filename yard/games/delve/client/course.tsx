@@ -30,7 +30,8 @@ import { look } from "./art.tsx";
 import type { BuiltLook, CourseTurn, CourseView, DelveObs, GlyphName, Idle, Laid, Model, NoiseView, Place, Scale } from "./shape.tsx";
 import { CONTROL, DROP, KEY, VALUE, ZONE } from "./shape.tsx";
 import type { BesideShown, Faced, FightLayout, FireMark, Said, Soft } from "./table.tsx";
-import { besideOf, besideSlots, blockAt, builtLook, cellAt, chipWidth, courseOf, digFires, digFloor, faceCover, faceCoverCard, faceFor, faceSoft, laidWalls, faceOf, fireMarks, fireWords, firingAt, layFor, marksAt, marksByBlock, marksShown, noiseOf, pageObs, playedGame, rowShown, scaleSize, scaleWords, standsLook, tierMaterial, wakeWords, wakesOf } from "./table.tsx";
+import { PEEK_LINE, besideOf, besideSlots, blockAt, builtLook, cellAt, chipWidth, courseOf, digFires, digFloor, faceCover, faceCoverCard, faceFor, faceSoft, laidWalls, faceOf, fireMarks, fireWords, firingAt, layFor, marksAt, marksByBlock, marksShown, noiseOf, pageObs, playedGame, rowShown, scaleSize, scaleWords, standsLook, tierMaterial, wakeWords, wakesOf, withoutPeek } from "./table.tsx";
+import { Peekable } from "./peek.tsx";
 
 /**
  * A frozen block's words, read on the turn the rime holds: it thaws as this turn ends (rime freezes the blocks through
@@ -98,7 +99,8 @@ function Block(props: {
   const card = standing?.card ?? null;
   // What it does, at the tier the row raises it to this Work, as a laid card's face says it (looker-rules 5: a forged
   // wall behind a Cairn said it gains 8 where the Work mends it 12).
-  const does = standing === undefined || s === null ? null : props.firesAt === null ? standing.text : faceOf(standing, s.uid, props.o.inner, undefined, props.firesAt).said.line;
+  // A thing built on a block is no card a right-click opens: its words say nothing of a peek.
+  const does = standing === undefined || s === null ? null : props.firesAt === null ? standing.text : withoutPeek(faceOf(standing, s.uid, props.o.inner, undefined, props.firesAt).said.line);
   const rest = blockWords(b, course, does, props.floor);
   // While a card is held, the block says whether it takes it: its refusal, or that it can be laid here.
   const words: TipWords = held !== null && "why" in held ? { title: `Block ${b.at + 1}`, line: held.why } : held !== null && b.stands === null ? { title: `Block ${b.at + 1}`, line: "It can be laid here." } : props.noise === null ? rest : { title: rest.title, line: `${rest.line} ${noiseWords(props.noise, props.closes)}` };
@@ -284,13 +286,15 @@ export function laidBox(cell: Pick<Rect, "w" | "h">, card: { readonly w: number 
 
 /**
  * A laid card's tooltip: its words, and a press takes it back. Laid on the face at a tier too soft for its seam, it says
- * it hits instead (T7 r5 fixer, 2026-12-09, looker-rules 2: the Pick's own words said it digs 2 ore).
+ * it hits instead (T7 r5 fixer, 2026-12-09, looker-rules 2: the Pick's own words said it digs 2 ore). How to see it
+ * raised (`PEEK_LINE`, a card with a next tier) comes last, after what a press does (G2).
  */
 export function laidWords(o: DelveObs, uid: number, said: TipWords | null): TipWords {
   if (said === null) return { title: "A laid card", line: "Press it to take it back." };
   const soft = faceSoft(o);
   const hits = soft === null || soft.uid !== uid ? "" : ` ${softWords(soft)}`;
-  return { title: said.title, line: `${said.line}${hits} Press it to take it back to your hand.` };
+  const bare = withoutPeek(said.line);
+  return { title: said.title, line: `${bare}${hits} Press it to take it back to your hand.${bare === said.line ? "" : ` ${PEEK_LINE}`}` };
 }
 
 /**
@@ -311,12 +315,15 @@ function LaidCard(props: { readonly laid: Laid; readonly o: DelveObs; readonly t
   const faced = whole === null ? null : { ...whole, face: faceFor(laidFace(whole.face), names) };
   const r = cellAt(props.l.course, laid.at, width ?? 1);
   const tip = useTip(laidWords(o, laid.uid, faced?.said ?? null));
-  if (faced === null) return null;
+  if (faced === null || c === undefined) return null;
   const box = laidBox(r, props.l.card);
   return (
     <ActionButton actionKey={KEY.lift(laid.uid)} tip={tip} style={{ ...place(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", textAlign: "left", zIndex: 2 }}>
       <span style={{ display: "block", width: box.w, height: box.h, ...LAID_WINDOW, ...(box.k === 1 ? {} : { transform: `scale(${box.k})`, transformOrigin: "0 0" }) }}>
-        <Card face={faced.face} w={box.w} h={box.h} zone={ZONE.block(laid.at)} kindWord={false} />
+        {/* With its peek (peek.tsx; G2): a right-click shows it raised above the course, and lifts nothing. */}
+        <Peekable card={c} uid={laid.uid} o={o.inner} w={box.w} h={box.h} side="above">
+          <Card face={faced.face} w={box.w} h={box.h} zone={ZONE.block(laid.at)} kindWord={false} />
+        </Peekable>
       </span>
     </ActionButton>
   );

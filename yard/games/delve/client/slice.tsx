@@ -11,10 +11,21 @@ import type { Committed, Slice } from "../../../packages/shell/src/game.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { game } from "../content/index.ts";
 import { forgeOffers } from "./views.tsx";
-import type { DelveEvent, Local, Opening, Shape } from "./shape.tsx";
-import { actWord } from "./shape.tsx";
+import { hintsAfter } from "./hints.tsx";
+import type { DelveEvent, HintId, Local, Opening, Shape } from "./shape.tsx";
+import { HINT_IDS, actWord } from "./shape.tsx";
 
-const NONE: Local = { aim: null, raised: null, opening: null, scene: 0, rested: 0 };
+// G2 (the architect, 2026-12-12): a card's peek held open, the first-time hints done and the credits are local too
+// (shape.tsx `Local`). A step closes the peek and the credits; the hints done grow with each step (hints.tsx
+// `hintsAfter`) and a reload keeps them (`kept`); Escape closes the peek, then lets go of the pick.
+const NONE: Local = { aim: null, raised: null, opening: null, scene: 0, rested: 0, peek: null, hintsDone: [], credits: false };
+
+/** The hints done as a save keeps them: ids of the game's hints, in order, each once. */
+const hintsRead = (raw: unknown): readonly HintId[] | null => {
+  if (typeof raw !== "object" || raw === null || !Array.isArray((raw as { hintsDone?: unknown }).hintsDone)) return null;
+  const ids = (raw as { hintsDone: readonly unknown[] }).hintsDone;
+  return HINT_IDS.filter((h) => ids.includes(h));
+};
 
 /** Every event of a step's log, depth first. */
 const events = (log: Committed<Shape>["shown"]): DelveEvent[] => log.flatMap((x) => ("children" in x ? events(x.children) : [x as DelveEvent]));
@@ -40,6 +51,10 @@ export function openingOf(step: Pick<Committed<Shape>, "before" | "after" | "sho
   // the map with one way on, core run/days.ts `startDay`), opens with its name over its first frame, and a harder one
   // says that it is.
   if (wentStraightOn(step)) return { over: game.content.cases[after.case.id]?.tier === "elite" ? "A harder fight" : null, title: after.case.name };
+  // G2 (the architect's unit `fight`, 2026-12-12; screens.json, Event: "the pool pieces of section 7, each with a way in,
+  // a way out"): any fight whose stage opens on a line (core `CaseDef.opening`, a pool piece's as a boss's) opens with
+  // its name over the stage, the line under it, read off the observation so a fixture's piece opens as the pack's will.
+  if (fresh && after.stage.line !== null) return { over: null, title: after.case.name };
   return null;
 }
 
@@ -95,12 +110,30 @@ const staging = (a: Committed<Shape>["action"]): boolean => a.t === "lay" || a.t
 /** A core panel as the shell's scene draws it: its picture and its lines, a narrated line said by no one. */
 export const pictureOf = (p: EndingPanel): ScenePicture => ({ picture: p.panel, lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) });
 
-/** Escape (`Slice.cancel`): the pick goes, or nothing is held. */
-export const cancel = (l: Local): Local | null => (l.aim === null ? null : { ...l, aim: null });
+/** Escape (`Slice.cancel`): a peek held open closes, else the pick goes, or nothing is held. */
+export const cancel = (l: Local): Local | null => {
+  if ((l.peek ?? null) !== null) return { ...l, peek: null };
+  return l.aim === null ? null : { ...l, aim: null };
+};
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, raised: i.local.raised, opening: i.local.opening, healed: i.local.healed ?? 0, scene: i.local.scene, rested: i.local.rested, shell: i.shell }),
+  model: (i) => ({
+    obs: i.obs,
+    shown: i.shown,
+    view: i.view,
+    legal: i.legal,
+    aim: i.local.aim,
+    raised: i.local.raised,
+    opening: i.local.opening,
+    healed: i.local.healed ?? 0,
+    scene: i.local.scene,
+    rested: i.local.rested,
+    peek: i.local.peek ?? null,
+    hintsDone: i.local.hintsDone ?? [],
+    credits: i.local.credits ?? false,
+    shell: i.shell,
+  }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -111,7 +144,18 @@ export const slice: Slice<Shape> = {
         return { ...local, scene: local.scene + 1 };
       case "rested":
         return { ...local, rested: msg.heal };
+      case "peek":
+        return { ...local, peek: msg.card };
+      case "credits":
+        return { ...local, credits: true };
     }
+  },
+  kept: {
+    write: (local) => ({ hintsDone: local.hintsDone ?? [] }),
+    read: (raw) => {
+      const hintsDone = hintsRead(raw);
+      return hintsDone === null ? null : { ...NONE, hintsDone };
+    },
   },
   // A forge's raise is kept for its page, so the page shows the card raised and keeps the forge's place (T7 r1 p1 fixer,
   // 2026-12-09, looker-first-timer F11: after a raise the forge's row went and the reward's cards jumped down, and
@@ -129,6 +173,9 @@ export const slice: Slice<Shape> = {
       healed: healedOf(step, local),
       scene: staging(step.action) ? local.scene : 0,
       rested: restedOf(step),
+      peek: null,
+      hintsDone: hintsAfter(step, local.hintsDone ?? []),
+      credits: false,
     };
   },
   // A turn's `spots` hold every hand card not laid: a pick of any other card, or with no turn open, goes.

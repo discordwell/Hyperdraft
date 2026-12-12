@@ -11,7 +11,7 @@
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import type { EnemyView, IntentView, MovesView } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, EnemyView, IntentView, MovesView, Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, FigureId, Rect, StatusChip as StatusChipModel, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
@@ -35,10 +35,13 @@ import { oneOf } from "../mechanics/noise/index.ts";
 import { cutFace, cutFaceBlock, figureAspect, look } from "./art.tsx";
 import { TopBar } from "./bar.tsx";
 import { Chip, Course, workPressed } from "./course.tsx";
+import { HintMark, hintNow, hintRoom } from "./hints.tsx";
+import { Peekable } from "./peek.tsx";
+import { wholeSentence } from "./turn.tsx";
 import type { CourseTurn, DelveObs, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
 import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure } from "./shape.tsx";
 import type { Faced, FightLayout, LineItem, Mark, Waiting } from "./table.tsx";
-import { EDGE, JUST_IN_LINE, LINE_GAP, VILLAIN, chipItem, markName, markNamePx, movesLine, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foePlate, handSlots, heroPlate, intentLine, intentOf, layFor, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, LOST_LINE } from "./table.tsx";
+import { EDGE, JUST_IN_LINE, LINE_GAP, VILLAIN, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foePlate, foeSaid, handSlots, heroPlate, heroSaid, intentOf, layFor, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, LOST_LINE } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -278,9 +281,10 @@ function FigureTip(props: { readonly figure: FigureId; readonly r: Rect; readonl
 /**
  * A foe's figure's hover: who it is, its health, what it will do, the move named once (table.tsx `intentLine`), and its
  * moves in order where the game shows them, the next one named while it can be read (`movesLine`; ask T3-moves-order).
+ * Its plate says the same (table.tsx `foeSaid`, the plate's `tip`; LN158).
  */
 export function foeWords(name: string, hp: number, maxHp: number, intent: IntentView | null, hidden: boolean, justIn = false, moves?: MovesView): TipWords {
-  return { title: name, line: [`It has ${hp} of ${maxHp} health.`, intentLine(intent, hidden, justIn) ?? "", movesLine(moves) ?? ""].join(" ").replace(/ +/g, " ").trim() };
+  return foeSaid(name, hp, maxHp, intent, hidden, justIn, moves);
 }
 
 /** A figure's box on the stage: its height up from its feet, as wide as its picture stands. */
@@ -446,11 +450,20 @@ export function stageLineOf(o: DelveObs): { readonly by: string; readonly text: 
   return line === null ? null : { by: line.name, text: line.says };
 }
 
+/**
+ * The stage's line: who says it on a tab over the caption, and the caption the line alone. A line holds 12 words at most
+ * (core content.ts `Line`, lint 20), and the caption's count is the line's: with the speaker's name inside it, the King's
+ * opening ("Every night I'll come up, until there's nothing left on my roof.", 12 words) read 14 and failed screen.dress
+ * at every size (the G2 gate; the G2 fight unit, 2026-12-12). The name is the page's own words, counted at rest.
+ */
 function StageLine(props: { readonly line: { readonly by: string; readonly text: string }; readonly l: FightLayout }) {
   const room = openingRoom(props.l);
   return (
-    <div data-stage-line="" style={{ position: "absolute", left: room.x, top: room.y, width: room.w, height: room.h, display: "flex", alignItems: "flex-end", justifyContent: "center", pointerEvents: "none", zIndex: "var(--z-live)" }}>
-      <Captions lines={[props.line]} style={{ maxWidth: "100%" }} />
+    <div data-stage-line="" style={{ position: "absolute", left: room.x, top: room.y, width: room.w, height: room.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", pointerEvents: "none", zIndex: "var(--z-live)" }}>
+      <span data-stage-by="" className="display" style={{ padding: "2px 12px", borderRadius: "var(--radius) var(--radius) 0 0", background: "var(--caption, var(--ink))", color: "var(--on-caption, var(--paper))", fontSize: "var(--fs-sm)", lineHeight: 1.3 }}>
+        {props.line.by}
+      </span>
+      <Captions lines={[{ by: null, text: props.line.text }]} style={{ maxWidth: "100%" }} />
     </div>
   );
 }
@@ -539,7 +552,11 @@ export function costSays(o: DelveObs, uid: number): Says | null {
   return width === undefined || lays.length === 0 ? null : { what: "costs", of: VALUE.free, n: width, on: lays };
 }
 
-function HandCard(props: { readonly faced: Faced; readonly r: Rect; readonly full: { readonly w: number; readonly h: number }; readonly z: number; readonly aimed: boolean; readonly can: boolean; readonly says: Says | null; readonly onDown: ((e: PointerEvent<HTMLDivElement>) => void) | undefined; readonly onPick: () => void }) {
+/**
+ * A hand card, drawn with its peek (peek.tsx `Peekable`; G2): a right-click or a long press shows it raised, above it,
+ * clear of the hand's other cards; the card stays the control it was, and nothing on the course moves (L143).
+ */
+function HandCard(props: { readonly faced: Faced; readonly card: CardFaceView; readonly o: Observation; readonly r: Rect; readonly full: { readonly w: number; readonly h: number }; readonly z: number; readonly aimed: boolean; readonly can: boolean; readonly says: Says | null; readonly onDown: ((e: PointerEvent<HTMLDivElement>) => void) | undefined; readonly onPick: () => void }) {
   const tip = useTip(props.faced.said);
   const [over, setOver] = useState(false);
   return (
@@ -568,7 +585,9 @@ function HandCard(props: { readonly faced: Faced; readonly r: Rect; readonly ful
       }}
       style={handCardBox(props.r, props.z, props.aimed, over, props.full)}
     >
-      <Card face={props.faced.face} w={props.full.w} h={props.full.h} zone={ZONE.hand} kindWord={false} playable={props.can} selected={props.aimed} onPointerDown={props.onDown} onClick={props.onPick} />
+      <Peekable card={props.card} uid={props.faced.face.uid} o={props.o} w={props.full.w} h={props.full.h} side="above">
+        <Card face={props.faced.face} w={props.full.w} h={props.full.h} zone={ZONE.hand} kindWord={false} playable={props.can} selected={props.aimed} onPointerDown={props.onDown} onClick={props.onPick} />
+      </Peekable>
     </div>
   );
 }
@@ -598,7 +617,8 @@ const REFUSAL_W = 300;
 export function refuser(set: (f: (r: Refusal | null) => Refusal) => void): (why: string, block: number) => void {
   return (why, block) => {
     tips.clear();
-    set((r) => ({ why, at: block, n: (r?.n ?? 0) + 1 }));
+    // A whole sentence, whatever words came (ask A1-refusal-stop): the course's are made whole where a turn reads them.
+    set((r) => ({ why: wholeSentence(why), at: block, n: (r?.n ?? 0) + 1 }));
   };
 }
 
@@ -700,7 +720,7 @@ export function Fight(props: Props) {
     const c = deck.get(uid);
     if (onCourse.has(uid) || c === undefined) return [];
     const f = faceOf(c, uid, o.inner, widths[uid]);
-    return [{ uid, faced: { ...f, face: faceFor(f.face, names) } }];
+    return [{ uid, card: c, faced: { ...f, face: faceFor(f.face, names) } }];
   });
   const slots = handSlots(l, hand.length);
   const dealt = v.turn > 0;
@@ -717,11 +737,15 @@ export function Fight(props: Props) {
   // every other page reads its controls (T7 r2 fixer, 2026-12-09, looker-rules 1: read from the newest, a winning
   // Work's replay drew the reward's actions over the course as live buttons named by their keys, TAKECARD and MECH).
   const others = o.legal.filter((x) => x.action.t === "inner");
+  // A first-time hint, on the ground right of Work, where nothing else stands (hints.tsx); none where a chassis action's
+  // button stands on that row.
+  const hint = hintNow(m);
+  const hintAt = hint === null || others.length > 0 ? null : hintRoom(l);
   return (
     <div data-region="fight" style={FIGHT}>
       <CutFace place={place} l={l} />
       {bar}
-      <FigureTip figure={HERO} r={figureBox(hero, figureAspect("hero"))} words={{ title: "Wren", line: `You have ${hp} of ${o.inner.run.maxHp} health.` }} />
+      <FigureTip figure={HERO} r={figureBox(hero, figureAspect("hero"))} words={heroSaid(hp, o.inner.run.maxHp)} />
       {/* Wren's plate, her Guard, and what the Work as laid would leave of her. */}
       <Plate plate={heroPlate(hp, o.inner.run.maxHp, v.statuses, v.block)} name="Wren" rect={hero.plate} style={PLATE_INKS} />
       {after !== null && (after.hero.hp !== hp || after.hero.block !== v.block || heroFalls(after) !== undefined || dark > 0) && <AfterTag figure={HERO} after={{ hp: after.hero.hp, block: after.hero.block, down: after.hero.hp <= 0, lost: false, hit: null, ...(heroFalls(after) === undefined ? {} : { falls: heroFalls(after)! }), ...(dark > 0 && heroFalls(after) === undefined ? { dark } : {}) }} snapped={after.hero.snapped} r={hero.plate} won={after.won} />}
@@ -751,6 +775,7 @@ export function Fight(props: Props) {
       {m.opening !== null && <OpeningCard key={m.opening.n} opening={m.opening} l={l} />}
       {stageLineOf(o) !== null && <StageLine line={stageLineOf(o)!} l={l} />}
       <Course m={m} l={l} act={act} say={say} />
+      {hint !== null && hintAt !== null && <HintMark hint={hint} at={hintAt} />}
       {refusal !== null && (
         <div role="status" data-refusal={refusal.at} style={{ position: "absolute", ...refusalBox(l, refusal.at), padding: "3px 10px", background: "var(--tip)", color: "var(--on-tip)", border: "var(--stroke-hair) solid var(--line)", borderRadius: 6, fontSize: "var(--fs-md)", textAlign: "center", zIndex: "var(--z-live)", pointerEvents: "none" }}>
           {refusal.why}
@@ -765,7 +790,7 @@ export function Fight(props: Props) {
       <Pile glyph="exhausted" n={dealt ? v.exhausted.length : null} title="Out of the fight" line="Cards that stand on the course, and cards used up, until the fight ends." zone={ZONE.exhausted} r={l.piles.exhausted} />
       <div data-zone={ZONE.hand} style={{ ...at(l.hand) }}>
         {hand.map((h, i) => (
-          <HandCard key={h.uid} faced={h.faced} r={slots[i]!} full={l.card} z={i + 1} aimed={m.aim === h.uid} can={laysAnywhere(turn, h.uid)} says={costSays(o, h.uid)} onDown={turn !== null ? drag(h.uid) : undefined} onPick={() => turn !== null && pick(h.uid)} />
+          <HandCard key={h.uid} faced={h.faced} card={h.card} o={o.inner} r={slots[i]!} full={l.card} z={i + 1} aimed={m.aim === h.uid} can={laysAnywhere(turn, h.uid)} says={costSays(o, h.uid)} onDown={turn !== null ? drag(h.uid) : undefined} onPick={() => turn !== null && pick(h.uid)} />
         ))}
       </div>
       <UndoButton style={{ ...at(l.undo) }} />

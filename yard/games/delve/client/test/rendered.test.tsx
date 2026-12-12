@@ -507,9 +507,18 @@ describe("the ore on the run bar", () => {
 });
 
 describe("the ending", () => {
+  // G2 (the pages unit, 2026-12-12): while a won run's last pictures play, the ending page draws nothing under them; its
+  // way back to the title stands once the player has gone on past them.
   it("has a way back to the title, won or lost (M42)", () => {
     for (const id of ["ending-lost", "ending-won"]) {
-      const page = render(frame(id));
+      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+      store.setSettings({ speed: "instant" });
+      store.loadFixture(frame(id));
+      let page = renderStore(store);
+      for (let i = 0; i < 12 && tagsWith(page, { "data-control": CONTROL.toTitle }).length === 0; i++) {
+        store.send({ kind: "local", msg: { t: "scene" } });
+        page = renderStore(store);
+      }
       const back = tagsWith(page, { "data-control": CONTROL.toTitle });
       expect(back, id).toHaveLength(1);
       expect(back[0]!.startsWith("<button")).toBe(true);
@@ -1802,7 +1811,8 @@ describe("the figures' band, on the fight page (looker-screen 1)", () => {
     const s = layByName(frame("encounter-delve_fight_2"), [["Pick", 0]]);
     const page = render(s);
     const laid = page.slice(page.indexOf('aria-label="Lift Pick'));
-    const wrapper = tagsWith(laid.slice(0, laid.indexOf('class="card"')), {}).at(-1)!;
+    // The card's box, inside the lift's button and round the card's peek (G2: a laid card is drawn with its peek).
+    const wrapper = tagsWith(laid.slice(0, laid.indexOf('class="card"')), {}).find((t) => t.includes("--ground:")) ?? "";
     expect(wrapper).toContain("--ground:var(--card)");
     expect(wrapper).toContain("--paper:var(--on-card)");
     // A hand card keeps the shell's window.
