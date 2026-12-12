@@ -269,3 +269,90 @@ deck that comes in at 44: in the boss band's 28 to 35 for the decks that come in
 - **What it means for the readings before it:** battery 2b and the two Act 3 reads ran on the leaf with this defect, so
   the house costs there are an upper bound (a slow rite bleeds more). The whole-run confirm read runs on the fixed leaf
   (`snap-final2`); its base arm is the shipped expert as before.
+
+## Questions 8 and 11 (BUILD v2 section 5), Act 3's part
+
+8. **Graves at the Mirrors.** As built and as the reference played it (dev[0..57), 44 Mirrors): 22.0 turns mean (median
+   9, P90 59), 6 of 44 passed by rule 182's returns, 6.6 HP; on Regular, run seed 1000052 (dev 7), cut at 101 turns (HT's
+   board, reproduced at 432a3185b). **Why a deck could not break him:** it could; the player would not. Each fill sends
+   the Faceless Guests back into the dark (rule 140), the room clears and rule 182 brings two fresh ones, so the old leaf
+   (a fill worth 14, a turn of Grit gained on what comes back worth more) farmed the returns: Grit 539 on turn 56 at dev
+   1000143, 798 at Regular 1000052. **What a strong person does:** fills *Look in the mirror* and *Break it*; the Guests
+   go each time a step fills and the fresh pair sits out its first enemy turn (rule 54), so they never strike. That is
+   what the fixed player does: 44 of 44 cracked, 7.5 turns (median 8, P90 9), 5.1 HP (median 3), no death; the Regular
+   board cracked by turn 15 (the behaviour test). **A rule that makes the fight end for anyone:** rule 182's growth (a
+   return in a row with no step filled comes with 2 more Grit and half again the health): the old leaf itself then
+   cracks 17 of 17 Mirrors it had farmed, in 9.6 turns (32.1 before). Graves's numbers are untouched. Inside the elite
+   band's turns (5 to 6) by two, and far under its HP (14 to 21) for a built deck; the Mirrors' Lamplighters, Masked
+   Guest and Guests grow with Act 3 (+3.4 HP there, measured at a quarter more).
+11. **The Ball.** Serve the papers starts at 3 (8 runs of 44) or 4 (36): every run carries three exhibits, and Act 2's
+    pin adds one in most. 4.5 turns, 4.2 HP mean (3.4 at a start of 4, 7.9 at 3), passed by fighting in 35 of 44: the
+    ballroom is fought through either way. With no exhibits it is no wall (the read's probe on 21 boards: +0.3 turns
+    [-0.1, +0.8], no death). No change; whether the papers should be served is a design call for Serve the papers' words,
+    not a number.
+
+## The whole run, confirmed (measured, confirm[0..40), Hard, whole runs, paired by seed; 05:33 to 06:50, load 20 to 224)
+
+A: the reference as shipped at 432a3185b (`snap-a3base`). B: this step's game and player (`snap-final2`: the leaf's two
+fixes, rule 182's growth, the glass's 4 Bleeding, Act 3's health a fifth more). Rows: `out/a3c-base`, `out/a3c-final2`.
+(A first B arm, on the leaf before the Bleeding fix, was stopped at 8 runs: `out/a3c-final-v1`.)
+
+| | A | B | B-A [95%] |
+|---|---|---|---|
+| Runs won | 65.0% | 47.5% [32.9, 62.5] | -17.5 points [-34.5, -0.5] |
+| Reached Act 3 | 72.5% | 67.5% | -5.0 [-17.1, +7.1] |
+| HP at Hale (pairs reaching him) | 43.3 | 43.6 | +0.3 [-3.3, +3.8] |
+| Hale won, given met | 82.9% | 77.1% | -5.7 [-19.5, +8.1] |
+| HP at the house | 49.0 | 36.7 | -12.4 [-17.7, -7.0] |
+| The house won, given met | 100% | 69.6% | -30.4 [-49.7, -11.2] |
+
+- **Act 3 (B):** survived 19 of 27 (70.4% [52, 84]; A 89.7%); deaths: the house 7, the Reading Room 1. The house is
+  the act's largest share of deaths (7 of 8). Act 1 97.5% and Act 2 69.2% (A 74.4%): Acts 1 and 2 unmoved within the
+  interval (reached Act 3 -5.0 [-17.1, +7.1]).
+- **The house (B):** 26 met at 34.0 HP mean; 7 deaths (26.9%; the boss band 24%), every one came in at 4 to 22 HP and
+  died in 2 to 5 turns; the 19 won lasted 9.2 turns (median 9; band 9 to 10) and cost 20.5 HP (median 14). All 19 won
+  cracked through the steps; none passed by returns (A: 18 of 27 passed by returns, 39.9 turns, 7.0 HP, Grit 297 at
+  the end).
+- **Act 3's fights (B):** ordinary 4.5 turns, 6.7 HP (median 4); elites 7.9 turns, 7.5 HP (median 7, A 5.5 and 2), no
+  death; the Mirrors 7.7 turns (A 23.5, 8 passed by returns and 1 cut), all cracked.
+- **enemies.grow-by-act (B, won runs' ordinary fights):** cost 4.2, 5.5, 5.0 HP and turns 3.45, 4.37, 4.51 by act. Turns
+  rise act on act; cost dips from Act 2 to 3 by 0.5 (median 2 and 2), inside run-to-run noise on 90 fights. A: turns
+  4.37 to 4.25 fell.
+- **The run on Hard:** 47.5% won, inside `hard.band` (25 to 50, the upper edge proposed) and over `hard.beatable`
+  (25%). The read's whole-run step still has the run policy's three-act refit, Regular derived from Hard, and the
+  exhibit on the fight's receipt.
+
+## Question 10: the last boss in every form (measured, the final game and player, 15 house boards of dev[0..57), each
+## played in each of the ten forms by setting the board's kit before the house; `out/probe-a3K`)
+
+The boards came in at 42.6 HP (the as-built act's toll; the final act takes about 12 more, see the confirm read).
+
+| Kit (the book and) | Form | Deaths of 15 | Turns | HP lost, mean (median) |
+|---|---|---|---|---|
+| as the runs held it | bell, candle, chant (all 15) | 4 | 8.3 | 22.5 (26) |
+| the chalk alone (the worst kit: the top-up adds the kind the deck holds most) | bell, chalk or chant, chalk | 3 | 7.7 | 23.2 (18) |
+| bell, candle | bell, candle | 5 | 8.9 | 29.5 (28) |
+| bell, chant | bell, chant | 6 | 7.9 | 26.9 (28) |
+| bell, chalk | bell, chalk | 3 | 7.6 | 19.0 (18) |
+| candle, chant | candle, chant | 5 | 8.1 | 19.9 (18) |
+| candle, chalk | candle, chalk | 7 | 7.5 | 29.6 (32) |
+| chant, chalk | chant, chalk | 6 | 7.3 | 26.7 (22) |
+| bell, candle, chant | bell, candle, chant | 4 | 8.3 | 22.5 (26) |
+| bell, candle, chalk | bell, candle, chalk | 3 | 7.2 | 20.7 (18) |
+| bell, chant, chalk | bell, chant, chalk | 4 | 7.3 | 20.3 (18) |
+| candle, chant, chalk | candle, chant, chalk | 6 | 6.8 | 24.9 (22) |
+
+Every form threatens a built deck (19 to 30 HP, 3 to 7 deaths in 15); none is passed by returns. A kit of three answers
+one more of Ashworth's weapons and is a little cheaper; the every-elite kit, which answers every weapon he has, still
+costs 22.5 HP and kills 4 of 15, since the glass's cut is the house's own and no piece answers it. The worst kit (the
+book, the chalk and a top-up) is no cliff: 23.2 HP, 3 deaths (the chalk starts *Back through the glass* at 2).
+Ashworth himself still acts only once or twice (he comes through on the player's turn, sits out one enemy turn and
+falls in the next two or three: beat 2 lasted 2 to 5 turns on battery 1's boards), so his cycle past its first actions
+and his Reflection (his 7th action without the chant) are rarely met; the house's threat is the rite's window, which
+beat 1's eight symbols hold open for 3 to 9 turns (battery 1), and the glass bleeds through it.
+
+**content.boss-threatens on the house (measured, the check's own `bossJob` and `judgeBoss`, line from targets.ts; the
+final game and player, the baseline's 42 house boards played once each; `out/boss-house`):** bell, candle and chant
+16.4% of 177 foe turns after the set-up did nothing (passes; the line 25%), the first threat on the first turn (waits
+0); bell, chant and chalk 12.5% of 8; bell, candle and chalk 0% of 7. HT read the forms the runs reached at 38 to 63%
+on the stalling player. The forms no run reached are read above by kit (every one costs 19 to 30 HP).

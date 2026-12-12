@@ -88,8 +88,9 @@ for (const { name, share, counts, movesOver, also } of SHARES) describe(name, al
     // which the expert closes in 6 decisions where the School on Cable Street took 32; 12 since Her Mark 4c (2026-12-10):
     // Act 3's new cases, flags and people move the draw again, and 7300001 is A Truck off Pier Nine (Act 1's); 9 since Her
     // Mark 4d (2026-12-11): C1's sal_page joins the flags the sampled setup draws one by one, so the same case is played
-    // with another set of flags (12 with sal_page taken out, measured).
-    expect(seen.length).toBe(9);
+    // with another set of flags (12 with sal_page taken out, measured); 11 since Her Mark 5, Act 3 (2026-12-12): a filled
+    // step is worth 40 to the expert's leaf (was 14), so it plays the same encounter in two more decisions.
+    expect(seen.length).toBe(11);
   });
 });
 
