@@ -369,3 +369,51 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Round 2's gate, read again on the merged harness, fails two checks, and both are this round's to mend first. screen.harder-way wants the word the game says for what a Hard room pays (LN124: the game's words state relic 'trophy'), drawn on that room. screen.truth still read the burst frame as round 2's gfx recorded it, before the shell's frames pass stopped holding a moment frame to its step's last numbers (4c46d1b5b): the round's own pnpm gfx remakes the record on the merged shell, and a truth fault left on burst after that is a finding of the round. This adds to the round's work; every other finding of the round is still the round's.
 - placed: T7
+
+## LN151
+
+- at: 2026-12-12T04:19:54.270Z
+- by: maintainer
+- rule: Round 3's gate, read again on the merged harness, passes every gate check: screen.truth no longer reads a frame held at a step's moment and screen.harder-way reads a Hard room's pay against the plain fights alone (asks T7-moment-truth-gate and T7-harder-each, answered), so round 3's two open items that named them are settled and the fixer says so. What is still out is the band art.screens, 38 faults: the fight screens' figure band holds 12.3 to 16.3 percent edges against the accepted screens' 10.5 to 12.1, and eleven scene pictures are under the hue line. The fixer finds what in the figure band adds the edges with a probe that takes one thing out at a time (the captions, the chips over the figures, the timeline, the figures' own outlines, the ground), says the cause, and mends that; the lookers have not played round 3's build and play it whole. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T7
+
+## LN152
+
+- at: 2026-12-12T04:46:21.987Z
+- by: owner
+- rule: A thing frightened past its nerve bursts the pen every turn from then on, its push only growing while the bars start again from none, and no play ends the fight in the player's favour: no fight can be left in that state.
+- quote: I had a fight with a Hall moth and it burst the cage. As soon as it did, I was unable to build the cage because it kept going into it, bursting out and reducing my bars, so essentially just soft-locked myself there.
+- mark: complaint, kept
+- placed: T7
+
+## LN155
+
+- at: 2026-12-12T04:46:21.987Z
+- by: maintainer
+- rule: Fix the instance the owner named: The Tenant (a Hall Moth), Hard, run r-df8d1870, seed 3919102971, the round-2 build 3c759ab2 (from LN152).
+- placed: T7
+
+## LN153
+
+- at: 2026-12-12T04:46:21.987Z
+- by: owner
+- rule: The player always has a way to deal with a thing that is too scared: a means every deck holds from the first fight, shown on the screen, that brings a thing back from past its nerve or holds it once it is there.
+- quote: When a monster gets there, there needs to be a way to deal with monsters that get too scared
+- mark: instruction, kept
+- placed: T7
+
+## LN154
+
+- at: 2026-12-12T04:46:21.987Z
+- by: owner
+- rule: No play leaves the player in a fight they can neither win nor get out of: any state an enemy can be driven into that undoes the player's work every turn has an answer the player always holds, and the harness finds such a state before a person does.
+- quote: It can be impo. / so essentially just soft-locked myself there.
+- mark: instruction, kept
+- placed: T3
+
+## LN156
+
+- at: 2026-12-12T04:47:27.783Z
+- by: maintainer
+- rule: The soft lock of rows LN152 and LN153, read from the recorded run it happened in: the main worktree's yard/playtests/runlogs/r-df8d1870-fe68-4383-af39-5b1da000d550.jsonl, Hard, seed 3919102971, the round-2 build 3c759ab2, which stands as a read-only checkout at yard-beast-replay beside the trunk (pnpm sim:runlog <the file> --bot none there gives the turns). In The Tenant the player put up 8 bars and frightened the Hall Moth 3 past its nerve, so it pushed 9 and burst the pen. Under tuning burst 'stays' it kept that Fright, the bars went to none, and a hand raises 8 bars at most while Put Up Bars is itself Loud and frightens it 1 more each time: it pushed 10, 11 and 16 at the next presses, and the last turn offered a single way to end it, the burst. The growing riled hit (S21's mend) turns the lock into a slow loss and does not end it in the player's favour. The fork that settled 'stays' was read on a player that over-frightens in 0.14 percent of fights; a person does it on turn one, because the card that builds the pen frightens. The fixer mends it in the pen's rules in this stage, with a cause tested first: (1) no thing bursts the pen twice running from Fright that had already landed (probe the 'half' arm, and an arm where a burst spends just the Fright past its nerve), so over-frightening costs the bars and one riled hit and never a spiral; (2) the player holds a means from the first fight, shown on the page, to deal with a thing past its nerve, as LN153 asks; (3) the forecast says before the press what the burst will leave; never a turn limit or a skip. Each arm is read on that run replayed from the fight's start, on Cell Nine (run seed 1001515) and the Barricade (1000703), by pnpm sim:ends, and by a player that plays every Loud card it holds, which is what a first-time person does and what the reference player does not. A fight a person cannot leave blocks play, and it is mended, never listed. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T7

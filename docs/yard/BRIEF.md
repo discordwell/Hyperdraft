@@ -1767,6 +1767,77 @@ What the maintainer did with it: took it as his word to go on from the stop;
 the rows are told to the pool and tuning stages (A3, A6); a round-2 build of
 the third game was served for him the same hour, ahead of its own stop.
 
+### 5.31 The owner corrects the reading of Temper (2026-12-11)
+
+The same evening, of the maintainer's reading in 5.30:
+
+> when I say that Temper lifts the pigs and Maddox, I start with: what I mean
+> is it's the combination of it no longer taking up a space persistently. The
+> aforementioned fact that it upgrades your cards that you're beginning with
+> (and since you have no way to remove them) and the fact that it upgrades
+> them a lot mean that, thematically, it's not bad. The only problem is that
+> it is just overpowered because your picks and Maddox and Drive Homes,
+> basically all your attack cards, gain just so much from it. It's a
+> one-time-use thing that powers you up, which is stronger than Cairn, for
+> example, because Cairn powers up your other cards but you have one fewer
+> slot. It kind of compensates because of that. What is the simulated player
+> currently reading it as: paying nothing? What does that mean?
+
+The maintainer's reading (rows LN146 to LN148; LN138 and LN139 reworded to
+it; "pigs and Maddox" is Picks and Mattocks):
+
+- **Temper's idea is kept.** A one-time power-up for the attack cards the run
+  starts with, which cannot be removed, fits the game. Lifting the starting
+  cards is no fault in itself: 5.30's reading, that it should lift only what
+  is arranged or paid for, was wrong and is withdrawn.
+- **Its only fault is its size**, from three things together: it keeps no
+  place after it is used, it lifts every attack card (Picks, Mattocks, Drive
+  Homes), and it lifts them a lot.
+- **A place kept is a cost that compensates.** A Cairn lifts other cards too
+  and takes a place for it; Temper takes none, so at the same lift it is the
+  stronger. For every game: a power-up is priced with what holding it costs.
+- **He asks what "paying nothing" means.** It was said of Raise the Fold, not
+  of Temper, and is answered in the reply: the measure plays runs with the
+  card added to the starting deck against runs with a blank card added, and
+  counts fights won.
+
+### 5.32 The owner meets a soft lock in the third game (2026-12-11)
+
+He played a preview of the third game's slice, ahead of its first stop, and
+said:
+
+> Okay problem with Beast. It can be impo. When a monster gets there, there
+> needs to be a way to deal with monsters that get too scared because I had a
+> fight with a Hall moth and it burst the cage. As soon as it did, I was
+> unable to build the cage because it kept going into it, bursting out and
+> reducing my bars, so essentially just soft-locked myself there.
+
+The maintainer's reading (the third game's rows LN152 to LN154; "impo" is
+impossible, cut short by dictation), with his recorded run read turn by turn
+(`yard/playtests/runlogs/r-df8d1870-fe68-4383-af39-5b1da000d550.jsonl`):
+
+- **What happened.** In his second fight he put up 8 bars and frightened a
+  Hall Moth 3 past its nerve, so it pushed 9 and burst the pen. It kept that
+  Fright, the bars went back to none, and a hand raises 8 at most while the
+  card that raises them frightens it 1 more: it pushed 10, 11 and 16 on the
+  next turns, and the last turn offered one way to end it, the burst.
+- **No fight may be left in that state** (a gate): a fight a person can
+  neither win nor get out of stops play.
+- **There has to be a way to deal with a thing that is too scared** (an
+  instruction): a means every deck holds from the first fight, shown on the
+  screen.
+- **For every game: no soft lock.** Any state an enemy can be driven into
+  that undoes the player's work every turn has an answer the player always
+  holds, and the harness finds such a state before a person does.
+
+What the maintainer did with it: the round of the screen stage then running
+was given the diagnosis and mends it in the pen's rules, each candidate rule
+read on his own run; the rule that kept a thing's Fright through a burst had
+been settled on a simulated player that over-frightens in 0.14% of fights,
+where a person does it on the first turn, so the harness is asked for a
+measuring player that plays as a first-time person does and for recorded
+runs that stop inside a fight to be played on.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section

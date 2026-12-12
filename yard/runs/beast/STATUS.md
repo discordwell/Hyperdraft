@@ -3,10 +3,10 @@
 Grade so far: complete, untuned (bands open at T5: bold.far-stronger: no change may be made from its reading; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-10T17:01:07.844Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 36.4 of 250 agent-hours planned; 38 model runs (not planned); most: T7 10.8 of 8.9, T3 9.2 of 8.9, T5 6.3 of 8.9, T1 3.5 of 8.9, T2 3.4 of 8.9
+Bill: 39.6 of 250 agent-hours planned; 38 model runs (not planned); most: T7 14 of 8.9, T3 9.2 of 8.9, T5 6.3 of 8.9, T1 3.5 of 8.9, T2 3.4 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 46 rows; 39 taken, 7 placed, 0 open, 0 red.
+Late notes: 47 rows; 41 taken, 6 placed, 0 open, 0 red.
 Lanes: gameplay free, graphics held by T7, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -18,7 +18,7 @@ Lanes: gameplay free, graphics held by T7, words not made yet, harness not made 
 | T3 | done, passed | 3 | revise |  |  | - Open, for whoever carries on: decks of 24 are level at Act 3's size as drafted (the hand makes siz |
 | T4 | done, passed | 1 | first |  |  | - Final late-notes read: LN6..LN40, no new rows. Lane clean at bb63807ae. |
 | T5 | done, listed | 4 | look-fix |  |  | - Final late-notes read: LN6..LN42, no new rows. Report written: run/results/T5/r4/p0/looker-screen. |
-| T7 | running | 3 | look-fix |  |  | - 2026-12-11T21:03:09Z report written to results/T7/r2/p0/looker-screen.md; late notes reread at fin |
+| T7 | running | 4 | look-fix |  |  | - 2026-12-12T01:59:02Z report written to results/T7/r3/p0/looker-screen.md; late notes reread at fin |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8 |  |
 | A2 | pending | 1 | first |  | needs A1 |  |
@@ -44,7 +44,7 @@ Lanes: gameplay free, graphics held by T7, words not made yet, harness not made 
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 32 to the harness, 9 a stage must close, 1 with no stage named, 1 to the owner
+## Open asks: 37 to the harness, 11 a stage must close, 1 with no stage named, 1 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-notice (to owner, about docs/yard/beast/research/licence.md): The repository has no licence. beast's SCP-derived text and pictures must be offered under CC BY-SA 3.0 or a later version with the sam
@@ -82,6 +82,11 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T7-scene-steady (to harness, about yard/packages/shell/src/ui/Frame.tsx): SceneWindow (packages/shell/src/ui/Frame.tsx) stands its picture in a flex:1 box above the lines, so a page of a scene with on
 - T7-name-break (to harness, about yard/packages/shell/src/ui/card/name.ts): The shell's card title (packages/shell/src/ui/card/name.ts nameBox, last step: overflowWrap anywhere) breaks a word wider tha
 - T7-attack-hold (to harness, about yard/packages/shell/src/stage/director.ts): In a press the stage shows an old thing's painted attack pose for about one frame in ten of its move (beast's looker-rules
+- T7-dress-tips (to harness, about yard/packages/shell/src/game.ts): The shell's DressItem (packages/shell/src/game.ts: glyph, n, word, field) takes no tooltip, so the bar's dress counts on beast's vide
+- T7-lost-cells (to harness, about yard/packages/core/src/engine/encounter.ts): Core closes a fight's mechanic run state only on a win (packages/core/src/engine/encounter.ts finishEncounter: runFightClo
+- T7-last-blow-hold (to harness, about yard/packages/shell/src/app/store.ts): The step that wins a fight goes to its reward page with its last blow barely seen: at motion off the page changed in under 2
+- T7-rarity-pin (to harness, about yard/packages/shell/src/ui/card/Card.tsx): The shell's card draws its rarity pin over the end of a long name on a narrow face: 'A Prize Nobody Asked For' on Ruth's pag
+- T7-health-forms (to harness, about yard/packages/core/src/text/words.ts): Words.health is both a label and a noun in the chassis's sentences: beast says a thing's health is 'nerve left' (its row 'nerv
 
 A stage must close (each blocks that stage's end):
 - T1-credits (to graphics, for G1, about yard/packages/client/src/run/Credits.tsx): The client's Credits drawer lists only the type faces and the music. Each SCP entry the game takes must be credited wi
@@ -93,6 +98,8 @@ A stage must close (each blocks that stage's end):
 - T7-post-word (to gameplay, for A1, about yard/games/beast/content/map.ts): The plan's kind `post` is worded 'Guard post' (content/map.ts PLAN.kinds.post.word), which beast's voice page lists as the tr
 - T7-call-twice (to gameplay, for A1, about yard/games/beast/content/map.ts): content/map.ts SCENE_SOURCES plays act 1's call (`a1-call`, slot "call") as the cold open's row scene, but the bible puts th
 - T7-tenant-moth (to gameplay, for A1, about yard/games/beast/content/fights.ts): The Unknown room The Tenant (bible/story.ts a1-tenant) says over its fight "This man's been in his cell for eleven years
+- T7-close-true (to gameplay, for A1, about yard/games/beast/bible/story.ts): The way out of a fight said over its reward page is the bible's fixed close (bible/story.ts a1-first-guards close: 'That's t
+- T7-ruth-cold (to gameplay, for A1, about yard/games/beast/bible/story.ts): Ruth's scene opens on people the player has not been told the names of: 'Ruth! You came back.' and 'She shut the shelter with
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T7-loss-report (to gameplay, about yard/games/beast/bible/story.ts): The story's loss report (yard/games/beast/bible/story.ts strings 'loss/report': 'Incident closed. The Beast is back in his cell, an

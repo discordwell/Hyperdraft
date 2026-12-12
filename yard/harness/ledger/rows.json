@@ -4638,7 +4638,7 @@
     "id": "LN138",
     "date": "2026-12-12",
     "quote": "Holy hell, Temper is just way OP. It's basically Temper and then all of your picks turn into win conditions and since you have picks in Maddox to start off with, it's not really a sacrifice.",
-    "rule": "Temper is far too strong: it makes the Picks and Mattocks the run starts with into win conditions and asks nothing given up, and it is changed so that what it lifts must be arranged or paid for.",
+    "rule": "Temper is far too strong by its size and not by its idea: every attack card (the Picks and Mattocks the run starts with, and Drive Home) gains a great deal from it and, unlike a Cairn, it holds no place after its Work, so its gain comes down or it pays a cost as a Cairn's place is one, and its idea stays.",
     "mark": "complaint",
     "binding": "kept",
     "scope": "game:delve",
@@ -4647,7 +4647,7 @@
       "kind": "pending",
       "unit": "harness",
       "then": "check:advisory:content.temper-far-too-strong-census",
-      "told": "Temper is far too strong: it makes the Picks and Mattocks the run starts with into win conditions and asks nothing given up, and it is changed so that what it lifts must be arranged or paid for."
+      "told": "Temper is far too strong by its size and not by its idea: every attack card (the Picks and Mattocks the run starts with, and Drive Home) gains a great deal from it and, unlike a Cairn, it holds no place after its Work, so its gain comes down or it pays a cost as a Cairn's place is one, and its idea stays."
     },
     "proposed": []
   },
@@ -4655,7 +4655,7 @@
     "id": "LN139",
     "date": "2026-12-12",
     "quote": "It's basically Temper and then all of your picks turn into win conditions and since you have picks in Maddox to start off with, it's not really a sacrifice.",
-    "rule": "A card that makes what the starting deck already holds into a win condition asks no sacrifice and is too strong for that reason: a build's power costs something given up or arranged, such as cards drafted for it, a place, or turns.",
+    "rule": "A power-up is priced with what holding it costs: one that lifts the cards a deck already has by a great deal and keeps no place is too strong, where one that keeps a place is paid for by the place; lifting the starting cards is no fault in itself.",
     "mark": "guideline",
     "binding": "loose",
     "scope": "every-game",
@@ -4663,7 +4663,7 @@
       "kind": "pending",
       "unit": "harness",
       "then": "check:advisory:content.power-asks-a-sacrifice-census",
-      "told": "A card that makes what the starting deck already holds into a win condition asks no sacrifice and is too strong for that reason: a build's power costs something given up or arranged, such as cards drafted for it, a place, or turns."
+      "told": "A power-up is priced with what holding it costs: one that lifts the cards a deck already has by a great deal and keeps no place is too strong, where one that keeps a place is paid for by the place; lifting the starting cards is no fault in itself."
     },
     "proposed": []
   },
@@ -4712,6 +4712,105 @@
     "holder": {
       "kind": "stop",
       "part": "Questions"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN146",
+    "date": "2026-12-12",
+    "quote": "The aforementioned fact that it upgrades your cards that you're beginning with (and since you have no way to remove them) and the fact that it upgrades them a lot mean that, thematically, it's not bad.",
+    "rule": "Temper's idea is kept: a one-time power-up for the attack cards the run starts with, which the player cannot remove, fits the game.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "This game's own card.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:balance.temper-idea-kept",
+      "told": "Temper's idea is kept: a one-time power-up for the attack cards the run starts with, which the player cannot remove, fits the game."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN147",
+    "date": "2026-12-12",
+    "quote": "It's a one-time-use thing that powers you up, which is stronger than Cairn, for example, because Cairn powers up your other cards but you have one fewer slot. It kind of compensates because of that.",
+    "rule": "Temper and Cairn are priced against each other with the Cairn's place counted: a Cairn's lift is paid for by the place it keeps, and Temper keeps none.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "This game's own two cards.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.temper-against-cairn-place-census",
+      "told": "Temper and Cairn are priced against each other with the Cairn's place counted: a Cairn's lift is paid for by the place it keeps, and Temper keeps none."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN148",
+    "date": "2026-12-12",
+    "quote": "What is the simulated player currently reading it as: paying nothing? What does that mean?",
+    "rule": "The owner asks what it means that the simulated player reads a card as paying nothing.",
+    "mark": "question",
+    "binding": "loose",
+    "scope": "game:delve",
+    "alone": "A question about a reading of this game's cards.",
+    "holder": {
+      "kind": "stop",
+      "part": "Questions"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN152",
+    "date": "2026-12-12",
+    "quote": "I had a fight with a Hall moth and it burst the cage. As soon as it did, I was unable to build the cage because it kept going into it, bursting out and reducing my bars, so essentially just soft-locked myself there.",
+    "rule": "A thing frightened past its nerve bursts the pen every turn from then on, its push only growing while the bars start again from none, and no play ends the fight in the player's favour: no fight can be left in that state.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's own pen, bars and burst.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:content.burst-loop-soft-lock",
+      "told": "A thing frightened past its nerve bursts the pen every turn from then on, its push only growing while the bars start again from none, and no play ends the fight in the player's favour: no fight can be left in that state."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN153",
+    "date": "2026-12-12",
+    "quote": "When a monster gets there, there needs to be a way to deal with monsters that get too scared",
+    "rule": "The player always has a way to deal with a thing that is too scared: a means every deck holds from the first fight, shown on the screen, that brings a thing back from past its nerve or holds it once it is there.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:beast",
+    "alone": "This game's own things, Fright and pen.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:content.answer-to-the-too-scared",
+      "told": "The player always has a way to deal with a thing that is too scared: a means every deck holds from the first fight, shown on the screen, that brings a thing back from past its nerve or holds it once it is there."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN154",
+    "date": "2026-12-12",
+    "quote": "It can be impo. / so essentially just soft-locked myself there.",
+    "rule": "No play leaves the player in a fight they can neither win nor get out of: any state an enemy can be driven into that undoes the player's work every turn has an answer the player always holds, and the harness finds such a state before a person does.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:content.no-soft-lock",
+      "told": "No play leaves the player in a fight they can neither win nor get out of: any state an enemy can be driven into that undoes the player's work every turn has an answer the player always holds, and the harness finds such a state before a person does."
     },
     "proposed": []
   }

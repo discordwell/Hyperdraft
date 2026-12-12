@@ -463,8 +463,9 @@ export type GlyphName = (typeof GLYPHS)[number];
 export const COMPOSE_TAG = "compose";
 // A fight in each place with the course on it, the widest course with ten cards, and the run page drawn as the place it
 // is (B5.27-run-page): the voxel packet's three places (T7 architect, round 9, 2026-12-11; the print's fell, salt,
-// hall-6 and hall-8 before).
-export const COMPOSED = ["meadow", "stair", "old-country", "old-country-8", "run"] as const;
+// hall-6 and hall-8 before). G1 (2026-12-11): a fight of each foe the cast stage built, on its place, so each new
+// figure's outline and its screen's hues are read on its own ground.
+export const COMPOSED = ["meadow", "stair", "old-country", "old-country-8", "run", "stair-watch", "stair-shore", "stair-serpent", "stair-mason", "old-country-eaters", "old-country-menders", "old-country-elders"] as const;
 export type Composed = (typeof COMPOSED)[number];
 export const composeTag = (name: Composed): string => `${COMPOSE_TAG}:${name}`;
 
