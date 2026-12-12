@@ -11,7 +11,8 @@ import { noir } from "../../../packages/content-noir/src/index.ts";
 import type { RunLogChunk } from "../../../packages/protocol/src/index.ts";
 import { RunRecorder, parseRunLog, readRunLog, replayRunLog } from "../../../packages/protocol/src/index.ts";
 import { MAX_BODY } from "../handler.ts";
-import { banner, gameOfDir, playGameOf, playPage, startPlayServer, straightIn } from "../serve.ts";
+import { banner, copyGameOf, gameOfDir, playGameOf, playPage, startPlayServer, straightIn } from "../serve.ts";
+import { moduleGraph } from "../../../harness/run/play-copy.ts";
 
 const site = mkdtempSync(join(tmpdir(), "yard-play-site-"));
 const logs = mkdtempSync(join(tmpdir(), "yard-play-logs-"));
@@ -94,13 +95,12 @@ describe("the play server", () => {
   });
 
   // Regression (the X5 check, 2026-12-08): the page listed the first game's variants for any build it served.
-  it("lists the variants of the game it serves: a shell game's by its engine, one with none as itself", async () => {
+  it("lists the variants of the game it serves: a shell game's by its pack, one with none as itself", async () => {
     const stubDir = join(mkdtempSync(join(tmpdir(), "yard-play-stub-")), "shell", "dist", "stub");
     mkdirSync(stubDir, { recursive: true });
     writeFileSync(join(stubDir, "index.html"), "<!doctype html><title>Stub</title>");
     expect(gameOfDir(stubDir)).toBe("stub");
     expect(gameOfDir(site)).toBe("four-dollars");
-    // Loading a shell game's client goes through vite's module runner: seconds under load.
     const stub = await playGameOf(gameOfDir(stubDir));
     expect(stub.name).toBe("Stub");
     const s = await startPlayServer({ dir: stubDir, logs, port: 0, host: "127.0.0.1", game: stub });
@@ -123,6 +123,29 @@ describe("the play server", () => {
     const two = playPage({ name: "Bench", variants: [{ name: "a", title: "A", about: null }, { name: "b", title: "B", about: null }] });
     expect([...two.matchAll(/data-variant="([^"]+)"/g)].map((m) => m[1])).toEqual(["a", "b"]);
   }, 60_000);
+
+  // Regression (the second game's first stop, 2026-12-11, ask T8-play-sparse): the server loaded a shell game's client to
+  // list its variants, and the client imports its art, which the trunk's checkout did not hold; it failed to start. It
+  // learns a game's name from its manifest and its variants from its pack, or from a play copy's own play.json.
+  it("imports no client code, and serves a play copy by what its folder says", async () => {
+    const root = join(import.meta.dirname, "..", "..", "..", "..");
+    const g = moduleGraph(root, ["yard/tools/play-server/serve.ts"]);
+    expect([...g.files].filter((f) => /packages\/shell\/(node|src)\/|games\/[^/]+\/client\/|packages\/client\//.test(f))).toEqual([]);
+    expect(g.outside).toEqual([]);
+    const copy = mkdtempSync(join(tmpdir(), "yard-play-stop-copy-"));
+    writeFileSync(join(copy, "index.html"), "<!doctype html><title>The King Below</title>");
+    writeFileSync(join(copy, "save-format.json"), `${JSON.stringify({ game: "delve" })}\n`);
+    writeFileSync(join(copy, "play.json"), `${JSON.stringify({ name: "The King Below", variants: [{ name: "base", title: "As made", about: null, isDefault: true }] })}\n`);
+    expect(copyGameOf(copy)?.variants.map((v) => v.name)).toEqual(["base"]);
+    const s = await startPlayServer({ dir: copy, logs, port: 0, host: "127.0.0.1" });
+    try {
+      const r = await fetch(s.url);
+      expect(new URL(r.url).search).toBe("?variant=base");
+      expect(await r.text()).toContain("The King Below");
+    } finally {
+      await s.close();
+    }
+  });
 
   // Regression (HL, 2026-12-10): a shell build copied to a folder of any other name was served as the first game, and
   // the banner said "opens Her Mark". The game is the one the build names beside its page (save-format.json).
