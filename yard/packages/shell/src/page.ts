@@ -66,6 +66,10 @@ export const ATTR = {
   card: "data-card",
   /** An element whose tooltip opens on hover, focus or a long press, by the tooltip's key. */
   tip: "data-tip",
+  /** On the same element: the tooltip's line under its title (ask T7-tip-every-control: what the control does). */
+  tipLine: "data-tip-line",
+  /** A card's title, the words its name stands in (ask T7-name-break: read for a word broken across lines). */
+  cardName: "data-card-name",
   /** Never written: a turn number on screen is a clock (the owner, BRIEF 5.4). The checks fail any element that has it. */
   turn: "data-turn",
   /** A stop of the run's map (`MapFacts`), by its id, on the element that draws it; its kind, by the game's id for it. */

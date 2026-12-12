@@ -164,6 +164,12 @@ export type TextRun = {
   /** Against what is drawn behind it, read off the frame's photograph; null where that is not measured. */
   readonly contrast: number | null;
   /**
+   * It stands in a control that is disabled, or under a panel that makes the page inert: drawn faded to read as not live
+   * (asks T7-undo-look, T7-scene-click), the words of an inactive control, which WCAG 2.2 (1.4.3) holds to no contrast.
+   * Absent: in no such control.
+   */
+  readonly off?: true;
+  /**
    * Its letters' ink stands past a box that clips it (overflow hidden or clip, not a scroller), above its first line or
    * below a line, by more than a tenth of a pixel. Measured from the font's own outlines (canvas `measureText`'s
    * actualBoundingBox) against each line's place, so a line box that cuts the tops of capitals is seen where
@@ -559,12 +565,18 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
       for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
         const t = n.textContent ?? "";
         // Units a line may not break inside: runs of letters between spaces, hyphens and soft hyphens.
+        // Each letter's line is its own box's: a hyphen a soft hyphen draws at a line's end is reported with the letter
+        // after it, before that letter's own box.
         for (const m of t.matchAll(/[^\s\-\u00ad]+/g)) {
-          const range = document.createRange();
-          range.setStart(n, m.index);
-          range.setEnd(n, m.index + m[0].length);
-          const tops = new Set([...range.getClientRects()].filter((x) => x.width > 0.5).map((x) => Math.round(x.top)));
-          if (tops.size > 1) broken.push(m[0]);
+          const tops = new Set<number>();
+          for (let i = m.index; i < m.index + m[0].length; i++) {
+            const range = document.createRange();
+            range.setStart(n, i);
+            range.setEnd(n, i + 1);
+            const own = [...range.getClientRects()].filter((x) => x.width > 0.5).at(-1);
+            if (own !== undefined) tops.add(Math.round(own.top + own.height / 2));
+          }
+          if (tops.size > 1 && Math.max(...tops) - Math.min(...tops) > 2) broken.push(m[0]);
         }
       }
       return { words: squash((nameEl.textContent ?? "").replace(/\u00ad/g, "")), broken, cut: nameEl.scrollWidth > nameEl.clientWidth + 1 || nameEl.scrollHeight > nameEl.clientHeight + 1 };
@@ -773,6 +785,7 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
       font: r2(Number.parseFloat(s.fontSize) * scaleOf(el)),
       colour: el instanceof SVGElement ? s.fill : s.color,
       contrast: contrastOf(el, rects),
+      ...(el.closest("button:disabled, [aria-disabled=true]") === null && (el.closest("[inert]") === null || el.closest("button, [data-control]") === null) ? {} : { off: true as const }),
       // Every line of a run in view, a line its box hides whole included: words cut away are cut.
       ...(el instanceof SVGElement || !inkCutOf(el, node, rects) ? {} : { inkCut: true as const }),
     });
