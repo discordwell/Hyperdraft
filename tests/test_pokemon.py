@@ -21,7 +21,6 @@ from src.cards.pokemon.beyond.ravnica.gruul import (
 )
 from src.cards.pokemon.beyond.ravnica.selesnya import (
     EMMARA_SOUL_OF_THE_ACCORD,
-    SELESNYA_CLUESTONE,
     _selesnya_cluestone_effect,
     _soul_of_the_accord_effect,
     _vitu_ghazi_effect,
