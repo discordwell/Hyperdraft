@@ -7,7 +7,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { legalActions, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
+import { legalActions, newRun, observe, seed, step, wordsOf } from "../../../../packages/core/src/index.ts";
 import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
@@ -17,7 +17,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import type { Model, Shape } from "../engine.tsx";
 import client from "../index.tsx";
-import { AheadRow, layerOf } from "../grid.tsx";
+import { AheadRow, cellsOf, layerOf } from "../grid.tsx";
 
 /** The first board of a run that offers two ways on or more, played by the greedy player. */
 function boardWithWays(): GameState {
@@ -42,5 +42,34 @@ describe("the run page's view of the act ahead", () => {
     const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(AheadRow, { ahead: layer.ahead! }))).replace(/<!-- -->/g, "");
     expect(layer.ahead!.days.length).toBeGreaterThan(0);
     for (const d of layer.ahead!.days) expect(html).toContain(`Day ${d.day}: ${d.name}`);
+  });
+});
+
+describe("a way on the run page", () => {
+  // The HU check, the frame fixture in a browser: once the scaffold's pack offered its elite beside a plain fight,
+  // screen.harder-way failed the template's own run page: the elite's cell said "A hard fight" and nothing of the
+  // game's word for an elite or what it pays. Every game made from the template would fail its slice's first gate on it.
+  it("names the harder way by the game's word for it and says what each way pays, in its tooltip's title", () => {
+    const s = boardWithWays();
+    const o = observe(game, s);
+    const legal = legalActions(game, s).map((l, i) => ({ key: `k${i}`, action: l.action }));
+    let found: GameState | null = null;
+    for (let i = 0, t = s; i < 2000 && found === null; i++) {
+      const lg = legalActions(game, t);
+      if (t.screen.screen === "board" && lg.some((l) => l.action.t === "follow" && game.content.leads[l.action.lead as keyof typeof game.content.leads]?.kind === "elite") && lg.filter((l) => l.action.t === "follow").length >= 2) found = t;
+      else {
+        const r = step(game, t, greedyPolicy(rand(2), lg, t, game).action, { events: false });
+        if (!r.ok) break;
+        t = { ...r.state, run: { ...r.state.run, hp: r.state.run.maxHp } };
+      }
+    }
+    expect(legal.length).toBeGreaterThan(0);
+    expect(o.screen.view).toBe("board");
+    const at = found!;
+    const cells = cellsOf(observe(game, at), legalActions(game, at).map((l, i) => ({ key: `k${i}`, action: l.action })) as never);
+    const ways = cells.filter((c) => c.place.kind === "fight").map((c) => c.place.tip.title);
+    const mark = wordsOf(game).eliteLead ?? "elite";
+    expect(ways.filter((t) => t.includes(mark))).toHaveLength(1);
+    for (const t of ways) expect(t).toMatch(/\d+ gold/);
   });
 });

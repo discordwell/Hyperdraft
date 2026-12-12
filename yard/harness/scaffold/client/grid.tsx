@@ -8,7 +8,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, UNKNOWN_STOP } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, UNKNOWN_STOP, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, RunLayer } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -38,9 +38,12 @@ export function cellsOf(o: Observation | null, legal: readonly Legal<Shape>[]): 
     const a = l.action;
     switch (a.t) {
       case "follow": {
-        const title = board.leads.find((x) => x.lead === a.lead)?.title ?? "A fight";
-        const elite = (game.content.leads as Leads)[a.lead as keyof Leads]?.kind === "elite";
-        return [{ key: l.key, kind: "fight", glyph: elite ? "elite" : "hit", n: null, tip: { title, line: elite ? "A hard fight, and a better find after it." : "A fight." } }];
+        // A way says what it is and what it pays where a glance at its tooltip reads it: the harder one by the game's
+        // word for it (Words.eliteLead), each by its reward (screen.harder-way reads the title).
+        const lead = board.leads.find((x) => x.lead === a.lead);
+        const elite = lead?.harder === true || (game.content.leads as Leads)[a.lead as keyof Leads]?.kind === "elite";
+        const title = `${lead?.title ?? "A fight"}${elite ? `, ${wordsOf(game).eliteLead ?? "elite"}` : ""}${lead === undefined || lead.reward === "" ? "" : `: ${lead.reward}`}`;
+        return [{ key: l.key, kind: "fight", glyph: elite ? "elite" : "hit", n: null, tip: { title, line: elite ? "A harder fight, and a better find after it." : "A fight." } }];
       }
       case "offDuty":
         if (a.what === "rest") return [{ key: l.key, kind: "rest", glyph: "rest", n: board.restHeals, tip: { title: `Rest: heal ${board.restHeals}`, line: "A quiet cell to sleep in." } }];
