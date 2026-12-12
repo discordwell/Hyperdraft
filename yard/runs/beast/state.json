@@ -302,16 +302,16 @@
     },
     "T7": {
       "status": "running",
-      "round": 6,
+      "round": 7,
       "part": 0,
       "role": "look-fix",
-      "why": "6 defects still open: screen.clipping (gate) fails on the shell's offer: its hidden ': ' separator (ThingOffer UNSEEN) reads as words cut, 25 faults on the trophy offers and the Stores; nothing is cut on the screen; screen.clipping (gate) fails on A Week Goes By's words 0.58 and 0.78 px past their box on the reward at 1920 and 2560, on the shell's card fit; The fight reads more as a game with counters than as a video, though the views now climb (LN26); The Counting Man's attack reads cross rather than dreadful (LN28); The row-6 scene's picture shows no lockers; The cold-read list (advisory) holds 148 lines; one is this round's (the disc's tooltip title 'End turn: the pen bursts', 2 of 2 would cut it)",
+      "why": "3 defects still open: The Counting Man's attack reads cross, not dreadful (LN28); seven repaints rejected; Every fight room stands in the one corridor; The cold-read list (advisory) holds 140 entries, three on the renamed card's tooltips",
       "work": [
         "look-fix"
       ],
-      "run": "wf_87a7cc2d-5ac",
-      "started": "2026-12-12T10:27:12.987Z",
-      "progress": "2026-12-12T10:27:12.987Z",
+      "run": "wf_50f35741-5b1",
+      "started": "2026-12-12T13:26:29.962Z",
+      "progress": "2026-12-12T13:26:29.962Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -321,7 +321,7 @@
       "loop": {
         "fix": 3,
         "premise": false,
-        "look": 2,
+        "look": 3,
         "redo": 0,
         "amended": false,
         "band": 0,
@@ -334,14 +334,19 @@
       "listed": {
         "bands": [],
         "defects": [
-          "pnpm gfx:input is red on the harness's recorded-run spec: its policy sets the door to shut, back to hold, and ends every turn held, so beast's first fight (three moths) never ends in 200 clicks (waits on ask T7-record-progress)",
-          "On the Read page at 1024, the shell's narrow face cuts I Bet I Can+'s title and its rules' lines at the frame's edges (waits on ask T7-narrow-fit)",
+          "Nan's hatch can take Duck out of a deck (core run/fence.ts removable), so LN153's means is not in every deck (waits on ask T7-keep-answer)",
+          "Once, an aim card's tooltip stayed open over the stage after its anchor was swapped: the shell's Tips never closes a tooltip whose anchor unmounted (waits on ask T7-tip-orphan)",
           "A Rest and the travel after it happen off screen (waits on ask T7-rest-seen)",
-          "Act 1 is flat until a wall, the first reward offers cards the starter cannot use, and the boss asks for no choices (tuning data, LN44) (waits on ask T7-act1-wall, T5-card-now)",
-          "A hand card's tooltip at the hand's ends at 1024 covers the pen's counts or the piles (waits on ask T7-tip-clear)",
-          "The shell's new-run page says Hard heals less; beast's Rest heals the same on both (waits on ask T7-hard-healing)",
-          "The chassis's words: a calm told as 'mends', the pen's scare as Bleeding, 'Relic:', Shaken's '1', a keyword split from its number, a wrapped caption away from its speaker, the bar's counts with no tooltip, the rarity pin over a long name, the last blow barely seen, the lost ending with no count (waits on ask T7-health-forms, T7-pen-source, T7-relic-word, T7-shaken-count, T7-keyword-break, T7-caption-wrap, T7-dress-tips, T7-rarity-pin, T7-last-blow-hold, T7-lost-cells)",
-          "The story's lines: Cell Nine's scene names the Counting Man over a fight he is not in, the Tenant's and the gym's and One Wish's lines, the Barricade's close, Ruth named cold, the won ending's speaker, the bible's burst promises, Nan's 'Take one.', the trophy offer with no leave, Gus named early, the loss report, the SCP credits (waits on ask T7-cell-nine-line, T7-tenant-moth, T7-room-lines, T7-close-true, T7-ruth-cold, T7-won-speaker, T7-burst-half, T5-nan-take, T5-trophy-leave, T5-gus-early, T7-loss-report, T1-credits)"
+          "Act 1 is flat until a wall, and the first rewards read counts the starter does not make (tuning data) (waits on ask T7-act1-wall, T5-card-now)",
+          "The harness's recorded-run spec in pnpm gfx:input passed on the final build and failed on the one before: its policy can hold beast's first fight (waits on ask T7-record-progress)",
+          "On the Read page at 1024, the shell's narrow face cuts a long card's words (waits on ask T7-narrow-fit)",
+          "A hand card's tooltip at the hand's ends covers the pen's counts or the piles (waits on ask T7-tip-clear)",
+          "The new-run page says Hard heals less, and it does not (waits on ask T7-hard-healing)",
+          "The chassis's words: a calm told as 'mends', Relic:, the pen's scare as Bleeding, Shaken's 1 (waits on ask T7-health-forms, T7-relic-word, T7-pen-source, T7-shaken-count)",
+          "The bar's dress counts have no tooltips; the rarity pin over long names; a wrapped caption away from its speaker (waits on ask T7-dress-tips, T7-rarity-pin, T7-caption-wrap)",
+          "Room lines name what the fight does not deal: the Coat Rack, the Tenant, the gym, Cell Nine (waits on ask T5-room-story, T7-tenant-moth, T7-room-lines, T7-cell-nine-line)",
+          "Story lines: Gus named early, Ruth named cold, Nan's 'Take one.', the Barricade's close, the won ending's speaker (waits on ask T5-gus-early, T7-ruth-cold, T5-nan-take, T7-close-true, T7-won-speaker)",
+          "A Hard fight's trophy offer has no way to leave it (waits on ask T5-trophy-leave)"
         ],
         "pictures": [],
         "advisories": []

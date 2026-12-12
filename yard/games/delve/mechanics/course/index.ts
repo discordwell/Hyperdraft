@@ -14,14 +14,14 @@ import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, fro
 import { fires } from "./forecast.ts";
 import { forge, forgePrice, harderPay, harderPayWords, harderPays, oreOf } from "./forge.ts";
 import { cardName, coursePort, emitAbout } from "./port.ts";
-import { grown, grownInto, liftedFirst, payloadOf, rowName, rowOf, rowProblem, rowRead } from "./row.ts";
+import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, swapped } from "./row.ts";
 import { courseScales } from "./scales.ts";
 import { isWorked, temperTiers } from "./standing.ts";
 import { reachesSeam } from "./tiers.ts";
 import { COURSE_TUNING, courseTuning } from "./tuning.ts";
 import { courseValue } from "./value.ts";
 import type { BlockView, CourseView } from "./words.ts";
-import { cardText, courseLines, fixedNumbers, numberWord, oreText, tell, tierName, tiered, timesWord } from "./words.ts";
+import { cardText, courseLines, fixedNumbers, numberWord, oreText, tell, tierName, timesWord } from "./words.ts";
 import { faceOf, freeBlocks, lit, tierAt, work } from "./work.ts";
 
 const st = (s: Json): CourseState => s as unknown as CourseState;
@@ -151,37 +151,6 @@ function beforeBlock(es: EncSim, s: Json, hit: IncomingHit): HitAnswer {
   const guarded = t.wallsFirst || unseen ? 0 : Math.min(es.enc.player.block, hit.amount);
   const past = strikeWalls(es, c, hit.amount - guarded, hit.flags.includes("batter") ? t.batter : 1, t);
   return { pass: guarded + past, block: !unseen };
-}
-
-/**
- * Whether the card `a`, laid left of the card `b`, changes it in this Work (row.ts `liftedFirst`): a card that raises a
- * tier, one whose numbers grow with it; Swing Through, one that does something; Raise the Fold, a wall of the kind it
- * counts (built under it, it strikes at once); Temper as it is set, an edge.
- */
-function liftsOf(es: EncSim): (a: number, b: number) => boolean {
-  const t = courseTuning(es.game);
-  const memo = new Map<string, boolean>();
-  const card = (uid: number) => es.run.deck[uid as CardUid]?.card ?? "";
-  const grows = (k: string): boolean => {
-    const known = memo.get(k);
-    if (known !== undefined) return known;
-    const d = cardData(es.game, k);
-    const v = d !== null && tiered(d, t);
-    memo.set(k, v);
-    return v;
-  };
-  return (a, b) => {
-    const da = cardData(es.game, card(a));
-    const db = cardData(es.game, card(b));
-    if (da === null || db === null) return false;
-    return da.ops.some((o) => {
-      if (o.op === "tier") return grows(card(b));
-      if (o.op === "twice") return db.ops.length > 0 || db.wall !== undefined;
-      if (o.op === "foldMend") return db.feeds === o.count;
-      if (o.op === "edgeTier") return db.kind === "edge";
-      return false;
-    });
-  };
 }
 
 /** The course as a fight opens (6.1's `init`, after the first shuffle). */
@@ -511,13 +480,12 @@ export const course: Mechanic = {
     forecast: fires,
     search: {
       seeds: (es) => ["", ...grown(rowView(es, courseOf(es)), []).map(payloadOf)],
-      // By insertion (LN100), and each card that changes the cards to its right swapped before one it changes (T5 r9
-      // looker-rules R1; LN90).
+      // By insertion (LN100), and any two cards of one width swapped (T5 r9 looker-rules R1; LN90; A2, row.ts `swapped`).
       grow: (es, payload) => {
         const row = rowOf(payload);
         if (row === null || row.length === 0) return [];
         const v = rowView(es, courseOf(es));
-        return [...grownInto(v, row), ...liftedFirst(v, row, liftsOf(es))].map(payloadOf);
+        return [...grownInto(v, row), ...swapped(v, row)].map(payloadOf);
       },
     },
   },

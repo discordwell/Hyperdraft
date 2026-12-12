@@ -1,0 +1,11 @@
+# A3 r1 p0 judge-buildable: notes
+
+- Started. Lane: yard-trunk-lanes/gameplay. Scratch: yard-trunk-lanes/delve/scratch/A3/r1/p0/judge-buildable.
+- Late notes read at start: LN1..LN166 (LN166 added after launch: pilot stage's findings for the pool).
+- Read all three drafts. draft-1: 95 cards/54 keepsakes/7 statuses, ~40 new course op shapes, quarry (Cracks never falls). draft-2: 98/52/6, 25 grouped needs, Crumble afterHurt, three-of-five seeds, offerLean core field. draft-codex: 100/52/6, typed selector/amount expression language, footing/flash journal, distinct-reward draw, progressive noise bill, repeat-move reach surcharge, scrollable >8 course; many conditional prose effects.
+- Next: read engine (course types/ops, core statuses/ops/relics), asks, then score each draft card-by-card for expressibility and provability.
+- Engine facts verified in lane f364e58e6: CourseOp 15 ops (types.ts:89-137), Who 5, FeedKind cairn|wall, Count oreDug|own; parser strict (data.ts:31-47, feeds only on stands :97, spike counts only foldMend/edgeTier :115); sizeAt no rounding (tiers.ts:28); hitStanding is ONE hit of times*M (work.ts:345-351) so Heft x Drive Home claims are false in all three; core exports applyStatus/loseHp/drawCards/toDrawTop/healPlayer/createCard/changeStacks; no foe-Guard strip or foe reorder verb; bleed passes no source (statuses.ts:94-104) so DoT damage is uncredited; sim leaf prices only grit/exposed/shaken/bleeding (eval.ts:568-582); course draw adds chassis delta (index.ts:493-496) so drawPerTurn relics reach it; relics {} today; text-from-data does not read `says`; noise hears course events one way at turn end; temperPer is 2 (tuning.ts:67; types.ts comment says 3, stale).
+- Counts: cards on current ops: draft-1 15/95, draft-2 ~27-31/98, codex ~12/100 (its + marks miss ~24 cards that need new ops). Census at ~100 offered cards ~4x A2's 145 thread-hours with the measuring player.
+- Ranking (buildable): draft-2, draft-1, codex. Writing report now.
+- Report written: run/results/A3/r1/p0/judge-buildable.md (ranking d2, d1, cx; engine facts E1-E14; buildable table 2.1-2.4; unprovable cards; take/drop by line; build waves; four asks read, none answered). Line refs checked against the drafts.
+- Late notes re-read before finishing: still 142 rows, LN166 last.

@@ -1,0 +1,1 @@
+{"encounters":5,"turns":43,"plays":0,"hooks":{"turnStart":43,"turnEnd":43,"cardDrawn":258,"enemyDefeated":10,"caseClosed":3,"statusApplied.enemy":7},"counts":{},"cond":{"meter":[0,5]},"reach":[null,5,5,5,5,5,5,4,3,2,2,1,1],"loss":{"normal":[9,2,8],"elite":[70,70]}}

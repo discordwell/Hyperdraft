@@ -91,8 +91,29 @@ export function timedOutOnly(output: string): string[] | null {
 /** Whether a step runs vitest. */
 export const isVitest = (cmd: string): boolean => /(?:^|\/)vitest$/.test(cmd);
 
-/** A vitest step's arguments to run `files` alone: on one worker, filtered to them. */
-export const aloneArgs = (args: readonly string[], files: readonly string[]): string[] => [...args.filter((a) => !a.startsWith("--maxWorkers=")), "--maxWorkers=1", ...files];
+/**
+ * How many times its own timeout a test gets when it is run again alone. The run alone asks whether the test passes,
+ * not how fast: the loop's budget holds the speed. Block world's A2 stage end, 2026-12-12: at a load of 30 on 16 cores
+ * `harness/brief/test/runner.test.ts` timed out at 120 s in the loop and again alone, and passes alone in 51 s on a
+ * quieter machine. A test that hangs still fails, later.
+ */
+export const ALONE_TIMEOUT_TIMES = 4;
+
+/** The longest timeout a vitest output names ("timed out in 120000ms"), in milliseconds, or null when it names none. */
+export function timeoutIn(output: string): number | null {
+  const all = [...output.matchAll(/(?:Test|Hook) timed out in (\d+) ?ms/g)].map((m) => Number(m[1]));
+  return all.length === 0 ? null : Math.max(...all);
+}
+
+/**
+ * A vitest step's arguments to run `files` alone: on one worker, filtered to them, and, given the output that timed
+ * out, with ALONE_TIMEOUT_TIMES the timeout it names for a test and for a hook.
+ */
+export function aloneArgs(args: readonly string[], files: readonly string[], timedOut?: string): string[] {
+  const ms = timedOut === undefined ? null : timeoutIn(timedOut);
+  const longer = ms === null ? [] : [`--testTimeout=${ms * ALONE_TIMEOUT_TIMES}`, `--hookTimeout=${ms * ALONE_TIMEOUT_TIMES}`];
+  return [...args.filter((a) => !/^--(?:maxWorkers|testTimeout|hookTimeout)=/.test(a)), "--maxWorkers=1", ...longer, ...files];
+}
 
 /**
  * A test that times out inside a loop under load is run again alone before the loop calls it failed (BRIEF: a timeout
@@ -109,7 +130,7 @@ export async function rerunTimeouts(done: readonly Done[], run: (s: Step) => Pro
       out.push(d);
       continue;
     }
-    const again = await run({ ...d.step, name: `${d.step.name}: ${files.join(", ")} timed out under load, run again alone`, args: aloneArgs(d.step.args, files), slots: { hold: 1 } });
+    const again = await run({ ...d.step, name: `${d.step.name}: ${files.join(", ")} timed out under load, run again alone`, args: aloneArgs(d.step.args, files, d.output), slots: { hold: 1 } });
     out.push(again.ok ? { ...d, ok: true, output: `${d.output}\n${again.step.name}: passed alone in ${again.seconds.toFixed(1)} s\n` } : { ...d, output: `${d.output}\n${again.step.name}: failed alone too\n${again.output}` });
   }
   return out;
