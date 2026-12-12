@@ -51,9 +51,11 @@ describe("screen.harder-way", () => {
     }
     const v = await onPage(stub, f);
     expect(faultsOf(v).filter((x) => x.startsWith("screen.one-way"))).toHaveLength(GRID_NAMES.length);
-    // Ask delve T7-pay-order: the scaffold's pack leaves the rule that goes straight on unstated, so the page is the
-    // content's, and the fault names the check that holds it before T7; a pack that states it is the client's to mend.
-    const one = v.faults!.find((x) => x.code === "screen.one-way")!;
+    // Ask delve T7-pay-order: a pack that leaves the rule that goes straight on unstated makes the page the content's,
+    // and the fault names the check that holds it before T7; a pack that states it (the scaffold's, since the HU check)
+    // is the client's to mend.
+    const { oneWay: _, ...unstated } = stub.content;
+    const one = (await onPage({ ...stub, content: unstated } as typeof stub, f)).faults!.find((x) => x.code === "screen.one-way")!;
     expect(one.message).toMatch(/content\.board-ways, held at T4 and T5/);
     expect(one.fix).toMatch(/oneWay: "on"/);
     const stated = { ...stub, content: { ...stub.content, oneWay: "on" as const } };
