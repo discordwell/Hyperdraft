@@ -658,10 +658,13 @@ function takeText(slots: readonly OfferSlot[]): string {
   return `a card of ${slots.length}: ${list}`;
 }
 
-/** rewardOf in words ("30 gold, a relic and a card of 5: a power, a rare and 3 at elite odds"). */
-export function rewardText(game: Game, run: RunState, kase: Pick<CaseDef, "tier" | "onClose">, soured: boolean): string {
+/**
+ * rewardOf in words ("30 gold, a relic and a card of 5: a power, a rare and 3 at elite odds"), with `more` (what the
+ * game's modules pay in their own words, run/map.ts `modulePays`) after the card and before a take.
+ */
+export function rewardText(game: Game, run: RunState, kase: Pick<CaseDef, "tier" | "onClose">, soured: boolean, more: readonly string[] = []): string {
   const pay = rewardOf(game, run, kase, soured);
-  const parts = [`${pay.gold} gold`, ...(pay.relic ? ["a relic"] : []), ...(pay.card ? ["a card"] : []), ...pay.takes.map((t) => takeText(t.slots))];
+  const parts = [`${pay.gold} gold`, ...(pay.relic ? ["a relic"] : []), ...(pay.card ? ["a card"] : []), ...more, ...pay.takes.map((t) => takeText(t.slots))];
   return parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]!}`;
 }
 
