@@ -16,6 +16,8 @@
 // From the stop's own folder, `runs/<game>/stops/<n>/`, written by the stages before the page:
 //   play.json                      [{label, href?, command?, note?}]: what to play. Without it the page names the
 //                                  builds the stop should serve and the command that serves them.
+//   copy.json                      the stop's play copy (run/play-copy.ts): the first screen names the command that
+//                                  serves it and its address, and shows the pictures it carries.
 //   look/                          pictures (png, jpg, webp, gif, svg), with look.json [{file, caption, measures?}]
 //   spoilers/                      folded shut: <name>.json as {title, columns, rows}, or <name>.md as text
 //   questions.json                 questions the session adds by hand: [{ask, default, why}]
@@ -31,7 +33,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
 import { openHarness } from "../checks/registry.ts";
 import type { Registry } from "../checks/registry.ts";
-import { STAGES } from "../graph.ts";
+import { STAGES, stageOf } from "../graph.ts";
 import { holderWords, marksPage, scopeWords } from "../ledger/render.ts";
 import { type LedgerRow, parseRows } from "../ledger/schema.ts";
 import { ownerAsks, readAsks } from "../run/asks.ts";
@@ -52,6 +54,9 @@ import { type StoryHead, storyHeadOf } from "./story.ts";
 import { openFacts } from "../checks/screen/facts.ts";
 import { INTRO_SIZE, introFactsOf } from "../readers/intro.ts";
 import { type BalanceRead, balanceFolders, readBalance } from "./balance.ts";
+import { type OpenThing, changedLines, dayOf, openThings } from "./first.ts";
+import { COPY_FRAMES, COPY_FRAMES_LIST, type PlayCopy, clientImports, conesLacking, playAddress, readCopy } from "../run/play-copy.ts";
+import { yardDir } from "../run/lanes.ts";
 
 export const STOP_TITLES: Readonly<Record<StopNo, string>> = { 1: "The theme", 2: "Act 1", 3: "The finished game" };
 
@@ -64,8 +69,29 @@ export type Spoiler = { readonly title: string; readonly table: { readonly colum
 export type Dagger = { readonly id: string; readonly what: string; readonly line: string; readonly source: string; readonly measured: string };
 export type Band = { readonly check: string; readonly state: string; readonly value: string; readonly source: string };
 
+/**
+ * The page's first screen (first.ts), in its order: how to play it, the game's own pictures at one size, what changed,
+ * the worst still open in plain words, and what is the owner's to decide. Each list is cut to the screen's budget of
+ * words (LIMITS `stop.first-screen-words`) by the writer, line by line from its end.
+ */
+export type FirstScreen = {
+  /** The command, run from the checkout's `yard/`, and the address it serves; `built`: the copy's stage and day, or null
+   * when no copy is recorded (the command then builds, and `lacks` says what the checkout must add first). */
+  readonly play: { readonly command: string; readonly address: string; readonly built: string | null; readonly lacks: readonly string[] };
+  readonly pictures: readonly { readonly uri: string; readonly caption: string }[];
+  readonly changed: readonly string[];
+  readonly worst: readonly string[];
+  readonly decide: readonly string[];
+};
+
 export type StopData = {
   readonly game: string;
+  /** What an owner with five minutes needs, before anything else. */
+  readonly first: FirstScreen;
+  /** Every open item, worst first, with the words its stage listed (ids and all): the folded list. */
+  readonly openAll: readonly OpenThing[];
+  /** The stop's play copy, or null. */
+  readonly copy: PlayCopy | null;
   /** What the page shows first: the title, the hook and the villain; at the theme, the one page and the screens. */
   readonly story: StoryHead;
   readonly n: StopNo;
@@ -133,6 +159,9 @@ export type StopInput = {
   readonly facts?: string;
   /** The folders the owner's recorded runs are read from: balance.ts `balanceFolders` of the manifest root's `yard/` by default. */
   readonly runs?: readonly string[];
+  /** The checkout the session plays from (the trunk's): its shared git folder holds the play copy, and its cones are read
+   * for what the game's client imports. The manifest's root by default. */
+  readonly repo?: string;
 };
 
 const QUESTIONS_AT_THE_THEME = 5;
@@ -189,29 +218,56 @@ async function variantsOfGame(manifest: Manifest | null, unread: string[]): Prom
   }
 }
 
-async function playOf(dir: string, n: StopNo, run: RunConfig, manifest: Manifest | null, unread: string[]): Promise<{ items: PlayItem[]; recorded: boolean }> {
+/**
+ * What to play. The first screen's line: the stop's play copy, served by the command from the checkout's `yard/` at the
+ * play server's own address; with no copy recorded, the command that builds the client where it is run, and what the
+ * checkout must add first for the client's imports. The other ways to play (the text game, each variant, each open
+ * direction) are folded below it.
+ */
+async function playOf(dir: string, n: StopNo, run: RunConfig, manifest: Manifest | null, repo: string | null, unread: string[]): Promise<{ items: PlayItem[]; recorded: boolean; first: FirstScreen["play"]; copy: PlayCopy | null }> {
+  const game = run.game;
+  const copy = readCopy(dir, n);
+  const first: FirstScreen["play"] =
+    copy !== null
+      ? { command: `pnpm yard play --game ${game}`, address: playAddress(), built: `Built from ${/^the /.test(stageOf(copy.stage).title) ? "" : "the "}${stageOf(copy.stage).title} as it passed on ${dayOf(copy.built)}.`, lacks: [] }
+      : { command: `pnpm yard play --game ${game} --build`, address: playAddress(), built: null, lacks: repo === null ? [] : conesLacking(repo, clientImports(repo, game).outside) };
   const raw = readJson(join(dir, "stops", `${n}`, "play.json"), unread);
   if (Array.isArray(raw)) {
     const items = raw.map(obj).map((x) => ({ label: str(x["label"]) || "Play", href: str(x["href"]) || null, command: str(x["command"]) || null, note: str(x["note"]) }));
-    return { items, recorded: true };
+    return { items, recorded: true, first, copy };
   }
-  const game = run.game;
   const serve = (variant: string) => `pnpm yard play --game ${game} --variant ${variant}`;
-  // The game's own build as it stands, its default way to play, and each of its other variants by the name the game
-  // gives it (the second game's slice, 2026-12-09: the stops named variants `base` and `bold-1` the game did not have,
-  // through a command that did not exist yet).
-  const wanted: PlayItem[] =
-    n === 1
-      ? [
-          { label: "The slice", href: null, command: `pnpm yard play --game ${game}`, note: "One encounter in the picked style." },
-          { label: "The text game", href: null, command: `pnpm yard play --game ${game} --text`, note: "The probe pack." },
-        ]
-      : [
-          { label: "The game", href: null, command: `pnpm yard play --game ${game}`, note: n === 2 ? "The whole run on Hard, as tuned. Acts 2 and 3 are rough." : "The whole run on Hard, as tuned." },
-          ...((await variantsOfGame(manifest, unread)) ?? []).filter((v) => !v.isDefault).map((v) => ({ label: v.title, href: null, command: serve(v.name), note: v.about })),
-        ];
+  // Each of the game's other variants by the name the game gives it (the second game's slice, 2026-12-09: the stops named
+  // variants `base` and `bold-1` the game did not have, through a command that did not exist yet).
+  const wanted: PlayItem[] = [
+    ...(n === 1 ? [{ label: "The text game", href: null, command: `pnpm yard play --game ${game} --text`, note: "The probe pack." }] : []),
+    ...(n === 1 ? [] : ((await variantsOfGame(manifest, unread)) ?? []).filter((v) => !v.isDefault).map((v) => ({ label: v.title, href: null, command: serve(v.name), note: v.about }))),
+  ];
   for (const d of readDirections(dir)) for (const v of d.variants) if (!wanted.some((w) => w.command === serve(v))) wanted.push({ label: v, href: null, command: serve(v), note: `"${d.words}": ${d.axis}.` });
-  return { items: wanted, recorded: false };
+  return { items: wanted, recorded: false, first, copy };
+}
+
+/** The pictures a play copy carries for the first screen, as data URIs, within `budget` bytes; with what they used. */
+function copyPictures(repo: string | null, copy: PlayCopy | null, budget: number): { readonly pictures: FirstScreen["pictures"]; readonly used: number } {
+  if (repo === null || copy === null) return { pictures: [], used: 0 };
+  const folder = join(yardDir(repo), copy.folder);
+  const list = join(folder, COPY_FRAMES, COPY_FRAMES_LIST);
+  if (!existsSync(list)) return { pictures: [], used: 0 };
+  let used = 0;
+  const pictures: { uri: string; caption: string }[] = [];
+  try {
+    for (const x of JSON.parse(readFileSync(list, "utf8")) as { file: string; caption: string }[]) {
+      const file = join(folder, x.file);
+      if (!existsSync(file)) continue;
+      const size = statSync(file).size;
+      if (used + size > budget) break;
+      used += size;
+      pictures.push({ uri: `data:${MIME[extname(file).toLowerCase()] ?? "image/png"};base64,${readFileSync(file).toString("base64")}`, caption: x.caption });
+    }
+  } catch {
+    return { pictures: [], used: 0 };
+  }
+  return { pictures, used };
 }
 
 /** Open directions (`yard direction`), for the play part: each served as two builds. */
@@ -487,11 +543,14 @@ export async function readStop(i: StopInput): Promise<StopData> {
       // said in place on the page: "no manifest"
     }
   const budget = i.pictureBudget ?? PICTURE_BUDGET;
-  const story = await storyHeadOf(manifest, run.game, n, budget);
+  const repo = i.repo ?? manifest?.root ?? null;
+  const { items: play, recorded: playRecorded, first: playLine, copy } = await playOf(i.dir, n, run, manifest, repo, unread);
+  // The first screen's pictures come out of the page's budget first, then the story's, then the look's.
+  const shots = copyPictures(repo, copy, budget);
+  const story = await storyHeadOf(manifest, run.game, n, budget - shots.used);
 
   const grade = n === 1 ? null : gradeOf(s);
   const open = STAGES.flatMap((g) => s.stages[g.id]!.listed.bands.map((b) => `${g.id}: ${b}`));
-  const { items: play, recorded: playRecorded } = await playOf(i.dir, n, run, manifest, unread);
   const { changes, easing } = n === 1 ? { changes: [], easing: { eases: 0, hardens: 0, total: 0 } } : changesOf(i.dir, since);
   const entries = readIntakeLog(i.dir);
   const readAs = readAsOf(entries, rows, registry, since, n);
@@ -515,9 +574,21 @@ export async function readStop(i: StopInput): Promise<StopData> {
   ];
   const states = existsSync(join(i.dir, "late-notes.md")) ? noteStates(i.dir, readJournal(i.dir)) : [];
   const yourPlay = await yourPlayOf(manifest, n === 1 ? null : s.stops[`${(n - 1) as StopNo}`].reached, i.runs, unread);
+  // A band's plain words: its target's own line of what it measures (targets.ts), never its check's id.
+  const bandWords = (listed: string): string | null => {
+    const target = registry?.checks.get(listed.split(" ")[0] ?? "")?.target;
+    const t = target === undefined ? undefined : targets?.[target];
+    return t === undefined ? null : `${t.what} is out of its band.`;
+  };
+  const openAll = openThings(i.dir, s, bandWords);
+  const decide = questions.map((q) => `${q.ask.replace(/\s+/g, " ").trim()} If you say nothing: ${q.default}.`.replace(/\.\.$/, "."));
+  const first: FirstScreen = { play: playLine, pictures: shots.pictures, changed: changedLines(i.dir, s, n, run.created), worst: openAll.flatMap((x) => (x.plain === null ? [] : [x.plain])).slice(0, 5), decide };
   if (i.marks && registry === null) unread.push("the marks page was asked for, and it needs the harness's registry");
   return {
     game: run.game,
+    first,
+    openAll,
+    copy,
     story: story.head,
     n,
     title: STOP_TITLES[n],
@@ -542,7 +613,7 @@ export async function readStop(i: StopInput): Promise<StopData> {
       return held.flatMap((check) => ((lists.get(check)?.length ?? 0) > 0 ? [{ stage: g.id, check, lines: lists.get(check)! }] : []));
     }),
     daggers: daggersOf(targets, registry, values),
-    look: lookOf(i.dir, n, budget - story.used, unread),
+    look: lookOf(i.dir, n, budget - shots.used - story.used, unread),
     intro: manifest === null ? null : await introOf(i.facts ?? join(manifest.root, "yard"), run.game, unread),
     notMeasured,
     questions,

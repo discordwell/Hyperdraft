@@ -4570,6 +4570,20 @@
     "proposed": []
   },
   {
+    "id": "B5.4-stop-page",
+    "date": "2026-12-11",
+    "quote": "Oh yeah there are way too many words.",
+    "rule": "A stop page opens on what the owner needs in five minutes, read by eye and within a screen's budget of words: how to play it from the trunk's checkout and at what address, pictures of the game as it now plays, what changed since he last looked, the worst things still open in plain words with no id and what is his to decide, with everything else folded below under a plain heading with its count, every link resolving inside the page and its play copy serving.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "stop.page"
+    },
+    "proposed": []
+  },
+  {
     "id": "LN110",
     "date": "2026-12-11",
     "quote": "",

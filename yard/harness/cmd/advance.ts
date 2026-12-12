@@ -1006,7 +1006,7 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
       if (work === "page") {
         const n = stageOf(id).stop!;
         writePage(dir, s, n);
-        const page = (await writeStopPage({ dir, n, state: s, now: o.now, harness: o.harness })).page;
+        const page = (await writeStopPage({ dir, n, state: s, now: o.now, harness: o.harness, repo: o.repo })).page;
         s.stops[`${n}`].page = page;
         st.status = "gating";
         st.started = o.now;

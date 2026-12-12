@@ -7,15 +7,16 @@
 //      (L83: a stage closes every process it started); the diff leaves the stage's paths, touches a check file,
 //      moves a release pin, shrinks a source file by half with no reason, or adds a secret (guard.ts); a late-note
 //      row is unlisted by a round launched after it was written (1.4, brief/late-notes.ts). What an end killed with
-//      its advance left running (its loop, the play copy's rebuild) is stopped first.
+//      its advance left running (its loop, the play copy's build) is stopped first.
 //   2. Fetch, merge the trunk into the lane, run the lane's loop at the merged head within its budget (L86). The bench
 //      is read just before each loop (bench.ts): the budget is scaled for load from outside the harness only, by at
 //      most 2, so a loop slowed by its own tests, or by the harness's own load, still fails.
 //   3. Fast-forward the trunk under a local lock. Push. A rejected push is fetched, merged and retried. A push has a
 //      time limit and fault codes of its own (push.ts). Before a push that carries pictures the art store's token is
 //      renewed.
-//   4. Rebuild the play copy, reap what the end itself started, move the stage's lanes to the trunk and delete the
-//      branch (it is merged, so `git branch -d` takes it).
+//   4. Move the stage's lanes to the trunk; for a stage a stop's page needs, build that stop's play copy in its lane
+//      (play-copy.ts); reap what the end itself started, and delete the branch (it is merged, so `git branch -d` takes
+//      it).
 //
 // `yard advance` drives all of it (N6): `startStage` before a stage's first launch (parking a stage that holds the
 // lane but no longer runs), a checkpoint and `gateInLane` at the gate, `endStage` when the gate's reading merges, and
@@ -40,7 +41,8 @@ import { PIN_STAGE, pinPath, writePin } from "./pin.ts";
 import { defaultRenew, fetchTrunk, picturesToPush, pushTrunk, renewToken, runTimed } from "./push.ts";
 import { WAITS_ENV, grantFactor, waitedMs } from "../../packages/lock/src/waits.ts";
 import { carryClientRed, clientAtEnd } from "./client-suite.ts";
-import { reapStage, records, runTracked, startedDir } from "./reap.ts";
+import { reapStage, records, startedDir } from "./reap.ts";
+import { clientImports, copyCommand, hasClient, makeCopy, stopAfter } from "./play-copy.ts";
 import type { VerdictFile } from "./verdict.ts";
 
 export type StageArgs = { readonly repo: string; readonly game: string; readonly stage: string; readonly now?: string };
@@ -600,13 +602,6 @@ const duration = (ms: number): string => (ms < 120_000 ? `${Math.round(ms / 100)
 const budgetText = (base: number, budget: number): string => (budget === base ? `${base} s` : `${Math.round(budget * 10) / 10} s (${base} s, scaled for load from outside the harness)`);
 
 /** Whether the game's manifest, as the worktree holds it, names a client. */
-function hasClient(wt: string, game: string): boolean {
-  const f = join(wt, "yard", "games", game, "game.json");
-  if (!existsSync(f)) return false;
-  const m = JSON.parse(readFileSync(f, "utf8")) as { client?: unknown };
-  return m.client !== undefined && m.client !== null;
-}
-
 /**
  * A loop as a stage's end runs it: on the stage's own game. `pnpm game` typechecks the pack of the game it is given
  * (Y1). `pnpm gfx` draws a game through its client, so a stage of a game with no client yet has nothing of its own for
@@ -917,9 +912,10 @@ export async function endStage(a: StageArgs & { readonly runs: string | null }):
   const { merged, pushed, fault } = done;
   lines.push(`the trunk is at ${merged.slice(0, 12)}${pushed === true ? `, pushed to ${c.remote}` : pushed === null ? " (no remote)" : `; the push is pending (${fault?.code}): \`yard stage end\` run again, or the next stage end, pushes it`}`);
 
-  // 4. The play copy; reap; the lanes follow the trunk; the branch is done.
-  await afterMerge(a, c, lanes, merged, lines, began);
+  // 4. The lanes follow the trunk; the play copy of a stop, built while the lane holds the merged tree; reap; the
+  // branch is done.
   for (const l of lanes) L.git(c.worktrees[l], ["switch", "--detach", merged]);
+  await afterMerge(a, c, lanes, merged, runDir, lines, began);
   L.git(wt, ["branch", "-d", held.branch]);
   for (const l of lanes) L.writeRecord(a.repo, { state: "free", lane: l, game: a.game, worktree: c.worktrees[l], last: { stage: a.stage, game: a.game, merged, ended: now } });
   return out("merged", merged, pushed, fault ? [fault] : [], r1.checkFiles);
@@ -937,19 +933,58 @@ async function pushWithRenewal(repo: string, c: L.LaneConfig, limit: number): Pr
 }
 
 /** Step 4. `began`: when the end started; what it left in the lane is reaped (its loop and the play copy run in groups
- * of their own, which end with them, so this finds only what escaped them). The rebuild records its process id while
- * it runs (reap.ts), so an end killed during it leaves a record the next end of the stage stops it by. */
-async function afterMerge(a: StageArgs, c: GameConfig, lanes: readonly Lane[], merged: string, lines: string[], began: number): Promise<void> {
-  if (c.play && c.play.length > 0) {
-    const r = await runTracked(startedDir(L.yardDir(a.repo), a.game, a.stage), "play", c.play[0]!, [...c.play.slice(1), merged], a.repo, 30 * 60_000);
-    lines.push(r.code === 0 ? `the play copy is rebuilt at ${merged.slice(0, 12)}` : `the play copy did not rebuild (${r.hung ? "past 30 min" : `exit ${r.code}`}): ${tail(r.err || r.out)}`);
-  } else lines.push("the play copy: lanes.json names no `play` command yet (N4b's play server)");
+ * of their own, which end with them, so this finds only what escaped them). The copy's build records its process id
+ * while it runs (reap.ts), so an end killed during it leaves a record the next end of the stage stops it by. A stage
+ * a stop's page needs (the slice, the join, the shelf) leaves that stop's play copy (play-copy.ts), built in the lane
+ * that holds the graphics lane's cones, or in its first lane with them added when its client imports what that lane
+ * lacks. */
+async function afterMerge(a: StageArgs, c: GameConfig, lanes: readonly Lane[], merged: string, runDir: string | null, lines: string[], began: number): Promise<void> {
+  lines.push(...(await copyInLane(a, c, L.primaryOf(lanes), merged, runDir)));
   const left = processesUnder(lanes.map((l) => c.worktrees[l]), standingOf(c), began);
   if (left.length > 0) {
     await reap(left);
     lines.push(`reaped ${left.length} process${left.length > 1 ? "es" : ""} the end itself left in the lane`);
   }
   lines.push("sim output: not pruned here; `yard reap output` keeps the last two rounds of each job's chunks (disk.ts)");
+}
+
+/**
+ * The play copy of the stop whose page needs this stage, built in `lane` at `merged` (play-copy.ts): a lane whose cones
+ * lack what the game's client imports takes the graphics lane's first. A game with no client yet has no copy: its stop
+ * plays the text game. No lines for a stage no stop's page needs.
+ */
+async function copyInLane(a: StageArgs, c: L.LaneConfig & { readonly worktrees: Readonly<Record<Lane, string>> }, lane: Lane, merged: string, runDir: string | null): Promise<readonly string[]> {
+  const stop = stopAfter(a.stage);
+  if (stop === null) return [];
+  const worktree = c.worktrees[lane];
+  if (!hasClient(worktree, a.game)) return [`no play copy for stop ${stop}: ${a.game} has no client yet, and the stop plays the text game`];
+  const widen = clientImports(worktree, a.game).missing.length > 0 ? holdCones(worktree, a.game, "graphics") : null;
+  if (widen !== null) return [`the play copy for stop ${stop} is not built: ${widen.message}`];
+  const made = await makeCopy({ repo: a.repo, game: a.game, stage: a.stage, stop, lane, worktree, commit: merged, runDir, cmd: copyCommand(c), started: startedDir(L.yardDir(a.repo), a.game, a.stage), now: a.now ?? new Date().toISOString(), limitMs: 30 * 60_000 }, a.repo);
+  return made.lines;
+}
+
+/**
+ * `stage copy`: the stop's play copy made again for a stage that ended (its end's build failed, or the copy was removed),
+ * in its lane at the commit its end merged, then the lane back where it stood. Refused while the lane holds a stage.
+ */
+export async function copyStage(a: StageArgs & { readonly runs: string | null }): Promise<Out> {
+  const { c, lanes } = checked(a);
+  if (stopAfter(a.stage) === null) return { ok: false, faults: [{ code: "copy.no-stop", path: a.stage, message: `no stop's page needs ${a.stage}, so it leaves no play copy` }], lines: [] };
+  const ended = L.readEnded(a.repo, a.game, a.stage);
+  if (ended === null) return { ok: false, faults: [{ code: "copy.not-ended", path: a.stage, message: `${a.game} ${a.stage} has not ended; its end builds the copy` }], lines: [] };
+  const lane = L.primaryOf(lanes);
+  const rec = L.readRecord(a.repo, a.game, lane);
+  if (rec === null || rec.state === "held") return { ok: false, faults: [{ code: "copy.lane-held", path: lane, message: rec === null ? `${a.game} has no ${lane} lane` : `${a.game}'s ${lane} lane is held by ${rec.stage}; the copy is made once it is free` }], lines: [] };
+  const wt = c.worktrees[lane];
+  const was = L.sha(wt, "HEAD")!;
+  L.git(wt, ["switch", "--detach", ended.merged]);
+  try {
+    const lines = await copyInLane(a, c, lane, ended.merged, a.runs === null ? null : join(a.runs, a.game));
+    return { ok: lines.some((l) => / is built at /.test(l)) || lines.some((l) => /^no play copy for stop/.test(l)), faults: [], lines };
+  } finally {
+    L.git(wt, ["switch", "--detach", was]);
+  }
 }
 
 /** `stage end` run again after the stage ended: the same answer, and a pending push tried once more. */
