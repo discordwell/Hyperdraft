@@ -32,7 +32,7 @@ import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { FRAME, KEY } from "../shape.tsx";
 import { pictureOf } from "../slice.tsx";
-import { TAKE_LINE, playedNow, prizeWords, rewardKind, route, traderLine } from "../views.tsx";
+import { REMOVE_LINE, TAKE_LINE, playedNow, prizeWords, removeRowWidth, rewardKind, route, traderLine } from "../views.tsx";
 
 const frames = script(null).frames;
 const frame = (id: string): DelveState => {
@@ -238,6 +238,23 @@ describe("the stops of the map that are no fight", () => {
         if (!r.ok) throw new Error(r.reason);
         expect(heldTo(client, c, o, engine.observe(r.state)), `${c.what} ${c.of} on ${key}`).toBeNull();
       }
+  });
+
+  // Regression (G2 integrator, 2026-12-12, screen.resize-sweep): her removal row wrapped by the window's width, so a
+  // resize across 1050 px moved a card a whole line. Its width is set by the cards alone, nine at most a line, even lines.
+  it("lays her removal row in lines set by its count of cards, never by the window's width", () => {
+    const s = frame(FRAME.trader);
+    const n = engine.observe(s).legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard").length;
+    const zone = pageOf(storeOf(s)).match(/<div[^>]*data-zone="remove"[^>]*>/)?.[0] ?? "";
+    expect(zone).toContain(`width:${removeRowWidth(n)}px`);
+    expect(zone).not.toContain("max-width");
+    for (let k = 1; k <= 40; k++) {
+      const perLine = Math.floor((removeRowWidth(k) + 8) / (96 + 8));
+      const lines = Math.ceil(k / perLine);
+      expect(perLine, `${k}`).toBeLessThanOrEqual(REMOVE_LINE);
+      expect(lines, `${k}`).toBe(Math.ceil(k / REMOVE_LINE));
+      expect(perLine * lines - k, `${k}`).toBeLessThan(lines);
+    }
   });
 
   // Regression (A1 r2 verifier finding 4): after a removal the page stayed on the trader and still said she would take one

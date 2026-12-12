@@ -1084,6 +1084,22 @@ export function traderLine(fence: { readonly removalUsed: boolean; readonly remo
   return `Buy a card with gold. Taking one out of your deck costs ${fence.removalPrice} gold.`;
 }
 
+/** The gap between the cards of the trader's removal row, in px. */
+const REMOVE_GAP = 8;
+
+/** The most cards a line of the trader's removal row holds: nine stand inside the narrowest window of the grid. */
+export const REMOVE_LINE = 9;
+
+/**
+ * The width of the trader's removal row for `n` cards, in px: a set count of cards a line, the lines as even as they go
+ * (11 cards: 6 and 5), so the window's width never decides where a line breaks. Regression (G2 integrator, 2026-12-12,
+ * `screen.resize-sweep`): the row wrapped by the window's width, and a resize past 1050 px moved a card a whole line.
+ */
+export function removeRowWidth(n: number): number {
+  const cols = Math.ceil(n / Math.ceil(Math.max(1, n) / REMOVE_LINE));
+  return cols * SMALL.w + (cols - 1) * REMOVE_GAP + 1;
+}
+
 /**
  * Tansy at the door, the trader (the core's Fence, content/map.ts `door`): the cards she sells, each its price in gold;
  * then, while the visit's removal is not used, each card the engine would take out (its `removeCard` actions) at the
@@ -1119,7 +1135,7 @@ function Trader(props: Props) {
         </div>
       )}
       {removable.length > 0 && (
-        <div className="row" data-zone="remove" style={{ justifyContent: "center", gap: 8, flexWrap: "wrap", maxWidth: (SMALL.w + 8) * 10 }}>
+        <div className="row" data-zone="remove" style={{ justifyContent: "center", gap: REMOVE_GAP, flexWrap: "wrap", width: removeRowWidth(removable.length), flex: "none" }}>
           {removable.map(({ card: c, key }) => (
             <TradeCard key={c.uid} face={c} uid={c.uid as unknown as number} k={key} o={o.inner} price={fence.removalPrice} zone="remove" line={`Take it out of your deck for ${fence.removalPrice} gold.`} small leaves />
           ))}
