@@ -1454,6 +1454,7 @@ export function endTurnNames(game: Game, state: GameState, legal: readonly Legal
     return inst === undefined ? `card #${uid}` : cardOnScreen(game, defOf(game, state.run, uid), inst.tier, uid);
   };
   const out: Record<string, string> = {};
-  for (const l of legal) if (l.action.t === "endTurn") out[l.key] = payloads.name(l.action.payload, card);
+  const fight = state.screen.screen === "encounter" ? encSim({ game, state, log: quietLog }) : undefined;
+  for (const l of legal) if (l.action.t === "endTurn") out[l.key] = payloads.name(l.action.payload, card, fight);
   return out;
 }

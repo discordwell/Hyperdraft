@@ -71,6 +71,12 @@ export type JunkCardDef = {
   readonly name: string;
   readonly rarity: "special";
   readonly leaves: "encounter" | "act" | "never";
+  /**
+   * What the card is for, in a sentence a person would say ("The hard setting deals you this: a dead card in every
+   * hand you draw it."), said on its face after its rule (ask beast T7-junk-words: the hard setting's junk said only
+   * that it can never be removed). Absent: its rule alone, the first game's.
+   */
+  readonly says?: string;
 };
 
 export type CardDef = ActionCardDef | HabitCardDef | JunkCardDef;
@@ -323,6 +329,13 @@ export type Person = {
  * holds more than one of, or one shown under a fixed cast name (rule 146), is named by `cast`: Fritz Haller is a Goon.
  */
 export type Speaker = { readonly by: "augie" } | { readonly by: "person"; readonly person: PersonId } | { readonly by: "enemy"; readonly enemy: EnemyId; readonly cast?: string };
+
+/**
+ * The hero's speaker, whatever the game calls its hero (its words' `hero` names him on the screen). A pack says its
+ * hero's lines through this and spells no game's hero (ask beast T4-hero-speaker: its pack wrote the first game's name,
+ * which its research's names list flagged as another work's hero). Its value is the first game's, unchanged.
+ */
+export const HERO: Speaker = { by: "augie" };
 
 /** A line of story, said over the picture, at most 12 words (lint 20). It is never a turn (rule 175). */
 export type Line = { readonly who: Speaker; readonly says: string };

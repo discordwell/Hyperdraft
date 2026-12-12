@@ -59,7 +59,11 @@ export type EndTurnPayloads = {
   /** Why the module does not take this payload now, or null. */
   readonly problem: (es: EncSim, payload: string) => string | null;
   /** The payload's name in the text game and the client: "spend Jab #2 + Duck #3". `card` names a card as the screen does. */
-  readonly name: (payload: string, card: (uid: CardUid) => string) => string;
+  /**
+   * `fight`, the fight under way where the payload is named on one (ask beast T4-door-heads: "End turn: shut the door on
+   * two" says what the press does now); a module that reads none of it names the payload as before.
+   */
+  readonly name: (payload: string, card: (uid: CardUid) => string, fight?: EncSim) => string;
   /** The cards the payload commits, in its order (the screen marks them; an example's `canSpend` reads them). */
   readonly cards: (payload: string) => readonly CardUid[];
   /**
