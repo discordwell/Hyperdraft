@@ -2,7 +2,7 @@
 // cards at thirty), on the fight's screen at 1024 by 768 and 1440 by 900: the game's scripted frame of fifteen in hand
 // (the client template's `fight-hand-15`). Every card is in sight by its spine, its cost and its glyph, with no word of a
 // card cut; its whole face, name and text, is shown when it is pointed at, focused by the keys or touched; and each is
-// played by a pointer's press, by Enter once focused, and by a second touch. The words at rest and the covered controls
+// playable by Enter once focused but never by repeated touches. The words at rest and the covered controls
 // are read off the same page. A game that scripts no such frame skips it.
 
 import { mkdirSync } from "node:fs";
@@ -97,7 +97,7 @@ for (const size of SIZES) {
       await expect.poll(() => peekName(page), `focus on card ${c.uid}`).toBe(c.name);
       await page.keyboard.press("Tab");
     }
-    // Touched: the first touch shows the card and plays nothing, the second plays it.
+    // Touched: the first touch shows the card; neither touch plays it.
     const target = cards[6]!;
     const before = await revision(page);
     const t = (await seenPoint(page, sel(target.uid)))!;
@@ -105,11 +105,8 @@ for (const size of SIZES) {
     await expect.poll(() => peekName(page)).toBe(target.name);
     expect(await revision(page)).toBe(before);
     await page.screenshot({ path: new URL(`touched@${size.width}x${size.height}.png`, OUT).pathname });
-    const legal = await page.evaluate(() => (window as unknown as Win).__yard.legal().length);
     await page.touchscreen.tap(t.x, t.y);
-    // A card with one play is played; a card with a target is picked, and a touch on its target plays it.
-    await expect.poll(async () => (await revision(page)) > before || (await page.evaluate(() => document.querySelector('[data-selected="true"]') !== null))).toBe(true);
-    expect(legal).toBeGreaterThan(0);
+    expect(await revision(page)).toBe(before);
   });
 
   test(`at ${size.width} by ${size.height}, Enter plays the focused card of the fan`, async ({ page }) => {

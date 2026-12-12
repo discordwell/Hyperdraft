@@ -8,7 +8,7 @@ From `yard/`, run `pnpm yard play --game mothlight --port 4876`. The shell saves
 
 Pip's sister is on the last ferry. Reach the Buoy King in Glass Harbour, Mother of Bells in the Drowned Choir and the Last Eclipse in Midnight Sound. Each coast lasts six days. Elite routes pay a relic as well as a card. Use quiet days to heal, upgrade or shop. A loss ends the run.
 
-Click a card to play it. For multiple targets, drag onto a foe or select the card and then its target plate. Press **E** to end the turn. The numbers in hand already reflect your play order.
+Drag a card out of your hand onto the stage for Block or onto the intended foe for an attack. Release back in hand to cancel, even after crossing the stage. A click alone never spends a hand card. For multiple targets you can also select the card and then its target plate. Press **Enter** on a focused card to activate it or **E** to end the turn. The numbers in hand already reflect your play order.
 
 - **Bright start:** First Light counts energy *after* its cost. With three energy it hits for 10; at one it hits for 4. Oil Jar carries unused energy into the next turn.
 - **Long trail:** Afterglow counts earlier plays this turn. Twin Flint gives you more plays on the opening turn. Use Wing Dust before Afterglow, not after it.
@@ -21,7 +21,9 @@ The player liked learning the Wick rule without stopping to read a wiki. Keep th
 
 Seed `1291093464` replayed all 233 actions to the recorded win. The player banked Grit on 14 of 22 end turns, but none in Act 3. Star Chart, two Marsh Wisps and eventually two Bell Buoys made long opening turns reliable. All four fights before the final boss in Act 3 ended on turn one. The boss faced 15 plays on the opening turn; the player finished at 61/64 HP. For the next tuning pass, compare the searching bot, not just greedy, to the owner's roughly 20% Hard win target. Track first-turn clears and damage taken before healing too.
 
-## Illustrated cast
+## Animated coast and cast
+
+The title and combat use real-time Three.js scenes. `client/crossing.tsx` ties the models in `client/skin/` to the shell's replay clock. Hits, lunges and guards follow the same cues as the illustrated stage. Motion Off stops the idle animation. Use `?nowebgl=1` to preview the illustrated fallback.
 
 The client renders original vector sheets from `yard/games/mothlight/client/sprites.ts`. Each row has a shared palette and fixed transparent cells. The stage selects a cell by changing the SVG viewBox, so its normal pose timing, lighting and reduced motion still apply. Pip has idle, play, attack and hit; all fifteen enemies have idle, attack and hit. The opening uses the same Pip. To inspect or reuse them elsewhere, run `node games/mothlight/export-sprites.mjs /tmp/moth-sheets` from `yard/` with the shell's Playwright Chromium installed. It writes 512-pixel cells in transparent PNG strips and a `sprites.json` index. It checks all 49 frames for empty, edge-clipped or misaligned alpha against the full sheet. The game needs no generated files.
 
@@ -41,7 +43,7 @@ With `--runs 48 --seeds dev`, the live fight records matched the intensity 2 exp
 
 ## Original harness trial (before strategic drafting)
 
-This is a local fourth game, not a release candidate. It uses the YARD scaffold, mechanic contract, engine, protocol, shell, saves, simulation and browser tests. The branch-creating, auto-committing `yard new` workflow and its external workflow stages were not run. No installed restart service, public shelf entry, audio, generated wiki or human calibration.
+The original local trial used the YARD scaffold, mechanic contract, engine, protocol, shell, saves, simulation and browser tests. The branch-creating, auto-committing `yard new` workflow and its external workflow stages were not run. These results predate the 3D stage and deliberate-drop controls.
 
 | What ran from `yard/` | What it found |
 | --- | --- |

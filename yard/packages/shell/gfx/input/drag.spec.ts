@@ -56,6 +56,17 @@ test("a card held through a resize keeps to the pointer, at the size of the card
   expect(drag, "a fight with a card a legal action drags").not.toBeNull();
   const box = (await page.locator(drag!.from).first().boundingBox())!;
   const pointer = { x: box.x + box.width * 0.3, y: box.y + box.height * 0.4 };
+  const before = await page.evaluate(() => (window as unknown as Win).__yard.revision());
+  await page.mouse.dblclick(pointer.x, pointer.y);
+  expect(await page.evaluate(() => (window as unknown as Win).__yard.revision())).toBe(before);
+  const target = (await page.locator(drag!.to).first().boundingBox())!;
+  await page.locator(drag!.from).first().dispatchEvent("pointerdown", { pointerId: 42, isPrimary: true, clientX: pointer.x, clientY: pointer.y });
+  await page.evaluate(({ pointer, target }) => {
+    window.dispatchEvent(new PointerEvent("pointermove", { pointerId: 42, clientX: target.x + target.width / 2, clientY: target.y + target.height / 2 }));
+    window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 42, clientX: pointer.x, clientY: pointer.y }));
+  }, { pointer, target });
+  expect(await page.evaluate(() => (window as unknown as Win).__yard.revision()), "release back in hand cancels the last valid hover").toBe(before);
+  await expect(page.locator("[data-drag-back]")).toHaveCount(0);
   await page.mouse.move(pointer.x, pointer.y);
   await page.mouse.down();
   pointer.y -= 40;

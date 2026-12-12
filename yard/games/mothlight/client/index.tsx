@@ -45,7 +45,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   stage,
   gestures: (l, obs) => {
     const a = l.action;
-    if (a.t === "play" && a.target !== null && obs.legal.filter((x) => x.action.t === "play" && x.action.card === a.card).length > 1) return { kind: "drag", from: `[data-card-uid="${a.card}"]`, to: `[data-drop="e${a.target}"]` };
+    if (a.t === "play") return { kind: "drag", from: `[data-card-uid="${a.card}"][data-card-zone="hand"]`, to: `[data-drop="${a.target === null ? "stage" : `e${a.target}`}"]` };
     if (a.t === "endTurn" && l.key === endTurnKey(obs.legal.map((x) => ({ key: x.key as never, action: x.action })))) return { kind: "click", at: '[data-control="end-turn"]' };
     return { kind: "click", at: `[data-action-key="${l.key}"]` };
   },

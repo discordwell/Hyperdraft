@@ -5,7 +5,7 @@ const SHELL = join(import.meta.dirname, "../../../packages/shell/node_modules");
 
 export default defineConfig({
   root: import.meta.dirname,
-  resolve: { alias: [{ find: /^(react|react-dom)(\/.*)?$/, replacement: `${SHELL}/$1$2` }] },
+  resolve: { alias: [{ find: /^(react|react-dom|three)(\/.*)?$/, replacement: `${SHELL}/$1$2` }] },
   test: {
     include: ["test/**/*.test.tsx"],
     exclude: ["**/node_modules/**"],

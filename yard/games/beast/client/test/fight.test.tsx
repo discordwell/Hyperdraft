@@ -399,7 +399,7 @@ describe("the fight's gestures", () => {
     expect(endTurnKey(after)).toBe(KEY.press("shut"));
   });
 
-  it("drags an aimed card onto its thing, and clicks a card with one play, the door and the press", () => {
+  it("drags aimed cards onto things and untargeted cards onto the stage", () => {
     const s = example();
     const o = engine.observe(s);
     const legal = engine.legal(o);
@@ -407,7 +407,7 @@ describe("the fight's gestures", () => {
     const aimed = legal.find((l) => l.action.t === "play" && l.action.target === eyes)!;
     expect(gestures(aimed, o)).toEqual({ kind: "drag", from: handCard((aimed.action as { card: number }).card), to: `[data-drop="${DROP.thing(eyes)}"]` });
     const free = legal.find((l) => l.action.t === "play" && l.action.target === null)!;
-    expect(gestures(free, o)).toEqual({ kind: "click", at: `[data-action-key="${free.key}"]` });
+    expect(gestures(free, o)).toEqual({ kind: "drag", from: handCard((free.action as { card: number }).card), to: '[data-drop="stage"]' });
     const end = legal.find((l) => l.action.t === "endTurn")!;
     expect(gestures(end, o)).toEqual({ kind: "click", at: `[data-control="${CONTROL.endTurn}"]` });
   });

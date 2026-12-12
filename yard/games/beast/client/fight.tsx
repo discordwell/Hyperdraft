@@ -1037,8 +1037,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   };
   const pick = (uid: number) => {
     const plays = playsOf(m.legal, uid);
-    if (plays.length === 1) act(plays[0]!.key);
-    else if (plays.length > 1) send({ kind: "local", msg: aim === uid ? { t: "drop" } : { t: "aim", card: uid } });
+    if (plays.length > 1) send({ kind: "local", msg: aim === uid ? { t: "drop" } : { t: "aim", card: uid } });
   };
   const startCardDrag = (uid: number) => (e: PointerEvent<HTMLDivElement>) => {
     startDrag({
@@ -1223,7 +1222,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                   {face}
                 </ActionButton>
               ) : plays.length === 1 ? (
-                <ActionButton actionKey={plays[0]!.key} style={style} attrs={fan}>
+                <ActionButton keyboardOnly actionKey={plays[0]!.key} style={style} attrs={fan}>
                   {face}
                 </ActionButton>
               ) : (
@@ -1246,7 +1245,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                 onBlur={() => setPeek((p) => (p === h.uid ? null : p))}
                 onPointerDownCapture={(e) => (touched.current = e.pointerType === "touch")}
                 onClickCapture={(e) => {
-                  if (!r.spine || !touched.current || aim === h.uid || choice !== null) return;
+                  if (e.detail === 0 || !r.spine || !touched.current || aim === h.uid || choice !== null) return;
                   e.preventDefault();
                   e.stopPropagation();
                   send({ kind: "local", msg: { t: "aim", card: h.uid } });

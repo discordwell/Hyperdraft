@@ -1,6 +1,7 @@
 {
   "id": "mothlight",
   "title": "Mothlight",
+  "cover": "yard/games/mothlight/cover.webp",
   "pack": {
     "module": "yard/games/mothlight/content/index.ts",
     "export": "game"

@@ -8,6 +8,7 @@ import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { handRow } from "../../../packages/shell/src/ui/hand.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
@@ -22,7 +23,7 @@ import type { Shape } from "./engine.tsx";
 import type { Layout } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
 import type { HandCard } from "./table.tsx";
-import { BAR_H, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, layoutOf, presentedHand } from "./table.tsx";
+import { BAR_H, HERO, SLOT, SLOTS, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, layoutOf, presentedHand } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -108,8 +109,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const act = (key: ActionKey) => send({ kind: "act", key });
   const pick = (uid: number) => {
     const plays = playsOf(m.legal, uid);
-    if (plays.length === 1) act(plays[0]!.key);
-    else if (plays.length > 1) send({ kind: "local", msg: aim === uid ? { t: "drop" } : { t: "aim", card: uid } });
+    if (plays.length > 1) send({ kind: "local", msg: aim === uid ? { t: "drop" } : { t: "aim", card: uid } });
   };
   const drag = (uid: number) => (e: PointerEvent<HTMLDivElement>) => {
     startDrag({
@@ -120,7 +120,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       blocked: () => m.shell.replayKind === "other",
       onDrop: (card, target) => {
         const plays = playsOf(m.legal, card);
-        const key = target === null ? null : (plays.find((x) => (x.target === null ? target === "stage" : enemyId(x.target) === target))?.key ?? null);
+        const key = target === null ? null : (plays.find((play) => play.target === null || enemyId(play.target) === target)?.key ?? null);
         if (key === null) return "none";
         act(key);
         return "taken";
@@ -128,7 +128,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     });
   };
   const hero = placed(HERO);
-  const slots = l.slots(held.hand.length);
+  const slots = handRow(held.hand.length, l.hand.w, SLOT, SLOT.gap, SLOTS);
   const peekUid = peek ?? aim;
   const peekAt = peekUid === null ? -1 : held.hand.findIndex((x) => x.uid === peekUid);
   const peeked = peekAt < 0 || slots[peekAt]?.spine !== true ? null : { card: held.hand[peekAt]!, slot: slots[peekAt]! };
@@ -194,7 +194,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                   {face}
                 </ActionButton>
               ) : plays.length === 1 ? (
-                <ActionButton actionKey={plays[0]!.key} style={style} attrs={fan}>
+                <ActionButton keyboardOnly actionKey={plays[0]!.key} style={style} attrs={fan}>
                   {face}
                 </ActionButton>
               ) : (
@@ -212,7 +212,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                 onBlur={() => setPeek((p) => (p === h.uid ? null : p))}
                 onPointerDownCapture={(e) => (touched.current = e.pointerType === "touch")}
                 onClickCapture={(e) => {
-                  if (!r.spine || !touched.current || aim === h.uid || choice !== null) return;
+                  if (e.detail === 0 || !r.spine || !touched.current || aim === h.uid || choice !== null) return;
                   e.preventDefault();
                   e.stopPropagation();
                   send({ kind: "local", msg: { t: "aim", card: h.uid } });

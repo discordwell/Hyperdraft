@@ -373,7 +373,9 @@ test("a run recorded as a player's page records it: kept in the browser and sent
     if ((await kind(page)) !== "fight") break;
     const key = pick(progress, await controls());
     if (key === null) break;
-    await page.locator(`[data-action-key="${key}"]:not([disabled])`).first().click();
+    const control = page.locator(`[data-action-key="${key}"]:not([disabled])`).first();
+    if (await control.locator('[data-card-zone="hand"]').count()) await control.press("Enter");
+    else await control.click();
     await settled();
     pressed(progress, key, await controls());
   }

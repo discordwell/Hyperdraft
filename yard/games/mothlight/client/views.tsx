@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { game } from "../content/index.ts";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
 import { titleSky } from "./art.tsx";
+import { Harbour } from "./crossing.tsx";
+import { harbourStyle } from "./skin/harbour.ts";
 import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, Route, StageScene, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
@@ -331,7 +333,12 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
   const at = (V: (p: Dressed) => ReactNode) => (p: Props) => <V {...p} dress={dress} />;
   const sceneView = at(SceneOver);
   return {
-    title: () => <div style={{ position: "absolute", inset: 0, background: `linear-gradient(90deg, var(--ink), transparent), url("${titleSky}") center/cover` }}><div style={{ position: "absolute", inset: "0 40% 0 0" }}><Title /></div></div>,
+    title: ({ model }) => <div className="harbour" style={{ position: "absolute", inset: 0, background: `url("${titleSky}") center/cover` }}>
+      <Harbour still={levelOf(model.shell.settings.motion) === "off"} />
+      <div style={{ position: "absolute", inset: 0, background: "linear-gradient(90deg, #030816ed, #071326bd 32%, transparent 62%), linear-gradient(0deg,#04061788,transparent 28%)" }} />
+      <div style={{ position: "absolute", inset: "0 51% 0 0" }}><Title /></div>
+      <style>{harbourStyle}</style>
+    </div>,
     run: at(Run),
     layer: layerOf,
     fight: at(Fight),

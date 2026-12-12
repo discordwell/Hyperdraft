@@ -2,9 +2,7 @@
 // the frames runner (every legal action has its control on the page), the input loop's play spec and the whole-game
 // test. The gesture table:
 //
-//   play, aimed     a drag of the hand card onto its thing, where the card has more than one thing to aim at
-//                   (fight.tsx; a click on the card, then on the thing's plate, too)
-//   play, other     a click on the hand card: a card with one play is a button that plays it
+//   play            a drag of the hand card onto its thing or the stage
 //   door:<d>        a click on the door's switch, the setting that carries its key            (pen.tsx DoorSwitch)
 //   endTurn:<d>     a click on the play disc (`data-control="end-turn"`), which carries the press's key; E too
 //                   (fight.tsx `fightKeys`; its keycap shows in the disc's tooltip once a key has been used)
@@ -21,12 +19,10 @@ import { CONTROL, DROP, ZONE } from "./shape.tsx";
 /** A hand card's selector: the card drawn in the hand, not its copy in a drawer, the peek or the drag's ghost. */
 export const handCard = (uid: number): string => `${sel.card(uid)}[data-card-zone="${ZONE.hand}"]`;
 
-export const gestures: Gestures<Shape> = (l, obs) => {
+export const gestures: Gestures<Shape> = (l) => {
   const a = l.action;
   if (a.t === "play") {
-    const ways = obs.legal.filter((x) => x.action.t === "play" && x.action.card === a.card).length;
-    if (a.target !== null && ways > 1) return { kind: "drag", from: handCard(a.card), to: sel.drop(DROP.thing(a.target as unknown as number)) };
-    return { kind: "click", at: sel.action(l.key) };
+    return { kind: "drag", from: handCard(a.card), to: sel.drop(a.target === null ? "stage" : DROP.thing(a.target as unknown as number)) };
   }
   if (a.t === "endTurn") return { kind: "click", at: sel.control(CONTROL.endTurn) };
   if (a.t === "removeCard") return { kind: "drag", from: `${sel.card(a.card as unknown as number)}[data-card-zone="remove"]`, to: sel.drop(DROP.takeOut) };

@@ -1,4 +1,5 @@
 import { poses, sheet } from "./sprites.ts";
+import { Crossing } from "./crossing.tsx";
 import type { ArtTable, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId, pick, svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { DRAW } from "./skin.tsx";
@@ -51,6 +52,7 @@ export const art: ArtTable = {
   standIn: key => () => badge(key),
 };
 export const stage: StageTable = {
+  renderer: Crossing,
   poses, looks: () => ({ hit: "flash", defeat: "fade" }), pool: "glow",
   backdrop: key => ({ drawn: size => coast(key).replace("<svg ", `<svg width="${size.w}" height="${size.h}" `) }),
 };

@@ -541,6 +541,7 @@ export type DefeatLook = "ink" | "split" | "stone" | "fade" | "stays";
 export type Drawn = (size: Size) => string;
 
 export type StageTable = {
+  readonly renderer?: ComponentType<StageProps>;
   /** The poses an art key has, its idle first. */
   poses(art: string): readonly string[];
   looks(art: string): { readonly hit: HitLook; readonly defeat: DefeatLook };

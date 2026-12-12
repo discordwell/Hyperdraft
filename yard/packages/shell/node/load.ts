@@ -33,7 +33,7 @@ export async function loadShellClient(m: Manifest): Promise<ShellClient> {
     // As the build (vite.config.ts): the client plays the pack its manifest names.
     plugins: [yardPack(module, m)],
     // As the build (vite.config.ts): one copy of React whoever imports it, and the manifest's words.
-    resolve: { dedupe: ["react", "react-dom", "pixi.js"] },
+    resolve: { dedupe: ["react", "react-dom", "pixi.js", "three"] },
     define: {
       "import.meta.env.VITE_YARD_GAME": JSON.stringify(m.id),
       "import.meta.env.VITE_YARD_TITLE": JSON.stringify(m.title),
@@ -73,7 +73,7 @@ export async function loadClientWith<T, C extends ShellClient = ShellClient>(m: 
     configFile: false,
     logLevel: "error",
     plugins: [entry, yardPack(module, m)],
-    resolve: { dedupe: ["react", "react-dom", "pixi.js"] },
+    resolve: { dedupe: ["react", "react-dom", "pixi.js", "three"] },
     define: {
       "import.meta.env.VITE_YARD_GAME": JSON.stringify(m.id),
       "import.meta.env.VITE_YARD_TITLE": JSON.stringify(m.title),

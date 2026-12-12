@@ -169,23 +169,33 @@ export function startDrag(opts: {
 }): void {
   const e = opts.event;
   const store = opts.store ?? drags;
-  if (e.button !== 0 || opts.blocked()) return;
+  if (e.button !== 0 || e.isPrimary === false || opts.blocked()) return;
   const start = designPoint(e.clientX, e.clientY);
   const card = opts.card;
   const grab = { x: start.x - card.x, y: start.y - card.y };
   let dragging = false;
   let targets: DropTarget[] = [];
+  let hand: Rect | null = null;
+  const measure = () => {
+    targets = targetsOnPage();
+    if (opts.from === "hand") hand = designRect(document.querySelector('[data-zone="hand"]'));
+  };
+  const over = (point: { x: number; y: number }) => {
+    if (hand !== null && inside(hand, point.x, point.y, 0)) return null;
+    return dropUnder(targets, point.x, point.y, hand === null ? SLOP : 0);
+  };
   /** The pointer's last place on the window, which a resize leaves where it was. */
   let client = { x: e.clientX, y: e.clientY };
   const move = (ev: PointerEvent) => {
+    if (ev.pointerId !== e.pointerId) return;
     client = { x: ev.clientX, y: ev.clientY };
     const p = designPoint(ev.clientX, ev.clientY);
     if (!dragging) {
       if (Math.hypot(p.x - start.x, p.y - start.y) < THRESHOLD) return;
       dragging = true;
-      targets = targetsOnPage();
+      measure();
     }
-    store.set({ uid: opts.uid, from: opts.from, x: p.x, y: p.y, grab, w: card.w, h: card.h, over: dropUnder(targets, p.x, p.y) });
+    store.set({ uid: opts.uid, from: opts.from, x: p.x, y: p.y, grab, w: card.w, h: card.h, over: over(p) });
   };
   // A new window size lays the page out again in the animation frame that reads it (app/viewport.ts), before this
   // one's: the box, the card in its place and the targets are read again here, and the ghost follows the pointer.
@@ -199,33 +209,40 @@ export function startDrag(opts: {
       const el = cardInPlace(opts.uid, opts.from);
       const p = designPoint(client.x, client.y);
       const next = refit(s, el === null ? s : { w: el.offsetWidth, h: el.offsetHeight }, p);
-      targets = targetsOnPage();
-      store.set({ ...next, over: dropUnder(targets, p.x, p.y) });
+      measure();
+      store.set({ ...next, over: over(p) });
     });
   };
   const stop = () => {
     window.removeEventListener("pointermove", move);
     window.removeEventListener("pointerup", up);
     window.removeEventListener("pointercancel", cancel);
+    window.removeEventListener("blur", cancel);
     window.removeEventListener("resize", resized);
     if (frame !== null) cancelAnimationFrame(frame);
     frame = null;
   };
-  const up = () => {
+  const up = (ev: PointerEvent) => {
+    if (ev.pointerId !== e.pointerId) return;
     stop();
     const s = store.get();
+    const point = designPoint(ev.clientX, ev.clientY);
+    if (dragging) measure();
     store.set(null);
     if (!dragging || s === null) return;
     store.swallowClick = true;
     setTimeout(() => (store.swallowClick = false), 0);
-    if (opts.onDrop(s.uid, s.over) === "none") store.springBack(s);
+    const target = over(point);
+    if (target === null || opts.blocked() || opts.onDrop(s.uid, target) === "none") store.springBack({ ...s, ...point, over: target });
   };
-  const cancel = () => {
+  const cancel = (event: Event) => {
+    if ("pointerId" in event && event.pointerId !== e.pointerId) return;
     stop();
     store.set(null);
   };
   window.addEventListener("pointermove", move);
   window.addEventListener("pointerup", up);
   window.addEventListener("pointercancel", cancel);
+  window.addEventListener("blur", cancel);
   window.addEventListener("resize", resized);
 }
