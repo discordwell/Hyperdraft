@@ -88,7 +88,7 @@ function subjectOf(event: HookEvent): Subject | null {
  * completes the hand Index Box looks at).
  */
 export function fireHook(es: EncSim, event: HookEvent, only?: (source: TriggerSource) => boolean): void {
-  if (es.enc.outcome !== null) return;
+  if (es.enc.outcome !== null || !mayFire(es, event.on)) return;
   const subject = subjectOf(event);
   const firing: { readonly trigger: Trigger; readonly source: TriggerSource; readonly ctx: EffectCtx }[] = [];
   const consider = (trigger: Trigger, source: TriggerSource): void => {
@@ -110,6 +110,28 @@ export function fireHook(es: EncSim, event: HookEvent, only?: (source: TriggerSo
     const { trigger, source, ctx } = firing[i]!;
     pushTrigger(es, trigger.effect, ctx, { when: trigger.when, by: source, on: trigger.on });
   }
+}
+
+/** The relics, Habit cards (either face) and enemies with a trigger on each hook, read once a content. */
+const triggerSources = new WeakMap<Content, ReadonlyMap<string, { readonly relics: ReadonlySet<string>; readonly cards: ReadonlySet<string>; readonly enemies: ReadonlySet<string> }>>();
+function triggerSourcesOf(c: Content): ReadonlyMap<string, { readonly relics: ReadonlySet<string>; readonly cards: ReadonlySet<string>; readonly enemies: ReadonlySet<string> }> {
+  let out = triggerSources.get(c);
+  if (out === undefined) {
+    const m = new Map<string, { relics: Set<string>; cards: Set<string>; enemies: Set<string> }>();
+    const at = (on: string) => m.get(on) ?? (m.set(on, { relics: new Set(), cards: new Set(), enemies: new Set() }), m.get(on)!);
+    for (const r of Object.values(c.relics)) for (const t of r.passives.triggers) at(t.on).relics.add(r.id as string);
+    for (const d of Object.values(c.cards)) if (d.type === "habit") for (const t of [...d.base.passives.triggers, ...d.upgraded.passives.triggers]) at(t.on).cards.add(d.id as string);
+    for (const e of Object.values(c.enemies)) for (const t of e.triggers) at(t.on).enemies.add(e.id as string);
+    triggerSources.set(c, (out = m));
+  }
+  return out;
+}
+
+/** Whether anything in play has a trigger on this hook (a search leaf fires hooks at every step, and most find none). */
+function mayFire(es: EncSim, on: HookEvent["on"]): boolean {
+  const can = triggerSourcesOf(es.game.content).get(on);
+  if (can === undefined) return false;
+  return es.run.relics.some((r) => can.relics.has(r)) || es.enc.piles.habits.some((uid) => can.cards.has(cardOf(es.run, uid).card)) || es.enc.enemies.some((e) => can.enemies.has(e.enemy));
 }
 
 /** The passives of a Habit in play, at its upgrade level. */
