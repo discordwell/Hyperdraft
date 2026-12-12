@@ -1,0 +1,27 @@
+# A1 r2 p0 verifier: notes
+
+- 2026-12-12: started. Lane: yard-trunk-lanes/gameplay. Scratch: yard-trunk-lanes/delve/scratch/A1/r2/p0/verifier. Read fix.md and fix notes.
+- Late notes read at start: 140 rows, LN1..LN162 (last LN162). A1-placed: LN28, LN36, LN38, LN40, LN46, LN53, LN55, LN112, LN120, LN122, LN162 (+LN34 lists A1).
+- Copy of the lane (head 3953ef0b3 + fix's uncommitted work) at scratch/copy via cp -cR (art run present in lane now). Lock wrapper scratch/tools/locked.ts.
+- protocol text.ts paySays: core prizePay omits "0 gold", so a relic-only prize (beast's Stores) returns s.says untouched: relic word not applied. Latent (no game has a relic word today). Old code applied it.
+- FINDING (probe scratch/copy/.../test/zz-probe-seam.test.tsx): the pictures the run plays come back after every lay/lift. slice.onStep sets scene:0 on every step; a lay/lift keeps DelveState.seam (relaid) and the inner state (core map.scenes not passed). Seam frame: 6 pictures gone through, one lay -> scene:1 over again, 6 pictures. Row-scene frame (row 4a, a fight): same with 1. Every act's row-3/row-4/row-5 scenes over a fight and acts 2-3 seams replay on each lay until the Work. map-run.test checks state.seam kept after a lay but never the store's over after a lay.
+- Baseline client suite in copy: 13 files, 372 pass + 1 expected fail (logs/client-base.log). Fast tests protocol+delve+beast+noir: 157/158 files green; noir card-close red only for want of noir's art run in the copy (as r1).
+- FINDING (probe copy2 zz-probe-trader): Trader removal row draws every deck card with tooltip "Take it out of your deck for 75 gold." incl. Hard's Rubble (leaves never; engine offers no removeCard for it): "Take it out ... for 75 gold. ... nothing removes it." Also the last attack card. And after a removal the heading still says "or pay to take one out of your deck" with no removal on offer.
+- Breaks b1 (44) running on copy/; gate running in lane.
+- Gate in lane (dirty head 3953ef0b3): 9/9 gates pass, same numbers as fix.md (board-ways 390, map-made 1500, every-fight-ends 1119, every-card-renders 9828, says-true 110024). Lane still 22 dirty files after.
+- Probe tools/rests.ts (sim expert): every travel to a rest lands in an encounter (Hard 0-39: 8 of 8; Regular 0-59: 13 of 13). The Rest page (route rest) is met in none; a rest's heal is said only by the bar. fix.md's left words it as "from a run page whose forge has a raise": it is the common case.
+- Probe tools/rewards.ts: rewardKind's day check changes nothing on 60 Regular runs (V02 equivalent). Leaving the trader can go straight on to a bench's prize page (4 of 60 runs): kind prize, right.
+- paySays probe (tools/paysays.ts): relic-only prize with relic word "trophy" -> "Stores, a relic" (with gold -> "a trophy"). Latent.
+- Typecheck in copy2: tsc client, client/test, protocol all clean. mechanic.contract in lane: pass (7).
+- Breaks b2 (protocol paySays, 6): 5 caught; P05 (takes not left to core's words) missed, equivalent for every game today.
+- fix.md's measure "course.tier fails from lake-iron +12 then +10" is stale: tuning magnitudePast 12 (r1 fixer), work.test promise 4 holds. Report error.
+- every-fight-ends reading (lab/fight-ends.json, cached 01:32 same content hash): 1119 fights, 0 long, 0 recorded runs (lane's playtests/runlogs holds only noir's; the owner's delve logs are untracked in another worktree).
+- Shrinks: only grid.tsx under half (0.42), named in fix.md.
+- b1 at V08; b3 (V28,V29,E08,G08,F02,S04,S05 control) on copy2.
+- Probe tools/pictured.ts (sim expert, Regular 0-59): 118 of 233 fights entered start under pictures (act 1 day 4 middle 51, day 7 boss 51, act 2 seam 9 ...): finding 1 touches about half the fights a run enters. Worst 3.
+- Breaks so far: V02, V06, V08, V09 missed but equivalent on this content (day check; opening has no ore; bench never right after a fight that healed or a harder fight). V11 missed (NextFight's heal mark for a rest on the way: no test). V28 missed (CONTINUE shows picture 0 every time: no test reads the 2nd picture). V29 missed (panel count says 1). E08 caught.
+- Late notes re-read: 140 rows, last LN162.
+- Breaks done: 57 rows (b1 44, b2 6, b3 7 incl. control S05). Caught 36. Missed 21: control S05; equivalent on this content V02, V06, V08, V09, P05; real misses V11, V19, V21, V28, V29, S01, S02, S03, S04, G01, G03, G06, G07, G08, A01.
+- No process of mine left. Lane still 22 dirty files.
+- Writing report.
+- Report written: results/A1/r2/p0/verifier.md. Late notes at last read: 140 rows, last LN162.

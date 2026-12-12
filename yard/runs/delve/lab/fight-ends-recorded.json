@@ -1,0 +1,71 @@
+[
+ {
+  "kind": "log",
+  "file": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/notes/T5-r1p1-player-first-timer-a/run-1003503/runlog.jsonl"
+ },
+ {
+  "kind": "log",
+  "file": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/notes/T5-r1p1-player-first-timer-a/run-1003510/runlog.jsonl"
+ },
+ {
+  "kind": "log",
+  "file": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/notes/T5-r1p1-player-first-timer-b/run1/runlog.jsonl"
+ },
+ {
+  "kind": "log",
+  "file": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/notes/T5-r1p1-player-first-timer-b/run2/runlog.jsonl"
+ },
+ {
+  "kind": "log",
+  "file": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/notes/T5-r1p1-player-model-b/run-1000017/runlog.jsonl"
+ },
+ {
+  "kind": "log",
+  "file": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/notes/T5-r1p1-player-model-b/run-1000038/runlog.jsonl"
+ },
+ {
+  "kind": "log",
+  "file": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/notes/T5-r1p1-player-model-c/run-1002103/runlog.jsonl"
+ },
+ {
+  "kind": "log",
+  "file": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/notes/T5-r2p0-looker-first-timer/first-1004217/runlog.jsonl"
+ },
+ {
+  "kind": "log",
+  "file": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/notes/T5-r2p0-looker-first-timer/run-1004203/runlog.jsonl"
+ },
+ {
+  "kind": "log",
+  "file": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/notes/T5-r3p0-looker-first-timer/run-1004903/runlog.jsonl"
+ },
+ {
+  "kind": "log",
+  "file": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/notes/T5-r4p0-looker-first-timer/run-1005323/runlog.jsonl"
+ },
+ {
+  "kind": "log",
+  "file": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/notes/T5-r6p1-player-model-b/run-1000101/runlog.jsonl"
+ },
+ {
+  "kind": "log",
+  "file": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/notes/T5-r6p1-player-model-b/run-1000108/runlog.jsonl"
+ },
+ {
+  "kind": "log",
+  "file": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T5/r1/p1/player-model-a/run-1000003/runlog.jsonl"
+ },
+ {
+  "kind": "log",
+  "file": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/T5/r1/p1/player-model-a/run-1000010/runlog.jsonl"
+ },
+ {
+  "kind": "walk",
+  "name": "the walk run-hard-1000773 (results/T5/r4/p0/looker-screen.md), by the expert",
+  "spec": {
+   "bot": "t2"
+  },
+  "seed": 1000773,
+  "difficulty": "hard"
+ }
+]
