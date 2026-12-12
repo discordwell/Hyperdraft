@@ -16,6 +16,7 @@ import { courseTuning } from "../mechanics/course/tuning.ts";
 import { courseText } from "../mechanics/course/words.ts";
 import { COURSE } from "../mechanics/types.ts";
 import { deckOf, edit, fightOf, fixture, flat, foeAt, inHand, raise, work } from "./helpers/course-fixture.ts";
+import { intoFirstFight } from "./helpers/first-fight.ts";
 
 /** The foes a step made lose their next move (core's `hesitate`: its intent turned to Hesitate), in order. */
 const hesitated = (events: readonly EventBlock[]): number[] => flat(events).flatMap((e) => (e.e === "intent" && e.hesitate === true ? [e.actor as number] : []));
@@ -42,6 +43,22 @@ function board(day: number, leads: readonly LeadId[], ore: Readonly<Record<numbe
 }
 const ACT1 = pack.content.acts[0]!;
 
+/**
+ * The pack's map board on act 1's third row, where every stop leads only to the middle fight, with this ore in the pack,
+ * on a hard run (the run's map, content/map.ts).
+ */
+function mapBoard(ore: Readonly<Record<number, number>> = {}): GameState {
+  const s = cloneState(intoFirstFight(pack, newRun(pack, { seed: seed(11), difficulty: "hard" })));
+  s.screen = { screen: "board" };
+  const map = s.run.map!;
+  const third = map.stops.find((x) => x.row === 2)!;
+  map.at = third.id;
+  map.taken.push(third.id);
+  s.run.day = 3;
+  s.run.mech = { ...s.run.mech, [COURSE]: { ore } };
+  return s;
+}
+
 describe("F1: a foe's hit words are shown with its intent", () => {
   it("F1: a reach hit, a battering hit and a hit that leaves rime say so where the intent is read", () => {
     // The caves (no night thing here): a Mender's Bar batters, a Stair Watch's Spear reaches. The meadow: the Thaw's
@@ -53,10 +70,11 @@ describe("F1: a foe's hit words are shown with its intent", () => {
 });
 
 describe("F2: the forge is open on every board day", () => {
-  it("F2: on a day a lead must be followed, the forge's raises are still offered (none of them ends the day)", () => {
-    const s = board(pack.content.economy.daysPerAct - 1, [ACT1.midpoint], { 2: 6 });
+  // On the run's map (A1): a stop with one way on still shows the board while the forge has a raise to offer.
+  it("F2: on a stop whose only way on is the middle fight, the forge's raises are still offered beside it (none of them travels)", () => {
+    const s = mapBoard({ 2: 6 });
     const keys = legalActions(pack, s).map((l) => l.key);
-    expect(keys.some((k) => k.startsWith("follow"))).toBe(true);
+    expect(keys.filter((k) => k.startsWith("travel:"))).toHaveLength(1);
     expect(keys.filter((k) => k.startsWith(`mech:${COURSE}:raise:`)).length).toBeGreaterThan(0);
   });
 });
@@ -109,7 +127,7 @@ describe("F5: the forge offers only raises that change a card", () => {
 
 describe("F6: the text game takes a turn of several cards in the words its action list uses", () => {
   it("F6: two one-card Works from the list, joined as one row, are one legal Work", () => {
-    const { state } = newSession(pack, "delve", 1000003, "hard");
+    const state = intoFirstFight(pack, newSession(pack, "delve", 1000003, "hard").state);
     const named = actionNames(observe(pack, state)).map((n) => n.name);
     const at = (block: number) => named.map((n) => new RegExp(`^Work: (.+) on ${block}$`).exec(n)?.[1]).filter((x): x is string => x !== undefined);
     const [a] = at(1);
@@ -121,7 +139,7 @@ describe("F6: the text game takes a turn of several cards in the words its actio
   });
 
   it("F6: a row the game refuses says why, in the module's words", () => {
-    const { state } = newSession(pack, "delve", 1000003, "hard");
+    const state = intoFirstFight(pack, newSession(pack, "delve", 1000003, "hard").state);
     const r = applyBatch(pack, state, ["endTurn:99999@0"], 1);
     expect(r.stop?.stop).toBe("rejected");
     expect(r.stop?.stop === "rejected" ? r.stop.reason : "").not.toMatch(/: illegal$/);
@@ -140,11 +158,11 @@ describe("F7: the seam's line lists no card for a covered face", () => {
 });
 
 describe("F8: the board speaks the game's own words", () => {
-  it("F8: a forced lead names this act's day, and no lead shows the first game's hints, red pencil or a relic the pack cannot give", () => {
-    const day = pack.content.economy.daysPerAct - 1;
-    const text = renderObservation(observe(pack, board(day, [ACT1.midpoint, ACT1.elites[0]!])));
-    expect(text).toMatch(/Today you can only follow/);
-    expect(text).not.toMatch(/day 1[01]\b/);
+  // On the run's map (A1): the stops are named by the map's words, and none shows the first game's leads or a relic.
+  it("F8: the map names each stop by the game's word, and shows no lead, hint, red pencil or relic the pack cannot give", () => {
+    const text = renderObservation(observe(pack, mapBoard()));
+    for (const word of ["Fight", "Rest", "Boss"]) expect(text).toContain(word);
+    expect(text).not.toMatch(/Leads:|Today you can only follow/);
     expect(text).not.toMatch(/Hints: boot|red pencil/);
     expect(Object.keys(pack.content.relics)).toEqual([]);
     expect(text).not.toMatch(/\ba relic\b/);
@@ -203,33 +221,12 @@ describe("the findings' other parts", () => {
     expect(offers.length).toBeGreaterThan(0);
     const named = actionNames(observe(pack, s)).map((n) => n.name);
     for (const line of offers) {
-      const m = /^ {2}(.+ \(\d+ \S+ ore\)): (Width \d+\. .+)$/.exec(line);
+      const m = /^ {2}(.+ \(\d+ \S+ ore\)): (.+ Width \d+\.)$/.exec(line);
       if (m === null) throw new Error(`a forge line without its name, price and next face: ${line}`);
       expect(named).toContain(m[1]);
       const typed = applyBatch(pack, s, [m[1]!], 1);
       expect(typed.stop).toBeNull();
     }
-  });
-
-  it("F3: Hard's elite must be followed the day before the midpoint must be, whatever the economy's firstEliteBy says", () => {
-    const late: Game = { ...pack, content: { ...pack.content, economy: { ...pack.content.economy, hard: { ...pack.content.economy.hard, firstEliteBy: 5 } } } };
-    const day = late.content.economy.daysPerAct - 1;
-    const s = board(day - 1, [ACT1.midpoint, ACT1.elites[0]!]);
-    const v = observe(late, s).screen;
-    if (v.view !== "board") throw new Error("not the board");
-    expect(v.mustFollow).toEqual({ lead: ACT1.elites[0], rule: 132 });
-  });
-
-  it("F3: no lead is said to be pushed off by tomorrow's new lead on a day before which none arrives", () => {
-    const last = pack.content.economy.daysPerAct;
-    // The day before the last board day: no lead arrives on the last board day (rule 114: days 3 to the last but two).
-    const s = board(last - 2, []);
-    const all = Object.values(pack.content.leads).filter((l) => l.id !== ACT1.midpoint && !ACT1.elites.includes(l.id)).slice(0, pack.content.economy.leadCap);
-    s.run.leads = all.map((l) => ({ lead: l.id, lastDay: last - 1, soured: false }));
-    const v = observe(pack, s).screen;
-    if (v.view !== "board") throw new Error("not the board");
-    expect(v.leads.length).toBe(pack.content.economy.leadCap);
-    expect(v.leads.filter((l) => l.pushedOutNext)).toEqual([]);
   });
 
   it("F8: a game that gives no days off names none on the board", () => {
@@ -246,7 +243,7 @@ describe("the findings' other parts", () => {
   });
 
   it("F6: a turn typed with its cards out of block order is the same Work, and a typed card not in hand is refused in the course's words", () => {
-    const { state } = newSession(pack, "delve", 1000003, "hard");
+    const state = intoFirstFight(pack, newSession(pack, "delve", 1000003, "hard").state);
     const named = actionNames(observe(pack, state)).map((n) => n.name);
     const at = (block: number) => named.map((n) => new RegExp(`^Work: (.+) on ${block}$`).exec(n)?.[1]).filter((x): x is string => x !== undefined);
     const [a] = at(1);

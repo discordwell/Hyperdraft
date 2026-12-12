@@ -403,7 +403,6 @@ describe("one fight of the pack, played and recorded", () => {
 });
 
 describe("fork dig-price: the ore's price as a player's policy, and the forge between fights", () => {
-  const course = pack.rules.mechanics.defining;
   const fell = (): GameState => encounterState(pack, { caseId: fightsOf(pack, "fell")[0]!.id, difficulty: "regular", soured: false, deck: STARTER.map((k) => ({ card: kindId(k), upgraded: true, tier: 1 })), relics: [], flags: [], hp: 70 }, 3);
   const dug = (s: GameState): GameState => {
     const c = cloneState(s);
@@ -413,24 +412,28 @@ describe("fork dig-price: the ore's price as a player's policy, and the forge be
     st.seam = { ...st.seam, ore: st.seam.ore - 2 };
     return c;
   };
+  /** The course's value at a search's leaf, its carry priced at the game's `runWorth` as core's leaf prices it. */
   const valueAt = (game: Game, s: GameState): number => {
     const es = encSim({ game, state: s, log: createLog(false) });
-    return game.rules.mechanics.defining.value!(es, es.enc.mech!["course"]!);
+    return game.rules.mechanics.defining.value!(es, es.enc.mech!["course"]!, game.content.tuning.runWorth ?? 1);
   };
 
   it("a policy prices the ore dug at its share of the course's own price, and changes nothing else of the game", () => {
     const s = fell();
-    const ore = valueAt(pack, dug(s)) - valueAt(pack, s);
+    const ore = valueAt(oreAt(pack, 1), dug(s)) - valueAt(oreAt(pack, 1), s);
     expect(ore).toBeGreaterThan(0);
     for (const share of [0, 0.5, 2]) {
       const g = oreAt(pack, share);
       expect(valueAt(g, dug(s)) - valueAt(g, s)).toBeCloseTo(share * ore, 9);
-      expect(g.content).toBe(pack.content);
-      const { value: _a, ...rest } = g.rules.mechanics.defining;
-      const { value: _b, ...base } = course;
+      expect(g.rules).toBe(pack.rules);
+      const { tuning: _a, ...rest } = g.content;
+      const { tuning: _b, ...base } = pack.content;
       expect(rest).toEqual(base);
+      expect({ ...g.content.tuning, runWorth: undefined }).toEqual({ ...pack.content.tuning, runWorth: undefined });
     }
-    expect(oreAt(pack, 1)).toBe(pack);
+    // LN112: the pack prices ore as the strong player does, so every player of the harness plays at that price.
+    expect(pack.content.tuning.runWorth).toBe(STRONG_ORE);
+    expect(oreAt(pack, STRONG_ORE)).toBe(pack);
   });
 
   // Regression (T4 r2 verifier, break F6): the sim's run policy takes the forge's first offer, the card that does the most with a tier.

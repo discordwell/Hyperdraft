@@ -5,8 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, Game, GameState } from "../../../packages/core/src/index.ts";
-import { cloneState, createLog, legalActions, newRun, observe, seed, withNamedTuning } from "../../../packages/core/src/index.ts";
-import { caseIsPlayable, newLeadArrives, openingLeads } from "../../../packages/core/src/run/leads.ts";
+import { initialRun, makeMap, observe, seed, withNamedTuning } from "../../../packages/core/src/index.ts";
 import { narrate, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { game as pack } from "../content/index.ts";
@@ -148,45 +147,22 @@ describe("F5: the tiers line holds for the cards in the hand", () => {
 
 // Players model-a (run 1 [87], [95]), model-c ([77] to [81]), model-d (lines 77, 83) and first-timer-a (R1[72],
 // R1[79]): Act 3's board listed "His Folk", the act's cold open, already won, with an end day and a reward and no way to
-// follow it. The Old Country holds two pool fights, so its street lead is drawn on day 2 or 3, and it points at the cold
-// open (content/acts.ts), which a closed case cannot replay (core leads.ts caseIsPlayable, rule 122).
-describe("F6: every lead the board lists can be followed", () => {
-  /** The board of `act` on day 2 with its cold open won, as a sim; then day 3 after the first lead was followed. */
-  function days(act: 1 | 2 | 3, n: number, difficulty: "regular" | "hard"): { readonly day2: GameState; readonly day3: GameState } {
-    const s = cloneState(newRun(pack, { seed: seed(n), difficulty }));
-    s.screen = { screen: "board" };
-    s.run.act = act;
-    s.run.day = 2;
-    s.run.closed = [pack.content.acts[act - 1]!.coldOpens[0]];
-    s.run.offered = [];
-    s.run.leads = [];
-    const sim = { game: pack, state: s, log: createLog(false) };
-    openingLeads(sim as never);
-    const day2 = cloneState(s);
-    const first = pack.content.leads[s.run.leads[0]!.lead]!;
-    if (first.target.kind === "case") s.run.closed.push(first.target.case);
-    s.run.leads = s.run.leads.slice(1);
-    s.run.day = 3;
-    newLeadArrives(sim as never);
-    return { day2, day3: s };
-  }
-  const unplayable = (s: GameState): string[] =>
-    s.run.leads.flatMap((l) => {
-      const def = pack.content.leads[l.lead]!;
-      return def.target.kind === "case" && !caseIsPlayable(pack, s.run, def.target.case) ? [def.title] : [];
-    });
-
-  it("F6: on days 2 and 3 of every act, each listed lead's fight can still be played, and day 2 offers a follow for each", () => {
+// follow it. The run now travels its map (A1, content/map.ts): the cold open stands alone on the act's first row and in
+// no other kind's pool, so no later stop deals it again, and every fight stop holds a case.
+describe("F6: every stop the map lists can be gone to, and none offers the act's cold open again", () => {
+  it("F6: on 20 seeds of each act, every fight stop past the first row holds a case of the act that is not its cold open", () => {
     const bad: string[] = [];
-    for (const difficulty of ["regular", "hard"] as const)
-      for (const act of [1, 2, 3] as const)
-        for (let n = 0; n < 20; n++) {
-          const { day2, day3 } = days(act, n, difficulty);
-          const follows = legalActions(pack, day2).filter((l) => l.key.startsWith("follow")).length;
-          for (const title of unplayable(day2)) bad.push(`${difficulty} act ${act} seed ${n} day 2: ${title}`);
-          for (const title of unplayable(day3)) bad.push(`${difficulty} act ${act} seed ${n} day 3: ${title}`);
-          if (follows !== day2.run.leads.length) bad.push(`${difficulty} act ${act} seed ${n} day 2: ${day2.run.leads.length} leads, ${follows} follows`);
+    for (let n = 0; n < 20; n++) {
+      const run = initialRun(pack, { seed: seed(n), difficulty: "regular" });
+      for (const act of [1, 2, 3] as const) {
+        const open = pack.content.acts[act - 1]!.coldOpens[0];
+        for (const stop of makeMap(pack, { ...run, act }, act).stops) {
+          if (stop.row === 0 || pack.content.map!.kinds[stop.kind]?.does.does !== "fight") continue;
+          const c = stop.case;
+          if (c === null || pack.content.cases[c]?.act !== act || c === open) bad.push(`seed ${n} act ${act} ${stop.id}: ${c}`);
         }
+      }
+    }
     expect(bad).toEqual([]);
   });
 });

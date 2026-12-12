@@ -1,21 +1,19 @@
-// The probe pack's three acts, The Long Meadow, The King's Stair and The Old Country (keys `fell`, `salt`, `hall`), on
-// the chassis's board: the stand-in for the story's run layer (your own tunnels down, the house, a loaf from Tansy),
-// which is not built (T4 architect, open 2). An act's title is its place's name (fights.ts `PLACE_NAMES`). Each act
-// opens on its place's first fight and ends on its boss; between them the board offers the rest as leads, one followed
-// a day. Its midpoint and its elite are the board's own two kinds of lead. Its street lead points at the cold open: it
-// cannot be followed once that fight has closed, and a board day with no lead left to follow walks the beat and plays
-// the cold open again (rule 111). There is no day off: the forge is the one raise (X4b's hub), and rest waits on bread.
+// The pack's three acts, The Long Meadow, The King's Stair and The Old Country (keys `fell`, `salt`, `hall`). An act's
+// title is its place's name (fights.ts `PLACE_NAMES`). The run travels each act on its map (map.ts, A1): the act's
+// cold open first, its middle fight on the middle row, its boss at the bottom, and its seams' cutscenes between acts.
+//
+// The chassis still asks every act for the lead board's parts (a cold open, a midpoint, an elite, a pool, a street),
+// so each act states them; on a map run nothing reads its leads.
 
 import type { ActDef, CaseId, LeadDef, LeadId, LeadKind } from "../../../packages/core/src/index.ts";
 import { leadId } from "../../../packages/core/src/index.ts";
 import type { Place } from "../mechanics/types.ts";
 import type { Fight } from "./fights.ts";
-import { PLACE_NAMES, fightId, fightsOf } from "./fights.ts";
+import { MIDPOINT, PLACE_NAMES, fightId, fightsOf } from "./fights.ts";
 import type { FoeKey } from "./foes.ts";
 import { ENEMIES, foeId } from "./foes.ts";
+import { cutscene } from "./told.ts";
 
-/** Each place's midpoint, by the fight's number. */
-const MIDPOINT: Readonly<Record<Place, number>> = { fell: 4, salt: 11, hall: 16 };
 
 const ACT = { fell: 1, salt: 2, hall: 3 } as const;
 
@@ -40,6 +38,18 @@ const leadOf = (f: Fight, kind: LeadKind, id: LeadId = leadId(`delve_lead_${f.n}
   id, act: ACT[f.place], kind, title: f.name, text: holds(f), lifespan: LIFESPAN, cold: { cold: "vanish" }, target: { kind: "case", case: fightId(f.n) }, reads: [],
 });
 
+/**
+ * The seams' cutscenes and the ending, from the story (story 8; ask T7-act-seam; LN40, LN47: each act's end gets a
+ * picture): an act's closing plays after its boss's rewards, the next act's opening after its card, and the last act's
+ * ending once the King falls. Each is one picture (`scene/<key>`) with its lines under it, two at a time; a line of the
+ * ending the kit decides shows only while the kit holds its piece.
+ */
+const SEAMS: Readonly<Record<Place, Pick<ActDef, "closing" | "opening" | "ending">>> = {
+  fell: { closing: cutscene("a1.close") },
+  salt: { opening: cutscene("a2.open"), closing: cutscene("a2.close") },
+  hall: { opening: cutscene("a3.open"), ending: cutscene("a3.end") },
+};
+
 function actOf(place: Place): { readonly act: ActDef; readonly leads: readonly LeadDef[] } {
   const fights = fightsOf(place);
   const open = fights[0]!;
@@ -60,6 +70,7 @@ function actOf(place: Place): { readonly act: ActDef; readonly leads: readonly L
     elites: [eliteLead.id],
     pool: poolLeads.map((l) => l.id),
     street: [street.id],
+    ...SEAMS[place],
   };
   return { act, leads: [street, midLead, eliteLead, ...poolLeads] };
 }

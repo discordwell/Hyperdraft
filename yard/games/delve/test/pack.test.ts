@@ -354,7 +354,27 @@ describe("the roads' seeds and the growing spikes' offer (T4 round 4; T3 rounds 
     expect(foundTier(game)).toBe(game.content.tuning.starterTier);
   });
 
-  it.todo("promise 31: the choice itself, after the first fight won: Keld offers the three seeds, Wren takes one, and its card is in the deck at the next fight (waits on A1's run layer)");
+  // LN122 (2026-12-12, the maintainer): "The run opens on the first morning as the chassis's own first choice:
+  // content.firstChoice at start names content/seeds.ts's three cards".
+  it("promise 31: the run opens on the first morning: Keld offers the three seeds, Wren takes one, and its card is in the deck at the first fight", () => {
+    for (const sd of SEEDS)
+      for (const difficulty of ["regular", "hard"] as const) {
+        const s = newRun(game, { seed: seed(31), difficulty });
+        if (s.screen.screen !== "reward" || s.screen.opening !== true) throw new Error("the run did not open on the first morning");
+        const head = s.screen.queue[0]!;
+        expect(head.choice === "card" ? head.options.map((o) => o.card) : []).toEqual(SEEDS.flatMap((x) => x.cards).map(kindId));
+        const card = kindId(sd.cards[0]!);
+        const l = legalAction(game, s, `takeCard:${card}`);
+        if (l === null) throw new Error(`${card} cannot be taken`);
+        const r = step(game, s, l.action);
+        if (!r.ok) throw new Error(`${card} was not taken`);
+        if (r.state.screen.screen !== "encounter") throw new Error(`the run did not go on to its first fight (${r.state.screen.screen})`);
+        const enc = r.state.screen.enc;
+        const pile = [...enc.piles.hand.map((h) => h.uid), ...enc.piles.window, ...enc.piles.unseen, ...enc.piles.discard];
+        const held = pile.filter((uid) => r.state.run.deck[uid]!.card === card).map((uid) => r.state.run.deck[uid]!.tier);
+        expect([sd.road, difficulty, held]).toEqual([sd.road, difficulty, [foundTier(game)]]);
+      }
+  });
 
   it(`promise 33: over ${OFFER_ROLLS} reward rolls on each difficulty, Light the Room and Struck Lode are each offered (LN92 (1), LN78, LN80)`, () => {
     for (const [d, k, n] of spikesOffered(game)) expect([d, k, n > 0]).toEqual([d, k, true]);
