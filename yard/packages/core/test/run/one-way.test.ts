@@ -19,7 +19,16 @@ function withMidpoint(g: Game): Game {
   return { ...g, content: { ...c, cases: { ...c.cases, [mid.id]: mid }, leads } };
 }
 
-const scaffold = withMidpoint(stub);
+/**
+ * The scaffold's pack as it stood when this was written: no plain lead in its pool and the rule unstated (the pack has
+ * stated it, with two pool leads, since the HU check, so a new game passes content.board-ways), so its boards force days.
+ */
+function bare(g: Game): Game {
+  const { oneWay: _, ...c } = g.content;
+  return { ...g, content: { ...c, acts: c.acts.map((a) => ({ ...a, pool: [] })) } as unknown as Game["content"] };
+}
+
+const scaffold = withMidpoint(bare(stub));
 const on: Game = { ...scaffold, content: { ...scaffold.content, oneWay: "on" } };
 
 type Seen = { readonly before: GameState; readonly action: Action; readonly after: GameState; readonly events: readonly GameEvent[] };
