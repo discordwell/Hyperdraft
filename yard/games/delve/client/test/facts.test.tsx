@@ -18,6 +18,7 @@ import { INTRO } from "../intro.ts";
 import type { DelveObs, DelveState, Msg } from "../shape.tsx";
 import { COMPOSED, COUNTS, FRAME, HERO, VALUE, composeTag, foeFigure } from "../shape.tsx";
 import { runCounts } from "../stats.tsx";
+import { hintNow } from "../hints.tsx";
 
 const variants = [null, ...engine.variants.filter((v) => !v.isDefault).map((v) => v.name)];
 const scripts = new Map(variants.map((v) => [v, script(v)]));
@@ -287,30 +288,26 @@ describe("the screen list's frames", () => {
     }
   });
 
-  it("press on the page what the hints' frames name, each legal in turn, and leave the first fight going with nothing dug", () => {
-    expect(presses(FRAME.hintFight)).toHaveLength(1);
-    expect(presses(FRAME.hintDig)).toHaveLength(2);
-    for (const id of [FRAME.hintFight, FRAME.hintDig]) {
-      expect(stateOf(id), id).toEqual(stateOf("fight"));
-      let s = stateOf(id);
-      for (const key of presses(id)) {
-        const r = engine.step(s, key as never);
-        if (!r.ok) throw new Error(`${id}: ${key} refused: ${r.reason}`);
-        s = r.state;
-      }
-      const o = engine.observe(s);
-      expect(o.inner.screen.view, id).toBe("encounter");
-      expect(o.turn?.course.dug, id).toBe(0);
-    }
-    // The dig's frame: the seam holds ore and a card of the hand digs the face laid alone (the course's `reach`).
-    let s = stateOf(FRAME.hintDig);
-    for (const key of presses(FRAME.hintDig)) {
-      const r = engine.step(s, key as never);
-      if (r.ok) s = r.state;
-    }
-    const course = engine.observe(s).turn!.course;
-    expect(course.seam.ore).toBeGreaterThan(0);
-    expect(course.reach.some((r) => (r.after ?? []).length === 0)).toBe(true);
+  // Regression (G2 integrator, 2026-12-12): the hints' frames pressed a lay and Work on the page from the first turn's
+  // save, so the gate's page.says-true read the dig page's claims (its new hand's lays) against a save that held none.
+  it("draw the hints' frames from saves of the pages they show, each hint read off its save", () => {
+    const modelOf = (id: string) => {
+      const o = obsOf(id);
+      return { obs: o, shown: o, view: engine.present(stateOf(id)), hintsDone: [] };
+    };
+    for (const id of [FRAME.hintFight, FRAME.hintDig]) expect(presses(id), id).toEqual([]);
+    // The first fight's first turn with the wall laid: the hint to press Work.
+    const fight = obsOf(FRAME.hintFight);
+    expect(stateOf(FRAME.hintFight).row).toHaveLength(1);
+    expect(fight.inner.screen.view === "encounter" ? fight.inner.screen.turn : null).toBe(1);
+    expect(hintNow(modelOf(FRAME.hintFight))?.id).toBe("work");
+    // The turn after that Work, nothing dug: the seam holds ore and a card of the hand digs the face laid alone.
+    const dig = obsOf(FRAME.hintDig);
+    expect(dig.inner.screen.view).toBe("encounter");
+    expect(dig.turn?.course.dug).toBe(0);
+    expect(dig.turn!.course.seam.ore).toBeGreaterThan(0);
+    expect(dig.turn!.course.reach.some((r) => (r.after ?? []).length === 0)).toBe(true);
+    expect(hintNow(modelOf(FRAME.hintDig))?.id).toBe("dig");
   });
 
   it("list the forge's raises with some short of ore, and raise a forged card to roots-metal in the last act", () => {
@@ -387,7 +384,8 @@ describe("the screen list's frames", () => {
       return out;
     };
     expect(sent(FRAME.fightPeek)).toEqual([{ kind: "local", msg: { t: "peek", card: Number(tag(FRAME.fightPeek, PEEK_TAG)) } satisfies Msg }]);
-    expect(sent(FRAME.hintDig)).toEqual(presses(FRAME.hintDig).map((key) => ({ kind: "act", key })));
+    expect(presses("reward-raised")).toHaveLength(1);
+    expect(sent("reward-raised")).toEqual(presses("reward-raised").map((key) => ({ kind: "act", key })));
     const credits = sent(FRAME.credits);
     expect(credits.at(-1)).toEqual({ kind: "local", msg: { t: "credits" } satisfies Msg });
     expect(credits.filter((x) => (x as { msg?: Msg }).msg?.t === "scene")).toHaveLength(Number(tag(FRAME.credits, SCENE_TAG)));

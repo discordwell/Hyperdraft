@@ -470,16 +470,18 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     // peek leaving the laid card where it is (L143).
     const laid = lay(s, "Drystone Wall", 0);
     push(FRAME.fightPeek, laid, [`${PEEK_TAG}:${cardNamed(laid, "Pick")}`]);
-    // G2: the first-time hints as a player meets them on the page, its own presses making the hints done (hints.tsx
-    // `hintsAfter`): the first fight with a card laid, the hint to lay done and the one to press Work standing; and the
-    // turn after that Work, with nothing dug yet, where the one to dig the face stands.
-    const wall = KEY.lay(cardNamed(s, "Drystone Wall"), 0);
-    push(FRAME.hintFight, s, [`${PRESS_TAG}:${wall}`]);
-    const worked = press(press(s, wall), KEY.work);
+    // G2: the first-time hints as a player meets them: the first fight with a card laid, where the one to press Work
+    // stands; and the turn after that Work, with nothing dug yet, where the one to dig the face stands. Each frame's save
+    // is the page drawn (hints.tsx `hintNow` reads the hints to lay and to press Work from the row and the turn). Pressed
+    // on the page from the first turn's save, the dig's page drew the new hand's lays, which its save did not hold, and
+    // page.says-true read 16 claims as no legal action (the G2 gate; G2 integrator, 2026-12-12).
+    const walled = press(s, KEY.lay(cardNamed(s, "Drystone Wall"), 0));
+    push(FRAME.hintFight, walled);
+    const worked = press(walled, KEY.work);
     const c = courseOf(worked);
     if (!inFight(worked) || c === null || c.dug !== 0) throw new Missed("the first Work with a wall alone ended the fight or dug");
     if (c.seam.ore <= 0 || !c.reach.some((r) => (r.after ?? []).length === 0)) throw new Missed("after the first Work no card in the hand digs the face alone");
-    push(FRAME.hintDig, s, [`${PRESS_TAG}:${wall}`, `${PRESS_TAG}:${KEY.work}`]);
+    push(FRAME.hintDig, worked);
   });
   // Hard: the first hand that holds Hard's Rubble, where the player first meets it.
   moment("the opening on Hard", () => {
@@ -963,8 +965,7 @@ export const frames: FrameSource<Shape> = {
     if (rested !== undefined) send({ kind: "local", msg: { t: "rested", heal: Number(rested.slice(RESTED_TAG.length + 1)) } });
     const scene = tags.find((t) => t.startsWith(`${SCENE_TAG}:`));
     for (let k = Number(scene?.slice(SCENE_TAG.length + 1) ?? 0); k > 0; k--) send({ kind: "local", msg: { t: "scene" } });
-    // Each `press:<key>` takes a legal action on the page, in the tags' order, as a press on its control does (G2: the
-    // hints' frames lay a card and press Work on the page, so the hints done are the page's own, as a player's are).
+    // Each `press:<key>` takes a legal action on the page, in the tags' order, as a press on its control does.
     for (const t of tags) if (t.startsWith(`${PRESS_TAG}:`)) send({ kind: "act", key: t.slice(PRESS_TAG.length + 1) as ActionKey });
     // G2: `credits` goes on from a won run's summary to its credits; `peek:<uid>` opens that card's peek, after every
     // press, since a step closes it.

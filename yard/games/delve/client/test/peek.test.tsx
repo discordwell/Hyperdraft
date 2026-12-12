@@ -143,6 +143,19 @@ describe("a peek", () => {
     expect(tile.slice(0, tile.indexOf('data-region="peek"'))).toContain("width:150px;height:60px");
   });
 
+  // LN121 (G2 integrator, 2026-12-12): the skin's card.frame is the game's, so a card whose wrapper sets no metal drew
+  // its frame in the keyline's ink. Every card a page wraps wears its tier's metal; a laid card keeps its block's.
+  it("draws the card it holds in its tier's metal, and a card laid in its block in the block's", () => {
+    const store = storeOf({ inner: REGULAR, row: [] });
+    for (const t of [0, 1, 2]) {
+      const c = { ...card, tier: t };
+      const page = drawn(store, c, uid, o);
+      expect(page.slice(0, page.indexOf(`data-the-card="${uid}"`)), `tier ${t}`).toContain(`--card-frame:var(--game-metal-${TIER_NAMES[t]})`);
+      const laid = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Peekable, { card: c, uid, o, w: 120, h: 168, frame: false, children: createElement("div") })));
+      expect(laid, `tier ${t} laid`).not.toContain("--card-frame");
+    }
+  });
+
   it("draws only for the card it was opened on, and none for a card with no next tier", () => {
     const store = storeOf({ inner: REGULAR, row: [] });
     const other = o.run.deck[1]!;
