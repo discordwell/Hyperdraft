@@ -37,14 +37,14 @@ import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { game } from "../content/index.ts";
 import { behindCount } from "./behind.ts";
 import { look } from "./art.tsx";
-import type { Dress } from "./dress.tsx";
+import type { Dress, Said } from "./dress.tsx";
 import { DISC, DRESS } from "./dress.tsx";
-import { CHALK, Count, DANGER, Dares, NamedUnder, DoorSwitch, DrawnBox, Ghost, HitsAfter, PenPlate, PlayDisc, forecastLine } from "./pen.tsx";
+import { CHALK, Count, DANGER, DareNoWin, Dares, NamedUnder, DoorSwitch, DrawnBox, Ghost, HitsAfter, PenPlate, PlayDisc, forecastLine } from "./pen.tsx";
 import type { BeastObs, DoorPlan, GlyphName, Keys, Model, PenShown, PenTurn, PlayPreview, Shape, ThingLine } from "./shape.tsx";
 import { CONTROL, DROP, HERO, VALUE, ZONE, thingFigure } from "./shape.tsx";
 import type { AtPress, HandCard, Layout, Placed, ThingShown } from "./table.tsx";
 import { Loud } from "./skin.tsx";
-import { SLOT, atPress, cagedOf, encounterOf, faceOf, framedOf, heroPlate, layoutOfModel, pageObs, penOf, planNow, presentedHand, pressSays, sizeOf, stageDress, standing, thingShown } from "./table.tsx";
+import { SLOT, atPress, betOf, cagedOf, cardNumbers, encounterOf, faceOf, loudBesideTitle, framedOf, heroPlate, layoutOfModel, pageObs, penOf, planNow, presentedHand, pressSays, sizeOf, stageDress, standing, thingShown } from "./table.tsx";
 
 export { framedOf };
 
@@ -85,12 +85,19 @@ export function previewKey(legal: readonly Legal<Shape>[], card: number | null, 
   return plays.find((p) => p.target === overThing)?.key ?? null;
 }
 
+/**
+ * The names the piles take under NAMES: a word each, so the name under a glyph is no wider than the piles' column and its
+ * count stands beside it, clear of the hand. Regression (the looker-screen, T7 r3, 2026-12-12): with NAMES on, "CARDS
+ * PLAYED THIS TURN" ran under the first hand card at 1024 and 1280, its count under the card.
+ */
+export const PILE_NAMES = { draw: "Draw", discard: "Discard", played: "Played" } as const satisfies Readonly<Record<"draw" | "discard" | "played", string>>;
+
 /** A glyph and its number; a number not known yet (null: the fight's first turn has not begun) is left blank, never 0. */
-function Pile(props: { readonly glyph: GlyphName; readonly n: number | null; readonly title: string; readonly line: string; readonly field: string; readonly zone: string; readonly control?: string }) {
+function Pile(props: { readonly glyph: "draw" | "discard"; readonly n: number | null; readonly title: string; readonly line: string; readonly field: string; readonly zone: string; readonly control?: string }) {
   const tip = useTip({ title: props.title, line: props.line });
   return (
     <span {...tip} data-zone={props.zone} role="img" aria-label={props.n === null ? props.title : `${props.title} ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)" }}>
-      <NamedUnder glyph={props.glyph}>
+      <NamedUnder glyph={props.glyph} name={PILE_NAMES[props.glyph]}>
         <Glyph name={props.glyph} size={26} />
       </NamedUnder>
       {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={props.field}>{props.n}</span>}
@@ -119,7 +126,7 @@ function PlayedSpot(props: { readonly n: number | null }) {
   const tip = useTip({ title: "Cards played this turn", line: "A card you play stays out until the turn ends, then goes to the discard pile. No card is played twice in a turn." });
   return (
     <span {...tip} data-zone={ZONE.played} role="img" aria-label={props.n === null ? "Cards played this turn" : `Cards played this turn: ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, opacity: 0.85, fontSize: "var(--fs-lg)" }}>
-      <NamedUnder glyph="played">
+      <NamedUnder glyph="played" name={PILE_NAMES.played}>
         <Glyph name="played" size={24} />
       </NamedUnder>
       {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={VALUE.played}>{props.n}</span>}
@@ -138,7 +145,9 @@ export const discTurn = (m: Pick<Model, "obs" | "shown">): PenTurn | null => (m.
 export function pressLine(t: PenTurn | null, pen: PenShown | null, nameOf: (uid: number) => string, onBoard: ReadonlyMap<string, number> = new Map()): string {
   const p = planNow(t);
   const pv = t?.pen ?? pen;
-  return p === null || pv === null ? "Ends your turn. Then the things move." : forecastLine(p, pv, nameOf, onBoard);
+  // The Stunt Mat takes the first forfeit to land this fight: a dare lost now lands first when none is booked before it.
+  const mat = t?.dare.mat === true && t.dare.due.length === 0;
+  return p === null || pv === null ? "Ends your turn. Then the things move." : forecastLine(p, pv, nameOf, onBoard, mat);
 }
 
 /**
@@ -187,11 +196,13 @@ export function Peek(props: { readonly card: HandCard; readonly slot: { readonly
 const CLASS_WORD: Readonly<Record<ThingLine["cls"], string>> = { safe: "Safe", euclid: "Euclid", keter: "Keter" };
 
 /** What a thing's class mark says behind its hover: how hard it is to hold, and what it would push with and why. */
-export function classLine(x: ThingLine): string {
+export function classLine(x: ThingLine, louder = 0): string {
   // "In the pen it would push the bars with 6: its strain of 6. Held, it rattles 1 bar off" read cold as nobody's words
   // (the fixer, 2026-12-11): what it pushes with, and why when there is more to it than its kind.
   const where = x.inside ? "In the pen, it pushes on the bars with" : x.runs === null ? "Once it's in the pen, it will push on the bars with" : "It runs into the pen when you end the turn, and pushes on the bars with";
-  const more = [...(x.panic > 0 ? [`${x.panic} more for being frightened past its nerve`] : []), ...(x.took > 0 ? [`less the ${x.took} the pot paid it`] : [])];
+  // Indoor Voice's Fright as the turn ends lands before the run (press.ts): what it adds past the nerve is in the push.
+  const voice = !x.inside && louder > 0 ? x.push - (x.strain + x.panic - x.took) : 0;
+  const more = [...(x.panic > 0 ? [`${x.panic} more for being frightened past its nerve`] : []), ...(voice > 0 ? [`${voice} more from Indoor Voice as you end the turn`] : []), ...(x.took > 0 ? [`less the ${x.took} the pot paid it`] : [])];
   const why = more.length === 0 ? "" : ` That's ${x.strain} for its kind, ${more.join(", and ")}.`;
   return `${where} ${x.push}.${why} While you hold the door, it knocks ${x.rattle} ${x.rattle === 1 ? "bar" : "bars"} off each turn.`;
 }
@@ -228,23 +239,76 @@ export function RestedNote(props: { readonly heal: number | null; readonly style
 }
 
 /**
+ * The forfeits owed from the last fight that landed as this one began (the run's `owed`, kept until the fight closes),
+ * on the fight's first turn, on a chip of paper by his plate: what each took, or that the Stunt Mat took the first.
+ * Regression (the first-timer, T7 r3, 2026-12-12): a forfeit of 7 owed from a dare lost as a room cleared landed at the
+ * next fight's first turn, 55 health became 48, and nothing on the screen said why.
+ */
+export function forfeitLanded(o: Pick<BeastObs, "owed"> & { readonly turn?: { readonly dare: { readonly mat: boolean | null } } | null }, turn: number): { readonly n: number; readonly line: string } | null {
+  const owed = o.owed ?? [];
+  if (turn !== 1 || owed.length === 0) return null;
+  const matTook = o.turn?.dare.mat === false;
+  const took = matTook ? owed.slice(1) : owed;
+  const n = took.reduce((a, b) => a + b, 0);
+  const what = owed.length === 1 ? "The forfeit of the dare you lost last fight" : "The forfeits of the dares you lost last fight";
+  if (matTook) return { n, line: n === 0 ? `${what} landed as this fight began, and the Stunt Mat took it.` : `${what} landed as this fight began. The Stunt Mat took the first, and the rest cost ${n} health.` };
+  return { n, line: `${what} landed as this fight began: ${n} health.` };
+}
+
+function ForfeitNote(props: { readonly landed: { readonly n: number; readonly line: string } | null; readonly style?: CSSProperties }) {
+  const tip = useTip({ title: "Forfeit paid", line: props.landed?.line ?? "" });
+  if (props.landed === null) return null;
+  return (
+    <span {...tip} data-forfeit-landed={String(props.landed.n)} role="img" aria-label={props.landed.line} className="display" style={{ ...RESTED_CHIP, gap: 6, fontSize: "var(--fs-lg)", ...props.style }}>
+      <Glyph name="forfeit" size={22} />
+      <span>−{props.landed.n}</span>
+    </span>
+  );
+}
+
+/**
  * A hand card narrower than a card's size (a hand of six or seven at 1024 by 768): its name across the whole top of the
  * face, its picture and glyph, and its Loud number in the room its rules leave (its rules are on the peek). Regression
  * (the three lookers, T7 r2, 2026-12-11): the Loud chip took 43 of the 98 px title bar, so "Surprise!" read "SURPRI /
  * SE!", "Hello, Everybody!" read "HELLO, EVERYB / ODY!" and "Room for One More" lost its last word.
  */
-export function NarrowCard(props: { readonly face: CardFace; readonly w: number; readonly h: number; readonly playable: boolean; readonly selected: boolean; readonly onPointerDown: ((e: PointerEvent<HTMLDivElement>) => void) | undefined }) {
+export function NarrowCard(props: { readonly face: CardFace; readonly numbers: readonly { readonly glyph: GlyphName; readonly n: number }[]; readonly w: number; readonly h: number; readonly playable: boolean; readonly selected: boolean; readonly onPointerDown: ((e: PointerEvent<HTMLDivElement>) => void) | undefined }) {
   const f = props.face;
   return (
     <span data-narrow-card="" style={{ position: "relative", display: "block", width: props.w, height: props.h }}>
       <Card face={{ ...f, text: "", cost: null }} w={props.w} h={props.h} zone={ZONE.hand} playable={props.playable} kindWord={false} tips selected={props.selected} onPointerDown={props.onPointerDown} />
-      {f.cost !== null && (
-        <span data-narrow-loud="" style={{ position: "absolute", left: 0, right: 0, bottom: Math.round(props.h * 0.12), display: "flex", justifyContent: "center", pointerEvents: "none" }}>
-          <span style={{ pointerEvents: "auto" }}>
-            <Loud face={f} />
-          </span>
+      {(f.cost !== null || props.numbers.length > 0) && (
+        <span data-narrow-loud="" style={{ position: "absolute", left: 0, right: 0, bottom: Math.round(props.h * 0.1), display: "flex", justifyContent: "center", alignItems: "center", gap: 4, flexWrap: "wrap", pointerEvents: "none" }}>
+          {/* What it does, as its rules print it (table.tsx `cardNumbers`): the first-timer, T7 r3. */}
+          {props.numbers.map((x, i) => (
+            <span key={i} data-card-number={x.glyph} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, height: 24, padding: "0 5px 0 3px", borderRadius: 12, background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke-hair) solid var(--chip-frame)", fontSize: 17, lineHeight: 1 }}>
+              <Glyph name={x.glyph} size={16} />
+              {x.n}
+            </span>
+          ))}
+          {f.cost !== null && (
+            <span style={{ pointerEvents: "auto" }}>
+              <Loud face={f} />
+            </span>
+          )}
         </span>
       )}
+    </span>
+  );
+}
+
+/**
+ * A hand card at a card's size whose title does not stand beside its Loud chip (table.tsx `loudBesideTitle`): its rules
+ * kept, its Loud chip over the picture's top corner. Regression (the first-timer, T7 r3, 2026-12-12): "MEGAPH / ONE".
+ */
+export function LoudOffCard(props: { readonly face: CardFace; readonly w: number; readonly h: number; readonly playable: boolean; readonly selected: boolean; readonly spine: boolean | undefined; readonly onPointerDown: ((e: PointerEvent<HTMLDivElement>) => void) | undefined }) {
+  const f = props.face;
+  return (
+    <span data-loud-off="" style={{ position: "relative", display: "block", width: props.w, height: props.h }}>
+      <Card face={{ ...f, cost: null }} w={props.w} h={props.h} zone={ZONE.hand} playable={props.playable} kindWord={false} tips selected={props.selected} spine={props.spine} onPointerDown={props.onPointerDown} />
+      <span data-narrow-loud="" style={{ position: "absolute", right: 6, top: Math.round(props.h * 0.2), pointerEvents: "auto" }}>
+        <Loud face={f} />
+      </span>
     </span>
   );
 }
@@ -297,12 +361,30 @@ function NerveBar(props: { readonly t: ThingShown; readonly ghost: number | null
  * A thing's plate (2.8): Block, its Fright against its nerve and the bar; then its class mark with what it pushes with,
  * its statuses, a hider's chip and the press's tick. While a card aimed at it is held, the plate plays it (`actionKey`).
  */
-function ThingPlate(props: { readonly t: ThingShown; readonly rect: Rect; readonly actionKey: ActionKey | null; readonly preview: PlayPreview["things"][string] | null; readonly press: AtPress; readonly says: Says | null; readonly onOver: (over: boolean) => void }) {
+/**
+ * What a thing's plate says of its Fright: against its nerve, what is past it, and the Fright Indoor Voice lands on every
+ * loose thing as the turn ends (`louder`, the pen's view), before the run. Regression (the looker-screen, T7 r3,
+ * 2026-12-12): with Indoor Voice held, a moth at 7 of 8 wore the runs-in mark while its plate said "At 8 it runs into
+ * the pen", and a thing past its nerve pushed 1 more than its tip added up to.
+ */
+export function frightLine(t: Pick<ThingShown, "fright" | "nerve" | "panic" | "stand">, louder = 0): string {
+  // Fright never wears off: a thing past its nerve that a burst let out runs back in at every press. Regression (the
+  // first-timer, T7 r3, 2026-12-12): the Hall Monitor stood at 44 of 34 after a burst and ran in at every end of the
+  // turn, and nothing on the screen said its Fright stays or that it comes straight back.
+  const stays = t.stand === "loose" ? " Fright never wears off, so it runs back in every time you end the turn." : "";
+  const now = t.panic > 0 ? `Fright ${t.fright} out of ${t.nerve}: it's ${t.panic} past its nerve, and pushes that much harder in the pen.${stays}` : `Fright ${t.fright} out of ${t.nerve}. At ${t.nerve} it runs into the pen.`;
+  if (louder <= 0 || t.stand !== "loose") return now;
+  const then = t.fright + louder;
+  const runs = t.fright < t.nerve && then >= t.nerve ? `, to ${then}, so it runs into the pen` : "";
+  return `${now} As you end the turn, Indoor Voice frightens it ${louder} more${runs}.`;
+}
+
+function ThingPlate(props: { readonly t: ThingShown; readonly rect: Rect; readonly actionKey: ActionKey | null; readonly preview: PlayPreview["things"][string] | null; readonly press: AtPress; readonly says: Says | null; readonly louder: number; readonly onOver: (over: boolean) => void }) {
   const { t } = props;
   const x = t.line;
   const fig = t.figure;
   const arrived = useArrived(fig);
-  const tip = useTip({ title: t.name, line: x === null ? "" : t.panic > 0 ? `Fright ${t.fright} out of ${t.nerve}: it's ${t.panic} past its nerve, and pushes that much harder in the pen.` : `Fright ${t.fright} out of ${t.nerve}. At ${t.nerve} it runs into the pen.` }, { focusable: props.actionKey === null });
+  const tip = useTip({ title: t.name, line: x === null ? "" : frightLine(t, props.louder) }, { focusable: props.actionKey === null });
   const ghost = props.preview === null || props.preview.fright === t.fright ? null : props.preview.fright;
   const pushGhost = props.preview === null || x === null || props.preview.push === x.push ? null : props.preview.push;
   const tick = props.press !== null ? tickTip(props.press, x) : props.preview !== null && props.preview.runs !== null && x?.inside !== true ? tickTip(props.preview.runs === "prize" ? "lured" : "runs", x) : null;
@@ -327,7 +409,7 @@ function ThingPlate(props: { readonly t: ThingShown; readonly rect: Rect; readon
         {ghost !== null && <Ghost n={ghost} />}
       </span>
       <span style={{ display: "flex", alignItems: "center", gap: 4, minHeight: 27 }}>
-        {x !== null && !x.porter && <Count glyph={x.cls} n={x.push} field={VALUE.thingPush(fig)} ghost={pushGhost} tip={{ title: CLASS_WORD[x.cls], line: classLine(x) }} />}
+        {x !== null && !x.porter && <Count glyph={x.cls} n={x.push} field={VALUE.thingPush(fig)} ghost={pushGhost} tip={{ title: CLASS_WORD[x.cls], line: classLine(x, props.louder) }} />}
         <StatusRow figure={fig} statuses={t.statuses} u={0.85} />
         {x?.hidden === true && <Count glyph="hiding" n={null} tip={{ title: "Hiding", line: "What it will do shows once you aim a card at it." }} />}
         {tick !== null && (
@@ -370,11 +452,29 @@ function ThingPlate(props: { readonly t: ThingShown; readonly rect: Rect; readon
 
 /**
  * A hover over a figure on the stage, naming it (the stage draws no words): its box, under its intent and its plate. It
- * takes no press and holds no control.
+ * takes no press and holds no control. Pointed at, it is the thing pointed at (`onOver`), as its plate is: a card held
+ * shows what it would do aimed there. Regression (the looker-screen, T7 r3, 2026-12-12): with Surprise! held and the
+ * pointer on a guard's figure, both guards' plates drew the "→6" each would have if aimed at, and the pen's forecast did
+ * not move, since only the plate's hover said which thing was pointed at.
  */
-function FigureTip(props: { readonly f: Placed; readonly title: string; readonly line: string; readonly width?: number; readonly actionKey?: ActionKey | null }) {
+export function FigureTip(props: { readonly f: Placed; readonly title: string; readonly line: string; readonly width?: number; readonly actionKey?: ActionKey | null; readonly onOver?: (over: boolean) => void }) {
   const arrived = useArrived(props.f.id);
-  const tip = useTip({ title: props.title, line: props.line }, { focusable: false });
+  const words = useTip({ title: props.title, line: props.line }, { focusable: false });
+  const over = props.onOver;
+  const tip: typeof words =
+    over === undefined
+      ? words
+      : {
+          ...words,
+          onPointerEnter: (e) => {
+            words.onPointerEnter(e);
+            over(true);
+          },
+          onPointerLeave: (e) => {
+            words.onPointerLeave(e);
+            over(false);
+          },
+        };
   const h = props.f.height;
   const w = props.width ?? Math.round(h * 0.6);
   const box = { position: "absolute", left: props.f.feet.x - w / 2, top: props.f.feet.y - h, width: w, height: h, ...arrivedStyle(arrived) } as const;
@@ -460,21 +560,59 @@ export function keepPlaces(prev: Places | null, turn: string, hand: readonly num
 // ---- the page --------------------------------------------------------------------------------------------------------------
 
 /**
- * Where the lines said over the stage stand: at the window's top on his side, left of every standing thing's intent by
- * `CAPTION_CLEAR`, so two or three captions stacked never cover a tall thing's intent; across the top, centred, when his
- * side is too narrow for a caption. Regression (the gate, T7 r2, 2026-12-11): a way in said whole in stacked captions,
- * centred, covered the thousand eyes', the Counting Man's and the Hall Monitor's intents at 1024 and 1280 wide.
+ * Where the lines said over the stage stand. Across the window's top, in rows centred on it, where the rows (their width
+ * and height estimated from their words: `captionRows`) stand clear of every standing thing's intent and of his head;
+ * else at the window's top on his side, left of every standing thing's intent by `CAPTION_CLEAR`; else across the top.
+ * Either way a caption's lines are balanced, so no word stands alone on a line. Regressions: (the gate, T7 r2,
+ * 2026-12-11) a way in said whole in stacked captions, centred, covered the thousand eyes', the Counting Man's and the
+ * Hall Monitor's intents at 1024 and 1280 wide; (the looker-screen, T7 r3, 2026-12-12) stacked on his side, three
+ * captions covered his crown and his raised hand at 1024, and a wrap left "room" or "them." alone on a line.
  */
-export function captionSpot(l: Pick<Layout, "window">, things: readonly Pick<Placed, "intent">[]): CSSProperties {
+export function captionSpot(l: Pick<Layout, "window">, figures: readonly Pick<Placed, "id" | "intent" | "feet" | "height">[], said: readonly Said[] = []): CSSProperties {
   const left = l.window.x + 16;
+  const top = l.window.y + 12;
+  const things = figures.filter((f) => f.id !== HERO);
+  const wide = l.window.w - 32;
+  const rows = captionRows(said, wide);
+  const clear = (box: Rect): boolean =>
+    rows.every((w, i) => {
+      const r = { x: left + (wide - w) / 2, y: top + i * (CAPTION_H + CAPTION_GAP), w, h: CAPTION_H };
+      return r.x + r.w <= box.x || box.x + box.w <= r.x || r.y + r.h <= box.y || box.y + box.h <= r.y;
+    });
+  const keep = [...things.map((f) => ({ x: f.intent.x - INTENT_REACH, y: f.intent.y - INTENT_H, w: 2 * INTENT_REACH, h: INTENT_H })), ...figures.filter((f) => f.id === HERO).map(headOf)];
+  if (said.length > 0 && keep.every(clear)) return { position: "absolute", left, width: wide, top, flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignItems: "flex-start", columnGap: CAPTION_GAP, textWrap: "balance" };
   const right = Math.min(l.window.x + l.window.w - 16, ...things.map((f) => f.intent.x - CAPTION_CLEAR));
-  if (right - left >= CAPTION_LEAST) return { position: "absolute", left, width: right - left, top: l.window.y + 12, alignItems: "flex-start" };
-  return { position: "absolute", left, width: l.window.w - 32, top: l.window.y + 12 };
+  if (right - left >= CAPTION_LEAST) return { position: "absolute", left, width: right - left, top, alignItems: "flex-start", textWrap: "balance" };
+  return { position: "absolute", left, width: wide, top, textWrap: "balance" };
 }
 
 /** How far left of a thing's intent the captions keep (its chips stand centred on it), and the least room on his side. */
 export const CAPTION_CLEAR = 90;
 const CAPTION_LEAST = 320;
+
+/** A caption as drawn (the shell's `Captions`): its line at the large size, 1.3 lines high, 3 px above and below, rows 6 apart. */
+const CAPTION_FS = 20;
+export const CAPTION_H = Math.round(CAPTION_FS * 1.3) + 6;
+export const CAPTION_GAP = 6;
+/** A body face's widest mean advance, as a share of its size, and a speaker's capitals at the small size: a caption is never wider than this says. */
+const ADVANCE = 0.52;
+const SPEAKER = 0.66 * 14;
+/** An intent's chips, as far as they reach each side of its centre and above its foot; his head, as a share of his height. */
+const INTENT_REACH = 70;
+const INTENT_H = 40;
+const headOf = (f: Pick<Placed, "feet" | "height">): Rect => ({ x: f.feet.x - f.height * 0.32, y: f.feet.y - f.height, w: f.height * 0.64, h: f.height * 0.3 });
+
+/** The width each row of captions takes across `w`, filled in order as the captions wrap: one row a line where it does not fit. */
+export function captionRows(said: readonly Said[], w: number): readonly number[] {
+  const rows: number[] = [];
+  for (const c of said) {
+    const cw = Math.min(w, Math.ceil(c.text.length * ADVANCE * CAPTION_FS + (c.by === null ? 0 : c.by.length * SPEAKER + 8) + 24));
+    const last = rows.length - 1;
+    if (last >= 0 && rows[last]! + CAPTION_GAP + cw <= w) rows[last] = rows[last]! + CAPTION_GAP + cw;
+    else rows.push(cw);
+  }
+  return rows;
+}
 
 /** A refused drop's words, shown over the hand for a moment. */
 type Refusal = { readonly why: string; readonly n: number };
@@ -524,7 +662,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const shownTurn: PenTurn | null = o.turn ?? null;
   const nowTurn: PenTurn | null = m.obs?.turn ?? null;
   const plan: DoorPlan | null = planNow(shownTurn);
-  const things = standing(m).map((e) => thingShown(e, pen, v));
+  const things = standing(m).map((e) => thingShown(e, pen, v, plan?.caught.includes(e.uid as unknown as number) === true));
   const caged = cagedOf(m);
   const said = dress?.captions?.(m) ?? [];
   const aim = m.aim;
@@ -610,6 +748,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         }
         variant={o.run.tuning?.name ?? null}
       />
+      {/* The picture darkened toward its foot, as a player's is (LN26): dress, under every plate and intent. */}
+      {dress?.foot !== undefined && <div aria-hidden="true" style={{ position: "absolute", left: l.stage.x, top: l.stage.y + l.stage.h, width: l.stage.w, height: 0, pointerEvents: "none" }}>{dress.foot(l.stage.w)}</div>}
       {/* The stage takes a card with no target dropped on it. */}
       <div data-drop="stage" aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
       {/* His camera set down on the floor, pointed at him: the fight is his video (LN18, LN26). A picture, never a control. */}
@@ -617,7 +757,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <FigureTip f={hero} title="The Beast" line="You. Get every one of them back in a cage." />
       {things.map((t) => {
         const f = placed(t.figure);
-        return f === undefined ? null : <FigureTip key={`tip-${t.uid}`} f={f} actionKey={t.stand === "held" ? null : (aimKeys.find((k) => k.target === t.uid)?.key ?? null)} title={t.name} line={t.stand === "held" ? "Behind the door, held. Shut it to cage what's in there." : t.line === null ? "Loose." : `Loose. Frighten it to its nerve and it runs into the pen.`} />;
+        return f === undefined ? null : <FigureTip key={`tip-${t.uid}`} f={f} actionKey={t.stand === "held" ? null : (aimKeys.find((k) => k.target === t.uid)?.key ?? null)} onOver={(on) => setOverThing((x) => (on ? t.uid : x === t.uid ? null : x))} title={t.name} line={t.stand === "held" ? "Behind the door, held. Shut it to cage what's in there." : t.line === null ? "Loose." : `Loose. Frighten it to its nerve and it runs into the pen.`} />;
       })}
       {caged.map((c) => {
         const f = placed(thingFigure(c.uid));
@@ -625,13 +765,14 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       })}
       <Plate plate={heroPlate(o, enc, v, hp)} name="You" rect={hero.plate} />
       <RestedNote heal={m.rest?.heal ?? null} style={{ position: "absolute", left: hero.plate.x, top: hero.plate.y - 40, zIndex: "var(--z-live)" }} />
+      <ForfeitNote landed={forfeitLanded(o as BeastObs, v?.turn ?? enc.turn)} style={{ position: "absolute", left: hero.plate.x + (m.rest === null ? 0 : 96), top: hero.plate.y - 40, zIndex: "var(--z-live)" }} />
       {preview !== null && preview.block !== (v?.block ?? enc.block) && (
         <span data-preview-of={HERO} style={{ position: "absolute", left: hero.plate.x + hero.plate.w - 70, top: hero.plate.y - 30, display: "inline-flex", alignItems: "center", gap: 3, zIndex: "var(--z-live)" }} className="display">
           <Glyph name="block" size={18} />
           <Ghost n={preview.block} />
         </span>
       )}
-      {shownTurn !== null && <Dares dare={shownTurn.dare} spot={l.dares} />}
+      {shownTurn !== null && <Dares dare={shownTurn.dare} spot={l.dares} left={enc.enemies.length} />}
       {things.map((t) => {
         const f = placed(t.figure);
         if (f === undefined) return null;
@@ -644,7 +785,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             <div style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", display: "flex", alignItems: "flex-end", gap: 6, zIndex: "var(--z-live)" }}>
               <IntentRow figure={t.figure} intent={t.intent} u={1} />
             </div>
-            <ThingPlate t={t} rect={f.plate} actionKey={key} preview={tp} press={atPress(plan, t.line, t.uid)} says={pressSays(plan, t.uid)} onOver={(on) => setOverThing((x) => (on ? t.uid : x === t.uid ? null : x))} />
+            <ThingPlate t={t} rect={f.plate} actionKey={key} preview={tp} press={atPress(plan, t.line, t.uid)} says={pressSays(plan, t.uid)} louder={pen?.louder ?? 0} onOver={(on) => setOverThing((x) => (on ? t.uid : x === t.uid ? null : x))} />
           </div>
         );
       })}
@@ -658,7 +799,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         if (f === undefined || days === undefined) return null;
         return <DrawnBox key={c.uid} svg={look.tally(days)({ w: 44, h: 26 })} w={44} h={26} attrs={{ "data-cage-days": String(days), "data-cage-of": f.id }} style={{ position: "absolute", left: f.feet.x - 22, top: f.feet.y - Math.round(f.height * 0.42), zIndex: 1 }} />;
       })}
-      {said.length > 0 && <Captions lines={said} style={captionSpot(l, things.flatMap((t) => { const f = placed(t.figure); return f === undefined ? [] : [f]; }))} />}
+      {said.length > 0 && <Captions lines={said} style={captionSpot(l, [hero, ...things.flatMap((t) => { const f = placed(t.figure); return f === undefined ? [] : [f]; })], said)} />}
       {refusal !== null && (
         <span data-region="refusal" role="status" className="display" style={{ ...at(l.refusal), display: "flex", alignItems: "center", justifyContent: "center", fontSize: "var(--fs-md)", zIndex: "var(--z-live)", pointerEvents: "none" }}>
           <span style={{ padding: "3px 12px", borderRadius: "var(--radius)", background: "var(--tip)", color: "var(--on-tip)" }}>{refusal.why}</span>
@@ -668,7 +809,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         data-region="band"
         style={{ position: "absolute", ...band, background: "var(--ground)", borderTop: "var(--stroke-hair) solid var(--line)", ...(dress === null ? {} : { borderBottomLeftRadius: dress.frame.radius, borderBottomRightRadius: dress.frame.radius }) }}
       >
-        {dress?.timeline !== undefined && pen !== null && dress.timeline(pen.caught / Math.max(1, pen.caught + enc.enemies.length), band.width)}
+        {dress?.timeline !== undefined && pen !== null && dress.timeline(pen.caught / Math.max(1, pen.caught + enc.enemies.length), band.width, pen.things.filter((t) => t.inside).length / Math.max(1, pen.caught + enc.enemies.length))}
         <div className="col" style={{ ...at(l.piles), gap: 10 }}>
           <Pile glyph="draw" n={held.draw} title="Draw pile" line="Cards still to draw. Each turn you draw half your deck." field={VALUE.draw} zone={ZONE.draw} />
           <Pile glyph="discard" n={held.discard} title="Discard pile" line="Cards from earlier turns. It is shuffled into a new draw pile when that runs out." field={VALUE.discard} zone={ZONE.discard} />
@@ -692,14 +833,23 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const narrowCard = r.w < SLOT.w && !r.spine;
             const whole = faceOf(h, h.uid, o);
             const card = narrowCard ? (
-              <NarrowCard face={whole} w={r.w} h={r.h} playable={choice === null ? h.playable : chosen !== null} selected={aim === h.uid} onPointerDown={plays.length > 0 ? startCardDrag(h.uid) : undefined} />
+              <NarrowCard face={whole} numbers={cardNumbers(o, h)} w={r.w} h={r.h} playable={choice === null ? h.playable : chosen !== null} selected={aim === h.uid} onPointerDown={plays.length > 0 ? startCardDrag(h.uid) : undefined} />
+            ) : whole.cost !== null && !r.spine && !loudBesideTitle(whole.title, r.w) ? (
+              <LoudOffCard face={whole} w={r.w} h={r.h} playable={choice === null ? h.playable : chosen !== null} selected={aim === h.uid} spine={r.spine} onPointerDown={plays.length > 0 ? startCardDrag(h.uid) : undefined} />
             ) : (
               <Card face={whole} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} onPointerDown={plays.length > 0 ? startCardDrag(h.uid) : undefined} />
             );
             // A card that can never be played (Hard's junk) is drawn faded, and says so when pointed at (the lookers, T7 r1
             // p1, 2026-12-11: Dead Air looked playable, and a click did nothing and said nothing).
             const dead = choice === null && !h.playable && plays.length === 0;
-            const face = dead ? <DeadCard name={h.name} card={h}>{card}</DeadCard> : card;
+            const bet = betOf(o, h);
+            const noWin = bet !== null && bet > enc.enemies.length && !r.spine ? <DareNoWin bet={bet} left={enc.enemies.length} /> : null;
+            const face = dead ? <DeadCard name={h.name} card={h}>{card}</DeadCard> : noWin === null ? card : (
+              <span style={{ position: "relative", display: "block", width: "100%", height: "100%" }}>
+                {card}
+                {noWin}
+              </span>
+            );
             const fan = { "data-fan": "hand" };
             // A dead card is no control: a disabled button takes no hover in some browsers, and its words are its hover.
             const control = dead ? (

@@ -58,6 +58,13 @@ describe("a card's words, rendered from its operations", () => {
     }
   });
 
+  // Regression (the first-timer, T7 r3, 2026-12-12): Squeeze In ("put up 5 bars for each thing in the pen") put up none
+  // with two things marked to run in at the press, and nothing on the card said that only those in the pen now count.
+  it("a card that counts the things in the pen says it counts those in it now: one that runs in at the press is not", () => {
+    expect(textAt("squeeze_in", 0)).toMatch(/^Put up 5 bars for each thing in the pen now\./);
+    expect(textAt("head_count", 0)).toMatch(/^Draw a card for each thing in the pen now, at most 3 cards\./);
+  });
+
   it("the starter reads as section 3 says, at both tiers", () => {
     const want: Readonly<Record<"surprise" | "put_up_bars" | "lean" | "duck" | "hello", readonly [string, string]>> = {
       surprise: ["Pick a thing. Frighten it 5. Loud 1.", "Pick a thing. Frighten it 7. Loud 1."],

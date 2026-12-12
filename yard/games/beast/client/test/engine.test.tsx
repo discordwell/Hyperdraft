@@ -16,7 +16,7 @@ import { fightId, thingId } from "../../content/keys.ts";
 import type { FightKey, ThingKey } from "../../content/keys.ts";
 import { STARTER, kindId } from "../../mechanics/pen/cards.ts";
 import type { KindKey } from "../../mechanics/pen/cards.ts";
-import { PEN } from "../../mechanics/types.ts";
+import { DARE, PEN } from "../../mechanics/types.ts";
 import type { PenState } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import { KEY } from "../shape.tsx";
@@ -81,7 +81,8 @@ function didOf(a: Act): Omit<DoorPlan, "door" | "key" | "name" | "hits"> & { rea
   const caged = evs.flatMap((e) => (e.e === "defeated" && (e as GameEvent & { caged?: boolean }).caged === true ? [(e as GameEvent & { enemy: number }).enemy] : []));
   const ended = evs.some((e) => e.e === "encounterEnded" && (e as GameEvent & { result: string }).result === "victory");
   const lost = evs.reduce((n, e) => (e.e === "hp" && (e as GameEvent & { unit: { unit: string }; cause: string }).unit.unit === "player" && (e as GameEvent & { cause: string }).cause === "damage" ? n - (e as GameEvent & { delta: number }).delta : n), 0);
-  return { runs: foes(a.log, "ran"), lured: foes(a.log, "lured"), caught: caged, held: foes(a.log, "held"), bursts: pen(a.log).some((e) => e.ev === "burst"), locks: pen(a.log).some((e) => e.ev === "locked"), clears: ended, lost };
+  const dare = (ev: string): number[] => events(a.log).flatMap((e) => (e.e === "mech" && (e as GameEvent & { by: string }).by === DARE && (e as GameEvent & { ev: string }).ev === ev ? [(e as GameEvent & { n: number }).n] : []));
+  return { runs: foes(a.log, "ran"), lured: foes(a.log, "lured"), caught: caged, held: foes(a.log, "held"), bursts: pen(a.log).some((e) => e.ev === "burst"), locks: pen(a.log).some((e) => e.ev === "locked"), clears: ended, dare: { won: dare("won"), lost: dare("lost"), owed: dare("owed") }, lost };
 }
 
 /** Each door the pen offers, pressed through the pack's own route: what its plan said beside what the press did. */
@@ -106,6 +107,8 @@ function expectPlansKept(s: BeastState): void {
       clears: plan.clears,
     });
     if (!plan.hits.unknown) expect(did.lost).toBe(plan.hits.afterBlock);
+    // What the press does to the dares is what the plan says (the first-timer, T7 r3: the forfeits were not forecast).
+    expect(did.dare).toEqual(plan.dare);
   }
 }
 
@@ -353,7 +356,8 @@ describe("a new run", () => {
       const keys = engine.legal(o).map((l) => l.key);
       expect(keys.at(-1)).toBe(KEY.press("hold"));
       expect(keys.filter((k) => k.startsWith("play:")).length).toBeGreaterThan(0);
-      expect(engine.name(o, KEY.press("hold"))).toBe("End turn: hold the door");
+      // Nothing is in the pen or running in at the cold open: the press is plain End turn (the looker-rules, T7 r3).
+      expect(engine.name(o, KEY.press("hold"))).toBe("End turn");
     }
   });
 });

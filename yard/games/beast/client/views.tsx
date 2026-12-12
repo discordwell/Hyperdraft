@@ -30,6 +30,7 @@ import { Cover } from "./cover.tsx";
 import type { Dress } from "./dress.tsx";
 import { story } from "../bible/story.ts";
 import { closing, speakerName } from "./dress.tsx";
+import { CHALK } from "./pen.tsx";
 import { DECK_LINE, Fight, MAP_LINE, PRIZE_LINE, RESTED_CHIP, RestedNote, fightKeys } from "./fight.tsx";
 import { BehindItem, SitePlan, layerOf } from "./grid.tsx";
 import type { BeastObs, GlyphName, Model, Shape } from "./shape.tsx";
@@ -293,7 +294,7 @@ function Plan(props: { readonly model: Model; readonly w: number; readonly h: nu
   if (layer.map === undefined) return null;
   const act = pageObs(props.model)?.run.act ?? 1;
   const open = props.open ? Object.fromEntries(layer.open.map((x) => [x.place.id, x.key] as const)) : {};
-  return <SitePlan map={layer.map} open={open} w={props.w} h={props.h} act={act} {...(props.legend === undefined ? {} : { legend: props.legend })} />;
+  return <SitePlan map={layer.map} open={open} w={props.w} h={props.h} act={act} fighting={pageObs(props.model)?.screen.view === "encounter"} {...(props.legend === undefined ? {} : { legend: props.legend })} />;
 }
 
 /**
@@ -487,6 +488,24 @@ function TrophySaleButton(props: { readonly t: TrophyForSale; readonly tip: Retu
 const GOODS_W = 128;
 const PRICE_H = 24;
 
+/**
+ * A card or a trophy sold: its place on the shelf left empty, with SOLD chalked in it, so it never looks like one he only
+ * cannot afford. Regression (the looker-screen, T7 r3, 2026-12-12): a card bought faded exactly as one he could not afford,
+ * and only its hover said "Sold."
+ */
+function SoldSpace(props: { readonly w: number; readonly h: number; readonly what: string }) {
+  const tip = useTip({ title: `${props.what}: sold`, line: "You bought it. It's in your deck now." });
+  return (
+    <span {...tip} data-sold="" role="img" aria-label={`${props.what}: sold`} className="display" style={{ width: props.w, height: props.h, flex: "none", display: "grid", placeItems: "center", boxSizing: "border-box", border: `var(--stroke) dashed var(--line)`, borderRadius: "var(--radius-card)", color: CHALK, fontSize: "var(--fs-lg)" }}>
+      Sold
+    </span>
+  );
+}
+
+/** The shop's heading, as every page between fights has one (the looker-screen and the first-timer, T7 r3). */
+export const SHOP_HEADING = "The Shop";
+const HEADING_H = 34;
+
 function Shop(props: Dressed) {
   const parts = shopParts(props.model);
   return (
@@ -496,22 +515,25 @@ function Shop(props: Dressed) {
         const head = 28;
         const leave = parts.plain.length > 0 ? 44 : 0;
         const rested = props.model.rest === null ? 0 : 30 + GAP;
-        const left = room.h - (goods.h + PRICE_H) - leave - head - 3 * GAP - rested;
+        const left = room.h - (goods.h + PRICE_H) - leave - head - HEADING_H - 4 * GAP - rested;
         const deck = fitCards(parts.remove.length, room.w, left, 96);
         return (
           <>
             <RestedNote heal={props.model.rest?.heal ?? null} />
+            <Heading glyph="shop" words={SHOP_HEADING} />
             <div className="row" style={{ gap: 18, alignItems: "flex-start", justifyContent: "center", flexWrap: "nowrap", flex: "none" }}>
               <div className="row" data-zone="shop" data-glide="" style={{ gap: 10, flexWrap: "nowrap" }}>
-                {parts.cards.map((c) => (
-                  <CardButton key={c.uid} face={faceOf(c.card, c.uid, pageObs(props.model))} k={c.k} zone="shop" w={goods.w} h={goods.h} reason={notNow(c.sold)} under={<Price n={c.price} />} />
-                ))}
+                {parts.cards.map((c) =>
+                  c.sold ? (
+                    <SoldSpace key={c.uid} w={goods.w} h={goods.h + PRICE_H + 4} what={c.card.name} />
+                  ) : (
+                    <CardButton key={c.uid} face={faceOf(c.card, c.uid, pageObs(props.model))} k={c.k} zone="shop" w={goods.w} h={goods.h} reason={notNow(c.sold)} under={<Price n={c.price} />} />
+                  ),
+                )}
               </div>
               {parts.trophies.length > 0 && (
                 <div data-region="options" className="col" style={{ gap: 10 }}>
-                  {parts.trophies.map((t) => (
-                    <TrophySale key={t.relic} t={t} />
-                  ))}
+                  {parts.trophies.map((t) => (t.sold ? <SoldSpace key={t.relic} w={220} h={64} what={t.name} /> : <TrophySale key={t.relic} t={t} />))}
                 </div>
               )}
             </div>
@@ -676,13 +698,17 @@ export function endingPages(won: boolean): readonly (readonly { readonly by: str
   return [...pages, []];
 }
 
+/** The ending's count of what the run caged, as its tooltip names it: never "block", the keyword's word. */
+export const CAGED_TIP = "What you locked up";
+
 /**
  * His block at the end: what this run caged, as the pen's own words carry it ("9 cells, one at a hundred days";
  * mechanics/pen/index.ts `run.carried`), and not a dare's forfeit still owed, which the run's end makes moot.
  */
 function Caged(props: { readonly o: BeastObs }) {
   const lines = (props.o.run.carried ?? []).filter((l) => /\bcells?\b/.test(l));
-  const tip = useTip({ title: "Your block", line: "What this run shut in: how many, and in how many cells." });
+  // "Your block" read as the Block keyword (the first-timer, T7 r3, 2026-12-12): the tooltip says what the line is.
+  const tip = useTip({ title: CAGED_TIP, line: "What this run shut in: how many, and in how many cells." });
   if (lines.length === 0) return null;
   // Said by the count the bell keeps (the subscribed, `inCells`), then its cells, so the two numbers on the page are one
   // count. Regression (the lookers, T7 r1 p1, 2026-12-11): "13 subscribed" stood beside "Locked up: 9 cells".

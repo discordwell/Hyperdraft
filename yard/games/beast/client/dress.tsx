@@ -42,9 +42,12 @@ export type Dress = {
   captions?(m: Model): readonly Said[];
   /**
    * The video's timeline along the top of the hand's band, the part played in his pink as far as the room is caged
-   * (`share`, 0 to 1). A picture with no words that takes no pointer.
+   * (`share`, 0 to 1), the part loaded ahead of it as far as the pen holds (`held`). A picture with no words that takes no
+   * pointer.
    */
-  timeline?(share: number, width: number): ReactNode;
+  timeline?(share: number, width: number, held?: number): ReactNode;
+  /** The picture darkened toward its foot, as a player's is, drawn over the stage's foot `width` wide: dress, no pointer. */
+  foot?(width: number): ReactNode;
   /** The end-turn control's own drawing, drawn inside the control beside its plain words. It has no words of its own. */
   readonly endTurn?: ReactNode;
   /**
@@ -71,6 +74,8 @@ export const INKS = {
   steel: PALETTE.door,
   steelRing: PALETTE.doorLight,
   rivet: PALETTE.steel,
+  /** The picture darkened toward its foot, under its progress bar: the ink line's green, see-through. */
+  shade: `${PALETTE.ink}80`,
 } as const;
 
 // ---- the window -------------------------------------------------------------------------------------------------------
@@ -145,9 +150,14 @@ function actShare(o: Observation): number {
   return Math.min(1, Math.max(0, done / (map.rows + 1)));
 }
 
-/** The Route line: three parts, one an act, the acts before this one whole, this one as far as he has got. */
+/**
+ * The Route line: a part for each act of the run, the acts before this one whole, this one as far as he has got. A run of
+ * one act is one part. Regression (the looker-rules, T7 r3, 2026-12-12): the line had three parts on a run of one act,
+ * and the won ending stood with the Route a third full.
+ */
 export function route(o: Observation): ProgressLine {
-  return { word: "Route", parts: [1, 2, 3].map((act) => (act < o.run.act ? 1 : act > o.run.act ? 0 : actShare(o))) };
+  const won = o.screen.view === "over" && o.screen.result === "won";
+  return { word: "Route", parts: game.content.acts.map((a) => (won || a.act < o.run.act ? 1 : a.act > o.run.act ? 0 : actShare(o))) };
 }
 
 /** The act's place, as the pack names it ("The Deep Cells"). */
@@ -363,18 +373,33 @@ export function PlayDisc(props: { readonly size: number }) {
  * control. Regression (the first-timer, T7 r2, 2026-12-11): "I read 'a game with a site's counters', not 'a video'":
  * nothing ran along the foot of the picture as a video's does.
  */
-export function Timeline(props: { readonly share: number; readonly width: number }) {
+/**
+ * Louder than a thin line (the looker-rules and the first-timer, T7 r3, 2026-12-12: round 2's 5 px line read as one more
+ * counter, LN26): a player's foot, as any video's is (LN24: anyone's): the picture darkened toward its foot, and on it a
+ * bar as thick as a video's, played in his chalk as far as the room is caged and loaded ahead, a paler chalk, as far as
+ * the pen holds. Still no knob, no scrubber, no time, no number and no word (packet section 2).
+ */
+export function Timeline(props: { readonly share: number; readonly width: number; readonly held?: number }) {
   const share = Math.min(1, Math.max(0, props.share));
+  const ahead = Math.min(1 - share, Math.max(0, props.held ?? 0));
   const played = Math.round(props.width * share);
+  const loaded = Math.round(props.width * ahead);
   return (
-    <span {...{ [ATTR.dress]: "item" }} data-timeline={share.toFixed(2)} aria-hidden="true" style={{ position: "absolute", left: 0, top: -TIMELINE_H / 2, width: props.width, height: TIMELINE_H, pointerEvents: "none", display: "block", background: INKS.steelRing }}>
+    <span {...{ [ATTR.dress]: "item" }} data-timeline={share.toFixed(2)} data-timeline-held={ahead.toFixed(2)} aria-hidden="true" style={{ position: "absolute", left: 0, top: -TIMELINE_H / 2, width: props.width, height: TIMELINE_H, pointerEvents: "none", display: "block", background: INKS.steelRing, borderTop: `1px solid ${INKS.line}`, borderBottom: `1px solid ${INKS.line}`, boxSizing: "border-box" }}>
+      <span style={{ position: "absolute", left: played, top: 0, bottom: 0, width: loaded, background: INKS.chalkLight }} />
       <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: played, background: INKS.chalk }} />
     </span>
   );
 }
 
-/** The progress bar's height, in design px. */
-const TIMELINE_H = 5;
+/** The picture darkened toward its foot (`Dress.foot`), standing on the stage's foot: under its figures' plates. */
+export function PlayerFoot(props: { readonly width: number }) {
+  return <span {...{ [ATTR.dress]: "item" }} data-player-foot="" aria-hidden="true" style={{ position: "absolute", left: 0, top: -FOOT_H, width: props.width, height: FOOT_H, pointerEvents: "none", display: "block", background: `linear-gradient(to bottom, transparent, ${INKS.shade})` }} />;
+}
+
+/** The progress bar's height, and the darkened foot of the picture over it, in design px. */
+export const TIMELINE_H = 10;
+const FOOT_H = 40;
 
 /** The play disc's size in the end-turn control, in design px. */
 export const DISC = 44;
@@ -408,7 +433,8 @@ export const DRESS: Dress = {
   bar: (o) => ({ face: ART.face, items: items(o), progress: route(o) }),
   middle: (o) => <Chapter act={o.run.act} />,
   captions,
-  timeline: (share, width) => <Timeline share={share} width={width} />,
+  timeline: (share, width, held) => <Timeline share={share} width={width} {...(held === undefined ? {} : { held })} />,
+  foot: (width) => <PlayerFoot width={width} />,
   endTurn: <PlayDisc size={DISC} />,
   byEndTurn: <SubscribeJoke />,
 };

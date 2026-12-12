@@ -13,10 +13,10 @@ import { makeBot, parseFlags, publicModel } from "../../../../packages/sim/src/i
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { behindCount, behindOf } from "../behind.ts";
-import { CORRIDOR_STUB, PLAN_COLS, PLAN_ROWS, corridor, keyKinds, keyMarks, layerOf, mapGlyphs, planOf, reachOf, roomState, sheetOf, stopSays, unknownSays } from "../grid.tsx";
+import { PLAN_COLS, PLAN_ROWS, corridorWidths, corridorsOf, titleBlockOf, keyKinds, keyMarks, layerOf, mapGlyphs, planOf, reachOf, roomState, sheetOf, stopSays, unknownSays } from "../grid.tsx";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { GLYPHS } from "../shape.tsx";
-import { NARROW_FACE, deckFit, deckGroups, endingLines, fitCards, rewardHeading, rewardParts, route, wasOf, scenePictures, shopParts, small, studyParts, takeOutKey, viewsOf } from "../views.tsx";
+import { NARROW_FACE, SHOP_HEADING, deckFit, deckGroups, endingLines, fitCards, rewardHeading, rewardParts, route, wasOf, scenePictures, shopParts, small, studyParts, takeOutKey, viewsOf } from "../views.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
@@ -179,50 +179,96 @@ describe("the run on the Site's plan", () => {
           const apart = a.box.x + a.box.w <= b.box.x || b.box.x + b.box.w <= a.box.x || a.box.y + a.box.h <= b.box.y || b.box.y + b.box.h <= a.box.y;
           expect(apart, `${a.id} and ${b.id} at ${w}x${h}`).toBe(true);
         }
+      // The title block in the corner stands clear of every room (it stood over row 2's corner room once row 0 was gone).
+      const tb = titleBlockOf(sheet);
+      for (const r of rooms) expect(r.box.x + r.box.w <= tb.x || r.box.y + r.box.h <= tb.y, `${r.id} clear of the title block at ${w}x${h}`).toBe(true);
       // Rows climb the sheet: a later row stands higher.
       const byRow = new Map(map.stops.map((s) => [s.id, s.row ?? 0] as const));
       for (const a of rooms) for (const b of rooms) if (byRow.get(a.id)! < byRow.get(b.id)!) expect(a.cy).toBeGreaterThan(b.cy);
     }
-    expect([PLAN_ROWS, PLAN_COLS]).toEqual([13, 7]);
+    expect([PLAN_ROWS, PLAN_COLS]).toEqual([12, 7]);
   });
 
-  // Regression (the first-timer, T7 r2, 2026-12-11): every corridor between two rows ran across one middle line, so a
-  // corridor that crossed sideways lay along its neighbours and read as reaching rooms it does not reach.
-  it("draws each corridor on a run of its own: two corridors touch only at a room they share, on every seed's plan", () => {
+  // Regressions (the first-timer): T7 r2, 2026-12-11, every corridor between two rows ran across one middle line; T7 r3,
+  // 2026-12-12, a corridor run straight from door to door lay within a few pixels of its neighbours across the gap between
+  // two rows, so C7's two corridors and E7's read as one band, and E7 seemed to reach rooms it does not.
+  it("draws each corridor from a door of its own to a door of its own, never along another, on every seed's plan at every size", () => {
     type P = readonly [number, number];
-    const cross = (p: P, q: P, r: P): number => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
-    const on = (p: P, q: P, r: P): boolean => Math.min(p[0], q[0]) - 0.5 <= r[0] && r[0] <= Math.max(p[0], q[0]) + 0.5 && Math.min(p[1], q[1]) - 0.5 <= r[1] && r[1] <= Math.max(p[1], q[1]) + 0.5;
-    /** Whether two segments meet: cross, touch or lie along each other. */
-    const meet = (a: P, b: P, c: P, d: P): boolean => {
-      const d1 = cross(c, d, a), d2 = cross(c, d, b), d3 = cross(a, b, c), d4 = cross(a, b, d);
-      if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) return true;
-      return (d1 === 0 && on(c, d, a)) || (d2 === 0 && on(c, d, b)) || (d3 === 0 && on(a, b, c)) || (d4 === 0 && on(a, b, d));
+    /** The distance from a point to a polyline. */
+    const dist = (p: P, pts: readonly P[]): number =>
+      Math.min(
+        ...pts.slice(1).map((q, i) => {
+          const a = pts[i]!;
+          const dx = q[0] - a[0], dy = q[1] - a[1];
+          const t = dx === 0 && dy === 0 ? 0 : Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)));
+          return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
+        }),
+      );
+    const segsOf = (pts: readonly P[]): [P, P][] => pts.slice(1).map((q, i) => [pts[i]!, q]);
+    /** How long two segments run side by side within `sep` of each other: nearly parallel (within 20 degrees), their overlap along the first. */
+    const alongside = (a: [P, P], b: [P, P], sepPx: number): number => {
+      const ux = a[1][0] - a[0][0], uy = a[1][1] - a[0][1];
+      const la = Math.hypot(ux, uy);
+      const lb = Math.hypot(b[1][0] - b[0][0], b[1][1] - b[0][1]);
+      if (la < 0.5 || lb < 0.5) return 0;
+      const cos = Math.abs(ux * (b[1][0] - b[0][0]) + uy * (b[1][1] - b[0][1])) / (la * lb);
+      if (cos < Math.cos((20 * Math.PI) / 180)) return 0;
+      const t = (p: P) => ((p[0] - a[0][0]) * ux + (p[1] - a[0][1]) * uy) / la;
+      const lo = Math.max(0, Math.min(t(b[0]), t(b[1]))), hi = Math.min(la, Math.max(t(b[0]), t(b[1])));
+      if (hi <= lo) return 0;
+      // Side by side where a point of the first in the overlap stands within `sep` of the second.
+      const steps = Math.max(1, Math.ceil((hi - lo) * 2));
+      let n = 0;
+      for (let k = 0; k <= steps; k++) {
+        const s = lo + ((hi - lo) * k) / steps;
+        if (dist([a[0][0] + (ux * s) / la, a[0][1] + (uy * s) / la], b) < sepPx) n++;
+      }
+      return ((hi - lo) * n) / (steps + 1);
     };
-    const segs = (pts: readonly P[]): [P, P][] => pts.slice(1).map((q, i) => [pts[i]!, q]);
+    /** Points along a polyline, half a pixel apart. */
+    const along = (pts: readonly P[]): P[] =>
+      pts.slice(1).flatMap((q, i) => {
+        const a = pts[i]!;
+        const n = Math.max(1, Math.ceil(Math.hypot(q[0] - a[0], q[1] - a[1]) * 2));
+        return Array.from({ length: n }, (_, k) => [a[0] + ((q[0] - a[0]) * k) / n, a[1] + ((q[1] - a[1]) * k) / n] as const);
+      });
     let pairs = 0;
     for (let n = 1; n <= 24; n++) {
       const map = planOf(obsOf(newRun(game, { seed: seed(n), difficulty: "regular", profile: NEW_PROFILE })))!;
-      for (const [w, h] of [[758, 662], [320, 628]] as const) {
+      for (const [w, h] of [[758, 662], [1176, 794], [320, 628]] as const) {
         const sheet = sheetOf(map, w, h);
-        const drawn = map.paths.flatMap(([a, b]) => {
-          const ra = sheet.rooms.get(a), rb = sheet.rooms.get(b);
-          return ra === undefined || rb === undefined ? [] : [{ a, b, pts: corridor(ra, rb) }];
-        });
+        const lines = corridorsOf(map, sheet);
+        const cw = corridorWidths(lines);
+        // On the run page two corridors stand further apart than their print is wide; in the drawer's column, never on
+        // each other.
+        const sep = w > 320 ? cw.print + 1 : 2;
+        const drawn = map.paths.map(([a, b]) => ({ a, b, pts: lines.get(`${a}>${b}`)! }));
+        for (const c of drawn) {
+          expect(c.pts, `seed ${n} at ${w}x${h}: ${c.a}>${c.b} drawn`).toBeDefined();
+          const ra = sheet.rooms.get(c.a)!, rb = sheet.rooms.get(c.b)!;
+          // From the lower room's top edge to the upper room's foot, through no other room.
+          expect([c.pts[0]![1], c.pts.at(-1)![1]]).toEqual([ra.box.y, rb.box.y + rb.box.h]);
+          for (const r of sheet.rooms.values()) {
+            if (r.id === c.a || r.id === c.b) continue;
+            const inside = along(c.pts).some(([x, y]) => x > r.box.x && x < r.box.x + r.box.w && y > r.box.y && y < r.box.y + r.box.h);
+            expect(inside, `seed ${n} at ${w}x${h}: ${c.a}>${c.b} through ${r.id}`).toBe(false);
+          }
+        }
         for (const x of drawn)
           for (const y of drawn) {
             if (`${x.a}>${x.b}` >= `${y.a}>${y.b}`) continue;
-            const shared = [x.a, x.b].filter((id) => id === y.a || id === y.b);
-            // Two corridors of one room may share its stub; past the stub their runs are their own.
-            const run = (c: typeof x): [P, P] => [c.pts[1]!, c.pts[2]!];
-            const [xa, xb] = run(x), [ya, yb] = run(y);
-            const touch = shared.length === 0 ? segs(x.pts).some(([p, q]) => segs(y.pts).some(([r, s]) => meet(p, q, r, s))) : meet(xa, xb, ya, yb) && !(shared.length > 0 && [xa, xb].some((p) => [ya, yb].some((q) => p[0] === q[0] && p[1] === q[1])));
             pairs++;
-            expect(touch, `seed ${n} at ${w}x${h}: ${x.a}>${x.b} and ${y.a}>${y.b}`).toBe(false);
+            const name = `seed ${n} at ${w}x${h}: ${x.a}>${x.b} and ${y.a}>${y.b}`;
+            // A door of its own: no two corridors leave or enter by one point.
+            for (const p of [x.pts[0]!, x.pts.at(-1)!]) for (const q of [y.pts[0]!, y.pts.at(-1)!]) expect(Math.hypot(p[0] - q[0], p[1] - q[1]) >= sep, `${name}: one door`).toBe(true);
+            // Never along each other: where two run side by side closer than `sep`, they read as one corridor. A square
+            // crossing is not alongside.
+            const near = segsOf(x.pts).reduce((n, a) => n + segsOf(y.pts).reduce((m, b) => m + alongside(a, b, sep), 0), 0);
+            expect(near, `${name}: ${near.toFixed(1)} px alongside`).toBeLessThanOrEqual(1);
           }
       }
     }
     expect(pairs).toBeGreaterThan(1000);
-    expect(CORRIDOR_STUB).toBeGreaterThan(0);
   });
 
   it("draws the rooms open now, ahead, stood in and shut as the plan's key says", () => {
@@ -465,6 +511,24 @@ describe("the pages between fights", () => {
     expect(markup).not.toContain(">DONE<");
   });
 
+  // Regression (the looker-screen and the first-timer, T7 r3, 2026-12-12): the shop had no heading, while every other page
+  // between fights had one; and a card bought faded exactly as one he could not afford, its hover alone saying "Sold."
+  it("heads the shop, and leaves a card bought as an empty space marked sold, never as one he cannot afford", () => {
+    const fence = PAGES.get("fence")!;
+    const before = renderPage(fence);
+    expect(before).toContain(`>${SHOP_HEADING}<`);
+    const o = page("fence");
+    const buy = o.legal.find((l) => l.action.t === "buyCard");
+    expect(buy).toBeDefined();
+    const r = step(gameForRun(game, fence.run), fence, buy!.action);
+    expect(r.ok).toBe(true);
+    const after = renderPage((r as { state: GameState }).state);
+    expect(after).toContain(`>${SHOP_HEADING}<`);
+    expect(after.split("data-sold=").length - 1).toBe(1);
+    // What he cannot afford stays faded with why behind its hover: never the sold mark.
+    expect(after.split("data-sold=")[1]!.split(">")[0]).not.toContain("data-not-now");
+  });
+
   it("lays any deck the shop shows inside the room it has, never wider than asked", () => {
     for (const n of [1, 10, 20, 30, 40]) {
       const f = fitCards(n, 972, 373, 96);
@@ -522,5 +586,28 @@ describe("the pages between fights", () => {
     const close = story.scenes.find((x) => x.key === "a1-close")!;
     expect(endingLines(true).map((l) => l.text)).toEqual(close.lines!.map((l) => l.text));
     expect(endingLines(true).map((l) => l.by)).toEqual(["The Beast", "Ruth", "The Thing from the Bottom", "The Beast"]);
+  });
+});
+
+// Regression (the looker-screen, T7 r3, 2026-12-12): opened mid-fight, the map drawer drew the room being fought with
+// the cleared tally before the fight was won.
+describe("the map drawer in a fight", () => {
+  it("marks the room being fought as where he is, not as cleared, and every room he won as cleared", () => {
+    const board = PAGES.get("board")!;
+    const o = obsOf(board);
+    const go = o.legal.find((l) => l.action.t === "travel" && o.run.map?.stops.find((x) => x.id === (l.action as { stop: string }).stop)?.kind === "fight");
+    expect(go).toBeDefined();
+    const r = step(gameForRun(game, board.run), board, go!.action);
+    expect(r.ok).toBe(true);
+    const inner = (r as { state: GameState }).state;
+    expect(inner.screen.screen).toBe("encounter");
+    const at = observe(gameForRun(game, inner.run), inner).run.map!.at!;
+    const MapDrawer = client.views.drawers["map"]!;
+    const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeOf(inner) as unknown as Store<GameShape> }, createElement(MapDrawer, { model: modelOf(obsOf(inner)), send: () => {}, box: boxAt(1440, 900) })));
+    expect(markup).toContain(`data-stop="${at}"`);
+    expect(markup).not.toContain(`data-chalk="cleared" data-chalk-of="${at}"`);
+    // On the plan between fights, the room he came from is cleared.
+    const before = o.run.map!.at;
+    if (before !== null) expect(renderPage(board)).toContain(`data-chalk="cleared" data-chalk-of="${before}"`);
   });
 });

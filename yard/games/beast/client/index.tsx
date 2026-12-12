@@ -68,7 +68,9 @@ export const words: GameWords = {
         : `The days chalked on the pen's door, one for each bar a thing held in the pen rattles off. Every ${pen.countUpEvery} days on it add a bar the rattle can't take.`,
     rattle: `As the things' turn ends, each thing held in the pen rattles ${orList(rattles)} bars off it, by its class, and a day is chalked on the door for each bar.`,
     pot: "A prize the things will run in for. When you end your turn, a loose thing the pot covers runs into the pen and takes what it was short of its nerve, and it pushes the bars that much less. The pot starts each fight empty.",
-    Hype: "Cards that say Hype use this count. It does nothing by itself, and it starts each fight at 0.",
+    // How Hype is gained, said first (the first-timer, T7 r3, 2026-12-12: a reward card's Hype tip said only "It does
+    // nothing by itself", and Megaphone was offered twice before any card that gains it).
+    Hype: "A count you build up in a fight: a card that says \"gain Hype\" adds to it. Cards that read Hype grow with it. It starts each fight at 0.",
     dare: `A bet on yourself. Win it and it pays ${dare.paysPerHead} prize money for each thing it bets on. Lose it and it hits you for ${dare.forfeit} at the start of your next turn, ${dare.step} more for each dare already open when you took it.`,
     Exhaust: "Once played, it's out until the fight ends.",
     kind: "Things with the same name are one kind.",

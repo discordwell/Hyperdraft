@@ -23,6 +23,7 @@ import type { BeastObs, DoorPlan, EncounterOf, GlyphName, Model, PenShown, PenTu
 import { HERO, WHERE, thingFigure } from "./shape.tsx";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { COUNTED } from "../content/keys.ts";
+import { DARE as DARE_ID, PEN as PEN_ID } from "../mechanics/types.ts";
 
 export { HERO };
 /** A thing's figure id: the template's name for `thingFigure`, kept for the files that read it (beats, facts, views). */
@@ -501,6 +502,39 @@ export function cardGlyph(o: Pick<Observation, "run"> | null, c: Pick<CardFaceVi
   return "loud";
 }
 
+/** The glyph of each of a card's own numbers a narrow face shows: the pen's and core's, by operation. */
+const NUMBER_GLYPH: Readonly<Record<string, GlyphName>> = { scare: "scare", bars: "bars", days: "days", pot: "pot", hype: "hype", block: "block", draw: "draw" };
+
+/**
+ * What a card does, as the glyphs and numbers its rules print (at most two, in its rules' order): a narrow hand face has
+ * no room for its rules, so it shows these. A scaler's count (bars for each thing in the pen) and its Loud number (drawn
+ * apart) are not among them. Regression (the first-timer, T7 r3, 2026-12-12): at 1024 by 768 a hand of six showed each
+ * card's name, glyph and Loud chip and nothing else, so Put Up Bars and Lean on It wore one bars glyph and neither said
+ * how many, and Lean on It's 5 Block showed nowhere.
+ */
+export function cardNumbers(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, "card" | "tier">): readonly { readonly glyph: GlyphName; readonly n: number }[] {
+  const def = defOf(o, c.card as string);
+  if (def === null || def.type === "junk") return [];
+  const face = c.tier > 0 ? def.upgraded : def.base;
+  return face.effect
+    .flatMap((op) => {
+      const key = op.op === "mech" ? (op.id === PEN_ID ? String(op.ev) : "") : op.op;
+      const n = op.op === "block" ? (op as { readonly amount: number }).amount : (op as { readonly n?: unknown }).n;
+      const glyph = NUMBER_GLYPH[key];
+      return glyph === undefined || typeof n !== "number" || n <= 0 ? [] : [{ glyph, n }];
+    })
+    .slice(0, 2);
+}
+
+/** A dare card's bet: the head count its dare operation bets on, or null for a card that takes no dare. */
+export function betOf(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, "card" | "tier">): number | null {
+  const def = defOf(o, c.card as string);
+  if (def === null || def.type === "junk") return null;
+  const face = c.tier > 0 ? def.upgraded : def.base;
+  const bet = face.effect.find((op) => op.op === "mech" && op.id === DARE_ID && op.ev === "bet") as { readonly n?: unknown } | undefined;
+  return bet !== undefined && typeof bet.n === "number" ? bet.n : null;
+}
+
 /**
  * A card's kind as its face names it, in the game's words: a card that frightens is a scare, never an attack, in a game
  * that cages and never kills (LN12 (3), B5.22; the looker-rules, T7 r1 p1, 2026-12-11).
@@ -513,6 +547,18 @@ export const KIND_WORD: Readonly<Record<string, string>> = { attack: "scare", sk
  * 2026-12-11). Such a card says its Loud number in its text alone, as a small face does.
  */
 export const LOUD_TITLE_MOST = 20;
+
+/**
+ * Whether a hand card's title stands beside its Loud chip: its longest word, in capitals at the title's least size (11
+ * px), fits the room the chip leaves on a face `w` wide. Where it does not, the chip stands off the title, over the
+ * picture, as a narrow face's does. Regression (the first-timer, T7 r3, 2026-12-12): with a hand of six at 1440 by 900,
+ * the chip left Megaphone a 49 px name box, and it read "MEGAPH / ONE".
+ */
+export function loudBesideTitle(title: string, w: number): boolean {
+  return Math.max(...title.split(/\s+/).map((x) => x.length)) * TITLE_CAP <= w - LOUD_TITLE_ROOM;
+}
+const TITLE_CAP = 11 * 0.68;
+const LOUD_TITLE_ROOM = 71;
 
 /**
  * A card's face as the shell's frame draws it: its Loud number in the cost slot (the skin draws it as a speaker and a
@@ -589,10 +635,13 @@ export function hitWhy(byThen: readonly { readonly status: string; readonly on: 
     if (b.on !== "it" || b.stacks <= 0) return [];
     const def = (game.statuses ?? []).find((d) => d.id === b.status);
     const name = def?.name ?? b.status;
-    if (def?.behaviour === "dealsLess") return [b.shown ? `It's ${name}, so it hits a quarter softer.` : `Its Fright is at half its nerve, so it will be ${name} and hit a quarter softer.`];
+    // Each reason is said as part of the number already given ("that's"), never as more on top of it. Regression (the
+    // first-timer, T7 r3, 2026-12-12): "it hits you for 21. ... it gets out Riled 14: each hit lands 14 harder." read as
+    // 35, while 21 already counted the 14.
+    if (def?.behaviour === "dealsLess") return [b.shown ? `It's ${name}, and that takes a quarter off.` : `Its Fright is at half its nerve, so it will be ${name} by then, and that takes a quarter off.`];
     // Riled comes from a burst alone (content/statuses.ts): the cause is said before its cost. Regression (the
     // first-timer, T7 r2, 2026-12-11): "It will be Riled 3, so each hit lands 3 harder." with nothing saying why.
-    if (def?.behaviour === "hitBonus") return [b.shown ? `It's ${name} ${b.stacks}, so each hit lands ${b.stacks} harder.` : `The pen bursts when you end the turn, and it gets out ${name} ${b.stacks}: each hit lands ${b.stacks} harder.`];
+    if (def?.behaviour === "hitBonus") return [b.shown ? `It's ${name} ${b.stacks}, and that adds ${b.stacks} to each hit.` : `The pen bursts when you end the turn and it gets out ${name} ${b.stacks}, and that adds ${b.stacks} to each hit.`];
     return [];
   });
   return why.join(" ");
@@ -603,10 +652,17 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
   switch (p.part) {
     case "hit": {
       const why = hitWhy(p.byThen as readonly { readonly status: string; readonly on: string; readonly stacks: number }[], now);
-      return [{ glyph: "hit", n: p.perHit, times: p.hits, tip: `${said(p.hits > 1 ? `it hits you ${p.hits} times, for ${p.perHit} each` : `it hits you for ${p.perHit}`)}${why === "" ? "" : ` ${why}`}` }];
+      // With its reasons, the number is said as the whole of it ("in all"), and the reasons as what it counts.
+      const all = why === "" ? "" : " in all";
+      return [{ glyph: "hit", n: p.perHit, times: p.hits, tip: `${said(p.hits > 1 ? `it hits you ${p.hits} times, for ${p.perHit} each${all}` : `it hits you for ${p.perHit}${all}`)}${why === "" ? "" : ` ${why}`}` }];
     }
-    case "status":
-      return [{ glyph: statusGlyph(p.status as string), n: p.stacks, times: 1, tip: said(`it gives ${p.on === "you" ? "you" : p.on === "self" ? "itself" : "each of them"} ${p.stacks} ${statusName(p.status as string)}`) }];
+    case "status": {
+      // What the status does, said with it: its note. Regression (the looker-rules, T7 r3, 2026-12-12): the boss's intent
+      // said "Ready or Not: it gives itself 2 Counted." and nothing of what Counted does until its chip stood under it.
+      const note = (game.statuses ?? []).find((d) => d.id === p.status)?.note;
+      const what = note === undefined ? "" : ` ${note.replace(/\.?$/, ".")}`;
+      return [{ glyph: statusGlyph(p.status as string), n: p.stacks, times: 1, tip: `${said(`it gives ${p.on === "you" ? "you" : p.on === "self" ? "itself" : "each of them"} ${p.stacks} ${statusName(p.status as string)}`)}${what}` }];
+    }
     case "mech": {
       const glyph = PEN_INTENT[p.ev];
       return glyph === undefined ? [] : [{ glyph, n: p.ev === "cut" ? p.n : null, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
@@ -619,12 +675,19 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
 /** What the "lost" chip says: a thing that loses its next move. */
 export const LOST_TIP = "It does nothing on its next turn.";
 
+/** What the cage chip says: a thing the press with the door in force shuts in a cell, so it never moves again. */
+export const CAUGHT_TIP = "The door shuts on it when you end the turn: it's caught in a cell and never moves again.";
+
 /**
- * A thing's intent as chips, each with its own words (synthesis 2.8): the unread stamp while it is hidden; a thing held
- * behind the door shows its rattle where its intent was; one that loses its next move (core's Hesitate) a move lost; else
- * each part. Null for a thing with none.
+ * A thing's intent as chips, each with its own words (synthesis 2.8): a thing the press with the door in force catches
+ * (`caught`: a shut, or the door's lock) shows the cage, since it never moves again; the unread stamp while it is hidden;
+ * a thing held behind the door shows its rattle where its intent was; one that loses its next move (core's Hesitate) a
+ * move lost; else each part. Null for a thing with none. Regression (the looker-rules, T7 r3, 2026-12-12): with the door
+ * set to Shut, two held moths still said they would rattle and chalk a day each, and a guard running in said it would
+ * skip its move, while the press caged them all.
  */
-export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden"> & Partial<Pick<EnemyView, "statuses">>, line: ThingLine | null): Intent | null {
+export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden"> & Partial<Pick<EnemyView, "statuses">>, line: ThingLine | null, caught = false): Intent | null {
+  if (caught) return { chips: [{ glyph: "cage", n: null, times: 1, tip: CAUGHT_TIP }], unread: false };
   if (e.intentHidden === true) return { chips: [], unread: true };
   if (line?.inside === true) return { chips: [{ glyph: "rattle", n: line.rattle, times: 1, tip: `It's held in the pen, so on its turn it does nothing but knock ${line.rattle} ${line.rattle === 1 ? "bar" : "bars"} off, and you chalk a day on the door for each one.` }], unread: false };
   const i = e.intent;
@@ -661,7 +724,7 @@ export type ThingShown = {
   readonly stand: ThingStand;
 };
 
-export function thingShown(e: EnemyView, pen: PenShown | null, v: Presented | null): ThingShown {
+export function thingShown(e: EnemyView, pen: PenShown | null, v: Presented | null, caught = false): ThingShown {
   const uid = e.uid as unknown as number;
   const line = lineOf(pen, uid);
   const now = v?.enemies.find((x) => x.uid === e.uid);
@@ -679,7 +742,7 @@ export function thingShown(e: EnemyView, pen: PenShown | null, v: Presented | nu
     panic,
     block: now?.block ?? e.block,
     statuses: statusChips(now?.statuses ?? e.statuses),
-    intent: intentOf(e, line),
+    intent: intentOf(e, line, caught),
     stand: line?.inside === true ? "held" : "loose",
   };
 }

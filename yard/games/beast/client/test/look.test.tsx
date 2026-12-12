@@ -265,10 +265,18 @@ describe("the drawings made in code", () => {
     expect(painted(ART.intro(2))).toEqual([]);
   });
 
+  // Regression (the looker-screen, T7 r3, 2026-12-12): Indoor Voice and the Bullhorn were one horn, and side by side in the
+  // bar they read as a video player's rewind control; only their tooltips told them apart.
+  it("draws each trophy's stand-in as a picture of its own", () => {
+    const ids = ["padlock", "tally_stick", "biscuit", "bullhorn", "indoor"];
+    const pics = ids.map((id) => draw(art.standIn(`relic/beast_${id}`), 96, 96));
+    expect(new Set(pics).size).toBe(ids.length);
+  });
+
   it("draws every stand-in, place, plan, face and mark in the skin's inks alone", () => {
     const drawn: string[] = [
       ...[...THINGS.map((id) => look.figureArt(id)), "hero", "enemy/nobody_known"].map((k) => art.standIn(k)(STAND_IN_BOX)),
-      ...["bg/offices/filing", "bg/nowhere/known", ART.plan(1), ART.face, ART.intro(2), "scene/a1-home", "card/beast_surprise", "relic/beast_padlock", "relic/beast_ceiling", "relic/beast_tally_stick", "relic/beast_biscuit", "relic/beast_bullhorn", "nothing/here"].map((k) => draw(art.standIn(k), 640, 360)),
+      ...["bg/offices/filing", "bg/nowhere/known", ART.plan(1), ART.face, ART.intro(2), "scene/a1-home", "card/beast_surprise", "relic/beast_padlock", "relic/beast_ceiling", "relic/beast_tally_stick", "relic/beast_biscuit", "relic/beast_bullhorn", "relic/beast_indoor", "nothing/here"].map((k) => draw(art.standIn(k), 640, 360)),
       draw(look.heldDoor, 160, 220),
       draw(look.tally(12), 120, 40),
       (stage.backdrop("bg/nowhere/known") as { drawn: Drawn }).drawn({ w: 1024, h: 420 }),

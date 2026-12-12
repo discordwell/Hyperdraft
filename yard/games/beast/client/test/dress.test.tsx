@@ -14,6 +14,7 @@ import { game } from "../../content/index.ts";
 import { CHAPTER_NARROW, DRESS, DRESSED_BAR, FIGHT_CLOSES, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, WATCHING, beatsOf, captions, captionsOf, route, speakerName } from "../dress.tsx";
 import type { BeastObs } from "../shape.tsx";
 import { GLYPHS } from "../shape.tsx";
+import { sheetOf, sheetSvg } from "../grid.tsx";
 import { PALETTE } from "../skin.tsx";
 
 /** The words a player reads in a run of text, counted as the walker counts them (packages/shell/gfx/facts.ts). */
@@ -237,12 +238,17 @@ describe("the window and the Route", () => {
       expect(win.y + win.h).toBeLessThan(r.box.size.h);
     }
   });
-  it("leaves the first fight's Route empty and fills his room's share once it is behind him", () => {
+  // Regression (the looker-rules, T7 r3, 2026-12-12): the Route had three parts on a run of one act, and the won ending
+  // stood with it a third full.
+  it("draws the Route a part an act, empty at the first fight, his room's share once behind him, and whole on the won ending", () => {
     const o = opening();
-    expect(route(o)).toEqual({ word: "Route", parts: [0, 0, 0] });
+    expect(route(o)).toEqual({ word: "Route", parts: game.content.acts.map(() => 0) });
     const map = o.run.map!;
-    const after = route({ ...o, screen: { view: "over", result: "won", ending: [] } }).parts;
+    const after = route({ ...o, screen: { view: "over", result: "lost", ending: [] } }).parts;
     expect(after[0]).toBeCloseTo(1 / (map.rows + 1));
-    expect(after.slice(1)).toEqual([0, 0]);
+    expect(after.slice(1)).toEqual(game.content.acts.slice(1).map(() => 0));
+    expect(route({ ...o, screen: { view: "over", result: "won", ending: [] } }).parts).toEqual(game.content.acts.map(() => 1));
+    expect(sheetSvg(sheetOf(map, 600, 700), 1)).toContain(`SHEET 1 OF ${game.content.acts.length}<`);
+    expect(sheetSvg(sheetOf(map, 600, 700), 1)).not.toContain("GUARD POST");
   });
 });

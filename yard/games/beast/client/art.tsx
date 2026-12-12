@@ -591,11 +591,16 @@ function trophy(key: string): Drawn {
         ? inked("M18 70L78 22L86 32L26 80Z", PALETTE.cream) + chalk("M36 60l6 6M46 52l6 6M56 44l6 6M66 36l6 6", 3)
         : id === "biscuit"
           ? inked(ellipse(50, 74, 34, 10), PALETTE.door) + inked("M16 46v28a34 10 0 0 0 68 0V46Z", PALETTE.door) + inked(ellipse(50, 46, 34, 10), PALETTE.doorDark)
-          : id === "bullhorn" || id === "indoor"
+          : id === "bullhorn"
             ? // A bullhorn, not a play control: its flared horn, the grip under it and the sound out of its mouth (the
               // looker-screen, T7 r2, 2026-12-11: a ringed triangle in the bar read as a video's back button).
               inked("M14 42h12l38-18v52L26 58H14Z", PALETTE.steel) + inked(ellipse(64, 50, 6, 26), PALETTE.steelDark, 2.4) + stroke("M28 58l4 22h10l-2-20", PALETTE.ink, 3) + stroke("M78 36q8 14 0 28M86 28q14 22 0 44", PALETTE.ink, 3)
-            : inked("M30 16h40v18a20 20 0 0 1-40 0Z", PALETTE.steel) + stroke("M30 22H20a10 10 0 0 0 10 16M70 22h10a10 10 0 0 1-10 16", PALETTE.ink, 3) + inked("M46 54h8v14h-8Z", PALETTE.steel) + inked("M32 68h36v12H32Z", PALETTE.steelDark) + ribbon;
+            : id === "indoor"
+              ? // Indoor Voice: a sound meter, quiet at its left and loud in his pink at its right, its needle low. Regression
+                // (the looker-screen, T7 r3, 2026-12-12): drawn as the Bullhorn's horn, the two trophies side by side in the
+                // bar read as a video player's rewind control, and only their tooltips told them apart.
+                inked("M12 22h76v58H12Z", PALETTE.cream) + stroke("M24 66a26 26 0 0 1 52 0", PALETTE.ink, 3) + stroke("M66 47a26 26 0 0 1 10 19", PALETTE.pink, 6) + stroke("M28 52l5 4M38 43l3 5M50 40v6M62 43l-3 5", PALETTE.ink, 2.4) + stroke("M50 70L34 54", PALETTE.ink, 3.4) + flat(ellipse(50, 70, 4, 4), PALETTE.ink)
+              : inked("M30 16h40v18a20 20 0 0 1-40 0Z", PALETTE.steel) + stroke("M30 22H20a10 10 0 0 0 10 16M70 22h10a10 10 0 0 1-10 16", PALETTE.ink, 3) + inked("M46 54h8v14h-8Z", PALETTE.steel) + inked("M32 68h36v12H32Z", PALETTE.steelDark) + ribbon;
   return (size) => svg(size, body, "0 0 100 100", "xMidYMid meet");
 }
 

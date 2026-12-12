@@ -235,7 +235,7 @@ describe("promise 16: a dare names its bet, is judged at the end of the next tur
   // Regression (the lookers, T7 r1 p1, 2026-12-11): the dare's words paid "10 gold" while the bar, Nan's hatch and the
   // dare's own note said prize money, the bible's word: one money with two names.
   it("names the run's money as the bible does, prize money, in every word the dare says", () => {
-    expect(plan.promises.join(" ")).toMatch(/pays prize money/);
+    expect((plan.promises ?? []).join(" ")).toMatch(/pays prize money/);
     const rules = (dare as unknown as { readonly rules: readonly { readonly text: string }[] }).rules.map((r) => r.text).join(" ");
     for (const said of [rules, betText("bet", 2, (noun) => `1 ${noun(1)}`), betText("bet", "x" as never, (noun) => `1 ${noun(1)}`), cardText({ game: fixture, combat: null }, cardDefOf("bet_i_can"), false)]) {
       expect(said).not.toMatch(/\bgold\b/);

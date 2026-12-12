@@ -94,6 +94,10 @@ describe("the client's words", () => {
     expect(words.keywords["dare"]).toContain(`pays ${dare.paysPerHead} prize money`);
     expect(words.keywords["dare"]).toContain(`hits you for ${dare.forfeit}`);
     expect(words.keywords["dare"]).toContain(`${dare.step} more`);
+    // Regression (the first-timer, T7 r3, 2026-12-12): Hype's tip said only that it does nothing by itself, never how it
+    // is gained; the cards that gain it say "gain N Hype".
+    expect(words.keywords["Hype"]).toMatch(/gain Hype/);
+    expect(CARD_TEXTS.some((c) => /\bgain \d+ Hype\b/i.test(c.text))).toBe(true);
   });
 
   it("keeps the game's own words plain: whole sentences, none of the voice page's period words", () => {

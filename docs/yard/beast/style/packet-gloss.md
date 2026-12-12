@@ -78,7 +78,7 @@ file's head and on `play_disc`. Everything here is drawn in code.
 | The chapter | *Act 1: The Deep Cells* in the middle, said in one run; the place alone on a narrow screen | The act and place as the video's chapter. Drawn apart, *Act 1 ·* read cold as nobody's words (T7, the fixer) |
 | The dress | An eye and *214 watching*; his furry thumbs-up with chalk on its tip and *1*; a bell and *12 subscribed* | LN17's references to like and subscribe, each true in the story: the staff watch from the shelters, Ruth is his one viewer, and what he has caged is subscribed. None is a resource or a control, and the 214 never moves with danger. On a narrow screen the words drop and the numbers stay |
 | The Route bar | *Route*, then three plain steel parts, one an act, filled in his chalk as far as he has got | Story 5.4: no clock, no knob, no red; it cannot be dragged and fires nothing. No names and no ticks on it: the chapter says where he is |
-| The room's progress bar | In a fight, a thin steel bar along the foot of the picture, above the hand, filled in his chalk as far as the room is caged | LN26: the fight reads as a video being watched, and a video's picture has its bar along its foot. A plain progress bar is anyone's (LN24): no knob, no scrubber, no time, no number, no word, and it fires nothing (T7 r2, the fixer) |
+| The room's progress bar | In a fight, the player's foot: the picture darkens toward its foot, and along it a steel bar 10 px thick with an ink edge, played in his chalk as far as the room is caged and loaded ahead in a paler chalk as far as the pen holds | LN26: the fight reads as a video being watched, louder than a thin line, and a video's picture has its bar along a darkened foot. A plain progress bar is anyone's (LN24): no knob, no scrubber, no time, no number, no word, and it fires nothing (T7 r2; made louder in T7 r3, the fixer: round 2's 5 px line read as one more counter) |
 | Captions | Who speaks in small capitals, then the line, cream on the ink's green, under the bar | A video's own, and it puts the exchange on the fight (LN19) without touching an intent, a number or a card. Under the tubes on a narrow screen |
 | His camera | The Site's cream bullet camera on the stub of its bracket, set down in the room and pointed at him: on the cage he has filled, on a filing cabinet, on one of his cages by the fence. The slice sets it on the floor at his left in every fight, drawn in code (`look.camera`) | Story 5.4 and 12: he carries it all night, "in his fist or set down", and it is set down while he fights. LN26: a fight reads as his video at a glance |
 | The video inside the video | In the Offices every monitor and the shelter door's small screen show him waving | Story 5.2 and 5.4: tonight his camera is the only picture the Site has |
@@ -112,11 +112,18 @@ holds one.
 `compose/plan.py` draws it; `compose/screens.py` hangs it on the guard post's wall (`bg.cells.post`).
 
 - **What it is.** The Site's own drawing of the floor, seen from above: slate-blue print on pale paper, held to the
-  wall by four drawing pins. A title block in the corner (*THE DEEP CELLS · LOWER FLOOR · PLAN · SHEET 1 OF 3*), row
-  numbers 0 to 12 down the margin (the bible's days) and columns A to G across the top.
+  wall by four drawing pins. A title block in the corner (*THE DEEP CELLS · PLAN · SHEET 1 OF 1*: a sheet an act of the
+  run), row numbers 1 to 12 down the margin (the bible's days) and columns A to G across the top. The bible's row 0, his
+  block's guard post, holds no room of the plan and is not printed: a printed *GUARD POST* box read as a room with no
+  way to it (T7 r3), and its height goes to the corridors.
 - **Corridors that branch and join.** Corridors are tinted pale blue, as a plan tints its circulation. A room has a
-  door of its own for each corridor, so two corridors meet only inside a room: what the drawing joins is what the
-  graph joins, and each path is one line. Every route crosses the cold open (row 1), the *DAY ROOM* (row 6), the last
+  door of its own for each corridor (its doors out along the right half of its top, its doors in along the left half
+  of its foot; one way out into the one way in straight over it runs up the middle), and each corridor runs up out of
+  its door, across the gap at a height of its own, and up into its door. Two corridors never run along each other;
+  where a graph makes two cross, they cross square, so what the drawing joins is what the graph joins, and each path
+  is one line (T7 r3: corridors run straight from door to door lay within a few pixels of each other in the gap
+  between two rows and read as links that are not there). A room is about two fifths of its row high and nearly its column
+  wide, to give the corridors and the doors their room. Every route crosses the cold open (row 1), the *DAY ROOM* (row 6), the last
   *GUARD POST* (row 10), the Rest row (11) and the stair (12); the wide rooms are printed with their names.
 - **Every room's kind, seen ahead (LN22).** The guards' grease pencil in each room: a cross (Fight), a cross ringed
   in red (Hard fight), a question mark (Unknown), a crate (Stores), two bunks (Rest), the tray lift's hatch (Shop),
@@ -419,7 +426,7 @@ rest, a sentence behind a hover (L74). Two rules hold every part:
 | **Bars against the push** | On the plate | The bars' number in the Site's slate over the push's number. When the push at the press is more than the bars, the push sits on a hazard-yellow chip with the burst glyph beside it | The burst, the lock or a short pen as a glyph; what it does as a sentence |
 | **The door's switch** | On the pen, by the disc | Two settings side by side, each a small cell door: *Held* is the door ajar with his chalk tick; *Shut* is the door closed with a bar of his chalk across it. The setting in force is outlined and ticked in his pink; the other is slate on paper, a control of its own. When only one is offered (the hundred days' lock, a door a thing shuts), that one is drawn plain and alone, with its reason behind a hover | *Hold door*, *Shut door* (T7's fixer: *Held* alone read cold as nobody's words); why only one |
 | **The forecast** | On the things and the plate, before the press | What the press will do with the door as set (2.4: who runs, a burst, the lock, who is caught) is drawn where it lands: a tick on each thing that runs in, the plate's chip for a burst or the lock, and the *Shut* door glyph by each thing the press will cage. Changing the door's setting redraws it | Glyphs; the press's sentence on the disc |
-| **The play disc** | By the pen | Section 3: his chalk triangle on the riveted steel disc, its chip *End turn*. Under it, the hits after the press as a blow glyph and a number, and what gets past his Block | *End turn*; the plan's name ("End turn: shut the door on two") |
+| **The play disc** | By the pen | Section 3: his chalk triangle on the riveted steel disc, its chip *End turn*. Under it, the hits after the press: the blow glyph and all of it, then, where his Block stops some, the health glyph and what reaches his health (never *8/14*, a nerve bar's form) | *End turn*; the plan's name ("End turn: shut the door on two") |
 | **A thing's nerve bar** | On its plate | A flat bar as long as its nerve, slate-edged on paper. Fright fills it from the left in his pink chalk, with the chalk's grain. Past the nerve the chalk runs on over the bar's end, and the panic number sits on a hazard-yellow chip beside it (T3-pen-push) | Fright and nerve as numbers; what panic does |
 | **Its class mark and push** | On its plate, left of the bar | A small slate steel tag punched with its rattle: one notch Safe, two Euclid, four Keter. Beside it the push glyph (a flat hand pressed to two bars) and the number it will push with: its strain, its panic, less what the prize will cover | The push number; the class's word and its rattle |
 | **The tick** | By its plate | His pink chalk tick when it runs in at the press with the door as set; with the crate glyph when the pot brings it in | None; who runs and why |

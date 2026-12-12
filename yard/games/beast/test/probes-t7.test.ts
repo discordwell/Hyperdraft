@@ -221,7 +221,8 @@ describe("S25: each trophy that changes a number names itself in the line where 
     const lines = told(s, press(s, "shut", pack));
     const at = lines.indexOf("Mixed Bag pays double for a cell of two kinds or more.");
     expect(at).toBeGreaterThanOrEqual(0);
-    expect(lines.slice(at + 1).find((l) => /gold/.test(l))).toMatch(/^\+18 gold/);
+    // The run's money is prize money in the game's words (LN124, ask T4-money-words).
+    expect(lines.slice(at + 1).find((l) => /prize money/.test(l))).toMatch(/^\+18 prize money/);
   });
 
   it("Double or Nothing, in the line of the dare it pays twice", () => {
@@ -241,8 +242,9 @@ describe("S26: a won dare's gold is told once", () => {
     const lines = told(s, press(s, "shut", pack));
     const won = lines.find((l) => l.startsWith("Dare won"));
     expect(won).toBe("Dare won.");
-    // It pays 5: "+5 gold, 104 in all." is the one line that says it (the cell's +9 and the fight's own follow).
-    expect(lines.filter((l) => /\b5 gold\b/.test(l))).toEqual([expect.stringMatching(/^\+5 gold, \d+ in all\.$/)]);
+    // It pays 5: "+5 prize money, 104 in all." is the one line that says it (the cell's +9 and the fight's own follow);
+    // the money is prize money in the game's words (LN124, ask T4-money-words).
+    expect(lines.filter((l) => /\b5 prize money\b/.test(l))).toEqual([expect.stringMatching(/^\+5 prize money, \d+ in all\.$/)]);
   });
 });
 

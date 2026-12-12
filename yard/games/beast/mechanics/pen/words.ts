@@ -80,12 +80,14 @@ export function penCardOpText(ev: string, n: Amount, said: (noun: (n: number) =>
       return `for the rest of the fight, each thing that runs in frightens every loose thing ${num} for each thing in the pen`;
     case "barsByHype":
       return `put up ${said(bars)} for each Hype`;
+    // "now": a thing that runs in at the press is not in the pen when the card is played. Regression (the first-timer,
+    // T7 r3, 2026-12-12): Squeeze In put up no bars with two things marked to run in, and nothing on the card said why.
     case "barsByHeld":
-      return `put up ${said(bars)} for each thing in the pen`;
+      return `put up ${said(bars)} for each thing in the pen now`;
     case "barsByKinds":
       return `put up ${said(bars)} for each different kind in the pen`;
     case "drawByHeld":
-      return `draw a card for each thing in the pen, at most ${said((k) => (k === 1 ? "card" : "cards"))}`;
+      return `draw a card for each thing in the pen now, at most ${said((k) => (k === 1 ? "card" : "cards"))}`;
     case "frightByDays":
       return `frighten every loose thing by the days on the door${zero ? "" : ` plus ${num}`}`;
     case "frightByPot":

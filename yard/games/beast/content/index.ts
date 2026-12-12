@@ -182,6 +182,15 @@ const words: Partial<Words> = {
   finishUpgrades: "close the book",
   // The map and the heading say Shop, and no screen shows a hatch (T5 r2, S13 and L18).
   leaveShop: "leave the shop",
+  // 2026-12-12, beast LN124 (maintainer): "The game's words state money 'prize money', relic 'trophy', outFirst 'it is
+  // shut in first', hits 'reached' and statusEnds 'ends'", as the asks T4-money-words, T7-harder-pay-words,
+  // T4-cage-words and T5-hit-forms asked: the run bar, the dares and the plan say prize money and a trophy, a thing is
+  // caged and never killed, and one form says what reached his health.
+  money: "prize money",
+  relic: "trophy",
+  outFirst: "it is shut in first",
+  hits: "reached",
+  statusEnds: "ends",
 };
 
 /**

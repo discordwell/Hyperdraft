@@ -82,6 +82,13 @@ export type DoorPlan = {
    * (core `PlanUnknown`: a hidden intent, or a card not yet seen), as core's `incoming.unknown` says.
    */
   readonly hits: { readonly total: number; readonly afterBlock: number; readonly unknown: boolean };
+  /**
+   * The dares this press judges (the dare's `turnEnd`, heard in the plan's `mech` events): what each won pays, and each
+   * lost one's forfeit, landing at the next turn's start (`lost`) or owed at the next fight when the press clears the room
+   * (`owed`). Regression (the first-timer and the looker-screen, T7 r3, 2026-12-12): END TURN said "they hit you for 21,
+   * and 11 gets past your Block", and two dares lost at the same press took 17 more.
+   */
+  readonly dare: { readonly won: readonly number[]; readonly lost: readonly number[]; readonly owed: readonly number[] };
 };
 
 /**

@@ -9,18 +9,21 @@
 // line's ink, which is his), the Site's steel as a button's own inks.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { ActionKey, Legal, Rect } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
-import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { numberWord } from "../mechanics/pen/words.ts";
 import { look } from "./art.tsx";
 import type { DareView, Door, DoorPlan, GlyphName, PenShown, PenTurn, PlayPreview, Shape } from "./shape.tsx";
 import { CONTROL, KEY, VALUE } from "./shape.tsx";
+
+/** The run's money in the game's words (content `words.money`, LN124). */
+const MONEY = "prize money";
 
 /** His chalk: the frame's mark (his pink), else the skin's hot ink. */
 export const CHALK = "var(--frame-mark, var(--hot))";
@@ -94,7 +97,7 @@ export function Count(props: { readonly glyph: GlyphName; readonly n: number | s
  * played and the hits coming. Regression (the looker-screen and the first-timer, T7 r2, 2026-12-11): with NAMES on,
  * the pen's counts were named and the piles and the hits coming were not.
  */
-export function NamedUnder(props: { readonly glyph: GlyphName; readonly children: ReactNode }) {
+export function NamedUnder(props: { readonly glyph: GlyphName; readonly name?: string; readonly children: ReactNode }) {
   const labels = useSnap().shell.settings.labels;
   const title = useGlyphTitle(props.glyph);
   if (!labels) return <>{props.children}</>;
@@ -102,7 +105,7 @@ export function NamedUnder(props: { readonly glyph: GlyphName; readonly children
     <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", lineHeight: 1 }}>
       {props.children}
       <span className="small" data-label-of={props.glyph} style={{ fontSize: 11, whiteSpace: "nowrap" }}>
-        {title}
+        {props.name ?? title}
       </span>
     </span>
   );
@@ -120,7 +123,7 @@ export function Ghost(props: { readonly n: number; readonly style?: CSSPropertie
 // ---- the press, in words ---------------------------------------------------------------------------------------------
 
 /** What the press will do with a door, in a sentence or two, for the play disc's tooltip: who runs, the pen, the door, the hits. */
-export function forecastLine(plan: DoorPlan, pen: Pick<PenShown, "bars" | "holds" | "pushAtPress" | "short" | "forcedShut"> & Partial<Pick<PenShown, "scareNext">>, nameOf: (uid: number) => string, onBoard: ReadonlyMap<string, number> = new Map()): string {
+export function forecastLine(plan: DoorPlan, pen: Pick<PenShown, "bars" | "holds" | "pushAtPress" | "short" | "forcedShut"> & Partial<Pick<PenShown, "scareNext">>, nameOf: (uid: number) => string, onBoard: ReadonlyMap<string, number> = new Map(), mat = false): string {
   const out: string[] = [];
   const namesSaid$ = (xs: readonly string[]) => namesSaid(xs, onBoard);
   const runs = plan.runs.filter((u) => !plan.lured.includes(u)).map(nameOf);
@@ -136,7 +139,30 @@ export function forecastLine(plan: DoorPlan, pen: Pick<PenShown, "bars" | "holds
   else if (plan.hits.total > 0 || plan.hits.unknown) out.push(hitsLine(plan.hits, "Then they"));
   const scare = plan.door === "hold" && !plan.clears && !plan.bursts ? scareLine({ scareNext: pen.scareNext ?? 0 }) : null;
   if (scare !== null) out.push(scare);
+  out.push(...dareSaid(plan.dare, mat));
   return out.length === 0 ? "Nothing runs in, and nothing is in the pen." : out.join(" ");
+}
+
+const healthList = (ns: readonly number[]): string => (ns.length === 1 ? `${ns[0]} health` : `${ns.slice(0, -1).join(", ")} and ${ns[ns.length - 1]} health`);
+
+/**
+ * What the press does to the dares, in sentences: each won and what it pays, each lost and its forfeit, landing at the
+ * next turn's start or owed at the next fight as the room clears. `mat`: the Stunt Mat will take the first forfeit to land
+ * this fight (no forfeit is booked before it).
+ */
+export function dareSaid(d: DoorPlan["dare"], mat = false): string[] {
+  const out: string[] = [];
+  const many = (n: number, one: string): string => (n === 1 ? `the ${one}` : `${numberWord(n)} ${one}s`);
+  if (d.won.length > 0) out.push(`You win ${many(d.won.length, "dare")}: ${d.won.join(" and ")} ${MONEY}.`);
+  if (d.lost.length > 0) {
+    const what = d.lost.length === 1 ? `a forfeit of ${healthList(d.lost)} lands` : `forfeits of ${healthList(d.lost)} land`;
+    out.push(`You lose ${many(d.lost.length, "dare")}: ${what} at the start of your next turn.${mat ? " The Stunt Mat takes the first." : ""}`);
+  }
+  if (d.owed.length > 0) {
+    const what = d.owed.length === 1 ? `a forfeit of ${healthList(d.owed)} is` : `forfeits of ${healthList(d.owed)} are`;
+    out.push(`Clearing the room loses ${many(d.owed.length, "dare")}: ${what} owed at your next fight.`);
+  }
+  return out;
 }
 
 /**
@@ -372,6 +398,16 @@ export function DiscFace(props: { readonly size: number }) {
 export const discTipAnchor = (): HTMLElement | null => (typeof document === "undefined" ? null : document.querySelector<HTMLElement>('[data-region="pen"]'));
 
 /**
+ * Closes the play disc's tooltip, open or still waiting on the hover's delay, by the disc's own leave: the tooltip stands
+ * by the pen's plate (`discTipAnchor`), so it is found by the disc's own tooltip and never by where it stands. Regression
+ * (all three lookers, T7 r3, 2026-12-12): the press closed only a tooltip standing inside the disc, and none ever does,
+ * so after a click on END TURN its tooltip stayed over the rightmost thing's plate through the things' turn and the next.
+ */
+export function hushDisc(tip: Pick<ReturnType<typeof useTip>, "onPointerLeave">): void {
+  tip.onPointerLeave({ pointerType: "mouse" } as Parameters<ReturnType<typeof useTip>["onPointerLeave"]>[0]);
+}
+
+/**
  * The play disc. `quiet` while the press plays out: its tooltip closes and opens no more until the turn is the player's
  * again. Regression (the lookers, T7 r2, 2026-12-11): with the pointer left on the disc after END TURN, its tooltip stood
  * over the thing being caged and the plates through the things' turn, so the turn's climax was hidden.
@@ -380,10 +416,10 @@ export function PlayDisc(props: { readonly pressKey: ActionKey | null; readonly 
   const name = props.plan?.name ?? "End turn";
   const words = useTip({ title: name, line: props.line, key: PRESS_KEY }, { anchor: discTipAnchor });
   const quiet = props.quiet === true;
+  const hush = useRef(words);
+  hush.current = words;
   useEffect(() => {
-    if (!quiet) return;
-    const open = tips.get();
-    if (open !== null && open.el.closest(`[data-control="${CONTROL.endTurn}"]`) !== null) tips.hide(open.id);
+    if (quiet) hushDisc(hush.current);
   }, [quiet]);
   const tip = quiet ? undefined : words;
   const box: Rect = { x: Math.min(props.disc.x, props.label.x), y: props.disc.y, w: Math.max(props.disc.w, props.label.w), h: props.label.y + props.label.h - props.disc.y };
@@ -396,20 +432,27 @@ export function PlayDisc(props: { readonly pressKey: ActionKey | null; readonly 
   );
 }
 
-/** The things' hits after the press with the door in force: what gets past his Block, over all of it (2.4; VALUE.hits). */
+/**
+ * The things' hits after the press with the door in force (2.4; VALUE.hits): all of it, then, where his Block stops some,
+ * what reaches his health, by its glyph. Regression (the looker-rules, T7 r3, 2026-12-12): drawn "✱ 8 /14" (8 past his
+ * Block, of 14), it took the form of a nerve bar's "7/14", which means something else.
+ */
 export function HitsAfter(props: { readonly plan: DoorPlan; readonly spot: Rect }) {
   const h = props.plan.hits;
   const tip = useTip({ title: "Hits coming", line: hitsLine(h) });
   if (props.plan.clears) return null;
+  const blocked = h.afterBlock !== h.total;
   return (
     <span {...tip} data-region="hits" role="img" aria-label={hitsLine(h)} className="display" style={{ ...at(props.spot), display: "flex", alignItems: "center", justifyContent: "center", gap: 4, fontSize: "var(--fs-lg)", whiteSpace: "nowrap" }}>
       <NamedUnder glyph="hit">
         <Glyph name="hit" size={20} />
       </NamedUnder>
-      <span data-value-of={VALUE.hitsPast}>{h.afterBlock}</span>
-      {h.afterBlock !== h.total && (
-        <span style={{ fontSize: "0.75em", opacity: 0.8 }}>
-          /<span data-value-of={VALUE.hits}>{h.total}</span>
+      {blocked ? <span data-value-of={VALUE.hits}>{h.total}</span> : <span data-value-of={VALUE.hitsPast}>{h.afterBlock}</span>}
+      {blocked && (
+        <span data-hits-reach="" style={{ display: "inline-flex", alignItems: "center", gap: 2, marginLeft: 4 }}>
+          <Glyph name="health" size={18} />
+          <span>−</span>
+          <span data-value-of={VALUE.hitsPast}>{h.afterBlock}</span>
         </span>
       )}
       {h.unknown && <span style={{ fontSize: "0.75em" }}>+?</span>}
@@ -419,13 +462,35 @@ export function HitsAfter(props: { readonly plan: DoorPlan; readonly spot: Rect 
 
 // ---- the dares ---------------------------------------------------------------------------------------------------------------
 
-const payWords = (n: number, pays: DareView["pays"]): string => (pays === "gold" ? `${n} prize money` : `${n} more cards next turn`);
+const payWords = (n: number, pays: DareView["pays"]): string => (pays === "gold" ? `${n} ${MONEY}` : `${n} more cards next turn`);
 const byWords = (turns: number): string => (turns <= 0 ? "this turn" : "next turn");
 
-/** An open dare's words for its hover, as the dare's own narration says it. */
-export function dareLine(d: DareView["open"][number], pays: DareView["pays"]): { readonly title: string; readonly line: string } {
+/**
+ * An open dare's words for its hover, as the dare's own narration says it; one the room can no longer meet (`left`: the
+ * things still in it, loose or held, fewer than its bet) says so. Regression (the first-timer, T7 r3, 2026-12-12): I Bet I
+ * Can, "shut the door on two", was taken in a room of one, and nothing said it could not be won.
+ */
+export function dareLine(d: DareView["open"][number], pays: DareView["pays"], left = Infinity): { readonly title: string; readonly line: string } {
   if (d.met) return { title: "Dare met", line: `You shut the door on ${numberWord(d.bet)}. You get ${payWords(d.pays, pays)} at the end of ${byWords(d.turns)}.` };
+  if (left < d.bet) return { title: `Dare: shut the door on ${numberWord(d.bet)}`, line: `${leftWords(left)}, so this dare can't be won. You lose ${d.forfeit} health when it ends.` };
   return { title: `Dare: shut the door on ${numberWord(d.bet)} by the end of ${byWords(d.turns)}`, line: `Do it and you get ${payWords(d.pays, pays)}. Miss it and you lose ${d.forfeit} health.` };
+}
+
+/** How many things are still in the room, as a person says it. */
+export const leftWords = (left: number): string => (left <= 0 ? "Nothing is left in the room" : left === 1 ? "Only one thing is left in the room" : `Only ${numberWord(left)} things are left in the room`);
+
+/**
+ * A dare card in the hand whose bet the room can no longer meet, marked on its corner with why behind a hover: playing it
+ * takes a dare that cannot be won (the first-timer, T7 r3, 2026-12-12).
+ */
+export function DareNoWin(props: { readonly bet: number; readonly left: number }) {
+  const tip = useTip({ title: "This dare can't be won", line: `It bets on shutting the door on ${numberWord(props.bet)}. ${leftWords(props.left)}.` }, { focusable: false });
+  return (
+    <span {...tip} data-dare-no-win={String(props.bet)} role="img" aria-label="This dare can't be won" style={{ ...DANGER, position: "absolute", left: 4, top: 30, display: "inline-flex", alignItems: "center", gap: 2, height: 22, borderRadius: 11, padding: "0 5px", pointerEvents: "auto", zIndex: 1 }}>
+      <Glyph name="dare" size={16} />
+      <Glyph name="forfeit" size={14} />
+    </span>
+  );
 }
 
 /**
@@ -433,13 +498,13 @@ export function dareLine(d: DareView["open"][number], pays: DareView["pays"]): {
  * head count it bets on, its forfeit and its pay; one due this turn is drawn whole, one due next turn dashed. A forfeit
  * booked for the next turn's start is a chip of its own.
  */
-export function Dares(props: { readonly dare: DareView; readonly spot: Rect }) {
+export function Dares(props: { readonly dare: DareView; readonly spot: Rect; readonly left?: number }) {
   const v = props.dare;
   if (v.open.length + v.due.length === 0 || props.spot.w < 60) return null;
   return (
     <div data-region="dares" style={{ ...at(props.spot), display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4 }}>
       {v.open.map((d, i) => (
-        <DareChip key={`o${i}`} i={i} d={d} pays={v.pays} />
+        <DareChip key={`o${i}`} i={i} d={d} pays={v.pays} left={props.left ?? Infinity} />
       ))}
       {v.due.map((n, i) => (
         <Forfeit key={`d${i}`} n={n} />
@@ -464,12 +529,13 @@ export const DARE_W = 124;
 
 const CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 4, padding: "2px 6px", background: "var(--chip)", color: "var(--on-chip)", borderRadius: 6, fontSize: "var(--fs-md)", whiteSpace: "nowrap" };
 
-function DareChip(props: { readonly i: number; readonly d: DareView["open"][number]; readonly pays: DareView["pays"] }) {
+function DareChip(props: { readonly i: number; readonly d: DareView["open"][number]; readonly pays: DareView["pays"]; readonly left: number }) {
   const d = props.d;
-  const w = dareLine(d, props.pays);
+  const w = dareLine(d, props.pays, props.left);
   const tip = useTip(w);
+  const lost = !d.met && props.left < d.bet;
   return (
-    <span {...tip} data-dare={String(props.i)} data-dare-due={d.turns <= 0 ? "now" : "next"} role="img" aria-label={`${w.title}. ${w.line}`} className="display" style={{ ...CHIP, width: DARE_W, boxSizing: "border-box", justifyContent: "space-between", border: `var(--stroke) ${d.turns <= 0 ? "solid" : "dashed"} ${d.met ? CHALK : "var(--chip-frame)"}` }}>
+    <span {...tip} data-dare={String(props.i)} data-dare-due={d.turns <= 0 ? "now" : "next"} {...(lost ? { "data-dare-no-win": String(d.bet) } : {})} role="img" aria-label={`${w.title}. ${w.line}`} className="display" style={{ ...CHIP, ...(lost ? DANGER : {}), width: DARE_W, boxSizing: "border-box", justifyContent: "space-between", border: `var(--stroke) ${d.turns <= 0 ? "solid" : "dashed"} ${d.met ? CHALK : "var(--chip-frame)"}` }}>
       <Glyph name={d.met ? "shut" : "dare"} size={18} />
       <span data-value-of={VALUE.dareBet(props.i)}>{d.bet}</span>
       <Glyph name="forfeit" size={16} />

@@ -69,7 +69,8 @@ function partChips(p: PartView): Chip[] {
  * its chip. Read from the observation, apart from the fight's own drawing of it (table.tsx `intentOf`), so screen.truth
  * holds the one to the other on every frame.
  */
-function intentChips(x: EnemyView, line: ThingLine | undefined): FigureFacts["intent"] {
+function intentChips(x: EnemyView, line: ThingLine | undefined, caught: boolean): FigureFacts["intent"] {
+  if (caught) return { unread: false, chips: [{ glyph: "cage", n: null, times: 1 }] };
   if (x.intentHidden === true) return { unread: true, chips: [] };
   if (line?.inside === true) return { unread: false, chips: [{ glyph: "rattle", n: line.rattle, times: 1 }] };
   const i = x.intent;
@@ -161,9 +162,12 @@ export const facts: FactsTable<Shape> = {
   figures: (o) => {
     if (o.screen.view !== "encounter") return [];
     const lines = new Map((penOf(o)?.things ?? []).map((x) => [x.uid, x]));
+    // The press with the door in force catches these: each shows the cage (table.tsx `intentOf`).
+    const t = (o as BeastObs).turn ?? null;
+    const caught = new Set(t === null ? [] : (t.plans[t.door]?.caught ?? []));
     return [
       { figure: HERO, statuses: heldStatuses(o.screen.statuses as unknown as Record<string, number>), intent: null },
-      ...o.screen.enemies.map((x) => ({ figure: thingFigure(x.uid), statuses: heldStatuses(x.statuses as unknown as Record<string, number>), intent: intentChips(x, lines.get(x.uid)) })),
+      ...o.screen.enemies.map((x) => ({ figure: thingFigure(x.uid), statuses: heldStatuses(x.statuses as unknown as Record<string, number>), intent: intentChips(x, lines.get(x.uid), caught.has(x.uid as unknown as number)) })),
     ];
   },
   pending: (o) => (o.screen.view === "encounter" ? (o.screen.pending?.choice ?? null) : null),

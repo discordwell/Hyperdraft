@@ -38,9 +38,13 @@ const says = (mech: readonly MechEvent[], ev: string): boolean => mech.some((m) 
  * does not choose, that: the hundred days' lock, whatever the door ("End turn: the door locks on two"), and a burst
  * ("End turn: the pen bursts"). Its label chip still says "End turn" (LN24).
  */
-function pressName(door: Door, caught: number, locks: boolean, bursts: boolean): string {
+function pressName(door: Door, caught: number, locks: boolean, bursts: boolean, empty: boolean): string {
   if (locks) return `End turn: the door locks on ${numberWord(caught)}`;
   if (bursts) return "End turn: the pen bursts";
+  // With nothing in the pen and nothing running in, there is nothing to hold. Regression (the looker-rules, T7 r3,
+  // 2026-12-12): the disc said "End turn: hold the door" while the pen said "Door stays open" and the hold's own tooltip
+  // said there was nothing to shut.
+  if (door === "hold" && empty) return "End turn";
   return doorName(door, door === "shut" ? caught : 0);
 }
 
@@ -63,7 +67,7 @@ export function planOf(game: Game, inner: GameState, door: Door, pen: PenShown):
   return {
     door,
     key: KEY.press(door),
-    name: pressName(door, caught.length, locks, bursts),
+    name: pressName(door, caught.length, locks, bursts, inside.length + runs.length + lured.length === 0),
     runs,
     lured,
     caught,
@@ -73,8 +77,12 @@ export function planOf(game: Game, inner: GameState, door: Door, pen: PenShown):
     clears: p.closes,
     // Any part that cannot be known (a hidden intent, a card not yet seen): the numbers are then the known part.
     hits: { total: p.total, afterBlock: p.afterBlock, unknown: p.unknown.length > 0 },
+    dare: { won: dareSays(mech, "won"), lost: dareSays(mech, "lost"), owed: dareSays(mech, "owed") },
   };
 }
+
+/** The dare's events of a plan of one kind, each its number: what a won dare pays, a lost one's forfeit. */
+const dareSays = (mech: readonly MechEvent[], ev: string): number[] => mech.flatMap((m) => (m.by === DARE && m.ev === ev ? [m.n] : []));
 
 /**
  * What each legal play would do to the pen (M1, LN43): the play stepped on a copy, and the pen's numbers and his Block

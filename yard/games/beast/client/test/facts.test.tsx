@@ -282,9 +282,13 @@ describe("the facts", () => {
       const held = facts.figures!(o);
       expect(held.map((x) => x.figure), f.id).toEqual([HERO, ...e.enemies.map((x) => thingFigure(x.uid))]);
       const inside = new Set((o.turn?.pen.things ?? []).filter((t) => t.inside).map((t) => t.uid));
+      // A thing the press with the door in force catches shows the cage (the looker-rules, T7 r3).
+      const caught = new Set(o.turn === null || o.turn === undefined ? [] : (o.turn.plans[o.turn.door]?.caught ?? []));
       for (const x of e.enemies) {
         const h = held.find((y) => y.figure === thingFigure(x.uid))!;
-        if (x.intentHidden === true) {
+        if (caught.has(x.uid as unknown as number)) {
+          expect(h.intent?.chips.map((c) => c.glyph), f.id).toEqual(["cage"]);
+        } else if (x.intentHidden === true) {
           hidden++;
           expect(h.intent, f.id).toEqual({ unread: true, chips: [] });
         } else if (inside.has(x.uid)) {

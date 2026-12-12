@@ -10,9 +10,11 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { TIP_HOVER_MS, tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import type { CardId } from "../../../../packages/core/src/index.ts";
-import { createLog, gameForRun, newRun, seed, startEncounter } from "../../../../packages/core/src/index.ts";
+import { cloneState, createLog, gameForRun, newRun, seed, startEncounter } from "../../../../packages/core/src/index.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { FIGURE_LEAST } from "../../../../harness/checks/screen/figure-size.check.ts";
 import { heldTo, saysIn } from "../../../../harness/checks/page/sweep.tsx";
@@ -23,23 +25,25 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
-import { fightId } from "../../content/keys.ts";
+import { COUNTED, fightId, trophyId } from "../../content/keys.ts";
+import { PIECES, pieceCaseId } from "../../content/fights.ts";
+import { DARE } from "../../mechanics/types.ts";
 import type { KindKey } from "../../mechanics/pen/cards.ts";
 import { STARTER, kindId } from "../../mechanics/pen/cards.ts";
-import { DRESS } from "../dress.tsx";
+import { DRESS, TIMELINE_H } from "../dress.tsx";
 import { art } from "../art.tsx";
 import { script } from "../facts.tsx";
 import { WON_WORDS, endingPages, viewsOf } from "../views.tsx";
 import { story } from "../../bible/story.ts";
 import { engine } from "../engine.tsx";
-import { CAPTION_CLEAR, captionSpot, deadLine, livePeek, discTurn, dropKey, endTurnKey, fightKeys, keepPlaces, pressLine, previewKey } from "../fight.tsx";
+import { CAPTION_CLEAR, CAPTION_GAP, CAPTION_H, FigureTip, forfeitLanded, captionRows, captionSpot, classLine, frightLine, deadLine, livePeek, discTurn, dropKey, endTurnKey, fightKeys, keepPlaces, pressLine, previewKey } from "../fight.tsx";
 import { gestures, handCard } from "../gestures.tsx";
 import client from "../index.tsx";
-import { DARE_W, ONE_DOOR_WORD, PenPlate, PlayDisc, penDense, burstCostLine, doorTip, forecastLine, namesSaid, oneDoorWhy, scareLine } from "../pen.tsx";
+import { DARE_W, HitsAfter, dareLine, ONE_DOOR_WORD, PenPlate, PlayDisc, dareSaid, hushDisc, penDense, burstCostLine, doorTip, forecastLine, namesSaid, oneDoorWhy, scareLine } from "../pen.tsx";
 import type { BeastObs, BeastState, Model, PenShown, Shape } from "../shape.tsx";
 import { ART, CONTROL, DROP, HERO, HERO_ART, KEY, VALUE, WHERE, composeTag, thingFigure } from "../shape.tsx";
 import { COVER_LINE } from "../cover.tsx";
-import { CARD_WHOLE_LEAST, END_TURN_W, KIND_WORD, cardGlyph, LOUD_TITLE_MOST, faceOf, hitWhy, statusName, framedOf, intentOf, layoutOf, layoutOfModel, sceneOf, sceneWith, sizeOf, statusGlyph } from "../table.tsx";
+import { CARD_WHOLE_LEAST, END_TURN_W, KIND_WORD, betOf, cardGlyph, cardNumbers, loudBesideTitle, LOUD_TITLE_MOST, faceOf, hitWhy, statusName, framedOf, intentOf, layoutOf, layoutOfModel, sceneOf, sceneWith, sizeOf, statusGlyph } from "../table.tsx";
 
 // ---- states ----------------------------------------------------------------------------------------------------------
 
@@ -378,16 +382,50 @@ describe("the fight's gestures", () => {
       const bar = c.split('class="card-bar"')[1]!.split('class="card-window"')[0]!;
       expect(bar, "no Loud chip in the title bar").not.toContain("data-loud");
       const own = c.split("data-narrow-loud")[1];
-      if (own !== undefined) {
-        louds++;
-        expect(own).toMatch(/data-loud="\d+"/);
-      }
+      if (own !== undefined && /data-loud="\d+"/.test(own)) louds++;
     }
     expect(louds).toBeGreaterThan(0);
     // Each card that has a Loud number shows it: as many chips as cards with one.
     expect(louds).toBe(hand.filter((h) => faceOf(h, h.uid as unknown as number, o).cost !== null).length);
-    // At a card's size the chip stays in the title bar.
+    // At a card's size no face is narrow.
     expect(render(s, 1440, 900).markup).not.toContain("data-narrow-card");
+  });
+
+  // Regression (the first-timer, T7 r3, 2026-12-12): at 1024 by 768 a hand of six showed each card's name, glyph and Loud
+  // chip and nothing else: Put Up Bars and Lean on It wore one bars glyph and neither said how many.
+  it("shows on a narrow hand card the numbers its rules print, each by its glyph", () => {
+    const s = enter("moths", EXAMPLE_SEED, [...STARTER, "last_to_leave", "bet_i_can"]);
+    const o = engine.observe(s);
+    const hand = o.screen.view === "encounter" ? o.screen.hand : [];
+    const { markup } = render(s, 1024, 768);
+    const cards = markup.split("data-narrow-card=").slice(1);
+    expect(cards.length).toBe(hand.length);
+    const shown = cards.map((c) => [...c.split("data-narrow-card")[0]!.matchAll(/data-card-number="([a-z]+)"[\s\S]*?<\/svg>(\d+)/g)].map((m) => `${m[1]} ${m[2]}`));
+    const want = hand.map((h) => cardNumbers(o, h).map((x) => `${x.glyph} ${x.n}`));
+    expect(shown).toEqual(want);
+    expect(cardNumbers(o, { card: kindId("lean") as never, tier: 0 })).toEqual([{ glyph: "block", n: 5 }, { glyph: "bars", n: 2 }]);
+    expect(cardNumbers(o, { card: kindId("put_up_bars") as never, tier: 0 })).toEqual([{ glyph: "bars", n: 6 }]);
+    expect(cardNumbers(o, { card: kindId("surprise") as never, tier: 0 })).toEqual([{ glyph: "scare", n: 5 }]);
+  });
+
+  // Regression (the first-timer, T7 r3, 2026-12-12): with a hand of six at 1440 by 900, the Loud chip left Megaphone a 49
+  // px name box in its title bar, and the name broke "MEGAPH / ONE".
+  it("takes the Loud chip off the title bar of a hand card whose name would not stand beside it", () => {
+    expect(loudBesideTitle("Megaphone", 120)).toBe(false);
+    expect(loudBesideTitle("Put Up Bars", 120)).toBe(true);
+    const s = enter("moths", EXAMPLE_SEED, [...STARTER, "last_to_leave", "megaphone"]);
+    const o = engine.observe(s);
+    const hand = o.screen.view === "encounter" ? o.screen.hand : [];
+    const { markup } = render(s, 1440, 900);
+    const off = markup.split("data-loud-off=").slice(1);
+    const crowded = hand.filter((h) => { const f = faceOf(h, h.uid as unknown as number, o); return f.cost !== null && !loudBesideTitle(f.title, 120); });
+    expect(crowded.length).toBeGreaterThan(0);
+    expect(off.length).toBe(crowded.length);
+    for (const c of off) {
+      const bar = c.split('class="card-bar"')[1]!.split('class="card-window"')[0]!;
+      expect(bar).not.toContain("data-loud");
+      expect(c.split("data-loud-off")[0]).toMatch(/data-loud="\d+"/);
+    }
   });
 
   // Regression (the first-timer, T7 r1 p1, 2026-12-11): with Surprise! picked up, a click on the moth's body showed its
@@ -452,6 +490,21 @@ describe("the fight page", () => {
     }
   });
 
+  // Regression (the looker-rules, T7 r3, 2026-12-12): the hits coming read "✱ 8 /14", a nerve bar's x/y form. They are
+  // drawn as all of it, then what reaches his health by the health glyph.
+  it("draws the hits coming as all of it, then what reaches his health, never as x/y", () => {
+    const plan = (total: number, afterBlock: number) => ({ clears: false, hits: { total, afterBlock, unknown: false } }) as unknown as Parameters<typeof HitsAfter>[0]["plan"];
+    const at = { x: 0, y: 0, w: 120, h: 34 };
+    const chip = (total: number, afterBlock: number) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeOf(example()) as unknown as Store<GameShape> }, createElement(HitsAfter, { plan: plan(total, afterBlock), spot: at })));
+    const blocked = chip(14, 8);
+    expect(blocked.replace(/<[^>]+>/g, "")).not.toContain("/");
+    expect(blocked.indexOf(`data-value-of="${VALUE.hits}"`)).toBeLessThan(blocked.indexOf("data-hits-reach"));
+    expect(blocked.split("data-hits-reach")[1]).toContain(`data-value-of="${VALUE.hitsPast}">8<`);
+    const open = chip(9, 9);
+    expect(open).toContain(`data-value-of="${VALUE.hitsPast}">9<`);
+    expect(open).not.toContain("data-hits-reach");
+  });
+
   // Regression (the lookers, T7 r1 p1, 2026-12-11): Hard's Dead Air was drawn as a playable card, with Hello,
   // Everybody!'s speaker glyph and no word on why a click did nothing; and a card that frightens was labelled ATTACK.
   it("draws a card that can never be played faded, with why on its hover and a glyph of its own; a scare is a scare", () => {
@@ -480,22 +533,40 @@ describe("the fight page", () => {
 
   // Regression (the gate, T7 r2, 2026-12-11): a way in said whole in stacked captions, centred over the stage, covered the
   // thousand eyes', the Counting Man's and the Hall Monitor's intents at 1024 and 1280 wide.
-  it("stands the lines said over a fight on his side, clear of every standing thing's intent, at every size of the grid", () => {
+  // Regression (the looker-screen, T7 r3, 2026-12-12): three captions stacked on his side covered his crown and his raised
+  // hand at 1024 (3C, 7A). Where their rows clear every intent and his head, they stand across the window's top.
+  it("stands the lines said over a fight across the top where their rows clear every intent and his head, else on his side clear of every intent, at every size of the grid", () => {
     const fights = script(null).frames.filter((f) => f.tags.some((t) => t.startsWith("case:")) && f.save !== null);
     let read = 0;
+    let across = 0;
+    const overlaps = (a: Rect, b: Rect) => !(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y);
     for (const { name, box } of boxes)
       for (const f of fights) {
         const { model } = render(f.save as BeastState, box.size.w, box.size.h);
         const o = (model.shown ?? model.obs)!;
         const l = layoutOfModel(model, box, framedOf(DRESS, box, o));
         const things = l.figures.filter((p) => p.id !== HERO);
-        if (things.length === 0) continue;
-        const spot = captionSpot(l, things);
+        const hero = l.figures.find((p) => p.id === HERO)!;
+        const said = DRESS.captions?.(model) ?? [];
+        if (things.length === 0 || said.length === 0) continue;
+        const spot = captionSpot(l, l.figures, said);
         read++;
-        expect(spot.alignItems, `${f.id} at ${name}: on his side`).toBe("flex-start");
-        for (const t of things) expect((spot.left as number) + (spot.width as number), `${f.id} at ${name}: clear of ${t.id}`).toBeLessThanOrEqual(t.intent.x - CAPTION_CLEAR);
+        if (spot.flexDirection === "row") {
+          across++;
+          const w = spot.width as number;
+          captionRows(said, w).forEach((rw, i) => {
+            const row = { x: (spot.left as number) + (w - rw) / 2, y: (spot.top as number) + i * (CAPTION_H + CAPTION_GAP), w: rw, h: CAPTION_H };
+            for (const t of things) expect(overlaps(row, { x: t.intent.x - 60, y: t.intent.y - 34, w: 120, h: 34 }), `${f.id} at ${name}: row ${i} clear of ${t.id}'s intent`).toBe(false);
+            expect(overlaps(row, { x: hero.feet.x - hero.height * 0.25, y: hero.feet.y - hero.height, w: hero.height * 0.5, h: hero.height * 0.25 }), `${f.id} at ${name}: row ${i} clear of his head`).toBe(false);
+          });
+        } else {
+          expect(spot.alignItems, `${f.id} at ${name}: on his side`).toBe("flex-start");
+          for (const t of things) expect((spot.left as number) + (spot.width as number), `${f.id} at ${name}: clear of ${t.id}`).toBeLessThanOrEqual(t.intent.x - CAPTION_CLEAR);
+        }
+        expect(spot.textWrap, `${f.id} at ${name}: balanced`).toBe("balance");
       }
     expect(read).toBeGreaterThan(100);
+    expect(across).toBeGreaterThan(0);
   });
 
   // Regression (the first-timer, T7 r2, 2026-12-11; LN26): the fight read as "a game with a site's counters", not a video:
@@ -510,6 +581,21 @@ describe("the fight page", () => {
     expect(line).toHaveLength(1);
     expect(line[0]).toContain('data-dress="item"');
     expect(line[0]).toContain("pointer-events:none");
+    // Regression (the looker-rules and the first-timer, T7 r3, 2026-12-12; LN26): round 2's 5 px line read as one more
+    // counter. The picture darkens toward its foot as a player's does, the bar is as thick as a video's, and what the pen
+    // holds is loaded ahead of what is caged.
+    expect(TIMELINE_H).toBeGreaterThanOrEqual(10);
+    const foot = tagsWith(markup, { "data-player-foot": "" });
+    expect(foot).toHaveLength(1);
+    expect(foot[0]).toContain('data-dress="item"');
+    expect(foot[0]).toContain("linear-gradient");
+    const held = exampleTurn1();
+    const after = press(play(play(held, "Lean on It"), "Put Up Bars"), KEY.press("hold"));
+    const t = (engine.observe(after) as BeastObs).turn!;
+    const inside = t.pen.things.filter((x) => x.inside).length;
+    expect(inside).toBeGreaterThan(0);
+    const total = t.pen.caught + ((engine.observe(after).screen as { enemies: readonly unknown[] }).enemies.length);
+    expect(tagsWith(render(after, 1440, 900).markup, { "data-timeline-held": (inside / total).toFixed(2) })).toHaveLength(1);
   });
 
   // Regression (the looker-screen, T7 r2, 2026-12-11): a Rest passed on the way into a fight healed 45 to 66 with no word on
@@ -549,6 +635,70 @@ describe("the fight page", () => {
       );
     expect(tagsWith(disc(false), { "data-control": CONTROL.endTurn })[0]).toContain("data-tip=");
     expect(tagsWith(disc(true), { "data-control": CONTROL.endTurn })[0]).not.toContain("data-tip=");
+  });
+
+  // Regression (the looker-screen, T7 r3, 2026-12-12): with Surprise! held and the pointer on a guard's figure, both
+  // guards' plates drew the "→6" each would have if aimed at, and the pen's forecast did not move: only a plate's hover
+  // said which thing was pointed at.
+  it("makes a thing's figure, pointed at, the thing a held card shows its play on, as its plate is", () => {
+    const f = { id: thingFigure(1), feet: { x: 400, y: 400 }, height: 200, plate: { x: 340, y: 410, w: 120, h: 50 }, intent: { x: 400, y: 190 } };
+    const seen: boolean[] = [];
+    const handlersOf = (actionKey: ActionKey | null) => {
+      let el: { readonly props: Record<string, unknown> } | undefined;
+      function Probe() {
+        el = FigureTip({ f, title: "Night Guard", line: "Loose.", actionKey, onOver: (on) => seen.push(on) }) as unknown as typeof el;
+        return null;
+      }
+      renderToStaticMarkup(createElement(Probe));
+      const props = el!.props;
+      return (actionKey === null ? props : (props["tip"] as Record<string, unknown>)) as { onPointerEnter: (e: unknown) => void; onPointerLeave: (e: unknown) => void };
+    };
+    const ev = { pointerType: "mouse", currentTarget: { isConnected: true, closest: () => null } };
+    for (const key of ["play:3:e1" as ActionKey, null]) {
+      seen.length = 0;
+      const h = handlersOf(key);
+      h.onPointerEnter(ev);
+      h.onPointerLeave(ev);
+      expect(seen).toEqual([true, false]);
+    }
+    tips.clear();
+  });
+
+  // Regression (all three lookers, T7 r3, 2026-12-12): after a click on END TURN its tooltip stayed open over the rightmost
+  // thing's plate through the things' turn and the next, since the press closed only a tooltip standing inside the disc and
+  // the disc's stands by the pen's plate.
+  it("closes the play disc's tooltip as the press starts, though it stands by the pen's plate, and one still waiting on its hover", () => {
+    const el = (): HTMLElement => ({ isConnected: true, closest: () => null }) as unknown as HTMLElement;
+    const pen = el();
+    const discEl = el();
+    let tip: ReturnType<typeof useTip> | undefined;
+    function Probe() {
+      tip = useTip({ title: "End turn: hold the door", line: "Then they hit you for 6." }, { anchor: () => pen });
+      return null;
+    }
+    renderToStaticMarkup(createElement(Probe));
+    vi.useFakeTimers();
+    try {
+      let x = 1;
+      const hover = () => {
+        tip!.onPointerEnter({ pointerType: "mouse", currentTarget: discEl } as unknown as Parameters<NonNullable<typeof tip>["onPointerEnter"]>[0]);
+        tips.moved({ pointerType: "mouse", clientX: x, clientY: x++ });
+      };
+      // Open, standing by the pen's plate: the press closes it.
+      hover();
+      vi.advanceTimersByTime(TIP_HOVER_MS + 10);
+      expect(tips.get()?.el).toBe(pen);
+      hushDisc(tip!);
+      expect(tips.get()).toBeNull();
+      // Clicked before the hover's delay ran out: the press closes it before it opens.
+      hover();
+      hushDisc(tip!);
+      vi.advanceTimersByTime(TIP_HOVER_MS + 10);
+      expect(tips.get()).toBeNull();
+    } finally {
+      tips.clear();
+      vi.useRealTimers();
+    }
   });
 
   // Regression (the looker-screen, T7 r2, 2026-12-11): a card's forecast stayed on screen after the card was played by a
@@ -619,13 +769,21 @@ describe("the fight page", () => {
       }
     }
     expect([...seen].sort()).toEqual(expect.arrayContaining(["Riled"]));
-    expect(hitWhy([{ status: "shaken", on: "it", stacks: 1 }])).toBe("Its Fright is at half its nerve, so it will be Shaken and hit a quarter softer.");
+    expect(hitWhy([{ status: "shaken", on: "it", stacks: 1 }])).toBe("Its Fright is at half its nerve, so it will be Shaken by then, and that takes a quarter off.");
     // Riled is said with its cause, the burst (the first-timer, T7 r2); a Shaken chip under it now is a reason too (the
     // lookers, T7 r2: "it hits you for 5" beside a Shaken chip said nothing of why).
-    expect(hitWhy([{ status: "riled", on: "it", stacks: 3 }])).toBe("The pen bursts when you end the turn, and it gets out Riled 3: each hit lands 3 harder.");
-    expect(hitWhy([], { shaken: 1 })).toBe("It's Shaken, so it hits a quarter softer.");
-    expect(hitWhy([{ status: "riled", on: "it", stacks: 5 }], { shaken: 1 })).toBe("It's Shaken, so it hits a quarter softer. The pen bursts when you end the turn, and it gets out Riled 5: each hit lands 5 harder.");
+    expect(hitWhy([{ status: "riled", on: "it", stacks: 3 }])).toBe("The pen bursts when you end the turn and it gets out Riled 3, and that adds 3 to each hit.");
+    expect(hitWhy([], { shaken: 1 })).toBe("It's Shaken, and that takes a quarter off.");
+    expect(hitWhy([{ status: "riled", on: "it", stacks: 5 }], { shaken: 1 })).toBe("It's Shaken, and that takes a quarter off. The pen bursts when you end the turn and it gets out Riled 5, and that adds 5 to each hit.");
+    // Regression (the first-timer, T7 r3, 2026-12-12): "Patrol: it hits you for 21. ... it gets out Riled 14: each hit
+    // lands 14 harder." read as 35. The number is said as the whole of it, and each reason as what it counts.
+    const patrol = intentOf({ intentHidden: false, statuses: { shaken: 1 }, intent: { name: "Patrol", text: "", hesitate: false, parts: [{ part: "hit", perHit: 21, hits: 1, byThen: [{ status: "riled", on: "it", stacks: 14 }] }] } } as unknown as Parameters<typeof intentOf>[0], null)!;
+    expect(patrol.chips[0]!.tip).toBe("Patrol: it hits you for 21 in all. It's Shaken, and that takes a quarter off. The pen bursts when you end the turn and it gets out Riled 14, and that adds 14 to each hit.");
     expect(hitWhy([], { shaken: 0 })).toBe("");
+    // Regression (the looker-rules, T7 r3, 2026-12-12): "Ready or Not: it gives itself 2 Counted." said nothing of what
+    // Counted does. A status given is said with its note.
+    const ready = intentOf({ intentHidden: undefined, intent: { name: "Ready or Not", text: "", hesitate: false, parts: [{ part: "status", status: COUNTED, on: "self", stacks: 2 }] } } as unknown as Parameters<typeof intentOf>[0], null)!;
+    expect(ready.chips[0]!.tip).toBe("Ready or Not: it gives itself 2 Counted. Counted: every hit lands harder by the count, which never comes down.");
     expect(hitWhy([{ status: "riled", on: "you", stacks: 3 }])).toBe("");
     // The burst count says what the next burst costs, by the pen's rule (port.ts `rile`: half a hit more each burst).
     expect(burstCostLine(1)).toMatch(/Next time, each of them hits twice as hard\.$/);
@@ -643,8 +801,84 @@ describe("the fight page", () => {
     expect(namesSaid(["Night Guard", "Hall Moth", "Night Guard"])).toBe("two Night Guards and Hall Moth");
     expect(namesSaid(["Drain Hands", "Drain Hands"])).toBe("both Drain Hands");
     expect(namesSaid(["Hall Moth", "Office Chair"])).toBe("Hall Moth and Office Chair");
-    const plan = { runs: [1, 2], lured: [], held: [], caught: [], locks: false, bursts: false, clears: false, door: "hold", hits: { total: 0, afterBlock: 0, unknown: false } } as unknown as Parameters<typeof forecastLine>[0];
+    const plan = { runs: [1, 2], lured: [], held: [], caught: [], locks: false, bursts: false, clears: false, door: "hold", hits: { total: 0, afterBlock: 0, unknown: false }, dare: { won: [], lost: [], owed: [] } } as unknown as Parameters<typeof forecastLine>[0];
     expect(forecastLine(plan, { bars: 10, holds: 10, pushAtPress: 8, short: false, forcedShut: false }, () => "Night Guard")).toMatch(/^Both Night Guards run into the pen\./);
+  });
+
+  // Regression (the first-timer and the looker-screen, T7 r3, 2026-12-12): END TURN said "they hit you for 21, and 11 gets
+  // past your Block", and two dares lost at that press took 17 more; on 7A it said "That clears the room." and clearing
+  // the room lost a dare, its forfeit owed at the next fight.
+  it("says on the play disc what the press does to the dares: each forfeit a lost one lands, and one owed as the room clears", () => {
+    let s = enter("moths", EXAMPLE_SEED, [...STARTER, "last_to_leave", "bet_i_can"]);
+    s = play(s, "Last to Leave");
+    s = press(s, KEY.press("hold"));
+    const o = engine.observe(s) as BeastObs;
+    const t = o.turn!;
+    expect(t.dare.open.length).toBe(1);
+    const open = t.dare.open[0]!;
+    expect(open.turns).toBe(0);
+    const plan = t.plans.hold!;
+    expect(plan.dare.lost).toEqual([open.forfeit]);
+    const enc = o.screen.view === "encounter" ? o.screen : null;
+    const names = new Map((enc?.enemies ?? []).map((e) => [e.uid as unknown as number, e.name]));
+    const said = pressLine({ ...t, door: "hold" }, t.pen, (u) => names.get(u) ?? "a thing");
+    expect(said).toContain(`You lose the dare: a forfeit of ${open.forfeit} health lands at the start of your next turn.`);
+    // As the room clears, owed at the next fight; two forfeits said as two; a won dare's pay; the Stunt Mat's.
+    expect(dareSaid({ won: [], lost: [], owed: [7] })).toEqual(["Clearing the room loses the dare: a forfeit of 7 health is owed at your next fight."]);
+    expect(dareSaid({ won: [], lost: [7, 10], owed: [] }, true)).toEqual(["You lose two dares: forfeits of 7 and 10 health land at the start of your next turn. The Stunt Mat takes the first."]);
+    expect(dareSaid({ won: [10], lost: [], owed: [] })).toEqual(["You win the dare: 10 prize money."]);
+  });
+
+  // Regression (the looker-rules, T7 r3, 2026-12-12): with nothing in the pen the disc was named "End turn: hold the
+  // door" while the pen said "Door stays open": one setting with two names, and nothing to hold.
+  // Regression (the first-timer, T7 r3, 2026-12-12): I Bet I Can ("shut the door on two") was taken in a room of one, and
+  // nothing said it could not be won; its forfeit landed at the next fight.
+  it("marks a dare card whose bet the room can no longer meet, and an open dare the room can no longer meet", () => {
+    // The Tenant's room: one moth (content/fights.ts).
+    const tenant = PIECES.find((x) => x.things.length === 1)!;
+    const inner = newRun(game, { seed: seed(EXAMPLE_SEED), difficulty: "regular", deck: [...STARTER, "bet_i_can", "bet_i_can", "bet_i_can", "bet_i_can", "bet_i_can", "bet_i_can"].map((k) => ({ card: kindId(k as KindKey) as CardId, upgraded: false, tier: 0 })) });
+    if (inner.run.map !== undefined) delete inner.run.map.scenes;
+    startEncounter({ game: gameForRun(game, inner.run), state: inner, log: createLog(false) }, { caseId: pieceCaseId(tenant), soured: false, street: null });
+    const s: BeastState = { inner, door: "hold" };
+    const o = engine.observe(s);
+    const hand = o.screen.view === "encounter" ? o.screen.hand : [];
+    const bets = hand.filter((h) => betOf(o, h) === 2);
+    expect(bets.length).toBeGreaterThan(0);
+    const { markup } = render(s, 1440, 900);
+    expect(tagsWith(markup, { "data-dare-no-win": "2" }).length).toBe(bets.length);
+    // In a room of two, nothing is marked.
+    const two = render(enter("moths", EXAMPLE_SEED, [...STARTER, "bet_i_can", "bet_i_can", "bet_i_can", "bet_i_can", "bet_i_can", "bet_i_can"]), 1440, 900).markup;
+    expect(two).not.toContain("data-dare-no-win");
+    expect(dareLine({ bet: 2, forfeit: 7, pays: 10, turns: 1, met: false }, "gold", 1)).toEqual({ title: "Dare: shut the door on two", line: "Only one thing is left in the room, so this dare can't be won. You lose 7 health when it ends." });
+    expect(dareLine({ bet: 2, forfeit: 7, pays: 10, turns: 1, met: false }, "gold", 2).line).toMatch(/^Do it/);
+  });
+
+  // Regression (the first-timer, T7 r3, 2026-12-12): a forfeit owed from a dare lost as a room cleared landed at the next
+  // fight's first turn, 55 health became 48, and nothing on the screen said why.
+  it("says by his plate, on a fight's first turn, the forfeit owed from the last fight that landed as it began", () => {
+    const inner = newRun(game, { seed: seed(EXAMPLE_SEED), difficulty: "regular", deck: STARTER.map((k) => ({ card: kindId(k) as CardId, upgraded: false, tier: 0 })) });
+    if (inner.run.map !== undefined) delete inner.run.map.scenes;
+    inner.run.mech = { ...(inner.run.mech ?? {}), [DARE]: { owed: [7] } };
+    startEncounter({ game: gameForRun(game, inner.run), state: inner, log: createLog(false) }, { caseId: fightId("moths"), soured: false, street: null });
+    const s: BeastState = { inner, door: "hold" };
+    const o = engine.observe(s) as BeastObs;
+    expect(o.owed).toEqual([7]);
+    expect(o.run.hp).toBe(o.run.maxHp - 7);
+    const { markup } = render(s, 1440, 900);
+    expect(tagsWith(markup, { "data-forfeit-landed": "7" })).toHaveLength(1);
+    expect(forfeitLanded(o, 1)!.line).toBe("The forfeit of the dare you lost last fight landed as this fight began: 7 health.");
+    expect(forfeitLanded(o, 2)).toBeNull();
+    expect(forfeitLanded({ ...o, owed: [] }, 1)).toBeNull();
+  });
+
+  it("names the press plain End turn when nothing is in the pen or running in, and by the door once something is", () => {
+    const t0 = (engine.observe(example()) as BeastObs).turn!;
+    expect(t0.pen.things.some((x) => x.inside)).toBe(false);
+    expect(t0.plans.hold!.runs).toEqual([]);
+    expect(t0.plans.hold!.name).toBe("End turn");
+    const t1 = (engine.observe(exampleTurn1()) as BeastObs).turn!;
+    expect(t1.plans.hold!.runs.length).toBeGreaterThan(0);
+    expect(t1.plans.hold!.name).toBe("End turn: hold the door");
   });
 
   it("says End turn on the play disc and names it by what the press will do", () => {
@@ -714,6 +948,54 @@ describe("the fight page", () => {
     expect(forecastLine(t.plans.hold!, t.pen, () => "the moth")).toMatch(/runs into the pen/);
   });
 
+  // Regression (the looker-screen, T7 r3, 2026-12-12): with Indoor Voice held, a moth at 7 of 8 wore the runs-in mark while
+  // its plate said "At 8 it runs into the pen", and Drain Hands at 14 of 10 pushed 12 while its tip said "7 for its kind,
+  // 4 more": the Fright Indoor Voice lands on every loose thing as the turn ends was on the forecast alone.
+  it("says on a thing's plate and push the Fright Indoor Voice lands as the turn ends, so its numbers add up to the press's", () => {
+    const inner = cloneState(encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck: STARTER.map((k) => ({ card: kindId(k), upgraded: false })), relics: [trophyId("indoor")], flags: [], hp: 70 }, 4));
+    let s: BeastState = { inner, door: "hold" };
+    const pen0 = (engine.observe(s) as BeastObs).turn!.pen;
+    expect(pen0.louder).toBe(0);
+    const o0 = engine.observe(s);
+    const first = engine.legal(o0).find((l) => l.action.t === "play")!;
+    s = press(s, first.key);
+    expect((engine.observe(s) as BeastObs).turn!.pen.louder).toBe(1);
+    expect(frightLine({ fright: 7, nerve: 8, panic: 0, stand: "loose" }, 1)).toBe("Fright 7 out of 8. At 8 it runs into the pen. As you end the turn, Indoor Voice frightens it 1 more, to 8, so it runs into the pen.");
+    expect(frightLine({ fright: 3, nerve: 8, panic: 0, stand: "loose" }, 1)).toMatch(/Indoor Voice frightens it 1 more\.$/);
+    expect(frightLine({ fright: 3, nerve: 8, panic: 0, stand: "held" }, 1)).not.toMatch(/Indoor Voice/);
+    expect(frightLine({ fright: 3, nerve: 8, panic: 0, stand: "loose" })).toBe("Fright 3 out of 8. At 8 it runs into the pen.");
+    // Regression (the first-timer, T7 r3, 2026-12-12): a thing past its nerve after a burst ran back in at every press, and
+    // nothing said its Fright stays.
+    expect(frightLine({ fright: 44, nerve: 34, panic: 10, stand: "loose" })).toBe("Fright 44 out of 34: it's 10 past its nerve, and pushes that much harder in the pen. Fright never wears off, so it runs back in every time you end the turn.");
+    expect(frightLine({ fright: 44, nerve: 34, panic: 10, stand: "held" })).not.toMatch(/runs back in/);
+    const hands = { inside: false, runs: "frightened", push: 12, strain: 7, panic: 4, took: 0, rattle: 1 } as unknown as Parameters<typeof classLine>[0];
+    expect(classLine(hands, 1)).toContain("That's 7 for its kind, 4 more for being frightened past its nerve, and 1 more from Indoor Voice as you end the turn.");
+    expect(classLine({ ...hands, push: 11 } as typeof hands, 0)).not.toContain("Indoor Voice");
+  });
+
+  // Regression (the looker-rules, T7 r3, 2026-12-12): with the door set to Shut, two held moths still showed the rattle
+  // ("it does nothing but knock 1 bar off, and you chalk a day on the door"), while the press caged them and chalked none.
+  it("shows the cage as the intent of a thing the press with the door in force will catch, on the page and in its facts", () => {
+    let s = exampleTurn1();
+    s = play(play(s, "Lean on It"), "Put Up Bars");
+    s = press(s, KEY.press("hold"));
+    const [, moth] = things(s);
+    const chipsOf = (state: BeastState) => {
+      const o = engine.observe(state) as BeastObs;
+      const { markup } = render(state, 1440, 900);
+      const row = markup.split(`data-intent-of="${thingFigure(moth)}"`)[1]!.split("data-intent-of=")[0]!;
+      const fact = client.facts!.figures!(o).find((f) => f.figure === thingFigure(moth))!;
+      return { page: [...row.matchAll(/data-chip-glyph="([^"]+)"/g)].map((m) => m[1]), facts: fact.intent?.chips.map((c) => c.glyph) };
+    };
+    // Held, the door held: it rattles.
+    expect(chipsOf(s)).toEqual({ page: ["rattle"], facts: ["rattle"] });
+    // The door set to Shut: the press cages it, so its intent is the cage.
+    const shut = press(s, KEY.door("shut"));
+    expect((engine.observe(shut) as BeastObs).turn!.plans.shut!.caught).toContain(moth);
+    expect(chipsOf(shut)).toEqual({ page: ["cage"], facts: ["cage"] });
+    expect(intentOf({ intent: null }, null, true)!.chips[0]!.tip).toMatch(/caught in a cell/);
+  });
+
   it("draws a caged thing down where it stood, from a save too", () => {
     // The example's turns 1 and 2 (synthesis 9): the moth held, then shut in a cell of one.
     let s = exampleTurn1();
@@ -757,6 +1039,13 @@ describe("the fight page", () => {
     for (const x of t.pen.things) expect(named.has(x.cls), `${x.cls} named`).toBe(true);
     const off = render(s, 1440, 900).markup;
     expect([...off.matchAll(/data-label-of="(bars|push|days|draw|discard|played|hit)"/g)]).toEqual([]);
+    // Regression (the looker-screen, T7 r3, 2026-12-12): "CARDS PLAYED THIS TURN" ran under the first hand card at 1024,
+    // its count under the card. Each pile's name is one word, no wider than the piles' column at the names' 11 px.
+    const small = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: boxAt(1024, 768) })));
+    for (const g of ["draw", "discard", "played"]) {
+      const name = small.split(`data-label-of="${g}"`)[1]!.split(">")[1]!.split("<")[0]!;
+      expect([g, name.split(" ").length, name.length <= 7]).toEqual([g, 1, true]);
+    }
   });
 
   // Regression (the looker-rules, T7 r1 p1, 2026-12-11): a burst coming, the push past the bars and a thing's panic were
