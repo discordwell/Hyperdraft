@@ -1,0 +1,680 @@
+{
+  "rules": [
+    {
+      "id": "course.work-order",
+      "by": "course",
+      "text": "Work fires the course once, from left to right: each laid card once in its block, and every built thing, the one built this turn included.",
+      "kind": "exact",
+      "examples": [
+        "work-order"
+      ]
+    },
+    {
+      "id": "course.width",
+      "by": "course",
+      "text": "A card takes as many touching free blocks as its width. Width is its only cost: there is no energy, and no card is played alone.",
+      "kind": "behaviour",
+      "examples": [
+        "width"
+      ]
+    },
+    {
+      "id": "course.next",
+      "by": "course",
+      "text": "\"Next\" is the block just right of a card's last block; with nothing there the effect does nothing. \"To the right\" is every block right of it. No card changes a card to its left.",
+      "kind": "exact",
+      "examples": [
+        "next-empty"
+      ],
+      "edge": "\"Next\" reads one block and does nothing when it is empty; \"to the right\" reads every block right of the card and does nothing only when all are empty. Both say so in the forecast."
+    },
+    {
+      "id": "course.tier",
+      "by": "course",
+      "text": "A card fires at its tier, raised by every tier it gained to its left this Work. A gained tier lasts this Work, stacks, and has no top.",
+      "kind": "stacks",
+      "examples": [
+        "tier-stacks"
+      ],
+      "twice": "tier-stacks"
+    },
+    {
+      "id": "course.stands",
+      "by": "course",
+      "text": "A card that stands is built when the Work reaches it, keeps its block for the fight and fires at every Work. A Lampstone, a Temper and Light the Room keep their block only for the Work they are laid, then stand beside the course: they hold no block, they fire there as each later Work starts, and a light there still lights.",
+      "kind": "behaviour",
+      "examples": [
+        "stands",
+        "beside"
+      ]
+    },
+    {
+      "id": "course.full",
+      "by": "course",
+      "text": "When no block is free, the course is full: a card may be laid over a thing that stands. The thing goes to the discard pile as the Work starts, and the card takes its block. Blocks under rime stay frozen.",
+      "kind": "behaviour",
+      "examples": [
+        "full-course"
+      ],
+      "edge": "With a free block a card is laid only on free blocks; with none, a card may be laid over a thing that stands, so a full course is never a turn with nothing to lay."
+    },
+    {
+      "id": "course.wall-flat",
+      "by": "course",
+      "text": "A drystone wall at no health goes to the discard pile, and its block is free. A spike that is a wall lies flat instead: it takes no hit, keeps its block, and stands again when it next fires.",
+      "kind": "behaviour",
+      "examples": [
+        "wall-falls",
+        "fold-flat"
+      ]
+    },
+    {
+      "id": "course.spike",
+      "by": "course",
+      "text": "A spike stands, on its block or beside the course, and fires at every Work with no further act. It either adds to its own number each time it fires, as Light the Room and Struck Lode do, or reads a count, as Raise the Fold and Temper do; never both, and neither has a top. It rings, and its noise goes on to the act's count.",
+      "kind": "stacks",
+      "examples": [
+        "spike-grows",
+        "light-room"
+      ],
+      "twice": "spike-grows"
+    },
+    {
+      "id": "course.count",
+      "by": "course",
+      "text": "Each road counts its own kind, and the count rises: one is 1, two is 3, three is 6, four is 10. Drive Home counts the Cairns standing, Raise the Fold the drystone walls standing from the second, and Temper the worked edges laid in the Work. A card that counts what stands reads the course as it fires: a thing built to its left this Work counts, one laid to its right does not yet, and a thing beside the course, lying flat or gone is no road's.",
+      "kind": "stacks",
+      "examples": [
+        "drive-home",
+        "count-rises"
+      ],
+      "twice": "count-rises"
+    },
+    {
+      "id": "course.fold-strike",
+      "by": "course",
+      "text": "While Raise the Fold stands and is not flat, each wall, the Fold among them, gains more each time it fires after it is built. It gains the Fold's own size once for each step of the drystone walls standing, counted from the second: nothing with one, 1 with two, 3 with three and 6 with four. Each wall hits the front foe for all it gains. A drystone wall built while the Fold stands hits at once, for what it will gain. Two Folds do not add up: the larger counts, and the other is a wall that rings no noise.",
+      "kind": "exact",
+      "examples": [
+        "fold-strike",
+        "fold-two"
+      ]
+    },
+    {
+      "id": "course.temper-row",
+      "by": "course",
+      "text": "Temper keeps its block for the Work it is laid, then stands beside the course. As each later Work starts it reads the row: every edge laid (a Pick, Mattock, Sledge or Chisel) fires 2 tiers higher for each step of the worked edges laid, so 2, 6 and 12 for one to three. A worked edge is one of bluesilver or better, and one laid on the seam's face to dig counts. In the Work it is laid it lifts only the edges to its right, one step fewer: 2 for two, 6 for three. Two Tempers do not add up. It rings as it is laid and in each Work it lifts an edge.",
+      "kind": "exact",
+      "examples": [
+        "temper-row",
+        "temper-set",
+        "temper-forecast"
+      ]
+    },
+    {
+      "id": "course.guard-first",
+      "by": "course",
+      "text": "A hit on Wren meets her Guard first, then her walls, the standing wall nearest the foes first, then her. Batter strikes walls twice as hard; reach passes them.",
+      "kind": "exact",
+      "examples": [
+        "guard-first"
+      ]
+    },
+    {
+      "id": "course.face",
+      "by": "course",
+      "text": "While the seam holds ore the last block is its face: a card that digs, laid there, digs in place of the rest if its tier is no more than one below the seam's metal. Ore goes to the pack as the fight is won.",
+      "kind": "exact",
+      "examples": [
+        "face-dig",
+        "face-too-soft"
+      ]
+    },
+    {
+      "id": "course.face-covered",
+      "by": "course",
+      "text": "A thing built on the last block covers the face: nothing digs the seam while it stands there.",
+      "kind": "behaviour",
+      "examples": [
+        "face-covered"
+      ]
+    },
+    {
+      "id": "course.harder-pay",
+      "by": "course",
+      "text": "A harder fight, when it is won, pays ore beyond what was dug there, in its place's metal: 3 on the meadow, 4 in the caves, 6 in the Old Country, about one raise at the forge.",
+      "kind": "exact",
+      "examples": [
+        "harder-pay"
+      ]
+    },
+    {
+      "id": "course.draw",
+      "by": "course",
+      "text": "Each turn Wren draws two more cards than the course has blocks.",
+      "kind": "pile",
+      "examples": [
+        "draw",
+        "draw-shuffle"
+      ],
+      "shuffle": "draw-shuffle",
+      "edge": "The draw takes from the draw pile and shuffles the discard pile in when it runs short, as the first hand does: neither draws fewer for a short pile while the discard pile holds cards."
+    },
+    {
+      "id": "course.first-hand",
+      "by": "course",
+      "text": "A fight's first hand holds Wren's built things first: up to two of the cards that stand. Raise the Fold comes first where the deck holds a drystone wall, and Temper where it holds an edge above the starter's tier. Of the two, the one whose kind the deck holds more of comes first, and of two alike the higher tier. The Fold comes with a wall, then the rest in the shuffle's order, with no second of the first's kind. No light comes where it would light nothing: on the meadow with one foe, in the caves with no night thing, or in a fight already lit. Light the Room and Struck Lode come as any other card.",
+      "kind": "pile",
+      "examples": [
+        "first-hand",
+        "first-hand-shuffle"
+      ],
+      "shuffle": "first-hand-shuffle"
+    },
+    {
+      "id": "course.used-up",
+      "by": "course",
+      "text": "A used-up card leaves the fight when it fires.",
+      "kind": "behaviour",
+      "examples": [
+        "used-up"
+      ]
+    },
+    {
+      "id": "light.fell",
+      "by": "course",
+      "text": "On the meadow the front foe stands in the light of Wren's lamp. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A lampstone lights every foe.",
+      "kind": "exact",
+      "examples": [
+        "unlit-strike"
+      ]
+    },
+    {
+      "id": "course.snaps",
+      "by": "course",
+      "text": "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number. The snap is a hit of its own: it meets her Guard even from the dark, and its Rise does not add to it. A wall laid to the left of the hits stands before they land. A foe the hit fells or stops still does not snap, and neither does one struck by a thing that stood before this Work.",
+      "kind": "exact",
+      "examples": [
+        "snap",
+        "snap-walled"
+      ]
+    },
+    {
+      "id": "light.fell-shy",
+      "by": "course",
+      "text": "On the meadow a night thing in the dark shies once when a set-down light first falls on it, or as it comes in to a standing light: it loses its next move.",
+      "kind": "exact",
+      "examples": [
+        "shy-once",
+        "shy-lit-already"
+      ]
+    },
+    {
+      "id": "light.salt",
+      "by": "course",
+      "text": "In the caves every unlit night thing is Ravenous: each of its hits deals more. A light settles it, and it is no longer Ravenous.",
+      "kind": "behaviour",
+      "examples": [
+        "ravenous"
+      ]
+    },
+    {
+      "id": "light.hall",
+      "by": "course",
+      "text": "In the Old Country the starlight is too dim to read a move by: no foe's intent shows until a light stands.",
+      "kind": "behaviour",
+      "examples": [
+        "hall-dark"
+      ]
+    },
+    {
+      "id": "light.order",
+      "by": "course",
+      "text": "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. A foe that loses a move skips it, and its order runs on from the move after.",
+      "kind": "exact",
+      "examples": [
+        "moves-order"
+      ]
+    },
+    {
+      "id": "noise.heard",
+      "by": "noise",
+      "text": "Each ore dug makes one noise, unless a Muffle to its left quiets it. A spike rings one noise each time it fires, so twice when a Swing Through before it fires it twice, but a Raise the Fold beside a larger one rings nothing; Struck Lode's ring is the ore it shakes loose, heard as ore is.",
+      "kind": "behaviour",
+      "examples": [
+        "noise-heard",
+        "lode-ore"
+      ]
+    },
+    {
+      "id": "noise.mark",
+      "by": "noise",
+      "text": "Each time the fight's noise reaches a multiple of 3, the dark has heard: a mark. The fight's noise level is the level it opened at and its marks.",
+      "kind": "exact",
+      "examples": [
+        "noise-mark"
+      ]
+    },
+    {
+      "id": "noise.bill",
+      "by": "noise",
+      "text": "A Work that passes a mark owes a tell. It shows at the start of the next turn: \"Something stirs out in the dark, and it is coming.\" One thing of the place comes in at the start of the turn after the tell, or the one after that. It shows its intent at once, unless the place's dark hides it (on the meadow it comes in behind the front, unread unless a light stands), and first acts in the foes' turn after the turn it came in.",
+      "kind": "exact",
+      "examples": [
+        "noise-bill"
+      ]
+    },
+    {
+      "id": "noise.one-a-work",
+      "by": "noise",
+      "text": "One Work wakes one arrival, however many marks it passed.",
+      "kind": "exact",
+      "examples": [
+        "one-a-work"
+      ]
+    },
+    {
+      "id": "noise.level",
+      "by": "noise",
+      "text": "An arrival comes at the fight's noise level when its tell was owed. Each level above the first gives it 30% more health and 2 more on each hit.",
+      "kind": "exact",
+      "examples": [
+        "noise-level"
+      ]
+    },
+    {
+      "id": "noise.won",
+      "by": "noise",
+      "text": "When the room is cleared, what the noise told and had not brought in never comes. The room being empty does not bring it in early.",
+      "kind": "behaviour",
+      "examples": [
+        "noise-won",
+        "written-wave"
+      ]
+    },
+    {
+      "id": "noise.act-count",
+      "by": "noise",
+      "text": "Everything heard goes on to the act's count: each ore dug and each ring. Each fight won adds 1 more noise to it, and a harder fight 2. Each later fight of the act opens a noise level higher for every 12 noise of it, with a tell on its first turn. The count starts again at each new act.",
+      "kind": "exact",
+      "examples": [
+        "act-count"
+      ]
+    },
+    {
+      "id": "course.forge",
+      "by": "course",
+      "text": "After each fight won, the forge may raise one card by one tier, no higher than the metal of the ore it is paid in: 3 bluesilver, 4 lake-iron or 6 roots-metal ore a tier.",
+      "kind": "exact",
+      "examples": [
+        "forge-raise"
+      ]
+    },
+    {
+      "id": "content.kit",
+      "by": "content",
+      "text": "Each thing a keeper gives takes one thing off the King's side: the menders' bucket stops his mending, the horn his call, the lamp-thief's sack lights every foe of his fight, and the shield-bearer's shield takes his first blow.",
+      "kind": "behaviour",
+      "examples": [
+        "kit-bucket"
+      ]
+    }
+  ],
+  "promises": [
+    {
+      "n": 1,
+      "text": "The course fires from left to right, laid cards and built things alike.",
+      "rules": [
+        "course.work-order"
+      ],
+      "examples": [
+        "work-order"
+      ]
+    },
+    {
+      "n": 2,
+      "text": "A card's width is its only cost; there is no energy.",
+      "rules": [
+        "course.width"
+      ],
+      "examples": [
+        "width"
+      ]
+    },
+    {
+      "n": 3,
+      "text": "\"Next\" is the block after a card's last block; an empty next block does nothing, and the forecast says so; so does a word for every block to the right with nothing there, and so do the cards a fight's end leaves unfired.",
+      "rules": [
+        "course.next"
+      ],
+      "examples": [
+        "next-empty"
+      ]
+    },
+    {
+      "n": 4,
+      "text": "\"Gains a tier\" lasts this Work, stacks, and has no top.",
+      "rules": [
+        "course.tier"
+      ],
+      "examples": [
+        "tier-stacks"
+      ]
+    },
+    {
+      "n": 5,
+      "text": "A built thing keeps its block for the fight and fires at every Work, unless a card is laid over it on a full course; a thing set beside the course (a Lampstone, Temper, Light the Room) keeps its block only for the Work it is laid, then stands beside the course, in every place, where a light still lights.",
+      "rules": [
+        "course.stands"
+      ],
+      "examples": [
+        "stands",
+        "beside"
+      ]
+    },
+    {
+      "n": 6,
+      "text": "Hits on Wren meet her Guard first, then her walls, the nearest the foes first; batter doubles on walls; reach passes them.",
+      "rules": [
+        "course.guard-first"
+      ],
+      "examples": [
+        "guard-first"
+      ]
+    },
+    {
+      "n": 7,
+      "text": "The face is the last block; a digging card there digs if its tier reaches the seam and otherwise does as written; ore is paid as the fight closes and never taken back.",
+      "rules": [
+        "course.face"
+      ],
+      "examples": [
+        "face-dig",
+        "face-too-soft"
+      ]
+    },
+    {
+      "n": 8,
+      "text": "Noise bills at a later turn's start: a tell at the next start, an arrival around a turn later, which acts a turn after it comes.",
+      "rules": [
+        "noise.bill"
+      ],
+      "examples": [
+        "noise-bill"
+      ]
+    },
+    {
+      "n": 9,
+      "text": "One Work wakes one arrival, at the fight's noise level, and the rim shows it before Work.",
+      "rules": [
+        "noise.one-a-work",
+        "noise.level"
+      ],
+      "examples": [
+        "one-a-work",
+        "noise-level"
+      ]
+    },
+    {
+      "n": 10,
+      "text": "A won fight cancels what the noise had told; a written arrival still comes (rule 180).",
+      "rules": [
+        "noise.won"
+      ],
+      "examples": [
+        "noise-won",
+        "written-wave"
+      ]
+    },
+    {
+      "n": 11,
+      "text": "`noise` writes none of `course`'s state, and charges once.",
+      "rules": [
+        "noise.heard"
+      ],
+      "examples": [
+        "noise-heard"
+      ]
+    },
+    {
+      "n": 12,
+      "text": "A spike stands or is set beside the course, rings, and has no top. Light the Room and Struck Lode fire at every Work with no further act and add one to their number. Raise the Fold and Temper read a count and never grow with the Works that pass.",
+      "rules": [
+        "course.spike"
+      ],
+      "examples": [
+        "spike-grows"
+      ]
+    },
+    {
+      "n": 13,
+      "text": "The draw is two more than the course's blocks.",
+      "rules": [
+        "course.draw"
+      ],
+      "examples": [
+        "draw",
+        "draw-shuffle"
+      ]
+    },
+    {
+      "n": 14,
+      "text": "Each place's dark does one thing, and a lampstone lights every foe, from its block or from beside the course.",
+      "rules": [
+        "light.fell",
+        "light.salt",
+        "light.hall"
+      ],
+      "examples": [
+        "unlit-strike",
+        "ravenous",
+        "hall-dark"
+      ]
+    },
+    {
+      "n": 15,
+      "text": "Everything heard goes on to the act's count: what was dug and what a spike rang.",
+      "rules": [
+        "noise.act-count"
+      ],
+      "examples": [
+        "act-count"
+      ]
+    },
+    {
+      "n": 16,
+      "text": "`progress` never falls.",
+      "rules": [
+        "course.face"
+      ],
+      "examples": [
+        "face-dig"
+      ]
+    },
+    {
+      "n": 17,
+      "text": "Each keeper's thing takes one thing off the King's side.",
+      "rules": [
+        "content.kit"
+      ],
+      "examples": [
+        "kit-bucket"
+      ]
+    },
+    {
+      "n": 18,
+      "text": "A drystone wall at no health goes to the discard pile and frees its block; a spike that is a wall lies flat, keeps its block, takes no hit, and stands again when it next fires.",
+      "rules": [
+        "course.wall-flat"
+      ],
+      "examples": [
+        "wall-falls",
+        "fold-flat"
+      ]
+    },
+    {
+      "n": 19,
+      "text": "A thing built on the last block covers the face.",
+      "rules": [
+        "course.face-covered"
+      ],
+      "examples": [
+        "face-covered"
+      ]
+    },
+    {
+      "n": 20,
+      "text": "A fight's first hand holds up to two built things: a spike that counts first, where the deck holds what it counts, of two alike the higher tier, and the Fold with a wall; then the shuffle's order, with no second of the first's kind and no light where it would light nothing; the spikes that grow (Light the Room, Struck Lode) come as any other card.",
+      "rules": [
+        "course.first-hand"
+      ],
+      "examples": [
+        "first-hand",
+        "first-hand-shuffle"
+      ]
+    },
+    {
+      "n": 21,
+      "text": "On the meadow a foe that stands unlit when it acts strikes past Guard, not past walls; a night thing in the dark shies once when a set-down light first falls on it.",
+      "rules": [
+        "light.fell",
+        "light.fell-shy"
+      ],
+      "examples": [
+        "unlit-strike",
+        "shy-once",
+        "shy-lit-already"
+      ]
+    },
+    {
+      "n": 22,
+      "text": "Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling.",
+      "rules": [
+        "noise.heard"
+      ],
+      "examples": [
+        "lode-ore"
+      ]
+    },
+    {
+      "n": 23,
+      "text": "At the forge less ore than one plain seam holds raises one card one tier, up to the place's metal.",
+      "rules": [
+        "course.forge"
+      ],
+      "examples": [
+        "forge-raise"
+      ]
+    },
+    {
+      "n": 24,
+      "text": "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, which meets her Guard; a wall laid to the left of the hits turns every snap.",
+      "rules": [
+        "course.snaps"
+      ],
+      "examples": [
+        "snap",
+        "snap-walled"
+      ]
+    },
+    {
+      "n": 25,
+      "text": "Drive Home hits its size once, and once more for each step of the Cairns standing on the course as it fires: with c Cairns, 1 + c(c+1)/2 sizes. Nothing else adds to it, and Temper does not raise it.",
+      "rules": [
+        "course.count"
+      ],
+      "examples": [
+        "drive-home"
+      ]
+    },
+    {
+      "n": 26,
+      "text": "A full course always leaves a way to clear a block: when no block is free, a card may be laid over a thing that stands, which goes to the discard pile.",
+      "rules": [
+        "course.full"
+      ],
+      "examples": [
+        "full-course"
+      ]
+    },
+    {
+      "n": 27,
+      "text": "The dark hides a foe's next move and never the order of its moves.",
+      "rules": [
+        "light.order"
+      ],
+      "examples": [
+        "moves-order"
+      ]
+    },
+    {
+      "n": 28,
+      "text": "While Raise the Fold stands, every wall mends (w-1)w/2 times the Fold's size more, w the drystone walls standing, and strikes the front foe for what it mends; a drystone wall built while the Fold stands strikes at once for the mend it will make; two Folds do not add up, and the one that does not count rings nothing.",
+      "rules": [
+        "course.fold-strike"
+      ],
+      "examples": [
+        "fold-strike",
+        "fold-two"
+      ]
+    },
+    {
+      "n": 29,
+      "text": "Temper holds its block for the Work it is set, then stands beside the course; in each later Work every edge laid fires k(k+1) tiers higher, k the worked edges laid in that Work (an edge above the starter's tier); in the Work it is set it lifts the edges to its right one step fewer, and no rule forbids a first-Work kill; two Tempers do not add up; it rings when set and in each Work it raises an edge.",
+      "rules": [
+        "course.temper-row"
+      ],
+      "examples": [
+        "temper-row",
+        "temper-set"
+      ]
+    },
+    {
+      "n": 30,
+      "text": "The forecast shows each edge at the tier it will fire, Temper's lift in it, before Work.",
+      "rules": [
+        "course.temper-row"
+      ],
+      "examples": [
+        "temper-forecast"
+      ]
+    },
+    {
+      "n": 31,
+      "text": "On the first morning Keld offers three things and Wren takes one: a Drive Home; Raise the Fold; Temper.",
+      "rules": [],
+      "examples": [],
+      "test": "test/pack.test.ts: promise 31"
+    },
+    {
+      "n": 32,
+      "text": "Doing a thing twice is better than doing it once: every road's count rises, so the second of a kind adds more than the first, and the third more again.",
+      "rules": [
+        "course.count",
+        "course.tier"
+      ],
+      "examples": [
+        "count-rises",
+        "tier-stacks"
+      ]
+    },
+    {
+      "n": 33,
+      "text": "Light the Room and Struck Lode are offered as rewards; Light the Room holds its block only for the Work it is set, in every place and every way it is set, then stands beside the course, where it lights every foe and at each later Work adds one to its number, rings and strikes every foe.",
+      "rules": [
+        "course.stands",
+        "course.spike"
+      ],
+      "examples": [
+        "light-room"
+      ]
+    },
+    {
+      "n": 34,
+      "text": "A road is built during the run: for each road, a deck that takes rewards other than copies of its own kind wins more Hard runs than its first-morning card with no reward taken; no test fails a road because more copies of its own kind do not lift it.",
+      "rules": [],
+      "examples": [],
+      "test": "test/pack.test.ts: promise 34"
+    }
+  ]
+}
