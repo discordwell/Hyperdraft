@@ -1061,6 +1061,7 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - rule: The owner asks when the third game can be played.
 - quote: when can I play the Beast?
 - mark: question, loose
+- placed: docs/yard/BRIEF.md
 
 ## LN146
 
@@ -1101,3 +1102,4 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - rule: The owner asks what it means that the simulated player reads a card as paying nothing.
 - quote: What is the simulated player currently reading it as: paying nothing? What does that mean?
 - mark: question, loose
+- placed: docs/yard/BRIEF.md

@@ -1249,3 +1249,6 @@
 {"at":"2026-12-12T06:00:03.973Z","key":"note-red|LN142","event":"note","row":"LN142","state":"red","notMine":["A1 r1 p0","G1 r1 p0"],"then":"back to intake"}
 {"at":"2026-12-12T06:00:03.973Z","key":"note-red|LN148","event":"note","row":"LN148","state":"red","notMine":["A1 r1 p0","G1 r1 p0"],"then":"back to intake"}
 {"at":"2026-12-12T06:00:03.973Z","key":"ready|A1|r2|p0","event":"ready","stage":"A1","round":2,"part":0,"work":"build","role":"fix"}
+{"at":"2026-12-12T06:03:38.418Z","key":"note-placed|LN142|docs/yard/BRIEF.md","event":"note","row":"LN142","what":"placed","placed":"docs/yard/BRIEF.md"}
+{"at":"2026-12-12T06:03:38.800Z","key":"note-placed|LN148|docs/yard/BRIEF.md","event":"note","row":"LN148","what":"placed","placed":"docs/yard/BRIEF.md"}
+{"at":"2026-12-12T06:10:54.539Z","key":"ask|A1-page-art|closed","event":"ask","ask":"A1-page-art","to":"harness","status":"closed","by":"maintainer","how":"every lane holds the kept style's finals of a game that has a client of its own (run/game-lanes.ts drawnFrom, held at a stage's start, its checkpoints and its gate), so the page checks load the client in the gameplay lane"}

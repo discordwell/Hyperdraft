@@ -18,6 +18,7 @@ import { verdictsHome } from "../../run/scratch.ts";
 import { madeRuns } from "../../checks/players/job-result.ts";
 import { checkpoint, endStage, laneLines, startStage, whereStage } from "../../run/stage.ts";
 import { writeVerdictFile } from "../../run/verdict.ts";
+import { drawnFrom, holdCones } from "../../run/game-lanes.ts";
 import { type Scratch, run, scratch, write } from "./scratch.ts";
 
 const YARD = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
@@ -329,6 +330,32 @@ describe("the shared four of a machine set up before HM", () => {
     expect(c.ok, JSON.stringify(c.faults)).toBe(true);
     expect(c.files).toEqual(["art-runs/yard-warren/final/hero.png"]);
     expect(run(graphics, ["sparse-checkout", "list"]).trim().split("\n")).toEqual(["art-runs/yard-hollow", "art-runs/yard-warren", "docs/yard", "yard"]);
+  });
+
+  // Regression (the second game's rules stage, 2026-12-12; ask A1-page-art): the gameplay lane holds no art run, the
+  // game's own client imports its kept style's finals, and both page checks threw at the gate on the missing file.
+  // Every lane holds the finals of a game that has a style kept and a client of its own, and nothing more of the art run.
+  it("a lane that is not the graphics lane holds the finals its game's own client draws from", () => {
+    const { s, shared } = sharedMachine();
+    const gameplay = shared["gameplay"]!;
+    write(s.repo, "yard/games/hollow/game.json", `${JSON.stringify({ id: "hollow", art: { run: "art-runs/yard-hollow", style: "print" } })}\n`);
+    write(s.repo, "yard/games/hollow/client/index.tsx", "export {};\n");
+    write(s.repo, "art-runs/yard-hollow/final/print/manifest.json", "{}\n");
+    write(s.repo, "art-runs/yard-hollow/jobs/big.json", "{}\n");
+    run(s.repo, ["add", "-A"]);
+    run(s.repo, ["commit", "-qm", "hollow keeps a style and has a client"]);
+    run(gameplay, ["sparse-checkout", "set", "--cone", "yard", "docs/yard"]);
+    run(gameplay, ["checkout", "-q", "--detach", run(s.repo, ["rev-parse", "HEAD"]).trim()]);
+    expect(existsSync(join(gameplay, "art-runs/yard-hollow/final/print/manifest.json"))).toBe(false);
+    expect(drawnFrom(gameplay, "hollow")).toEqual(["art-runs/yard-hollow/final/print"]);
+    expect(holdCones(gameplay, "hollow", "gameplay")).toBeNull();
+    expect(existsSync(join(gameplay, "art-runs/yard-hollow/final/print/manifest.json"))).toBe(true);
+    expect(existsSync(join(gameplay, "art-runs/yard-hollow/jobs/big.json"))).toBe(false);
+    // A game with no client of its own, or no style kept, adds nothing; and a lane that holds the whole art run lacks none.
+    expect(drawnFrom(gameplay, "warren")).toEqual([]);
+    run(gameplay, ["sparse-checkout", "set", "--cone", "yard", "docs/yard", "art-runs/yard-hollow"]);
+    expect(holdCones(gameplay, "hollow", "gameplay")).toBeNull();
+    expect(run(gameplay, ["sparse-checkout", "list"]).trim().split("\n")).toEqual(["art-runs/yard-hollow", "docs/yard", "yard"]);
   });
 
   it("with no hand step: a held shared lane's stage ends under this code, and that end adopts the four", async () => {
