@@ -26,9 +26,9 @@ second game: on today's build every player, the game's own included, loses every
 ## For the maintainer
 
 Branch `yard-ht-a`: builder A's commits, builder B's (merged `85b358341`) and C's (merged `abeef7667`), the checker's
-changes, and `origin/yard-trunk` (merged `a0be77a63`). The independent check, every reading and each theory beside it:
-`yard/notes/harness-HT-check.md` (log `ht-check.notes.md`). The builders' reports: `harness-HT-a.md`, `harness-HT-b.md`,
-`harness-HT-c.md`.
+changes, and `origin/yard-trunk` (merged `a0be77a63`, and `2c6273e80` with the first game's last story wave). The
+independent check, every reading and each theory beside it: `yard/notes/harness-HT-check.md` (log
+`ht-check.notes.md`). The builders' reports: `harness-HT-a.md`, `harness-HT-b.md`, `harness-HT-c.md`.
 
 ### What was built, with its commits
 
@@ -116,13 +116,13 @@ Not answered, every one the harness's (none asks for a game's own content or tun
   players in exactly 100 turns on a kept board: a loop that bleeds the player out) and never meets S21's loop, which
   only the expert meets, on run seed 1001515; Nan's opening choice as `content.firstChoice` at "firstFight", and the
   Rest room as one map kind of rest or study (note below). G4: the client draws both.
-- **The first game.** Nothing changes for it: its trace and text digest hold, and its measures play as before. Its wiki
-  turns green when its last story wave lands.
+- **The first game.** Nothing changes for it: its trace and text digest hold (TRACE), and its measures play as
+  before. Its wiki passes C's new `flag-clauses` with the wave's sentence meanings.
 
 ### The commands, from `yard/` on the trunk after the merge, in order
 
-The wave first: merge `origin/yard-her-acts` into the trunk before this branch, or with it, or the first game's wiki
-check is red (C's `flag-clauses` on `letter_found` and `sorkin_tickets`). Then:
+This branch holds the trunk with the first game's last story wave (`2c6273e80`), so it merges onto the trunk as it
+stands. Then:
 
 - `node_modules/.bin/vitest run --config harness/test/vitest.config.ts --maxWorkers=2`
 - `node_modules/.bin/vitest run --config harness/test/dryrun/vitest.config.ts --maxWorkers=2`

@@ -20,9 +20,14 @@ with its T5 runWorth note applied (`games/zdelve4`, untracked, never committed, 
 ## The merge
 
 - `85b358341` merged `origin/yard-ht-b`, `abeef7667` merged `origin/yard-ht-c`, both with no conflict. The trunk had
-  not moved past `9e543a8a3`, which A had merged. `a0be77a63` merged it again once it had (delve's T7 rounds 9 to
-  11, the regate and theme-page fixes, the live runs' records), with no conflict and no ledger change. The first game's
-  last story wave (`origin/yard-her-acts`) had not landed on the trunk when this report was written.
+  not moved past `9e543a8a3`, which A had merged. `a0be77a63` merged it once it had (delve's T7 rounds 9 to 11, the
+  regate and theme-page fixes, the live runs' records), with no conflict. `2c6273e80` merged it again at the end: the
+  first game's last story wave (`317a6188b`, with its re-recorded trace and text digest) and the trunk's `ca1aafe38`.
+  Four conflicts, each kept on both sides: the first game's bible (C's `onePerson` beside the wave's section-7 heal),
+  `core/src/text/words.ts` (C's five words and my `opening` beside the wave's `rewriteBy`), `core/src/text/render.ts`
+  (C's `standsAsClause` beside the wave's first-sentence `asClause`) and `loops/client.test.ts` (the same line, C's
+  comment kept). After it: typecheck clean; the wiki, protocol, core text, digest and story tests green (456 and 53);
+  the first game's wiki now passes C's `flag-clauses` (the wave gives both flags a sentence).
 - The ledger, row by row: A touched no row. B bound LN73 (`bold.routes`), LN76 (T1's brief line, observed in
   `balance.growth-pays`), LN78 and LN80 (`content.dud-census`), LN89 (`content.player-cause`), each `pending` before,
   and added `B5.29-fights-end` (held by `fights.every-fight-ends`). C touched none. No row was bound twice. This seat
@@ -42,7 +47,7 @@ with its T5 runWorth note applied (`games/zdelve4`, untracked, never committed, 
 | B | `endsScript`/`endsArgv` follow A's script and flags | they do (`sim:ends`, `--out`) |
 | B | A's `map-either.test.ts` red | the trunk had mended it (`78defc963`) |
 | C | `herd.test.ts:146` reads the caged foe by its number | `b47c1bb4c` |
-| C | the first game's wiki red until its wave lands | confirmed red (`packages/wiki/test/build.test.ts`, 2 of 13: `letter_found`, `sorkin_tickets`); it turns green when the wave lands, and only then (below, "Not held") |
+| C | the first game's wiki red until its wave lands | confirmed red (`packages/wiki/test/build.test.ts`, 2 of 13: `letter_found`, `sorkin_tickets`) until the wave; green after `2c6273e80` merged it |
 | C | lines in core files for asks answered in part | not done: they are features (`content.ts` Speaker, `RelicDef.says`, `ActDef` for a map, `run.carried`, `EndTurnPayloads.name`), listed as not answered below |
 
 ### The measuring player (`cdd3a45ca`, `97463c0ff`)
@@ -148,7 +153,8 @@ costs do not move.
 A's trace reading at `0905f7872` (only `core/src/text`, the protocol's words and the bible's two `onePerson` lines), so
 A's reading stands: 101 items, 1 moved ("run expert regular 1063003": recorded "won act 3 day 12" on the Act 3 wave's
 branch before HS's stall cap, `3fbbf26fd`, met that content; the trunk's own code reads the same moved line). The
-record moves when the wave lands with HS's stall cap under it; the wave is not on the trunk yet.
+wave, landed on the trunk and merged here (`2c6273e80`), re-recorded that line itself ("expert regular 1063003 now
+stalls in the house, the trunk's 100-turn fight cap"). At the final head: TRACE.
 
 ### 2. A fight that cannot end
 
@@ -319,9 +325,9 @@ At `a0be77a63` and after (every later commit is notes), each run at one worker b
 - `harness/test/stage` and `harness/test/lanes-run` read 25 and 24 fails on a first run, every one "the lane is not
   made: this volume has 4.1 GiB free" against the lanes' 5 GiB floor, while other sessions filled the disk; run again
   with 20 GiB free, 69 of 69 and 25 of 25.
-- The packages' fast tests (`vitest --project game`, one worker): 4,668 passed, 2 failed, both in
-  `packages/wiki/test/build.test.ts` on the first game's two noun-phrase flags (C's `flag-clauses`, green once the
-  first game's last story wave lands: "Not held" 8).
+- The packages' fast tests (`vitest --project game`, one worker, before the wave's merge): 4,668 passed, 2 failed,
+  both in `packages/wiki/test/build.test.ts` on the first game's two noun-phrase flags (C's `flag-clauses`); after
+  `2c6273e80` merged the wave, the wiki, protocol, core text, digest and loops tests 456 of 456.
 - `pnpm yard ledger check`: ok. The first game's text digest's sample: 2 of 2.
 - Before this seat's own changes, at the two merges (`abeef7667`): the same suites at two workers, all green
   (`harness/test` 487, the dry run 38).
@@ -354,8 +360,6 @@ At `a0be77a63` and after (every later commit is notes), each run at one worker b
    the relic word; the money word's map part is T4-money-words' rest.
 7. **`FightOut` does not carry a cut fight** (A's note): the census and the routes read a fight cut at the cap as not
    won, not apart.
-8. **The first game's wiki** reads red on its two noun-phrase flags until its last story wave lands (C's note): merge
-   the wave before this branch, or with it.
-9. **`sim:growth` is a command, held by no check**, and it compares a player with people's runs of another build.
-10. **The story reader reads a picture's id beside its own display name as two people** (pale_crawler and Pale
+8. **`sim:growth` is a command, held by no check**, and it compares a player with people's runs of another build.
+9. **The story reader reads a picture's id beside its own display name as two people** (pale_crawler and Pale
     Crawler, benny_lusk and Benny Lusk on the first game), from before this unit.
