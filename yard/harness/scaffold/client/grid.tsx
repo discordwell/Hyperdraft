@@ -90,7 +90,29 @@ export function layerOf(m: Model): RunLayer<Cell> {
   if (map !== undefined) return { passed: [], open: [], map: mapWithBehind(game, map, o ?? null) };
   const rows = Math.max(0, (o?.run.day ?? 1) - 1);
   const passed = Array.from({ length: rows }, (_, i) => dugCell(m.dug[m.dug.length - rows + i] ?? { col: Math.floor(COLS / 2), what: "on" }));
-  return { passed, open: cellsOf(o, m.legal) };
+  // What lies ahead in the act, as the board's view holds it (core AheadView): the run page draws each day by name.
+  const ahead = o?.screen.view === "board" ? o.screen.ahead : undefined;
+  return { passed, open: cellsOf(o, m.legal), ...(ahead === undefined ? {} : { ahead }) };
+}
+
+/**
+ * What lies ahead in the act (BRIEF 5.27, the owner's golden rule): each day to come whose fight the rules fix, the
+ * boss's last, by its glyph, its day and its fight's name, so a route through the act can be planned from the board.
+ */
+export function AheadRow(props: { readonly ahead: NonNullable<RunLayer<Cell>["ahead"]> }) {
+  const glyph = (kind: string): string => (kind === "boss" ? "last" : kind === "harder" ? "elite" : "hit");
+  return (
+    <div data-region="ahead" className="row" style={{ gap: 18, justifyContent: "center", flexWrap: "wrap" }}>
+      {props.ahead.days.map((d) => (
+        <span key={`${d.day}-${d.kind}`} className="row" style={{ gap: 6, alignItems: "center", fontSize: "var(--fs-md)" }}>
+          <Glyph name={glyph(d.kind)} size={24} />
+          <span>
+            Day {d.day}: {d.name}
+          </span>
+        </span>
+      ))}
+    </div>
+  );
 }
 
 /** A map's stops open now, each by the legal action that goes there. */

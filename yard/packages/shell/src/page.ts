@@ -235,7 +235,19 @@ export type GamePageFacts = {
   readonly map?: MapFacts;
   /** The scenes the run plays now, as the state holds them (game.ts `FactsTable.scenes`); absent when none plays. */
   readonly scenes?: readonly SceneFacts[];
+  /**
+   * On the run page of a run on the lead board: what lies ahead in the act (`AheadFacts`, game.ts `RunLayer.ahead`), as
+   * the board's view holds it. `screen.map-shows-ahead` holds that each of its days is drawn by name.
+   */
+  readonly ahead?: AheadFacts;
 };
+
+/**
+ * What lies ahead of a lead board's day (BRIEF 5.27, the owner's golden rule; core observe.ts `AheadView`, handed over
+ * as is): today, the act's last day, and each day to come whose fight the rules fix, the boss's last, each by its kind
+ * and the name the run gives its fight.
+ */
+export type AheadFacts = { readonly day: number; readonly lastDay: number; readonly days: readonly { readonly day: number; readonly kind: string; readonly name: string }[] };
 
 /**
  * A scene the run plays as it comes to a row of its map (core content `MapRules.scenes`), whatever page the step left:

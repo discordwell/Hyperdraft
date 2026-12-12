@@ -7,7 +7,7 @@
 // change in their notes and works against it as it stands.
 
 import type { ComponentType, ReactNode } from "react";
-import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe } from "./page.ts";
+import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe, AheadFacts } from "./page.ts";
 
 export type { FigureFacts, FrameRecord, GamePageFacts, Gesture, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe };
 
@@ -278,6 +278,12 @@ export type RunLayer<P> = {
    * run with no such map.
    */
   readonly map?: MapFacts;
+  /**
+   * What lies ahead in the act, for a run on the lead board (page.ts `AheadFacts`: the board's view of the act ahead,
+   * the observation's `screen.ahead`). The page's facts carry it, and the run view draws each of its days by name.
+   * Absent for a run on a map, whose `map` shows it.
+   */
+  readonly ahead?: AheadFacts;
 };
 
 /** Where the game's model says the page is. The shell's own title and new-run pages are routed before a run. */

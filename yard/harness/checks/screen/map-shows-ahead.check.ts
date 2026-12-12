@@ -36,7 +36,7 @@
 // is its own way's (`screen.harder-way`). A game that travels, on a map or by its board, whose recorded pages offer no
 // choice of ways at all has not shown the rule, and fails: "examined 0" is never a pass on a game that travels.
 
-import type { MapFacts } from "../../../packages/shell/src/page.ts";
+import type { AheadFacts, MapFacts } from "../../../packages/shell/src/page.ts";
 import { UNKNOWN_KIND } from "../../../packages/shell/src/page.ts";
 import type { CaseDef, Game } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, caseSlots } from "../../../packages/core/src/index.ts";
@@ -49,11 +49,8 @@ const ROW = "LN22";
 
 type Part = NonNullable<FrameFactsV2["map"]>["stops"][number];
 
-/**
- * What a lead board's run page declares of the act ahead (`GamePageFacts.ahead`): the core's `AheadView` as the
- * observation holds it on the board (its days to come whose fight the rules fix, the boss's last), handed over as is.
- */
-export type AheadFacts = { readonly day: number; readonly lastDay: number; readonly days: readonly { readonly day: number; readonly kind: string; readonly name: string }[] };
+/** What a lead board's run page declares of the act ahead (`GamePageFacts.ahead`, page.ts `AheadFacts`). */
+export type { AheadFacts };
 
 /** The ways on a page offers, by its legal keys: a lead's route, a walk into a street case, a stop of a map. */
 const waysOffered = (f: FrameFacts): number => ((f as { readonly legal?: readonly string[] | null }).legal ?? []).filter((k) => k.startsWith("follow:") || k === "walkBeat" || k.startsWith("travel:")).length;
@@ -74,7 +71,7 @@ export function aheadFaults(page: Page): Fault[] {
   const f = page.facts;
   if (!leadBoard(f) || waysOffered(f) < 2) return [];
   // The first game's own client declares nothing of the game's: what it draws cannot be held to the board's view.
-  const ahead = isV2(f) ? (f.game as { readonly ahead?: AheadFacts } | null)?.ahead : undefined;
+  const ahead = isV2(f) ? f.game?.ahead : undefined;
   if (ahead === undefined)
     return [pageFault("screen.ahead-undeclared", page, `the run page offers ${waysOffered(f)} ways on and declares neither the act's map nor what lies ahead on its board, so no route through the act can be planned`, ROW, AHEAD_FIX)];
   const seen = seenWords(f as FrameFactsV2);

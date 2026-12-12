@@ -22,7 +22,7 @@ import type { Model, Shape } from "./engine.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { Fight, Held, endTurnKey, framedOf } from "./fight.tsx";
-import { BehindItem, DigGrid, MARKS, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
+import { AheadRow, BehindItem, DigGrid, MARKS, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { BAR_H, HERO, encounterOf, enemyId, faceOf, layoutOf, weightOf } from "./table.tsx";
 
@@ -158,7 +158,13 @@ function Run(props: Dressed) {
  */
 function Layer(props: Dressed) {
   const layer = layerOf(props.model);
-  if (layer.map === undefined) return <DigGrid layer={layer} />;
+  if (layer.map === undefined)
+    return (
+      <div className="col" style={{ gap: 12, alignItems: "center" }}>
+        {layer.ahead !== undefined && <AheadRow ahead={layer.ahead} />}
+        <DigGrid layer={layer} />
+      </div>
+    );
   const act = pageObs(props.model)?.run.act ?? 1;
   const w = windowOf(props);
   return <RunMap map={layer.map} open={stopsOpen(props.model.legal)} w={(w?.w ?? props.box.size.w) - 48} h={(w?.h ?? props.box.size.h - 36) - 48} glyphs={mapGlyphs()} marks={MARKS} backdrop={`map/act${act}`} />;
