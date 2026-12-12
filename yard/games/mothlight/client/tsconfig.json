@@ -1,0 +1,14 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "types": [],
+    "typeRoots": ["../../../packages/shell/node_modules/@types"],
+    "paths": { "*": ["../../../packages/shell/node_modules/@types/*", "../../../packages/shell/node_modules/*"] }
+  },
+  "include": ["**/*.tsx"],
+  "exclude": ["node_modules", "test"]
+}

@@ -17,12 +17,13 @@ import TABLE from "../policy/run-policy.json" with { type: "json" };
 import type { Features, PlayRates, PolicyTable, RunPolicy, RunWeights } from "./policy.ts";
 import { cardFeatures, deckShares, dot, optionFeatures } from "./policy.ts";
 import { mixString } from "./model.ts";
+import { deckPolicy, usesDeckEngine } from "./deck-policy.ts";
 
 
 /** The table the bots play by default, as the last `pnpm sim:fit` wrote it. */
 export const RUN_TABLE: PolicyTable = TABLE as PolicyTable;
 export const RUN_WEIGHTS: RunWeights = RUN_TABLE.weights;
-export const RUN_POLICY: RunPolicy = { weights: RUN_TABLE.weights, rates: RUN_TABLE.rates };
+export const RUN_POLICY: RunPolicy = { weights: RUN_TABLE.weights, rates: RUN_TABLE.rates, deckOverrides: {} };
 
 /**
  * The weights the fit pulls toward where its labels say little (so a feature
@@ -108,8 +109,11 @@ function itemOf(obs: Observation, a: Observation["legal"][number]["action"]): { 
 }
 
 /** Every legal action outside an encounter, scored; the policy takes the best. */
-export function scoreRunActions(game: Game, obs: Observation, p: RunPolicy = RUN_POLICY, v: RunVariant = NO_VARIANT): Scored[] {
-  const w = p.weights;
+export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy = RUN_POLICY, v: RunVariant = NO_VARIANT): Scored[] {
+  const strategic = policy.deckOverrides !== undefined && (obs.screen.view === "reward" || obs.screen.view === "fence" || obs.screen.view === "study")
+    && usesDeckEngine(game);
+  const p = strategic ? deckPolicy(game, obs, { weights: PRIOR_WEIGHTS, rates: PRIOR_RATES }) : policy;
+  const w = strategic ? { ...p.weights, ...policy.deckOverrides } : p.weights;
   if (obs.screen.view === "study") {
     // Every upgrade adds numbers, so the best difference is taken; finishing scores below any upgrade.
     const shares = deckShares(obs);
@@ -128,7 +132,7 @@ export function scoreRunActions(game: Game, obs: Observation, p: RunPolicy = RUN
   const hubFirst = obs.legal.findIndex((l) => l.action.t === "mech");
   return optionFeatures(game, obs, p).map(({ legal, x }) => {
     if (legal.action.t === "mech") return { legal, score: legal === obs.legal[hubFirst] ? HUB_FIRST : 0 };
-    let score = dot(w, x);
+    let score = dot(w, strategic && legal.action.t === "takeCard" ? { ...x, take: 1 } : x);
     const item = itemOf(obs, legal.action);
     if (item !== null && !item.removing) {
       if (v.archetype !== null && item.card) score += archetypeBonus(game, item.id, v.archetype, w);

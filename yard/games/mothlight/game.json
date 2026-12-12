@@ -1,0 +1,24 @@
+{
+  "id": "mothlight",
+  "title": "Mothlight",
+  "pack": {
+    "module": "yard/games/mothlight/content/index.ts",
+    "export": "game"
+  },
+  "docs": "docs/yard/mothlight",
+  "lanes": {
+    "gameplay": [
+      "yard/games/mothlight/test/**",
+      "yard/games/mothlight/tsconfig.json",
+      "yard/games/mothlight/game.json"
+    ],
+    "graphics": [
+      "yard/games/mothlight/game.json"
+    ],
+    "words": [
+      "yard/games/mothlight/game.json"
+    ]
+  },
+  "hook": "Three dark beacons. One little moth. Bring the night ferry home.",
+  "client": "yard/games/mothlight/client/index.tsx"
+}

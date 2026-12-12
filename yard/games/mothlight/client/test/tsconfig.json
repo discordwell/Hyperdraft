@@ -1,0 +1,9 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "typeRoots": ["../../../../packages/shell/node_modules/@types", "../../../../node_modules/@types"]
+  },
+  "include": ["**/*.tsx", "../**/*.tsx"],
+  "exclude": ["../node_modules"]
+}

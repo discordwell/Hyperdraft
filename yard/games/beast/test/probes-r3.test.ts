@@ -164,6 +164,17 @@ describe("S15 and N4: the scarecrow is told before it lands, and as it lands", (
 });
 
 describe("N2: Indoor Voice's quiet first card is told, and shown before it is played", () => {
+  it("allows Shut when the last point of Indoor Voice alone brings in a moth", () => {
+    const ready = edit(packFight("moths", ["duck"], ["indoor"]), (es, pen) => {
+      es.enc.enemies[0]!.hp = 1;
+      es.enc.turnState.played = 1;
+      pen.bars = 6;
+    }, pack);
+    expect(penEvents(press(ready, "shut", pack).events)).toContain("shut:1");
+    const short = edit(ready, (_, pen) => { pen.bars = 5; }, pack);
+    expect(observe(pack, short).legal.map(entry => entry.key)).not.toContain("endTurn:shut");
+  });
+
   it("Hello, Everybody! first under Indoor Voice: the turn's screen says the first card is quiet, and playing it says so", () => {
     const s0 = packFight("moths", ["hello", "duck", "duck", "duck", "duck"], ["indoor"]);
     const s = edit(s0, (es) => toHand(es, deckOf(s0, "hello")[0]!), pack);

@@ -298,6 +298,11 @@ describe("sim:fit", () => {
     const c = noir.content.cases[(anyLead.target as { case: string }).case as keyof typeof noir.content.cases]!;
     const hp = (slots: readonly { enemy: string }[]) => slots.reduce((a, e) => a + noir.content.enemies[e.enemy as keyof typeof noir.content.enemies]!.hp, 0);
     expect(caseHp(noir, anyLead.id, null)).toBe(hp(c.enemies) + c.waves.reduce((a, w) => a + hp(w.enemies), 0));
+    const enemies = Object.fromEntries(Object.values(noir.content.enemies).map(enemy => [enemy.id, { ...enemy, hardBaseHp: 2 * enemy.hp }]));
+    const tuned = { ...noir, content: { ...noir.content, enemies } };
+    const regular = caseHp(noir, anyLead.id, null);
+    expect(caseHp(tuned, anyLead.id, null, "regular")).toBe(regular);
+    expect(caseHp(tuned, anyLead.id, null, "hard")).toBe(2 * regular);
   });
 
   it("scores a rollout by the fight log's act damage: HP lost over the act's fights, a death counting the HP going in", () => {

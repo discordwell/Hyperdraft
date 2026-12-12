@@ -822,6 +822,7 @@ export type FactsTable<G extends GameShape> = {
   readonly budgets: Readonly<Partial<Record<Exclude<PageKind, "fight">, number>>>;
   /** Every number the screen may show, by the field its `data-value-of` names, as the engine says it. */
   truth(obs: ObsOf<G>): Readonly<Record<string, number>>;
+  paid?(field: string, log: Log<EventOf<G>>): number | undefined;
   /** The card zones a pending choice must leave drawn and uncovered. */
   readonly reach: readonly string[];
   /** The pending choice's name, or null: what `body[data-pending]` says. */

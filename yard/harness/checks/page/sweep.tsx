@@ -246,7 +246,9 @@ export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, op
           says.push({ ...at, size: "-", claim: c, on: key, message: `the page says ${verbLine(c)} on ${engine.name(before, key as ActionKey)}, and the engine refuses that action: ${r.reason}` });
           continue;
         }
-        const v = heldTo(client, c, before, engine.observe(r.state));
+        const paid = c.what === "costs" ? client.facts.paid?.(c.of, r.log) : undefined;
+        const v = paid === undefined ? heldTo(client, c, before, engine.observe(r.state))
+          : paid === c.n ? null : `the payment was ${paid} of ${c.of}`;
         if (v === null) held++;
         else if (typeof v === "object") {
           unread++;

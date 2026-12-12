@@ -1,0 +1,58 @@
+/// <reference path="../../../packages/shell/node_modules/vite/client.d.ts" />
+
+import type { GameClient } from "../../../packages/shell/src/game.ts";
+import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
+import { art, stage } from "./art.tsx";
+import type { Dress } from "./dress.tsx";
+import { DRESS } from "./dress.tsx";
+import { cues } from "./beats.tsx";
+import type { Shape } from "./engine.tsx";
+import { engine } from "./engine.tsx";
+import { facts, frames } from "./facts.tsx";
+import { endTurnKey } from "./fight.tsx";
+import { glyphs } from "./glyphs.tsx";
+import { INTRO } from "./intro.ts";
+import { skins } from "./skin.tsx";
+import { slice } from "./slice.tsx";
+import { viewsOf } from "./views.tsx";
+
+const env = import.meta.env as Readonly<Record<string, string | undefined>>;
+
+const id = env["VITE_YARD_GAME"] ?? "mothlight";
+
+export const clientWith = (dress: Dress | null): GameClient<Shape> => ({
+  ...client,
+  views: viewsOf(dress),
+  ...(dress === null ? {} : { frame: dress.frame }),
+});
+
+const client: Omit<GameClient<Shape>, "views" | "frame"> = {
+  id,
+  ns: namespaceOf(id),
+  words: {
+    intro: INTRO,
+    title: env["VITE_YARD_TITLE"] ?? "Mothlight",
+    hook: env["VITE_YARD_HOOK"] ?? null,
+    drawers: { deck: "Deck", map: "Map" },
+    keywords: { Block: "Taken off a hit before health.", Exposed: "Each hit on it deals more.", Grit: "Each of its hits deals more.", Shaken: "Each of its hits deals less.", Bleeding: "Loses health each turn." },
+  },
+  engine,
+  skin: skins,
+  art,
+  glyphs,
+  slice,
+  cues,
+  stage,
+  gestures: (l, obs) => {
+    const a = l.action;
+    if (a.t === "play" && a.target !== null && obs.legal.filter((x) => x.action.t === "play" && x.action.card === a.card).length > 1) return { kind: "drag", from: `[data-card-uid="${a.card}"]`, to: `[data-drop="e${a.target}"]` };
+    if (a.t === "endTurn" && l.key === endTurnKey(obs.legal.map((x) => ({ key: x.key as never, action: x.action })))) return { kind: "click", at: '[data-control="end-turn"]' };
+    return { kind: "click", at: `[data-action-key="${l.key}"]` };
+  },
+  frames,
+  facts,
+  audio: null,
+  hooks: null,
+};
+
+export default defineGame<Shape>(clientWith(DRESS));

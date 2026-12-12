@@ -16,12 +16,12 @@ import { DARE, PEN } from "../types.ts";
 import { hidersIn, penCheck, penOps } from "./data.ts";
 import { frighten } from "./fright.ts";
 import { handSize } from "./hand.ts";
-import { burstPen, emptyPen, press, rattle, runners, scarecrow, shakeAll } from "./press.ts";
+import { burstPen, emptyPen, press, rattle, scarecrow, shakeAll } from "./press.ts";
 import { penPort, stacksOf } from "./port.ts";
 import { penScales } from "./scales.ts";
 import { PEN_TUNING, penTuning } from "./tuning.ts";
 import { penValue } from "./value.ts";
-import { burstsAtPress, doorName, numberWord, penCardOpText, penNarrate, penObserve, penTell, shortAtPress } from "./words.ts";
+import { doorName, numberWord, penCardOpText, penNarrate, penObserve, penTell, pressView } from "./words.ts";
 
 /** The pen's fight state, as the contract hands it over. */
 export const penOf = (s: Json): PenState => s as unknown as PenState;
@@ -266,9 +266,11 @@ const RULES: readonly MechRule[] = [
 ];
 
 /** Why the door cannot be shut at the coming press, or null: the pen bursts, or is short under the Ceiling. */
-function unshut(es: EncSim, p: PenState): string | null {
-  if (shortAtPress(es, p)) return "the pen is short of its push, and under The One with the High Ceiling a short pen is never shut";
-  if (burstsAtPress(es, p)) return "the pen will burst at the press, whatever the door";
+function unshut(es: EncSim, p: PenState | null): string | null {
+  const view = p === null ? null : pressView(es, p);
+  if (!view?.things.some(thing => thing.inside || (!thing.porter && thing.runs !== null))) return "nothing is in the pen or runs in at the press";
+  if (view.short) return "the pen is short of its push, and under The One with the High Ceiling a short pen is never shut";
+  if (view.bursts) return "the pen will burst at the press, whatever the door";
   return null;
 }
 
@@ -368,15 +370,14 @@ export const pen: Mechanic = {
     // pen's words, typed or not (S7: a typed shut on an empty or short pen was taken, and played as a hold).
     menu: (es) => {
       const p = penOf(es.enc.mech?.[PEN] ?? null);
-      if (p === null || (p.inside.length === 0 && runners(p, penPort(es, p).things(), penTuning(es.game)).length === 0)) return ["hold"];
-      if (unshut(es, p) !== null) return ["hold"];
+      if (p === null || unshut(es, p) !== null) return ["hold"];
       return p.forcedShut ? ["shut"] : ["hold", "shut"];
     },
     problem: (es, payload) => {
       if (payload !== "hold" && payload !== "shut") return `the door is held or shut, not "${payload}"`;
-      if (payload === "hold" || pen.endTurn!.menu(es).includes(payload)) return null;
-      const p = penOf(es.enc.mech?.[PEN] ?? null);
-      return p === null || p.inside.length + runners(p, penPort(es, p).things(), penTuning(es.game)).length === 0 ? "the door cannot be shut: nothing is in the pen or runs in at the press" : `the door cannot be shut: ${unshut(es, p) ?? "the pen will not hold"}`;
+      if (payload === "hold") return null;
+      const reason = unshut(es, penOf(es.enc.mech?.[PEN] ?? null));
+      return reason === null ? null : `the door cannot be shut: ${reason}`;
     },
     // The name has no fight to read a head count from (ask T4-door-heads): the door alone.
     name: (payload) => doorName(doorOf(payload), 0),

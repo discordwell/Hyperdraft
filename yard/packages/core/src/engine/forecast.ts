@@ -152,7 +152,7 @@ function pickedLast(es: EncSim, uid: EnemyUid): boolean {
 
 /** The action an intent shows and the context it runs in (a Hesitate runs the built-in Hesitate, rule 57). */
 export function intentAction(at: EncSim, actor: IntentActor, intent: ShownIntent): { readonly def: ActionDef; readonly ctx: EffectCtx } {
-  const def = intent.hesitate ? HESITATE : actionDef(patternOf(at.game, at, actor), intent.action);
+  const def = intent.hesitate ? HESITATE : actionDef(patternOf(at.game, at, actor), intent.action, at.run.difficulty);
   const ctx: EffectCtx = { source: actor.actor === "scene" ? { src: "scene" } : { src: "enemy", enemy: actor.uid }, target: null, subject: null, paired: false };
   return { def, ctx };
 }

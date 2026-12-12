@@ -425,18 +425,12 @@ function seenIn(es: EncSim, s: PenState): PenSeen {
 
 /** What a player sees of the pen (11.1 `observe`): bars over the push inside, the days, the pot, Hype, the powers down, each thing's push and whether it runs at the press. */
 export function penObserve(es: EncSim, s: PenState): Json {
+  return pressView(es, s) as unknown as Json;
+}
+
+export function pressView(es: EncSim, s: PenState): PenView {
   const names = new Map(es.enc.enemies.map((e) => [Number(e.uid), thingName(es, e.uid)]));
-  return penView(penPort(es, s).things(), names, s, penTuning(es.game), pressRules(es), seenIn(es, s)) as unknown as Json;
-}
-
-/** Whether the coming press finds the pen short and holds it, unburst (The One with the High Ceiling): no shut is offered then. */
-export function shortAtPress(es: EncSim, s: PenState): boolean {
-  return pressRules(es).ceiling && (penObserve(es, s) as unknown as PenView).short;
-}
-
-/** Whether the coming press bursts the pen, whatever the door: no shut is offered then (T5 r2, L4). */
-export function burstsAtPress(es: EncSim, s: PenState): boolean {
-  return (penObserve(es, s) as unknown as PenView).bursts;
+  return penView(penPort(es, s).things(), names, s, penTuning(es.game), pressRules(es), seenIn(es, s));
 }
 
 // ---- the text game's lines ---------------------------------------------------------------------------------------

@@ -71,8 +71,9 @@ export function effectiveCase(game: Game, run: RunState, caseId: CaseId, soured:
 
 /** Rule 137: elites and bosses +10% HP on Hard, rounded up. The enemy's own role decides, so a Goon in an elite's case keeps its HP. */
 export function enemyMaxHp(game: Game, run: RunState, enemy: EnemyDef): number {
-  if (run.difficulty === "hard" && (enemy.role === "elite" || enemy.role === "boss")) return mulBpsCeil(enemy.hp, game.content.economy.hard.eliteBossHp);
-  return enemy.hp;
+  if (run.difficulty !== "hard") return enemy.hp;
+  const base = enemy.hardBaseHp ?? enemy.hp;
+  return enemy.role === "elite" || enemy.role === "boss" ? mulBpsCeil(base, game.content.economy.hard.eliteBossHp) : base;
 }
 
 /** Rule 131, after the owned relics' leadLifespan changes (V32), which come before Hard's -1. */

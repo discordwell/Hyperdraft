@@ -52,7 +52,7 @@ export type PolicyTable = {
 };
 
 /** The policy a bot plays: the table's weights (with any overrides) and rates. */
-export type RunPolicy = { readonly weights: RunWeights; readonly rates: PlayRates };
+export type RunPolicy = { readonly weights: RunWeights; readonly rates: PlayRates; readonly deckOverrides?: RunWeights };
 
 // ---------------------------------------------------------------------------
 // Features of what a card, a Habit or a relic does
@@ -381,6 +381,7 @@ function scaled(x: Features, m: number, into: Features = {}): Features {
  * (players.ts) gives the same, so both are scored alike.
  */
 export type BoardInput = {
+  readonly difficulty?: Observation["run"]["difficulty"];
   readonly day: number;
   readonly hp: number;
   readonly maxHp: number;
@@ -404,7 +405,7 @@ export type BoardInput = {
 export function boardInput(obs: Observation): BoardInput {
   const s = obs.screen;
   return {
-    day: obs.run.day, hp: obs.run.hp, maxHp: obs.run.maxHp, gold: obs.run.gold,
+    difficulty: obs.run.difficulty, day: obs.run.day, hp: obs.run.hp, maxHp: obs.run.maxHp, gold: obs.run.gold,
     deck: obs.run.deck, shares: deckShares(obs), relics: obs.run.relics.map((r) => r.relic),
     offDutyLeft: s.view === "board" ? s.offDutyUsable : 0, leads: s.view === "board" ? s.leads : [],
     ...(obs.run.map === undefined ? {} : { map: obs.run.map, act: obs.run.act }),
@@ -447,7 +448,7 @@ export function boardFeatures(game: Game, b: BoardInput, actions: readonly Actio
           add(x, "eliteDay", actShare);
         }
       }
-      add(x, "caseHp", caseHp(game, a.lead, a.route) / 10);
+      add(x, "caseHp", caseHp(game, a.lead, a.route, b.difficulty) / 10);
     } else if (a.t === "offDuty") {
       add(x, "urgency", urgency);
       if (a.what === "rest") {
@@ -837,13 +838,17 @@ function removeFeatures(game: Game, card: string, upgraded: boolean, price: numb
  * once each. Read from the first wave alone, a case with a hard last wave looked as easy as its opening (core2-check,
  * the players' item 4).
  */
-export function caseHp(game: Game, lead: string, route: number | null): number {
+export function caseHp(game: Game, lead: string, route: number | null, difficulty: BoardInput["difficulty"] = "regular"): number {
   const def = game.content.leads[lead as keyof typeof game.content.leads];
   if (def === undefined) return 0;
   const caseId = def.target.kind === "case" ? def.target.case : def.target.routes[route ?? 0]?.case;
   const c = caseId === undefined ? undefined : game.content.cases[caseId];
   if (c === undefined) return 0;
-  const hp = (slots: readonly { readonly enemy: string }[]) => slots.reduce((s, e) => s + (game.content.enemies[e.enemy as keyof typeof game.content.enemies]?.hp ?? 0), 0);
+  const hp = (slots: typeof c.enemies) => slots.reduce((sum, slot) => {
+    const enemy = game.content.enemies[slot.enemy];
+    const base = difficulty === "hard" ? enemy?.hardBaseHp ?? enemy?.hp : enemy?.hp;
+    return sum + (base ?? 0);
+  }, 0);
   return hp(c.enemies) + c.waves.reduce((s, w) => s + hp(w.enemies), 0);
 }
 

@@ -1,0 +1,254 @@
+
+import type { Action, CaseDef, EncounterState, Game, GameState, Observation, PartView } from "../../../packages/core/src/index.ts";
+import { createLog, gameForRun, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import type { FactsTable, FrameRecord, FrameSource } from "../../../packages/shell/src/game.ts";
+import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
+import { cuesOf, introScreens } from "../../../packages/shell/src/game.ts";
+import { INTRO } from "./intro.ts";
+import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { game } from "../content/index.ts";
+import type { Shape } from "./engine.tsx";
+import { behindCount } from "./behind.ts";
+import { HERO, enemyId } from "./table.tsx";
+
+const SCENE_TAG = "scene";
+
+function heldChip(p: PartView): { readonly glyph: string; readonly n: number | null; readonly times: number } {
+  switch (p.part) {
+    case "hit":
+      return { glyph: "hit", n: p.perHit, times: p.hits };
+    case "block":
+      return { glyph: "guard", n: p.amount, times: 1 };
+    case "status":
+      return { glyph: p.status, n: p.stacks, times: 1 };
+    case "arrives":
+    case "call":
+      return { glyph: "arrive", n: p.arrivals.length, times: 1 };
+    case "flees":
+      return { glyph: "flee", n: null, times: 1 };
+    case "heal":
+      return { glyph: "act", n: p.amount, times: 1 };
+    case "mend":
+      return { glyph: "health", n: p.amount, times: 1 };
+    default:
+      return { glyph: "act", n: null, times: 1 };
+  }
+}
+
+export const facts: FactsTable<Shape> = {
+  budgets: { title: 16, newRun: 16, run: 40, reward: 30, service: 40, rest: 20, ending: 12 },
+  paid: (field, log) => {
+    if (field !== "energy") return undefined;
+    for (const cue of cuesOf(log)) {
+      if (cue.t === "event" && cue.event.e === "energy") return Math.max(0, -cue.event.delta);
+    }
+    return 0;
+  },
+  truth: (o) => {
+    const t: Record<string, number> = { [valueField.hp(HERO)]: o.run.hp, [valueField.maxHp(HERO)]: o.run.maxHp, gold: o.run.gold, deck: o.run.deck.length };
+    const behind = behindCount(game, o);
+    if (behind !== null) t["left-behind"] = behind;
+    if (o.screen.view === "board") t["rest-heal"] = o.screen.restHeals;
+    if (o.screen.view === "encounter") {
+      const e = o.screen;
+      Object.assign(t, { [valueField.block(HERO)]: e.block, energy: e.energy, draw: e.unseenCount, discard: e.discard.length });
+      if (e.pending !== null && e.pending.choice !== "scryPlace") t["choice-left"] = e.pending.remaining;
+      for (const x of e.enemies) Object.assign(t, { [valueField.hp(enemyId(x.uid))]: x.hp, [valueField.maxHp(enemyId(x.uid))]: x.maxHp, [valueField.block(enemyId(x.uid))]: x.block });
+    }
+    return t;
+  },
+  where: (o) => {
+    if (o.screen.view !== "encounter") return {};
+    const e = o.screen;
+    const standing = new Set<number>((e.standing ?? []) as readonly number[]);
+    const at: Record<string, string> = {};
+    for (const c of e.hand) at[`card:${c.uid}`] = "hand";
+    for (const c of e.discard) at[`card:${c.uid}`] = "discard";
+    for (const c of e.exhausted) at[`card:${c.uid}`] = standing.has(c.uid as number) ? "board" : "exhausted";
+    return at;
+  },
+  reach: ["hand"],
+  figures: (o) => {
+    if (o.screen.view !== "encounter") return [];
+    const held = (s: Readonly<Record<string, number>>) => Object.fromEntries(Object.entries(s).filter(([, n]) => n !== 0));
+    const e = o.screen;
+    return [
+      { figure: HERO, statuses: held(e.statuses), intent: null },
+      ...e.enemies.map((x) => ({
+        figure: enemyId(x.uid),
+        statuses: held(x.statuses),
+        intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null ? null : { unread: false, chips: x.intent.parts.map(heldChip) },
+      })),
+    ];
+  },
+  pending: (o) => (o.screen.view === "encounter" ? (o.screen.pending?.choice ?? null) : null),
+  scenes: (o) => (o.run.map?.scenes ?? []).map((x) => ({ id: x.id, lines: x.panels.flatMap((p) => p.lines.map((l) => l.says)) })),
+  staging: (o) =>
+    o.screen.view !== "encounter"
+      ? null
+      : { actor: "Pip", on: [...new Set(o.screen.enemies.map((e) => game.content.enemies[e.enemy as keyof typeof game.content.enemies]?.name ?? String(e.enemy)))], by: [] },
+};
+
+function next(o: Observation): Action | null {
+  const legal = o.legal;
+  const play = legal.find((l) => l.action.t === "play");
+  const end = legal.find((l) => l.action.t === "endTurn" && l.action.payload === "");
+  const take = legal.find((l) => l.action.t === "takeCard");
+  return (play ?? end ?? take ?? legal[0])?.action ?? null;
+}
+
+const under = (variant: string | null): Game => (variant === null ? game : gameForRun(game, { tuning: variant }));
+
+const firstState = (variant: string | null): GameState => newRun(game, { seed: seed(1), difficulty: "regular", ...(variant === null ? {} : { tuning: variant }) });
+
+function after(g: Game, s: GameState, a: Action): GameState | null {
+  const r = step(g, s, a);
+  return r.ok ? r.state : null;
+}
+
+function withEncounter(s: GameState, change: (enc: EncounterState) => void): GameState {
+  const out = structuredClone(s);
+  if (out.screen.screen === "encounter") change(out.screen.enc);
+  return out;
+}
+
+function pastScenes(s: GameState): GameState {
+  if (s.run.map?.scenes === undefined) return s;
+  const out = structuredClone(s);
+  delete out.run.map!.scenes;
+  return out;
+}
+
+function withHand(s: GameState, n: number): GameState {
+  const out = structuredClone(s);
+  if (out.screen.screen !== "encounter") return out;
+  const deck = out.run.deck as unknown as Record<number, { readonly uid: number }>;
+  const all = Object.values(deck);
+  const top = Math.max(...all.map((c) => c.uid));
+  for (let i = 1; all.length + i <= n; i++) deck[top + i] = { ...all[i % all.length]!, uid: top + i };
+  const piles = out.screen.enc.piles;
+  piles.hand = Object.values(deck)
+    .slice(0, n)
+    .map((c) => ({ uid: c.uid as never, paired: false }));
+  piles.unseen = [];
+  piles.window = [];
+  piles.discard = [];
+  return out;
+}
+
+const kindTag = (o: Observation): string => (o.screen.view === "encounter" ? "page:fight" : `page:${o.screen.view}`);
+
+const caseTags = (s: GameState): readonly string[] => (s.screen.screen === "encounter" ? [encounterTag(s.screen.enc.caseId), `act:${s.run.act}`] : []);
+
+function atEncounter(variant: string | null, c: CaseDef): GameState | null {
+  const state = structuredClone(pastScenes(firstState(variant)));
+  startEncounter({ game: under(variant), state, log: createLog(false) }, { caseId: c.id, soured: false, street: c.street ? { act: state.run.act, day: 2 } : null });
+  return state.screen.screen === "encounter" && state.screen.enc.outcome === null ? state : null;
+}
+
+function scripted(variant: string | null = null): readonly FrameRecord[] {
+  const g = under(variant);
+  const out: FrameRecord[] = [
+    { id: "title", tags: [], save: null },
+    { id: "title-settings", tags: ["drawer:settings"], save: null },
+    { id: "new-run", tags: ["page:newRun"], save: null },
+  ];
+  const first = firstState(variant);
+  introScreens(INTRO).forEach((_, i) => out.push({ id: i === 0 ? "intro" : `intro-${i + 1}`, tags: [kindTag(observe(g, first)), INTRO_TAG, `${INTRO_SCREEN_TAG}:${i + 1}`], save: first }));
+  const push = (id: string, s: GameState, tags: readonly string[] = []) => out.push({ id, tags: [kindTag(observe(g, s)), ...caseTags(s), ...tags], save: s });
+  let s: GameState = firstState(variant);
+  const seen = new Set<string>();
+  const relicFrames = (at: GameState) => {
+    const o = observe(g, at);
+    if (seen.has("reward-relic") || o.screen.view !== "reward" || o.screen.choice.choice === "card") return;
+    seen.add("reward-relic");
+    push("reward-relic", at);
+    const take = o.legal.find((l) => l.action.t === "takeRelic");
+    const t = take === undefined ? null : after(g, at, take.action);
+    if (t !== null) push("relic-taken", pastScenes(t));
+  };
+  for (let i = 0; i < 600 && s.screen.screen !== "over"; i++) {
+    const scenes = observe(g, s).run.map?.scenes ?? [];
+    const sceneId = scenes.map((x) => x.id).join("+");
+    if (scenes.length > 0 && !seen.has(`scene:${sceneId}`)) {
+      seen.add(`scene:${sceneId}`);
+      const pictures = scenes.reduce((n, x) => n + x.panels.length, 0);
+      for (let k = 0; k < pictures; k++) push(`scene-${sceneId}${k === 0 ? "" : `-${k + 1}`}`, s, [`${SCENE_TAG}:${k}`]);
+    }
+    s = pastScenes(s);
+    const o = observe(g, s);
+    const v = o.screen.view;
+    if (o.screen.view === "encounter") {
+      const enemies = o.screen.enemies.length;
+      const id = enemies === 1 ? "fight" : `fight-${enemies}`;
+      if (!seen.has(id)) {
+        seen.add(id);
+        push(id, s);
+        if (enemies === 1) push("fight-deck", s, ["drawer:deck"]);
+        if (enemies === 1 && o.run.map !== undefined) push("fight-map", s, ["drawer:map"]);
+        if (enemies === 1) push("fight-hand-15", withHand(s, 15));
+        if (enemies === 2) {
+          push("fight-statuses", withEncounter(s, (enc) => {
+            enc.player.statuses = { ...enc.player.statuses, grit: 2 };
+            enc.enemies.forEach((e, k) => (e.statuses = { ...e.statuses, exposed: 2 + k, bleeding: k === 0 ? 3 : 0, shaken: k === 1 ? 1 : 0 }));
+          }));
+          push("fight-choice", withEncounter(s, (enc) => void (enc.pending = { choice: { choice: "exhaustFromHand", remaining: 1 }, stack: [] })));
+        }
+      } else if (!seen.has("fight-played") && o.screen.hand.length < 5) {
+        seen.add("fight-played");
+        push("fight-played", s);
+      }
+    } else if (v === "board" && o.run.map !== undefined) {
+      push(`run-map-${o.run.act}-${o.run.day}`, s);
+      const kinds = game.content.map?.kinds ?? {};
+      const prize = o.legal.find((l) => l.action.t === "travel" && kinds[o.run.map!.stops.find((x) => x.id === (l.action as { stop: string }).stop)?.kind ?? ""]?.does.does === "prize");
+      const at = prize === undefined || seen.has("reward-relic") ? null : after(g, s, prize.action);
+      if (at !== null) relicFrames(pastScenes(at));
+    } else if (v === "board") {
+      const kinds = [...new Set(o.legal.map((l) => l.action.t))].sort().join("+");
+      const id = `run-${kinds}`;
+      if (!seen.has(id)) {
+        seen.add(id);
+        push(id, s);
+        for (const what of ["rest", "fence", "study"] as const) {
+          const l = o.legal.find((x) => x.action.t === "offDuty" && x.action.what === what);
+          const t = l === undefined ? null : after(g, s, l.action);
+          if (t === null) continue;
+          if (what === "rest") push("rest", t, [`rest:${t.run.hp - s.run.hp}`]);
+          else push(what, t);
+        }
+      }
+    } else if (v === "reward" && o.screen.view === "reward" && o.screen.choice.choice !== "card") {
+      relicFrames(s);
+    } else if (!seen.has(v)) {
+      seen.add(v);
+      push(v, s);
+    }
+    const a = next(o);
+    if (a === null) break;
+    const t = after(g, s, a);
+    if (t === null) break;
+    s = t;
+  }
+  push("ending", s);
+  const cases = Object.values(game.content.cases).sort((a, b) => a.act - b.act || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  for (const c of cases) {
+    const at = atEncounter(variant, c);
+    if (at === null) continue;
+    push(`encounter-${c.id}`, at);
+    const blow = observe(g, at).legal.find((l) => l.action.t === "play" && l.action.target !== null);
+    if (blow !== undefined) for (const level of ["light", "off", "lively"]) push(`encounter-${c.id}-blow-${level}`, at, [STAGING_TAG, `${MOMENT_TAG}:${blow.key}`, `${MOTION_TAG}:${level}`]);
+  }
+  return out;
+}
+
+export const frames: FrameSource<Shape> = {
+  scripted,
+  vocabulary: [],
+  place: (tags, send) => {
+    const rest = tags.find((t) => t.startsWith("rest:"));
+    if (rest !== undefined) send({ kind: "local", msg: { t: "rested", heal: Number(rest.slice(5)) } });
+    const scene = tags.find((t) => t.startsWith(`${SCENE_TAG}:`));
+    for (let k = Number(scene?.slice(SCENE_TAG.length + 1) ?? 0); k > 0; k--) send({ kind: "local", msg: { t: "scene" } });
+  },
+};

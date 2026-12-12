@@ -374,7 +374,7 @@ function patternView(es: EncSim, actor: IntentActor, pattern: PatternDef): Patte
   const game = es.game;
   const source = actor.actor === "scene" ? ({ src: "scene" } as const) : ({ src: "enemy", enemy: actor.uid } as const);
   const move = (picked: ActionId): PatternMove => {
-    const def = actionDef(pattern, effectiveAction(es, actor, picked));
+    const def = actionDef(pattern, effectiveAction(es, actor, picked), es.run.difficulty);
     const ctx = { source, target: null, subject: null, paired: false } as const;
     return { action: def.id, name: def.name, text: actionText({ game, combat: null }, def, actor.actor), parts: partsOf({ es, ctx, how: def.how ?? null, now: es }, def.effect) };
   };

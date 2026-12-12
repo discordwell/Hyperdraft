@@ -113,6 +113,7 @@ export type ActionDef = {
   readonly id: ActionId;
   readonly name: string;
   readonly effect: Effect;
+  readonly hardEffect?: Effect;
   /** How its hits are done; every action that hits you has one, and no other (content lint). */
   readonly how?: HowDone;
 };
@@ -159,6 +160,7 @@ export type EnemyDef = {
   readonly acts: readonly ActNo[];
   readonly role: string;
   readonly hp: number;
+  readonly hardBaseHp?: number;
   readonly pattern: PatternDef;
   /** Rule 140 reactions ("when any step fills"). */
   readonly triggers: readonly Trigger[];
