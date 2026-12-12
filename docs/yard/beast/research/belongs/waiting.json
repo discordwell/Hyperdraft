@@ -1,0 +1,106 @@
+{
+  "unit": "waiting",
+  "written": "2026-12-12",
+  "rows": [
+    {
+      "id": "waiting-1",
+      "name": "Darkest Dungeon's stall penalty: stress on the whole party, then enemy reinforcements, when a fight with two foes or fewer is drawn out",
+      "kind": "mechanic",
+      "owner": "a video game (Darkest Dungeon)",
+      "match": [],
+      "instead": "a fight whose room grows worse the longer the player draws it out, in the game's own terms",
+      "why": "The game's defining answer to stalling: three stalling rounds bring party-wide stress, a fourth brings reinforcements, tuned in its makers' patches from 2015 to 2018 [read: waiting R19, R21, R22, R24]."
+    },
+    {
+      "id": "waiting-2",
+      "name": "Darkest Dungeon",
+      "kind": "name",
+      "owner": "a video game (Darkest Dungeon)",
+      "match": [
+        "darkest dungeon"
+      ],
+      "instead": "",
+      "why": "The game's title, read for its stall penalty and its stun [read: waiting R19, R20]."
+    },
+    {
+      "id": "waiting-3",
+      "name": "Inscryption's Starvation: once the player's deck is empty, a card each turn on the foe's side, each stronger than the last, the later ones tipping the scale",
+      "kind": "mechanic",
+      "owner": "a video game (Inscryption)",
+      "match": [],
+      "instead": "a price on a player with nothing left to draw that grows each turn",
+      "why": "The game's own countermeasure to soft-locks, a card that cannot be taken in normal play [read: waiting R39]."
+    },
+    {
+      "id": "waiting-4",
+      "name": "Griftlands' Impatience: a stack the opponent gains every few turns of a negotiation, each making its intents and arguments hit harder for good",
+      "kind": "mechanic",
+      "owner": "a video game (Griftlands)",
+      "match": [],
+      "instead": "an opponent who grows harder the longer the player sets up",
+      "why": "The negotiation's personality that works as its timer [read: waiting R43, R44]."
+    },
+    {
+      "id": "waiting-5",
+      "name": "Griftlands",
+      "kind": "name",
+      "owner": "a video game (Griftlands)",
+      "match": [
+        "griftlands"
+      ],
+      "instead": "",
+      "why": "The game's title, read for Impatience [read: waiting R43]."
+    },
+    {
+      "id": "waiting-6",
+      "name": "Hearthstone's Fatigue: each draw from an empty deck deals one more damage than the last, and never resets",
+      "kind": "mechanic",
+      "owner": "a card game (Hearthstone), Blizzard Entertainment",
+      "match": [],
+      "instead": "a rising cost on a player who has run out of cards",
+      "why": "The game's answer to running out of cards, made to replace an instant loss [read: waiting R47]."
+    },
+    {
+      "id": "waiting-7",
+      "name": "Hearthstone",
+      "kind": "name",
+      "owner": "a card game (Hearthstone), Blizzard Entertainment",
+      "match": [
+        "hearthstone"
+      ],
+      "instead": "",
+      "why": "The game's title, read for Fatigue and Freeze [read: waiting R47, R48]."
+    },
+    {
+      "id": "waiting-8",
+      "name": "Monster Train's Relentless boss: once it fights on a floor, combat there runs round after round with no card played until one side is dead, and it cannot be Rooted",
+      "kind": "mechanic",
+      "owner": "a video game (Monster Train)",
+      "match": [],
+      "instead": "a boss that cannot be held for long",
+      "why": "Every boss of the game has it, and it is what ends each battle [read: waiting R30, R31]."
+    },
+    {
+      "id": "waiting-9",
+      "name": "Corrupt Heart, Beat of Death, Time Eater",
+      "kind": "name",
+      "owner": "a video game (Slay the Spire)",
+      "match": [
+        "corrupt heart",
+        "beat of death",
+        "time eater"
+      ],
+      "instead": "",
+      "why": "The game's last bosses and the power each turn of play pays at one of them [read: waiting R1, R2]."
+    },
+    {
+      "id": "waiting-10",
+      "name": "Slay the Spire's last bosses against loops: a boss that ends the player's turn every twelve cards, and one that deals damage for each card played and loses no more than a set amount a turn",
+      "kind": "mechanic",
+      "owner": "a video game (Slay the Spire)",
+      "match": [],
+      "instead": "a last fight that makes an endless turn cost",
+      "why": "Time Warp, Beat of Death and Invincible are the reference game's answers to a deck that plays without end [read: waiting R1, R2]."
+    }
+  ]
+}
