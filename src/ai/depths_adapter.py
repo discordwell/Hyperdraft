@@ -11,6 +11,8 @@ counter and the defender's recent Flagship hull history. The turn manager
 
   * ``choose_maneuver_action(state, player_id) -> ManeuverAction``
         (loop until ``Done``)
+  * ``choose_regroup_action(state, player_id) -> ManeuverAction``
+        (the same policy, in the second main phase)
   * ``choose_attackers(state, player_id) -> list[AttackerSpec]``
   * ``choose_detections(state, defender_id, attackers) -> dict[str,int]``
   * ``choose_interceptors(state, defender_id, detected) -> list[BlockerSpec]``
@@ -24,14 +26,25 @@ import random
 from dataclasses import dataclass
 from typing import Any, Optional, TYPE_CHECKING
 
-from src.engine.depths import DepthBand, depth_difference, get_flagship, is_vessel
+from src.engine.depths import (
+    DepthBand,
+    DepthsChargeSystem,
+    depth_difference,
+    get_flagship,
+    is_vessel,
+    parse_charge_cost,
+)
 from src.engine.depths_combat import (
+    DEFAULT_INTERCEPT_RANGE,
+    REACH_INTERCEPT_RANGE,
     AttackerSpec,
     BlockerSpec,
+    can_intercept,
     detection_cost,
     is_detected,
     legal_targets_for,
 )
+from src.engine.queries import has_ability
 from src.engine.types import CardType, GameState
 
 if TYPE_CHECKING:
@@ -114,53 +127,34 @@ ManeuverAction = Any  # one of the dataclasses above
 # Heuristic constants (cite design doc §8)
 # =============================================================================
 
-# §8 Easy: deploy if board has fewer than this many friendly Vessels.
+# Easy deploys a Vessel whenever it has fewer than this many on the board.
 EASY_VESSEL_FLOOR = 3
 
-# §8 Medium: deployment is preferred when (power + hull) / cost > 1.5.
+# Medium deploys only a Vessel whose (power + hull) / cost is at least this.
 MEDIUM_DEPLOY_VALUE_RATIO = 1.5
 
-# §8 Medium: dive Vessels with power >= 3 toward DEEP for stealth.
+# Medium dives only a Vessel with at least this much power.
 MEDIUM_DIVE_POWER_THRESHOLD = 3
 
-# §8 Medium: Flagship "lethal buffer" — detect attackers whose
-# unintercepted damage would push Flagship below this much hull headroom.
-# Lowered from 5 → 3 in iter-4 (2026-05-07) per coach finding: under-detection
-# of mid-game chip swings (Pilot B's 3-attacker swings T14/T18/T22 in iter-3
-# all uncontested with P1 at 4-9 SC because cumulative damage didn't reach
-# the lethal threshold).
+# Medium detects when an attack would leave its Flagship with less hull than this.
 MEDIUM_FLAGSHIP_LETHAL_BUFFER = 3
 
-# §8 Medium: cumulative-damage detection escalation (iter-5 patch).
-# Track damage taken in the last N turns; if total exceeds the threshold,
-# add it to the lethal-buffer projection so the AI starts intercepting
-# *streams* of chip damage, not just single lethal-projecting swings.
-MEDIUM_RECENT_DAMAGE_WINDOW = 4  # Iter-7 widened 3→4: more history points catches faster chip streams earlier
-# Iter-6 lowered 6→4: drone swarms deal 4-5 hull/attack-turn; the 6-hull trigger
-# never fired even with 4 uncontested 2/1-drone swings (each 4-5 chip, always <6).
-# Iter-10 note: kept at 4; VSL-buffed drones (power 3, effective 2/swing) may benefit
-# from a tighter trigger, but the iter-10 blank-turn bug corrupted P2 game data — defer.
-MEDIUM_RECENT_DAMAGE_TRIGGER = 4  # 4+ hull lost in last 4 turns starts the escalation
-# When chip-stream is detected, force-detect this many top attackers regardless of
-# lethal projection (stops the AI from sitting idle while a swarm bleeds it out).
+# How many past turns of Flagship hull Medium remembers to spot a chip stream.
+MEDIUM_RECENT_DAMAGE_WINDOW = 4
+
+# Flagship hull lost within that window that counts as a chip stream.
+MEDIUM_RECENT_DAMAGE_TRIGGER = 4
+
+# Attackers Medium detects regardless of the projection while a chip stream runs.
 MEDIUM_CHIP_FORCE_DETECT = 2
 
-# §8 Medium: minimum expected damage to Flagship before AI will swing.
+# Least expected damage for which Medium attacks the opposing Flagship.
 MEDIUM_MIN_ATTACK_DAMAGE = 2
 
-# §8 Medium: per-turn SC detection budget cap (iter-8).
-# Never spend more than this many SC in a single detection phase unless the
-# undetected damage projection exceeds flagship_hull - lethal_buffer by a
-# large margin. Prevents the "SC starvation cascade" where a 5-SC all-in
-# detection turn leaves the AI bankrupt for 2-3 turns of free undetected
-# hits. Budget SC detection: saving 2 SC for the following turn is worth
-# more than the marginal detection on the current swing.
+# Most Sonar Medium spends on detection in one turn (doubled near lethal).
 MEDIUM_MAX_DETECT_PER_TURN = 3
 
-# Maneuver self-cap — the turn manager already enforces _ACTION_LOOP_CAP=200,
-# but a tighter per-turn ceiling keeps the AI from monopolising compute on
-# pathological boards (e.g. a Vessel with a {1S} ability and 10 SC). 30 is
-# generous enough for any realistic combo turn yet bounded.
+# Most actions a bot takes in one turn, both main phases together.
 MAX_ACTIONS_PER_PHASE = 30
 
 
@@ -226,100 +220,13 @@ def _opp_mines(state: GameState, player_id: str) -> list['GameObject']:
     ]
 
 
-def _parse_charge_cost(card: 'GameObject') -> tuple[int, int]:
-    """
-    Return ``(torpedo, sonar)`` charges required to play this card.
-
-    Costs print as e.g. ``{2T, 1S}`` per design §3. Cost lives on
-    ``characteristics.mana_cost`` (reused for symbol parsing). When the
-    string can't be parsed (e.g. a hybrid ``{X(T/S)}``), we fall back
-    to a generic-1 estimate so the AI doesn't deadlock.
-    """
-    raw = card.characteristics.mana_cost or ""
-    if not raw:
-        return (0, 0)
-    tc = 0
-    sc = 0
-    # Strip braces/whitespace and split on commas: ``{2T, 1S}`` -> ['2T', '1S']
-    cleaned = raw.replace("{", "").replace("}", "").replace(" ", "")
-    if not cleaned:
-        return (0, 0)
-    for token in cleaned.split(","):
-        if not token:
-            continue
-        # Hybrid {X(T/S)} — treat as 1 of each as a defensive estimate.
-        if "/" in token or "(" in token:
-            tc += 1
-            sc += 1
-            continue
-        # Trailing T or S indicates pool; leading digits are the amount.
-        amount = 0
-        i = 0
-        while i < len(token) and token[i].isdigit():
-            amount = amount * 10 + int(token[i])
-            i += 1
-        if amount == 0:
-            amount = 1
-        rest = token[i:].upper()
-        if "T" in rest:
-            tc += amount
-        if "S" in rest:
-            sc += amount
-        if not rest:
-            # Generic — bill against torpedo as the offensive default.
-            tc += amount
-    return (tc, sc)
-
-
-def _can_afford(player: 'Player', tc: int, sc: int) -> bool:
-    return int(getattr(player, "tc", 0)) >= tc and int(getattr(player, "sc", 0)) >= sc
-
-
-def _parse_charge_cost_str(raw: Optional[str]) -> Optional[tuple[int, int]]:
-    """Parse a printed cost string like ``{2T, 1S}`` to ``(tc, sc)``.
-
-    Mirrors ``_parse_charge_cost`` (which takes a card object) but accepts a
-    raw string — used by the activated-ability picker. Returns None if the
-    string is empty / unparseable; ``(0, 0)`` for free costs.
-    """
-    if raw is None:
-        return None
-    cleaned = str(raw).replace("{", "").replace("}", "").replace(" ", "")
-    if not cleaned:
-        return (0, 0)
-    tc = 0
-    sc = 0
-    for token in cleaned.split(","):
-        if not token:
-            continue
-        if "/" in token or "(" in token:
-            tc += 1
-            sc += 1
-            continue
-        amount = 0
-        i = 0
-        while i < len(token) and token[i].isdigit():
-            amount = amount * 10 + int(token[i])
-            i += 1
-        if amount == 0:
-            amount = 1
-        rest = token[i:].upper()
-        if "T" in rest:
-            tc += amount
-        if "S" in rest:
-            sc += amount
-        if not rest:
-            tc += amount
-    return (tc, sc)
-
-
 def _power(obj: 'GameObject', state: Optional[GameState] = None) -> int:
     """Effective power. When ``state`` is supplied, applies runtime
     modifiers (PT_MODIFICATION events from ``cast_effect_fn`` actions
     like Saturation Strike, +1/+1 counters, lord auras, etc.) by routing
     through ``src.engine.queries.get_power``. When ``state`` is omitted,
     returns the printed value — preserves the legacy behaviour for
-    callsites that don't care about pumps (mulligan / deploy heuristics).
+    callsites that don't care about pumps (deploy heuristics).
     """
     if state is not None:
         try:
@@ -340,8 +247,7 @@ def _hull(obj: 'GameObject') -> int:
 
 
 def _cost_total(card: 'GameObject') -> int:
-    tc, sc = _parse_charge_cost(card)
-    return max(1, tc + sc)
+    return max(1, parse_charge_cost(card.characteristics.mana_cost).total_fixed)
 
 
 def _value_ratio(card: 'GameObject') -> float:
@@ -537,26 +443,6 @@ class DepthsAIAdapter:
         # Updated on each _medium_detections call. Entries past the window are pruned.
         self._flagship_hull_history: dict[str, list[tuple[int, int]]] = {}
 
-    # ─── Mulligan ──────────────────────────────────────────────────
-
-    def mulligan_decision(self, state: GameState, player_id: str,
-                          hand: Optional[list['GameObject']] = None) -> bool:
-        """
-        Return True to keep the hand, False to mulligan.
-
-        Default heuristic (per the prompt): keep if hand has at least 2
-        Vessels and at least one Vessel of cost <= 3. This guarantees a
-        2-drop curve play and a follow-up.
-        """
-        if hand is None:
-            hand = _hand_cards(state, player_id)
-
-        vessels = [c for c in hand if c is not None and CardType.DEPTHS_VESSEL in c.characteristics.types]
-        if len(vessels) < 2:
-            return False
-        cheap = any(_cost_total(v) <= 3 for v in vessels)
-        return cheap
-
     # ─── Per-turn action self-cap ──────────────────────────────────
 
     def _note_action_call(self, state: GameState, player_id: str) -> bool:
@@ -586,6 +472,11 @@ class DepthsAIAdapter:
         if self.difficulty == "easy":
             return self._easy_maneuver(state, player_id)
         return self._medium_maneuver(state, player_id)
+
+    def choose_regroup_action(self, state: GameState, player_id: str) -> ManeuverAction:
+        """The second main phase plays the Maneuver policy. Both phases share
+        the turn's cap of ``MAX_ACTIONS_PER_PHASE`` actions."""
+        return self.choose_maneuver_action(state, player_id)
 
     # ─── Combat dispatch ───────────────────────────────────────────
 
@@ -634,6 +525,7 @@ class DepthsAIAdapter:
 
         own_vessels = _own_vessels(state, player_id)
         hand = _hand_cards(state, player_id)
+        charges = DepthsChargeSystem(state)
 
         # Floor 1 (§8 Easy): always deploy a Vessel if board < 3 friendly
         # Vessels and we can afford one. Pick uniformly at random among
@@ -642,7 +534,7 @@ class DepthsAIAdapter:
             affordable_vessels = [
                 c for c in hand
                 if CardType.DEPTHS_VESSEL in c.characteristics.types
-                and _can_afford(player, *_parse_charge_cost(c))
+                and charges.can_pay(player_id, c.characteristics.mana_cost)
             ]
             if affordable_vessels:
                 pick = self.rng.choice(affordable_vessels)
@@ -722,14 +614,11 @@ class DepthsAIAdapter:
         order = list(detected)
         self.rng.shuffle(order)
         for spec in order:
-            attacker = state.objects.get(spec.vessel_id)
-            if attacker is None:
+            if state.objects.get(spec.vessel_id) is None:
                 continue
-            target_obj = state.objects.get(spec.target_id)
-            t_band = (target_obj.state.depth_band if target_obj is not None else None)
             candidates = [
                 v for v in ready
-                if v.id not in used and _can_intercept(v, attacker, t_band)
+                if v.id not in used and can_intercept(v, spec, state)
             ]
             if not candidates:
                 continue
@@ -757,7 +646,7 @@ class DepthsAIAdapter:
         own_vessels = _own_vessels(state, player_id)
 
         # 1. Deploy the best-value affordable Vessel (§8: ratio > 1.5).
-        deploy = self._medium_pick_deploy(hand, player)
+        deploy = self._medium_pick_deploy(state, hand, player)
         if deploy is not None:
             return deploy
 
@@ -801,12 +690,14 @@ class DepthsAIAdapter:
 
         return Done()
 
-    def _medium_pick_deploy(self, hand: list['GameObject'], player: 'Player') -> Optional[DeployVessel]:
+    def _medium_pick_deploy(self, state: GameState, hand: list['GameObject'],
+                            player: 'Player') -> Optional[DeployVessel]:
+        charges = DepthsChargeSystem(state)
         candidates: list[tuple[float, 'GameObject']] = []
         for card in hand:
             if CardType.DEPTHS_VESSEL not in card.characteristics.types:
                 continue
-            if not _can_afford(player, *_parse_charge_cost(card)):
+            if not charges.can_pay(player.id, card.characteristics.mana_cost):
                 continue
             ratio = _value_ratio(card)
             # §8 Medium: prefer vessels above the 1.5 threshold.
@@ -940,11 +831,12 @@ class DepthsAIAdapter:
           - Skip if cost can't be paid.
         """
         # Find affordable Crew / Weapon cards in hand.
+        charges = DepthsChargeSystem(state)
         affordable_crew: list['GameObject'] = []
         affordable_weapons: list['GameObject'] = []
         for card in hand:
             types = card.characteristics.types
-            if not _can_afford(player, *_parse_charge_cost(card)):
+            if not charges.can_pay(player.id, card.characteristics.mana_cost):
                 continue
             if CardType.DEPTHS_CREW in types:
                 affordable_crew.append(card)
@@ -1017,10 +909,11 @@ class DepthsAIAdapter:
             # No useful information; default to MID per the prompt.
             target_band = DepthBand.MID
 
+        charges = DepthsChargeSystem(state)
         for card in hand:
             if CardType.DEPTHS_MINE not in card.characteristics.types:
                 continue
-            if not _can_afford(player, *_parse_charge_cost(card)):
+            if not charges.can_pay(player_id, card.characteristics.mana_cost):
                 continue
             # Honour the card's printed default depth as a cheaper fallback
             # when our heuristic is uninformative (no opp vessels visible).
@@ -1069,6 +962,7 @@ class DepthsAIAdapter:
         # engine bug is fixed nothing here needs to change.
 
         # Score every legal activation; pick the highest-scoring.
+        charges = DepthsChargeSystem(state)
         best: Optional[tuple[float, ActivateAbility]] = None
         opp = _other_player(state, player_id)
         opp_vessels_sorted = (
@@ -1082,11 +976,8 @@ class DepthsAIAdapter:
             for idx, ability in enumerate(abilities):
                 if not _ability_can_activate(ability, src, state):
                     continue
-                cost = _ability_cost(ability)
-                if cost:
-                    cs = _parse_charge_cost_str(cost)
-                    if cs is None or not _can_afford(player, *cs):
-                        continue
+                if not charges.can_pay(player_id, _ability_cost(ability)):
+                    continue
 
                 target_id: Optional[str] = None
                 score = 0.0
@@ -1113,11 +1004,12 @@ class DepthsAIAdapter:
     def _medium_pick_action(self, state: GameState, hand: list['GameObject'],
                             player_id: str, player: 'Player') -> Optional[CastAction]:
         opp = _other_player(state, player_id)
+        charges = DepthsChargeSystem(state)
         for card in hand:
             types = card.characteristics.types
             if CardType.INSTANT not in types and CardType.SORCERY not in types:
                 continue
-            if not _can_afford(player, *_parse_charge_cost(card)):
+            if not charges.can_pay(player_id, card.characteristics.mana_cost):
                 continue
             target = None
             if opp is not None:
@@ -1138,6 +1030,7 @@ class DepthsAIAdapter:
         ENCHANTMENT, so the AI never deployed any anthem-style Doctrines like
         Wolfpack Doctrine or Iron Discipline.
         """
+        charges = DepthsChargeSystem(state)
         for card in hand:
             types = card.characteristics.types
             if CardType.ENCHANTMENT not in types:
@@ -1145,7 +1038,7 @@ class DepthsAIAdapter:
             # Skip non-Doctrine enchantments if any sneak in (defensive).
             if "Doctrine" not in card.characteristics.subtypes:
                 continue
-            if not _can_afford(player, *_parse_charge_cost(card)):
+            if not charges.can_pay(player_id, card.characteristics.mana_cost):
                 continue
             return CastAction(card_id=card.id, target=None)
         return None
@@ -1420,13 +1313,8 @@ class DepthsAIAdapter:
             attacker = state.objects.get(spec.vessel_id)
             if attacker is None:
                 continue
-            # Iter-10 fix: pass the target's depth band (usually PERISCOPE Flagship)
-            # to _can_intercept so the engine-matching rule fires: LP at MID is within
-            # range-1 of PERISCOPE (diff=1) and should be a legal interceptor for
-            # SURFACE→PERISCOPE attacks even though distance(SURFACE,MID)=2 > 1.
             target_obj = state.objects.get(spec.target_id)
-            t_band = (target_obj.state.depth_band if target_obj is not None else None)
-            candidates = [v for v in ready if v.id not in used and _can_intercept(v, attacker, t_band)]
+            candidates = [v for v in ready if v.id not in used and can_intercept(v, spec, state)]
             if not candidates:
                 continue
 
@@ -1503,10 +1391,10 @@ class DepthsAIAdapter:
         # surface/dive, and equipment like Crush Capacitor wants a mover).
         non_fs_hosts = [v for v in own_vessels if "Flagship" not in v.characteristics.subtypes]
         un_attached_hosts = [v for v in non_fs_hosts if _is_unattached_vessel(v)]
+        charges = DepthsChargeSystem(state)
 
         for card in hand:
-            tc, sc = _parse_charge_cost(card)
-            if not _can_afford(player, tc, sc):
+            if not charges.can_pay(player_id, card.characteristics.mana_cost):
                 continue
             types = card.characteristics.types
             if CardType.DEPTHS_VESSEL in types:
@@ -1559,11 +1447,8 @@ class DepthsAIAdapter:
             for idx, ability in enumerate(abilities):
                 if not _ability_can_activate(ability, src, state):
                     continue
-                cost = _ability_cost(ability)
-                if cost:
-                    parsed = _parse_charge_cost_str(cost)
-                    if parsed is None or not _can_afford(player, *parsed):
-                        continue
+                if not charges.can_pay(player_id, _ability_cost(ability)):
+                    continue
                 actions.append(ActivateAbility(vessel_id=src.id, ability_idx=idx))
 
         return actions
@@ -1573,29 +1458,14 @@ class DepthsAIAdapter:
 # Internal combat helpers (free functions — used by Easy + Medium policies)
 # =============================================================================
 
-def _can_intercept(blocker: 'GameObject', attacker: 'GameObject',
-                   target_band: Optional['DepthBand'] = None) -> bool:
-    """Check whether ``blocker`` can intercept ``attacker``.
-
-    The engine rule (depths_combat.py:381) measures the band distance between
-    the blocker and the *attacker's target* (usually the PERISCOPE Flagship),
-    not the attacker itself.  Using the attacker's band caused the heuristic AI
-    to incorrectly reject LP at MID as an interceptor for SURFACE→PERISCOPE
-    attacks: depth_difference(SURFACE, MID)=2 > 1, but the engine allows it
-    because depth_difference(PERISCOPE, MID)=1 <= 1.
-
-    Iter-10 fix: when ``target_band`` is provided (e.g. PERISCOPE for a
-    Flagship-targeting attacker), use that for the separation check.  Falls back
-    to the attacker's own band when the target is unknown, preserving legacy
-    behaviour for non-Flagship-bound attacks.
-    """
-    sep_band = target_band if target_band is not None else attacker.state.depth_band
-    b = blocker.state.depth_band
-    if sep_band is None or b is None:
+def _in_intercept_range(blocker: 'GameObject', target_band: 'DepthBand', state: GameState) -> bool:
+    """Whether ``blocker`` sits close enough to ``target_band`` to intercept an
+    attack on it (the engine's range rule, without its detection check)."""
+    band = blocker.state.depth_band
+    if band is None:
         return False
-    sep = depth_difference(sep_band, b)
-    max_reach = 2 if "reach" in blocker.characteristics.keywords else 1
-    return sep <= max_reach
+    reach = REACH_INTERCEPT_RANGE if has_ability(blocker, "reach", state) else DEFAULT_INTERCEPT_RANGE
+    return depth_difference(target_band, band) <= reach
 
 
 def _would_die_to_lethal_interceptor(state: GameState, attacker: 'GameObject',
@@ -1612,9 +1482,7 @@ def _would_die_to_lethal_interceptor(state: GameState, attacker: 'GameObject',
     for v in _own_vessels(state, defender_id):
         if v.id == target.id:
             continue
-        # Pass target_band so the check mirrors the engine rule (intercept range
-        # is measured against the attack's target, not the attacker's own band).
-        if not _can_intercept(v, attacker, target_band):
+        if not _in_intercept_range(v, target_band, state):
             continue
         if _power(v) >= _hull(attacker) and _power(attacker) < _hull(v):
             return True

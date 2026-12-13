@@ -18,7 +18,7 @@ order:
     REGROUP     — Same action loop as Maneuver (post-engagement main).
     SURFACE     — Cleanup: discard down to the hand limit (8),
                   Sonar Decay (``DEPTHS_PING_DECAY``),
-                  Oxygen tick on submerged Vessels.
+                  end-of-turn effects expire.
 
 Every phase emits ``PHASE_START`` / ``PHASE_END`` events with payload
 ``{"phase": "<name>", "player": <id>}`` so card triggers can hook them.
@@ -28,8 +28,8 @@ This file lives behind the same TurnManager protocol as
 handlers, the charge cap and the loss check come from ``src/engine/depths.py``;
 combat from ``src/engine/depths_combat.py``.
 
-AI handler contract (``src/ai/depths_adapter.py`` implements the first,
-third, fourth and fifth; a handler without a method is skipped):
+AI handler contract (``src/ai/depths_adapter.py`` implements every method
+but ``choose_discards``; a handler without a method is skipped):
 
     async choose_maneuver_action(state, player_id)
         Returns ``None`` (or ``{"action_type": "DEPTHS_END_MANEUVER"}``)
@@ -90,6 +90,7 @@ _ACTION_LOOP_CAP = 200
 #
 ACTION_END_MANEUVER       = "DEPTHS_END_MANEUVER"
 ACTION_END_REGROUP        = "DEPTHS_END_REGROUP"
+ACTION_END_TURN           = "DEPTHS_END_TURN"          # ends Maneuver and Regroup
 ACTION_CAST_SPELL         = "DEPTHS_CAST_SPELL"        # Action / Doctrine card
 ACTION_DEPLOY_VESSEL      = "DEPTHS_DEPLOY_VESSEL"
 ACTION_ATTACH             = "DEPTHS_ATTACH"            # Crew/Weapon -> Vessel
@@ -127,7 +128,13 @@ class DepthsTurnManager(TurnManager):
         # while keeping single-handler usage backwards compatible.
         self.depths_ai_handlers: dict[str, Any] = {}
         self.human_action_handler = None  # async fn(player_id, state) -> action_dict
+        # ``(ok, message)`` of the last move taken from ``human_action_handler``,
+        # stored before the next prompt; the server mode returns it.
+        self.human_action_result: tuple[bool, str] | None = None
         self._combat_mgr = DepthsCombatManager()
+        # Set by an End in a main phase; the rest of this turn's main phases
+        # then end without asking anyone. ``run_turn`` clears it.
+        self._turn_end_requested = False
 
     @property
     def _emit_pipeline(self):
@@ -290,6 +297,7 @@ class DepthsTurnManager(TurnManager):
         active = self.turn_state.active_player_id
         self.state.active_player = active
         self.state.priority_player = active
+        self._turn_end_requested = False
         self.turn_state.turn_number += 1
         self.state.turn_number = self.turn_state.turn_number
         self.turn_state.phase = Phase.BEGINNING
@@ -517,7 +525,7 @@ class DepthsTurnManager(TurnManager):
     # Phase 5: SURFACE
     # ---------------------------------------------------------------------
     async def phase_surface(self, game, player_id: str) -> list[Event]:
-        """End of turn: discard, sonar decay, oxygen tick, EOT modifier sweep."""
+        """End of turn: discard, sonar decay, EOT modifier sweep."""
         events: list[Event] = []
         events.extend(self._emit_phase("surface", "start", player_id))
 
@@ -532,9 +540,6 @@ class DepthsTurnManager(TurnManager):
         if (pipeline := self._emit_pipeline):
             pipeline.emit(decay)
         events.append(decay)
-
-        # --- Oxygen tick on submerged Vessels.
-        events.extend(self._oxygen_tick(player_id))
 
         # --- End-of-turn modifier sweep. Mirrors the base TurnManager cleanup
         # in src/engine/turn.py:440-480 but skips MTG-specific bits (we don't
@@ -602,13 +607,17 @@ class DepthsTurnManager(TurnManager):
         end_action: str,
         phase_label: str,
     ) -> list[Event]:
-        """Drive AI / human action selection until the player ends the phase."""
+        """Drive AI / human action selection until the player ends the phase.
+
+        ``end_action`` and ``END_PHASE`` end this phase; ``ACTION_END_TURN``
+        ends this phase and every main phase left in the turn.
+        """
         events: list[Event] = []
-        if game is None:
+        if game is None or self._turn_end_requested:
             return events
 
-        is_ai = self._is_ai_player(player_id)
         ai = self._ai_handler(game, player_id)
+        from_human = not (self._is_ai_player(player_id) and ai is not None)
         method_name = (
             "choose_maneuver_action" if phase_label == "maneuver"
             else "choose_regroup_action"
@@ -618,7 +627,7 @@ class DepthsTurnManager(TurnManager):
             if self._game_over(game):
                 break
 
-            if is_ai and ai is not None:
+            if not from_human:
                 action = await self._maybe_await(
                     self._call_ai(ai, method_name, self.state, player_id)
                 )
@@ -639,12 +648,20 @@ class DepthsTurnManager(TurnManager):
                 break
 
             action_type = action.get("action_type")
-            if action_type == end_action or action_type in ("DEPTHS_END_TURN", "END_PHASE"):
+            if action_type == ACTION_END_TURN:
+                self._turn_end_requested = True
+                if from_human:
+                    self.human_action_result = (True, "Turn ended")
+                break
+            if action_type in (end_action, "END_PHASE"):
+                if from_human:
+                    self.human_action_result = (True, "Phase ended")
                 break
 
-            ok, _msg, action_events = await self.execute_action(player_id, action)
-            if action_events:
-                events.extend(action_events)
+            ok, message, action_events = await self.execute_action(player_id, action)
+            if from_human:
+                self.human_action_result = (ok, message)
+            events.extend(action_events)
             self._check_sba(game)
             if self._game_over(game):
                 break
@@ -797,10 +814,7 @@ class DepthsTurnManager(TurnManager):
             return False, "Unknown Depths action", []
 
         handler, kwarg_builder = dispatch[action_type]
-        try:
-            return handler(game, player_id, **kwarg_builder(action))
-        except TypeError as exc:
-            return False, f"{handler.__name__}: {exc}", []
+        return handler(game, player_id, **kwarg_builder(action))
 
     # =====================================================================
     # State-based actions & loss checks
@@ -856,19 +870,14 @@ class DepthsTurnManager(TurnManager):
         if excess <= 0:
             return events
 
-        # Ask the AI / human which cards to discard.
+        # A bot seat may choose its discards. A human seat is not asked (no
+        # request carries a discard choice), so it loses its newest cards.
         ai = self._ai_handler(game, player_id)
         chosen: list[str] = []
         if self._is_ai_player(player_id) and ai is not None:
             chosen = await self._maybe_await(
                 self._call_ai(ai, "choose_discards", self.state, player_id, excess)
             ) or []
-        elif self.human_action_handler is not None:
-            # Simple convention: human handler returns a discard action when
-            # asked. Implementations may instead block on user input.
-            action = await self.human_action_handler(player_id, self.state)
-            if action and action.get("action_type") == "DEPTHS_DISCARD":
-                chosen = list(action.get("card_ids") or [])
 
         # If the AI under-supplied, top up by discarding the rightmost cards.
         if len(chosen) < excess:
@@ -897,73 +906,6 @@ class DepthsTurnManager(TurnManager):
 
         return events
 
-    def _oxygen_tick(self, player_id: str) -> list[Event]:
-        """Emit DEPTHS_OXYGEN_TICK; tick down counters on submerged Vessels.
-
-        Per the design doc, "submerged" = depth band DEEP or CRUSH. Vessels
-        with an oxygen counter lose 1 per tick; if they hit 0 they sink. For
-        Vessels with no oxygen counter this is a no-op so future cards can
-        hook the event without disturbing today's deck.
-        """
-        events: list[Event] = []
-        battlefield = self.state.zones.get("battlefield")
-        if not battlefield:
-            return events
-
-        submerged_bands = {"DEEP", "CRUSH"}
-        ticked: list[str] = []
-        sunk: list[str] = []
-
-        for obj_id in list(battlefield.objects):
-            obj = self.state.objects.get(obj_id)
-            if not obj or obj.controller != player_id or not depths.is_vessel(obj):
-                continue
-            depth = getattr(obj.state, "depth_band", None)
-            if depth is None:
-                continue
-            depth_name = getattr(depth, "name", str(depth)).upper()
-            if depth_name not in submerged_bands:
-                continue
-
-            ticked.append(obj_id)
-            oxygen = getattr(obj.state, "oxygen", None)
-            if oxygen is None:
-                continue
-            try:
-                oxygen_int = int(oxygen)
-            except (TypeError, ValueError):
-                continue
-            if oxygen_int <= 0:
-                continue
-            new_oxygen = oxygen_int - 1
-            obj.state.oxygen = new_oxygen
-            if new_oxygen <= 0:
-                sunk.append(obj_id)
-
-        # Emit a single batch event so triggers can hook it once.
-        tick = Event(
-            type=EventType.DEPTHS_OXYGEN_TICK,
-            payload={
-                "player": player_id,
-                "vessel_ids": ticked,
-            },
-        )
-        if (pipeline := self._emit_pipeline):
-            pipeline.emit(tick)
-        events.append(tick)
-
-        # Sink Vessels that hit 0 oxygen.
-        for obj_id in sunk:
-            death = Event(
-                type=EventType.OBJECT_DESTROYED,
-                payload={"object_id": obj_id, "reason": "oxygen"},
-            )
-            if (pipeline := self._emit_pipeline):
-                pipeline.emit(death)
-            events.append(death)
-
-        return events
-
     # =====================================================================
     # Helpers
     # =====================================================================
@@ -978,25 +920,15 @@ class DepthsTurnManager(TurnManager):
         return None
 
     def _call_ai(self, handler, method_name: str, *args):
-        """Look up a handler method and invoke it with ``args``.
+        """Call ``handler.method_name(*args)``; ``None`` if either is missing.
 
-        Returns the call result (which may be a coroutine — caller awaits
-        via ``_maybe_await``). Returns ``None`` if the handler or method
-        is missing.
+        The result may be a coroutine; the caller awaits it via
+        ``_maybe_await``. An error raised inside the method reaches the caller.
         """
-        if handler is None:
-            return None
-        method = getattr(handler, method_name, None)
+        method = getattr(handler, method_name, None) if handler is not None else None
         if method is None:
             return None
-        try:
-            return method(*args)
-        except TypeError:
-            # Try a (state, player_id) two-arg signature as a fallback.
-            try:
-                return method(args[0], args[1]) if len(args) >= 2 else method(*args)
-            except Exception:
-                return None
+        return method(*args)
 
     @staticmethod
     async def _maybe_await(value):
