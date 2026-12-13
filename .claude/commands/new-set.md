@@ -445,7 +445,7 @@ options:
    confirm by eye that no `_<set>_s<N>_*` / median-lift / thin-bust helpers
    exist in the set module (`grep -rn '_s[0-9]\+_\|median.lift\|thin.bust' src/cards/<engine>/<set_module>/` should return nothing).
 
-Then run `scripts/ci_quick.sh <engine>` from repo root (e.g. `scripts/ci_quick.sh depths`). This catches the recurring CI-redness pattern: untracked source files imported by tracked code, stale TS types, and missing `requirements-server.txt` deps — none of which the per-stage tests notice.
+Then run `scripts/ci_quick.sh <engine>` from repo root (e.g. `scripts/ci_quick.sh depths`). It runs that game's test files from the domain table in `tests/conftest.py`, the whole suite when shared code changed since the merge base with `origin/main` (pass `--base <ref>` on a branch far from it), and vitest and the build when `frontend/` changed. This catches the recurring CI-redness pattern: untracked source files imported by tracked code, stale TS types, and missing `requirements-server.txt` deps — none of which the per-stage tests notice.
 
 - If it passes, include `ci_quick: <engine> passed` in the final report and proceed to 9d.
 - If the untracked-imports check fails, `git add` the flagged files and re-run.

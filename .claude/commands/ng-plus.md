@@ -762,9 +762,14 @@ Append a "Polish-loop summary" section to `docs/games/<game>.md`:
   Cleared automatically when auto-repair resolves the issue.
 
 **CI pre-flight** (before the status message): run
-`scripts/ci_quick.sh <game>` from repo root. Domain-scoped, ~5–10s.
-Catches untracked-files-imported-by-tracked-code and stale types
-that the per-iter tests don't see. If it passes, append
+`scripts/ci_quick.sh <game>` from repo root. It runs the game's test
+files from the domain table in `tests/conftest.py` (measured: cats 4 s,
+pokemon 6 s, scp 7 s, hearthstone 15 s), the whole suite (about 3
+minutes) when shared code changed since the merge base with
+`origin/main` (pass `--base <ref>` on a branch far from it), and vitest
+and the build when `frontend/` changed. It catches
+untracked-files-imported-by-tracked-code and stale types that the
+per-iter tests don't see. If it passes, append
 `ci_quick: <game> passed` to the status block. If it fails, surface
 the failure (don't suppress) and replace `ready: yes` with
 `ready: blocked — see ci_quick output`.
