@@ -1,0 +1,390 @@
+"""The Cats pure core: one test per rule of src/engine/cats_core.py's docstring."""
+
+from __future__ import annotations
+
+import json
+import random
+
+import pytest
+
+import src.engine.cats_core as C
+from src.cards.cats.CATS import ALL_CARDS
+from src.cards.cats.CATS.decks import CATS_DECKS
+
+CARDS = {c.name: c for c in ALL_CARDS}
+FILLER = "Toby the Tubster"  # Fluffy 1, no effect
+
+
+# ── Building states by card name ────────────────────────────────────────────
+
+
+def _names(data: dict, seat: int):
+    """(name, owner) for every card a position's seat data names."""
+    for key in ("hand", "library", "discard", *C.PILES):
+        for entry in data.get(key, ()):
+            yield (entry, seat) if isinstance(entry, str) else entry
+    for names in (data.get("attached") or {}).values():
+        for name in names:
+            yield name, seat
+
+
+def table(seats=({}, {}), *, round=1, pounce=None, commanders=(None, None), seed=0) -> C.CatsState:
+    """A position whose decks are exactly the cards it names (plus each seat's `library`)."""
+    decks = ([], [])
+    for seat, data in enumerate(seats):
+        for name, owner in _names(data, seat):
+            decks[owner].append(CARDS[name])
+    if pounce is not None:
+        decks[1 - (0 if round % 2 else 1)].append(CARDS[pounce])
+    pairs = tuple((CARDS[c] if c else None, d) for c, d in zip(commanders, decks))
+    return C.position(pairs, round=round, seats=seats, pounce=pounce, seed=seed)
+
+
+def card(state: C.CatsState, seat: int, name: str, where: str = "hand") -> str:
+    zone = getattr(state.seats[seat], where) if where in ("hand", "library", "discard") else state.seats[seat].pile(where)
+    return next(cid for cid in zone if state.spec(cid).name == name)
+
+
+def play(state: C.CatsState, seat: int, name: str) -> C.Step:
+    step = C.apply(state, C.Action(C.PLAY, seat, card=card(state, seat, name)))
+    assert step.ok, step.reason
+    return step
+
+
+def first(events, kind):
+    return next(e for e in events if isinstance(e, kind))
+
+
+def resolve(pounce: str, counter: str, *, seats=({}, {}), **kw):
+    """Round 1: seat 1 Pounces `pounce`, seat 0 Counters with `counter`. Returns (TrickResolved, step)."""
+    s0 = {**seats[0], "hand": [counter, FILLER, *seats[0].get("hand", ())]}
+    s1 = {**seats[1], "hand": [FILLER, *seats[1].get("hand", ())]}
+    step = play(table((s0, s1), pounce=pounce, **kw), 0, counter)
+    return first(step.events, C.TrickResolved), step
+
+
+def deck_pairs(a: int, b: int):
+    decks = list(CATS_DECKS.values())
+    return decks[a], decks[b]
+
+
+# ── Rules 1 and 2: seats, hands, rounds and the lead ────────────────────────
+
+
+def test_a_new_game_deals_five_cards_to_each_seat_and_waits_on_seat_1s_pounce():
+    state = C.new_game(deck_pairs(0, 1), seed=3)
+    assert [len(s.hand) for s in state.seats] == [5, 5]
+    assert [len(s.library) for s in state.seats] == [25, 25]
+    assert (state.round, C.to_move(state)) == (1, (1, C.POUNCE))
+    assert all(state.spec(c).name for s in state.seats for c in s.hand)
+
+
+def test_seat_0_leads_the_odd_rounds_and_the_non_lead_pounces_first():
+    state, rng = C.new_game(deck_pairs(2, 3), seed=5), random.Random(5)
+    schedule = []
+    while C.to_move(state) is not None:
+        seat, phase = C.to_move(state)
+        if phase == C.POUNCE:
+            schedule.append((state.round, seat))
+        if phase == C.COUNTER:
+            assert seat == (0 if state.round % 2 else 1)
+        state = C.apply(state, rng.choice(C.legal_actions(state))).state
+    assert schedule == [(r, 1 if r % 2 else 0) for r in range(1, 10)]
+
+
+# ── Rule 3: the Category rules and their ties ───────────────────────────────
+
+
+def test_sleek_highest_value_wins_and_a_tie_goes_to_the_counter():
+    ev, _ = resolve("Duchess Velvet", "Mister Whiskers")  # Sleek 6 against 7
+    assert (ev.rule, ev.values, ev.winner, ev.tie) == ("Sleek", (6, 7), 0, None)
+    ev, _ = resolve("Mister Whiskers", "Crumpet")  # 7 against 4
+    assert ev.winner == 1
+    ev, _ = resolve("Mister Whiskers", "Biscuit")  # 7 against 7
+    assert (ev.winner, ev.tie) == (0, "the Counter")
+
+
+def test_fluffy_tie_goes_to_fewer_pile_cards_then_to_the_counter():
+    ev, _ = resolve("Biscuit", "Crumpet")  # Fluffy 7 against 4
+    assert (ev.rule, ev.winner) == ("Fluffy", 1)
+    behind = ({"territory": ["Tabitha", "Crumpet"]}, {})
+    ev, _ = resolve("Biscuit", "Mister Whiskers", seats=behind)  # 7 against 7; seat 0 holds more pile cards
+    assert (ev.winner, ev.tie) == (1, "fewer pile cards")
+    ev, _ = resolve("Biscuit", "Mister Whiskers", seats=({}, {"nap": ["Tabitha", "Crumpet"]}))
+    assert (ev.winner, ev.tie) == (0, "fewer pile cards")
+    ev, _ = resolve("Biscuit", "Mister Whiskers")
+    assert (ev.winner, ev.tie) == (0, "the Counter")
+
+
+def test_scrappy_lowest_value_wins_with_fluffys_ties():
+    ev, _ = resolve("Gary Junior", "Tabitha")  # Scrappy 1 against 2
+    assert (ev.rule, ev.winner) == ("Scrappy", 1)
+    ev, _ = resolve("The Yowling Stranger", "Tabitha")  # 8 against 2
+    assert ev.winner == 0
+    ev, _ = resolve("One-Tooth Eduardo", "Crumpet", seats=({"snack": ["Tabitha"]}, {}))  # 4 against 4
+    assert (ev.winner, ev.tie) == (1, "fewer pile cards")
+    ev, _ = resolve("One-Tooth Eduardo", "Crumpet")
+    assert (ev.winner, ev.tie) == (0, "the Counter")
+
+
+def test_sneaky_hidden_values_decide_and_a_card_that_is_not_sneaky_uses_its_printed_value():
+    ev, _ = resolve("Whispertoes", "Sergeant Snuggles")  # hidden 9 against printed 8
+    assert (ev.rule, ev.values, ev.winner) == ("Sneaky", (9, 8), 1)
+    ev, _ = resolve("Whispertoes", "The Brigadier")  # 9 against 9
+    assert (ev.winner, ev.tie) == (0, "the Counter")
+    ev, _ = resolve("Madam Inkblot", "Knives")  # hidden 2 against hidden 6
+    assert (ev.values, ev.winner) == ((2, 6), 0)
+
+
+def test_a_pounce_with_no_category_sets_sleek_and_a_mood_is_worth_0():
+    ev, _ = resolve("Tuna Can", "Tabitha")  # a Snack: Sleek, 1 against 2
+    assert (ev.rule, ev.values, ev.winner) == ("Sleek", (1, 2), 0)
+    ev, _ = resolve("The Quiet Interrogation", "Tuna Can")  # a Mood Pounce: Sleek, 0 against 1
+    assert (ev.rule, ev.values, ev.winner) == ("Sleek", (0, 1), 0)
+
+
+# ── Rules 4, 6 and 17: the Snack force and where a claim may go ─────────────
+
+
+def test_the_winners_own_snack_forces_the_claim_into_snack_in_the_same_apply():
+    ev, step = resolve("Tabitha", "Catnip Mouse")  # Sleek 2 against 2: the Counter's Snack wins
+    claimed = first(step.events, C.Claimed)
+    assert (ev.winner, claimed.pile, claimed.forced) == (0, C.SNACK, C.FORCED_BY_SNACK)
+    assert claimed.points == 6 and len(step.state.seats[0].pile(C.SNACK)) == 2
+    assert step.state.round == 2 and C.to_move(step.state) == (0, C.POUNCE)
+
+
+def test_the_losers_snack_forces_nothing():
+    ev, step = resolve("Tuna Can", "Tabitha")
+    assert ev.winner == 0 and not any(isinstance(e, C.Claimed) for e in step.events)
+    assert C.to_move(step.state) == (0, C.CLAIM)
+    assert C.claim_piles(step.state) == ((C.TERRITORY, C.NAP, C.SNACK), None)
+
+
+FULL = {"territory": ["Tabitha"] * 8, "nap": ["Crumpet"] * 6}
+
+
+def test_snack_at_4_is_not_offered_to_a_free_claim_and_check_says_why():
+    _, step = resolve("Tabitha", "Mister Whiskers", seats=({"snack": ["Tuna Can"] * 4}, {}))
+    assert C.claim_piles(step.state) == ((C.TERRITORY, C.NAP), None)
+    assert C.check(step.state, C.Action(C.CLAIM_PILE, 0, pile=C.SNACK)) == "Your Snack has no room for 2 more cards."
+    assert "Attention" in C.check(step.state, C.Action(C.CLAIM_PILE, 0, pile=C.ATTENTION))
+
+
+def test_a_forced_claim_takes_snack_at_4_to_6_and_scores_it_at_1_a_card():
+    # One-Tooth Eduardo sets Scrappy, so the Counter's Tuna Can 1 wins and its own Snack forces the claim.
+    _, step = resolve("One-Tooth Eduardo", "Tuna Can", seats=({"snack": ["A Single Crumb"] * 4}, {}))
+    claimed = first(step.events, C.Claimed)
+    assert (claimed.pile, claimed.forced) == (C.SNACK, C.FORCED_BY_SNACK)
+    assert len(step.state.seats[0].pile(C.SNACK)) == 6 and C.score(step.state, 0).snack == 6
+    assert claimed.points == 6 - 12
+
+
+def test_a_forced_claim_with_snack_full_goes_to_attention():
+    _, step = resolve("One-Tooth Eduardo", "Tuna Can", seats=({"snack": ["A Single Crumb"] * 6}, {}))
+    claimed = first(step.events, C.Claimed)
+    assert (claimed.pile, claimed.forced, claimed.points) == (C.ATTENTION, C.FORCED_SNACK_FULL, 0)
+
+
+def test_no_room_anywhere_offers_only_attention_and_claims_it_at_once():
+    seats = ({**FULL, "snack": ["Tuna Can"] * 4}, {})
+    state = table(({**seats[0], "hand": ["Mister Whiskers", FILLER]}, {"hand": [FILLER]}), pounce="Tabitha")
+    assert C._claim_piles(state, 0, card(state, 0, "Mister Whiskers"), 2) == ((C.ATTENTION,), C.FORCED_NO_ROOM)
+    claimed = first(play(state, 0, "Mister Whiskers").events, C.Claimed)
+    assert (claimed.pile, claimed.forced) == (C.ATTENTION, C.FORCED_NO_ROOM)
+
+
+def test_one_pile_with_room_is_claimed_without_asking():
+    _, step = resolve("Tabitha", "Mister Whiskers", seats=({"territory": ["Tabitha"] * 8, "snack": ["Tuna Can"] * 4}, {}))
+    claimed = first(step.events, C.Claimed)
+    assert (claimed.pile, claimed.forced, claimed.points) == (C.NAP, C.FORCED_ONE_PILE, 4)
+
+
+def test_a_free_claim_with_two_piles_is_the_winners_choice():
+    _, step = resolve("Tabitha", "Mister Whiskers")
+    state = step.state
+    assert C.legal_actions(state) == tuple(C.Action(C.CLAIM_PILE, 0, pile=p) for p in (C.TERRITORY, C.NAP, C.SNACK))
+    after = C.apply(state, C.Action(C.CLAIM_PILE, 0, pile=C.NAP))
+    claimed = first(after.events, C.Claimed)
+    assert (claimed.pile, claimed.points, claimed.forced) == (C.NAP, 4, None)
+    assert after.state.round == 2
+
+
+# ── Rule 5 and 15: scores ───────────────────────────────────────────────────
+
+
+def test_pile_scores():
+    state = table(({"territory": ["Tabitha"] * 6, "nap": ["Crumpet"] * 3, "snack": ["Tuna Can"] * 4,
+                    "attention": ["Biscuit"] * 2, "marks": 1, "bonus": 3},
+                   {"territory": ["Tabitha"] * 5, "snack": ["Tuna Can"] * 6}))
+    assert C.score(state, 0) == C.Score(territory=11, nap=6, snack=12, bonus=3, attention=3, total=32)
+    assert C.score(state, 1) == C.Score(territory=5, nap=0, snack=6, bonus=0, attention=0, total=11)
+
+
+def test_nap_scores_2_a_card_with_no_separate_maximum():
+    state = table(({"nap": ["Crumpet"] * 8}, {}))
+    assert C.score(state, 0).nap == 16
+
+
+# ── Rule 7: refill, the no-card forfeit and the reshuffle ───────────────────
+
+
+def test_an_empty_hand_refills_to_5_while_the_other_hand_keeps_its_cards():
+    state = table(({"hand": ["Mister Whiskers"], "library": ["Crumpet"] * 7},
+                   {"hand": [FILLER, "Biscuit"]}), pounce="Tabitha")
+    step = C.apply(play(state, 0, "Mister Whiskers").state, C.Action(C.CLAIM_PILE, 0, pile=C.NAP))
+    after = step.state
+    assert len(after.seats[0].hand) == 5 and len(after.seats[0].library) == 2
+    assert [after.spec(c).name for c in after.seats[1].hand] == [FILLER, "Biscuit"]
+    drew = first(step.events, C.Drew)
+    assert (drew.seat, drew.count, drew.cause) == (0, 5, "refill")
+
+
+def test_a_seat_with_no_card_at_all_loses_every_trick_left_and_no_card_moves():
+    state = table(({"hand": ["Mister Whiskers"]}, {"hand": [FILLER, "Biscuit", "Crumpet"]}), pounce="Tabitha")
+    step = C.apply(play(state, 0, "Mister Whiskers").state, C.Action(C.CLAIM_PILE, 0, pile=C.NAP))
+    forfeits = [e for e in step.events if isinstance(e, C.TrickResolved) and e.forfeit]
+    assert [(e.round, e.winner, e.pounce, e.counter) for e in forfeits] == [(r, 1, None, None) for r in range(2, 10)]
+    assert step.state.phase == C.OVER and C.outcome(step.state).winner == 0  # Nap 4 against 0
+    assert len(step.state.seats[1].hand) == 3
+
+
+def test_a_draw_from_an_empty_library_shuffles_the_discard_in_from_the_states_own_random():
+    def after(seed):
+        state = table(({"hand": ["Mister Whiskers"], "discard": ["Crumpet", "Biscuit", "Tabitha"]},
+                       {"hand": [FILLER, "Biscuit"]}), pounce="Tabitha", seed=seed)
+        return C.apply(play(state, 0, "Mister Whiskers").state, C.Action(C.CLAIM_PILE, 0, pile=C.NAP))
+
+    step = after(1)
+    assert first(step.events, C.Shuffled) == C.Shuffled(0, 3)
+    assert len(step.state.seats[0].hand) == 3 and step.state.seats[0].discard == ()
+    assert step.state.rng == 1
+    orders = {tuple(after(seed).state.seats[0].hand) for seed in range(8)}
+    assert len(orders) > 1 and after(1).state == step.state
+
+
+# ── Rules 8 and 13: the end, and Attention breaking a tie ───────────────────
+
+
+def _last_round(marks0: int = 0, marks1: int = 0):
+    full = {**FULL, "snack": ["Tuna Can"] * 4}
+    state = table(({**full, "hand": ["Mister Whiskers", FILLER], "marks": marks0},
+                   {**full, "hand": [FILLER], "marks": marks1}), round=9, pounce="Tabitha")
+    return play(state, 0, "Mister Whiskers")  # seat 0 wins; the claim can only go to Attention
+
+
+def test_after_round_9_equal_totals_go_to_more_attention_then_a_draw():
+    step = _last_round()
+    assert step.state.phase == C.OVER and C.to_move(step.state) is None and C.legal_actions(step.state) == ()
+    result = C.outcome(step.state)
+    assert result == C.Outcome(winner=0, totals=(37, 37), attention=(2, 0))
+    assert step.events[-1] == C.GameEnded(0, (37, 37), (2, 0))
+    assert C.outcome(_last_round(marks1=3).state).winner == 1  # marks count as Attention
+    assert C.outcome(_last_round(marks1=2).state).winner is None
+
+
+def test_the_higher_total_wins():
+    state = table(({"hand": ["Mister Whiskers", FILLER], "nap": ["Crumpet"] * 2},
+                   {"hand": [FILLER], "territory": ["Tabitha"] * 2}), round=9, pounce="Tabitha")
+    step = C.apply(play(state, 0, "Mister Whiskers").state, C.Action(C.CLAIM_PILE, 0, pile=C.NAP))
+    assert C.outcome(step.state) == C.Outcome(winner=0, totals=(8, 2), attention=(0, 0))
+
+
+def test_outcome_is_none_while_the_game_is_played():
+    assert C.outcome(C.new_game(deck_pairs(0, 1), seed=1)) is None
+
+
+# ── Rule 11: Trinkets attach and forfeit ────────────────────────────────────
+
+
+def test_a_trinket_pounce_attaches_and_forfeits_and_the_counter_claims_its_card_alone():
+    state = table(({"hand": ["Tabitha", FILLER]}, {"hand": ["Yarn Ball", FILLER]}))
+    step = play(state, 1, "Yarn Ball")
+    assert step.state.seats[1].trinkets(C.TERRITORY) == (card(state, 1, "Yarn Ball"),)
+    assert first(step.events, C.TrinketPlayed).attached and C.to_move(step.state) == (0, C.COUNTER)
+    step = play(step.state, 0, "Tabitha")
+    ev = first(step.events, C.TrickResolved)
+    assert (ev.winner, ev.forfeit, ev.rule) == (0, True, None)
+    step = C.apply(step.state, C.Action(C.CLAIM_PILE, 0, pile=C.TERRITORY))
+    assert first(step.events, C.Claimed).cards == (card(state, 0, "Tabitha"),)
+
+
+def test_a_trinket_counter_forfeits_to_the_pounce():
+    _, step = resolve("Tabitha", "Sunbeam")
+    ev = first(step.events, C.TrickResolved)
+    assert (ev.winner, ev.forfeit) == (1, True)
+    assert len(step.state.seats[0].trinkets(C.NAP)) == 1
+    assert [step.state.spec(c).name for c in step.state.trick.claim] == ["Tabitha"]
+
+
+def test_a_trinket_with_no_room_goes_to_the_discard():
+    state = table(({"hand": ["Tabitha", FILLER]},
+                   {"hand": ["Yarn Ball", FILLER], "attached": {C.TERRITORY: ["Yarn Ball", "Window Perch"]}}))
+    step = play(state, 1, "Yarn Ball")
+    played = first(step.events, C.TrinketPlayed)
+    assert not played.attached and step.state.seats[1].discard == (played.card,)
+    assert len(step.state.seats[1].trinkets(C.TERRITORY)) == 2
+
+
+def test_two_trinkets_win_no_one_and_claim_nothing():
+    state = table(({"hand": ["The Cardboard Box", FILLER]}, {"hand": ["Sunbeam", FILLER]}))
+    step = play(play(state, 1, "Sunbeam").state, 0, "The Cardboard Box")
+    ev = first(step.events, C.TrickResolved)
+    assert (ev.winner, ev.forfeit) == (None, True) and not any(isinstance(e, C.Claimed) for e in step.events)
+    assert step.state.round == 2 and sum(C.pile_cards(step.state, s) for s in (0, 1)) == 0
+
+
+def test_a_hand_of_only_trinkets_always_has_a_legal_play():
+    state = table(({"hand": ["Tabitha"]}, {"hand": ["Yarn Ball", "Sunbeam"]}))
+    assert len(C.legal_actions(state)) == 2
+
+
+def test_a_trinket_card_in_a_pile_is_a_plain_card():
+    state = table(({"territory": ["Yarn Ball", "Window Perch", "Tabitha", "Crumpet", "Biscuit", FILLER]}, {}))
+    assert C.score(state, 0).territory == 11
+
+
+# ── Refusals ────────────────────────────────────────────────────────────────
+
+
+def _refused(state, action, words):
+    step = C.apply(state, action)
+    assert not step.ok and step.state is state and step.events == ()
+    assert words in step.reason and step.reason == C.check(state, action)
+
+
+def test_a_refused_action_leaves_the_state_as_it_was_and_names_a_reason():
+    state = table(({"hand": ["Mister Whiskers", FILLER]}, {"hand": [FILLER]}), pounce="Tabitha")
+    whiskers = card(state, 0, "Mister Whiskers")
+    _refused(state, C.Action(C.PLAY, 1, card=card(state, 1, FILLER)), "not your turn")
+    _refused(state, C.Action(C.PLAY, 0, card="s1c00"), "not in your hand")
+    _refused(state, C.Action(C.CLAIM_PILE, 0, pile=C.NAP), "no trick to claim")
+    claim = C.apply(state, C.Action(C.PLAY, 0, card=whiskers)).state
+    _refused(claim, C.Action(C.PLAY, 0, card=card(claim, 0, FILLER)), "Claim a pile")
+    _refused(claim, C.Action(C.CLAIM_PILE, 0, pile="sofa"), "no pile called")
+    over = _last_round().state
+    _refused(over, C.Action(C.PLAY, 1, card="s1c00"), "game is over")
+
+
+# ── The state as JSON values ────────────────────────────────────────────────
+
+
+def test_the_state_converts_to_json_values_and_equal_states_give_equal_values():
+    def played(seed):
+        state, rng = C.new_game(deck_pairs(4, 5), seed=seed), random.Random(seed)
+        for _ in range(7):
+            state = C.apply(state, rng.choice(C.legal_actions(state))).state
+        return state
+
+    a, b = played(11), played(11)
+    assert a == b and C.to_json(a) == C.to_json(b)
+    text = json.dumps(C.to_json(a), sort_keys=True)
+    assert json.loads(text) == C.to_json(a)
+    assert C.to_json(played(12)) != C.to_json(a)
+
+
+@pytest.mark.parametrize("bad", [{"hand": ["Tabitha"], "sofa": []}, {"hand": ["The Brigadier", "The Brigadier"]}])
+def test_position_refuses_what_it_cannot_build(bad):
+    decks = ((None, [CARDS["Tabitha"], CARDS["The Brigadier"]]), (None, []))
+    with pytest.raises(ValueError):
+        C.position(decks, seats=(bad, {}))
