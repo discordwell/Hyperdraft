@@ -17,6 +17,7 @@ from enum import Enum, auto
 from .types import (
     GameState, Event, EventType, ZoneType, new_id
 )
+from .hearthstone_cost import effective_cost, pricing_modifiers, spend_modifiers
 from .turn import TurnManager, Phase, Step, TurnState
 
 if TYPE_CHECKING:
@@ -333,7 +334,6 @@ class HearthstoneTurnManager(TurnManager):
 
         Reuses the same event emission pattern as scripts/play/stormrift_play.py.
         """
-        import re as _re
         events = []
 
         obj = self.state.objects.get(card_id)
@@ -344,23 +344,10 @@ class HearthstoneTurnManager(TurnManager):
         if not player:
             return events
 
-        # Calculate mana cost
-        cost = 0
-        if obj.characteristics and obj.characteristics.mana_cost:
-            numbers = _re.findall(r'\{(\d+)\}', obj.characteristics.mana_cost)
-            cost = sum(int(n) for n in numbers)
-
-        # Check dynamic cost
-        if obj.card_def and hasattr(obj.card_def, 'dynamic_cost') and obj.card_def.dynamic_cost:
-            cost = obj.card_def.dynamic_cost(obj, self.state)
-
-        # Apply cost modifiers
-        for mod in player.cost_modifiers:
-            if mod.get('amount'):
-                cost = max(0, cost + mod['amount'])
-
+        cost = effective_cost(obj, player_id, self.state)
         if player.mana_crystals_available < cost:
             return events
+        priced = pricing_modifiers(obj, player_id, self.state)
 
         from .types import CardType
 
@@ -378,6 +365,7 @@ class HearthstoneTurnManager(TurnManager):
                     return events
 
             player.mana_crystals_available -= cost
+            spend_modifiers(player, priced)
             zone_event = Event(
                 type=EventType.ZONE_CHANGE,
                 payload={
@@ -396,6 +384,7 @@ class HearthstoneTurnManager(TurnManager):
 
         elif CardType.SPELL in obj.characteristics.types:
             player.mana_crystals_available -= cost
+            spend_modifiers(player, priced)
 
             spell_event = Event(
                 type=EventType.SPELL_CAST,
@@ -441,6 +430,7 @@ class HearthstoneTurnManager(TurnManager):
 
         elif CardType.WEAPON in obj.characteristics.types:
             player.mana_crystals_available -= cost
+            spend_modifiers(player, priced)
             zone_event = Event(
                 type=EventType.ZONE_CHANGE,
                 payload={

@@ -15,11 +15,12 @@ Wraith and Pint-Sized Summoner changed costs from the hand or the library.
 """
 import asyncio
 import copy
+import time
 
 import pytest
 
 from src.ai.hearthstone_adapter import HearthstoneAIAdapter
-from src.cards.hearthstone import classic
+from src.cards.hearthstone import classic, mage, riftclash, rogue, stormrift
 from src.cards.hearthstone.hero_powers import HERO_POWERS
 from src.cards.hearthstone.heroes import HEROES
 from src.engine.game import Game, make_minion, make_spell
@@ -31,7 +32,10 @@ from src.engine.hearthstone_cost import (
     spend_modifiers,
 )
 from src.engine.hearthstone_legal_actions import apply_hearthstone_action, legal_hearthstone_actions
-from src.engine.types import CardType, Event, EventType, ZoneType
+from src.engine.types import (
+    CardType, Event, EventType, Interceptor, InterceptorAction, InterceptorPriority, InterceptorResult, ZoneType,
+    new_id,
+)
 
 PATHS = ("human", "legal", "bot")
 BOT = HearthstoneAIAdapter(difficulty="hard")
@@ -246,3 +250,164 @@ def test_a_first_each_turn_aura_writes_at_each_named_seats_turn_start():
     _destroy(game, source)
     assert a.cost_modifiers == b.cost_modifiers == []
 
+
+# --- Regression tests ------------------------------------------------------------
+
+@pytest.mark.parametrize("path", PATHS)
+def test_preparation_makes_the_next_spell_cost_3_less_on_every_path(path):
+    game, a, _ = _game(classes=("Rogue", "Warrior"))
+    assert _play(path, game, rogue.PREPARATION, a) == 0
+
+    assert _play(path, game, YETI, a) == 4
+    assert _play(path, game, FIREBALL, a) == 1
+    assert _play(path, game, FIREBALL, a) == 4
+
+
+def test_a_human_mage_with_an_apprentice_in_play_casts_mana_wyrm_with_one_mana():
+    game, mage_player, _ = _game()
+    apprentice = _play_on_battlefield("human", game, mage.SORCERERS_APPRENTICE, mage_player)
+    assert apprentice.zone == ZoneType.BATTLEFIELD
+
+    assert _play("human", game, mage.MANA_WYRM, mage_player) == 1
+    assert _play("human", game, FIREBALL, mage_player) == 3
+
+
+def test_hero_powers_stay_at_their_printed_cost_on_every_path():
+    game, a, _ = _game()
+    _play("human", game, riftclash.RIFT_CONFLAGRATION, a)
+
+    offered = []
+    for mana in range(4):
+        _set_mana(a, mana)
+        if any(x["type"] == "HS_HERO_POWER" for x in legal_hearthstone_actions(game, a.id)):
+            offered.append(mana)
+    assert offered == [2, 3]
+
+    _set_mana(a, 1)
+    assert BOT._should_use_hero_power(game.state, a.id) is False
+    assert asyncio.run(game.use_hero_power(a.id, None)) is False
+    assert a.mana_crystals_available == 1
+
+    _set_mana(a, 3)
+    asyncio.run(BOT._use_hero_power(a.id, game.state, game))
+    assert a.mana_crystals_available == 1
+
+
+# --- The three paths agree on every served card ---------------------------------------
+
+def _served_decks():
+    from src.cards.hearthstone import frierenrift
+    from src.cards.hearthstone.decks import HEARTHSTONE_DECKS
+    variants = [
+        (HEARTHSTONE_DECKS, HEROES, HERO_POWERS, None),
+        (riftclash.RIFTCLASH_DECKS, riftclash.RIFTCLASH_HEROES, riftclash.RIFTCLASH_HERO_POWERS,
+         riftclash.install_riftclash_modifiers),
+        (stormrift.STORMRIFT_DECKS, stormrift.STORMRIFT_HEROES, stormrift.STORMRIFT_HERO_POWERS,
+         stormrift.install_stormrift_modifiers),
+        (frierenrift.FRIERENRIFT_DECKS, frierenrift.FRIERENRIFT_HEROES, frierenrift.FRIERENRIFT_HERO_POWERS,
+         frierenrift.install_frierenrift_modifiers),
+    ]
+    for decks, heroes, powers, install in variants:
+        for name, deck in decks.items():
+            enemy = next(other for other in decks if other != name)
+            yield name, deck, dict(heroes=heroes, powers=powers, classes=(name, enemy), install=install)
+
+
+def _human_cast(game, card_def, player):
+    card = _make(game, card_def, player.id, ZoneType.HAND)
+    assert _human_plays(game, card, player, 10)
+
+
+def _enters(game, card_def, player):
+    _move(game, _make(game, card_def, player.id, ZoneType.HAND), ZoneType.BATTLEFIELD)
+
+
+STATES = {
+    "no modifier": lambda game, a, b: None,
+    "Sorcerer's Apprentice": lambda game, a, b: _enters(game, mage.SORCERERS_APPRENTICE, a),
+    "after Preparation": lambda game, a, b: _human_cast(game, rogue.PREPARATION, a),
+    "the Throne at a turn start": lambda game, a, b: (
+        _enters(game, riftclash.RIFTCLASH_THRONE, a), _turn_start(game, a)),
+    "Void Matrix": lambda game, a, b: _enters(game, riftclash.VOID_MATRIX, a),
+    "an enemy Void Anchor": lambda game, a, b: _enters(game, stormrift.VOID_ANCHOR, b),
+    "an enemy Mana Wraith": lambda game, a, b: _enters(game, classic.MANA_WRAITH, b),
+    "Pint-Sized Summoner at a turn start": lambda game, a, b: (
+        _enters(game, classic.PINT_SIZED_SUMMONER, a), _turn_start(game, a)),
+}
+
+
+def _state_game(setup, state_name):
+    game, a, b = _game(**setup)
+    _make(game, YETI, a.id, ZoneType.BATTLEFIELD)
+    _make(game, YETI, b.id, ZoneType.BATTLEFIELD)
+    STATES[state_name](game, a, b)
+    _activate(game, a)
+    return game, a, b
+
+
+def _mana_as_it_enters(game, card, player) -> list[int]:
+    """Record the player's mana when the card's first zone change arrives, after
+    the payment and before a battlecry (Aurelia's sets the mana to 10)."""
+    seen: list[int] = []
+
+    def entering(event, s):
+        return event.type == EventType.ZONE_CHANGE and event.payload.get("object_id") == card.id and not seen
+
+    def record(event, s):
+        seen.append(player.mana_crystals_available)
+        return InterceptorResult(action=InterceptorAction.PASS)
+
+    game.register_interceptor(Interceptor(
+        id=new_id(), source=card.id, controller=player.id, priority=InterceptorPriority.TRANSFORM,
+        filter=entering, handler=record, duration="forever"))
+    return seen
+
+
+def _check_card(game, a, card_def, counts) -> bool:
+    """Check one card's three prices; return whether the game changed."""
+    card = _make(game, card_def, a.id, ZoneType.HAND)
+    cost = effective_cost(card, a.id, game.state)
+    where = f"{card_def.name}: effective_cost {cost}"
+    assert BOT._get_mana_cost(card, game.state, a.id) == cost, where
+
+    _set_mana(a, 10)
+    if _offer(game, card, a):
+        _set_mana(a, cost)
+        assert _offer(game, card, a), f"{where}, not offered with {cost}"
+        if cost > 0:
+            _set_mana(a, cost - 1)
+            assert not _offer(game, card, a), f"{where}, offered with {cost - 1}"
+    else:
+        counts["not offered"] += 1
+
+    types = card_def.characteristics.types
+    if CardType.SECRET not in types and cost > 0:
+        assert not _human_plays(game, card, a, cost - 1), f"{where}, the human played it with {cost - 1}"
+        assert a.mana_crystals_available == cost - 1, f"{where}, a refusal spent mana"
+    if types & {CardType.MINION, CardType.WEAPON}:
+        mana_left = _mana_as_it_enters(game, card, a)
+        assert _human_plays(game, card, a, cost), f"{where}, the human could not play it with {cost}"
+        assert mana_left == [0], f"{where}, the human spent {cost - mana_left[0]}"
+        counts["human plays"] += 1
+        return True
+    _take_out_of_hand(game, card)
+    return False
+
+
+def test_the_three_paths_agree_on_every_served_card():
+    started = time.perf_counter()
+    counts = {"decks": 0, "cards": 0, "checks": 0, "not offered": 0, "human plays": 0}
+    for _name, deck, setup in _served_decks():
+        counts["decks"] += 1
+        distinct = list({card_def.name: card_def for card_def in deck}.values())
+        counts["cards"] += len(distinct)
+        for state_name in STATES:
+            game, a, _ = _state_game(setup, state_name)
+            for card_def in distinct:
+                counts["checks"] += 1
+                if _check_card(game, a, card_def, counts):
+                    game, a, _ = _state_game(setup, state_name)
+    elapsed = time.perf_counter() - started
+    print(f"\n{counts} over {len(STATES)} states in {elapsed:.1f}s")
+    assert counts["decks"] == 15
+    assert elapsed < 30
