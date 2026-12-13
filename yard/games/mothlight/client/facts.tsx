@@ -77,7 +77,7 @@ export const facts: FactsTable<Shape> = {
       ...e.enemies.map((x) => ({
         figure: enemyId(x.uid),
         statuses: held(x.statuses),
-        intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null ? null : { unread: false, chips: x.intent.parts.map(heldChip) },
+        intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null ? null : x.intent.hesitate ? { unread: false, chips: [{ glyph: "lost", n: null, times: 1 }] } : { unread: false, chips: x.intent.parts.map(heldChip) },
       })),
     ];
   },

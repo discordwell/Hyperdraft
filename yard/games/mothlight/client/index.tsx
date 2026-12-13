@@ -34,7 +34,11 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     title: env["VITE_YARD_TITLE"] ?? "Mothlight",
     hook: env["VITE_YARD_HOOK"] ?? null,
     drawers: { deck: "Deck", map: "Map" },
-    keywords: { Block: "Taken off a hit before health.", Exposed: "Each hit on it deals more.", Grit: "Each of its hits deals more.", Shaken: "Each of its hits deals less.", Bleeding: "Loses health each turn." },
+    keywords: {
+      Block: "Taken off a hit before health.", Exposed: "Each hit on it deals more.", Grit: "Each of its hits deals more.", Shaken: "Each of its hits deals less.", Bleeding: "Loses health each turn.",
+      Exhaust: "Out of play until this fight ends.", Exhausted: "Out of play until this fight ends.", Pocket: "Stays in your hand when your turn ends.",
+      Temporary: "Gone when this fight ends.", Hesitate: "It skips its next move.",
+    },
   },
   engine,
   skin: skins,

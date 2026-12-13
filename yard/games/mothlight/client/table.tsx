@@ -148,9 +148,13 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
   }
 }
 
+/** A foe whose move a card took (Ship's Bell): its intent has no parts, so the chip says it. */
+export const SKIPS = "It skips its next move.";
+
 export function intentOf(i: IntentView | null, hidden: boolean): Intent | null {
   if (hidden) return { chips: [], unread: true };
   if (i === null) return null;
+  if (i.hesitate) return { chips: [{ glyph: "lost", n: null, times: 1, tip: SKIPS }], unread: false };
   return { chips: i.parts.map((p) => chipOf(p, i)), unread: false };
 }
 

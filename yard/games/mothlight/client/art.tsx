@@ -41,7 +41,7 @@ function badge(key: string) {
   const hue = [hero, light, boss, line][seed % 4];
   const count = 5 + seed % 9;
   const rays = repeat(count, index => `<path transform="rotate(${index * 360 / count} 100 65)" d="M96 41L100 8L105 41Z"/>`);
-  const mark = key.includes("fold") || key.includes("mist") || key.includes("coat") || key.includes("foam") ? "M77 49L100 41L123 49Q123 80 100 91Q77 80 77 49" : "M100 37Q144 89 100 89T100 37";
+  const mark = ["fold", "mist", "coat", "foam", "lowtide", "drift", "watch", "tallow", "fogbank"].some(word => key.includes(word)) ? "M77 49L100 41L123 49Q123 80 100 91Q77 80 77 49" : "M100 37Q144 89 100 89T100 37";
   return svg("0 0 200 130", `<path fill="${ground}" d="M0 0H200V130H0Z"/><circle cx="100" cy="65" r="49" stroke="${wall}" fill="${ink}"/><g fill="${hue}">${rays}<path d="${mark}" stroke="${paper}" stroke-width="3"/></g><circle cx="100" cy="66" r="9" fill="${ink}"/>`);
 }
 
