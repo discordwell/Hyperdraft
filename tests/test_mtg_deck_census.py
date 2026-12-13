@@ -342,7 +342,6 @@ KNOWN_GAPS = {
     ('MTG::Ba Sing Se', 'unwired'): ('MTG-6', 'no live code: "This land enters tapped unless you control a basic land."'),
     ('MTG::Cori Mountain Monastery', 'unwired'): ('MTG-6', 'no live code: "This land enters tapped unless you control a Plains or an Island."'),
     ('MTG::Craterhoof Behemoth', 'unwired'): ('MTG-6', 'no live code: "When this creature enters, creatures you control gain trample and get +X/+X until end of turn, where X is the number of creatures you control."'),
-    ('MTG::Deceit', 'unwired'): ('MTG-6', 'no live code: "When this creature enters, if {U}{U} was spent to cast it, return up to one other target nonland permanent to its owner\'s hand."'),
     ('MTG::Demon Wall', 'unwired'): ('MTG-6', 'no live code: "As long as this creature has a counter on it, it can attack as though it didn\'t have defender."'),
     ('MTG::Formidable Speaker', 'unwired'): ('MTG-6', 'no live code: "When this creature enters, you may discard a card."'),
     ('MTG::Harvester of Misery', 'unwired'): ('MTG-6', 'no live code: "When this creature enters, other creatures get -2/-2 until end of turn."'),

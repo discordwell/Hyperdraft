@@ -433,10 +433,39 @@ _DECKS: list[_NetdeckMeta] = [
 ]
 
 
+# Cards cut from a served deck because only an engine change can carry them
+# (MTG-6): {deck id: [(card cut, {replacement: copies}), ...]}. Each cut keeps
+# the deck at 60 cards and its plan; every replacement carries out its text
+# (tests/test_mtg_deck_census.py). The reason for each is in its commit.
+_CUTS: dict[str, list[tuple[str, dict[str, int]]]] = {
+    # Deceit's enters triggers ask which colours paid its hybrid cost; the cast
+    # path records no colours spent (src/engine/priority.py, mana.py).
+    "sc64_2026_02_02_7th_ub_netdeck": [
+        ("Deceit", {"Doomsday Excruciator": 1, "Quantum Riddler": 2, "Bitter Triumph": 1}),
+    ],
+}
+
+
+def _apply_cuts(deck_id: str, mainboard: list[DeckEntry]) -> list[DeckEntry]:
+    for cut, replacements in _CUTS.get(deck_id, ()):
+        (entry,) = [e for e in mainboard if e.card_name == cut]
+        if sum(replacements.values()) != entry.quantity:
+            raise ValueError(f"{deck_id}: {cut} ×{entry.quantity} replaced by {replacements}")
+        mainboard = [e for e in mainboard if e is not entry]
+        for name, copies in replacements.items():
+            kept = next((e for e in mainboard if e.card_name == name), None)
+            if kept is not None:
+                mainboard = [DeckEntry(name, kept.quantity + copies, kept.domain) if e is kept else e for e in mainboard]
+            else:
+                mainboard.append(DeckEntry(name, copies))
+    return mainboard
+
+
 def _build_netdecks() -> dict[str, Deck]:
     decks: dict[str, Deck] = {}
     for meta in _DECKS:
         mainboard, sideboard = _parse_mtggoldfish_decklist(meta.mtggoldfish_deck_id)
+        mainboard = _apply_cuts(meta.id, mainboard)
         decks[meta.id] = Deck(
             name=meta.name,
             archetype=meta.archetype,
