@@ -20,6 +20,7 @@ from src.engine import (
     new_id,
 )
 from src.engine.cats import make_commander_card
+from src.engine.cats_core import PileCap, PileScore, SneakyPrinted, Triggered, TrinketCap, DRAW, NAP, ROUND_START, SNACK, with_effects
 
 
 # ---------------------------------------------------------------------------
@@ -69,10 +70,10 @@ def sir_reginald_setup(obj: GameObject, state: GameState):
 
 SIR_REGINALD_LOAFINGTON = make_commander_card(
     name="Sir Reginald Loafington",
-    text="Your Nap pile cap is 8 (instead of 6). The loaf shall be loafed at length.",
     rarity="mythic",
     setup_interceptors=sir_reginald_setup,
 )
+with_effects(SIR_REGINALD_LOAFINGTON, PileCap(NAP, 8), flavor="The loaf shall be loafed at length.")
 
 
 # ---------------------------------------------------------------------------
@@ -119,10 +120,10 @@ def princess_mayhem_setup(obj: GameObject, state: GameState):
 
 PRINCESS_MAYHEM_THE_THIRD = make_commander_card(
     name="Princess Mayhem the Third",
-    text="Your small Snack pile scores 4pt/card (instead of 3) while under 5 cards. Tiny tyrant.",
     rarity="mythic",
     setup_interceptors=princess_mayhem_setup,
 )
+with_effects(PRINCESS_MAYHEM_THE_THIRD, PileScore(SNACK, 1, per_card=True, below=5), flavor="Tiny tyrant.")
 
 
 # ---------------------------------------------------------------------------
@@ -178,10 +179,10 @@ def greg_setup(obj: GameObject, state: GameState):
 
 GREG = make_commander_card(
     name="Greg",
-    text="At the start of each round, if you have fewer total pile cards than your opponent, draw 1. Greg is just Greg.",
     rarity="mythic",
     setup_interceptors=greg_setup,
 )
+with_effects(GREG, Triggered(ROUND_START, DRAW, if_behind=True), flavor="Greg is just Greg.")
 
 
 # ---------------------------------------------------------------------------
@@ -253,10 +254,10 @@ def gary_setup(obj: GameObject, state: GameState):
 
 GARY_THE_ONE_EYED_TABBY = make_commander_card(
     name="Gary the One-Eyed Tabby",
-    text="Sneaky rules use printed Value for your cards (the eye that remains sees enough).",
     rarity="mythic",
     setup_interceptors=gary_setup,
 )
+with_effects(GARY_THE_ONE_EYED_TABBY, SneakyPrinted(), flavor="The eye that remains sees enough.")
 
 
 # ---------------------------------------------------------------------------
@@ -294,10 +295,10 @@ def karen_setup(obj: GameObject, state: GameState):
 
 KAREN_THE_DIGNIFIED_CALICO = make_commander_card(
     name="Karen the Dignified Calico",
-    text="Each of your piles holds up to 3 Trinkets (instead of 2). She would like to speak to the manager.",
     rarity="mythic",
     setup_interceptors=karen_setup,
 )
+with_effects(KAREN_THE_DIGNIFIED_CALICO, TrinketCap(3), flavor="She would like to speak to the manager.")
 
 
 # ---------------------------------------------------------------------------
