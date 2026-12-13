@@ -3968,12 +3968,8 @@ def bumi_king_of_three_trials_setup(obj: GameObject, state: GameState) -> list[I
 
 
 def earthbender_ascension_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """ETB earthbend 2 + tutor basic (engine gap).
-    Landfall -> quest counter. At 4+, +1/+1 + trample EOT on creature."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        # engine gap: earthbend + library search
-        return []
-
+    """Landfall -> quest counter. The ETB earthbend and basic-land search and the
+    4+ counter pump are engine gaps (tests/test_mtg_deck_census.py)."""
     def land_etb_filter(event: Event, state: GameState, source: GameObject) -> bool:
         if event.type != EventType.ZONE_CHANGE:
             return False
@@ -4000,10 +3996,7 @@ def earthbender_ascension_setup(obj: GameObject, state: GameState) -> list[Inter
             pass
         return events
 
-    return [
-        make_etb_trigger(obj, etb_effect),
-        make_etb_trigger(obj, landfall_effect, land_etb_filter),
-    ]
+    return [make_etb_trigger(obj, landfall_effect, land_etb_filter)]
 
 
 def earthen_ally_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
