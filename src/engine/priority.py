@@ -118,6 +118,12 @@ _GRAVEYARD_CARD_RE = re.compile(r'^there is an? (\w+) card in your graveyard$', 
 _NUMBER_WORDS = {'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, 'seven': 7}
 
 
+def _ability_identity(ability) -> tuple:
+    """What makes two registrations one ability: the identity
+    activated.register_activated_ability dedupes on (cost text, effect code)."""
+    return (ability.cost_text, getattr(ability.effect_fn, '__code__', None))
+
+
 @dataclass(frozen=True)
 class CastOption:
     """
@@ -223,6 +229,8 @@ class PrioritySystem:
         self.ai_players: set[str] = set()
         # Track loyalty activations by permanent per turn.
         self._loyalty_activation_turn: dict[str, int] = {}
+        # _abilities_written_for_zone's results, by (id of card_def, zone).
+        self._zone_abilities: dict[tuple[int, ZoneType], frozenset] = {}
 
         # Action handlers
         self._action_handlers: dict[ActionType, Callable] = {
@@ -1563,10 +1571,10 @@ class PrioritySystem:
             crew_actions = self._get_crew_actions(player_id, battlefield)
             actions.extend(crew_actions)
 
-        # Phase: graveyard-zone activated abilities. These are registered by
-        # card_def.setup_in_graveyard on ZONE_CHANGE → GRAVEYARD and live on
-        # obj.state.activated_abilities like normal. Only the card's owner
-        # can activate them.
+        # Graveyard-zone activated abilities, registered by
+        # card_def.setup_in_graveyard on ZONE_CHANGE → GRAVEYARD;
+        # _get_activatable_abilities drops the card's battlefield abilities.
+        # Only the card's owner can activate them.
         graveyard = self.state.zones.get(f'graveyard_{player_id}')
         if graveyard:
             for obj_id in graveyard.objects:
@@ -2243,7 +2251,8 @@ class PrioritySystem:
         in the graveyard.
 
         Sources of abilities:
-        - Phase 4: card-registered ``obj.state.activated_abilities`` (preferred path)
+        - Phase 4: card-registered ``obj.state.activated_abilities`` (preferred
+          path); off the battlefield only those written for the card's zone
         - On the battlefield only: mirrored abilities, planeswalker loyalty
           abilities without explicit targets, and tap-for-mana abilities from
           rules text
@@ -2265,15 +2274,13 @@ class PrioritySystem:
                 _Phase.PRECOMBAT_MAIN, _Phase.POSTCOMBAT_MAIN
             )
         stack_empty = (self.stack is None) or (len(self.stack.items) == 0)
+        # CR 113.6: off the battlefield a card has only the abilities written
+        # for its zone. activated_abilities lists its battlefield abilities
+        # there too: Game.create_object runs setup_interceptors in every zone,
+        # and a permanent keeps its abilities when it leaves the battlefield.
+        zone_abilities = None if on_battlefield else self._abilities_written_for_zone(obj)
         for idx, ability in enumerate(getattr(obj.state, "activated_abilities", []) or []):
-            # CR 113.6: a card in hand has only the abilities that work from
-            # the hand, the ones whose cost takes the card out of it (cycling's
-            # discard, Adventure's and Plot's exile) - what setup_in_hand
-            # registers. Game.create_object also runs setup_interceptors in
-            # hidden zones, so the card's battlefield abilities are listed too.
-            if obj.zone == ZoneType.HAND and not (
-                ability.discard_self or ability.is_adventure or ability.is_plot
-            ):
+            if zone_abilities is not None and _ability_identity(ability) not in zone_abilities:
                 continue
             # Apply activated-cost reductions for the legality check. We use
             # x_value=0 here (we don't know the chosen X yet at the legal-
@@ -2445,6 +2452,38 @@ class PrioritySystem:
                 ))
 
         return actions
+
+    def _abilities_written_for_zone(self, obj) -> frozenset:
+        """The abilities ``obj`` has in its zone off the battlefield.
+
+        Those are what the zone's setup registers: ``card_def.setup_in_hand``
+        (cycling, Adventure, Plot) or ``card_def.setup_in_graveyard``
+        ("Exile this card from your graveyard: ..."). The setup runs once per
+        card on a scratch copy; the result holds each ability's
+        ``_ability_identity``. Any other zone has none.
+        """
+        setup_name = {
+            ZoneType.HAND: 'setup_in_hand',
+            ZoneType.GRAVEYARD: 'setup_in_graveyard',
+        }.get(obj.zone)
+        setup = getattr(obj.card_def, setup_name, None) if setup_name and obj.card_def else None
+        if not callable(setup):
+            return frozenset()
+        key = (id(obj.card_def), obj.zone)
+        if key not in self._zone_abilities:
+            import copy
+            from .types import GameObject, ObjectState
+            scratch_state = GameState()
+            scratch = GameObject(
+                id=new_id(), name=obj.name, owner=obj.owner, controller=obj.controller,
+                zone=obj.zone, characteristics=copy.deepcopy(obj.card_def.characteristics),
+                state=ObjectState(), card_def=obj.card_def, _state_ref=scratch_state,
+            )
+            setup(scratch, scratch_state)
+            self._zone_abilities[key] = frozenset(
+                _ability_identity(ability) for ability in scratch.state.activated_abilities or []
+            )
+        return self._zone_abilities[key]
 
     def _get_activated_ability_lines(self, obj) -> list[str]:
         """Extract likely activated-ability lines from card rules text."""

@@ -7,7 +7,7 @@ import pytest
 
 from src.cards import ALL_CARDS
 from src.cards.custom import CUSTOM_CARDS
-from src.engine import ActionType, Game, PlayerAction, make_land
+from src.engine import ActionType, Event, EventType, Game, PlayerAction, make_land
 from src.engine.targeting import TargetingSystem
 from src.engine.turn import Phase, Step
 from src.engine.types import ZoneType
@@ -49,6 +49,12 @@ def _mana_lines(game, player, source):
     ]
 
 
+def _to_graveyard(game, obj):
+    game.emit(Event(type=EventType.ZONE_CHANGE, payload={
+        "object_id": obj.id, "from_zone_type": obj.zone, "to_zone_type": ZoneType.GRAVEYARD,
+    }))
+
+
 def test_card_in_hand_offers_only_its_hand_abilities():
     game, a, _ = _game()
     _turn(game, a, Phase.PRECOMBAT_MAIN, Step.MAIN)
@@ -74,6 +80,30 @@ def test_land_in_graveyard_does_not_tap_for_mana():
     field = _card(game, a, "Demolition Field", ZoneType.GRAVEYARD)
 
     assert _mana_lines(game, a, field) == []
+
+
+def test_dead_permanents_offer_only_their_graveyard_abilities():
+    game, a, _ = _game()
+    _turn(game, a, Phase.PRECOMBAT_MAIN, Step.MAIN)
+    for basic in ["Mountain"] * 3 + ["Forest"] * 4 + ["Swamp"] * 2:
+        _card(game, a, basic, ZoneType.BATTLEFIELD)
+    dead = [
+        _card(game, a, name, ZoneType.BATTLEFIELD)
+        for name in ("Zhao, the Moon Slayer", "Demolition Field", "Afterburner Expert",
+                     "Reassembling Skeleton")
+    ]
+    for card in dead:
+        _to_graveyard(game, card)
+    dead_ids = {card.id for card in dead}
+
+    offered = [
+        la.description for la in game.priority_system.get_legal_actions(a.id)
+        if la.source_id in dead_ids
+    ]
+
+    assert offered == [
+        "Activate Reassembling Skeleton: Return this card from your graveyard to the battlefield tapped"
+    ]
 
 
 async def test_flash_card_is_cast_in_the_opponents_end_step():
