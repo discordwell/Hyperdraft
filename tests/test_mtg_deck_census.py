@@ -358,7 +358,7 @@ KNOWN_GAPS = {
     ('MTG::Badgermole Cub', 'partial'): ('engine', 'src/engine/mana.py: ManaSystem.pay_cost taps a creature for mana with no event (and a mana ability activated by hand emits none either), so no card code can hear it; missing: "Whenever you tap a creature for mana, add an additional {G}."'),
     ('MTG::Icetill Explorer', 'partial'): ('MTG-6', 'its setup\'s own comment names the gap; missing: "You may play lands from your graveyard."'),
     ('MTG::Keen-Eyed Curator', 'partial'): ('MTG-6', 'its setup\'s own comment names the gap; missing: "As long as there are four or more card types among cards exiled with this creature, it gets +4/+4 and has trample."'),
-    ('MTG::Sunspine Lynx', 'partial'): ('MTG-6', 'its setup\'s own comment names the gap; missing: "Players can\'t gain life." "Damage can\'t be prevented."'),
+    ('MTG::Sunspine Lynx', 'partial'): ('engine', 'src/engine/pipeline/core.py runs every PREVENT interceptor on a DAMAGE event and no card code can stop another\'s; kept (4 copies) because Mono-Red Aggro\'s anti-nonbasic plan has no replacement, raised with the coordinator; missing: "Damage can\'t be prevented."'),
     ('MTG::The Unagi of Kyoshi Island', 'partial'): ('MTG-6', 'its setup\'s docstring: ward asks {4} in mana, without waterbend\'s tapping of artifacts and creatures; missing: "Ward—Waterbend {4}."'),
     ('MTG::Zhao, the Moon Slayer', 'partial'): ('MTG-6', 'its setup\'s own comment names the gap; missing: "Nonbasic lands enter tapped." "As long as Zhao has a conqueror counter on him, nonbasic lands are Mountains."'),
     # text_fallback: 15
@@ -593,7 +593,7 @@ def test_known_gaps_is_well_formed():
             continue
         assert owner in REAL_SET_OWNERS, (key, gap, owner)
         if owner == "engine":
-            assert re.search(r"\bsrc/engine/\w+\.py\b", reason), (key, gap, "name the engine file")
+            assert re.search(r"\bsrc/engine/[\w/]+\.py\b", reason), (key, gap, "name the engine file")
 
 
 def test_every_gap_of_a_served_card_is_named():

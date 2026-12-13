@@ -3687,8 +3687,21 @@ def sunspine_lynx_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
                              'source': obj.id, 'is_combat': False},
                     source=obj.id))
         return events
-    # engine gap: "players can't gain life", "damage can't be prevented"
-    return [make_etb_trigger(obj, etb_effect)]
+
+    def life_gain(event: Event, st: GameState) -> bool:
+        return (event.type == EventType.LIFE_CHANGE and event.payload.get('amount', 0) > 0
+                and obj.zone == ZoneType.BATTLEFIELD)
+
+    def no_gain(event: Event, st: GameState) -> InterceptorResult:
+        return InterceptorResult(action=InterceptorAction.PREVENT)
+
+    # "Damage can't be prevented" needs the engine: src/engine/pipeline/core.py
+    # runs every PREVENT interceptor on a DAMAGE event, and no card code can
+    # stop another's (tests/test_mtg_deck_census.py, KNOWN_GAPS).
+    return [make_etb_trigger(obj, etb_effect),
+            Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
+                        priority=InterceptorPriority.PREVENT, filter=life_gain, handler=no_gain,
+                        duration='while_on_battlefield')]
 
 
 def teapot_slinger_setup(obj: GameObject, state: GameState) -> list[Interceptor]:

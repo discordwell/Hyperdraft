@@ -266,3 +266,22 @@ def test_stormchasers_talent_makes_otters_and_regrows_a_spell():
     with play(t.game):
         t.resolve()
     assert len(_otters(t)) == 2
+
+
+@card_test(BLB, "Sunspine Lynx", text_sha="d727bb20c0b6686e16c8417e080a29b31d8f81299c8d9ac7c8aede9aea2099d2")
+@covers("Players can't gain life.",
+        "When this creature enters, it deals damage to each player equal to the number of nonbasic lands that player controls.")
+def test_sunspine_lynx_punishes_nonbasics_and_stops_life_gain():
+    t = Table()
+    t.any_card("Mountain")  # basic: no damage
+    for _ in range(2):
+        t.any_card("Rockface Village", owner=t.opp)  # nonbasic
+    lynx = t.card(BLB, "Sunspine Lynx", ZoneType.HAND)
+    with play(t.game):
+        t.enter(lynx)
+    assert (t.life(), t.life(t.opp)) == (20, 18)
+    t.game.emit(Event(type=EventType.LIFE_CHANGE, payload={"player": t.opp.id, "amount": 3}))
+    assert t.life(t.opp) == 18
+    t.game.emit(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": lynx.id}))
+    t.game.emit(Event(type=EventType.LIFE_CHANGE, payload={"player": t.opp.id, "amount": 3}))
+    assert t.life(t.opp) == 21  # gone: life can be gained again
