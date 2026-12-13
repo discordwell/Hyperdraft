@@ -83,3 +83,178 @@ async def test_an_async_attack_and_block_handler_is_awaited():
     assert [(d.blocker_id, d.blocking_attacker_id) for d in state.blockers] == [(wall.id, first.id)]
     assert first.state.tapped and not second.state.tapped
     assert wall.state.damage == 3
+
+
+# ---------------------------------------------------------------------------
+# Costs that need a choice
+# ---------------------------------------------------------------------------
+
+
+def _card(game, owner_id, card_def):
+    """``card_def`` on the battlefield (its setup run once), there since before this turn."""
+    obj = game.create_object(name=card_def.name, owner_id=owner_id, zone=ZoneType.BATTLEFIELD,
+                             characteristics=card_def.characteristics, card_def=card_def)
+    obj.entered_zone_at = -1
+    obj.state.summoning_sickness = False
+    return obj
+
+
+def _host(game, owner_id, cost, name="Host"):
+    """A creature with one registered ability whose cost is ``cost``."""
+    from src.engine.activated import register_activated_ability
+    from src.engine.types import Event, EventType
+
+    obj = _creature(game, owner_id, name, 2, 2)
+    register_activated_ability(
+        obj, cost, lambda o, st, t: [Event(type=EventType.LIFE_CHANGE, payload={"player": o.controller, "amount": 1})],
+        description="You gain 1 life.")
+    return obj
+
+
+def _main(game, player_id):
+    from src.engine.turn import Phase, Step
+
+    ts = game.turn_manager.turn_state
+    ts.active_player_id, ts.phase, ts.step = player_id, Phase.PRECOMBAT_MAIN, Step.MAIN
+
+
+def _mana(game, player_id, **colours):
+    from src.engine.mana import ManaType
+
+    for colour, n in colours.items():
+        for _ in range(n):
+            game.mana_system.produce_mana(player_id, getattr(ManaType, colour), 1)
+
+
+def _offered(game, player_id, source):
+    return [la.ability_id for la in game.priority_system.get_legal_actions(player_id)
+            if la.source_id == source.id and (la.ability_id or "").startswith("activated:")]
+
+
+async def _activate(game, player_id, source, targets=None):
+    """Activate ``source``'s ``activated:0`` the way the priority loop does."""
+    from src.engine.priority import ActionType, PlayerAction
+
+    action = PlayerAction(type=ActionType.ACTIVATE_ABILITY, player_id=player_id,
+                          source_id=source.id, ability_id="activated:0", targets=targets or [])
+    return await game.priority_system._execute_action(action)
+
+
+def _answer(game, player_id, picked_ids):
+    choice = game.get_pending_choice()
+    ok, message, events = game.submit_choice(choice.id, player_id, picked_ids)
+    assert ok, message
+    return choice, events
+
+
+async def test_vampiric_rites_sacrifices_the_creature_its_controller_chose():
+    from src.cards.foundations import VAMPIRIC_RITES
+
+    game, a, b = _game()
+    _main(game, a.id)
+    rites = _card(game, a.id, VAMPIRIC_RITES)
+    first = _creature(game, a.id, "First")
+    second = _creature(game, a.id, "Second")
+    _mana(game, a.id, COLORLESS=1, BLACK=1)
+    assert _offered(game, a.id, rites) == ["activated:0"]
+    assert await _activate(game, a.id, rites) == []
+    choice, events = _answer(game, a.id, [second.id])
+    assert choice.choice_type == "sacrifice" and choice.min_choices == choice.max_choices == 1
+    assert sorted(o["id"] for o in choice.options) == sorted([first.id, second.id])
+    assert second.zone == ZoneType.GRAVEYARD and first.zone == ZoneType.BATTLEFIELD
+    assert len(game.stack.items) == 1
+
+
+async def test_wanderbrine_trapper_taps_the_creature_chosen_and_not_itself_twice():
+    from src.cards.lorwyn_eclipsed import WANDERBRINE_TRAPPER
+    from src.engine.targeting import Target
+
+    game, a, b = _game()
+    _main(game, a.id)
+    trapper = _card(game, a.id, WANDERBRINE_TRAPPER)
+    first = _creature(game, a.id, "First")
+    second = _creature(game, a.id, "Second")
+    prey = _creature(game, b.id, "Prey")
+    _mana(game, a.id, COLORLESS=1)
+    assert _offered(game, a.id, trapper) == ["activated:0"]
+    await _activate(game, a.id, trapper, targets=[[Target(id=prey.id, is_player=False)]])
+    choice, _ = _answer(game, a.id, [second.id])
+    assert choice.choice_type == "tap"
+    assert sorted(o["id"] for o in choice.options) == sorted([first.id, second.id])
+    assert trapper.state.tapped and second.state.tapped and not first.state.tapped
+
+
+async def test_blight_1_puts_the_counter_on_the_creature_chosen():
+    from src.cards.lorwyn_eclipsed import GRISTLE_GLUTTON
+
+    game, a, b = _game()
+    _main(game, a.id)
+    glutton = _card(game, a.id, GRISTLE_GLUTTON)
+    other = _creature(game, a.id, "Other", 3, 3)
+    assert _offered(game, a.id, glutton) == ["activated:0"]
+    await _activate(game, a.id, glutton)
+    choice, _ = _answer(game, a.id, [other.id])
+    assert choice.choice_type == "blight"
+    assert other.state.counters.get("-1/-1") == 1 and not glutton.state.counters.get("-1/-1")
+    assert glutton.state.tapped
+
+
+async def test_exile_a_card_from_your_graveyard_exiles_the_one_chosen():
+    game, a, b = _game()
+    _main(game, a.id)
+    host = _host(game, a.id, "{T}, Exile a card from your graveyard")
+    cards = [game.create_object(name=f"Card {i}", owner_id=a.id, zone=ZoneType.GRAVEYARD,
+                                characteristics=Characteristics(types={CardType.INSTANT}))
+             for i in range(3)]
+    await _activate(game, a.id, host)
+    choice, _ = _answer(game, a.id, [cards[1].id])
+    assert choice.choice_type == "exile_from_graveyard"
+    assert [c.zone for c in cards] == [ZoneType.GRAVEYARD, ZoneType.EXILE, ZoneType.GRAVEYARD]
+
+
+async def test_remove_a_counter_asks_which_kind_when_there_are_several():
+    game, a, b = _game()
+    _main(game, a.id)
+    host = _host(game, a.id, "{T}, Remove a counter from this creature")
+    host.state.counters.update({"-1/-1": 1, "charge": 2})
+    await _activate(game, a.id, host)
+    choice, _ = _answer(game, a.id, ["charge"])
+    assert choice.choice_type == "remove_counter"
+    assert sorted(o["id"] for o in choice.options) == ["-1/-1", "charge"]
+    assert host.state.counters == {"-1/-1": 1, "charge": 1}
+
+
+def test_a_sacrifice_with_no_candidate_is_not_offered():
+    game, a, b = _game()
+    _main(game, a.id)
+    host = _host(game, a.id, "{T}, Sacrifice another creature")
+    assert _offered(game, a.id, host) == []
+    _creature(game, a.id, "Fodder")
+    assert _offered(game, a.id, host) == ["activated:0"]
+
+
+async def test_a_cost_with_exactly_one_candidate_is_paid_without_asking():
+    game, a, b = _game()
+    _main(game, a.id)
+    host = _host(game, a.id, "{T}, Sacrifice another creature")
+    fodder = _creature(game, a.id, "Fodder")
+    events = await _activate(game, a.id, host)
+    assert game.get_pending_choice() is None
+    assert fodder.zone == ZoneType.GRAVEYARD and host.zone == ZoneType.BATTLEFIELD
+    assert any(e.type.name == "ACTIVATE" for e in events)
+
+
+async def test_a_bot_pays_its_choice_at_once_with_its_least_valuable_creature():
+    from src.cards.foundations import VAMPIRIC_RITES
+
+    game, a, b = _game()
+    game.set_ai_player(a.id)
+    _main(game, a.id)
+    rites = _card(game, a.id, VAMPIRIC_RITES)
+    big = _creature(game, a.id, "Big", 4, 4)
+    token = _creature(game, a.id, "Token", 1, 1)
+    token.state.is_token = True
+    _mana(game, a.id, COLORLESS=1, BLACK=1)
+    await _activate(game, a.id, rites)
+    assert game.get_pending_choice() is None
+    assert token.zone == ZoneType.GRAVEYARD and big.zone == ZoneType.BATTLEFIELD

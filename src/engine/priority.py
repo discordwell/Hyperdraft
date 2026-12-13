@@ -998,6 +998,7 @@ class PrioritySystem:
         """
         from .activated import (
             can_pay_activation,
+            chosen_cost_steps,
             pay_activation_cost,
             record_activation,
         )
@@ -1069,12 +1070,19 @@ class PrioritySystem:
             effective_mana_cost=_effective_cost,
         ):
             return []
+        # CR 602.2b: what pays a chosen cost part is picked now, after the
+        # targets and before any cost is paid. Each pick re-enters here.
+        picks = list(action.data.get("cost_picks") or [])
+        steps = chosen_cost_steps(ability)
+        if len(picks) < len(steps):
+            return self._ask_activation_cost(action, ability, source, steps[len(picks)], picks, _x)
         # Pay costs (mana paid via mana_system; tap/sac/etc emit events).
         events.extend(pay_activation_cost(
             ability, source, self.state, action.player_id,
             mana_system=self.mana_system,
             x_value=_x,
             effective_mana_cost=_effective_cost,
+            chosen=picks,
         ))
         _src_id = source.id
         _effect_fn = ability.effect_fn
@@ -1144,6 +1152,76 @@ class PrioritySystem:
                 action.source_id, action.player_id, action.targets,
             ))
         return events
+
+    def _ask_activation_cost(self, action: PlayerAction, ability, source, step, picks: list, x_value: int) -> list[Event]:
+        """Ask the controller what pays the chosen cost ``step``, then re-enter
+        the activation with the picks. A step with exactly as many candidates
+        as it needs is paid without asking. A bot seat is answered at once
+        (``create_choice_and_resolve`` with ``heuristic_pick``)."""
+        import dataclasses
+        from .activated import cost_candidates
+        from .pending_choice_helpers import create_choice_and_resolve
+
+        candidates, needed = cost_candidates(step, ability, source, self.state, action.player_id, x_value)
+
+        def go_on(picked: list[str]) -> list[Event]:
+            data = {**action.data, "cost_picks": picks + [picked]}
+            return self._handle_activate_registered_ability_sync(dataclasses.replace(action, data=data), source)
+
+        if len(candidates) == needed:
+            return go_on(list(candidates))
+
+        def handler(choice, selected, st):
+            st.pending_choice = None
+            return go_on(self._coerce_selected_ids(selected))
+
+        name = source.name
+        if step.kind == "remove_counter":
+            options = [{"id": kind, "label": f"{kind} counter"} for kind in candidates]
+            prompt = f"{name}: choose the counter to remove"
+        else:
+            options = [{"id": oid, "label": self.state.objects[oid].name} for oid in candidates]
+            prompt = {
+                "sacrifice": f"{name}: choose what to sacrifice",
+                "tap": f"{name}: choose what to tap",
+                "blight": f"{name}: choose a creature to get {step.amount} -1/-1 counter"
+                          + ("s" if step.amount != 1 else ""),
+                "exile_from_graveyard": f"{name}: choose the graveyard card" + ("s" if needed != 1 else "")
+                                        + " to exile",
+            }[step.kind]
+        return create_choice_and_resolve(
+            self.state,
+            choice_type=step.kind,
+            player_id=action.player_id,
+            prompt=prompt,
+            options=options,
+            source_id=source.id,
+            min_choices=needed,
+            max_choices=needed,
+            handler=handler,
+            heuristic_pick=self._bot_cost_pick(step, candidates, needed, source.id),
+        )
+
+    def _bot_cost_pick(self, step, candidates: list[str], needed: int, source_id: str) -> list[str]:
+        """A bot's picks for a chosen cost: its least valuable permanents for a
+        sacrifice or a tap (the ability's own permanent last), its toughest
+        creature for a Blight, a -1/-1 counter first for a counter to remove,
+        else the first cards."""
+        from .queries import get_power, get_toughness
+
+        def value(oid):
+            obj = self.state.objects[oid]
+            return (oid == source_id, not obj.state.is_token,
+                    ManaCost.parse(obj.characteristics.mana_cost or "").mana_value,
+                    get_power(obj, self.state) or 0)
+
+        if step.kind in ("sacrifice", "tap"):
+            return sorted(candidates, key=value)[:needed]
+        if step.kind == "blight":
+            return sorted(candidates, key=lambda oid: -(get_toughness(self.state.objects[oid], self.state) or 0))[:needed]
+        if step.kind == "remove_counter":
+            return sorted(candidates, key=lambda kind: kind != "-1/-1")[:needed]
+        return candidates[:needed]
 
     async def _notify_action_processed(self, action: PlayerAction) -> None:
         """
