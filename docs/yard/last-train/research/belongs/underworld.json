@@ -1,0 +1,594 @@
+{
+  "unit": "underworld",
+  "written": "2026-12-13",
+  "rows": [
+    {
+      "id": "underworld-1",
+      "name": "Escape the ruler's underworld run after run; each death returns the hero to the ruler's House, where the story moves on; the ruler, the hero's father, waits at the exit",
+      "kind": "mechanic",
+      "owner": "a video game (Hades)",
+      "match": [],
+      "instead": "an escape that runs forward along a line out of Cow Hell, with no home between runs and no family ruler",
+      "why": "Hades' defining loop and its maker's reason for it [read R18]"
+    },
+    {
+      "id": "underworld-2",
+      "name": "Zagreus, son of Hades, as Supergiant's hero, and the House of Hades as the hub between runs",
+      "kind": "character",
+      "owner": "a video game (Hades)",
+      "match": ["zagreus", "house of hades"],
+      "instead": "the game's own hero and its own place between fights; the Greek names are older than the game, but in an underworld escape they are Hades'",
+      "why": "Hades' hero and hub [read R18]"
+    },
+    {
+      "id": "underworld-3",
+      "name": "Hades II",
+      "kind": "name",
+      "owner": "a video game (Hades II)",
+      "match": ["hades ii"],
+      "instead": "",
+      "why": "the sequel's title [read R19]"
+    },
+    {
+      "id": "underworld-4",
+      "name": "Leave Hell by out-drinking and out-partying Satan at his own party; demons torture the damned by day and party with them by night",
+      "kind": "mechanic",
+      "owner": "a video game (Afterparty)",
+      "match": [],
+      "instead": "a Cow Hell whose staff and whose way out are the game's own; no drinking match with the Devil",
+      "why": "Afterparty's premise and its way out [read R21, R22]"
+    },
+    {
+      "id": "underworld-5",
+      "name": "A sacrificed lamb brought back by a chained god, given a crown, and sent to build a cult and kill four bishops",
+      "kind": "mechanic",
+      "owner": "a video game (Cult of the Lamb)",
+      "match": [],
+      "instead": "an animal hero who serves no god and builds no following",
+      "why": "Cult of the Lamb's premise [read R23]"
+    },
+    {
+      "id": "underworld-6",
+      "name": "Cult of the Lamb",
+      "kind": "name",
+      "owner": "a video game (Cult of the Lamb)",
+      "match": ["cult of the lamb"],
+      "instead": "",
+      "why": "the game's title [read R23, R24]"
+    },
+    {
+      "id": "underworld-7",
+      "name": "The One Who Waits, the chained god, named Narinder",
+      "kind": "character",
+      "owner": "a video game (Cult of the Lamb)",
+      "match": ["the one who waits", "narinder"],
+      "instead": "the game's own Devil, with nothing of a chained god",
+      "why": "the game's god and his name [read R23]"
+    },
+    {
+      "id": "underworld-8",
+      "name": "The Land of the Dead as a travel agency: the Department of Death sells the good dead better transport for the four-year walk, the best being the Number Nine express",
+      "kind": "mechanic",
+      "owner": "a video game (Grim Fandango Remastered)",
+      "match": [],
+      "instead": "a train the cow stole from the Devil, not a ticket earned by a good life",
+      "why": "Grim Fandango's setting [read R25]"
+    },
+    {
+      "id": "underworld-9",
+      "name": "Grim Fandango",
+      "kind": "name",
+      "owner": "a video game (Grim Fandango Remastered)",
+      "match": ["grim fandango"],
+      "instead": "",
+      "why": "the game's title [read R25, R26]"
+    },
+    {
+      "id": "underworld-10",
+      "name": "the Number Nine, Grim Fandango's express train for the dead, boarded with a Double N ticket",
+      "kind": "name",
+      "owner": "a video game (Grim Fandango Remastered)",
+      "match": ["number nine express", "number nine train", "double n ticket"],
+      "instead": "the train's own name, chosen by the story stage",
+      "why": "the game's train and its ticket [read R25]"
+    },
+    {
+      "id": "underworld-11",
+      "name": "Manny Calavera, the Department of Death's travel agent",
+      "kind": "character",
+      "owner": "a video game (Grim Fandango Remastered)",
+      "match": ["manny calavera"],
+      "instead": "",
+      "why": "the game's hero [read R25]"
+    },
+    {
+      "id": "underworld-12",
+      "name": "the Department of Death",
+      "kind": "place",
+      "owner": "a video game (Grim Fandango Remastered)",
+      "match": ["department of death"],
+      "instead": "Cow Hell's own offices, named by the story stage",
+      "why": "the game's afterlife bureau [read R25]"
+    },
+    {
+      "id": "underworld-13",
+      "name": "A vessel of the dead that grows as you build on it, picking up spirits, granting their last wishes and sending them through a door",
+      "kind": "mechanic",
+      "owner": "a video game (Spiritfarer®: Farewell Edition)",
+      "match": [],
+      "instead": "damned passengers who ride to escape with the cow; no door they are sent through and no care routine",
+      "why": "Spiritfarer's loop; its makers first set it on a train [read R27, R28]"
+    },
+    {
+      "id": "underworld-14",
+      "name": "Spiritfarer, and its Everdoor",
+      "kind": "name",
+      "owner": "a video game (Spiritfarer®: Farewell Edition)",
+      "match": ["spiritfarer", "everdoor"],
+      "instead": "",
+      "why": "the game's title and its gate to the afterlife [read R27]"
+    },
+    {
+      "id": "underworld-15",
+      "name": "Helltaker",
+      "kind": "name",
+      "owner": "a video game (Helltaker)",
+      "match": ["helltaker"],
+      "instead": "",
+      "why": "the game's title [read R29]"
+    },
+    {
+      "id": "underworld-16",
+      "name": "Hell Yeah! Wrath of the Dead Rabbit, with Ash, the skeletal rabbit prince of Hell",
+      "kind": "name",
+      "owner": "a video game (Hell Yeah! Wrath of the Dead Rabbit)",
+      "match": ["wrath of the dead rabbit"],
+      "instead": "",
+      "why": "the game's title; its hero is an animal who rules Hell [read R30]"
+    },
+    {
+      "id": "underworld-17",
+      "name": "the Burning Hells",
+      "kind": "place",
+      "owner": "a video game (Diablo)",
+      "match": ["burning hells"],
+      "instead": "Cow Hell's own places",
+      "why": "Diablo's Hell [read R31]"
+    },
+    {
+      "id": "underworld-18",
+      "name": "Diablo, the Lord of Terror, who becomes the Prime Evil",
+      "kind": "character",
+      "owner": "a video game (Diablo)",
+      "match": ["lord of terror", "prime evil"],
+      "instead": "the game's own Devil and his own titles",
+      "why": "Diablo's villain and his titles [read R31]"
+    },
+    {
+      "id": "underworld-19",
+      "name": "The dead cross to visit the living only while their photo stands on the family altar, and fade from existence when no one remembers them",
+      "kind": "mechanic",
+      "owner": "a film (Coco, 2017)",
+      "match": [],
+      "instead": "Cow Hell's own rule for who is held and who leaves; no altar photograph and no fading when forgotten",
+      "why": "Coco's afterlife rules [read R32]"
+    },
+    {
+      "id": "underworld-20",
+      "name": "The Good Place",
+      "kind": "name",
+      "owner": "a television series (The Good Place)",
+      "match": ["the good place"],
+      "instead": "",
+      "why": "the series' title [read R33]"
+    },
+    {
+      "id": "underworld-21",
+      "name": "the Bad Place, the series' Hell",
+      "kind": "place",
+      "owner": "a television series (The Good Place)",
+      "match": ["the bad place"],
+      "instead": "Cow Hell",
+      "why": "the series' name for Hell [read R33]"
+    },
+    {
+      "id": "underworld-22",
+      "name": "Every life scored in points at death; a demon architect runs a fake heaven as a torture experiment",
+      "kind": "mechanic",
+      "owner": "a television series (The Good Place)",
+      "match": [],
+      "instead": "no points score for a life and no fake heaven",
+      "why": "the series' premise [read R33]"
+    },
+    {
+      "id": "underworld-23",
+      "name": "Beetlejuice",
+      "kind": "name",
+      "owner": "a film (Beetlejuice, 1988)",
+      "match": ["beetlejuice"],
+      "instead": "",
+      "why": "the film's title [read R34]"
+    },
+    {
+      "id": "underworld-24",
+      "name": "the Handbook for the Recently Deceased",
+      "kind": "phrase",
+      "owner": "a film (Beetlejuice, 1988)",
+      "match": ["handbook for the recently deceased"],
+      "instead": "",
+      "why": "the film's book for the dead [read R34]"
+    },
+    {
+      "id": "underworld-25",
+      "name": "The afterlife as a waiting room with numbered tickets and a caseworker for each ghost",
+      "kind": "mechanic",
+      "owner": "a film (Beetlejuice, 1988)",
+      "match": [],
+      "instead": "Cow Hell's own bureaucracy, if it has one, without a numbered-ticket waiting room or caseworkers",
+      "why": "the film's afterlife [read R34]"
+    },
+    {
+      "id": "underworld-26",
+      "name": "the Doom Slayer, also Doomguy",
+      "kind": "character",
+      "owner": "a video game (Doom)",
+      "match": ["doom slayer", "doomguy"],
+      "instead": "",
+      "why": "the series' hero [read R35]"
+    },
+    {
+      "id": "underworld-27",
+      "name": "Dante as a crusader knight fighting down through the nine circles to take Beatrice back from Lucifer",
+      "kind": "mechanic",
+      "owner": "a video game (Dante's Inferno)",
+      "match": [],
+      "instead": "the poem itself is public domain; the game's crusader Dante is not",
+      "why": "the 2010 game's premise [read R36]"
+    },
+    {
+      "id": "underworld-28",
+      "name": "A sentient, talking train that carries the souls of the dead, fought at its locomotive by a party trapped aboard",
+      "kind": "mechanic",
+      "owner": "a video game (FINAL FANTASY VI)",
+      "match": [],
+      "instead": "the train is the cow's own machine and never the foe",
+      "why": "Final Fantasy VI's train of the dead [read R38]"
+    },
+    {
+      "id": "underworld-29",
+      "name": "the Phantom Train",
+      "kind": "character",
+      "owner": "a video game (FINAL FANTASY VI)",
+      "match": ["phantom train"],
+      "instead": "the train's own name, chosen by the story stage",
+      "why": "the train's name in the series [read R38]"
+    },
+    {
+      "id": "underworld-30",
+      "name": "Lucifer Morningstar, the Devil who quits Hell to run a nightclub",
+      "kind": "character",
+      "owner": "a television series (Lucifer)",
+      "match": ["lucifer morningstar"],
+      "instead": "the game's own Devil; Lucifer as a name is older than the series",
+      "why": "the series' lead, a version of a DC Comics character [read R39]"
+    },
+    {
+      "id": "underworld-31",
+      "name": "Hard West",
+      "kind": "name",
+      "owner": "a video game (Hard West)",
+      "match": ["hard west"],
+      "instead": "",
+      "why": "the game's title [read R42, R44]"
+    },
+    {
+      "id": "underworld-32",
+      "name": "Hard West 2",
+      "kind": "name",
+      "owner": "a video game (Hard West 2)",
+      "match": ["hard west 2"],
+      "instead": "",
+      "why": "the game's title [read R43, R44]"
+    },
+    {
+      "id": "underworld-33",
+      "name": "A posse robs a train, finds it is a ghost train owned by the demon Mammon, loses its leader's soul and hunts the demon down; poker hands improve the posse",
+      "kind": "mechanic",
+      "owner": "a video game (Hard West 2)",
+      "match": [],
+      "instead": "the cow holds the train from the start and drives it out; no robbery, no soul to win back, no poker hands",
+      "why": "Hard West 2's premise and its card mechanic [read R43, R44]"
+    },
+    {
+      "id": "underworld-34",
+      "name": "Gin Carter, Hard West 2's outlaw",
+      "kind": "character",
+      "owner": "a video game (Hard West 2)",
+      "match": ["gin carter"],
+      "instead": "",
+      "why": "the game's hero [read R43]"
+    },
+    {
+      "id": "underworld-35",
+      "name": "Weird West's pigman, a human brain in a body of stitched pig parts",
+      "kind": "character",
+      "owner": "a video game (Weird West: Definitive Edition)",
+      "match": [],
+      "look": "a gunslinging man-pig, his body stitched together from pig parts",
+      "instead": "the cow is a whole cow, not a stitched animal with a human mind",
+      "why": "one of the game's five heroes, an animal hero in a supernatural Western [read R41]"
+    },
+    {
+      "id": "underworld-36",
+      "name": "West of Dead",
+      "kind": "name",
+      "owner": "a video game (West of Dead)",
+      "match": ["west of dead"],
+      "instead": "",
+      "why": "the game's title [read R44]"
+    },
+    {
+      "id": "underworld-37",
+      "name": "Purgatory, Wyoming, 1888: an afterlife that takes its form from the memories, culture or beliefs of the souls who pass through",
+      "kind": "mechanic",
+      "owner": "a video game (West of Dead)",
+      "match": [],
+      "instead": "a Cow Hell that is the Devil's own works, not a place shaped by its souls' memories",
+      "why": "the game's premise, from its store page [read R44]"
+    },
+    {
+      "id": "underworld-38",
+      "name": "Blood West",
+      "kind": "name",
+      "owner": "a video game (Blood West)",
+      "match": ["blood west"],
+      "instead": "",
+      "why": "the game's title [read R44]"
+    },
+    {
+      "id": "underworld-39",
+      "name": "Evil West, and its Rentier Institute of vampire hunters",
+      "kind": "name",
+      "owner": "a video game (Evil West)",
+      "match": ["evil west", "rentier institute"],
+      "instead": "",
+      "why": "the game's title and its hunters' order [read R47, R44]"
+    },
+    {
+      "id": "underworld-40",
+      "name": "Hunt: Showdown",
+      "kind": "name",
+      "owner": "a video game (Hunt: Showdown 1896)",
+      "match": ["hunt showdown"],
+      "instead": "",
+      "why": "the game's title [read R46, R44]"
+    },
+    {
+      "id": "underworld-41",
+      "name": "Deadlands, and its wargame The Great Rail Wars",
+      "kind": "name",
+      "owner": "a board game (Deadlands)",
+      "match": ["deadlands", "great rail wars"],
+      "instead": "",
+      "why": "the role-playing game's title and its rail wargame [read R48]"
+    },
+    {
+      "id": "underworld-42",
+      "name": "Hucksters cast hexes by drawing poker hands, gambling with a spirit; fear in a place changes the land",
+      "kind": "mechanic",
+      "owner": "a board game (Deadlands)",
+      "match": [],
+      "instead": "no poker hands as the source of power",
+      "why": "Deadlands' card magic and fear levels [read R48]"
+    },
+    {
+      "id": "underworld-43",
+      "name": "the Reckoners, spirits that feed on fear",
+      "kind": "creature",
+      "owner": "a board game (Deadlands)",
+      "match": ["reckoners"],
+      "instead": "",
+      "why": "Deadlands' powers behind its Weird West [read R48]"
+    },
+    {
+      "id": "underworld-44",
+      "name": "Undead Nightmare",
+      "kind": "name",
+      "owner": "a video game (Undead Nightmare)",
+      "match": ["undead nightmare"],
+      "instead": "",
+      "why": "the expansion's title [read R49]"
+    },
+    {
+      "id": "underworld-45",
+      "name": "Roland Deschain, the gunslinger, and the Crimson King",
+      "kind": "character",
+      "owner": "a book (The Dark Tower, Stephen King)",
+      "match": ["roland deschain", "crimson king"],
+      "instead": "",
+      "why": "the series' hero and an enemy [read R50]"
+    },
+    {
+      "id": "underworld-46",
+      "name": "ka-tet, the series' word for Roland's fellowship",
+      "kind": "phrase",
+      "owner": "a book (The Dark Tower, Stephen King)",
+      "match": ["ka-tet"],
+      "instead": "",
+      "why": "the series' word [read R50]"
+    },
+    {
+      "id": "underworld-47",
+      "name": "Ghost Rider",
+      "kind": "name",
+      "owner": "a book (Ghost Rider, Marvel Comics)",
+      "match": ["ghost rider"],
+      "instead": "a rider of the game's own, never with this name",
+      "why": "the comic's title and hero [read R51]"
+    },
+    {
+      "id": "underworld-48",
+      "name": "a rider whose head is a flaming skull, on a vehicle wreathed in hellfire, after selling his soul",
+      "kind": "look",
+      "owner": "a book (Ghost Rider, Marvel Comics)",
+      "match": [],
+      "look": "a flaming skull for a head, a spiked leather jacket and chains, a motorcycle of hellfire",
+      "instead": "the Devil riding beside the train as the game draws him, with no flaming skull",
+      "why": "the character's look [read R51]"
+    },
+    {
+      "id": "underworld-49",
+      "name": "Johnny Blaze, the Spirit of Vengeance",
+      "kind": "character",
+      "owner": "a book (Ghost Rider, Marvel Comics)",
+      "match": ["johnny blaze", "spirit of vengeance"],
+      "instead": "",
+      "why": "the comic's rider and his title [read R51]"
+    },
+    {
+      "id": "underworld-50",
+      "name": "the Phantom Rider, the Western character first called Ghost Rider",
+      "kind": "character",
+      "owner": "a book (Ghost Rider, Marvel Comics)",
+      "match": ["phantom rider"],
+      "instead": "",
+      "why": "Marvel's renamed Western rider [read R51]"
+    },
+    {
+      "id": "underworld-51",
+      "name": "Ghost Riders in the Sky",
+      "kind": "name",
+      "owner": "a song (Ghost Riders in the Sky, Stan Jones)",
+      "match": ["ghost riders in the sky", "riders in the sky"],
+      "instead": "the Wild Hunt is public domain; this song's title is not",
+      "why": "the song's title, also recorded as Riders in the Sky [read R52]"
+    },
+    {
+      "id": "underworld-52",
+      "name": "the Devil's herd: red-eyed, steel-hooved cattle chased across the sky forever by damned cowboys",
+      "kind": "look",
+      "owner": "a song (Ghost Riders in the Sky, Stan Jones)",
+      "match": ["devil's herd", "steel-hooved"],
+      "look": "a stampede of red-eyed cattle across a night sky, ghost cowboys riding after them",
+      "instead": "Cow Hell's cattle on the ground and on the train; no sky stampede chased by ghost cowboys",
+      "why": "the song's image, the one modern work with cattle in a Western Hell [read R52]"
+    },
+    {
+      "id": "underworld-53",
+      "name": "The Devil Went Down to Georgia",
+      "kind": "name",
+      "owner": "a song (The Devil Went Down to Georgia, Charlie Daniels Band)",
+      "match": ["devil went down to georgia"],
+      "instead": "",
+      "why": "the song's title [read R54]"
+    },
+    {
+      "id": "underworld-54",
+      "name": "A fiddle contest with the Devil: a golden fiddle against a boy's soul",
+      "kind": "mechanic",
+      "owner": "a song (The Devil Went Down to Georgia, Charlie Daniels Band)",
+      "match": [],
+      "instead": "a contest with the Devil that is the game's own, not a fiddle duel for a golden fiddle",
+      "why": "the song's story [read R54]"
+    },
+    {
+      "id": "underworld-55",
+      "name": "Robert Johnson, the bluesman of the crossroads legend",
+      "kind": "person",
+      "owner": "a person (Robert Johnson)",
+      "match": ["robert johnson"],
+      "instead": "the crossroads bargain as a folk motif, with an invented figure; first told of Tommy Johnson",
+      "why": "a real person; the legend says he sold his soul at a crossroads [read R56]"
+    },
+    {
+      "id": "underworld-56",
+      "name": "The Devil and Daniel Webster, with its farmer Jabez Stone",
+      "kind": "name",
+      "owner": "a book (The Devil and Daniel Webster, Stephen Vincent Benét)",
+      "match": ["devil and daniel webster", "jabez stone"],
+      "instead": "the nickname Old Scratch is older than the story",
+      "why": "the story's title and its farmer [read R64, R65]"
+    },
+    {
+      "id": "underworld-57",
+      "name": "Sixteen Tons",
+      "kind": "name",
+      "owner": "a song (Sixteen Tons, Merle Travis)",
+      "match": ["sixteen tons"],
+      "instead": "",
+      "why": "the song's title [read R66]"
+    },
+    {
+      "id": "underworld-58",
+      "name": "I owe my soul to the company store",
+      "kind": "phrase",
+      "owner": "a song (Sixteen Tons, Merle Travis)",
+      "match": ["owe my soul to the company store"],
+      "instead": "debt to the company as an idea, in the game's own words",
+      "why": "the song's line about scrip and debt bondage [read R66]"
+    },
+    {
+      "id": "underworld-59",
+      "name": "Highway to Hell",
+      "kind": "name",
+      "owner": "a song (Highway to Hell, AC/DC)",
+      "match": ["highway to hell"],
+      "instead": "a pun of the game's own",
+      "why": "the song's and album's title [read R67]"
+    },
+    {
+      "id": "underworld-60",
+      "name": "Bat Out of Hell",
+      "kind": "name",
+      "owner": "a song (Bat Out of Hell, Meat Loaf)",
+      "match": ["bat out of hell"],
+      "instead": "the idiom may appear in talk; never as a title or a card's name",
+      "why": "the album's and song's title [read R68]"
+    },
+    {
+      "id": "underworld-61",
+      "name": "Hell's Kitchen",
+      "kind": "name",
+      "owner": "a television series (Hell's Kitchen)",
+      "match": ["hell's kitchen"],
+      "instead": "a kitchen or dining-car pun of the game's own",
+      "why": "the cooking show's title [read R69]"
+    },
+    {
+      "id": "underworld-62",
+      "name": "Gordon Ramsay, the host of Hell's Kitchen",
+      "kind": "person",
+      "owner": "a person (Gordon Ramsay)",
+      "match": ["gordon ramsay"],
+      "instead": "no shouting chef standing in for him",
+      "why": "a real person who hosts the show [read R69]"
+    },
+    {
+      "id": "underworld-63",
+      "name": "the Hells Angels, and the 1930 film Hell's Angels",
+      "kind": "name",
+      "owner": "an organisation (Hells Angels Motorcycle Club)",
+      "match": ["hells angels", "hell's angels"],
+      "instead": "riders or demons named in the game's own words",
+      "why": "an outlaw motorcycle club incorporated under that name; a 1930 film holds the title too [read R70, R71]"
+    },
+    {
+      "id": "underworld-64",
+      "name": "Hellboy",
+      "kind": "name",
+      "owner": "a book (Hellboy, Mike Mignola)",
+      "match": ["hellboy"],
+      "instead": "",
+      "why": "the comic's hero and title [read R72]"
+    },
+    {
+      "id": "underworld-65",
+      "name": "the Red Guy, Cow and Chicken's Devil, who poses as various characters to scam them",
+      "kind": "character",
+      "owner": "a television series (Cow and Chicken)",
+      "match": ["the red guy"],
+      "instead": "the game's own Devil, not a red trickster in disguises",
+      "why": "a cow cartoon's Devil [read R74]"
+    }
+  ]
+}
