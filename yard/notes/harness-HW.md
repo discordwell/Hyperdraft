@@ -3,7 +3,7 @@
 You want to one-shot these games and you do not playtest for defects. Against the eight gaps, the harness now:
 1. Reads the money a count pays, and plays a card after the cards it needs, as a person would. A stage whose only
    failing band waits on the harness waits, says what for, and goes on by itself when the fix lands, spending no
-   round. Your third game can go on: its count faults left are its own, and its readings held back will now count.
+   round. Your third game can go on: its count faults left are its own, and its held-back readings should now count.
 2. Shows how far every long measure has got. A part far behind the rest is named stuck with the command that replays
    it, and past a harder line the measure stops with that as its fault; long gate measures run in the background.
 3. Ends every story, style, mechanic and pool stage by its referee's lists: its own faults fixed in the same round and
@@ -14,7 +14,7 @@ You want to one-shot these games and you do not playtest for defects. Against th
 7. Gives every game one reference script and one name search, and finds a web address in any research file.
 8. Answers 90 of the 180 open asks to it; 9 are set aside; 81 wait.
 
-The check fixed five faults, among them a referee's note that could be lost and an honest slow part that could be cut.
+The check fixed six faults, among them a referee's note that could be lost and an honest slow part that could be cut.
 Still not done: the measuring player now and then ends a turn with nothing played; a short measure or the simulator's
 own tools can still hang without being named; the text game shows no intro.
 
@@ -35,7 +35,7 @@ B's and C's on `yard-hw-b` and `yard-hw-c` (`yard/notes/harness-HW-b.md`, `harne
 | 1 | Counts: core `CountMove` `pays` and `charges`; the reading's plain player plays a count's makers before its reader (sim `makers-first.ts`); share probes a card again with the count's reader in hand | B `e33ac7886`, `83af9ea86` |
 | 1 | The search keeps one line of each outcome (`T2Params.distinct`), and the measuring player sets it | B `27452b443`; check `43adf076a` |
 | 1 | A band whose every item waits on asks to the harness holds the stage (ASKS_HOLD), says which asks, and is read again when they close; `--regate` gives a band round back | A `76dedcd2b`, `7e8599370` |
-| 2 | Every discover tool and `sim:cause` writes a progress file; stuck past Q3 + 3 IQR (at least 3 Q3), stopped past Q3 + 10 IQR (at least 20 Q3 and 3 times the slowest finished), exit 3 with a replay; `pnpm discover:chunks status|missing|one` | B `45f16ebf9`, `dd9b862a8`; check `248775a21` |
+| 2 | Every discover tool and `sim:cause` writes a progress file; stuck past Q3 + 3 IQR (at least 3 Q3), stopped past Q3 + 10 IQR (at least 20 Q3 and 3 times the slowest finished), exit 3 with a replay; `pnpm discover:chunks status|missing|one` | B `45f16ebf9`, `dd9b862a8`; check `248775a21`, `ba897fc6d` (out of the run's record) |
 | 2 | The runner reads them: STATUS.md "Measures running", `yard status`, `yard wait`; a gate's long measures run as a job in the lane (MEASURES_HOLD); a stopped measure halts the run (STUCK_HOLD) | A `da7b6019b`, `7e8599370` |
 | 3 | A referee's finding is `{ what, worst, of: gate, tuning or owner, stage? }`; several.js gains Fix and Confirm; tuning carried as a late note at its stage; owner readings on the stop page; drops journaled and asked | A `734c5ce8f`, `5aa7ac133`; check `9fb7f0416` |
 | 4 | The contract probe fells a room through `defeatEnemies` where foes stay at 0; the held-falls plant reads the held count; a hold-then-let walk | B `d960ef558`, `b153cd391` |

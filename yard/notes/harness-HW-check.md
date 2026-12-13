@@ -57,6 +57,10 @@ Each with its test, red before and green after (red read by putting the merged f
    Test: `harness/test/lanes-run/foreign-test.test.ts`.
 5. **The reading at a run's tier was made by nothing** (`101f1c162`; asks T3-routes-tier, A3-scaler-as-run-plays).
    Above, under B's lines.
+6. **A measure's progress file and its kept replay jobs would go into the public repository** (`ba897fc6d`; found
+   reading item 4's files). A gate measure writes beside its result in `runs/<game>/lab/`, and the run's record is
+   `git add -A` on the run folder, which ignored only the fight caches: a stopped measure's kept job names the game
+   module by this machine's absolute path. Both are ignored now. Test: `harness/test/strength-run.test.ts`.
 
 ## The eleven items
 
@@ -161,7 +165,7 @@ An answer whose fault is still there is not answered: T5-end-turn-full-hand (see
 LN304, LN305, LN308, LN309, LN311, LN312; delve LN306; only-skating LN317, LN319), the same class as HW-intake's 17,
 bound here by A's rule (`intake/rules.ts readersOf`, the generator A used). Each command is in the unit's report; all
 124 commands ran twice on copies of the four run folders and the ledger: 0 failures, the second run changes nothing,
-the ledger check ok (pending on the harness 62 to 42).
+the ledger check ok (rows pending on the harness 72 to 46 at the final head).
 **Set aside, 9**: the third game's seven old-mechanic rows (LN152, LN153, LN170, LN171, LN173, LN176, LN179), delve's
 LN240 (its own content) and last-train's T1-rendered-route (the owner's). T4-probe-held, set aside in HV, is answered.
 **Not answered, 81** of 180 open: delve 30, beast 15, last-train 19, only-skating 17 (listed in the unit's report), of
@@ -218,3 +222,5 @@ Filled in below once they end.
 5. **T1-questions-answered's T3 half**, the run policy's worth of a fight's carry, the no-cruise band, the advisory
    censuses, and the rest of the 81 asks not answered.
 6. **A recorded run of another build** played on its own build (HV-NH5), and no check yet emits `verdict.harness-unread`.
+7. Before this unit, one line: a stage job's plan (`results/<s>/r<n>/p<k>.job.json`) is tracked with this machine's
+   absolute paths (A's report).

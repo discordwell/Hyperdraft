@@ -62,3 +62,16 @@ Scratch: `yard-hw-scratch/a/check/`.
   measuring player, 40 runs (theory 1 to 2%): 7 of 635 turns beaten, 1.1%, line 2%: trusted, so the three bands read.
   Wrong in one: seed 1000115 fight 6 turn 1 still ends the turn with nothing played where the wider plays four cards
   (+981 HP): T5-end-turn-full-hand's fault is there, once.
+- 13:45 `pnpm game --game four-dollars --workers 2` at `62829c17b` (the trunk merged): 37 of 38 steps, only the fast
+  tests' two live-game pins red (both pass with the session's edit, on a scratch copy); art check green after the
+  restamps. Shell 391, client template 17, harness 591, briefs 95, intake 141, story 53, screen 264, research Python
+  tests OK, stage 81 (217 s), at `101f1c162`.
+- 13:50 Defect: bold.routes read routes-tier.json where it stood and nothing made it; A3's and A6's briefs now name
+  the command (`101f1c162`, routes-tier.test.ts, red before).
+- 13:55 The session's 124 commands (26 binds, 90 asks, 8 notes) ran twice on fresh copies of the four run folders and
+  the ledger at this head: 0 failures, the second run changes nothing, the ledger ok, pending on the harness 62 to 42.
+  Nine of the binds are rows intake filed since the plan (LN304 to LN312, LN306, LN317, LN319), bound with A's rule.
+- 14:05 Lanes against this head: beast's T5 lane conflicts in soft-lock.ts (HW's); delve's A3 lane in six client files,
+  the same against the trunk alone (not HW's); every other lane clean.
+- 14:15 Defect: a lab measure's progress file and kept replay jobs (the game module by this machine's absolute path)
+  were not ignored, and the run's record is `git add -A` on the folder. Ignored now (`ba897fc6d`, red before).
