@@ -71,16 +71,16 @@ def test_combat_reads_the_one_detection_table():
     assert depths_combat.DETECTION_DIFFICULTY is depths.DETECTION_DIFFICULTY
 
 
-@pytest.mark.parametrize("band", list(DepthBand), ids=lambda b: b.name)
-def test_detection_price_is_the_same_in_the_engine_and_in_combat(band):
+def test_detection_costs_one_two_two_three_four_in_the_engine_and_in_combat():
     game, _, enemy = _two_seat_game()
-    vessel = _put(game, enemy, "Coastal Raider", ZoneType.BATTLEFIELD, band)
+    engine, combat = {}, {}
+    for band in DepthBand:
+        vessel = _put(game, enemy, "Coastal Raider", ZoneType.BATTLEFIELD, band)  # no Silent Running
+        engine[band.name] = depths.detection_cost(band)
+        combat[band.name] = depths_combat.detection_cost(vessel, game.state)
 
-    assert depths.detection_cost(band) == depths_combat.detection_cost(vessel, game.state)
-
-
-def test_detection_costs_one_two_two_three_four_from_surface_to_crush():
-    assert [depths.detection_cost(band) for band in DepthBand] == [1, 2, 2, 3, 4]
+    assert engine == combat
+    assert list(engine.values()) == [1, 2, 2, 3, 4]
 
 
 def test_silent_running_costs_one_more_to_detect():
