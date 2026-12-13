@@ -1,21 +1,18 @@
 """
 Server-side Depths: Submarine Fleet mode adapter.
 
-Encapsulates the Depths game loop, human-action handling, and action dispatch
-for the 5-phase Depths engine (DIVE → MANEUVER → ENGAGEMENT → REGROUP → SURFACE).
-
-Mirrors finance.py structure exactly.
+Setup, the request-to-action mapping and the client fields for the 5-phase
+Depths engine (DIVE → MANEUVER → ENGAGEMENT → REGROUP → SURFACE). The game
+loop and the human prompt are the base adapter's.
 """
 
 from __future__ import annotations
 
-import asyncio
-import time
 from typing import TYPE_CHECKING, Any, Optional
 
 from src.server.models import GameLogEntry
 
-from .base import ModeAdapter
+from .base import ModeAdapter, log_entry
 
 if TYPE_CHECKING:
     from src.server.session import GameSession
@@ -24,6 +21,11 @@ if TYPE_CHECKING:
 
 class DepthsModeAdapter(ModeAdapter):
     """Depths: Submarine Fleet server adapter."""
+
+    action_prefix = "DEPTHS"
+    timeout_action = "DEPTHS_END_TURN"
+    # A defence answer waits through the rest of the bot's turn.
+    end_turn_actions = frozenset({"DEPTHS_END_TURN", "DEPTHS_DETECT", "DEPTHS_DECLARE_INTERCEPTORS"})
 
     async def setup_game(self, session: "GameSession") -> None:
         from src.ai.depths_adapter import DepthsAIAdapter
@@ -63,78 +65,6 @@ class DepthsModeAdapter(ModeAdapter):
             tm.human_action_handler = (
                 lambda pid, gs: self.get_human_action(session, pid, gs)
             )
-
-    async def run_game_loop(self, session: "GameSession") -> None:
-        tm = session.game.turn_manager
-        while not session.is_finished:
-            await tm.run_turn()
-
-            # Per-turn replay frame: Depths bypasses the MTG priority
-            # pipeline — see pkm.py for the longer rationale.
-            if session.record_actions_for_replay:
-                active = session.game.get_active_player()
-                turn_number = getattr(tm, "turn_number", 0)
-                session._record_frame(action={
-                    "kind": "turn_complete",
-                    "player_id": active,
-                    "player_name": session.player_names.get(active, active or ""),
-                    "action_type": "DEPTHS_TURN_COMPLETE",
-                    "turn": turn_number,
-                })
-
-            if session.game.is_game_over():
-                session.is_finished = True
-                session.winner_id = session.game.get_winner()
-                # Release a handle_action still waiting for the human's next
-                # prompt, which will not come.
-                if session._action_processed_event:
-                    session._action_processed_event.set()
-                    session._action_processed_event = None
-                if session.on_state_change:
-                    for pid in session.player_ids:
-                        state = session.get_client_state(pid)
-                        await session.on_state_change(pid, state.model_dump())
-                break
-
-            if session.on_state_change:
-                for pid in session.player_ids:
-                    state = session.get_client_state(pid)
-                    await session.on_state_change(pid, state.model_dump())
-
-    async def get_human_action(
-        self, session: "GameSession", player_id: str, game_state: Any
-    ) -> dict:
-        """Block until the client submits a Depths action for a main phase.
-
-        Releases the previous ``handle_action``, which waits for this next
-        prompt. A seat that sends nothing for 300 s ends its turn.
-        """
-        if session._action_processed_event:
-            session._action_processed_event.set()
-            session._action_processed_event = None
-
-        loop = asyncio.get_event_loop()
-        session._pending_action_future = loop.create_future()
-        session._pending_player_id = player_id
-        session._action_processed_event = asyncio.Event()
-
-        if session.on_state_change:
-            for pid in session.player_ids:
-                state = session.get_client_state(pid)
-                await session.on_state_change(pid, state.model_dump())
-
-        try:
-            action = await asyncio.wait_for(session._pending_action_future, timeout=300.0)
-            session._depths_consecutive_timeouts = 0
-            return action
-        except asyncio.TimeoutError:
-            # Dead-LLM short-circuit — see pkm.py.
-            session._depths_consecutive_timeouts = (
-                getattr(session, "_depths_consecutive_timeouts", 0) + 1
-            )
-            if session._depths_consecutive_timeouts >= 3:
-                session.is_finished = True
-            return {"action_type": "DEPTHS_END_TURN"}
 
     async def handle_action(
         self,
@@ -205,9 +135,10 @@ class DepthsModeAdapter(ModeAdapter):
                 "attackers": attackers,
             }
         elif atype == "DEPTHS_DETECT":
-            # detect_targets comes from the hook as a flat list in attackers field
-            detect_targets = []
-            if request.attackers:
+            # The board sends ``detect_targets``; the Ultra prompt sends
+            # ``attackers: [{attacker_id}]``; ``targets`` rows also work.
+            detect_targets = list(request.detect_targets or [])
+            if not detect_targets and request.attackers:
                 detect_targets = [a.get("attacker_id") for a in request.attackers if a.get("attacker_id")]
             if not detect_targets and request.targets:
                 detect_targets = [row[0] for row in request.targets if row]
@@ -216,7 +147,9 @@ class DepthsModeAdapter(ModeAdapter):
                 "detect_targets": detect_targets,
             }
         elif atype == "DEPTHS_DECLARE_INTERCEPTORS":
-            interceptors = list(request.attackers or [])
+            # The board sends ``interceptors``; the Ultra prompt sends the
+            # pairs in ``attackers``.
+            interceptors = list(request.interceptors or request.attackers or [])
             action_dict = {
                 "action_type": "DEPTHS_DECLARE_INTERCEPTORS",
                 "interceptors": interceptors,
@@ -226,49 +159,16 @@ class DepthsModeAdapter(ModeAdapter):
         else:
             return False, f"Unknown Depths action: {atype}"
 
-        if (
-            session._pending_action_future
-            and not session._pending_action_future.done()
-            and session._pending_player_id == request.player_id
-        ):
-            tm = session.game.turn_manager
-            turn = tm.turn_number
-            pending_future = session._pending_action_future
-            processed_event = session._action_processed_event
+        return await self.submit_human_action(
+            session, request, action_dict, log=[self._log_line(session, request)]
+        )
 
-            # The turn manager stores the engine's answer before its next
-            # prompt (or game over) releases ``processed_event``.
-            tm.human_action_result = None
-            pending_future.set_result(action_dict)
-            session._record_frame(action=request.model_dump())
-
-            timeout = 30.0 if atype == "DEPTHS_END_TURN" else 5.0
-            if processed_event:
-                try:
-                    await asyncio.wait_for(processed_event.wait(), timeout=timeout)
-                except asyncio.TimeoutError:
-                    pass
-
-            if session._pending_action_future is pending_future:
-                session._pending_action_future = None
-                session._pending_player_id = None
-            if session._action_processed_event is processed_event:
-                session._action_processed_event = None
-
-            await asyncio.sleep(0.05)
-            ok, message = tm.human_action_result or (False, "The game did not take the move")
-            if ok:
-                self._add_log(session, request, turn)
-            return ok, message
-
-        return False, "No pending action expected"
-
-    def _add_log(
+    def _log_line(
         self,
         session: "GameSession",
         request: "PlayerActionRequest",
-        turn: int,
-    ) -> None:
+    ) -> GameLogEntry:
+        """The move's log line, written only if the engine takes the move."""
         player_name = session.player_names.get(request.player_id, "Player")
         atype = request.action_type
         if atype == "DEPTHS_DEPLOY_VESSEL":
@@ -294,13 +194,7 @@ class DepthsModeAdapter(ModeAdapter):
             text = f"{player_name} ended the turn."
         else:
             text = f"{player_name} acted."
-        session._game_log.append(GameLogEntry(
-            turn=turn,
-            text=text,
-            event_type=atype.lower(),
-            player=request.player_id,
-            timestamp=time.time(),
-        ))
+        return log_entry(session, text, atype.lower(), request.player_id)
 
     def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
         """The turn phase and the combat context."""
