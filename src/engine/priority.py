@@ -4668,7 +4668,7 @@ class PrioritySystem:
 
     async def _check_state_based_actions(self) -> None:
         """Check and process state-based actions."""
-        from .queries import get_toughness, is_creature
+        from .queries import get_toughness, has_ability, is_creature
 
         # Loop until no more SBAs (with safety cap to prevent infinite loops).
         # 500 is generous: even a chained-deaths board state shouldn't need
@@ -4718,8 +4718,9 @@ class PrioritySystem:
                         found_sba = True
                         continue
 
-                    # Lethal damage
-                    if obj.state.damage >= toughness:
+                    # Lethal damage destroys it, unless it is indestructible
+                    # (CR 702.12b); zero toughness above is not destruction.
+                    if obj.state.damage >= toughness and not has_ability(obj, 'indestructible', self.state):
                         event = Event(
                             type=EventType.OBJECT_DESTROYED,
                             payload={'object_id': obj_id, 'reason': 'lethal_damage'},

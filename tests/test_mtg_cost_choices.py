@@ -340,3 +340,48 @@ async def test_ral_is_offered_its_registered_loyalty_abilities_only():
     await game.priority_system.run_priority_loop()
     assert asked[1] == (False, "Ral, Crackling Wit's ability can't be activated now")
     assert ral.state.counters["loyalty"] == 6
+
+
+# ---------------------------------------------------------------------------
+# Indestructible
+# ---------------------------------------------------------------------------
+
+
+async def _deal(game, source, target, amount):
+    from src.engine.types import Event, EventType
+
+    game.emit(Event(type=EventType.DAMAGE, payload={"target": target.id, "amount": amount, "source": source.id},
+                    source=source.id, controller=source.controller))
+    await game.priority_system._check_state_based_actions()
+
+
+async def test_an_indestructible_2_2_dealt_2_damage_stays():
+    game, a, b = _game()
+    shield = _creature(game, a.id, "Shielded", 2, 2, "indestructible")
+    shooter = _creature(game, b.id, "Shooter", 2, 2)
+    await _deal(game, shooter, shield, 2)
+    assert shield.zone == ZoneType.BATTLEFIELD
+
+
+async def test_an_indestructible_2_2_dealt_1_by_deathtouch_stays():
+    game, a, b = _game()
+    shield = _creature(game, a.id, "Shielded", 2, 2, "indestructible")
+    stinger = _creature(game, b.id, "Stinger", 1, 1, "deathtouch")
+    await _deal(game, stinger, shield, 1)
+    assert shield.zone == ZoneType.BATTLEFIELD
+
+
+async def test_an_indestructible_2_2_given_minus_2_minus_2_dies():
+    game, a, b = _game()
+    shield = _creature(game, a.id, "Shielded", 2, 2, "indestructible")
+    shield.state.counters["-1/-1"] = 2
+    await game.priority_system._check_state_based_actions()
+    assert shield.zone == ZoneType.GRAVEYARD
+
+
+async def test_a_2_2_without_indestructible_dealt_2_damage_dies():
+    game, a, b = _game()
+    bear = _creature(game, a.id, "Bear", 2, 2)
+    shooter = _creature(game, b.id, "Shooter", 2, 2)
+    await _deal(game, shooter, bear, 2)
+    assert bear.zone == ZoneType.GRAVEYARD
