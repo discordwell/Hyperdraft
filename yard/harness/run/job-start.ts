@@ -161,3 +161,21 @@ export function logTail(file: string, n: number): readonly string[] {
     closeSync(fd);
   }
 }
+
+// ---- a gate's measures (harness unit HW, gap 2) -------------------------------------------------------------------
+
+/**
+ * Where a stage's gate's measures job for a round keeps its plan, spec, log, result and chunks (harness/jobs/gate.ts):
+ * the run folder's `jobs/`, which git ignores, since each names this machine's folders.
+ */
+export const gateJobFolder = (dir: string, id: StageId, round: number): string => join(dir, "jobs", id, `r${round}`, "gate");
+export const gateJobPlanFile = (dir: string, id: StageId, round: number): string => join(gateJobFolder(dir, id, round), "plan.json");
+
+/** Each stage held at its gate for its measures, whose job has a started plan. */
+export function gateJobs(dir: string, stages: Readonly<Record<string, { readonly status: string; readonly round: number; readonly hold: string | null }>>, hold: string): readonly LaunchedJob[] {
+  return Object.entries(stages).flatMap(([stage, st]) => {
+    if (st.status !== "gating" || st.hold !== hold) return [];
+    const plan = readJobPlan(gateJobPlanFile(dir, stage, st.round));
+    return plan === null || plan.pid === undefined ? [] : [{ stage, round: st.round, part: -1, plan: { ...plan, pid: plan.pid } }];
+  });
+}

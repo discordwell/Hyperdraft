@@ -1315,3 +1315,172 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: The trunk's reference player now plays a boss's fight by a search over the next four turns (the sim's expert, --boss-c3 4,6,4, c69ec3dc5), so every lab measure of this game read before 2026-12-13 was read on a weaker player at the bosses and is read again on this one before a number moves. This adds to the round's work; every other finding of the round is still the round's.
 - placed: A3
+
+## LN294
+
+- at: 2026-12-13T16:09:00.587Z
+- by: owner
+- rule: The run's money is on screen at every point of a run.
+- quote: I can't see my money anywhere so I have no idea how much money I have at any point in time, given that money is fairly important.
+- mark: complaint, kept
+- placed: T7
+
+## LN299
+
+- at: 2026-12-13T16:09:00.587Z
+- by: maintainer
+- rule: Fix the instance the owner named: block world as played on 2026-12-13, the build pinned at 82c364ec4 with Codex's changes: no page showed gold (from LN294).
+- placed: T7
+
+## LN295
+
+- at: 2026-12-13T16:09:00.587Z
+- by: owner
+- rule: Temper, as the three-act game has it, is overpowered, and more so than in the slice he first complained of.
+- quote: The temper becomes incredibly OP. I think I complained about the power of temper but in the new retuned version it becomes even more overpowered.
+- mark: verdict, kept
+- placed: A3
+
+## LN296
+
+- at: 2026-12-13T16:09:00.587Z
+- by: owner
+- rule: No pick turns the rest of a run into a cruise: a route that is hard for its first fights still asks something of the player in every fight after it comes online.
+- quote: Basically as soon as you can start getting upgrades, the first couple of fights are hard if you pick Temper and then it's just cruising.
+- mark: complaint, kept
+- placed: T5
+
+## LN300
+
+- at: 2026-12-13T16:09:00.587Z
+- by: maintainer
+- rule: Fix the instance the owner named: block world's Temper route once the forge's upgrades start (from LN296).
+- placed: T5
+
+## LN297
+
+- at: 2026-12-13T16:09:00.587Z
+- by: owner
+- rule: A scaler does not pay for what a deck starts with or would take anyway, such as the starter's attacks and their upgrades: what it counts is something the deck must go out of its way to have.
+- quote: Like, having something that rewards you so much for picking all of the offensive items that you're going to have anyways, that you basically start with: all the picks and chisels and mattocks. Picking more of those is just very, very, very strong.
+- mark: complaint, kept
+- placed: T3
+
+## LN301
+
+- at: 2026-12-13T16:09:00.587Z
+- by: maintainer
+- rule: Fix the instance the owner named: Temper counts worked edges: the starter's Picks, Chisel and Mattock once forged, and every edge taken after (from LN297).
+- placed: T3
+
+## LN298
+
+- at: 2026-12-13T16:09:00.587Z
+- by: owner
+- rule: Set a Prop is close to required to win, which he reads as a fault of how the deck scales against the course's width and not of the card.
+- quote: Set a prop becomes almost necessary if you want to have a chance at winning. But that's more about deck scaling. I don't feel like the card itself is broken in the same way.
+- mark: verdict, kept
+- placed: A3
+
+## LN302
+
+- at: 2026-12-13T16:09:16.398Z
+- by: maintainer
+- rule: Rows LN295 to LN297 are this round's first work on a card: Temper gives 2 times rise(k) tiers for k worked edges with no top (2, 6, 12, 20, 30), and a worked edge is any edge forged above the starter's tier, so the starter's own three Picks, Chisel and Mattock feed it as soon as the forge raises them and every edge taken after feeds it more, which is why the run is hard until the first raises and a cruise after; the lab reads Temper as dead (routes.md: 0.84 alone and 0.84 with partners, no hand starts it) because its fights hold no forged edge, and T5 closed the fork temper-step with the smith's route winning 97.5% of Hard runs, so first build a measure that plays Temper as a run plays it (a deck forged as the measuring player forges by each act's boss), write the theory of the cause, and test mends by forks before any number moves: what it counts is something a deck must go out of its way to have (not the starter's edges, not every raise), or it keeps a place and pays for holding it, with the test player's Hard win rate on the Temper route read against the other two first choices. This adds to the round's work; every other finding of the round is still the round's.
+- placed: A3
+
+## LN303
+
+- at: 2026-12-13T16:09:16.723Z
+- by: maintainer
+- rule: Row LN298: before Set a Prop is touched, measure why it is close to required, with the theory written first that a deck's cards and their widths outgrow the course's blocks by Act 2 so a Work lays a falling share of the hand: the share of a hand a Work lays by act with and without a Set a Prop in the deck, and the Hard win rate of runs that never take one, and mend the scaling (the course's own growth across a run, or what widths cost) and not the card. This adds to the round's work; every other finding of the round is still the round's.
+- placed: A3
+
+## LN306
+
+- at: 2026-12-13T16:21:14.279Z
+- by: owner
+- rule: Block world as Codex changed it and block world as the harness built it are joined into one game that keeps the better of each and plays whole.
+- quote: Yeah you should combo the Blockworld Codex's stuff. You should combine that work with your work. Take the best of both and make sure that it all plays together nicely.
+- mark: instruction, kept
+- placed: A3
+
+## LN332
+
+- at: 2026-12-13T20:06:15.642Z
+- by: owner
+- rule: A run does not show the player the same cards again and again: a game's pool is wide enough for the number of cards a run offers.
+- quote: a weakness of the games that are not her mark is that they simply don't have enough card variety. Therefore we're seeing the same cards throughout the course of a run.
+- mark: complaint, kept
+- placed: T3
+
+## LN336
+
+- at: 2026-12-13T20:06:15.642Z
+- by: maintainer
+- rule: Fix the instance the owner named: Mothlight (from LN332).
+- placed: T3
+
+## LN337
+
+- at: 2026-12-13T20:06:15.642Z
+- by: maintainer
+- rule: Fix the instance the owner named: the Beast (from LN332).
+- placed: T3
+
+## LN338
+
+- at: 2026-12-13T20:06:15.642Z
+- by: maintainer
+- rule: Fix the instance the owner named: block world (from LN332).
+- placed: T3
+
+## LN333
+
+- at: 2026-12-13T20:06:15.642Z
+- by: owner
+- rule: Each game's pool is measured by how many cards of each rarity a run shows and what share of that rarity's pool that is, and the shares are held beside the reference game's.
+- quote: how many of your cards of each type are you likely to see in the course of a given run? How many rares, how many of the rares, how many of the uncommons, and how many of the commons? Compare that proportionately to our games.
+- mark: instruction, kept
+- placed: T5
+
+## LN334
+
+- at: 2026-12-13T20:06:15.642Z
+- by: owner
+- rule: A pool is wide enough when a player cannot count on a given card appearing in a run, and it need be no wider than that.
+- quote: The thing is you don't need a huge amount of variety. You just need enough variety where people feel like, "Okay they can't count on a given card appearing."
+- mark: guideline, loose
+- placed: T3
+
+## LN335
+
+- at: 2026-12-13T20:06:15.642Z
+- by: owner
+- rule: Block world's pool is widened until a player cannot count on a given card appearing in a run.
+- quote: That is very much not true for Mothlight, kind of not true for the Beast, and I do think that one of the worst sufferers is the Minecraft game.
+- mark: complaint, kept
+- placed: A3
+
+## LN339
+
+- at: 2026-12-13T20:06:15.642Z
+- by: maintainer
+- rule: Fix the instance the owner named: block world: 'one of the worst sufferers' (from LN335).
+- placed: A3
+
+## LN340
+
+- at: 2026-12-13T20:13:43.311Z
+- by: owner
+- rule: What holds for a game's cards holds for its relics: a run does not show the same relics again and again, the pool is measured by what a run shows of it beside the reference game, and it is wide enough when a player cannot count on a given relic appearing.
+- quote: Relics too
+- mark: complaint, kept
+- placed: T3
+
+## LN341
+
+- at: 2026-12-13T20:13:43.311Z
+- by: maintainer
+- rule: Fix the instance the owner named: Mothlight: 'Mothlite also has variety issues' (from LN340).
+- placed: T3

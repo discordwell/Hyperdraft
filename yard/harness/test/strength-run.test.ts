@@ -50,5 +50,10 @@ describe("the strength measure in a run", () => {
     expect(ignored("runs/g/lab/census-cache/cache.jsonl")).toBe(true);
     expect(ignored("runs/g/lab/growth-cache/cache.jsonl")).toBe(true);
     for (const f of ["census.json", "census.md", "lift.json", "growth.json", "boss.json"]) expect(ignored(`runs/g/lab/${f}`)).toBe(false);
+    // A measure's progress file and the jobs it keeps for a replay, which name this machine's folders (the HW check,
+    // 2026-12-13: a stopped census left its chunk's job, holding the game module's absolute path, for the record).
+    expect(ignored("runs/g/lab/census.progress.json")).toBe(true);
+    expect(ignored("runs/g/lab/census.progress.json.4242.tmp")).toBe(true);
+    expect(ignored("runs/g/lab/census.chunks/mxm850ud-hedz81.json")).toBe(true);
   });
 });

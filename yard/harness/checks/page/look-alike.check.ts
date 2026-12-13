@@ -58,13 +58,18 @@ export function openingsOf(texts: readonly string[]): readonly string[] {
 /** The words that say what stays or leaves. */
 const FATE = /\b(stays?|stand(s|ing)?|keeps?|leaves?|left|returns?|moves?|beside|exhausts?|exhausted|retains?|removed?|gone|for the fight|discards?|discarded)\b/i;
 
-/** What a card's words say of what stays or leaves, past their opening: each such sentence, numbers as #. */
-export function fateWords(text: string): readonly string[] {
+/**
+ * What a card's words say of what stays or leaves, past their opening: each such sentence, numbers as #. `own` is the
+ * game's own word for a card used up (Words.exhaust: the third game's "Used up", ask beast T4-look-alike-fate), read
+ * beside the chassis's words.
+ */
+export function fateWords(text: string, own?: string): readonly string[] {
   const sentences = text.match(/[^.!?]+[.!?]?/g) ?? [];
+  const mine = own === undefined || own.trim() === "" ? null : new RegExp(`\\b${own.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
   return sentences
     .slice(1)
     .map((x) => x.trim().replace(/\d+/g, "#"))
-    .filter((x) => FATE.test(x))
+    .filter((x) => FATE.test(x) || (mine !== null && mine.test(x)))
     .sort();
 }
 
@@ -81,6 +86,16 @@ function piles(o: Observation): ReadonlyMap<number, string> {
   for (const c of e.discard) at.set(c.uid as unknown as number, "discard");
   for (const c of e.exhausted) at.set(c.uid as unknown as number, standing.has(c.uid as unknown as number) ? "board" : "exhausted");
   return at;
+}
+
+/**
+ * The action that ends the turn as the defining module ends it: the empty payload, or, for a module that names its
+ * payloads (the third game's cage lists "press" alone), the first it lists (ask beast T4-look-alike-fate: 0 of 54 kinds
+ * were read, since no action with an empty payload was ever offered).
+ */
+export function turnEnd<L extends { readonly action: { readonly t: string; readonly payload?: string } }>(legal: readonly L[]): L | undefined {
+  const ends = legal.filter((l) => l.action.t === "endTurn");
+  return ends.find((l) => l.action.payload === "") ?? ends[0];
 }
 
 /** Every card kind's words and fate, read off the engine: a fight whose deck is ten of the kind, its first card played by the chassis's own play, then the turn ended. */
@@ -105,7 +120,9 @@ export async function wordsOf(game: Game): Promise<readonly WordsSeen[]> {
     const play = legalActions(game, s).find((l) => l.action.t === "play" && (l.action.card as unknown as number) === (card.uid as unknown as number));
     const r1 = play === undefined ? null : step(game, s, play.action);
     if (r1 !== null && r1.ok) {
-      const end = legalActions(game, r1.state).find((l) => l.action.t === "endTurn" && l.action.payload === "");
+      // The turn ends as the defining module ends it: a module that names its payloads (the third game's cage lists
+      // "press" alone) has no empty one, and its first listed is the turn ended (ask beast T4-look-alike-fate).
+      const end = turnEnd(legalActions(game, r1.state));
       const r2 = end === undefined ? null : step(game, r1.state, end.action);
       if (r2 !== null && r2.ok) fate = piles(observe(game, r2.state)).get(card.uid as unknown as number) ?? null;
     }
@@ -114,8 +131,8 @@ export async function wordsOf(game: Game): Promise<readonly WordsSeen[]> {
   return out;
 }
 
-/** The pairs of kinds whose words open alike and that differ in what stays or leaves. */
-export function wordsAlike(seen: readonly WordsSeen[]): string[] {
+/** The pairs of kinds whose words open alike and that differ in what stays or leaves; `own`, the game's word for a card used up. */
+export function wordsAlike(seen: readonly WordsSeen[], own?: string): string[] {
   const out: string[] = [];
   const openings = openingsOf(seen.map((s) => s.text));
   for (const [i, a] of seen.entries())
@@ -124,8 +141,8 @@ export function wordsAlike(seen: readonly WordsSeen[]): string[] {
       const opening = openings[i]!;
       if (opening === "" || opening !== openings[j]) continue;
       const fates = a.fate !== null && b.fate !== null && a.fate !== b.fate;
-      const fa = fateWords(a.text).join(" ");
-      const fb = fateWords(b.text).join(" ");
+      const fa = fateWords(a.text, own).join(" ");
+      const fb = fateWords(b.text, own).join(" ");
       if (fates) out.push(`words: ${a.name} and ${b.name} open alike ("${opening}"), and once its turn has ended ${a.name} is at ${a.fate} and ${b.name} at ${b.fate}`);
       else if (fa !== fb) out.push(`words: ${a.name} and ${b.name} open alike ("${opening}"), and only later do their words differ on what stays or leaves (${a.name}: ${fa === "" ? "nothing" : `"${fa}"`}; ${b.name}: ${fb === "" ? "nothing" : `"${fb}"`})`);
     }
@@ -161,7 +178,8 @@ const check: Check = {
   plants: ["page.look-alike-pack"],
   async run(game, ctx): Promise<Verdict> {
     const words = await wordsOf(game);
-    const entries = wordsAlike(words);
+    const { wordsOf: gameWords } = await import("../../../packages/core/src/index.ts");
+    const entries = wordsAlike(words, gameWords(game).exhaust);
     const said = [`${words.length} card kinds read from the engine's words, ${words.filter((w) => w.fate !== null).length} played by the chassis's own play`];
     let examined = words.length;
     const p = await pagesOf(game, ctx);

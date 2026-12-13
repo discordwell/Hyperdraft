@@ -44,7 +44,11 @@ export const BOSS_READING = 2;
 export type SetKind = "raised" | "arrived" | "status" | "card" | "board" | "worn";
 
 /** What a foe turn took from the player, or would have taken bare. */
-export type Took = { readonly health: number; readonly block: number; readonly cards: number };
+/**
+ * What a foe turn took: health, Block the player laid, his cards put out of play, and the run's money (ask only-skating
+ * T1-threat-loot; absent in a reading made before it was read, where it reads as none).
+ */
+export type Took = { readonly health: number; readonly block: number; readonly cards: number; readonly gold?: number };
 
 /**
  * One foe turn, as the player who was there met it (see the header): what it took, what it would have taken had he
@@ -57,7 +61,7 @@ export type BossTurn = { readonly turn: number; readonly took: Took; readonly ba
 /** What a turn was, read in its fight: it threatened, a set-up of it came due, it did nothing, or no foe stood. */
 export type TurnRead = "threat" | "due" | "idle" | "none";
 
-const tookAny = (t: Took | null): boolean => t !== null && (t.health > 0 || t.block > 0 || t.cards > 0);
+const tookAny = (t: Took | null): boolean => t !== null && (t.health > 0 || t.block > 0 || t.cards > 0 || (t.gold ?? 0) > 0);
 
 /** Whether a foe turn threatened: it took something from the player, or would have taken it had he answered nothing. */
 export const threatened = (t: BossTurn): boolean => tookAny(t.took) || tookAny(t.bare);
@@ -101,7 +105,7 @@ function standingOf(game: Game, state: GameState): boolean {
   return (obs.screen as unknown as { readonly enemies: readonly { readonly hp: number }[] }).enemies.some((e) => e.hp > 0);
 }
 
-const tookOf = (t: FoeTurn, bled = 0): Took => ({ health: t.hpLost + bled, block: t.blocked, cards: t.lost });
+const tookOf = (t: FoeTurn, bled = 0): Took => ({ health: t.hpLost + bled, block: t.blocked, cards: t.lost, gold: t.gold });
 
 function setOf(t: FoeTurn): SetKind[] {
   const out: SetKind[] = [];
@@ -134,7 +138,7 @@ export function bareTurn(game: Game, state: GameState): Took | null {
   book.onStep(r.state, r.events);
   book.finish(r.state);
   const t = book.done[0]?.foe[0];
-  return t === undefined ? { health: 0, block: 0, cards: 0 } : { health: t.hpLost, block: 0, cards: t.lost };
+  return t === undefined ? { health: 0, block: 0, cards: 0, gold: 0 } : { health: t.hpLost, block: 0, cards: t.lost, gold: t.gold };
 }
 
 /**
@@ -388,7 +392,8 @@ function kindOf(t: BossTurn, read: TurnRead): string {
   if (t.took.health > 0) return "health taken";
   if (t.took.block > 0) return "Block spent";
   if (t.took.cards > 0) return "a card lost";
-  return "answered (bare it took health or a card)";
+  if ((t.took.gold ?? 0) > 0) return "money taken";
+  return "answered (bare it took health, a card or money)";
 }
 
 export function judgeBoss(m: BossMeasured, line: BossLine): readonly BossRead[] {

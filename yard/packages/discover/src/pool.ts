@@ -2,8 +2,15 @@
 // The machine is shared: the default is 4 workers and the tool never starts more than it is given. Each thread holds a
 // slot of the machine's worker lock (packages/lock): threads start as slots are granted, and one ends when another job
 // waits for its share.
+//
+// Given a progress file (sim progress.ts; harness unit HW-b, gap 2), each job is a chunk: the file says how many are
+// done of how many and which run, each started chunk's job is kept beside it so one command plays it alone, and a chunk
+// far past its fellows is named stuck; past the harder bound its thread is ended and its job fails with ChunkStuck, the
+// tool's fault.
 
+import { rmSync } from "node:fs";
 import { Worker } from "node:worker_threads";
+import { ChunkStuck, ProgressFile, chunkNamed, chunksDir, keepChunk } from "@yard/sim";
 import { lease } from "../../lock/src/index.ts";
 import type { Lease } from "../../lock/src/index.ts";
 import type { DiskCache } from "./cache.ts";
@@ -17,11 +24,21 @@ type Reply = { readonly index: number; readonly ok: true; readonly result: unkno
 
 export const DEFAULT_WORKERS = 4;
 
+/** What a pool's progress file is: its path (or null to read it in memory), the tool's name and the game's. */
+export type PoolProgress = { readonly file: string | null; readonly tool: string; readonly game: string };
+
+type Item = { job: Job; resolve: (r: { result: unknown; ms: number }) => void; reject: (e: Error) => void; chunk?: number; file?: string };
+
 export class Pool {
   private readonly threads: Worker[] = [];
   private readonly idle: Worker[] = [];
-  private readonly queue: { job: Job; resolve: (r: { result: unknown; ms: number }) => void; reject: (e: Error) => void }[] = [];
-  private readonly waiting = new Map<Worker, { job: Job; resolve: (r: { result: unknown; ms: number }) => void; reject: (e: Error) => void }>();
+  private readonly queue: Item[] = [];
+  private readonly waiting = new Map<Worker, Item>();
+  /** The progress file, when the tool gives one. */
+  readonly progress: ProgressFile | null;
+  private readonly progressFile: string | null;
+  /** Chunks started, for their keys. */
+  private started = 0;
   /** Thread-seconds spent in jobs, by kind. */
   readonly spent: Record<string, number> = {};
   /** Lab fights played, and lab fights read from the disk cache instead. */
@@ -36,11 +53,17 @@ export class Pool {
   /** Threads told to end that have not yet: each still holds its slot. */
   private ending = 0;
 
-  /** `workers` 0 runs every job on this thread (tests). With a cache, a result already on disk is not played again; `salt` names the game's content. */
-  constructor(workers = DEFAULT_WORKERS, cache: DiskCache | null = null, salt = "") {
+  /**
+   * `workers` 0 runs every job on this thread (tests). With a cache, a result already on disk is not played again; `salt`
+   * names the game's content. With `progress`, the pool writes where it is (sim progress.ts).
+   */
+  constructor(workers = DEFAULT_WORKERS, cache: DiskCache | null = null, salt = "", progress: PoolProgress | null = null) {
     this.workers = workers;
     this.cache = cache;
     this.salt = `${CACHE_VERSION}|${salt}`;
+    this.progressFile = progress?.file ?? null;
+    this.progress = progress === null ? null : new ProgressFile(progress);
+    if (this.progress !== null) this.progress.onStop = (id) => this.stopChunk(id);
     this.slots =
       workers === 0
         ? null
@@ -62,6 +85,7 @@ export class Pool {
       const p = this.waiting.get(w);
       this.waiting.delete(w);
       if (p !== undefined) {
+        this.chunkEnded(p, reply.ok ? reply.ms : null);
         if (reply.ok) {
           this.count(p.job, reply.result, reply.ms);
           p.resolve({ result: reply.result, ms: reply.ms });
@@ -95,7 +119,38 @@ export class Pool {
       const w = this.idle.pop()!;
       const item = this.queue.shift()!;
       this.waiting.set(w, item);
+      this.chunkStarted(item);
       w.postMessage({ index: 0, job: item.job });
+    }
+  }
+
+  /** A chunk starts: its job kept beside the progress file for a replay, and its row in the file. */
+  private chunkStarted(item: Item): void {
+    if (this.progress === null) return;
+    const kept = keepChunk(this.progressFile, { pool: "discover", job: item.job });
+    if (kept.file !== null) item.file = kept.file;
+    item.chunk = this.progress.start({ key: `${item.job.kind} ${this.started++}`, ...chunkNamed(item.job.kind, item.job.input), replay: kept.replay });
+  }
+
+  /** A chunk ends (null: it threw): its row leaves the file and its kept job goes. */
+  private chunkEnded(item: Item, ms: number | null): void {
+    if (this.progress === null || item.chunk === undefined) return;
+    if (ms === null) this.progress.drop(item.chunk);
+    else this.progress.end(item.chunk, ms / 1000);
+    if (item.file !== undefined) rmSync(item.file, { force: true });
+  }
+
+  /** A chunk past the harder bound: its thread is ended and its job fails with the chunk named. */
+  private stopChunk(id: number): void {
+    for (const [w, item] of this.waiting) {
+      if (item.chunk !== id) continue;
+      const seen = this.progress!.read().stopped!;
+      this.waiting.delete(w);
+      this.progress!.drop(id);
+      this.threads.splice(this.threads.indexOf(w), 1);
+      void w.terminate();
+      item.reject(new ChunkStuck(seen));
+      return;
     }
   }
 
@@ -108,9 +163,12 @@ export class Pool {
   private playTimed<K extends JobKind>(kind: K, input: JobMap[K][0]): Promise<{ result: JobMap[K][1]; ms: number }> {
     const job = { kind, input } as Job;
     if (this.workers === 0) {
+      const item: Item = { job, resolve: () => {}, reject: () => {} };
+      this.chunkStarted(item);
       const t0 = performance.now();
       return runJob(job).then((r) => {
         const ms = performance.now() - t0;
+        this.chunkEnded(item, ms);
         this.count(job, r, ms);
         return { result: r as JobMap[K][1], ms };
       });
@@ -138,6 +196,7 @@ export class Pool {
     const missing = which.filter((_, n) => !cache.has(keys[n]!));
     this.cached += which.length - missing.length;
     for (const k of keys) if (cache.has(k)) this.cachedSeconds += cache.costOf(k) / 1000;
+    if (missing.length === 0) this.progress?.fromCache(keys.reduce((n, k) => n + cache.costOf(k), 0) / 1000);
     if (missing.length > 0) {
       const played = await this.playTimed("lab", { ...job, only: missing });
       missing.forEach((idx, n) => cache.put(keyOf(idx), played.result[n], played.ms / missing.length));
@@ -146,12 +205,14 @@ export class Pool {
   }
 
   run<K extends JobKind>(kind: K, input: JobMap[K][0]): Promise<JobMap[K][1]> {
+    this.progress?.plan(1);
     if (this.cache === null) return this.play(kind, input);
     if (kind === "lab") return this.lab(input as LabJob) as Promise<JobMap[K][1]>;
     const cache = this.cache;
     const key = Cache.key([this.salt, kind, input]);
     if (cache.has(key)) {
       this.cachedSeconds += cache.costOf(key) / 1000;
+      this.progress?.fromCache(cache.costOf(key) / 1000);
       return Promise.resolve(cache.get(key) as JobMap[K][1]);
     }
     return this.playTimed(kind, input).then((x) => {
@@ -169,8 +230,29 @@ export class Pool {
     return Promise.all(inputs.map((i) => this.run(kind, i)));
   }
 
-  async close(): Promise<void> {
+  /** Ends every thread and gives the slots back; the progress file ends done, or failed with `error`. */
+  async close(error?: unknown): Promise<void> {
     await Promise.all(this.threads.map((w) => w.terminate()));
     this.slots?.release();
+    this.progress?.close(error);
+    if (this.progressFile !== null && this.progress?.read().state === "done") rmSync(chunksDir(this.progressFile), { recursive: true, force: true });
+  }
+}
+
+/** A tool's exit code when a chunk of its measure was stopped as stuck (`lab.chunk-stuck`). */
+export const STUCK_EXIT = 3;
+
+/**
+ * Awaits a tool's measure. A throw, a stuck chunk's included, closes the pool with it (the progress file ends "stopped"
+ * with the chunk, or "failed" with the message), says it, and ends the tool: STUCK_EXIT for a stuck chunk, 1 otherwise.
+ * A measure never passes or waits silently on a chunk that will not end.
+ */
+export async function measureOn<T>(pool: Pool, work: Promise<T>): Promise<T> {
+  try {
+    return await work;
+  } catch (e) {
+    await pool.close(e);
+    console.error(e instanceof Error ? e.message : String(e));
+    process.exit(e instanceof ChunkStuck ? STUCK_EXIT : 1);
   }
 }

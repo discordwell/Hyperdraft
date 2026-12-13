@@ -1,0 +1,24 @@
+{
+ "out": "art-runs/yard-only-skating/raw/hot-rose/beyond/panel.film_stair.png",
+ "prompt": "The reference images show who is in this picture: the first shows a small teenage girl on a skateboard, the second an armoured giant under a bell-shaped helm. Show those same two designs, with the same shapes, clothes, armour and colours, but rendered in the film finish described below, not in the references' ink line. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nA landing on the great stair of a gothic cathedral city at war, at night, in cold haze and searchlights. At the left a small girl of about fourteen in an oversized hot fluorescent rose parka rolls on a battered skateboard toward screen-right, low and balanced, grinning. At the right, facing her, stand two armoured giants half again her height, all alike: tall narrow plate armour of chipped pale stone-grey enamel shaped like cathedral pillars, slim sloping shoulders, smooth helms shaped like upturned church bells with no faces, no eye slits and no grilles, long plain grey surplices with nothing on them, nothing on their backs, each holding a long hammer whose head is a blue-green verdigris church bell; one has just brought its hammer down on the wet slate. Behind them, far and soft in the haze, spires and bell towers with blue-green verdigris roofs and a few cold pale lemon windows. The girl's rose parka is the only strong warm colour in the frame.\nStyle: one frame from a high-end computer-animated war film, not a drawing: physically real, heavy forms with true mass; chipped enamel, dented and scratched steel, wet stone, dry heavy cloth, grime and grit in the air; a cold, observing camera at a low angle with a long lens and a shallow depth of field; hard white-blue backlight through smoke and haze making shafts of light and a thin bright rim along every figure's back edge, with a soft neutral fill from the front that shows each figure's own colour true; a cool blue-grey grade, the darkest tones a deep slate blue and never pure black; fine film grain. No orange, no gold, no brass, no copper, no rust, no fire and no warm light anywhere: a spark is a tiny point of white. No text, letters, numbers, logos, emblems, badges, eagles, wings or heraldry anywhere, and no skull used as an ornament.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no speech balloons, no captions, no text, no letters, no numbers, no signs with writing, no signature.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-only-skating/raw/hot-rose/char.unbending.idle.png",
+   "sha256": "00e8d86e586e74262cebbdf3c692d3121b9fcd6c588ebd9c53bb5108e414c93f"
+  },
+  {
+   "path": "art-runs/yard-only-skating/raw/hot-rose/sheet.player.png",
+   "sha256": "0328244d82d52e3e307fb3f45de5ac6aeba4146d91b43c7cb895ce93bafe1f07"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "16009327776e2dceab7520a2152ceb76a6057998844cf23d3ce1d91844789add",
+ "generation_id": "42569112-a59a-4c6d-902d-698295a87261",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T09-57-40-01a2701f-c5d7-7340-ba44-f2b5b1ee1247.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a2701f-c5d7-7340-ba44-f2b5b1ee1247/exec-66bebd73-21f6-4f22-afdf-46b10c3a2dd5.png",
+ "wall_seconds": 91.6,
+ "tool_seconds": 69.7
+}

@@ -39,6 +39,7 @@ import { type LedgerRow, parseRows } from "../ledger/schema.ts";
 import { ownerAsks, readAsks } from "../run/asks.ts";
 import { readDecisions, type Decision } from "../run/decisions.ts";
 import { readJournal } from "../run/journal.ts";
+import { ownerReadings } from "../run/referee.ts";
 import { type Grade, type RunConfig, type RunState, type StopNo, firstRuns, gradeOf, readRun, readState } from "../run/state.ts";
 import { advisoryListsOf, readVerdictFiles } from "../run/verdict.ts";
 import type { Limit, Target } from "../targets.ts";
@@ -376,6 +377,12 @@ function questionsOf(dir: string, n: StopNo, since: string, unread: string[], ve
     const res = obj(readJson(join(dir, r["result"]), unread));
     if (Array.isArray(res["questions"])) for (const q of res["questions"]) add(obj(q), `${String(r.stage)} round ${String(r.round)}`);
   }
+  // A referee's readings of owner rows, each taken one way where another was open (harness unit HW, gap 3): asked here
+  // so he can overrule one before it is built, its default the reading as taken. A finding of tuning that no stage could
+  // take is asked here too, so nothing a referee found is lost between the stage and him.
+  const referees = ownerReadings(dir, readJournal(dir), since);
+  for (const r of referees.readings) found.push({ id: "", ask: `The ${r.stage} referee read one of your rows this way: ${r.what} Is that your meaning?`, plain: `${r.what} Is that what you meant?`, default: "as read", why: `${r.stage} round ${r.round}'s referee listed it as a reading for you to overrule.`, from: `${r.stage} round ${r.round}'s referee` });
+  for (const r of referees.dropped) found.push({ id: "", ask: `The ${r.stage} referee found this, and no stage left could take it: ${r.what} Should a stage take it?`, plain: `${r.what.replace(/ \(not carried: [^)]*\)$/, "")} Should it be done?`, default: "no stage takes it", why: `${r.stage} round ${r.round}'s referee found it for a stage that has ended.`, from: `${r.stage} round ${r.round}'s referee` });
   const extra = readJson(join(dir, "stops", `${n}`, "questions.json"), unread);
   if (Array.isArray(extra)) for (const q of extra) add(obj(q), "the session");
   const numbered = found.map((q, i) => ({ ...q, id: `Q${i + 1}` }));

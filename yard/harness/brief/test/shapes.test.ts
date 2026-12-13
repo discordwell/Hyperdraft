@@ -54,7 +54,7 @@ describe("the nine shapes", () => {
   // finding 2, 2026-12-09). A schema that lets a fixer leave them out leaves the item to be read as the lane's own.
   it("require every open item to say what it waits on, `ask` and `band`", () => {
     // `worst` names its top value, a defect that blocks play (harness unit HT, 2026-12-11; run/state.ts BLOCKS_PLAY).
-    expect(commonText()).toMatch(/^const ITEM = \{ what: STR, worst: WORST, ask: STRS, band: STR, of: \{ type: 'string', enum: \['gate', 'tuning'\] \} \}$/m);
+    expect(commonText()).toMatch(/^const ITEM = \{ what: STR, worst: WORST, ask: STRS, band: STR, of: \{ type: 'string', enum: \['gate', 'tuning', 'owner'\] \}, stage: STR \}$/m);
     expect(commonText()).toMatch(/^const OPEN = \{ type: 'array', items: \{ type: 'object', required: \['what', 'worst', 'ask', 'band'\], properties: ITEM \} \}$/m);
     expect(commonText()).toMatch(/^ {4}open: OPEN,$/m);
   });
@@ -122,6 +122,43 @@ describe("each shape with stub agents", () => {
     expect(new Set(at("draft")).size).toBe(1);
     expect(Math.min(...at("judge"))).toBeGreaterThan(Math.max(...at("draft")));
     expect(at("referee")[0]).toBeGreaterThan(at("synthesis")[0]!);
+  });
+
+  // Harness unit HW, gap 3 (the fourth game's story, 2026-12-13): the referee's findings of the gate's own words went
+  // nowhere once the registered checks passed. They are mended in the round: a fixer, then a second reader whose open
+  // items are the round's; findings of tuning and readings for the owner are the runner's, and run no seat.
+  it("several: a referee's findings of the gate's words go to a fixer, then a second reader whose open items are the round's", async () => {
+    const left = { what: "Buck still speaks in one piece", worst: 2, ask: [], band: "" };
+    const answer = stub((c) =>
+      roleOf(c) === "referee"
+        ? { found: [{ what: "Buck speaks after he is taken", worst: 2, of: "gate" }, { what: "Act 3's marks", worst: 1, of: "tuning", stage: "T3" }, { what: "puns read as names", worst: 1, of: "owner" }] }
+        : roleOf(c) === "confirm"
+          ? { open: [left] }
+          : {},
+    );
+    const { ran } = await runShape("several", "T2", answer);
+    expect(ran.labels.map(nameOf).slice(-3)).toEqual(["referee", "fixer", "confirm"]);
+    expect(ran.result!["open"]).toEqual([left]);
+    expect(ran.result!["gateTaken"]).toBe(true);
+    expect(parseResult(ran.result).open).toEqual([{ what: left.what, worst: 2, asks: [], band: null }]);
+    // Only tuning and the owner's readings: no fixer runs, and the round leaves nothing open.
+    const quiet = await runShape("several", "T2", stub((c) => (roleOf(c) === "referee" ? { found: [{ what: "Act 3's marks", worst: 1, of: "tuning", stage: "T3" }, { what: "puns", worst: 1, of: "owner" }] } : {})));
+    expect(quiet.ran.labels.map(nameOf).at(-1)).toBe("referee");
+    expect([quiet.ran.result!["open"], quiet.ran.result!["gateTaken"]]).toEqual([[], true]);
+    // A revise round's referee is answered the same way.
+    const revise = await runShape("several", "T2", answer, "revise");
+    expect(revise.ran.labels.map(nameOf)).toEqual(["revise", "referee", "fixer", "confirm"]);
+  });
+
+  // The HW check (2026-12-13): a referee that left a finding in its own `open`, not in `found`, lost it; the round's open
+  // was empty and the stage closed with the finding nowhere. What a referee leaves open is the round's open as it gave it.
+  it("several: a finding the referee left in its own open is the round's open, with or without findings of the gate", async () => {
+    const kept = { what: "the hero's board breaks in scene 3 and is never replaced", worst: 2, ask: [], band: "" };
+    const alone = await runShape("several", "T2", stub((c) => (roleOf(c) === "referee" ? { open: [kept] } : {})));
+    expect(alone.ran.result!["open"]).toEqual([kept]);
+    const mended = await runShape("several", "T2", stub((c) => (roleOf(c) === "referee" ? { found: [{ what: "Buck speaks after he is taken", worst: 3, of: "gate" }], open: [kept] } : {})));
+    expect(mended.ran.labels.map(nameOf).slice(-2)).toEqual(["fixer", "confirm"]);
+    expect(mended.ran.result!["open"]).toEqual([kept]);
   });
 
   it("several, a revise round: the synthesis revises and the referee reads it; no new drafts", async () => {

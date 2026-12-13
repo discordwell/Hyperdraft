@@ -45,14 +45,18 @@ export const gateOf = (stage: string): string => `dry.${stage.toLowerCase()}`;
 export const bandOf = (stage: string): string => `dry.${stage.toLowerCase()}-band`;
 export const censusOf = (stage: string): string => `dry.${stage.toLowerCase()}-census`;
 
+/** A scripted check a scenario adds by a real check's id at one stage (a gate's measured check: harness/jobs/gate.ts). */
+export type ExtraCheck = { readonly id: string; readonly cls: "gate" | "band" | "advisory"; readonly stage: string };
+
 /** The scripted harness folder; `without` leaves those stages with no check. `remove()` deletes it. */
-export function scriptedHarness(without: readonly string[] = []): Toy {
+export function scriptedHarness(without: readonly string[] = [], extra: readonly ExtraCheck[] = []): Toy {
   const specs: Spec[] = [
     ...STAGES.filter((g) => !without.includes(g.id)).flatMap((g): Spec[] => [
       { id: gateOf(g.id), cls: "gate", stage: g.id, stages: [g.id] },
       { id: bandOf(g.id), cls: "band", stage: g.id, stages: [g.id] },
       { id: censusOf(g.id), cls: "advisory", stage: g.id, stages: [g.id] },
     ]),
+    ...extra.map((x): Spec => ({ id: x.id, cls: x.cls, stage: x.stage, stages: [x.stage] })),
     { id: "players.go", cls: "gate", stage: "A5", stages: ["A5", "F2"] },
     { id: "players.flat-game", cls: "gate", stage: null, stages: [] },
   ];

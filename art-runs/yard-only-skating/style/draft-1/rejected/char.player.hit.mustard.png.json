@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-1/raw/char.player.hit.png",
+ "prompt": "The reference image is a model sheet of this girl from three sides. Paint that same girl, matching her face, hair, coat, satchel, board, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only, on a tall portrait canvas. The whole figure in frame from the top of the head to the bottom of the feet, centred, filling about 85% of the canvas height, with clear margins on every side.\nPose: struck and knocked back, in three-quarter view facing screen-right: she rocks back on her board, which tips up under her, her body bent away to the left, one arm thrown up to guard her face, eyes squeezed shut, wincing.\nFrom a game about a teenage skateboarder crossing a vast gothic world of the far future that has been at war for longer than anyone remembers: cathedral cities of endless stairs and spires, trench lines and shell craters, and an ancient dome. Everybody fights; she only skates. Scuff, the hero: a small, wiry teenage girl of about fifteen on a skateboard, cheerful and stubborn. A round, freckled face with a strong chin, big dark eyes under straight brows, a small sticking plaster across the bridge of her nose, and short, choppy dark brown hair in a messy bob with a blunt fringe. She wears a too-big, much-patched canvas work coat in bright lemon yellow, its sleeves pushed up to the elbow to show two scabbed elbows; under it a plain mid-grey hooded top; dark olive-grey cargo trousers cut off at the shin; battered pale grey high-top shoes with flat soles. A bone-coloured canvas satchel hangs across her back, a thick, battered paper zine sticking out of it. Her skateboard is an old wooden deck with a worn pale ash-wood underside, steel trucks and four lemon-yellow wheels. Her skin is a light warm olive.\nStyle: a cinematic painted game illustration with the weight of a frame from a high-end computer-animated war film: heavy, solid forms with real mass, worn and chipped surfaces, scuffed stone, scratched steel and grime, grit in the air, a cold and observing eye. Shapes stay big, few and readable at a small size; detail is kept to what reads at a glance. The darkest tones are a deep slate blue and charcoal, never pure black. No orange, no gold, no brass, no copper, no rust and no warm brown anywhere: a spark or an ember is a tiny point of white-yellow, the smallest hot thing in the picture.\nLight: a hard, cold white-cyan backlight draws a thin bright rim along the figure's back, shoulders and top edges, and a soft neutral light from the front shows its own colours true. Nothing it wears is blue: the blue belongs to the light only.\nNo text, letters, numbers, logos, emblems, badges, skulls used as ornaments, eagles or heraldry anywhere.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, haze, smoke, sparks, dust or motion lines.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-only-skating/style/draft-1/raw/sheet.player.png",
+   "sha256": "73b7cac1b7b2e2f12036b5a6ae0f1d271841060b1a1f22f0695db5aa71742d78"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "3d9d72c3df57d64c7fd036ca202225a98bee62dba0590ebef944bb76f4527109",
+ "generation_id": "661351d0-a7d8-4592-9044-615b2a2a4914",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-50-56-01a26fe2-adf3-7023-a481-7933606d6777.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fe2-adf3-7023-a481-7933606d6777/exec-20aab71e-da49-48bd-a1b7-8daee95de99d.png",
+ "wall_seconds": 80.8,
+ "tool_seconds": 56.4
+}

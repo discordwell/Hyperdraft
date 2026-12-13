@@ -8,6 +8,7 @@ import { gameForRun, legalAction, newRun, observe, seed, step } from "@yard/core
 import type { Action, ActionKey, CaseId, Difficulty, EventBlock, Game, GameState, LogEntry, ScreenKind, TuningName } from "@yard/core";
 import { actionNames, narrate, parseCommand } from "@yard/protocol";
 import { stateHash } from "./hash.ts";
+import { sceneStory } from "./story.ts";
 
 export type SessionMeta = {
   readonly schema: 1;
@@ -53,6 +54,8 @@ export type LogLine = {
   readonly happened: readonly string[];
   /** On a step that turned the day or started an act, the story's passages (story.ts), printed in full mode. */
   readonly story?: readonly string[];
+  /** On a step that came to a map row's scene, its lines (story.ts sceneStory): the screen prints them; `story` reprints them. */
+  readonly scenes?: readonly string[];
 };
 
 /** A command the game refused: a line of rejects.jsonl, kept out of replay and counted as an illegal action. */
@@ -150,6 +153,10 @@ export function applyBatch(game: Game, state: GameState, commands: readonly stri
       ...((): { story?: readonly string[] } => {
         const story = storyOf?.(current, result.state, parsed.legal.action, result.events) ?? [];
         return story.length === 0 ? {} : { story };
+      })(),
+      ...((): { scenes?: readonly string[] } => {
+        const scenes = sceneStory(observe(game, result.state));
+        return scenes.length === 0 ? {} : { scenes };
       })(),
     });
     const prev = current;

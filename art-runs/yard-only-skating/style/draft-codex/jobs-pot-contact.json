@@ -1,0 +1,18 @@
+[
+  {
+    "out": "raw/char.greedygut.attack.png",
+    "prompt": "Paint an original still for a grim far-future skateboarding game. Grounded eye, heavy believable mass, worn wood and metal, matte cloth, dry pigment grain, quiet broad planes and sharp worn contact edges. Use cinematic separation between an off-axis neutral key, a restrained silvered yellow reflected side-light and cool stone half-tones. White search beams may cross cold smoke in the background. Use broad grey values with one deliberate area of strong color. Near-black belongs in occlusion and tiny contact shadows. Steel is dull, concrete takes a wheel mark, and fire is pin-sized. Avoid all insignia, logos, words, ornamental emblems, gore, glossy rendering and decorative speed streaks.\n\nA theatrical pot clang at the edge of a crater, entirely about a kitchen object. The solitary Greedygut with a box jaw, fern-green skin and a white bib strikes the outside face of his own round cooking pot with the bowl of a short wooden ladle. The round iron pot and ladle meet at the centre of a big clear gesture. Wide knees, planted rubber-soled boots and weight moving forward. The pot hangs loosely from his other hand beside his hip. An empty pocket of space surrounds the cook and his pot. Paint worn iron, matte cloth and linen with cold white daylight. Whole unmarked figure and its hand-held objects isolated on real transparency. No scenery, deck, floor, lettering or cast shadow.",
+    "refs": [
+      "raw/char.greedygut.idle-v2.png"
+    ],
+    "transparent": true
+  },
+  {
+    "out": "raw/char.greedygut.hit.png",
+    "prompt": "Paint an original still for a grim far-future skateboarding game. Grounded eye, heavy believable mass, worn wood and metal, matte cloth, dry pigment grain, quiet broad planes and sharp worn contact edges. Use cinematic separation between an off-axis neutral key, a restrained silvered yellow reflected side-light and cool stone half-tones. White search beams may cross cold smoke in the background. Use broad grey values with one deliberate area of strong color. Near-black belongs in occlusion and tiny contact shadows. Steel is dull, concrete takes a wheel mark, and fire is pin-sized. Avoid all insignia, logos, words, ornamental emblems, gore, glossy rendering and decorative speed streaks.\n\nA comic, solitary cooking rehearsal against true transparency. The large fern-green cook with a broad squared jaw, white linen bib in a tied bow, dark knee patches and two heavy boots loses his balance as his hanging sheet-iron pot just slips out of one hand. Both hands opened, eyebrows up, shoulders driven back and one boot sliding, his empty pot slightly below and to one side. Keep the full body, face and pot inside the frame. A cold white daylight study of fabric, iron and fern skin. Transparent negative space between all body parts. No environment, ground, text or other objects.",
+    "refs": [
+      "raw/char.greedygut.idle-v2.png"
+    ],
+    "transparent": true
+  }
+]

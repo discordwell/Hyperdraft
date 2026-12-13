@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-1/raw/card.seven_twenty.png",
+ "prompt": "One square card illustration, the whole picture one scene, with a clear subject in the middle and quiet edges. No border, no frame, no card layout.\nFrom a game about a teenage skateboarder crossing a vast gothic world of the far future that has been at war for longer than anyone remembers: cathedral cities of endless stairs and spires, trench lines and shell craters, and an ancient dome. Everybody fights; she only skates. Scuff, the hero, spins two full turns in the air above a deep, pale, drained concrete pool under a painted azure noon sky inside a vast dome, her board under her feet, her body caught mid-spin, a faint spiral of motion around her. Scuff, the hero: a small, wiry teenage girl of about fifteen on a skateboard, cheerful and stubborn. A round, freckled face with a strong chin, big dark eyes under straight brows, a small sticking plaster across the bridge of her nose, and short, choppy dark brown hair in a messy bob with a blunt fringe. She wears a too-big, much-patched canvas work coat in bright lemon yellow, its sleeves pushed up to the elbow to show two scabbed elbows; under it a plain mid-grey hooded top; dark olive-grey cargo trousers cut off at the shin; battered pale grey high-top shoes with flat soles. A bone-coloured canvas satchel hangs across her back, a thick, battered paper zine sticking out of it. Her skateboard is an old wooden deck with a worn pale ash-wood underside, steel trucks and four lemon-yellow wheels. Her skin is a light warm olive.\nStyle: a cinematic painted game illustration with the weight of a frame from a high-end computer-animated war film: heavy, solid forms with real mass, worn and chipped surfaces, scuffed stone, scratched steel and grime, grit in the air, a cold and observing eye. Shapes stay big, few and readable at a small size; detail is kept to what reads at a glance. The darkest tones are a deep slate blue and charcoal, never pure black. No orange, no gold, no brass, no copper, no rust and no warm brown anywhere: a spark or an ember is a tiny point of white-yellow, the smallest hot thing in the picture.\nLight: the air is a cool blue haze lit from behind, by searchlights, arc lamps and work lamps in fog, making shafts and halos of white-blue light; the sky is a lit blue haze, never black. Far things fade into the haze as flat pale blue silhouettes.\nNo text, letters, numbers, logos, emblems, badges, skulls used as ornaments, eagles or heraldry anywhere.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-only-skating/style/draft-1/raw/sheet.player.png",
+   "sha256": "73b7cac1b7b2e2f12036b5a6ae0f1d271841060b1a1f22f0695db5aa71742d78"
+  }
+ ],
+ "width": 1254,
+ "height": 1254,
+ "mode": "RGB",
+ "sha256": "424d7099e401143e4d678da4b6167e7b8cb711141f0d100a9a3928ca3e0d60f4",
+ "generation_id": "2b2ba1d7-3053-454d-98ba-106e7f5f2486",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-40-37-01a26fd9-3aa6-79b0-bc1e-3870475cfbef.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fd9-3aa6-79b0-bc1e-3870475cfbef/exec-190d61c2-d89d-45bb-baa8-f21e812498c0.png",
+ "wall_seconds": 106.3,
+ "tool_seconds": 84.3
+}

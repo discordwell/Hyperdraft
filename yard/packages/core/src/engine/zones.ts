@@ -133,6 +133,18 @@ export function toExhausted(es: EncSim, uid: CardUid): void {
   move(es, uid, "exhausted", () => piles.exhausted.push(uid) - 1);
 }
 
+/**
+ * A card a module takes out of the run's deck in a fight (ask last-train T3-lose-for-run): Exhausted for the rest of the
+ * fight (a card being played goes where its play sends it) and gone from the deck as the fight ends, as a card for the
+ * fight alone goes (rule 144), its going logged there as a removal (`cardRemoved`).
+ */
+export function loseForRun(es: EncSim, uid: CardUid): void {
+  const card = es.run.deck[uid];
+  if (card === undefined) return;
+  es.run.deck[uid] = { ...card, lifetime: "encounter" };
+  if (es.enc.piles.resolving !== uid && zoneOf(es.enc, uid) !== "exhausted") toExhausted(es, uid);
+}
+
 /** Rule 89: on top of the draw pile, joining the front of the window. */
 export function toDrawTop(es: EncSim, uid: CardUid): void {
   const piles = es.enc.piles;

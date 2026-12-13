@@ -160,7 +160,9 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       const ahead = kind === "run" && !drawer ? layer?.ahead : undefined;
       // The scenes the run plays now, on whatever page of the run the step left.
       const scenes = obs === null || snap.shell.screen !== "game" ? [] : (game.facts.scenes?.(obs) ?? []);
-      return { budget, reach: game.facts.reach, truth: obs === null ? {} : game.facts.truth(obs), ...(intro === undefined ? {} : { intro: introFacts(intro, shell.introAt, game.art) }), ...(staging === null ? {} : { staging }), ...(figures === undefined ? {} : { figures }), ...(map === undefined ? {} : { map }), ...(ahead === undefined ? {} : { ahead }), ...(scenes.length === 0 ? {} : { scenes }) };
+      // Where each card is, on a fight, as the state holds it: what a module stands on its board is held to be drawn there.
+      const where = obs === null || kind !== "fight" ? undefined : game.facts.where?.(obs);
+      return { budget, reach: game.facts.reach, truth: obs === null ? {} : game.facts.truth(obs), ...(intro === undefined ? {} : { intro: introFacts(intro, shell.introAt, game.art) }), ...(staging === null ? {} : { staging }), ...(figures === undefined ? {} : { figures }), ...(map === undefined ? {} : { map }), ...(ahead === undefined ? {} : { ahead }), ...(scenes.length === 0 ? {} : { scenes }), ...(where === undefined ? {} : { where }) };
     },
     legal: () => store.getSnapshot().legal.map((l) => ({ key: l.key as string, name: store.nameOf(l.key) })),
     gesture: (key) => {
