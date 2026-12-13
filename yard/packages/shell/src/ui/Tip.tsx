@@ -244,6 +244,24 @@ class Tips {
 
 export const tips = new Tips();
 
+/** The element being given focus back by a closing layer (`focusQuietly`), whose focus opens no tooltip. */
+let quietFocus: Element | null = null;
+
+/**
+ * Gives `el` focus back without opening its tooltip: a closing drawer or panel hands the focus to the control that
+ * opened it, and a tooltip opened by that focus would stand over the page the player went back to (ask G2-tip-escape:
+ * after Escape closed the settings, the Settings button's tooltip stayed over the third foe's intent).
+ */
+export function focusQuietly(el: HTMLElement | null): void {
+  if (el === null || typeof el.focus !== "function") return;
+  quietFocus = el;
+  try {
+    el.focus();
+  } finally {
+    quietFocus = null;
+  }
+}
+
 /** What an element spreads to carry a tooltip: focusable, its words for tests, and the handlers that open it. */
 export type TipProps = {
   readonly tabIndex: number;
@@ -324,7 +342,9 @@ export function useTip(words: TipWords, opts: { readonly reduced?: boolean; read
     onPointerUp: () => stop(),
     onPointerCancel: () => stop(),
     onFocus: (e) => {
-      // Focus from the keyboard opens it at once; a click's focus leaves it to the pointer.
+      // Focus from the keyboard opens it at once; a click's focus leaves it to the pointer, and focus given back by a
+      // closing layer opens nothing (`focusQuietly`).
+      if (quietFocus === e.currentTarget) return;
       if (opts.focusOpens !== false && e.currentTarget.matches(":focus-visible")) tips.show(id.current, wordsRef.current, e.currentTarget, false);
     },
     onBlur: () => {

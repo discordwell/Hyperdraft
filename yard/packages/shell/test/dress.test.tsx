@@ -44,6 +44,17 @@ describe("the run bar's dress", () => {
     expect(markup).toContain("Act 1");
   });
 
+  // Ask T7-dress-tips: the third game's "214 watching" and "N subscribed" said nothing when pointed at.
+  it("gives a dress item with a tip its tooltip on a hover, and still no control and no focus stop", () => {
+    const { store } = testStore();
+    const tipped = { ...DRESS, items: [{ glyph: "hit", n: 214, word: "watching", tip: { title: "Watching", line: "How many people watch the video now." } }] };
+    const [item] = part(render(store, createElement(RunBar, { dress: tipped })), "item");
+    expect(item).toContain('data-tip="Watching"');
+    expect(item).toContain('data-tip-line="How many people watch the video now."');
+    expect(item).toContain('tabindex="-1"');
+    expect(item).not.toMatch(/<button|data-control|role="button"|data-action-key|tabindex="0"/);
+  });
+
   it("draws a bar with no dress as before: no dress part, no progress line", () => {
     const { store } = testStore();
     const markup = render(store, createElement(RunBar, { left: "L", right: "R" }));
@@ -51,11 +62,18 @@ describe("the run bar's dress", () => {
     expect(markup.startsWith('<div data-region="run-bar" class="ink display" style="display:flex;align-items:center;gap:14px;padding:0 12px')).toBe(true);
   });
 
+  // Ask T7-caption-wrap: a wrapped caption's lines were centred in a box as wide as the row, far from the speaker.
+  it("sets a caption's lines from the speaker's side, so a wrapped line reads as one line said", () => {
+    const { store } = testStore();
+    const markup = render(store, createElement(Captions, { lines: [{ by: "Night Guard", text: "Something in a guard's cap is walking the block, and it is not a guard." }] }));
+    expect(markup).toMatch(/<span data-words="line" style="text-align:left">Something in a guard/);
+  });
+
   it("files a caption's line apart from the words at rest, its speaker its own run", () => {
     const { store } = testStore();
     const markup = render(store, createElement(Captions, { lines: [{ by: "The Dummy", text: "No. You were meant to hide." }] }));
     expect(markup).toContain('data-caption=""');
-    expect(markup).toMatch(/<span data-words="line"[^>]*>The Dummy<\/span><span data-words="line">No\. You were meant to hide\.<\/span>/);
+    expect(markup).toMatch(/<span data-words="line"[^>]*>The Dummy<\/span><span data-words="line"[^>]*>No\. You were meant to hide\.<\/span>/);
   });
 
   it("defines the frame's inks only for a skin that has them", () => {

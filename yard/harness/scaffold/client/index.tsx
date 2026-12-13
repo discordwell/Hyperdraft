@@ -17,6 +17,8 @@ import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { endTurnKey } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
+import { hardLine } from "./hard.ts";
+import { game } from "../content/index.ts";
 import { INTRO } from "./intro.ts";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
@@ -51,6 +53,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     kinds: { attack: "Played to hit a foe.", skill: "Played for what it does, then discarded.", habit: "Stays in play once played, for the rest of the fight.", junk: "Takes a place in your hand and cannot be played." },
     // What the game takes from elsewhere (credits.ts): the shell's credits page, reached from the title and the settings.
     credits: CREDITS,
+    // What Hard does, from the pack's economy (hard.ts), on the new-run page.
+    hard: hardLine(game.content.economy),
   },
   engine,
   skin: skins,

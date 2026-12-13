@@ -151,6 +151,16 @@ function useBodyFacts(store: Store<GameShape>, snap: Snapshot<GameShape>, kind: 
 /** No figure stands in its place yet. */
 const NONE: ReadonlySet<string> = new Set();
 
+/**
+ * What a layer drawn over the page leaves inert under it: the page (and its stage) under the run's introduction, a panel
+ * over the page or an open drawer, and the panel under the introduction or a drawer. A layer that is inert takes no
+ * press, drag, focus or key (ask T7-intro-keys; ask G2-drawer-inert: under the deck's drawer a card was laid and the
+ * turn played, the drawer covering the plates it changed).
+ */
+export function inertUnder(over: { readonly intro: boolean; readonly panel: boolean; readonly drawer: boolean }): { readonly page: boolean; readonly panel: boolean } {
+  return { page: over.intro || over.panel || over.drawer, panel: over.intro || over.drawer };
+}
+
 export function App() {
   const store = useStore();
   const snap = useSnap();
@@ -200,15 +210,15 @@ export function App() {
   // it says; with no stage, at motion off (every figure there from the first frame) and with no stage part, all.
   const present = scene === null || Stage === null || levelOf(s.settings.motion) === "off" ? null : (store.stagePresent() ?? NONE);
   // Under the run's introduction the page is inert: no control of it takes focus or a press (ask T7-intro-keys). So is it
-  // under a panel over the page (a scene the run plays): a key or a tab reaches the panel's controls alone.
-  const under = intro !== null;
-  const panelled = under || Over !== undefined;
+  // under a panel over the page (a scene the run plays) and under an open drawer: a key or a tab reaches the top layer's
+  // controls alone.
+  const inert = inertUnder({ intro: intro !== null, panel: Over !== undefined, drawer: s.drawer !== null });
   const layers: ReactNode = (
     <>
       {frame !== null && <FramePage at={frame} />}
-      {scene !== null && <StageLayer box={f} scene={scene} inert={panelled} frame={frame} />}
+      {scene !== null && <StageLayer box={f} scene={scene} inert={inert.page} frame={frame} />}
       {frame !== null && <FrameLine at={frame} />}
-      <div inert={panelled} style={{ position: "absolute", inset: 0 }}>
+      <div inert={inert.page} style={{ position: "absolute", inset: 0 }}>
         <PresenceContext.Provider value={present}>
           <Page box={f} />
         </PresenceContext.Provider>
@@ -220,7 +230,7 @@ export function App() {
         </div>
       )}
       {Over !== undefined && (
-        <div inert={under} style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }}>
+        <div inert={inert.panel} style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }}>
           <Over box={f} model={snap.model} send={send} />
         </div>
       )}

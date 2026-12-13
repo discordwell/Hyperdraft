@@ -43,15 +43,30 @@ export function textParts(text: string, keywords: Readonly<Record<string, string
   return out;
 }
 
+/** A no-break space: a line never breaks at it. */
+const NBSP = "\u00a0";
+
+/**
+ * Plain runs and keywords, each keyword joined to the number it takes by a space a line never breaks at, before it
+ * ("Gain 4 Block") or after it ("Loud 2"), so a card's number is never read alone (ask T7-keyword-break: "LOUD / 2." and
+ * "Gain 4 / BLOCK." on a reward card).
+ */
 function wordParts(text: string, keywords: Readonly<Record<string, string>>): TextPart[] {
+  const hits = keywordsIn(text, keywords);
+  const joined = text.split("");
+  for (const h of hits) {
+    if (/\d $/.test(text.slice(0, h.start))) joined[h.start - 1] = NBSP;
+    if (/^ \d/.test(text.slice(h.end))) joined[h.end] = NBSP;
+  }
+  const t = joined.join("");
   const out: TextPart[] = [];
   let at = 0;
-  for (const h of keywordsIn(text, keywords)) {
-    if (h.start > at) out.push({ t: "text", text: text.slice(at, h.start) });
-    out.push({ t: "keyword", text: text.slice(h.start, h.end), keyword: h.keyword });
+  for (const h of hits) {
+    if (h.start > at) out.push({ t: "text", text: t.slice(at, h.start) });
+    out.push({ t: "keyword", text: t.slice(h.start, h.end), keyword: h.keyword });
     at = h.end;
   }
-  if (at < text.length) out.push({ t: "text", text: text.slice(at) });
+  if (at < t.length) out.push({ t: "text", text: t.slice(at) });
   return out;
 }
 

@@ -108,8 +108,9 @@ describe("a relic offered, a prize's or a harder fight's", () => {
       expect(html).toContain(r.name);
       expect(html).toContain(`data-offer="relic/${r.relic}"`);
       // Its words as rules text, the game's keywords marked in them as on a card (ask beast T7-trophy-keywords, harness
-      // unit HT): read with the marks taken out.
-      const rules = [...html.matchAll(/data-words="rules"[^>]*>(.*?)<\/span><\/button>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, ""));
+      // unit HT): read with the marks taken out, and a keyword's number joined to it by a space a line never breaks at
+      // read as a space (ask T7-keyword-break).
+      const rules = [...html.matchAll(/data-words="rules"[^>]*>(.*?)<\/span><\/button>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, "").replace(/\u00a0/g, " "));
       expect(rules).toContain(r.text);
       // Each is the control that takes it (its key is legal in the page's store only; here its words say it).
       expect(html).toMatch(new RegExp(`data-tip="Take ${r.name}"[^>]*data-move-on="relic"`));

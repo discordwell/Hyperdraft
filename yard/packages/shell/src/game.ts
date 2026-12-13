@@ -612,6 +612,12 @@ export type CardFace = {
 export type CardSlots = {
   readonly cost?: (face: CardFace) => ReactNode;
   readonly rarity?: (face: CardFace) => ReactNode;
+  /**
+   * How much of the title bar's right end the game's rarity mark takes, in design px, at a face `w` wide: the title
+   * stops short of it (ask T7-rarity-pin: a tag pinned at the face's top right stood over the end of a long name on a
+   * narrow face, the shell leaving room only for its own corner). Absent: the shell's corner's room.
+   */
+  readonly rarityRoom?: (face: CardFace, w: number) => number;
   readonly band?: (face: CardFace) => ReactNode;
   /**
    * Whose ink strokes a card's frame: absent or "rarity", an uncommon or rare face in its rarity's ink over the game's
@@ -824,6 +830,11 @@ export type GameWords = {
    */
   readonly kinds?: Readonly<Record<string, string>>;
   /**
+   * What the hard setting does, said on the new-run page's HARD (ask T7-hard-healing: the shell said "less healing" for a
+   * game whose rests heal the same on both). Absent: "Harder fights and less healing."
+   */
+  readonly hard?: string;
+  /**
    * What the game takes from elsewhere, credited part by part (packages/protocol credits.ts; asks G5-shell-credits,
    * T1-credits; B5.26-licence): drawn on the shell's credits page, reached from the title and the settings, and on the
    * wiki's. Made from the game's data: its story's sources (the bible's `credits/` strings), its beds, its pictures'.
@@ -1009,6 +1020,8 @@ export type DressItem = {
   readonly n: number;
   readonly word: string;
   readonly field?: string;
+  /** What pointing at it says, as a bar item's tooltip does (ask T7-dress-tips); it is still never a control. */
+  readonly tip?: { readonly title: string; readonly line: string };
 };
 
 /**

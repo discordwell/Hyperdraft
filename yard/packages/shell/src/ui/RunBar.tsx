@@ -15,7 +15,7 @@ import type { BarDress, DressItem, ProgressLine } from "../game.ts";
 import { ATTR } from "../page.ts";
 import { Art } from "./Art.tsx";
 import { Glyph } from "./Glyph.tsx";
-import type { TipWords } from "./Tip.tsx";
+import type { TipProps, TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
 
 /**
@@ -84,12 +84,23 @@ function Face(props: { readonly artKey: string; readonly size: number }) {
 
 /**
  * A dress item (game.ts `DressItem`): its glyph, its number and its word, all drawn at rest. A block of its own, so its
- * word never joins the bar's other words into a block of five; no tooltip, no focus, nothing to press.
+ * word never joins the bar's other words into a block of five; no focus, nothing to press. With a `tip`, pointing at it
+ * opens that tooltip, as a bar item's does (ask T7-dress-tips), and it is still no control.
  */
 export function DressMark(props: { readonly item: DressItem }) {
-  const { glyph, n, word, field } = props.item;
+  const { glyph, n, word, field, tip } = props.item;
+  return tip === undefined ? <DressBody glyph={glyph} n={n} word={word} field={field} tip={{}} /> : <DressTipped glyph={glyph} n={n} word={word} field={field} tip={tip} />;
+}
+
+function DressTipped(props: { readonly glyph: string; readonly n: number; readonly word: string; readonly field: string | undefined; readonly tip: TipWords }) {
+  const tip = useTip(props.tip, { focusable: false });
+  return <DressBody {...props} tip={tip} />;
+}
+
+function DressBody(props: { readonly glyph: string; readonly n: number; readonly word: string; readonly field: string | undefined; readonly tip: Partial<TipProps> }) {
+  const { glyph, n, word, field } = props;
   return (
-    <span {...{ [ATTR.dress]: "item" }} style={{ display: "flex", alignItems: "center", gap: 5, whiteSpace: "nowrap", flex: "none" }}>
+    <span {...{ [ATTR.dress]: "item" }} {...props.tip} style={{ display: "flex", alignItems: "center", gap: 5, whiteSpace: "nowrap", flex: "none" }}>
       <Glyph name={glyph} size={18} />
       <span data-value-of={field}>{n}</span>
       <span>{word}</span>

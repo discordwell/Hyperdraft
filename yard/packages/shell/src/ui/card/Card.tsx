@@ -9,7 +9,7 @@
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { CardFace } from "../../game.ts";
+import type { CardFace, CardSlots } from "../../game.ts";
 import type { Says } from "../../page.ts";
 import { saysAttrs } from "../../page.ts";
 import { useSnap, useStore } from "../../app/context.tsx";
@@ -153,6 +153,11 @@ function TextGlyph(props: { readonly name: string; readonly size: number; readon
 }
 
 /** Rules text with each keyword in small caps and each glyph drawn; with Names on, each glyph's name as `names` says. */
+/** How much of the title bar's right end the face's rarity mark takes: the game's mark's room, else the shell's corner's. */
+export function titleRoom(f: CardFace, w: number, slots: CardSlots | undefined): number {
+  return slots?.rarityRoom?.(f, w) ?? rarityCornerRoom(f.rarity, w);
+}
+
 export function RulesText(props: { readonly text: string; readonly size: number; readonly tips: boolean; readonly names?: NamesOnFace | undefined }) {
   const store = useStore();
   const labels = useSnap().shell.settings.labels ? (props.names ?? "under") : null;
@@ -383,7 +388,7 @@ export function Card(props: CardProps) {
       </svg>
       {rarityMark}
       <div style={{ position: "absolute", left: pad, right: pad, top: pad, bottom: band + pad, display: "flex", flexDirection: "column", gap: narrow ? 2 : 3, overflow: "hidden" }}>
-        <div className="card-bar" style={{ display: "flex", alignItems: "center", gap: 5, minHeight: disc, flex: "none", paddingRight: named === null ? 4 + rarityCornerRoom(f.rarity, w) : 4, borderRadius: Math.max(2, radius - 4), ...(named === null ? {} : { maxWidth: named - pad }) }}>
+        <div className="card-bar" style={{ display: "flex", alignItems: "center", gap: 5, minHeight: disc, flex: "none", paddingRight: named === null ? 4 + titleRoom(f, w, slots) : 4, borderRadius: Math.max(2, radius - 4), ...(named === null ? {} : { maxWidth: named - pad }) }}>
           {cost}
           <span className="display" style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", fontSize: nameStep.px, lineHeight: 1, ...(props.spine === true && named === null ? { visibility: "hidden" } : {}) }}>
             <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={nameBox(nameStep)}>

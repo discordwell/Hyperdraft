@@ -41,7 +41,9 @@ function elements(markup: string): El[] {
       continue;
     }
     if (m[1] === "/") {
-      at = at.parent ?? at;
+      // React closes an svg leaf (`<path ...></path>`), which opened nothing: its close pops nothing (ask T7-tips-parser:
+      // popping it stood a card's later parts beside the button that holds the card, so a control read as bare).
+      if (!VOID.has(m[2]!.toLowerCase())) at = at.parent ?? at;
       continue;
     }
     const attrs: Record<string, string> = {};
@@ -107,6 +109,13 @@ function rendered(store: Store<Shape>, w: number, h: number): string {
   ];
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, ...layers));
 }
+
+describe("the tips test's reading of markup", () => {
+  it("keeps a part after an svg leaf React closed inside the control that holds it", () => {
+    const els = elements('<button data-tip="Play"><svg><path d="M0 0"></path><circle r="1"></circle></svg><span>Loud</span></button>');
+    expect(els.find((e) => e.tag === "span")!.parent!.tag).toBe("button");
+  });
+});
 
 describe("every control this client draws", () => {
   const frames = client.frames.scripted();
