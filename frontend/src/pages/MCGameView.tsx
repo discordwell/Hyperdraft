@@ -203,14 +203,14 @@ export function MCGameView() {
 
   const leaveToDraft = useCallback(() => navigate(DRAFT), [navigate]);
 
-  // A new match against the bot, opened in place. No state or route tells the
-  // client which decks or difficulty this match used, so the server's
-  // defaults apply.
+  // The same match again, opened in place: the state's match_config is the
+  // request this match was made from.
+  const matchConfig = gameState?.match_config;
   const handleRematch = useCallback(async () => {
     setRematchPending(true);
     setRematchError(null);
     try {
-      const created = await matchAPI.create({
+      const created = await matchAPI.create(matchConfig ?? {
         mode: 'human_vs_bot',
         game_mode: 'minecraft',
         player_name: myPlayer?.name,
@@ -229,7 +229,7 @@ export function MCGameView() {
     } finally {
       setRematchPending(false);
     }
-  }, [myPlayer?.name, setConnection, setGameState, navigate]);
+  }, [matchConfig, myPlayer?.name, setConnection, setGameState, navigate]);
 
   if (!gameState || !playerId) {
     return (

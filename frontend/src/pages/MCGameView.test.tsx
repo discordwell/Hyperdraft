@@ -236,6 +236,29 @@ describe('MCGameView end screen', () => {
   });
 });
 
+describe('MCGameView Rematch', () => {
+  it("posts the state's match_config, so the rematch keeps the difficulty and decks", async () => {
+    const matchConfig = {
+      mode: 'human_vs_bot',
+      game_mode: 'minecraft',
+      player_name: 'Alice',
+      ai_difficulty: 'hard',
+      player_deck_id: 'miner',
+      ai_deck_id: 'trial_chambers',
+    } as GameState['match_config'];
+    mockState = state({ is_game_over: true, winner: 'alice', match_config: matchConfig });
+    api.create.mockResolvedValue({ match_id: 'm2', player_id: 'alice2' });
+    api.start.mockResolvedValue({ status: 'started', match_id: 'm2' });
+    api.getState.mockResolvedValue(state({ match_id: 'm2' }));
+    renderView();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rematch' }));
+    await waitFor(() => expect(where()).toBe('/game/m2/mc'));
+
+    expect(api.create).toHaveBeenCalledWith(matchConfig);
+  });
+});
+
 describe('MCGameView Menu', () => {
   it('asks before leaving a live match', () => {
     mockState = state();
