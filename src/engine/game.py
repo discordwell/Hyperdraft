@@ -25,6 +25,7 @@ from .turn import TurnManager, Phase, Step
 from .priority import PrioritySystem, PlayerAction, ActionType, LegalAction
 from .combat import CombatManager, AttackDeclaration, BlockDeclaration
 from .targeting import TargetingSystem, Target, TargetRequirement
+from .turn_state import _get_rng
 
 
 class Game:
@@ -323,10 +324,10 @@ class Game:
         if zone_key and zone_key in self.state.zones:
             self.state.zones[zone_key].objects.append(obj_id)
 
-        # Run setup_interceptors on creation for all zones.
-        # Runtime interceptor gating in the pipeline keeps "while_on_battlefield"
-        # effects inactive until the object is actually on the battlefield, while
-        # allowing CDAs/query effects that apply in hidden zones.
+        # Register the card's interceptors now, in every zone; queries.interceptor_is_live
+        # gates them when read. One with no duration or "while_on_battlefield" acts while
+        # its card is on the battlefield, and on reads about that card itself; one with
+        # any other duration acts wherever its card is.
         if card_def and card_def.setup_interceptors:
             interceptors = card_def.setup_interceptors(obj, self.state)
             for interceptor in (interceptors or []):
@@ -978,7 +979,6 @@ class Game:
 
     def _shuffle_hand_into_library(self, player_id: str) -> None:
         """Shuffle a player's hand back into their library."""
-        import random
         hand_key = f"hand_{player_id}"
         library_key = f"library_{player_id}"
 
@@ -995,8 +995,7 @@ class Game:
 
             library.objects.extend(hand.objects)
             hand.objects.clear()
-            # Shuffle library
-            random.shuffle(library.objects)
+            _get_rng(self.state).shuffle(library.objects)
 
     def _put_cards_on_bottom(self, player_id: str, count: int) -> None:
         """
@@ -1334,12 +1333,10 @@ class Game:
         return self.add_card_to_library(player_id, card_def, position=position)
 
     def shuffle_library(self, player_id: str) -> None:
-        """Shuffle a player's library."""
-        import random
-        library_key = f"library_{player_id}"
-        library = self.state.zones.get(library_key)
+        """Shuffle a player's library with the game's RNG."""
+        library = self.state.zones.get(f"library_{player_id}")
         if library:
-            random.shuffle(library.objects)
+            _get_rng(self.state).shuffle(library.objects)
 
     # =========================================================================
     # Mana Operations
@@ -1363,10 +1360,6 @@ class Game:
         """Pay a mana cost from a player's pool."""
         cost = ManaCost.parse(cost_string)
         return self.mana_system.pay_cost(player_id, cost)
-
-    def empty_mana_pools(self) -> None:
-        """Empty all players' mana pools."""
-        self.mana_system.empty_pools()
 
     # =========================================================================
     # Spell Casting
