@@ -2750,11 +2750,10 @@ def _assert_land_produces(game, player, land_name, expected_colors):
         assert c in produced, f"{land_name}: expected to produce {c}, got {sorted(produced)}"
 
 
-def _assert_creature_mana_produces(game, player, card_name, expected_colors):
-    """Like _assert_land_produces but for a CREATURE mana source: clears the
+def _creature_mana_source(game, player, card_name):
+    """A CREATURE mana source on the battlefield, able to tap: clears the
     same-timestamp summoning-sickness block (MTG adapter gates {T} abilities on
-    entered_zone_at == state.timestamp) before activating the engine-native
-    mana ability."""
+    entered_zone_at == state.timestamp); and its offered mana actions."""
     _own_main(game, player)
     obj = create_creature_on_battlefield(game, player, card_name)
     obj.state.summoning_sickness = False
@@ -2762,16 +2761,32 @@ def _assert_creature_mana_produces(game, player, card_name, expected_colors):
     mana_actions = [a for a in game.priority_system.get_legal_actions(player.id)
                     if a.source_id == obj.id and a.ability_id and a.ability_id.startswith("mana:")]
     assert mana_actions, f"{card_name}: expected a mana ability in legal actions"
+    return obj, mana_actions
 
+
+def _tap_for_mana(game, player, source, ability_id):
+    """The colours one hand-tapped mana action of ``source`` adds."""
     async def _run():
         action = _PlayerAction(
             type=_ActionType.ACTIVATE_ABILITY,
-            player_id=player.id, source_id=obj.id,
-            ability_id=mana_actions[0].ability_id,
+            player_id=player.id, source_id=source.id,
+            ability_id=ability_id,
         )
         return await game.priority_system._handle_activate_ability(action)
     events = _asyncio.get_event_loop().run_until_complete(_run())
-    produced = {e.payload.get('color') for e in events if e.type == EventType.MANA_PRODUCED}
+    return [e.payload.get('color') for e in events if e.type == EventType.MANA_PRODUCED]
+
+
+def _assert_creature_mana_produces(game, player, card_name, expected_colors):
+    """Like _assert_land_produces but for a CREATURE mana source: tap it for
+    each mana action it is offered, one at a time, and assert that together
+    they add ``expected_colors``. "Add one mana of any color" is one action
+    per colour (MTG-17, wave 3)."""
+    obj, mana_actions = _creature_mana_source(game, player, card_name)
+    produced = set()
+    for offered in mana_actions:
+        obj.state.tapped = False
+        produced.update(_tap_for_mana(game, player, obj, offered.ability_id))
     for c in expected_colors:
         assert c in produced, f"{card_name}: expected to produce {c}, got {sorted(produced)}"
 
@@ -2946,19 +2961,25 @@ def test_card_deity_of_scars():
 # --- engine-native mana abilities (creatures/artifacts) --------------------
 
 def test_card_springleaf_drum():
-    """Springleaf Drum: {T}, Tap an untapped creature you control: Add one mana of any color."""
+    """Springleaf Drum: {T}, Tap an untapped creature you control: Add one mana of any color.
+
+    One action per colour, each adding its colour (MTG-17)."""
     game, p1, p2 = _new_game()
     _own_main(game, p1)
-    # Springleaf Drum needs another untapped creature to tap as part of its cost.
-    _spawn(game, p1, name='Tap Fodder')
-    _assert_land_produces(game, p1, "Springleaf Drum", ["C"])
+    # Each tap of the Drum also taps another untapped creature, and the helper
+    # untaps only the Drum: one creature for each of the five colours.
+    for _ in range(5):
+        _spawn(game, p1, name='Tap Fodder')
+    _assert_land_produces(game, p1, "Springleaf Drum", ["W", "U", "B", "R", "G"])
 
 
 def test_card_firdoch_core():
-    """Firdoch Core: Changeling. {T}: Add one mana of any color. ..."""
+    """Firdoch Core: Changeling. {T}: Add one mana of any color. ...
+
+    One action per colour, each adding its colour (MTG-17)."""
     game, p1, p2 = _new_game()
     _own_main(game, p1)
-    _assert_land_produces(game, p1, "Firdoch Core", ["C"])
+    _assert_land_produces(game, p1, "Firdoch Core", ["W", "U", "B", "R", "G"])
 
 
 # === Re-exam batch: engine-native creature mana abilities ===
@@ -2966,15 +2987,25 @@ def test_card_firdoch_core():
 # setup function. (Originally skipped before the mana-ability path was wired.)
 
 def test_card_great_forest_druid():
-    """Great Forest Druid: {T}: Add one mana of any color. (any-color -> colorless in current engine)."""
+    """Great Forest Druid: {T}: Add one mana of any color. One action per colour (MTG-17)."""
     game, p1, p2 = _new_game()
-    _assert_creature_mana_produces(game, p1, "Great Forest Druid", ["C"])
+    _assert_creature_mana_produces(game, p1, "Great Forest Druid", ["W", "U", "B", "R", "G"])
 
 
 def test_card_flamebraider():
-    """Flamebraider: {T}: Add two mana in any combination of colors. ... (any-color -> colorless)."""
+    """Flamebraider: {T}: Add two mana in any combination of colors. Spend this mana
+    only to cast Elemental spells or activate abilities of Elemental sources.
+
+    One action per pair of colours, a colour twice included: 15 (MTG-17). The
+    red-green one adds R and G, and both stay in the pool for Elemental spells."""
     game, p1, p2 = _new_game()
-    _assert_creature_mana_produces(game, p1, "Flamebraider", ["C"])
+    obj, mana_actions = _creature_mana_source(game, p1, "Flamebraider")
+    assert len(mana_actions) == 15
+    [rg] = [a.ability_id for a in mana_actions if a.ability_id.endswith(":RG")]
+    assert _tap_for_mana(game, p1, obj, rg) == ["R", "G"]
+    pool = game.mana_system.get_pool(p1.id).mana
+    assert [(u.color.value, u.restriction_text) for u in pool] == [
+        ("R", "Elemental spells"), ("G", "Elemental spells")]
 
 
 def test_card_lys_alana_dignitary():

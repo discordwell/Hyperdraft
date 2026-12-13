@@ -296,7 +296,7 @@ def test_a_quoted_ability_is_the_cards_own_only_when_it_is_a_grantee():
     druid = _card(game, a, druid_def.name, ZoneType.BATTLEFIELD, card_def=druid_def)
 
     assert _mana_lines(game, a, artifact) == []
-    assert _mana_lines(game, a, druid) == ["{T}: Add one mana of any color."]
+    assert _mana_lines(game, a, druid) == [f"{{T}}: Add {{{c}}}." for c in "WUBRG"]
 
 
 def test_a_station_ability_needs_its_charge_counters():
@@ -360,14 +360,15 @@ async def test_a_mana_cost_is_paid_by_another_source():
 async def test_tapping_another_creature_is_part_of_the_cost():
     game, a, _ = _game()
     drum = _card(game, a, "Springleaf Drum", ZoneType.BATTLEFIELD)
-    line = "{T}, Tap an untapped creature you control: Add one mana of any color."
+    # "Add one mana of any color" is one action per colour (MTG-17).
+    lines = [f"{{T}}, Tap an untapped creature you control: Add {{{c}}}." for c in "WUBRG"]
 
     assert _mana_lines(game, a, drum) == []
 
     bear = _card(game, a, "Bear", ZoneType.BATTLEFIELD, card_def=_creature("Bear"))
     bear.entered_zone_at = game.state.timestamp  # summoning sickness does not stop this tap
-    assert _mana_lines(game, a, drum) == [line]
-    assert await _produce(game, a, drum, line) == ["C"]
+    assert _mana_lines(game, a, drum) == lines
+    assert await _produce(game, a, drum, lines[-1]) == ["G"]
     assert bear.state.tapped and drum.state.tapped
 
 
@@ -375,12 +376,12 @@ async def test_paying_life_is_part_of_the_cost():
     game, a, _ = _game()
     town = _card(game, a, "Starting Town", ZoneType.BATTLEFIELD)
 
-    assert await _produce(game, a, town, "{T}, Pay 1 life: Add one mana of any color.") == ["C"]
+    assert await _produce(game, a, town, "{T}, Pay 1 life: Add {G}.") == ["G"]
     assert a.life == 19
 
 
 @pytest.mark.parametrize("name, line, added, zone", [
-    ("Buried Treasure", "{T}, Sacrifice this artifact: Add one mana of any color.", ["C"], ZoneType.GRAVEYARD),
+    ("Buried Treasure", "{T}, Sacrifice this artifact: Add {G}.", ["G"], ZoneType.GRAVEYARD),
     ("Ether", "{T}, Exile this artifact: Add {U}.", ["U"], ZoneType.EXILE),
 ])
 async def test_the_source_leaving_is_part_of_the_cost(name, line, added, zone):
