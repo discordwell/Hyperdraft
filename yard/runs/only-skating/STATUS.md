@@ -17,7 +17,7 @@ Lanes: gameplay held by T3, graphics free, words free, harness not made yet.
 | T1 | done, passed | 1 | first |  |  | - Late notes re-read before finishing: 18 rows, unchanged. |
 | T2 | done, passed | 1 | first |  |  | - Done. Open: the four asks; the referee's and the cold read's hearing of the lines. |
 | T6 | done, passed | 1 | first |  |  | - Not run: pnpm gfx and pnpm game (the stage's end runs them). |
-| T3 | gating | 2 | revise | 2.4 h | the machine: its end was refused by the machine, not by its work | - Open, worst first: one route carries the probe's runs; an Act 1 let-off still marks the run; 5 of  |
+| T3 | gating | 2 | revise | 2.7 h | the machine: its end was refused by the machine, not by its work | - Open, worst first: one route carries the probe's runs; an Act 1 let-off still marks the run; 5 of  |
 | T4 | pending | 1 | first |  | needs T3 |  |
 | T5 | pending | 1 | first |  | needs T4 |  |
 | T7 | pending | 1 | first |  | needs T5 |  |
