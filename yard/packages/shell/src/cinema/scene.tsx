@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
+import { stageResolution } from "../stage/resolution.ts";
 
 export interface Cinema {
   makeWorld(backdrop:string,title:boolean): {root:THREE.Object3D; animate(time:number):void};
@@ -144,8 +145,12 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   actors.add(motes);
   const cast = new Map<string,ReturnType<typeof actor>>();
   let width = 0, height = 0;
-  function size() {
-    const ratio = Math.min(1.6,devicePixelRatio || 1,2048/Math.max(1,canvas.clientWidth));
+  // The buffer at the stage's resolution for the window and the design box's scale (stage/resolution.ts), as the 2D stage
+  // draws it, under the 3D stage's own caps. Regression (the join of block world's two lines, 2026-12-13): read at the
+  // window's pixel ratio alone, a stage in a box scaled to 1.2 drew 1440 buffer pixels across where 1728 show
+  // (gfx/input/resize.spec.ts "stretch" at 1920 by 1080).
+  function size(scale = 1) {
+    const ratio = Math.min(1.6,stageResolution(devicePixelRatio || 1,scale),2048/Math.max(1,canvas.clientWidth));
     const nextWidth = Math.max(1,Math.round(canvas.clientWidth * ratio));
     const nextHeight = Math.max(1,Math.round(canvas.clientHeight * ratio));
     if (width === nextWidth && height === nextHeight) return;

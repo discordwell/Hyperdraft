@@ -36,7 +36,7 @@ export function makeStage(style:Cinema) {
       const unit = 5 / height;
       director.level = reduced ? "light" : level;
       director.prune(stamp);
-      scene.size();
+      scene.size(current.scale);
       const figures = [...director.rigs.values()].map(rig => {
         if (Number.isNaN(rig.born)) rig.born = stamp;
         const pose = sample(rig,stamp,{now:stamp,reduced,idles:idle,level,scale:width/1440});
