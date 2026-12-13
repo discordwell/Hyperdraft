@@ -225,7 +225,8 @@ describe("N5's edits to other units' files, applied in a mirror", () => {
     expect(g4.sort()).toEqual(["B5.23-act1", "B5.23-undo", "B5.27-run-page", "L143", "L61", "P17"]);
     const w1 = [...brief("W1").matchAll(/^- `([^`]+)`/gm)].map((m) => m[1]);
     // B5.26-licence is held by the gate page.credits-shown since harness unit HV (2026-12-12), said in W1's gate section.
-    expect(w1.sort()).toEqual(["B5.14-tone", "L112", "L84", "P17"]);
+    // LN238 (2026-12-13): many of a pool's synergies are named on no card, so the wiki does not spell them out either.
+    expect(w1.sort()).toEqual(["B5.14-tone", "L112", "L84", "LN238", "P17"]);
   });
 
   it("a game's row may wait on a stage of the graph; without the edit the ledger check refuses it", async () => {
