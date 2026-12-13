@@ -21,6 +21,7 @@ from src.engine import (
     new_id,
 )
 from src.engine.cats import make_cat_card
+from src.engine.cats_core import Triggered, DRAW, ENTER, LOSE, MARK, NAP, PEEK, TERRITORY, WIN, with_effects
 
 
 # ---------------------------------------------------------------------------
@@ -133,10 +134,10 @@ MISTER_WHISKERS = make_cat_card(
     name="Mister Whiskers",
     value=7,
     category="Sleek",
-    text="When Mister Whiskers wins a trick, peek at the opponent's hand. He has Opinions.",
     rarity="rare",
     setup_interceptors=mister_whiskers_setup,
 )
+with_effects(MISTER_WHISKERS, Triggered(WIN, PEEK), flavor="He has Opinions.")
 
 
 # ---------------------------------------------------------------------------
@@ -159,10 +160,10 @@ DUCHESS_VELVET = make_cat_card(
     name="Duchess Velvet",
     value=6,
     category="Sleek",
-    text="When Duchess Velvet wins a trick, draw a card. Velveteen is a lifestyle.",
     rarity="uncommon",
     setup_interceptors=duchess_velvet_setup,
 )
+with_effects(DUCHESS_VELVET, Triggered(WIN, DRAW), flavor="Velveteen is a lifestyle.")
 
 
 # ---------------------------------------------------------------------------
@@ -186,10 +187,10 @@ MITTENS_MCSOPHISTICATED = make_cat_card(
     name="Mittens McSophisticated",
     value=5,
     category="Sleek",
-    text="When Mittens enters your Territory pile, also drop a marker in your Attention pile. The couch is HERS.",
     rarity="uncommon",
     setup_interceptors=mittens_setup,
 )
+with_effects(MITTENS_MCSOPHISTICATED, Triggered(ENTER, MARK, pile=TERRITORY), flavor="The couch is HERS.")
 
 
 # ---------------------------------------------------------------------------
@@ -212,10 +213,10 @@ LORD_TUFTS = make_cat_card(
     name="Lord Tufts",
     value=3,
     category="Sleek",
-    text="When Lord Tufts loses a trick, draw a card. The dignity remains.",
     rarity="common",
     setup_interceptors=lord_tufts_setup,
 )
+with_effects(LORD_TUFTS, Triggered(LOSE, DRAW), flavor="The dignity remains.")
 
 
 # ---------------------------------------------------------------------------
@@ -226,9 +227,9 @@ THE_BRIGADIER = make_cat_card(
     name="The Brigadier",
     value=9,
     category="Sleek",
-    text="A cat of considerable bearing. No further commentary required.",
     rarity="uncommon",
 )
+with_effects(THE_BRIGADIER, flavor="A cat of considerable bearing. No further commentary required.")
 
 
 # ---------------------------------------------------------------------------
@@ -239,9 +240,9 @@ TABITHA = make_cat_card(
     name="Tabitha",
     value=2,
     category="Sleek",
-    text="Just Tabitha.",
     rarity="common",
 )
+with_effects(TABITHA, flavor="Just Tabitha.")
 
 
 # ---------------------------------------------------------------------------
@@ -252,9 +253,9 @@ CRUMPET = make_cat_card(
     name="Crumpet",
     value=4,
     category="Sleek",
-    text="Crumpet, as is her birthright, sits.",
     rarity="common",
 )
+with_effects(CRUMPET, flavor="Crumpet, as is her birthright, sits.")
 
 
 # ---------------------------------------------------------------------------
@@ -277,10 +278,10 @@ THE_MAGNIFICENT_BARTHOLOMEW = make_cat_card(
     name="The Magnificent Bartholomew",
     value=10,
     category="Sleek",
-    text="When Bartholomew enters your Nap pile, draw 2 cards. He sleeps for ALL of us.",
     rarity="rare",
     setup_interceptors=bartholomew_setup,
 )
+with_effects(THE_MAGNIFICENT_BARTHOLOMEW, Triggered(ENTER, DRAW, 2, pile=NAP), flavor="He sleeps for ALL of us.")
 
 
 # ---------------------------------------------------------------------------
