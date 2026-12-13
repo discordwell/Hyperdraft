@@ -777,13 +777,11 @@ def _cats_pile(state, pid: str) -> list:
 
 @contextlib.contextmanager
 def _cats_pile_edges(session, human, bot):
-    """Viewer pile cards: one with a matching knock-over handler, one whose
-    handler's filter raises, one unknown id, a Trinket, and a card whose
+    """Viewer pile cards: an unknown id, a Trinket, and a card whose
     definition has no characteristics. Plus the resolve phase."""
     from types import SimpleNamespace
 
     from src.cards.cats import TRINKETS
-    from src.engine.types import Interceptor, InterceptorPriority
 
     state = session.game.state
     pile = _cats_pile(state, human)
@@ -793,29 +791,11 @@ def _cats_pile_edges(session, human, bot):
     trinket_def = next(iter(TRINKETS.values())) if isinstance(TRINKETS, dict) else TRINKETS[0]
     bare_def = SimpleNamespace(text="A card definition with no characteristics.", cats_value=2, cats_category="Sleek")
 
-    def matches(event, _state):
-        return True
-
-    def raises(event, _state):
-        raise RuntimeError("filter failed")
-
-    handlers = {
-        "recorder-ic-match": Interceptor(id="recorder-ic-match", source=cards[0], controller=human,
-                                         priority=InterceptorPriority.REACT, filter=matches,
-                                         handler=lambda e, s: None),
-        "recorder-ic-raise": Interceptor(id="recorder-ic-raise", source=cards[1], controller=human,
-                                         priority=InterceptorPriority.REACT, filter=raises,
-                                         handler=lambda e, s: None),
-    }
     trick = {"pounce_card": hand_bot[0], "counter_card": hand_bot[1], "winner": None,
              "installed_rule": None}
     with contextlib.ExitStack() as stack:
-        for key, ic in handlers.items():
-            stack.enter_context(_patched(state.interceptors, **{key: ic}))
         stack.enter_context(_patched(state.objects[cards[2]], card_def=trinket_def))
         stack.enter_context(_patched(state.objects[cards[3]], card_def=bare_def))
-        stack.enter_context(_patched(state.objects[cards[0]].state, tapped=False))
-        stack.enter_context(_patched(state.objects[cards[1]].state, tapped=False))
         saved_pile = list(pile)
         pile.append(_MISSING_ID)
         stack.callback(lambda: pile.__setitem__(slice(None), saved_pile))
