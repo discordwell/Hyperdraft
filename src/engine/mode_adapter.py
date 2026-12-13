@@ -36,7 +36,6 @@ class GameModeAdapter:
       - draw-from-empty-library loses the game
       - no armor / no max-life cap
       - ZONE_CHANGE from battlefield does not reset card state
-      - summoning sickness uses timestamp + haste
       - no card is "MINION" — the 7-minion board cap is a no-op
     """
 
@@ -320,23 +319,6 @@ class GameModeAdapter:
         """PKM and YGO surface a game log in the client state. Default: False."""
         return False
 
-    def tap_ability_blocked_by_summoning_sickness(
-        self,
-        obj: "GameObject",
-        state: "GameState",
-    ) -> bool:
-        """
-        Should this creature be prevented from activating a `{T}: Add` ability
-        due to summoning sickness?
-        MTG: same-timestamp entry blocks tap unless the creature has haste.
-        HS: uses the explicit `obj.state.summoning_sickness` flag directly.
-        """
-        if obj.entered_zone_at == state.timestamp:
-            from .queries import has_ability
-            if not has_ability(obj, 'haste', state):
-                return True
-        return False
-
 
 # =============================================================================
 # MTG — the default; all hooks inherited unchanged
@@ -501,9 +483,6 @@ class HearthstoneModeAdapter(GameModeAdapter):
             hero = state.objects[hero_id]
             hero.state.weapon_attack = 0
             hero.state.weapon_durability = 0
-
-    def tap_ability_blocked_by_summoning_sickness(self, obj, state):
-        return bool(obj.state.summoning_sickness)
 
     def shuffle_turn_order(self, player_ids):
         import random
