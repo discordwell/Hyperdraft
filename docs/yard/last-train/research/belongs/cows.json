@@ -1,0 +1,677 @@
+{
+  "unit": "cows",
+  "written": "2026-12-13",
+  "rows": [
+    {
+      "id": "cows-1",
+      "name": "Cow Tools, a Far Side cartoon",
+      "kind": "name",
+      "owner": "a book (The Far Side, Gary Larson)",
+      "match": [
+        "cow tools"
+      ],
+      "instead": "tools a cow uses, named for what they do",
+      "why": "[read: cows R37] the cartoon's title and caption"
+    },
+    {
+      "id": "cows-2",
+      "name": "The Far Side's panel cows",
+      "kind": "look",
+      "owner": "a book (The Far Side, Gary Larson)",
+      "match": [],
+      "look": "unnamed cows drawn in human situations in a single captioned panel",
+      "instead": "",
+      "why": "[read: cows R37] animals in human positions; cows among its commonest subjects"
+    },
+    {
+      "id": "cows-3",
+      "name": "Cow and Chicken's Cow and her hero self, Supercow",
+      "kind": "character",
+      "owner": "a television series (Cow and Chicken)",
+      "match": [
+        "cow and chicken",
+        "supercow"
+      ],
+      "instead": "a cow hero of our own",
+      "why": "[read: cows R8] the series' title and its cow; its Devil, the Red Guy, has his own row in the folder under the same owner"
+    },
+    {
+      "id": "cows-4",
+      "name": "Cow and Chicken: a cow and her brother tricked by the Devil in disguise",
+      "kind": "mechanic",
+      "owner": "a television series (Cow and Chicken)",
+      "match": [],
+      "instead": "a Devil who chases a train thief openly",
+      "why": "[read: cows R8] the Red Guy, the Devil himself, scams the siblings in disguise; copy check in cows.md section 9"
+    },
+    {
+      "id": "cows-5",
+      "name": "Barnyard's male cows drawn with udders",
+      "kind": "look",
+      "owner": "a film (Barnyard, 2006)",
+      "match": [],
+      "look": "a Holstein bull drawn with udders who stands upright when people look away",
+      "instead": "",
+      "why": "[read: cows R12] Otis and his father drawn with udders; reviews"
+    },
+    {
+      "id": "cows-6",
+      "name": "Home on the Range: three dairy cows hunt a rustler's bounty in the Old West and ride a steam train",
+      "kind": "mechanic",
+      "owner": "a film (Home on the Range, 2004)",
+      "match": [],
+      "instead": "one cow fleeing Cow Hell",
+      "why": "[read: cows R9; read: cows R10] plot and chase; copy check in cows.md section 9"
+    },
+    {
+      "id": "cows-7",
+      "name": "Home on the Range's Patch of Heaven, Alameda Slim and his yodel",
+      "kind": "name",
+      "owner": "a film (Home on the Range, 2004)",
+      "match": [
+        "patch of heaven",
+        "alameda slim",
+        "yodel adle eedle idle oo"
+      ],
+      "instead": "a place and a villain of our own; the film's title is an 1872 folk song's, which is free",
+      "why": "[read: cows R9; read: cows R90] the farm, the rustler and his song"
+    },
+    {
+      "id": "cows-8",
+      "name": "Clarabelle Cow and her Moo Mart",
+      "kind": "character",
+      "owner": "a company (The Walt Disney Company)",
+      "match": [
+        "clarabelle",
+        "moo mart",
+        "lady moo moo"
+      ],
+      "instead": "a cow of our own, named otherwise",
+      "why": "[read: cows R38] Disney's cow character since 1928"
+    },
+    {
+      "id": "cows-9",
+      "name": "Ermintrude, the cow of The Magic Roundabout",
+      "kind": "character",
+      "owner": "a television series (The Magic Roundabout)",
+      "match": [
+        "ermintrude"
+      ],
+      "instead": "a cow of our own, named otherwise",
+      "why": "[read: cows R39] the character"
+    },
+    {
+      "id": "cows-10",
+      "name": "Diablo II's secret cow level: a hidden field of upright, armed Hell Bovines and their Cow King, reached by a ritual",
+      "kind": "mechanic",
+      "owner": "a video game (Diablo II)",
+      "match": [],
+      "instead": "the damned cattle as passengers she picks up, not a horde to farm",
+      "why": "[read: cows R5; read: cows R6] the level and its creatures; copy check in cows.md section 9"
+    },
+    {
+      "id": "cows-11",
+      "name": "Diablo's Hell Bovines, the Cow King, the secret cow level and Moophisto",
+      "kind": "creature",
+      "owner": "a video game (Diablo II)",
+      "match": [
+        "hell bovine",
+        "hell bovines",
+        "infernal bovines",
+        "cow king",
+        "secret cow level",
+        "moophisto",
+        "moovelous"
+      ],
+      "instead": "cattle of Cow Hell named otherwise; no moo-swap on Mephisto",
+      "why": "[read: cows R5; read: cows R6; read: cows R7] its creatures, boss, level and puns; its official name, Moo Moo Farm, is held by row cows-15, the Mario Kart 64 course of the same name"
+    },
+    {
+      "id": "cows-12",
+      "name": "The Hell Bovine's look",
+      "kind": "look",
+      "owner": "a video game (Diablo II)",
+      "match": [],
+      "look": "upright cattle with spotted hides carrying halberds, massed in a fenced field",
+      "instead": "",
+      "why": "[read: cows R6] bipedal cattle armed with halberds"
+    },
+    {
+      "id": "cows-13",
+      "name": "There is no cow level",
+      "kind": "phrase",
+      "owner": "a video game (StarCraft)",
+      "match": [
+        "there is no cow level"
+      ],
+      "instead": "",
+      "why": "[read: cows R5] StarCraft's cheat code denying the level"
+    },
+    {
+      "id": "cows-14",
+      "name": "Moo Moo Meadows and Moo Moo Dairy, Mario Kart's farm course and its milk brand",
+      "kind": "place",
+      "owner": "a video game (Mario Kart Wii)",
+      "match": [
+        "moo moo meadows",
+        "moo moo dairy"
+      ],
+      "instead": "a farm named otherwise",
+      "why": "[read: cows R42; read: cows R43] the course and the in-game milk brand"
+    },
+    {
+      "id": "cows-15",
+      "name": "Moo Moo Farm, Mario Kart 64's course, also the official name of Diablo II's cow level",
+      "kind": "place",
+      "owner": "a video game (Mario Kart 64)",
+      "match": [
+        "moo moo farm"
+      ],
+      "instead": "a farm named otherwise",
+      "why": "[read: cows R44; read: cows R5] the course; the same name is Diablo II's for its cow level"
+    },
+    {
+      "id": "cows-16",
+      "name": "Mario Kart World's Cow driver",
+      "kind": "look",
+      "owner": "a video game (Mario Kart World)",
+      "match": [],
+      "look": "a black-spotted cow with a bell, horns, pink udders and a nose ring, driving a kart or a motorbike",
+      "instead": "",
+      "why": "[read: cows R41] her design"
+    },
+    {
+      "id": "cows-17",
+      "name": "Minecraft's mooshroom",
+      "kind": "creature",
+      "owner": "a video game (Minecraft)",
+      "match": [
+        "mooshroom"
+      ],
+      "instead": "",
+      "why": "[read: cows R46] the mushroom-covered cow"
+    },
+    {
+      "id": "cows-18",
+      "name": "Minecraft's block cow",
+      "kind": "look",
+      "owner": "a video game (Minecraft)",
+      "match": [],
+      "look": "a cow built of cubes with a flat pixel-textured hide",
+      "instead": "",
+      "why": "[read: cows R45] the cow as a passive creature of the game"
+    },
+    {
+      "id": "cows-19",
+      "name": "Cow Clicker and its Mooney",
+      "kind": "name",
+      "owner": "a video game (Cow Clicker)",
+      "match": [
+        "cow clicker",
+        "mooney"
+      ],
+      "instead": "",
+      "why": "[read: cows R47] the game and its premium currency"
+    },
+    {
+      "id": "cows-20",
+      "name": "A cow, or a bovine hybrid, fighting its way out of a slaughterhouse",
+      "kind": "mechanic",
+      "owner": "a video game (Abattoir: Cow Escape)",
+      "match": [],
+      "instead": "a cow who died there and escapes the afterlife",
+      "why": "[read: cows R3; read: cows R1] Abattoir: Cow Escape (2026) and Slaughterhouse (2021) both; copy check in cows.md section 9"
+    },
+    {
+      "id": "cows-21",
+      "name": "Abattoir: Cow Escape and its Cowmen",
+      "kind": "name",
+      "owner": "a video game (Abattoir: Cow Escape)",
+      "match": [
+        "abattoir cow escape",
+        "cowmen"
+      ],
+      "instead": "",
+      "why": "[read: cows R3] the title and its foes"
+    },
+    {
+      "id": "cows-22",
+      "name": "Slaughterhouse, a cow-escape game",
+      "kind": "name",
+      "owner": "a video game (Slaughterhouse)",
+      "match": [],
+      "look": "the word Slaughterhouse as the title of a bovine escape game; a common word, checked by eye",
+      "instead": "",
+      "why": "[read: cows R1] the store's title"
+    },
+    {
+      "id": "cows-23",
+      "name": "Steer Madness and Bryce the Steer",
+      "kind": "name",
+      "owner": "a video game (Steer Madness)",
+      "match": [
+        "steer madness",
+        "bryce the steer"
+      ],
+      "instead": "",
+      "why": "[read: cows R2] the title and its hero"
+    },
+    {
+      "id": "cows-24",
+      "name": "Cowboy Hell",
+      "kind": "name",
+      "owner": "a video game (Cowboy Hell)",
+      "match": [
+        "cowboy hell"
+      ],
+      "instead": "",
+      "why": "[read: cows R33] the title, near the owner's Cow Hell"
+    },
+    {
+      "id": "cows-25",
+      "name": "No More Cows In Hell",
+      "kind": "name",
+      "owner": "a video game (No More Cows In Hell)",
+      "match": [
+        "no more cows in hell"
+      ],
+      "instead": "",
+      "why": "[read: cows R34] the title, a game on the itch store"
+    },
+    {
+      "id": "cows-26",
+      "name": "Cowpocalypse",
+      "kind": "name",
+      "owner": "a video game (Cowpocalypse - Episode 0)",
+      "match": [
+        "cowpocalypse"
+      ],
+      "instead": "",
+      "why": "[read: cows R48; read: cows R6] a game's title; Diablo's flavour text uses the same word"
+    },
+    {
+      "id": "cows-27",
+      "name": "Chicken Run, Mrs Tweedy and its taglines",
+      "kind": "name",
+      "owner": "a film (Chicken Run, 2000)",
+      "match": [
+        "chicken run",
+        "mrs tweedy",
+        "escape or die frying",
+        "the cluck stops here"
+      ],
+      "instead": "",
+      "why": "[read: cows R25; read: cows R14] the title, the villain and two taglines"
+    },
+    {
+      "id": "cows-28",
+      "name": "Chicken Run: a prison-camp escape from a farm where a pie machine waits",
+      "kind": "mechanic",
+      "owner": "a film (Chicken Run, 2000)",
+      "match": [],
+      "instead": "the slaughter behind the hero, the escape from the afterlife",
+      "why": "[read: cows R25] the plot; copy check in cows.md section 9"
+    },
+    {
+      "id": "cows-29",
+      "name": "Chicken Run: Dawn of the Nugget and Fun-Land Farms",
+      "kind": "name",
+      "owner": "a film (Chicken Run: Dawn of the Nugget, 2023)",
+      "match": [
+        "dawn of the nugget",
+        "fun land farms"
+      ],
+      "instead": "",
+      "why": "[read: cows R50] the title and the plant"
+    },
+    {
+      "id": "cows-30",
+      "name": "That'll do, Pig",
+      "kind": "phrase",
+      "owner": "a film (Babe, 1995)",
+      "match": [
+        "that ll do pig"
+      ],
+      "instead": "",
+      "why": "[read: cows R51] the farmer's line"
+    },
+    {
+      "id": "cows-31",
+      "name": "Charlotte's Web and Some Pig",
+      "kind": "name",
+      "owner": "a book (Charlotte's Web, E. B. White)",
+      "match": [
+        "charlotte s web",
+        "some pig"
+      ],
+      "instead": "",
+      "why": "[read: cows R52] the title and the web's first words"
+    },
+    {
+      "id": "cows-32",
+      "name": "Okja and the Mirando company",
+      "kind": "name",
+      "owner": "a film (Okja, 2017)",
+      "match": [
+        "okja",
+        "mirando"
+      ],
+      "instead": "",
+      "why": "[read: cows R26] the title and the meat company"
+    },
+    {
+      "id": "cows-33",
+      "name": "Animal Farm and Animalism",
+      "kind": "name",
+      "owner": "a book (Animal Farm, George Orwell)",
+      "match": [
+        "animal farm",
+        "animalism",
+        "four legs good"
+      ],
+      "instead": "",
+      "why": "[read: cows R53] the title and its creed"
+    },
+    {
+      "id": "cows-34",
+      "name": "Shaun the Sheep and Mossy Bottom Farm",
+      "kind": "name",
+      "owner": "a television series (Shaun the Sheep)",
+      "match": [
+        "shaun the sheep",
+        "mossy bottom"
+      ],
+      "instead": "",
+      "why": "[read: cows R49] the title and the farm"
+    },
+    {
+      "id": "cows-35",
+      "name": "The Story of Ferdinand and Ferdinand the Fierce",
+      "kind": "name",
+      "owner": "a book (The Story of Ferdinand, Munro Leaf)",
+      "match": [
+        "story of ferdinand",
+        "ferdinand the fierce"
+      ],
+      "instead": "",
+      "why": "[read: cows R56] the title and the bull's ring name"
+    },
+    {
+      "id": "cows-36",
+      "name": "Ferdinand (2017): bulls flee a bullfighting ranch's chop house and board a train",
+      "kind": "mechanic",
+      "owner": "a film (Ferdinand, 2017)",
+      "match": [],
+      "instead": "the Devil's train, stolen and driven through Cow Hell",
+      "why": "[read: cows R4] the plot; copy check in cows.md section 9"
+    },
+    {
+      "id": "cows-37",
+      "name": "Chick-fil-A's Eat Mor Chikin",
+      "kind": "phrase",
+      "owner": "a company (Chick-fil-A)",
+      "match": [
+        "eat mor chikin",
+        "eat mor",
+        "chick fil a"
+      ],
+      "instead": "a cow's self-interest said another way; no \"eat more\" line",
+      "why": "[read: cows R22] the slogan; the company has protested at least 30 uses of an \"eat more\" phrase"
+    },
+    {
+      "id": "cows-38",
+      "name": "Chick-fil-A's sign-holding cows",
+      "kind": "look",
+      "owner": "a company (Chick-fil-A)",
+      "match": [],
+      "look": "Holstein dairy cows wearing or holding hand-lettered, misspelled signs",
+      "instead": "no cow holding a hand-lettered sign",
+      "why": "[read: cows R22] the advertising cows"
+    },
+    {
+      "id": "cows-39",
+      "name": "The Laughing Cow",
+      "kind": "brand",
+      "owner": "a company (Fromageries Bel)",
+      "match": [
+        "laughing cow",
+        "la vache qui rit",
+        "wachkyrie"
+      ],
+      "instead": "",
+      "why": "[read: cows R20] the brand's names, and its first drawing's"
+    },
+    {
+      "id": "cows-40",
+      "name": "The Laughing Cow's red cow",
+      "kind": "look",
+      "owner": "a company (Fromageries Bel)",
+      "match": [],
+      "look": "a jovial red and white cow wearing round cheese-box ear tags, the logo repeated inside the tags",
+      "instead": "no red laughing cow; no round ear tags",
+      "why": "[read: cows R20] the logo"
+    },
+    {
+      "id": "cows-41",
+      "name": "Milka and its Muhboot",
+      "kind": "brand",
+      "owner": "a company (Mondelez International)",
+      "match": [
+        "milka",
+        "muhboot"
+      ],
+      "instead": "",
+      "why": "[read: cows R21] the brand and its boat"
+    },
+    {
+      "id": "cows-42",
+      "name": "Milka's lilac cow, Lila",
+      "kind": "look",
+      "owner": "a company (Mondelez International)",
+      "match": [],
+      "look": "a lilac Simmental cow with a bell around her neck, in an Alpine meadow",
+      "instead": "no lilac or purple cow",
+      "why": "[read: cows R21] the brand's symbol since 1972"
+    },
+    {
+      "id": "cows-43",
+      "name": "Elsie the Cow and Elmer the Bull",
+      "kind": "brand",
+      "owner": "a company (Borden Dairy Company)",
+      "match": [
+        "elsie the cow",
+        "elmer the bull"
+      ],
+      "instead": "no cow named Elsie",
+      "why": "[read: cows R24] Borden's mascots; the mark is used by its successors"
+    },
+    {
+      "id": "cows-44",
+      "name": "Got Milk?",
+      "kind": "phrase",
+      "owner": "a company (California Milk Processor Board)",
+      "match": [
+        "got milk"
+      ],
+      "instead": "",
+      "why": "[read: cows R63; read: cows R64] the slogan, licensed"
+    },
+    {
+      "id": "cows-45",
+      "name": "Where's the beef?",
+      "kind": "phrase",
+      "owner": "a company (Wendy's)",
+      "match": [
+        "where s the beef"
+      ],
+      "instead": "",
+      "why": "[read: cows R65] the slogan"
+    },
+    {
+      "id": "cows-46",
+      "name": "Carnation's contented cows",
+      "kind": "phrase",
+      "owner": "a company (Nestlé)",
+      "match": [
+        "contented cows"
+      ],
+      "instead": "happy cows described in other words",
+      "why": "[read: cows R23] the slogan since 1907"
+    },
+    {
+      "id": "cows-47",
+      "name": "Ben & Jerry's carton cows and Cowmobile",
+      "kind": "look",
+      "owner": "a company (Ben & Jerry's Homemade Holdings)",
+      "match": [
+        "cowmobile"
+      ],
+      "look": "cows on ice cream cartons, as redesigned in 1983 by Woody Jackson",
+      "instead": "",
+      "why": "[read: cows R66] the carton cows and the touring van"
+    },
+    {
+      "id": "cows-48",
+      "name": "Red Bull",
+      "kind": "brand",
+      "owner": "a company (Red Bull GmbH)",
+      "match": [
+        "red bull"
+      ],
+      "instead": "a bull of no brand's name",
+      "why": "[read: cows R67] the brand's name"
+    },
+    {
+      "id": "cows-49",
+      "name": "Cow & Gate and its cow at the gate",
+      "kind": "brand",
+      "owner": "a company (Danone)",
+      "match": [
+        "cow gate"
+      ],
+      "look": "a cow looking through a four-barred gate",
+      "instead": "",
+      "why": "[read: cows R68] the brand and its old logo"
+    },
+    {
+      "id": "cows-50",
+      "name": "Don't have a cow, man!",
+      "kind": "phrase",
+      "owner": "a television series (The Simpsons)",
+      "match": [
+        "don t have a cow man"
+      ],
+      "instead": "the idiom \"have a cow\" is free; the catchphrase is not",
+      "why": "[read: cows R70; read: cows R71] Bart Simpson's catchphrase"
+    },
+    {
+      "id": "cows-51",
+      "name": "More cowbell",
+      "kind": "phrase",
+      "owner": "a television series (Saturday Night Live)",
+      "match": [
+        "more cowbell"
+      ],
+      "instead": "",
+      "why": "[read: cows R72] the sketch's catchphrase"
+    },
+    {
+      "id": "cows-52",
+      "name": "You fight like a dairy farmer! How appropriate. You fight like a cow!",
+      "kind": "phrase",
+      "owner": "a video game (The Secret of Monkey Island: Special Edition)",
+      "match": [
+        "fight like a dairy farmer",
+        "you fight like a cow"
+      ],
+      "instead": "",
+      "why": "[read: cows R73] the insult and its comeback"
+    },
+    {
+      "id": "cows-53",
+      "name": "Insult sword fighting: duels won by matching each insult with its comeback",
+      "kind": "mechanic",
+      "owner": "a video game (The Secret of Monkey Island: Special Edition)",
+      "match": [],
+      "instead": "",
+      "why": "[read: cows R73; read: cows R76] the duel system"
+    },
+    {
+      "id": "cows-54",
+      "name": "Discworld and Ankh-Morpork",
+      "kind": "name",
+      "owner": "a book (Discworld, Terry Pratchett)",
+      "match": [
+        "discworld",
+        "ankh morpork"
+      ],
+      "instead": "",
+      "why": "[read: cows R81] the series and its city"
+    },
+    {
+      "id": "cows-55",
+      "name": "Where's My Cow?, Discworld's picture book",
+      "kind": "name",
+      "owner": "a book (Where's My Cow?, Terry Pratchett)",
+      "match": [
+        "where s my cow"
+      ],
+      "instead": "",
+      "why": "[read: cows R40] the title, a search for a cow among animals known by their noises"
+    },
+    {
+      "id": "cows-56",
+      "name": "Paper Mario's partners",
+      "kind": "character",
+      "owner": "a video game (Paper Mario)",
+      "match": [
+        "goombario",
+        "parakarry",
+        "lakilester",
+        "bombette"
+      ],
+      "instead": "",
+      "why": "[read: cows R13] the partners' names"
+    },
+    {
+      "id": "cows-57",
+      "name": "The Thousand-Year Door's partners",
+      "kind": "character",
+      "owner": "a video game (Paper Mario: The Thousand-Year Door)",
+      "match": [
+        "goombella",
+        "bobbery",
+        "ms mowz"
+      ],
+      "instead": "",
+      "why": "[read: cows R13] the partners' names"
+    },
+    {
+      "id": "cows-58",
+      "name": "Undertale and Sans the skeleton",
+      "kind": "name",
+      "owner": "a video game (Undertale)",
+      "match": [
+        "undertale",
+        "sans the skeleton",
+        "snowdin"
+      ],
+      "instead": "",
+      "why": "[read: cows R16; read: cows R75] the title, the character and the town"
+    },
+    {
+      "id": "cows-59",
+      "name": "Wallace & Gromit, Anti-Pesto, the Knit-o-Matic and Dogwarts University",
+      "kind": "brand",
+      "owner": "a company (Aardman Animations)",
+      "match": [
+        "wallace gromit",
+        "anti pesto",
+        "knit o matic",
+        "dogwarts"
+      ],
+      "instead": "",
+      "why": "[read: cows R77; read: cows R80; read: cows R55] the franchise and its named firms, machines and props"
+    }
+  ]
+}
