@@ -354,7 +354,6 @@ async function probe(game: Game): Promise<Fault[]> {
     return null;
   };
   const protocol = await import("../../../packages/protocol/src/index.ts");
-  const topTier = core.topTier(game);
   /**
    * HG (asks T5-contract-members, T5-forecast-member), for an end of the turn the probe takes: its forecast (where the
    * module states one) is a list of fires, each at a place, of a card of the run, at a tier of the game, counted from 1,
@@ -368,8 +367,12 @@ async function probe(game: Game): Promise<Fault[]> {
       const fires = core.payloadForecast(es, payload);
       const where = "rules.mechanics.defining.endTurn.forecast";
       if (!Array.isArray(fires)) return fault("mechanic.forecast", where, `the forecast of "${payload}", a turn the module takes, is ${JSON.stringify(fires)}: a list of what it fires`);
-      const odd = fires.find((f) => !(Number.isInteger(f.at) && f.at >= 0 && s.run.deck[f.card] !== undefined && Number.isInteger(f.tier) && f.tier >= 0 && f.tier <= topTier && Number.isInteger(f.times) && f.times >= 1));
-      if (odd !== undefined) return fault("mechanic.forecast", where, `the forecast of "${payload}" holds the fire ${JSON.stringify(odd)}: a place from 0, a card of the run, a tier from 0 to ${topTier}, and a count from 1`);
+      // Ask delve A1-forecast-bounds: a place of -1 where the module says what it is (`before`), and a tier from 0 with no
+      // top (a module may raise a card past the game's top tier); the course's thing beside it and its edges under
+      // Temper failed here though its rules make them.
+      const least = payloads.before === undefined ? 0 : -1;
+      const odd = fires.find((f) => !(Number.isInteger(f.at) && f.at >= least && s.run.deck[f.card] !== undefined && Number.isInteger(f.tier) && f.tier >= 0 && Number.isInteger(f.times) && f.times >= 1));
+      if (odd !== undefined) return fault("mechanic.forecast", where, `the forecast of "${payload}" holds the fire ${JSON.stringify(odd)}: a place from ${least}${least < 0 ? ` (-1: ${payloads.before})` : " (a module that fires before its first place says what -1 is in `endTurn.before`)"}, a card of the run, a tier from 0, and a count from 1`);
       if (JSON.stringify(core.payloadForecast(es, payload)) !== JSON.stringify(fires)) return fault("mechanic.forecast", where, `the forecast of "${payload}" differs when read twice on one state: what is shown would not be what happens`);
     }
     if (payloads.read !== undefined && !payloads.menu(es).includes(payload)) {

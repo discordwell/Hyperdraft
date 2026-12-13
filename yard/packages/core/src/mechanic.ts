@@ -84,6 +84,8 @@ export type EndTurnPayloads = {
    * the game. Null: the module refuses the payload after all.
    */
   readonly forecast?: (es: EncSim, payload: string) => readonly PayloadFire[] | null;
+  /** What a forecast fire at place -1 is, in the module's words ("a thing beside the course"). Absent: no fire is at -1. */
+  readonly before?: string;
   /**
    * The turn search's options (sim turn-search.ts leafValue): every seed is valued at the leaf; with `grow`, the best
    * `beam` payloads of each round are grown again until none grows, and the best of all is the turn's end. `grow` adds
@@ -99,7 +101,9 @@ export type EndTurnPayloads = {
 
 /**
  * One fire of a forecast turn (`EndTurnPayloads.forecast`): `at`, its place in the module's own order from 0 (delve's
- * block); `card`, the card that fires; `tier`, the tier it fires at; `times`, which fire of that card this is in the
+ * block), or -1 where the module says what -1 is (`EndTurnPayloads.before`: delve's thing beside the course); `card`,
+ * the card that fires; `tier`, the tier it fires at, any whole number from 0 (a module may raise a card past the game's
+ * top tier: delve's gained tier "has no top"; ask A1-forecast-bounds); `times`, which fire of that card this is in the
  * turn, from 1.
  */
 export type PayloadFire = { readonly at: number; readonly card: CardUid; readonly tier: number; readonly times: number };
