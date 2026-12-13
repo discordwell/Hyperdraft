@@ -1922,7 +1922,7 @@ def _patched_plaything_hand_setup(obj: GameObject, state: GameState) -> list[Int
         id=new_id(),
         source=obj.id,
         controller=obj.controller,
-        priority=InterceptorPriority.RESOLVE,
+        priority=InterceptorPriority.REACT,
         filter=cast_filter,
         handler=cast_handler,
         duration='forever',

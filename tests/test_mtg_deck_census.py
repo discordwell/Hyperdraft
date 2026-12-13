@@ -78,6 +78,7 @@ definitions.
 from __future__ import annotations
 
 import ast
+import asyncio
 import inspect
 import re
 import textwrap
@@ -90,7 +91,8 @@ import pytest
 from src.cards import ALL_CARDS
 from src.cards.set_registry import SET_REGISTRIES, SETS
 from src.decks import ALL_DECKS, Deck, load_deck
-from src.engine import Event, EventType, Game
+from src.engine import ActionType, AttackDeclaration, Event, EventType, Game, PlayerAction
+from src.engine.queries import get_power
 from src.engine.types import CardType, ZoneType
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -589,12 +591,110 @@ def _create_errors(card_def) -> list:
     return errors
 
 
-@pytest.mark.xfail(strict=True, reason="step 2 fixes Wax-Wane Witness, Moonstone Harbinger, Patched Plaything and Sokka")
 def test_every_card_is_created_in_every_zone():
     definitions = {f"MTG::{name}": cd for name, cd in ALL_CARDS.items()}
     definitions.update({key: cd for key, cd in served_cards().items() if is_custom(key)})
     errors = {key: errs for key, cd in sorted(definitions.items()) if (errs := _create_errors(cd))}
     assert errors == {}
+
+
+# The four cards that raised when created (wave 2 base): what each now does.
+
+def _bare_game():
+    game = Game()
+    you = game.add_player("You")
+    opponent = game.add_player("Opponent")
+    game.turn_manager.turn_state.active_player_id = you.id
+    game.state.active_player = you.id
+    return game, you, opponent
+
+
+def _put(game, owner_id, name, zone=ZoneType.BATTLEFIELD):
+    card_def = ALL_CARDS[name]
+    obj = game.create_object(name=card_def.name, owner_id=owner_id, zone=zone,
+                             characteristics=card_def.characteristics, card_def=card_def)
+    obj.entered_zone_at = -1  # not summoning sick
+    return obj
+
+
+def _lose_life(game, player_id, amount=2):
+    game.emit(Event(type=EventType.LIFE_CHANGE, payload={"player": player_id, "amount": -amount}))
+
+
+def test_wax_wane_witness_grows_when_you_lose_life_during_your_turn():
+    # "Whenever you gain or lose life during your turn, this creature gets +1/+0 until end of turn."
+    game, you, opponent = _bare_game()
+    witness = _put(game, you.id, "Wax-Wane Witness")
+    _lose_life(game, opponent.id)
+    assert get_power(witness, game.state) == 2
+    _lose_life(game, you.id)
+    assert get_power(witness, game.state) == 3
+    game.state.active_player = opponent.id
+    _lose_life(game, you.id)
+    assert get_power(witness, game.state) == 3
+
+
+def test_moonstone_harbinger_pumps_bats_once_when_you_lose_life():
+    # "Whenever you gain or lose life during your turn, Bats you control get +1/+0
+    # and gain deathtouch until end of turn. This ability triggers only once each turn."
+    game, you, opponent = _bare_game()
+    harbinger = _put(game, you.id, "Moonstone Harbinger")
+    _lose_life(game, opponent.id)
+    assert get_power(harbinger, game.state) == 1
+    _lose_life(game, you.id)
+    _lose_life(game, you.id)
+    assert get_power(harbinger, game.state) == 2
+
+
+def _plaything_game():
+    from src.engine.turn import Phase
+    game, you, opponent = _bare_game()
+    game.turn_manager.turn_state.phase = Phase.PRECOMBAT_MAIN
+    for _ in range(3):
+        _put(game, you.id, "Plains")
+    return game, you, opponent
+
+
+def test_patched_plaything_enters_with_counters_only_when_cast_from_hand():
+    # "This creature enters with two -1/-1 counters on it if you cast it from your hand."
+    game, you, _ = _plaything_game()
+    toy = _put(game, you.id, "Patched Plaything", ZoneType.HAND)
+    casts = []
+
+    async def cast_it_once(player_id, legal):
+        if player_id == you.id and not casts:
+            casts.extend(a for a in legal if a.type == ActionType.CAST_SPELL and a.card_id == toy.id)
+            if casts:
+                return PlayerAction(type=ActionType.CAST_SPELL, player_id=player_id, card_id=toy.id)
+        return PlayerAction(type=ActionType.PASS, player_id=player_id)
+
+    game.priority_system.get_human_action = cast_it_once
+    asyncio.run(game.priority_system.run_priority_loop())
+    assert casts and toy.zone == ZoneType.BATTLEFIELD
+    assert toy.state.counters.get("-1/-1") == 2
+
+    game, you, _ = _plaything_game()
+    toy = _put(game, you.id, "Patched Plaything", ZoneType.LIBRARY)
+    game.emit(Event(type=EventType.ZONE_CHANGE, payload={
+        "object_id": toy.id, "from_zone_type": ZoneType.LIBRARY, "to_zone_type": ZoneType.BATTLEFIELD}))
+    assert toy.zone == ZoneType.BATTLEFIELD
+    assert not toy.state.counters.get("-1/-1")
+
+
+@pytest.mark.parametrize("others, drawn", [(0, 0), (1, 1)])
+def test_sokka_draws_when_he_and_another_creature_attack(others, drawn):
+    # "Whenever Sokka and at least one other creature attack, draw a card."
+    game, you, opponent = _bare_game()
+    for _ in range(3):
+        _put(game, you.id, "Plains", ZoneType.LIBRARY)
+    sokka = _put(game, you.id, "Sokka, Lateral Strategist")
+    attackers = [sokka] + [_put(game, you.id, "Llanowar Elves") for _ in range(others)]
+    game.set_attack_handler(lambda pid, legal: [AttackDeclaration(a.id, opponent.id) for a in attackers])
+    game.set_block_handler(lambda pid, attacks, legal: [])
+    hand = game.state.zones[f"hand_{you.id}"]
+    before = len(hand.objects)
+    asyncio.run(game.combat_manager.run_combat())
+    assert len(hand.objects) - before == drawn
 
 
 # ---------------------------------------------------------------------------
