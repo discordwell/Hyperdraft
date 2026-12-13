@@ -981,7 +981,26 @@ export type Content = {
    * on (run/days.ts), on a map always and on the lead board where this says "on".
    */
   readonly oneWay?: "on";
+  /** The run's introduction (`IntroData`), the pack's to export so the text game and the shell read the same data. Absent: none. */
+  readonly intro?: IntroData;
 };
+
+/** A line under an intro screen's picture: the telling's own words, or a person's, said by `by` (the name shown over it). */
+export type IntroLine = string | { readonly by: string; readonly text: string };
+
+/** One screen of a run's introduction: the art table's key of its picture, and the lines under it, in order. */
+export type IntroScreen = { readonly picture: string; readonly lines: readonly IntroLine[] };
+
+/**
+ * A run's introduction as data (asks delve A1-text-intro, beast T5-text-intro): the shell draws it over a new run's first
+ * page, and the text game prints it, screen by screen, before its first screen, so a text-game seat never meets the
+ * story cold. Either one page of words or screens, each a picture with its lines. `who` and `doing` are what a newcomer
+ * should be able to say after it, in the game's own words, never shown (the intro question's right answers).
+ */
+export type IntroData = { readonly who: string; readonly doing: string } & (
+  | { readonly lines: readonly string[]; readonly screens?: never }
+  | { readonly screens: readonly [IntroScreen, ...IntroScreen[]]; readonly lines?: never }
+);
 
 /**
  * The run's own first choice. Each list is a choice of one, the cards' first: a card choice may be skipped and a relic
