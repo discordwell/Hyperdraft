@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T3"
   },
-  "at": "2026-12-13T22:58:12.601Z",
+  "at": "2026-12-13T23:02:55.825Z",
   "machine": {
     "mechanicsHash": "4b482790dba35e45",
     "contentHash": "97bc02c9bd7812d7",
     "commit": "24130c0bc6a5",
-    "load": 23.68
+    "load": 14.04
   },
   "plan": {
     "source": "counts derived from the content (games/only-skating/bible/plan.ts does not exist)",
@@ -41,7 +41,7 @@
         "mechanicsHash": "4b482790dba35e45",
         "contentHash": "97bc02c9bd7812d7",
         "commit": "24130c0bc6a5",
-        "load": 23.68
+        "load": 14.04
       },
       "evidence": "judged by the session, by hand: Read the round's revise and referee reports against the gate's three parts: the contract fits (the debt module's hub menu lists Walk on and orders its acts by its own weighing, which the run policy and the gate's probe both play to an end), four growth systems each say how they are reached, and the debt module writes only its own state. The referee's list of gate failures is empty and I found none; round 1's two contract findings are mended. The kept page names nothing of the other work (its copy checks say what is not taken). Ten findings of tuning are carried."
     },
@@ -57,18 +57,18 @@
         "mechanicsHash": "4b482790dba35e45",
         "contentHash": "97bc02c9bd7812d7",
         "commit": "24130c0bc6a5",
-        "load": 23.68
+        "load": 14.04
       },
       "faults": [
         {
-          "code": "loop.failed",
+          "code": "loop.over-budget",
           "path": "pnpm game",
-          "message": "pnpm game failed at the merged head (exit 1): FAIL fast tests (244.8 s): Test Files 61 passed (62); Tests 1875 passed | 2 expected fail | 10 skipped | 2 todo (1891) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/only-skating/T3.pnpm-game.log)",
-          "row": null,
+          "message": "pnpm game ran past its budget of 134.4 s (120 s, scaled for load from outside the harness), with 5.5 s more spent waiting for the machine's worker lock, which the budget does not count, the budget stretched 4 times for a step that ran on that many times fewer workers than it asked for at the merged head and was stopped (L86)",
+          "row": "L86",
           "fix": null
         }
       ],
-      "evidence": "stage end failed: loop.failed"
+      "evidence": "stage end failed: loop.over-budget"
     }
   ],
   "refused": [],
