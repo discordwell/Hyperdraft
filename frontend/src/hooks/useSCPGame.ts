@@ -16,7 +16,7 @@
  *   SCP_ACTIVATE    { card_id, scp_target? }
  *   SCP_END_TURN    {}
  */
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useGameStore } from '../stores/gameStore';
 import { useSocket } from './useSocket';
 import { matchAPI } from '../services/api';
@@ -57,6 +57,8 @@ export interface SCPCellAnomaly {
   advancement: number;
   name: string;
   hidden: boolean;
+  /** Advancement needed to contain. Absent for an anomaly the viewer sees face-down. */
+  threshold?: number;
 }
 export interface SCPCellLayer {
   id: string;
@@ -123,7 +125,12 @@ export type SCPAction =
 
 export interface UseSCPGameResult {
   state: SCPState | null;
+  /** Sends a move. Does nothing while an earlier move is still waiting for the server. */
   dispatch: (action: SCPAction) => void;
+  /** The server's reason for the last refused move; cleared when the next move is sent. */
+  refusal: string | null;
+  /** True while a move is waiting for the server. */
+  busy: boolean;
   isLoading: boolean;
   isConnected: boolean;
   error: string | null;
@@ -216,6 +223,11 @@ export function useSCPGame(): UseSCPGameResult {
     onError: (msg) => setError(msg),
   });
 
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  // A ref as well as state: two clicks can land before React re-renders with busy set.
+  const inFlight = useRef(false);
+
   const state = useMemo<SCPState | null>(() => {
     if (gameState) {
       const raw = (gameState as unknown as { scp?: Record<string, unknown> | null }).scp;
@@ -226,6 +238,7 @@ export function useSCPGame(): UseSCPGameResult {
 
   const dispatch = useCallback(
     async (action: SCPAction) => {
+      if (inFlight.current) return;
       if (!matchId || !playerId) {
         // eslint-disable-next-line no-console
         console.log('[scp] dispatch ignored (no match)', action);
@@ -233,16 +246,22 @@ export function useSCPGame(): UseSCPGameResult {
       }
       const request = buildWireRequest(action, playerId);
       if (!request) return;
+      inFlight.current = true;
+      setBusy(true);
+      setRefusal(null);
       try {
         const result = await matchAPI.submitAction(matchId, request);
         if (result.success && result.new_state) setGameState(result.new_state);
-        else if (!result.success) setError(result.message);
+        else if (!result.success) setRefusal(result.message);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Action failed');
+        setRefusal(err instanceof Error ? err.message : 'Action failed');
+      } finally {
+        inFlight.current = false;
+        setBusy(false);
       }
     },
-    [matchId, playerId, setGameState, setError],
+    [matchId, playerId, setGameState],
   );
 
-  return { state, dispatch, isLoading: !state, isConnected, error: store.ui?.error ?? null };
+  return { state, dispatch, refusal, busy, isLoading: !state, isConnected, error: store.ui?.error ?? null };
 }

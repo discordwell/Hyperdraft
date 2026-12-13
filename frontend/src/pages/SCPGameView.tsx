@@ -9,7 +9,7 @@
  * Self-bootstraps from the route (mirrors GameView's spectator join) so a direct
  * /game/:matchId/scp link works; reads the viewer-redacted state via useSCPGame.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useGameStore } from '../stores/gameStore';
 import { matchAPI } from '../services/api';
@@ -18,10 +18,48 @@ import {
   type SCPCard,
   type SCPCell,
   type SCPSeat,
+  type SCPTargets,
 } from '../hooks/useSCPGame';
+import { usePageRulesSheet } from '../components/lab/RulesSheet';
 import { DRAFT } from '../routes';
 
 const ACCENT = { foundation: '#a78bfa', insurgency: '#f87171' } as const;
+
+// The engine's own refusal strings (src/engine/scp.py), so a hover and a server refusal read the same.
+const NO_ACTIONS = 'No actions left';
+const NO_CREDITS = 'Insufficient credits';
+
+/** Why each move the state already rules out is ruled out (null: allowed), and whether a move is in flight. */
+interface Gates {
+  busy: boolean;
+  /** Gain, Draw, contain, infiltrate and raid: 1 action each. */
+  act: string | null;
+  /** Advance: 1 action and 1 Funding. */
+  advance: string | null;
+}
+
+/** A move button. Its reason sits on a wrapper, because some browsers fire no pointer events on a disabled button. */
+function Verb({ reason, busy, disabled = false, onClick, className, children }: {
+  reason: string | null; busy: boolean; disabled?: boolean;
+  onClick: () => void; className: string; children: ReactNode;
+}) {
+  return (
+    <span title={reason ?? undefined} className="inline-flex">
+      <button disabled={disabled || busy || reason != null} onClick={onClick} className={className}>{children}</button>
+    </span>
+  );
+}
+
+function causeOf(winReason: string | null, targets: SCPTargets): string | null {
+  switch (winReason) {
+    case 'containment': return `The Foundation contained ${targets.containment} points.`;
+    case 'liberation': return `The Insurgency freed ${targets.liberation} points.`;
+    case 'total_breach': return `Total Breach reached ${targets.breach}.`;
+    case 'burnout': return 'The Insurgency took damage with no cards in hand.';
+    case 'foundation_collapse': return `The Foundation can no longer reach ${targets.containment} Containment.`;
+    default: return null;
+  }
+}
 
 function Bar({ label, value, target, color }: { label: string; value: number; target: number; color: string }) {
   const pct = Math.min(100, Math.round((value / Math.max(1, target)) * 100));
@@ -69,14 +107,15 @@ function CardChip({ card, onClick, selected }: { card: SCPCard; onClick?: () => 
 }
 
 function CellView({
-  cell, mine, canAct, onAdvance, onContain, onInfiltrate,
+  cell, mine, canAct, gates, onAdvance, onContain, onInfiltrate,
 }: {
-  cell: SCPCell; mine: boolean; canAct: boolean;
+  cell: SCPCell; mine: boolean; canAct: boolean; gates: Gates;
   onAdvance?: (anomalyId: string) => void;
   onContain?: (anomalyId: string) => void;
   onInfiltrate?: (cellId: number) => void;
 }) {
   const a = cell.anomaly;
+  const containable = a != null && a.threshold !== undefined && a.advancement >= a.threshold;
   return (
     <div className="flex flex-col gap-1 p-2 rounded-lg border border-slate-700 bg-slate-900/60 min-w-[150px]">
       <div className="text-[10px] uppercase tracking-widest text-slate-500">Cell {cell.id}</div>
@@ -89,7 +128,9 @@ function CellView({
             {Array.from({ length: Math.max(a.advancement, 0) }).map((_, i) => (
               <span key={i} className="w-2 h-2 rounded-full" style={{ background: ACCENT.foundation }} />
             ))}
-            <span className="text-[10px] font-mono text-slate-400 ml-1">heat {a.advancement}</span>
+            <span className="text-[10px] font-mono text-slate-400 ml-1">
+              {a.threshold === undefined ? `heat ${a.advancement}` : `heat ${a.advancement}/${a.threshold}`}
+            </span>
           </div>
         </div>
       ) : (
@@ -108,13 +149,16 @@ function CellView({
       </div>
       <div className="flex gap-1 mt-1">
         {mine && canAct && a && onAdvance && (
-          <button onClick={() => onAdvance(a.id)} className="text-[10px] px-1.5 py-0.5 rounded bg-violet-900/70 hover:bg-violet-800 text-violet-100">advance</button>
+          <Verb reason={gates.advance} busy={gates.busy} onClick={() => onAdvance(a.id)}
+            className="text-[10px] px-1.5 py-0.5 rounded bg-violet-900/70 hover:bg-violet-800 disabled:opacity-40 text-violet-100">advance</Verb>
         )}
-        {mine && canAct && a && onContain && (
-          <button onClick={() => onContain(a.id)} className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-900/70 hover:bg-emerald-800 text-emerald-100">contain</button>
+        {mine && canAct && a && containable && onContain && (
+          <Verb reason={gates.act} busy={gates.busy} onClick={() => onContain(a.id)}
+            className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-900/70 hover:bg-emerald-800 disabled:opacity-40 text-emerald-100">contain</Verb>
         )}
         {!mine && canAct && onInfiltrate && (
-          <button onClick={() => onInfiltrate(cell.id)} className="text-[10px] px-1.5 py-0.5 rounded bg-rose-900/70 hover:bg-rose-800 text-rose-100">infiltrate ▸</button>
+          <Verb reason={gates.act} busy={gates.busy} onClick={() => onInfiltrate(cell.id)}
+            className="text-[10px] px-1.5 py-0.5 rounded bg-rose-900/70 hover:bg-rose-800 disabled:opacity-40 text-rose-100">infiltrate ▸</Verb>
         )}
       </div>
     </div>
@@ -143,9 +187,9 @@ function SeatHeader({ seat, label }: { seat: SCPSeat; label: string }) {
 }
 
 function SeatBoard({
-  seat, mine, canAct, onAdvance, onContain, onInfiltrate,
+  seat, mine, canAct, gates, onAdvance, onContain, onInfiltrate,
 }: {
-  seat: SCPSeat; mine: boolean; canAct: boolean;
+  seat: SCPSeat; mine: boolean; canAct: boolean; gates: Gates;
   onAdvance?: (anomalyId: string) => void;
   onContain?: (anomalyId: string) => void;
   onInfiltrate?: (cellId: number) => void;
@@ -157,7 +201,7 @@ function SeatBoard({
         <div className="flex flex-wrap gap-2">
           {seat.cells.length === 0 && <span className="text-[11px] text-slate-600 italic">no containment cells yet</span>}
           {seat.cells.map((cell) => (
-            <CellView key={cell.id} cell={cell} mine={mine} canAct={canAct}
+            <CellView key={cell.id} cell={cell} mine={mine} canAct={canAct} gates={gates}
               onAdvance={onAdvance} onContain={onContain} onInfiltrate={onInfiltrate} />
           ))}
         </div>
@@ -183,8 +227,12 @@ export function SCPGameView() {
   const navigate = useNavigate();
   const storeMatchId = useGameStore((s) => s.matchId);
   const storePlayerId = useGameStore((s) => s.playerId);
+  const storeGameState = useGameStore((s) => s.gameState);
   const setConnection = useGameStore((s) => s.setConnection);
   const setGameState = useGameStore((s) => s.setGameState);
+  // The route's match id when the server answered that it has no such match.
+  const [missingMatch, setMissingMatch] = useState<string | null>(null);
+  usePageRulesSheet('scp');
 
   useEffect(() => {
     if (!matchId || storeMatchId === matchId) return;
@@ -198,15 +246,20 @@ export function SCPGameView() {
         const full = await matchAPI.getState(matchId, me);
         setGameState(full);
       } catch {
-        /* board shows "connecting" */
+        setMissingMatch(matchId);
       }
     })();
   }, [matchId, storeMatchId, setConnection, setGameState]);
 
-  const { state, dispatch, isConnected } = useSCPGame();
+  const { state, dispatch, refusal, busy } = useSCPGame();
   const [selected, setSelected] = useState<string | null>(null);
 
   if (!state || !state.me) {
+    const noMatch = !matchId
+      && (!storeMatchId || (storeGameState != null && storeGameState.game_mode !== 'scp'));
+    const lost = matchId != null && missingMatch === matchId ? 'Match not found.'
+      : noMatch ? 'No match open.'
+      : null;
     return (
       <div className="min-h-screen bg-slate-950 text-slate-300 flex items-center justify-center relative">
         <button
@@ -216,8 +269,12 @@ export function SCPGameView() {
         >
           ← Home
         </button>
-        <div className="text-sm tracking-widest uppercase text-slate-500">
-          {isConnected ? 'Loading containment site…' : 'Connecting…'}
+        <div className="flex flex-col items-center gap-3">
+          <div className="text-sm tracking-widest uppercase text-slate-500">{lost ?? 'Connecting…'}</div>
+          {lost && (
+            <button onClick={() => navigate(DRAFT)}
+              className="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-sm text-slate-200">Back to Draft</button>
+          )}
         </div>
       </div>
     );
@@ -230,6 +287,15 @@ export function SCPGameView() {
   const selectedCard = me.hand?.find((c) => c.id === selected) || null;
   const canAct = state.yourTurn && !state.gameOver;
   const iWon = state.winner != null && state.winner === storePlayerId;
+  const cause = causeOf(state.winReason, state.targets);
+  const noActions = canAct && me.ap === 0 ? NO_ACTIONS : null;
+  const gates: Gates = {
+    busy,
+    act: noActions,
+    advance: noActions ?? (canAct && me.credits < 1 ? NO_CREDITS : null),
+  };
+  const playReason = noActions
+    ?? (canAct && selectedCard && (selectedCard.cost ?? 0) > me.credits ? NO_CREDITS : null);
 
   const playSelected = () => {
     if (!selectedCard) return;
@@ -252,7 +318,7 @@ export function SCPGameView() {
           </button>
           <div className="text-lg font-semibold tracking-tight">SCP — SECURE / CONTAIN / SUBVERT</div>
           <div className="text-[11px] uppercase tracking-widest text-slate-500">
-            {state.gameOver ? `GAME OVER · ${state.winReason ?? ''}` : state.yourTurn ? 'YOUR TURN' : "OPPONENT'S TURN"}
+            {state.gameOver ? 'Game over' : state.yourTurn ? 'YOUR TURN' : "OPPONENT'S TURN"}
           </div>
         </div>
         <div className="flex gap-4 flex-wrap">
@@ -288,11 +354,11 @@ export function SCPGameView() {
         })()}
 
       {state.gameOver && (
-        <div className={[
+        <div role="status" className={[
           'rounded-lg border px-4 py-2 text-sm',
           iWon ? 'border-emerald-600/50 bg-emerald-950/30 text-emerald-200' : 'border-rose-600/50 bg-rose-950/30 text-rose-200',
         ].join(' ')}>
-          {iWon ? 'You win' : 'You lose'} — {state.winReason}
+          {iWon ? 'You win.' : 'You lose.'}{cause ? ` ${cause}` : ''}
         </div>
       )}
 
@@ -300,14 +366,14 @@ export function SCPGameView() {
       {opp && (
         <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-3 flex flex-col gap-2">
           <SeatHeader seat={opp} label="Opponent" />
-          <SeatBoard seat={opp} mine={false} canAct={canAct && me.faction === 'insurgency'} onInfiltrate={infiltrateCell} />
+          <SeatBoard seat={opp} mine={false} canAct={canAct && me.faction === 'insurgency'} gates={gates} onInfiltrate={infiltrateCell} />
           {me.faction === 'insurgency' && canAct && (
             <div className="flex gap-2">
               {(['hq', 'research', 'archives'] as const).map((c) => (
-                <button key={c} onClick={() => dispatch({ type: 'INFILTRATE', target: ['central', c] })}
-                  className="text-[11px] px-2 py-1 rounded bg-rose-900/60 hover:bg-rose-800 text-rose-100 uppercase tracking-widest">
+                <Verb key={c} reason={gates.act} busy={busy} onClick={() => dispatch({ type: 'INFILTRATE', target: ['central', c] })}
+                  className="text-[11px] px-2 py-1 rounded bg-rose-900/60 hover:bg-rose-800 disabled:opacity-40 text-rose-100 uppercase tracking-widest">
                   raid {c} ▸
-                </button>
+                </Verb>
               ))}
             </div>
           )}
@@ -317,7 +383,7 @@ export function SCPGameView() {
       {/* Me */}
       <div className="rounded-xl border border-slate-700 bg-slate-900/70 p-3 flex flex-col gap-3">
         <SeatHeader seat={me} label="You" />
-        <SeatBoard seat={me} mine canAct={canAct}
+        <SeatBoard seat={me} mine canAct={canAct} gates={gates}
           onAdvance={(id) => dispatch({ type: 'ADVANCE', anomalyId: id })}
           onContain={(id) => dispatch({ type: 'CONTAIN', anomalyId: id })} />
 
@@ -335,17 +401,18 @@ export function SCPGameView() {
 
         {/* Action bar */}
         <div className="flex items-center gap-2 flex-wrap border-t border-slate-800 pt-3">
-          <button disabled={!canAct} onClick={() => dispatch({ type: 'GAIN' })}
-            className="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-sm">Gain ⌑+2</button>
-          <button disabled={!canAct} onClick={() => dispatch({ type: 'DRAW' })}
-            className="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-sm">Draw</button>
-          <button disabled={!canAct || !selectedCard} onClick={playSelected}
+          <Verb reason={gates.act} busy={busy} disabled={!canAct} onClick={() => dispatch({ type: 'GAIN' })}
+            className="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-sm">Gain ⌑+2</Verb>
+          <Verb reason={gates.act} busy={busy} disabled={!canAct} onClick={() => dispatch({ type: 'DRAW' })}
+            className="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-sm">Draw</Verb>
+          <Verb reason={playReason} busy={busy} disabled={!canAct || !selectedCard} onClick={playSelected}
             className="px-3 py-1.5 rounded bg-violet-800 hover:bg-violet-700 disabled:opacity-40 text-sm">
             Play{selectedCard ? ` ${selectedCard.name}` : ''}
-          </button>
+          </Verb>
           <div className="flex-1" />
-          <button disabled={!canAct} onClick={() => { setSelected(null); dispatch({ type: 'END_TURN' }); }}
+          <button disabled={!canAct || busy} onClick={() => { setSelected(null); dispatch({ type: 'END_TURN' }); }}
             className="px-4 py-1.5 rounded bg-emerald-800 hover:bg-emerald-700 disabled:opacity-40 text-sm font-semibold">End Turn ▸</button>
+          {refusal && <p role="alert" className="w-full text-[12px] text-rose-300">{refusal}</p>}
         </div>
       </div>
     </div>
