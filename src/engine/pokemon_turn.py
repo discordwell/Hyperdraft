@@ -18,6 +18,7 @@ from enum import Enum, auto
 from .types import (
     GameState, Event, EventType, ZoneType, CardType
 )
+from .pokemon_legal_actions import apply_pokemon_action
 from .turn import TurnManager, Phase, Step
 from .turn_state import _get_rng
 
@@ -69,6 +70,9 @@ class PokemonTurnManager(TurnManager):
         self.pokemon_ai_handler = None
         self.ai_players: set[str] = set()
         self.human_action_handler = None  # async fn(player_id, game_state) -> action_dict
+        # The engine's answer to the human's last action, (ok, reason), stored
+        # before the handler is asked again (ModeAdapter.submit_human_action).
+        self.human_action_result: Optional[tuple[bool, str]] = None
 
     async def setup_game(self) -> list[Event]:
         """
@@ -226,7 +230,10 @@ class PokemonTurnManager(TurnManager):
         return events
 
     async def _run_human_turn(self) -> list[Event]:
-        """Handle human player's main phase via action handler callback."""
+        """The human's main phase. Each action the handler returns goes through
+        ``apply_pokemon_action``, whose ``(ok, reason)`` is stored as
+        ``human_action_result`` before the handler is asked again. End turn, or
+        an accepted attack, ends the phase; a refused action asks again."""
         events = []
         player_id = self.pkm_turn_state.active_player_id
 
@@ -238,62 +245,11 @@ class PokemonTurnManager(TurnManager):
             if action is None:
                 break
 
-            action_type = action.get('action_type', '')
-
-            if action_type == 'PKM_END_TURN':
+            ok, reason, action_events = apply_pokemon_action(self.state._game, player_id, action)
+            self.human_action_result = (ok, reason)
+            events.extend(action_events)
+            if ok and action.get('action_type') in ('PKM_END_TURN', 'PKM_ATTACK'):
                 break
-
-            elif action_type == 'PKM_ATTACK':
-                attack_index = action.get('attack_index', 0)
-                targets = action.get('targets', [])
-                attack_events = await self._execute_attack(player_id, attack_index, targets)
-                events.extend(attack_events)
-                break  # Attack ends the turn
-
-            elif action_type == 'PKM_PLAY_BASIC':
-                card_id = action.get('card_id')
-                if card_id:
-                    events.extend(self._play_basic(player_id, card_id))
-
-            elif action_type == 'PKM_EVOLVE':
-                card_id = action.get('card_id')
-                target_id = action.get('target_id')
-                if card_id and target_id:
-                    events.extend(self.evolve_pokemon(target_id, card_id))
-
-            elif action_type == 'PKM_ATTACH_ENERGY':
-                energy_id = action.get('energy_id')
-                target_id = action.get('target_id')
-                if energy_id and target_id:
-                    events.extend(self._attach_energy(player_id, energy_id, target_id))
-
-            elif action_type == 'PKM_PLAY_ITEM':
-                card_id = action.get('card_id')
-                if card_id:
-                    events.extend(self._play_trainer(player_id, card_id, 'item'))
-
-            elif action_type == 'PKM_PLAY_SUPPORTER':
-                card_id = action.get('card_id')
-                if card_id:
-                    events.extend(self._play_trainer(player_id, card_id, 'supporter'))
-
-            elif action_type == 'PKM_PLAY_STADIUM':
-                card_id = action.get('card_id')
-                if card_id:
-                    events.extend(self._play_trainer(player_id, card_id, 'stadium'))
-
-            elif action_type == 'PKM_RETREAT':
-                bench_id = action.get('bench_pokemon_id')
-                if bench_id:
-                    events.extend(self._retreat(player_id, bench_id))
-
-            elif action_type == 'PKM_USE_ABILITY':
-                pokemon_id = action.get('pokemon_id')
-                if pokemon_id:
-                    events.extend(self._use_ability(player_id, pokemon_id))
-
-            # Check for KOs after each action
-            events.extend(self._check_pokemon_knockouts())
 
         return events
 
