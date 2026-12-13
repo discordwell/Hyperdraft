@@ -15,5 +15,7 @@
     "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T5/r5/p0.json"
   ],
   "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T5/r5/p0.json",
-  "log": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T5/r5/p0.job.log"
+  "log": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/beast/results/T5/r5/p0.job.log",
+  "pid": 68316,
+  "started": "2026-12-13T08:58:09.447Z"
 }
