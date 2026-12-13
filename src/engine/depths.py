@@ -222,6 +222,7 @@ class DepthsChargeSystem:
     API mirrors the relevant slice of ``ManaSystem``:
       - ``can_pay(player_id, cost_str, x=0)``
       - ``pay_cost(player_id, cost_str, x=0)``
+      - ``shortfall(player_id, cost_str, x=0)`` — a refusal's text, or None
       - ``add_charges(player_id, *, tc=0, sc=0, cap=None)``
       - ``cap_for_turn(turn_number)``
       - ``resupply(player_id, turn_number)``
@@ -273,6 +274,39 @@ class DepthsChargeSystem:
         if remaining_t + remaining_s < flexible_needed:
             return False
         return True
+
+    def shortfall(self, player_id: str, cost_str: str, x: int = 0) -> Optional[str]:
+        """
+        None when the cost is payable, else what a refusal tells the player:
+        ``"Needs 2T, you have 1T"``, ``"Needs 1T 1S, you have 1T 0S"``.
+
+        The cost lists Torpedo, Sonar, then either-pool (``2 T or S``); the
+        pools listed are the ones the cost draws on.
+        """
+        cost = parse_charge_cost(cost_str)
+        if self._can_pay_parsed(player_id, cost, x=x):
+            return None
+        x = max(0, int(x or 0))
+        torpedo = cost.torpedo + (x if cost.x_pool == "T" else 0)
+        sonar = cost.sonar + (x if cost.x_pool == "S" else 0)
+        either = cost.hybrid + (x if cost.x_pool == "either" else 0)
+        needs = []
+        if torpedo:
+            needs.append(f"{torpedo}T")
+        if sonar:
+            needs.append(f"{sonar}S")
+        if either:
+            needs.append(f"{either} T or S")
+
+        player = self.state.players.get(player_id)
+        tc, sc = (player.tc, player.sc) if player else (0, 0)
+        if torpedo and not sonar and not either:
+            pools = f"{tc}T"
+        elif sonar and not torpedo and not either:
+            pools = f"{sc}S"
+        else:
+            pools = f"{tc}T {sc}S"
+        return f"Needs {' '.join(needs)}, you have {pools}"
 
     def pay_cost(self, player_id: str, cost_str: str, x: int = 0) -> bool:
         """
@@ -599,7 +633,7 @@ def deploy_vessel(
     cost_str = _card_cost_str(obj)
     cs = _charge_system(game)
     if cost_str and not cs.pay_cost(player_id, cost_str):
-        return False, "Cannot pay deploy cost", []
+        return False, cs.shortfall(player_id, cost_str), []
 
     # Honour the caller's explicit choice → card_def.depths_default_depth →
     # SURFACE fallback. Without the middle hop, every Vessel spawns at SURFACE
@@ -651,7 +685,7 @@ def dive_vessel(
 
     cs = _charge_system(game)
     if not cs.pay_cost(player_id, "{1S}"):
-        return False, "Cannot pay dive cost", []
+        return False, cs.shortfall(player_id, "{1S}"), []
 
     new_band = DepthBand(int(current.value) + 1)
     obj.state.depth_band = new_band
@@ -733,7 +767,7 @@ def lay_mine(
     cost_str = _card_cost_str(obj)
     cs = _charge_system(game)
     if cost_str and not cs.pay_cost(player_id, cost_str):
-        return False, "Cannot pay mine cost", []
+        return False, cs.shortfall(player_id, cost_str), []
 
     events = _move_object_zone(game, obj, ZoneType.BATTLEFIELD, source=obj.id)
     obj.state.depth_band = band
@@ -774,7 +808,7 @@ def attach(
     cost_str = _card_cost_str(attachment)
     cs = _charge_system(game)
     if cost_str and not cs.pay_cost(player_id, cost_str):
-        return False, "Cannot pay attach cost", []
+        return False, cs.shortfall(player_id, cost_str), []
 
     events = _move_object_zone(game, attachment, ZoneType.BATTLEFIELD, source=attachment.id)
     events.extend(list(game.emit(Event(
@@ -818,7 +852,7 @@ def cast_spell(
     cost_str = _card_cost_str(obj)
     cs = _charge_system(game)
     if cost_str and not cs.pay_cost(player_id, cost_str):
-        return False, "Cannot pay spell cost", []
+        return False, cs.shortfall(player_id, cost_str), []
 
     cast_event = Event(
         type=EventType.SPELL_CAST,
@@ -896,7 +930,7 @@ def activate_ability(
     cost_str = ability.get("cost") if isinstance(ability, dict) else getattr(ability, "cost", None)
     cs = _charge_system(game)
     if cost_str and not cs.pay_cost(player_id, cost_str):
-        return False, "Cannot pay activation cost", []
+        return False, cs.shortfall(player_id, cost_str), []
 
     effect_fn = (ability.get("effect") if isinstance(ability, dict)
                  else getattr(ability, "effect", None))

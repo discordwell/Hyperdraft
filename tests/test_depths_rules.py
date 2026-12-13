@@ -8,6 +8,7 @@ Regressions, each failing at the wave-2 base (8ced7db79):
   so a player left with nothing but a Flagship had 1 Vessel and played on.
 - Wolfpack counted only the attackers declared before each one: three Pack
   Runners got +0, +1 and +1, and a Pack Leader declared first pumped nobody.
+- A refused payment said "Cannot pay deploy cost", not what was short.
 """
 
 from __future__ import annotations
@@ -153,3 +154,50 @@ def test_pack_leader_declared_first_pumps_the_whole_pack():
     vessels, state = _declare_together(names)
 
     assert [get_power(v, state) for v in vessels] == [_printed_power(n) + 1 for n in names]
+
+
+# ---------------------------------------------------------------------------
+# A refused payment says what is short
+# ---------------------------------------------------------------------------
+
+def test_a_deploy_short_of_torpedo_says_what_it_needs():
+    game, player, _ = _two_seat_game()
+    raider = _put(game, player, "Coastal Raider", ZoneType.HAND)  # {2T}
+    player.tc, player.sc = 1, 0
+
+    result = depths.deploy_vessel(game, player.id, card_id=raider.id)
+
+    assert result == (False, "Needs 2T, you have 1T", [])
+    assert raider.zone == ZoneType.HAND
+    assert raider.id in game.state.zones[f"hand_{player.id}"].objects
+    assert (player.tc, player.sc) == (1, 0)
+
+
+def test_a_dive_with_no_sonar_says_what_it_needs():
+    game, player, _ = _two_seat_game()
+    vessel = _put(game, player, "Coastal Raider", ZoneType.BATTLEFIELD, DepthBand.SURFACE)
+    player.tc, player.sc = 3, 0
+
+    result = depths.dive_vessel(game, player.id, vessel_id=vessel.id)
+
+    assert result == (False, "Needs 1S, you have 0S", [])
+    assert vessel.state.depth_band is DepthBand.SURFACE
+    assert (player.tc, player.sc) == (3, 0)
+
+
+@pytest.mark.parametrize(
+    ("cost", "tc", "sc", "text"),
+    [
+        ("{2T}", 1, 5, "Needs 2T, you have 1T"),
+        ("{1S}", 4, 0, "Needs 1S, you have 0S"),
+        ("{1T, 1S}", 1, 0, "Needs 1T 1S, you have 1T 0S"),
+        ("{2}", 1, 0, "Needs 2 T or S, you have 1T 0S"),
+        ("{2T, 1S, 1}", 2, 1, "Needs 2T 1S 1 T or S, you have 2T 1S"),
+        ("{2T}", 2, 0, None),
+    ],
+)
+def test_shortfall_names_the_cost_and_the_pools_it_draws_on(cost, tc, sc, text):
+    game, player, _ = _two_seat_game()
+    player.tc, player.sc = tc, sc
+
+    assert depths.DepthsChargeSystem(game.state).shortfall(player.id, cost) == text
