@@ -518,6 +518,11 @@ export type CaseDef = {
   readonly told?: string;
   /** Rule 190: the piece this case gives as it closes, cracked or passed, when the kit takes it; else 15 gold. Absent: none. */
   readonly find?: FindDef;
+  /**
+   * The case's own marks, in the game's words, shown on its stop of a map before the stop is chosen (asks last-train
+   * T2-trouble-mark: where its trouble comes from; only-skating T2-party-mark: the party and the spot). Absent: none.
+   */
+  readonly marks?: readonly string[];
 };
 
 // ---------------------------------------------------------------------------
