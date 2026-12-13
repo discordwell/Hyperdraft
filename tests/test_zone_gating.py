@@ -170,6 +170,33 @@ def test_a_minion_summoned_onto_the_battlefield_applies_its_cost_aura_once():
     assert [m['source'] for m in mage.cost_modifiers] == [apprentice.id]
 
 
+def test_a_card_with_two_cost_auras_keeps_both_modifiers():
+    """Yuki Tsukumo's shape: instants and sorceries each cost 1 less."""
+    from src.cards.interceptor_helpers import make_cost_reduction_aura
+    from src.engine.types import CardDefinition
+
+    def setup(obj, state):
+        return (make_cost_reduction_aura(obj, CardType.INSTANT, 1, floor=1, state=state)
+                + make_cost_reduction_aura(obj, CardType.SORCERY, 1, floor=1, state=state))
+
+    card_def = CardDefinition(name="Two Auras", mana_cost="{3}", setup_interceptors=setup,
+                              characteristics=Characteristics(types={CardType.CREATURE}, power=1, toughness=1))
+    game = Game()
+    player = game.add_player("P1")
+
+    def kinds():
+        return sorted(m['card_type'].name for m in player.cost_modifiers)
+
+    in_play = _make(game, card_def, player.id, ZoneType.BATTLEFIELD)
+    assert kinds() == ['INSTANT', 'SORCERY']
+    _move(game, in_play, ZoneType.GRAVEYARD)
+    assert kinds() == []
+    in_hand = _make(game, card_def, player.id, ZoneType.HAND)
+    assert kinds() == []
+    _move(game, in_hand, ZoneType.BATTLEFIELD)
+    assert kinds() == ['INSTANT', 'SORCERY']
+
+
 # --- The rule, on hand-built interceptors -----------------------------------
 
 def _mtg_game():

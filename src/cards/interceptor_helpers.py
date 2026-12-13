@@ -3794,8 +3794,9 @@ def make_cost_reduction_aura(obj, card_type_filter, amount, floor=0, state=None)
     hand included, so the modifier is added at setup only when obj is already
     on the battlefield (a minion summoned straight there). A REACT interceptor
     adds it whenever obj enters the battlefield, and two more remove it when
-    obj leaves or is destroyed. The modifier's id is fixed, so it is never
-    added twice.
+    obj leaves or is destroyed. The modifier's id is fixed per card and card
+    type, so it is never added twice, and a card with two auras (instants and
+    sorceries) keeps both.
 
     Args:
         obj: The source minion (e.g. Sorcerer's Apprentice)
@@ -3806,7 +3807,7 @@ def make_cost_reduction_aura(obj, card_type_filter, amount, floor=0, state=None)
 
     Returns list of Interceptors.
     """
-    modifier_id = f"aura_{obj.id}"
+    modifier_id = f"aura_{obj.id}_{getattr(card_type_filter, 'name', card_type_filter)}"
 
     def add_modifier(state) -> None:
         player = state.players.get(obj.controller)
