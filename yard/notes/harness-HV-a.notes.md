@@ -18,3 +18,10 @@ rows in A's files.
   screen gates (T7, G2, G4, J1, F1, F6: loops/.cache facts, sweep, whole record; shell gfx/out shots; screens) are
   made by records.ts at the gate or held (RECORDS_HOLD) naming the command; stop.page (T8, J2, F8) reads the play copy
   in the shared git folder and names `pnpm yard stage copy`. Delve must add bedBuild to its table (note).
+- A1-client-follows done, f24d392eb: graph clientFollows on T4, T5, A1, A4; declaredPaths adds the client folder;
+  clientAtGate adds run.client-suite to the gate's verdict file; brief section "The game's client". A4 runs beside G2
+  (both may edit the client): a conflict is named at the later end's merge. B writes A1.md's line (checker).
+- HU-NH1 done, 14eb39df2: holdCones adds importedBy (client's outside folders) in every lane. Red shown by reverting
+  the line.
+- HU-NH8 done, 9aa3e50b3: verdict.harness-unread + harnessUnread(); HARNESS_HOLD; B and C adopt it in their checks
+  (A1-map-module-pay is C's screen.harder-way).
