@@ -392,7 +392,13 @@ playing (it differs from the old only at a boss):
   (375 pages, 172 of 193 rules covered, the manual 11,924 words); the frames recorded again by `pnpm gfx`.
 - **`pnpm game`:** ok (907.4 s on two workers; two harness and art timeouts under load passed run again alone).
 - **`pnpm typecheck`:** 38 projects clean.
-- **`pnpm game:soak --workers 6`:** <!-- SOAK -->
+- **`pnpm game:soak --workers 6`:** 6 of 8 steps green (machine, stage, lanes-run, the harness dry run, the fire census, the sweeps),
+  6,635 s at load 9 to 68. Red, and whose: (1) the slow tests' `fight-log-runs.soak.test.ts` drinking test over its
+  60 s, the wave's red: two whole runs take 49 to 66 s under load and a capped run breaks the log's accounting, so its
+  budget is now two minutes (97aed8d62; after the soak, the file 24 of 24 with it at 66 s). (2) the trace gate: the
+  trace at 600 s and the behaviour digest at 2,400 s timed out on two workers, and again alone (Open 1). The record
+  itself was checked without a timeout: `node packages/sim/bin/trace.ts --workers 3` played all 101 items
+  identical to the record (0 differ) in 960.5 s on three workers (2,510 s of CPU) at load 15 to 30.
 - **`pnpm gfx`:** typecheck, build, unit tests, facts (409 frames at five sizes, 0 mismatches, 22 of 22 plants) and drawn
   green; frames red on 35 of 853 pictures, every one a class the base has (chips over a face 9, the room's chips over an
   enemy's 9, rows 5, words 9, contrast 2, a 10.9 px status 1), standing at new ids because the frames were recorded
@@ -409,8 +415,8 @@ playing (it differs from the old only at a boss):
 ### Open, worst first
 
 1. **The trace gate does not fit two workers.** It did not before this step (1,725 to 1,831 s at the wave's start) and
-   does not now: 1,451.6 s on two workers at load 15 to 23 to re-record, 2,699 s of CPU; the 600 s test needs the 101
-   items under about 1,200 s of one thread on an idle machine. The reference's boss search costs its runs 1.75 times the
+   does not now: 1,451.6 s on two workers at load 15 to 23 to re-record, 960.5 s on three to check (0 differ), about
+   2,500 to 2,700 s of CPU; the 600 s test needs the 101 items under about 1,200 s of one thread on an idle machine. The reference's boss search costs its runs 1.75 times the
    old. No item was dropped and no timeout moved. Fitting needs the turn search about a half cheaper, or more threads.
 2. **The run policy is the Act 1 fit and four hand-set weights;** a three-act refit costs about ten hours of four workers.
 3. **Bad Temper is the reference's always-pick** (86% of runs that reach an Act 2 elite); raising its rivals, so Grit

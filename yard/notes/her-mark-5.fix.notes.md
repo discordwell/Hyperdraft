@@ -223,3 +223,8 @@ The check's mechanism: the expert's leaf sees one enemy turn; Hale's threat is h
   20155c758bc85603); `dist/` copied to `play-build-her-mark-tuned.new-40476797f`, its BUILT-FROM.txt written, and swapped
   in as `art-runs/yard-noir/review/play-build-her-mark-tuned` (it did not exist: an empty one was made and renamed aside,
   then removed).
+- **The soak's end** (6,635.4 s): 2 of 8 steps red. The slow tests' drinking test (60 s, before 97aed8d62; with two
+  minutes the file passes, 24 of 24, the test 66 s at load 15 to 30). The trace gate: the trace at 600 s and the behaviour
+  digest at 2,400 s timed out on two workers and again alone.
+- **The trace record checked without a timeout** (`node packages/sim/bin/trace.ts --workers 3`, 02:42 to 02:58): 101
+  items, 0 differ, 960.5 s on three workers, 2,510 s of CPU, load 15 to 30.
