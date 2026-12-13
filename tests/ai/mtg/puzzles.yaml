@@ -666,7 +666,7 @@ positions:
           lands_played: 1
     expect:
       - {kind: cast_spell, source: seam-rip, targets: [squelcher]}
-    after: [MTG-6]
+    after: [MTG-11]
     tags: [removal, counter]
 
   - id: mtg-iceberg-in-their-end-step
