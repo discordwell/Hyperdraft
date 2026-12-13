@@ -86,14 +86,29 @@ def _waiting_on(state, human: str) -> str:
     return f"waiting on the {who}'s card, hands {hands}"
 
 
+def _digest(state, seats) -> list:
+    """Per seat, in seat order: pile card names in order, hand card names in order,
+    library size and final scores. Names, not ids, so two runs compare."""
+    def names(ids):
+        return [state.objects[cid].name for cid in ids]
+
+    return [
+        {
+            "piles": {pile: names(cards) for pile, cards in state.cats_piles[pid].items()},
+            "hand": names(state.zones[f"HAND_{pid}"].objects),
+            "library": len(state.zones[f"LIBRARY_{pid}"].objects),
+            "scores": state.cats_final_scores.get(pid),
+        }
+        for pid in seats
+    ]
+
+
 async def _play_game(seed: int, *, empty_bot_library: bool = False, difficulty: str | None = None) -> dict:
     """One human-vs-bot game on the server path: create, start, then handle_action until done.
 
     The seed fixes the shuffles and the easy bot's picks; card ids (random by
     default) are numbered so the medium and hard bots, which break ties by id,
-    replay the same game too. A few games still vary run to run: the engine
-    marks handled draw events by id(), which CPython reuses, so a draw can be
-    skipped. Every game must reach round 9 either way. ``difficulty``
+    replay the same game too, every run (``test_cats_draws``). ``difficulty``
     overrides the level the seed picks.
     """
     random.seed(seed)
@@ -138,6 +153,7 @@ async def _play_seeded_game(seed: int, empty_bot_library: bool, difficulty: str 
             "cards_claimed": sum(len(cards) for piles in state.cats_piles.values() for cards in piles.values()),
             "waiting": "" if session.is_finished else _waiting_on(state, human),
             "bot_logic": {pid: ai.difficulty for pid, ai in session._cats_ai_adapters.items()},
+            "digest": _digest(state, session.player_ids),
         }
     finally:
         await session_manager.remove_session(response.match_id)

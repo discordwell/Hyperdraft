@@ -433,18 +433,12 @@ def _draw_one(state: GameState, player_id: str) -> Optional[str]:
 def _process_cats_effect_events(state: GameState, events: list) -> list:
     """Walk an event list and process cats-specific side effects (DRAW, LOOK_AT_HAND).
 
-    Returns any newly-emitted events (typically empty for DRAW, since the draw
-    is already applied to state). Idempotent guard: tracks processed event ids
-    via id() so a second pass over the same list doesn't double-draw.
+    Every DRAW in the list draws: each caller builds its list in that call and
+    passes it once. Returns any newly-emitted events (empty: a draw is applied
+    to state here).
     """
-    if not hasattr(state, "_cats_processed_effect_ids"):
-        state._cats_processed_effect_ids = set()
-    processed = state._cats_processed_effect_ids
     follow_ups: list = []
     for ev in events:
-        ev_key = id(ev)
-        if ev_key in processed:
-            continue
         if ev.type == EventType.DRAW:
             player_id = ev.payload.get("player") or ev.payload.get("controller")
             n = int(ev.payload.get("amount", 1) or 1)
@@ -456,11 +450,9 @@ def _process_cats_effect_events(state: GameState, events: list) -> list:
             if player_id is not None:
                 for _ in range(n):
                     _draw_one(state, player_id)
-            processed.add(ev_key)
         elif ev.type == EventType.LOOK_AT_HAND:
-            # Currently a no-op for cats (AI doesn't read the result yet) but
-            # marks the trigger as honoured so it doesn't silent-fail.
-            processed.add(ev_key)
+            # Currently a no-op for cats (AI doesn't read the result yet).
+            pass
     return follow_ups
 
 
