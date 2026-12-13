@@ -476,9 +476,9 @@ export function coverage(wanted: readonly Wanted[], files: ReadonlySet<string>):
   for (const w of wanted) {
     if (w.own.some((f) => files.has(f))) continue;
     const borrowed = w.borrows !== null && files.has(w.borrows) ? w.borrows : null;
-    if (w.need === "enemy" || w.need === "person") {
+    if (w.need === "enemy" || w.need === "person" || w.need === "piece") {
       faults.push({
-        path: `${w.need}/${w.id}${w.pose ? `/${w.pose}` : ""}`,
+        path: w.need === "piece" ? `card/${w.id}/${w.own[0]}` : `${w.need}/${w.id}${w.pose ? `/${w.pose}` : ""}`,
         message: borrowed !== null ? `has no picture of its own: it is shown with ${borrowed}, another's painting` : `has no picture: the client draws a stand-in${w.standin === null ? "" : ` (${w.standin})`} in code`,
       });
     } else if (w.need === "card" || w.need === "relic") drawn.push(`${w.need}/${w.id}`);
@@ -490,7 +490,7 @@ export function coverage(wanted: readonly Wanted[], files: ReadonlySet<string>):
   return {
     state,
     examined: wanted.length,
-    line: `coverage: ${wanted.length} keys (${count("enemy")} enemies${poses > 0 ? ` in ${poses} poses` : ""}, ${count("person")} people, ${count("card")} cards, ${count("relic")} relics, ${count("place")} places, ${count("panel")} panels); ${faults.length} without a picture of their own: ${state}`,
+    line: `coverage: ${wanted.length} keys (${count("enemy")} enemies${poses > 0 ? ` in ${poses} poses` : ""}, ${count("person")} people, ${count("card")} cards${wanted.some((w) => w.need === "piece") ? ` and ${wanted.filter((w) => w.need === "piece").length} pieces of theirs` : ""}, ${count("relic")} relics, ${count("place")} places, ${count("panel")} panels); ${faults.length} without a picture of their own: ${state}`,
     printed: drawn.length === 0 ? [] : [`drawn in code and listed: ${drawn.length} (${drawn.slice(0, 8).join(", ")}${drawn.length > 8 ? ", ..." : ""})`],
     faults,
     entries: drawn,
