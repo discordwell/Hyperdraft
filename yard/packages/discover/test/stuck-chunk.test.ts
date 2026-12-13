@@ -40,9 +40,16 @@ describe("the fence over finished chunks' times", () => {
     const ten = fenceOf([1, 1.1, 1.2, 1.2, 1.3, 1.3, 1.4, 1.5, 1.6, 2]).fence!;
     // Q3 1.475, IQR 0.275: Tukey's far-out fence (2.3) is under three times Q3, which stands.
     expect(ten.stuck).toBeCloseTo(4.425, 3);
-    expect(ten.stop).toBeCloseTo(14.75, 3);
+    expect(ten.stop).toBeCloseTo(29.5, 3);
     // The slowest chunk that finished bounds the stop from below: three times it.
-    expect(fenceOf([1, 1.1, 1.2, 1.2, 1.3, 1.3, 1.4, 1.5, 1.6, 9]).fence!.stop).toBe(27);
+    expect(fenceOf([1, 1.1, 1.2, 1.2, 1.3, 1.3, 1.4, 1.5, 1.6, 12]).fence!.stop).toBe(36);
+    // An honest chunk ten times its fellows ends, never cut (the HW check, 2026-12-13): twelve chunks as the census
+    // played them on a shared machine, Q3 0.71 s; one chunk of ten times their median ran 7.40 s, past the old floor of
+    // ten times Q3 (7.12 s).
+    const census = [0.62, 0.64, 0.66, 0.68, 0.7, 0.71, 0.72, 0.73, 0.74, 0.76, 0.78, 0.8];
+    const honest = fenceOf(census).fence!;
+    const median = (census[5]! + census[6]!) / 2;
+    expect(10 * median * 1.04).toBeLessThan(honest.stop!);
     // A measure whose chunks spread wide: the fence moves with them.
     // Q3 75, IQR 68.75: the far-out fence (281.25) stands over three times Q3 (225).
     expect(fenceOf([1, 2, 5, 10, 20, 40, 60, 80, 100, 200]).fence!.stuck).toBeCloseTo(281.25, 3);
