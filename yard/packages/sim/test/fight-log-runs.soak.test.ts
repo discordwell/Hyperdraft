@@ -161,7 +161,8 @@ describe("the fight log's drinking", () => {
     };
     // Two runs, so some Attack card marked to miss is played whatever the run policy's table drafts. Three until the
     // independent check (2026-12-12): the priced run policy (Her Mark 5) plays longer runs, and three took the test past
-    // its minute (65 s alone); the accounting it reads is the same in any run.
+    // its minute (65 s alone at load 11). Two take about 40 to 60 s by the machine's load, so its budget is two minutes; a run
+    // cut short is no help, since the log's accounting holds only over whole fights.
     const { rows } = logRuns(game, seedsOf("dev", 2), { bot: "t2", eval: { missScale: 0, deadCard: 0 } }, watch);
     const drink = rows.flatMap((r) => r.fights).map((f) => f.drink);
     const byRead = (pick: (d: (typeof drink)[number]) => readonly number[], from = 0) => sumOf(drink.map((d) => sumOf(pick(d).slice(from))));
@@ -173,7 +174,7 @@ describe("the fight log's drinking", () => {
     expect(byRead((d) => d.misses)).toBe(seen.misses);
     expect(byRead((d) => d.missLost)).toBeGreaterThan(0);
     expect(sumOf(drink.map((d) => d.drankPast))).toBeGreaterThan(0);
-  }, 60_000);
+  }, 120_000);
 });
 
 // ---------------------------------------------------------------------------
