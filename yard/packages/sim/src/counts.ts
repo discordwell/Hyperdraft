@@ -19,8 +19,8 @@
 // (a count that pays at a far mark shows only on the step it is reached); a reason a person would give in words. The
 // readings of a sentence by a person are a reader seat's.
 
-import type { Action, CountDef, CountGate, CountMove, CountSource, EventBlock, Game, GameEvent, GameState, LogEntry, Mechanic } from "@yard/core";
-import { cloneState, contentHash, mechState, modulesOf, payloadsOf, step } from "@yard/core";
+import type { Action, CountDef, CountGate, CountMove, CountSource, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, Mechanic } from "@yard/core";
+import { cloneState, contentHash, createLog, mechState, modulesOf, payloadsOf, step } from "@yard/core";
 import type { Bot } from "./bots.ts";
 import { playMeasuredRun } from "./harness.ts";
 import { newStats } from "./metrics.ts";
@@ -92,6 +92,44 @@ function takeStep(game: Game, state: GameState, action: Action): Taken & { reado
 
 /** The step on a copy with count `c` taken away. */
 const takeAway = (game: Game, state: GameState, action: Action, c: CountRef) => takeStep(game, withCount(game, state, c, 0), action);
+
+/** Runs `f` on the fight with its log quiet: what the reading sets is no event of the step it compares (a count's `set` may emit). */
+function unlogged(es: EncSim, f: () => void): void {
+  const log = es.log;
+  Object.assign(es, { log: createLog(false) });
+  try {
+    f();
+  } finally {
+    Object.assign(es, { log });
+  }
+}
+
+/** Each count's value after the turn's end of an end-of-turn step, before the foes' turn; null where the fight ends there. */
+function atTurnEnd(game: Game, before: GameState, action: Action, refs: readonly CountRef[]): Map<string, CountValue> | null {
+  let got: Map<string, CountValue> | null = null;
+  step(game, before, action, {
+    events: false,
+    betweenTurns: (es) =>
+      unlogged(es, () => {
+        got = new Map(refs.map((c) => [c.key, c.def.read(es, mechState(es, c.module) as never)]));
+      }),
+  });
+  return got;
+}
+
+/** The step again, count `c` set back to `was` after the turn's end and before the foes' turn. */
+function takeRaiseBack(game: Game, before: GameState, action: Action, c: CountRef, was: CountValue): Taken {
+  const r = step(game, before, action, {
+    events: true,
+    betweenTurns: (es) =>
+      unlogged(es, () => {
+        const s = mechState(es, c.module) as never;
+        if (c.def.on === "fight") c.def.set(es, s, sum(was));
+        else for (const uid of Object.keys(c.def.read(es, s) as Record<number, number>)) c.def.set(es, s, typeof was === "number" ? 0 : (was[Number(uid)] ?? 0), Number(uid) as never);
+      }),
+  });
+  return r.ok ? { ok: true, state: r.state, events: r.events } : { ok: false };
+}
 
 /** Every event with the block it stands in (the innermost), in order. */
 function walk(entries: readonly LogEntry[], block: string, out: { block: string; e: GameEvent }[] = []): { block: string; e: GameEvent }[] {
@@ -384,6 +422,21 @@ export function readCounts(game: Game, bot: Bot, arm: string, o: CountsOptions):
         const by: CountSource = seen.action.t === "play" ? "card" : "turn";
         const card = seen.action.t === "play" ? (seen.before.run.deck[seen.action.card]?.card ?? null) : null;
         const a: Taken = { ok: true, state: seen.after, events: seen.events };
+        // Each count as the turn's end leaves it, before the foes' turn: a count raised there is read for what it does in
+        // the rest of the step (ask beast T4-count-same-step).
+        const mid = seen.action.t === "endTurn" ? atTurnEnd(game, seen.before, seen.action, refs) : null;
+        const tallyMoves = (t: Tally, moves: readonly Move[]): boolean => {
+          if (moves.length === 0) return false;
+          t.moved.add(f);
+          for (const m of moves) {
+            const sig = signature(m);
+            const row = t.moves.get(sig) ?? { move: m.move, when: m.when, on: m.on, steps: 0, fights: new Set<number>() };
+            row.steps++;
+            row.fights.add(f);
+            t.moves.set(sig, row);
+          }
+          return true;
+        };
         for (const c of refs) {
           const t = tally.get(c.key)!;
           const was = readCount(game, seen.before, c);
@@ -407,19 +460,23 @@ export function readCounts(game: Game, bot: Bot, arm: string, o: CountsOptions):
             if (down) (by === "card" ? t.loweredCard : t.loweredTurn).add(f);
             if (up && card !== null) t.cards.set(card, (t.cards.get(card) ?? new Set()).add(f));
           }
+          // Raised at this turn's end from none: the step taken again with the raise taken back off where it happens. A
+          // count spent in the turn it is made never stands before a step (the third game's Cornered, raised by a burst
+          // and hitting in the same step's foes' turn).
+          const raisedThen = mid?.get(c.key);
+          if (was !== null && sum(was) <= 0 && raisedThen !== undefined && sum(raisedThen) > 0) {
+            t.most = Math.max(t.most, peak(raisedThen));
+            t.stood.add(f);
+            t.raisedTurn.add(f);
+            t.tried++;
+            tallyMoves(t, movesOf(game, seen.action, a, takeRaiseBack(game, seen.before, seen.action, c, was), refs, c));
+            continue;
+          }
           // What it does: taken away on a copy, the same action taken.
           if (was === null || sum(was) <= 0 || (seen.action.t !== "play" && seen.action.t !== "endTurn")) continue;
           t.tried++;
           const moves = movesOf(game, seen.action, a, takeAway(game, seen.before, seen.action, c), refs, c);
-          if (moves.length === 0) continue;
-          t.moved.add(f);
-          for (const m of moves) {
-            const sig = signature(m);
-            const row = t.moves.get(sig) ?? { move: m.move, when: m.when, on: m.on, steps: 0, fights: new Set<number>() };
-            row.steps++;
-            row.fights.add(f);
-            t.moves.set(sig, row);
-          }
+          if (!tallyMoves(t, moves)) continue;
           // A spread of the steps it moved something on, for the stand-ins (a reservoir: each as likely as any other).
           met++;
           const k: Kept = { fight: f, before: cloneState(seen.before), action: seen.action, count: c.key, after: a };

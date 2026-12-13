@@ -145,3 +145,12 @@ it, red with the filter off; 13 of 70 is not healthy). Beast's next stage: its c
 
 `balance.growth-pays` makes the census first at a gate, and reads again a growth result whose table found no census of
 its content while one is beside it now (`harness/test/growth-table.test.ts`).
+
+### 12:55 ask T4-count-same-step
+
+Core `StepOptions.betweenTurns` (run after the turn's end and before the foes' turn; `endTurnThroughEnemyTurn`'s new
+last parameter), unused by every step that does not pass it, so no record moves. The counts reading reads each count
+there on every end-of-turn step and, for one raised from none, takes the step again with the raise set back (its log
+quiet: a count's `set` may emit). Test: the grudge in `harness/test/counts-reading.test.ts` (red on the old reading).
+On the beast copy, Cornered: stood 4, moved 1 (`stops@turn-end`) before; stood 6, moved 5, `costs@foes` 5 fights after,
+its claim shown; seldom met (6 of 24), so listed. Theory was "Cornered shows costs in the foes' turn": held.

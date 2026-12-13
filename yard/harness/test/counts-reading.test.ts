@@ -81,3 +81,32 @@ describe("a count a card reads, shown only while that card is in hand", () => {
     expect(codes(v), v.evidence).toEqual([]);
   }, 120_000);
 });
+
+describe("a count the turn's end raises and the same step spends", () => {
+  // The grudge: each turn's end raises it to 3, and as the next turn starts every foe loses that much and it is gone.
+  // It never stands before a step, so taking it away before one read nothing (ask beast T4-count-same-step: the third
+  // game's Cornered, raised by a burst and hitting in that step's foes' turn, read as doing nothing).
+  const GRUDGE = watchCount("grudge", "Each turn's end raises it; as the next turn starts every foe loses that much.", { raisedBy: ["turn"], loweredBy: ["turn"], does: [{ move: "hurts", when: "turn-start" }] });
+  function grudgeGame(): Game {
+    const g = withWatch(scaffold as unknown as Game, [GRUDGE], [], []);
+    const watch = g.rules.mechanics.risk!;
+    const risk: Mechanic = {
+      ...watch,
+      hooks: {
+        turnEnd: (_es: EncSim, s: Json) => void ((s as Record<string, number>)["grudge"] = 3),
+        turnStart: (es: EncSim, s: Json) => {
+          const w = s as Record<string, number>;
+          for (const e of [...es.enc.enemies]) loseHp(es, { unit: "enemy", uid: e.uid }, w["grudge"] ?? 0);
+          w["grudge"] = 0;
+        },
+      },
+    };
+    return { ...g, rules: { ...g.rules, mechanics: { ...g.rules.mechanics, risk } } } as Game;
+  }
+
+  it("is read for what it does in the rest of the step it is raised in", async () => {
+    const v = await explained.run(grudgeGame(), ctx);
+    expect(v.evidence).toMatch(/grudge \(watch\.grudge\): stood in \d+ fights, raised by 0 fights' cards and \d+ fights' turns, .*most takes a foe's health as the next turn starts/);
+    expect(codes(v), v.evidence).toEqual([]);
+  }, 120_000);
+});

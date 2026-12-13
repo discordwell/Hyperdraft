@@ -92,8 +92,8 @@ export function startPlayerTurn(es: EncSim): void {
  * Unless the encounter ended, the enemy turn runs (enemy-turn.ts) and the
  * next turn starts.
  */
-export function endTurn(es: EncSim, payload: string): void {
-  endTurnThroughEnemyTurn(es, payload);
+export function endTurn(es: EncSim, payload: string, between?: (es: EncSim) => void): void {
+  endTurnThroughEnemyTurn(es, payload, undefined, between);
   if (es.enc.outcome !== null) return;
   startPlayerTurn(es);
 }
@@ -101,9 +101,11 @@ export function endTurn(es: EncSim, payload: string): void {
 /**
  * endTurn short of the next turn: rule 21 and the enemy turn, stopping before
  * the next draw, so a search can value the end of a turn and the screen can
- * forecast it (`watch`, forecast.ts).
+ * forecast it (`watch`, forecast.ts). `between` runs after rule 21 and before
+ * the enemy turn, where the fight goes on (sim counts.ts reads there a count
+ * the turn's end raised; StepOptions.betweenTurns).
  */
-export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: ActWatch): void {
+export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: ActWatch, between?: (es: EncSim) => void): void {
   const { enc, log } = es;
   log.open("endTurn", `End of turn ${enc.turn}`);
   runTurnEnd(es, payload);
@@ -120,6 +122,7 @@ export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: Act
   }
   log.close();
   if (enc.outcome !== null) return;
+  between?.(es);
   runEnemyTurn(es, watch);
 }
 
