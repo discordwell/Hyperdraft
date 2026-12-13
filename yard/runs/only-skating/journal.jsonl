@@ -79,3 +79,7 @@
 {"at":"2026-12-13T14:02:47.310Z","key":"gate|T2|r1","event":"gate","stage":"T2","round":1,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T2.json"}
 {"at":"2026-12-13T14:02:47.310Z","key":"merge|T2|r1","event":"merge","stage":"T2","round":1,"commit":"ce3b8f72f5dc958d29248d860f140a4c4ab709e5","outcome":"passed"}
 {"at":"2026-12-13T14:02:47.310Z","key":"ready|T6|r1|p0","event":"ready","stage":"T6","round":1,"part":0,"work":"several","role":"first"}
+{"at":"2026-12-13T14:08:02.668Z","key":"note|LN281","event":"note","row":"LN281","by":"maintainer","what":"appended to late-notes.md","placed":"T6"}
+{"at":"2026-12-13T14:08:03.067Z","key":"note|LN282","event":"note","row":"LN282","by":"maintainer","what":"appended to late-notes.md","placed":"T7"}
+{"at":"2026-12-13T14:08:03.457Z","key":"note|LN283","event":"note","row":"LN283","by":"maintainer","what":"appended to late-notes.md","placed":"A4"}
+{"at":"2026-12-13T14:08:20.175Z","key":"started|T6|r1|p0|wf_e77820a1-b95","event":"started","stage":"T6","round":1,"part":0,"work":"several","run":"wf_e77820a1-b95"}
