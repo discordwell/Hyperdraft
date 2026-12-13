@@ -4,7 +4,7 @@
  * Cats-engine game state + action dispatch. Mirrors the shape of
  * useMinecraftGame / useHSGame: subscribes to gameState via useSocket, then
  * projects the nested `gameState.cats` payload (built by the server's
- * cats serializer in session.py) into the CatsState shape the cats.tsx
+ * `CatsModeAdapter.client_fields` in src/server/modes/cats.py) into the CatsState shape the cats.tsx
  * board renders.
  *
  * Action protocol:
@@ -21,7 +21,7 @@ import type { ActionType } from '../types';
 
 // ---------------------------------------------------------------------------
 // Local types — the canonical wire shape for cats. Sourced from
-// src/server/session.py:_serialize_cats_state.
+// src/server/modes/cats.py:CatsModeAdapter.client_fields.
 // ---------------------------------------------------------------------------
 
 export type CatsCategory = 'Sleek' | 'Fluffy' | 'Scrappy' | 'Sneaky';
