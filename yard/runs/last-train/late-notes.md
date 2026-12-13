@@ -192,3 +192,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: T6's referee (yard/runs/last-train/results/T6/r1/p0/referee.md) left fourteen findings unfixed when the style's drafts closed, and the slice mends the ones that are faults against the story or a row before it builds on the style: the Devil's dress and his size in Act 3 contradict bible/story.ts (findings 2 and 3), rose is both Act 1's light and the Devil's colour (finding 4, row L58), the packet states the chart's direction wrongly and three chart labels overprint (findings 5 and 6), lemon and jade each mean two things on a card (finding 7), and four card pictures do not show their car (finding 8).
 - placed: T7
+
+## LN280
+
+- at: 2026-12-13T13:18:21.924Z
+- by: maintainer
+- rule: For rows LN212, LN223 and LN224 each draft's simulation reports four numbers over the same fights and seeds, on the searching player, so the drafts can be compared on balance and not on argument: the turn by which installing a card has paid back the play it gave up, per example card; how often a run's train reaches the state where ending the turn with no card played still wins the fight, and by which act; the share of turns after that state on which the best play differs from playing nothing; and the spread of fight cost between a train with every carriage full and one with half of them, with every count the fight shows declared and explainable.
+- placed: T3
