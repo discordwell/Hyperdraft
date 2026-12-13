@@ -165,7 +165,7 @@ function renderBoard(
 describe('DepthsGameBoard band headers', () => {
   it('price a ping at each band as combat does, Periscope the same as Mid', () => {
     // Detecting costs 1 + this many Sonar: 1, 2, 2, 3, 4 from Surface to Crush
-    // (src/engine/depths.py DETECTION_DIFFICULTY). Periscope used to read +0S.
+    // (the engine's one detection table, src/engine/depths.py). Periscope used to read +0S.
     renderBoard({ mine: [], opp: [] });
 
     const headers = screen.getAllByText(/^ping \+\d+S$/i).map((el) => el.textContent);
