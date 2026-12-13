@@ -28,6 +28,7 @@ const check: Check = {
     "research.owner-off-form",
     "research.carried-citation",
     "research.unjudged-name",
+    "research.unheld-question",
   ],
   run: (_game, ctx) => tagsVerdict(check, ctx),
 };

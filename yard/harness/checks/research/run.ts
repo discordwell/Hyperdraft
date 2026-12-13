@@ -85,6 +85,7 @@ const TAG_FIX: Readonly<Record<string, string>> = {
   unresolved: "cite a row the named file's References table holds, or add the row",
   address: "name the source by what it is (a store's app id, a Commons file's title, a page's site and title), never by an address",
   missing: "write the reader's file, or take its row out of research.md's table of short names and files",
+  question: "define each question in its reader's file as a bullet opening \"- **Q-<reader>-<n>**\", and list every one in research.md's questions section",
 };
 
 /** T1's gate: tags.py over research.md and every reader its table names, and the measured references counted. */

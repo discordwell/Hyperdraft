@@ -414,6 +414,15 @@ class Tags(unittest.TestCase):
         self.f.edit("look.md", "Measured [counted: 40 references, 2026-12-10].", "Measured [counted: 40 references, 2026-12-10].\n\nA reading [read: nosuch R1].\n\nAnother [read: genre R2].\n\nA count [counted: lines of R1].")
         self.assertEqual(kinds(self.f.tags("look.md")), ["unresolved: nosuch R1 (no reader 'nosuch' in research.md's table)"])
 
+    def test_research_md_s_questions_are_held_to_the_readers_own(self) -> None:
+        # Ask T1-questions-answered (2026-12-13): the third game's 58 question ids matched each way by a grep alone.
+        self.f.edit("genre.md", "- An ordered list", "- **Q-genre-1** (the genre): Does a throw end every fight? [judged]\n- **Q-genre-2** (the genre): Is the cage spent? [judged]\n- An ordered list")
+        with open(self.f.root / "research.md", "a", encoding="utf-8") as f:
+            f.write("\n## 8. Questions for later stages\n\n### 8.1 T3\n\n- Q-genre-1 and Q-look-4 [judged].\n\n## 9. Forks\n\n- Q-genre-2 is a fork, not a question here [judged].\n")
+        r = run("tags.py", "--dir", str(self.f.root))
+        got = sorted(x.split(": question: ", 1)[1] for x in r.stdout.splitlines() if ": question: " in x)
+        self.assertEqual(got, ["Q-genre-2 is defined here and research.md's questions do not list it", "Q-look-4 is listed in research.md's questions and no reader defines it"])
+
     def test_section_nine_is_read_and_not_reached_is_not(self) -> None:
         self.f.edit("research.md", "- Section 9 is read [judged].", "- Section 9 is read.")
         self.assertEqual(kinds(self.f.tags("research.md")), ["untagged: - Section 9 is read."])

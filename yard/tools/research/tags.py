@@ -28,6 +28,11 @@ an address (yard/harness/stages/T1.unit.md). With --dir and no FILE, every .json
 nested folders included, is searched too: references/sources.json, belongs/*.json, a census (asks T1-sources-address,
 T1-data-address).
 
+The questions the research leaves the later stages (ask T1-questions-answered): each reader defines its own as bullets
+opening "- **Q-<reader>-<n>**", and research.md lists them in its section headed "Questions..." (and its subsections).
+With --dir and no FILE, an id research.md's questions list that no reader defines, and one a reader defines that they do
+not list, are listed.
+
 A tag bracket's segment that is a bare "read", "counted" or "inferred" ("[counted]", "[read R3; inferred]") is listed:
 the contract asks "[counted: how, over what]", "[read Rn]" or a path, and "[inferred: from ...]". A file whose head
 (its lines before the first section heading) defines the bare tag as its convention ("`[counted]`: measured by ...")
@@ -36,6 +41,7 @@ may use it (ask T1-tags-bare).
 Prints   <file>:<line>: untagged: <the block's first 80 characters>
          <file>:<line>: untagged tail: <the sentence after the block's last tag, its first 80 characters>
          <file>:<line>: bare tag: <the bracket>
+         <file>:<line>: question: <an id one side holds and the other does not>
          <file>:<line>: unresolved: <the citation>
          <file>:<line>: address: <the address>
          <file>: missing: a reader file research.md names
@@ -85,6 +91,44 @@ def findings(path: Path, m: Map, counts: dict[str, int] | None = None, repo: Pat
     return sorted(out, key=lambda f: (f[0], f[1]))
 
 
+_DEFINED_Q = re.compile(r"^\s*[-*]\s+\*\*(Q-[a-z][a-z0-9-]*-\d+)\*\*")
+_Q_ID = re.compile(r"\bQ-[a-z][a-z0-9-]*-\d+\b")
+_QUESTIONS = re.compile(r"^(#{2,6})\s+(?:[\d.]+\s+)?questions\b", re.I)
+
+
+def question_findings(folder: Path, files: list[Path]) -> list[dict]:
+    """research.md's questions section held to the readers' own: an id listed that no reader defines, or defined and
+    not listed (ask T1-questions-answered, the third game: 58 ids matched each way by the join's grep alone)."""
+    research = folder / RESEARCH
+    defined: dict[str, tuple[Path, int]] = {}
+    for f in files:
+        if f.name == RESEARCH:
+            continue
+        for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
+            m = _DEFINED_Q.match(line)
+            if m:
+                defined.setdefault(m.group(1), (f, n))
+    listed: dict[str, int] = {}
+    level = None
+    for n, line in enumerate(research.read_text(encoding="utf-8").splitlines(), 1):
+        h = re.match(r"^(#{1,6})\s", line)
+        if h:
+            q = _QUESTIONS.match(line)
+            if q:
+                level = len(q.group(1))
+            elif level is not None and len(h.group(1)) <= level:
+                level = None
+            continue
+        if level is not None:
+            for qid in _Q_ID.findall(line):
+                listed.setdefault(qid, n)
+    if not listed and not defined:
+        return []
+    out = [{"file": str(research), "line": n, "kind": "question", "what": f"{qid} is listed in research.md's questions and no reader defines it"} for qid, n in listed.items() if qid not in defined]
+    out += [{"file": str(f), "line": n, "kind": "question", "what": f"{qid} is defined here and research.md's questions do not list it"} for qid, (f, n) in defined.items() if qid not in listed]
+    return out
+
+
 def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(prog="tags.py", description=__doc__.split("\n\n")[0])
     p.add_argument("--dir", type=Path)
@@ -124,6 +168,8 @@ def main(argv: list[str]) -> int:
             listed.append({"file": str(path), "line": line, "kind": kind, "what": what})
     listed += [{"file": f, "line": 0, "kind": "missing", "what": "a reader file research.md names"} for f in missing]
     data = data_files(args.dir) if args.dir is not None and not args.files else []
+    if args.dir is not None and not args.files:
+        listed += question_findings(args.dir, files)
     for path in data:
         titles = path.parent.name == "titles"
         searched = path.parent.name == "names" and path.name == "searched.json"

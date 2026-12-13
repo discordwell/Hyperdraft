@@ -35,6 +35,7 @@ import ownerOffForm from "../plants/research/owner-off-form.plant.ts";
 import carriedCitation from "../plants/research/carried-citation.plant.ts";
 import unjudgedName from "../plants/research/unjudged-name.plant.ts";
 import unsearchedName from "../plants/research/unsearched-name.plant.ts";
+import unheldQuestion from "../plants/research/unheld-question.plant.ts";
 import namesSearched from "../checks/research/names-searched.check.ts";
 
 const YARD = resolve(import.meta.dirname, "..", "..");
@@ -85,6 +86,7 @@ describe("research.tags, T1's gate", () => {
       [ownerOffForm, ["research.belongs-lint"]],
       [carriedCitation, ["research.unresolved"]],
       [unjudgedName, ["research.names-unsearched"]],
+      [unheldQuestion, ["research.question"]],
     ] as const) {
       const v = await tags.run(NO_GAME, await planted(p));
       expect(v.state, p.id).toBe("fail");
