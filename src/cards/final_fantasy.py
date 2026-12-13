@@ -8762,5 +8762,3 @@ FINAL_FANTASY_CARDS = {
     "Magitek Scythe": MAGITEK_SCYTHE,
     "Ultima Weapon": ULTIMA_WEAPON,
 }
-
-print(f"Loaded {len(FINAL_FANTASY_CARDS)} Final_Fantasy cards")

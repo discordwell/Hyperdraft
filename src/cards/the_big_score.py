@@ -528,5 +528,3 @@ THE_BIG_SCORE_CARDS = {
     "Fomori Vault": FOMORI_VAULT,
     "Tarnation Vista": TARNATION_VISTA,
 }
-
-print(f"Loaded {len(THE_BIG_SCORE_CARDS)} The Big Score cards")

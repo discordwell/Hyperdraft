@@ -7173,5 +7173,3 @@ LORWYN_ECLIPSED_CARDS = {
     "Mountain": MOUNTAIN,
     "Forest": FOREST,
 }
-
-print(f"Loaded {len(LORWYN_ECLIPSED_CARDS)} Lorwyn_Eclipsed cards")

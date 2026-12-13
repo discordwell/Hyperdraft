@@ -5895,5 +5895,3 @@ SPIDER_MAN_CARDS = {
     "Mountain": MOUNTAIN,
     "Forest": FOREST,
 }
-
-print(f"Loaded {len(SPIDER_MAN_CARDS)} Marvels_Spider-Man cards")

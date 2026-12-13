@@ -8675,5 +8675,3 @@ AVATAR_TLA_CARDS = {
     "Mountain": MOUNTAIN,
     "Forest": FOREST,
 }
-
-print(f"Loaded {len(AVATAR_TLA_CARDS)} Avatar_The_Last_Airbender cards")

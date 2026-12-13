@@ -14920,5 +14920,3 @@ FOUNDATIONS_CARDS = {
     "Maze's End": MAZES_END,
     "Hinterland Sanctifier": HINTERLAND_SANCTIFIER,
 }
-
-print(f"Loaded {len(FOUNDATIONS_CARDS)} Foundations cards")

@@ -8277,5 +8277,3 @@ LOST_CAVERNS_IXALAN_CARDS = {
     "Mountain": MOUNTAIN,
     "Forest": FOREST,
 }
-
-print(f"Loaded {len(LOST_CAVERNS_IXALAN_CARDS)} Lost_Caverns_of_Ixalan cards")

@@ -8960,5 +8960,3 @@ BLOOMBURROW_CARDS = {
     "Blossoming Sands": BLOSSOMING_SANDS,
     "Swiftwater Cliffs": SWIFTWATER_CLIFFS,
 }
-
-print(f"Loaded {len(BLOOMBURROW_CARDS)} Bloomburrow cards")

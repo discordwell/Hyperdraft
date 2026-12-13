@@ -10199,5 +10199,3 @@ OUTLAWS_THUNDER_JUNCTION_CARDS = {
     "Mountain": MOUNTAIN,
     "Forest": FOREST,
 }
-
-print(f"Loaded {len(OUTLAWS_THUNDER_JUNCTION_CARDS)} Outlaws_of_Thunder_Junction cards")

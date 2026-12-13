@@ -4805,5 +4805,3 @@ TARKIR_DRAGONSTORM_CARDS = {
     "Mountain": MOUNTAIN,
     "Forest": FOREST,
 }
-
-print(f"Loaded {len(TARKIR_DRAGONSTORM_CARDS)} Tarkir: Dragonstorm cards")

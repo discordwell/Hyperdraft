@@ -5856,5 +5856,3 @@ AETHERDRIFT_CARDS = {
     "Mountain": MOUNTAIN,
     "Forest": FOREST,
 }
-
-print(f"Loaded {len(AETHERDRIFT_CARDS)} Aetherdrift cards")

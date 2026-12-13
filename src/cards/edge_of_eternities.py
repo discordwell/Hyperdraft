@@ -6963,5 +6963,3 @@ EDGE_OF_ETERNITIES_CARDS = {
     "Mountain": MOUNTAIN,
     "Forest": FOREST,
 }
-
-print(f"Loaded {len(EDGE_OF_ETERNITIES_CARDS)} Edge_of_Eternities cards")

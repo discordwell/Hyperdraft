@@ -10313,5 +10313,3 @@ DUSKMOURN_CARDS = {
     "Mountain": MOUNTAIN,
     "Forest": FOREST,
 }
-
-print(f"Loaded {len(DUSKMOURN_CARDS)} Duskmourn cards")
