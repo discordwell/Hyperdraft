@@ -75,6 +75,23 @@ class ModeAdapter:
         """Serialize a card/permanent for the client."""
         return session._serialize_card(obj)
 
+    # --- Client state -------------------------------------------------------
+    def client_fields(
+        self,
+        session: "GameSession",
+        game_state: Any,
+        viewer_id: Optional[str],
+    ) -> dict[str, Any]:
+        """This mode's part of ``GameSession.get_client_state`` for ``viewer_id``.
+
+        Returns ``GameStateResponse`` fields by name; ``get_client_state`` lays
+        them over the fields every mode shares (so a mode may replace ``hand``
+        or ``graveyard``). The key ``player_fields`` maps a player id to
+        ``PlayerData`` fields set on that seat. A new per-game field goes in
+        ``mode_state``, not in a new ``GameStateResponse`` field.
+        """
+        return {}
+
     # --- Hero power (HS-specific, no-op elsewhere) -----------------------
     def get_hero_power_name(self, session: "GameSession", player: Any) -> Optional[str]:
         return None
@@ -84,3 +101,10 @@ class ModeAdapter:
 
     def get_hero_power_text(self, session: "GameSession", player: Any) -> Optional[str]:
         return None
+
+
+def zone_entry(game_state: Any, entry: Any) -> Any:
+    """Resolve a zone entry to its object: zones may hold ids or objects."""
+    if isinstance(entry, str):
+        return game_state.objects.get(entry)
+    return entry

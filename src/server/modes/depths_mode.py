@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Optional
 
 from src.server.models import GameLogEntry
 
@@ -314,3 +314,19 @@ class DepthsModeAdapter(ModeAdapter):
             player=request.player_id,
             timestamp=time.time(),
         ))
+
+    def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
+        """The turn phase and the combat context."""
+        depths_phase = None
+        ts = getattr(session.game.turn_manager, "turn_state", None)
+        if ts is not None:
+            phase_obj = getattr(ts, "phase", None)
+            if phase_obj is not None:
+                depths_phase = getattr(phase_obj, "name", str(phase_obj))
+
+        depths_combat: dict = {}
+        raw_combat = getattr(game_state, "depths_combat_context", None)
+        if isinstance(raw_combat, dict):
+            depths_combat = dict(raw_combat)
+
+        return {"depths_phase": depths_phase, "depths_combat": depths_combat}

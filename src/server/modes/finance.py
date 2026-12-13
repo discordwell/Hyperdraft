@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Optional
 
 from src.server.models import GameLogEntry
 
@@ -311,3 +311,48 @@ class FinanceModeAdapter(ModeAdapter):
             player=request.player_id,
             timestamp=time.time(),
         ))
+
+    def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
+        """Phase, dark pool, derivative desks, the priority stack and an open
+        response window."""
+        tm = session.game.turn_manager
+        finance_phase = tm.fin_turn_state.phase.name if hasattr(tm, "fin_turn_state") else None
+        turn_data: dict = {}
+        for pid in game_state.players:
+            desk_key = f"finance_deriv_desk_{pid}"
+            turn_data[desk_key] = game_state.turn_data.get(desk_key, [])
+
+        stack: list[dict] = []
+        fin_stack = getattr(tm, "fin_stack", None)
+        if fin_stack is not None:
+            for item in fin_stack.items:
+                obj = game_state.objects.get(item.card_id)
+                name = ""
+                if obj is not None and obj.characteristics:
+                    name = obj.characteristics.name or ""
+                stack.append({
+                    "card_id": item.card_id,
+                    "controller": item.controller,
+                    "name": name,
+                    "is_response": item.is_response,
+                    "countered": item.countered,
+                })
+
+        pending_response = None
+        pending_player = getattr(getattr(tm, "fin_turn_state", None), "pending_response_player", None)
+        if pending_player and stack:
+            top = stack[-1]
+            pending_response = {
+                "prompted_player_id": pending_player,
+                "top_card_id": top["card_id"],
+                "top_card_name": top["name"],
+                "top_controller": top["controller"],
+            }
+
+        return {
+            "finance_phase": finance_phase,
+            "finance_dark_pool": game_state.turn_data.get("finance_dark_pool"),
+            "finance_turn_data": turn_data,
+            "finance_stack": stack,
+            "finance_pending_response": pending_response,
+        }
