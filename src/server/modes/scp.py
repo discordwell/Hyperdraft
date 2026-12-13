@@ -42,6 +42,9 @@ logger = logging.getLogger(__name__)
 MAX_BOT_ACTIONS = 24
 # Bot against bot, a match stops after this many turns.
 MAX_TURNS = 200
+# Where a person is sent the states, the server waits this long before each bot action, so the bot's
+# turn shows one action at a time and End Turn's own answer reaches the client before the first push.
+BOT_ACTION_PAUSE_S = 0.4
 
 _SIMPLE_REQUESTS = {"SCP_GAIN": "gain", "SCP_DRAW": "draw", "SCP_END_TURN": "end_turn"}
 _REQUEST_TYPES = {"gain": "SCP_GAIN", "draw": "SCP_DRAW", "end_turn": "SCP_END_TURN", "play": "SCP_PLAY",
@@ -177,11 +180,17 @@ def _start_bot_turn(session: "GameSession") -> None:
     session._scp_bot_turn = asyncio.ensure_future(_play_bot_turn(session, session.game.state.active_player))
 
 
+async def _pause(session: "GameSession") -> None:
+    """Before a bot action: ``BOT_ACTION_PAUSE_S`` when a person is sent the states, else one yield.
+    Either way the End Turn request answers before the bot's first action."""
+    watched = session.human_players and session.on_state_change is not None
+    await asyncio.sleep(BOT_ACTION_PAUSE_S if watched else 0)
+
+
 async def _play_bot_turn(session: "GameSession", seat: str) -> None:
     """One whole bot turn: each action through the bot's ``act``, the state pushed after each; then
     End Turn and the bot's own discards. An exception is logged and the turn passes on, as before."""
     game = session.game
-    await asyncio.sleep(0)  # the End Turn request answers before the first action
     try:
         await _bot_actions(session, seat)
     except Exception:  # noqa: BLE001 - a bot fault must not strand the person's turn
@@ -201,6 +210,7 @@ async def _bot_actions(session: "GameSession", seat: str) -> None:
     bots = seat_bots(session)
     foundation = scp.foundation_id(game.state)
     for _ in range(MAX_BOT_ACTIONS):
+        await _pause(session)
         if session.is_finished or A.decision(game) != SCPDecision(seat, A.MAIN):
             return
         rez_policy = bots[foundation].rez_policy(game, seat) if seat != foundation else None
@@ -210,7 +220,6 @@ async def _bot_actions(session: "GameSession", seat: str) -> None:
             return
         _log_gain_or_draw(session, seat, before, events)
         await broadcast_state(session)
-        await asyncio.sleep(0)
 
 
 def _end_turn(session: "GameSession", seat: str) -> None:

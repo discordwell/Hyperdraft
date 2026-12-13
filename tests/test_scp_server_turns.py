@@ -32,6 +32,8 @@ def _suppress_ultra_subprocess_spawn(monkeypatch):
     async def _noop(**_kwargs):
         return True
     monkeypatch.setattr(match_routes, "_spawn_ultra_subprocess", _noop)
+    # No pause between the bot's actions where a test listens to the pushes.
+    monkeypatch.setattr(scp_mode, "BOT_ACTION_PAUSE_S", 0, raising=False)
 
 
 async def new_session(seed=2024, difficulty="medium", mode="human_vs_bot"):
@@ -96,6 +98,32 @@ def test_end_turn_returns_before_the_bots_first_action(monkeypatch):
         actions = acts.count(True)
         assert actions >= 1
         assert len([p for p in pushes if p[0] == human]) >= actions, "a push per bot action"
+        await session_manager.remove_session(session.id)
+
+    asyncio.run(run())
+
+
+def test_a_watched_bot_turn_pauses_before_each_action(monkeypatch):
+    monkeypatch.setattr(scp_mode, "BOT_ACTION_PAUSE_S", 0.2)
+
+    async def run():
+        session, human, bot = await new_session()
+        loop = asyncio.get_running_loop()
+        pushes = []
+
+        async def push(pid, state):
+            if pid == human:
+                pushes.append((loop.time(), state["scp"]["opponent"]["ap"]))
+
+        session.on_state_change = push
+        ok, _msg = await session.handle_action(request(action_type="SCP_END_TURN", player_id=human))
+        assert ok
+        await asyncio.sleep(0.05)
+        assert [ap for _t, ap in pushes] == [scp.AP_PER_TURN], "no bot action within the first pause"
+        await settle(session)
+        times = [t for t, _ap in pushes]
+        assert len(times) >= 3
+        assert all(b - a >= 0.19 for a, b in zip(times[1:], times[2:])), "a pause before each bot action"
         await session_manager.remove_session(session.id)
 
     asyncio.run(run())
