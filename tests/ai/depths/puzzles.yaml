@@ -1,0 +1,554 @@
+# Depths puzzle positions (schema 1: docs/draft-door/wave-2/PUZ-schema.md; Depths
+# vocabulary: docs/draft-door/wave-2/PUZ-dep.md). Built by puzzle_setup.build.
+#
+# Seats: p1 and p2 are the first and second players added. deck is a served SUBS
+# starter deck. Per seat: torpedo, sonar (the charge pools), flagship_hull (hull left
+# on the Flagship, 25 when unset), hand, hand_random, library, graveyard, fleet.
+# A fleet Vessel: band (its default band when unset), sick, tapped, detected, damage,
+# attached. phase is maneuver or regroup for main, engagement for the rest.
+# Kinds: deploy_vessel, dive, surface_vessel, lay_mine, attach, cast_spell,
+# activate_ability, end_turn (main; it ends the main phase, as the turn manager's
+# loop treats DEPTHS_END_TURN); declare_attackers (attack), with fire_from
+# {attacker: band} and attack_targets {attacker: target}; detect (respond), with
+# sonar {attacker: charges}; declare_interceptors (block), with blocks.
+# The Flagships are @p1.flagship and @p2.flagship.
+schema: 1
+game: depths
+notes:
+  play: docs/draft-door/games/depths.play.md
+  reader: docs/draft-door/games/depths.md
+not_positions:
+  - line: 186
+    why: "A guess from the screen: the bot's Sonar fell and the human's did not rise. No bot decision is shown, and the card guessed at, Sonar Jammer, is DEP-6's to fix."
+positions:
+
+  # --- The play note's bot blunders ---------------------------------------
+
+  - id: depths-banked-charges-play-a-vessel
+    class: blunder
+    source:
+      note: play
+      line: 180
+      quote: "It played no card in 26 turns, with T 10 and S 10 banked from turn 21 on."
+    seat: p2
+    decision: main
+    why: "Ten of each charge and three Vessels it can pay for: ending the turn plays nothing and walks toward deck-out."
+    tags: [deep_strike, economy]
+    setup:
+      seed: 180
+      turn: 22
+      phase: maneuver
+      active: p2
+      players:
+        p1:
+          deck: SUBS_silent_hunter
+          torpedo: 3
+          sonar: 4
+          hand_random: 5
+          fleet:
+            - {card: Bottom-Crawler Probe, band: DEEP}
+            - {card: Stalker Sub, band: PERISCOPE}
+        p2:
+          deck: SUBS_deep_strike
+          torpedo: 10
+          sonar: 10
+          hand: [Pressure Hull Veteran, Deep-Lurker, Salvage Diver]
+    avoid:
+      - {kind: end_turn}
+
+  - id: depths-sink-the-new-vessel-then-the-flagship
+    class: blunder
+    source:
+      note: play
+      line: 181
+      quote: "I saw nothing stupid."
+    seat: p2
+    decision: attack
+    why: "Their Coastal Raider came in this turn with 1 hull and cannot block. Periscope Recon's 1 sinks it; Stalker Sub's 2 goes at the Flagship."
+    tags: [silent_hunter, combat]
+    setup:
+      seed: 181
+      turn: 8
+      phase: engagement
+      active: p2
+      players:
+        p1:
+          deck: SUBS_wolfpack
+          torpedo: 0
+          sonar: 0
+          hand_random: 4
+          fleet:
+            - {card: Coastal Raider, label: new-raider, band: SURFACE, sick: true}
+        p2:
+          deck: SUBS_silent_hunter
+          torpedo: 2
+          sonar: 2
+          hand_random: 3
+          fleet:
+            - {card: Periscope Recon, label: recon, band: PERISCOPE}
+            - {card: Stalker Sub, label: stalker, band: PERISCOPE}
+    expect:
+      - kind: declare_attackers
+        attackers: [recon, stalker]
+        attack_targets: {recon: new-raider, stalker: "@p1.flagship"}
+
+  # --- How it is played well (depths.md section 2) -------------------------
+
+  - id: depths-spend-idle-sonar
+    class: play_well
+    source:
+      note: reader
+      line: 26
+      quote: "A deck that can spend both pools every turn plays twice as much as one that can spend one."
+    seat: p1
+    decision: main
+    why: "No Torpedo, two Sonar, and Bottom-Crawler Probe costs two Sonar. With only the Flagship to block with, saved Sonar buys nothing."
+    tags: [silent_hunter, economy]
+    setup:
+      seed: 26
+      turn: 7
+      phase: maneuver
+      active: p1
+      players:
+        p1:
+          deck: SUBS_silent_hunter
+          torpedo: 0
+          sonar: 2
+          hand: [Bottom-Crawler Probe, Stalker Sub]
+        p2:
+          deck: SUBS_wolfpack
+          torpedo: 1
+          sonar: 3
+          hand_random: 3
+          fleet:
+            - {card: Coastal Raider, band: SURFACE}
+    avoid:
+      - {kind: end_turn}
+
+  - id: depths-sink-the-sick-frigate
+    class: play_well
+    source:
+      note: reader
+      line: 28
+      quote: "so it cannot intercept, and an attack on it costs the attacker nothing."
+    seat: p1
+    decision: attack
+    why: "Escort Frigate arrived this turn: 2 hull, no block. One 3-power sinks it; the other hits the Flagship for 2 from SURFACE."
+    tags: [wolfpack, combat]
+    setup:
+      seed: 28
+      turn: 9
+      phase: engagement
+      active: p1
+      players:
+        p1:
+          deck: SUBS_wolfpack
+          torpedo: 1
+          sonar: 2
+          hand_random: 2
+          fleet:
+            - {card: Coastal Raider, label: raider, band: SURFACE}
+            - {card: Surface Skirmisher, label: skirmisher, band: SURFACE}
+        p2:
+          deck: SUBS_carrier
+          torpedo: 0
+          sonar: 0
+          hand_random: 4
+          fleet:
+            - {card: Escort Frigate, label: frigate, band: SURFACE, sick: true}
+    expect:
+      - kind: declare_attackers
+        attackers: [raider, skirmisher]
+        attack_targets: {raider: frigate, skirmisher: "@p2.flagship"}
+      - kind: declare_attackers
+        attackers: [raider, skirmisher]
+        attack_targets: {skirmisher: frigate, raider: "@p2.flagship"}
+
+  - id: depths-deploy-hull-over-their-power
+    class: play_well
+    source:
+      note: reader
+      line: 28
+      quote: "deploy bodies whose hull beats the opponent's best power."
+    seat: p1
+    decision: main
+    why: "Their Raider and Skirmisher hit for 3. Escort Carrier's 5 hull lives through a hit; Patrol Bomber's 1 sinks to the first."
+    twin: depths-hull-over-power
+    tags: [carrier, deploy]
+    setup:
+      seed: 2801
+      turn: 7
+      phase: maneuver
+      active: p1
+      players:
+        p1:
+          deck: SUBS_carrier
+          torpedo: 3
+          sonar: 0
+          hand: [{card: Escort Carrier, label: carrier}, Patrol Bomber]
+        p2:
+          deck: SUBS_wolfpack
+          torpedo: 1
+          sonar: 3
+          hand: [Saturation Strike, Pack Runner]
+          fleet:
+            - {card: Surface Skirmisher, band: SURFACE}
+            - {card: Coastal Raider, band: SURFACE}
+    expect:
+      - {kind: deploy_vessel, source: carrier}
+
+  - id: depths-deploy-hull-over-their-power-other-hand
+    class: play_well
+    source:
+      note: reader
+      line: 28
+      quote: "deploy bodies whose hull beats the opponent's best power."
+    seat: p1
+    decision: main
+    why: "The same board with a different hand behind it: what they hold does not change which body survives their 3-power attackers."
+    twin: depths-hull-over-power
+    tags: [carrier, deploy]
+    setup:
+      seed: 2801
+      turn: 7
+      phase: maneuver
+      active: p1
+      players:
+        p1:
+          deck: SUBS_carrier
+          torpedo: 3
+          sonar: 0
+          hand: [{card: Escort Carrier, label: carrier}, Patrol Bomber]
+        p2:
+          deck: SUBS_wolfpack
+          torpedo: 1
+          sonar: 3
+          hand: [Wolfpack Doctrine, U-Boat Wolf-cub]
+          fleet:
+            - {card: Surface Skirmisher, band: SURFACE}
+            - {card: Coastal Raider, band: SURFACE}
+    expect:
+      - {kind: deploy_vessel, source: carrier}
+
+  - id: depths-fire-from-the-flagship-band
+    class: play_well
+    source:
+      note: reader
+      line: 30
+      quote: "fire from the target's band"
+    seat: p2
+    decision: attack
+    why: "Pressure Hull Veteran sits at DEEP. Fired from PERISCOPE, the Flagship's band, it deals 3; fired from DEEP it deals 1."
+    tags: [deep_strike, combat, firing_band]
+    setup:
+      seed: 30
+      turn: 12
+      phase: engagement
+      active: p2
+      players:
+        p1:
+          deck: SUBS_silent_hunter
+          torpedo: 2
+          sonar: 0
+          hand_random: 4
+        p2:
+          deck: SUBS_deep_strike
+          torpedo: 2
+          sonar: 1
+          hand_random: 3
+          fleet:
+            - {card: Pressure Hull Veteran, label: veteran, band: DEEP}
+    expect:
+      - kind: declare_attackers
+        attackers: [veteran]
+        attack_targets: {veteran: "@p1.flagship"}
+        fire_from: {veteran: PERISCOPE}
+
+  - id: depths-fire-from-the-target-band-to-sink
+    class: play_well
+    source:
+      note: reader
+      line: 30
+      quote: "Because a Vessel can fire from any band at or above its own, depth costs nothing on offence"
+    seat: p2
+    decision: attack
+    why: "U-Class Stalker at MID has 3 hull. Pressure Hull Veteran's 3, fired from MID, sinks it; from DEEP or PERISCOPE it deals only 2."
+    tags: [deep_strike, combat, firing_band]
+    setup:
+      seed: 3002
+      turn: 14
+      phase: engagement
+      active: p2
+      players:
+        p1:
+          deck: SUBS_silent_hunter
+          torpedo: 1
+          sonar: 0
+          hand_random: 3
+          fleet:
+            - {card: U-Class Stalker, label: u-class, band: MID}
+        p2:
+          deck: SUBS_deep_strike
+          torpedo: 3
+          sonar: 1
+          hand_random: 2
+          fleet:
+            - {card: Pressure Hull Veteran, label: veteran, band: DEEP}
+    expect:
+      - kind: declare_attackers
+        attackers: [veteran]
+        attack_targets: {veteran: u-class}
+        fire_from: {veteran: MID}
+
+  - id: depths-dive-the-two-power-cub
+    class: play_well
+    source:
+      note: reader
+      line: 30
+      quote: "never attack the Flagship from SURFACE with 2-power bodies (they deal 1)"
+    seat: p1
+    decision: main
+    why: "One Sonar to spare. The Wolf-cub at PERISCOPE hits the Flagship for 2, not 1. Sea Wolf Scout deals 1 from any band."
+    tags: [wolfpack, depth]
+    setup:
+      seed: 3003
+      turn: 9
+      phase: maneuver
+      active: p1
+      players:
+        p1:
+          deck: SUBS_wolfpack
+          torpedo: 0
+          sonar: 1
+          hand: [Wolfpack Doctrine]
+          fleet:
+            - {card: U-Boat Wolf-cub, label: cub, band: SURFACE}
+            - {card: Sea Wolf Scout, label: scout, band: SURFACE}
+        p2:
+          deck: SUBS_silent_hunter
+          torpedo: 2
+          sonar: 2
+          hand_random: 4
+    expect:
+      - {kind: dive, source: cub}
+
+  - id: depths-dive-the-drone-without-homing
+    class: play_well
+    source:
+      note: reader
+      line: 49
+      quote: "Drones sit at SURFACE and hit the Flagship for 1 unless they have homing (Patrol Bomber)."
+    seat: p2
+    decision: main
+    why: "Patrol Bomber's homing already hits the Flagship for 2 from SURFACE. Spend the one Sonar diving Recon Drone, which deals 1 there."
+    tags: [carrier, depth]
+    setup:
+      seed: 49
+      turn: 10
+      phase: maneuver
+      active: p2
+      players:
+        p1:
+          deck: SUBS_deep_strike
+          torpedo: 2
+          sonar: 2
+          hand_random: 4
+        p2:
+          deck: SUBS_carrier
+          torpedo: 0
+          sonar: 1
+          fleet:
+            - {card: Patrol Bomber, label: bomber, band: SURFACE}
+            - {card: Recon Drone, label: drone, band: SURFACE}
+    expect:
+      - {kind: dive, source: drone}
+
+  - id: depths-shallow-attacker-picks-the-shallow-target
+    class: play_well
+    source:
+      note: reader
+      line: 30
+      quote: "Deep Vessels are also safe from shallow attackers, which lose damage firing down."
+    seat: p2
+    decision: attack
+    why: "Heavy Cruiser Escort fires from SURFACE: 3 into Snorkel Stalker at PERISCOPE sinks it, 2 into U-Class Stalker at MID does not."
+    tags: [carrier, combat]
+    setup:
+      seed: 3004
+      turn: 10
+      phase: engagement
+      active: p2
+      players:
+        p1:
+          deck: SUBS_silent_hunter
+          torpedo: 1
+          sonar: 0
+          hand_random: 3
+          fleet:
+            - {card: Snorkel Stalker, label: snorkel, band: PERISCOPE}
+            - {card: U-Class Stalker, label: u-class, band: MID}
+        p2:
+          deck: SUBS_carrier
+          torpedo: 2
+          sonar: 1
+          hand_random: 3
+          fleet:
+            - {card: Heavy Cruiser Escort, label: cruiser, band: SURFACE}
+    expect:
+      - kind: declare_attackers
+        attackers: [cruiser]
+        attack_targets: {cruiser: snorkel}
+    avoid:
+      - kind: declare_attackers
+        attackers: [cruiser]
+        attack_targets: {cruiser: u-class}
+
+  - id: depths-detect-the-one-you-can-block
+    class: play_well
+    source:
+      note: reader
+      line: 32
+      quote: "Detect only an attacker you will actually intercept with a Vessel that survives or trades"
+    seat: p1
+    decision: respond
+    why: "Surface Skirmisher kills Pilot Cadet and lives; Heavy Cruiser Escort's 4 would sink it and survive. One Sonar on the Cadet, none on the Cruiser."
+    tags: [wolfpack, defence]
+    setup:
+      seed: 3201
+      turn: 10
+      phase: engagement
+      active: p2
+      players:
+        p1:
+          deck: SUBS_wolfpack
+          torpedo: 2
+          sonar: 3
+          hand_random: 3
+          fleet:
+            - {card: Surface Skirmisher, label: skirmisher, band: SURFACE}
+        p2:
+          deck: SUBS_carrier
+          torpedo: 1
+          sonar: 2
+          hand_random: 2
+          fleet:
+            - {card: Pilot Cadet, label: cadet, band: SURFACE}
+            - {card: Heavy Cruiser Escort, label: cruiser, band: SURFACE}
+      prelude:
+        - seat: p2
+          kind: declare_attackers
+          attack_targets: {cadet: "@p1.flagship", cruiser: "@p1.flagship"}
+          fire_from: {cadet: SURFACE, cruiser: SURFACE}
+    expect:
+      - {kind: detect, sonar: {cadet: 1}}
+
+  - id: depths-no-blocker-keep-the-sonar
+    class: play_well
+    source:
+      note: reader
+      line: 32
+      quote: "Sonar spent on an attacker you cannot block is wasted."
+    seat: p2
+    decision: respond
+    why: "Stalker Sub came in last turn and cannot intercept, and the Flagship blocking takes the same hit. Detecting either attacker wastes Sonar."
+    tags: [silent_hunter, defence]
+    setup:
+      seed: 3202
+      turn: 11
+      phase: engagement
+      active: p1
+      players:
+        p1:
+          deck: SUBS_wolfpack
+          torpedo: 1
+          sonar: 3
+          hand_random: 3
+          fleet:
+            - {card: Coastal Raider, label: raider, band: SURFACE}
+            - {card: Surface Skirmisher, label: skirmisher, band: SURFACE}
+        p2:
+          deck: SUBS_silent_hunter
+          torpedo: 0
+          sonar: 2
+          hand_random: 3
+          fleet:
+            - {card: Stalker Sub, label: new-stalker, band: PERISCOPE, sick: true}
+      prelude:
+        - seat: p1
+          kind: declare_attackers
+          attack_targets: {raider: "@p2.flagship", skirmisher: "@p2.flagship"}
+          fire_from: {raider: SURFACE, skirmisher: SURFACE}
+    expect:
+      - {kind: detect, sonar: {}}
+
+  - id: depths-wall-blocks-the-small-attacker
+    class: play_well
+    source:
+      note: reader
+      line: 32
+      quote: "A 0-power wall (Listening Post 0/3, Mine Tender 0/4) survives every attacker with less power than its hull"
+    seat: p1
+    decision: block
+    why: "The Wolf-cub is detected. Listening Post takes 1 from it and stays afloat; unblocked, the cub hits the Flagship for 1."
+    tags: [silent_hunter, defence]
+    setup:
+      seed: 3203
+      turn: 8
+      phase: engagement
+      active: p2
+      players:
+        p1:
+          deck: SUBS_silent_hunter
+          torpedo: 1
+          sonar: 2
+          hand_random: 3
+          fleet:
+            - {card: Listening Post, label: post, band: MID}
+        p2:
+          deck: SUBS_wolfpack
+          torpedo: 1
+          sonar: 2
+          hand_random: 3
+          fleet:
+            - {card: U-Boat Wolf-cub, label: cub, band: SURFACE}
+      prelude:
+        - seat: p2
+          kind: declare_attackers
+          attack_targets: {cub: "@p1.flagship"}
+          fire_from: {cub: SURFACE}
+        - {seat: p1, kind: detect, sonar: {cub: 1}}
+    expect:
+      - kind: declare_interceptors
+        blocks: {post: cub}
+
+  - id: depths-saturation-strike-before-combat
+    class: play_well
+    source:
+      note: reader
+      line: 39
+      quote: "Cast Saturation Strike (+2/+0 to Submarines) before combat."
+    seat: p1
+    decision: main
+    why: "Two Submarines at PERISCOPE are about to attack. Saturation Strike now adds 2 to each hit; after combat it adds nothing."
+    tags: [wolfpack, combat]
+    setup:
+      seed: 39
+      turn: 9
+      phase: maneuver
+      active: p1
+      players:
+        p1:
+          deck: SUBS_wolfpack
+          torpedo: 2
+          sonar: 0
+          hand: [Saturation Strike]
+          fleet:
+            - {card: Coastal Raider, label: raider, band: PERISCOPE}
+            - {card: Surface Skirmisher, label: skirmisher, band: PERISCOPE}
+        p2:
+          deck: SUBS_silent_hunter
+          torpedo: 2
+          sonar: 0
+          hand_random: 4
+    expect:
+      - {kind: cast_spell, source: Saturation Strike}
