@@ -18,9 +18,9 @@ describe("session new --arm", () => {
   const dir = join(freshDir("yard-arm-"), "run");
 
   it("plays the arm's content, names it in the run's folder, and later commands play the same", () => {
-    ok("new", "--dir", dir, "--seed", "3", "--game", "beast", "--arm", "burst:braver");
-    expect(JSON.parse(readFileSync(join(dir, "arm.json"), "utf8"))).toEqual({ arm: "burst:braver" });
-    const armed = applyOverrides(beast, { tuning: [], content: [{ path: ["tuning", "mech", "pen", "burst"], value: "braver" }] });
+    ok("new", "--dir", dir, "--seed", "3", "--game", "beast", "--arm", "door-price:one-a-bar");
+    expect(JSON.parse(readFileSync(join(dir, "arm.json"), "utf8"))).toEqual({ arm: "door-price:one-a-bar" });
+    const armed = applyOverrides(beast, { tuning: [], content: [{ path: ["tuning", "mech", "cage", "doorPrice"], value: 1 }] });
     const state = JSON.parse(readFileSync(join(dir, "state.json"), "utf8")) as { contentHash: string };
     expect(state.contentHash).toBe(contentHash(armed.content));
     expect(state.contentHash).not.toBe(contentHash(beast.content));
@@ -28,10 +28,12 @@ describe("session new --arm", () => {
   });
 
   it("refuses an arm the fork does not have, naming its arms, and a size arm", () => {
-    const bad = run("new", "--dir", join(dir, "..", "bad"), "--seed", "3", "--game", "beast", "--arm", "burst:nope");
+    const bad = run("new", "--dir", join(dir, "..", "bad"), "--seed", "3", "--game", "beast", "--arm", "door-price:nope");
     expect(bad.status).not.toBe(0);
-    expect(bad.stderr + bad.stdout).toContain("its arms are as-decided, stays, braver");
-    const size = run("new", "--dir", join(dir, "..", "size"), "--seed", "3", "--game", "beast", "--arm", "strain:size-lower");
+    expect(bad.stderr + bad.stdout).toContain("its arms are two-a-bar, one-a-bar, no-held-door");
+    // Fork gate's arms grow the boss with `sizes` (round 2's forks), which a run cannot play: refused, never played as
+    // the game unchanged under the arm's name.
+    const size = run("new", "--dir", join(dir, "..", "size"), "--seed", "3", "--game", "beast", "--arm", "gate:boss-as-rooms");
     expect(size.status).not.toBe(0);
     expect(size.stderr + size.stdout).toContain("sizes the measure's fights");
   });
