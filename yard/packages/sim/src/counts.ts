@@ -7,8 +7,10 @@
 // - What it does: on a copy of the fight the count is taken away (set to 0, on every foe for a count on each foe), the
 //   same action is taken, and the two steps are compared on what the engine itself counts (core `CountMove`): a foe out
 //   of the fight, a foe's move made or not, the hero's health lost, a foe's health lost, the run's money, the hand,
-//   another count, the module's progress, the fight's end, a play refused. Each move is read at its gate (core `CountGate`): a card's play,
-//   or the block of the turn's end where the two copies first part (the turn's end, the foes' turn, the next start).
+//   another count, the module's progress, the fight's end, a play refused. Each move is read at its gate (core
+//   `CountGate`): a card's play, or the block of the turn's end where the two copies first part (the turn's end, the
+//   foes' turn, the next start). A count the turn's end raises from none is taken back off there, before the foes'
+//   turn, and the rest of the step read (core `StepOptions.betweenTurns`).
 // - Whether one count stands in for another: with the first taken away, the second raised to the most it reached in the
 //   fights read (on the foes the first's move named, for a count on each foe), and the step taken again: where every
 //   move taking the first away made is given back, the second stands in for it there. Two counts both needed for one

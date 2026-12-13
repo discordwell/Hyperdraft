@@ -17,12 +17,12 @@ You want to one-shot these games, and a stage the harness stops is mended in the
    with the command that plays it alone. The second game's hang, planted on a fixture, is named in 5 seconds and
    stopped in 16.
 4. **The contract probe on a game whose beaten things stay** now fells a room as the game does, and its plant is read.
-5. **Sixteen more asks** (below), among them: a lost fight no longer read as a soft lock, a count spent in the step it
+5. **Twenty more asks** (below), among them: a lost fight no longer read as a soft lock, a count spent in the step it
    is made, a boss that takes money, the shop and the forge going on when one way is left, a tick credited to its
    cards, and verbs the games asked for.
 
 Not built: the scaler read in decks grown as a run grows them, the no-cruise band, the advisory censuses, the run
-policy's worth of a fight's carry and of a module's relic, the loop probe through payloads, and 2s and 1s listed below.
+policy's worth of a fight's carry, and 2s and 1s listed below.
 
 ---
 
@@ -56,6 +56,11 @@ linked; `probes/` the probes).
 | A3-seeds | `FirstChoice.draw`: the first choice offers that many of its cards, drawn by the run's key. | `34d565493` |
 | A1-forecast-words | The text game's forecast line in the game's words for health and foes. | `9fa3c690f` |
 | A1-story-command | `story` reprints the last map scene a step played (`LogLine.scenes`). | `76eb70d13` |
+| A1-loops-blind | `sim:loops` lays a turn that begins with nothing to play through the module's grown payloads and counts its fires. | `3c7afcdc8` |
+| T5-relic-value | `Mechanic.relicWorth` prices a relic a module reads, weighed by the run policy as a passive's health a fight. | `457a4c9ee` |
+| T5-card-now (core half) | `Mechanic.amountNow`, the amount a card's number reads now. | `8e1863778` |
+| T2-trouble-mark, T2-party-mark (core half) | `CaseDef.marks`, carried on each map stop's view before it is chosen. | `f38a80776` |
+| 2 (the stop) | The stop bound is no less than three times the slowest finished chunk (the stub's 20 chunks drew it at 1.1 s). | `dd9b862a8` |
 
 ### The readings, each with its theory (full in the notes)
 
@@ -84,7 +89,7 @@ linked; `probes/` the probes).
 
 ### Each ask, answered by id
 
-The third game (`--game beast`), 14:
+The third game (`--game beast`), 15:
 
 - `pnpm yard ask --game beast --answer T5-count-money --by "harness HW" --how "harness HW-b (e33ac7886): core CountMove gains pays and charges, the run's money a step pays or takes read where both steps end the fight alike, so a won dare shows 'pays the run money at the turn's end' (harness/test/counts-reading.test.ts, the purse)"`
 - `pnpm yard ask --game beast --answer T5-noise-order --by "harness HW" --how "harness HW-b (e33ac7886): the counts reading's plain player plays the cards in hand that make a count before the card that reads it (sim makers-first.ts), and share probes a card again with the count's reader in hand, so the noise's makers are found; on a copy of the game the noise still shows in 15 of 31 fights because in 29 of 35 such turns no wider search plays its reader either: the game's"`
@@ -99,9 +104,10 @@ The third game (`--game beast`), 14:
 - `pnpm yard ask --game beast --answer T5-lock-healthy --by "harness HW" --how "harness HW-b (27402b7c5): healthy is half the hero's most health, so a fight begun at 13 of 70 and lost is a lost position (packages/sim/test/lost-not-locked.test.ts)"`
 - `pnpm yard ask --game beast --answer T5-growth-table --by "harness HW" --how "harness HW-b (8f79fedca): balance.growth-pays makes the census before the growth measure and reads again a growth result whose table found no census of its content; the gate's job also orders census before growth (HW-a)"`
 - `pnpm yard ask --game beast --answer T4-count-same-step --by "harness HW" --how "harness HW-b (919246fe9): core StepOptions.betweenTurns; the counts reading takes a count raised at the turn's end back off before the foes' turn and reads what the rest of the step does (Cornered now shows costs in the foes' turn)"`
+- `pnpm yard ask --game beast --answer T5-relic-value --by "harness HW" --how "harness HW-b (457a4c9ee): Mechanic.relicWorth prices a relic the module reads by its id in health a fight, and the run policy weighs it as a passive that heals as much (feature misc); a module that states it has its trophies taken and bought"`
 - `pnpm yard ask --game beast --answer T5-trophy-leave --by "harness HW" --how "harness HW-b (95b9d7a5c): content.leaveRelics 'any' lets every relic choice be left; the text line and the shell's 'or none' are HW-c's to draw"`
 
-The second game (`--game delve`), 14:
+The second game (`--game delve`), 15:
 
 - `pnpm yard ask --game delve --answer A1-forecast-bounds --by "harness HW" --how "harness HW-b (20ee03a9b): EndTurnPayloads.before names a fire at place -1, and a fire's tier is any whole number from 0; mechanic.contract reads both"`
 - `pnpm yard ask --game delve --answer A1-fence-one-choice --by "harness HW" --how "harness HW-b (a31de7be7): a buy or a removal that leaves nothing to pay for leaves the Fence as leaving does, on a map and on the lead board where oneWay is 'on'; the first game is neither, so its records stay"`
@@ -118,6 +124,8 @@ The second game (`--game delve`), 14:
 - `pnpm yard ask --game delve --answer A1-forecast-words --by "harness HW" --how "harness HW-b (9fa3c690f): the forecast's last line says the game's word for health and names foes as the screen does"`
 - `pnpm yard ask --game delve --answer A1-story-command --by "harness HW" --how "harness HW-b (76eb70d13): each step that comes to a map row's scene keeps its lines on its log line, and story reprints the later of the last told story and the last scene"`
 
+- `pnpm yard ask --game delve --answer A1-loops-blind --by "harness HW" --how "harness HW-b (3c7afcdc8): where a turn begins with nothing to play, the loop probe lays the largest payload the defining module grows and counts what it fires (its forecast, else the cards laid), so a laid game is read for loops"`
+
 The fourth game (`--game last-train`), 1:
 
 - `pnpm yard ask --game last-train --answer T3-lose-for-run --by "harness HW" --how "harness HW-b (606e24875): core loseForRun Exhausts a card now and takes it out of the run's deck as the fight ends, logged cardRemoved"`
@@ -128,7 +136,8 @@ The sixth game (`--game only-skating`), 1:
 
 Answered in part, left open for builder C's half: T7-pen-source (core's module source and `Mechanic.cause`; the
 narration's line is C's), T5-text-intro (core's data; the text game's printing), T7-rest-seen (the step goes on with
-its log; the page that shows the rest is C's).
+its log; the page that shows the rest is C's), T5-card-now (`Mechanic.amountNow`; the hand's and the text game's
+"(15 now)"), T2-trouble-mark and T2-party-mark (`CaseDef.marks` on `MapStopView`; RunMap and the text game).
 
 Items that are no ask, answered by commit above: HW-2a, HW-4.
 
@@ -155,20 +164,30 @@ TRACE_RESULT
   reading both are not built.
 - A3-no-cruise, LN296; the advisory censuses LN136, LN137, LN138, LN139, LN140, LN141, LN146, LN147, LN233 to LN235,
   LN237, LN238, LN295, LN297, LN298; LN212, LN223, LN224; LN214, LN215, LN218, LN262, LN263.
-- A1-route-carry, T5-relic-value (the run policy's worth of a fight's carry and of a relic a module reads: each needs a
-  feature and a weight the fit or the prior gives), A3-fit-partner, T5-census-smith, A1-loops-blind, A3-relic-words,
-  T3-refill-line, T1-train-growth-reading.
+- A1-route-carry (the run policy's worth of what a fight carries, a module's pay at a stop: it needs the leaf's
+  runWorth price on the route's features), A3-fit-partner, T5-census-smith, A3-relic-words, T3-refill-line,
+  T1-train-growth-reading.
 - T3-drawn-this-turn, T3-run-after-draw, T4-after-draw: last-train's T4 lane builds `hooks.afterDraw`; adding another
-  draw member beside it would make two. T2-scene-stop, T2-tip, T2-herd-count, T2-trouble-mark, T2-party-mark,
-  T4-nan-order, T4-map-act-leads (its fields are read in the wiki and the client, C's), A3-offer-lean, L26,
+  draw member beside it would make two. T2-scene-stop, T2-tip, T2-herd-count, T4-nan-order, T4-map-act-leads (its fields are read in the wiki and the client, C's), A3-offer-lean, L26,
   B5.14-office, HV-NH4 (no check of mine meets a shape it cannot read after this unit's mends), HU-NH9c.
 - The in-gate fight readings (`checks/fights/run.ts`, `fight-ends-read.ts`) write no progress file.
 - The forecast of each named payload on the observation (C's T4-incoming-hold waits on it: core's `forecastTurn`
-  takes a payload already); a module member for a card's amount now (C's T5-card-now).
+  takes a payload already).
 
 ### What each live game's next stage meets
 
-GAMES_NOTES
+- **The third game (beast), T5 (held at round 7).** Its dares claim `{ move: "pays", when: "turn-end" }` beside
+  their forfeit, the cage's push and bars state `empties: "turn-end"`, and the big noise's shortfall is the game's to
+  mend (shown while a reader is in hand that the cage cannot afford to play); its `it.fails` on T4-held-falls-masked in
+  `test/game.test.ts` now passes the probe and becomes a plain test, and the dare may state its cleared say again.
+- **The second game (delve), A3 (running).** Its forecast pin in `test/probes-r3.test.ts` reads "After it: health"
+  now; its quarry may state `tuning.tickCredit: "stacks"`, its seeds `firstChoice.draw`, its keepsakes
+  `leaveRelics: "any"`, and its cards may call `loseBlock`, `moveEnemy` and `keepsBlock`; its Trader and forge go on by
+  themselves after a step that leaves one way, which its client draws (G4).
+- **The fourth game (last-train), T4 (running).** A card lost for the run is core `loseForRun`; a case's trouble mark is
+  `CaseDef.marks`, which its next map stage states.
+- **The sixth game (only-skating), T6 (running).** A party's boss that takes the skater's loot reads as threatening at
+  T5; a case's party and spot marks are `CaseDef.marks` at its map stage.
 
 ### Suites at the final head
 
