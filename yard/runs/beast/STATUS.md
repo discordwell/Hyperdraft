@@ -47,7 +47,11 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 ## Measures running
 
 - T5's gate's measures (round 6) (process 57943, since 2026-12-13T22:15:19.677Z; its log jobs/T5/r6/gate/1c11d5e5d80c.log)
-  no progress file yet
+  job:T5: 1 of 7 chunks done; oldest running strength (strength, seed 0) for 65 s
+    no stuck fence yet: a job's chunks are different measures: each tool draws its own fence over its own chunks
+    discover:strength: 1657 of 1866 chunks done; oldest running lab 1656 (lab, seed 0) for 1 s
+      a chunk is stuck past 0 s (the fence over 1657 finished chunks, Q3 0 s), and stopped past 5 s
+      STUCK: chunk lab 1656 (lab, seed 0) running 1 s; it plays alone with: node packages/discover/bin/chunks.ts one ../../../yard-trunk/yard/runs/beast/lab/strength.chunks/mxmemzk1-y83k9d.json
 
 ## Open asks: 22 to the harness, 12 a stage must close, 8 with no stage named, 1 to the owner
 
