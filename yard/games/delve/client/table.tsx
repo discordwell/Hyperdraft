@@ -1187,8 +1187,10 @@ export function faceFor(face: CardFace, names: boolean): CardFace {
 export function windowGlyph(data: CourseCardData | null): GlyphName {
   if (data === null) return "card";
   const has = (op: CourseOp["op"]) => data.ops.some((o) => o.op === op);
-  // Light the Room, a light that grows, never wears the Lampstone's lamp (LN108).
-  if (has("light")) return data.kind === "spike" ? "light-room" : "lamp";
+  // Light the Room, the spike that reads the lights, never wears the Lampstone's lamp (LN108). It is no light itself (the
+  // A3 r1 fixer, 2026-12-12), so it is told by what it reads.
+  if (readsLights(data)) return "light-room";
+  if (has("light")) return "lamp";
   if (data.wall !== undefined) return "wall";
   // On the course every card wears its glyph (laidFace), so no two cards of the starter share one there (T7 r2 fixer,
   // 2026-12-09, looker-screen 9: Pick and Mattock wore one seam, Chisel and Read the Grain one tier): the Mattock digs
@@ -1450,9 +1452,13 @@ export function lookOfData(data: CourseCardData | null): BuiltLook {
   if (data.wall !== undefined) return "wall";
   if (has("edgeTier")) return "temper";
   if (has("loose") || has("oreHits")) return "lode";
-  if (has("light")) return data.kind === "spike" ? "light-room" : "lamp";
+  if (readsLights(data)) return "light-room";
+  if (has("light")) return "lamp";
   return data.kind === "spike" ? "spike" : "stands";
 }
+
+/** Light the Room: a spike that lifts the cards by the lights set (its `tierPer` over the lights). */
+const readsLights = (data: CourseCardData): boolean => data.kind === "spike" && data.ops.some((x) => x.op === "tierPer" && x.count === "light");
 
 /** A card that stands, as the look draws it, by its content id (`lookOfData`). */
 export function standsLook(card: string | null, o: Observation): BuiltLook {

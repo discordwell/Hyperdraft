@@ -169,8 +169,8 @@ describe("P-roads: the words and the lines of the roads' rules", () => {
 
   it("Temper on its block says the edges to its right and its tiers for each worked edge there, under every arm", () => {
     const own = { kind: "spike" as const, ops: [{ op: "edgeTier" as const, count: "worked" as const }], spike: { grows: 0, ring: "ring" as const } };
-    expect(courseText(own, STONE, t)).toBe("Stays on its block. Each edge to its right gains 2 tiers with one worked edge there, 6 with two, 12 with three, and more after. Noise 1 when laid and each Work it lifts.");
-    expect(courseText(own, STONE, { ...t, temperPer: 1 })).toContain("gains a tier with one worked edge there, 3 with two, 6 with three");
+    expect(courseText(own, STONE, t)).toBe("Stays on its block. Each edge to its right gains a tier with one worked edge there, 3 with two, 6 with three, and more after. Noise 1 when laid and each Work it lifts.");
+    expect(courseText(own, STONE, { ...t, temperPer: 2 })).toContain("gains 2 tiers with one worked edge there, 6 with two, 12 with three");
     expect(courseText(own, STONE, { ...t, temperSet: "waits" })).toContain("It lifts nothing in the Work you lay it.");
     expect(courseText(own, STONE, { ...t, temperSet: "fewer" })).toContain("In the Work you lay it, it lifts one step less.");
   });

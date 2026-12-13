@@ -97,14 +97,21 @@ function hear(es: EncSim, n: NoiseFight, t: NoiseTuningAll, heard: readonly Mech
  * A Work passed `passed` marks: one arrival is owed at the level they reached (heavier, not a crowd), unless Felt Boots
  * spare the fight's first; Loud Hammer's Guard and Cracked Bell's Cracks come for each mark (noise@mark). Said.
  */
-function marked(es: EncSim, n: NoiseFight, t: NoiseTuningAll, passed: number): void {
+function marked(es: EncSim, n: NoiseFight, t: NoiseTuningAll, passed: number, clearing = false): void {
   const first = n.marks === 0;
   n.marks += passed;
   const spared = first && holds(es.run, "feltboots");
-  if (!spared) n.owed = Math.max(n.owed ?? 0, arrivalLevel(es.game, es.run, levelOf(n)));
+  // The A3 r1 fixer (2026-12-12; fights.every-fight-ends, LN30): while no foe of the fight's own stands (`ownFoesLeft`),
+  // a mark wakes nothing; what was told still comes. Before it, a deck whose spikes ring at
+  // every Work and whose Cracks felled each arrival a Work or two after it came never emptied the room: the King fell
+  // and his folk came on for ever (the measuring player's dev seed 1000045, Hard), and the census's T2 stalled 100 turns
+  // with the King's Folk. The marks still count, and the act's count still hears every noise.
+  // As the room would be cleared under fork won-fight's "comes" (`clearedSay`), the mark wakes as that arm says.
+  const quiet = !clearing && es.enc.outcome === null && !ownFoesLeft(es, n);
+  if (!spared && !quiet) n.owed = Math.max(n.owed ?? 0, arrivalLevel(es.game, es.run, levelOf(n)));
   // T5 r8 F8 (player-first-timer-b, player-model-c: a dig of six passed two marks, said only "The dark heard you.",
   // and the player looked for two arrivals): a Work past more than one mark says that one thing wakes, heavier.
-  emitMech(es, NOISE, "marked", levelOf(n), () => (spared ? sparedWords(passed) : markedWords(passed)));
+  emitMech(es, NOISE, "marked", levelOf(n), () => (quiet ? quietWords(passed) : spared ? sparedWords(passed) : markedWords(passed)));
   if (es.enc.outcome !== null) return;
   if (holds(es.run, "loudhammer")) addBlock(es, { unit: "player" }, t.loudGuard * passed);
   if (holds(es.run, "crackedbell")) {
@@ -127,6 +134,31 @@ export const marksOf = (es: EncSim): number => fightOf(es)?.marks ?? 0;
 export function arrivedOf(es: EncSim): readonly EnemyUid[] {
   const came = new Set((fightOf(es)?.came ?? []).map((c) => c.uid));
   return es.enc.enemies.filter((e) => came.has(e.uid)).map((e) => e.uid);
+}
+
+/**
+ * The noise heard toward the next mark, priced at its share of what that mark would wake (the A3 r1 fixer, 2026-12-12;
+ * fights.every-fight-ends). Priced only at the mark, a ring cost nothing until it passed one and then a whole arrival, so
+ * with the noise one short of a mark the searching player laid no edge a Temper would ring for: at the Great Tor it laid
+ * Find the Grain on its one free block for 60 Works, a bluesilver Pick in hand (the census's T2, dev seed 1003181). The
+ * share is nothing where the next mark wakes nothing: the fight's own foes are down, or Felt Boots spare its first.
+ */
+export function towardNext(es: EncSim, n: NoiseFight): number {
+  if (!ownFoesLeft(es, n) || (n.marks === 0 && holds(es.run, "feltboots"))) return 0;
+  const t = noiseTuning(es.game);
+  const share = (n.heard % markUnits(t)) / markUnits(t);
+  return share * arrivalCost(es.game, es.run, n.sends, arrivalLevel(es.game, es.run, levelOf(n) + 1));
+}
+
+/**
+ * Whether a foe of the fight's own stands: one no noise woke, the fight's first foes and a wave of its own once it came.
+ * A wave still to come does not count: a wave holds back while its kind stands up to its number (core rule 55), and
+ * the caves send its kind, so a lake eel's wave waited on the eels the noise woke, and they came while it waited (Out of
+ * the Lake ran 100 turns, the census's T2 on Regular dev seed 1003356).
+ */
+function ownFoesLeft(es: EncSim, n: NoiseFight): boolean {
+  const came = new Set((n.came ?? []).map((c) => c.uid));
+  return es.enc.enemies.some((e) => !came.has(e.uid));
 }
 
 /**
@@ -307,6 +339,9 @@ export function arrivalCost(game: Game, run: RunState, kind: string, level: numb
 export const markedWords = (passed: number): string =>
   passed > 1 ? `The dark heard you ${passed === 2 ? "twice" : `${passed} times`} over. One thing wakes for it, and it will come heavier.` : "The dark heard you.";
 
+/** A mark once the fight's own foes are down: heard, and nothing more comes to this fight (the A3 r1 fixer). */
+export const quietWords = (passed: number): string => `The dark heard you${passed > 1 ? ` ${passed === 2 ? "twice" : `${passed} times`} over` : ""}, but nothing more comes to this fight.`;
+
 /** The fight's first mark under Felt Boots: heard, and nothing wakes for it (noise@mark). */
 export const sparedWords = (passed: number): string => `The dark heard you${passed > 1 ? ` ${passed === 2 ? "twice" : `${passed} times`} over` : ""}, but nothing wakes this time.`;
 
@@ -328,7 +363,7 @@ function clearedSay(es: EncSim, s: Json, heard: readonly MechEvent[]): void {
   if (t.wonFight !== "comes") return;
   const n = st(s);
   const passed = hear(es, n, t, heard, "marks");
-  if (passed > 0) marked(es, n, t, passed);
+  if (passed > 0) marked(es, n, t, passed, true);
   for (const x of n.told) bringIn(es, n, x.kind, x.level);
   if (n.owed !== null) bringIn(es, n, n.sends, n.owed);
   n.told = [];
@@ -356,7 +391,8 @@ const RULES: readonly MechRule[] = [
     id: "noise.bill",
     text: "A Work that passes a mark owes a tell. It shows at the start of the next turn: \"Something stirs out in the dark, and it is coming.\" One thing of the place comes in at the start of the turn after the tell, or the one after that. It shows its intent at once, unless the place's dark hides it (on the meadow it comes in behind the front, unread unless a light stands), and first acts in the foes' turn after the turn it came in.",
   },
-  { id: "noise.one-a-work", text: "One Work wakes one arrival, however many marks it passed." },
+  // The A3 r1 fixer (2026-12-12; fights.every-fight-ends): while only the noise's arrivals stand, nothing more wakes.
+  { id: "noise.one-a-work", text: "One Work wakes one arrival, however many marks it passed. While only foes the noise woke stand, a mark wakes nothing, and what was told still comes." },
   { id: "noise.level", text: `An arrival comes at the fight's noise level when its tell was owed. Each level above the first gives it ${T.hpPerLevel / 100}% more health and ${T.hitPerLevel} more on each hit.` },
   {
     id: "noise.won",
@@ -515,11 +551,13 @@ export const noise: Mechanic = {
     for (const a of v.told) lines.push(`${cap(weightText(a))} is coming. ${whenText(a.soonest, a.latest)}`);
     return lines;
   },
-  // Minus each arrival told or owed; nothing once the fight is won, since what was told never comes (2.10).
+  // Minus each arrival told or owed; nothing once the fight is won, since what was told never comes (2.10). The A3 r1
+  // fixer (2026-12-12; fights.every-fight-ends): minus too the noise heard toward the next mark, at its share of what that
+  // mark would wake (`towardNext`).
   value: (es, s) => {
     if (es.enc.outcome === "victory") return 0;
     const n = st(s);
-    let v = 0;
+    let v = 0 - towardNext(es, n);
     for (const x of n.told) v -= arrivalCost(es.game, es.run, x.kind, x.level);
     if (n.owed !== null) v -= arrivalCost(es.game, es.run, n.sends, n.owed);
     return v;

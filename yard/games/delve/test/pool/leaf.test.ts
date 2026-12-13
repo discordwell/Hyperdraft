@@ -55,6 +55,25 @@ describe("the pool's terms at the leaf (P-quarry, P-lode, P-lamplight, P-neutral
     expect(value(edit(s, (_es, c) => void (c.kept = { [pick]: 1 })))).toBeGreaterThan(value(s));
   });
 
+  // Regression (the A3 r1 fixer, 2026-12-12; fights.every-fight-ends): Wren's Rise was worth its hits however many, so
+  // with the King down and one of his folk left the searching player laid Spit on Your Hands for 70 Works and never
+  // struck (Regular dev seed 1000570).
+  it("Wren's Rise is worth the hits it adds, and none past the foes' health", () => {
+    const s = fightOf("tor", BRACES);
+    const risen = (n: number) => value(edit(s, (es) => void ((es.enc.player.statuses as Record<string, number>)[STATUS_ID.rise] = n)));
+    expect(risen(1)).toBeGreaterThan(risen(0));
+    expect(risen(2000)).toBeCloseTo(risen(1000), 6);
+  });
+
+  // Regression (the A3 r1 fixer, 2026-12-12; fights.every-fight-ends): a kept tier was paid a hit's step on any card, so
+  // the searching player honed a drystone wall at every Work and never struck; the wall's mend outgrew three wolves and
+  // 38 of 500 Regular runs stalled 100 turns in one fight (dev seed 1000073: Three Wolves, Hone and a Brace each Work).
+  it("a tier kept on a card that takes no foe's health (a drystone wall) is paid no hit's step", () => {
+    const s = fightOf("tor", ["wall", ...BRACES]);
+    const wall = deckOf(s, "wall")[0]!;
+    expect(value(edit(s, (_es, c) => void (c.kept = { [wall]: 3 })))).toBeCloseTo(value(s), 6);
+  });
+
   it("a fight whose moves Night Eyes shows is worth a light's reading in the dark (P-lamplight)", () => {
     const s = fightOf("hall", BRACES);
     const shown = edit(s, (_es, c) => void ((c as CourseState & { revealed?: true }).revealed = true));

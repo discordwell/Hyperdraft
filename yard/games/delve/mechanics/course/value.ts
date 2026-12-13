@@ -16,7 +16,7 @@
 //   - where a Cairn stands (`CAIRN_PLACE`; LN89, LN90): its tier for the cards to its right is priced again outside
 //     the mend's cap, so a Cairn laid first is worth more than one laid last even where the cap holds what stands flat.
 
-import type { EncSim, EnemyDef, Game, RunState } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyDef, Game, RunState } from "../../../../packages/core/src/index.ts";
 import { starterTier } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, Place, Road, Who } from "../types.ts";
 import { placeIndex } from "../types.ts";
@@ -404,6 +404,15 @@ const readsLights = (cd: CourseCardData): boolean => cd.ops.some((o) => o.op ===
 /** A light: a card whose ops light every foe. */
 const isLight = (cd: CourseCardData): boolean => cd.ops.some((o) => o.op === "light");
 
+/** The ops that take a foe's health. */
+const HITS: ReadonlySet<CourseOp["op"]> = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitPerStatuses", "hitGuard", "topple", "stone", "oreHits", "cairnfall"]);
+
+/** Whether the card of deck uid `uid` takes a foe's health when it fires (a Pick, Drive Home), so a tier it keeps lifts a hit. */
+function hitsAFoe(es: EncSim, uid: string, data: (card: string) => CourseCardData): boolean {
+  const card = es.run.deck[Number(uid) as CardUid]?.card;
+  return card !== undefined && data(card).ops.some((o) => HITS.has(o.op));
+}
+
 /** The pack's ore and the raises Keld owes for nothing (the run's `mech.course`). */
 function runOre(es: EncSim): { readonly ore: number; readonly free: number } {
   const r = (es.run.mech?.["course"] ?? null) as { readonly ore?: Readonly<Record<string, number>>; readonly free?: number } | null;
@@ -427,8 +436,10 @@ function poolTerms(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number
   if (leaf.lodeTerm > 0) v += leaf.lodeTerm * lodeTerm(c, t, data, { foes: es.enc.enemies.length, m }, burst, horizon);
   if (revealed(c) && !c.litAlways && !c.built.some((x) => isLight(data(x.card)))) v += lightWorth(es, c, t, horizon);
   // A tier a card keeps for the fight (Hone, S15 `tierKeep`; P-edge's join 5.4, LN90): the place's step on its hit each
-  // turn the fight has left that the deck draws it.
-  const kept = Object.entries(c.kept ?? {}).reduce((a, [, k]) => a + k, 0);
+  // turn the fight has left that the deck draws it. The A3 r1 fixer (2026-12-12; fights.every-fight-ends): only a card
+  // that hits is paid a hit's step. Paid on any card, the searching player honed a wall at every Work and never struck:
+  // the wall's mend outgrew the foes and 38 of 500 Regular runs stalled 100 turns in a fight (the census's T2, dev seeds).
+  const kept = Object.entries(c.kept ?? {}).reduce((a, [uid, k]) => (hitsAFoe(es, uid, data) ? a + k : a), 0);
   if (kept > 0) {
     const step = magnitudeAt(t, placeTier(c.place) + 1) - m;
     const share = Math.min(1, handSize(c, t) / Math.max(1, Object.keys(es.run.deck).length - c.built.length));

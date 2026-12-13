@@ -468,11 +468,14 @@ function temperRule(t: CourseTuning): string {
   const end = `${temperCopiesWords(t)} It rings as it is laid and in each Work it lifts an edge.`;
   if (TEMPER_BESIDE) {
     const set = t.temperSet === "fewer" ? `In the Work it is laid it lifts only the edges to its right, one step fewer: ${temperTiers(t, 2, true)} for two, ${temperTiers(t, 3, true)} for three.` : t.temperSet === "waits" ? "In the Work it is laid it lifts nothing." : "In the Work it is laid it lifts only the edges to its right, as much as later.";
-    return `Temper keeps its block for the Work it is laid, then stands beside the course. As each later Work starts it reads the row: every edge laid (a Pick, Mattock, Sledge or Chisel) fires ${t.temperPer} tiers higher for each step of the worked edges laid, so ${steps}. ${worked} ${set} ${end}`;
+    return `Temper keeps its block for the Work it is laid, then stands beside the course. As each later Work starts it reads the row: every edge laid (a Pick, Mattock, Sledge or Chisel) fires ${perStep(t)} higher for each step of the worked edges laid, so ${steps}. ${worked} ${set} ${end}`;
   }
   const set = t.temperSet === "fewer" ? ` In the Work it is laid it lifts them one step fewer: ${temperTiers(t, 2, true)} for two, ${temperTiers(t, 3, true)} for three.` : t.temperSet === "waits" ? " In the Work it is laid it lifts nothing." : "";
-  return `Temper stands on its block for the fight. At every Work it reads the row to its right: every edge there fires ${t.temperPer} tiers higher for each step of the worked edges there, so ${steps}. ${worked}${set} ${end}`;
+  return `Temper stands on its block for the fight. At every Work it reads the row to its right: every edge there fires ${perStep(t)} higher for each step of the worked edges there, so ${steps}. ${worked}${set} ${end}`;
 }
+
+/** Temper's tiers a step as a rule says them: "a tier", "2 tiers" (the A3 r1 fixer: `temperPer` is 1 now). */
+const perStep = (t: CourseTuning): string => (t.temperPer === 1 ? "a tier" : `${t.temperPer} tiers`);
 
 /** The Fold's two-copies sentence (cap 5, `foldCopies`). */
 const foldCopiesWords = (t: CourseTuning): string => (t.foldCopies === "add" ? "Every Fold standing counts, what each gives adds up, and each rings." : "Two Folds do not add up: the larger counts, and the other is a wall that rings no noise.");

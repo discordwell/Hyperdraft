@@ -86,8 +86,15 @@ export function statusAtLeaf(es: EncSim): number {
   if (es.enc.outcome !== null) return 0;
   const cracks = STATUS_ID.cracks;
   let v = 0;
-  for (const e of es.enc.enemies) v += FOE_HP * Math.min(e.hp, ((e.statuses as StatusStacks)[cracks] ?? 0) * CRACK_TICKS);
-  v += FOE_HP * ((es.enc.player.statuses as StatusStacks)[STATUS_ID.rise] ?? 0) * RISE_HITS;
+  let foeHp = 0;
+  for (const e of es.enc.enemies) {
+    v += FOE_HP * Math.min(e.hp, ((e.statuses as StatusStacks)[cracks] ?? 0) * CRACK_TICKS);
+    foeHp += e.hp + e.block;
+  }
+  // The A3 r1 fixer (2026-12-12; fights.every-fight-ends): Wren's Rise is worth no more than the foes' health it can
+  // take. Unbounded, each Spit on Your Hands was worth more than any hit: with the King down and one of his folk left,
+  // the searching player laid Spit on Your Hands for 70 Works and never struck (the census's T2, Regular dev seed 1000570).
+  v += FOE_HP * Math.min(foeHp, ((es.enc.player.statuses as StatusStacks)[STATUS_ID.rise] ?? 0) * RISE_HITS);
   return v;
 }
 

@@ -1,12 +1,12 @@
 // The pool's lamplight cards (A3 r1; part P-lamplight): the lamplight road (synthesis 8.4): Light the Room reads the
-// other lights set this fight, from the second. Each entry is a kind (mechanics/course/kinds.ts `Kind`) written in the
+// lights set this fight, from the second; it is no light itself (the A3 r1 fixer). Each entry is a kind (mechanics/course/kinds.ts `Kind`) written in the
 // course's ops at draft numbers, its identity (name, width, kind, rarity, archetype) the decided pool's
 // (content/pool/skeleton.ts, which test/pool/contract.test.ts holds it to). The contract seat moved the kinds T3 and T5
 // built here from kinds.ts (2026-12-12); P-lamplight wrote the rest of the archetype and Light the Room as B3.
 //
 // Every light here counts toward Light the Room (family `counts`, S10: a thing whose ops hold `light`, set this fight,
-// on the course or beside it). Lights that keep their block (Light the Room, Moonstone, Lamp Niche) and lights that go
-// beside the course (the Lampstone, Glowworm Jar) are told apart on the face (T12; B5.29-look-alike).
+// on the course or beside it). Lights that keep their block (Moonstone, Lamp Niche) and lights that go beside the
+// course (the Lampstone, Glowworm Jar) are told apart on the face (T12; B5.29-look-alike).
 
 import type { Kind } from "../../mechanics/course/kinds.ts";
 
@@ -26,14 +26,17 @@ export const LAMPLIGHT_KINDS = {
   // after its Work it stands beside the course, as the Lampstone does, and from there lifts every card laid, a count
   // that needs no block. On the same seeds that won 49 (24 runs gained, 11 lost); with the leaf's lamplight term the
   // report asks for, 59 on its block and 72 beside it (18 gained, 5 lost).
+  // A3 r1 fixer (2026-12-12; bold.spike-proved): it is no light, so it counts only the lights the deck sets beside it,
+  // from the second. As a light it counted itself and its own copies: three copies with the starter's Lampstone lifted a
+  // stone Pick to tier 10 and read self-starting (alone 25.18 against the line's 2.50, run/lab/routes.md), its copies its
+  // only partners. Now each copy counts one light there and lifts nothing; the lights (the Lampstone, Glowworm Jar,
+  // Moonstone, Lamp Niche, Waymark) are its partners. The count's numbers are as decided: rise(L - 1), L the lights.
   lightroom: {
     name: "Light the Room",
     width: 1,
     type: "skill",
     rarity: "rare",
-    // The count of lights holds Light the Room itself, a light (family `counts`, S10), so "from the second other light"
-    // is from the third light set: `from` 3.
-    course: { kind: "spike", arch: "lamplight", beside: true, ops: [{ op: "light" }, { op: "tierPer", at: "right", count: "light", per: "rise", from: 3 }], spike: { grows: 0, ring: "ring" } },
+    course: { kind: "spike", arch: "lamplight", beside: true, ops: [{ op: "tierPer", at: "right", count: "light", per: "rise", from: 2 }], spike: { grows: 0, ring: "ring" } },
   },
   // A Lampstone that draws: it goes beside the course after its Work, still shining, and its draw comes as it is built.
   glowworm: { name: "Glowworm Jar", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "lamplight", beside: true, ops: [{ op: "light" }], onBuild: [{ op: "drawNext", n: 1 }] } },

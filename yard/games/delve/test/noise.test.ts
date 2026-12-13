@@ -462,6 +462,60 @@ describe("promise 9: one Work wakes one arrival, at the fight's noise level", ()
   });
 });
 
+// Regression (the A3 r1 fixer, 2026-12-12; fights.every-fight-ends, LN30): every mark woke an arrival while any foe
+// stood, so a deck whose spikes rang at every Work and whose Cracks felled each arrival a Work or two after it came never
+// emptied the room. The King fell and his folk came on for ever (the measuring player's dev seed 1000045 on Hard).
+describe("noise.one-a-work: while only the foes the noise woke stand, a mark wakes nothing", () => {
+  it("with only an arrival standing, a dig of three marks and wakes nothing, and the fight ends when the arrival falls", () => {
+    let s = work(fight("first"), "dug:3").state;
+    for (let i = 0; i < 3 && noiseOf(s).arrived === 0; i++) s = work(s, "").state;
+    expect(noiseOf(s).arrived).toBe(1);
+    // The fight's own foes fall, as a hit on each would take them off, and the arrival is left standing.
+    const came = new Set(((noiseOf(s) as NoiseFight).came ?? []).map((c) => c.uid));
+    s = edit(s, (es) => void (es.enc.enemies = es.enc.enemies.filter((e) => came.has(e.uid))));
+    const quiet = work(s, "dug:3");
+    expect(noiseOf(quiet.state)).toMatchObject({ marks: 2, owed: null, told: [] });
+    expect(flat(quiet.events).flatMap((e) => (e.e === "mech" && e.ev === "marked" && "told" in e ? [e.told] : []))).toEqual(["The dark heard you, but nothing more comes to this fight."]);
+    const next = work(quiet.state, "");
+    expect([noiseOf(next.state).told, stirrers(next.events)]).toEqual([[], []]);
+    expect(work(next.state, "hit:99").state.run.lastEncounter?.result).toBe("victory");
+  });
+
+  // Regression (the A3 r1 fixer, 2026-12-12): priced only at the mark, a ring cost nothing until it passed one and then a
+  // whole arrival, so with the noise one short of a mark the searching player laid no edge for 60 Works at the Great Tor.
+  it("at the search's leaf, the noise heard toward the next mark costs its share of what that mark would wake, and nothing once the fight's own foes are down", () => {
+    const s = work(fight("first"), "dug:2").state;
+    const es = read(s);
+    const n = noiseOf(s) as NoiseFight;
+    const next = arrivalCost(fixture, s.run, n.sends, arrivalLevel(fixture, s.run, n.level0 + n.marks + 1));
+    expect([n.marks, n.told.length, n.owed]).toEqual([0, 0, null]);
+    expect(noise.value!(es, es.enc.mech!["noise"]!, 1)).toBeCloseTo(-(2 / 3) * next, 6);
+    const down = edit(s, (x) => void (x.enc.enemies = []));
+    const ed = read(down);
+    expect(noise.value!(ed, ed.enc.mech!["noise"]!, 1)).toBeCloseTo(0, 6);
+  });
+
+  // Regression (the A3 r1 fixer, 2026-12-12): a wave still to come counted as the fight's own, but a wave holds back
+  // while its kind stands up to its number (core rule 55) and the noise sends that kind, so Out of the Lake's eel wave
+  // waited on the eels the noise woke while they kept coming (100 turns, Regular dev seed 1003356).
+  it("a wave of the fight's own still to come does not keep the dark waking", () => {
+    const first = Object.values(fixture.content.cases).find((c) => c.id.endsWith("first"))!;
+    const wave = { enemies: [{ enemy: STIRRER, cast: null, ownStep: null }], turn: null, upTo: 1 } as unknown as (typeof first.waves)[number];
+    const game: Game = { ...fixture, content: { ...fixture.content, cases: { ...fixture.content.cases, [first.id]: { ...first, waves: [wave] } } } };
+    let s = work(fight("first", 7, game), "dug:3", game).state;
+    for (let i = 0; i < 3 && noiseOf(s, game).arrived === 0; i++) s = work(s, "", game).state;
+    expect([noiseOf(s, game).arrived, read(s, game).enc.waves.map((w) => w.came)]).toEqual([1, [0]]);
+    const came = new Set(((noiseOf(s, game) as NoiseFight).came ?? []).map((c) => c.uid));
+    s = edit(s, (es) => void (es.enc.enemies = es.enc.enemies.filter((e) => came.has(e.uid))), game);
+    expect(noiseOf(work(s, "dug:3", game).state, game)).toMatchObject({ owed: null, told: [] });
+  });
+
+  it("while a foe of the fight's own stands, a mark still wakes one", () => {
+    const s = work(fight("first"), "dug:3");
+    expect(noiseOf(s.state).told).toHaveLength(1);
+  });
+});
+
 describe("promise 10: a won fight cancels what the noise told", () => {
   it("promise 10: the told arrival never comes when the room is cleared, nor does the owed one", () => {
     promise10(noise);

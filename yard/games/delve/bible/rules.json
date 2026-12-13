@@ -103,7 +103,7 @@
     {
       "id": "course.temper-row",
       "by": "course",
-      "text": "Temper stands on its block for the fight. At every Work it reads the row to its right: every edge there fires 2 tiers higher for each step of the worked edges there, so 2, 6 and 12 for one to three. A worked edge is an edge bluesilver or better, Keld's Heirloom at any metal, every edge laid in a Work with Keld's Mark, or an edge Hone has lifted past stone for the fight. One laid on the seam's face to dig counts. Every Temper standing lifts, and their lifts add up. It rings as it is laid and in each Work it lifts an edge.",
+      "text": "Temper stands on its block for the fight. At every Work it reads the row to its right: every edge there fires a tier higher for each step of the worked edges there, so 1, 3 and 6 for one to three. A worked edge is an edge bluesilver or better, Keld's Heirloom at any metal, every edge laid in a Work with Keld's Mark, or an edge Hone has lifted past stone for the fight. One laid on the seam's face to dig counts. Every Temper standing lifts, and their lifts add up. It rings as it is laid and in each Work it lifts an edge.",
       "kind": "exact",
       "examples": [
         "temper-row",
@@ -286,7 +286,7 @@
     {
       "id": "noise.one-a-work",
       "by": "noise",
-      "text": "One Work wakes one arrival, however many marks it passed.",
+      "text": "One Work wakes one arrival, however many marks it passed. While only foes the noise woke stand, a mark wakes nothing, and what was told still comes.",
       "kind": "exact",
       "examples": [
         "one-a-work"
@@ -659,7 +659,7 @@
     },
     {
       "n": 29,
-      "text": "Temper stands on its block for the fight; at every Work, the one it is set in among them, every edge to its right fires k(k+1) tiers higher, k the worked edges to its right (an edge above the starter's tier, Keld's Heirloom, an edge laid with Keld's Mark, or one Hone lifted past it); no rule forbids a first-Work kill; every Temper standing lifts and their lifts add up; it rings when set and in each Work it raises an edge.",
+      "text": "Temper stands on its block for the fight; at every Work, the one it is set in among them, every edge to its right fires k(k+1)/2 tiers higher, k the worked edges to its right (an edge above the starter's tier, Keld's Heirloom, an edge laid with Keld's Mark, or one Hone lifted past it); no rule forbids a first-Work kill; every Temper standing lifts and their lifts add up; it rings when set and in each Work it raises an edge.",
       "rules": [
         "course.temper-row"
       ],
@@ -703,7 +703,7 @@
     },
     {
       "n": 33,
-      "text": "Light the Room and Struck Lode are offered as rewards; Light the Room holds its block only for the Work it is set, then stands beside the course, where it lights every foe, rings at every Work, and lifts every card laid a tier for each step of the other lights set this fight, from the second.",
+      "text": "Light the Room and Struck Lode are offered as rewards; Light the Room holds its block only for the Work it is set, then stands beside the course, where it rings at every Work and lifts every card laid a tier for each step of the lights set this fight, from the second; it is no light, so it never counts itself or another Light the Room.",
       "rules": [
         "course.stands",
         "course.spike"

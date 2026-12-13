@@ -146,8 +146,8 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
     case "edgeTier": {
       // Temper (round 5; LN92 (4)). A3 r1 (bold B1; the true-text judge's T2 and T3; LN159, the card's words were 78 at
       // tier 1 over the 40 a card holds): it names edges and worked edges, keywords whose tooltips say which cards they
-      // are (client/index.tsx), and says its tiers for the worked edges to its right (standing.ts `temperTiers`: 2, 6,
-      // 12 at `temperPer` 2). looker-rules R4: the count has no top, so the words go on past three. That a second
+      // are (client/index.tsx), and says its tiers for the worked edges to its right (standing.ts `temperTiers`: 1, 3,
+      // 6 at `temperPer` 1). looker-rules R4: the count has no top, so the words go on past three. That a second
       // Temper's lift adds and that an edge dug on the face counts are rule course.temper-row's.
       const later = (k: number) => temperTiers(t, k, false);
       const worked = t.temperBar === "place" ? "edge as hard as the seam" : "worked edge";

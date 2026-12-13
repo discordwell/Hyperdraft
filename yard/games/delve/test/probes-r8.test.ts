@@ -97,8 +97,10 @@ describe("F6: Temper's words say that an edge laid to dig counts", () => {
     const s0 = fightOf("salttor", ["temper", ["mattock", 2], ["pick", 2], "brace", "brace"]);
     const s = edit(s0, (es, c) => raise(es, c, deckOf(s0, "temper")[0]!, 0));
     const row = withPick ? `${inHand(s, "mattock")[0]}@1,${inHand(s, "pick")[0]}@4` : `${inHand(s, "mattock")[0]}@1`;
-    const line = workLines(s, row).find((l) => /Mattock fires \d+ tiers? up/.test(l)) ?? "";
-    return Number(/Mattock fires (\d+)/.exec(line)?.[1] ?? -1);
+    // A Work's line says one tier as "a tier" (the A3 r1 fixer's `temperPer` 1 gives one worked edge a single tier).
+    const line = workLines(s, row).find((l) => /Mattock fires (\d+|a) tiers? up/.test(l)) ?? "";
+    const n = /Mattock fires (\d+|a) tiers? up/.exec(line)?.[1];
+    return n === undefined ? -1 : n === "a" ? 1 : Number(n);
   };
 
   it("F6's guard: with Temper on its block, a worked Pick laid on the face to its right to dig lifts the Mattock from one step to two", () => {

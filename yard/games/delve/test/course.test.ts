@@ -978,15 +978,15 @@ describe("promises 28 and 29 through the engine: 9.0's mason and smith, under ro
   });
 
   // LN92 (4) (2026-12-11): Temper's Work of setting is a fork between never and often. As decided since A3 r1 ("whole";
-  // bold B1, LN167 R1: no wait) it lifts the two worked edges to its right their whole six tiers: the Chisel and the Pick
-  // hit 84 and 96. "fewer" (the rule before) 36 and 48, round 6's "waits" 12 and 24. Turn 2 is the same on each: two
-  // worked edges laid to its right, 6 tiers, the Mattock 146, the Pick digs the seam's 6 ore and then hits 72.
-  // Past roots-metal a tier adds 12 M (promise 4; A1 r1 verifier finding 7).
-  it("promise 29: the smith's turns on each of temper-step's settings of the Work it is set: 84 and 96 as decided (whole), 36 and 48 one step fewer, 12 and 24 waiting; then 146, 6 ore and 72", () => {
+  // bold B1, LN167 R1: no wait) it lifts the two worked edges to its right their whole three tiers (`temperPer` 1, the A3
+  // r1 fixer's step): the Chisel and the Pick hit 48 and 60. "fewer" (the rule before) 24 and 36, round 6's "waits" 12
+  // and 24. Turn 2 is the same on each: two worked edges laid to its right, 3 tiers, the Mattock 74, the Pick digs the
+  // seam's 6 ore and then hits 36. Past roots-metal a tier adds 12 M (promise 4; A1 r1 verifier finding 7).
+  it("promise 29: the smith's turns on each of temper-step's settings of the Work it is set: 48 and 60 as decided (whole), 24 and 36 one step fewer, 12 and 24 waiting; then 74, 6 ore and 36", () => {
     const run = (temperSet: "fewer" | "waits" | "whole") => smith(withTuning({ temperSet }));
-    expect(run("fewer").hits).toEqual([[36, 48], [146, 72]]);
-    expect(run("waits").hits).toEqual([[12, 24], [146, 72]]);
-    expect(run("whole").hits).toEqual([[84, 96], [146, 72]]);
+    expect(run("fewer").hits).toEqual([[24, 36], [74, 36]]);
+    expect(run("waits").hits).toEqual([[12, 24], [74, 36]]);
+    expect(run("whole").hits).toEqual([[48, 60], [74, 36]]);
     const r = smith();
     expect(r.hits).toEqual(run("whole").hits);
     // Set, it rings, and it keeps block 1 for the fight (A3 r1, bold B1): no beside event, and the block is held at turn 2.
@@ -1006,7 +1006,7 @@ describe("promises 28 and 29 through the engine: 9.0's mason and smith, under ro
       const fired = flat(two.events).flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev === "fired" ? [e.n] : []));
       return { fired, rang: courseEvents(two.events).filter((e) => e.startsWith("rang")) };
     };
-    expect(secondWork(["pick", 2])).toEqual({ fired: [1, 4], rang: ["rang:1"] });
+    expect(secondWork(["pick", 2])).toEqual({ fired: [1, 3], rang: ["rang:1"] });
     expect(secondWork("pick")).toEqual({ fired: [1, 1], rang: [] });
   });
 });
@@ -1037,7 +1037,7 @@ function promise30(fc: typeof forecastWork): string[] {
   const m1 = work(m0, `${w1}@0,${w2}@1,${inHand(m0, "mattock")[0]}@2,${inHand(m0, "chisel")[0]}@4`).state;
   check("the mason's turn 2", m1, `${deckOf(m0, "fold")[0]}@2,${inHand(m1, "swing")[0]}@3,${w3}@4`);
   // A prefix of a row is not final for its edges while Temper stands on its block: the Mattock alone is one worked edge
-  // to its right, 2 tiers; with the Pick laid to its right too, two, 6 tiers.
+  // to its right, a tier; with the Pick laid to its right too, two, 3 tiers (`temperPer` 1).
   const tierOf = (row: string) => {
     const f = fc(fixture, smithed.one.state, row);
     const uid = (u: number) => `${u}@`;
@@ -1046,7 +1046,7 @@ function promise30(fc: typeof forecastWork): string[] {
   };
   const alone = tierOf(`${smithed.mattock}@1`);
   const withPick = tierOf(smithed.row2);
-  if (alone !== 4 || withPick !== 8) wrong.push(`the Mattock fires at ${alone} alone and ${withPick} with a worked Pick to its right, not 4 and 8`);
+  if (alone !== 3 || withPick !== 5) wrong.push(`the Mattock fires at ${alone} alone and ${withPick} with a worked Pick to its right, not 3 and 5`);
   return wrong;
 }
 
@@ -1219,7 +1219,7 @@ describe("the course's words: a card's text from its course data, and the course
     // A3 r1 (bold B1; the true-text judge's T2 and T3; LN159): Temper names edges and worked edges, keywords whose
     // tooltips say which cards they are, and stands on its block.
     expect(course.cardText!(fixture, fixture.content.cards[kindId("temper")]!, 1)).toBe(
-      "Stays on its block. Each edge to its right gains 2 tiers with one worked edge there, 6 with two, 12 with three, and more after. Noise 1 when laid and each Work it lifts. Width 1.",
+      "Stays on its block. Each edge to its right gains a tier with one worked edge there, 3 with two, 6 with three, and more after. Noise 1 when laid and each Work it lifts. Width 1.",
     );
     expect(courseText(KINDS.prop.course, 1, t)).toBe("After this Work the course gains a block for the rest of the fight, and you draw a card more each turn. Once it fires, it is gone for the rest of the fight.");
     expect(course.cardText!(fixture, fixture.content.cards[kindId("pail")]!, 1)).toBe("Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes 10. Once it fires, it is gone for the rest of the fight. Width 1.");
@@ -1263,7 +1263,7 @@ describe("the course's words: a card's text from its course data, and the course
       dazzle: "Hit every lit foe for 6.",
       pail: "Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes 10. Once it fires, it is gone for the rest of the fight.",
       muffle: "Digs to the right make no noise this Work.",
-      temper: "Stays on its block. Each edge to its right gains 2 tiers with one worked edge there, 6 with two, 12 with three, and more after. Noise 1 when laid and each Work it lifts.",
+      temper: "Stays on its block. Each edge to its right gains a tier with one worked edge there, 3 with two, 6 with three, and more after. Noise 1 when laid and each Work it lifts.",
       fold: "Wall 10, +5 each fire. At 0 health it lies flat. Walls hit for what they gain, and gain 5 more with two other walls, 15 with three, 30 with four, and more after. Noise 1.",
       lode: "Stays on its block. It hits every foe for 3, 3 more each fire. It shakes 1 ore loose each fire. Ore dug from the seam also hits every foe for 3. Its loose ore makes 1 noise.",
     };
@@ -1307,9 +1307,10 @@ describe("the course's words: a card's text from its course data, and the course
       "In the Work you lay it, it lifts one step less",
     ]);
     expect(words(withTuning({ temperPer: 3 }), "temper")).toContain("gains 3 tiers with one worked edge there, 9 with two, 18 with three, and more after.");
+    expect(words(withTuning({ temperPer: 2 }), "temper")).toContain("gains 2 tiers with one worked edge there, 6 with two, 12 with three, and more after.");
     expect(words(withTuning({ temperPer: 1 }), "temper")).toContain("gains a tier with one worked edge there, 3 with two, 6 with three, and more after.");
     expect(words(withTuning({ temperRings: false }), "temper")).toMatch(/ Noise 1 when laid\. Width 1\.$/);
-    expect(words(withTuning({ temperBar: "place" }), "temper")).toContain("gains 2 tiers with one edge as hard as the seam there,");
+    expect(words(withTuning({ temperBar: "place" }), "temper")).toContain("gains a tier with one edge as hard as the seam there,");
     expect(words(withTuning({ foldShape: "square" }), "fold")).toContain("5 more with two other walls, 20 with three, 45 with four, and more after.");
     // The strike of a wall laid under the Fold is rule course.fold-strike's (LN159): the card's words do not change by it.
     expect((["whole", "base", "none"] as const).map((fresh) => words(withTuning({ foldFresh: fresh }), "fold"))).toEqual(new Array(3).fill(words(fixture, "fold")));
@@ -1368,7 +1369,7 @@ describe("the course's words: a card's text from its course data, and the course
     const text = (id: string) => course.rules.find((r) => r.id === id)?.text ?? "";
     for (const id of ["course.spike", "course.count", "course.fold-strike", "course.temper-row", "course.first-hand", "course.forge"]) expect([id, text(id).length > 0]).toEqual([id, true]);
     expect(text("course.temper-row")).toMatch(/Temper stands on its block for the fight/);
-    expect(text("course.temper-row")).toMatch(/2, 6 and 12 for one to three/);
+    expect(text("course.temper-row")).toMatch(/fires a tier higher for each step of the worked edges there, so 1, 3 and 6 for one to three/);
     expect(text("course.temper-row")).toMatch(/their lifts add up/);
     expect(text("course.temper-row")).not.toMatch(/one step fewer|lifts nothing/);
     expect(text("course.fold-strike")).toMatch(/Every Fold standing counts/);

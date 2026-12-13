@@ -37,8 +37,9 @@ export function isWorked(card: { readonly kind: CourseCardData["kind"]; readonly
 }
 
 /**
- * Temper's tiers for k worked edges (promise 29): `temperPer` times rise(k) in each Work after the one it is set (2, 6,
- * 12 for 1 to 3 at `temperPer` 2, as T5 r8 closed fork temper-step); in the Work it is set (`set`), by `temperSet`:
+ * Temper's tiers for k worked edges (promise 29): `temperPer` times rise(k) in each Work after the one it is set (1, 3,
+ * 6 for 1 to 3 at `temperPer` 1, the A3 r1 fixer's step; 2, 6, 12 at 2, as T5 r8 closed fork temper-step); in the Work
+ * it is set (`set`), by `temperSet`:
  * rise(k) ("whole", as decided since A3 r1: no wait, bold B1, LN167 R1), rise(k - 1) ("fewer"), or nothing ("waits").
  */
 export function temperTiers(t: CourseTuning, k: number, set: boolean): number {

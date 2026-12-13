@@ -45,7 +45,7 @@ describe("R4: each road's count has no top, and its words say what comes past th
   it("Drive Home's, Raise the Fold's and Temper's words each go on past their last number", () => {
     for (const k of ["drive", "fold", "temper"] as const) for (const tier of [0, 1, 3]) expect([k, tier, words(k, tier)]).toEqual([k, tier, expect.stringContaining("and more after")]);
     expect(words("fold")).toContain("5 more with two other walls, 15 with three, 30 with four, and more after.");
-    expect(words("temper")).toContain("6 with two, 12 with three, and more after.");
+    expect(words("temper")).toContain("3 with two, 6 with three, and more after.");
   });
 });
 
@@ -61,7 +61,7 @@ describe("F4: Temper's words say whose metal counts: the edges laid in the same 
   // A3 r1 (bold B1; the true-text judge's T3): the worked edges counted are those to its right in the Work, and "worked"
   // is a keyword whose tooltip says its metal (client/test/words.test.tsx).
   it("the bar is read on the edges to its right, not on 'them'", () => {
-    expect(words("temper")).toContain("gains 2 tiers with one worked edge there");
+    expect(words("temper")).toContain("gains a tier with one worked edge there");
     expect(words("temper")).not.toContain("if one of them is");
   });
 });

@@ -67,7 +67,10 @@ export const COURSE_TUNING: CourseTuning = {
   // runs, the Great Tor, the Mason and the King felled on their first Work in 5.5%, 3.0% and 0% of runs, against 99.5%
   // and 4.0%, 7.0% and 18.5% at 3 a step). A3 r1 (bold B1, LN167 R1): arm 1 is 2 and arm 2 is 1, the first lift taken
   // away (R1: "step temperPer to 1 before any other lift is taken away").
-  temperPer: 2,
+  // The A3 r1 fixer (2026-12-12; LN138, LN145, LN167 R1, bold.far-stronger): 1, so its steps are 1, 3 and 6 tiers. At 2
+  // Temper carried the starter raised to tier 2 by itself, +40.5 health a fight over the median card, 2.2 times the next
+  // (Cairn, +18.0) against the line's 1.6 (run/lab/strength-tiers.md), and the fitted player took it on every offer.
+  temperPer: 1,
   temperRings: true,
   temperBar: "worked",
   // LN92 (4) (2026-12-11, the maintainer): Temper's wait is one arm of a fork whose other arms lie between never and

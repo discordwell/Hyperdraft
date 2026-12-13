@@ -651,8 +651,10 @@ describe("the smith's road at the leaf: a Temper standing is worth the worked ed
     expect(laid(fixture, temperOrLode())).toEqual(["lode"]);
   }, 60_000);
 
-  it("with three worked edges in the deck and the course open, the player sets Temper on the first block, then Struck Lode", () => {
-    expect(chosen(fixture, temperFirst())).toBe(`${inHand(temperFirst(), "temper")[0]}@0,${inHand(temperFirst(), "lode")[0]}@1`);
+  // The A3 r1 fixer (2026-12-12): at `temperPer` 2 the search set Struck Lode on the second block beside it; at 1 it keeps
+  // that block for the edges Temper lifts and Struck Lode in hand. What the term holds is Temper on the first block.
+  it("with three worked edges in the deck and the course open, the player sets Temper on the first block", () => {
+    expect(chosen(fixture, temperFirst()).split(",")[0]).toBe(`${inHand(temperFirst(), "temper")[0]}@0`);
   }, 60_000);
 
   it("break: the leaf with no Temper term and its road bonus kept, caught by Struck Lode set on the first block where Temper goes", () => {

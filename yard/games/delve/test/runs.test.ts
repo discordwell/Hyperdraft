@@ -317,15 +317,23 @@ describe("LN100: the strong player's first Work of a run on Hard, the search gro
 
   // T4 r4 fixer (2026-12-11): the first Works of dev seeds where the two searches differ, Read the Grain's: it lifts
   // every card to its right, so alone it is worth nothing and the search as built pruned it. These are the first four of
-  // dev seeds 0 to 399 on the run's map, whose first fight opens under its own roll (A1).
+  // dev seeds 0 to 399 on the run's map, whose first fight opens under its own roll (A1). The A3 r1 fixer (2026-12-12):
+  // the example is of the search's growth order, so its pack leaves out the noise's price at the leaf. With it, since the
+  // leaf prices the noise heard toward the next mark (mechanics/noise `towardNext`), a Lampstone takes block 1 on these
+  // seeds, the wolves shying from it: Read the Grain's lift of the Pick on the face digs one ore more, one noise more.
   const GRAIN_SEEDS = [1000062, 1000098, 1000103, 1000121];
+  const GRAIN_PACK: Game = (() => {
+    const { defining, risk } = LN100_PACK.rules.mechanics;
+    const { value: _priced, ...unpriced } = risk as Mechanic;
+    return { ...LN100_PACK, rules: { ...LN100_PACK.rules, mechanics: { defining, risk: unpriced } } };
+  })();
 
   it("LN100: on dev seeds where the hand holds Read the Grain and a row to lift, the first Work lays it on block 1, before the cards it lifts", () => {
-    for (const s of GRAIN_SEEDS) expect(firstWork(LN100_PACK, s), `seed ${s}`).toEqual(["grain@0", "wall@1", "chisel@2", "pick@3"]);
+    for (const s of GRAIN_SEEDS) expect(firstWork(GRAIN_PACK, s), `seed ${s}`).toEqual(["grain@0", "wall@1", "chisel@2", "pick@3"]);
   }, 120_000);
 
   it("break: the search as built, growing a row only to the right of its last card, caught by Read the Grain left in hand", () => {
-    const asBuilt = rightwardOnly(LN100_PACK);
+    const asBuilt = rightwardOnly(GRAIN_PACK);
     for (const s of GRAIN_SEEDS) expect(firstWork(asBuilt, s), `seed ${s}`).not.toContain("grain@0");
   }, 120_000);
 });

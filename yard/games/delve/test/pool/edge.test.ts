@@ -35,7 +35,7 @@ describe("P-edge: the smith's ops (synthesis 12.2 S15)", () => {
   it("S15 worked: after Keld's Mark a stone edge is worked, so a Temper to its left lifts it", () => {
     const mark = move("mark", { op: "worked", at: "laid" });
     const { f } = workOnce([laid(1, temper, 0), laid(2, mark, 1), laid(3, edge, 2)], { foes: [{ hp: 999 }], t: { temperSet: "whole" } });
-    expect(firedAt(f.calls, 3)[0]?.tier).toBe(STONE + 2);
+    expect(firedAt(f.calls, 3)[0]?.tier).toBe(STONE + 1);
   });
 
   it("S15 tierKeep: Hone gives the next card a tier it keeps for the rest of the fight; promise 4", () => {
@@ -60,7 +60,7 @@ describe("P-edge: the smith's ops (synthesis 12.2 S15)", () => {
   it("Keld's Heirloom (`worked`): an edge worked at any tier, so a Temper to its left lifts it at stone", () => {
     const heirloom = inline("heirloom", { kind: "edge", worked: true, digs: 1, ops: [{ op: "hit", who: "front", size: size(1) }] });
     const { f } = workOnce([laid(1, temper, 0), laid(2, heirloom, 1)], { foes: [{ hp: 999 }], t: { temperSet: "whole" } });
-    expect(firedAt(f.calls, 2)[0]?.tier).toBe(STONE + 2);
+    expect(firedAt(f.calls, 2)[0]?.tier).toBe(STONE + 1);
   });
 });
 
