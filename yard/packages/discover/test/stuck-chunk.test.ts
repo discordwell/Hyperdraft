@@ -41,6 +41,8 @@ describe("the fence over finished chunks' times", () => {
     // Q3 1.475, IQR 0.275: Tukey's far-out fence (2.3) is under three times Q3, which stands.
     expect(ten.stuck).toBeCloseTo(4.425, 3);
     expect(ten.stop).toBeCloseTo(14.75, 3);
+    // The slowest chunk that finished bounds the stop from below: three times it.
+    expect(fenceOf([1, 1.1, 1.2, 1.2, 1.3, 1.3, 1.4, 1.5, 1.6, 9]).fence!.stop).toBe(27);
     // A measure whose chunks spread wide: the fence moves with them.
     // Q3 75, IQR 68.75: the far-out fence (281.25) stands over three times Q3 (225).
     expect(fenceOf([1, 2, 5, 10, 20, 40, 60, 80, 100, 200]).fence!.stuck).toBeCloseTo(281.25, 3);

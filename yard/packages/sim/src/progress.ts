@@ -9,8 +9,10 @@
 //
 // The stuck rule is a fence over the finished chunks' own times, never a fixed number of minutes: Tukey's far-out fence,
 // Q3 + 3 IQR, and no less than three times Q3, so a measure whose chunks all take about one time does not call a chunk
-// stuck for being a little slow (its IQR near 0). Past the harder bound, Q3 + 10 IQR and no less than ten times Q3, the
-// pool ends that chunk's thread and the tool ends with the chunk as its fault. With fewer than FENCE_FULL chunks done
+// stuck for being a little slow (its IQR near 0). Past the harder bound, Q3 + 10 IQR, no less than ten times Q3 and no
+// less than three times the slowest chunk that did finish (a shared machine's load can slow one chunk tenfold where
+// chunks take a tenth of a second: 20 chunks of the stub fixture, Q3 0.11 s), the pool ends that chunk's thread and the
+// tool ends with the chunk as its fault. With fewer than FENCE_FULL chunks done
 // the fence is drawn twice as wide and stops nothing; with fewer than FENCE_LEAST, none is drawn, and the file says so.
 // A chunk read from a cache counts with the time it took when it was played.
 
@@ -72,8 +74,9 @@ export function fenceOf(times: readonly number[]): { readonly fence: Fence | nul
   const iqr = q3 - q1;
   const full = times.length >= FENCE_FULL;
   const wide = full ? 1 : 2;
+  const slowest = sorted[sorted.length - 1]!;
   return {
-    fence: { basis: times.length, q1, q3, iqr, stuck: Math.max(q3 + 3 * wide * iqr, 3 * wide * q3), stop: full ? Math.max(q3 + 10 * iqr, 10 * q3) : null },
+    fence: { basis: times.length, q1, q3, iqr, stuck: Math.max(q3 + 3 * wide * iqr, 3 * wide * q3), stop: full ? Math.max(q3 + 10 * iqr, 10 * q3, 3 * slowest) : null },
     why: full ? null : `${times.length} of the ${FENCE_FULL} finished chunks a stop needs: the fence is drawn twice as wide and stops nothing`,
   };
 }
