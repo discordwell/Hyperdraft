@@ -10,14 +10,13 @@ import random
 from typing import Optional, TYPE_CHECKING
 
 from src.engine.types import (
-    GameState, Event, EventType, ZoneType, CardType, PokemonType,
+    GameState, Event, ZoneType, CardType, PokemonType,
 )
 from src.engine.pokemon_energy import PokemonEnergySystem
 from src.engine.pokemon_combat import PokemonCombatManager
 from src.engine.pokemon_status import can_attack, can_retreat
 
 from src.ai.pokemon.context import TurnContext, EnergyPlan
-from src.ai.pokemon.trainers import TRAINER_SCORERS
 import src.ai.pokemon.lethal as _lethal_mod
 import src.ai.pokemon.scoring as _scoring_mod
 
@@ -511,9 +510,6 @@ class PokemonAIAdapter:
     def _score_trainer_text_fallback(self, card: 'GameObject', state: GameState,
                                      player_id: str) -> float:
         return _scoring_mod._score_trainer_text_fallback(self, card, state, player_id)
-
-    def _evaluate_board(self, player_id: str, state: GameState) -> float:
-        return _scoring_mod._evaluate_board(self, player_id, state)
 
     def _compute_retreat_urgency(self, active_id: str, ctx: TurnContext,
                                  state: GameState) -> float:

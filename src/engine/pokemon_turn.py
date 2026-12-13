@@ -13,18 +13,13 @@ First-turn restrictions: no attacks (going first), no evolving (both).
 
 import random
 from dataclasses import dataclass, field
-from typing import Optional, TYPE_CHECKING
+from typing import Optional
 from enum import Enum, auto
 
 from .types import (
-    GameState, Event, EventType, ZoneType, CardType, new_id
+    GameState, Event, EventType, ZoneType, CardType
 )
-from .turn import TurnManager, Phase, Step, TurnState
-
-if TYPE_CHECKING:
-    from .priority import PrioritySystem
-    from .combat import CombatManager
-    from .pipeline import EventPipeline
+from .turn import TurnManager, Phase, Step
 
 
 class PokemonPhase(Enum):
@@ -418,7 +413,6 @@ class PokemonTurnManager(TurnManager):
 
         # Store previous stage
         old_name = pokemon.name
-        old_card_def = pokemon.card_def
 
         # Update Pokemon to new stage
         pokemon.name = evolution.name
@@ -551,15 +545,7 @@ class PokemonTurnManager(TurnManager):
 
         if is_tool:
             from src.cards.pokemon._tool_helpers import attach_tool, choose_tool_holder
-            # Holder choice: AI handler may override; otherwise heuristic.
-            holder_id: Optional[str] = None
-            ai_handler = self.pokemon_ai_handler
-            if ai_handler and player_id in self.ai_players:
-                chooser = getattr(ai_handler, 'choose_tool_target', None)
-                if chooser:
-                    holder_id = chooser(player_id, card_id, self.state)
-            if not holder_id:
-                holder_id = choose_tool_holder(player_id, self.state)
+            holder_id = choose_tool_holder(player_id, self.state)
             if not holder_id:
                 # No legal holder — Tool fizzles back to graveyard so the
                 # game doesn't deadlock.
@@ -711,35 +697,6 @@ class PokemonTurnManager(TurnManager):
             events.append(ev)
 
         return events
-
-    def promote_active(self, player_id: str, bench_pokemon_id: str) -> list[Event]:
-        """Promote a bench Pokemon to active (after KO or forced switch)."""
-        active_key = f"active_spot_{player_id}"
-        active_zone = self.state.zones.get(active_key)
-        bench_key = f"bench_{player_id}"
-        bench = self.state.zones.get(bench_key)
-
-        if not active_zone or not bench:
-            return []
-        if bench_pokemon_id not in bench.objects:
-            return []
-
-        bench.objects.remove(bench_pokemon_id)
-        active_zone.objects.append(bench_pokemon_id)
-
-        pokemon = self.state.objects.get(bench_pokemon_id)
-        if pokemon:
-            pokemon.zone = ZoneType.ACTIVE_SPOT
-            pokemon.entered_zone_at = self.state.timestamp
-
-        return [Event(
-            type=EventType.PKM_PROMOTE_ACTIVE,
-            payload={
-                'player': player_id,
-                'pokemon_id': bench_pokemon_id,
-            },
-            source=bench_pokemon_id,
-        )]
 
     def _run_checkup(self) -> list[Event]:
         """Run between-turns checkup."""

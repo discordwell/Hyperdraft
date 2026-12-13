@@ -15,13 +15,8 @@ Rules:
 """
 
 import random
-from typing import Optional
 
-from .types import (
-    GameState, GameObject, Event, EventType,
-    Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
-    ZoneType, CardType, new_id,
-)
+from .types import GameState, Event, EventType, ZoneType, CardType
 
 # Rotation conditions are mutually exclusive
 ROTATION_CONDITIONS = {'asleep', 'confused', 'paralyzed'}

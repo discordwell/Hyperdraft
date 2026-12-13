@@ -17,7 +17,7 @@ import random
 from typing import Optional, TYPE_CHECKING
 
 from .types import (
-    GameState, GameObject, Event, EventType, EventStatus, CardType, ZoneType
+    GameState, Event, EventType, EventStatus, CardType, ZoneType
 )
 
 if TYPE_CHECKING:
