@@ -22,6 +22,7 @@ from src.engine import (
     new_id,
 )
 from src.engine.cats import make_cat_card
+from src.engine.cats_core import Triggered, DRAW, ENTER, LOSE, SNACK, WIN, with_effects
 
 from .sleek_cats import _on_win_trigger, _on_lose_trigger, _on_enter_pile_trigger
 
@@ -34,9 +35,9 @@ GARY_JUNIOR = make_cat_card(
     name="Gary Junior",
     value=1,
     category="Scrappy",
-    text="Gary's son. Gary's eye. (Different eye.)",
     rarity="common",
 )
+with_effects(GARY_JUNIOR, flavor="Gary's son. Gary's eye. (Different eye.)")
 
 
 # ---------------------------------------------------------------------------
@@ -59,10 +60,10 @@ THE_ALLEY_PHANTOM = make_cat_card(
     name="The Alley Phantom",
     value=2,
     category="Scrappy",
-    text="When the Phantom loses a trick, draw a card. She prefers the shadows anyway.",
     rarity="uncommon",
     setup_interceptors=alley_phantom_setup,
 )
+with_effects(THE_ALLEY_PHANTOM, Triggered(LOSE, DRAW), flavor="She prefers the shadows anyway.")
 
 
 # ---------------------------------------------------------------------------
@@ -73,9 +74,9 @@ ONE_TOOTH_EDUARDO = make_cat_card(
     name="One-Tooth Eduardo",
     value=4,
     category="Scrappy",
-    text="Eduardo has one tooth. It's enough. It's plenty.",
     rarity="common",
 )
+with_effects(ONE_TOOTH_EDUARDO, flavor="Eduardo has one tooth. It's enough. It's plenty.")
 
 
 # ---------------------------------------------------------------------------
@@ -99,10 +100,10 @@ PRINCESS_MAYHEM_THE_FOURTH = make_cat_card(
     name="Princess Mayhem the Fourth",
     value=3,
     category="Scrappy",
-    text="When Princess Mayhem the Fourth wins a trick, draw a card. The Mayhem dynasty endures.",
     rarity="rare",
     setup_interceptors=mayhem_iv_setup,
 )
+with_effects(PRINCESS_MAYHEM_THE_FOURTH, Triggered(WIN, DRAW), flavor="The Mayhem dynasty endures.")
 
 
 # ---------------------------------------------------------------------------
@@ -113,9 +114,9 @@ THE_YOWLING_STRANGER = make_cat_card(
     name="The Yowling Stranger",
     value=8,
     category="Scrappy",
-    text="No one knows this cat. Everyone knows this cat. The neighborhood weeps at 4 a.m.",
     rarity="uncommon",
 )
+with_effects(THE_YOWLING_STRANGER, flavor="No one knows this cat. Everyone knows this cat. The neighborhood weeps at 4 a.m.")
 
 
 # ---------------------------------------------------------------------------
@@ -138,10 +139,10 @@ THE_BEDRAGGLED_EARL = make_cat_card(
     name="The Bedraggled Earl",
     value=5,
     category="Scrappy",
-    text="When the Earl enters your Snack pile, draw a card. Title intact. Dignity, less so.",
     rarity="rare",
     setup_interceptors=bedraggled_earl_setup,
 )
+with_effects(THE_BEDRAGGLED_EARL, Triggered(ENTER, DRAW, pile=SNACK), flavor="Title intact. Dignity, less so.")
 
 
 # ---------------------------------------------------------------------------
@@ -171,10 +172,10 @@ MAXIMUM_CARNAGE = make_cat_card(
     name="Maximum Carnage",
     value=10,
     category="Scrappy",
-    text="Lose: draw a card. (Win is its own reward; the curtains are ruined.)",
     rarity="mythic",
     setup_interceptors=maximum_carnage_setup,
 )
+with_effects(MAXIMUM_CARNAGE, Triggered(LOSE, DRAW), flavor="Win is its own reward; the curtains are ruined.")
 
 
 # ---------------------------------------------------------------------------

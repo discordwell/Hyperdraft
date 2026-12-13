@@ -1,4 +1,4 @@
-"""CATS — Snack cards (8 cards).
+"""CATS — Snack cards (7 cards).
 
 Snacks have a Value (typically low) and contribute to the trick comparison
 normally. If a trick contains a Snack from either player, the winner is
@@ -23,6 +23,7 @@ from src.engine import (
     new_id,
 )
 from src.engine.cats import make_snack_card
+from src.engine.cats_core import Triggered, CLAIMED, DRAW, ENTER, MARK, POINTS, SNACK, with_effects
 
 from .sleek_cats import _on_enter_pile_trigger
 
@@ -46,10 +47,10 @@ def catnip_mouse_setup(obj: GameObject, state: GameState):
 CATNIP_MOUSE = make_snack_card(
     name="Catnip Mouse",
     value=2,
-    text="When Catnip Mouse enters your Snack pile, draw a card. The high is real.",
     rarity="common",
     setup_interceptors=catnip_mouse_setup,
 )
+with_effects(CATNIP_MOUSE, Triggered(ENTER, DRAW, pile=SNACK), flavor="The high is real.")
 
 
 # ---------------------------------------------------------------------------
@@ -59,9 +60,9 @@ CATNIP_MOUSE = make_snack_card(
 TUNA_CAN = make_snack_card(
     name="Tuna Can",
     value=1,
-    text="The can opener is the call to worship. Tuna Can demands snack-pile placement.",
     rarity="common",
 )
+with_effects(TUNA_CAN, flavor="The can opener is the call to worship.")
 
 
 # ---------------------------------------------------------------------------
@@ -88,10 +89,10 @@ def forbidden_houseplant_setup(obj: GameObject, state: GameState):
 THE_FORBIDDEN_HOUSEPLANT = make_snack_card(
     name="The Forbidden Houseplant",
     value=2,
-    text="When this enters your Snack pile, drop a marker on Attention. NO. NOT THAT ONE.",
     rarity="uncommon",
     setup_interceptors=forbidden_houseplant_setup,
 )
+with_effects(THE_FORBIDDEN_HOUSEPLANT, Triggered(ENTER, MARK, pile=SNACK), flavor="NO. NOT THAT ONE.")
 
 
 # ---------------------------------------------------------------------------
@@ -101,9 +102,9 @@ THE_FORBIDDEN_HOUSEPLANT = make_snack_card(
 A_SINGLE_CRUMB = make_snack_card(
     name="A Single Crumb",
     value=1,
-    text="It fell. It is now hers. (His. Theirs. The cat's.)",
     rarity="common",
 )
+with_effects(A_SINGLE_CRUMB, flavor="It fell. It is now hers. (His. Theirs. The cat's.)")
 
 
 # ---------------------------------------------------------------------------
@@ -125,41 +126,10 @@ def roast_chicken_setup(obj: GameObject, state: GameState):
 THE_WHOLE_ROAST_CHICKEN = make_snack_card(
     name="The Whole Roast Chicken",
     value=3,
-    text="When this enters your Snack pile, draw 2 cards. This was meant for the family.",
     rarity="rare",
     setup_interceptors=roast_chicken_setup,
 )
-
-
-# ---------------------------------------------------------------------------
-# Snack 6: Empty Yogurt Cup — emit a marker on entry
-# ---------------------------------------------------------------------------
-
-def yogurt_cup_setup(obj: GameObject, state: GameState):
-    def react(ev: Event, st: GameState):
-        # Marker that opponents' next Snack pile should be smaller
-        return [
-            Event(
-                type=EventType.CATS_PILE_ACTIVATE,
-                payload={
-                    "player": obj.controller,
-                    "card_id": obj.id,
-                    "pile": "pile_snack",
-                    "reason": "yogurt_cup_lick",
-                },
-                source=obj.id,
-            )
-        ]
-    return [_on_enter_pile_trigger(obj, "pile_snack", react)]
-
-
-EMPTY_YOGURT_CUP = make_snack_card(
-    name="Empty Yogurt Cup",
-    value=1,
-    text="Head trapped. Cat undeterred. Marker placed on the Snack pile.",
-    rarity="uncommon",
-    setup_interceptors=yogurt_cup_setup,
-)
+with_effects(THE_WHOLE_ROAST_CHICKEN, Triggered(ENTER, DRAW, 2, pile=SNACK), flavor="This was meant for the family.")
 
 
 # ---------------------------------------------------------------------------
@@ -169,9 +139,9 @@ EMPTY_YOGURT_CUP = make_snack_card(
 THE_DISPUTED_SLICE_OF_CHEESE = make_snack_card(
     name="The Disputed Slice of Cheese",
     value=2,
-    text="Was on the floor for 0.4 seconds. It is now contested international territory.",
     rarity="common",
 )
+with_effects(THE_DISPUTED_SLICE_OF_CHEESE, flavor="Was on the floor for 0.4 seconds. It is now contested international territory.")
 
 
 # ---------------------------------------------------------------------------
@@ -193,10 +163,10 @@ def counter_thing_setup(obj: GameObject, state: GameState):
 THAT_ONE_THING_OFF_THE_COUNTER = make_snack_card(
     name="That One Thing Off The Counter",
     value=3,
-    text="The cat planned this. The cat has been planning this for HOURS. Gain +2 score when claimed.",
     rarity="rare",
     setup_interceptors=counter_thing_setup,
 )
+with_effects(THAT_ONE_THING_OFF_THE_COUNTER, Triggered(CLAIMED, POINTS, 2), flavor="The cat planned this. The cat has been planning this for HOURS.")
 
 
 # ---------------------------------------------------------------------------
@@ -209,7 +179,6 @@ SNACKS = [
     THE_FORBIDDEN_HOUSEPLANT,
     A_SINGLE_CRUMB,
     THE_WHOLE_ROAST_CHICKEN,
-    EMPTY_YOGURT_CUP,
     THE_DISPUTED_SLICE_OF_CHEESE,
     THAT_ONE_THING_OFF_THE_COUNTER,
 ]

@@ -4,7 +4,7 @@ This package holds card definitions, decks, and Commander Cat catalogues
 for the Cats engine. Engine code lives in ``src/engine/cats.py``. See
 ``docs/games/cats.md`` for the design.
 
-Re-exports the CATS set (the first 60-card set):
+Re-exports the CATS set (the first 56-card set):
 
     from src.cards.cats import ALL_CARDS, COMMANDERS, CATS_LIST,
         MOODS, SNACKS, TRINKETS

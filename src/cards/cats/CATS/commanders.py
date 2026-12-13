@@ -1,4 +1,4 @@
-"""CATS — Commander Cats (6 cards).
+"""CATS — Commander Cats (5 cards).
 
 Pre-game-only. Each commander grants a persistent passive via setup_interceptors
 that runs at game setup time (see src/engine/cats.py:317-329).
@@ -20,6 +20,7 @@ from src.engine import (
     new_id,
 )
 from src.engine.cats import make_commander_card
+from src.engine.cats_core import PileCap, PileScore, SneakyPrinted, Triggered, TrinketCap, DRAW, NAP, ROUND_START, SNACK, with_effects
 
 
 # ---------------------------------------------------------------------------
@@ -69,10 +70,10 @@ def sir_reginald_setup(obj: GameObject, state: GameState):
 
 SIR_REGINALD_LOAFINGTON = make_commander_card(
     name="Sir Reginald Loafington",
-    text="Your Nap pile cap is 8 (instead of 6). The loaf shall be loafed at length.",
     rarity="mythic",
     setup_interceptors=sir_reginald_setup,
 )
+with_effects(SIR_REGINALD_LOAFINGTON, PileCap(NAP, 8), flavor="The loaf shall be loafed at length.")
 
 
 # ---------------------------------------------------------------------------
@@ -119,10 +120,10 @@ def princess_mayhem_setup(obj: GameObject, state: GameState):
 
 PRINCESS_MAYHEM_THE_THIRD = make_commander_card(
     name="Princess Mayhem the Third",
-    text="Your small Snack pile scores 4pt/card (instead of 3) while under 5 cards. Tiny tyrant.",
     rarity="mythic",
     setup_interceptors=princess_mayhem_setup,
 )
+with_effects(PRINCESS_MAYHEM_THE_THIRD, PileScore(SNACK, 1, per_card=True, below=5), flavor="Tiny tyrant.")
 
 
 # ---------------------------------------------------------------------------
@@ -178,10 +179,10 @@ def greg_setup(obj: GameObject, state: GameState):
 
 GREG = make_commander_card(
     name="Greg",
-    text="At the start of each round, if you have fewer total pile cards than your opponent, draw 1. Greg is just Greg.",
     rarity="mythic",
     setup_interceptors=greg_setup,
 )
+with_effects(GREG, Triggered(ROUND_START, DRAW, if_behind=True), flavor="Greg is just Greg.")
 
 
 # ---------------------------------------------------------------------------
@@ -253,10 +254,10 @@ def gary_setup(obj: GameObject, state: GameState):
 
 GARY_THE_ONE_EYED_TABBY = make_commander_card(
     name="Gary the One-Eyed Tabby",
-    text="Sneaky rules use printed Value for your cards (the eye that remains sees enough).",
     rarity="mythic",
     setup_interceptors=gary_setup,
 )
+with_effects(GARY_THE_ONE_EYED_TABBY, SneakyPrinted(), flavor="The eye that remains sees enough.")
 
 
 # ---------------------------------------------------------------------------
@@ -294,64 +295,10 @@ def karen_setup(obj: GameObject, state: GameState):
 
 KAREN_THE_DIGNIFIED_CALICO = make_commander_card(
     name="Karen the Dignified Calico",
-    text="Each of your piles holds up to 3 Trinkets (instead of 2). She would like to speak to the manager.",
     rarity="mythic",
     setup_interceptors=karen_setup,
 )
-
-
-# ---------------------------------------------------------------------------
-# Lord Fluffinbottom — fluffiest cat in the realm
-# ---------------------------------------------------------------------------
-# Passive: at game end, if Lord Fluffinbottom's controller has the most cards
-# in the Attention pile, score +5 bonus. Implemented by stashing a flag the
-# finalize code can consult; also REACT on CATS_GAME_OVER to emit a bonus
-# marker event the test can count.
-
-def lord_fluffinbottom_setup(obj: GameObject, state: GameState):
-    if not hasattr(state, "cats_attention_bonus"):
-        state.cats_attention_bonus = {}
-    state.cats_attention_bonus[obj.controller] = 5
-
-    def filter_fn(ev: Event, st: GameState) -> bool:
-        return ev.type == EventType.CATS_GAME_OVER
-
-    def handler(ev: Event, st: GameState) -> InterceptorResult:
-        scores = ev.payload.get("scores", {})
-        my_attn = scores.get(obj.controller, {}).get("attention", 0)
-        best_attn = max((s.get("attention", 0) for s in scores.values()), default=0)
-        if my_attn >= best_attn and my_attn > 0:
-            return InterceptorResult(
-                action=InterceptorAction.REACT,
-                new_events=[
-                    Event(
-                        type=EventType.LIFE_CHANGE,
-                        payload={"player": obj.controller, "amount": 5, "reason": "fluffinbottom_bonus"},
-                        source=obj.id,
-                    )
-                ],
-            )
-        return InterceptorResult(action=InterceptorAction.PASS)
-
-    return [
-        Interceptor(
-            id=new_id(),
-            source=obj.id,
-            controller=obj.controller,
-            priority=InterceptorPriority.REACT,
-            filter=filter_fn,
-            handler=handler,
-            duration="forever",
-        )
-    ]
-
-
-LORD_FLUFFINBOTTOM = make_commander_card(
-    name="Lord Fluffinbottom",
-    text="At game end, if you have the most cards in your Attention pile, gain +5 score. Fluffiest wins.",
-    rarity="mythic",
-    setup_interceptors=lord_fluffinbottom_setup,
-)
+with_effects(KAREN_THE_DIGNIFIED_CALICO, TrinketCap(3), flavor="She would like to speak to the manager.")
 
 
 # ---------------------------------------------------------------------------
@@ -364,5 +311,4 @@ COMMANDERS = [
     GREG,
     GARY_THE_ONE_EYED_TABBY,
     KAREN_THE_DIGNIFIED_CALICO,
-    LORD_FLUFFINBOTTOM,
 ]
