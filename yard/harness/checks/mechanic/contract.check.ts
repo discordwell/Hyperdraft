@@ -462,11 +462,26 @@ async function probe(game: Game): Promise<Fault[]> {
     if (!legal.some((l) => l.action.t === "endTurn")) return (legal.find((l) => l.action.t === "follow") ?? legal[0])?.action;
     return { t: "endTurn", payload: payloads.none(core.encSim({ game, state: s, log: core.createLog(false) })) };
   };
+  /**
+   * The general fault of ask beast T4-probe-held: a rule that breaks only where the module's state is held across turns
+   * and then let go (the pen's progress counted the held and fell when they burst out). This walk plays every card it
+   * can, ends two turns on the empty payload (what is let in is held), then one on the loudest (it is let go), and again.
+   */
+  const holdThenLet = (): ((s: GameState) => Action | undefined) => {
+    let ends = 0;
+    return (s: GameState): Action | undefined => {
+      const a = holding(s);
+      if (a === undefined || a.t !== "endTurn") return a;
+      ends++;
+      return ends % 3 === 0 ? loudly(s) : a;
+    };
+  };
   const walks: { readonly runSeed: number; readonly steps: number; readonly choose: (s: GameState) => Action | undefined; readonly start?: Game }[] = [
     ...[1, 2, 3].map((runSeed) => ({ runSeed, steps: 80, choose: randomly(seeded(runSeed)) })),
     { runSeed: 1, steps: 300, choose: greedily() },
     { runSeed: 2, steps: 80, choose: loudly },
-    ...(riskCards.length === 0 ? [] : [{ runSeed: 4, steps: 300, choose: greedily(), start: risky }, { runSeed: 5, steps: 160, choose: holding, start: risky }]),
+    { runSeed: 6, steps: 160, choose: holdThenLet() },
+    ...(riskCards.length === 0 ? [] : [{ runSeed: 4, steps: 300, choose: greedily(), start: risky }, { runSeed: 5, steps: 160, choose: holding, start: risky }, { runSeed: 7, steps: 160, choose: holdThenLet(), start: risky }]),
   ];
   try {
     for (const { runSeed, steps, choose, start } of walks) {
@@ -513,7 +528,7 @@ const check: Check = {
   level: "engine",
   cls: "gate",
   stages: ["T4"],
-  plants: ["mechanic.risk-writes-defining"],
+  plants: ["mechanic.risk-writes-defining", "mechanic.held-falls"],
   async run(game, ctx): Promise<Verdict> {
     const base = { check: check.id, stamp: ctx.stamp };
     const { existsSync } = await import("node:fs");
