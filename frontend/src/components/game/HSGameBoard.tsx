@@ -218,7 +218,7 @@ export function HSGameBoard({
     return {
       heroName: seat.heroName,
       heroClass: seat.heroClass,
-      weaponCard: gameState.battlefield.find(c => seat.weaponId != null && c.id === seat.weaponId) ?? null,
+      weaponCard: seat.weaponId ? gameState.battlefield.find(c => c.id === seat.weaponId) ?? null : null,
       secretCards: gameState.battlefield.filter(c => c.controller === seatId && isHSSecret(c)),
       secretCount: seat.secrets,
     };

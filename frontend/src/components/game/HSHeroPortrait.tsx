@@ -238,7 +238,7 @@ export const HSHeroPortrait = memo(function HSHeroPortrait({
         <div
           role="img"
           aria-label={`Hero power: ${player.hero_power_name}`}
-          title={`Hero power, costs ${player.hero_power_cost ?? 2}: ${player.hero_power_name}. ${player.hero_power_text ?? ''}`.trim()}
+          title={`${player.hero_power_name} (hero power, costs ${player.hero_power_cost ?? 2}): ${player.hero_power_text ?? ''}`.trim()}
           className={`ml-auto w-10 h-10 rounded-full bg-purple-900 border-2 border-purple-600 flex items-center justify-center cursor-help ${player.hero_power_used ? 'opacity-40' : ''}`}
         >
           <span className="text-blue-300 font-bold text-sm">{player.hero_power_cost ?? 2}</span>

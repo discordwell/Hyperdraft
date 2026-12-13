@@ -157,7 +157,7 @@ describe('HSGameBoard', () => {
 
     const power = screen.getByRole('img', { name: 'Hero power: Fireblast' });
     expect(power).toHaveTextContent(/^2$/);
-    expect(power.getAttribute('title')).toMatch(/costs 2.*Fireblast.*Deal 1 damage\./);
+    expect(power).toHaveAttribute('title', 'Fireblast (hero power, costs 2): Deal 1 damage.');
     expect(screen.queryByRole('button', { name: /Fireblast/ })).not.toBeInTheDocument();
     fireEvent.click(power);
     expect(onHeroPower).not.toHaveBeenCalled();
