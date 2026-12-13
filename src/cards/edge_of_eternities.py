@@ -4580,11 +4580,99 @@ CODECRACKER_HOUND = make_creature(
     setup_interceptors=make_warp_setup("{2}{U}", inner_setup=codecracker_hound_setup),
 )
 
+# --- Spell helpers (MTG-6) ----------------------------------------------------
+
+def _resolving(state: GameState, name: str) -> Optional[GameObject]:
+    """The spell named ``name`` on the stack, topmost first."""
+    stack = state.zones.get('stack')
+    for oid in reversed(list(stack.objects if stack else [])):
+        obj = state.objects.get(oid)
+        if obj is not None and obj.name == name:
+            return obj
+    return None
+
+
+def _optional_cost_on_cast(obj: GameObject, cost_text: str, prompt: str, mark: str) -> Interceptor:
+    """An optional additional mana cost ("Kicker {1}{U}") asked as the spell
+    is cast. The cast path offers no optional cost, so the card hears its own
+    CAST, before any player has priority, and asks its caster to pay
+    ``cost_text`` too; paid, ``obj.state.<mark>`` is True for its resolve."""
+    from src.engine.mana import ManaCost
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    cost = ManaCost.parse(cost_text)
+
+    def cast_filter(event: Event, st: GameState) -> bool:
+        return event.type == EventType.CAST and event.payload.get('spell_id') == obj.id
+
+    def paid(choice, selected, st: GameState) -> list[Event]:
+        if selected and selected[0] is True and st._game.mana_system.pay_cost(choice.player, cost, for_card=obj):
+            setattr(obj.state, mark, True)
+        return []
+
+    def ask(event: Event, st: GameState) -> InterceptorResult:
+        setattr(obj.state, mark, False)
+        caster = event.payload.get('caster') or obj.controller
+        if not st._game.mana_system.can_cast(caster, cost, for_card=obj):
+            return InterceptorResult(action=InterceptorAction.REACT)
+        events = create_choice_and_resolve(
+            st, choice_type="shockland", player_id=caster, prompt=prompt,
+            options=[True, False], source_id=obj.id, handler=paid, heuristic_pick=[True],
+        )
+        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
+
+    return Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
+                       priority=InterceptorPriority.REACT, filter=cast_filter, handler=ask,
+                       duration='forever')
+
+
+def consult_the_star_charts_resolve(targets: list, state: GameState) -> list[Event]:
+    """Look at the top X (X = lands you control); one to hand, two if kicked;
+    the rest to the bottom in a random order."""
+    import random
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    spell = _resolving(state, "Consult the Star Charts")
+    if spell is None:
+        return []
+    caster = spell.controller
+    lands = sum(1 for o in state.objects.values() if o.zone == ZoneType.BATTLEFIELD
+                and o.controller == caster and CardType.LAND in o.characteristics.types)
+    top = list(state.zones[f"library_{caster}"].objects[:lands])
+    if not top:
+        return []
+    keep = min(2 if getattr(spell.state, 'kicked', False) else 1, len(top))
+
+    def chosen(choice, selected, st: GameState) -> list[Event]:
+        library = st.zones[f"library_{caster}"]
+        kept = [oid for oid in selected if oid in top][:keep]
+        rest = [oid for oid in top if oid not in kept and oid in library.objects]
+        random.shuffle(rest)
+        for oid in rest:
+            library.objects.remove(oid)
+        library.objects.extend(rest)
+        return [Event(type=EventType.ZONE_CHANGE,
+                      payload={'object_id': oid, 'from_zone_type': ZoneType.LIBRARY, 'to_zone_type': ZoneType.HAND},
+                      source=spell.id) for oid in kept]
+
+    spells_first = sorted(top, key=lambda oid: CardType.LAND in state.objects[oid].characteristics.types)
+    return create_choice_and_resolve(
+        state, choice_type="target", player_id=caster,
+        prompt=f"Consult the Star Charts: put {keep} into your hand (the rest go to the bottom)",
+        options=[{"id": oid, "label": state.objects[oid].name, "name": state.objects[oid].name} for oid in top],
+        source_id=spell.id, min_choices=keep, max_choices=keep, handler=chosen,
+        heuristic_pick=spells_first[:keep],
+    )
+
+
 CONSULT_THE_STAR_CHARTS = make_instant(
     name="Consult the Star Charts",
     mana_cost="{1}{U}",
     colors={Color.BLUE},
     text="Kicker {1}{U} (You may pay an additional {1}{U} as you cast this spell.)\nLook at the top X cards of your library, where X is the number of lands you control. Put one of those cards into your hand. If this spell was kicked, put two of those cards into your hand instead. Put the rest on the bottom of your library in a random order.",
+    setup_interceptors=lambda obj, state: [_optional_cost_on_cast(
+        obj, "{1}{U}", "Consult the Star Charts: pay kicker {1}{U} to keep two cards?", "kicked")],
+    resolve=consult_the_star_charts_resolve,
 )
 
 CRYOGEN_RELIC = make_artifact(

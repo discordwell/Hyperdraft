@@ -373,7 +373,6 @@ KNOWN_GAPS = {
     ('MTG::The Unagi of Kyoshi Island', 'partial'): ('MTG-6', 'its setup\'s docstring: ward asks {4} in mana, without waterbend\'s tapping of artifacts and creatures; missing: "Ward—Waterbend {4}."'),
     ('MTG::Zhao, the Moon Slayer', 'partial'): ('MTG-6', 'its setup\'s own comment names the gap; missing: "Nonbasic lands enter tapped." "As long as Zhao has a conqueror counter on him, nonbasic lands are Mountains."'),
     # text_fallback: 15
-    ('MTG::Consult the Star Charts', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
     ('MTG::Jeskai Revelation', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
     ("MTG::Nature's Rhythm", 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
     ('MTG::Sear', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),

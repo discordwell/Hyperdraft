@@ -1,0 +1,50 @@
+"""Edge of Eternities cards, on the engine's play path (tests/cards/mtg/mtg_card_kit.py)."""
+
+from mtg_card_kit import Table
+
+from src.engine.types import ZoneType
+from src.wiki.testing import card_test, covers, play
+
+EOE = "src.cards.edge_of_eternities"
+FDN = "src.cards.foundations"
+
+
+def _library(t, names, player=None):
+    """Put cards in the library, the first named on top."""
+    cards = [t.any_card(name, ZoneType.LIBRARY, player) for name in names]
+    library = t.state.zones[f"library_{(player or t.you).id}"]
+    library.objects[:] = [c.id for c in cards] + [oid for oid in library.objects if oid not in {c.id for c in cards}]
+    return cards
+
+
+@card_test(EOE, "Consult the Star Charts", text_sha="4b068a8a6e30e6b3935114a7cbc6ba3f7f74eba6f75564e211b062a56dced3d9")
+@covers("Kicker {1}{U} (You may pay an additional {1}{U} as you cast this spell.)",
+        "Look at the top X cards of your library, where X is the number of lands you control.",
+        "Put one of those cards into your hand.",
+        "If this spell was kicked, put two of those cards into your hand instead.",
+        "Put the rest on the bottom of your library in a random order.")
+def test_consult_the_star_charts_digs_lands_deep_and_keeps_two_when_kicked():
+    t = Table()
+    deck = _library(t, ["Forest", "Swamp", "Mountain", "Plains", "Wastes"])
+    charts = t.card(EOE, "Consult the Star Charts", ZoneType.HAND)
+    t.lands("Island", 3)
+    t.cast(charts)  # one land left: the kicker is not asked
+    assert t.state.pending_choice is None
+    shown = []
+    with play(t.game):
+        t.resolve(answers=[lambda c: shown.extend(o["id"] for o in c.options) or [deck[1].id]])
+    assert shown == [c.id for c in deck[:3]]  # three lands: the top three
+    assert [c.name for c in t.hand()] == ["Swamp"]
+    assert [c.name for c in t.library()][:2] == ["Plains", "Wastes"]
+    assert sorted(c.name for c in t.library()[2:]) == ["Forest", "Mountain"]
+
+    t = Table()
+    deck = _library(t, ["Forest", "Swamp", "Mountain", "Plains", "Wastes"])
+    charts = t.card(EOE, "Consult the Star Charts", ZoneType.HAND)
+    t.lands("Island", 4)
+    t.cast(charts)
+    t.answer([True])  # kicker {1}{U}
+    assert all(land.state.tapped for land in t.battlefield(t.you))
+    with play(t.game):
+        t.resolve(answers=[[deck[0].id, deck[3].id]])
+    assert sorted(c.name for c in t.hand()) == ["Forest", "Plains"]
