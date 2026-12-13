@@ -10,6 +10,7 @@ Real Hearthstone cards with full mechanics:
 """
 
 from src.engine.game import make_minion, make_spell, make_weapon
+from src.engine.hearthstone_cost import cost_aura
 from src.engine.types import (
     Color, Event, EventType, CardType, GameObject, GameState, ZoneType,
     Interceptor, InterceptorAction, InterceptorPriority, InterceptorResult, new_id,
@@ -3399,105 +3400,13 @@ SPITEFUL_SMITH = make_minion(name="Spiteful Smith", attack=4, health=6, mana_cos
 
 def mana_wraith_setup(obj: GameObject, state: GameState):
     """ALL minions cost (1) more."""
-    from src.engine.types import Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult, new_id
-    modifier_id = f"mana_wraith_{obj.id}"
-
-    # Directly add modifier for ALL players — setup_interceptors is only called
-    # when the object enters the battlefield.
-    for pid, player in state.players.items():
-        player.cost_modifiers.append({
-            'id': modifier_id,
-            'card_type': CardType.MINION,
-            'amount': -1,  # negative = cost increase
-            'duration': 'while_on_battlefield',
-            'source': obj.id,
-            'floor': 0,
-        })
-
-    def leave_filter(event, s) -> bool:
-        if event.type != EventType.ZONE_CHANGE:
-            return False
-        return (event.payload.get('object_id') == obj.id and
-                event.payload.get('from_zone_type') == ZoneType.BATTLEFIELD and
-                event.payload.get('to_zone_type') != ZoneType.BATTLEFIELD)
-
-    def remove_modifier(event, s):
-        for pid, player in s.players.items():
-            player.cost_modifiers = [m for m in player.cost_modifiers if m.get('id') != modifier_id]
-        return InterceptorResult(action=InterceptorAction.PASS)
-
-    def death_filter(event, s) -> bool:
-        if event.type != EventType.OBJECT_DESTROYED:
-            return False
-        return event.payload.get('object_id') == obj.id
-
-    return [
-        Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
-                     priority=InterceptorPriority.REACT, filter=leave_filter,
-                     handler=remove_modifier, duration='permanent'),
-        Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
-                     priority=InterceptorPriority.REACT, filter=death_filter,
-                     handler=remove_modifier, duration='permanent'),
-    ]
+    return cost_aura(obj, CardType.MINION, -1, seats="all", state=state)
 
 MANA_WRAITH = make_minion(name="Mana Wraith", attack=2, health=2, mana_cost="{2}", text="ALL minions cost (1) more.", rarity="Rare", setup_interceptors=mana_wraith_setup)
 
 def pint_sized_summoner_setup(obj: GameObject, state: GameState):
     """The first minion you play each turn costs (1) less."""
-    from src.engine.types import Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult, new_id
-    modifier_id = f"pint_sized_{obj.id}"
-
-    def add_modifier_to_player(s):
-        player = s.players.get(obj.controller)
-        if player:
-            # Remove old one first if it exists
-            player.cost_modifiers = [m for m in player.cost_modifiers if m.get('id') != modifier_id]
-            player.cost_modifiers.append({
-                'id': modifier_id,
-                'card_type': CardType.MINION,
-                'amount': 1,
-                'duration': 'while_on_battlefield',
-                'source': obj.id,
-                'floor': 0,
-                'uses_remaining': 1,
-            })
-
-    # Directly add modifier — setup_interceptors is only called on battlefield entry
-    add_modifier_to_player(state)
-
-    # Refresh modifier each turn start
-    def turn_start_filter(event, s):
-        if event.type != EventType.TURN_START:
-            return False
-        if event.payload.get('player') != obj.controller:
-            return False
-        source = s.objects.get(obj.id)
-        return bool(source and source.zone == ZoneType.BATTLEFIELD)
-
-    def turn_start_handler(event, s):
-        add_modifier_to_player(s)
-        return InterceptorResult(action=InterceptorAction.PASS)
-
-    # Remove modifier on leave
-    def leave_filter(event, s):
-        if event.type == EventType.ZONE_CHANGE:
-            return (event.payload.get('object_id') == obj.id and
-                    event.payload.get('from_zone_type') == ZoneType.BATTLEFIELD and
-                    event.payload.get('to_zone_type') != ZoneType.BATTLEFIELD)
-        if event.type == EventType.OBJECT_DESTROYED:
-            return event.payload.get('object_id') == obj.id
-        return False
-
-    def leave_handler(event, s):
-        player = s.players.get(obj.controller)
-        if player:
-            player.cost_modifiers = [m for m in player.cost_modifiers if m.get('id') != modifier_id]
-        return InterceptorResult(action=InterceptorAction.PASS)
-
-    return [
-        Interceptor(id=new_id(), source=obj.id, controller=obj.controller, priority=InterceptorPriority.REACT, filter=turn_start_filter, handler=turn_start_handler, duration='while_on_battlefield'),
-        Interceptor(id=new_id(), source=obj.id, controller=obj.controller, priority=InterceptorPriority.REACT, filter=leave_filter, handler=leave_handler, duration='permanent'),
-    ]
+    return cost_aura(obj, CardType.MINION, 1, seats="you", state=state, first_each_turn=True)
 
 PINT_SIZED_SUMMONER = make_minion(name="Pint-Sized Summoner", attack=2, health=2, mana_cost="{2}", text="The first minion you play each turn costs (1) less.", rarity="Rare", setup_interceptors=pint_sized_summoner_setup)
 

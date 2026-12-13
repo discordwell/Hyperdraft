@@ -12,6 +12,7 @@ import random
 from typing import Optional, TYPE_CHECKING
 
 from .engine import AIEngine
+from src.engine.hearthstone_cost import effective_cost, pricing_modifiers, printed_cost, spend_modifiers
 from src.engine.types import ZoneType
 
 if TYPE_CHECKING:
@@ -657,46 +658,10 @@ class HearthstoneAIAdapter:
         return score
 
     def _get_mana_cost(self, card: 'GameObject', state: 'GameState' = None, player_id: str = None) -> int:
-        """Extract mana cost from card, applying cost modifiers."""
-        if not card.characteristics or not card.characteristics.mana_cost:
-            return 0
-
-        # Parse mana cost like "{3}" or "{2}{R}"
-        cost_str = card.characteristics.mana_cost
-        total = 0
-
-        # Simple parser: extract numbers from {}
-        numbers = re.findall(r'\{(\d+)\}', cost_str)
-        for num in numbers:
-            total += int(num)
-
-        # Dynamic self-cost replaces parsed base (Sea Giant, Mountain Giant, Molten Giant, etc.)
-        if card.card_def and hasattr(card.card_def, 'dynamic_cost') and card.card_def.dynamic_cost:
-            # Some dynamic-cost implementations require state/context. For
-            # state-less heuristic calls, keep parsed cost as a safe fallback.
-            if state is not None:
-                try:
-                    total = max(0, card.card_def.dynamic_cost(card, state))
-                except Exception:
-                    pass
-
-        # Apply cost modifiers from player (after dynamic cost so modifiers stack on top)
-        if state and player_id:
-            player = state.players.get(player_id)
-            if player:
-                from src.engine.types import CardType
-                card_types = card.characteristics.types
-                floor = 0
-                for mod in player.cost_modifiers:
-                    mod_type = mod.get('card_type')
-                    if mod_type and mod_type in card_types:
-                        total -= mod.get('amount', 0)
-                        mod_floor = mod.get('floor', 0)
-                        if mod_floor > floor:
-                            floor = mod_floor
-                total = max(floor, total)
-
-        return max(0, total)
+        """The card's cost for player_id now (``effective_cost``); printed without a state and a player."""
+        if state is None or player_id is None:
+            return printed_cost(card)
+        return effective_cost(card, player_id, state)
 
     async def _execute_card_play(self, card_action: dict, state: 'GameState', game) -> list['Event']:
         """Play the chosen card."""
@@ -711,6 +676,7 @@ class HearthstoneAIAdapter:
         player_id = card.owner
         player = state.players.get(player_id)
         cost = self._get_mana_cost(card, state, player_id) if player else 0
+        priced = pricing_modifiers(card, player_id, state)
 
         # Cast the card
         from src.engine.types import CardType
@@ -858,20 +824,10 @@ class HearthstoneAIAdapter:
                 game.pipeline.emit(zone_event)
             events.append(zone_event)
 
-        # Track cards played this turn (for Combo, etc.) and consume cost modifiers
+        # Track cards played this turn (for Combo, etc.) and spend the modifiers that priced the card
         if player:
             player.cards_played_this_turn += 1
-            # Consume one-shot cost modifiers that apply to this card type
-            new_modifiers = []
-            for mod in player.cost_modifiers:
-                if mod.get('uses_remaining') is not None:
-                    mod_type = mod.get('card_type')
-                    if mod_type and mod_type in card.characteristics.types:
-                        mod['uses_remaining'] -= 1
-                        if mod['uses_remaining'] <= 0:
-                            continue  # Consumed, don't keep
-                new_modifiers.append(mod)
-            player.cost_modifiers = new_modifiers
+            spend_modifiers(player, priced)
 
         return events
 
@@ -1130,7 +1086,7 @@ class HearthstoneAIAdapter:
         if not player.hero_power_used and player.hero_power_id:
             hp_obj = state.objects.get(player.hero_power_id)
             if hp_obj:
-                hp_cost = self._get_mana_cost(hp_obj, state, player_id) or 2
+                hp_cost = printed_cost(hp_obj) or 2
                 if available_mana - burn_mana_spent >= hp_cost:
                     hp_text = (hp_obj.card_def.text or '').lower() if hp_obj.card_def else ''
                     hp_dmg = re.search(r'deal\s+(\d+)\s+damage', hp_text)
@@ -1229,7 +1185,7 @@ class HearthstoneAIAdapter:
         if not opponent.hero_power_used and opponent.hero_power_id:
             hp_obj = state.objects.get(opponent.hero_power_id)
             if hp_obj and hp_obj.card_def:
-                hp_cost = self._get_mana_cost(hp_obj, state, opponent_id) or 2
+                hp_cost = printed_cost(hp_obj) or 2
                 if opponent.mana_crystals_available >= hp_cost:
                     hp_text = (hp_obj.card_def.text or '').lower()
                     hp_dmg = re.search(r'deal\s+(\d+)\s+damage', hp_text)
@@ -1492,7 +1448,7 @@ class HearthstoneAIAdapter:
             return False
 
         hp_text = (hp_obj.card_def.text or '').lower()
-        hp_cost = self._get_mana_cost(hp_obj, state, player_id) or 2
+        hp_cost = printed_cost(hp_obj) or 2
         if player.mana_crystals_available < hp_cost:
             return False
 
@@ -1536,7 +1492,7 @@ class HearthstoneAIAdapter:
         if player.hero_power_id:
             hp_obj = state.objects.get(player.hero_power_id)
             if hp_obj:
-                hp_cost = self._get_mana_cost(hp_obj, state, player_id) or 2
+                hp_cost = printed_cost(hp_obj) or 2
         if player.mana_crystals_available < hp_cost:
             return False
 
@@ -1649,7 +1605,7 @@ class HearthstoneAIAdapter:
         hp_cost = 2
         hp_obj = state.objects.get(player.hero_power_id)
         if hp_obj:
-            hp_cost = self._get_mana_cost(hp_obj, state, player_id) or 2
+            hp_cost = printed_cost(hp_obj) or 2
         player.mana_crystals_available -= hp_cost
         player.hero_power_used = True
 
