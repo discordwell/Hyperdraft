@@ -212,7 +212,8 @@ describe('PKMGameView', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Rematch' }));
 
-    await waitFor(() => expect(screen.getByText(/TURN 1 · YOUR TURN/)).toBeInTheDocument());
+    // The board's own turn line: the new match's state is drawn.
+    await waitFor(() => expect(screen.getByText('Turn 1')).toBeInTheDocument());
     expect(bodyOf('/match/create')).toMatchObject({
       mode: 'human_vs_bot', game_mode: 'pokemon', player_name: 'Ada',
     });
@@ -229,9 +230,10 @@ describe('PKMGameView', () => {
     useGameStore.getState().setConnection('m-2', 'p-me2');
     renderView('/game/m-2/pkm');
 
-    await waitFor(() => expect(screen.getByText(/TURN 1 · YOUR TURN/)).toBeInTheDocument());
+    // The board's own turn line (the old state was on turn 9): the board is
+    // drawn, from the new match's state.
+    await waitFor(() => expect(screen.getByText('Turn 1')).toBeInTheDocument());
     expect(callsTo('/match/m-2/state?player_id=p-me2')).toHaveLength(1);
-    // The board is drawn: the new match's own Active is on it.
     expect(screen.getAllByText('Charmander').length).toBeGreaterThan(0);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(useGameStore.getState().gameState?.match_id).toBe('m-2');
