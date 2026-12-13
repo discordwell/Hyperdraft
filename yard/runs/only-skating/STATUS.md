@@ -1,4 +1,4 @@
-# only-skating: waiting
+# only-skating: launches printed
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-14T00:10:40.707Z.
@@ -15,7 +15,7 @@ Lanes: gameplay held by T3, graphics free, words free, harness not made yet.
 | T1 | done, passed | 1 | first |  |  | - Late notes re-read before finishing: 18 rows, unchanged. |
 | T2 | done, passed | 1 | first |  |  | - Done. Open: the four asks; the referee's and the cold read's hearing of the lines. |
 | T6 | done, passed | 1 | first |  |  | - Not run: pnpm gfx and pnpm game (the stage's end runs them). |
-| T3 | gating | 1 | first | 1.8 h | the session's judgment of its gate (no check is registered) | - Late notes re-read at the finish: 23 rows, last LN315, unchanged. |
+| T3 | ready | 2 | revise |  |  | - Late notes re-read at the finish: 23 rows, last LN315, unchanged. |
 | T4 | pending | 1 | first |  | needs T3 |  |
 | T5 | pending | 1 | first |  | needs T4 |  |
 | T7 | pending | 1 | first |  | needs T5 |  |
