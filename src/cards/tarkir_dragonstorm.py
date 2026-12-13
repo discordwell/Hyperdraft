@@ -3633,12 +3633,79 @@ JESKAI_BRUSHMASTER = make_creature(
     rarity="uncommon",
 )
 
+def _resolving(state: GameState, name: str) -> Optional[GameObject]:
+    """The spell named ``name`` on the stack, topmost first."""
+    stack = state.zones.get('stack')
+    for oid in reversed(list(stack.objects if stack else [])):
+        obj = state.objects.get(oid)
+        if obj is not None and obj.name == name:
+            return obj
+    return None
+
+
+def _target_ids(targets) -> list[list[str]]:
+    """The chosen ids, one list per target requirement."""
+    return [[getattr(t, 'id', t) for t in (group or []) if t is not None] for group in (targets or [])]
+
+
+def _return_to_owners_hand(oid: str, state: GameState, source_id: str) -> list[Event]:
+    """A permanent, or a spell (its stack item goes with it), to its owner's hand."""
+    obj = state.objects.get(oid)
+    if obj is None or obj.zone not in (ZoneType.BATTLEFIELD, ZoneType.STACK):
+        return []
+    if obj.zone == ZoneType.STACK:
+        stack = state._game.stack
+        stack.items[:] = [item for item in stack.items if item.card_id != oid]
+    return [Event(type=EventType.ZONE_CHANGE,
+                  payload={'object_id': oid, 'from_zone_type': obj.zone, 'to_zone_type': ZoneType.HAND,
+                           'to_zone': f'hand_{obj.owner}'},
+                  source=source_id)]
+
+
+_PERMANENT_TYPES = {CardType.CREATURE, CardType.ARTIFACT, CardType.ENCHANTMENT, CardType.PLANESWALKER,
+                    CardType.LAND, CardType.INSTANT, CardType.SORCERY}
+
+
+def jeskai_revelation_resolve(targets: list, state: GameState) -> list[Event]:
+    spell = _resolving(state, "Jeskai Revelation")
+    if spell is None:
+        return []
+    me = spell.controller
+    groups = _target_ids(targets) + [[], []]
+    events = []
+    for oid in groups[0]:
+        events += _return_to_owners_hand(oid, state, spell.id)
+    for tid in groups[1]:
+        if tid in state.players or (tid in state.objects and state.objects[tid].zone == ZoneType.BATTLEFIELD):
+            events.append(Event(type=EventType.DAMAGE,
+                                payload={'target': tid, 'amount': 4, 'is_combat': False,
+                                         'is_player': tid in state.players, 'source': spell.id},
+                                source=spell.id, controller=me))
+    for _ in range(2):
+        events.append(Event(type=EventType.CREATE_TOKEN,
+                            payload={'controller': me, 'token_type': 'Creature', 'name': 'Monk',
+                                     'power': 1, 'toughness': 1, 'colors': {Color.WHITE},
+                                     'subtypes': {'Monk'}, 'keywords': ['prowess']},
+                            source=spell.id))
+    events.append(Event(type=EventType.DRAW, payload={'player': me, 'amount': 2}, source=spell.id))
+    events.append(Event(type=EventType.LIFE_CHANGE, payload={'player': me, 'amount': 4}, source=spell.id))
+    return events
+
+
 JESKAI_REVELATION = make_instant(
     name="Jeskai Revelation",
     mana_cost="{4}{U}{R}{W}",
     colors={Color.BLUE, Color.RED, Color.WHITE},
     text="Return target spell or permanent to its owner's hand. Jeskai Revelation deals 4 damage to any target. Create two 1/1 white Monk creature tokens with prowess. Draw two cards. You gain 4 life.",
     rarity="mythic",
+    resolve=jeskai_revelation_resolve,
+    target_requirements=[
+        TargetRequirement(
+            filter=TargetFilter(types=_PERMANENT_TYPES, zones=[ZoneType.BATTLEFIELD, ZoneType.STACK],
+                                exclude_self=True),
+            label="target spell or permanent"),
+        target_any(),
+    ],
 )
 
 JESKAI_SHRINEKEEPER = make_creature(
