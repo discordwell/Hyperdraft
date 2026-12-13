@@ -2511,6 +2511,8 @@ class PrioritySystem:
             ))
 
         ability_lines = self._get_text_abilities(obj)
+        from .planeswalker import _iter_loyalty_abilities
+        registers_loyalty = any(True for _ in _iter_loyalty_abilities(obj))
 
         for idx, line in enumerate(ability_lines):
             normalized = line.replace('−', '-').strip()
@@ -2522,9 +2524,12 @@ class PrioritySystem:
             if station and obj.state.counters.get('charge', 0) < int(station.group(1)):
                 continue
 
-            # Planeswalker loyalty abilities: +N: ... / -N: ...
+            # Planeswalker loyalty abilities: +N: ... / -N: ..., unless the
+            # card registers its loyalty abilities (offered as activated:N).
             loyalty_match = re.match(r'^([+-]\d+)\s*:\s*(.+)$', normalized)
             if loyalty_match and CardType.PLANESWALKER in obj.characteristics.types:
+                if registers_loyalty:
+                    continue
                 current_turn = self.state.turn_number
                 if self._loyalty_activation_turn.get(obj.id) == current_turn:
                     # Planeswalkers can activate loyalty abilities only once each turn.
@@ -4297,6 +4302,10 @@ class PrioritySystem:
 
             # Loyalty ability path.
             if action.ability_id.startswith("loyalty:"):
+                from .planeswalker import _iter_loyalty_abilities
+                if any(True for _ in _iter_loyalty_abilities(source)):
+                    # Its registered loyalty abilities are the ones it has.
+                    return []
                 parts = action.ability_id.split(":")
                 if len(parts) >= 3:
                     try:
@@ -4311,10 +4320,12 @@ class PrioritySystem:
                         ability_line = lines[line_idx] if 0 <= line_idx < len(lines) else ""
                         effect_text = ability_line.split(":", 1)[1].strip() if ":" in ability_line else ""
 
+                        # The loyalty is counted once: a +N is the COUNTER_ADDED
+                        # its handler applies; a -N cost comes off here and its
+                        # COUNTER_REMOVED is marked paid (MTG-16's mark).
                         current = self._get_current_loyalty(source)
-                        source.state.counters['loyalty'] = current + loyalty_delta
-
-                        if loyalty_delta >= 0:
+                        source.state.counters['loyalty'] = current
+                        if loyalty_delta > 0:
                             events.append(Event(
                                 type=EventType.COUNTER_ADDED,
                                 payload={
@@ -4324,13 +4335,15 @@ class PrioritySystem:
                                 },
                                 source=source.id
                             ))
-                        else:
+                        elif loyalty_delta < 0:
+                            source.state.counters['loyalty'] = current + loyalty_delta
                             events.append(Event(
                                 type=EventType.COUNTER_REMOVED,
                                 payload={
                                     'object_id': source.id,
                                     'counter_type': 'loyalty',
-                                    'amount': abs(loyalty_delta)
+                                    'amount': abs(loyalty_delta),
+                                    'paid_as_cost': True,
                                 },
                                 source=source.id
                             ))

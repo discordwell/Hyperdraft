@@ -258,3 +258,85 @@ async def test_a_bot_pays_its_choice_at_once_with_its_least_valuable_creature():
     await _activate(game, a.id, rites)
     assert game.get_pending_choice() is None
     assert token.zone == ZoneType.GRAVEYARD and big.zone == ZoneType.BATTLEFIELD
+
+
+# ---------------------------------------------------------------------------
+# Loyalty counted once and offered once
+# ---------------------------------------------------------------------------
+
+
+def _walker(game, owner_id, card_def, loyalty=6):
+    _main(game, owner_id)
+    obj = _card(game, owner_id, card_def)
+    obj.state.counters["loyalty"] = loyalty
+    return obj
+
+
+def _loyalty_offers(game, player_id, walker):
+    return {la.description.split(": ", 1)[1].split(":")[0].replace("−", "-"): la.ability_id
+            for la in game.priority_system.get_legal_actions(player_id)
+            if la.source_id == walker.id and (la.ability_id or "").startswith("loyalty:")}
+
+
+async def _use(game, player_id, walker, ability_id):
+    from src.engine.priority import ActionType, PlayerAction
+
+    await game.priority_system._execute_action(PlayerAction(
+        type=ActionType.ACTIVATE_ABILITY, player_id=player_id, source_id=walker.id, ability_id=ability_id))
+
+
+async def test_a_text_plus_two_adds_two_loyalty():
+    """Ugin, Eye of the Storms' text, on a definition built here (MTG-6 wires
+    the real card's registered abilities this wave)."""
+    from src.engine.game import make_planeswalker
+
+    ugin = make_planeswalker(
+        name="Ugin, Eye of the Storms", mana_cost="{7}", colors=set(), loyalty=7,
+        text="+2: You gain 3 life and draw a card.\n0: Add {C}{C}{C}.\n"
+             "−11: Search your library for any number of colorless nonland cards, exile them, then shuffle.")
+    game, a, b = _game()
+    walker = _walker(game, a.id, ugin)
+    await _use(game, a.id, walker, _loyalty_offers(game, a.id, walker)["+2"])
+    assert walker.state.counters["loyalty"] == 8
+
+
+async def test_a_text_minus_three_takes_three_with_or_without_the_planeswalker_workaround():
+    from src.engine.game import make_planeswalker
+    from src.engine.planeswalker import make_planeswalker_setup
+
+    walker_def = make_planeswalker(
+        name="Test Walker", mana_cost="{3}", colors=set(), loyalty=6,
+        text="+1: You gain 1 life.\n−3: You gain 3 life.",
+        setup_interceptors=lambda obj, state: make_planeswalker_setup(obj, 6))
+    for keep_workaround in (True, False):
+        game, a, b = _game()
+        walker = _walker(game, a.id, walker_def)
+        if not keep_workaround:
+            for iid, interceptor in list(game.state.interceptors.items()):
+                if getattr(interceptor.filter, "__name__", "") == "_suppress_double_decrement_filter":
+                    del game.state.interceptors[iid]
+        await _use(game, a.id, walker, _loyalty_offers(game, a.id, walker)["-3"])
+        assert walker.state.counters["loyalty"] == 3, f"workaround kept: {keep_workaround}"
+
+
+async def test_ral_is_offered_its_registered_loyalty_abilities_only():
+    from src.cards.bloomburrow import BLOOMBURROW_CARDS
+    from src.engine.priority import ActionType, PlayerAction
+
+    game, a, b = _game()
+    ral = _walker(game, a.id, BLOOMBURROW_CARDS["Ral, Crackling Wit"])
+    offered = sorted(la.ability_id for la in game.priority_system.get_legal_actions(a.id) if la.source_id == ral.id)
+    assert offered == ["activated:0", "activated:1"]
+
+    asked = []
+
+    async def crafted_then_pass(pid, legal):
+        asked.append(game.priority_system.human_action_result)
+        if len(asked) == 1:
+            return PlayerAction(type=ActionType.ACTIVATE_ABILITY, player_id=pid,
+                                source_id=ral.id, ability_id="loyalty:0:1")
+        return PlayerAction(type=ActionType.PASS, player_id=pid)
+    game.set_human_action_handler(crafted_then_pass)
+    await game.priority_system.run_priority_loop()
+    assert asked[1] == (False, "Ral, Crackling Wit's ability can't be activated now")
+    assert ral.state.counters["loyalty"] == 6
