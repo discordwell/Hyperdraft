@@ -194,3 +194,77 @@ waves as before): red, acts-2-3.test.
 Load 56 to 190 since 17:20 (other worktrees' tsc, eslint, sims). At about 15 minutes a job of 4 runs a worker, the
 arms are cut: A and B keep confirm[50..110); D and C confirm[50..74); E (Regular) and F (the newcomer, Hard)
 confirm[50..66); G (`restLow` 240, a stronger line to try) confirm[50..66). Three workers.
+
+## 3. The strongest line the sim has, at Hale (first read, 18:22)
+
+- **The rollout player (`--bot c3`, the expert's leaf with rollouts of the fight, horizon 12) against the expert on
+  the same Hale boards** (confirm, arm A's first 7 boards, `fp.ts`, the expert first): HP lost 24.9 -> 10.7, **-14.14
+  [-23.93, -4.36]**, no death either way. A search five times as wide (beam 50, 600 nodes) on 8 boards: -3.62 [-12.91,
+  +5.66]. measured; 7 boards, all running on every Hale and house board of A next.
+- **Hale's own change, before and after, fight by fight** (22 confirm boards of A, the expert; before = Gavel 16 and
+  Hold Him Under 8 x 2 by override): the change costs +2.32 HP [-0.71, +5.35] and 3 deaths against 2. The wave read
+  +4.35 [+1.76, +6.93] on 26 dev boards of the priced reference. measured; on these boards the interval holds zero.
+- c3 on all 8 of the first boards: HP lost 27.8 -> 14.6, **-13.12 [-21.83, -4.42]**; 7 of 8 boards end with more HP
+  (one equal); no death either way. c3 takes 40 to 420 s a Hale fight at this load. Next: c3 on every Hale and house
+  board of A (`probe-c3.sh`), and arm H: whole runs on confirm[50..74) with the expert everywhere but the boss fights,
+  which c3 plays (`cm.ts BOSSBOT=c3`), paired with A.
+
+## Housekeeping (18:27)
+
+- Three copies of an earlier queue were left running by two failed stops (a `pgrep` that matched its own shell);
+  together they had 9 jobs going at load 95. Stopped them by PID, stopped the six newest jobs (4 minutes in, their
+  rows deleted), and requeued those six. `queue.py` now caps the check's jobs across every queue (it counts the running
+  `cm.ts`), so the cap of 3 holds whichever queue starts a job.
+- **What c3 sees at Hale, one board** (confirm 2000367, 62 HP in; `check/hand/2000367-sluice_gate_nine-{expert,c3}.txt`):
+  the expert plays Everybody Freeze ("every enemy's intent to Hesitate") on turn 1, when every enemy already hesitates
+  (rule 54), and takes Hale's turn 2 whole: Gavel 19, Shove 7, Dig 10, Rising 3, 39 HP. c3 holds Everybody Freeze for
+  turn 2, kills a Diver with Sucker Punch and Needle Beer, and loses nothing through turn 7 (62 -> 62; the expert 62 ->
+  23). The same shape as 2000409 by hand: the answer to Hale's turn 2 spent or scried away on turn 1.
+
+## 1. Kept changes, fight by fight on confirm boards (arm A's boards, the expert, before by override; 18:56)
+
+- **Act 3's hits a quarter more (26053ac6d), on Act 3's elites:** 46 boards (the Mirrors 19, Every Death 15, the Choir
+  12): +4.78 HP [+2.67, +6.89] a fight (5.3 -> 10.1), deaths 0 -> 1. The wave read +1.78 [+0.50, +3.05] on 121 dev
+  boards of the priced reference before its Hale change. Reproduces in direction, larger here.
+- **The Mirrors on the final game cost 13.9 HP a fight on these boards (7.4 before the hits).** The report's question 8
+  says "It costs a built deck 4 to 8 HP": that is the Act 3 step's reading, before the run step's hits. Arm A's whole
+  runs so far: 16.8 HP (median 16), 6.9 turns, 18 fights.
+
+## 1. Whole runs, first half (A 41 seeds, B 39; 18:50)
+
+- A (the final game, the expert, Hard, confirm[50..91)): won 48.8% [34.3, 63.5]. Act 1 92.7%, Act 2 78.9% (Hale 8 of 38,
+  21.1%), Act 3 66.7% (the house 6 of 26, 23.1%).
+- B - A (the run step's hardening undone): **+20.5 points [+5.8, +35.2]** (39 pairs; A 19, B 27), reached Act 3 +10.3
+  [+0.6, +19.9]; Hale kills 19.4% -> 8.3%, his fight -2.64 HP [-4.55, -0.72]; the house 24.0% -> 6.9%. The wave read
+  -13.3 [-24.2, -2.4] for the hardening on dev 60. Reproduces, larger.
+- **c3 on all 22 Hale boards of A** (19:08): HP lost 22.3 -> 14.5, **-7.77 [-12.43, -3.12]**; deaths 3 -> 1 (13.6% ->
+  4.5%). c3 wins 2000409 at 8 HP (the board I won by hand at 23) and 2000423 at 29 HP (the expert's deck "could not hurt
+  Hale": it can, with the right turn 2); both lose 2000493 (29 HP in). measured.
+- `runlog-read.test.ts` alone at load 18: 12 of 12 pass in 62 s. `pnpm game`'s red at 17:48 was the load.
+
+## 1. Arm A whole (the final game, the expert, Hard, confirm[50..110), 60 runs; 19:19)
+
+- Won **50.0% [37.7, 62.3]** (report: confirm[0..50) 45.8% [32.6, 59.7]). `hard.beatable` holds; `hard.band`'s point
+  sits on its proposed top, the interval to 62.
+- Act 1 93.3% (boss kills 1 of 57), Act 2 80.4% (Hale 11 of 56, **19.6% [11.3, 31.8]**, met at 48.2 HP), Act 3 66.7%
+  (the house 10 of 40, **25.0% [14.2, 40.2]**, met at 38.6). Acts 2 and 3 start at 67.2 and 65.9 HP.
+- Fights: ordinary P90 9, 15, 20 HP by act; clean 32%, 35%, 40%; median turns 3, 4, 4; healthy-run deaths 0 of 716.
+  Elites 10.9, 6.5, 9.6 HP mean. Hale 23.2 HP, the house 19.0 (median 15.5). No fight of 20 turns or more.
+- Won runs' ordinary fights 3.54, 4.08, 4.70 HP and 3.21, 3.85, 3.71 turns by act.
+- Down Number Nine 6.9 HP (median 5; the report's 8.7 to 10.5); Coyle's Furnace 0 of 56 deaths; **the Mirrors 11.8 HP
+  (median 11), 6.6 turns, 1 death in 45** (the report's "4 to 8 HP"); the Reading Room 10.6 HP, 2 of 42; the Ball 6.6.
+- Head Start held at the end in 3 of 40 runs.
+- **B - A, the hardening undone, 60 pairs: +18.3 points [+6.5, +30.2]** (A 30, B 41); Hale kills 19.6% -> 10.7%, his
+  fight -2.62 HP [-4.14, -1.11]; the house 25.0% -> 6.8%.
+- `pnpm game --workers 3` again at 19:08 (load 18 rising to 88): 2 of 38 red, both timeouts: `runlog-read.test.ts`
+  again, and the harness's screen `registry.test.ts` (a 10 s hook). Alone: 12 of 12 in 62 s (load 18) and 2 of 2 in 4
+  s (load 66). Neither file is the wave's.
+
+## 1. The house's changes, fight by fight (15 confirm house boards of A, the expert; 19:24)
+
+(`fpair.py` first counted a won run's last fight as a death; fixed: a death is a fight lost.)
+- **The glass's 4 Bleeding (fdf47a13c):** taken away, the house costs -21.40 HP [-27.76, -15.04] (23.7 -> 2.3), deaths
+  4 -> 1 of 15. The wave read 3 Bleeding +15.1 [+10.9, +19.4] and 5 +31.5 on 14 dev boards. Reproduces.
+- **Act 3's hits at the house (the Ushers and the Guests):** -2.27 [-5.02, +0.48], deaths 4 and 4. The house's threat
+  is the glass.
+- Act 3's elites with all 50 boards: +4.52 HP [+2.55, +6.49] for the hits (9.2 against 4.6).
