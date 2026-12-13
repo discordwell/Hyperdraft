@@ -146,51 +146,49 @@ def test_end_in_maneuver_ends_only_this_turn():
 # A refused move returns the engine's reason and writes no log line
 # ---------------------------------------------------------------------------
 
-async def _deploy_twice(monkeypatch):
+async def _deploy_with(monkeypatch, torpedo_charges: list[int]):
+    """Deploy a Coastal Raider ({2T}) once per entry, with that many Torpedo
+    charges and no Sonar. Each move gives (server answer, engine answer,
+    the card's zone, the log lines it added)."""
     async with _running() as (session, human, _bot, loop_task):
         assert await _prompt(session, human, loop_task)
         raider = _put(session.game, human, "Coastal Raider", ZoneType.HAND)
         assert raider.characteristics.mana_cost == "{2T}"
         player = session.game.state.players[human]
-        player.tc, player.sc = 1, 0
 
         returned = []
         deploy = depths.deploy_vessel
 
         def spy(*args, **kwargs):
             result = deploy(*args, **kwargs)
-            returned.append(result)
+            returned.append(result[:2])
             return result
 
         monkeypatch.setattr(depths, "deploy_vessel", spy)
         request = PlayerActionRequest(action_type="DEPTHS_DEPLOY_VESSEL", player_id=human, card_id=raider.id)
 
-        log_before = len(session._game_log)
-        refused = await session.handle_action(request)
-        refusal = (returned[-1][:2] if returned else None, raider.zone, len(session._game_log) - log_before)
-
-        assert await _prompt(session, human, loop_task)
-        player.tc = 2
-        log_before = len(session._game_log)
-        accepted = await session.handle_action(request)
-        acceptance = (returned[-1][:2], raider.zone, [e.text for e in session._game_log[log_before:]])
-        return refused, refusal, accepted, acceptance
+        moves = []
+        for tc in torpedo_charges:
+            assert await _prompt(session, human, loop_task)
+            player.tc, player.sc = tc, 0
+            returned.clear()
+            log_before = len(session._game_log)
+            answer = await session.handle_action(request)
+            lines = [entry.text for entry in session._game_log[log_before:]]
+            moves.append((answer, returned[-1] if returned else None, raider.zone, lines))
+        return moves
 
 
 def test_a_refused_move_returns_the_engine_reason_and_logs_nothing(monkeypatch):
-    refused, (engine_said, zone, new_lines), accepted, (engine_said_2, zone_2, lines_2) = _run(
-        _deploy_twice(monkeypatch)
-    )
+    refused, accepted = _run(_deploy_with(monkeypatch, [1, 2]))
 
+    answer, engine_said, zone, lines = refused
     assert engine_said is not None and engine_said[0] is False, f"the engine took the 2T card with 1T: {engine_said}"
-    assert refused == (False, engine_said[1])
-    assert zone == ZoneType.HAND
-    assert new_lines == 0, "a refused move wrote a log line"
+    assert (answer, zone, lines) == (engine_said, ZoneType.HAND, [])
 
-    assert engine_said_2[0] is True
-    assert accepted == (True, engine_said_2[1])
-    assert zone_2 == ZoneType.BATTLEFIELD
-    assert lines_2 == ["Human deployed Coastal Raider."]
+    answer, engine_said, zone, lines = accepted
+    assert engine_said[0] is True
+    assert (answer, zone, lines) == (engine_said, ZoneType.BATTLEFIELD, ["Human deployed Coastal Raider."])
 
 
 # ---------------------------------------------------------------------------
@@ -264,6 +262,7 @@ async def _end_turn_into_a_bot_win():
 
 def test_the_end_turn_after_which_the_bot_wins_returns_at_once():
     result, seconds, finished, bot_won = _run(_end_turn_into_a_bot_win(), timeout=90)
+    print(f"End Turn returned {result} in {seconds:.2f} s; finished={finished}, bot won={bot_won}")
 
     assert (finished, bot_won) == (True, True)
     assert result[0] is True, result
