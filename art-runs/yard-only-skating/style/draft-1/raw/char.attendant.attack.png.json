@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-1/raw/char.attendant.attack.png",
+ "prompt": "The reference image is this same figure in another pose. Paint that same figure, matching its design, armour, clothes, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only, on a tall portrait canvas. The whole figure in frame from the top of the head to the bottom of the feet, centred, filling about 85% of the canvas height, with clear margins on every side.\nPose: the contact frame of a sweep, in three-quarter view facing screen-left: it sweeps the long broom in a low fast arc out to the left at ankle height, both gloved hands on the handle, leaning into it, coat tails flying.\nFrom a game about a teenage skateboarder crossing a vast gothic world of the far future that has been at war for longer than anyone remembers: cathedral cities of endless stairs and spires, trench lines and shell craters, and an ancient dome. Everybody fights; she only skates. An Attendant, one of an ancient collector's silent servants: a tall, very thin skeleton made of polished, tarnished silver metal, with long bony arms and long fingers, a ribcage and spine seen through its open coat, and a long, narrow silver skull of its own design, smooth and featureless but for two deep round eye sockets each lit by one small cold white point. It wears a museum guard's uniform: a long, neat, deep plum velvet coat with silver buttons, worn open, a plum peaked cap with a silver band, and clean white cotton gloves. It carries a long soft-headed sweeping broom. It is polite, patient and unhurried. No ankh, no staff, no green light, no glowing lines in the metal.\nIt stands on its own feet on the ground: no skateboard, no wheels.\nStyle: a cinematic painted game illustration with the weight of a frame from a high-end computer-animated war film: heavy, solid forms with real mass, worn and chipped surfaces, scuffed stone, scratched steel and grime, grit in the air, a cold and observing eye. Shapes stay big, few and readable at a small size; detail is kept to what reads at a glance. The darkest tones are a deep slate blue and charcoal, never pure black. No orange, no gold, no brass, no copper, no rust and no warm brown anywhere: a spark or an ember is a tiny point of white-yellow, the smallest hot thing in the picture.\nLight: a hard, cold white-cyan backlight draws a thin bright rim along the figure's back, shoulders and top edges, and a soft neutral light from the front shows its own colours true. Nothing it wears is blue: the blue belongs to the light only.\nNo text, letters, numbers, logos, emblems, badges, skulls used as ornaments, eagles or heraldry anywhere.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, haze, smoke, sparks, dust or motion lines.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-only-skating/style/draft-1/raw/char.attendant.idle.png",
+   "sha256": "09ddecf9032745be246229468b349dfd7c5b31e025b776e2d3271bb2806cff61"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "62ce5e8a40c6e375cedcd333377c47a263bccce5386ca28a6cea471d31123257",
+ "generation_id": "d15ba39e-2f56-4ba0-8969-d10a5752b833",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-53-40-01a26fe5-2f48-7bf3-b1ee-365d6deeb3c6.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fe5-2f48-7bf3-b1ee-365d6deeb3c6/exec-89d4476c-3845-4c5e-8719-02cb161683e5.png",
+ "wall_seconds": 71.8,
+ "tool_seconds": 48.1
+}

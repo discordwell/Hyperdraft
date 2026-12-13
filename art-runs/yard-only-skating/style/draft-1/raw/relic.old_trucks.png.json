@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-1/raw/relic.old_trucks.png",
+ "prompt": "One single object as a 2D game item icon, centred on a square canvas, filling about 70% of it, seen at a slight angle from above, with clear margins. Background: fully transparent. Only the object, with no backdrop, table, shadow, glow or sparkles.\nFrom a game about a teenage skateboarder crossing a vast gothic world of the far future that has been at war for longer than anyone remembers: cathedral cities of endless stairs and spires, trench lines and shell craters, and an ancient dome. Everybody fights; she only skates. The object: one heavy old steel skateboard truck, its kingpin and bushings visible, the bushings pale lemon-yellow, its metal scratched and worn bright at the edges.\nStyle: a cinematic painted game illustration with the weight of a frame from a high-end computer-animated war film: heavy, solid forms with real mass, worn and chipped surfaces, scuffed stone, scratched steel and grime, grit in the air, a cold and observing eye. Shapes stay big, few and readable at a small size; detail is kept to what reads at a glance. The darkest tones are a deep slate blue and charcoal, never pure black. No orange, no gold, no brass, no copper, no rust and no warm brown anywhere: a spark or an ember is a tiny point of white-yellow, the smallest hot thing in the picture.\nLight: a hard, cold white-cyan backlight draws a thin bright rim along the object's back, shoulders and top edges, and a soft neutral light from the front shows its own colours true. The object is never blue: the blue belongs to the light only.\nNo text, letters, numbers, logos, emblems, badges, skulls used as ornaments, eagles or heraldry anywhere.",
+ "transparent": true,
+ "refs": [],
+ "width": 1254,
+ "height": 1254,
+ "mode": "RGBA",
+ "sha256": "a4ecbcbc935d84e3964d7ff9e555fe3a2d42495a32b9d70b7304ad855757c3df",
+ "generation_id": "3df271c3-22ef-4ae6-bd61-bf5c579937fc",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-41-57-01a26fda-7321-7a23-9c1d-d7ef6a87cd10.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fda-7321-7a23-9c1d-d7ef6a87cd10/exec-d40a47e4-92cf-4d52-aece-0a3fbacd6a1e.png",
+ "wall_seconds": 72.9,
+ "tool_seconds": 55.8
+}

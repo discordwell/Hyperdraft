@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-1/raw/relic.soft_wheels.png",
+ "prompt": "One single object as a 2D game item icon, centred on a square canvas, filling about 70% of it, seen at a slight angle from above, with clear margins. Background: fully transparent. Only the object, with no backdrop, table, shadow, glow or sparkles.\nFrom a game about a teenage skateboarder crossing a vast gothic world of the far future that has been at war for longer than anyone remembers: cathedral cities of endless stairs and spires, trench lines and shell craters, and an ancient dome. Everybody fights; she only skates. The object: a set of four fat skateboard wheels of translucent lemon-yellow urethane on a steel axle bolt, scuffed and well used.\nStyle: a cinematic painted game illustration with the weight of a frame from a high-end computer-animated war film: heavy, solid forms with real mass, worn and chipped surfaces, scuffed stone, scratched steel and grime, grit in the air, a cold and observing eye. Shapes stay big, few and readable at a small size; detail is kept to what reads at a glance. The darkest tones are a deep slate blue and charcoal, never pure black. No orange, no gold, no brass, no copper, no rust and no warm brown anywhere: a spark or an ember is a tiny point of white-yellow, the smallest hot thing in the picture.\nLight: a hard, cold white-cyan backlight draws a thin bright rim along the object's back, shoulders and top edges, and a soft neutral light from the front shows its own colours true. The object is never blue: the blue belongs to the light only.\nNo text, letters, numbers, logos, emblems, badges, skulls used as ornaments, eagles or heraldry anywhere.",
+ "transparent": true,
+ "refs": [],
+ "width": 1254,
+ "height": 1254,
+ "mode": "RGBA",
+ "sha256": "aa49fcfd52f61cbde6bd4a2a6c51cdc6ae4d7865ece887930cb0e31bcdecaacc",
+ "generation_id": "68104f94-95b3-4005-8c3c-b591e1747a8b",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-41-03-01a26fd9-a32b-7822-9546-245738c89758.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fd9-a32b-7822-9546-245738c89758/exec-cd3eeabe-5543-46ab-9ec6-8affedce4e1b.png",
+ "wall_seconds": 53.2,
+ "tool_seconds": 37.8
+}

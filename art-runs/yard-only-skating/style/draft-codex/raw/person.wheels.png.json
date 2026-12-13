@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-codex/raw/person.wheels.png",
+ "prompt": "Paint an original still for a grim far-future skateboarding game. Grounded eye, heavy believable mass, worn wood and metal, matte cloth, dry pigment grain, quiet broad planes and sharp worn contact edges. Use cinematic separation between an off-axis neutral key, a restrained silvered yellow reflected side-light and cool stone half-tones. White search beams may cross cold smoke in the background. Use broad grey values with one deliberate area of strong color. Near-black belongs in occlusion and tiny contact shadows. Steel is dull, concrete takes a wheel mark, and fire is pin-sized. Avoid all insignia, logos, words, ornamental emblems, gore, glossy rendering and decorative speed streaks. Skateboard means one short curved plywood deck, two metal trucks and four small urethane wheels, propelled by weight and gravity.\n\nThe rider is Scuff, a small teenage girl with a short dark side-parted bob, a nick in the left eyebrow, a round freckled face and a stubborn little grin. Same mended mulberry work coat with the elbows rolled free, same single pale square patch at the left hip, both elbows scabbed, plain slate trousers, flat charcoal skate shoes, a cross-body canvas bag on her back with the corner of a folded zine visible. She rides the same short pale plywood skateboard with two dull steel trucks, milky butter-yellow urethane wheels and a narrow charcoal grip surface. Keep her weight over both trucks and the deck legible beneath both feet.\n\nKeep the same face, build, clothes and equipment as the supplied reference. Landscape two-person picture inside a worn board shop. An alert elderly woman with steel-white cropped hair, a mid-grey work apron and two struts on small wheels below the knee holds a battered zine out to Scuff, who is on her board. Plain plywood blanks stacked horizontally, aged narrow industrial sidelight, broad quiet shelves. Show both riders' wheels and keep faces separate.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-only-skating/style/draft-codex/raw/hero.scuff.model.png",
+   "sha256": "4cfd0ed76357953d776d320e05e5c56f2cc379cdbe4eec9d805e12c5b9d6f115"
+  }
+ ],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "14efb0224ba0da3498e28b4791234c5fbe38cc1918ebf2888bf12e2c0ec80998",
+ "generation_id": "8a35eb95-1102-4030-83fd-86e732c2de0b",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-26-44-01a26fcc-84c7-73d2-ad57-2eb7fbb86719.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fcc-84c7-73d2-ad57-2eb7fbb86719/exec-416dc55f-64e7-4a11-8a0a-35f485d34161.png",
+ "wall_seconds": 79.9,
+ "tool_seconds": 61.5
+}

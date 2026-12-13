@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-1/raw/char.wheels.idle.png",
+ "prompt": "One full-body 2D game character sprite, one figure only, on a tall portrait canvas. The whole figure in frame from the top of the head to the soles of the feet, and the skateboard under them when there is one, centred, filling about 85% of the canvas height, with clear margins on every side.\nPose: standing rolling on her wheeled struts in three-quarter view facing screen-right, arms folded, head on one side, a dry, knowing look.\nFrom a game about a teenage skateboarder crossing a vast gothic world of the far future that has been at war for longer than anyone remembers: cathedral cities of endless stairs and spires, trench lines and shell craters, and an ancient dome. Everybody fights; she only skates. Wheels, an old woman who was once the fastest skater in the city: small, sharp-faced and lined, with bright shrewd eyes and cropped white hair. Her legs end below the knee in two jointed chrome struts, each ending in a little skate truck with two lemon-yellow wheels, so she stands rolling. She wears a long, darned jade-green cardigan over a grey shirt, a heavy grey canvas work apron full of tools, and fingerless grey gloves. She stands with her arms folded.\nStyle: a cinematic painted game illustration with the weight of a frame from a high-end computer-animated war film: heavy, solid forms with real mass, worn and chipped surfaces, scuffed stone, scratched steel and grime, grit in the air, a cold and observing eye. Shapes stay big, few and readable at a small size; detail is kept to what reads at a glance. The darkest tones are a deep slate blue and charcoal, never pure black. No orange, no gold, no brass, no copper, no rust and no warm brown anywhere: a spark or an ember is a tiny point of white-yellow, the smallest hot thing in the picture.\nLight: a hard, cold white-cyan backlight draws a thin bright rim along the figure's back, shoulders and top edges, and a soft neutral light from the front shows its own colours true. Nothing it wears is blue: the blue belongs to the light only.\nNo text, letters, numbers, logos, emblems, badges, skulls used as ornaments, eagles or heraldry anywhere.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, haze, smoke, sparks, dust or motion lines.",
+ "transparent": true,
+ "refs": [],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "488eb02f3abf9b290f640294d97033128b631c4c0dc1a65d61662f5d3ba3b00e",
+ "generation_id": "e1db6ffd-a9fc-4464-8603-9ab4161e3564",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-37-04-01a26fd5-fc6f-7031-97bb-ea6181e97887.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fd5-fc6f-7031-97bb-ea6181e97887/exec-ea8787fd-ff4d-4557-95b1-721e99ff6684.png",
+ "wall_seconds": 71.2,
+ "tool_seconds": 51.2
+}

@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-codex/raw/relic.trench-truck.png",
+ "prompt": "Paint an original still for a grim far-future skateboarding game. Grounded eye, heavy believable mass, worn wood and metal, matte cloth, dry pigment grain, quiet broad planes and sharp worn contact edges. Use cinematic separation between an off-axis neutral key, a restrained silvered yellow reflected side-light and cool stone half-tones. White search beams may cross cold smoke in the background. Use broad grey values with one deliberate area of strong color. Near-black belongs in occlusion and tiny contact shadows. Steel is dull, concrete takes a wheel mark, and fire is pin-sized. Avoid all insignia, logos, words, ornamental emblems, gore, glossy rendering and decorative speed streaks. Skateboard means one short curved plywood deck, two metal trucks and four small urethane wheels, propelled by weight and gravity.\n\nOne skateboard truck salvaged from the front: a dull steel T-axle and vertical kingpin, a baseplate with four empty bolt holes and a worn pale lavender rubber bushing. Painted still life on neutral pale dried mud with flat white overcast. No text or hand.",
+ "transparent": false,
+ "refs": [],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "1ad19b1f09842d5bc827c2371eb10e989a913b67054761e60647fb6f3c69ed3d",
+ "generation_id": "632a4f39-e1c8-4190-adad-481d703b13d0",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-29-11-01a26fce-c4ab-7b32-a9fb-6756f365608d.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fce-c4ab-7b32-a9fb-6756f365608d/exec-c47d68ba-5f2e-4c5e-b6e0-04dc20929af2.png",
+ "wall_seconds": 38.8,
+ "tool_seconds": 23.7
+}

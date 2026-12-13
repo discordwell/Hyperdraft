@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-1/raw/char.levy.idle.png",
+ "prompt": "One full-body 2D game character sprite, one figure only, on a tall portrait canvas. The whole figure in frame from the top of the head to the bottom of the feet, centred, filling about 85% of the canvas height, with clear margins on every side.\nPose: standing at a tired attention in three-quarter view facing screen-left, the rifle held across his chest, the empty sack over his shoulder.\nFrom a game about a teenage skateboarder crossing a vast gothic world of the far future that has been at war for longer than anyone remembers: cathedral cities of endless stairs and spires, trench lines and shell craters, and an ancient dome. Everybody fights; she only skates. A conscript of the Levy, the city's underfed, unpaid draft army: a thin, tired young man in an oversized dull olive-khaki greatcoat that reaches his ankles, a dented steel helmet too big for his head that does not match anyone else's, puttees and worn boots, a long thin rifle with a long fixed bayonet held across his chest, and a large empty canvas sack slung over one shoulder, hanging flat and empty. His face is young, gaunt and unshaven, plainly seen. No gas mask on his face, no badges, no insignia. He stands in his boots on the ground; he has no skateboard.\nIt stands on its own feet on the ground: no skateboard, no wheels.\nStyle: a cinematic painted game illustration with the weight of a frame from a high-end computer-animated war film: heavy, solid forms with real mass, worn and chipped surfaces, scuffed stone, scratched steel and grime, grit in the air, a cold and observing eye. Shapes stay big, few and readable at a small size; detail is kept to what reads at a glance. The darkest tones are a deep slate blue and charcoal, never pure black. No orange, no gold, no brass, no copper, no rust and no warm brown anywhere: a spark or an ember is a tiny point of white-yellow, the smallest hot thing in the picture.\nLight: a hard, cold white-cyan backlight draws a thin bright rim along the figure's back, shoulders and top edges, and a soft neutral light from the front shows its own colours true. Nothing it wears is blue: the blue belongs to the light only.\nNo text, letters, numbers, logos, emblems, badges, skulls used as ornaments, eagles or heraldry anywhere.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, haze, smoke, sparks, dust or motion lines.",
+ "transparent": true,
+ "refs": [],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "131cacf9ca1ebb763589dcc4f80334e306ec3efcffd3ef8673b016aa68e733f9",
+ "generation_id": "0a8961ae-465e-470c-aa79-fd13cb5b5b01",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-52-15-01a26fe3-e219-74a2-b283-b383d17890ba.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fe3-e219-74a2-b283-b383d17890ba/exec-3ce3d491-09de-4377-8e84-0f8042b9927c.png",
+ "wall_seconds": 73.6,
+ "tool_seconds": 53.3
+}
