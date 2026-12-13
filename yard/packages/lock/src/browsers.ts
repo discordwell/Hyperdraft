@@ -10,6 +10,7 @@
 // slot for all of them and never waits on itself. While a job waits it notes the wait for whoever times its loop
 // (waits.ts), so a stage's end does not count it against the loop's budget.
 
+import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { threadId } from "node:worker_threads";
 import { lockDir, readHolders, removeHolder, withMutex, writeHolder } from "./folder.ts";
@@ -29,6 +30,23 @@ export function browserSlots(): number {
 
 /** The browser slots' folder, beside the worker slots'. */
 export const browserDir = (): string => join(lockDir(), "browsers");
+
+/**
+ * This process's ancestors, by process id: a slot one of them holds covers this process too. A process that holds the
+ * slot and starts a child that opens a browser, without handing it the cover's env, would otherwise wait on itself for
+ * as long as the child runs (the HU check's "Not held" 11). Read once a job, from the process table.
+ */
+function ancestors(): ReadonlySet<number> {
+  const r = spawnSync("ps", ["-axo", "pid=,ppid="], { encoding: "utf8" });
+  const parent = new Map<number, number>();
+  for (const l of (r.stdout ?? "").split("\n")) {
+    const m = /^\s*(\d+)\s+(\d+)/.exec(l);
+    if (m !== null) parent.set(Number(m[1]), Number(m[2]));
+  }
+  const out = new Set<number>();
+  for (let p = parent.get(process.pid); p !== undefined && p > 1 && !out.has(p); p = parent.get(p)) out.add(p);
+  return out;
+}
 
 const POLL_MS = 200;
 const HEARTBEAT_MS = 30_000;
@@ -52,13 +70,23 @@ export async function withBrowser<T>(what: string, fn: (env: Readonly<Record<str
   const say = opts.onWait ?? ((l: string) => console.error(l));
   let waiting = false;
   let told = 0;
+  let above: ReadonlySet<number> | null = null;
   for (;;) {
     const got = await withMutex(dir, () => {
-      const held = readHolders(dir, mine).reduce((n, h) => n + h.held, 0);
-      if (held >= browserSlots()) return false;
-      writeHolder(dir, { id, pid: process.pid, thread: threadId, want: 1, min: 1, held: 1, since, what });
-      return true;
+      const holders = readHolders(dir, mine);
+      const held = holders.reduce((n, h) => n + h.held, 0);
+      if (held < browserSlots()) {
+        writeHolder(dir, { id, pid: process.pid, thread: threadId, want: 1, min: 1, held: 1, since, what });
+        return true;
+      }
+      above ??= ancestors();
+      return holders.some((h) => above!.has(h.pid)) ? "covered" : false;
     });
+    if (got === "covered") {
+      LIVE.delete(id);
+      if (waiting) noteWait("-");
+      return fn(cover);
+    }
     if (got === true) break;
     if (!waiting) {
       waiting = true;
