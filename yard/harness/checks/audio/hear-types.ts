@@ -20,7 +20,7 @@ export type BedNamed = { readonly page: PageKind; readonly act: number; readonly
 export type Heard =
   | { readonly kind: "none" }
   | { readonly kind: "first-shape" }
-  | { readonly kind: "read"; readonly early: readonly string[]; readonly steps: readonly StepHeard[]; readonly pages: readonly PageHeard[]; readonly census: readonly BedNamed[] };
+  | { readonly kind: "read"; readonly early: readonly string[]; readonly steps: readonly StepHeard[]; readonly pages: readonly PageHeard[]; readonly census: readonly BedNamed[]; readonly threw: readonly string[] };
 
 /** The driver's one export (hear.tsx `hear`). */
 export type Hear = (client: GameClient<GameShape>, install: Install, acts: number, frames?: number) => Promise<Heard>;

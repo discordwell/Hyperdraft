@@ -21,13 +21,27 @@ import { RecordingWorld } from "../../../packages/shell/node/audio-world.ts";
 
 const NO_RUN = { act: null, boss: false } as const;
 
-/** The sounds the table names for a cue: its event's, else each of its beats'. */
-function askedOf<G extends GameShape>(a: GameAudio<G>, d: Delivered<EventOf<G>>): string[] {
-  const e = d.cue.t === "event" && a.event !== undefined ? a.event(d.cue.event) : null;
+/**
+ * The sounds the table names for a cue: its event's, else each of its beats'. A rule that throws names none: the shell
+ * catches it and plays nothing for that cue (src/audio/install.ts), so it is told in `threw`, by what it was asked of
+ * (the HV check, 2026-12-12: the second game's `soundOf` threw on the game's own row event, and the check threw with it).
+ */
+function askedOf<G extends GameShape>(a: GameAudio<G>, d: Delivered<EventOf<G>>, threw: string[]): string[] {
+  const asked = (what: string, rule: () => string | null): string | null => {
+    try {
+      return rule();
+    } catch (err) {
+      const said = `${what}: ${err instanceof Error ? err.message : String(err)}`;
+      if (!threw.includes(said)) threw.push(said);
+      return null;
+    }
+  };
+  const ev = d.cue.t === "event" ? d.cue.event : null;
+  const e = ev !== null && a.event !== undefined ? asked(`event rule threw on the event ${String((ev as { readonly e?: unknown }).e)}`, () => a.event!(ev)) : null;
   if (e !== null) return [e];
   const out: string[] = [];
   for (const b of d.beats) {
-    const s = a.beat?.(b) ?? null;
+    const s = asked(`beat rule threw on the beat ${b.beat}`, () => a.beat?.(b) ?? null);
     if (s !== null && !out.includes(s)) out.push(s);
   }
   return out;
@@ -99,6 +113,7 @@ export async function hear(client: GameClient<GameShape>, install: Install, acts
   for (let i = 0; i < 20; i++) await tick();
 
   const steps: StepHeard[] = [];
+  const threw: string[] = [];
   const pages: PageHeard[] = [];
   for (const f of scripted) {
     await open(f.save);
@@ -114,11 +129,11 @@ export async function hear(client: GameClient<GameShape>, install: Install, acts
     if (key === null) continue;
     const before = world.started.length;
     if (!(await step(key))) continue;
-    const named = cues.filter((d) => !d.snap).map((d) => ({ d, asked: askedOf(audio, d) }));
+    const named = cues.filter((d) => !d.snap).map((d) => ({ d, asked: askedOf(audio, d, threw) }));
     const asked = [...new Set(named.flatMap((n) => n.asked))];
     const started = world.started.slice(before).filter((x) => x.heard && x.drawn !== null && "sound" in x.drawn);
     const unheard = asked.filter((id) => !started.some((x) => x.drawn !== null && "sound" in x.drawn && x.drawn.sound === audio.sounds[id]));
-    const fromBeat = named.filter((n) => n.d.cue.t !== "event" || audio.event === undefined || audio.event(n.d.cue.event) === null).flatMap((n) => n.asked).length;
+    const fromBeat = named.filter((n) => n.d.cue.t !== "event" || audio.event === undefined || askedOf(audio, { ...n.d, beats: [] }, threw).length === 0).flatMap((n) => n.asked).length;
     steps.push({ frame: f.id, key, asked, unheard, fromBeat });
   }
   const census: BedNamed[] = [];
@@ -128,5 +143,5 @@ export async function hear(client: GameClient<GameShape>, install: Install, acts
         const wants = audio.bed(page, { act, boss });
         census.push({ page, act, boss, wants, held: wants !== null && audio.beds[wants] !== undefined });
       }
-  return { kind: "read", early, steps, pages, census };
+  return { kind: "read", early, steps, pages, census, threw };
 }

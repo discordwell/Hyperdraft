@@ -12,6 +12,7 @@ import { openHarness } from "../checks/registry.ts";
 import type { Ctx, Verdict } from "../checks/types.ts";
 import { STAMP } from "../checks/screen/test/ctx.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
+import { plantedRoot } from "../plants/page/base.ts";
 
 const HARNESS = join(import.meta.dirname, "..");
 
@@ -53,6 +54,18 @@ describe("a game's page heard", () => {
     expect(codes).toContain("audio.cue-unheard");
     expect(codes).toContain("audio.bed-unlaid");
     expect((v.faults ?? []).find((f) => f.code === "audio.cue-unheard")?.message).toMatch(/the table names .*hit/);
+  }, 300_000);
+
+  // The HV check (2026-12-12): the second game's own sound rules threw on its own row event, and the check threw with
+  // them ("threw: Cannot read properties of undefined"), naming nothing a lane could mend.
+  it("fails a table whose rule throws on an event, naming the rule and the event, and reads the rest", async () => {
+    const c = plantedRoot(ctx(), "hv.event-throws", "yard/games/stub-frame/client/planted/event-throws.tsx");
+    const v = await registry.checks.get("audio.heard")!.run(scaffold, c);
+    expect(v.state).toBe("fail");
+    const threw = (v.faults ?? []).filter((f) => f.code === "audio.rule-threw");
+    expect(threw).toHaveLength(1);
+    expect(threw[0]!.message).toMatch(/^the table's event rule threw on the event cardMoved: Cannot read properties of undefined/);
+    expect(v.examined).toBeGreaterThan(5);
   }, 300_000);
 
   it("lists every page with no bed under it, and none for the fixture as it is", async () => {
