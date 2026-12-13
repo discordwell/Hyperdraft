@@ -551,3 +551,86 @@ Every unit's `breaks_for_others`, gathered: 177 items. 157 are still open and fi
 - Suite: `run_suite.py` and `suite_diff.py` from the run's scratch folder, with the base's `base.xml` and `base_direct.txt`.
 - Merge faults: a scratch script reads the merged `after.xml` and each unit's own `after.xml` (29 units; FE-1 and FE-3 changed no Python and ran none). It lists (1) ids failing at the merged head and failing at no unit head, and (2) ids whose merged outcome differs from the outcome at the head of the unit that changed their file. (1) gives only the Eirdu test. (2) gives only the recording tests and the Depths event log, whose file T2 changed and whose changes other units explain.
 - Breaks: the units' returns, each break filed under the owner its text names. Items that name a wave-2 unit were checked against the merged head with `git grep`, `ruff` or a probe, as each line says.
+
+## Closing
+
+Written 2026-12-13 by the wave's closer, at `fdbd90c1a` (this section is the only later change). **Verdict: green.** Every test that fails here fails at the base, and every changed outcome is one a unit's report or this closing explains. All 32 wave-2 units are merged: PKM-2 joined on the coordinator's ruling. The Eirdu merge fault is fixed at its cause, with a regression test for its class that found a third card. The expectations the units named are applied, MTG-8 has a report, and all ten recordings and the Depths event log are re-recorded, each difference traced to a named unit. Suite: `249 failed, 14458 passed, 205 skipped, 161 xfailed` (base `253 failed, 12707 passed`); the client type-checks, its 525 tests pass and it builds.
+
+### What was fixed
+
+| Fault | Fix | What proved it |
+|---|---|---|
+| Eirdu, Carrier of Dawn (FBM) and Enduring Innocence (Duskmourn) gained 4 life for 2 damage | Their hand-rolled lifelink triggers are deleted; the engine's keyword lifelink, read from the text, does the work (`12036da60`). Eirdu's setup held only that trigger, so Eirdu has no setup now, like the Lorwyn Eclipsed Eirdu. | `test_eirdu_gains_life_on_damage` passes again. A probe over all 11,494 card definitions in `src/cards` (every one whose object has lifelink or deathtouch: 125 and 147) found a third card of the class. |
+| Reverse Technique Master (Jujutsu Kaisen) gained 4 life for 2 combat damage | Its "Reverse Cursed Technique" trigger, which is lifelink in combat only, is deleted with its one-caller helper (`12036da60`). Its text is `Lifelink`. | This was not a merge fault: the card carries `keywords=['Lifelink']`, so it already gained twice at MTG-16's own head (probe: 20 to 24 in combat there, 20 to 22 at the base). MTG-16's report counted 21 such cards as "now gain life" without checking for a second gain. No served deck holds it. |
+| The class | New `tests/test_mtg_keywords_apply_once.py`: every card definition whose object has lifelink deals 2 damage, combat and not, to a player and to a creature, and must make exactly one life gain; every one with deathtouch deals 1 to a 5/5 and must remove it exactly once. | Before the fix the lifelink test failed with 10 rows, for exactly these three cards. After it, both pass. No deathtouch card doubles: Basilisk, Gamora and Moonfish print a destroy or exile trigger beside deathtouch, and each removes its victim once. Rhox Faithmender gains 4 from one event (its own doubling), and Elegy Acolyte nets 1 (lifelink, then its "lose 1 life"); both are their printed text. |
+
+### Test expectations the units named, applied
+
+Each one was checked against the card's rule text and the unit's report. Where the unit's change is what the test now asserts, the test was shown to fail with only that change reversed (`git diff 8ced7db79..HEAD -- <files> | git apply -R`, run, `git checkout`).
+
+| Tests | New expectation | Unit | Reversed, it fails with |
+|---|---|---|---|
+| `test_card_blood_crypt`, `_hallowed_fountain`, `_overgrown_tomb`, `_steam_vents`, `_temple_garden` | The land is tapped for each mana action it is offered, one at a time; each adds one mana, and together they add both colours: "{T}: Add {B} or {R}." adds one of the two (`a424378e6`) | MTG-8 step 2 | `mana.py`, `priority.py`, `turn.py`: `Blood Crypt mana:0: expected one mana, got ['B', 'R']`, 5 failed |
+| `test_card_gristle_glutton`, `_scarblade_elite`, `_scarblade_scout`, `_brion_stoutarm` | The ability is not offered, and activating it pays nothing and does nothing: Blight 1, "Exile an Assassin/Elf card from your graveyard" and "Sacrifice another creature" each need a choice the engine cannot ask for. Brion's 5/5 stays and the opponent stays at 20. (`a424378e6`) | MTG-16 step 7 | `activated.py`: `expected no activated ability offered, got ['activated:0']`, 4 failed |
+| `test_card_reaping_willow` | The Willow gets two -1/-1 counters, activates, reanimates (creature, mana value 3 or less) and has none left (`a424378e6`) | MTG-16 step 7 | `activated.py`: the counters stay at 2 |
+| `test_cursed_object_collection_menace_on_attach` | The grant is tested on Guardian Shikigami, which prints no menace; Jujutsu Trainee prints it (`ac3b14077`) | ENG-ZONE commit B | (the precondition now holds at the base and the head) |
+
+The four refused abilities are what MTG-16 chose: refuse a cost the engine cannot pay rather than pay it in part. By rule text Brion and Gristle Glutton could be activated in their tests' boards, so the cards are not done; their cost choices are MTG-5's (wave 3), and these tests flip when MTG-5 lands, as they should.
+
+### PKM-2, merged on the coordinator's ruling
+
+The coordinator ruled that `deploy.sh:142` (`--exclude='codex-pokemon-strategy/scratch/'`) is a deploy exclude, not a reference PKM-2 had to remove, so its brief's proof 3b was wrong and the unit stands.
+
+- Its 27 paths share none with the merged head (`comm -12` of the two `git diff --name-only 8ced7db79` lists is empty). `git merge --no-ff hd-w2/PKM-2` (`0e591a1c0`, merge `fb98cb896`): no conflict, and every PKM-2 path equals the branch afterwards.
+- Its own proofs at the merged head: the Pokémon set `167 passed, 7 xfailed` twice; the eleven other files `174 passed, 7 xfailed`; PUZ-pkm's `tests/ai/pokemon/` `107 passed, 1 xfailed` (PUZ-pkm was cut without PKM-2); proof 1 with step 4's four engine files reversed `4 failed`, restored `4 passed`; 3a no output; 3b only `deploy.sh:142`; 3c empty; 4 no output; 5 `All checks passed!`; 6 both exit 0.
+- `docs/draft-door/wave-2/PKM-2.md` proof 3b now says the grep may print that one line, and why (`e59e02748`).
+
+### MTG-8's report
+
+`docs/draft-door/wave-2/reports/MTG-8.md` is written from its six commits and its return, marked as written by the closer (`4097825f9`).
+
+### The recordings
+
+Method, for each mode: record to scratch at the head (twice; byte-identical), diff the whole recording against the fixture with every differing path grouped, then put back only the source changes of the units whose reports name the mode, in a scratch copy of the head, and record again. For all ten modes and the Depths event log, that counterfactual records the old fixture exactly (0 differing paths). So no difference comes from a unit no report names: not ENG-ZONE or MTG-16 in `[mtg]`, not this closing's lifelink fix, not T2's renumbering. Then each named unit was put back alone, to check that its share is the one its report describes. Only then was each mode re-recorded with `--write` (`43eebd5c4`, `fdbd90c1a`); each written fixture equals the checked scratch recording.
+
+| Mode | Snapshots | Each unit's share, by putting it back alone |
+|---|---|---|
+| mtg | 160 → 160 | SRV-2: `match_config` only. MTG-4: the no-deck match is dealt a served deck (every card differs from snapshot 0). MTG-8, step by step: step 1 (pools empty) changes the play from snapshot 42; step 2 offers Restless Reef as `mana:0:U` and `mana:0:B` (8 snapshots); step 3 clears `summoning_sickness` (428 paths from snapshot 36); steps 4, 5 and the follow-up change nothing. |
+| hearthstone | 50 → 50 | SRV-2: `match_config`, and the template log lines (`game_log` was empty). HS-3: Soulfire's discard draws from the state RNG, so the game differs from snapshot 2. |
+| pokemon | 96 → 64 | SRV-2: `icon`, `card_ids`, `amount` on every log line, `match_config`. PKM-2: the deal comes from `state.rng_seed`, so the game differs from snapshot 0. |
+| yugioh | 42 → 42 | SRV-2 only: the log fields and `match_config`. |
+| minecraft | 134 → 136 | SRV-2: the log fields, `match_config`, Alex's Scout's haste in `mc_keywords`, and the mulligan decision point, which T2's recorder answers. With those fields set aside and the new point skipped, every snapshot equals the fixture's except `point`, which counts one more. With T2's recorder answer put back alone, the recording stops at the prompt (`_settle` times out), as both reports say. |
+| finance | 150 → 150 | SRV-2: log fields, battlefield `image_url`, ids renumbered, `match_config`, and 10 snapshots that recorded `raised` are whole states. ENG-ZONE: library statics no longer pump Traders (power and toughness, from snapshot 6). FIN-2: HF cards carry no factory subtype. |
+| depths | 118 → 164 | SRV-2: log fields, battlefield `power`, `match_config`. DEP-3: End no longer answers the next two prompts, and a refused move writes no log line. |
+| cats | 32 → 32 | SRV-2: Cats' own log line and `match_config`. CATS-3: 158 pile cards lose `is_activatable`. |
+| clankers | 166 → 50 | SRV-2: log fields and `match_config`. CLK-2: false "Action accepted" plays refused, turns numbered from 1, the workshop fields. |
+| scp | 32 → 32 | SRV-2: log fields and `match_config`. SCP-2: `threshold` on the viewer's own cell anomalies (12 paths). |
+| Depths event log | 515 events, 23 turns → 665 events, 29 turns, same winner | DEP-2: the two-pass attacker declaration (Sea Wolf Scout sees the Pack Runner declared after it). DEP-3: oxygen is gone. |
+
+The recorder's `_cats_pile_edges` (CATS-3's note): its matching and raising knock-over handlers, and the two untap patches that went with them, existed only for `is_activatable`. With them deleted, the Cats recording is byte-identical, so they are gone (`71fb04b91`).
+
+### Final numbers
+
+- **Python suite**, `run_suite.py` at `fdbd90c1a`: `249 failed, 14458 passed, 205 skipped, 161 xfailed, 51 warnings in 347.25s`. Base `8ced7db79`: `253 failed, 12707 passed, 205 skipped, 149 xfailed`. The merged head before this closing: `272 failed, 14434 passed`.
+- **suite_diff**, `suite_diff.py base.xml after.xml --deleted tests/test_cats_knock_over_server.py tests/test_clan.py tests/test_yugioh_chain.py tests/test_pokemon_spice_loop.py --direct base_direct.txt after_direct.txt`: `13314 base ids, 15073 after, 1816 differences`. **No id that passed at the base fails.** The 249 failures are the base's 253 less four that pass or are gone.
+  - 3 CHANGED, each failure → passed: `test_blb_interceptors::test_moonstone_harbinger` and `::test_wax_wane_witness` (MTG-4 step 2's import), and `test_ygo_ignition::test_bk_modified_mirror_fires_ignitions` (flaky at the base, as the table above says).
+  - 11 MISSING, each a deletion its unit reports: YGO-2 4 (two rewritten on the played path, two for the deleted `add_from_gy_to_hand`), CATS-3 3, PKM-2 2 (the deck-quality report script's tests), MTG-4 1 (Mockingbird), FIN-2 1 (replaced). The four deleted files are set aside by `--deleted`; PKM-2's `tests/test_pokemon_spice_loop.py` held 3 ids.
+  - 1,802 NEW: 1,790 passed and 12 skipped, which are the xfails their units declared (junit writes an xfail as skipped). They are the integration's 1,796, PKM-2's 4 in `tests/test_pokemon_rng.py`, and this closing's 2 in `tests/test_mtg_keywords_apply_once.py`.
+  - Against the merged head before this closing, exactly 23 ids turn from failed to passed (the 11 recordings, Eirdu, the 10 FBM tests, the JJK menace test), and nothing else changes besides PKM-2's ids and the 2 new ones.
+  - The 17 direct-run files exit as at the base (`diff base_direct.txt after_direct.txt` prints nothing), including `tests/test_beyond_ravnica_full.py` and `tests/test_card_fire_debug.py`, which PKM-2 changed.
+  - No new failure appeared, so no test needed a rerun alone.
+- **Client**, from `frontend/` (vitest with a scratch `cacheDir`, as before; `hd-bots/frontend/node_modules/.vite` kept its mtimes): `npx tsc --noEmit` exit 0, no output; `npx vitest run` `61 passed (61)` files, `525 passed (525)` tests; `npm run build` exit 0.
+- `python3 -c "import src.server.main"`: exit 0.
+
+### Still open for wave 3
+
+The intake above ("Breaks for others") stands as filed, except what this closing settled: the custom-set owner's Eirdu and Enduring Innocence line, and every item "Addressed to this integration" (the re-recordings and the flipped expectations). Worst first, what remains from this closing's own work:
+
+- **Refused abilities are not done cards.** Brion Stoutarm, Gristle Glutton, Scarblade Elite and Scarblade Scout (FBM), and the 17 real-set abilities MTG-16 lists, are refused because their costs need a choice. Their tests now assert the refusal and flip when MTG-5 adds cost choices (wave 3, `activated.py`).
+- **Reaping Willow is never offered in a game.** Its test gives it the two -1/-1 counters it "enters with"; nothing in play does (MTG-16's break, custom-set owner).
+- **MTG-8's hand-stamped summoning-sickness probe** still prints `offered: []`: `activated.can_pay_activation` reads the flag, not the turn-start rule. MTG-5 owns `activated.py` in wave 3.
+- **PKM-2's leftovers.** `deploy.sh:142` and `.dockerignore:77` go together, once no checkout holds `codex-pokemon-strategy/scratch/`; `.gitignore:39-48` likewise (keep `:47` until then). `CLAUDE.md:37` still lists `codex-pokemon-strategy` (the coordinating session). `scripts/beyond/wet_test/{multi_seed,round_robin}.py` seed only the global `random`, which no longer fixes a Pokémon deal (BRV, ask 6). `tests/test_pokemon_deck_quality.py:71` imports `FIRE_ENERGY` unused (PKM-10). `README.md:50` and `variant_tournament.py`, also named by PKM-2, are already fixed at this head (T2, HS-3).
+- **Suite time.** SCP-3's property test is the slowest in the suite (T3 and SCP's next unit).
+- No browser check of any game, as in wave 1.
+
+How this was checked: no stash, reset, clean or rebase ran. The counterfactual recordings ran in scratch copies of the head (`git archive`, then `git apply -R` of each unit's `src` diff), so source was reversed in the worktree only for three test runs (MTG-8's three files, MTG-16's `activated.py`, PKM-2's four engine files), each restored with `git checkout`. The scripts (`recdiff.py`, `cf.sh`, `rec_all.sh`, `mc_shift.py`, `probes/keyword_double.py`), the recordings and the suite logs (`after.xml`, `after_direct.txt`, `suite_diff.txt`) are in the scratch folder `hd/w2/_close/`, outside the repository.
