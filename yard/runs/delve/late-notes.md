@@ -1498,3 +1498,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: The quarry may state tuning.tickCredit "stacks", the seeds firstChoice.draw and the keepsakes leaveRelics "any"; cards may call core loseBlock, moveEnemy and keepsBlock; the Trader and the forge go on by themselves after a step that leaves one way, which the client draws (harness HW-b e116d0262, 34d565493, 95b9d7a5c, 606e24875, a31de7be7).
 - placed: A4
+
+## LN362
+
+- at: 2026-12-13T22:37:51.829Z
+- by: maintainer
+- rule: Measured for rows LN333 to LN335 (yard/notes/pool-seen/status.md): the lane's 96-card pool shows a given common, uncommon and rare in 42, 33 and 43 percent of runs, under the reference game's 92, 62 and 50, so the pool needs no more cards for width and its commons may even be too unsure to build on; what a run still shows every time is the opening's three named cards (Drive Home, Raise the Fold, Temper) and the Bench's (Cairn, Drystone Wall, Hone), in 96 to 100 percent of runs, so the opening and the Bench draw from a longer list; and the boss relics are 10 where 11 is the least at which one cannot be counted on (row LN340). This adds to the round's work; every other finding of the round is still the round's.
+- placed: A3
