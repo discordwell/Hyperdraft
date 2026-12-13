@@ -1,19 +1,19 @@
-# only-skating: waiting
+# only-skating: launches printed
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-14T00:10:40.707Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 0 of 250 agent-hours planned; 0 model runs (not planned); most: T0 0 of 8.9
+Bill: 2 of 250 agent-hours planned; 0 model runs (not planned); most: T1 2 of 8.9, T0 0 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 18 rows; 0 taken, 18 placed, 0 open, 0 red.
-Lanes: gameplay not made yet, graphics not made yet, words held by T1, harness not made yet.
+Late notes: 18 rows; 18 taken, 0 placed, 0 open, 0 red.
+Lanes: gameplay held by T2, graphics not made yet, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
 | T0 | done, passed | 1 | first |  |  |  |
-| T1 | running | 1 | first |  |  |  |
-| T2 | pending | 1 | first |  | needs T1 |  |
+| T1 | done, passed | 1 | first |  |  | - Late notes re-read before finishing: 18 rows, unchanged. |
+| T2 | ready | 1 | first |  |  |  |
 | T6 | pending | 1 | first |  | needs T2 |  |
 | T3 | pending | 1 | first |  | needs T2, T6 |  |
 | T4 | pending | 1 | first |  | needs T3 |  |
@@ -44,7 +44,10 @@ Lanes: gameplay not made yet, graphics not made yet, words held by T1, harness n
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 16 to the harness, 0 a stage must close, 0 with no stage named, 0 to the owner
+## Open asks: 25 to the harness, 0 a stage must close, 0 with no stage named, 1 to the owner
+
+To the owner (they block no stage; the next stop page asks each among its questions):
+- T1-session-clock (to owner, about docs/yard/only-skating/research/what-binds.md): The skating kind's founder times each session: two minutes in Tony Hawk's Pro Skater 1 + 2, a timer its makers removed
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - LN257-holder (to harness, about yard/harness/ledger/rows.json): Row LN257 ("A sixth game is built.") waits on advisory check content.sixth-game-census, which no check holds yet. Write it for every gam
@@ -63,3 +66,12 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - LN271-holder (to harness, about yard/harness/ledger/rows.json): Row LN271 ("The owner allows the style to be the 1980s one rather than the modern one, built as a style candidate drawn from the punk-go
 - LN272-holder (to harness, about yard/harness/ledger/rows.json): Row LN272 ("The owner asks for Games Workshop's 1980s style to be copied, which the session declined on 2026-12-13 (BRIEF 5.39), so the 
 - LN273-holder (to harness, about yard/harness/ledger/rows.json): Row LN273 ("The game holds many factions, as many parties after the skater as it can carry, each with its own want and each the game's o
+- T1-titles-table (to harness, about yard/tools/research/titles.py): titles.py fill reads only list items of the form '<work> - <title>', so a setting's catalogue of names kept as a wiki table gives non
+- T1-titles-name-left (to harness, about yard/tools/research/titles.py): titles.py fill reads a list item '<A> - <B>' as the work A and the title B. The Warhammer 40k Wiki's catalogues list a name on th
+- T1-threat-loot (to harness, about yard/packages/discover/src/boss.ts): The boss measure (yard/packages/discover/src/boss.ts, read by content.boss-threatens and fights.boss-acts) counts a foe turn as a
+- T1-cite-carry (to harness, about yard/tools/research/readers.py): tags.py (research.tags) carries a bracket's source across ';' even when the next segment opens a new tag: in '[read: docs/yard/last-tr
+- T1-ln274-holder (to harness, about yard/harness/ledger/rows.json): LN274 has no holder ('a judge, no check'). Its names half can be held by checks that exist: research.names (gate at F6) and research.
+- T1-parity-empty (to harness, about yard/harness/reference/parity.ts): The parity reader (yard/harness/reference/parity.ts, tableOf) refuses a row with no affordances key but loads 'affordances: []', a
+- T1-tags-bare (to harness, about yard/tools/research/tags.py): tags.py (research.tags) takes '[counted]', '[read]' and '[inferred]' with nothing after the word, alone or after a ';' ('[read R3, R4; inf
+- T1-lint-owner (to harness, about yard/tools/research/belongs.py): belongs.py lint takes any owner string. The T1 verifier wrote grimdark-9's owner as 'Games Workshop' on a scratch copy: lint passed, a
+- T1-data-address (to harness, about yard/tools/research/tags.py): Widens last-train's open ask T1-sources-address (the gate reads no references/*.json for addresses) to every data file of a research fo
