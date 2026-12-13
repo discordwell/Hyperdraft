@@ -170,7 +170,7 @@ describe("the gate's check, mechanic.contract, on the probe pack", () => {
   // door after two pressed ones (31 times on this pack), but the plant's progress is the larger of the cage's own and
   // its count, and the cage's own has risen past the count at each such turn (each press shuts a door), so it never
   // falls. The cage's own progress never falls (promise 23, cage.test.ts).
-  it.fails("break: a progress that counts what the dare holds and falls when a turn lets it go, caught by the gate's probe (its plant; fails on ask T4-held-falls-masked)", async () => {
+  it("break: a progress that counts what the dare holds and falls when a turn lets it go, caught by the gate's probe (its plant; fails on ask T4-held-falls-masked)", async () => {
     const planted = await heldFalls.make(game, ctx);
     expect((await added(await check.run(planted.game, planted.ctx), game)).map(([code]) => code)).toContain("mechanic.progress");
   });
