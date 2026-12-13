@@ -6,7 +6,6 @@ Yu-Gi-Oh! Generic Starter Set
 - Effect Monsters (flip, ignition, trigger, tuner)
 - Spells (Normal, Quick-Play, Continuous, Equip, Field, Ritual)
 - Traps (Normal, Continuous, Counter)
-- Extra Deck (Fusion, Synchro, Xyz)
 - Ritual Monster
 
 Two 40-card decks: WARRIOR_DECK and SPELLCASTER_DECK
@@ -397,7 +396,7 @@ MONSTER_REBORN = make_ygo_spell(
 
 # Ritual Spell
 def _ritual_resolve(event, state):
-    """Placeholder: actual ritual logic handled by summon manager."""
+    """Emit a ritual marker. Nothing performs a Ritual Summon: the marker changes nothing."""
     return [Event(type=EventType.YGO_CHAIN_LINK,
                   payload={'effect': 'ritual_summon_marker',
                            'controller': event.payload.get('player')})]
@@ -485,31 +484,9 @@ SOLEMN_JUDGMENT = make_ygo_trap(
 )
 
 # =============================================================================
-# Extra Deck Monsters
+# Ritual Monster
 # =============================================================================
 
-FLAME_SWORDSMAN_FUSION = make_ygo_monster(
-    "Flame Swordsman", atk=1800, def_val=1600, level=5,
-    attribute="FIRE", ygo_monster_type="Fusion",
-    subtypes={"Warrior"}, text="Fusion of 'Flame Manipulator' + 'Masaki the Legendary Swordsman'.",
-    materials="Flame Manipulator + Masaki the Legendary Swordsman",
-    image_url="https://images.ygoprodeck.com/images/cards_cropped/45231177.jpg",
-)
-
-STARDUST_WARRIOR = make_ygo_monster(
-    "Stardust Warrior", atk=2500, def_val=2000, level=7,
-    attribute="WIND", ygo_monster_type="Synchro",
-    subtypes={"Warrior"}, text="1 Tuner + 1+ non-Tuner monsters.",
-    materials="1 Tuner + 1+ non-Tuner monsters",
-)
-
-UTOPIA_KNIGHT = make_ygo_monster(
-    "Utopia Knight", atk=2500, def_val=2000, level=4,
-    attribute="LIGHT", ygo_monster_type="Xyz",
-    subtypes={"Warrior"}, text="2 Level 4 monsters. Detach 1: Negate an attack.",
-)
-
-# Ritual Monster
 RELINQUISHED = make_ygo_monster(
     "Relinquished", atk=0, def_val=0, level=1,
     attribute="DARK", ygo_monster_type="Ritual",
@@ -532,7 +509,7 @@ YGO_STARTER_CARDS = {card.name: card for card in [
     DARK_HOLE, MYSTICAL_SPACE_TYPHOON, SWORDS_OF_REVEALING_LIGHT,
     SWORD_OF_DARK_DESTRUCTION, MOUNTAIN_FIELD, MONSTER_REBORN, BLACK_ILLUSION_RITUAL,
     MIRROR_FORCE, SAKURETSU_ARMOR, CALL_OF_THE_HAUNTED, SOLEMN_JUDGMENT,
-    FLAME_SWORDSMAN_FUSION, STARDUST_WARRIOR, UTOPIA_KNIGHT, RELINQUISHED,
+    RELINQUISHED,
 ]}
 
 
@@ -551,7 +528,8 @@ WARRIOR_DECK = (
     [MIRROR_FORCE] * 2 + [SAKURETSU_ARMOR] * 2 + [CALL_OF_THE_HAUNTED] * 1 +
     [SOLEMN_JUDGMENT] * 2 + [LUSTER_DRAGON] * 1
 )
-WARRIOR_EXTRA_DECK = [FLAME_SWORDSMAN_FUSION, STARDUST_WARRIOR, UTOPIA_KNIGHT]
+# Nothing in play can summon from the Extra Deck.
+WARRIOR_EXTRA_DECK = []
 
 SPELLCASTER_DECK = (
     [MYSTICAL_ELF] * 3 + [MAGICIAN_OF_FAITH] * 3 + [BREAKER_THE_MAGICAL_WARRIOR] * 3 +
@@ -564,4 +542,4 @@ SPELLCASTER_DECK = (
     [MIRROR_FORCE] * 2 + [SAKURETSU_ARMOR] * 2 + [SOLEMN_JUDGMENT] * 2 +
     [CALL_OF_THE_HAUNTED] * 1 + [RELINQUISHED] * 1 + [MAN_EATER_BUG] * 1
 )
-SPELLCASTER_EXTRA_DECK = [FLAME_SWORDSMAN_FUSION, STARDUST_WARRIOR, UTOPIA_KNIGHT]
+SPELLCASTER_EXTRA_DECK = []

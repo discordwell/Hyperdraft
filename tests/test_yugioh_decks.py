@@ -1,9 +1,14 @@
 """The Yu-Gi-Oh! cards and the eight offered decks.
 
 Each card name has one definition, whichever deck holds it; the deckbuilder's
-pool is exactly the cards of the eight decks.
+pool is exactly the cards of the eight decks. Every offered deck is legal and
+has an empty Extra Deck, since nothing in play summons from it.
 """
 from __future__ import annotations
+
+from collections import Counter
+
+import pytest
 
 import src.cards.yugioh.ygo_classic as ygo_classic
 import src.cards.yugioh.ygo_optimized as ygo_optimized
@@ -12,6 +17,7 @@ from src.cards.yugioh import ALL_YGO_CARDS
 from src.cards.yugioh.decks import YGO_DECKS
 from src.engine.game import Game
 from src.engine.types import CardDefinition, ZoneType
+from src.server.services import game_registry
 
 
 def _deck_cards():
@@ -54,3 +60,13 @@ def test_goat_controls_swords_of_revealing_light_flips_face_down_monsters():
 
     assert (card.zone, monster.state.face_down, monster.state.ygo_position) == (
         ZoneType.SPELL_TRAP_ZONE, False, "face_up_def")
+
+
+@pytest.mark.parametrize("deck_id", list(YGO_DECKS))
+def test_every_offered_deck_is_legal(deck_id):
+    deck = YGO_DECKS[deck_id]
+    counts = Counter(card.name for card in deck.main)
+    assert game_registry.validate("yugioh", [{"card": n, "qty": q} for n, q in counts.items()], []) == (True, [])
+    assert len(deck.main) == 40
+    assert deck.extra == []
+

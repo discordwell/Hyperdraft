@@ -150,15 +150,6 @@ BLUE_EYES_WHITE_DRAGON = make_ygo_monster(
     image_url="https://images.ygoprodeck.com/images/cards_cropped/89631139.jpg",
 )
 
-BLUE_EYES_ULTIMATE_DRAGON = make_ygo_monster(
-    "Blue-Eyes Ultimate Dragon", atk=4500, def_val=3800, level=12,
-    attribute="LIGHT", ygo_monster_type="Fusion",
-    subtypes={"Dragon"},
-    text="Fusion of 3 'Blue-Eyes White Dragon'.",
-    materials="Blue-Eyes White Dragon + Blue-Eyes White Dragon + Blue-Eyes White Dragon",
-    image_url="https://images.ygoprodeck.com/images/cards_cropped/23995346.jpg",
-)
-
 LORD_OF_D = make_ygo_monster(
     "Lord of D.", atk=1200, def_val=1100, level=4,
     attribute="DARK", ygo_monster_type="Effect",
@@ -492,7 +483,7 @@ YGO_CLASSIC_CARDS = {card.name: card for card in [
     GIANT_SOLDIER, SUMMONED_SKULL, BUSTER_BLADER,
     MARSHMALLON, GAMMA_THE_MAGNET_WARRIOR, BETA_THE_MAGNET_WARRIOR,
     # Kaiba's monsters
-    BLUE_EYES_WHITE_DRAGON, BLUE_EYES_ULTIMATE_DRAGON, LORD_OF_D,
+    BLUE_EYES_WHITE_DRAGON, LORD_OF_D,
     SAGGI_THE_DARK_CLOWN, LA_JINN, JUDGE_MAN, KAISER_SEA_HORSE,
     BLADE_KNIGHT, X_HEAD_CANNON, Y_DRAGON_HEAD, Z_METAL_TANK,
     # Yugi's spells
@@ -513,32 +504,27 @@ YGO_CLASSIC_CARDS = {card.name: card for card in [
 # =============================================================================
 
 YUGI_DECK = (
-    [DARK_MAGICIAN] * 2 + [DARK_MAGICIAN_GIRL] * 2 + [KURIBOH] * 2 +
-    [SUMMONED_SKULL] * 2 + [CELTIC_GUARDIAN] * 3 + [FERAL_IMP] * 2 +
-    [GIANT_SOLDIER] * 2 + [BUSTER_BLADER] * 1 + [MARSHMALLON] * 2 +
-    [GAMMA_THE_MAGNET_WARRIOR] * 2 + [BETA_THE_MAGNET_WARRIOR] * 2 +
+    [DARK_MAGICIAN] * 2 + [DARK_MAGICIAN_GIRL] * 2 + [KURIBOH] * 3 +
+    [SUMMONED_SKULL] * 2 + [CELTIC_GUARDIAN] * 3 + [FERAL_IMP] * 3 +
+    [GIANT_SOLDIER] * 3 + [BUSTER_BLADER] * 1 + [MARSHMALLON] * 3 +
+    [GAMMA_THE_MAGNET_WARRIOR] * 3 + [BETA_THE_MAGNET_WARRIOR] * 3 +
     [SWORDS_OF_REVEALING_LIGHT] * 1 + [DARK_HOLE] * 1 + [MONSTER_REBORN] * 1 +
-    [MYSTICAL_SPACE_TYPHOON] * 2 + [BOOK_OF_MOON] * 2 +
-    [MIRROR_FORCE] * 2 + [MAGIC_CYLINDER] * 2 +
-    # Padding to 40
-    [CELTIC_GUARDIAN] * 2 + [FERAL_IMP] * 2 + [KURIBOH] * 1 +
-    [GIANT_SOLDIER] * 1 + [GAMMA_THE_MAGNET_WARRIOR] * 1
+    [MYSTICAL_SPACE_TYPHOON] * 3 + [BOOK_OF_MOON] * 2 +
+    [MIRROR_FORCE] * 2 + [MAGIC_CYLINDER] * 2
 )
 
-YUGI_EXTRA_DECK = [BLUE_EYES_ULTIMATE_DRAGON]  # For testing
+# Nothing in play can summon from the Extra Deck.
+YUGI_EXTRA_DECK = []
 
 KAIBA_DECK = (
     [BLUE_EYES_WHITE_DRAGON] * 3 + [LORD_OF_D] * 2 + [LA_JINN] * 3 +
-    [SAGGI_THE_DARK_CLOWN] * 2 + [JUDGE_MAN] * 2 + [KAISER_SEA_HORSE] * 2 +
-    [BLADE_KNIGHT] * 3 + [X_HEAD_CANNON] * 2 + [Y_DRAGON_HEAD] * 2 +
-    [Z_METAL_TANK] * 2 +
+    [SAGGI_THE_DARK_CLOWN] * 3 + [JUDGE_MAN] * 2 + [KAISER_SEA_HORSE] * 3 +
+    [BLADE_KNIGHT] * 3 + [X_HEAD_CANNON] * 3 + [Y_DRAGON_HEAD] * 3 +
+    [Z_METAL_TANK] * 3 +
     [POLYMERIZATION] * 2 + [FLUTE_OF_SUMMONING_DRAGON] * 1 +
     [ENEMY_CONTROLLER] * 2 + [COST_DOWN] * 1 +
     [NEGATE_ATTACK] * 2 + [RING_OF_DESTRUCTION] * 2 +
-    [CRUSH_CARD_VIRUS] * 1 + [INTERDIMENSIONAL_MATTER_TRANSPORTER] * 1 +
-    # Padding
-    [LA_JINN] * 1 + [BLADE_KNIGHT] * 1 + [X_HEAD_CANNON] * 1 +
-    [SAGGI_THE_DARK_CLOWN] * 1 + [KAISER_SEA_HORSE] * 1
+    [CRUSH_CARD_VIRUS] * 1 + [INTERDIMENSIONAL_MATTER_TRANSPORTER] * 1
 )
 
-KAIBA_EXTRA_DECK = [BLUE_EYES_ULTIMATE_DRAGON]
+KAIBA_EXTRA_DECK = []
