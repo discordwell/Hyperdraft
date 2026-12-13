@@ -8,7 +8,7 @@ import type { Game } from "../../types.ts";
 import { loadGame } from "../../../cmd/check.ts";
 import type { FrameFactsV2 } from "../facts.ts";
 import { GRID_NAMES } from "../facts.ts";
-import harderWay from "../harder-way.check.ts";
+import harderWay, { stopPay } from "../harder-way.check.ts";
 import { harderWayFrame } from "../../../plants/screen/harder-way-unmarked.plant.ts";
 import { elitePaysPlain } from "../../../plants/fights/elite-pays-plain.plant.ts";
 import { paysOre } from "../../../test/pays-ore.ts";
@@ -59,5 +59,19 @@ describe("screen.harder-way and a module's own pay", () => {
     const got = await codes(plain, await page(plain, "+3 stub ore"));
     expect(got.codes).toEqual(["screen.harder-pay-undrawn"]);
     expect(got.v.faults![0]!.message).toMatch(/pays nothing beyond a plain way that a word could draw/);
+  });
+});
+
+// Ask A1-map-module-pay: on a run travelled on a map, the stop's pay was built with no module's part, so a harder fight's
+// ore was never read as what it pays beyond a plain stop.
+describe("a map stop's pay", () => {
+  it("counts what its modules pay, so the words of the ore are what the harder stop pays beyond a plain one", async () => {
+    const { payWords } = await import("../../../../packages/sim/src/index.ts");
+    const game = paysOre(plain, 3);
+    const harder = stopPay({ id: "2b", kind: "elite", pays: { gold: 30, relic: false, card: true, takes: [] }, modules: [{ what: "ore", n: 3, words: "3 stub ore" }] }, true)!;
+    const plainStop = stopPay({ id: "2a", kind: "fight", pays: { gold: 15, relic: false, card: true, takes: [] } }, true)!;
+    expect(harder.pay.own).toEqual([{ what: "ore", n: 3, words: "3 stub ore" }]);
+    const beyond = payWords(game, harder.pay).filter((t) => !payWords(game, plainStop.pay).includes(t));
+    expect(beyond).toContain("3 stub ore");
   });
 });

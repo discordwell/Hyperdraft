@@ -138,6 +138,12 @@ export type ScreenMeasure = {
   readonly at?: Readonly<Record<string, number>>;
   /** Each figure of its mask, left to right; absent when no mask was given. */
   readonly figures?: readonly FigureOutline[];
+  /**
+   * With a mask, the figure band in two parts (ask T7-band-under-feet): the cover crop's row where the lowest figure's
+   * feet stand, and the band's edge share carried above it (where the figures stand) and under it (the page's
+   * furniture under their feet), each a share of the band's whole, so the two add up to `edges.edge_share_band`.
+   */
+  readonly band?: { readonly feet: number; readonly figures: number; readonly under: number };
   /** Why the mask could not be read. */
   readonly mask_error?: string;
 };

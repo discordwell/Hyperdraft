@@ -22,6 +22,10 @@ art check reads on a plate. Each job is {"path", "widths"?, "mask"?, "line"?}:
            left to right) gets its outline reading (T6-outline): the CIE76 difference between the local means just
            inside and just outside its alpha edge (4 px rings, means over 9 px windows, read at each pixel of the
            edge), its median, and the share of the edge under `line` (10 when not given).
+  band     with a mask, the figure band in two parts (ask T7-band-under-feet): the row of the cover crop where the
+           lowest figure's feet stand, and the band's edge share carried by the rows above it, where the figures
+           stand, and by the rows under their feet (the page's plates, rule and hand), each in points of the band's
+           whole reading, so the two add up to it.
 """
 import argparse
 import importlib.util
@@ -102,6 +106,31 @@ def figures(rgb, mask_path, line):
     return {"figures": out}
 
 
+def feet_row(mask_path, size):
+    """The screen row just under the lowest figure of the mask (a part of FIGURE px or more), or None."""
+    m = Image.open(mask_path)
+    if m.size != size:
+        return None
+    a = np.asarray(m.convert("L")) > 127
+    lbl, n = ndimage.label(a)
+    if n == 0:
+        return None
+    sizes = ndimage.sum(a, lbl, range(1, n + 1))
+    rows = [sl[0].stop for j, sl in enumerate(ndimage.find_objects(lbl)) if sizes[j] >= FIGURE]
+    return max(rows) if rows else None
+
+
+def band_split(im, feet):
+    """The figure band's edge share in two parts at the feet's row of the cover crop: above it, and under it."""
+    s = max(M.W / im.width, M.H / im.height)
+    y0 = (math.ceil(im.height * s) - M.H) // 2
+    lo, hi = M.BAND_ROWS
+    at = int(min(hi, max(lo, round(feet * s - y0))))
+    e = M.edges(M.luma(np.asarray(M.cover(im)).astype(float)))
+    whole = (hi - lo) * e.shape[1]
+    return {"feet": at, "figures": round(float(e[lo:at].sum()) / whole, 4), "under": round(float(e[at:hi].sum()) / whole, 4)}
+
+
 def measure(job):
     path = Path(job["path"])
     try:
@@ -134,6 +163,9 @@ def measure(job):
             out["mask_error"] = r["error"]
         else:
             out["figures"] = r["figures"]
+            feet = feet_row(job["mask"], im.size)
+            if feet is not None:
+                out["band"] = band_split(im, feet)
     return out
 
 

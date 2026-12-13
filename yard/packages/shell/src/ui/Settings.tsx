@@ -1,13 +1,16 @@
-// The shell's settings drawer (SPEC §7.11; game.ts `Settings`): replay speed, motion, names under glyphs, whether runs
-// are recorded, the skin for a game with more than one, and the way back to the title, so it is reachable mid-run.
+// The shell's settings drawer (SPEC §7.11; game.ts `Settings`): sound and its volumes for a game that has sound,
+// replay speed, motion, names under glyphs, whether runs are recorded, the skin for a game with more than one, the
+// credits, and the way back to the title, so it is reachable mid-run.
 // Settings are the game's (`yard.<ns>.settings`).
 
 import type { ReactNode } from "react";
 import { RECORD_NOTE } from "../../../protocol/src/runlog/words.ts";
 import type { Settings as SettingsT } from "../game.ts";
+import { playable } from "../game.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { TipButton } from "./Button.tsx";
 import { Drawer } from "./Drawer.tsx";
+import { CREDITS_DRAWER, CREDITS_TIP } from "./Credits.tsx";
 
 /** A choice of the drawer: its value, its words, and what it does in a sentence, its tooltip (ask T7-tip-shell-more). */
 type Option<T extends string> = { readonly v: T; readonly label: string; readonly line: string };
@@ -55,6 +58,20 @@ const NAMES: readonly Option<"on" | "off">[] = [
   { v: "on", label: "ON", line: "Each symbol's name is written under it." },
   { v: "off", label: "OFF", line: "Symbols alone; point at one to read its name." },
 ];
+const SOUND: readonly Option<"on" | "off">[] = [
+  { v: "on", label: "ON", line: "Music and sound effects play." },
+  { v: "off", label: "OFF", line: "Nothing plays." },
+];
+
+/** A volume as three steps: its value, and the words for it. */
+const VOLUMES: readonly { readonly v: string; readonly n: number; readonly label: string; readonly say: string }[] = [
+  { v: "low", n: 0.35, label: "LOW", say: "a low" },
+  { v: "mid", n: 0.65, label: "MEDIUM", say: "a medium" },
+  { v: "high", n: 1, label: "HIGH", say: "full" },
+];
+const volumeStep = (n: number): string => VOLUMES.reduce((a, b) => (Math.abs(b.n - n) < Math.abs(a.n - n) ? b : a)).v;
+const volumeOptions = (what: string): readonly Option<string>[] => VOLUMES.map((x) => ({ v: x.v, label: x.label, line: `${what} at ${x.say} volume.` }));
+
 const RECORD: readonly Option<"on" | "off">[] = [
   { v: "on", label: "ON", line: "Each run is recorded." },
   { v: "off", label: "OFF", line: "No run is recorded." },
@@ -70,6 +87,19 @@ export function Settings() {
   return (
     <Drawer title="SETTINGS" kind="settings">
       <div className="col" style={{ gap: 18, marginTop: 8 }}>
+        {playable(store.game.audio) && (
+          <>
+            <Group title="SOUND">
+              <Choice name="sound" title="Sound" options={SOUND} value={s.sound ? "on" : "off"} onPick={(v) => set({ sound: v === "on" })} />
+            </Group>
+            <Group title="MUSIC">
+              <Choice name="music" title="Music" options={volumeOptions("Music")} value={volumeStep(s.music)} onPick={(v) => set({ music: VOLUMES.find((x) => x.v === v)!.n })} />
+            </Group>
+            <Group title="EFFECTS">
+              <Choice name="effects" title="Sound effects" options={volumeOptions("Sound effects")} value={volumeStep(s.effects)} onPick={(v) => set({ effects: VOLUMES.find((x) => x.v === v)!.n })} />
+            </Group>
+          </>
+        )}
         <Group title="REPLAY SPEED" note="How fast each step plays out. Instant shows the end at once.">
           <Choice name="speed" title="Replay speed" options={SPEEDS} value={s.speed} onPick={(v) => set({ speed: v })} />
         </Group>
@@ -85,6 +115,13 @@ export function Settings() {
         {skins.length > 1 && (
           <Group title="LOOK">
             <Choice name="skin" title="Look" options={skins.map((k) => ({ v: k.id, label: k.title.toUpperCase(), line: `Draw the game in its ${k.title} look.` }))} value={skinNow} onPick={(v) => v !== skinNow && switchSkin(() => set({ skin: v }))} />
+          </Group>
+        )}
+        {(store.game.words.credits ?? []).length > 0 && (
+          <Group title="CREDITS">
+            <TipButton words={CREDITS_TIP} data-control="credits" onClick={() => store.openDrawer(CREDITS_DRAWER)} style={{ alignSelf: "flex-start" }}>
+              CREDITS
+            </TipButton>
           </Group>
         )}
         {/* A heading a person would say (ask T7-shell-words: "ELSEWHERE" over a TITLE button). */}

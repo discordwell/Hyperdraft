@@ -65,6 +65,9 @@ export function memoryStore(): KeyValueStore & { readonly data: Map<string, stri
 const SPEEDS: readonly Settings["speed"][] = ["normal", "fast", "instant"];
 const MOTIONS: readonly Settings["motion"][] = ["system", "reduced", "full", "lively"];
 
+/** A stored volume: a number from 0 to 1, else the default's. */
+const volumeOf = (v: unknown, d: number): number => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1 ? v : d);
+
 /** Stored settings read field by field: a field that is missing or not one of its values is the default's. */
 export function parseSettings(raw: unknown): Settings {
   if (typeof raw !== "object" || raw === null) return DEFAULT_SETTINGS;
@@ -76,6 +79,9 @@ export function parseSettings(raw: unknown): Settings {
     labels: typeof s.labels === "boolean" ? s.labels : d.labels,
     record: typeof s.record === "boolean" ? s.record : d.record,
     skin: typeof s.skin === "string" ? s.skin : d.skin,
+    sound: typeof s.sound === "boolean" ? s.sound : d.sound,
+    music: volumeOf(s.music, d.music),
+    effects: volumeOf(s.effects, d.effects),
   };
 }
 

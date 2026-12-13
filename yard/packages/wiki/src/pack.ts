@@ -12,6 +12,7 @@ import { modulesOf, statusTableOf, wordsOf } from "@yard/core";
 import { statusNote } from "@yard/protocol";
 import type { GameArt } from "./art.ts";
 import type { WikiGame } from "./build.ts";
+import type { Credits } from "../../protocol/src/credits.ts";
 import { asCited } from "./cases.ts";
 import type { AnyExample } from "./examples.ts";
 import type { Source } from "./game.ts";
@@ -44,6 +45,11 @@ export type PackWikiData = {
   /** The rules marked as having no example, and the coverage floor: paths of the game's files, or none. */
   readonly noExample?: string;
   readonly baseline?: string;
+  /**
+   * What the game takes from elsewhere (packages/protocol credits.ts; asks T2-credit-wiki, T1-credits; B5.26-licence),
+   * credited on the wiki's credits page: the same list the game's client gives the shell, made from the game's data.
+   */
+  readonly credits?: Credits;
 };
 
 /** The game a pack's wiki is built for: its manifest's title and hook, and its `Game`. */
@@ -169,5 +175,5 @@ export function packSource(g: PackGame, data: PackWikiData = {}): Source {
 
 /** A game's wiki as the builder takes it (build.ts `WikiGame`), from its declarations and its wiki module's data. */
 export function packWiki(g: PackGame, data: PackWikiData = {}): WikiGame {
-  return { source: () => packSource(g, data), rules: packBook(g.game, data.sectionTitles), bible: null, noExample: data.noExample ?? null, baseline: data.baseline ?? null };
+  return { source: () => packSource(g, data), rules: packBook(g.game, data.sectionTitles), bible: null, noExample: data.noExample ?? null, baseline: data.baseline ?? null, ...(data.credits === undefined ? {} : { credits: data.credits }) };
 }
