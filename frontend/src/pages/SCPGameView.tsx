@@ -230,34 +230,44 @@ export function SCPGameView() {
   const storeGameState = useGameStore((s) => s.gameState);
   const setConnection = useGameStore((s) => s.setConnection);
   const setGameState = useGameStore((s) => s.setGameState);
-  // The route's match id when the server answered that it has no such match.
+  // The match this page shows: the route's, else the one the store names.
+  const shownMatch = matchId ?? storeMatchId;
+  // A match id the server answered it does not have.
   const [missingMatch, setMissingMatch] = useState<string | null>(null);
   usePageRulesSheet('scp');
 
   useEffect(() => {
-    if (!matchId || storeMatchId === matchId) return;
+    if (!shownMatch) return;
+    const gone = () => setMissingMatch(shownMatch);
+    if (storeMatchId === shownMatch) {
+      // The store names this match already (set by Draft, or restored after a reload), and the
+      // socket brings its state. Ask the server only whether it still has the match.
+      if (!useGameStore.getState().gameState) matchAPI.getState(shownMatch).catch(gone);
+      return;
+    }
     (async () => {
       try {
-        const initial = await matchAPI.getState(matchId);
+        const initial = await matchAPI.getState(shownMatch);
         const pids = Object.keys((initial.players as Record<string, unknown>) || {});
         const me = pids[0];
         if (!me) return;
-        setConnection(matchId, me, false);
-        const full = await matchAPI.getState(matchId, me);
+        setConnection(shownMatch, me, false);
+        const full = await matchAPI.getState(shownMatch, me);
         setGameState(full);
       } catch {
-        setMissingMatch(matchId);
+        gone();
       }
     })();
-  }, [matchId, storeMatchId, setConnection, setGameState]);
+  }, [shownMatch, storeMatchId, setConnection, setGameState]);
 
   const { state, dispatch, refusal, busy } = useSCPGame();
   const [selected, setSelected] = useState<string | null>(null);
 
   if (!state || !state.me) {
+    const missing = shownMatch != null && missingMatch === shownMatch;
     const noMatch = !matchId
-      && (!storeMatchId || (storeGameState != null && storeGameState.game_mode !== 'scp'));
-    const lost = matchId != null && missingMatch === matchId ? 'Match not found.'
+      && (!storeMatchId || missing || (storeGameState != null && storeGameState.game_mode !== 'scp'));
+    const lost = matchId && missing ? 'Match not found.'
       : noMatch ? 'No match open.'
       : null;
     return (

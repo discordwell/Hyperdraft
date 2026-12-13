@@ -255,12 +255,31 @@ describe('SCPGameView with no match', () => {
     expect(api.getState).toHaveBeenCalledWith('gone');
   });
 
-  it('keeps "Connecting…" and "← Home" for a route match whose socket has not answered', () => {
+  it('keeps "Connecting…" and "← Home" for a route match whose socket has not answered', async () => {
+    api.getState.mockResolvedValue(gameState(scp()));
     useGameStore.setState({ matchId: 'm1', playerId: 'alice', gameState: null });
     renderAt('/game/m1/scp');
+    await waitFor(() => expect(api.getState).toHaveBeenCalledWith('m1'));
     expect(screen.getByText('Connecting…')).toBeInTheDocument();
     expect(button(/Back to HYPERDRAFT main/)).toHaveTextContent('← Home');
     expect(screen.queryByRole('button', { name: 'Back to Draft' })).toBeNull();
+  });
+
+  // The store restores the last match from localStorage, so a reload skips the route bootstrap.
+  it('says "Match not found." on a reload of a match the server no longer has', async () => {
+    api.getState.mockRejectedValue(new Error('404'));
+    useGameStore.setState({ matchId: 'm1', playerId: 'alice', gameState: null });
+    renderAt('/game/m1/scp');
+    expect(await screen.findByText('Match not found.')).toBeInTheDocument();
+    expect(button('Back to Draft')).toBeInTheDocument();
+  });
+
+  it('says "No match open." at /scp when the saved match is gone', async () => {
+    api.getState.mockRejectedValue(new Error('404'));
+    useGameStore.setState({ matchId: 'old', playerId: 'alice', gameState: null });
+    renderAt('/scp');
+    expect(await screen.findByText('No match open.')).toBeInTheDocument();
+    expect(api.getState).toHaveBeenCalledWith('old');
   });
 
   it('opens the SCP rules sheet with ? on /scp', () => {
