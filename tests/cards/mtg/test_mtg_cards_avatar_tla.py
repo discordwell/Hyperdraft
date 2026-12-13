@@ -64,3 +64,37 @@ def test_aangs_iceberg_exiles_until_it_leaves_and_waterbends_itself_away():
     assert iceberg.zone == ZoneType.GRAVEYARD
     assert (bear.zone, bear.controller) == (ZoneType.BATTLEFIELD, t.opp.id)
     assert [o.id for o in t.library()][-1] == top[0]
+
+
+def _burn(t, module_name, lands, *targets, **cast):
+    spell = t.card(TLA, module_name, ZoneType.HAND)
+    t.lands(lands, 6)
+    t.cast(spell, *targets, **cast)
+    return spell
+
+
+@card_test(TLA, "Lightning Strike", text_sha="034d3d8758d78e9cd061ec08cf71bcd1e9f565e222a2626a19f4097b556cc617")
+@covers("Lightning Strike deals 3 damage to any target.")
+def test_lightning_strike_deals_3_to_a_creature_or_a_player():
+    t = Table()
+    t.card(*GROUND, owner=t.opp)
+    _burn(t, "Lightning Strike", "Mountain", [t.opp.id])
+    with play(t.game):
+        t.resolve()
+    assert t.life(t.opp) == 17
+
+    t = Table()
+    bear = t.card(*GROUND, owner=t.opp)
+    _burn(t, "Lightning Strike", "Mountain", [bear.id])
+    with play(t.game):
+        t.resolve()
+    assert bear.zone == ZoneType.GRAVEYARD
+
+
+def test_lightning_strike_offers_every_target_and_asks_for_one():
+    t = Table()
+    bear = t.card(*GROUND, owner=t.opp)
+    strike = t.card(TLA, "Lightning Strike", ZoneType.HAND)
+    t.lands("Mountain", 2)
+    t.cast(strike)  # no target given: the engine asks
+    assert set(t.state.pending_choice.options and [o["id"] for o in t.state.pending_choice.options]) == {bear.id, t.you.id, t.opp.id}

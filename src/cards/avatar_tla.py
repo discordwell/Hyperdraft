@@ -5098,6 +5098,32 @@ def combustion_technique_resolve(targets: list, state: GameState) -> list[Event]
     )]
 
 
+def _tla_damage_resolve(name: str, amount: Callable[[GameObject], int], *, creatures_only: bool = False):
+    """A burn spell's resolve: ``amount(spell)`` damage to each chosen target
+    still on the battlefield (or a player), from the spell."""
+    def resolve(targets: list, state: GameState) -> list[Event]:
+        caster_id, spell_id = _tla_caster_and_id(state, name)
+        spell = state.objects.get(spell_id) if spell_id else None
+        if spell is None:
+            return []
+        events = []
+        for group in targets or []:
+            for target in group or []:
+                tid, is_player = normalize_target(target, state)
+                if not is_player:
+                    obj = state.objects.get(tid)
+                    if obj is None or obj.zone != ZoneType.BATTLEFIELD:
+                        continue
+                    if creatures_only and CardType.CREATURE not in obj.characteristics.types:
+                        continue
+                events.append(Event(type=EventType.DAMAGE,
+                                    payload={'target': tid, 'amount': amount(spell), 'is_combat': False,
+                                             'is_player': is_player, 'source': spell.id},
+                                    source=spell.id, controller=caster_id))
+        return events
+    return resolve
+
+
 # --- FIRE_NATION_ATTACKS: Create two 2/2 red Soldier tokens (no firebending kw)
 
 def fire_nation_attacks_resolve(targets: list, state: GameState) -> list[Event]:
@@ -7086,6 +7112,8 @@ LIGHTNING_STRIKE = make_instant(
     mana_cost="{1}{R}",
     colors={Color.RED},
     text="Lightning Strike deals 3 damage to any target.",
+    resolve=_tla_damage_resolve("Lightning Strike", lambda spell: 3),
+    target_requirements=[target_any()],
 )
 
 MAI_JADED_EDGE = make_creature(
