@@ -369,26 +369,20 @@ class PokemonTurnManager(TurnManager):
         pokemon = self.state.objects.get(pokemon_id)
         evolution = self.state.objects.get(evolution_card_id)
 
-        if not pokemon or not evolution:
-            return False, "Invalid Pokemon or evolution card"
+        if not pokemon or not evolution or not evolution.card_def:
+            return False, "Choose an evolution card and a Pokémon in play."
 
-        if not evolution.card_def:
-            return False, "No card definition"
-
-        # Check evolves_from matches
         if evolution.card_def.evolves_from != pokemon.name:
-            return False, f"{evolution.name} doesn't evolve from {pokemon.name}"
-
-        # Check not played this turn
-        if pokemon.state.turns_in_play < 1:
-            return False, "Pokemon was just played this turn"
-
-        # Check not already evolved this turn
-        if pokemon.state.evolved_this_turn:
-            return False, "Pokemon already evolved this turn"
+            return False, f"{evolution.name} evolves from {evolution.card_def.evolves_from or 'no Pokémon'}."
 
         if self.pkm_turn_state.in_opening_turns():
-            return False, "Cannot evolve on the first turn"
+            return False, "No Pokémon can evolve on a player's first turn."
+
+        if pokemon.state.turns_in_play < 1:
+            return False, f"{pokemon.name} came into play this turn."
+
+        if pokemon.state.evolved_this_turn:
+            return False, f"{pokemon.name} already evolved this turn."
 
         return True, ""
 
