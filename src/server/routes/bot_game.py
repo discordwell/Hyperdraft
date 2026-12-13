@@ -292,68 +292,23 @@ async def start_bot_game(
         session.deck_id_by_player[bot2_id] = b2_key
 
     elif request.mode == "yugioh":
-        # Yu-Gi-Oh! bot-vs-bot: resolve decks by ID, setup players
-        from src.cards.yugioh.ygo_classic import (
-            YUGI_DECK, YUGI_EXTRA_DECK, KAIBA_DECK, KAIBA_EXTRA_DECK,
-        )
-        from src.cards.yugioh.ygo_starter import (
-            WARRIOR_DECK, WARRIOR_EXTRA_DECK, SPELLCASTER_DECK, SPELLCASTER_EXTRA_DECK,
-        )
-        from src.cards.yugioh.ygo_optimized import YGO_OPTIMIZED_DECKS
-        import random
+        # Yu-Gi-Oh! bot-vs-bot: a deck id the request leaves out is drawn at random.
+        from src.cards.yugioh.decks import YGO_DECKS, resolve_deck_key
 
-        ygo_all_decks = {
-            'goat_control': (YGO_OPTIMIZED_DECKS['goat_control']['deck'],
-                             YGO_OPTIMIZED_DECKS['goat_control']['extra'],
-                             YGO_OPTIMIZED_DECKS['goat_control']['strategy']),
-            'monarch_control': (YGO_OPTIMIZED_DECKS['monarch_control']['deck'],
-                                YGO_OPTIMIZED_DECKS['monarch_control']['extra'],
-                                YGO_OPTIMIZED_DECKS['monarch_control']['strategy']),
-            'chain_burn': (YGO_OPTIMIZED_DECKS['chain_burn']['deck'],
-                           YGO_OPTIMIZED_DECKS['chain_burn']['extra'],
-                           YGO_OPTIMIZED_DECKS['chain_burn']['strategy']),
-            'dragon_beatdown': (YGO_OPTIMIZED_DECKS['dragon_beatdown']['deck'],
-                                YGO_OPTIMIZED_DECKS['dragon_beatdown']['extra'],
-                                YGO_OPTIMIZED_DECKS['dragon_beatdown']['strategy']),
-            'yugi': (YUGI_DECK, YUGI_EXTRA_DECK, None),
-            'kaiba': (KAIBA_DECK, KAIBA_EXTRA_DECK, None),
-            'warrior': (WARRIOR_DECK, WARRIOR_EXTRA_DECK, None),
-            'spellcaster': (SPELLCASTER_DECK, SPELLCASTER_EXTRA_DECK, None),
-        }
-        ygo_keys = list(ygo_all_decks.keys())
-
-        def resolve_ygo(deck_id):
-            if deck_id and deck_id in ygo_all_decks:
-                return ygo_all_decks[deck_id]
-            return ygo_all_decks[random.choice(ygo_keys)]
-
-        b1_main, b1_extra, b1_strat = resolve_ygo(request.bot1_deck_id)
-        b2_main, b2_extra, b2_strat = resolve_ygo(request.bot2_deck_id)
-
-        # WatchLive: capture the resolved deck IDs (even when the request
-        # left them blank and we rolled random) so the lobby can blurb
-        # the archetype.
-        b1_yk = request.bot1_deck_id if request.bot1_deck_id in ygo_all_decks else next(
-            (k for k, v in ygo_all_decks.items() if v == (b1_main, b1_extra, b1_strat)), None
-        )
-        b2_yk = request.bot2_deck_id if request.bot2_deck_id in ygo_all_decks else next(
-            (k for k, v in ygo_all_decks.items() if v == (b2_main, b2_extra, b2_strat)), None
-        )
-        if b1_yk:
-            session.deck_id_by_player[bot1_id] = b1_yk
-        if b2_yk:
-            session.deck_id_by_player[bot2_id] = b2_yk
+        b1_key = resolve_deck_key(request.bot1_deck_id)
+        b2_key = resolve_deck_key(request.bot2_deck_id)
+        # WatchLive: the resolved deck ids, so the lobby can blurb the archetype.
+        session.deck_id_by_player[bot1_id] = b1_key
+        session.deck_id_by_player[bot2_id] = b2_key
 
         player_ids = list(session.game.state.players.keys())
-        for idx, pid in enumerate(player_ids[:2]):
-            player = session.game.state.players[pid]
-            main, extra = (b1_main, b1_extra) if idx == 0 else (b2_main, b2_extra)
-            session.game.setup_yugioh_player(player, main, extra)
+        for pid, key in zip(player_ids[:2], (b1_key, b2_key)):
+            deck = YGO_DECKS[key]
+            session.game.setup_yugioh_player(session.game.state.players[pid], deck.main, deck.extra)
 
-        # Apply strategy to AI adapter (shared — use bot1's strategy)
-        strategy = b1_strat or b2_strat
-        if strategy:
-            session.ygo_ai_strategy = strategy
+        # Each bot plays its own deck's strategy.
+        session.ai_profiles_by_player[bot1_id]["ygo_strategy"] = YGO_DECKS[b1_key].strategy
+        session.ai_profiles_by_player[bot2_id]["ygo_strategy"] = YGO_DECKS[b2_key].strategy
 
     elif request.mode == "pokemon":
         # Pokemon bot-vs-bot: random starter decks

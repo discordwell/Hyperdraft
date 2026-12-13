@@ -10,6 +10,17 @@ Four competitive archetypes built from classic YGO formats:
 Each deck includes AI_STRATEGY hints for the YugiohAIAdapter.
 """
 
+# A card the Starter or Classic set also holds is defined there once; its name
+# is bound here by import.
+from src.cards.yugioh.ygo_classic import (
+    BLUE_EYES_WHITE_DRAGON, BOOK_OF_MOON, ENEMY_CONTROLLER, MAGIC_CYLINDER, MARSHMALLON,
+    RING_OF_DESTRUCTION, _battle_indestructible_setup,
+)
+from src.cards.yugioh.ygo_starter import (
+    BREAKER_THE_MAGICAL_WARRIOR, CALL_OF_THE_HAUNTED, DARK_HOLE, LUSTER_DRAGON, MAGICIAN_OF_FAITH,
+    MAN_EATER_BUG, MIRROR_FORCE, MONSTER_REBORN, MYSTICAL_SPACE_TYPHOON, SAKURETSU_ARMOR,
+    SOLEMN_JUDGMENT, SPEAR_DRAGON, SWORDS_OF_REVEALING_LIGHT, MOUNTAIN_FIELD as MOUNTAIN,
+)
 from src.engine.game import make_ygo_monster, make_ygo_spell, make_ygo_trap
 from src.engine.types import Event, EventType, ZoneType, CardType
 from src.engine.yugioh_helpers import (
@@ -344,36 +355,6 @@ NOBLEMAN_OF_CROSSOUT = make_ygo_spell(
     resolve=_nobleman_resolve,
     image_url="https://images.ygoprodeck.com/images/cards_cropped/71044499.jpg",
 )
-
-# Reuse from ygo_starter/ygo_classic (import-friendly copies with consistent names)
-from src.cards.yugioh.ygo_starter import (
-    DARK_HOLE as _DH, MYSTICAL_SPACE_TYPHOON as _MST,
-    MONSTER_REBORN as _MR, MIRROR_FORCE as _MF,
-    SAKURETSU_ARMOR as _SA, SOLEMN_JUDGMENT as _SJ,
-    CALL_OF_THE_HAUNTED as _COTH, SWORDS_OF_REVEALING_LIGHT as _SORL,
-    MAN_EATER_BUG as _MEB, BREAKER_THE_MAGICAL_WARRIOR as _BREAKER,
-    MAGICIAN_OF_FAITH as _MOF,
-)
-from src.cards.yugioh.ygo_classic import (
-    RING_OF_DESTRUCTION as _ROD, MAGIC_CYLINDER as _MC,
-    BOOK_OF_MOON as _BOM,
-)
-
-# Convenient aliases
-DARK_HOLE = _DH
-MYSTICAL_SPACE_TYPHOON = _MST
-MONSTER_REBORN = _MR
-MIRROR_FORCE = _MF
-SAKURETSU_ARMOR = _SA
-SOLEMN_JUDGMENT = _SJ
-CALL_OF_THE_HAUNTED = _COTH
-SWORDS_OF_REVEALING_LIGHT = _SORL
-MAN_EATER_BUG = _MEB
-BREAKER_THE_MAGICAL_WARRIOR = _BREAKER
-MAGICIAN_OF_FAITH = _MOF
-RING_OF_DESTRUCTION = _ROD
-MAGIC_CYLINDER = _MC
-BOOK_OF_MOON = _BOM
 
 def _torrential_resolve(event, state):
     """Destroy all monsters on the field."""
@@ -815,44 +796,6 @@ def _spirit_reaper_setup(obj, state):
                                      'player': defender, 'source': 'Spirit Reaper'}))
         return events
     return [make_ygo_battle_damage_trigger(obj, effect_fn)]
-def _battle_indestructible_setup(obj, state):
-    """Prevent YGO_DESTROY events targeting this monster with reason='battle'.
-
-    Used by Spirit Reaper, Marshmallon, etc.
-    """
-    from src.engine.types import (
-        Interceptor, InterceptorPriority, InterceptorAction,
-        InterceptorResult, new_id,
-    )
-
-    def _filter(event, state):
-        if event.type != EventType.YGO_DESTROY:
-            return False
-        if event.payload.get('reason') != 'battle':
-            return False
-        target_ids = event.payload.get('target_ids') or []
-        if target_ids and obj.id in target_ids:
-            return True
-        return not target_ids and event.payload.get('card_id') == obj.id
-
-    def _handler(event, state):
-        # Filter this card out of the target list (TRANSFORM). If it was the
-        # sole target, PREVENT the destroy.
-        target_ids = event.payload.get('target_ids') or []
-        if target_ids:
-            new_targets = [t for t in target_ids if t != obj.id]
-            if not new_targets:
-                return InterceptorResult(action=InterceptorAction.PREVENT)
-            event.payload['target_ids'] = new_targets
-            return InterceptorResult(action=InterceptorAction.TRANSFORM,
-                                     transformed_event=event)
-        return InterceptorResult(action=InterceptorAction.PREVENT)
-
-    return [Interceptor(
-        id=new_id(), source=obj.id, controller=obj.controller,
-        priority=InterceptorPriority.PREVENT, filter=_filter, handler=_handler,
-        duration='until_leaves',
-    )]
 
 
 SPIRIT_REAPER = make_ygo_monster(
@@ -1251,12 +1194,6 @@ BRAIN_CONTROL = make_ygo_spell(
     image_url="https://images.ygoprodeck.com/images/cards_cropped/87910978.jpg",
 )
 
-ENEMY_CONTROLLER = make_ygo_spell(
-    "Enemy Controller", ygo_spell_type="Quick-Play",
-    text="Change 1 monster's battle position, OR tribute 1 monster to take control of 1 opponent's monster.",
-    image_url="https://images.ygoprodeck.com/images/cards_cropped/98045062.jpg",
-)
-
 # Tribute fodder
 CYBER_DRAGON = make_ygo_monster(
     "Cyber Dragon", atk=2100, def_val=1600, level=5,
@@ -1405,27 +1342,6 @@ DES_KOALA = make_ygo_monster(
     text="FLIP: Inflict 400 damage to your opponent for each card in their hand.",
     flip_effect=_des_koala_flip,
     image_url="https://images.ygoprodeck.com/images/cards_cropped/69579761.jpg",
-)
-
-def _marshmallon_flip(obj, state):
-    """When flipped face-up (by attack): inflict 1000 damage to opponent.
-
-    Used as ``flip_effect`` — fires from YGO_FLIP via the turn manager."""
-    events = []
-    for pid in state.players:
-        if pid != obj.controller:
-            events.extend(emit_lp_change(pid, -1000, "Marshmallon"))
-    return events
-
-
-MARSHMALLON = make_ygo_monster(
-    "Marshmallon", atk=300, def_val=500, level=3,
-    attribute="LIGHT", ygo_monster_type="Effect",
-    subtypes={"Fairy"},
-    text="Cannot be destroyed by battle. When flipped face-up by attack: Inflict 1000 damage to opponent.",
-    flip_effect=_marshmallon_flip,
-    setup_interceptors=_battle_indestructible_setup,
-    image_url="https://images.ygoprodeck.com/images/cards_cropped/31305911.jpg",
 )
 
 def _giant_germ_setup(obj, state):
@@ -1669,7 +1585,6 @@ RED_EYES_BLACK_DRAGON = make_ygo_monster(
     image_url="https://images.ygoprodeck.com/images/cards_cropped/74677422.jpg",
 )
 
-from src.cards.yugioh.ygo_classic import BLUE_EYES_WHITE_DRAGON
 
 def _first_monster_in_hand(state, controller: str) -> tuple[str | None, int]:
     """Find the first YGO_MONSTER in controller's hand. Returns (card_id, atk) or (None, 0)."""
@@ -1798,22 +1713,6 @@ MASKED_DRAGON = make_ygo_monster(
     image_url="https://images.ygoprodeck.com/images/cards_cropped/39191307.jpg",
 )
 
-LUSTER_DRAGON = make_ygo_monster(
-    "Luster Dragon", atk=1900, def_val=1600, level=4,
-    attribute="WIND", ygo_monster_type="Normal",
-    subtypes={"Dragon"},
-    text="A very beautiful dragon covered with sapphire.",
-    image_url="https://images.ygoprodeck.com/images/cards_cropped/11091375.jpg",
-)
-
-SPEAR_DRAGON = make_ygo_monster(
-    "Spear Dragon", atk=1900, def_val=0, level=4,
-    attribute="WIND", ygo_monster_type="Effect",
-    subtypes={"Dragon"},
-    text="Piercing battle damage. After it attacks, change to Defense Position.",
-    image_url="https://images.ygoprodeck.com/images/cards_cropped/31553716.jpg",
-)
-
 CAVE_DRAGON = make_ygo_monster(
     "Cave Dragon", atk=2000, def_val=100, level=4,
     attribute="WIND", ygo_monster_type="Effect",
@@ -1847,18 +1746,6 @@ STAMPING_DESTRUCTION = make_ygo_spell(
     text="If you control a Dragon: Destroy 1 Spell/Trap and inflict 500 damage.",
     resolve=_stamping_destruction_resolve,
     image_url="https://images.ygoprodeck.com/images/cards_cropped/81385346.jpg",
-)
-
-DRAGONS_MIRROR = make_ygo_spell(
-    "Dragon's Mirror", ygo_spell_type="Normal",
-    text="Fusion Summon 1 Dragon Fusion Monster, banishing materials from field or GY.",
-    image_url="https://images.ygoprodeck.com/images/cards_cropped/71490127.jpg",
-)
-
-MOUNTAIN = make_ygo_spell(
-    "Mountain", ygo_spell_type="Field",
-    text="All Dragon, Winged Beast, and Thunder monsters gain 200 ATK/DEF.",
-    image_url="https://images.ygoprodeck.com/images/cards_cropped/50913601.jpg",
 )
 
 DRAGON_BEATDOWN_DECK = (
@@ -1921,8 +1808,7 @@ DRAGON_BEATDOWN_STRATEGY = {
 # Card Registry
 # =============================================================================
 
-YGO_OPTIMIZED_CARDS = {}
-for card in [
+YGO_OPTIMIZED_CARDS = {card.name: card for card in [
     # Shared staples
     POT_OF_GREED, GRACEFUL_CHARITY, HEAVY_STORM, RAIGEKI, PREMATURE_BURIAL,
     NOBLEMAN_OF_CROSSOUT, TORRENTIAL_TRIBUTE, BOTTOMLESS_TRAP_HOLE, DIMENSIONAL_PRISON,
@@ -1939,9 +1825,8 @@ for card in [
     GRAVITY_BIND, JUST_DESSERTS, SECRET_BARREL,
     # Dragon Beatdown
     RED_EYES_BLACK_DRAGON, ARMED_DRAGON_LV5, ARMED_DRAGON_LV7, MASKED_DRAGON,
-    LUSTER_DRAGON, SPEAR_DRAGON, CAVE_DRAGON, STAMPING_DESTRUCTION, DRAGONS_MIRROR, MOUNTAIN,
-]:
-    YGO_OPTIMIZED_CARDS[card.name] = card
+    LUSTER_DRAGON, SPEAR_DRAGON, CAVE_DRAGON, STAMPING_DESTRUCTION, MOUNTAIN,
+]}
 
 
 # =============================================================================

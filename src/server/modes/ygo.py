@@ -15,6 +15,7 @@ from src.server.models import GameLogEntry
 from .base import ModeAdapter, log_entry, zone_entry
 
 if TYPE_CHECKING:
+    from src.ai.yugioh_adapter import YugiohAIAdapter
     from src.server.session import GameSession
     from src.server.models import CardData, PlayerActionRequest
 
@@ -33,6 +34,25 @@ def _line(session: "GameSession", text: str, event_type: str, player: Optional[s
                      card_ids=card_ids, amount=amount)
 
 
+class SeatAdapters:
+    """The Yu-Gi-Oh! turn manager's AI handler: one bot adapter per seat.
+
+    Each call goes to the adapter of the seat it names; a seat with none raises
+    ``KeyError``."""
+
+    def __init__(self, adapters: dict[str, "YugiohAIAdapter"]):
+        self.adapters = adapters
+
+    def get_main_phase_action(self, player_id: str, state: Any, turn_state: Any) -> dict:
+        return self.adapters[player_id].get_main_phase_action(player_id, state, turn_state)
+
+    def get_battle_action(self, player_id: str, state: Any, turn_state: Any) -> dict:
+        return self.adapters[player_id].get_battle_action(player_id, state, turn_state)
+
+    def should_enter_battle(self, player_id: str, state: Any) -> bool:
+        return self.adapters[player_id].should_enter_battle(player_id, state)
+
+
 class YugiohModeAdapter(ModeAdapter):
     """Yu-Gi-Oh! adapter."""
 
@@ -43,19 +63,16 @@ class YugiohModeAdapter(ModeAdapter):
     async def setup_game(self, session: "GameSession") -> None:
         from src.ai.yugioh_adapter import YugiohAIAdapter
 
-        if session.ai_profiles_by_player:
-            first_profile = next(iter(session.ai_profiles_by_player.values()))
-            difficulty = first_profile.get("difficulty", session.ai_difficulty or "medium")
-        else:
-            difficulty = session.ai_difficulty or "medium"
-        if hasattr(difficulty, "value"):
-            difficulty = difficulty.value
-        difficulty = str(difficulty).strip().lower()
-
-        ai_adapter = YugiohAIAdapter(difficulty=difficulty)
-        if session.ygo_ai_strategy:
-            ai_adapter.strategy = session.ygo_ai_strategy
-        session.game.turn_manager.set_ai_handler(ai_adapter)
+        # Each bot seat plays its own deck's strategy at its own difficulty;
+        # the routes put the strategy in the seat's profile.
+        adapters = {}
+        for pid in session.player_ids:
+            if pid in session.human_players:
+                continue
+            adapter = YugiohAIAdapter(difficulty=session._player_difficulty(pid))
+            adapter.strategy = (session.ai_profiles_by_player.get(pid) or {}).get("ygo_strategy")
+            adapters[pid] = adapter
+        session.game.turn_manager.set_ai_handler(SeatAdapters(adapters))
 
         # Detach ultra-AI seats so the YGO turn manager calls human_action_handler
         # for them rather than the heuristic adapter.
@@ -74,15 +91,13 @@ class YugiohModeAdapter(ModeAdapter):
         await session.game.turn_manager.setup_game()
 
     def on_human_prompt(self, session: "GameSession", player_id: str) -> None:
-        """Log the turn's start when the human is first prompted in it."""
-        turn = session.game.turn_manager.turn_number if hasattr(session.game.turn_manager, "turn_number") else 0
+        """Log the turn's start the first time the human is prompted in it."""
+        turn = session.game.turn_manager.turn_number
+        if any(e.event_type == "turn_start" and e.turn == turn and e.player == player_id
+               for e in session._game_log):
+            return
         player_name = session.player_names.get(player_id, "Player")
-        if (
-            not session._game_log
-            or session._game_log[-1].turn != turn
-            or session._game_log[-1].event_type != "turn_start"
-        ):
-            self.add_log(session, f"Turn {turn} - {player_name}'s turn.", "turn_start", player_id)
+        self.add_log(session, f"Turn {turn} - {player_name}'s turn.", "turn_start", player_id)
 
     async def handle_action(
         self,

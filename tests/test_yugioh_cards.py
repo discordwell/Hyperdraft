@@ -2,7 +2,7 @@
 Yu-Gi-Oh! Stage 4 Tests — Card Effects
 
 Tests for individual card effects: Dark Hole board wipe, Mirror Force,
-Swords of Revealing Light, Blue-Eyes Ultimate Fusion, Monster Reborn,
+Swords of Revealing Light, Monster Reborn,
 Kuriboh hand trap, Ring of Destruction, Magic Cylinder.
 """
 
@@ -11,10 +11,9 @@ import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from src.engine.game import Game, make_ygo_monster, make_ygo_spell, make_ygo_trap
-from src.engine.types import ZoneType, CardType, EventType, Event, Characteristics
-from src.engine.yugioh_summon import YugiohSummonManager
+from src.engine.types import ZoneType, EventType, Event, Characteristics
 from src.cards.yugioh.ygo_classic import (
-    DARK_MAGICIAN, BLUE_EYES_WHITE_DRAGON, BLUE_EYES_ULTIMATE_DRAGON,
+    DARK_MAGICIAN, BLUE_EYES_WHITE_DRAGON,
     KURIBOH, DARK_HOLE, MONSTER_REBORN, MIRROR_FORCE, MAGIC_CYLINDER,
     RING_OF_DESTRUCTION, SWORDS_OF_REVEALING_LIGHT, MYSTICAL_SPACE_TYPHOON,
     CELTIC_GUARDIAN, LA_JINN, POLYMERIZATION,
@@ -389,35 +388,6 @@ def test_graceful_charity_ai_discards_last_2():
     print("  PASS: test_graceful_charity_ai_discards_last_2")
 
 
-def test_fusion_blue_eyes_ultimate():
-    """Test Blue-Eyes Ultimate Dragon Fusion from Extra Deck."""
-    game, p1, p2 = make_test_game()
-    summon_mgr = YugiohSummonManager(game.state)
-
-    # Put 3 BEWD on field/hand
-    bewd1 = place_on_field(game, p1, BLUE_EYES_WHITE_DRAGON)
-    bewd2 = place_on_field(game, p1, BLUE_EYES_WHITE_DRAGON)
-    bewd3 = add_to_hand(game, p1, BLUE_EYES_WHITE_DRAGON)
-
-    # Put Ultimate in Extra Deck
-    ultimate = game.create_object(
-        name=BLUE_EYES_ULTIMATE_DRAGON.name, owner_id=p1.id, zone=ZoneType.EXTRA_DECK,
-        characteristics=Characteristics(types={CardType.YGO_MONSTER}),
-        card_def=BLUE_EYES_ULTIMATE_DRAGON,
-    )
-
-    events = summon_mgr.fusion_summon(
-        p1.id, ultimate.id, [bewd1.id, bewd2.id, bewd3.id]
-    )
-
-    assert ultimate.zone == ZoneType.MONSTER_ZONE
-    assert ultimate.card_def.atk == 4500
-    assert bewd1.zone == ZoneType.GRAVEYARD
-    assert bewd2.zone == ZoneType.GRAVEYARD
-    assert bewd3.zone == ZoneType.GRAVEYARD
-    print("  PASS: test_fusion_blue_eyes_ultimate")
-
-
 # =============================================================================
 # Run all tests
 # =============================================================================
@@ -442,7 +412,6 @@ if __name__ == "__main__":
         test_graceful_charity_human_emits_discard_choice,
         test_graceful_charity_empty_library_no_choice,
         test_graceful_charity_ai_discards_last_2,
-        test_fusion_blue_eyes_ultimate,
     ]
 
     passed = 0

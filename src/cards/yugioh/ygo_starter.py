@@ -6,7 +6,6 @@ Yu-Gi-Oh! Generic Starter Set
 - Effect Monsters (flip, ignition, trigger, tuner)
 - Spells (Normal, Quick-Play, Continuous, Equip, Field, Ritual)
 - Traps (Normal, Continuous, Counter)
-- Extra Deck (Fusion, Synchro, Xyz)
 - Ritual Monster
 
 Two 40-card decks: WARRIOR_DECK and SPELLCASTER_DECK
@@ -75,7 +74,7 @@ GENE_WARPED_WARWOLF = make_ygo_monster(
 LUSTER_DRAGON = make_ygo_monster(
     "Luster Dragon", atk=1900, def_val=1600, level=4,
     attribute="WIND", ygo_monster_type="Normal",
-    subtypes={"Dragon"}, text="A beautiful dragon with sparkling scales.",
+    subtypes={"Dragon"}, text="A very beautiful dragon covered with sapphire.",
     image_url="https://images.ygoprodeck.com/images/cards_cropped/11091375.jpg",
 )
 
@@ -89,7 +88,7 @@ VORSE_RAIDER = make_ygo_monster(
 SUMMONED_SKULL = make_ygo_monster(
     "Summoned Skull", atk=2500, def_val=1200, level=6,
     attribute="DARK", ygo_monster_type="Normal",
-    subtypes={"Fiend"}, text="A powerful fiend requiring one tribute.",
+    subtypes={"Fiend"}, text="A fiend summoned from the depths.",
     image_url="https://images.ygoprodeck.com/images/cards_cropped/70781052.jpg",
 )
 
@@ -174,7 +173,7 @@ MAGICIAN_OF_FAITH = make_ygo_monster(
 SPEAR_DRAGON = make_ygo_monster(
     "Spear Dragon", atk=1900, def_val=0, level=4,
     attribute="WIND", ygo_monster_type="Effect",
-    subtypes={"Dragon"}, text="Piercing damage. After attacking, switch to DEF.",
+    subtypes={"Dragon"}, text="Piercing battle damage. After it attacks, change to Defense Position.",
     image_url="https://images.ygoprodeck.com/images/cards_cropped/31553716.jpg",
 )
 
@@ -340,9 +339,32 @@ MYSTICAL_SPACE_TYPHOON = make_ygo_spell(
     image_url="https://images.ygoprodeck.com/images/cards_cropped/5318639.jpg",
 )
 
+def _swords_resolve(event, state):
+    """Flip all opponent's face-down monsters face-up."""
+    controller = event.payload.get('player', '')
+    events = []
+    for pid in state.players:
+        if pid == controller:
+            continue
+        zone = state.zones.get(f"monster_zone_{pid}")
+        if not zone:
+            continue
+        for oid in zone.objects:
+            if oid is None:
+                continue
+            obj = state.objects.get(oid)
+            if obj and obj.state.face_down:
+                obj.state.face_down = False
+                if obj.state.ygo_position == 'face_down_def':
+                    obj.state.ygo_position = 'face_up_def'
+                events.append(Event(type=EventType.YGO_FLIP,
+                                    payload={'card_id': oid, 'card_name': obj.name}))
+    return events
+
 SWORDS_OF_REVEALING_LIGHT = make_ygo_spell(
     "Swords of Revealing Light", ygo_spell_type="Continuous",
-    text="Opponent's monsters cannot attack for 3 turns.",
+    text="Opponent cannot attack for 3 turns. Flip all face-down opponent monsters face-up.",
+    resolve=_swords_resolve,
     image_url="https://images.ygoprodeck.com/images/cards_cropped/72302403.jpg",
 )
 
@@ -354,7 +376,7 @@ SWORD_OF_DARK_DESTRUCTION = make_ygo_spell(
 
 MOUNTAIN_FIELD = make_ygo_spell(
     "Mountain", ygo_spell_type="Field",
-    text="Dragon, Winged Beast, and Thunder gain 200 ATK/DEF.",
+    text="All Dragon, Winged Beast, and Thunder monsters gain 200 ATK/DEF.",
     image_url="https://images.ygoprodeck.com/images/cards_cropped/50913601.jpg",
 )
 
@@ -367,14 +389,14 @@ def _monster_reborn_resolve(event, state):
 
 MONSTER_REBORN = make_ygo_spell(
     "Monster Reborn", ygo_spell_type="Normal",
-    text="Special Summon 1 monster from either GY.",
+    text="Special Summon 1 monster from either player's GY.",
     resolve=_monster_reborn_resolve,
     image_url="https://images.ygoprodeck.com/images/cards_cropped/83764719.jpg",
 )
 
 # Ritual Spell
 def _ritual_resolve(event, state):
-    """Placeholder: actual ritual logic handled by summon manager."""
+    """Emit a ritual marker. Nothing performs a Ritual Summon: the marker changes nothing."""
     return [Event(type=EventType.YGO_CHAIN_LINK,
                   payload={'effect': 'ritual_summon_marker',
                            'controller': event.payload.get('player')})]
@@ -462,31 +484,9 @@ SOLEMN_JUDGMENT = make_ygo_trap(
 )
 
 # =============================================================================
-# Extra Deck Monsters
+# Ritual Monster
 # =============================================================================
 
-FLAME_SWORDSMAN_FUSION = make_ygo_monster(
-    "Flame Swordsman", atk=1800, def_val=1600, level=5,
-    attribute="FIRE", ygo_monster_type="Fusion",
-    subtypes={"Warrior"}, text="Fusion of 'Flame Manipulator' + 'Masaki the Legendary Swordsman'.",
-    materials="Flame Manipulator + Masaki the Legendary Swordsman",
-    image_url="https://images.ygoprodeck.com/images/cards_cropped/45231177.jpg",
-)
-
-STARDUST_WARRIOR = make_ygo_monster(
-    "Stardust Warrior", atk=2500, def_val=2000, level=7,
-    attribute="WIND", ygo_monster_type="Synchro",
-    subtypes={"Warrior"}, text="1 Tuner + 1+ non-Tuner monsters.",
-    materials="1 Tuner + 1+ non-Tuner monsters",
-)
-
-UTOPIA_KNIGHT = make_ygo_monster(
-    "Utopia Knight", atk=2500, def_val=2000, level=4,
-    attribute="LIGHT", ygo_monster_type="Xyz",
-    subtypes={"Warrior"}, text="2 Level 4 monsters. Detach 1: Negate an attack.",
-)
-
-# Ritual Monster
 RELINQUISHED = make_ygo_monster(
     "Relinquished", atk=0, def_val=0, level=1,
     attribute="DARK", ygo_monster_type="Ritual",
@@ -509,7 +509,7 @@ YGO_STARTER_CARDS = {card.name: card for card in [
     DARK_HOLE, MYSTICAL_SPACE_TYPHOON, SWORDS_OF_REVEALING_LIGHT,
     SWORD_OF_DARK_DESTRUCTION, MOUNTAIN_FIELD, MONSTER_REBORN, BLACK_ILLUSION_RITUAL,
     MIRROR_FORCE, SAKURETSU_ARMOR, CALL_OF_THE_HAUNTED, SOLEMN_JUDGMENT,
-    FLAME_SWORDSMAN_FUSION, STARDUST_WARRIOR, UTOPIA_KNIGHT, RELINQUISHED,
+    RELINQUISHED,
 ]}
 
 
@@ -528,7 +528,8 @@ WARRIOR_DECK = (
     [MIRROR_FORCE] * 2 + [SAKURETSU_ARMOR] * 2 + [CALL_OF_THE_HAUNTED] * 1 +
     [SOLEMN_JUDGMENT] * 2 + [LUSTER_DRAGON] * 1
 )
-WARRIOR_EXTRA_DECK = [FLAME_SWORDSMAN_FUSION, STARDUST_WARRIOR, UTOPIA_KNIGHT]
+# Nothing in play can summon from the Extra Deck.
+WARRIOR_EXTRA_DECK = []
 
 SPELLCASTER_DECK = (
     [MYSTICAL_ELF] * 3 + [MAGICIAN_OF_FAITH] * 3 + [BREAKER_THE_MAGICAL_WARRIOR] * 3 +
@@ -541,4 +542,4 @@ SPELLCASTER_DECK = (
     [MIRROR_FORCE] * 2 + [SAKURETSU_ARMOR] * 2 + [SOLEMN_JUDGMENT] * 2 +
     [CALL_OF_THE_HAUNTED] * 1 + [RELINQUISHED] * 1 + [MAN_EATER_BUG] * 1
 )
-SPELLCASTER_EXTRA_DECK = [FLAME_SWORDSMAN_FUSION, STARDUST_WARRIOR, UTOPIA_KNIGHT]
+SPELLCASTER_EXTRA_DECK = []

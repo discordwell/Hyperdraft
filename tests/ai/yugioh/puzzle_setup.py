@@ -10,7 +10,7 @@ turn's flags are ``normal_summon_used`` and ``battle_phase_entered`` (true by
 default in ``battle_step``).
 
 Per seat the setup takes ``deck`` (a key of the deck table the server deals from,
-``src/server/routes/match.py:441-457``), ``lp``, ``hand``, ``hand_random``,
+``src/cards/yugioh/decks.py``), ``lp``, ``hand``, ``hand_random``,
 ``monsters`` and ``spells_traps`` (up to 5 slots each; a slot may be null),
 ``field_spell``, ``graveyard``, ``banished``, ``extra_deck`` and ``library`` (top
 first). A monster takes ``position`` (``face_up_atk``, the default,
@@ -42,14 +42,7 @@ import yaml
 
 from src.ai.core.fork import fork
 from src.ai.core.port import DecisionKind
-from src.cards.yugioh.ygo_classic import KAIBA_DECK, KAIBA_EXTRA_DECK, YUGI_DECK, YUGI_EXTRA_DECK
-from src.cards.yugioh.ygo_optimized import YGO_OPTIMIZED_DECKS
-from src.cards.yugioh.ygo_starter import (
-    SPELLCASTER_DECK,
-    SPELLCASTER_EXTRA_DECK,
-    WARRIOR_DECK,
-    WARRIOR_EXTRA_DECK,
-)
+from src.cards.yugioh.decks import YGO_DECKS
 from src.engine.game import Game
 from src.engine.turn_state import _get_rng
 from src.engine.types import CardType, Event, EventType, ZoneType
@@ -66,15 +59,8 @@ KINDS = ("normal_summon", "set_monster", "flip_summon", "change_position", "acti
          "declare_attack", "end_phase", "end_turn")
 # A Tribute Summon or Set names its tributes; a pattern matches them as a set.
 GAME_PATTERN_KEYS = ("tributes",)
-# The deck table of src/server/routes/match.py:441-457, by the same keys.
-DECKS = {
-    **{key: (YGO_OPTIMIZED_DECKS[key]["deck"], YGO_OPTIMIZED_DECKS[key]["extra"])
-       for key in ("goat_control", "monarch_control", "chain_burn", "dragon_beatdown")},
-    "yugi": (YUGI_DECK, YUGI_EXTRA_DECK),
-    "kaiba": (KAIBA_DECK, KAIBA_EXTRA_DECK),
-    "warrior": (WARRIOR_DECK, WARRIOR_EXTRA_DECK),
-    "spellcaster": (SPELLCASTER_DECK, SPELLCASTER_EXTRA_DECK),
-}
+# The deck table the server deals from (src/cards/yugioh/decks.py), as (main, extra).
+DECKS = {key: (deck.main, deck.extra) for key, deck in YGO_DECKS.items()}
 PHASES = {phase.value: phase for phase in (YGOPhase.MAIN1, YGOPhase.BATTLE_STEP, YGOPhase.MAIN2)}
 MAIN_PHASES = (YGOPhase.MAIN1, YGOPhase.MAIN2)
 POSITIONS = ("face_up_atk", "face_up_def", "face_down_def")

@@ -46,7 +46,6 @@ Key fields:
 - `field_spells[$AI_PLAYER_ID]` — single field spell card or null.
 - `banished[$AI_PLAYER_ID]` — banished pile.
 - `extra_deck_sizes[$AI_PLAYER_ID]` — extra deck count.
-- `chain_links` — current chain stack.
 
 ## Submitting actions
 
