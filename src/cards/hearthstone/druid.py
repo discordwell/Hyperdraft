@@ -1,5 +1,5 @@
 """Hearthstone Druid Cards - Basic + Classic"""
-import random
+from src.engine.turn_state import _get_rng
 from src.engine.game import make_minion, make_spell
 from src.engine.types import Event, EventType, CardType, GameObject, GameState, ZoneType, Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult, new_id
 from src.cards.interceptor_helpers import (
@@ -78,7 +78,7 @@ def mark_of_the_wild_effect(obj, state, targets):
     friendly = get_friendly_minions(obj, state, exclude_self=False)
     if not friendly:
         return []
-    target = random.choice(friendly)
+    target = _get_rng(state).choice(friendly)
     target_obj = state.objects.get(target)
     if target_obj:
         if not target_obj.characteristics.abilities:
@@ -205,7 +205,7 @@ def swipe_effect(obj, state, targets):
         return []
     # Primary target: prefer enemy minions, then hero
     enemy_minions = get_enemy_minions(obj, state)
-    primary = random.choice(enemy_minions) if enemy_minions else get_enemy_hero_id(obj, state)
+    primary = _get_rng(state).choice(enemy_minions) if enemy_minions else get_enemy_hero_id(obj, state)
     if primary:
         events.append(Event(type=EventType.DAMAGE,
                            payload={'target': primary, 'amount': 4, 'source': obj.id, 'from_spell': True},
@@ -232,7 +232,7 @@ def starfire_effect(obj, state, targets):
     events = []
     enemies = get_enemy_targets(obj, state)
     if enemies:
-        target = random.choice(enemies)
+        target = _get_rng(state).choice(enemies)
         events.append(Event(type=EventType.DAMAGE,
                            payload={'target': target, 'amount': 5, 'source': obj.id, 'from_spell': True},
                            source=obj.id))
@@ -263,7 +263,7 @@ def moonfire_effect(obj, state, targets):
     """Deal 1 damage."""
     enemies = get_enemy_targets(obj, state)
     if enemies:
-        target = random.choice(enemies)
+        target = _get_rng(state).choice(enemies)
         return [Event(type=EventType.DAMAGE,
                      payload={'target': target, 'amount': 1, 'source': obj.id, 'from_spell': True},
                      source=obj.id)]
@@ -316,7 +316,7 @@ def naturalize_effect(obj, state, targets):
     events = []
     enemies = get_enemy_minions(obj, state)
     if enemies:
-        target = random.choice(enemies)
+        target = _get_rng(state).choice(enemies)
         events.append(Event(type=EventType.OBJECT_DESTROYED,
                            payload={'object_id': target, 'reason': 'naturalize'},
                            source=obj.id))
@@ -371,12 +371,12 @@ def wrath_effect(obj, state, targets):
     low_health = [mid for mid in enemies if state.objects.get(mid) and
                   state.objects[mid].characteristics.toughness - state.objects[mid].state.damage <= 3]
     if low_health:
-        target = random.choice(low_health)
+        target = _get_rng(state).choice(low_health)
         return [Event(type=EventType.DAMAGE,
                      payload={'target': target, 'amount': 3, 'source': obj.id, 'from_spell': True},
                      source=obj.id)]
     else:
-        target = random.choice(enemies)
+        target = _get_rng(state).choice(enemies)
         return [
             Event(type=EventType.DAMAGE,
                   payload={'target': target, 'amount': 1, 'source': obj.id, 'from_spell': True},
@@ -400,10 +400,10 @@ def keeper_of_the_grove_battlecry(obj, state):
     silence_targets = [mid for mid in enemies if state.objects.get(mid) and
                        len(state.objects[mid].interceptor_ids) > 0]
     if silence_targets:
-        target = random.choice(silence_targets)
+        target = _get_rng(state).choice(silence_targets)
         return [Event(type=EventType.SILENCE_TARGET, payload={'target': target}, source=obj.id)]
     elif enemies:
-        target = random.choice(enemies)
+        target = _get_rng(state).choice(enemies)
         return [Event(type=EventType.DAMAGE,
                      payload={'target': target, 'amount': 2, 'source': obj.id},
                      source=obj.id)]
@@ -477,7 +477,7 @@ def starfall_effect(obj, state, targets):
         return events
     else:
         # Single target mode
-        target = random.choice(enemy_minions)
+        target = _get_rng(state).choice(enemy_minions)
         return [Event(type=EventType.DAMAGE,
                      payload={'target': target, 'amount': 5, 'source': obj.id, 'from_spell': True},
                      source=obj.id)]
@@ -656,7 +656,7 @@ def mark_of_nature_effect(obj, state, targets):
     friendly = get_friendly_minions(obj, state, exclude_self=False)
     if not friendly:
         return []
-    target = random.choice(friendly)
+    target = _get_rng(state).choice(friendly)
     target_obj = state.objects.get(target)
 
     # AI: Prefer health/taunt on low-health minions, attack on high-health
@@ -690,7 +690,7 @@ def savagery_effect(obj, state, targets):
     if hero_attack > 0:
         enemies = get_enemy_minions(obj, state)
         if enemies:
-            target = random.choice(enemies)
+            target = _get_rng(state).choice(enemies)
             return [Event(type=EventType.DAMAGE,
                          payload={'target': target, 'amount': hero_attack, 'source': obj.id, 'from_spell': True},
                          source=obj.id)]

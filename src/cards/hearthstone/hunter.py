@@ -1,5 +1,5 @@
 """Hearthstone Hunter Cards - Basic + Classic"""
-import random
+from src.engine.turn_state import _get_rng
 from src.engine.game import make_minion, make_spell, make_weapon, make_secret
 from src.engine.types import Event, EventType, CardType, GameObject, GameState, ZoneType, Interceptor, InterceptorPriority, InterceptorResult, InterceptorAction, new_id
 from src.cards.interceptor_helpers import (
@@ -135,7 +135,7 @@ KILL_COMMAND = make_spell(
 # 6. ANIMAL_COMPANION - 3 mana spell, Summon a random Beast companion
 def animal_companion_effect(obj, state, targets):
     from src.cards.hearthstone.tokens import leokk_setup
-    choice = random.choice(['huffer', 'leokk', 'misha'])
+    choice = _get_rng(state).choice(['huffer', 'leokk', 'misha'])
     if choice == 'huffer':
         token = {'name': 'Huffer', 'power': 4, 'toughness': 2, 'types': {CardType.MINION}, 'subtypes': {'Beast'}, 'keywords': {'charge'}}
     elif choice == 'leokk':
@@ -158,7 +158,7 @@ def houndmaster_battlecry(obj, state):
     friendly = get_friendly_minions(obj, state)
     beasts = [mid for mid in friendly if mid != obj.id and 'Beast' in state.objects.get(mid, obj).characteristics.subtypes]
     if beasts:
-        target = random.choice(beasts)
+        target = _get_rng(state).choice(beasts)
         return [
             Event(type=EventType.PT_MODIFICATION, payload={'object_id': target, 'power_mod': 2, 'toughness_mod': 2, 'duration': 'permanent'}, source=obj.id),
             Event(type=EventType.KEYWORD_GRANT, payload={'object_id': target, 'keyword': 'taunt', 'duration': 'permanent'}, source=obj.id)
@@ -180,7 +180,7 @@ HOUNDMASTER = make_minion(
 def multi_shot_effect(obj, state, targets):
     enemy_minions = get_enemy_minions(obj, state)
     if len(enemy_minions) >= 2:
-        targets = random.sample(enemy_minions, 2)
+        targets = _get_rng(state).sample(enemy_minions, 2)
         return [
             Event(type=EventType.DAMAGE, payload={'target': targets[0], 'amount': 3, 'source': obj.id, 'from_spell': True}, source=obj.id),
             Event(type=EventType.DAMAGE, payload={'target': targets[1], 'amount': 3, 'source': obj.id, 'from_spell': True}, source=obj.id)
@@ -532,7 +532,7 @@ EAGLEHORN_BOW = make_weapon(
 def deadly_shot_effect(obj, state, targets):
     enemy_minions = get_enemy_minions(obj, state)
     if enemy_minions:
-        target = random.choice(enemy_minions)
+        target = _get_rng(state).choice(enemy_minions)
         return [Event(type=EventType.OBJECT_DESTROYED, payload={'object_id': target, 'reason': 'deadly_shot'}, source=obj.id)]
     return []
 
@@ -767,7 +767,7 @@ def _misdirection_effect(obj, state):
     if not possible_targets:
         return []
 
-    new_target = random.choice(possible_targets)
+    new_target = _get_rng(state).choice(possible_targets)
 
     # Deal the attacker's damage to the new target
     attacker = state.objects.get(attacker_id)
@@ -814,7 +814,7 @@ def explosive_shot_effect(obj, state, targets):
         enemy_minions = get_enemy_minions(obj, state)
         if not enemy_minions:
             return []
-        primary = random.choice(enemy_minions)
+        primary = _get_rng(state).choice(enemy_minions)
     events = [Event(type=EventType.DAMAGE, payload={'target': primary, 'amount': 5, 'source': obj.id, 'from_spell': True}, source=obj.id)]
     # Deal 2 damage to positionally adjacent minions
     adjacent = get_adjacent_enemy_minions(primary, state)

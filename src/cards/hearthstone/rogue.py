@@ -1,5 +1,5 @@
 """Hearthstone Rogue Cards - Basic + Classic"""
-import random
+from src.engine.turn_state import _get_rng
 import re
 from src.engine.game import make_minion, make_spell, make_weapon
 from src.engine.types import Event, EventType, CardType, GameObject, GameState, ZoneType, Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult, new_id
@@ -126,7 +126,7 @@ def shiv_effect(obj, state, targets):
     events = []
     enemies = get_enemy_targets(obj, state)
     if enemies:
-        target = random.choice(enemies)
+        target = _get_rng(state).choice(enemies)
         events.append(Event(
             type=EventType.DAMAGE,
             payload={'target': target, 'amount': 1, 'source': obj.id, 'from_spell': True},
@@ -288,7 +288,7 @@ def cold_blood_effect(obj, state, targets):
 
     friendly = get_friendly_minions(obj, state, exclude_self=False)
     if friendly:
-        target = random.choice(friendly)
+        target = _get_rng(state).choice(friendly)
         return [Event(
             type=EventType.PT_MODIFICATION,
             payload={'object_id': target, 'power_mod': bonus, 'toughness_mod': 0, 'duration': 'permanent'},
@@ -605,10 +605,10 @@ def si7_agent_battlecry(obj, state):
         # Prefer enemy minions over hero for targeting
         enemy_minions = get_enemy_minions(obj, state)
         if enemy_minions:
-            target = random.choice(enemy_minions)
+            target = _get_rng(state).choice(enemy_minions)
         else:
             enemies = get_enemy_targets(obj, state)
-            target = random.choice(enemies) if enemies else None
+            target = _get_rng(state).choice(enemies) if enemies else None
 
         if target:
             return [Event(
@@ -643,7 +643,7 @@ def perditions_blade_setup(obj, state):
         damage = 2 if combo else 1
         enemies = get_enemy_targets(obj, s)
         if enemies:
-            target = random.choice(enemies)
+            target = _get_rng(s).choice(enemies)
             return InterceptorResult(
                 action=InterceptorAction.REACT,
                 new_events=[Event(
@@ -682,7 +682,7 @@ def master_of_disguise_battlecry(obj, state):
     if not friendly:
         return []
 
-    target_id = random.choice(friendly)
+    target_id = _get_rng(state).choice(friendly)
     target = state.objects.get(target_id)
     if not target:
         return []
@@ -762,7 +762,7 @@ def kidnapper_battlecry(obj, state):
     if player and player.cards_played_this_turn > 0:
         enemies = get_enemy_minions(obj, state)
         if enemies:
-            target = random.choice(enemies)
+            target = _get_rng(state).choice(enemies)
             return [Event(
                 type=EventType.RETURN_TO_HAND,
                 payload={'object_id': target},
@@ -826,7 +826,7 @@ def shadowstep_effect(obj, state, targets):
         friendly = get_friendly_minions(obj, state, exclude_self=False)
         if not friendly:
             return []
-        target_id = random.choice(friendly)
+        target_id = _get_rng(state).choice(friendly)
     target = state.objects.get(target_id)
 
     events = [Event(
