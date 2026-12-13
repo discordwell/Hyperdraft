@@ -34,6 +34,14 @@ function planted(tierContent?: string): Ctx {
 }
 
 describe("bold.routes with the reading at a run's tier", () => {
+  // The HW check (2026-12-13): the reading at a run's tier was built and no stage was told to make it, so A3 and A6
+  // read the starter's alone. Their briefs now name the command.
+  it("is named in the briefs of the stages it reads at, with its command", async () => {
+    const { briefIndex } = await import("../brief/generate.ts");
+    const index = await briefIndex();
+    for (const stage of ["A3", "A6"] as const) expect(index.checks[stage]!.find((c) => c.id === "bold.routes")?.needs).toMatch(/discover:routes --game <game> --tier reached --out runs\/<game>\/lab\/routes-tier\.json/);
+  });
+
   it("counts a route found only at the tier, and says so", async () => {
     const v = await routes.run(game, planted());
     expect(codes(v)).toEqual([]);

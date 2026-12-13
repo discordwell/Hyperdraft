@@ -24,6 +24,9 @@ const check: Check = {
   on: { player: "lab", difficulty: "hard", acts: [1, 3] },
   target: "routes.count",
   plants: ["bold.two-routes-one"],
+  // The stage makes both readings; the brief tells it (asks delve T3-routes-tier, A3-scaler-as-run-plays: the reading at
+  // a run's tier was built and nothing made it, so a scaler of raised cards still read dead at every gate).
+  needs: "The scaling measure's result (`pnpm discover:routes --game <game>`), and its reading at the tier a run reaches (`pnpm discover:routes --game <game> --tier reached --out runs/<game>/lab/routes-tier.json`): a route found only there counts, said as found at that tier.",
   least: () => 1,
   async run(game, ctx): Promise<Verdict> {
     const r = await readRoutes(game, ctx, ROW, true);
