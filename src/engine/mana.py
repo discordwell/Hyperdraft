@@ -8,6 +8,7 @@ Also supports hybrid {W/U}, Phyrexian {W/P}, and snow {S}.
 
 import re
 from dataclasses import dataclass, field
+from itertools import combinations_with_replacement, product
 from typing import Any, Callable, Optional
 from enum import Enum, auto
 
@@ -704,22 +705,10 @@ class ManaSystem:
         if pool.can_pay(cost, x_value, for_card=for_card):
             return True
 
-        # If the pool has restricted mana matching this card, attempt to pay
-        # using a fresh combined view of pool + untapped lands. We don't
-        # currently auto-tap restricted-mana sources here; restricted mana is
-        # only honoured when it's already been added to the pool by an
-        # explicit activation.
-        sources = self.get_untapped_lands(player_id)
-        if not sources:
-            # No additional mana available from untapped lands; the pool check
-            # above already failed.
-            return False
+        plan = self._pool_with_lands(pool, self.get_untapped_lands(player_id), cost, x_value, for_card=for_card)
+        return plan is not None
 
-        # Project untapped lands into a synthetic pool that still respects the
-        # caller's existing pool restrictions, then test affordability.
-        return self._can_pay_with_pool_and_lands(pool, sources, cost, x_value, for_card=for_card)
-
-    def _can_pay_with_pool_and_lands(
+    def _pool_with_lands(
         self,
         pool: 'ManaPool',
         sources: list['LandManaSource'],
@@ -727,26 +716,48 @@ class ManaSystem:
         x_value: int,
         *,
         for_card: Any = None,
-    ) -> bool:
-        """Check affordability using the existing pool plus potential land mana.
+    ) -> Optional[tuple['ManaPool', list[tuple['LandManaSource', 'ManaUnit']]]]:
+        """A pool that pays ``cost``: the pool's units, then one unit per untapped land.
 
-        Lands always produce unrestricted mana for purposes of this check
-        (basic land tap abilities are unrestricted in the rules). Pool units
-        retain their restrictions.
+        ``can_cast`` asks whether one exists and ``pay_cost`` pays from it, so
+        what legality offers is what gets charged. Pool units keep their
+        restrictions and come first, so floating mana is spent before a land
+        is tapped; single-colour lands come before multi-colour ones, so a
+        generic cost taps the flexible lands last. A land's unit is
+        unrestricted, as land mana abilities are. A multi-colour land makes one
+        colour: each choice among the colours the cost names is tried (any
+        other colour it makes serves only generic, so one stands for all).
+        Returns the pool and each land's unit, or None when no choice pays.
         """
-        # Build a synthetic pool: copy current pool units (preserving restrictions),
-        # then add one unit per untapped land (always unrestricted, picking the
-        # first declared color as the produced color).
-        synthetic = ManaPool()
-        synthetic.mana = list(pool.mana)
-        for source in sources:
-            if not source.produces:
-                continue
-            # Take any single color the land produces — for affordability
-            # this is conservative since multi-color lands could produce
-            # more flexible color combinations than what we project.
-            synthetic.add(source.produces[0], 1, snow=source.is_snow)
-        return synthetic.can_pay(cost, x_value, for_card=for_card)
+        sources = [source for source in sources if source.produces]
+        if len(pool.mana) + len(sources) < cost.mana_value + cost.x_count * x_value:
+            return None
+
+        named = {pool._symbol_to_type(symbol) for symbol in (
+            ['W'] * cost.white + ['U'] * cost.blue + ['B'] * cost.black
+            + ['R'] * cost.red + ['G'] * cost.green + ['C'] * cost.colorless
+            + [option for pair in cost.hybrid for option in pair] + list(cost.phyrexian)
+        )} - {None}
+        groups: dict[tuple[tuple[ManaType, ...], bool], list[LandManaSource]] = {}
+        for source in sorted(sources, key=lambda s: len(s.produces) > 1):
+            options = [colour for colour in source.produces if colour in named]
+            options += [colour for colour in source.produces if colour not in named][:1]
+            groups.setdefault((tuple(options), source.is_snow), []).append(source)
+
+        for choice in product(*(
+            combinations_with_replacement(options, len(lands)) for (options, _), lands in groups.items()
+        )):
+            synthetic = ManaPool()
+            synthetic.mana = list(pool.mana)
+            land_units = []
+            for lands, colours in zip(groups.values(), choice):
+                for source, colour in zip(lands, colours):
+                    unit = ManaUnit(color=colour, snow=source.is_snow, source_id=source.land_id)
+                    synthetic.mana.append(unit)
+                    land_units.append((source, unit))
+            if synthetic.can_pay(cost, x_value, for_card=for_card):
+                return synthetic, land_units
+        return None
 
     def _can_pay_with_lands(self, sources: list[LandManaSource], cost: ManaCost, x_value: int = 0) -> bool:
         """Check if the given land sources can pay a cost."""
@@ -907,39 +918,6 @@ class ManaSystem:
             is_unique=not has_choices
         )
 
-    def auto_tap_and_pay(
-        self,
-        player_id: str,
-        cost: ManaCost,
-        x_value: int = 0,
-        *,
-        for_card: Any = None,
-    ) -> tuple[bool, Optional[TapSolution]]:
-        """
-        Automatically tap lands and pay a cost if there's no ambiguity.
-
-        Returns (success, solution).
-        - If successful and unambiguous: (True, solution with is_unique=True)
-        - If successful but ambiguous: (False, solution with is_unique=False) - caller should prompt
-        - If impossible: (False, None)
-        """
-        solution = self.find_auto_tap_solution(player_id, cost, x_value)
-        if not solution:
-            return (False, None)
-
-        if not solution.is_unique:
-            # Ambiguous - let caller decide whether to prompt or accept default
-            return (False, solution)
-
-        # Unambiguous - execute the taps and add mana to pool
-        self._execute_tap_solution(player_id, solution)
-
-        # Pay from pool
-        pool = self.get_pool(player_id)
-        pool.pay(cost, x_value, for_card=for_card)
-
-        return (True, solution)
-
     def execute_tap_solution(
         self,
         player_id: str,
@@ -980,31 +958,42 @@ class ManaSystem:
         for_card: Any = None,
     ) -> bool:
         """
-        Pay a mana cost, auto-tapping lands if needed.
+        Pay a mana cost: floating mana first, then untapped lands for the rest.
 
-        For simple cases, this auto-taps. For complex cases,
-        the caller should use find_auto_tap_solution and execute_tap_solution.
+        Pays every cost ``can_cast`` calls payable. Returns False, and taps and
+        spends nothing, when the pool and the untapped lands cannot pay.
 
         ``for_card`` is the card whose cost is being paid; restricted mana in
         the pool is only spent when its predicate matches.
         """
-        # First try to pay from existing pool
         pool = self.get_pool(player_id)
         if pool.can_pay(cost, x_value, for_card=for_card):
             return pool.pay(cost, x_value, for_card=for_card)
 
-        # Try auto-tap (auto-tap doesn't know about restrictions; it just
-        # adds unrestricted mana to the pool, then we re-attempt to pay).
-        success, solution = self.auto_tap_and_pay(player_id, cost, x_value, for_card=for_card)
-        if success:
-            return True
+        # With nothing floating, the lands-only solver picks the lands. It
+        # skips hybrid, Phyrexian and {C} symbols, so its lands are used only
+        # when their mana really covers the cost.
+        if not pool.mana:
+            solution = self.find_auto_tap_solution(player_id, cost, x_value)
+            if solution:
+                covered = ManaPool()
+                for mana_type, amount in solution.mana_produced.items():
+                    covered.add(mana_type, amount)
+                if covered.can_pay(cost, x_value, for_card=for_card):
+                    self._execute_tap_solution(player_id, solution)
+                    return pool.pay(cost, x_value, for_card=for_card)
 
-        # If we got a solution but it's ambiguous, use it anyway (default behavior)
-        if solution:
-            self._execute_tap_solution(player_id, solution)
-            return pool.pay(cost, x_value, for_card=for_card)
-
-        return False
+        plan = self._pool_with_lands(pool, self.get_untapped_lands(player_id), cost, x_value, for_card=for_card)
+        if plan is None:
+            return False
+        combined, land_units = plan
+        combined.pay(cost, x_value, for_card=for_card)
+        unspent = {id(unit) for unit in combined.mana}
+        pool.mana = [unit for unit in pool.mana if id(unit) in unspent]
+        for source, unit in land_units:
+            if id(unit) not in unspent:
+                self.state.objects[source.land_id].state.tapped = True
+        return True
 
     def produce_mana(
         self,
