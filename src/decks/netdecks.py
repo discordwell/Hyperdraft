@@ -457,6 +457,8 @@ _CUTS: dict[str, list[tuple[str, dict[str, int]]]] = {
     # the graveyard (src/engine/priority.py, get_legal_actions).
     "jeskai_control_netdeck": [
         ("Cori Mountain Monastery", {"Mountain": 1}),
+        # Every mode of Abrade needs a target, as Get Out's (Azorius, below).
+        ("Abrade", {"Day of Judgment": 1}),
     ],
     "simic_ouroboroid_netdeck": [
         # Spider-Sense counters a triggered ability too, and a triggered ability
