@@ -99,28 +99,14 @@ class DepthsModeAdapter(ModeAdapter):
     async def get_human_action(
         self, session: "GameSession", player_id: str, game_state: Any
     ) -> dict:
-        """Block until the client submits a Depths action.
+        """Block until the client submits a Depths action for a main phase.
 
-        If the session has _depths_ending_turn set, auto-resolve with
-        DEPTHS_END_TURN so a single button click skips through all
-        remaining human-action phases (MANEUVER → REGROUP) in one shot.
+        Releases the previous ``handle_action``, which waits for this next
+        prompt. A seat that sends nothing for 300 s ends its turn.
         """
         if session._action_processed_event:
             session._action_processed_event.set()
             session._action_processed_event = None
-
-        # Auto-forward through remaining phases when the human clicked end-turn.
-        if getattr(session, "_depths_ending_turn", False):
-            # Clear on the last phase (regroup) so the AI's turn resets it.
-            # We can't know which phase this is easily, so we trust the turn
-            # manager to call us only twice (maneuver + regroup). Use a counter.
-            count = getattr(session, "_depths_end_turn_count", 0)
-            session._depths_end_turn_count = count + 1
-            if count >= 1:
-                # Second call = regroup. After this the human's turn ends.
-                session._depths_ending_turn = False
-                session._depths_end_turn_count = 0
-            return {"action_type": "DEPTHS_END_TURN"}
 
         loop = asyncio.get_event_loop()
         session._pending_action_future = loop.create_future()
@@ -232,13 +218,6 @@ class DepthsModeAdapter(ModeAdapter):
             }
         elif atype == "DEPTHS_END_TURN":
             action_dict = {"action_type": "DEPTHS_END_TURN"}
-            # Signal get_human_action to auto-forward through remaining phases.
-            # Only set this flag for actual human players — an ultra-AI agent
-            # submits explicit per-phase actions and shouldn't poison the next
-            # player's turn with the auto-skip flag.
-            if request.player_id in session.human_players:
-                session._depths_ending_turn = True
-                session._depths_end_turn_count = 0
         else:
             return False, f"Unknown Depths action: {atype}"
 

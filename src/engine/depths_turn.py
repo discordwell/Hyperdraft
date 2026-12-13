@@ -90,6 +90,7 @@ _ACTION_LOOP_CAP = 200
 #
 ACTION_END_MANEUVER       = "DEPTHS_END_MANEUVER"
 ACTION_END_REGROUP        = "DEPTHS_END_REGROUP"
+ACTION_END_TURN           = "DEPTHS_END_TURN"          # ends Maneuver and Regroup
 ACTION_CAST_SPELL         = "DEPTHS_CAST_SPELL"        # Action / Doctrine card
 ACTION_DEPLOY_VESSEL      = "DEPTHS_DEPLOY_VESSEL"
 ACTION_ATTACH             = "DEPTHS_ATTACH"            # Crew/Weapon -> Vessel
@@ -128,6 +129,9 @@ class DepthsTurnManager(TurnManager):
         self.depths_ai_handlers: dict[str, Any] = {}
         self.human_action_handler = None  # async fn(player_id, state) -> action_dict
         self._combat_mgr = DepthsCombatManager()
+        # Set by an End in a main phase; the rest of this turn's main phases
+        # then end without asking anyone. ``run_turn`` clears it.
+        self._turn_end_requested = False
 
     @property
     def _emit_pipeline(self):
@@ -290,6 +294,7 @@ class DepthsTurnManager(TurnManager):
         active = self.turn_state.active_player_id
         self.state.active_player = active
         self.state.priority_player = active
+        self._turn_end_requested = False
         self.turn_state.turn_number += 1
         self.state.turn_number = self.turn_state.turn_number
         self.turn_state.phase = Phase.BEGINNING
@@ -602,9 +607,13 @@ class DepthsTurnManager(TurnManager):
         end_action: str,
         phase_label: str,
     ) -> list[Event]:
-        """Drive AI / human action selection until the player ends the phase."""
+        """Drive AI / human action selection until the player ends the phase.
+
+        ``end_action`` and ``END_PHASE`` end this phase; ``ACTION_END_TURN``
+        ends this phase and every main phase left in the turn.
+        """
         events: list[Event] = []
-        if game is None:
+        if game is None or self._turn_end_requested:
             return events
 
         is_ai = self._is_ai_player(player_id)
@@ -639,7 +648,10 @@ class DepthsTurnManager(TurnManager):
                 break
 
             action_type = action.get("action_type")
-            if action_type == end_action or action_type in ("DEPTHS_END_TURN", "END_PHASE"):
+            if action_type == ACTION_END_TURN:
+                self._turn_end_requested = True
+                break
+            if action_type in (end_action, "END_PHASE"):
                 break
 
             ok, _msg, action_events = await self.execute_action(player_id, action)
@@ -856,19 +868,14 @@ class DepthsTurnManager(TurnManager):
         if excess <= 0:
             return events
 
-        # Ask the AI / human which cards to discard.
+        # A bot seat may choose its discards. A human seat is not asked (no
+        # request carries a discard choice), so it loses its newest cards.
         ai = self._ai_handler(game, player_id)
         chosen: list[str] = []
         if self._is_ai_player(player_id) and ai is not None:
             chosen = await self._maybe_await(
                 self._call_ai(ai, "choose_discards", self.state, player_id, excess)
             ) or []
-        elif self.human_action_handler is not None:
-            # Simple convention: human handler returns a discard action when
-            # asked. Implementations may instead block on user input.
-            action = await self.human_action_handler(player_id, self.state)
-            if action and action.get("action_type") == "DEPTHS_DISCARD":
-                chosen = list(action.get("card_ids") or [])
 
         # If the AI under-supplied, top up by discarding the rightmost cards.
         if len(chosen) < excess:
