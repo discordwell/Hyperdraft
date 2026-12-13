@@ -36,7 +36,7 @@ export type Progress = {
   /** Oldest first. */
   readonly running: readonly ChunkRunning[];
   /** Seconds; null until enough chunks have finished, with `fenceWhy` saying why. */
-  readonly fence: { readonly basis: number; readonly q1: number; readonly q3: number; readonly iqr: number; readonly stuck: number; readonly stop: number } | null;
+  readonly fence: { readonly basis: number; readonly q1: number; readonly q3: number; readonly iqr: number; readonly stuck: number; /** Null while too few chunks have finished to stop a measure on. */ readonly stop: number | null } | null;
   readonly fenceWhy: string | null;
   readonly stuck: readonly ChunkStuck[];
   readonly stopped: { readonly fault: "lab.chunk-stuck"; readonly key: string; readonly arm: string; readonly seeds: Seeds; readonly seconds: number; readonly replay: string } | null;
@@ -113,12 +113,12 @@ export function progressLines(p: Progress, now: string, isAlive: (pid: number) =
   const lines: string[] = [];
   if (p.state === "done") return [`${head}; finished`];
   if (p.state === "stopped" && p.stopped !== null)
-    return [`${head}; STOPPED (${p.stopped.fault}): chunk ${p.stopped.key} (${p.stopped.arm}, ${seedsSaid(p.stopped.seeds)}) ran ${span(p.stopped.seconds)}, past the hard bound${p.fence ? ` of ${span(p.fence.stop)}` : ""}. It plays alone with: ${p.stopped.replay}`];
+    return [`${head}; STOPPED (${p.stopped.fault}): chunk ${p.stopped.key} (${p.stopped.arm}, ${seedsSaid(p.stopped.seeds)}) ran ${span(p.stopped.seconds)}, past the hard bound${p.fence?.stop ? ` of ${span(p.fence.stop)}` : ""}. It plays alone with: ${p.stopped.replay}`];
   if (p.state === "failed") return [`${head}; FAILED: ${p.error ?? "no reason written"}`];
   const silent = !isAlive(p.pid) && at - Date.parse(p.updated) > SILENT_MS;
   const oldest = p.running[0];
   lines.push(`${head}${oldest ? `; oldest running ${oldest.key} (${oldest.arm}, ${seedsSaid(oldest.seeds)}) for ${span(age(oldest.started))}` : ""}${silent ? `; STOPPED WITHOUT A WORD: process ${p.pid} is gone, last heard ${span(age(p.updated))} ago` : ""}`);
-  lines.push(p.fence === null ? `  no stuck fence yet: ${p.fenceWhy ?? "too few chunks finished"}` : `  stuck past ${span(p.fence.stuck)} (Q3 ${span(p.fence.q3)} + 3 IQR of ${p.fence.basis} finished chunks), stopped past ${span(p.fence.stop)}`);
+  lines.push(p.fence === null ? `  no stuck fence yet: ${p.fenceWhy ?? "too few chunks finished"}` : `  a chunk is stuck past ${span(p.fence.stuck)} (the fence over ${p.fence.basis} finished chunks, Q3 ${span(p.fence.q3)})${p.fence.stop === null ? `; no stop yet: ${p.fenceWhy ?? "too few chunks finished"}` : `, and stopped past ${span(p.fence.stop)}`}`);
   for (const s of p.stuck) lines.push(`  STUCK: chunk ${s.key} (${s.arm}, ${seedsSaid(s.seeds)}) running ${span(Math.max(s.seconds, age(p.running.find((r) => r.key === s.key)?.started ?? now)))}; it plays alone with: ${s.replay}`);
   return lines;
 }
