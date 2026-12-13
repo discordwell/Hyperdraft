@@ -201,7 +201,12 @@ export function GameViewLayout({
 
 type Exit = 'lab' | 'door';
 
-/** "Leave the match?" — modal over the board, under the end screens (z-[70]). */
+/**
+ * "Leave the match?" — a modal at z-index 45: over the header (30) and the
+ * board's own prompts (40), under every end screen and game modal (50 and
+ * up, Minecraft's and Yu-Gi-Oh!'s end screens among them), so a game that
+ * ends while it is open still covers it.
+ */
 function LeaveMatchDialog({ onLeave, onStay }: { onLeave: () => void; onStay: () => void }) {
   const titleId = useId();
   const leaveRef = useRef<HTMLButtonElement>(null);
@@ -382,7 +387,7 @@ const exitBtn: CSSProperties = {
 const scrimStyle: CSSProperties = {
   position: 'fixed',
   inset: 0,
-  zIndex: 60,
+  zIndex: 45,
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
