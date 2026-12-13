@@ -1168,8 +1168,8 @@ class PrioritySystem:
             data = {**action.data, "cost_picks": picks + [picked]}
             return self._handle_activate_registered_ability_sync(dataclasses.replace(action, data=data), source)
 
-        if len(candidates) == needed:
-            return go_on(list(candidates))
+        if needed == 0 or len(candidates) == needed:
+            return go_on(candidates[:needed])
 
         def handler(choice, selected, st):
             st.pending_choice = None
@@ -2512,7 +2512,7 @@ class PrioritySystem:
 
         ability_lines = self._get_text_abilities(obj)
         from .planeswalker import _iter_loyalty_abilities
-        registers_loyalty = any(True for _ in _iter_loyalty_abilities(obj))
+        registers_loyalty = any(_iter_loyalty_abilities(obj))
 
         for idx, line in enumerate(ability_lines):
             normalized = line.replace('−', '-').strip()
@@ -4303,7 +4303,7 @@ class PrioritySystem:
             # Loyalty ability path.
             if action.ability_id.startswith("loyalty:"):
                 from .planeswalker import _iter_loyalty_abilities
-                if any(True for _ in _iter_loyalty_abilities(source)):
+                if any(_iter_loyalty_abilities(source)):
                     # Its registered loyalty abilities are the ones it has.
                     return []
                 parts = action.ability_id.split(":")

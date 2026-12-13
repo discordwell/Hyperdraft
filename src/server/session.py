@@ -1918,9 +1918,10 @@ class GameSession:
             return self._get_or_create_ai_engine(player_id).get_attack_declarations(
                 player_id, state, legal_attackers)
 
+        from src.engine.planeswalker import is_planeswalker
+
         combat = self.game.combat_manager
         defenders = [pid for pid in self.player_ids if pid != player_id]
-        from src.engine.planeswalker import is_planeswalker
         battlefield = state.zones.get("battlefield")
         defenders += [
             oid for oid in (battlefield.objects if battlefield else [])
@@ -1988,7 +1989,7 @@ class GameSession:
                 if bid in seen:
                     return False, f"{self._combat_name(bid)} can block only one attacker"
                 seen.add(bid)
-            _accepted, refused = combat.check_blocks(player_id, self._blocks_of(choice, selected))
+            _accepted, refused = combat.check_blocks(player_id, self._blocks_of(self._picked_options(choice, selected)))
             if refused:
                 return False, refused[0][1]
             return True, ""
@@ -1997,7 +1998,7 @@ class GameSession:
             player_id, "declare_blockers", "Choose your blockers", options,
             max_choices=len(legal_blockers), validator=validator,
         )
-        return self._blocks_of(None, picked)
+        return self._blocks_of(picked)
 
     def _combat_name(self, object_or_player_id: str) -> str:
         obj = self.game.state.objects.get(object_or_player_id)
@@ -2008,16 +2009,15 @@ class GameSession:
     @staticmethod
     def _picked_options(choice, selected: list) -> list[dict]:
         """The option dicts a /choice selection names (by option id or as dicts)."""
-        if choice is None:
-            return list(selected)
         by_id = {o["id"]: o for o in choice.options}
         ids = [s.get("id") if isinstance(s, dict) else s for s in selected]
         return [by_id[i] for i in ids if i in by_id]
 
-    def _blocks_of(self, choice, selected: list) -> list[BlockDeclaration]:
+    @staticmethod
+    def _blocks_of(options: list[dict]) -> list[BlockDeclaration]:
         return [
             BlockDeclaration(blocker_id=o["blocker_id"], blocking_attacker_id=o["attacker_id"])
-            for o in self._picked_options(choice, selected)
+            for o in options
         ]
 
     async def _await_combat_choice(
