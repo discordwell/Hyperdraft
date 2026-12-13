@@ -93,10 +93,10 @@ async def _play_case(case: int, rng_offset: int, perturbation: int) -> list[str]
     """Case ``case``: seed ``case + 1``, class decks ``case % 9`` against ``(case + 4) % 9``,
     both seats on the legacy bot at ``ultra``, ``state.rng_seed`` the seed plus ``rng_offset``.
 
-    The library shuffles and the first-player shuffle still draw from the global
-    `random` (they live in `game.py` and `mode_adapter.py`), so it is seeded with
-    the case seed for setup, then reseeded with ``perturbation``: what follows must
-    depend only on ``state.rng_seed``. Returns ``state_digest`` after each half-turn.
+    The first-player shuffle still draws from the global `random` (it lives in
+    `mode_adapter.py`, HS-6), so it is seeded with the case seed for setup, then
+    reseeded with ``perturbation``: what follows must depend only on
+    ``state.rng_seed``. Returns ``state_digest`` after each half-turn.
     """
     from src.ai.core.fork import state_digest
     from src.ai.hearthstone_adapter import HearthstoneAIAdapter
