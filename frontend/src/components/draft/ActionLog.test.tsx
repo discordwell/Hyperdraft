@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { countWords } from '../../test/wordsAtRest';
-import { ActionLog, LOG_ICONS, appendedCount, type LogEntry } from './ActionLog';
+import { ActionLog, LOG_ICONS, LOG_LINES_AT_REST, appendedCount, type LogEntry } from './ActionLog';
 
 const ME = 'p-me';
 const BOT = 'p-bot';
@@ -13,6 +13,8 @@ function entry(player: string | null, text: string, over: Partial<LogEntry> = {}
 }
 
 const lines = () => screen.queryAllByRole('listitem').map((li) => li.textContent);
+const logLines = () => Array.from(document.querySelectorAll('[data-log-line]'), (li) => li.textContent);
+const shown = (es: readonly LogEntry[]) => es.map((e) => `🂠${e.text}`);
 const step = (ms = 400) => act(() => { vi.advanceTimersByTime(ms); });
 
 beforeEach(() => {
@@ -55,12 +57,13 @@ describe('ActionLog', () => {
 
   it('Skip reveals the rest at once and calls onStep for none of them', () => {
     const onStep = vi.fn();
-    const { rerender } = render(<ActionLog entries={[]} viewer={ME} onStep={onStep} />);
+    const opening = [entry(null, 'Round 1')];
+    const { rerender } = render(<ActionLog entries={opening} viewer={ME} onStep={onStep} />);
     const bot = [entry(BOT, 'one'), entry(BOT, 'two'), entry(BOT, 'three')];
-    rerender(<ActionLog entries={bot} viewer={ME} onStep={onStep} />);
-    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    rerender(<ActionLog entries={[...opening, ...bot]} viewer={ME} onStep={onStep} />);
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
-    expect(screen.getAllByRole('listitem')).toHaveLength(3);
+    expect(screen.getAllByRole('listitem')).toHaveLength(4);
     expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull();
     step(2000);
     expect(onStep).toHaveBeenCalledTimes(1);
@@ -86,11 +89,12 @@ describe('ActionLog', () => {
 
   it('shows a line of neither seat with the step before it, not a step of its own', () => {
     const onStep = vi.fn();
-    const { rerender } = render(<ActionLog entries={[]} viewer={ME} onStep={onStep} />);
-    rerender(<ActionLog entries={[entry(BOT, 'Bot cast Shock'), entry(null, 'Shock dealt 2'), entry(BOT, 'Bot passed')]} viewer={ME} onStep={onStep} />);
-    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    const opening = [entry(null, 'Round 1')];
+    const { rerender } = render(<ActionLog entries={opening} viewer={ME} onStep={onStep} />);
+    rerender(<ActionLog entries={[...opening, entry(BOT, 'Bot cast Shock'), entry(null, 'Shock dealt 2'), entry(BOT, 'Bot passed')]} viewer={ME} onStep={onStep} />);
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
     step();
-    expect(screen.getAllByRole('listitem')).toHaveLength(3);
+    expect(screen.getAllByRole('listitem')).toHaveLength(4);
     expect(onStep).toHaveBeenCalledTimes(2);
   });
 
@@ -100,10 +104,53 @@ describe('ActionLog', () => {
     const { rerender } = render(<ActionLog entries={window} viewer={ME} onStep={onStep} />);
     const next = entry(BOT, 'Bot drew 1');
     rerender(<ActionLog entries={[...window.slice(1), next]} viewer={ME} onStep={onStep} />);
-    expect(screen.getAllByRole('listitem')).toHaveLength(50);
+    expect(lines()).toEqual(shown([...window.slice(-5), next]));
     expect(onStep.mock.calls.map(([e]) => e.text)).toEqual(['Bot drew 1']);
     expect(appendedCount(window, [...window.slice(1), next])).toBe(1);
     expect(appendedCount(window, [...window])).toBe(0);
+  });
+
+  it('shows the first entries it receives as history when mounted with none, then replays what follows', () => {
+    const onStep = vi.fn();
+    const { rerender } = render(<ActionLog entries={[]} viewer={ME} onStep={onStep} />);
+    const first = Array.from({ length: 12 }, (_, i) => entry(BOT, `Bot line ${i}`));
+    rerender(<ActionLog entries={first} viewer={ME} onStep={onStep} />);
+    expect(onStep).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull();
+    step(12 * 400 * 3);
+    expect(onStep).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull();
+    expect(logLines()).toEqual(shown(first.slice(-6)));
+
+    const next = entry(BOT, 'Bot drew 1');
+    rerender(<ActionLog entries={[...first, next]} viewer={ME} onStep={onStep} />);
+    expect(onStep).toHaveBeenCalledTimes(1);
+    expect(onStep).toHaveBeenCalledWith(next);
+    expect(logLines()).toEqual(shown([...first.slice(-5), next]));
+  });
+
+  it('shows the same 6 lines and steps none when mounted with the 12 entries', () => {
+    const onStep = vi.fn();
+    const first = Array.from({ length: 12 }, (_, i) => entry(BOT, `Bot line ${i}`));
+    render(<ActionLog entries={first} viewer={ME} onStep={onStep} />);
+    step(12 * 400 * 3);
+    expect(onStep).not.toHaveBeenCalled();
+    expect(logLines()).toEqual(shown(first.slice(-6)));
+  });
+
+  it(`shows at most ${LOG_LINES_AT_REST} lines, while a replay runs and after 20 entries are revealed`, () => {
+    expect(LOG_LINES_AT_REST).toBe(6);
+    const onStep = vi.fn();
+    const opening = [entry(ME, 'You played Biscuit')];
+    const { rerender } = render(<ActionLog entries={opening} viewer={ME} onStep={onStep} />);
+    const bot = Array.from({ length: 19 }, (_, i) => entry(BOT, `Bot line ${i}`));
+    rerender(<ActionLog entries={[...opening, ...bot]} viewer={ME} onStep={onStep} />);
+    for (let i = 0; i < 19; i++) {
+      expect(logLines().length).toBeLessThanOrEqual(6);
+      step();
+    }
+    expect(onStep).toHaveBeenCalledTimes(19);
+    expect(logLines()).toEqual(shown(bot.slice(-6)));
   });
 
   it('draws the icon, the text and the amount, with the card ids on the line', () => {
