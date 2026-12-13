@@ -130,7 +130,7 @@ git ls-files codex-pokemon-strategy
 (no output)
 ```
 
-The second grep prints one line the brief did not list: `deploy.sh:142`, an rsync `--exclude` pattern for the deleted folder's scratch subfolder. It is the same kind of line as `.dockerignore:77`: no tool reads it as a path, and an exclude of a missing folder does nothing. `deploy.sh` is not this unit's file and §4.3 names no owner for it, so it stays (see "Not done"). Hits outside the grep's places: `README.md:50` (`stress_test_pokemon.py`), `.gitignore:39-48`, `.dockerignore:77`, `CLAUDE.md:37` (`codex-pokemon-strategy` in the sparse list), and the dated docs under `docs/draft-door/` (`PLAN.md`, `dead-code.md`, `games/hearthstone.md`, `games/pokemon.md`, `wave-1/reports/T1a.md`, `wave-2/PKM-2.md`, `wave-2/T2.md`).
+The second grep prints one line the brief did not list: `deploy.sh:142`, an rsync `--exclude` pattern for the deleted folder's scratch subfolder. It is the same kind of line as `.dockerignore:77`: no tool reads it as a path. It still keeps an ignored scratch folder out of a working-tree deploy (see Round 2). `deploy.sh` is not this unit's file and §4.3 names no owner for it, so it stays (see "Not done"). Hits outside the grep's places: `README.md:50` (`stress_test_pokemon.py`), `.gitignore:39-48`, `.dockerignore:77`, `CLAUDE.md:37` (`codex-pokemon-strategy` in the sparse list), and the dated docs under `docs/draft-door/` (`PLAN.md`, `dead-code.md`, `games/hearthstone.md`, `games/pokemon.md`, `wave-1/reports/T1a.md`, `wave-2/PKM-2.md`, `wave-2/T2.md`).
 
 **4. No global random in the Pokémon rules.** `grep -n "random" src/engine/pokemon_*.py src/cards/pokemon/sv_starter.py` at the head: no output (exit 1). At the base (`git show 8ced7db79:<file> | grep -n random`): the 4 imports and the 10 sites listed in the table above (`pokemon_combat.py:16,101`, `pokemon_status.py:17,158,170`, `pokemon_turn.py:14,90,106,873`, `sv_starter.py:10,190,316,561,704`).
 
@@ -174,7 +174,7 @@ These are exactly the differences the brief allows. No direct-run exit code chan
 
 ## Not done
 
-- Proof 3's second grep is not empty: `deploy.sh:142` still names `codex-pokemon-strategy/scratch/` in an rsync exclude. The brief's list of known references missed it, `deploy.sh` is not a file this unit owns, and no unit owns it this wave. The line is harmless; deleting it is a one-line edit for whoever next touches `deploy.sh`.
+- Proof 3's second grep is not empty: `deploy.sh:142` still names `codex-pokemon-strategy/scratch/` in an rsync exclude. The brief's list of known references missed it, `deploy.sh` is not a file this unit owns, and no unit owns it this wave. The line should stay for now (Round 2), so the proof's expected output needs this line added to its list of known pattern hits.
 - `scripts/play/variant_tournament.py` (`_pkm_run_one`) still needs `game.state.rng_seed = random.getrandbits(64)`: HS-3 adds it this wave, as the brief says.
 
 ## Breaks for others
@@ -182,8 +182,67 @@ These are exactly the differences the brief allows. No direct-run exit code chan
 - `README.md:50` names the deleted `scripts/stress/stress_test_pokemon.py` (T2).
 - `.gitignore:39-48` keeps patterns for the deleted `codex-pokemon-strategy/` (T2).
 - `.dockerignore:77` names `codex-pokemon-strategy/scratch` (no owner named).
-- `deploy.sh:142` excludes `codex-pokemon-strategy/scratch/` (no owner named).
+- `deploy.sh:142` excludes `codex-pokemon-strategy/scratch/` (no owner named). Keep it while any checkout holds that ignored folder (Round 2).
 - `CLAUDE.md:37` lists `codex-pokemon-strategy` in its sparse-checkout command (the coordinating session).
 - `scripts/beyond/wet_test/multi_seed.py` and `round_robin.py` seed only the global `random`, which no longer fixes a Pokémon deal (BRV, ask 6; left untouched).
 - `tests/fixtures/client_state/pokemon.json.gz` must be re-recorded on the merged head (the wave's integration; SRV-2 changes it too).
 - `tests/test_pokemon_deck_quality.py:71` imports `FIRE_ENERGY` and does not use it (ruff F401). It was there at the base, in a test this unit does not own (PKM-10's deck files).
+
+## Round 2
+
+The verifier's round-1 report had one finding that blocks and two notes. No code changed in this round. The only change is this report.
+
+### Finding 1 (blocks): proof 3b prints `deploy.sh:142`
+
+Reproduced at `b72672fea`:
+
+```
+git grep -n -e pokemon_spice_loop -e brv_spice_smoke -e pokemon_deck_quality_report -e stress_test_pokemon -e fetch_pokemon_set -e codex-pokemon-strategy -e compare_pokemon_strategies -e pkm_brv_spice_v1_validation -- .claude .codex scripts prompts src frontend/src tests Makefile deploy.sh Dockerfile
+deploy.sh:142:  --exclude='codex-pokemon-strategy/scratch/' \
+(exit 0)
+```
+
+What was done: nothing in `deploy.sh`, and the folder stays deleted. Reasons:
+
+- **This unit cannot clear the grep.** The grep matches the string in `deploy.sh`, which was already there at the base. If the folder came back, the line would still match, proof 3c (`git ls-files codex-pokemon-strategy` is empty) would fail, and step 3 would be undone. Only an edit to `deploy.sh` clears the grep. No wave-2 brief owns `deploy.sh`, and none of the 25 `hd-w2/*` branches changes it (`git diff --name-only 8ced7db79...<branch> -- deploy.sh` is empty for each).
+- **The line still does work, so deleting it would be a regression.** The default deploy (`DEPLOY_REF=origin/main`) ships a `git archive`, which never contains ignored files, so the line does nothing there. A working-tree deploy (`DEPLOY_REF=""`, the hotfix path in `deploy.sh`) rsyncs the local checkout. A main checkout on this machine still holds the ignored `codex-pokemon-strategy/scratch/` (15 files, 1.8 MB). Merging this branch leaves those files on disk, because git does not delete ignored files. An rsync dry run with `deploy.sh`'s own exclude list, on a fixture tree that has `codex-pokemon-strategy/scratch/run.json`, shows the difference:
+
+  ```
+  == with deploy.sh:142 (as now)
+  codex-pokemon-strategy/
+  src/
+  src/x.py
+  == without deploy.sh:142
+  codex-pokemon-strategy/
+  codex-pokemon-strategy/scratch/
+  codex-pokemon-strategy/scratch/run.json
+  src/
+  src/x.py
+  ```
+
+  Without the line, a working-tree deploy would copy the scratch files to the server. `.dockerignore:77` is the same kind of line, and the brief already treats it as a pattern to report.
+
+Fix needed outside this unit: the coordinator amends proof 3b so that `deploy.sh:142` joins the known pattern hits (`.gitignore:39-48`, `.dockerignore:77`, `CLAUDE.md:37`). This is the verifier's second option. Removing `deploy.sh:142` and `.dockerignore:77` together is safe only once no checkout holds the scratch folder. The round-1 text above that called the line dead has been corrected.
+
+### Finding 2 (note): unused `FIRE_ENERGY` import in `tests/test_pokemon_deck_quality.py`
+
+Left alone. It was unused at the base, so it is not one of "the imports they alone used" that this unit owns in that file (PKM-10 owns the deck tests).
+
+### Finding 3 (note): "Not done" reasons confirmed
+
+No action needed. `variant_tournament.py` is HS-3's. `scripts/beyond/wet_test/{multi_seed,round_robin}.py` are BRV (ask 6).
+
+### Proofs rerun at the head (`b72672fea`; code is the same as `9fa51da74`)
+
+| Proof | Result |
+|---|---|
+| 1 | Step-4 engine diff reversed: `4 failed in 1.78s` (seed 1 row 0 differs; seeds 1 and 2 dealt one game; burn; the import guard lists the four files). Files restored, `git status` clean. Head: `4 passed in 2.82s` |
+| 2 | Pokémon set: `167 passed, 7 xfailed` three times. The eleven other files: `174 passed, 7 xfailed` three times |
+| 3 | 3a: no output (exit 1). 3b: only `deploy.sh:142` (Finding 1); the same in the `HEAD` tree. 3c: no output |
+| 4 | `grep -n random src/engine/pokemon_*.py src/cards/pokemon/sv_starter.py`: no output (exit 1). At the base: the 4 imports and 10 sites |
+| 5 | `All checks passed!` |
+| 6 | `import src.server.main` exit 0; `diagnose_card_fire.py --help` exit 0 |
+| 7 | Two head recordings are byte-identical. Fixture 96 snapshots, head 64. First difference: `.snapshots[0].state.players.#3.hand_size: 6 != 7`. Counterfactual (four engine files reversed): 96 snapshots, `first_difference` None. Files restored |
+| 8 | `suite_diff.py` on the coordinator's `base.xml` and this unit's `after.xml` (made at `9fa51da74`; only this report changed since): the same 7 allowed differences; direct files equal. The differing ids rerun: base checkout `3 passed` twice; head: the recording test fails twice with `hand_size: 6 != 7`, and the four new tests pass twice. The recording test at the step-3 state (whole step-4 commit reversed): `1 passed` |
+| 4c | Only the codex caller line reversed: `FAILED test_pokemon_codex_fallback_match_is_deterministic`, `1 failed, 4 passed`. Restored: `5 passed` |
+| 4d | `tests/test_pokemon_rng.py` five times: `4 passed` each. `tests/test_card_fire_debug.py` twelve times: `3 passed` each |
