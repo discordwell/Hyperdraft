@@ -12,8 +12,11 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
+from src.server.routes import wiki as wiki_routes
 from src.wiki import checks, render, schema
 from src.wiki.checks import ObjectSnap, Snapshot
 from src.wiki.testing import card_test, census, collect, covers, play
@@ -363,3 +366,54 @@ async def planted_async_test_with_no_play():
 def test_a_covered_verb_with_no_play_fails_an_async_test_too():
     with pytest.raises(AssertionError, match="'Draw two cards.' says 'draw N', but the test recorded no play"):
         asyncio.run(planted_async_test_with_no_play())
+
+
+# ── Step 4: the route ────────────────────────────────────────────────────────
+
+FIXTURE_WIKIS = "tests.wiki.fixture_wikis"
+
+
+def _client(loader) -> TestClient:
+    app = FastAPI()
+    app.include_router(wiki_routes.router, prefix="/api")
+    app.dependency_overrides[wiki_routes.get_loader] = lambda: loader
+    return TestClient(app)
+
+
+def test_the_route_serves_a_game_wiki_module_built_at_request_time():
+    response = _client(wiki_routes.ModuleLoader(FIXTURE_WIKIS)).get("/api/wiki/scp")
+    assert response.status_code == 200
+    assert schema.WikiPayload.model_validate(response.json()) == FIX.build()
+
+
+def test_the_route_answers_404_with_the_reason_for_a_game_with_no_wiki_module():
+    response = _client(wiki_routes.ModuleLoader(FIXTURE_WIKIS)).get("/api/wiki/cats")
+    assert response.status_code == 404
+    assert response.json() == {"detail": "No wiki for cats yet."}
+
+
+@pytest.mark.parametrize("game", ["nope", "schema", "testing", "scp.nope", "SCP"])
+def test_the_route_imports_nothing_for_an_id_outside_the_ten(game):
+    asked = []
+    loader = wiki_routes.ModuleLoader(FIXTURE_WIKIS)
+    response = _client(lambda g: asked.append(g) or loader(g)).get(f"/api/wiki/{game}")
+    assert response.status_code == 404
+    assert asked == []
+    assert f"{FIXTURE_WIKIS}.nope" not in sys.modules
+
+
+def test_the_server_answers_every_game_from_src_wiki():
+    """On the real app: each of the ten answers with its wiki, or 404 'No wiki for <game> yet.' with no module."""
+    from src.server.main import app
+
+    client = TestClient(app)
+    for game in sorted(wiki_routes.WIKI_GAMES):
+        response = client.get(f"/api/wiki/{game}")
+        if (Path(wiki_routes.__file__).parents[2] / "wiki" / f"{game}.py").exists():
+            assert response.status_code == 200, (game, response.text)
+            schema.WikiPayload.model_validate(response.json())
+        else:
+            assert (response.status_code, response.json()) == (404, {"detail": f"No wiki for {game} yet."})
+    assert (client.get("/api/wiki/nope").status_code, client.get("/api/wiki/nope").json()) == (
+        404, {"detail": "Unknown game."}
+    )
