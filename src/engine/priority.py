@@ -143,6 +143,66 @@ _POWER_AT_LEAST_RE = re.compile(r'^power (\d+) or greater$', re.IGNORECASE)
 _COUNTER_RE = re.compile(r'^an? (\S+) counter(?: on it)?$', re.IGNORECASE)
 _NUMBER_WORDS = {'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, 'seven': 7}
 
+# The ability word or station threshold before a text ability's cost.
+_ABILITY_PREFIX_RE = re.compile(r'^(?:\d+\+ \| |[^:—]+ — )')
+# "Remove a water counter": a cost that names no object takes the counter off
+# the permanent whose ability it is.
+_REMOVE_OWN_COUNTER_RE = re.compile(r'^remove (\w+) (\S+) counters?$', re.IGNORECASE)
+# "Exile this artifact", a permanent's cost (activated.parse_activation_cost
+# reads only "Exile this card", the cost of a card in hand or a graveyard).
+_EXILE_THIS_PERMANENT_RE = re.compile(r'^exile this (?:artifact|creature|enchantment|land|permanent)$', re.IGNORECASE)
+# The cost steps PrioritySystem._pay_text_mana_cost pays.
+_TEXT_MANA_STEPS = frozenset({'pay_life', 'tap', 'exile_from_graveyard'})
+
+
+@dataclass(frozen=True)
+class _TextManaCost:
+    """What a text mana ability costs besides tapping its source."""
+    mana: ManaCost
+    counter: Optional[tuple[str, int]]  # (kind, amount) taken off the source
+    sacrifice_self: bool
+    exile_self: bool
+    steps: CostPlan  # each of a kind in _TEXT_MANA_STEPS
+
+
+@functools.lru_cache(maxsize=None)
+def _read_text_mana_cost(cost_text: str, source_name: str) -> Optional[_TextManaCost]:
+    """The cost of a text mana ability, or None when a part of it is one the
+    mana ability path cannot pay.
+
+    ``activated.parse_activation_cost`` reads each comma-separated part and
+    drops a part it cannot read; here that part makes the cost unpayable, as
+    do a card's hand or graveyard costs (discard or exile this card) and a
+    cost step outside ``_TEXT_MANA_STEPS``.
+    """
+    from .activated import parse_activation_cost
+    read: list[str] = []
+    counter: Optional[tuple[str, int]] = None
+    exile_self = False
+    for part in (p.strip() for p in cost_text.split(',')):
+        if _EXILE_THIS_PERMANENT_RE.match(part) or part.lower() == f'exile {source_name.lower()}':
+            exile_self = True
+            continue
+        own_counter = _REMOVE_OWN_COUNTER_RE.match(part)
+        if own_counter:
+            count = own_counter.group(1).lower()
+            amount = 1 if count in ('a', 'an') else int(count) if count.isdigit() else _NUMBER_WORDS.get(count)
+            if amount is None:
+                return None
+            counter = (own_counter.group(2).lower(), amount)
+            continue
+        mana, tap, sacrifice, discard, exile, plan, part_counter = parse_activation_cost(part, source_name)
+        if not (tap or mana is not None or sacrifice or plan or part_counter) or discard or exile:
+            return None
+        read.append(part)
+    mana, _, sacrifice, _, _, plan, part_counter = parse_activation_cost(', '.join(read), source_name)
+    if any(step.kind not in _TEXT_MANA_STEPS for step in plan or ()):
+        return None
+    return _TextManaCost(
+        mana=mana or ManaCost(), counter=counter or part_counter,
+        sacrifice_self=sacrifice, exile_self=exile_self, steps=plan or (),
+    )
+
 
 @functools.lru_cache(maxsize=None)
 def _parse_text_abilities(text: str) -> tuple[tuple[str, Optional[str]], ...]:
@@ -2508,22 +2568,7 @@ class PrioritySystem:
                 ))
                 continue
 
-            # Mana abilities from text (CR 605.1a): "{T}: Add {R}." The effect
-            # must start with "Add": "{1}, {T}: Create a token ... in addition
-            # to ..." is not one.
-            cost_text, _, effect_text = lower.partition(':')
-            if '{t}' in cost_text and effect_text.strip().startswith('add'):
-                if obj.state.tapped:
-                    continue
-                if CardType.CREATURE in obj.characteristics.types:
-                    # Creatures with summoning sickness can't use tap abilities.
-                    from .mode_adapter import get_mode_adapter
-                    adapter = get_mode_adapter(self.state.game_mode)
-                    if adapter.tap_ability_blocked_by_summoning_sickness(obj, self.state):
-                        continue
-                if not self._activation_condition_holds(effect_text, player_id):
-                    continue
-
+            if self._payable_text_mana_cost(obj, line, player_id) is not None:
                 actions.append(LegalAction(
                     type=ActionType.ACTIVATE_ABILITY,
                     ability_id=f"mana:{idx}",
@@ -2532,6 +2577,92 @@ class PrioritySystem:
                 ))
 
         return actions
+
+    def _payable_text_mana_cost(self, obj, ability: str, player_id: str) -> Optional[_TextManaCost]:
+        """The cost of ``ability`` when it is a text mana ability of ``obj``
+        that ``player_id`` can activate now; otherwise None.
+
+        A text mana ability (CR 605.1a) has {T} in its cost and an effect
+        that starts with "Add": "{1}, {T}: Create a token ... in addition
+        to ..." is not one. Its "Activate only if" clause must hold. Its {T}
+        is paid first, so the source must be untapped and free of summoning
+        sickness, and it pays none of the rest of the cost: no mana from it,
+        and it is not the creature a "Tap an untapped creature" cost taps.
+        """
+        cost_text, _, effect_text = ability.partition(':')
+        if '{t}' not in cost_text.lower() or not effect_text.strip().lower().startswith('add'):
+            return None
+        cost = _read_text_mana_cost(_ABILITY_PREFIX_RE.sub('', cost_text.strip()), obj.name)
+        if cost is None or obj.state.tapped:
+            return None
+        if CardType.CREATURE in obj.characteristics.types:
+            from .mode_adapter import get_mode_adapter
+            adapter = get_mode_adapter(self.state.game_mode)
+            if adapter.tap_ability_blocked_by_summoning_sickness(obj, self.state):
+                return None
+        if cost.counter and obj.state.counters.get(cost.counter[0], 0) < cost.counter[1]:
+            return None
+        if not self._activation_condition_holds(effect_text, player_id):
+            return None
+        obj.state.tapped = True
+        try:
+            payable = self._can_pay_cost_plan(cost.steps, self._text_mana_cost_context(obj, player_id, cost))
+        finally:
+            obj.state.tapped = False
+        return cost if payable else None
+
+    def _text_mana_cost_context(self, obj, player_id: str, cost: _TextManaCost) -> CastCostContext:
+        return CastCostContext(
+            state=self.state, mana_system=self.mana_system, player_id=player_id,
+            casting_card_id=obj.id, casting_card_name=obj.name, casting_zone=obj.zone,
+            base_mana_cost=cost.mana,
+        )
+
+    def _pay_text_mana_cost(self, source, cost: _TextManaCost, player_id: str) -> list[Event]:
+        """Pay a text mana ability's cost, {T} first so the source pays none of the rest.
+
+        Mana is paid from the pool and untapped lands; each other part is an
+        event: the taps, the counter, the sacrifice or exile of the source,
+        the life and the exiled graveyard cards (the first ones, as
+        activated.pay_activation_cost picks them).
+        """
+        def tap(obj) -> Event:
+            obj.state.tapped = True  # now, so no later part of the cost uses it
+            return Event(type=EventType.TAP, payload={'object_id': obj.id},
+                         source=source.id, controller=player_id)
+
+        events = [tap(source)]
+        if self.mana_system and not cost.mana.is_free():
+            self.mana_system.pay_cost(player_id, cost.mana)
+        if cost.counter:
+            kind, amount = cost.counter
+            events.append(Event(type=EventType.COUNTER_REMOVED,
+                                payload={'object_id': source.id, 'counter_type': kind, 'amount': amount},
+                                source=source.id, controller=player_id))
+        if cost.sacrifice_self:
+            events.append(Event(type=EventType.SACRIFICE,
+                                payload={'object_id': source.id, 'controller': player_id},
+                                source=source.id, controller=player_id))
+        if cost.exile_self:
+            events.append(Event(type=EventType.EXILE,
+                                payload={'object_id': source.id, 'controller': player_id},
+                                source=source.id, controller=player_id))
+        ctx = self._text_mana_cost_context(source, player_id, cost)
+        for step in cost.steps:
+            if step.kind == 'pay_life':
+                events.append(Event(type=EventType.LIFE_CHANGE,
+                                    payload={'player': player_id, 'amount': -step.amount},
+                                    source=source.id, controller=player_id))
+            elif step.kind == 'tap':
+                untapped = eligible_battlefield_permanents(ctx, step.allowed_types, must_be_untapped=True)
+                events.extend(tap(self.state.objects[oid]) for oid in untapped[:step.amount])
+            elif step.kind == 'exile_from_graveyard':
+                events.extend(
+                    Event(type=EventType.EXILE, payload={'object_id': card_id, 'controller': player_id},
+                          source=source.id, controller=player_id)
+                    for card_id in eligible_graveyard_cards(ctx)[:step.amount]
+                )
+        return events
 
     def _abilities_written_for_zone(self, obj) -> frozenset:
         """The abilities ``obj`` has in its zone off the battlefield.
@@ -4337,6 +4468,10 @@ class PrioritySystem:
                         line_idx = int(parts[1])
                         lines = self._get_text_abilities(source)
                         ability_line = lines[line_idx] if 0 <= line_idx < len(lines) else ""
+                        cost = self._payable_text_mana_cost(source, ability_line, action.player_id)
+                        if cost is None:
+                            return []
+                        events.extend(self._pay_text_mana_cost(source, cost, action.player_id))
 
                         # Detect "Spend this mana only to ..." spell-cast
                         # restrictions on this specific ability line. We
@@ -4359,14 +4494,6 @@ class PrioritySystem:
                                 restriction_info = parse_spend_restriction(full_text)
                         restriction_fn = restriction_info[0] if restriction_info else None
                         restriction_text = restriction_info[1] if restriction_info else ""
-
-                        if '{T}' in ability_line and not source.state.tapped:
-                            events.append(Event(
-                                type=EventType.TAP,
-                                payload={'object_id': source.id},
-                                source=source.id,
-                                controller=action.player_id
-                            ))
 
                         mana_symbols = self._parse_mana_symbols(ability_line)
                         symbol_to_type = {

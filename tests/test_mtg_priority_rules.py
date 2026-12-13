@@ -315,6 +315,88 @@ def test_a_station_ability_needs_its_charge_counters():
     assert _mana_lines(game, a, land) == ["{T}: Add {G}."]
 
     land.state.counters["charge"] = 12
+    assert _mana_lines(game, a, land) == ["{T}: Add {G}."]  # nothing else pays its {G}
+
+    _card(game, a, "Forest", ZoneType.BATTLEFIELD)
     assert _mana_lines(game, a, land) == [
         "{T}: Add {G}.", "12+ | {G}, {T}: Add {G} for each creature you control."
     ]
+
+
+# A text mana ability is offered only when every part of its cost can be
+# paid, and activating it pays every part.
+
+@pytest.mark.parametrize("name, line, kind, added", [
+    ("TLAC::Water Pouch", "{T}, Remove a water counter: Add {U}.", "water", ["U"]),
+    ("TMH::Time Capsule", "{T}, Remove a charge counter: Add {C}{C}.", "charge", ["C", "C"]),
+])
+async def test_a_counter_cost_needs_the_counter_and_removes_it(name, line, kind, added):
+    game, a, _ = _game()
+    source = _card(game, a, name, ZoneType.BATTLEFIELD)
+
+    assert _mana_lines(game, a, source) == []
+
+    source.state.counters[kind] = 1
+    assert _mana_lines(game, a, source) == [line]
+    assert await _produce(game, a, source, line) == added
+    assert source.state.counters[kind] == 0
+    assert source.state.tapped
+
+
+async def test_a_mana_cost_is_paid_by_another_source():
+    game, a, _ = _game()
+    tatooine = _card(game, a, "SWR::Tatooine", ZoneType.BATTLEFIELD)
+    line = "{1}, {T}: Add {R}{R}."
+
+    # Tapping it pays {T}, so it cannot also pay the {1}.
+    assert _mana_lines(game, a, tatooine) == ["{T}: Add {C}."]
+
+    mountain = _card(game, a, "Mountain", ZoneType.BATTLEFIELD)
+    assert _mana_lines(game, a, tatooine) == ["{T}: Add {C}.", line]
+    assert await _produce(game, a, tatooine, line) == ["R", "R"]
+    assert mountain.state.tapped and tatooine.state.tapped
+
+
+async def test_tapping_another_creature_is_part_of_the_cost():
+    game, a, _ = _game()
+    drum = _card(game, a, "Springleaf Drum", ZoneType.BATTLEFIELD)
+    line = "{T}, Tap an untapped creature you control: Add one mana of any color."
+
+    assert _mana_lines(game, a, drum) == []
+
+    bear = _card(game, a, "Bear", ZoneType.BATTLEFIELD, card_def=_creature("Bear"))
+    bear.entered_zone_at = game.state.timestamp  # summoning sickness does not stop this tap
+    assert _mana_lines(game, a, drum) == [line]
+    assert await _produce(game, a, drum, line) == ["C"]
+    assert bear.state.tapped and drum.state.tapped
+
+
+async def test_paying_life_is_part_of_the_cost():
+    game, a, _ = _game()
+    town = _card(game, a, "Starting Town", ZoneType.BATTLEFIELD)
+
+    assert await _produce(game, a, town, "{T}, Pay 1 life: Add one mana of any color.") == ["C"]
+    assert a.life == 19
+
+
+@pytest.mark.parametrize("name, line, added, zone", [
+    ("Buried Treasure", "{T}, Sacrifice this artifact: Add one mana of any color.", ["C"], ZoneType.GRAVEYARD),
+    ("Ether", "{T}, Exile this artifact: Add {U}.", ["U"], ZoneType.EXILE),
+])
+async def test_the_source_leaving_is_part_of_the_cost(name, line, added, zone):
+    game, a, _ = _game()
+    source = _card(game, a, name, ZoneType.BATTLEFIELD)
+
+    assert await _produce(game, a, source, line) == added
+    assert source.zone == zone
+
+
+def test_a_cost_the_mana_path_cannot_pay_is_not_offered():
+    game, a, _ = _game()
+    grove = make_land(
+        name="Bounce Grove",
+        text="{T}: Add {G}.\n{T}, Return a land you control to its owner's hand: Add {G}{G}.",
+    )
+    land = _card(game, a, grove.name, ZoneType.BATTLEFIELD, card_def=grove)
+
+    assert _mana_lines(game, a, land) == ["{T}: Add {G}."]
