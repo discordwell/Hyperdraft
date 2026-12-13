@@ -6223,5 +6223,118 @@
       "told": "The title is drawn as a logo that looks like Caltrain's and Caltrans's: a transit agency's wordmark and mark, in its own lettering and its own artwork."
     },
     "proposed": []
+  },
+  {
+    "id": "LN317",
+    "date": "2026-12-13",
+    "quote": "You can pick multiple offers.",
+    "rule": "When the dark gods offer gifts, the player may take more than one of them.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "This game's offer.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.take-several-gifts-census",
+      "told": "When the dark gods offer gifts, the player may take more than one of them."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN318",
+    "date": "2026-12-13",
+    "quote": "Alternately the Dark Gods will simply give you their gifts because that's a very chaos thing to do.",
+    "rule": "The dark gods may give a gift unasked, with no offer, and the skater is left to deal with what it costs.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:only-skating",
+    "alone": "This game's own illustration.",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN319",
+    "date": "2026-12-13",
+    "quote": "If it's something that you would always accept, then the game can simply force it upon you and you need to, when it comes up",
+    "rule": "A thing a player would always accept is not put as a choice: the game gives it, and what the player decides is how to deal with it when its cost comes due.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.always-accepted-is-given-census",
+      "told": "A thing a player would always accept is not put as a choice: the game gives it, and what the player decides is how to deal with it when its cost comes due."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN321",
+    "date": "2026-12-13",
+    "quote": "Honestly having something where you can decide not to take it is a good game decision!",
+    "rule": "An offer that a strong player sometimes refuses is a good decision for a game to hold, and it is kept as a choice.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:balance.refusable-offer-is-good",
+      "told": "An offer that a strong player sometimes refuses is a good decision for a game to hold, and it is kept as a choice."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN323",
+    "date": "2026-12-13",
+    "quote": "If your simulated players always take the Gods offer, this is not necessarily good.",
+    "rule": "The harness's players weigh an offer they may leave, and one that always takes it is read as a fault of the player or of the offer before any measure it made is trusted.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.players-weigh-an-offer-census",
+      "told": "The harness's players weigh an offer they may leave, and one that always takes it is read as a fault of the player or of the offer before any measure it made is trusted."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN324",
+    "date": "2026-12-13",
+    "quote": "I do think that taking everything as being the worst way to play is like a player should use judgment. This is good game design.",
+    "rule": "That taking everything offered is the worst way to play is right: an offer asks for the player's judgement.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:balance.taking-everything-loses",
+      "told": "That taking everything offered is the worst way to play is right: an offer asks for the player's judgement."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN325",
+    "date": "2026-12-13",
+    "quote": "It's more like, if there's something, usually the downside is that you have to fight a hard enemy to get access to it. Or if it's relics that are largely upside, you get the choice between a couple of options.",
+    "rule": "A thing that is mostly upside is not handed over as take-or-leave: either a hard fight stands in front of it, or it is one of a couple the player picks between.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.upside-behind-a-fight-or-a-pick-census",
+      "told": "A thing that is mostly upside is not handed over as take-or-leave: either a hard fight stands in front of it, or it is one of a couple the player picks between."
+    },
+    "proposed": []
   }
 ]

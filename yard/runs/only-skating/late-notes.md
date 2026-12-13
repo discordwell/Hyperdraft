@@ -199,3 +199,101 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Each draft's simulation reports the same five readings over the same fights and seeds, on a searching player that is first shown to spend its energy and play its plain plays (the fourth game's referee found its drafts' player stopped playing from turn 3 and its drafter took by rarity, so several numbers measured the player), so the drafts are compared on measures: how often a run lands the trick that lets a debt go (rows LN263 and LN264) and in which act; the share of runs that take the dark gods' power and what they win against runs that never do (row LN262: the power is worth taking and the debt is worth fearing); what a debt costs when it lands against what the power gave; whether any route, once online, turns the rest of the run into a cruise (row LN296) or counts what a deck starts with (row LN297); and how many parties' fights (row LN273) differ in what they ask, not only in numbers.
 - placed: T3
+
+## LN316
+
+- at: 2026-12-13T18:39:25.639Z
+- by: maintainer
+- rule: The revision also answers the round 1 referee's findings of tuning that are the page's to answer (yard/runs/only-skating/results/T3/r1/p0/referee.md, T1, T2 and T4 to T6, T8): row LN296 is read on the decided rules and written on the page (a debt let go in Act 1 wins two runs in three and the rest of the run is a cruise, so letting a debt go is made rarer or worth less early, by a fork with both arms); a line almost never bails, so a debt lands at a boss and almost nowhere else (2 and 7 Bailiffs outside a boss against 318 and 329 at one), which leaves the power's cost with no fear in it between bosses; the gifts are offered two at a time as the page says, not in a fixed order; the party table, Owe It, the offer of two and the spot's switch are played in the simulation before they are decided; the story's cans and the stash's one wrapped gift get their place; and every foe's hits growing by 1 each time it acts is a count the screen shows with its sentence, or it goes. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T3
+
+## LN317
+
+- at: 2026-12-13T19:02:49.833Z
+- by: owner
+- rule: When the dark gods offer gifts, the player may take more than one of them.
+- quote: You can pick multiple offers.
+- mark: instruction, kept
+- placed: T3
+
+## LN318
+
+- at: 2026-12-13T19:02:49.833Z
+- by: owner
+- rule: The dark gods may give a gift unasked, with no offer, and the skater is left to deal with what it costs.
+- quote: Alternately the Dark Gods will simply give you their gifts because that's a very chaos thing to do.
+- mark: example, loose
+- placed: T3
+
+## LN319
+
+- at: 2026-12-13T19:02:49.833Z
+- by: owner
+- rule: A thing a player would always accept is not put as a choice: the game gives it, and what the player decides is how to deal with it when its cost comes due.
+- quote: If it's something that you would always accept, then the game can simply force it upon you and you need to, when it comes up
+- mark: instruction, kept
+- placed: T3
+
+## LN320
+
+- at: 2026-12-13T19:02:50.584Z
+- by: maintainer
+- rule: Rows LN317 to LN319 arrive while the revision is at work and bear on the round 1 referee's G1: the offer's shape is measured, not argued, with three arms on the same seeds (one gift or none as the page has it; any number of the gifts shown; a gift given unasked at the stash and at a Rest, with the choice moved to how the debt is met: ridden out, paid down, or let go by a 720), each read for runs won, the fear between bosses and row LN296's cruise, and by row LN319 an arm in which a searching player takes the gift nearly every time is the arm where the gift is given, which also answers how a measuring player meets the offer. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T3
+
+## LN321
+
+- at: 2026-12-13T19:32:29.751Z
+- by: owner
+- rule: An offer that a strong player sometimes refuses is a good decision for a game to hold, and it is kept as a choice.
+- quote: Honestly having something where you can decide not to take it is a good game decision!
+- mark: verdict, kept
+- placed: T3
+
+## LN322
+
+- at: 2026-12-13T19:32:30.692Z
+- by: maintainer
+- rule: Row LN321 settles LN320's question of shape: the dark gods' offer stays an offer the player may refuse, since refusing is sometimes right, and by row LN317 more than one of the gifts shown may be taken; the arm in which gifts are given unasked is dropped unless the measure shows a searching player takes the gift nearly every time (row LN319), and the revision's work on the offer is to keep refusing a live choice across the run (the share of offers a searching player refuses stays well between never and always in each act) and to say how a measuring player weighs an offer it may leave. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T3
+
+## LN323
+
+- at: 2026-12-13T19:33:25.298Z
+- by: owner
+- rule: The harness's players weigh an offer they may leave, and one that always takes it is read as a fault of the player or of the offer before any measure it made is trusted.
+- quote: If your simulated players always take the Gods offer, this is not necessarily good.
+- mark: complaint, kept
+- placed: T3
+
+## LN326
+
+- at: 2026-12-13T19:33:25.298Z
+- by: maintainer
+- rule: Fix the instance the owner named: the sixth game's dark gods' offer: every harness player takes every gift, because a module's act between fights is always taken (from LN323).
+- placed: T3
+
+## LN324
+
+- at: 2026-12-13T19:33:25.298Z
+- by: owner
+- rule: That taking everything offered is the worst way to play is right: an offer asks for the player's judgement.
+- quote: I do think that taking everything as being the worst way to play is like a player should use judgment. This is good game design.
+- mark: verdict, kept
+- placed: T3
+
+## LN325
+
+- at: 2026-12-13T19:33:25.298Z
+- by: owner
+- rule: A thing that is mostly upside is not handed over as take-or-leave: either a hard fight stands in front of it, or it is one of a couple the player picks between.
+- quote: It's more like, if there's something, usually the downside is that you have to fight a hard enemy to get access to it. Or if it's relics that are largely upside, you get the choice between a couple of options.
+- mark: guideline, loose
+- placed: T3
+
+## LN327
+
+- at: 2026-12-13T19:33:26.082Z
+- by: maintainer
+- rule: Rows LN323 to LN325 finish the offer's question: the offer is kept as one that asks judgement (taking everything stays the worst way to play, and a searching player that takes every gift is a fault to mend, by the page's own rule for a measuring player until ask T3-hub-refuse is answered); and whatever in the run is mostly upside (a board part, a fix, a gift with a small price) is reached through a hard fight or picked from a couple shown, never handed over as take-or-leave, so the page says for each growth system which of the two it is. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T3
