@@ -7,6 +7,9 @@ Each case runs through the engine's own path: ``CombatManager.run_combat``,
 ``PrioritySystem.get_legal_actions``. Creatures carry keyword abilities, not
 rules text.
 """
+import pytest
+
+from src.cards import ALL_CARDS
 from src.engine import AttackDeclaration, BlockDeclaration, Game
 from src.engine.types import CardType, Characteristics, Event, EventType, ZoneType
 
@@ -193,3 +196,55 @@ async def test_attacker_splits_damage_among_its_blockers_still_there():
     assert _damage_to(events, small.id) == 2
     assert _damage_to(events, wall.id) == 6
     assert _life(game, d) == 20
+
+
+# --- Graveyard abilities after a death ----------------------------------------
+
+def _skeleton_with_two_swamps(game, player):
+    for _ in range(2):
+        swamp = game.create_object(
+            name="Swamp", owner_id=player.id, zone=ZoneType.BATTLEFIELD,
+            characteristics=ALL_CARDS["Swamp"].characteristics, card_def=ALL_CARDS["Swamp"],
+        )
+        swamp.entered_zone_at = -1
+    card = ALL_CARDS["Reassembling Skeleton"]
+    return game.create_object(
+        name=card.name, owner_id=player.id, zone=ZoneType.BATTLEFIELD,
+        characteristics=card.characteristics, card_def=card,
+    )
+
+
+def _offered(game, player, obj):
+    return [
+        la.description for la in game.priority_system.get_legal_actions(player.id)
+        if la.source_id == obj.id
+    ]
+
+
+RETURN_SKELETON = (
+    "Activate Reassembling Skeleton: "
+    "Return this card from your graveyard to the battlefield tapped"
+)
+
+
+@pytest.mark.parametrize("event_type", [EventType.OBJECT_DESTROYED, EventType.SACRIFICE])
+def test_skeleton_that_dies_offers_its_graveyard_ability(event_type):
+    game, a, _ = _game()
+    skeleton = _skeleton_with_two_swamps(game, a)
+
+    game.emit(Event(type=event_type, payload={'object_id': skeleton.id}, controller=a.id))
+
+    assert _in_graveyard(game, skeleton)
+    assert _offered(game, a, skeleton) == [RETURN_SKELETON]
+
+
+def test_skeleton_killed_by_damage_offers_its_graveyard_ability():
+    game, a, d = _game()
+    skeleton = _skeleton_with_two_swamps(game, a)
+    bear = _creature(game, d.id, "Bear", 2, 2)
+
+    _damage(game, bear, skeleton, 2)
+    game.check_state_based_actions()
+
+    assert _in_graveyard(game, skeleton)
+    assert _offered(game, a, skeleton) == [RETURN_SKELETON]
