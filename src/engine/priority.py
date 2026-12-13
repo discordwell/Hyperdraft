@@ -204,6 +204,34 @@ def _read_text_mana_cost(cost_text: str, source_name: str) -> Optional[_TextMana
     )
 
 
+# The mana a text mana ability adds when it is written as symbols: "Add {U}
+# or {B}", "Add {G}, {U}, or {R}", "Add {C}{C}". Each run of symbols is what
+# one activation adds.
+_MANA_RUN = r'(?:\{[WUBRGC]\})+'
+_ADD_SYMBOLS_RE = re.compile(rf'add ({_MANA_RUN}(?:(?:,? or |, ){_MANA_RUN})*)\s*$', re.IGNORECASE)
+
+
+@functools.lru_cache(maxsize=None)
+def _mana_choices(ability: str) -> tuple[tuple[str, str], ...]:
+    """What one activation of a text mana ability can add, one entry per
+    choice, as (its mana letters, the ability with that choice in place of
+    the choice): "{T}: Add {U} or {B}." gives ("U", "{T}: Add {U}.") and
+    ("B", "{T}: Add {B}."). Only the first sentence of the effect is mana.
+    Empty when the mana is not written as symbols ("one mana of any color").
+    """
+    head, _, effect = ability.partition(':')
+    sentence = effect.split('.', 1)[0]
+    found = _ADD_SYMBOLS_RE.match(sentence.strip())
+    if not found:
+        return ()
+    start = len(head) + 1 + (len(sentence) - len(sentence.lstrip())) + found.start(1)
+    end = start + len(found.group(1))
+    return tuple(
+        (''.join(re.findall(r'\{([WUBRGC])\}', run)), ability[:start] + run + ability[end:])
+        for run in re.findall(_MANA_RUN, found.group(1))
+    )
+
+
 @functools.lru_cache(maxsize=None)
 def _parse_text_abilities(text: str) -> tuple[tuple[str, Optional[str]], ...]:
     """The activated abilities written in rules text, as (ability, grantees).
@@ -2569,12 +2597,26 @@ class PrioritySystem:
                 continue
 
             if self._payable_text_mana_cost(obj, line, player_id) is not None:
-                actions.append(LegalAction(
-                    type=ActionType.ACTIVATE_ABILITY,
-                    ability_id=f"mana:{idx}",
-                    source_id=obj.id,
-                    description=f"Activate {obj.name}: {line}"
-                ))
+                choices = _mana_choices(line)
+                if len(choices) > 1:
+                    # "{T}: Add {U} or {B}.": one action per colour, each
+                    # named in its id ("mana:0:U") and its line.
+                    actions.extend(
+                        LegalAction(
+                            type=ActionType.ACTIVATE_ABILITY,
+                            ability_id=f"mana:{idx}:{letters}",
+                            source_id=obj.id,
+                            description=f"Activate {obj.name}: {chosen_line}",
+                        )
+                        for letters, chosen_line in choices
+                    )
+                else:
+                    actions.append(LegalAction(
+                        type=ActionType.ACTIVATE_ABILITY,
+                        ability_id=f"mana:{idx}",
+                        source_id=obj.id,
+                        description=f"Activate {obj.name}: {line}"
+                    ))
 
         return actions
 
@@ -2809,10 +2851,11 @@ class PrioritySystem:
         return 0
 
     def _parse_mana_symbols(self, ability_text: str) -> list[str]:
-        """Parse explicit mana symbols from an activated ability line."""
+        """The mana symbols in the first sentence of an ability's effect, so
+        a "Spend this mana only ..." sentence after it adds nothing."""
         if ':' not in ability_text:
             return []
-        add_text = ability_text.split(':', 1)[1]
+        add_text = ability_text.split(':', 1)[1].split('.', 1)[0]
         return re.findall(r'\{([WUBRGC])\}', add_text)
 
     def _resolve_simple_non_target_ability(
@@ -4471,6 +4514,17 @@ class PrioritySystem:
                         cost = self._payable_text_mana_cost(source, ability_line, action.player_id)
                         if cost is None:
                             return []
+                        # "mana:N:<letters>" names one choice of a line
+                        # written as symbols; "mana:N" is the line's only one.
+                        choices = dict(_mana_choices(ability_line))
+                        named = parts[2] if len(parts) > 2 else None
+                        if choices:
+                            if named is None and len(choices) == 1:
+                                named = next(iter(choices))
+                            if named not in choices:
+                                return []
+                        elif named is not None:
+                            return []
                         events.extend(self._pay_text_mana_cost(source, cost, action.player_id))
 
                         # Detect "Spend this mana only to ..." spell-cast
@@ -4495,7 +4549,7 @@ class PrioritySystem:
                         restriction_fn = restriction_info[0] if restriction_info else None
                         restriction_text = restriction_info[1] if restriction_info else ""
 
-                        mana_symbols = self._parse_mana_symbols(ability_line)
+                        mana_symbols = list(named) if named else self._parse_mana_symbols(ability_line)
                         symbol_to_type = {
                             'W': ManaType.WHITE,
                             'U': ManaType.BLUE,
