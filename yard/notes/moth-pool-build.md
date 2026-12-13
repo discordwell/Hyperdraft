@@ -15,8 +15,9 @@ uncommon, 6 rare, 6 boss). The lanterns, the first choice, are Oil Jar, Twin Fli
 - **`games/mothlight/content/cards.ts`.**
   - `card()` takes Pocket, an upgrade cost and an explicit kind.
   - The 50 cards and 15 relics are added, and Cinder Coat gains Exhaust (dated comment on the line).
-  - `build/match-plan.ts` compares every built card and relic with `moth-pool-plan.pool.json`: **0 differences**. The only
-    field the plan's data lacks is Slack Water's `says`, which carries the plan's wanted words. It prints every new face
+  - `build/match-plan.ts` compares every built card and relic with `moth-pool-plan.pool.json`: **1 difference**,
+    Kindling's order (section 4). The only field the plan's data lacks is Slack Water's `says`, which carries the plan's
+    wanted words. It prints every new face
     in the game's own words (`build/match-plan.out`), and each reads as the plan's section 4 and 5 print it.
 - **`games/mothlight/mechanics/wick.ts`.**
   - `cardOp` with `relight` (the card last Exhausted) and `ebb` (the top of the discard pile), each into the hand by
@@ -43,12 +44,12 @@ All run from `yard/`.
 
 | Command | Result |
 |---|---|
-| `pnpm exec vitest run games/mothlight/test` | 190 of 190 pass: the 12 present tests unchanged, and 178 new |
+| `pnpm exec vitest run games/mothlight/test` | 336 of 336 pass: the 12 present tests unchanged, and 324 new |
 | `pnpm exec vitest run --config games/mothlight/client/vitest.config.ts` | 7 of 7 pass: the 5 present and 2 new |
 | `node_modules/.bin/tsc -p` for `games/mothlight`, `games/mothlight/client`, `games/mothlight/client/test` | clean |
 | `pnpm exec vitest run packages/sim/test/deck-policy.test.ts` (it builds on Mothlight) | 5 of 5 pass |
 | `pnpm yard check --check mechanic.scales --game mothlight` | pass |
-| `node packages/sim/bin/loops.ts 20000 1 --game mothlight` | 0 loops in 20,000 decks, alone and beside starters (20 s) |
+| `node packages/sim/bin/loops.ts 20000 1 --game mothlight` | 0 loops in 20,000 decks, alone and beside starters (22 s, at the final head) |
 
 **`games/mothlight/test/pool.test.ts`** (new):
 
@@ -56,6 +57,8 @@ All run from `yard/`.
   its cost, 2 Grit, a foe with 2 Bleeding, a Flashbulb Exhausted, a Cocoon in the discard pile and three Cocoons
   beside it, and every pause answered. The test fails a card whose play leaves health, Block, energy, statuses, every
   foe, every pile and next turn's effects as they were, apart from the card itself and its cost.
+- **The players can plan every card** (146 cases): no card draws after a choice. It fails on the plan's Kindling
+  (section 4).
 - **Each new kind of effect**, with its numbers read from the state: Grit from a card and its per-hit bonus (Candle
   End, Tern); Grit from energy, doubled, and read (Kindle, Bellows, Plumb Line); Pyre's burn and count; self-cost (Singe,
   Moth to the Flame); Flotsam's card on top, drawn next turn; next-turn effects (Oil Flask, Low Tide, Nightjar, Night
