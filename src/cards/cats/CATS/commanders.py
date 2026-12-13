@@ -1,4 +1,4 @@
-"""CATS — Commander Cats (6 cards).
+"""CATS — Commander Cats (5 cards).
 
 Pre-game-only. Each commander grants a persistent passive via setup_interceptors
 that runs at game setup time (see src/engine/cats.py:317-329).
@@ -301,60 +301,6 @@ KAREN_THE_DIGNIFIED_CALICO = make_commander_card(
 
 
 # ---------------------------------------------------------------------------
-# Lord Fluffinbottom — fluffiest cat in the realm
-# ---------------------------------------------------------------------------
-# Passive: at game end, if Lord Fluffinbottom's controller has the most cards
-# in the Attention pile, score +5 bonus. Implemented by stashing a flag the
-# finalize code can consult; also REACT on CATS_GAME_OVER to emit a bonus
-# marker event the test can count.
-
-def lord_fluffinbottom_setup(obj: GameObject, state: GameState):
-    if not hasattr(state, "cats_attention_bonus"):
-        state.cats_attention_bonus = {}
-    state.cats_attention_bonus[obj.controller] = 5
-
-    def filter_fn(ev: Event, st: GameState) -> bool:
-        return ev.type == EventType.CATS_GAME_OVER
-
-    def handler(ev: Event, st: GameState) -> InterceptorResult:
-        scores = ev.payload.get("scores", {})
-        my_attn = scores.get(obj.controller, {}).get("attention", 0)
-        best_attn = max((s.get("attention", 0) for s in scores.values()), default=0)
-        if my_attn >= best_attn and my_attn > 0:
-            return InterceptorResult(
-                action=InterceptorAction.REACT,
-                new_events=[
-                    Event(
-                        type=EventType.LIFE_CHANGE,
-                        payload={"player": obj.controller, "amount": 5, "reason": "fluffinbottom_bonus"},
-                        source=obj.id,
-                    )
-                ],
-            )
-        return InterceptorResult(action=InterceptorAction.PASS)
-
-    return [
-        Interceptor(
-            id=new_id(),
-            source=obj.id,
-            controller=obj.controller,
-            priority=InterceptorPriority.REACT,
-            filter=filter_fn,
-            handler=handler,
-            duration="forever",
-        )
-    ]
-
-
-LORD_FLUFFINBOTTOM = make_commander_card(
-    name="Lord Fluffinbottom",
-    text="At game end, if you have the most cards in your Attention pile, gain +5 score. Fluffiest wins.",
-    rarity="mythic",
-    setup_interceptors=lord_fluffinbottom_setup,
-)
-
-
-# ---------------------------------------------------------------------------
 # Aggregate
 # ---------------------------------------------------------------------------
 
@@ -364,5 +310,4 @@ COMMANDERS = [
     GREG,
     GARY_THE_ONE_EYED_TABBY,
     KAREN_THE_DIGNIFIED_CALICO,
-    LORD_FLUFFINBOTTOM,
 ]

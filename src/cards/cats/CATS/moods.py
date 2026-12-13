@@ -1,4 +1,4 @@
-"""CATS — Mood cards (10 cards).
+"""CATS — Mood cards (8 cards).
 
 Moods are Value 0; they distort the trick comparison rule. When played as
 Pounce, a Mood replaces the Category Rule for the round. When played as
@@ -200,7 +200,7 @@ def _mood_setup_factory(rule_fn):
 
 
 # ---------------------------------------------------------------------------
-# The 10 Moods
+# The 8 Moods
 # ---------------------------------------------------------------------------
 
 THE_3AM_ZOOMIES = make_mood_card(
@@ -248,15 +248,6 @@ THE_QUIET_INTERROGATION = make_mood_card(
 )
 
 
-WET_FOOD_O_CLOCK = make_mood_card(
-    name="Wet Food O'Clock",
-    text="Everything stops. The lowest Value wins (the loudest yowling is from the cat already on the counter).",
-    rarity="uncommon",
-    setup_interceptors=_mood_setup_factory(lowest_wins),
-    rule_fn=lowest_wins,
-)
-
-
 THE_DIGNIFIED_SULK = make_mood_card(
     name="The Dignified Sulk",
     text="No one is happy. Fewer-pile-cards wins (the wronged shall be vindicated).",
@@ -272,15 +263,6 @@ SUDDEN_SUSPICION = make_mood_card(
     rarity="common",
     setup_interceptors=_mood_setup_factory(loudest_wins),
     rule_fn=loudest_wins,
-)
-
-
-THE_DRAMATIC_RECOVERY = make_mood_card(
-    name="The Dramatic Recovery",
-    text="A miraculous bounce-back. Lowest Value wins (small cat, big drama).",
-    rarity="uncommon",
-    setup_interceptors=_mood_setup_factory(lowest_wins),
-    rule_fn=lowest_wins,
 )
 
 
@@ -303,9 +285,7 @@ MOODS = [
     AGGRESSIVE_LOAFING,
     KNOCKING_THINGS_OFF_TABLES,
     THE_QUIET_INTERROGATION,
-    WET_FOOD_O_CLOCK,
     THE_DIGNIFIED_SULK,
     SUDDEN_SUSPICION,
-    THE_DRAMATIC_RECOVERY,
     THE_INSCRUTABLE_STARE,
 ]

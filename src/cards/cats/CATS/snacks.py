@@ -1,4 +1,4 @@
-"""CATS — Snack cards (8 cards).
+"""CATS — Snack cards (7 cards).
 
 Snacks have a Value (typically low) and contribute to the trick comparison
 normally. If a trick contains a Snack from either player, the winner is
@@ -132,37 +132,6 @@ THE_WHOLE_ROAST_CHICKEN = make_snack_card(
 
 
 # ---------------------------------------------------------------------------
-# Snack 6: Empty Yogurt Cup — emit a marker on entry
-# ---------------------------------------------------------------------------
-
-def yogurt_cup_setup(obj: GameObject, state: GameState):
-    def react(ev: Event, st: GameState):
-        # Marker that opponents' next Snack pile should be smaller
-        return [
-            Event(
-                type=EventType.CATS_PILE_ACTIVATE,
-                payload={
-                    "player": obj.controller,
-                    "card_id": obj.id,
-                    "pile": "pile_snack",
-                    "reason": "yogurt_cup_lick",
-                },
-                source=obj.id,
-            )
-        ]
-    return [_on_enter_pile_trigger(obj, "pile_snack", react)]
-
-
-EMPTY_YOGURT_CUP = make_snack_card(
-    name="Empty Yogurt Cup",
-    value=1,
-    text="Head trapped. Cat undeterred. Marker placed on the Snack pile.",
-    rarity="uncommon",
-    setup_interceptors=yogurt_cup_setup,
-)
-
-
-# ---------------------------------------------------------------------------
 # Snack 7: The Disputed Slice of Cheese — vanilla mid
 # ---------------------------------------------------------------------------
 
@@ -209,7 +178,6 @@ SNACKS = [
     THE_FORBIDDEN_HOUSEPLANT,
     A_SINGLE_CRUMB,
     THE_WHOLE_ROAST_CHICKEN,
-    EMPTY_YOGURT_CUP,
     THE_DISPUTED_SLICE_OF_CHEESE,
     THAT_ONE_THING_OFF_THE_COUNTER,
 ]
