@@ -4,10 +4,19 @@ steps; a position may be built from data with tests/cards/clankers/core_setup.py
 """
 from __future__ import annotations
 
+import ast
+import dataclasses
+import importlib
+from pathlib import Path
+from types import SimpleNamespace
+
 import pytest
 
 from src.cards.clankers.CLAN.data import common
 from src.engine import clankers_core as core
+from src.wiki.checks import census_faults, split_sentences
+from src.wiki.schema import CardKey, text_sha
+from src.wiki.testing import collect
 from tests.cards.clankers.core_setup import build, do, end_phases, find, seat, zone
 
 PLAIN = "Plain Core"  # a test-only Core with no ability, so prices are printed prices
@@ -561,3 +570,114 @@ def test_a_keyword_renders_as_its_name_and_its_reminder_from_its_effects(keyword
 def test_a_card_with_no_ability_has_no_rules_text():
     assert [c.name for c in core.catalog().values() if c.kind != core.CORE and core.rules_text(c) == ""] == [
         c.name for c in common.CARDS]
+
+
+# ── Every ported card has a behavior test for its current text (step 3) ─────
+
+CARD_TESTS = Path(__file__).parent / "cards" / "clankers"
+
+
+def ported_cards() -> list[tuple[str, core.Card]]:
+    return [(m, c) for m in core.DATA_MODULES for c in importlib.import_module(m).CARDS]
+
+
+def ported_payload() -> SimpleNamespace:
+    """What census_faults reads of a wiki payload: each card's key, rules text and text_sha."""
+    return SimpleNamespace(cards=[
+        SimpleNamespace(key=CardKey(module=m, name=c.name), rules_text=core.rules_text(c),
+                        text_sha=text_sha(core.rules_text(c)))
+        for m, c in ported_cards()])
+
+
+def test_every_ported_card_has_a_behavior_test_for_its_text_and_every_sentence_is_covered():
+    payload = ported_payload()
+    assert len(payload.cards) == 48
+    registrations = collect(CARD_TESTS)
+    assert {r.key.name for r in registrations} == {c.key.name for c in payload.cards}
+    assert census_faults(payload, registrations) == []
+
+
+# ── Structure (proof 8) ──────────────────────────────────────────────────────
+
+FORBIDDEN_IMPORTS = ("uuid", "src.ai", "src.server", "src.wiki", "src.engine.clankers", "src.engine.clankers_turn",
+                     "src.engine.clankers_combat")
+
+
+def _values(value):
+    yield value
+    if dataclasses.is_dataclass(value) and not isinstance(value, type):
+        for f in dataclasses.fields(value):
+            yield from _values(getattr(value, f.name))
+    elif isinstance(value, (tuple, list, set, frozenset)):
+        for v in value:
+            yield from _values(v)
+    elif isinstance(value, dict):
+        for k, v in value.items():
+            yield from _values(k)
+            yield from _values(v)
+
+
+def callable_faults(card) -> list[str]:
+    return [f"{card.name}: holds a callable {v!r}" for v in _values(card) if callable(v)]
+
+
+def text_field_faults(card) -> list[str]:
+    """A card record holds no rules text: no field named for text, and no string that reads like a sentence."""
+    faults = [f"{card.name}: field {f.name!r}" for f in dataclasses.fields(card) if "text" in f.name.lower()]
+    sentences = set(split_sentences(core.rules_text(card))) if not callable_faults(card) else set()
+    for v in _values(card):
+        if isinstance(v, str) and (v in sentences or len(v.split()) > 4):
+            faults.append(f"{card.name}: holds the string {v!r}")
+    return faults
+
+
+def import_faults(source: str, where: str) -> list[str]:
+    """`random` only for random.Random; nothing of uuid, the bot, the server, the wiki or the old engine."""
+    faults = []
+    tree = ast.parse(source)
+    random_names = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names = [(a.name, a.asname or a.name) for a in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            if node.module == "random":
+                faults += [f"{where}: from random import {a.name}" for a in node.names if a.name != "Random"]
+            names = [(f"{node.module}.{a.name}", a.asname or a.name) for a in node.names] + [(node.module or "", "")]
+        else:
+            continue
+        for module, alias in names:
+            if module == "random":
+                random_names.add(alias)
+            if any(module == f or module.startswith(f + ".") for f in FORBIDDEN_IMPORTS) or \
+                    module.rsplit(".", 1)[-1].startswith("clan_"):
+                faults.append(f"{where}: imports {module}")
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id in random_names \
+                and node.attr != "Random":
+            faults.append(f"{where}: uses random.{node.attr}")
+    return faults
+
+
+def duplicate_names(cards: list[tuple[str, object]]) -> list[str]:
+    seen: dict[str, str] = {}
+    faults = []
+    for module, card in cards:
+        if card.name in seen:
+            faults.append(f"{card.name!r} is in {seen[card.name]} and {module}")
+        seen.setdefault(card.name, module)
+    return faults
+
+
+def test_card_records_hold_no_callable_and_no_rules_text():
+    cards = [c for _, c in ported_cards()]
+    assert [f for c in cards for f in callable_faults(c) + text_field_faults(c)] == []
+
+
+def test_the_core_and_the_data_import_nothing_they_must_not():
+    files = [Path(core.__file__)] + [Path(importlib.import_module(m).__file__) for m in core.DATA_MODULES]
+    assert [f for p in files for f in import_faults(p.read_text(), p.name)] == []
+    assert [m for m in core.DATA_MODULES if import_faults(f"import {m}", "DATA_MODULES")] == []
+
+
+def test_no_two_ported_cards_share_a_name():
+    assert duplicate_names(ported_cards()) == []
