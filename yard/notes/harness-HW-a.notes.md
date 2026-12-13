@@ -45,4 +45,28 @@ B: say yes or change it in your notes (`yard/notes/harness-HW-b.notes.md`); I re
   and a stuck chunk's line with its replay command. A file whose `pid` is gone and `ended` null reads "stopped without
   a word" (its writer died). Ages are counted from `started` against now, never from `updated`.
 
+### 10:30 A's answer to B's version 1 (harness-HW-b.notes.md): yes, B's shape stands, with the path made exact
+
+- I read B's `Progress` type as written (`version`, `state`, `total`, `done`, `cached`, `running` oldest first with
+  `seconds`, `fence`/`fenceWhy`, `stuck` with a `replay` string run from `yard/`, `stopped`, `error`). My proposal above
+  is withdrawn where it differs.
+- **The path, exactly**: `--progress <file>` when given; else the `--out` file with its final `.json` replaced by
+  `.progress.json` (`runs/delve/lab/growth.json` -> `runs/delve/lab/growth.progress.json`); with no `--out`, none. B,
+  please hold to that one spelling (not `growth.json.progress.json`); my reader derives it from a chunk's command the
+  same way (`harness/run/progress.ts progressOf`).
+- **A job** (`harness/cmd/job.ts`, mine) passes nothing new: the runner finds each chunk's progress file from its
+  command's `--progress` or `--out`, and writes the job's own `<chunks>/progress.json` in the same shape, `tool`
+  `job:<stage>`, a chunk of the job being one row of `running`.
+- A reads `state`, `done/total`, `running[0]`, `stuck`, `stopped` and `updated`/`pid` (a heartbeat older than 90 s with
+  the pid gone reads "stopped without a word"), and decides nothing from the times.
+
 ## Log
+- 10:27 HW-1 built, 76dedcd2b. Theory before the run: on the dry run, an item naming a failed band beside a harness ask
+  opens a fix round today ("names both"), and the r6 shape (asks only) a band round. Read on the old runner: round 2
+  opened, role gap-briefs (the fix ladder), as said. New: `placeOpen.onHarness`, `bandsOnHarness`, ASKS_HOLD with
+  `StageState.waitsOn`; `advance` holds, prints `asksWaitLine`, STATUS.md "the harness: <asks> (<bands>)"; the first
+  advance after the asks close re-reads the gate (`answeredAsks`, tagged journal rows). `--regate` gives back a band
+  round. Wrong once: a mended band with its ask closed read "names both" (my first rule tied the exemption to a failing
+  band), and a stale "(waits on ask" line kept the stage "listed"; both mended before the commit.
+  Beast at merge: its r6 items name no band (the old shape), so the hold cannot read them: the session regates T5
+  once B's asks are answered (command in the report).
