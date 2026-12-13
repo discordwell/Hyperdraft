@@ -495,3 +495,16 @@ async def test_ability_with_a_cost_part_the_engine_cannot_read_is_not_offered():
     register_activated_ability(host, "{T}, Sacrifice another creature", lambda o, s, t: [])
 
     assert _offered(game, a, host) == []
+
+
+# --- What must not change ------------------------------------------------------
+
+async def test_trampler_blocked_by_a_1_1_still_deals_4_to_the_player():
+    game, a, d = _game()
+    trampler = _creature(game, a.id, "Trampler", 5, 5, 'trample')
+    chump = _creature(game, d.id, "Chump", 1, 1)
+
+    events = await _fight(game, d, trampler, [chump])
+
+    assert _damage_to(events, chump.id) == 1
+    assert _life(game, d) == 16
