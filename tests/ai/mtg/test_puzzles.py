@@ -288,15 +288,6 @@ def test_guarded_card_is_not_offered(position):
             apply_now(built, {"kind": pattern["kind"], "source": card, "ability": None, "x": None, "targets": ()})
 
 
-def test_sear_is_offered_with_nothing_to_target():
-    """Why the Sear position has no ``guarded``: the engine still offers Sear on an empty board
-    (Sear declares no ``target_requirements``; MTG-6 adds them)."""
-    built = build(BY_ID["mtg-sear-needs-a-target"])
-    sear = resolve(built, "Sear")
-    assert [la.description for la in built.game.priority_system.get_legal_actions(built.seat)
-            if la.card_id == sear] == ["Cast Sear"]
-
-
 def test_check_blocks_accepts_the_regent_on_the_lynx():
     built = build(BY_ID["mtg-blocks-the-lynx-at-four-life"])
     regent, lynx = resolve(built, "regent"), resolve(built, "lynx")

@@ -6,8 +6,10 @@ real sets, so a name alone is not a definition).
 
 The census computes each served card's gaps from its definition and checks
 them against `KNOWN_GAPS`, the committed table of what the engine does not
-carry out, each with its owner: "MTG-6" for a real-set card, "ask 4" (the
-owner's question about the fan-made sets, PLAN §6) for a custom one. A gap
+carry out, each with its owner. A real-set card's is "engine" when only an
+engine change can carry it (the reason names the engine file) or "MTG-6b"
+(Spree, wave 4); a custom card's is "ask 4" (the owner's question about the
+fan-made sets, PLAN §6). MTG-6 wired or cut every other served card. A gap
 not in the table fails, and so does an entry whose gap is gone: the unit that
 wires a card deletes its entry in the same commit.
 
@@ -52,6 +54,13 @@ The gaps:
   nothing has proved for the card.
 - `untargeted`: an instant or sorcery whose text says "target" and that
   declares no `target_requirements`: it is cast with no target check (MTG-3).
+  A modal spell built with `make_modal_resolve` (src/cards/interceptor_helpers.py)
+  chooses its modes, then each chosen mode's targets, as it resolves, and the
+  cast check reads no mode (src/engine/priority.py, `_required_targets_exist`).
+  So it has no gap only when it is legal to cast with nothing to target: each
+  mode whose bullet says "target" declares that mode's `target_requirement`,
+  and some mode needs no target (Iroh's Demonstration's "1 damage to each
+  creature your opponents control").
 - `mana_condition`: a text mana ability whose "Activate only if" clause is not
   one of the three forms the engine reads ("you control a(n) X [or a(n) Y]",
   "you control N or more [untapped] Xs", "there is a(n) X card in your
@@ -290,7 +299,8 @@ def card_gaps(key: str, card_def) -> dict:
     if is_spell(card_def):
         if card_def.resolve is None:
             gaps["text_fallback"] = "no resolve: the stack's text resolver runs its text"
-        if re.search(r"\btarget\b", plain_text(card_def), re.IGNORECASE) and not card_def.target_requirements:
+        if re.search(r"\btarget\b", plain_text(card_def), re.IGNORECASE) and not card_def.target_requirements \
+                and not modal_with_an_untargeted_mode(card_def):
             gaps["untargeted"] = 'says "target" and declares no target_requirements'
     elif not has_live_code(card_def):
         unread = [words for words, kind in units if kind in ("activated", "other")]
@@ -314,9 +324,42 @@ def card_gaps(key: str, card_def) -> dict:
             gaps["custom_inert"] = "its setup's every effect returns []"
         if shape == "part":
             gaps["partial"] = "some of its setup's effects return []"
-    if card_set(key, card_def) == "OTJ" and card_def.name in otj_known_failures():
+    if card_set(key, card_def) == "OTJ" and card_def.name in otj_known_failures() \
+            and card_def.name not in OTJ_PROVED:
         gaps["otj_xfail"] = otj_known_failures()[card_def.name]
     return gaps
+
+
+def modal_with_an_untargeted_mode(card_def) -> bool:
+    """Whether a `make_modal_resolve` spell is legal to cast with nothing to
+    target: it declares a target requirement for each mode whose bullet says
+    "target", and one of its modes needs no target. Its modes are read from
+    the resolve's closure, in bullet order."""
+    try:
+        modes = inspect.getclosurevars(card_def.resolve).nonlocals.get("mode_specs") if card_def.resolve else None
+    except TypeError:
+        return False
+    bullets = [line for line in (card_def.text or "").splitlines() if line.lstrip().startswith("•")]
+    if not modes or len(modes) != len(bullets):
+        return False
+
+    def requirements(mode) -> list:
+        req = mode.target_requirement
+        return [] if req is None else req if isinstance(req, list) else [req]
+
+    declared = all(requirements(mode)
+                   for mode, bullet in zip(modes, bullets) if re.search(r"\btarget\b", bullet, re.IGNORECASE))
+    return declared and any(all(r.min_targets() == 0 for r in requirements(mode)) for mode in modes)
+
+
+# Served OTJ cards whose KNOWN_FAILURES entry in tests/test_otj_interceptors.py
+# is that check's own limit, each proved instead by a card behavior test that
+# covers every sentence of its text (checked below): card name -> test id.
+OTJ_PROVED = {
+    # KNOWN_FAILURES: "its trigger waits for another permanent entering, which this check does not stage".
+    "Bristly Bill, Spine Sower": "tests/cards/mtg/test_mtg_cards_outlaws_thunder_junction.py::"
+                                 "test_bristly_bill_grows_a_creature_you_choose_and_doubles_the_counters",
+}
 
 
 @lru_cache(maxsize=None)
@@ -337,82 +380,12 @@ def computed_gaps() -> set:
 # ---------------------------------------------------------------------------
 
 KNOWN_GAPS = {
-    # unwired: 21
-    ("MTG::Agna Qel'a", 'unwired'): ('MTG-6', 'no live code: "This land enters tapped unless you control a basic land."'),
-    ('MTG::Ba Sing Se', 'unwired'): ('MTG-6', 'no live code: "This land enters tapped unless you control a basic land."'),
-    ('MTG::Burnout Bashtronaut', 'unwired'): ('MTG-6', 'no live code: "Start your engines!"'),
-    ('MTG::Cori Mountain Monastery', 'unwired'): ('MTG-6', 'no live code: "This land enters tapped unless you control a Plains or an Island."'),
-    ('MTG::Craterhoof Behemoth', 'unwired'): ('MTG-6', 'no live code: "When this creature enters, creatures you control gain trample and get +X/+X until end of turn, where X is the number of creatures you control."'),
-    ('MTG::Deceit', 'unwired'): ('MTG-6', 'no live code: "When this creature enters, if {U}{U} was spent to cast it, return up to one other target nonland permanent to its owner\'s hand."'),
-    ('MTG::Demon Wall', 'unwired'): ('MTG-6', 'no live code: "As long as this creature has a counter on it, it can attack as though it didn\'t have defender."'),
-    ('MTG::Formidable Speaker', 'unwired'): ('MTG-6', 'no live code: "When this creature enters, you may discard a card."'),
-    ('MTG::Harvester of Misery', 'unwired'): ('MTG-6', 'no live code: "When this creature enters, other creatures get -2/-2 until end of turn."'),
-    ('MTG::Marang River Regent', 'unwired'): ('MTG-6', 'no live code: "When this creature enters, return up to two other target nonland permanents to their owners\' hands."'),
-    ('MTG::Mistrise Village', 'unwired'): ('MTG-6', 'no live code: "This land enters tapped unless you control a Mountain or a Forest."'),
-    ('MTG::Mockingbird', 'unwired'): ('MTG-6', 'no live code: "You may have this creature enter as a copy of any creature on the battlefield with mana value less than or equal to the amount of mana spent to cast this creature, except it\'s a Bird in addition to its other types and it has flying."'),
-    ('MTG::Monument to Endurance', 'unwired'): ('MTG-6', 'no live code: "Whenever you discard a card, choose one that hasn\'t been chosen this turn —"'),
-    ('MTG::Multiversal Passage', 'unwired'): ('MTG-6', 'no live code: "As this land enters, choose a basic land type."'),
-    ('MTG::Promising Vein', 'unwired'): ('MTG-6', 'no live code: "{1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle."'),
-    ('MTG::Qarsi Revenant', 'unwired'): ('MTG-6', 'no live code: "Renew — {2}{B}, Exile this card from your graveyard: Put a flying counter, a deathtouch counter, and a lifelink counter on target creature. Activate only as a sorcery."'),
-    ('MTG::Seam Rip', 'unwired'): ('MTG-6', 'no live code: "When this enchantment enters, exile target nonland permanent an opponent controls with mana value 2 or less until this enchantment leaves the battlefield."'),
-    ('MTG::Soul-Guide Lantern', 'unwired'): ('MTG-6', 'no live code: "When this artifact enters, exile target card from a graveyard."'),
-    ('MTG::Superior Spider-Man', 'unwired'): ('MTG-6', 'no live code: "Mind Swap — You may have Superior Spider-Man enter as a copy of any creature card in a graveyard, except his name is Superior Spider-Man and he\'s a 4/4 Spider Human Hero in addition to his other types."'),
-    ('MTG::Tersa Lightshatter', 'unwired'): ('MTG-6', 'no live code: "When Tersa Lightshatter enters, discard up to two cards, then draw that many cards."'),
-    ('MTG::Ugin, Eye of the Storms', 'unwired'): ('MTG-6', 'no live code: "When you cast this spell, exile up to one target permanent that\'s one or more colors."'),
-    # partial: 17 (listed by hand; read from each card's code, not run)
-    ("MTG::Aang's Iceberg", 'partial'): ('MTG-6', 'its setup\'s own comment names the gap; missing: "until this enchantment leaves the battlefield" "Waterbend {3}: Sacrifice this enchantment. If you do, scry 2."'),
-    ("MTG::Artist's Talent", 'partial'): ('MTG-6', 'only level 1 is wired (setup comment); missing: "{2}{R}: Level 2" "Noncreature spells you cast cost {1} less to cast." "{2}{R}: Level 3" "If a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, it deals that much damage plus 2 instead."'),
-    ('MTG::Badgermole Cub', 'partial'): ('MTG-6', 'its setup\'s own comment names the gap; missing: "Whenever you tap a creature for mana, add an additional {G}."'),
-    ('MTG::Combustion Technique', 'partial'): ('MTG-6', 'its resolve\'s docstring names the gap; missing: "If that creature would die this turn, exile it instead."'),
-    ('MTG::Earthbender Ascension', 'partial'): ('MTG-6', 'only the landfall quest counter is wired; missing: "When this enchantment enters, earthbend 2." "Then search your library for a basic land card, put it onto the battlefield tapped, then shuffle." "When you do, if it has four or more quest counters on it, put a +1/+1 counter on target creature you control."'),
-    ('MTG::Fabled Passage', 'partial'): ('MTG-6', 'its setup\'s own comment names the gap; missing: "Then if you control four or more lands, untap that land."'),
-    ('MTG::Fecund Greenshell', 'partial'): ('MTG-6', 'its setup\'s own comment names the gap; missing: "As long as you control ten or more lands, creatures you control get +2/+2." "If it\'s a land card, you may put it onto the battlefield tapped."'),
-    ('MTG::Gran-Gran', 'partial'): ('MTG-6', 'its setup\'s own comment names the gap; missing: "Noncreature spells you cast cost {1} less to cast as long as there are three or more Lesson cards in your graveyard."'),
-    ('MTG::Hexing Squelcher', 'partial'): ('MTG-6', 'its setup\'s own comment names the gap; missing: "Spells you control can\'t be countered." "Other creatures you control have"'),
-    ('MTG::Hired Claw', 'partial'): ('MTG-6', 'its setup\'s own comment names the gap; missing: "{1}{R}: Put a +1/+1 counter on this creature."'),
-    ('MTG::Icetill Explorer', 'partial'): ('MTG-6', 'its setup\'s own comment names the gap; missing: "You may play lands from your graveyard."'),
-    ('MTG::Keen-Eyed Curator', 'partial'): ('MTG-6', 'its setup\'s own comment names the gap; missing: "As long as there are four or more card types among cards exiled with this creature, it gets +4/+4 and has trample."'),
-    ('MTG::Sapling Nursery', 'partial'): ('MTG-6', 'its setup\'s own comment names the gap; missing: "{1}{G}, Exile this enchantment: Treefolk and Forests you control gain indestructible until end of turn."'),
-    ("MTG::Stormchaser's Talent", 'partial'): ('MTG-6', 'only level 1 is wired (setup comment); missing: "{3}{U}: Level 2" "When this Class becomes level 2, return target instant or sorcery card from your graveyard to your hand." "{5}{U}: Level 3" "Whenever you cast an instant or sorcery spell, create a 1/1 blue and red Otter creature token with prowess."'),
-    ('MTG::Sunspine Lynx', 'partial'): ('MTG-6', 'its setup\'s own comment names the gap; missing: "Players can\'t gain life." "Damage can\'t be prevented."'),
-    ('MTG::The Unagi of Kyoshi Island', 'partial'): ('MTG-6', 'its setup\'s docstring: ward asks {4} in mana, without waterbend\'s tapping of artifacts and creatures; missing: "Ward—Waterbend {4}."'),
-    ('MTG::Zhao, the Moon Slayer', 'partial'): ('MTG-6', 'its setup\'s own comment names the gap; missing: "Nonbasic lands enter tapped." "As long as Zhao has a conqueror counter on him, nonbasic lands are Mountains."'),
-    # text_fallback: 15
-    ('MTG::Abandon Attachments', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
-    ('MTG::Boomerang Basics', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
-    ('MTG::Consult the Star Charts', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
-    ('MTG::Firebending Lesson', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
-    ("MTG::It'll Quench Ya!", 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
-    ('MTG::Jeskai Revelation', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
-    ('MTG::Lightning Strike', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
-    ("MTG::Nature's Rhythm", 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
-    ('MTG::Requiting Hex', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
-    ('MTG::Sear', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
-    ('MTG::Shock', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
-    ('MTG::Spell Snare', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
-    ('MTG::Spider-Sense', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
-    ('MTG::Stock Up', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
-    ('MTG::Winternight Stories', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
-    # untargeted: 17
-    ('MTG::Abrade', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
-    ("MTG::Archenemy's Charm", 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
-    ('MTG::Boomerang Basics', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
-    ('MTG::Duress', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
-    ('MTG::Firebending Lesson', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
-    ('MTG::Get Out', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
-    ('MTG::Insatiable Avarice', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
-    ("MTG::Iroh's Demonstration", 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
-    ("MTG::It'll Quench Ya!", 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
-    ('MTG::Jeskai Revelation', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
-    ('MTG::Lightning Strike', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
-    ('MTG::Requiting Hex', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
-    ('MTG::Sear', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
-    ('MTG::Shock', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
-    ('MTG::Spell Snare', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
-    ('MTG::Spider-Sense', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
-    ('MTG::Three Steps Ahead', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
-    # otj_xfail: 1
-    ('MTG::Bristly Bill, Spine Sower', 'otj_xfail'): ('MTG-6', 'checked by hand: its landfall trigger puts the +1/+1 counter on Bristly Bill, not on a target creature, and its {3}{G}{G} doubling ability is not registered'),
+    # Only an engine change carries these (each raised with the coordinator), and Spree (MTG-6b).
+    ('MTG::Tersa Lightshatter', 'partial'): ('engine', 'src/engine/priority.py offers a land play only from the hand or, with a permission, the graveyard, so a land Tersa exiles cannot be played; a spell can. Kept (2 copies): MTG-11\'s Lynx-waits position casts the hasty Tersa, raised with the coordinator; missing: "You may play that card this turn."'),
+    ('MTG::Badgermole Cub', 'partial'): ('engine', 'src/engine/mana.py: ManaSystem.pay_cost taps a creature for mana with no event (and a mana ability activated by hand emits none either), so no card code can hear it; missing: "Whenever you tap a creature for mana, add an additional {G}."'),
+    ('MTG::Sunspine Lynx', 'partial'): ('engine', 'src/engine/pipeline/core.py runs every PREVENT interceptor on a DAMAGE event and no card code can stop another\'s; kept (4 copies) because Mono-Red Aggro\'s anti-nonbasic plan has no replacement, raised with the coordinator; missing: "Damage can\'t be prevented."'),
+    ('MTG::Insatiable Avarice', 'untargeted'): ('MTG-6b', 'Spree takes each chosen mode\'s targets at resolve (src/engine/spree.py), so one card-wide target_requirements would make the {2} mode need a player to target too; MTG-6b (W4) owns Spree'),
+    ('MTG::Three Steps Ahead', 'untargeted'): ('MTG-6b', 'Spree takes each chosen mode\'s targets at resolve (src/engine/spree.py), so one card-wide target_requirements would make every mode need a creature; MTG-6b (W4) owns Spree. Its stored modes also differ from the printed card\'s (+{1} counter target spell, +{3} copy target artifact or creature you control, +{2} draw two then discard one)'),
 }
 
 GAP_KINDS = {
@@ -445,16 +418,16 @@ def test_the_served_list_is_short_whole_and_distinct():
 # ---------------------------------------------------------------------------
 
 def served_counts() -> dict:
-    """The Draft page's three counts. A served card's set is `card_set`;
-    basic lands are left out, and a card from neither a real set nor a custom
-    one counts toward neither."""
+    """The Draft page's two counts. A served card's set is `card_set`; basic
+    lands are left out, and a card from no real set counts toward none."""
     sets = {card_set(key, cd) for key, cd in served_cards().items() if not is_basic_land(cd)}
     sets.discard(None)
-    custom = {code for code in sets if SETS[code].set_type == "custom"}
-    return {"DECKS": len(ALL_DECKS), "MAGIC_SETS": len(sets - custom), "FAN_SETS": len(custom)}
+    return {"DECKS": len(ALL_DECKS), "MAGIC_SETS": len(sets)}
 
 
 def test_the_draft_page_counts_match_the_served_list():
+    # The page names no fan-made set: a served custom card would make it false.
+    assert sorted(key for key in served_cards() if is_custom(key)) == []
     source = DRAFT_PAGE.read_text(encoding="utf-8")
     shown = {name: int(value) for name, value in re.findall(r"^const (DECKS|MAGIC_SETS|FAN_SETS) = (\d+);$", source, re.MULTILINE)}
     assert shown == served_counts()
@@ -610,15 +583,50 @@ def test_no_served_real_card_registers_an_inert_setup():
     assert inert == []
 
 
+@pytest.mark.parametrize(("set_code", "name", "untargeted"), [
+    ("FDN", "Abrade", True),
+    ("EOE", "Archenemy's Charm", True),
+    ("DSK", "Get Out", True),
+    ("TLA", "Iroh's Demonstration", False),
+])
+def test_a_modal_spell_whose_every_mode_targets_is_untargeted(set_code, name, untargeted):
+    # The cast check reads no mode, so each of the first three is offered with
+    # nothing to target; Iroh's Demonstration's "1 damage to each creature your
+    # opponents control" needs none.
+    card_def = dict(SET_REGISTRIES)[set_code][name]
+    assert ("untargeted" in card_gaps(f"MTG::{name}", card_def)) is untargeted
+
+
 # ---------------------------------------------------------------------------
 # 5. Every gap is named
 # ---------------------------------------------------------------------------
 
+# Owners a real-set gap may have once MTG-6 has wired what card code can carry:
+# "engine" (only an engine change carries the card; its reason names the
+# engine file) and "MTG-6b" (Spree, wave 4).
+REAL_SET_OWNERS = {"engine", "MTG-6b"}
+
+
+def test_each_otj_proof_is_a_card_test_covering_the_whole_text():
+    from src.wiki.checks import split_sentences
+    from src.wiki.testing import collect
+    tests = {reg.test_id: reg for reg in collect(REPO_ROOT / "tests" / "cards" / "mtg")}
+    for name, test_id in OTJ_PROVED.items():
+        reg = tests.get(test_id)
+        assert reg is not None and reg.key.name == name, (name, test_id)
+        assert set(split_sentences(ALL_CARDS[name].text)) <= set(reg.covers), (name, test_id)
+
+
 def test_known_gaps_is_well_formed():
     for (key, gap), (owner, reason) in KNOWN_GAPS.items():
         assert gap in GAP_KINDS, (key, gap)
-        assert owner == ("ask 4" if is_custom(key) else "MTG-6"), (key, gap, owner)
         assert reason and "\n" not in reason, (key, gap)
+        if is_custom(key):
+            assert owner == "ask 4", (key, gap, owner)
+            continue
+        assert owner in REAL_SET_OWNERS, (key, gap, owner)
+        if owner == "engine":
+            assert re.search(r"\bsrc/engine/[\w/]+\.py\b", reason), (key, gap, "name the engine file")
 
 
 def test_every_gap_of_a_served_card_is_named():

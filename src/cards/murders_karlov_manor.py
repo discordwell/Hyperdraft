@@ -9605,5 +9605,3 @@ MURDERS_KARLOV_MANOR_CARDS = {
     "Tomik, Wielder of Law": TOMIK_WIELDER_OF_LAW,
     "Voja, Jaws of the Conclave": VOJA_JAWS_OF_THE_CONCLAVE,
 }
-
-print(f"Loaded {len(MURDERS_KARLOV_MANOR_CARDS)} Murders_at_Karlov_Manor cards")

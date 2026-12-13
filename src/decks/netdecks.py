@@ -433,10 +433,72 @@ _DECKS: list[_NetdeckMeta] = [
 ]
 
 
+# Cards cut from a served deck because only an engine change can carry them
+# (MTG-6): {deck id: [(card cut, {replacement: copies}), ...]}. Each cut keeps
+# the deck at 60 cards and its plan; every replacement carries out its text
+# (tests/test_mtg_deck_census.py). The reason for each is in its commit.
+_CUTS: dict[str, list[tuple[str, dict[str, int]]]] = {
+    # Deceit's enters triggers ask which colours paid its hybrid cost; the cast
+    # path records no colours spent (src/engine/priority.py, mana.py).
+    "sc64_2026_02_02_7th_ub_netdeck": [
+        ("Deceit", {"Doomsday Excruciator": 1, "Quantum Riddler": 2, "Bitter Triumph": 1}),
+        # "Enter as a copy" takes the copied card's abilities too; becomes_copy_of
+        # (src/cards/interceptor_helpers.py) copies only what queries answer.
+        ("Superior Spider-Man", {"Quantum Riddler": 1, "Shoot the Sheriff": 2, "Deadly Cover-Up": 1}),
+        # Every mode of Archenemy's Charm needs a target, as Get Out's (Azorius, below).
+        ("Archenemy's Charm", {"Requiting Hex": 1}),
+    ],
+    # Zhao's "nonbasic lands are Mountains (They lose all other land types and
+    # abilities ...)" must take away a land's text mana abilities, which
+    # mana.mana_abilities reads with no abilities query (src/engine/mana.py).
+    "mono_red_netdeck": [
+        ("Zhao, the Moon Slayer", {"Lightning Strike": 2, "Sear": 1}),
+    ],
+    # Cori Mountain Monastery's "you may play that card" includes a land, and
+    # the engine offers a land play only from the hand or, with a permission,
+    # the graveyard (src/engine/priority.py, get_legal_actions).
+    "jeskai_control_netdeck": [
+        ("Cori Mountain Monastery", {"Mountain": 1}),
+        # Every mode of Abrade needs a target, as Get Out's (Azorius, below).
+        ("Abrade", {"Day of Judgment": 1}),
+    ],
+    "simic_ouroboroid_netdeck": [
+        # Spider-Sense counters a triggered ability too, and a triggered ability
+        # on the stack is no object a target can name (src/engine/targeting.py).
+        ("Spider-Sense", {"Negate": 3, "Disdainful Stroke": 1}),
+        # "Enter as a copy", as Superior Spider-Man above.
+        ("Mockingbird", {"Ouroboroid": 2}),
+    ],
+    # Every mode of Get Out needs a target, and the cast check reads a card's
+    # own target_requirements, never a modal spell's modes
+    # (src/engine/priority.py, _required_targets_exist): it is offered with
+    # nothing to target.
+    "azorius_simulacrum_netdeck": [
+        ("Get Out", {"Get Lost": 2}),
+    ],
+}
+
+
+def _apply_cuts(deck_id: str, mainboard: list[DeckEntry]) -> list[DeckEntry]:
+    for cut, replacements in _CUTS.get(deck_id, ()):
+        (entry,) = [e for e in mainboard if e.card_name == cut]
+        if sum(replacements.values()) != entry.quantity:
+            raise ValueError(f"{deck_id}: {cut} ×{entry.quantity} replaced by {replacements}")
+        mainboard = [e for e in mainboard if e is not entry]
+        for name, copies in replacements.items():
+            kept = next((e for e in mainboard if e.card_name == name), None)
+            if kept is not None:
+                mainboard = [DeckEntry(name, kept.quantity + copies, kept.domain) if e is kept else e for e in mainboard]
+            else:
+                mainboard.append(DeckEntry(name, copies))
+    return mainboard
+
+
 def _build_netdecks() -> dict[str, Deck]:
     decks: dict[str, Deck] = {}
     for meta in _DECKS:
         mainboard, sideboard = _parse_mtggoldfish_decklist(meta.mtggoldfish_deck_id)
+        mainboard = _apply_cuts(meta.id, mainboard)
         decks[meta.id] = Deck(
             name=meta.name,
             archetype=meta.archetype,

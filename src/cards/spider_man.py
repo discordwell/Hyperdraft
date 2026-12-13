@@ -15,6 +15,7 @@ from src.cards.card_factories import (
 )
 
 from src.engine import (
+    has_ability,
     Event, EventType,
     Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
     GameObject, GameState, ZoneType, CardType, Color,
@@ -421,8 +422,7 @@ def j_jonah_jameson_setup(obj: GameObject, state: GameState) -> list[Interceptor
             return False
         if CardType.CREATURE not in attacker.characteristics.types:
             return False
-        # Check if attacker has menace
-        return 'menace' in attacker.characteristics.keywords
+        return has_ability(attacker, 'menace', state)
 
     def menace_attack_effect(event: Event, state: GameState) -> list[Event]:
         return [Event(
@@ -4622,11 +4622,40 @@ SHADOW_OF_THE_GOBLIN = make_enchantment(
     setup_interceptors=shadow_of_the_goblin_setup,
 )
 
+def _resolving(state: GameState, name: str) -> Optional[GameObject]:
+    """The spell named ``name`` on the stack, topmost first."""
+    stack = state.zones.get('stack')
+    for oid in reversed(list(stack.objects if stack else [])):
+        obj = state.objects.get(oid)
+        if obj is not None and obj.name == name:
+            return obj
+    return None
+
+
+def shock_resolve(targets: list, state: GameState) -> list[Event]:
+    """2 damage to the target, if it is still a player or on the battlefield."""
+    spell = _resolving(state, "Shock")
+    if spell is None:
+        return []
+    events = []
+    for group in targets or []:
+        for target in group or []:
+            tid = getattr(target, 'id', target)
+            if tid in state.players or (tid in state.objects and state.objects[tid].zone == ZoneType.BATTLEFIELD):
+                events.append(Event(type=EventType.DAMAGE,
+                                    payload={'target': tid, 'amount': 2, 'is_combat': False,
+                                             'is_player': tid in state.players, 'source': spell.id},
+                                    source=spell.id, controller=spell.controller))
+    return events
+
+
 SHOCK = make_instant(
     name="Shock",
     mana_cost="{R}",
     colors={Color.RED},
     text="Shock deals 2 damage to any target.",
+    resolve=shock_resolve,
+    target_requirements=[target_any()],
 )
 
 SHOCKER_UNSHAKABLE = make_creature(
@@ -4887,7 +4916,7 @@ def _scout_the_city_mode_bring_down(state: GameState, caster_id: str, spell_id: 
         oid for oid, o in state.objects.items()
         if (o.zone == ZoneType.BATTLEFIELD
             and CardType.CREATURE in o.characteristics.types
-            and 'flying' in (o.characteristics.keywords or set()))
+            and has_ability(o, 'flying', state))
     ]
     if not legal:
         return []
@@ -5609,9 +5638,62 @@ DAILY_BUGLE_BUILDING = make_land(
     setup_interceptors=daily_bugle_building_setup,
 )
 
+_BASIC_LAND_TYPES = ("Plains", "Island", "Swamp", "Mountain", "Forest")
+
+
+def _most_wanted_basic_type(player_id: str, state: GameState) -> int:
+    """The index of the basic land type whose colour the player's hand and
+    library ask for most (a hybrid symbol counts for both colours)."""
+    pips = dict.fromkeys(_BASIC_LAND_TYPES, 0)
+    for zone_key in (f"hand_{player_id}", f"library_{player_id}"):
+        zone = state.zones.get(zone_key)
+        for oid in (zone.objects if zone else []):
+            cost = state.objects[oid].characteristics.mana_cost or ""
+            for land_type, colour in zip(_BASIC_LAND_TYPES, "WUBRG"):
+                pips[land_type] += cost.count(colour)
+    return max(range(len(_BASIC_LAND_TYPES)), key=lambda i: pips[_BASIC_LAND_TYPES[i]])
+
+
+def multiversal_passage_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """As it enters: a basic land type is chosen and it becomes that type (so
+    it taps for that colour), then 2 life is paid or it is tapped."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    def pay_or_tap(choice, selected, st: GameState) -> list[Event]:
+        if selected and selected[0] is True:
+            return [Event(type=EventType.LIFE_CHANGE,
+                          payload={'player': obj.controller, 'amount': -2}, source=obj.id)]
+        return [Event(type=EventType.TAP, payload={'object_id': obj.id}, source=obj.id)]
+
+    def type_chosen(choice, selected, st: GameState) -> list[Event]:
+        index = selected[0] if selected else None
+        if not isinstance(index, int) or not 0 <= index < len(_BASIC_LAND_TYPES):
+            return []
+        obj.characteristics.subtypes = set(obj.card_def.characteristics.subtypes) | {_BASIC_LAND_TYPES[index]}
+        life = st.players[obj.controller].life
+        return create_choice_and_resolve(
+            st, choice_type="shockland", player_id=obj.controller,
+            prompt="Pay 2 life to keep Multiversal Passage untapped?",
+            options=[True, False], source_id=obj.id, handler=pay_or_tap,
+            heuristic_pick=[life > 5],
+        )
+
+    def enters(event: Event, st: GameState) -> list[Event]:
+        return create_choice_and_resolve(
+            st, choice_type="modal", player_id=obj.controller,
+            prompt="Multiversal Passage: choose a basic land type",
+            options=[{"index": i, "text": t} for i, t in enumerate(_BASIC_LAND_TYPES)],
+            source_id=obj.id, handler=type_chosen,
+            heuristic_pick=[_most_wanted_basic_type(obj.controller, st)],
+        )
+
+    return [make_etb_trigger(obj, enters)]
+
+
 MULTIVERSAL_PASSAGE = make_land(
     name="Multiversal Passage",
     text="As this land enters, choose a basic land type. Then you may pay 2 life. If you don't, it enters tapped.\nThis land is the chosen type.",
+    setup_interceptors=multiversal_passage_setup,
 )
 
 OMINOUS_ASYLUM = make_land(
@@ -5895,5 +5977,3 @@ SPIDER_MAN_CARDS = {
     "Mountain": MOUNTAIN,
     "Forest": FOREST,
 }
-
-print(f"Loaded {len(SPIDER_MAN_CARDS)} Marvels_Spider-Man cards")

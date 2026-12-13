@@ -2996,10 +2996,36 @@ def icetill_explorer_setup(obj: GameObject, state: GameState) -> list[Intercepto
     """Extra land per turn; may play lands from GY; landfall: mill 1."""
     interceptors = []
 
-    # engine gap: play lands from graveyard
-    # Additional land play is supported
     from src.cards.interceptor_helpers import make_additional_land_play
     interceptors.append(make_additional_land_play(obj, count=1))
+
+    # "You may play lands from your graveyard": the engine's permission
+    # (state.play_lands_from_graveyard_until, None = no end) is held while an
+    # Icetill Explorer of yours is on the battlefield.
+    def grant(st: GameState) -> None:
+        st.play_lands_from_graveyard_until[obj.controller] = None
+
+    def enters(event: Event, st: GameState) -> list[Event]:
+        grant(st)
+        # The additional land play holds on the turn it arrives, too (the
+        # helper above adds it at the start of each of your turns).
+        if st.active_player == obj.controller:
+            st.lands_allowed_this_turn += 1
+        return []
+
+    def leaves(event: Event, st: GameState) -> list[Event]:
+        others = [o for o in st.objects.values() if o.zone == ZoneType.BATTLEFIELD and o.id != obj.id
+                  and o.controller == obj.controller and o.name == obj.name]
+        if not others:
+            st.play_lands_from_graveyard_until.pop(obj.controller, None)
+        if st.active_player == obj.controller:
+            st.lands_allowed_this_turn = max(1, st.lands_allowed_this_turn - 1)
+        return []
+
+    if obj.zone == ZoneType.BATTLEFIELD:
+        grant(state)
+    interceptors.append(make_etb_trigger(obj, enters))
+    interceptors.append(make_leaves_battlefield_trigger(obj, leaves, _left_battlefield))
 
     def landfall_filter(event: Event, state: GameState, source_obj: GameObject) -> bool:
         if event.type != EventType.ZONE_CHANGE:
@@ -4418,12 +4444,103 @@ SCOUT_FOR_SURVIVORS = make_sorcery(
     text="Return up to three target creature cards with total mana value 3 or less from your graveyard to the battlefield. Put a +1/+1 counter on each of them.",
 )
 
+def _left_battlefield(event: Event, state: GameState, obj: GameObject) -> bool:
+    """Whether ``event`` took ``obj`` off the battlefield: a zone change from
+    it, or a destroy or sacrifice (which move the card with no zone change)."""
+    if event.payload.get('object_id') != obj.id:
+        return False
+    if event.type == EventType.ZONE_CHANGE:
+        return event.payload.get('from_zone_type') == ZoneType.BATTLEFIELD
+    return event.type in (EventType.OBJECT_DESTROYED, EventType.SACRIFICE) and obj.zone != ZoneType.BATTLEFIELD
+
+
+def _mana_value(obj: GameObject) -> int:
+    import re
+    total = 0
+    for symbol in re.findall(r"\{([^}]+)\}", obj.characteristics.mana_cost or ""):
+        total += int(symbol) if symbol.isdigit() else (0 if symbol == "X" else 1)
+    return total
+
+
+def _exile_until_this_leaves(obj: GameObject, prompt: str, requirement: TargetRequirement,
+                             *, optional: bool) -> list[Interceptor]:
+    """"When this enters, exile target <requirement> until this leaves the
+    battlefield": the enters trigger asks for a target the targeting rules
+    allow (hexproof and shroud included) and exiles it; the leaves trigger
+    returns it under its owner's control."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+    from src.engine.targeting import TargetingSystem
+
+    def exile_chosen(choice, selected, st: GameState) -> list[Event]:
+        target = st.objects.get(selected[0]) if selected else None
+        if target is None or target.zone != ZoneType.BATTLEFIELD or obj.zone != ZoneType.BATTLEFIELD:
+            return []
+        obj.state.exiled_with_source = [target.id]
+        return [Event(type=EventType.ZONE_CHANGE,
+                      payload={'object_id': target.id, 'from_zone_type': ZoneType.BATTLEFIELD,
+                               'to_zone_type': ZoneType.EXILE},
+                      source=obj.id)]
+
+    def enters(event: Event, st: GameState) -> list[Event]:
+        legal = [st.objects[oid] for oid in TargetingSystem(st).get_legal_targets(requirement, obj, obj.controller)
+                 if oid in st.objects]
+        if not legal:
+            return []
+        best = max(legal, key=_mana_value)
+        return create_choice_and_resolve(
+            st, choice_type="target", player_id=obj.controller, prompt=prompt,
+            options=[{"id": o.id, "label": o.name, "name": o.name} for o in legal],
+            source_id=obj.id, min_choices=0 if optional else 1, max_choices=1,
+            handler=exile_chosen, heuristic_pick=[best.id],
+        )
+
+    def leaves(event: Event, st: GameState) -> list[Event]:
+        held, obj.state.exiled_with_source = list(obj.state.exiled_with_source), []
+        events = []
+        for oid in held:
+            card = st.objects.get(oid)
+            if card is not None and card.zone == ZoneType.EXILE:
+                card.controller = card.owner
+                events.append(Event(type=EventType.ZONE_CHANGE,
+                                    payload={'object_id': oid, 'from_zone_type': ZoneType.EXILE,
+                                             'to_zone_type': ZoneType.BATTLEFIELD},
+                                    source=obj.id))
+        return events
+
+    return [make_etb_trigger(obj, enters), make_leaves_battlefield_trigger(obj, leaves, _left_battlefield)]
+
+
+def seam_rip_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    return _exile_until_this_leaves(
+        obj, "Seam Rip: exile target nonland permanent an opponent controls with mana value 2 or less",
+        TargetRequirement(
+            filter=TargetFilter(
+                types={CardType.CREATURE, CardType.ARTIFACT, CardType.ENCHANTMENT, CardType.PLANESWALKER},
+                controller='opponent', mana_value_max=2,
+                custom_filter=lambda o, st: CardType.LAND not in o.characteristics.types,
+            ),
+            label="target nonland permanent an opponent controls with mana value 2 or less",
+        ),
+        optional=False,
+    )
+
+
+
+def _permanent_spell_resolves_by_entering(targets: list, state: GameState) -> list[Event]:
+    """A permanent spell does nothing as it resolves but enter. Without a
+    resolve, the stack runs the card's text through its spell text resolver
+    (src/engine/stack.py, SpellBuilder.cast_spell): Aang's Iceberg asked for
+    a stray scry 2 as it resolved, and a Class made a stray token."""
+    return []
+
 SEAM_RIP = make_enchantment(
     name="Seam Rip",
     mana_cost="{W}",
     colors={Color.WHITE},
     text="When this enchantment enters, exile target nonland permanent an opponent controls with mana value 2 or less until this enchantment leaves the battlefield.",
+    setup_interceptors=seam_rip_setup,
 )
+SEAM_RIP.resolve = _permanent_spell_resolves_by_entering
 
 THE_SERIEMA = make_artifact(
     name="The Seriema",
@@ -4580,11 +4697,99 @@ CODECRACKER_HOUND = make_creature(
     setup_interceptors=make_warp_setup("{2}{U}", inner_setup=codecracker_hound_setup),
 )
 
+# --- Spell helpers (MTG-6) ----------------------------------------------------
+
+def _resolving(state: GameState, name: str) -> Optional[GameObject]:
+    """The spell named ``name`` on the stack, topmost first."""
+    stack = state.zones.get('stack')
+    for oid in reversed(list(stack.objects if stack else [])):
+        obj = state.objects.get(oid)
+        if obj is not None and obj.name == name:
+            return obj
+    return None
+
+
+def _optional_cost_on_cast(obj: GameObject, cost_text: str, prompt: str, mark: str) -> Interceptor:
+    """An optional additional mana cost ("Kicker {1}{U}") asked as the spell
+    is cast. The cast path offers no optional cost, so the card hears its own
+    CAST, before any player has priority, and asks its caster to pay
+    ``cost_text`` too; paid, ``obj.state.<mark>`` is True for its resolve."""
+    from src.engine.mana import ManaCost
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    cost = ManaCost.parse(cost_text)
+
+    def cast_filter(event: Event, st: GameState) -> bool:
+        return event.type == EventType.CAST and event.payload.get('spell_id') == obj.id
+
+    def paid(choice, selected, st: GameState) -> list[Event]:
+        if selected and selected[0] is True and st._game.mana_system.pay_cost(choice.player, cost, for_card=obj):
+            setattr(obj.state, mark, True)
+        return []
+
+    def ask(event: Event, st: GameState) -> InterceptorResult:
+        setattr(obj.state, mark, False)
+        caster = event.payload.get('caster') or obj.controller
+        if not st._game.mana_system.can_cast(caster, cost, for_card=obj):
+            return InterceptorResult(action=InterceptorAction.REACT)
+        events = create_choice_and_resolve(
+            st, choice_type="shockland", player_id=caster, prompt=prompt,
+            options=[True, False], source_id=obj.id, handler=paid, heuristic_pick=[True],
+        )
+        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
+
+    return Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
+                       priority=InterceptorPriority.REACT, filter=cast_filter, handler=ask,
+                       duration='forever')
+
+
+def consult_the_star_charts_resolve(targets: list, state: GameState) -> list[Event]:
+    """Look at the top X (X = lands you control); one to hand, two if kicked;
+    the rest to the bottom in a random order."""
+    import random
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    spell = _resolving(state, "Consult the Star Charts")
+    if spell is None:
+        return []
+    caster = spell.controller
+    lands = sum(1 for o in state.objects.values() if o.zone == ZoneType.BATTLEFIELD
+                and o.controller == caster and CardType.LAND in o.characteristics.types)
+    top = list(state.zones[f"library_{caster}"].objects[:lands])
+    if not top:
+        return []
+    keep = min(2 if getattr(spell.state, 'kicked', False) else 1, len(top))
+
+    def chosen(choice, selected, st: GameState) -> list[Event]:
+        library = st.zones[f"library_{caster}"]
+        kept = [oid for oid in selected if oid in top][:keep]
+        rest = [oid for oid in top if oid not in kept and oid in library.objects]
+        random.shuffle(rest)
+        for oid in rest:
+            library.objects.remove(oid)
+        library.objects.extend(rest)
+        return [Event(type=EventType.ZONE_CHANGE,
+                      payload={'object_id': oid, 'from_zone_type': ZoneType.LIBRARY, 'to_zone_type': ZoneType.HAND},
+                      source=spell.id) for oid in kept]
+
+    spells_first = sorted(top, key=lambda oid: CardType.LAND in state.objects[oid].characteristics.types)
+    return create_choice_and_resolve(
+        state, choice_type="target", player_id=caster,
+        prompt=f"Consult the Star Charts: put {keep} into your hand (the rest go to the bottom)",
+        options=[{"id": oid, "label": state.objects[oid].name, "name": state.objects[oid].name} for oid in top],
+        source_id=spell.id, min_choices=keep, max_choices=keep, handler=chosen,
+        heuristic_pick=spells_first[:keep],
+    )
+
+
 CONSULT_THE_STAR_CHARTS = make_instant(
     name="Consult the Star Charts",
     mana_cost="{1}{U}",
     colors={Color.BLUE},
     text="Kicker {1}{U} (You may pay an additional {1}{U} as you cast this spell.)\nLook at the top X cards of your library, where X is the number of lands you control. Put one of those cards into your hand. If this spell was kicked, put two of those cards into your hand instead. Put the rest on the bottom of your library in a random order.",
+    setup_interceptors=lambda obj, state: [_optional_cost_on_cast(
+        obj, "{1}{U}", "Consult the Star Charts: pay kicker {1}{U} to keep two cards?", "kicked")],
+    resolve=consult_the_star_charts_resolve,
 )
 
 CRYOGEN_RELIC = make_artifact(
@@ -4947,11 +5152,12 @@ def _archenemy_charm_mode_return(state, caster_id, spell_id, targets=None):
         return []
     return [
         Event(
-            type=EventType.RETURN_FROM_GRAVEYARD,
-            payload={'card_id': t.id, 'destination': 'hand'},
+            type=EventType.ZONE_CHANGE,
+            payload={'object_id': t.id, 'from_zone_type': ZoneType.GRAVEYARD, 'to_zone_type': ZoneType.HAND},
             source=spell_id, controller=caster_id,
         )
-        for t in targets
+        for t in {t.id: t for t in targets if t is not None}.values()  # one card picked twice counts once
+        if t.id in state.objects and state.objects[t.id].zone == ZoneType.GRAVEYARD
     ]
 
 
@@ -4993,15 +5199,21 @@ ARCHENEMYS_CHARM = make_instant(
             ModeSpec(
                 "Return one or two cards from your graveyard to your hand",
                 _archenemy_charm_mode_return,
-                target_requirement=TargetRequirement(
-                    filter=TargetFilter(
-                        types={CardType.CREATURE, CardType.PLANESWALKER},
-                        zones=[ZoneType.GRAVEYARD],
-                        controller='you',
+                # Two requirements, the second optional: make_modal_resolve keeps
+                # only the first pick of one requirement that takes two.
+                target_requirement=[
+                    TargetRequirement(
+                        filter=TargetFilter(types={CardType.CREATURE, CardType.PLANESWALKER},
+                                            zones=[ZoneType.GRAVEYARD], controller='you'),
+                        count=1, label="target creature or planeswalker card in your graveyard",
                     ),
-                    count=2, count_type='up_to', optional=False,
-                    label="one or two creature/planeswalker cards in your graveyard",
-                ),
+                    TargetRequirement(
+                        filter=TargetFilter(types={CardType.CREATURE, CardType.PLANESWALKER},
+                                            zones=[ZoneType.GRAVEYARD], controller='you'),
+                        count=1, count_type='up_to', optional=True,
+                        label="up to one more creature or planeswalker card in your graveyard",
+                    ),
+                ],
             ),
             ModeSpec(
                 "Two +1/+1 counters and lifelink on target creature",
@@ -6045,6 +6257,7 @@ ICETILL_EXPLORER = make_creature(
     text="You may play an additional land on each of your turns.\nYou may play lands from your graveyard.\nLandfall — Whenever a land you control enters, mill a card.",
     setup_interceptors=icetill_explorer_setup,
 )
+ICETILL_EXPLORER.resolve = _permanent_spell_resolves_by_entering
 
 INTREPID_TENDERFOOT = make_creature(
     name="Intrepid Tenderfoot",
@@ -6963,5 +7176,3 @@ EDGE_OF_ETERNITIES_CARDS = {
     "Mountain": MOUNTAIN,
     "Forest": FOREST,
 }
-
-print(f"Loaded {len(EDGE_OF_ETERNITIES_CARDS)} Edge_of_Eternities cards")
