@@ -38,7 +38,7 @@ const check: Check = {
   target: "strength.far-stronger",
   plants: ["bold.far-stronger-card", "bold.far-stronger-starter", "bold.far-stronger-work", "bold.far-stronger-tier"],
   least: () => 2,
-  needs: "The strength measure's result for the content and engine the gate reads (`pnpm discover:strength --game <game>`, which reads every card a player can hold, the starter's included), and its reading at the tiers a run reaches where cards rise past the starter's tier (`pnpm discover:tiers --game <game>`); the gate makes each when it is missing or stale.",
+  needs: "The strength measure's result for the content and engine the gate reads (`pnpm discover:strength --game <game>`, which reads every card a player can hold, the starter's included), and its reading at the tiers a run reaches where cards rise past the starter's tier (`pnpm discover:tiers --game <game>`); the gate makes each when it is missing or stale. A card an owner's kept row holds as built goes in the plan's `kept` with the row's id, and its faults are listed apart.",
   async run(game, ctx): Promise<Verdict> {
     let r = await readStrength(game, ctx, ROW);
     if (ctx.plant === null && r.faults.some((f) => f.code === "bold.no-strength" || f.code === "bold.stale-strength" || f.code === "bold.strength-unread")) {

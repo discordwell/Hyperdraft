@@ -26,6 +26,7 @@ const check: Check = {
   stages: ["A3", "A6"],
   on: { player: "lab", difficulty: "hard", acts: [1, 3] },
   target: "bold.spike-proved",
+  needs: "A card an owner's kept row holds as built goes in the plan's `kept` (games/<game>/bible/plan.ts) with the row's id: its faults are listed apart with the row, and the check fails only on the others.",
   plants: ["bold.self-starting-scaler", "bold.starts-on-some-hands"],
   least: () => 1,
   async run(game, ctx): Promise<Verdict> {
