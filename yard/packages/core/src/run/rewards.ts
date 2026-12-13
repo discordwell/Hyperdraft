@@ -292,13 +292,26 @@ export function openFirstChoice(sim: Sim): void {
 function openingChoice(game: Game, run: RunState, of: "cards" | "relics"): RewardChoice {
   const rs = game.content.firstChoice;
   if (of === "cards") {
-    const cards = rs?.cards ?? [];
-    for (const c of cards) if (game.content.cards[c] === undefined) throw new Error(`firstChoice offers ${c}, which is not a card of the content`);
+    const listed = rs?.cards ?? [];
+    for (const c of listed) if (game.content.cards[c] === undefined) throw new Error(`firstChoice offers ${c}, which is not a card of the content`);
+    const cards = rs?.draw === undefined ? listed : drawnOf(run, listed, rs.draw);
     return { choice: "card", options: cards.map((card) => ({ card, tier: foundTier(game) })), opening: true };
   }
   const relics = rs?.relics ?? [];
   for (const r of relics) if (game.content.relics[r] === undefined) throw new Error(`firstChoice offers ${r}, which is not a relic of the content`);
   return { choice: "prizeRelic", options: relics.filter((r) => !run.relics.includes(r)), opening: true };
+}
+
+/** `n` of `listed` by the run's key, each the lowest item roll of what is left (rule 129), in their listed order. */
+function drawnOf<T extends string>(run: RunState, listed: readonly T[], n: number): T[] {
+  const left = [...listed];
+  const drawn = new Set<T>();
+  for (let i = 0; i < n && left.length > 0; i++) {
+    const pick = drawFrom(run.seed, rngKeys.firstChoice(), 0, left, (c) => c)!;
+    drawn.add(pick);
+    left.splice(left.indexOf(pick), 1);
+  }
+  return listed.filter((c) => drawn.has(c));
 }
 
 /** Rolls a choice as it comes up (rules 123-125, 101). */

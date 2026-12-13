@@ -1016,6 +1016,11 @@ export type FirstChoice = {
   readonly at: "start" | "firstFight";
   readonly cards?: readonly CardId[];
   readonly relics?: readonly RelicId[];
+  /**
+   * Cards offered of `cards`, drawn by the run's key (rule 129), in their listed order (ask delve A3-seeds: three of six
+   * scalers, so every road's scaler can open a run). Absent: every card listed.
+   */
+  readonly draw?: number;
 };
 
 /** Builds a content table from a list, failing on a repeated id. Content packages use it at load. */
