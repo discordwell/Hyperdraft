@@ -163,3 +163,28 @@ def test_boomerang_basics_cannot_target_a_land():
     basics = t.card(TLA, "Boomerang Basics", ZoneType.HAND)
     t.lands("Island", 1)
     assert t.offered(basics) == []  # only lands on the battlefield
+
+
+def _opponent_casts(t, module, name, *lands):
+    """The opponent casts `name` (with its own lands); returns the spell on the stack."""
+    spell = t.card(module, name, ZoneType.HAND, owner=t.opp)
+    for land in lands:
+        t.any_card(land, owner=t.opp)
+    t.state.active_player = t.opp.id
+    t.game.turn_manager.turn_state.active_player_id = t.opp.id
+    t.cast(spell, player=t.opp)
+    return spell
+
+
+@card_test(TLA, "It'll Quench Ya!", text_sha="11a84c1b1e9cfe18ffd11df2e136ce1fedb27246af60b2a6f9a559c9fbb05cdf")
+@covers("Counter target spell unless its controller pays {2}.")
+def test_itll_quench_ya_counters_unless_its_controller_pays_2():
+    for pays, lands, countered in ((False, 2, True), (True, 2, False), (None, 0, True)):
+        t = Table()
+        bear = _opponent_casts(t, FDN, "Bear Cub", *["Forest"] * (2 + lands))
+        quench = t.card(TLA, "It'll Quench Ya!", ZoneType.HAND)
+        t.lands("Island", 2)
+        t.cast(quench, [bear.id])
+        answers = [] if pays is None else [[pays]]  # no choice when the mana is not there
+        t.resolve(answers=answers)
+        assert bear.zone == (ZoneType.GRAVEYARD if countered else ZoneType.BATTLEFIELD), (pays, lands)

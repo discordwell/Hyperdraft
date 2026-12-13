@@ -378,7 +378,6 @@ KNOWN_GAPS = {
     # text_fallback: 15
     ('MTG::Abandon Attachments', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
     ('MTG::Consult the Star Charts', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
-    ("MTG::It'll Quench Ya!", 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
     ('MTG::Jeskai Revelation', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
     ("MTG::Nature's Rhythm", 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
     ('MTG::Sear', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
@@ -393,7 +392,6 @@ KNOWN_GAPS = {
     ('MTG::Get Out', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
     ('MTG::Insatiable Avarice', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
     ("MTG::Iroh's Demonstration", 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
-    ("MTG::It'll Quench Ya!", 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
     ('MTG::Jeskai Revelation', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
     ('MTG::Sear', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
     ('MTG::Shock', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),

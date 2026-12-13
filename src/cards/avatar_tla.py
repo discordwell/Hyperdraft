@@ -5132,6 +5132,41 @@ def boomerang_basics_resolve(targets: list, state: GameState) -> list[Event]:
     return events
 
 
+def _counter_unless_pays(name: str, cost_text: str):
+    """"Counter target spell unless its controller pays <cost>": the target's
+    controller is asked when the mana is there; paid, the mana is spent."""
+    from src.engine.mana import ManaCost
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    cost = ManaCost.parse(cost_text)
+
+    def resolve(targets: list, state: GameState) -> list[Event]:
+        caster_id, spell_id = _tla_caster_and_id(state, name)
+        for group in targets or []:
+            for target in group or []:
+                tid, _ = normalize_target(target, state)
+                victim = state.objects.get(tid)
+                if victim is None or victim.zone != ZoneType.STACK:
+                    continue
+                counter = Event(type=EventType.COUNTER, payload={'spell_id': tid}, source=spell_id)
+                payer = victim.controller
+                if not state._game.mana_system.can_cast(payer, cost):
+                    return [counter]
+
+                def answered(choice, selected, st: GameState, counter=counter, payer=payer) -> list[Event]:
+                    if selected and selected[0] is True and st._game.mana_system.pay_cost(payer, cost):
+                        return []
+                    return [counter]
+
+                return create_choice_and_resolve(
+                    state, choice_type="shockland", player_id=payer,
+                    prompt=f"Pay {cost_text} so {victim.name} is not countered?",
+                    options=[True, False], source_id=spell_id, handler=answered, heuristic_pick=[True],
+                )
+        return []
+    return resolve
+
+
 def _optional_cost_on_cast(obj: GameObject, cost_text: str, prompt: str, mark: str) -> Interceptor:
     """An optional additional mana cost ("Kicker {4}") asked as the spell is
     cast. The cast path offers no optional cost, so the card hears its own
@@ -6059,6 +6094,8 @@ ITLL_QUENCH_YA = make_instant(
     colors={Color.BLUE},
     text="Counter target spell unless its controller pays {2}.",
     subtypes={"Lesson"},
+    resolve=_counter_unless_pays("It'll Quench Ya!", "{2}"),
+    target_requirements=[target_spell()],
 )
 
 KATARA_BENDING_PRODIGY = make_creature(
