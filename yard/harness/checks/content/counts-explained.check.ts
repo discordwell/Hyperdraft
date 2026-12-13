@@ -8,11 +8,13 @@
 // - **It shows nothing** fails: a count met in at least one fight a run that shows what it does (taken away, the step
 //   goes otherwise) in fewer fights than the runs read. A count the turn raises is read on the plain player's runs, as
 //   every deck meets it; one only cards raise is read on runs whose deck holds the cards that make or pay it, as a deck
-//   that drafts its route does.
+//   that drafts its route does. A count met in fewer fights than that which showed what it does in none of them fails
+//   too: a count nothing spends is raised by the measuring player only when it has nothing better to play, so the more
+//   useless it is the more seldom it is met (the HV check's coin, 2026-12-12).
 // - **Its sentence is contradicted** fails: a source of a rise it claims that play never shows, or one play shows that
 //   it does not claim; a move it claims that play never shows; or the move play shows most that it does not claim.
-// A count met in fewer fights than the runs read is listed, seldom met, with what its sentence claims that play did not
-// show. The runs are the plain player's and the first-time player's, on the same seeds (counts-read.ts). A module that keeps fight state and declares no
+// Any other count met in fewer fights than the runs read is listed, seldom met, with what its sentence claims that play
+// did not show. The runs are the plain player's and the first-time player's, on the same seeds (counts-read.ts). A module that keeps fight state and declares no
 // count is read as unexamined: its counts must be declared for this check to read them.
 //
 // What it cannot see: a count the module shows and does not declare; whether a person reads the sentence as the engine
@@ -85,7 +87,7 @@ const check: Check = {
         fault("content.count-unmade", `nothing raised it in ${counts.runs} runs (${counts.fights} fights), and no card of the pool makes it`, "give it a maker a deck meets: a card of the pool, or a rule of the fight");
         continue;
       }
-      if (c.stood < counts.runs) {
+      if (c.stood < counts.runs && c.moved > 0) {
         entries.push({ path: `mechanic ${c.key}` });
         lines.push(`${said(c)}: seldom met, in ${c.stood} fights of ${counts.runs} runs${contradictions(c).length > 0 ? `; what its sentence claims and play did not show: ${contradictions(c).join("; ")}` : ""}`);
         continue;

@@ -11,7 +11,8 @@ import idle from "../plants/content/count-idle.plant.ts";
 import twicePlant from "../plants/content/count-twice.plant.ts";
 import thin from "../plants/content/share-thin.plant.ts";
 import { contradictions } from "../checks/content/counts-explained.check.ts";
-import { heatGame } from "../plants/content/counts-base.ts";
+import { HEAT, heatGame, stokers, watchCount, withWatch } from "../plants/content/counts-base.ts";
+import { growing } from "../plants/fights/wait-base.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
 
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 };
@@ -38,6 +39,21 @@ describe("the checks of counts on the watch fixture", () => {
     expect(codes(await explained.run(m.game, m.ctx))).toEqual(["content.count-shows-nothing"]);
     expect((await explained.run(m.game, m.ctx)).faults![0]!.message).toMatch(/^tally \(watch\.tally\): it stood in \d+ fights of 24 runs and showed what it does in 0/);
     expect((await twice.run(m.game, m.ctx)).state).toBe("pass");
+  }, 120_000);
+
+  // Found by the HV check (2026-12-12): a count only cards raise and nothing spends is played by the measuring player only
+  // when it has nothing better, so it stood in fewer fights than the runs read and was listed "seldom met", and passed,
+  // having shown what it does in none of them. The more useless the count, the more surely it escaped.
+  it("content.counts-explained fails a count six cards raise that nothing spends, however seldom it is met", async () => {
+    const coin = watchCount("coin", "Cards add coin; it counts what you have put by.", { raisedBy: ["card"], loweredBy: [], does: [] });
+    // On the foe that grows each turn (wait-base.ts), whose runs are short: coin stood in fewer fights than the runs read.
+    const g = growing(withWatch(scaffold as unknown as Game, [HEAT, coin], ["heat"], [...stokers("heat"), ...stokers("coin")]));
+    const v = await explained.run(g, ctx);
+    expect(v.evidence).toMatch(/coin \(watch\.coin\): stood in (\d|1\d|2[0-3]) fights,/);
+    expect(codes(v)).toEqual(["content.count-shows-nothing"]);
+    expect(v.faults![0]!.path).toBe("mechanic watch.coin");
+    expect(v.faults![0]!.message).toMatch(/showed what it does in 0/);
+    expect((await twice.run(g, ctx)).state).toBe("pass");
   }, 120_000);
 
   it("content.count-twice fails two counts that stand in for each other, together, each named with the other", async () => {
