@@ -168,3 +168,27 @@ def test_sear_deals_4_to_a_creature_and_is_not_offered_without_one():
     with play(t.game):
         t.resolve()
     assert giant.zone == ZoneType.GRAVEYARD
+
+
+@card_test(ECL, "Spell Snare", text_sha="11e44ff4907ec02e915951fe5a1813d3d9ed702037abb5e3422ca8d30fbdbba8")
+@covers("Counter target spell with mana value 2.")
+def test_spell_snare_counters_only_a_two_mana_spell():
+    t = Table()
+    t.state.active_player = t.opp.id
+    t.game.turn_manager.turn_state.active_player_id = t.opp.id
+    bear = _their_turn_cast(t, FDN, "Bear Cub", lands="Forest")  # mana value 2
+    snare = t.card(ECL, "Spell Snare", ZoneType.HAND)
+    t.lands("Island", 1)
+    t.cast(snare, [bear.id])
+    t.resolve()
+    assert bear.zone == ZoneType.GRAVEYARD
+
+    t = Table()
+    t.state.active_player = t.opp.id
+    t.game.turn_manager.turn_state.active_player_id = t.opp.id
+    elemental = t.any_card("Fire Elemental", ZoneType.HAND, owner=t.opp)  # mana value 5
+    t.lands("Mountain", 5, owner=t.opp)
+    t.cast(elemental, player=t.opp)
+    snare = t.card(ECL, "Spell Snare", ZoneType.HAND)
+    t.lands("Island", 1)
+    assert t.offered(snare) == []  # only a mana value 5 spell on the stack

@@ -4339,11 +4339,22 @@ SILVERGILL_PEDDLER = make_creature(
     setup_interceptors=silvergill_peddler_setup
 )
 
+def spell_snare_resolve(targets, state: GameState) -> list[Event]:
+    """Counter the spell if it is still on the stack with mana value 2."""
+    spell = _resolving(state, "Spell Snare")
+    return [Event(type=EventType.COUNTER, payload={'spell_id': oid}, source=spell.id if spell else None)
+            for oid in _target_ids(targets)
+            if oid in state.objects and state.objects[oid].zone == ZoneType.STACK
+            and _mana_value_of(state.objects[oid]) == 2]
+
+
 SPELL_SNARE = make_instant(
     name="Spell Snare",
     mana_cost="{U}",
     colors={Color.BLUE},
     text="Counter target spell with mana value 2.",
+    resolve=spell_snare_resolve,
+    target_requirements=[target_spell(mana_value_min=2, mana_value_max=2)],
 )
 
 STRATOSOARER = make_creature(
