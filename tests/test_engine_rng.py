@@ -5,11 +5,20 @@ no seed, one seeded by a single draw from the global `random` the first time the
 state needs it. Every library shuffle in `Game` and the shared engine files reads it,
 so a seeded game deals the same in any process, and a fork re-dealt by
 `fork.redeal_pools` shuffles from the RNG the re-deal gave it.
+
+Run as a module, this file plays the replay cases and writes their digests to a file:
+    python3 -m tests.test_engine_rng <out.json> <rng seed offset> <global seed>
 """
 from __future__ import annotations
 
 import ast
+import asyncio
+import hashlib
+import json
+import os
 import random
+import subprocess
+import sys
 from pathlib import Path
 
 from src.engine.turn_state import _get_rng
@@ -17,6 +26,8 @@ from src.engine.types import Event, EventType, GameState, ZoneType
 
 REPO = Path(__file__).resolve().parents[1]
 VALUES = 20
+CASES = 8
+TURNS = 10
 
 # The shared engine files whose random draws this file holds to the state's RNG.
 SHARED_ENGINE_FILES = (
@@ -268,3 +279,99 @@ def _global_random_reads(rel: str) -> list[str]:
 def test_no_shared_engine_file_calls_the_global_random():
     reads = [read for rel in SHARED_ENGINE_FILES for read in _global_random_reads(rel)]
     assert reads == ["src/engine/turn_state.py _get_rng random.getrandbits"]
+
+
+# --- Step 3: a seeded game replays in another process -----------------------
+
+def _random_legal_policy(game, rngs: dict):
+    """Both seats play uniformly at random among the legal actions, each from its own RNG.
+
+    An action is a uniform pick from the legal list; attacks are a uniform random subset of
+    the legal attackers; no blocks; every opening hand is kept. A pending choice of an AI
+    seat is answered by the engine's fixed first-option rule.
+    """
+    from src.engine.combat import AttackDeclaration
+    from src.engine.priority import PlayerAction
+
+    def act(pid, state, legal):
+        pick = rngs[pid].choice(legal)
+        return PlayerAction(type=pick.type, player_id=pid, card_id=pick.card_id, ability_id=pick.ability_id,
+                            source_id=pick.source_id, x_value=pick.x_value or 0)
+
+    def attack(pid, legal):
+        opponent = next(p for p in game.state.players if p != pid)
+        return [AttackDeclaration(attacker_id=a, defending_player_id=opponent) for a in legal if rngs[pid].random() < 0.5]
+
+    game.set_ai_action_handler(act)
+    game.set_attack_handler(attack)
+    game.set_block_handler(lambda pid, attackers, legal: [])
+    game.set_mulligan_handler(lambda pid, hand, count: True)
+
+
+async def _play_case(case: int, rng_offset: int, global_seed: int) -> list[list[str]]:
+    """Case ``case``: served deck ``case`` against ``(case + 3) % 8``, ``state.rng_seed`` set to
+    ``seed_for(0, "eng-rng", case) + rng_offset`` before any card enters a library, the global
+    ``random`` seeded with ``global_seed`` before the game is built. Returns, after each turn,
+    ``state_digest`` and the event types the turn appended to the log."""
+    from src.ai.core.fork import state_digest
+    from src.ai.core.seeds import bot_rng, seed_for
+    from src.cards import ALL_CARDS
+    from src.decks.deck import load_deck
+    from src.decks.served import ALL_DECKS
+    from src.engine.game import Game
+
+    decks = list(ALL_DECKS.values())
+    random.seed(global_seed)
+    game = Game()
+    game.state.rng_seed = seed_for(0, "eng-rng", case) + rng_offset
+    seats = [game.add_player("P1").id, game.add_player("P2").id]
+    for pid, deck in zip(seats, (decks[case], decks[(case + 3) % len(decks)])):
+        for card in load_deck(ALL_CARDS, deck):
+            game.add_card_to_library(pid, card)
+        game.shuffle_library(pid)
+        game.set_ai_player(pid)
+    _random_legal_policy(game, {pid: bot_rng(seed_for(0, "eng-rng-bot", case)) for pid in seats})
+    await game.start_game()
+
+    turns, logged = [], len(game.state.event_log)
+    for _ in range(TURNS):
+        if game.is_game_over():
+            break
+        await game.turn_manager.run_turn()
+        types = [event.type.name for event in game.state.event_log[logged:]]
+        logged = len(game.state.event_log)
+        turns.append([state_digest(game), hashlib.sha256(" ".join(types).encode()).hexdigest()])
+    return turns
+
+
+def _write_cases(out: str, rng_offset: int, global_seed: int) -> None:
+    cases = [asyncio.run(_play_case(case, rng_offset, global_seed)) for case in range(CASES)]
+    Path(out).write_text(json.dumps(cases))
+
+
+def test_seeded_magic_games_replay_identically_in_two_processes(tmp_path):
+    """A and B differ in ``PYTHONHASHSEED`` and in the global seed; C is A with every
+    ``rng_seed`` moved. A seeded game must not follow the global stream, and must follow its seed."""
+    runs = {"A": ("1", 0, 1001), "B": ("2", 0, 2002), "C": ("1", 10_000, 1001)}
+    procs = {
+        name: subprocess.Popen(
+            [sys.executable, "-m", "tests.test_engine_rng", str(tmp_path / f"{name}.json"), str(offset), str(global_seed)],
+            cwd=REPO, env={**os.environ, "PYTHONPATH": str(REPO), "PYTHONHASHSEED": hash_seed},
+            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True,
+        )
+        for name, (hash_seed, offset, global_seed) in runs.items()
+    }
+    for name, proc in procs.items():
+        _, err = proc.communicate(timeout=600)
+        assert proc.returncode == 0, f"run {name} failed:\n{err[-3000:]}"
+    a, b, c = (json.loads((tmp_path / f"{name}.json").read_text()) for name in "ABC")
+
+    a_differs_from_b = [i for i in range(CASES) if a[i] != b[i]]
+    c_differs_from_a = [i for i in range(CASES) if c[i] != a[i]]
+    assert not a_differs_from_b and c_differs_from_a, (
+        f"A and B differ in cases {a_differs_from_b}; C differs from A in cases {c_differs_from_a}"
+    )
+
+
+if __name__ == "__main__":
+    _write_cases(sys.argv[1], int(sys.argv[2]), int(sys.argv[3]))
