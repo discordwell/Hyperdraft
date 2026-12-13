@@ -148,6 +148,8 @@ def test_end_of_turn_effects_end_at_turn_end_and_damage_stays():
     worker = _object(game, p1.id, "Steve's Helper", ZoneType.BATTLEFIELD)
     blaze = _object(game, p1.id, "Blaze", ZoneType.BATTLEFIELD)
     lamp = _object(game, p1.id, "Redstone Lamp", ZoneType.HAND)
+    fog = _object(game, p1.id, "Fog Roll", ZoneType.HAND)
+    assert mc.play_card(game, p1.id, fog.id, target_id=worker.id)[0]
     guardian.state.damage = 1
     base = {"worker": get_power(worker, game.state), "blaze": get_power(blaze, game.state)}
 
@@ -188,4 +190,6 @@ def test_end_of_turn_effects_end_at_turn_end_and_damage_stays():
     assert get_power(blaze, game.state) == base["blaze"]
     assert "haste" not in worker.characteristics.keywords
     assert guardian.interceptor_ids == []
+    # Permanent things stay: damage never heals, and Fog Roll's Climb is for good.
     assert guardian.state.damage == 1
+    assert "climb" in mc.mc_keywords_of(worker)
