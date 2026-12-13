@@ -122,28 +122,12 @@ def get_cards_by_names(card_names: list[str]) -> list:
 @router.get("/ygo-decks")
 async def list_ygo_decks() -> dict:
     """List available Yu-Gi-Oh! decks."""
-    from src.cards.yugioh.ygo_optimized import YGO_OPTIMIZED_DECKS
-    decks = []
-    for deck_id, info in YGO_OPTIMIZED_DECKS.items():
-        strat = info.get('strategy', {})
-        decks.append({
-            "id": deck_id,
-            "name": strat.get('name', deck_id),
-            "archetype": strat.get('archetype', ''),
-            "description": strat.get('description', ''),
-            "is_optimized": True,
-        })
-    # Add legacy decks
-    for deck_id, name in [('yugi', 'Yugi Starter'), ('kaiba', 'Kaiba Starter'),
-                          ('warrior', 'Warrior Starter'), ('spellcaster', 'Spellcaster Starter')]:
-        decks.append({
-            "id": deck_id,
-            "name": name,
-            "archetype": "Starter",
-            "description": f"Classic {name} deck",
-            "is_optimized": False,
-        })
-    return {"decks": decks}
+    from src.cards.yugioh.decks import YGO_DECKS
+    return {"decks": [
+        {"id": deck_id, "name": deck.name, "archetype": deck.archetype,
+         "description": deck.description, "is_optimized": deck.optimized}
+        for deck_id, deck in YGO_DECKS.items()
+    ]}
 
 
 def _is_internal_request(request: Request) -> bool:
@@ -437,46 +421,11 @@ async def create_match(
                 session.add_cards_to_deck(ai2_id, MINECRAFT_STARTER_DECKS[ai_deck_id]())
 
     elif request.game_mode == "yugioh":
-        # Yu-Gi-Oh! mode - support deck selection via deck IDs
-        from src.cards.yugioh.ygo_classic import (
-            YUGI_DECK, YUGI_EXTRA_DECK, KAIBA_DECK, KAIBA_EXTRA_DECK,
-        )
-        from src.cards.yugioh.ygo_starter import (
-            WARRIOR_DECK, WARRIOR_EXTRA_DECK, SPELLCASTER_DECK, SPELLCASTER_EXTRA_DECK,
-        )
-        from src.cards.yugioh.ygo_optimized import YGO_OPTIMIZED_DECKS
-        import random
+        # Yu-Gi-Oh! mode: a deck id the request leaves out is drawn at random.
+        from src.cards.yugioh.decks import YGO_DECKS, resolve_deck_key
 
-        # All available decks: optimized + classic + starter
-        all_decks = {
-            'goat_control': (YGO_OPTIMIZED_DECKS['goat_control']['deck'],
-                             YGO_OPTIMIZED_DECKS['goat_control']['extra'],
-                             YGO_OPTIMIZED_DECKS['goat_control']['strategy']),
-            'monarch_control': (YGO_OPTIMIZED_DECKS['monarch_control']['deck'],
-                                YGO_OPTIMIZED_DECKS['monarch_control']['extra'],
-                                YGO_OPTIMIZED_DECKS['monarch_control']['strategy']),
-            'chain_burn': (YGO_OPTIMIZED_DECKS['chain_burn']['deck'],
-                           YGO_OPTIMIZED_DECKS['chain_burn']['extra'],
-                           YGO_OPTIMIZED_DECKS['chain_burn']['strategy']),
-            'dragon_beatdown': (YGO_OPTIMIZED_DECKS['dragon_beatdown']['deck'],
-                                YGO_OPTIMIZED_DECKS['dragon_beatdown']['extra'],
-                                YGO_OPTIMIZED_DECKS['dragon_beatdown']['strategy']),
-            'yugi': (YUGI_DECK, YUGI_EXTRA_DECK, None),
-            'kaiba': (KAIBA_DECK, KAIBA_EXTRA_DECK, None),
-            'warrior': (WARRIOR_DECK, WARRIOR_EXTRA_DECK, None),
-            'spellcaster': (SPELLCASTER_DECK, SPELLCASTER_EXTRA_DECK, None),
-        }
-
-        deck_keys = list(all_decks.keys())
-
-        def resolve_ygo_deck(deck_id):
-            if deck_id and deck_id in all_decks:
-                return all_decks[deck_id]
-            # Random from all
-            return all_decks[random.choice(deck_keys)]
-
-        p1_main, p1_extra, p1_strategy = resolve_ygo_deck(request.player_deck_id)
-        p2_main, p2_extra, p2_strategy = resolve_ygo_deck(request.ai_deck_id)
+        p1 = YGO_DECKS[resolve_deck_key(request.player_deck_id)]
+        p2 = YGO_DECKS[resolve_deck_key(request.ai_deck_id)]
 
         if request.mode == "human_vs_bot":
             # Human gets p1 deck, AI gets p2 deck + strategy
@@ -485,28 +434,26 @@ async def create_match(
                 if not player:
                     continue
                 if pid == human_id:
-                    session.game.setup_yugioh_player(player, p1_main, p1_extra)
+                    session.game.setup_yugioh_player(player, p1.main, p1.extra)
                 elif ai_id and pid == ai_id:
-                    session.game.setup_yugioh_player(player, p2_main, p2_extra)
+                    session.game.setup_yugioh_player(player, p2.main, p2.extra)
             if ai_id:
-                session.ai_profiles_by_player[ai_id]["ygo_strategy"] = p2_strategy
+                session.ai_profiles_by_player[ai_id]["ygo_strategy"] = p2.strategy
 
         elif request.mode == "bot_vs_bot":
             # Bot 1 gets p1 deck, Bot 2 gets p2 deck, each with its deck's strategy
-            bot_decks = [(p1_main, p1_extra, p1_strategy), (p2_main, p2_extra, p2_strategy)]
-            for idx, pid in enumerate(session.player_ids):
+            for pid, deck in zip(session.player_ids, (p1, p2)):
                 player = session.game.state.players.get(pid)
-                if player and idx < len(bot_decks):
-                    dm, de, strategy = bot_decks[idx]
-                    session.game.setup_yugioh_player(player, dm, de)
-                    session.ai_profiles_by_player[pid]["ygo_strategy"] = strategy
+                if player:
+                    session.game.setup_yugioh_player(player, deck.main, deck.extra)
+                    session.ai_profiles_by_player[pid]["ygo_strategy"] = deck.strategy
 
         else:
             # Fallback: set up all players with p1 deck
             for pid in session.player_ids:
                 player = session.game.state.players.get(pid)
                 if player:
-                    session.game.setup_yugioh_player(player, p1_main, p1_extra)
+                    session.game.setup_yugioh_player(player, p1.main, p1.extra)
 
     elif request.game_mode == "pokemon":
         # Pokemon TCG mode - use built-in starter decks
