@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from src.server.models import GameLogEntry
 
-from .base import ModeAdapter
+from .base import ModeAdapter, log_entry
 
 if TYPE_CHECKING:
     from src.server.session import GameSession
@@ -144,9 +144,8 @@ class FinanceModeAdapter(ModeAdapter):
         else:
             return False, f"Unknown Finance action: {request.action_type}"
 
-        self._add_log(session, request, action_dict)
-
-        return await self.submit_human_action(session, request, action_dict)
+        log = self._move_log(session, request)
+        return await self.submit_human_action(session, request, action_dict, log)
 
     def _log_ai_action(
         self,
@@ -186,12 +185,8 @@ class FinanceModeAdapter(ModeAdapter):
             timestamp=time.time(),
         ))
 
-    def _add_log(
-        self,
-        session: "GameSession",
-        request: "PlayerActionRequest",
-        action: dict,
-    ) -> None:
+    def _move_log(self, session: "GameSession", request: "PlayerActionRequest") -> list[GameLogEntry]:
+        """The log line for a Finance move, read from the board before it is made."""
         player_name = session.player_names.get(request.player_id, "Player")
         text = f"{player_name} acted."
         if request.action_type == "FIN_PLAY_CARD":
@@ -213,14 +208,7 @@ class FinanceModeAdapter(ModeAdapter):
                 text = f"{player_name} closed the market."
             else:
                 text = f"{player_name} ended the turn."
-        turn = getattr(tm, "turn_number", 0)
-        session._game_log.append(GameLogEntry(
-            turn=turn,
-            text=text,
-            event_type=request.action_type.lower(),
-            player=request.player_id,
-            timestamp=time.time(),
-        ))
+        return [log_entry(session, text, request.action_type.lower(), request.player_id)]
 
     def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
         """Phase, dark pool, derivative desks, the priority stack and an open

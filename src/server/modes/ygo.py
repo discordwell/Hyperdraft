@@ -7,13 +7,12 @@ action logging/validation, and YGO-specific card serialization.
 
 from __future__ import annotations
 
-import time
 from typing import TYPE_CHECKING, Any, Optional
 
 from src.engine import ZoneType
 from src.server.models import GameLogEntry
 
-from .base import ModeAdapter, zone_entry
+from .base import ModeAdapter, log_entry, zone_entry
 
 if TYPE_CHECKING:
     from src.server.session import GameSession
@@ -126,60 +125,60 @@ class YugiohModeAdapter(ModeAdapter):
         elif request.action_type == "YGO_SPECIAL_SUMMON":
             action_dict = {"action_type": "special_summon", "card_id": request.card_id}
 
-        # Log the action
-        self.log_action(session, request, action_dict)
-
-        return await self.submit_human_action(session, request, action_dict)
+        log = self._move_log(session, request, action_dict)
+        return await self.submit_human_action(session, request, action_dict, log)
 
     # --- Action logging ---------------------------------------------------
 
-    def log_action(
+    def _move_log(
         self,
         session: "GameSession",
         request: "PlayerActionRequest",
         action_dict: dict,
-    ) -> None:
-        """Generate a log entry for a Yu-Gi-Oh! action."""
+    ) -> list[GameLogEntry]:
+        """The log lines for a Yu-Gi-Oh! move, read from the board before it is made."""
+        lines: list[GameLogEntry] = []
         player_name = session.player_names.get(request.player_id, "Player")
         action = request.action_type
 
         if action in ("YGO_END_TURN", "YGO_END_PHASE"):
-            self.add_log(session, f"{player_name} ended their turn.", "turn_end", request.player_id)
+            lines.append(log_entry(session, f"{player_name} ended their turn.", "turn_end", request.player_id))
         elif action == "YGO_NORMAL_SUMMON":
             card_obj = session.game.state.objects.get(request.card_id) if request.card_id else None
             card_name = card_obj.name if card_obj else "a monster"
-            self.add_log(session, f"{player_name} Normal Summoned {card_name}!", "summon", request.player_id)
+            lines.append(log_entry(session, f"{player_name} Normal Summoned {card_name}!", "summon", request.player_id))
         elif action == "YGO_SET_MONSTER":
-            self.add_log(session, f"{player_name} set a monster.", "set", request.player_id)
+            lines.append(log_entry(session, f"{player_name} set a monster.", "set", request.player_id))
         elif action == "YGO_FLIP_SUMMON":
             card_obj = session.game.state.objects.get(request.card_id) if request.card_id else None
             card_name = card_obj.name if card_obj else "a monster"
-            self.add_log(session, f"{player_name} Flip Summoned {card_name}!", "summon", request.player_id)
+            lines.append(log_entry(session, f"{player_name} Flip Summoned {card_name}!", "summon", request.player_id))
         elif action == "YGO_ACTIVATE":
             card_obj = session.game.state.objects.get(request.card_id) if request.card_id else None
             card_name = card_obj.name if card_obj else "a card"
-            self.add_log(session, f"{player_name} activated {card_name}!", "activate", request.player_id)
+            lines.append(log_entry(session, f"{player_name} activated {card_name}!", "activate", request.player_id))
         elif action == "YGO_SET_SPELL_TRAP":
-            self.add_log(session, f"{player_name} set a card.", "set", request.player_id)
+            lines.append(log_entry(session, f"{player_name} set a card.", "set", request.player_id))
         elif action == "YGO_CHANGE_POSITION":
             card_obj = session.game.state.objects.get(request.card_id) if request.card_id else None
             card_name = card_obj.name if card_obj else "a monster"
-            self.add_log(session, f"{player_name} changed {card_name}'s position.", "position", request.player_id)
+            lines.append(log_entry(session, f"{player_name} changed {card_name}'s position.", "position", request.player_id))
         elif action == "YGO_SPECIAL_SUMMON":
             card_obj = session.game.state.objects.get(request.card_id) if request.card_id else None
             card_name = card_obj.name if card_obj else "a monster"
-            self.add_log(session, f"{player_name} Special Summoned {card_name}!", "summon", request.player_id)
+            lines.append(log_entry(session, f"{player_name} Special Summoned {card_name}!", "summon", request.player_id))
         elif action in ("YGO_DECLARE_ATTACK", "YGO_DIRECT_ATTACK"):
             attacker_id = request.source_id or request.card_id
             attacker_obj = session.game.state.objects.get(attacker_id) if attacker_id else None
             attacker_name = attacker_obj.name if attacker_obj else "a monster"
             if action == "YGO_DIRECT_ATTACK":
-                self.add_log(session, f"{attacker_name} attacks directly!", "attack", request.player_id)
+                lines.append(log_entry(session, f"{attacker_name} attacks directly!", "attack", request.player_id))
             else:
                 target_id = request.targets[0][0] if request.targets and request.targets[0] else None
                 target_obj = session.game.state.objects.get(target_id) if target_id else None
                 target_name = target_obj.name if target_obj else "a monster"
-                self.add_log(session, f"{attacker_name} attacks {target_name}!", "attack", request.player_id)
+                lines.append(log_entry(session, f"{attacker_name} attacks {target_name}!", "attack", request.player_id))
+        return lines
 
     def _validate_action(self, session: "GameSession", request: "PlayerActionRequest") -> Optional[str]:
         """Pre-validate a YGO action. Returns error string or None if valid."""
@@ -264,16 +263,7 @@ class YugiohModeAdapter(ModeAdapter):
         player: Optional[str] = None,
     ) -> None:
         """Add an entry to the Yu-Gi-Oh! game log."""
-        turn = session.game.turn_manager.turn_number if hasattr(session.game.turn_manager, "turn_number") else 0
-        session._game_log.append(
-            GameLogEntry(
-                turn=turn,
-                text=text,
-                event_type=event_type,
-                player=player,
-                timestamp=time.time(),
-            )
-        )
+        session._game_log.append(log_entry(session, text, event_type, player))
 
     # --- Serialization ----------------------------------------------------
 

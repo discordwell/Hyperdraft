@@ -7,12 +7,11 @@ action logging, and Pokemon-specific card serialization.
 
 from __future__ import annotations
 
-import time
 from typing import TYPE_CHECKING, Any, Optional
 
 from src.server.models import GameLogEntry
 
-from .base import ModeAdapter, zone_entry
+from .base import ModeAdapter, log_entry, zone_entry
 
 if TYPE_CHECKING:
     from src.server.session import GameSession
@@ -149,10 +148,8 @@ class PokemonModeAdapter(ModeAdapter):
         elif request.action_type == "PKM_END_TURN":
             action_dict = {"action_type": "PKM_END_TURN"}
 
-        # Log the action for the game log
-        self.log_action(session, request, action_dict)
-
-        ok, message = await self.submit_human_action(session, request, action_dict)
+        log = self._move_log(session, request, action_dict)
+        ok, message = await self.submit_human_action(session, request, action_dict, log)
 
         # Check for KOs after attack resolves
         if ok and request.action_type == "PKM_ATTACK":
@@ -162,18 +159,19 @@ class PokemonModeAdapter(ModeAdapter):
 
     # --- Logging helpers --------------------------------------------------
 
-    def log_action(
+    def _move_log(
         self,
         session: "GameSession",
         request: "PlayerActionRequest",
         action_dict: dict,
-    ) -> None:
-        """Generate a log entry for a Pokemon action."""
+    ) -> list[GameLogEntry]:
+        """The log lines for a Pokemon move, read from the board before it is made."""
+        lines: list[GameLogEntry] = []
         player_name = session.player_names.get(request.player_id, "Player")
         action = request.action_type
 
         if action == "PKM_END_TURN":
-            self.add_log(session, f"{player_name} ended their turn.", "turn_end", request.player_id)
+            lines.append(log_entry(session, f"{player_name} ended their turn.", "turn_end", request.player_id))
         elif action == "PKM_ATTACK":
             attack_idx = action_dict.get("attack_index", 0)
             active_key = f"active_spot_{request.player_id}"
@@ -190,44 +188,44 @@ class PokemonModeAdapter(ModeAdapter):
                         if dmg:
                             atk_dmg = f" for {dmg}"
                     pokemon_name = active_obj.name
-                    self.add_log(
+                    lines.append(log_entry(
                         session,
                         f"{pokemon_name} attacked with {atk_name}{atk_dmg}!",
                         "attack",
                         request.player_id,
-                    )
-                    return
-            self.add_log(session, f"{player_name} attacked with {atk_name}!", "attack", request.player_id)
+                    ))
+                    return lines
+            lines.append(log_entry(session, f"{player_name} attacked with {atk_name}!", "attack", request.player_id))
         elif action == "PKM_PLAY_CARD":
             card_obj = session.game.state.objects.get(request.card_id or "")
             card_name = card_obj.name if card_obj else "?"
             sub = action_dict.get("action_type", "")
             if sub == "PKM_PLAY_BASIC":
-                self.add_log(session, f"{player_name} played {card_name} to bench.", "play_basic", request.player_id)
+                lines.append(log_entry(session, f"{player_name} played {card_name} to bench.", "play_basic", request.player_id))
             elif sub in ("PKM_PLAY_ITEM", "PKM_PLAY_SUPPORTER", "PKM_PLAY_STADIUM"):
-                self.add_log(session, f"{player_name} played {card_name}.", "trainer", request.player_id)
+                lines.append(log_entry(session, f"{player_name} played {card_name}.", "trainer", request.player_id))
             elif sub == "PKM_EVOLVE":
-                self.add_log(session, f"{player_name} evolved into {card_name}.", "evolution", request.player_id)
+                lines.append(log_entry(session, f"{player_name} evolved into {card_name}.", "evolution", request.player_id))
             elif sub == "PKM_ATTACH_ENERGY":
-                self.add_log(session, f"{player_name} attached {card_name}.", "energy", request.player_id)
+                lines.append(log_entry(session, f"{player_name} attached {card_name}.", "energy", request.player_id))
             else:
-                self.add_log(session, f"{player_name} played {card_name}.", "play", request.player_id)
+                lines.append(log_entry(session, f"{player_name} played {card_name}.", "play", request.player_id))
         elif action == "PKM_ATTACH_ENERGY":
             card_obj = session.game.state.objects.get(request.card_id or "")
             target_id = request.targets[0][0] if request.targets and request.targets[0] else None
             target_obj = session.game.state.objects.get(target_id or "") if target_id else None
             card_name = card_obj.name if card_obj else "Energy"
             target_name = target_obj.name if target_obj else "?"
-            self.add_log(session, f"{player_name} attached {card_name} to {target_name}.", "energy", request.player_id)
+            lines.append(log_entry(session, f"{player_name} attached {card_name} to {target_name}.", "energy", request.player_id))
         elif action == "PKM_RETREAT":
             target_id = request.targets[0][0] if request.targets and request.targets[0] else None
             target_obj = session.game.state.objects.get(target_id or "") if target_id else None
             target_name = target_obj.name if target_obj else "?"
-            self.add_log(session, f"{player_name} retreated, promoting {target_name}.", "retreat", request.player_id)
+            lines.append(log_entry(session, f"{player_name} retreated, promoting {target_name}.", "retreat", request.player_id))
         elif action == "PKM_EVOLVE":
             card_obj = session.game.state.objects.get(request.card_id or "")
             card_name = card_obj.name if card_obj else "?"
-            self.add_log(session, f"{player_name} evolved into {card_name}!", "evolution", request.player_id)
+            lines.append(log_entry(session, f"{player_name} evolved into {card_name}!", "evolution", request.player_id))
         elif action == "PKM_USE_ABILITY":
             source_obj = session.game.state.objects.get(request.source_id or "")
             ability_name = "?"
@@ -235,7 +233,8 @@ class PokemonModeAdapter(ModeAdapter):
                 ability = getattr(source_obj.card_def, "ability", None)
                 if ability:
                     ability_name = ability.get("name", "?")
-            self.add_log(session, f"{player_name} used {ability_name}.", "ability", request.player_id)
+            lines.append(log_entry(session, f"{player_name} used {ability_name}.", "ability", request.player_id))
+        return lines
 
     def _check_and_log_kos(self, session: "GameSession") -> None:
         """Check for Pokemon with lethal damage and log KO entries."""
@@ -258,16 +257,7 @@ class PokemonModeAdapter(ModeAdapter):
         player: Optional[str] = None,
     ) -> None:
         """Add an entry to the Pokemon game log."""
-        turn = session.game.turn_manager.turn_number if hasattr(session.game.turn_manager, "turn_number") else 0
-        session._game_log.append(
-            GameLogEntry(
-                turn=turn,
-                text=text,
-                event_type=event_type,
-                player=player,
-                timestamp=time.time(),
-            )
-        )
+        session._game_log.append(log_entry(session, text, event_type, player))
 
     # --- Serialization ----------------------------------------------------
 

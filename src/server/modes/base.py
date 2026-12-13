@@ -13,7 +13,10 @@ deals with socket-facing orchestration.
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING, Any, Optional
+import time
+from typing import TYPE_CHECKING, Any, Optional, Sequence
+
+from src.server.models import GameLogEntry
 
 if TYPE_CHECKING:
     from src.server.session import GameSession
@@ -27,6 +30,22 @@ if TYPE_CHECKING:
 # seats counted together) is taken as gone, and the match is marked finished.
 MAX_CONSECUTIVE_TIMEOUTS = 3
 HUMAN_ACTION_TIMEOUT_S = 300.0
+
+
+def log_entry(
+    session: "GameSession",
+    text: str,
+    event_type: str,
+    player: Optional[str] = None,
+) -> GameLogEntry:
+    """A game-log line stamped with the current turn and time."""
+    return GameLogEntry(
+        turn=getattr(session.game.turn_manager, "turn_number", 0),
+        text=text,
+        event_type=event_type,
+        player=player,
+        timestamp=time.time(),
+    )
 
 
 async def broadcast_state(session: "GameSession") -> None:
@@ -167,12 +186,24 @@ class ModeAdapter:
         session: "GameSession",
         request: "PlayerActionRequest",
         action_dict: dict,
+        log: Sequence["GameLogEntry"] = (),
     ) -> tuple[bool, str]:
-        """Hand ``action_dict`` to the engine waiting on ``request.player_id``.
+        """Hand ``action_dict`` to the engine waiting on ``request.player_id``
+        and return the engine's answer.
 
-        Records the replay frame and waits until the engine asks again (30 s
-        for an action in ``end_turn_actions``, which waits through the bot's
-        turn; 5 s otherwise).
+        Records the replay frame and waits until the engine asks again, the
+        game ends, or the wait times out (30 s for an action in
+        ``end_turn_actions``, which waits through the bot's turn; 5 s
+        otherwise). ``log`` is the move's lines, composed before the engine
+        acts; they are written only when the answer is ok, in the log's order
+        as of the submit.
+
+        The answer: a turn manager that reports defines
+        ``human_action_result``. It is cleared here, the engine stores
+        ``(ok, reason)`` after it applies the action, and that is returned;
+        ``(False, "The game did not take the move")`` if it stored nothing. A
+        turn manager without the attribute cannot say what it did: the answer
+        is ``(True, "Action accepted")`` and the lines are written at once.
         """
         pending_future = session._pending_action_future
         if (
@@ -182,8 +213,18 @@ class ModeAdapter:
         ):
             return False, "No pending action expected"
 
+        turn_manager = session.game.turn_manager
+        reports = hasattr(turn_manager, "human_action_result")
+        if reports:
+            turn_manager.human_action_result = None
+        log_at = len(session._game_log)
+
         processed_event = session._action_processed_event
         pending_future.set_result(action_dict)
+        if not reports:
+            # The answer will be ok whatever the engine does, so the lines go
+            # in now, where the states sent while the engine acts show them.
+            session._game_log.extend(log)
         session._record_frame(action=request.model_dump())
 
         timeout = 30.0 if request.action_type in self.end_turn_actions else 5.0
@@ -203,7 +244,13 @@ class ModeAdapter:
 
         # Let the game loop take the next step before the response is built.
         await asyncio.sleep(0.05)
-        return True, "Action accepted"
+
+        if not reports:
+            return True, "Action accepted"
+        answer = turn_manager.human_action_result or (False, "The game did not take the move")
+        if answer[0]:
+            session._game_log[log_at:log_at] = list(log)
+        return answer
 
     # --- Card serialization ----------------------------------------------
     def serialize_card(self, session: "GameSession", obj: Any, **kwargs: Any) -> "CardData":

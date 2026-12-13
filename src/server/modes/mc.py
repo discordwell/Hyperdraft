@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-import time
 from typing import TYPE_CHECKING, Any, Optional
 
 from src.server.models import GameLogEntry
 
-from .base import ModeAdapter
+from .base import ModeAdapter, log_entry
 
 if TYPE_CHECKING:
     from src.server.session import GameSession
@@ -115,11 +114,11 @@ class MinecraftModeAdapter(ModeAdapter):
         else:
             return False, "Unknown Minecraft action"
 
-        self.add_log(session, request, action_dict)
+        log = self._move_log(session, request)
+        return await self.submit_human_action(session, request, action_dict, log)
 
-        return await self.submit_human_action(session, request, action_dict)
-
-    def add_log(self, session: "GameSession", request: "PlayerActionRequest", action: dict) -> None:
+    def _move_log(self, session: "GameSession", request: "PlayerActionRequest") -> list[GameLogEntry]:
+        """The log line for a Minecraft move, read from the board before it is made."""
         player_name = session.player_names.get(request.player_id, "Player")
         text = f"{player_name} acted."
         if request.action_type == "MC_PLAY_CARD":
@@ -133,13 +132,7 @@ class MinecraftModeAdapter(ModeAdapter):
             text = f"{player_name} attacked."
         elif request.action_type == "MC_END_TURN":
             text = f"{player_name} ended the turn."
-        session._game_log.append(GameLogEntry(
-            turn=session.game.turn_manager.turn_number,
-            text=text,
-            event_type=request.action_type.lower(),
-            player=request.player_id,
-            timestamp=time.time(),
-        ))
+        return [log_entry(session, text, request.action_type.lower(), request.player_id)]
 
     def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
         """Day phase, biomes, each seat's 3x3 grid and exposed targets, combat,
