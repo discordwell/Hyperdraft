@@ -1,0 +1,44 @@
+# Routes designer: progress notes (2026-12-13)
+
+The deliverable is `moth-pool-design-routes.md` beside this file. These notes say where the work stands, so a
+restart continues from here. Scratch: `/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/moth/routes/`.
+
+## Done
+
+- Read the map whole, `content/cards.ts`, `content/index.ts`, `mechanics/wick.ts`, the pack test, core `ops.ts`,
+  the status table, `applyStatus`, `gainGrit`, `addCard`, the fight leaf's status weights (`sim/src/eval.ts`).
+- Engine facts that shape the design:
+  - Grit adds 1 a hit to card attack hits only; Exposed multiplies the hit after Grit; Bleeding is not a hit, so neither
+    Grit nor Exposed touches it, and Block does not stop it.
+  - `applyStatus` and `gainGrit` take an Amount, and the renderer words `statusStacks` of the same status per 1 as
+    "double the target's Bleeding" and "double your Grit". So both doublers need no engine change.
+  - Negative stacks apply nothing: no card can take Grit away without a `mech` op.
+  - The wick adds Grit with `changeStacks`, which fires no `statusApplied`; a `gainGrit` op does. A "whenever you gain
+    Grit" relic would fire for cards and not for the wick, so none is proposed.
+  - A temporary card from `addCard` lives for the fight and cycles; `addCard` and `heal` are not on the card op list,
+    but only the first game's tests lint that list.
+  - The fight leaf values enemy Bleeding at 1 a stack and a delayed effect at a flat 3, so t2 underplays Bleeding and
+    delays; use c3 (rollouts) for those pairs.
+
+## Plan
+
+1. `routes/designgame.ts`: Mothlight plus the proposed cards and relics, in memory; prints each face's rendered text.
+2. `routes/pairs.ts`: plays fixed decks into fixed fights through `fightBuilds` on 2 workers, with a GameRef to the
+   design module; prints each build x case and the 2x2 interaction.
+3. Measure the key pairs, then write the deliverable.
+
+## Log
+
+- 02:21 batch 1 done (expert t2, Hard, 64 HP, 30 samples a cell, base = starter + Soot + fan, wisp, skim; cases
+  moth_1_deep, moth_1_beacon, moth_2_deep). Outputs `routes/out/p*.txt`. Read on damage a turn (it does not saturate
+  at a death, HP lost does):
+  - p1 Grit makers x multi-hit: HP -5.4/-9.3/-4.2 (se 1.8/2.3/1.4). Positive. Grit makers alone cost HP.
+  - p2 Exposed x Grit (multi-hit in every build): no interaction at the Grit the bot reaches (max 4 to 5).
+  - p3 Low Tide (cost 1) x Fresnel Lens: none; Low Tide alone far too strong (Act 2 elite deaths 28 -> 0). Recosted to 2.
+  - p4 Spare Wick x multi-hit: -7.3 HP at the Act 1 boss (se 2.2), else none.
+  - p5 Bleed makers x Salt the Wound + Brine Lash: damage a turn +2.9/+5.0/+4.1 (se 1.1/1.2/0.8). Stated, measured.
+  - p6 Brine Barrel x Bleed makers: +2.1/+2.5/+1.6 (se 0.9/1.0/0.6), HP -8.6 at the Act 2 elite. Unstated, measured.
+  - p8 Moth Swarm (cost 1, one Wingbeat) x Grit: none; Swarm too weak. Made cost 0, no Exhaust.
+  - p9 Corposant x status makers: +4.8/+6.8/+3.8 (se 1.3/1.8/0.7). Stated, measured.
+- The expert's drafter scores most route payoffs near the bottom (`routes/out/drafter-view.txt`): Moth Swarm -4.0,
+  Salt the Wound -4.0, Red Tide -4.1, Bonfire -1.4, Moth to the Flame -0.9, Brine Lash -0.5, Storm Petrels 0.8.
