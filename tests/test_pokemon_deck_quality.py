@@ -68,7 +68,7 @@ def test_validated_sv_starter_deckbuilder_rejects_unknown_decks():
 
 
 def test_pokemon_deck_quality_flags_unstable_energy_mix():
-    from src.cards.pokemon.sv_starter import FIRE_ENERGY, WATER_ENERGY, make_fire_deck
+    from src.cards.pokemon.sv_starter import WATER_ENERGY, make_fire_deck
 
     deck = list(make_fire_deck())
     energy_slots = [i for i, card in enumerate(deck) if card.name == "Fire Energy"]

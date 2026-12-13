@@ -32,6 +32,48 @@ def _line(session: "GameSession", text: str, event_type: str, player: Optional[s
                      card_ids=card_ids, amount=amount)
 
 
+def _seat_difficulty(session: "GameSession", seat: str, default: str) -> str:
+    """The seat's own profile difficulty, else the session's, else ``default``."""
+    profile = session.ai_profiles_by_player.get(seat) or {}
+    difficulty = profile.get("difficulty") or session.ai_difficulty or default
+    if hasattr(difficulty, "value"):
+        difficulty = difficulty.value
+    return str(difficulty).strip().lower()
+
+
+class PokemonSeatBots:
+    """The turn manager's ``pokemon_ai_handler``: one bot per seat.
+
+    The engine and the cards call these methods on the handler, each with the
+    seat it is for, and each call goes to that seat's bot. A seat with no bot
+    raises: every caller asks only for a seat in ``turn_manager.ai_players``.
+    """
+
+    def __init__(self, bots: dict[str, Any]):
+        self.bots = bots
+
+    async def take_turn(self, player_id, state, game):
+        return await self.bots[player_id].take_turn(player_id, state, game)
+
+    def choose_setup_active(self, player_id, state, basic_ids):
+        return self.bots[player_id].choose_setup_active(player_id, state, basic_ids)
+
+    def choose_promote(self, player_id, state):
+        return self.bots[player_id].choose_promote(player_id, state)
+
+    def choose_boss_target(self, player_id, state, candidates):
+        return self.bots[player_id].choose_boss_target(player_id, state, candidates)
+
+    def choose_potion_target(self, player_id, state, candidates):
+        return self.bots[player_id].choose_potion_target(player_id, state, candidates)
+
+    def choose_nest_ball_target(self, player_id, state, candidates):
+        return self.bots[player_id].choose_nest_ball_target(player_id, state, candidates)
+
+    def make_choice(self, player_id, choice, state):
+        return self.bots[player_id].make_choice(player_id, choice, state)
+
+
 class PokemonModeAdapter(ModeAdapter):
     """Pokemon adapter."""
 
@@ -42,24 +84,17 @@ class PokemonModeAdapter(ModeAdapter):
     async def setup_game(self, session: "GameSession") -> None:
         from src.ai.pokemon_adapter import PokemonAIAdapter
 
-        if session.ai_profiles_by_player:
-            first_profile = next(iter(session.ai_profiles_by_player.values()))
-            difficulty = first_profile.get(
-                "difficulty",
-                session.ai_difficulty or PokemonAIAdapter.DEFAULT_DIFFICULTY,
-            )
-        else:
-            difficulty = session.ai_difficulty or PokemonAIAdapter.DEFAULT_DIFFICULTY
-        if hasattr(difficulty, "value"):
-            difficulty = difficulty.value
-        difficulty = str(difficulty).strip().lower()
-
-        ai_adapter = PokemonAIAdapter(difficulty=difficulty)
-        session.game.turn_manager.set_ai_handler(ai_adapter)
-
         # Detach ultra-AI seats so the Pokemon turn manager routes their turn
-        # through human_action_handler (i.e. blocks waiting on /action).
+        # through human_action_handler (i.e. blocks waiting on /action); they
+        # get no heuristic bot.
         session.detach_ultra_from_engine_ai_sets()
+
+        turn_manager = session.game.turn_manager
+        turn_manager.set_ai_handler(PokemonSeatBots({
+            seat: PokemonAIAdapter(
+                difficulty=_seat_difficulty(session, seat, PokemonAIAdapter.DEFAULT_DIFFICULTY))
+            for seat in turn_manager.ai_players
+        }))
 
         # Wire human action handler for Pokemon mode with humans OR ultra AIs.
         if session.human_players or session.has_ultra_ai:
@@ -71,16 +106,20 @@ class PokemonModeAdapter(ModeAdapter):
         await session.game.turn_manager.setup_game()
 
     def on_human_prompt(self, session: "GameSession", player_id: str) -> None:
-        """Log the turn's start when the human is first prompted in it."""
-        turn = session.game.turn_manager.turn_number if hasattr(session.game.turn_manager, "turn_number") else 0
-        player_name = session.player_names.get(player_id, "Player")
-        # Only log if this is a new turn (avoid double-logging)
-        if (
-            not session._game_log
-            or session._game_log[-1].turn != turn
-            or session._game_log[-1].event_type != "turn_start"
+        """Log the turn's start the first time the human is asked in it.
+
+        The human is asked again after every move, and a move's own lines go
+        in after the engine answers, so the last entry says nothing about
+        whether this turn's line is written: the whole log is searched.
+        """
+        turn = session.game.turn_manager.turn_number
+        if any(
+            entry.event_type == "turn_start" and entry.turn == turn and entry.player == player_id
+            for entry in session._game_log
         ):
-            self.add_log(session, f"Turn {turn} - {player_name}'s turn.", "turn_start", player_id)
+            return
+        player_name = session.player_names.get(player_id, "Player")
+        self.add_log(session, f"Turn {turn} - {player_name}'s turn.", "turn_start", player_id)
 
     async def handle_action(
         self,
