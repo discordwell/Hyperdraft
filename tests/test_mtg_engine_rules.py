@@ -501,9 +501,9 @@ def test_remove_a_counter_with_no_from_comes_off_the_abilitys_own_permanent():
 def test_cost_part_the_engine_cannot_read_is_kept_in_the_plan():
     from src.engine.activated import parse_activation_cost
 
-    *_, plan, counter = parse_activation_cost('{1}, Sacrifice another creature')
+    *_, plan, counter = parse_activation_cost('{1}, Collect evidence 4')
 
-    assert [(step.kind, step.text) for step in plan] == [('unreadable', 'Sacrifice another creature')]
+    assert [(step.kind, step.text) for step in plan] == [('unreadable', 'Collect evidence 4')]
     assert counter is None
 
 
@@ -512,8 +512,11 @@ async def test_ability_with_a_cost_part_the_engine_cannot_read_is_not_offered():
 
     game, a, _ = _game()
     host = _creature(game, a.id, "Host", 2, 2)
-    _creature(game, a.id, "Fodder", 1, 1)
-    register_activated_ability(host, "{T}, Sacrifice another creature", lambda o, s, t: [])
+    game.create_object(  # mana value 4 in the graveyard: the printed cost could be paid
+        name="Evidence", owner_id=a.id, zone=ZoneType.GRAVEYARD,
+        characteristics=Characteristics(types={CardType.SORCERY}, mana_cost="{4}"),
+    )
+    register_activated_ability(host, "{T}, Collect evidence 4", lambda o, s, t: [])
 
     assert _offered(game, a, host) == []
 
