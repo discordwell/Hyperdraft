@@ -6231,5 +6231,199 @@
       "told": "The title is drawn as a logo that looks like Caltrain's and Caltrans's: a transit agency's wordmark and mark, in its own lettering and its own artwork."
     },
     "proposed": []
+  },
+  {
+    "id": "LN317",
+    "date": "2026-12-13",
+    "quote": "You can pick multiple offers.",
+    "rule": "When the dark gods offer gifts, the player may take more than one of them.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "This game's offer.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.take-several-gifts-census",
+      "told": "When the dark gods offer gifts, the player may take more than one of them."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN318",
+    "date": "2026-12-13",
+    "quote": "Alternately the Dark Gods will simply give you their gifts because that's a very chaos thing to do.",
+    "rule": "The dark gods may give a gift unasked, with no offer, and the skater is left to deal with what it costs.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:only-skating",
+    "alone": "This game's own illustration.",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN319",
+    "date": "2026-12-13",
+    "quote": "If it's something that you would always accept, then the game can simply force it upon you and you need to, when it comes up",
+    "rule": "A thing a player would always accept is not put as a choice: the game gives it, and what the player decides is how to deal with it when its cost comes due.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.always-accepted-is-given-census",
+      "told": "A thing a player would always accept is not put as a choice: the game gives it, and what the player decides is how to deal with it when its cost comes due."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN321",
+    "date": "2026-12-13",
+    "quote": "Honestly having something where you can decide not to take it is a good game decision!",
+    "rule": "An offer that a strong player sometimes refuses is a good decision for a game to hold, and it is kept as a choice.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:balance.refusable-offer-is-good",
+      "told": "An offer that a strong player sometimes refuses is a good decision for a game to hold, and it is kept as a choice."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN323",
+    "date": "2026-12-13",
+    "quote": "If your simulated players always take the Gods offer, this is not necessarily good.",
+    "rule": "The harness's players weigh an offer they may leave, and one that always takes it is read as a fault of the player or of the offer before any measure it made is trusted.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.players-weigh-an-offer-census",
+      "told": "The harness's players weigh an offer they may leave, and one that always takes it is read as a fault of the player or of the offer before any measure it made is trusted."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN324",
+    "date": "2026-12-13",
+    "quote": "I do think that taking everything as being the worst way to play is like a player should use judgment. This is good game design.",
+    "rule": "That taking everything offered is the worst way to play is right: an offer asks for the player's judgement.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:balance.taking-everything-loses",
+      "told": "That taking everything offered is the worst way to play is right: an offer asks for the player's judgement."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN325",
+    "date": "2026-12-13",
+    "quote": "It's more like, if there's something, usually the downside is that you have to fight a hard enemy to get access to it. Or if it's relics that are largely upside, you get the choice between a couple of options.",
+    "rule": "A thing that is mostly upside is not handed over as take-or-leave: either a hard fight stands in front of it, or it is one of a couple the player picks between.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.upside-behind-a-fight-or-a-pick-census",
+      "told": "A thing that is mostly upside is not handed over as take-or-leave: either a hard fight stands in front of it, or it is one of a couple the player picks between."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN332",
+    "date": "2026-12-13",
+    "quote": "a weakness of the games that are not her mark is that they simply don't have enough card variety. Therefore we're seeing the same cards throughout the course of a run.",
+    "rule": "A run does not show the player the same cards again and again: a game's pool is wide enough for the number of cards a run offers.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.run-does-not-repeat-its-cards-census",
+      "told": "A run does not show the player the same cards again and again: a game's pool is wide enough for the number of cards a run offers."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN333",
+    "date": "2026-12-13",
+    "quote": "how many of your cards of each type are you likely to see in the course of a given run? How many rares, how many of the rares, how many of the uncommons, and how many of the commons? Compare that proportionately to our games.",
+    "rule": "Each game's pool is measured by how many cards of each rarity a run shows and what share of that rarity's pool that is, and the shares are held beside the reference game's.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.pool-seen-per-run-census",
+      "told": "Each game's pool is measured by how many cards of each rarity a run shows and what share of that rarity's pool that is, and the shares are held beside the reference game's."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN334",
+    "date": "2026-12-13",
+    "quote": "The thing is you don't need a huge amount of variety. You just need enough variety where people feel like, \"Okay they can't count on a given card appearing.\"",
+    "rule": "A pool is wide enough when a player cannot count on a given card appearing in a run, and it need be no wider than that.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.cannot-count-on-a-card-census",
+      "told": "A pool is wide enough when a player cannot count on a given card appearing in a run, and it need be no wider than that."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN335",
+    "date": "2026-12-13",
+    "quote": "That is very much not true for Mothlight, kind of not true for the Beast, and I do think that one of the worst sufferers is the Minecraft game.",
+    "rule": "Block world's pool is widened until a player cannot count on a given card appearing in a run.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "He names this game as one of the worst; the other two named games have their own runs.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.block-world-pool-too-narrow-census",
+      "told": "Block world's pool is widened until a player cannot count on a given card appearing in a run."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN340",
+    "date": "2026-12-13",
+    "quote": "Relics too",
+    "rule": "What holds for a game's cards holds for its relics: a run does not show the same relics again and again, the pool is measured by what a run shows of it beside the reference game, and it is wide enough when a player cannot count on a given relic appearing.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.relics-vary-as-cards-do-census",
+      "told": "What holds for a game's cards holds for its relics: a run does not show the same relics again and again, the pool is measured by what a run shows of it beside the reference game, and it is wide enough when a player cannot count on a given relic appearing."
+    },
+    "proposed": []
   }
 ]
