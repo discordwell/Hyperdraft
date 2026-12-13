@@ -381,9 +381,11 @@ as a bridge with four cards a reward (16% with three).
   whole-run synergy beyond three pairs at 100 runs, which cannot read effects under about 5 wins.
 - A person's run on the new pool. The search players' turn leaf scores Grit at 2 a stack and does not score the
   exhausted pile; a Grit-aware leaf did not change the Wick deck's result, so I did not mend it.
-- `pnpm game --game mothlight` (the gameplay gate, about 9 minutes; at the map's base it failed only on the Beast and
-  Delve hooks). Run here: the game's tests (340 of 340), the client tests (7 of 7), `tsc` on the game, the loop finder
-  (0 loops in 20,000 decks) and the fire census.
+- Nothing else in the gates: `pnpm game --game mothlight --workers 2` at `ebb19e211` passes 37 of 38 steps; the one
+  failure is two fast tests on the Beast and Delve story hooks (`games/beast/test/story.test.ts`,
+  `games/delve/test/story.test.ts`), which the map found failing at the branch's base. The game's tests (340), the
+  client tests (7), the loop finder (0 loops in 20,000 decks) and the fire census pass. No file under `yard/packages`
+  changed.
 - Regular is derived from Hard and was only checked (section 2), not tuned.
 
 **Limits of the measures:** fixed-deck fights use different shuffles per deck, so a 2x2 at 60 a cell has an se of 1.5

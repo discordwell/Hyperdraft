@@ -160,3 +160,5 @@ Branch yard-moth-pool. Start head a73f80068 (the build's last commit).
 - 07:44 Strongest play with four cards (tune/final4/strong-c3-dev100.txt; c3, dev[0..100), base 49): Ship's Bell forced
   53 (+4), the seven blind-strong 66 (+17 [+5.8, +28.2]), the map's corrected picks 68 (+19 [+8.3, +29.7]; 100 of 100
   on the old pool). Queued the gameplay gate (q29).
+- 07:51 `pnpm game --game mothlight --workers 2` at ebb19e211: 37 of 38 steps pass; the fast-tests step fails only on
+  the Beast and Delve story hooks (one sentence), as at the map's base. Done; report final.
