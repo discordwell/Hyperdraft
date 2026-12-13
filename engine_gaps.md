@@ -5,6 +5,8 @@
 > further down are now resolved. See **Status snapshot 2026-05-02** for
 > the current state.
 
+> The gaps of every card in the Magic decks the Draft door serves are listed in `KNOWN_GAPS` of `tests/test_mtg_deck_census.py`, each with the unit that fixes it; that test fails when one is missing or gone.
+
 ## Strict noop audit — 2026-05-16
 
 The earlier "604 bare `return []` stubs" / "573 noop" numbers cited in this
@@ -166,48 +168,23 @@ Aggregated from Phase 3 opus agent reports. Phase 2 (mechanical auto-wiring of t
 
 ## Engine gaps blocking these cards
 
-Grouped by missing capability. Each entry lists the orphan setup function and card variable so engine work can be retargeted to unlock them.
+Grouped by missing capability; each entry names the card's live setup function. Read again on 2026-12-13: the nine Final Fantasy setups this section named were `return []` placeholders that a second definition of the same name replaced, and they are deleted. Six of those cards (Sandworm, Sazh Katzroy, Hope Estheim, Lion Heart, Zell Dincht, Sin, Spira's Punishment) run setups that carry out their text, so their entries are gone.
 
-### targeting + library search (1 cards)
+### activated ability with a graveyard target (1 card)
 
-- `final_fantasy.py` :: `sandworm_setup` (card `SANDWORM`) — Body is pure stub returning []. Card text requires destroying target land plus library search for basic land.
+- `final_fantasy.py` :: `ignis_scientia_ff_setup` (card `IGNIS_SCIENTIA`) — The ETB look-at-six land pick is wired. "I've Come Up with a New Recipe! — {1}{G}{U}, {T}: Exile target card from a graveyard. If a creature card was exiled this way, create a Food token." is not registered.
 
-### library search + counter doubling + targeting (1 cards)
+### finality counter (1 card)
 
-- `final_fantasy.py` :: `sazh_katzroy_setup` (card `SAZH_KATZROY`) — Body is pure stub returning []. Requires library search/reveal/may-put-into-hand and a counter-doubling attack trigger.
+- `final_fantasy.py` :: `yuna_hope_of_spira_ff_setup` (card `YUNA_HOPE_OF_SPIRA`) — The keyword grant, ward and end-step return are wired; the returned enchantment gets no finality counter.
 
-### life gained per-turn tracking (1 cards)
+### temporary control change + targeting (1 card)
 
-- `final_fantasy.py` :: `hope_estheim_setup` (card `HOPE_ESTHEIM`) — make_end_step_trigger helper does exist (briefing's unknown_helper flag was wrong) but body returns [] because per-turn life-gained tracking is unimplemented.
+- `final_fantasy.py` :: `zidane_tantalus_thief_ff_setup` (card `ZIDANE_TANTALUS_THIEF`) — The ETB effect returns `[]`: no control change, untap, lifelink or haste. The Treasure trigger is wired.
 
-### library top-N look + may-put-onto-battlefield (1 cards)
+### activated drain (1 card)
 
-- `final_fantasy.py` :: `ignis_scientia_setup` (card `IGNIS_SCIENTIA`) — Body is pure stub returning []. Requires look-at-top-N library and may-put-onto-battlefield-tapped.
-
-### graveyard targeting + finality counter + 'during your turn' static effect (1 cards)
-
-- `final_fantasy.py` :: `yuna_hope_of_spira_setup` (card `YUNA_HOPE_OF_SPIRA`) — make_end_step_trigger does exist (unknown_helper flag was wrong) but body returns []. Static keyword grant for trample/lifelink/ward to enchantment creatures is also unimplemented.
-
-### temporary control change + targeting (1 cards)
-
-- `final_fantasy.py` :: `zidane_tantalus_thief_setup` (card `ZIDANE_TANTALUS_THIEF`) — Body is pure stub returning []. Needs control change effects.
-
-### targeting + equipment static bonus (1 cards)
-
-- `final_fantasy.py` :: `lion_heart_setup` (card `LION_HEART`) — Body is pure stub returning []. Card needs ETB damage to any target plus equip-bonus +2/+1.
-
-### land bounce targeting + additional land play + dynamic P/T per land (1 cards)
-
-- `final_fantasy.py` :: `zell_dincht_setup` (card `ZELL_DINCHT`) — make_end_step_trigger exists (unknown_helper flag was wrong) but body returns []. Card also needs additional-land-play and dynamic +1/+0 per-land static.
-
-### random graveyard exile + tapped copy-token creation (1 cards)
-
-- `final_fantasy.py` :: `sin_spiras_punishment_setup` (card `SIN_SPIRAS_PUNISHMENT`) — Body wires ETB and attack triggers but both effect functions return []. Card needs random graveyard exile + token-copy creation.
-
-### No crime tracking system in engine. Need either a CRIME_COMMITTED event emitted whenever a player targets an opponent, opponent's permanent, or card in opponent's graveyard, OR a way to attach interceptors to TARGET_DECLARED-style events. Also need 'once per turn' state tracking on the trigger. (1 cards)
-
-- `outlaws_thunder_junction.py` :: `blood_hustler_setup` (card `BLOOD_HUSTLER`) — Body returns [] because crime tracking is not implemented. The function defines crime_effect but never returns an interceptor. Crime detection would require an engine-level CRIME_COMMITTED event or interceptor that hooks targeting events to detect when an opponent/their permanents/their graveyard are targeted. Per task rules ('stub → complete or flag', and 'flagged: needs engine; do NOT wire'), not wiring.
-
+- `outlaws_thunder_junction.py` :: `blood_hustler_setup` (card `BLOOD_HUSTLER`) — The once-per-turn crime trigger is wired (`make_crime_committed_trigger`). "{3}{B}: Target opponent loses 1 life and you gain 1 life." is not registered.
 
 ---
 
