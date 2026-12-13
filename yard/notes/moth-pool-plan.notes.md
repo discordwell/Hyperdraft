@@ -17,3 +17,8 @@ Scratch: /private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAF
   12 / 2 / 3 / 6. Played relics below the reference floor of 3 (no trigger reads a card as it is played).
 - Exported engine data: yard/notes/moth-pool-plan.pool.json. Next: write moth-pool-plan.md, rerun loops with the
   final pool, commit and push.
+- Final loop run on the final pool (with Slack Water and Sea Fire): 0 loops, 0 flagged (plan/loops-final.out).
+- Moved Moon Glass to uncommon (its measured 2-Exposed face), Ship's Bell to rare, Corposant to uncommon; added Sea
+  Fire (rare Fog payoff, planner's) so each route has a payoff at each rarity. Re-exported the pool JSON.
+- Wrote moth-pool-plan.md: the choice, six deck kinds with a rarity matrix, all 50 cards + Cinder Coat + Echo words,
+  15 relics, shares vs the reference, cuts, 29 unstated synergies (19 measured), builder work, 11 tuner measures.
