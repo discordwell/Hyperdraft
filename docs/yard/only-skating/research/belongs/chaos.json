@@ -1,0 +1,733 @@
+{
+ "unit": "chaos",
+ "written": "2026-12-13",
+ "rows": [
+  {
+   "id": "chaos-1",
+   "name": "Hades",
+   "kind": "name",
+   "owner": "a video game (Hades)",
+   "match": [],
+   "instead": "",
+   "why": "the game's title; it is a god's name of myth and is not matched, so a later stage reads the rows below for what is Supergiant's [read R6, R27]"
+  },
+  {
+   "id": "chaos-2",
+   "name": "Chaos boons: a primordial behind a gate the hero pays health to enter offers a boon that is a curse for the next three or four encounters and then a blessing for the rest of the run",
+   "kind": "mechanic",
+   "owner": "a video game (Hades)",
+   "match": [],
+   "instead": "power that costs later, not first; a cost that comes due after the gift is the owner's (LN262)",
+   "why": "Hades' Chaos boons and gates [read R6, R7, R8]"
+  },
+  {
+   "id": "chaos-3",
+   "name": "Chaos as Supergiant draws it: a grey and black body of melted, red-eyed human heads, bat wings for ears, a third eye with eyes in it, a planet held between finger and thumb, speaking with many voices at once",
+   "kind": "look",
+   "owner": "a video game (Hades)",
+   "match": [],
+   "look": "a being made of fused faces and eyes, holding a tiny planet, many voices in unison",
+   "instead": "a dark power drawn the game's own way; many eyes alone are a trope of cosmic horror",
+   "why": "the figure's description on the wiki [read R6]"
+  },
+  {
+   "id": "chaos-4",
+   "name": "The Binding of Isaac (Rebirth)",
+   "kind": "name",
+   "owner": "a video game (The Binding of Isaac: Rebirth)",
+   "match": [
+    "binding of isaac"
+   ],
+   "instead": "the biblical story is public domain, but as a title in a game of bargains the phrase points at this game",
+   "why": "the game's title [read R9, R27]"
+  },
+  {
+   "id": "chaos-5",
+   "name": "Deals with the Devil: items bought with heart containers in a room that opens after a boss; taking one closes the angel rooms for the rest of the run; a fight without damage raises the chance the room opens",
+   "kind": "mechanic",
+   "owner": "a video game (The Binding of Isaac: Rebirth)",
+   "match": [],
+   "instead": "a price in the hero's own life that is the game's own, and a closed road that is not Isaac's angel room",
+   "why": "the devil room's deals and chance table [read R9]"
+  },
+  {
+   "id": "chaos-6",
+   "name": "the Devil Room and the Angel Room",
+   "kind": "place",
+   "owner": "a video game (The Binding of Isaac: Rebirth)",
+   "match": [
+    "devil room",
+    "devil rooms",
+    "angel room",
+    "angel rooms"
+   ],
+   "instead": "the dark gods' place of trade named the game's own way",
+   "why": "the rooms' names [read R9]"
+  },
+  {
+   "id": "chaos-7",
+   "name": "Risk of Rain",
+   "kind": "name",
+   "owner": "a video game (Risk of Rain 2)",
+   "match": [
+    "risk of rain"
+   ],
+   "instead": "",
+   "why": "the series' title [read R12, R27]"
+  },
+  {
+   "id": "chaos-8",
+   "name": "Lunar items: powerful items with considerable drawbacks, bought with a currency that carries over between runs, traded away at a pool for a pearl",
+   "kind": "mechanic",
+   "owner": "a video game (Risk of Rain 2)",
+   "match": [],
+   "instead": "gifts with a drawback that are the game's own, bought with what the game's own run pays",
+   "why": "the lunar tier, its coins and the pool [read R12, R13, R15, R16]"
+  },
+  {
+   "id": "chaos-9",
+   "name": "Lunar Coin, Shaped Glass, Cleansing Pool",
+   "kind": "name",
+   "owner": "a video game (Risk of Rain 2)",
+   "match": [
+    "lunar coin",
+    "lunar coins",
+    "shaped glass",
+    "cleansing pool"
+   ],
+   "instead": "",
+   "why": "item and place names of the game [read R13, R14, R15]"
+  },
+  {
+   "id": "chaos-10",
+   "name": "Dead Cells",
+   "kind": "name",
+   "owner": "a video game (Dead Cells)",
+   "match": [
+    "dead cells"
+   ],
+   "instead": "",
+   "why": "the game's title [read R10, R27]"
+  },
+  {
+   "id": "chaos-11",
+   "name": "The curse of a cursed chest: the gods are angered and any hit kills until ten foes are killed; stacks of curse add up as points",
+   "kind": "mechanic",
+   "owner": "a video game (Dead Cells)",
+   "match": [],
+   "instead": "a cost lifted by a feat that is the game's own; one-hit death until a kill count is Dead Cells'",
+   "why": "the curse and the cursed chest [read R10, R11]"
+  },
+  {
+   "id": "chaos-12",
+   "name": "The cursed chest's lines as the player nears it (\"I'm a naughty chest. I deserve to be punished.\", \"Hit me real HARD!\")",
+   "kind": "phrase",
+   "owner": "a video game (Dead Cells)",
+   "match": [
+    "i'm a naughty chest"
+   ],
+   "instead": "a tempter's voice of the game's own",
+   "why": "the chest's lines [read R11]"
+  },
+  {
+   "id": "chaos-13",
+   "name": "Diablo",
+   "kind": "name",
+   "owner": "a video game (Diablo)",
+   "match": [
+    "diablo"
+   ],
+   "instead": "",
+   "why": "the series' title [read R21, R22]"
+  },
+  {
+   "id": "chaos-14",
+   "name": "Shrines of the first Diablo: one use each, a message, and an effect that some cursed shrines make a permanent loss for a small gain",
+   "kind": "mechanic",
+   "owner": "a video game (Diablo)",
+   "match": [],
+   "instead": "a one-use offer whose price is the game's own",
+   "why": "the shrine table [read R21]"
+  },
+  {
+   "id": "chaos-15",
+   "name": "The cursed shrines' messages: \"Intensity comes at the cost of wisdom\", \"Energy comes at the cost of wisdom\", \"Salvation comes at the cost of wisdom\"",
+   "kind": "phrase",
+   "owner": "a video game (Diablo)",
+   "match": [
+    "intensity comes at the cost of wisdom",
+    "energy comes at the cost of wisdom",
+    "salvation comes at the cost of wisdom"
+   ],
+   "instead": "the game's own words for a price",
+   "why": "the shrines' messages [read R21]"
+  },
+  {
+   "id": "chaos-16",
+   "name": "Diablo III's cursed chests: the chest starts a timed fight, and killing the pack or boss in time turns it into a radiant chest; failing makes it vanish",
+   "kind": "mechanic",
+   "owner": "a video game (Diablo)",
+   "match": [],
+   "instead": "a timed feat for a prize that is the game's own",
+   "why": "the cursed chest events [read R22]"
+  },
+  {
+   "id": "chaos-17",
+   "name": "Darkest Dungeon",
+   "kind": "name",
+   "owner": "a video game (Darkest Dungeon®)",
+   "match": [
+    "darkest dungeon"
+   ],
+   "instead": "",
+   "why": "the game's title [read R17, R27]"
+  },
+  {
+   "id": "chaos-18",
+   "name": "Stress to 100 tests a hero's resolve: an affliction, or a virtue on a base 25% chance; 200 is a heart attack; lower torchlight gives more loot and more stress",
+   "kind": "mechanic",
+   "owner": "a video game (Darkest Dungeon®)",
+   "match": [],
+   "instead": "a mounting cost with a rare good outcome that is the game's own",
+   "why": "the stress bar, virtue and the light meter [read R17, R18, R19, R20]"
+  },
+  {
+   "id": "chaos-19",
+   "name": "the Crimson Curse",
+   "kind": "name",
+   "owner": "a video game (Darkest Dungeon®)",
+   "match": [
+    "crimson curse"
+   ],
+   "instead": "",
+   "why": "the curse of the game's expansion [read R28]"
+  },
+  {
+   "id": "chaos-20",
+   "name": "The Devil Went Down to Georgia",
+   "kind": "name",
+   "owner": "a song (The Devil Went Down to Georgia, Charlie Daniels Band)",
+   "match": [
+    "devil went down to georgia"
+   ],
+   "instead": "",
+   "why": "the song's title [read R63]"
+  },
+  {
+   "id": "chaos-21",
+   "name": "A fiddle contest with the Devil: a golden fiddle against a young man's soul; the Devil, beaten, lays the fiddle at his feet",
+   "kind": "mechanic",
+   "owner": "a song (The Devil Went Down to Georgia, Charlie Daniels Band)",
+   "match": [],
+   "instead": "a contest the dark gods judge that is the game's own, not a fiddle duel",
+   "why": "the song's story [read R63]"
+  },
+  {
+   "id": "chaos-22",
+   "name": "Elric of Melniboné",
+   "kind": "name",
+   "owner": "a book (the Eternal Champion books, Michael Moorcock)",
+   "match": [
+    "elric of melnibone",
+    "melnibone"
+   ],
+   "instead": "",
+   "why": "the series' hero and his empire [read R48]"
+  },
+  {
+   "id": "chaos-23",
+   "name": "the Eternal Champion",
+   "kind": "name",
+   "owner": "a book (the Eternal Champion books, Michael Moorcock)",
+   "match": [
+    "eternal champion"
+   ],
+   "instead": "",
+   "why": "the cycle's title and its hero's role [read R47]"
+  },
+  {
+   "id": "chaos-24",
+   "name": "Arioch, a Lord of Chaos and Duke of Hell, patron of Melniboné's emperors",
+   "kind": "character",
+   "owner": "a book (the Eternal Champion books, Michael Moorcock)",
+   "match": [
+    "arioch"
+   ],
+   "instead": "a patron of the dark gods named and drawn the game's own way",
+   "why": "Elric's patron [read R48]"
+  },
+  {
+   "id": "chaos-25",
+   "name": "Stormbringer, the black sword that gives Elric strength and health and must be fed souls, and in the end takes everyone close to him and his own soul",
+   "kind": "character",
+   "owner": "a book (the Eternal Champion books, Michael Moorcock)",
+   "match": [
+    "stormbringer"
+   ],
+   "instead": "gear that is the price of power, drawn the game's own way",
+   "why": "the sword [read R48]"
+  },
+  {
+   "id": "chaos-26",
+   "name": "Law and Chaos as two opposed cosmic forces kept in check by a Balance, each acting through gods who empower mortal champions",
+   "kind": "mechanic",
+   "owner": "a book (the Eternal Champion books, Michael Moorcock)",
+   "match": [],
+   "instead": "dark gods who sell power as the owner's rows give them (LN262), with no Law, no Balance and no champion bound across worlds",
+   "why": "the Eternal Champion's cosmology [read R47]"
+  },
+  {
+   "id": "chaos-27",
+   "name": "the Symbol of Chaos: eight arrows in a radial pattern, drawn by Moorcock in the 1960s and later used by chaos magic, role-playing games and Warhammer",
+   "kind": "look",
+   "owner": "a book (the Eternal Champion books, Michael Moorcock)",
+   "match": [],
+   "look": "eight arrows from one centre",
+   "instead": "a sign of the game's own for its dark gods, not eight arrows from a centre",
+   "why": "the symbol's origin and uses [read R46]"
+  },
+  {
+   "id": "chaos-28",
+   "name": "Ghost Rider",
+   "kind": "name",
+   "owner": "a book (Ghost Rider, Marvel Comics)",
+   "match": [
+    "ghost rider"
+   ],
+   "instead": "a rider of the game's own, never with this name",
+   "why": "the comic's title [read R64]"
+  },
+  {
+   "id": "chaos-29",
+   "name": "Johnny Blaze, the stunt motorcyclist who becomes Ghost Rider",
+   "kind": "character",
+   "owner": "a book (Ghost Rider, Marvel Comics)",
+   "match": [
+    "johnny blaze"
+   ],
+   "instead": "",
+   "why": "the first supernatural Ghost Rider [read R64]"
+  },
+  {
+   "id": "chaos-30",
+   "name": "A stunt rider gives his soul to a devil to save his foster father, and is bound to it as a hellfire-headed rider",
+   "kind": "mechanic",
+   "owner": "a book (Ghost Rider, Marvel Comics)",
+   "match": [],
+   "instead": "a skater who takes the dark gods' power by choice and pays later (LN262), with no soul sold to save another and no hellfire rider",
+   "why": "the character's origin [read R64]"
+  },
+  {
+   "id": "chaos-31",
+   "name": "a rider whose head is a flaming skull, on a motorcycle of hellfire",
+   "kind": "look",
+   "owner": "a book (Ghost Rider, Marvel Comics)",
+   "match": [],
+   "look": "a flaming skull for a head on a burning vehicle",
+   "instead": "a skater marked by the dark gods the game's own way, with no flaming skull",
+   "why": "the character's look and powers [read R64; read: docs/yard/last-train/research/underworld.md R51]"
+  },
+  {
+   "id": "chaos-32",
+   "name": "Sanity as a game resource: Call of Cthulhu's rules for sanity, lost to what the investigator learns",
+   "kind": "mechanic",
+   "owner": "a board game (Call of Cthulhu)",
+   "match": [],
+   "instead": "knowledge that costs the mind is Lovecraft's and public domain; a sanity score as rules is Chaosium's",
+   "why": "the role-playing game's rules [read R55, R52, R54]"
+  },
+  {
+   "id": "chaos-33",
+   "name": "Boss relics that give a third energy each turn at a stated cost (no gold, no rests, no smithing, no potions, unseen intents, six cards a turn, wounds, stronger foes, curses from chests, fewer card choices)",
+   "kind": "mechanic",
+   "owner": "a video game (Slay the Spire)",
+   "match": [],
+   "instead": "a gift and its price the game's own; a flat energy for a flat drawback is Slay the Spire's",
+   "why": "the boss relic table [read R1, R2]"
+  },
+  {
+   "id": "chaos-34",
+   "name": "Curses: unplayable cards added to the deck by events and relics, some impossible to remove, held off by a charm that negates the next two",
+   "kind": "mechanic",
+   "owner": "a video game (Slay the Spire)",
+   "match": [],
+   "instead": "a debt that sits in the deck drawn the game's own way",
+   "why": "the curse cards, Omamori and the Golden Idol [read R3, R4, R5]"
+  },
+  {
+   "id": "chaos-35",
+   "name": "Stickers at high stakes: Eternal (cannot be sold), Perishable (debuffed after five rounds), Rental ($3 a round, into debt)",
+   "kind": "mechanic",
+   "owner": "a video game (Balatro)",
+   "match": [],
+   "instead": "a rent or a decay that is the game's own",
+   "why": "the stickers [read R23]"
+  },
+  {
+   "id": "chaos-36",
+   "name": "Ectoplasm: a negative edition for one more hand size lost each time it is used in the run (1, then 2, then 3)",
+   "kind": "mechanic",
+   "owner": "a video game (Balatro)",
+   "match": [],
+   "instead": "a price that grows with each use, drawn the game's own way",
+   "why": "the spectral card [read R24]"
+  },
+  {
+   "id": "chaos-37",
+   "name": "Pact Shards: a currency that pays when gained, makes foes stronger for the rest of the run, and at 100 opens a last battle",
+   "kind": "mechanic",
+   "owner": "a video game (Monster Train)",
+   "match": [],
+   "instead": "a debt that raises the world's danger, counted the game's own way",
+   "why": "the shards and the makers' description [read R25, R26]"
+  },
+  {
+   "id": "chaos-38",
+   "name": "Chaos: the dark gods, their power and their followers as Warhammer 40,000 names them (Chaos, Chaos Undivided, the Ruinous Powers)",
+   "kind": "character",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "chaos",
+    "chaos undivided",
+    "ruinous powers"
+   ],
+   "instead": "the dark gods and their power under a name of the game's own (LN274); \"the dark gods\" is the owner's own phrase and stays",
+   "why": "the setting's names for the gods and their cause [read R29, R41]"
+  },
+  {
+   "id": "chaos-39",
+   "name": "Khorne, the Blood God: war, murder, rage; a brass throne on a mountain of skulls",
+   "kind": "character",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "khorne",
+    "blood god"
+   ],
+   "instead": "a god of war is a trope (the red horseman of war is public domain); this name, title and throne are Games Workshop's",
+   "why": "the god [read R29, R30]"
+  },
+  {
+   "id": "chaos-40",
+   "name": "Nurgle, the Plague Lord: disease, despair, decay; a warm and welcoming grandfather of rot",
+   "kind": "character",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "nurgle"
+   ],
+   "instead": "a god of plague is a trope; this name and a jolly grandfather of rot are Games Workshop's",
+   "why": "the god [read R29, R31]"
+  },
+  {
+   "id": "chaos-41",
+   "name": "Tzeentch, the Changer of the Ways: change, sorcery, fate, hope; skin of shifting faces",
+   "kind": "character",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "tzeentch",
+    "changer of the ways"
+   ],
+   "instead": "a god of fate and scheming is a trope; this name and title are Games Workshop's",
+   "why": "the god [read R29, R32]"
+  },
+  {
+   "id": "chaos-42",
+   "name": "Slaanesh, the Dark Prince: pleasure, excess, desire; the youngest, who awoke at the fall of an elder race",
+   "kind": "character",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "slaanesh"
+   ],
+   "instead": "a god of excess is a trope (the deadly sins are public domain); this name is Games Workshop's",
+   "why": "the god [read R29, R33]"
+  },
+  {
+   "id": "chaos-43",
+   "name": "Malal (later Malice), the renegade fifth god, created by John Wagner and Alan Grant for Games Workshop's Warhammer world",
+   "kind": "character",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "malal"
+   ],
+   "instead": "",
+   "why": "the renegade god and its makers [read R29, R34]"
+  },
+  {
+   "id": "chaos-44",
+   "name": "Four rival gods, each with a domain (war; plague and decay; change and sorcery; pleasure and excess), a sacred number (8, 7, 9, 6) and colours (blood red, black and brass; green and brown; blue and gold; purples, pinks and black)",
+   "kind": "mechanic",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [],
+   "instead": "public-domain structures are free: four riders with four colours and domains (Revelation), seven sins each with a prince (Binsfeld); these four domains with these numbers and colours are Games Workshop's",
+   "why": "the gods' domains, numbers and colours [read R29, R30, R31, R32, R33]"
+  },
+  {
+   "id": "chaos-45",
+   "name": "The road to glory: a mortal draws a god's eye by a deed, takes its mark and its gifts of mutation, and ends as a daemon prince or a mindless spawn",
+   "kind": "mechanic",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [],
+   "instead": "power that costs later and a feat that escapes the cost, as the owner's rows give them (LN262, LN263); no mark, gifts table, daemonhood or spawn",
+   "why": "the champion's road [read R35, R36, R45]"
+  },
+  {
+   "id": "chaos-46",
+   "name": "Khorne's daemons: the Bloodthirster, bloodletters, flesh hounds",
+   "kind": "creature",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "bloodthirster",
+    "bloodletters",
+    "flesh hounds"
+   ],
+   "instead": "horned, hoofed, bat-winged demons are the trope of Christian art; these kinds and names are Games Workshop's",
+   "why": "the god's daemons [read R39]"
+  },
+  {
+   "id": "chaos-47",
+   "name": "Nurgle's daemons: the Great Unclean One, plaguebearers, nurglings",
+   "kind": "creature",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "great unclean one",
+    "plaguebearer",
+    "plaguebearers",
+    "nurgling",
+    "nurglings"
+   ],
+   "instead": "",
+   "why": "the god's daemons [read R39]"
+  },
+  {
+   "id": "chaos-48",
+   "name": "Tzeentch's daemons: the Lord of Change, pink horrors",
+   "kind": "creature",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "lord of change",
+    "pink horrors"
+   ],
+   "instead": "",
+   "why": "the god's daemons [read R39]"
+  },
+  {
+   "id": "chaos-49",
+   "name": "Slaanesh's daemons: the Keeper of Secrets, daemonettes",
+   "kind": "creature",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "keeper of secrets",
+    "daemonette",
+    "daemonettes"
+   ],
+   "instead": "",
+   "why": "the god's daemons [read R39]"
+  },
+  {
+   "id": "chaos-50",
+   "name": "the daemon prince and the chaos spawn, the two ends of a champion's road",
+   "kind": "creature",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "daemon prince",
+    "chaos spawn"
+   ],
+   "instead": "",
+   "why": "the two ends [read R35, R36, R41]"
+  },
+  {
+   "id": "chaos-51",
+   "name": "the Warp and the Realm of Chaos: the Immaterium, warp storms, the Eye of Terror",
+   "kind": "place",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "immaterium",
+    "the warp",
+    "warp storm",
+    "realm of chaos",
+    "eye of terror"
+   ],
+   "instead": "the dark gods' own place, named and drawn the game's own way",
+   "why": "the setting's places [read R29, R41]"
+  },
+  {
+   "id": "chaos-52",
+   "name": "the Chaos Space Marines: the Heretic Astartes of the traitor legions",
+   "kind": "character",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "chaos space marine",
+    "chaos space marines",
+    "heretic astartes",
+    "traitor legion",
+    "traitor legions"
+   ],
+   "instead": "knights of an empire who turned to the dark gods, as a trope (Milton's rebel angels are public domain), with a name and design of the game's own",
+   "why": "the faction [read R37, R42]"
+  },
+  {
+   "id": "chaos-53",
+   "name": "the traitor legions and warbands: Black Legion, Word Bearers, World Eaters, Death Guard, Thousand Sons, Emperor's Children, Night Lords, Iron Warriors, Alpha Legion, Red Corsairs, Crimson Slaughter",
+   "kind": "character",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "black legion",
+    "word bearers",
+    "world eaters",
+    "death guard",
+    "thousand sons",
+    "emperor's children",
+    "night lords",
+    "iron warriors",
+    "alpha legion",
+    "red corsairs",
+    "crimson slaughter"
+   ],
+   "instead": "",
+   "why": "the best-known names of the warbands' list; the full catalogue stays a saved page until ask T1-titles-table is answered [read R37, R42]"
+  },
+  {
+   "id": "chaos-54",
+   "name": "the traitor primarchs: Horus Lupercal, Angron, Mortarion, Fulgrim, Lorgar, Perturabo, Konrad Curze, Magnus the Red, Alpharius",
+   "kind": "character",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "horus lupercal",
+    "angron",
+    "mortarion",
+    "fulgrim",
+    "lorgar",
+    "perturabo",
+    "konrad curze",
+    "magnus the red",
+    "alpharius"
+   ],
+   "instead": "",
+   "why": "the legions' fathers as the warbands' list gives them [read R42]"
+  },
+  {
+   "id": "chaos-55",
+   "name": "Chaos champions and daemons by name: Abaddon the Despoiler, Be'lakor, Fabius Bile, Huron Blackheart",
+   "kind": "character",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "abaddon the despoiler",
+    "be'lakor",
+    "fabius bile",
+    "huron blackheart"
+   ],
+   "instead": "Abaddon is a biblical name and free; with \"the Despoiler\" it is Games Workshop's",
+   "why": "named servants of Chaos [read R37, R38]"
+  },
+  {
+   "id": "chaos-56",
+   "name": "Chaos units: plague marines, noise marines, rubric marines, obliterators, the helbrute",
+   "kind": "creature",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "plague marines",
+    "noise marines",
+    "rubric marines",
+    "obliterators",
+    "helbrute"
+   ],
+   "instead": "",
+   "why": "the faction's units [read R35, R37]"
+  },
+  {
+   "id": "chaos-57",
+   "name": "the war cries \"Blood for the Blood God! Skulls for the Skull Throne!\" and \"Death to the False Emperor\"",
+   "kind": "phrase",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "blood for the blood god",
+    "skulls for the skull throne",
+    "death to the false emperor"
+   ],
+   "instead": "the dark gods' followers speak the game's own words",
+   "why": "the war cries [read R30, R37]"
+  },
+  {
+   "id": "chaos-58",
+   "name": "the Black Crusade, Abaddon's war on the Imperium",
+   "kind": "phrase",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "black crusade"
+   ],
+   "instead": "",
+   "why": "the setting's name for the war [read R29, R37]"
+  },
+  {
+   "id": "chaos-59",
+   "name": "the Lost and the Damned (traitor soldiers and mutants) and the Chaos Knights (corrupted war walkers)",
+   "kind": "character",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "lost and the damned",
+    "chaos knight",
+    "chaos knights"
+   ],
+   "instead": "",
+   "why": "the factions [read R40]"
+  },
+  {
+   "id": "chaos-60",
+   "name": "the Star of Chaos as Games Workshop draws it, often with the four gods' marks",
+   "kind": "look",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [],
+   "look": "an eight-pointed star of arrows from a centre, in the gods' colours",
+   "instead": "a sign of the game's own for the dark gods",
+   "why": "the star in the setting [read R35, R46]"
+  },
+  {
+   "id": "chaos-61",
+   "name": "the gods' marks: Khorne's rune like a figure eight or a stylised skull; the marks of Nurgle, Tzeentch and Slaanesh",
+   "kind": "look",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [],
+   "look": "a skull-like figure-eight rune in brass on red; the other gods' runes",
+   "instead": "marks of the game's own",
+   "why": "the marks [read R30]"
+  },
+  {
+   "id": "chaos-62",
+   "name": "the Chaos Space Marine: the Imperium's power-armoured knight turned, with trophies, the god's mark and colours, and mutation",
+   "kind": "look",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [],
+   "look": "massive power armour of the empire's knights, corrupted: spikes, horns, trophies, a patron's colours",
+   "instead": "a fallen knight of the game's own design; the trope's free cues are a loyal knight's own gear turned and a mark of the patron",
+   "why": "the faction's look: spikes on power armour, trophies, mutation [read R29, R35, R37]"
+  },
+  {
+   "id": "chaos-63",
+   "name": "the greater daemons: the Bloodthirster (human body, cloven hooves, bat wings, horned head, axe and whip), the Great Unclean One (bloated, rotting, rusted sword), the Lord of Change (bird-headed winged sorcerer), the Keeper of Secrets (bovine face, horns)",
+   "kind": "look",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [],
+   "look": "four great daemons, one a god, in the gods' colours",
+   "instead": "horns, hooves, tail and bat wings are the Christian art trope; these four designs are Games Workshop's",
+   "why": "the greater daemons [read R39, R69]"
+  },
+  {
+   "id": "chaos-64",
+   "name": "the lesser daemons: plaguebearers in clouds of flies counting plagues, pink horrors in warpfire, daemonettes, nurglings as tiny copies of their god",
+   "kind": "look",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [],
+   "look": "small daemons in the four gods' colours",
+   "instead": "minor fiends of the game's own design",
+   "why": "the lesser daemons [read R39]"
+  },
+  {
+   "id": "chaos-65",
+   "name": "Chaos attributes: a table of over 120 mutations, good, bad, cosmetic and comic (a silly walk, uncontrollable flatulence), given to the followers of Chaos",
+   "kind": "mechanic",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [],
+   "instead": "marks of the dark gods' price drawn the game's own way; a random mutation table is Realm of Chaos's",
+   "why": "Slaves to Darkness, 1988 [read R45]"
+  }
+ ]
+}

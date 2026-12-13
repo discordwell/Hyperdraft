@@ -1,0 +1,299 @@
+{
+  "unit": "founder",
+  "written": "2026-12-13",
+  "rows": [
+    {
+      "id": "founder-1",
+      "name": "Tony Hawk's Pro Skater, the skating kind's founder (1999), and the numbered titles and remakes under its name (2, 3, 4, HD, 5, 1 + 2, 3 + 4)",
+      "kind": "name",
+      "owner": "a video game (Tony Hawk's Pro Skater)",
+      "match": [
+        "tony hawk's pro skater",
+        "tony hawks pro skater",
+        "thps"
+      ],
+      "instead": "the skating kind, named in research and never in the game",
+      "why": "The series' titles [read: founder R1, R12, R14]."
+    },
+    {
+      "id": "founder-2",
+      "name": "Tony Hawk's Pro Skater 1 + 2, the release read for the founder's screens",
+      "kind": "name",
+      "owner": "a video game (Tony Hawk's Pro Skater 1 + 2)",
+      "match": [
+        "pro skater 1 + 2",
+        "thps1+2"
+      ],
+      "instead": "the founder, named in research and never in the game",
+      "why": "The release and its short form [read: founder R1, R11]."
+    },
+    {
+      "id": "founder-3",
+      "name": "Tony Hawk's Underground and Underground 2, the series' story-mode titles",
+      "kind": "name",
+      "owner": "a video game (Tony Hawk's Underground)",
+      "match": [
+        "tony hawk's underground",
+        "tony hawks underground"
+      ],
+      "instead": "a skater's rise as a story is the kind's; these titles are the series'",
+      "why": "The series' fifth and sixth titles [read: founder R14]."
+    },
+    {
+      "id": "founder-4",
+      "name": "Tony Hawk's American Wasteland",
+      "kind": "name",
+      "owner": "a video game (Tony Hawk's American Wasteland)",
+      "match": [
+        "american wasteland"
+      ],
+      "instead": "the game's own place names",
+      "why": "The series' 2005 title, set in Los Angeles [read: founder R14]."
+    },
+    {
+      "id": "founder-5",
+      "name": "Tony Hawk's Project 8",
+      "kind": "name",
+      "owner": "a video game (Tony Hawk's Project 8)",
+      "match": [
+        "tony hawk's project 8",
+        "tony hawks project 8"
+      ],
+      "instead": "the game's own names",
+      "why": "The series' 2006 title [read: founder R14]."
+    },
+    {
+      "id": "founder-6",
+      "name": "Tony Hawk's Proving Ground",
+      "kind": "name",
+      "owner": "a video game (Tony Hawk's Proving Ground)",
+      "match": [
+        "tony hawk's proving ground",
+        "tony hawks proving ground"
+      ],
+      "instead": "the game's own names",
+      "why": "The series' 2007 title [read: founder R14]."
+    },
+    {
+      "id": "founder-7",
+      "name": "Tony Hawk: Ride, the series' title played on a board-shaped controller",
+      "kind": "name",
+      "owner": "a video game (Tony Hawk: Ride)",
+      "match": [
+        "tony hawk: ride"
+      ],
+      "instead": "the game's own names",
+      "why": "Robomodo's 2009 title with a skateboard peripheral [read: founder R14]."
+    },
+    {
+      "id": "founder-8",
+      "name": "Tony Hawk: Shred, Ride's sequel",
+      "kind": "name",
+      "owner": "a video game (Tony Hawk: Shred)",
+      "match": [
+        "tony hawk: shred"
+      ],
+      "instead": "the game's own names",
+      "why": "Ride's successor, with snowboarding [read: founder R14]."
+    },
+    {
+      "id": "founder-9",
+      "name": "Activision, the series' publisher, and its studios Neversoft and Vicarious Visions, which made the first games and the release read",
+      "kind": "brand",
+      "owner": "a company (Activision)",
+      "match": [
+        "activision",
+        "neversoft",
+        "vicarious visions"
+      ],
+      "instead": "no maker's name in the game but the yard's own credits",
+      "why": "The publisher and the makers [read: founder R11, R12, R14]."
+    },
+    {
+      "id": "founder-10",
+      "name": "Iron Galaxy, the maker of Tony Hawk's Pro Skater 3 + 4",
+      "kind": "brand",
+      "owner": "a company (Iron Galaxy Studios)",
+      "match": [
+        "iron galaxy"
+      ],
+      "instead": "no maker's name in the game but the yard's own credits",
+      "why": "The 2025 remake's maker [read: founder R11, R38]."
+    },
+    {
+      "id": "founder-11",
+      "name": "The first two games' parks as a set, in their tours' order: Warehouse, School, Mall, Skate Park, Downtown, Downhill Jam, Burnside, Streets and Roswell; Hangar, School II, Marseille, NYC, Venice, Skate Street, Philadelphia, Bullring and a secret park",
+      "kind": "look",
+      "owner": "a video game (Tony Hawk's Pro Skater 1 + 2)",
+      "match": [],
+      "look": "a tour of real-feeling skate spots, one park a stop, each with lines built for chains",
+      "instead": "places where skaters ride are free; this set and its order as a tour are the series'",
+      "why": "The tours' park lists [read: founder R3, R1]; each place alone is common, so a reader checks the set by eye [judged]."
+    },
+    {
+      "id": "founder-12",
+      "name": "Skate Heaven, Chopper Drop, Downhill Jam and School II, the series' own park names",
+      "kind": "place",
+      "owner": "a video game (Tony Hawk's Pro Skater 1 + 2)",
+      "match": [
+        "skate heaven",
+        "chopper drop",
+        "downhill jam",
+        "school ii"
+      ],
+      "instead": "the game's own place names",
+      "why": "Parks of the release, two of them secret [read: founder R1, R3, R17]."
+    },
+    {
+      "id": "founder-13",
+      "name": "Officer Dick, the first game's secret skater, a police officer",
+      "kind": "character",
+      "owner": "a video game (Tony Hawk's Pro Skater)",
+      "match": [
+        "officer dick"
+      ],
+      "instead": "the game's own characters",
+      "why": "A secret skater, back in 1 + 2 [read: founder R1]."
+    },
+    {
+      "id": "founder-14",
+      "name": "The S-K-A-T-E letters: five floating letters spelling the sport's name, collected in one session as a park's goal",
+      "kind": "interface",
+      "owner": "a video game (Tony Hawk's Pro Skater)",
+      "match": [
+        "s-k-a-t-e letters"
+      ],
+      "look": "five letters hanging over the park, picked up by skating through them",
+      "instead": "a set of things to gather in one go is free; letters spelling the sport's name are the series'",
+      "why": "A goal in every park since the first game [read: founder R12, R18, R24]."
+    },
+    {
+      "id": "founder-15",
+      "name": "The secret tape: a videotape hidden in a hard place in each park, a goal",
+      "kind": "name",
+      "owner": "a video game (Tony Hawk's Pro Skater)",
+      "match": [
+        "secret tape"
+      ],
+      "instead": "a hidden find is free; the videotape as the thing found is the series'",
+      "why": "The first game's tapes, after Super Mario 64's stars [read: founder R12, R18]."
+    },
+    {
+      "id": "founder-16",
+      "name": "High Score, Pro Score and Sick Score, a park's three score goals",
+      "kind": "name",
+      "owner": "a video game (Tony Hawk's Pro Skater 1 + 2)",
+      "match": [
+        "sick score",
+        "pro score"
+      ],
+      "instead": "tiers of a score goal are free; these three names are the series'",
+      "why": "The score goals of a park [read: founder R18, R24]."
+    },
+    {
+      "id": "founder-17",
+      "name": "A gap's name in blue in the chain, first called Blue Text Transfer",
+      "kind": "interface",
+      "owner": "a video game (Tony Hawk's Pro Skater)",
+      "match": [
+        "blue text transfer"
+      ],
+      "look": "a named spot's name added to the chain's line in blue when it is crossed",
+      "instead": "a bonus for a line through a place is free; the named gap in blue is the series'",
+      "why": "The series' gaps [read: founder R28]."
+    },
+    {
+      "id": "founder-18",
+      "name": "The camera-shutter sound when a gap is landed",
+      "kind": "sound",
+      "owner": "a video game (Tony Hawk's Pro Skater)",
+      "match": [],
+      "look": "a camera's shutter click on a gap",
+      "instead": "the game's own sounds",
+      "why": "The gap's sound, after skaters' photo spots [read: founder R28]."
+    },
+    {
+      "id": "founder-19",
+      "name": "Create-A-Skater and Create-A-Park, the series' editors' names",
+      "kind": "name",
+      "owner": "a video game (Tony Hawk's Pro Skater 1 + 2)",
+      "match": [
+        "create-a-skater",
+        "create-a-park"
+      ],
+      "instead": "the game's own names for any editor",
+      "why": "The release's editors [read: founder R4, R5, R7]."
+    },
+    {
+      "id": "founder-20",
+      "name": "The special meter: landed tricks fill it, a bail empties it, and while it is full the skater's own named special tricks can be done for far more points",
+      "kind": "mechanic",
+      "owner": "a video game (Tony Hawk's Pro Skater)",
+      "match": [],
+      "instead": "a meter a chain fills and a fall empties is the kind's; a full meter opening a skater's own named tricks is the series'",
+      "why": "The special meter since the first game [read: founder R11, R12, R25]."
+    },
+    {
+      "id": "founder-21",
+      "name": "The two-minute session with a goal list kept between sessions, retried at once",
+      "kind": "mechanic",
+      "owner": "a video game (Tony Hawk's Pro Skater)",
+      "match": [],
+      "instead": "a short timed try is the kind's; the goal list carried across two-minute tries in one park is the series'",
+      "why": "The first game's career [read: founder R12, R36]."
+    },
+    {
+      "id": "founder-22",
+      "name": "The bail's tape-rewind effect",
+      "kind": "look",
+      "owner": "a video game (Tony Hawk's Pro Skater 1 + 2)",
+      "match": [],
+      "look": "a fall played back with a videotape rewinding over it",
+      "instead": "the game's own way to show a fall",
+      "why": "It replaced blood in the release [read: founder R1, R29]."
+    },
+    {
+      "id": "founder-23",
+      "name": "Music that gains reverb while the special meter is full and muffles on a bail",
+      "kind": "sound",
+      "owner": "a video game (Tony Hawk's Pro Skater 1 + 2)",
+      "match": [],
+      "look": "the playing song changes as the meter fills and when the skater falls",
+      "instead": "the game's own sound for a full meter and a fall",
+      "why": "The release's music effects [read: founder R9, R15]."
+    },
+    {
+      "id": "founder-24",
+      "name": "The series' out-of-bounds bail lines, such as 'Out of bounds!', 'Stay off my lawn!' and 'Stick to the skate park.'",
+      "kind": "phrase",
+      "owner": "a video game (Tony Hawk's Pro Skater)",
+      "match": [
+        "stay off my lawn"
+      ],
+      "look": "a short joke line on screen when the skater bails out of the park's bounds or into a hazard",
+      "instead": "the collector's ground said in the game's own words (LN261 reads it as not literal)",
+      "why": "The series' bail lines [read: founder R29]; most are common phrases, so a reader checks them by eye, but 'Stay off my lawn!' is matched: LN261's collector makes it the line a later stage is likeliest to echo [judged]."
+    },
+    {
+      "id": "founder-25",
+      "name": "The series' licensed punk and hip-hop soundtrack as its sound",
+      "kind": "sound",
+      "owner": "a video game (Tony Hawk's Pro Skater)",
+      "match": [],
+      "look": "real bands' punk, ska and hip-hop songs playing through every session",
+      "instead": "the game's own music; no song of the series' soundtrack",
+      "why": "Chosen to set the series apart and to be part of its personality [read: founder R14, R37]."
+    },
+    {
+      "id": "founder-26",
+      "name": "Private Carrera, the second game's secret skater",
+      "kind": "character",
+      "owner": "a video game (Tony Hawk's Pro Skater 2)",
+      "match": [
+        "private carrera"
+      ],
+      "instead": "the game's own characters",
+      "why": "A secret skater left out of 1 + 2 [read: founder R1]."
+    }
+  ]
+}

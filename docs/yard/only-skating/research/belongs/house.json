@@ -1,0 +1,543 @@
+{
+  "unit": "house",
+  "written": "2026-12-13",
+  "rows": [
+    {
+      "id": "house-1",
+      "name": "Her Mark, the first game's title (id four-dollars)",
+      "kind": "name",
+      "owner": "this yard's game (Her Mark)",
+      "match": [
+        "her mark"
+      ],
+      "instead": "only-skating's own title. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The first game's title [read: docs/yard/only-skating/research/what-binds.md R8]."
+    },
+    {
+      "id": "house-2",
+      "name": "Augie Sloane, the ex-cop detective",
+      "kind": "character",
+      "owner": "this yard's game (Her Mark)",
+      "match": [
+        "augie sloane"
+      ],
+      "instead": "only-skating's own skater. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The first game's hero [read: docs/yard/last-train/research/what-binds.md R8]."
+    },
+    {
+      "id": "house-3",
+      "name": "Dot Pruitt and Ida Pruitt, the girl sold on account and her mother",
+      "kind": "character",
+      "owner": "this yard's game (Her Mark)",
+      "match": [
+        "dot pruitt",
+        "ida pruitt"
+      ],
+      "instead": "only-skating's own cast. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The first game's hook and recurring cast [read: docs/yard/last-train/research/what-binds.md R8]."
+    },
+    {
+      "id": "house-4",
+      "name": "Alderman Corwin Ashworth, the villain in gray gloves",
+      "kind": "character",
+      "owner": "this yard's game (Her Mark)",
+      "match": [
+        "corwin ashworth",
+        "alderman ashworth"
+      ],
+      "instead": "only-skating's own villain, if it has one. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The first game's villain behind its three bosses [read: docs/yard/last-train/research/what-binds.md R8]."
+    },
+    {
+      "id": "house-5",
+      "name": "Silas Fenn, the Ragman, and Mayor Ambrose Hale, the first two bosses",
+      "kind": "character",
+      "owner": "this yard's game (Her Mark)",
+      "match": [
+        "silas fenn",
+        "ambrose hale",
+        "mayor hale"
+      ],
+      "instead": "only-skating's own bosses. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "Act 1's and Act 2's bosses [read: docs/yard/last-train/research/what-binds.md R8]."
+    },
+    {
+      "id": "house-6",
+      "name": "Harrow, the city, 1931",
+      "kind": "place",
+      "owner": "this yard's game (Her Mark)",
+      "match": [],
+      "look": "the place name Harrow given to a city or district of the game",
+      "instead": "only-skating's own places. 'Harrow' is a common word and a farm tool, so the row is read by eye. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The first game's city [read: docs/yard/only-skating/research/what-binds.md R8]."
+    },
+    {
+      "id": "house-7",
+      "name": "Double Shift, the first game's rare skill card (raises the spend limit by 2 for the turn, exhausts), and an owner's card name of the Last Train",
+      "kind": "name",
+      "owner": "this yard's game (Her Mark)",
+      "match": [
+        "double shift"
+      ],
+      "instead": "only-skating's own card names. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The first game's card [read: docs/yard/last-train/research/what-binds.md R8]; the fourth game's owner named a card so too [read: docs/yard/last-train/research/what-binds.md R2]."
+    },
+    {
+      "id": "house-8",
+      "name": "Dead Man, the first game's Act 3 foe",
+      "kind": "character",
+      "owner": "this yard's game (Her Mark)",
+      "match": [],
+      "look": "a foe of the game named Dead Man",
+      "instead": "only-skating's own foes. 'Dead man' is a common phrase, so the row is read by eye. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The first game's Act 3 foe [read: docs/yard/last-train/research/what-binds.md R8]."
+    },
+    {
+      "id": "house-9",
+      "name": "The first game's turn: a card played for energy, or kept in hand and spent at the turn's end for symbols that fill a case's steps",
+      "kind": "mechanic",
+      "owner": "this yard's game (Her Mark)",
+      "match": [],
+      "instead": "only-skating's own turn, a chain of tricks. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The first game's turn [read: docs/yard/last-train/research/what-binds.md R6]."
+    },
+    {
+      "id": "house-10",
+      "name": "Drunk, the first game's risk: a drink now, its cost on later turns",
+      "kind": "mechanic",
+      "owner": "this yard's game (Her Mark)",
+      "match": [],
+      "instead": "only-skating's dark power, given first and waived by a trick. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The first game's risk module [read: docs/yard/only-skating/research/what-binds.md R6; read: docs/yard/only-skating/research/engine-costs.md R1]."
+    },
+    {
+      "id": "house-11",
+      "name": "The King Below, the second game's title (id delve)",
+      "kind": "name",
+      "owner": "this yard's game (The King Below)",
+      "match": [
+        "the king below"
+      ],
+      "instead": "only-skating's own title. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The second game's title [read: docs/yard/only-skating/research/what-binds.md R9]."
+    },
+    {
+      "id": "house-12",
+      "name": "Wren, Keld, Tansy and Marl, the second game's hero and recurring cast",
+      "kind": "character",
+      "owner": "this yard's game (The King Below)",
+      "match": [],
+      "look": "a character of the game named Wren, Keld, Tansy or Marl",
+      "instead": "only-skating's own cast. Each is a common word or name, so the row is read by eye. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The second game's cast [read: docs/yard/only-skating/research/what-binds.md R9]."
+    },
+    {
+      "id": "house-13",
+      "name": "The King, the ruler under the ground who wants his sky back with nothing built on it ('You're building on my roof')",
+      "kind": "character",
+      "owner": "this yard's game (The King Below)",
+      "match": [],
+      "look": "an old ruler who wants an intruder off ground he counts as his, told as 'my roof' or 'my sky'",
+      "instead": "only-skating's collector (LN261, LN270), whose ground, want and design are his own. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The second game's villain and his lines [read: docs/yard/only-skating/research/what-binds.md R9]."
+    },
+    {
+      "id": "house-14",
+      "name": "The Great Tor and the Mason, the second game's first two bosses",
+      "kind": "character",
+      "owner": "this yard's game (The King Below)",
+      "match": [
+        "great tor"
+      ],
+      "instead": "only-skating's own bosses. 'The Mason' is a common trade, read by eye. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The second game's bosses [read: docs/yard/only-skating/research/what-binds.md R9]."
+    },
+    {
+      "id": "house-15",
+      "name": "The Long Meadow and the King's Stair, the second game's first two acts",
+      "kind": "place",
+      "owner": "this yard's game (The King Below)",
+      "match": [
+        "long meadow",
+        "king's stair"
+      ],
+      "instead": "only-skating's own places. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The second game's acts [read: docs/yard/last-train/research/what-binds.md R9]."
+    },
+    {
+      "id": "house-16",
+      "name": "Drive Home, the second game's starter card",
+      "kind": "name",
+      "owner": "this yard's game (The King Below)",
+      "match": [
+        "drive home"
+      ],
+      "instead": "only-skating's own card names. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The second game's starter card [read: docs/yard/last-train/research/what-binds.md R9]."
+    },
+    {
+      "id": "house-17",
+      "name": "Raise the Fold, the second game's card",
+      "kind": "name",
+      "owner": "this yard's game (The King Below)",
+      "match": [
+        "raise the fold"
+      ],
+      "instead": "only-skating's own card names. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The second game's card [read: docs/yard/last-train/research/what-binds.md R9]."
+    },
+    {
+      "id": "house-18",
+      "name": "The course: a row of blocks fired left to right by one Work; built things keep their block and fire at every Work; a card's width is its only cost",
+      "kind": "mechanic",
+      "owner": "this yard's game (The King Below)",
+      "match": [],
+      "instead": "only-skating's turn fires nothing in a row. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The second game's defining module [read: docs/yard/last-train/research/what-binds.md R9; read: docs/yard/only-skating/research/engine-costs.md R1]."
+    },
+    {
+      "id": "house-19",
+      "name": "Swing Through: fire the next card on the row twice",
+      "kind": "mechanic",
+      "owner": "this yard's game (The King Below)",
+      "match": [],
+      "instead": "only-skating's own tricks. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The second game's act-again card [read: docs/yard/only-skating/research/engine-costs.md R1]."
+    },
+    {
+      "id": "house-20",
+      "name": "The noise: an arrival told now, brought in a turn later",
+      "kind": "mechanic",
+      "owner": "this yard's game (The King Below)",
+      "match": [],
+      "instead": "only-skating's own pursuers and their arrivals. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The second game's risk module [read: docs/yard/only-skating/research/what-binds.md R6]."
+    },
+    {
+      "id": "house-21",
+      "name": "The forge: ore dug in a fight raises a card's tier between fights",
+      "kind": "mechanic",
+      "owner": "this yard's game (The King Below)",
+      "match": [],
+      "instead": "only-skating's own act between fights. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The second game's act between fights [read: docs/yard/only-skating/research/engine-costs.md R26]."
+    },
+    {
+      "id": "house-22",
+      "name": "Everybody Back In, the third game's title (id beast) and one of its cards",
+      "kind": "name",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [
+        "everybody back in"
+      ],
+      "instead": "only-skating's own title and lines. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The third game's title and card [read: docs/yard/only-skating/research/what-binds.md R10]."
+    },
+    {
+      "id": "house-23",
+      "name": "The Beast, the third game's hero, a monster who loves cages",
+      "kind": "character",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [],
+      "look": "a huge shaggy monster hero who keeps a camera on himself",
+      "instead": "only-skating's own skater. 'Beast' is a common word, read by eye. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The third game's hero [read: docs/yard/only-skating/research/what-binds.md R10]."
+    },
+    {
+      "id": "house-24",
+      "name": "The Porter, the third game's villain, who holds every door open ('After you')",
+      "kind": "character",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [],
+      "look": "a villain who holds every door open and says 'After you'",
+      "instead": "only-skating's own villain. 'Porter' is a common job, read by eye. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The third game's villain [read: docs/yard/last-train/research/what-binds.md R10]."
+    },
+    {
+      "id": "house-25",
+      "name": "The Counting Man, the Director and SCP-3125, the third game's bosses",
+      "kind": "character",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [
+        "counting man",
+        "scp-3125"
+      ],
+      "instead": "only-skating's own bosses. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The third game's bosses [read: docs/yard/last-train/research/what-binds.md R10]."
+    },
+    {
+      "id": "house-26",
+      "name": "Nan, Gus, Ruth and the Thing from the Bottom, the third game's recurring cast",
+      "kind": "character",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [
+        "thing from the bottom"
+      ],
+      "instead": "only-skating's own cast. Nan, Gus and Ruth are common names, read by eye. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The third game's cast [read: docs/yard/last-train/research/what-binds.md R10]."
+    },
+    {
+      "id": "house-27",
+      "name": "Head Count, the third game's card, and the head count its cells pay by",
+      "kind": "name",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [
+        "head count"
+      ],
+      "instead": "only-skating's own names. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The third game's card and pay [read: docs/yard/only-skating/research/what-binds.md R10]."
+    },
+    {
+      "id": "house-28",
+      "name": "A Hundred Days, the third game's card that shuts a thing in a cell of its own with a hundred days on its door",
+      "kind": "name",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [
+        "a hundred days"
+      ],
+      "instead": "only-skating's own card names. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The third game's card [read: docs/yard/only-skating/research/what-binds.md R10]."
+    },
+    {
+      "id": "house-29",
+      "name": "The cage: Fright to a thing's nerve runs it into the cage; bars cover its push; the turn's end shuts the door on it",
+      "kind": "mechanic",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [],
+      "instead": "only-skating's foes are fought or outrun, not caged. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The third game's defining module [read: docs/yard/only-skating/research/what-binds.md R10; read: docs/yard/only-skating/research/engine-costs.md R13]."
+    },
+    {
+      "id": "house-30",
+      "name": "Prize money, the third game's word for its run's money",
+      "kind": "name",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [
+        "prize money"
+      ],
+      "instead": "only-skating's own word for loot (LN259). A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The third game's money [read: docs/yard/only-skating/research/engine-costs.md R12]."
+    },
+    {
+      "id": "house-31",
+      "name": "The Deep Cells, the Offices and the Yard, the third game's acts",
+      "kind": "place",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [
+        "deep cells"
+      ],
+      "instead": "only-skating's own places. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The third game's acts [read: docs/yard/last-train/research/what-binds.md R10]."
+    },
+    {
+      "id": "house-32",
+      "name": "Mothlight, the Moth game's title",
+      "kind": "name",
+      "owner": "this yard's game (Mothlight)",
+      "match": [
+        "mothlight"
+      ],
+      "instead": "only-skating's own title. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The Moth game's title [read: docs/yard/only-skating/research/what-binds.md R11]."
+    },
+    {
+      "id": "house-33",
+      "name": "Pip, the Moth game's hero",
+      "kind": "character",
+      "owner": "this yard's game (Mothlight)",
+      "match": [],
+      "look": "a small moth hero named Pip",
+      "instead": "only-skating's own skater. 'Pip' is a common word, read by eye. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The Moth game's hero in its words [read: docs/yard/only-skating/research/what-binds.md R11]."
+    },
+    {
+      "id": "house-34",
+      "name": "Glass Harbour, the Drowned Choir and Midnight Sound, the Moth game's three coasts",
+      "kind": "place",
+      "owner": "this yard's game (Mothlight)",
+      "match": [
+        "glass harbour",
+        "drowned choir"
+      ],
+      "instead": "only-skating's own places. 'Midnight sound' is a common phrase, read by eye. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The Moth game's acts [read: docs/yard/only-skating/research/what-binds.md R11]."
+    },
+    {
+      "id": "house-35",
+      "name": "The Buoy King, Mother of Bells and the Last Eclipse, the Moth game's bosses",
+      "kind": "character",
+      "owner": "this yard's game (Mothlight)",
+      "match": [
+        "buoy king",
+        "mother of bells",
+        "last eclipse"
+      ],
+      "instead": "only-skating's own bosses. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The Moth game's bosses [read: docs/yard/only-skating/research/what-binds.md R11]."
+    },
+    {
+      "id": "house-36",
+      "name": "The night ferry guided home by three beacons",
+      "kind": "name",
+      "owner": "this yard's game (Mothlight)",
+      "match": [
+        "night ferry"
+      ],
+      "instead": "only-skating's own run and journey. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The Moth game's hook [read: docs/yard/only-skating/research/what-binds.md R11]."
+    },
+    {
+      "id": "house-37",
+      "name": "The wick: end the turn with exactly one energy to gain Grit",
+      "kind": "mechanic",
+      "owner": "this yard's game (Mothlight)",
+      "match": [],
+      "instead": "only-skating's own turn. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The Moth game's defining module [read: docs/yard/only-skating/research/engine-costs.md R15]."
+    },
+    {
+      "id": "house-38",
+      "name": "The Moth game's chain: 'chain your cards in the right order'; cards and a relic that grow with the cards played this turn, a starter card among them",
+      "kind": "mechanic",
+      "owner": "this yard's game (Mothlight)",
+      "match": [],
+      "instead": "only-skating's chain counts tricks the player orders and lands, not cards played (Q-house-1). A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The Moth game's hook and cards [read: docs/yard/only-skating/research/what-binds.md R11; read: docs/yard/only-skating/research/engine-costs.md R15]."
+    },
+    {
+      "id": "house-39",
+      "name": "The Beast's video: the run told to his own camera, the screen his video as it is watched, with Hype and a crowd",
+      "kind": "interface",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [],
+      "look": "a game screen framed as a video being watched, its host talking to the camera before a crowd",
+      "instead": "only-skating's own frame; a skate video, a crowd's cheer or a score of hype meets this one. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The third game's frame [read: docs/yard/only-skating/research/what-binds.md R10]."
+    },
+    {
+      "id": "house-40",
+      "name": "The dare: a bet named on the card, judged at the next door that shuts; met it pays prize money, missed its forfeit lands next turn or at the next fight's first turn",
+      "kind": "mechanic",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [],
+      "instead": "only-skating's dark power is given first and paid later, and a trick landed waives it (LN262 to LN264). A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The third game's risk module [read: docs/yard/only-skating/research/what-binds.md R10; read: docs/yard/only-skating/research/engine-costs.md R12]."
+    },
+    {
+      "id": "house-41",
+      "name": "The rival meter: a named foe's Advance fills it, a card drains it, and full it does its result once (the runner who gets away to warn the Ragman)",
+      "kind": "mechanic",
+      "owner": "this yard's game (Her Mark)",
+      "match": [],
+      "instead": "only-skating's own pursuit. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The first game's rival meter [read: docs/yard/only-skating/research/what-binds.md R8; read: docs/yard/only-skating/research/engine-costs.md R16]."
+    },
+    {
+      "id": "house-42",
+      "name": "Crowd Control, the first game's uncommon skill card",
+      "kind": "name",
+      "owner": "this yard's game (Her Mark)",
+      "match": [
+        "crowd control"
+      ],
+      "instead": "only-skating's own card names. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The first game's card [read: docs/yard/only-skating/research/what-binds.md R8]."
+    },
+    {
+      "id": "house-43",
+      "name": "The Crowd Goes Wild and Hype Man, the third game's cards",
+      "kind": "name",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [
+        "the crowd goes wild",
+        "hype man"
+      ],
+      "instead": "only-skating's own card names for a crowd's cheer. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The third game's cards [read: docs/yard/only-skating/research/what-binds.md R10]."
+    },
+    {
+      "id": "house-44",
+      "name": "Crowd Pleaser and Stunt Mat, the third game's trophies",
+      "kind": "name",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [
+        "crowd pleaser",
+        "stunt mat"
+      ],
+      "instead": "only-skating's own relic names for stunts. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The third game's trophies [read: docs/yard/only-skating/research/what-binds.md R10]."
+    },
+    {
+      "id": "house-45",
+      "name": "Double Dare, the third game's dare card",
+      "kind": "name",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [
+        "double dare"
+      ],
+      "instead": "only-skating's own card names for a trick on a dare. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The third game's card [read: docs/yard/only-skating/research/what-binds.md R10]."
+    },
+    {
+      "id": "house-46",
+      "name": "The Last Train Out of Hell, the fourth game's title (id last-train)",
+      "kind": "name",
+      "owner": "this yard's game (The Last Train Out of Hell)",
+      "match": [
+        "last train out of hell"
+      ],
+      "instead": "only-skating's own title. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The fourth game's title [read: docs/yard/only-skating/research/what-binds.md R12]."
+    },
+    {
+      "id": "house-47",
+      "name": "Cow Hell, the fourth game's underworld",
+      "kind": "place",
+      "owner": "this yard's game (The Last Train Out of Hell)",
+      "match": [
+        "cow hell"
+      ],
+      "instead": "only-skating's own places. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The fourth game's setting [read: docs/yard/only-skating/research/what-binds.md R3]."
+    },
+    {
+      "id": "house-48",
+      "name": "The Devil Himself, the fourth game's third boss, robbed of his train and riding beside it",
+      "kind": "character",
+      "owner": "this yard's game (The Last Train Out of Hell)",
+      "match": [
+        "the devil himself"
+      ],
+      "instead": "only-skating's dark gods, who sell power and do not hunt. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The fourth game's boss [read: docs/yard/last-train/research/what-binds.md R2]."
+    },
+    {
+      "id": "house-49",
+      "name": "The fourth game's turn: a card played, or installed in a carriage for the fight; installed cards fire by themselves each turn, front to back",
+      "kind": "mechanic",
+      "owner": "this yard's game (The Last Train Out of Hell)",
+      "match": [],
+      "instead": "only-skating's turn: nothing fires by itself. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The fourth game's turn [read: docs/yard/last-train/research/what-binds.md R2]."
+    },
+    {
+      "id": "house-50",
+      "name": "The owner's card and boss names for the fourth game: Dead Man's Switch, Runaway Boiler, Coal Shovel, Steam Hammer, Salvage Crew, Dining Car, Coupling Rod, The Hangman Express, The Company Town",
+      "kind": "name",
+      "owner": "this yard's game (The Last Train Out of Hell)",
+      "match": [
+        "dead man's switch",
+        "runaway boiler",
+        "coal shovel",
+        "steam hammer",
+        "salvage crew",
+        "dining car",
+        "coupling rod",
+        "hangman express",
+        "the company town"
+      ],
+      "instead": "only-skating's own names. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The fourth game's owner's names [read: docs/yard/last-train/research/what-binds.md R2]."
+    }
+  ]
+}
