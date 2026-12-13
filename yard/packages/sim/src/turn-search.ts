@@ -54,6 +54,14 @@ export type T2Params = {
   readonly chanceShrink: number;
   /** Re-drawn samples on which a Habit in hand is tried for a turn to value it in play (habitWorth); 0 gives a Habit in play no value. */
   readonly habitSamples: number;
+  /**
+   * A depth's beam keeps one node of each outcome (outcomeKey: the same cards played in another order, or the other copy
+   * of an equal card, is one outcome), so its width is spent on lines that differ (ask beast T5-search-order: on every
+   * turn a search five times as wide beat the reference by more than 1 HP, the reference's beam at depth 2 held 10
+   * nodes of 1 to 4 outcomes, and the wide line's first two plays ranked 11th to 38th). Off when absent, so a game's own
+   * players and the first game's records play as they did; the harness's measuring rungs set it.
+   */
+  readonly distinct?: boolean;
 };
 
 export const T2_DEFAULTS: T2Params = { beam: 10, maxNodes: 120, chanceSamples: 3, chanceBeam: 3, chanceNodes: 12, weights: EVAL_WEIGHTS, chanceShrink: 1, habitSamples: 3 };
@@ -517,6 +525,20 @@ function closingLine(game: Game, root: GameState, cap: number, counter: SearchCo
   return dfs(root, []);
 }
 
+/** The best `beam` nodes of a depth, sorted best first, one of each outcome (T2Params.distinct): the first of equals stays. */
+function oneOfEach(game: Game, sorted: readonly Node[], beam: number): Node[] {
+  const kept: Node[] = [];
+  const seen = new Set<string>();
+  for (const n of sorted) {
+    if (kept.length >= beam) break;
+    const k = outcomeKey(simIn(game, n.state));
+    if (seen.has(k)) continue;
+    seen.add(k);
+    kept.push(n);
+  }
+  return kept;
+}
+
 /**
  * Searches the turn from a player-phase sample with no choice pending.
  * `chanceSamples: 0` treats chance plays like any other (the continuation
@@ -585,7 +607,7 @@ export function searchTurn(game: Game, root: GameState, params: T2Params, counte
       if (capHit) break;
     }
     next.sort((a, b) => b.leaf.value - a.leaf.value);
-    level = next.slice(0, params.beam);
+    level = params.distinct === true ? oneOfEach(game, next, params.beam) : next.slice(0, params.beam);
   }
   // G1 in this tree: take the best next play while it beats stopping here.
   let g: Node = rootNode;

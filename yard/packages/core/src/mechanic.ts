@@ -256,6 +256,10 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * `mechanic.contract`'s probe fails one that changes the state it reads. `runWorth` is the players' price of what the
    * fight carries into the run (its resource: delve's ore), as a multiple of the module's own price of it: the module
    * multiplies those terms by it, and no other, and reads 1 when it is not given (HS-a; the game's `Tuning.runWorth`).
+   * The turn search reads it once a line has ended the turn and the foes' turn has run (sim turn-search.ts `leafValue`):
+   * the hand is discarded, the next not yet drawn, and whatever the turn's end resolves is resolved, so a term that prices a
+   * mid-turn state (a card still in hand, something the turn's end has not judged yet) never applies there; price the
+   * state the foes' turn leaves (ask beast T5-leaf-after-end). A won fight is read where its last play leaves it.
    */
   readonly value?: (es: EncSim, s: S, runWorth?: number) => number;
   /**

@@ -78,3 +78,20 @@ since a maker played first with a reader in hand makes the noise stand).
   as wide from that state play no reader in 35 of 35; from the turn's start they play a reader at a standing noise in
   4 and 6 of 35. So the player is not the cause: the noise stands with a reader in hand whose play the cage cannot bear.
   That is the game's finding for its next round (the noise shown while a reader is in hand, LN90's question).
+
+### 10:55 item 1 (c), T5-search-order: the cause by a probe
+
+Theory before the probe: the beaten turns are mostly a set-up line whose first plays rank just past the beam at depth
+1 or 2 (H2), a few the node cap. Probe `probes/search-order.ts` (beast copy, T2 at its defaults against 5x, 6 runs,
+every second turn start, 63 turns): 7 beaten (11.1%); in all 7 the wide line left the reference's beam at depth 2 (6)
+or 3 (1), ranked 11th to 38th of 36 to 54 nodes, and the beam that dropped it held 10 nodes of 1 to 4 outcomes (mean
+4.7 nodes an outcome; one turn's beam was one outcome ten times over). I was right that the line falls at a shallow
+depth and wrong on why: the beam's width is spent on the same cards in other orders and on the other copy of an equal
+card (nodeKey keeps the discard order and each uid, so these are not merged). The node cap never bound.
+Mend tried: T2Params.distinct, the beam keeps one node of each outcomeKey. Theory: the beaten share falls to 3-5%.
+Read (`probes/search-order2.log`, 30 runs, every turn start, 650 turns): plain T2 beaten by its 5x on 33 (5.1%); with
+`distinct` beaten by its own 5x on 3 (0.5%) and by the plain 5x on 2. Wrong again, in the good direction: I guessed
+3-5%. Every beaten plain turn was dropped at depth 1 to 3 (26 at depth 2), ranked 11th to 39th. The switch is
+`T2Params.distinct` (`--distinct 1`), off when absent: the trace's skills do not set it, so the first game's trace
+cannot move. The measuring rung sets it once the checker adds `"--distinct", "1"` to `RUN_SEARCH`
+(harness/jobs/ladder.ts, not mine). T5-leaf-after-end answered in the contract (core `Mechanic.value`'s doc).
