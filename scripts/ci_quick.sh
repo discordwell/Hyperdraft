@@ -178,8 +178,8 @@ else
 fi
 
 # ---------- 5. Frontend (only if frontend changed) ----------
-# Vite and vitest keep their cache in a temporary folder, not in
-# frontend/node_modules/.vite: in a worktree whose node_modules links to
+# Vite and vitest keep their cache in a temporary folder, not in the default
+# .vite folder inside node_modules: in a worktree whose node_modules links to
 # another checkout's packages, that is the other checkout's cache. Both take
 # cacheDir from their config only, so two configs written into the folder
 # import the real ones and move it. A folder in the checkout would be an
