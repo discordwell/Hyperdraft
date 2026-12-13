@@ -69,7 +69,7 @@ export default defineConfig({
     "import.meta.env.VITE_YARD_IN_TUNING": JSON.stringify(manifest.inTuning === true),
   },
   // The game's client is outside this package: one copy of each of these, from here, whoever imports them.
-  resolve: { dedupe: ["react", "react-dom", "pixi.js"] },
+  resolve: { dedupe: ["react", "react-dom", "pixi.js", "three"] },
   server: { port: 4318, strictPort: true, fs: { allow: [YARD] } },
   preview: { port: 4318, strictPort: true },
   build: { outDir: `dist/${game.id}`, emptyOutDir: true, target: "es2023", sourcemap: true, chunkSizeWarningLimit: 2000 },

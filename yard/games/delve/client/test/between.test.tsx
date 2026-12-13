@@ -1,9 +1,8 @@
 // Delve's pages between fights as G2 draws them (the pages unit, 2026-12-12; run/results/G2/r1/p0/architect.md, unit
 // "pages"): the run page's words at rest (L60), the forge listing every raise with those short of ore greyed (screens.json,
-// Crafting table; Smithing), the rest as the house's bunk with no map (screen.map-shows-ahead), the first choice under the
-// run's introduction, a keepsake offered that can be left, the ending (Death and victory; Winning: the closing text and
-// credits), what the facts say the run plays (screen.scene-shown on an act's seam), and every card a page draws in its
-// peek (peek.tsx `Peekable`, here a stand-in that marks what it wraps). Each page is drawn as the shell draws it, over
+// Crafting table; Smithing), the rest as the house's bunk with no map (screen.map-shows-ahead), the run's first choice,
+// a keepsake offered that can be left, the ending (Death and victory; Winning: the closing text and credits), and every
+// card a page draws in its peek (peek.tsx `Peekable`, here a stand-in that marks what it wraps). Each page is drawn as the shell draws it, over
 // the scripted frames (facts.tsx `script`).
 
 import type { ReactNode } from "react";
@@ -22,14 +21,14 @@ import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
-import { RESTED_TAG, facts, script } from "../facts.tsx";
+import { RESTED_TAG, script } from "../facts.tsx";
 import { HERE_ART, mapKeyHeight, placeOfAct } from "../grid.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
 import { CONTROL, DRAWER, FRAME, HOUSE_ART, VALUE } from "../shape.tsx";
 import { RUN } from "../skin.tsx";
 import { runCounts } from "../stats.tsx";
-import { CREDITS, ENDING, FIND_LINE, RUN_LINE, TOP_TIER, forgeOffers, forgeRaises, forgeTiles, mapBox, playedNow, rewardParts, route, tookWren } from "../views.tsx";
+import { CREDITS, ENDING, FIND_LINE, RUN_LINE, TOP_TIER, forgeOffers, forgeRaises, forgeTiles, mapBox, rewardParts, route, tookWren } from "../views.tsx";
 
 // The peek is the bar unit's (peek.tsx). Here it is a stand-in that marks each card it wraps, so a page is read for
 // whether every card it draws stands in one.
@@ -78,11 +77,6 @@ const pageOf = (store: Store<Shape>, box = BOX): string => renderToStaticMarkup(
 /** A view of the client's drawn with `model` on the store's context. */
 const viewOf = (store: Store<Shape>, view: View<Shape>, model: Model = store.getSnapshot().model): string =>
   renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(view, { box: BOX, model, send: (i) => store.send(i) })));
-
-/** Goes on through every picture the run plays now, as CONTINUE does. */
-function goOn(store: Store<Shape>): void {
-  for (let n = 0; n < 20 && client.views.over(store.getSnapshot().model) !== null; n++) store.send({ kind: "local", msg: { t: "scene" } });
-}
 
 /** `s` with the ore the pack holds set to `ore`, by metal. */
 const withOre = (s: DelveState, ore: Readonly<Record<string, number>>): DelveState => ({ ...s, inner: { ...s.inner, run: { ...s.inner.run, mech: { ...s.inner.run.mech, course: { ore } } } } }) as DelveState;
@@ -248,25 +242,19 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
   });
 });
 
-describe("the first choice under the run's introduction", () => {
-  // The intro's words were over its budget of 30 with the choice's heading and next fight under them (intro-2 33,
-  // intro-3 47 at the base).
-  it("keeps its heading and its next fight's room under the intro, unseen, and draws them once the intro is gone", () => {
+describe("the run's first choice", () => {
+  // No introduction stands over it (the owner's ask, 2026-12-13, through Codex): its heading and its next fight are drawn
+  // from the first, with nothing kept unseen.
+  it("draws its heading, its next fight and every control, with nothing hidden", () => {
     const store = storeOf(frame(FRAME.opening));
     const model = store.getSnapshot().model;
-    const reward = client.views.reward!;
-    const under = viewOf(store, reward, { ...model, shell: { ...model.shell, intro: true } });
-    const after = viewOf(store, reward, { ...model, shell: { ...model.shell, intro: false } });
+    const page = viewOf(store, client.views.reward!, model);
     // As the page draws it: a colon that brings on the text game's list ends on a full stop (G2 r2, looker-rules 7).
     const heading = (engine.observe(frame(FRAME.opening)).inner.words?.opening ?? "").replace(/:\s*$/, ".");
-    for (const page of [under, after]) {
-      expect(page).toContain(html(heading));
-      expect(page).toContain("data-next-fight");
-    }
-    expect((under.match(/visibility:hidden/g) ?? []).length).toBe(2);
-    expect(after).not.toContain("visibility:hidden");
-    // Every legal action keeps its control under the intro.
-    for (const l of model.legal) expect(under, l.key).toContain(`data-action-key="${html(l.key)}"`);
+    expect(page).toContain(html(heading));
+    expect(page).toContain("data-next-fight");
+    expect(page).not.toContain("visibility:hidden");
+    for (const l of model.legal) expect(page, l.key).toContain(`data-action-key="${html(l.key)}"`);
   });
 });
 
@@ -317,25 +305,12 @@ describe("a keepsake offered", () => {
 });
 
 describe("the ending (screens.json: Death and victory; Winning)", () => {
-  // The ending's words were over its budget of 20 with its last line and its control under the scene panel.
-  it("draws no words under the pictures it plays, and its way back to the title once they are done", () => {
-    const store = storeOf(frame(FRAME.ending));
-    expect(playedNow(store.getSnapshot().model).length).toBeGreaterThan(0);
-    const under = pageOf(store);
-    expect(under).not.toContain("data-ending");
-    expect(under).not.toContain(`data-control="${CONTROL.toTitle}"`);
-    expect(drawn(under)).not.toContain(ENDING.won);
-    goOn(store);
-    expect(pageOf(store)).toContain(`data-control="${CONTROL.toTitle}"`);
-  });
-
-  it("past a won run's pictures shows the run's counts, then the credits, then the title", () => {
-    const store = storeOf(frame(FRAME.ending));
-    goOn(store);
+  it("shows a won run's counts, then the credits, then the title", () => {
+    const store = storeOf(frame(FRAME.summary));
     const summary = pageOf(store);
     expect(summary).toContain('data-ending="won"');
     expect(summary).toContain(html(ENDING.won));
-    const counts = runCounts(engine.observe(frame(FRAME.ending)));
+    const counts = runCounts(engine.observe(frame(FRAME.summary)));
     for (const [name, n] of Object.entries(counts)) {
       if (n === null) expect(summary, name).not.toContain(`data-count="${name}"`);
       else expect(summary, name).toContain(`data-value-of="${VALUE.count(name as keyof typeof counts)}">${n}<`);
@@ -413,22 +388,6 @@ describe("what took Wren", () => {
     expect(page).toContain(html(`It took you down in ${took.name}.`));
     // A run that ends by any other step names no foe.
     expect(engine.observe(frame(FRAME.summary)).fell).toBeUndefined();
-  });
-});
-
-describe("what the run plays, as the facts say it (screen.scene-shown)", () => {
-  // Regression (the gate at the base): on the seam's frame the facts stated the row's scene alone while the page played
-  // the act's closing first, so no line stated was drawn whole in the window at any size. The facts are the frames
-  // unit's (facts.tsx); the pictures the page plays, and their order, are this page's (`playedNow`).
-  it("states every line of every picture the page plays over a seam and a row, the first picture's among them", () => {
-    for (const id of [FRAME.seam, FRAME.rowScene]) {
-      const s = frame(id);
-      const stated = facts.scenes!(engine.observe(s)).flatMap((x) => x.lines);
-      const pictures = playedNow(storeOf(s).getSnapshot().model);
-      expect(pictures.length, id).toBeGreaterThan(0);
-      expect(pictures[0]!.lines.length, id).toBeGreaterThan(0);
-      for (const p of pictures) for (const l of p.lines) expect(stated, `${id}: ${l.text}`).toContain(l.text);
-    }
   });
 });
 

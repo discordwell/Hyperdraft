@@ -1,31 +1,31 @@
 // Delve's pages (packages/shell/src/game.ts `Views`): the run layer between fights (the act's map over the voxel run's
 // section, grid.tsx, with the forge beside it), the fight (fight.tsx, over the stage table.tsx stands), the reward (a
 // card for the deck or a relic, and the forge; the run's first choice and the bench's are drawn on it too), a rest just
-// taken, the trader (the core's Fence), the ending, the deck drawers, and what the run plays over any page (an act's
-// seam, a row's scenes, a won run's ending) in the shell's scene panel. The run bar (bar.tsx) is on every page. A card
+// taken, the trader (the core's Fence), the ending, and the deck drawers. The run bar (bar.tsx) is on every page. A card
 // is drawn as the fight draws it (table.tsx `faceOf`: its width as blocks and its tier on the face, its sentence a
 // tooltip). Every legal action has one control on its page; one a page draws no part for is a plain button with its
-// name (`Leftover`).
+// name (`Leftover`). The title is the 3D night valley (skin/theatre.tsx `Descent`), and nothing is played over a page:
+// the story's interruptions were taken out at the owner's ask (2026-12-13, through Codex).
 //
 // A1 r2 (2026-12-12, LN162): the run opens on the first morning's choice and travels the act's map, whose stops hold a
-// rest, Keld's bench and Tansy's trade beside the fights, and the story plays on it. How these pages look is G2's; they
-// are built from the shell's parts and say what the engine does.
+// rest, Keld's bench and Tansy's trade beside the fights. How these pages look is G2's; they are built from the shell's
+// parts and say what the engine does.
 //
 // G2 (the pages unit, 2026-12-12; run/results/G2/r1/p0/architect.md): every card a page draws stands in a peek
 // (peek.tsx `Peekable`); the run page says the place by its name and keeps the rest of its words in tooltips (L60); the
 // forge lists every raise the deck could take here, those the ore does not reach greyed with what they lack; the rest is
 // the house's bunk (`HOUSE_ART`), never the map; a keepsake offered can be left where the engine lets it be; the ending
-// draws nothing under the pictures it plays, names what took Wren and how deep she got when she falls, and after a won
-// run's pictures shows the run's counts, then the credits, then the title.
+// names what took Wren and how deep she got when she falls, and after a won run shows the run's counts, then the
+// credits, then the title.
 
 import type { CSSProperties, ReactNode } from "react";
 import type { CardFaceView, CardView, HubView, Json, Observation, RelicId, RunState } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
-import { SCENE_OVER, saysAttrs } from "../../../packages/shell/src/page.ts";
+import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { Title } from "../../../packages/shell/src/app/Title.tsx";
+import { Descent, mineStyle } from "./skin/theatre.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
-import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
-import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -47,7 +47,6 @@ import { Stats, runCounts } from "./stats.tsx";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { forgeMenu, forgePrice } from "../mechanics/course/forge.ts";
 import { HAND_WIDEST, faceFor, faceOf, playedGame, sceneOf } from "./table.tsx";
-import { pictureOf } from "./slice.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -772,15 +771,11 @@ function Reward(props: Props) {
   // The forge stands on every page after a fight won; before the first fight, with nothing to raise, it says nothing.
   const forged = kind !== "opening" || forge.length > 0;
   const left = h - BAR - 2 * PAD - WON_H - (next === null ? 0 : NEXT_H + 16) - 28 - (cards.length > 0 ? CARD.h : 0) - (relics.length > 0 ? RELIC_H : 0) - (skip !== null || leave !== null ? 44 : 0) - 38 - 5 * 16 - (rest.length > 0 ? 56 : 0);
-  // G2 (2026-12-12): under the run's introduction, which tells the newcomer who they are and what comes, the first
-  // choice's own heading and its next fight are not drawn, their room kept: they stood under the intro's lines as 12 of
-  // its 33 and 47 words, where its budget is 30, and none of them was read there.
-  const veiled: CSSProperties = kind === "opening" && props.model.shell.intro === true ? { visibility: "hidden" } : {};
   const heading = rewardHeading(kind, o.inner, relics.length > 0 && cards.length === 0);
   return (
     <Page {...props} region="reward">
       {/* The page follows every fight won, and says so: the fight's page cut away from the last foe's fall, and no word on any page said the fight was won (T7 r5 fixer, 2026-12-09, looker-first-timer F5). The run's first choice and the bench's say what they are (A1 r2, LN123). */}
-      <span className="row" style={{ gap: 14, alignItems: "center", justifyContent: "center", height: WON_H, ...veiled }}>
+      <span className="row" style={{ gap: 14, alignItems: "center", justifyContent: "center", height: WON_H }}>
         {heading !== null && (
           <h2 {...{ [kind === "fight" ? "data-won" : "data-reward-of"]: kind === "fight" ? "" : kind }} className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: `${WON_H}px` }}>
             {heading}
@@ -794,10 +789,12 @@ function Reward(props: Props) {
         ))}
         {paid !== null && <Gain glyph="ore" n={paid.n} size={26} font="var(--fs-xl)" metal={paid.metal} says={{ title: "A harder fight", line: paidWords(paid.says) }} attrs={{ "data-harder-paid": "", "data-pay": String(paid.n) }} />}
       </span>
-      {next !== null && (
-        <span style={{ display: "contents", ...veiled }}>
-          <NextFight next={next} />
-        </span>
+      {next !== null && <NextFight next={next} />}
+      {kind === "opening" && (
+        <div style={{ textAlign: "center", fontSize: "var(--fs-lg)" }}>
+          The King sent his miners to tear down your house.<br />
+          Work activates cards from left to right. Put a pick on the last block to mine ore.
+        </div>
       )}
       {cards.length > 0 && kind === "fight" && (
         <span className="display" style={{ fontSize: "var(--fs-lg)" }}>
@@ -838,12 +835,7 @@ function Reward(props: Props) {
   );
 }
 
-/**
- * The run's last line, in the story's own words (The King Below, story section 8: the ending's last line; the hook's
- * nightly climb): won, the King is beaten and the nights are quiet; lost, Wren falls and his things go on to her door.
- * The ending's pictures are the story layer's (A1, LN40).
- */
-export const ENDING = { won: "That night, nothing comes up out of the ground.", lost: "You fall, and his things go on to your door." } as const;
+export const ENDING = { won: "Your house is still standing.", lost: "The King’s miners got through." } as const;
 
 /** How the ending draws each of the run's counts (shape.tsx `RunCounts`): its glyph, its name, and what it says of the run. */
 const COUNT_LOOK: { readonly [K in keyof RunCounts]: { readonly glyph: GlyphName; readonly title: string; readonly line: (n: number) => string } } = {
@@ -946,10 +938,10 @@ export const CREDITS = ["Made with Claude.", "Thank you for playing."] as const;
  * The run's end: won or lost, and the way back to the title, with a tooltip as every control of the game's has (T7 r9
  * fixer, 2026-12-11, the verifier's finding 2: it was the one control of delve's pages with none).
  *
- * G2 (2026-12-12): while the run's last pictures play over it, the page draws no words under them (its last line and
- * its control stood under the scene panel, 13 of its 33 words where the ending's budget is 20). A lost run names the
- * fight Wren fell in and how deep she got, over the place she fell (screens.json, Death and victory; Death and
- * respawn). A won run, past its pictures, shows the run's counts by the house, then the credits, then the title.
+ * G2 (2026-12-12): a lost run names the fight Wren fell in and how deep she got, over the place she fell (screens.json,
+ * Death and victory; Death and respawn). A won run shows the run's counts by the house, then the credits, then the
+ * title. Its last line is the owner's (2026-12-13, through Codex): "Your house is still standing." or "The King's miners
+ * got through.", with no pictures played before it.
  */
 function Ending(props: Props) {
   const m = props.model;
@@ -958,7 +950,7 @@ function Ending(props: Props) {
   const won = o?.inner.screen.view === "over" && o.inner.screen.result === "won";
   const tip = useTip({ title: "Back to the title", line: "This run is over. Start a new one from there." });
   const creditsTip = useTip({ title: "Credits", line: "Who made the game." });
-  if (o === null || m.scene < playedNow(m).length) return <Page {...props} region="ending">{null}</Page>;
+  if (o === null) return <Page {...props} region="ending">{null}</Page>;
   const toTitle = (
     <button type="button" {...tip} data-control={CONTROL.toTitle} data-move-on="title" onClick={() => props.send({ kind: "title" })}>
       Back to the title
@@ -1377,37 +1369,6 @@ function Trader(props: Props) {
 }
 
 /**
- * Every picture the run plays over the page now, in order: the act's seam the last step came through (the act's closing
- * and the next act's opening, `DelveState.seam`), the scenes of the map's row it came to (core `MapView.scenes`), and a
- * won run's ending (core `OverView.ending`), each as the presented page's observation holds it.
- */
-export function playedNow(m: Model): readonly ScenePicture[] {
-  const page = pageObs(m);
-  const o = page?.inner ?? null;
-  const seam = (page?.seam ?? []).map(pictureOf);
-  const scenes = (o?.run.map?.scenes ?? []).flatMap((x) => x.panels.map(pictureOf));
-  const ending = o?.screen.view === "over" ? o.screen.ending.map(pictureOf) : [];
-  return [...seam, ...scenes, ...ending];
-}
-
-/** The window a picture the run plays is drawn in: the page under the run bar, inset. */
-const sceneRect = (box: Props["box"]) => ({ x: PAD, y: BAR + PAD, w: box.size.w - 2 * PAD, h: box.size.h - BAR - 2 * PAD });
-
-/**
- * What the run plays as a step comes to it, over the page the step left, one picture at a time (the shell's
- * ScenePanel): CONTINUE goes on, and after the last the page is the player's (LN162: the row scenes, each act's closing
- * and opening and the ending are drawn with the shell's ScenePanel).
- */
-function Played(props: Props) {
-  const m = props.model;
-  const pictures = playedNow(m);
-  const n = Math.min(m.scene, pictures.length - 1);
-  const picture = pictures[n];
-  if (picture === undefined) return null;
-  return <ScenePanel at={{ rect: sceneRect(props.box), radius: 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={() => props.send({ kind: "local", msg: { t: "scene" } })} />;
-}
-
-/**
  * Where the model says the page is: the presented observation's screen; the run page is the rest's while a rest just
  * taken stands. The trader is the one service of the game's map (content/map.ts `door`).
  */
@@ -1427,6 +1388,12 @@ export function route(m: Model): Route {
 }
 
 export const views: Views<Shape> = {
+  title: ({ model }) => <div className="mine-title">
+    <style>{mineStyle}</style>
+    <Descent still={levelOf(model.shell.settings.motion) === "off"} />
+    <div className="veil" />
+    <div style={{ position:"absolute", inset:"0 50% 0 0" }}><Title /></div>
+  </div>,
   run: Run,
   layer: layerOf,
   fight: Fight,
@@ -1437,8 +1404,7 @@ export const views: Views<Shape> = {
   // G2 (the architect, 2026-12-12): the statistics drawer is stats.tsx's, opened from the run bar (DRAWER.stats).
   drawers: { [DRAWER.deck]: inDrawer(Deck), [DRAWER.draw]: inDrawer(DrawPile), [DRAWER.discard]: inDrawer(DiscardPile), [DRAWER.stats]: inDrawer(Stats) },
   route,
-  // What the run plays now, until the player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1).
-  over: (m) => (m.scene < playedNow(m).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: Played } : null),
+  over: () => null,
   stage: sceneOf,
   keys: (e, m, send) => route(m).view === "fight" && fightKeys(e, m, send),
 };

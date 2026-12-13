@@ -22,7 +22,7 @@
 // counts (`RunCounts`), the drawers by name (`DRAWER`), the new frames (`FRAME`, parity.ts), their controls, values and
 // glyphs, and the rest's picture (`HOUSE_ART`).
 
-import type { Action, CardView, EndingPanel, Game, GameEvent, GameState, HubView, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
+import type { Action, CardView, Game, GameEvent, GameState, HubView, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, StageScene } from "../../../packages/shell/src/game.ts";
 import type { Fire } from "../mechanics/course/forecast.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
@@ -36,12 +36,8 @@ export type { CourseView, Fire, Laid, NoiseView, OreByMetal, Place };
 /**
  * The whole state: the pack's (core's `GameState`) and the row laid this turn, sorted by block. A card laid is still in
  * the pack's hand until the Work; the row is empty off a fight and after every step that is not a lay or a lift.
- *
- * `seam`: the pictures of the act's seam the last step of the pack's came through (core `actEnded` and `actStarted`: the
- * act's closing, then the next act's opening), kept until the pack's next step, as the core keeps a row's scene until
- * the player's next action, so a save taken on them shows them again (A1 r2, 2026-12-12, LN162). Absent: none.
  */
-export type DelveState = { readonly inner: GameState; readonly row: readonly Laid[]; readonly seam?: readonly EndingPanel[]; readonly fixture?: FixtureId; readonly took?: DelveTook };
+export type DelveState = { readonly inner: GameState; readonly row: readonly Laid[]; readonly fixture?: FixtureId; readonly took?: DelveTook };
 
 /** G2 r2: on a lost run's ending, the foe whose hit took Wren's last health (engine.tsx `tookOf`). */
 export type DelveTook = { readonly name: string; readonly enemy: string };
@@ -118,8 +114,6 @@ export type DelveObs = {
    * paid none (LN117 (1), 2026-12-11, the maintainer).
    */
   readonly paid?: OrePay | null;
-  /** The pictures of the act's seam the state keeps (`DelveState.seam`), played over the page; absent: none. */
-  readonly seam?: readonly EndingPanel[];
   /** The line the fight's stage holds is narration, said by no one (fixtures.ts `narrated`); absent: said by its speaker. */
   readonly narrated?: true;
   /**
@@ -320,8 +314,6 @@ export type Local = {
    * Absent: none.
    */
   readonly gained?: Gained | null;
-  /** How many pictures of what the run plays now (the seam's, the row's scenes, the ending's) the player has gone on from. */
-  readonly scene: number;
   /** The health a rest just taken mended, while the page it left stands (0: none). */
   readonly rested: number;
   /**
@@ -362,7 +354,6 @@ export type Raised = { readonly uid: number; readonly tier: number; readonly off
 export type Msg =
   | { readonly t: "aim"; readonly card: number }
   | { readonly t: "drop" }
-  | { readonly t: "scene" }
   | { readonly t: "rested"; readonly heal: number }
   // G2: a card's peek opened (its uid) or closed (null); the credits.
   | { readonly t: "peek"; readonly card: number | null }
@@ -409,7 +400,6 @@ export type Model = {
   readonly opening: Opening | null;
   readonly healed?: number;
   readonly gained?: Gained | null;
-  readonly scene: number;
   readonly rested: number;
   /** G2: as `Local`'s; absent: none. */
   readonly peek?: number | null;
@@ -600,17 +590,13 @@ export const FRAME = {
   rewardBoss: "reward-boss",
   rewardActEnd: "reward-act-end",
   namesFaces: "names-faces",
-  // A1 r2 (2026-12-12, LN162): the run's first choice, the stops of the map that are no fight (Keld's bench, Tansy's
-  // trade, a rest), a row's scene over the page under it, an act's seam played as the act ends, and a won run's ending.
   opening: "opening",
   bench: "bench",
   trader: "trader",
   /** G2 r1 p1: the trader once a card is taken out, that card in the removal row's place. */
   traderRemoved: "trader-removed",
   rest: "rest",
-  rowScene: "row-scene",
   seam: "seam",
-  ending: "ending-panels",
   // G2 (the architect, 2026-12-12): a frame that opens each screen of the screen list (bible/screens.json) that no frame
   // opened before (parity.ts `PARITY` names the frames of every line marked ours or changed; test/screens.test.tsx holds
   // each to the script). Those on a fixture say so in their state (`DelveState.fixture`).
@@ -738,7 +724,6 @@ export type Look = {
 // stats.tsx     `Stats: View<Shape>` (the statistics drawer), `runCounts` (G2)
 // peek.tsx      `Peekable`, `nextFace` (G2: a card's next tier on its peek, wherever a card is drawn)
 // hints.tsx     `HINTS`, `hintNow`, `hintsAfter`, `HintMark` (G2: the first-time hints)
-// intro.ts      `INTRO: Intro`
 // index.tsx     the client: `defineGame<Shape>({...})`, with `words`
 // vitest.config.ts  the client's tests, test/<unit>.test.tsx (run from yard/: vitest run --config games/delve/client/vitest.config.ts)
 

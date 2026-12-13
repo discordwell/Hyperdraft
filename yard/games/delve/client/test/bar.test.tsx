@@ -115,7 +115,7 @@ function page(s: GameState, w = 1440, h = 900): string {
 /** The run bar alone, drawn from a model the test hands it (an observation changed where the pack has no content yet). */
 function barOf(o: DelveObs): string {
   const store = storeOf({ inner: RUN[0]!, row: [] });
-  const model: Model = { obs: o, shown: o, view: null, legal: o.legal, aim: null, raised: null, opening: null, scene: 0, rested: 0, shell: {} as ShellState };
+  const model: Model = { obs: o, shown: o, view: null, legal: o.legal, aim: null, raised: null, opening: null, rested: 0, shell: {} as ShellState };
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(TopBar, { model, send: () => undefined, rect: { x: 0, y: 0, w: 1440, h: 36 } })));
 }
 

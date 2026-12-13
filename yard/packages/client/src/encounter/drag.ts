@@ -57,6 +57,7 @@ export function designPoint(clientX: number, clientY: number): { x: number; y: n
  */
 export function hitTest(m: EncounterModel, options: readonly PlayOption[], x: number, y: number): { readonly zone: Zone | null; readonly target: number | null } {
   const l = m.layout;
+  if (inside(l.hand, x, y) || l.handCards.some((card) => inside(card, x, y + AIM_LIFT))) return { zone: null, target: null };
   const targets = new Set(options.flatMap((o) => (o.target === null ? [] : [o.target])));
   for (let i = 0; i < m.pv.enemies.length; i++) {
     const uid = m.pv.enemies[i]!.uid;
@@ -176,12 +177,13 @@ export function drop(store: Store, m: EncounterModel, s: DragState): "played" | 
 
 /** Starts watching a press on a card; it becomes a drag once it moves past the threshold. */
 export function startPress(store: Store, model: () => EncounterModel | null, uid: CardUid, from: "hand" | "clip", e: PointerEvent, cardRect: Rect): void {
-  if (e.button !== 0 || store.interceptsInput()) return;
+  if (e.button !== 0 || e.isPrimary === false || store.interceptsInput()) return;
   const dragStore = dragOf(store);
   const start = designPoint(e.clientX, e.clientY);
   const grab = { x: start.x - cardRect.x, y: start.y - cardRect.y };
   let dragging = false;
   const move = (ev: PointerEvent) => {
+    if (ev.pointerId !== e.pointerId) return;
     const p = designPoint(ev.clientX, ev.clientY);
     if (!dragging) {
       if (Math.hypot(p.x - start.x, p.y - start.y) < THRESHOLD) return;
@@ -192,10 +194,15 @@ export function startPress(store: Store, model: () => EncounterModel | null, uid
     const hit = hitTest(m, m.playsOf(uid), p.x, p.y);
     dragStore.set({ uid, from, x: p.x, y: p.y, grab, zone: hit.zone, target: hit.target });
   };
-  const up = () => {
+  const stop = () => {
     window.removeEventListener("pointermove", move);
     window.removeEventListener("pointerup", up);
     window.removeEventListener("pointercancel", cancel);
+    window.removeEventListener("blur", cancel);
+  };
+  const up = (ev: PointerEvent) => {
+    if (ev.pointerId !== e.pointerId) return;
+    stop();
     const s = dragStore.get();
     dragStore.set(null);
     if (!dragging || s === null) return;
@@ -203,15 +210,18 @@ export function startPress(store: Store, model: () => EncounterModel | null, uid
     setTimeout(() => (dragStore.swallowClick = false), 0);
     dragStore.lastDropAt = store.clock.now();
     const m = model();
-    if (m !== null && drop(store, m, s) === "none") dragStore.springBack(s);
+    if (m === null || store.interceptsInput()) return;
+    const point = designPoint(ev.clientX, ev.clientY);
+    const released = { ...s, ...point, ...hitTest(m, m.playsOf(uid), point.x, point.y) };
+    if (drop(store, m, released) === "none") dragStore.springBack(released);
   };
-  const cancel = () => {
-    window.removeEventListener("pointermove", move);
-    window.removeEventListener("pointerup", up);
-    window.removeEventListener("pointercancel", cancel);
+  const cancel = (event: Event) => {
+    if ("pointerId" in event && event.pointerId !== e.pointerId) return;
+    stop();
     dragStore.set(null);
   };
   window.addEventListener("pointermove", move);
   window.addEventListener("pointerup", up);
   window.addEventListener("pointercancel", cancel);
+  window.addEventListener("blur", cancel);
 }

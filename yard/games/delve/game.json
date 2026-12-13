@@ -1,7 +1,8 @@
 {
   "id": "delve",
   "title": "The King Below",
-  "hook": "Every night the king under the ground sends his things up to pull your house down, so you dig down to him.",
+  "cover": "yard/games/delve/cover.webp",
+  "hook": "Night one: You built a house but *somebody* keeps sending monsters to blow it up. Dig deep in this mining and card positioning roguelike.",
   "pack": {
     "module": "yard/games/delve/content/index.ts",
     "export": "game"

@@ -1,5 +1,5 @@
 // The kit at the last fight (docs/yard/delve/mechanic/synthesis.md section 12; story 7.4, "The collectible: the King's
-// keepers"): the keepers' things Wren carries to the King. His menders patch him, his horn calls his folk, his hall's
+// keepers"): the keepers' things Wren carries to the King. His menders patch him, his horn calls his miners, his hall's
 // dark hides what anyone will do, and he strikes one great first blow; each thing takes one of these off. A thin kit
 // is a harder fight to the same ending.
 //
@@ -34,7 +34,7 @@ export const KIT: Readonly<Record<Piece, FlagId>> = {
  */
 export const KIT_FLAGS: readonly FlagDef[] = [
   { id: KIT.dew, name: "The menders' bucket", meaning: "You have the bucket the King's menders patch him with." },
-  { id: KIT.song, name: "The horn", meaning: "You have the horn the King calls his folk with." },
+  { id: KIT.song, name: "The horn", meaning: "You have the King's horn." },
   { id: KIT.colour, name: "The lamp-thief's sack", meaning: "You have the lamp-thief's sack, and its stolen light shows every foe in the King's fight." },
   { id: KIT.warmth, name: "The shield-bearer's shield", meaning: "You have the shield that takes the King's first blow." },
 ];

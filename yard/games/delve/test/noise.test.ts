@@ -398,18 +398,18 @@ describe("promise 9: one Work wakes one arrival, at the fight's noise level", ()
     expect(two.mechLines?.[0]).toBe("Noise: 2 of 3. At 3 the dark hears you, and a Stirrer (26 health, each hit 2 harder) wakes.");
   });
 
-  // Regression (T4 round 3): the Old Country's noise sends the King's folk, and the rim read "a King's Folk".
-  it("the rim names one of a kind as a person would: one of the King's Folk, a Starving Wolf, a Lake Eel", () => {
+  // Regression (T4 round 3): the Old Country's noise sends the King's miners, and the rim read "a King's Miner".
+  it("the rim names one of a kind as a person would: a King's Miner, a Starving Wolf, a Lake Eel", () => {
     const stone = STARTER.map((k) => ({ card: kindId(k), upgraded: true }));
     const rim = (n: number) => {
       const v = observe(pack, encounterState(pack, { caseId: fightId(n), difficulty: "regular", soured: false, deck: stone, relics: [], flags: [], hp: 70 }, 7)).screen;
       if (v.view !== "encounter") throw new Error("not a fight");
       return (v.mechLines ?? []).find((l) => l.startsWith("Noise:"));
     };
-    expect(rim(15)).toMatch(/^Noise: 0 of 3\. At 3 the dark hears you, and one of the King's Folk \(\d+ health\) wakes\.$/);
+    expect(rim(15)).toMatch(/^Noise: 0 of 3\. At 3 the dark hears you, and a King's Miner \(\d+ health\) wakes\.$/);
     expect(rim(1)).toMatch(/, and a Starving Wolf \(\d+ health\) wakes\.$/);
     expect(rim(8)).toMatch(/, and a Lake Eel \(\d+ health\) wakes\.$/);
-    expect([oneOf("Eel"), oneOf("King's Folk")]).toEqual(["an Eel", "one of the King's Folk"]);
+    expect([oneOf("Eel"), oneOf("King's Miner")]).toEqual(["an Eel", "a King's Miner"]);
   });
 
   it("an arrival's weight: three tenths of its health and two on each hit for each level above the first", () => {

@@ -134,16 +134,17 @@ describe("every control delve draws", () => {
     expect([...new Set(bare)]).toEqual([]);
   });
 
-  // LN158: the shell's own pages are read with the game's: the title, its settings, the new-run page, the introduction,
-  // and the settings drawer over the run page (the pause).
-  it("reads the shell's own title, settings and new-run pages, the introduction and the pause", () => {
+  // LN158: the shell's own pages are read with the game's: the title, its settings, the new-run page, and the settings
+  // drawer over the run page (the pause). Block world has no introduction (the owner's ask, 2026-12-13, through Codex).
+  it("reads the shell's own title, settings and new-run pages and the pause", () => {
     const ids = new Set(frames.filter((f) => f.save === null || f.tags.includes(INTRO_TAG)).map((f) => f.id));
-    for (const id of ["title", "title-settings", "new-run", "intro"]) expect([...ids], id).toContain(id);
+    for (const id of ["title", "title-settings", "new-run"]) expect([...ids], id).toContain(id);
+    expect([...ids].filter((id) => id.startsWith("intro"))).toEqual([]);
     const read = (id: string): number => {
       const f = frames.find((x) => x.id === id)!;
       return elements(rendered(loaded(f), 1440, 900)).filter(isControl).length;
     };
-    for (const id of ["title", "title-settings", "new-run", "intro", FRAME.pause]) expect(read(id), id).toBeGreaterThan(0);
+    for (const id of ["title", "title-settings", "new-run", FRAME.pause]) expect(read(id), id).toBeGreaterThan(0);
   });
 
   it("reads the frames that hold the controls a player touches most: Work, a lay, a lift, the reward's take and skip, the forge, a way on and the ending", () => {

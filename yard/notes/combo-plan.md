@@ -211,3 +211,20 @@ Set `GIT_LFS_SKIP_SMUDGE=1` for every git command. Work in `yard-combo`. Serve o
    41.5% of Hard runs, against 53% before. It leaves three things not right.
 6. **Block world's first page.** It keeps Codex's two lines, and the first fight keeps the harness's three hints. If
    the page is over its word budget, the line about Work moves next to the Work button.
+
+## Decided at the join
+
+Collisions and consequences the plan did not foresee, decided by its rules at the merge (2026-12-13, the joiner).
+
+| Where | Decided | Why |
+|---|---|---|
+| `docs/yard/beast/style/{packet-gloss.md,references.json}` | The trunk's. | The T7 lane's mends there describe the pen's pictures; the Beast is the trunk's, whole. |
+| `games/beast/test/story.test.ts` "the hook's home" | Reads the hook as whole sentences (`/^[A-Z].*[.!?][”"]?$/`), not one. | Codex's hook, the owner's, is two sentences ending on a quoted title. The test fails on Codex's line as well. |
+| `games/delve/client/facts.tsx` "the ending, won" moment | Dropped. A won run's ending is the walked run's `FRAME.summary` and `FRAME.credits`. `test/map-run.test.tsx` reads `FRAME.summary` where Codex's test read `ending-won`. | With no pictures over it, that frame drew a won ending for a run put straight into the King's fight, "0 rows down": the trunk's regression (G2 r1 p1, looker-screen 8). |
+| `FRAME.seam` | Kept, as Codex kept it: the next act's first fight, with nothing played over it. | Codex's tests read it. |
+| `test/between.test.tsx` "the first choice under the run's introduction" | Becomes "the run's first choice": its heading, its next fight and every control drawn, nothing hidden. | No intro stands over the choice; `veiled` is gone. |
+| `client/art.tsx` scene stand-ins (`SCENE_CAST`, `INLINE`, `sceneStandIn`) | Removed. | No scene plays; `INLINE` bundled 13 pictures as data for them. |
+| `art/screens.ts`, `test/look.test.tsx`'s `intro-1` job | Kept. | The screens tool composes `intro-screen` frames only when a game draws them; block world draws none, and both pass. |
+| `test/tips.test.tsx` | Reads the title, settings, new-run and pause pages, and holds that no `intro` frame exists. | The intro frames went with the intro. |
+| `wiki/src/site/pages.ts` Credits tile | The trunk's tile line, word for word, beside Codex's plainer lines. | Nothing pins it; the line is the trunk's tested tile. |
+| The 3D stage under the harness's stage specs (`gfx/input/rest.spec.ts`, `resize.spec.ts`) | Fixed after the merge, in the stage and in the resize recorder (the plan's "the check learns the renderer"). | Both fail on the merged tree: the 3D stage let the page rest with plates at opacity 0, and the recorder read a canvas styled "100%" as 100 pixels. |

@@ -1,0 +1,253 @@
+import { useLayoutEffect, useRef } from "react";
+import * as THREE from "three";
+
+export interface Cinema {
+  makeWorld(backdrop:string,title:boolean): {root:THREE.Object3D; animate(time:number):void};
+  makeCast(key:string): {root:THREE.Object3D; animate(time:number,attack:number,hit:number):void};
+  rim:number;
+  key:number;
+  accent:number;
+  lightWorld?:boolean;
+  titleX?:number;
+  titleY?:number;
+  titleHeight?:number;
+  turn?:number;
+  float?:number;
+}
+
+function release(group: THREE.Object3D) {
+  const resources = new Set<{ dispose(): void }>();
+  group.traverse(node => {
+    if (!(node instanceof THREE.Mesh || node instanceof THREE.Sprite || node instanceof THREE.Points || node instanceof THREE.Line)) return;
+    if (!(node instanceof THREE.Sprite)) resources.add(node.geometry);
+    for (const material of [node.material].flat()) {
+      resources.add(material);
+      for (const value of Object.values(material)) if (value instanceof THREE.Texture) resources.add(value);
+      if (material instanceof THREE.ShaderMaterial) for (const uniform of Object.values(material.uniforms)) {
+        if (uniform.value instanceof THREE.Texture) resources.add(uniform.value);
+      }
+    }
+  });
+  resources.forEach(resource => resource.dispose());
+  group.removeFromParent();
+}
+
+function glow() {
+  const image = document.createElement("canvas");
+  image.width = image.height = 128;
+  const ctx = image.getContext("2d")!;
+  const gradient = ctx.createRadialGradient(64,64,0,64,64,64);
+  gradient.addColorStop(0,"white");
+  gradient.addColorStop(.14,"#ffffff88");
+  gradient.addColorStop(.52,"#ffffff23");
+  gradient.addColorStop(1,"#ffffff00");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0,0,128,128);
+  return new THREE.CanvasTexture(image);
+}
+
+function actor(key: string, style: Cinema) {
+  const hero = key === "hero";
+  const model = style.makeCast(key);
+  const group = new THREE.Group();
+  const map = glow();
+  const shade = new THREE.Sprite(new THREE.SpriteMaterial({map, color:0x050712, transparent:true, depthWrite:false}));
+  shade.scale.set(1.85,.22,1);
+  shade.position.set(0,-.48,-.51);
+  shade.material.opacity = style.float === 0 ? .96 : .3;
+  group.add(shade);
+  const flare = (color: number) => {
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, color, transparent:true, blending: THREE.AdditiveBlending, depthWrite:false }));
+    group.add(sprite);
+    return sprite;
+  };
+  const halo = flare(hero ? style.accent : 0x66ccff);
+  halo.position.z = -.55;
+  const streak = flare(hero ? style.accent : 0x91f4ff);
+  const flash = flare(0xffdfae);
+  flash.position.z = .6;
+  const arc = new THREE.Mesh(new THREE.RingGeometry(.55,.565,80), new THREE.MeshBasicMaterial({color:0xffedc5, transparent:true, blending:THREE.AdditiveBlending, depthWrite:false}));
+  arc.position.z = .58;
+  group.add(model.root, arc);
+  const particles = new THREE.BufferGeometry();
+  const coords = new THREE.BufferAttribute(new Float32Array(48 * 3),3);
+  particles.setAttribute("position",coords);
+  const sparks = new THREE.Points(particles, new THREE.PointsMaterial({map, color:style.accent, size:18, sizeAttenuation:false, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending}));
+  sparks.frustumCulled = false;
+  group.add(sparks);
+  const surfaces = new Map<THREE.Material & {color:THREE.Color},THREE.Color>();
+  model.root.traverse(node => {
+    if (node instanceof THREE.Mesh) for (const material of [node.material].flat()) {
+      if (material.color instanceof THREE.Color) surfaces.set(material,material.color.clone());
+    }
+  });
+  let lastLight = 1;
+  function animate(time:number, attack:number, hit:number, guard:number, alpha:number, light:number) {
+    if (light !== lastLight) {
+      for (const [surface,color] of surfaces) surface.color.copy(color).multiplyScalar(light);
+      lastLight = light;
+    }
+    const direction = hero ? 1 : -1;
+    model.animate(time, attack, hit);
+    model.root.position.y = (style.float ?? .025) * Math.sin(time * (hero ? 3.6 : 2.2));
+    halo.scale.setScalar(1.8 + .07 * Math.sin(time * 3));
+    halo.material.opacity = (.42 + attack * .55) * alpha;
+    streak.position.set(-direction * .45,0,-.45);
+    streak.scale.set(2.2,.35,1);
+    streak.material.opacity = attack * alpha;
+    const power = Math.max(hit,guard);
+    flash.material.opacity = power;
+    flash.scale.setScalar(1 + power);
+    arc.material.color.setHex(guard > 0 ? 0x92fffd : 0xffc254);
+    arc.material.opacity = power;
+    arc.scale.setScalar(.55 + (1 - power) * .92);
+    sparks.visible = power > 0 || attack > 0;
+    if (sparks.visible) {
+      sparks.material.opacity = Math.max(power, attack) * alpha;
+      for (let index = 0; index < coords.count; index++) {
+        const angle = index * 2.4;
+        const spread = (.24 + (1 - power) * .65) * (1 + .35 * Math.sin(index * 73));
+        const trail = (index / coords.count + time * 2) % 1;
+        coords.setXYZ(index, power ? Math.cos(angle)*spread : -direction * trail * 1.2, power ? Math.sin(angle)*spread : .25*Math.sin(angle+trail), power ? .61 : -.2);
+      }
+      coords.needsUpdate = true;
+    }
+  }
+  return { group, animate, key };
+}
+
+export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, title=false) {
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:"high-performance"});
+  renderer.autoClear = false;
+  const sky = new THREE.Scene();
+  const scenery = style.makeWorld(backdrop,title);
+  sky.add(scenery.root);
+  const actors = new THREE.Scene();
+  const seaCamera = new THREE.PerspectiveCamera(53.13,1,.05,250);
+  const camera = new THREE.OrthographicCamera(-1,1,1,-1,.01,50);
+  seaCamera.position.z = 5;
+  camera.position.z = 10;
+  const lamp = new THREE.PointLight(style.accent, 3, 7);
+  actors.add(lamp);
+  for (const scene of style.lightWorld ? [sky,actors] : [actors]) {
+    const rim = new THREE.DirectionalLight(style.rim, 3.1);
+    rim.position.set(2,4,-3);
+    const key = new THREE.DirectionalLight(style.key, 2.1);
+    key.position.set(-3,5,4);
+    scene.add(new THREE.HemisphereLight(0xb9dfff,0x65426a,1.15),rim,key);
+  }
+  const dust = new THREE.BufferGeometry();
+  const positions = new THREE.BufferAttribute(new Float32Array(128 * 3),3);
+  dust.setAttribute("position",positions);
+  const motes = new THREE.Points(dust, new THREE.PointsMaterial({map:glow(),size:12,sizeAttenuation:false,transparent:true,depthWrite:false,color:style.accent,blending:THREE.AdditiveBlending}));
+  motes.frustumCulled = false;
+  actors.add(motes);
+  const cast = new Map<string,ReturnType<typeof actor>>();
+  let width = 0, height = 0;
+  function size() {
+    const ratio = Math.min(1.6,devicePixelRatio || 1,2048/Math.max(1,canvas.clientWidth));
+    const nextWidth = Math.max(1,Math.round(canvas.clientWidth * ratio));
+    const nextHeight = Math.max(1,Math.round(canvas.clientHeight * ratio));
+    if (width === nextWidth && height === nextHeight) return;
+    width = nextWidth;
+    height = nextHeight;
+    renderer.setSize(width,height,false);
+    seaCamera.aspect = width / height;
+    seaCamera.updateProjectionMatrix();
+    camera.top = 2.5;
+    camera.bottom = -2.5;
+    camera.right = 2.5 * seaCamera.aspect;
+    camera.left = -camera.right;
+    camera.updateProjectionMatrix();
+  }
+  const seen = new Set<string>();
+  function place(id:string, key:string, left:number, up:number, scale:number, time:number, attack:number, hit:number, guard:number, alpha:number, light=1) {
+    seen.add(id);
+    let figure = cast.get(id);
+    if (figure?.key !== key) {
+      if (figure) release(figure.group);
+      figure = actor(key,style);
+      actors.add(figure.group);
+      cast.set(id,figure);
+    }
+    const group = figure.group;
+    group.position.set(left,up,attack * .75);
+    group.visible = alpha > .01;
+    group.scale.setScalar(scale * Math.sqrt(Math.max(0,alpha)));
+    figure.animate(time,attack,hit,guard,alpha,light);
+    if (key === "hero") {
+      lamp.position.set(left + scale * .36, up - scale * .08, 1.25);
+      lamp.intensity = 2.4 + .34 * Math.sin(time * 7) + attack * 9;
+    }
+    return group;
+  }
+  function plate(source: HTMLCanvasElement | null, left: number, top: number, width: number, height: number) {
+    if (sky.background instanceof THREE.Texture && sky.background.image !== source) {
+      sky.background.dispose();
+      sky.background = null;
+    }
+    scenery.root.visible = !source;
+    if (!source) return;
+    const map = sky.background instanceof THREE.Texture ? sky.background : new THREE.CanvasTexture(source);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.repeat.set(1 / width, 1 / height);
+    map.offset.set(-left / width, 1 + (top - 1) / height);
+    sky.background = map;
+  }
+  function draw(time:number) {
+    for (const [id,figure] of cast) if (!seen.has(id)) {
+      release(figure.group);
+      cast.delete(id);
+    }
+    seen.clear();
+    if (scenery.root.visible) scenery.animate(time);
+    for (let index = 0; index < positions.count; index++) {
+      const phase = index * 33.113;
+      positions.setXYZ(index, Math.sin(phase) * camera.right + .17*Math.sin(phase+time), ((index*.613 + time*(.05+index%5*.016))%5)-2.5, Math.cos(phase)*2);
+    }
+    positions.needsUpdate = true;
+    renderer.clear();
+    renderer.render(sky,seaCamera);
+    renderer.clearDepth();
+    renderer.render(actors,camera);
+  }
+  return {size,place,draw,plate,camera, destroy() {
+    if (sky.background instanceof THREE.Texture) sky.background.dispose();
+    release(actors);
+    release(sky);
+    renderer.dispose();
+  }};
+}
+
+export const unavailable = () => typeof location === "undefined" || new URLSearchParams(location.search).has("nowebgl") || typeof WebGL2RenderingContext === "undefined";
+
+export function makeTitle(style:Cinema) {
+  return function CinemaTitle({ still }: {still:boolean}) {
+  const surface = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    const canvas = surface.current;
+    if (!canvas || unavailable()) return;
+    let frame = 0;
+    let scene:ReturnType<typeof world>;
+    try { scene = world(canvas,style,"title",true); } catch { return; }
+    const draw = (ms:number) => {
+      scene.size();
+      const time = still ? 0 : ms/1000;
+      const hero = scene.place("hero","hero",scene.camera.right*(style.titleX ?? .49),style.titleY ?? .02,style.titleHeight ?? 2.55,time,0,0,0,1);
+      hero.rotation.y = (style.turn ?? -.52) + Math.sin(time*.6)*.09;
+      scene.draw(time);
+    };
+    let previous = -100;
+    function tick(ms:number) {
+      if (ms - previous >= 32) { draw(ms); previous = ms; }
+      if (!still) frame = requestAnimationFrame(tick);
+    }
+    tick(0);
+    const resize = new ResizeObserver(() => draw(previous));
+    resize.observe(canvas);
+    return () => { cancelAnimationFrame(frame); resize.disconnect(); scene.destroy(); };
+  },[still]);
+  return <canvas ref={surface} aria-hidden="true" data-cinema="title" style={{position:"absolute",inset:0,pointerEvents:"none",width:"100%",height:"100%",display:"block"}} />;
+}
+
+}
