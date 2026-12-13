@@ -31,6 +31,20 @@ class SCPTurnManager(TurnManager):
         return bool(player_id and player_id in self.ai_players)
 
     async def run_turn(self, player_id: str = None) -> list[Event]:
+        events = self.begin_turn(player_id)
+        active = self.turn_state.active_player_id
+        if self._is_ai_player(active) and self.scp_ai_handler:
+            ai_events = await self.scp_ai_handler.take_turn(active, self.state,
+                                                            getattr(self.state, "_game", None))
+            events.extend(ai_events or [])
+        elif self.human_action_handler:
+            events.extend(await self._run_human_turn(active))
+        events.extend(self.finish_turn(active))
+        return events
+
+    def begin_turn(self, player_id: Optional[str] = None) -> list[Event]:
+        """Start a turn: the active player, the turn number, AP reset, turn-start assets,
+        TURN_START, the draw, and the action phase. ``player_id`` None takes the next in order."""
         events: list[Event] = []
 
         if player_id:
@@ -73,20 +87,19 @@ class SCPTurnManager(TurnManager):
         if self.pipeline:
             self.pipeline.emit(phase_start)
         events.append(phase_start)
+        return events
 
-        if self._is_ai_player(active) and self.scp_ai_handler:
-            ai_events = await self.scp_ai_handler.take_turn(active, self.state, game)
-            events.extend(ai_events or [])
-        elif self.human_action_handler:
-            events.extend(await self._run_human_turn(active))
-
-        # End of turn: enforce max hand, then the single win arbiter.
+    def finish_turn(self, player_id: str) -> list[Event]:
+        """End ``player_id``'s turn: the hand limit (at random, for a hand still over it), the win
+        check, TURN_END, and the next player in order."""
+        events: list[Event] = []
+        game = getattr(self.state, "_game", None)
         if game:
-            events.extend(scp.discard_to_max(game, active))
+            events.extend(scp.discard_to_max(game, player_id))
             events.extend(scp.check_scp_win(game))
 
         end = Event(type=EventType.TURN_END,
-                    payload={"player": active, "turn_number": self.turn_state.turn_number})
+                    payload={"player": player_id, "turn_number": self.turn_state.turn_number})
         if self.pipeline:
             self.pipeline.emit(end)
         events.append(end)
