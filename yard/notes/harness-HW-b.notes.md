@@ -79,7 +79,7 @@ since a maker played first with a reader in hand makes the noise stand).
   4 and 6 of 35. So the player is not the cause: the noise stands with a reader in hand whose play the cage cannot bear.
   That is the game's finding for its next round (the noise shown while a reader is in hand, LN90's question).
 
-### 10:55 item 1 (c), T5-search-order: the cause by a probe
+### 10:31 item 1 (c), T5-search-order: the cause by a probe
 
 Theory before the probe: the beaten turns are mostly a set-up line whose first plays rank just past the beam at depth
 1 or 2 (H2), a few the node cap. Probe `probes/search-order.ts` (beast copy, T2 at its defaults against 5x, 6 runs,
@@ -96,7 +96,7 @@ Read (`probes/search-order2.log`, 30 runs, every turn start, 650 turns): plain T
 cannot move. The measuring rung sets it once the checker adds `"--distinct", "1"` to `RUN_SEARCH`
 (harness/jobs/ladder.ts, not mine). T5-leaf-after-end answered in the contract (core `Mechanic.value`'s doc).
 
-### 11:30 item 2: the progress file, the fence and the stuck chunk
+### 10:45 item 2: the progress file, the fence and the stuck chunk
 
 Built: sim `progress.ts` (the file, `fenceOf`, `ChunkStuck`, the kept chunk), both pools write it (discover `Pool`'s
 fourth argument; sim `runJobs`' fifth), the discover tools growth, census, boss, strength, routes and tiers take
@@ -120,7 +120,7 @@ boss fight against a Wall at 999,912,316: the second game's class, found in 20 s
 or none (`harness/test/lab-stuck.test.ts`). sim:cause writes its progress too. Not done: the in-gate fight readings
 (`checks/fights/run.ts`, `fight-ends-read.ts`) pass no progress file; for A: also read `runs/<game>/lab/*.progress.json`.
 
-### 12:00 item 3: the contract probe where a beaten thing stays
+### 10:54 item 3: the contract probe where a beaten thing stays
 
 Fixture `harness/plants/mechanic/stays-base.ts` (a pen with `atZero: "stays"`, a cleared say on the risk module, a
 progress that rises with every press). Reproduced before any change (`harness/test/contract-stays.test.ts`, red on the
@@ -133,7 +133,7 @@ until something is held, ends turns on the empty payload, and after two in a row
 three runs from the starter and three from the risk deck; on the copy it catches the plant ("fell from 0.5 to 0 ...
 after endTurn:hold") and passes beast itself; the dare with a cleared say passes (it failed on the old check).
 
-### 12:20 asks T5-loss-read-as-lock and T5-lock-healthy
+### 10:55 asks T5-loss-read-as-lock and T5-lock-healthy
 
 Core `CountDef.empties: "turn-end"` says the module empties a count at every turn's end by rule; the reading of fights
 that cannot end does not record such a count as the player's work. `healthyAt` reads the hero against his most health.
@@ -141,12 +141,12 @@ Test `packages/sim/test/lost-not-locked.test.ts` (a heap the module empties: wor
 it, red with the filter off; 13 of 70 is not healthy). Beast's next stage: its cage's push and bars state
 `empties: "turn-end"`.
 
-### 12:35 ask T5-growth-table
+### 10:56 ask T5-growth-table
 
 `balance.growth-pays` makes the census first at a gate, and reads again a growth result whose table found no census of
 its content while one is beside it now (`harness/test/growth-table.test.ts`).
 
-### 12:55 ask T4-count-same-step
+### 10:59 ask T4-count-same-step
 
 Core `StepOptions.betweenTurns` (run after the turn's end and before the foes' turn; `endTurnThroughEnemyTurn`'s new
 last parameter), unused by every step that does not pass it, so no record moves. The counts reading reads each count
@@ -154,3 +154,10 @@ there on every end-of-turn step and, for one raised from none, takes the step ag
 quiet: a count's `set` may emit). Test: the grudge in `harness/test/counts-reading.test.ts` (red on the old reading).
 On the beast copy, Cornered: stood 4, moved 1 (`stops@turn-end`) before; stood 6, moved 5, `costs@foes` 5 fights after,
 its claim shown; seldom met (6 of 24), so listed. Theory was "Cornered shows costs in the foes' turn": held.
+
+### 11:05 ask A1-forecast-bounds and T1-threat-loot
+
+`EndTurnPayloads.before` names a fire at -1; a fire's tier has no top (`harness/test/mechanic-contract.test.ts`, its
+tier-99 case now passes and a tier of -1 fails). FoeTurn.gold and the boss reading's money taken
+(`harness/test/boss-loot.test.ts`). `packages/sim/test/harness-books.test.ts` R27 times out at 13 s alone, on the base
+code as on mine (load 9 to 24): not a fault of this branch.
