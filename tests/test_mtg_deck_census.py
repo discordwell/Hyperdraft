@@ -445,16 +445,16 @@ def test_the_served_list_is_short_whole_and_distinct():
 # ---------------------------------------------------------------------------
 
 def served_counts() -> dict:
-    """The Draft page's three counts. A served card's set is `card_set`;
-    basic lands are left out, and a card from neither a real set nor a custom
-    one counts toward neither."""
+    """The Draft page's two counts. A served card's set is `card_set`; basic
+    lands are left out, and a card from no real set counts toward none."""
     sets = {card_set(key, cd) for key, cd in served_cards().items() if not is_basic_land(cd)}
     sets.discard(None)
-    custom = {code for code in sets if SETS[code].set_type == "custom"}
-    return {"DECKS": len(ALL_DECKS), "MAGIC_SETS": len(sets - custom), "FAN_SETS": len(custom)}
+    return {"DECKS": len(ALL_DECKS), "MAGIC_SETS": len(sets)}
 
 
 def test_the_draft_page_counts_match_the_served_list():
+    # The page names no fan-made set: a served custom card would make it false.
+    assert sorted(key for key in served_cards() if is_custom(key)) == []
     source = DRAFT_PAGE.read_text(encoding="utf-8")
     shown = {name: int(value) for name, value in re.findall(r"^const (DECKS|MAGIC_SETS|FAN_SETS) = (\d+);$", source, re.MULTILINE)}
     assert shown == served_counts()
