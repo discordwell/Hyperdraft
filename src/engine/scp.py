@@ -541,6 +541,15 @@ def _find_cell(r: dict, cell_id: Optional[int]) -> Optional[dict]:
     return None
 
 
+def _cell_holding(r: dict, anomaly_id: str) -> Optional[dict]:
+    """The player's cell whose occupant is ``anomaly_id``. A contained anomaly has left its cell,
+    and a freed one sits in the discard, so neither has one."""
+    for cell in r["cells"]:
+        if cell.get("anomaly") == anomaly_id:
+            return cell
+    return None
+
+
 def _install_anomaly(game, player_id: str, obj: GameObject, cell_id: Optional[int]) -> list[Event]:
     r = ensure_scp_state(game.state, player_id)
     cell = _find_cell(r, cell_id)
@@ -628,6 +637,8 @@ def advance(game, player_id: str, anomaly_id: str) -> tuple[bool, str, list[Even
         return False, "Not your anomaly", []
     if getattr(obj.state, "scp_status", None) != "advancing":
         return False, "Anomaly is not advanceable", []
+    if _cell_holding(r, anomaly_id) is None:
+        return False, "Anomaly is not in a cell", []
     if r["ap"] < 1:
         return False, "No actions left", []
     if r["credits"] < 1:
@@ -647,6 +658,9 @@ def contain(game, player_id: str, anomaly_id: str) -> tuple[bool, str, list[Even
     obj = state.objects.get(anomaly_id)
     if not obj or obj.controller != player_id or getattr(obj.state, "scp_role", None) != "anomaly":
         return False, "Not your anomaly", []
+    cell = _cell_holding(r, anomaly_id)
+    if cell is None:
+        return False, "Anomaly is not in a cell", []
     cd = obj.card_def
     threshold = int(getattr(cd, "scp_threshold", 0) or 0)
     if int(getattr(obj.state, "scp_advancement", 0)) < threshold:
@@ -657,10 +671,7 @@ def contain(game, player_id: str, anomaly_id: str) -> tuple[bool, str, list[Even
     value = int(getattr(cd, "scp_value", 0) or 0)
     obj.state.scp_status = "contained"
     obj.state.scp_facedown = False
-    # remove from its cell's anomaly slot (the cell may keep its layers)
-    for cell in r["cells"]:
-        if cell.get("anomaly") == anomaly_id:
-            cell["anomaly"] = None
+    cell["anomaly"] = None  # the cell keeps its layers
     r["containment_points"] += value
     events = _emit(game, EventType.SCP_CONTAIN, controller=player_id,
                    player=player_id, object_id=anomaly_id, value=value,
