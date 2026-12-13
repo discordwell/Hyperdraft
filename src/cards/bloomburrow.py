@@ -4944,24 +4944,24 @@ def tangle_tumbler_setup(obj: GameObject, state: GameState) -> list[Interceptor]
 # -----------------------------------------------------------------------------
 
 def fabled_passage_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """{T}, Sacrifice this land: Search your library for a basic land card, put it
-    onto the battlefield tapped, then shuffle.
+    """{T}, Sacrifice this land: a basic land onto the battlefield tapped, then
+    shuffle; then, with four or more lands, that land untaps."""
+    from src.cards.interceptor_helpers import open_library_search, basic_land_filter
 
-    The "if you control four or more lands, untap that land" rider is still an
-    engine gap.
-    """
     def _fetch_basic(o: GameObject, st: GameState, targets) -> list[Event]:
-        return [Event(
-            type=EventType.SEARCH_LIBRARY,
-            payload={
-                'player': o.controller,
-                'card_type': CardType.LAND,
-                'basic_only': True,
-                'destination': 'battlefield_tapped',
-            },
-            source=o.id,
-            controller=o.controller,
-        )]
+        def untap_if_four(choice, moved, s2: GameState) -> list[Event]:
+            # Runs before the found land's zone change is emitted: count it too.
+            lands = sum(1 for x in s2.objects.values() if x.zone == ZoneType.BATTLEFIELD
+                        and x.controller == o.controller and CardType.LAND in x.characteristics.types)
+            if lands + len(moved) < 4:
+                return []
+            return [Event(type=EventType.UNTAP, payload={'object_id': oid}, source=o.id) for oid in moved]
+
+        return open_library_search(
+            st, o.controller, o.id, filter_fn=basic_land_filter(), destination="battlefield_tapped",
+            shuffle_after=True, optional=True, max_count=1, on_chosen=untap_if_four,
+            prompt="Search your library for a basic land card.",
+        )
 
     make_activated_ability(
         obj,

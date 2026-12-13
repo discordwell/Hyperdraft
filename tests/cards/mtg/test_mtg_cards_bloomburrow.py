@@ -156,3 +156,19 @@ def test_artists_talent_loots_then_levels_to_cheaper_spells_and_bigger_burn():
     t.answer(["none"])
     t.resolve()
     assert t.life() == 17
+
+
+@card_test(BLB, "Fabled Passage", text_sha="15665157865df6ac130e447ecf9d2111431b58fe506e1aad0c94d16472bdbe42")
+@covers("{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.",
+        "Then if you control four or more lands, untap that land.")
+def test_fabled_passage_fetches_a_basic_that_untaps_with_four_lands():
+    for others, untapped in ((2, False), (3, True)):
+        t = Table()
+        t.lands("Forest", others)
+        basic = t.any_card("Mountain", ZoneType.LIBRARY)
+        passage = t.card(BLB, "Fabled Passage")
+        t.activate(passage, "Search")
+        with play(t.game):
+            t.resolve(answers=[[basic.id]])
+        assert passage.zone == ZoneType.GRAVEYARD
+        assert (basic.zone, basic.state.tapped) == (ZoneType.BATTLEFIELD, not untapped), others
