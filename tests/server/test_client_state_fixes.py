@@ -10,6 +10,9 @@
   Minecraft structures and blocks, and Finance traders.
 - A game in the COMBAT phase whose combat manager keeps no ``combat_state``
   (Depths' own manager) raised AttributeError.
+- No Minecraft player was offered the mulligan: the offer went only to a
+  human whose socket was connected when the engine asked, and the page
+  connects after /start has run.
 """
 
 from __future__ import annotations
@@ -124,3 +127,43 @@ def test_combat_phase_with_a_combat_manager_that_keeps_no_combat_state():
     session.game.turn_manager.turn_state.phase = Phase.COMBAT
 
     assert session.get_client_state(human).combat is None
+
+
+def test_a_minecraft_human_with_no_socket_is_offered_the_mulligan():
+    async def run():
+        response = await create_match(
+            request=CreateMatchRequest(mode="human_vs_bot", game_mode="minecraft", player_name="Human"),
+            background_tasks=BackgroundTasks(),
+        )
+        session = session_manager.get_session(response.match_id)
+        human = response.player_id
+        assert human not in session.player_sockets
+        starting = asyncio.ensure_future(session.start_game())
+        try:
+            for _ in range(2000):
+                if human in session._pending_mulligan_futures or starting.done():
+                    break
+                await asyncio.sleep(0.005)
+            prompt = session.get_client_state(human).minecraft_mulligan_pending
+            assert prompt.get(human, {}).get("mulligan_count") == 0, prompt
+            first_hand = list(session.game.state.zones[f"hand_{human}"].objects)
+
+            ok, message = await session.handle_action(
+                PlayerActionRequest(action_type="MC_MULLIGAN_DECISION", player_id=human, keep=False))
+            assert ok, message
+            for _ in range(2000):
+                if session._mulligan_state.get(human, {}).get("mulligan_count") == 1:
+                    break
+                await asyncio.sleep(0.005)
+            assert session._mulligan_state[human]["mulligan_count"] == 1
+            assert list(session.game.state.zones[f"hand_{human}"].objects) != first_hand
+
+            ok, message = await session.handle_action(
+                PlayerActionRequest(action_type="MC_MULLIGAN_DECISION", player_id=human, keep=True))
+            assert ok, message
+            await asyncio.wait_for(starting, timeout=10)
+        finally:
+            if not starting.done():
+                starting.cancel()
+
+    asyncio.run(run())

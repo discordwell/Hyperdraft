@@ -64,6 +64,10 @@ async def wait_for_human_turn(session, human, loop_task, timeout: float = 120.0)
         if loop_task.done():
             loop_task.result()
             raise AssertionError("the game loop ended before the human was asked")
+        mulligan = session._pending_mulligan_futures.get(human)
+        if mulligan is not None and not mulligan.done():
+            await session.handle_action(
+                PlayerActionRequest(action_type="MC_MULLIGAN_DECISION", player_id=human, keep=True))
         future = session._pending_action_future
         if future is not None and not future.done() and session._pending_player_id == human:
             if session.game.get_active_player() == human:

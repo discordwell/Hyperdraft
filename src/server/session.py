@@ -1954,15 +1954,17 @@ class GameSession:
         Returns either a bool (sync auto-keep / MTG heuristic) or an awaitable
         coroutine (Minecraft human-driven flow that waits for a UI decision).
 
-        - Minecraft + connected human → returns coroutine, waits for client
-        - Minecraft + AI / disconnected human → True (auto-keep)
+        - Minecraft + human → returns coroutine, waits for the client
+        - Minecraft + any other seat → True (keeps at once)
         - Other modes → MTG land-count heuristic (existing behaviour)
         """
         if self.game.state.game_mode == "minecraft":
-            if player_id in self.human_players and player_id in self.player_sockets:
+            if player_id in self.human_players:
                 # Coroutine: the engine awaits this and the UI resolves it.
+                # The prompt is staged in _mulligan_state and goes out in every
+                # client state, so a page that connects after /start (the
+                # usual order) still shows it.
                 return self._await_minecraft_mulligan_decision(player_id, mulligan_count)
-            # AI players (or humans with no live socket): auto-keep first hand.
             return True
 
         # Default: MTG-style land-count heuristic.
