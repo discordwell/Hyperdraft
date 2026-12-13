@@ -240,3 +240,19 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Rows LN317 to LN319 arrive while the revision is at work and bear on the round 1 referee's G1: the offer's shape is measured, not argued, with three arms on the same seeds (one gift or none as the page has it; any number of the gifts shown; a gift given unasked at the stash and at a Rest, with the choice moved to how the debt is met: ridden out, paid down, or let go by a 720), each read for runs won, the fear between bosses and row LN296's cruise, and by row LN319 an arm in which a searching player takes the gift nearly every time is the arm where the gift is given, which also answers how a measuring player meets the offer. This adds to the round's work; every other finding of the round is still the round's.
 - placed: T3
+
+## LN321
+
+- at: 2026-12-13T19:32:29.751Z
+- by: owner
+- rule: An offer that a strong player sometimes refuses is a good decision for a game to hold, and it is kept as a choice.
+- quote: Honestly having something where you can decide not to take it is a good game decision!
+- mark: verdict, kept
+- placed: T3
+
+## LN322
+
+- at: 2026-12-13T19:32:30.692Z
+- by: maintainer
+- rule: Row LN321 settles LN320's question of shape: the dark gods' offer stays an offer the player may refuse, since refusing is sometimes right, and by row LN317 more than one of the gifts shown may be taken; the arm in which gifts are given unasked is dropped unless the measure shows a searching player takes the gift nearly every time (row LN319), and the revision's work on the offer is to keep refusing a live choice across the run (the share of offers a searching player refuses stays well between never and always in each act) and to say how a measuring player weighs an offer it may leave. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T3

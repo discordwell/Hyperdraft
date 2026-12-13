@@ -2295,6 +2295,10 @@ which he may overrule:
 - **Every game** (LN319): a thing a player would always accept is not put
   as a choice. The game gives it, and what the player decides is how to
   deal with it when its cost comes due. The cut-off end is read that way.
+- **Then, the same hour** (LN321, every game): "Honestly having something
+  where you can decide not to take it is a good game decision!" The offer
+  stays one the player may refuse; the unasked gift is kept only where a
+  measure shows it would always be taken.
 - **This game** (LN317, LN318): several gifts may be taken at an offer; or
   the gods give unasked. The mechanic stage measures the three shapes of
   the offer on the same seeds and keeps what the measures say.
