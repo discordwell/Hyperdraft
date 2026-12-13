@@ -11,13 +11,13 @@ export type Cite = { readonly rule: (n: number) => string; readonly refs: (ns: r
 
 /** The lines of the pages a game words itself, each a sentence or two, "" for none. */
 export type OwnLines = {
+  readonly quickStart?: string;
   /** After "All N relics." on the relics page. */
   readonly relics: string;
   /** After the cards page's note on upgrades. */
   readonly cards: string;
   /** The rarity legend's second sentence: what offers which rarity. */
   readonly rarity: (c: Cite) => string;
-  /** Before "Point at an icon" under an enemy's intents. */
   readonly intents: (c: Cite) => string;
   /** Under the figures an enemy may wear: why it wears them. */
   readonly drawnAs: (c: Cite) => string;

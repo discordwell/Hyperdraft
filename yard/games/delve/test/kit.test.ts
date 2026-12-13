@@ -54,7 +54,7 @@ describe("promise 17: each keeper's thing takes one thing off the King's side", 
     expect([mended(["warmth"]), mended(["warmth", "dew"])]).toEqual([12, 0]);
   });
 
-  it("promise 17: the horn (song): the King's call brings none of his folk", () => {
+  it("promise 17: the horn (song): the King's call brings none of his miners", () => {
     const folk = (pieces: readonly Piece[]) => enc(pass(pass(fight(20, pieces)))).enemies.filter((e) => e.enemy === foeId("household")).length;
     // Turn 1 is his first blow (the shield keeps Wren whole for the count); turn 2 is his call.
     expect([folk(["warmth"]), folk(["warmth", "song"])]).toEqual([1, 0]);
@@ -128,7 +128,7 @@ describe("the keepers' things in the King's words", () => {
 
   it("each of the King's moves says the thing that takes its part off, by name", () => {
     const bucket = "mends 12, unless you have the bucket the King's menders patch him with";
-    expect(said("Call Up His Folk")).toBe(`1 King's Folk arrives, unless you have the horn the King calls his folk with and ${bucket}`);
+    expect(said("Call a Miner")).toBe(`1 King's Miner arrives, unless you have the King's horn and ${bucket}`);
     expect(said("Blow")).toMatch(new RegExp(`^\\d+ damage twice, unless you have the shield that takes the King's first blow and ${bucket}$`));
     for (const a of king.pattern.actions) expect(clauses(tc, a.effect), a.name).not.toMatch(/kit holds|morning|Stowe|dew|song|colour|warmth/);
   });

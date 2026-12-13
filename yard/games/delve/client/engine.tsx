@@ -6,7 +6,7 @@
 // in the shell is the only holder of the state, and it records the run from the setup and the keys, so `newRun` and
 // `step` are deterministic.
 
-import type { Action, EndingPanel, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile } from "../../../packages/core/src/index.ts";
+import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile } from "../../../packages/core/src/index.ts";
 import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import type { RunMark } from "../../../packages/protocol/src/index.ts";
 import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/protocol/src/index.ts";
@@ -89,25 +89,7 @@ function actionOf(s: DelveState, key: ActionKey): DelveAction | null {
 
 // ---- the steps -------------------------------------------------------------------------------------------------------
 
-/**
- * The pictures of the act's seam a step of the pack's came through: the act's closing, then the next act's opening (core
- * rule 186: `actEnded`, `actStarted`), in the log's order.
- */
-function seamOf(entries: readonly LogEntry[]): EndingPanel[] {
-  return entries.flatMap((x): EndingPanel[] => ("block" in x ? seamOf(x.children) : x.e === "actEnded" || x.e === "actStarted" ? [...x.panels] : []));
-}
-
-/**
- * The state after a step of the pack's: the pack's own, the row emptied, and the seam's pictures that step came through
- * kept until the pack's next step (`DelveState.seam`). A lay or a lift is the client's staging and keeps them.
- */
-function packed(inner: GameState, events: readonly LogEntry[]): DelveState {
-  const seam = seamOf(events);
-  return seam.length === 0 ? { inner, row: [] } : { inner, row: [], seam };
-}
-
-/** The state with a new row laid, the seam's pictures kept. */
-const relaid = (s: DelveState, row: readonly Laid[]): DelveState => (s.seam === undefined ? { inner: s.inner, row } : { inner: s.inner, row, seam: s.seam });
+const relaid = (state: DelveState, row: readonly Laid[]): DelveState => ({ inner: state.inner, row });
 
 function stepOf(s: DelveState, a: DelveAction): Stepped<Shape> | { readonly ok: false; readonly reason: string } {
   const g = played(s.inner);
@@ -124,14 +106,14 @@ function stepOf(s: DelveState, a: DelveAction): Stepped<Shape> | { readonly ok: 
     case "work": {
       const r = step(g, s.inner, { t: "endTurn", payload: payloadOf(s.row) });
       if (!r.ok) return { ok: false, reason: (r.rejected.reason === "illegal" && r.rejected.why) || REFUSED };
-      return { ok: true, state: packed(r.state, r.events), action: a, log: [...r.events, rowBlock({ e: "row", row: [], card: null, from: null, to: null })] };
+      return { ok: true, state: { inner: r.state, row: [] }, action: a, log: [...r.events, rowBlock({ e: "row", row: [], card: null, from: null, to: null })] };
     }
     case "inner": {
       const r = step(g, s.inner, a.action);
       if (!r.ok) return { ok: false, reason: REFUSED };
       // Every step that is not a lay or a lift empties the row; one that empties a laid row says so, as a Work does.
       const cleared = s.row.length === 0 ? [] : [rowBlock({ e: "row", row: [], card: null, from: null, to: null })];
-      return { ok: true, state: packed(r.state, r.events), action: a, log: [...r.events, ...cleared] };
+      return { ok: true, state: { inner: r.state, row: [] }, action: a, log: [...r.events, ...cleared] };
     }
   }
 }
@@ -278,13 +260,22 @@ export const engine: Engine<Shape> = {
   schema: SCHEMA * 100 + 2,
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : VARIANTS.some((v) => v.name === variant) ? contentHash(gameForRun(game, { tuning: variant }).content) : null),
   variants: VARIANTS,
+  migrateSave(raw, previous, current) {
+    if (!((previous === "791f722418d71e91" && current === "5669ff00d7cf546b") ||
+          (previous === "31d4ef022bec6d89" && current === "25074b7df50055ca"))) return null;
+    const state = raw as DelveState | null;
+    if (state?.inner?.contentHash !== previous || !state.inner.run || !Array.isArray(state.row)) return null;
+    const inner = structuredClone(state.inner);
+    if (inner.run.map) delete inner.run.map.scenes;
+    return { inner: { ...inner, contentHash: current }, row: state.row };
+  },
   newRun: (setup, profile) => ({ inner: newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }), row: [] }),
   variantOf: (s) => s.inner.run.tuning ?? null,
   observe: (s) => {
     const g = played(s.inner);
     const inner = observe(g, s.inner);
     const turn = turnOf(g, s.inner, s.row);
-    return { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...(s.seam === undefined ? {} : { seam: s.seam }) };
+    return { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner) };
   },
   legal: (o) => o.legal,
   step: (s, key) => {

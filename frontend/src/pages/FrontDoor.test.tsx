@@ -82,16 +82,19 @@ afterEach(() => {
 });
 
 describe('FrontDoor', () => {
-  it('asks one question with two doors, each counting what is behind it', () => {
+  it('explains both game modes without promotional copy', () => {
     renderAt('/');
 
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/what are we playing tonight\?/i);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Choose a game mode');
+    expect(screen.queryByText(/cabinet|first-time play|no signup|door 0/i)).toBeNull();
     const draft = screen.getByTestId('door-draft');
     const roguelike = screen.getByTestId('door-roguelike');
     expect(draft.getAttribute('href')).toBe('/draft');
     // Before the shelf's list has loaded the door leads to the shelf.
     expect(roguelike.getAttribute('href')).toBe('/roguelike');
-    expect(draft.textContent).toContain(`${LAB_ENGINES.length} games on the rack`);
+    expect(draft).toHaveTextContent(`${LAB_ENGINES.length} games`);
+    expect(draft).toHaveTextContent('against a bot');
+    expect(roguelike).toHaveTextContent('solo run');
     expect(screen.queryByTestId('door-draft-last')).toBeNull();
     expect(screen.queryByTestId('door-roguelike-last')).toBeNull();
   });
@@ -99,7 +102,8 @@ describe('FrontDoor', () => {
   it("names the one game on the shelf by the title and cover its list gives", async () => {
     renderAt('/');
     const roguelike = screen.getByTestId('door-roguelike');
-    await waitFor(() => expect(roguelike.textContent).toContain('1 game on the shelf · Her Mark'));
+    await waitFor(() => expect(roguelike).toHaveTextContent('Her Mark'));
+    expect(roguelike).toHaveTextContent('Play →');
     expect(roguelike.querySelector('img')?.getAttribute('src')).toBe('/roguelike/four-dollars/cover.webp');
   });
 
@@ -107,12 +111,13 @@ describe('FrontDoor', () => {
     served[SHELF_URL] = { games: [HER_MARK, SECOND] };
     renderAt('/');
     const roguelike = screen.getByTestId('door-roguelike');
-    await waitFor(() => expect(roguelike.textContent).toContain('2 games on the shelf · The Buried Sun'));
+    await waitFor(() => expect(roguelike).toHaveTextContent('2 games · Latest: The Buried Sun'));
+    expect(roguelike).toHaveTextContent('Browse games →');
     // The newest has no cover: its title on a plain plate.
     expect(roguelike.querySelector('img')).toBeNull();
   });
 
-  it('Draft opens the rack and is marked "Last time" on the next visit', () => {
+  it('Draft opens the rack and is marked "Last visited" on the next visit', () => {
     const { unmount } = renderAt('/');
     fireEvent.click(screen.getByTestId('door-draft'));
     expect(screen.getByTestId('the-rack')).toBeInTheDocument();
@@ -133,14 +138,14 @@ describe('FrontDoor', () => {
 
     served[SHELF_URL] = { games: [HER_MARK, SECOND] };
     renderAt('/');
-    await waitFor(() => expect(screen.getByTestId('door-roguelike').textContent).toContain('2 games on the shelf'));
+    await waitFor(() => expect(screen.getByTestId('door-roguelike')).toHaveTextContent('2 games'));
     expect(screen.getByTestId('door-roguelike').getAttribute('href')).toBe('/roguelike');
   });
 
   it('Roguelike opens the shelf when there is more than one game, and the shelf leads back to the door', async () => {
     served[SHELF_URL] = { games: [HER_MARK, SECOND] };
     renderAt('/');
-    await waitFor(() => expect(screen.getByTestId('door-roguelike').textContent).toContain('2 games on the shelf'));
+    await waitFor(() => expect(screen.getByTestId('door-roguelike')).toHaveTextContent('2 games'));
     fireEvent.click(screen.getByTestId('door-roguelike'));
     expect(await screen.findByTestId('shelf-four-dollars')).toBeInTheDocument();
 
@@ -200,7 +205,9 @@ describe('Shelf', () => {
     served[SHELF_URL] = { games: [HER_MARK, SECOND] };
     renderAt('/roguelike');
     const first = await screen.findByTestId('shelf-four-dollars');
-    expect(first.textContent).toContain('No. 01');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Roguelike deckbuilders');
+    expect(screen.queryByText(/workbench|lose, learn|first-time play/i)).toBeNull();
+    expect(screen.getAllByRole('article')).toEqual([first, screen.getByTestId('shelf-delve')]);
     expect(first.textContent).toContain(HER_MARK.hook);
     expect(first.textContent).toContain(HER_MARK.note);
     expect(first.querySelector('img')?.getAttribute('src')).toBe('/roguelike/four-dollars/cover.webp');
@@ -210,7 +217,6 @@ describe('Shelf', () => {
     expect(first.textContent).not.toContain('runs recorded without a name');
 
     const second = screen.getByTestId('shelf-delve');
-    expect(second.textContent).toContain('No. 02');
     expect(second.textContent).toContain('The Buried Sun');
     expect(second.querySelector('em')?.textContent).toBe('Somebody');
     expect(second.textContent).toContain('Somebody buried the sun.');
@@ -237,7 +243,14 @@ describe('Shelf', () => {
   it('says so when the list cannot be read', async () => {
     served = {};
     renderAt('/roguelike');
-    expect((await screen.findByTestId('shelf-failed')).textContent).toBe('The shelf could not be read. Reload the page.');
+    expect(await screen.findByTestId('shelf-failed')).toHaveTextContent('Couldn’t load games. Reload the page to try again.');
+  });
+
+  it('distinguishes an empty list from a failed request', async () => {
+    served[SHELF_URL] = { games: [] };
+    renderAt('/roguelike');
+    expect(await screen.findByRole('status')).toHaveTextContent('No games available.');
+    expect(screen.queryByTestId('shelf-failed')).toBeNull();
   });
 
   it('offers to continue a run in progress, and only one this build will load', async () => {

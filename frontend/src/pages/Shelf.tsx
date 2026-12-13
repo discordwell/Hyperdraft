@@ -17,7 +17,7 @@ import './door.css';
 
 const NO_GAMES: readonly Roguelike[] = [];
 
-function ShelfRow({ game, num, inProgress }: { game: Roguelike; num: number; inProgress: boolean }) {
+function ShelfRow({ game, inProgress }: { game: Roguelike; inProgress: boolean }) {
   return (
     <article className="shelf-row" data-testid={`shelf-${game.id}`}>
       <a className="shelf-cover" href={game.href} tabIndex={-1} aria-hidden="true">
@@ -25,7 +25,6 @@ function ShelfRow({ game, num, inProgress }: { game: Roguelike; num: number; inP
       </a>
       <div className="shelf-body">
         <div className="door-eyebrow" style={{ flexWrap: 'wrap' }}>
-          <span>No. {String(num).padStart(2, '0')}</span>
           <span data-testid={`shelf-${game.id}-difficulties`}>{difficultiesLine(game)}</span>
           {game.note !== null && <span className="door-pill quiet">{game.note}</span>}
         </div>
@@ -39,7 +38,7 @@ function ShelfRow({ game, num, inProgress }: { game: Roguelike; num: number; inP
         )}
         <div className="shelf-actions">
           <a className="shelf-play" href={game.href} data-testid={`shelf-${game.id}-play`}>
-            {inProgress ? 'Continue the run →' : 'Play →'}
+            {inProgress ? 'Continue →' : 'Play →'}
           </a>
           {game.wiki && (
             <a className="shelf-link" href={`${game.href}wiki/index.html`} data-testid={`shelf-${game.id}-wiki`}>
@@ -61,37 +60,35 @@ export function Shelf() {
       <main className="door-main">
         <header className="door-mast">
           <span>
-            <Link to={DOOR} style={{ color: 'var(--ink)' }} aria-label="HYPERDRAFT front door">
+            <Link to={DOOR} style={{ color: 'var(--ink)' }} aria-label="HYPERDRAFT home">
               HYPERDRAFT
             </Link>
-            <span className="crumb"> / Roguelike</span>
           </span>
           <Link to={DOOR} className="crumb" data-testid="shelf-back">
-            ← Front door
+            ← Game modes
           </Link>
         </header>
 
         <section className="door-hero">
-          <h1>
-            One run <em>at a time</em>.
-          </h1>
-          <p>New deckbuilders, played alone. Each run starts with a handful of cards and ends when your luck does. Lose, learn, go again.</p>
+          <h1>Roguelike deckbuilders</h1>
+          <p>Choose a game to start or continue a solo run.</p>
         </section>
 
         <div className="shelf-list">
           {shelf.state === 'failed' && (
             <div className="shelf-next" data-testid="shelf-failed">
-              The shelf could not be read. Reload the page.
+              Couldn’t load games. Reload the page to try again.
             </div>
           )}
-          {games.map((game, i) => (
-            <ShelfRow key={game.id} game={game} num={i + 1} inProgress={runs.has(game.id)} />
+          {shelf.state === 'ready' && games.length === 0 && (
+            <div className="shelf-next" role="status">No games available.</div>
+          )}
+          {games.map((game) => (
+            <ShelfRow key={game.id} game={game} inProgress={runs.has(game.id)} />
           ))}
-          <div className="shelf-next">More are on the workbench. They land here when they can be played.</div>
         </div>
 
         <footer className="door-colophon">
-          <span>HYPERDRAFT — first-time play, on demand</span>
           <span>Discordwell · MIT</span>
         </footer>
       </main>

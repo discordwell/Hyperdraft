@@ -16,7 +16,7 @@
 // their `VALUE` fields, the glyphs they need, a harder way's pay (screen.harder-way), the voxel `Material` and `BuiltLook`
 // (LN108), the composed screens of the voxel places, and the intro's three pictures (`INTRO_PANELS`).
 
-import type { Action, EndingPanel, Game, GameEvent, GameState, HubView, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
+import type { Action, Game, GameEvent, GameState, HubView, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, StageScene } from "../../../packages/shell/src/game.ts";
 import type { Fire } from "../mechanics/course/forecast.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
@@ -30,12 +30,8 @@ export type { CourseView, Fire, Laid, NoiseView, OreByMetal, Place };
 /**
  * The whole state: the pack's (core's `GameState`) and the row laid this turn, sorted by block. A card laid is still in
  * the pack's hand until the Work; the row is empty off a fight and after every step that is not a lay or a lift.
- *
- * `seam`: the pictures of the act's seam the last step of the pack's came through (core `actEnded` and `actStarted`: the
- * act's closing, then the next act's opening), kept until the pack's next step, as the core keeps a row's scene until
- * the player's next action, so a save taken on them shows them again (A1 r2, 2026-12-12, LN162). Absent: none.
  */
-export type DelveState = { readonly inner: GameState; readonly row: readonly Laid[]; readonly seam?: readonly EndingPanel[] };
+export type DelveState = { readonly inner: GameState; readonly row: readonly Laid[] };
 
 /**
  * What a player does. In a fight waiting on its row: lay a hand card on a block, lift a laid card back to the hand, or
@@ -94,8 +90,6 @@ export type DelveObs = {
    * paid none (LN117 (1), 2026-12-11, the maintainer).
    */
   readonly paid?: OrePay | null;
-  /** The pictures of the act's seam the state keeps (`DelveState.seam`), played over the page; absent: none. */
-  readonly seam?: readonly EndingPanel[];
 };
 
 /**
@@ -283,8 +277,6 @@ export type Local = {
   readonly opening: Opening | null;
   /** The health Wren got back as the fight ended, while its reward stands (0 or absent: none). */
   readonly healed?: number;
-  /** How many pictures of what the run plays now (the seam's, the row's scenes, the ending's) the player has gone on from. */
-  readonly scene: number;
   /** The health a rest just taken mended, while the page it left stands (0: none). */
   readonly rested: number;
 };
@@ -295,7 +287,7 @@ export type Local = {
 export type Opening = { readonly over: string | null; readonly title: string; readonly n: number };
 /** A card the forge raised: its uid and its new tier, and how many offers the forge held before the raise. */
 export type Raised = { readonly uid: number; readonly tier: number; readonly offers: number };
-export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "scene" } | { readonly t: "rested"; readonly heal: number };
+export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number };
 
 export type Model = {
   readonly obs: DelveObs | null;
@@ -306,7 +298,6 @@ export type Model = {
   readonly raised: Raised | null;
   readonly opening: Opening | null;
   readonly healed?: number;
-  readonly scene: number;
   readonly rested: number;
   readonly shell: ShellState;
 };
@@ -464,15 +455,11 @@ export const FRAME = {
   rewardBoss: "reward-boss",
   rewardActEnd: "reward-act-end",
   namesFaces: "names-faces",
-  // A1 r2 (2026-12-12, LN162): the run's first choice, the stops of the map that are no fight (Keld's bench, Tansy's
-  // trade, a rest), a row's scene over the page under it, an act's seam played as the act ends, and a won run's ending.
   opening: "opening",
   bench: "bench",
   trader: "trader",
   rest: "rest",
-  rowScene: "row-scene",
   seam: "seam",
-  ending: "ending-panels",
 } as const;
 
 /**
@@ -547,7 +534,6 @@ export type Look = {
 // grid.tsx      `layerOf: (m: Model) => RunLayer<string>`, the act's map (`ActMap`) and the section under it
 // views.tsx     `views: Views<Shape>`
 // facts.tsx     `facts: FactsTable<Shape>`, `frames: FrameSource<Shape>`
-// intro.ts      `INTRO: Intro`
 // index.tsx     the client: `defineGame<Shape>({...})`, with `words`
 // vitest.config.ts  the client's tests, test/<unit>.test.tsx (run from yard/: vitest run --config games/delve/client/vitest.config.ts)
 

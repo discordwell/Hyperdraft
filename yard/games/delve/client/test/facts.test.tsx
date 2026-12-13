@@ -5,14 +5,12 @@
 import { describe, expect, it } from "vitest";
 import type { Observation } from "../../../../packages/core/src/index.ts";
 import type { FrameRecord } from "../../../../packages/shell/src/game.ts";
-import { introScreens } from "../../../../packages/shell/src/game.ts";
-import { INTRO_SCREEN_TAG, INTRO_TAG, STAGING_TAG, encounterTag } from "../../../../packages/shell/src/page.ts";
+import { STAGING_TAG, encounterTag } from "../../../../packages/shell/src/page.ts";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../../content/index.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { engine } from "../engine.tsx";
 import { RUN_SEED, facts, frames, script } from "../facts.tsx";
-import { INTRO } from "../intro.ts";
 import type { DelveObs, DelveState, Msg } from "../shape.tsx";
 import { COMPOSED, FRAME, HERO, VALUE, composeTag, foeFigure } from "../shape.tsx";
 
@@ -57,19 +55,6 @@ describe("the scripted frames", () => {
   // Round 9 (2026-12-11): the frames other units' tests read by id (shape.tsx FRAME).
   it("make each frame the contract names once", () => {
     for (const id of Object.values(FRAME)) expect(all.filter((f) => f.id === id), id).toHaveLength(1);
-  });
-
-  // screen.intro-pictured (B5.24-intro-pictured): one frame of each of the intro's screens, in order, tagged with it.
-  // A1 r2 (2026-12-12, LN122): a new run opens on its first choice, so the intro is drawn over that.
-  it("open the run on its introduction, one frame a screen in order, over the run's first choice", () => {
-    const intro = all.filter((f) => f.tags.includes(INTRO_TAG));
-    const n = introScreens(INTRO).length;
-    expect(intro.map((f) => f.tags.find((t) => t.startsWith(`${INTRO_SCREEN_TAG}:`)))).toEqual(Array.from({ length: n }, (_, i) => `${INTRO_SCREEN_TAG}:${i + 1}`));
-    expect(intro[0]!.id).toBe("intro");
-    for (const f of intro) {
-      expect(f.tags, f.id).toContain("page:reward");
-      expect(f.save, f.id).toEqual(byId(FRAME.opening).save);
-    }
   });
 
   // The resize sweep drags the first frame of each kind of page (packages/shell/gfx/resize.ts `screensOf`).
@@ -200,8 +185,6 @@ describe("the scripted frames", () => {
     });
     expect(ways).toContain(true);
     expect(ways).toContain(false);
-    // A1 r2 (2026-12-12, LN162): the run's first choice; the stops that are no fight, each the page it opens; a row's
-    // scene over its page; an act's seam, pressed from the act's last reward; a won run's ending with its pictures.
     expect(screenOf(FRAME.opening)).toMatchObject({ view: "reward", opening: true });
     expect(screenOf(FRAME.bench)).toMatchObject({ view: "reward", choice: { choice: "card" } });
     const bench = screenOf(FRAME.bench);
@@ -211,17 +194,10 @@ describe("the scripted frames", () => {
     expect(screenOf(FRAME.rest).view).toBe("board");
     expect(byId(FRAME.rest).tags).toContain("page:rest");
     expect(Number(byId(FRAME.rest).tags.find((t) => t.startsWith("rested:"))!.slice(7))).toBeGreaterThan(0);
-    expect(obsOf(FRAME.rowScene).inner.run.map?.scenes?.length ?? 0).toBeGreaterThan(0);
-    // Every other frame is its page drawn past the scenes it plays, but the seam's, which plays them after the act's.
-    for (const f of all.filter((y) => y.id !== FRAME.rowScene && y.id !== FRAME.seam && y.save !== null)) expect((x(f).inner.run.map?.scenes ?? []).length, `${f.id} is drawn past its scenes`).toBe(0);
-    // The seam's frame is the next act's first fight, the act's closing and opening kept by the state (DelveState.seam).
     const seam = stateOf(FRAME.seam);
     expect(seam.inner.screen.screen).toBe("encounter");
     expect(seam.inner.run.act).toBe(stateOf(FRAME.rewardActEnd).inner.run.act + 1);
-    expect(seam.seam?.length ?? 0).toBeGreaterThan(1);
-    const ending = screenOf(FRAME.ending);
-    expect(ending.view === "over" && ending.result === "won" && ending.ending.length > 0).toBe(true);
-    expect(byId("ending-won").tags).toContain(`scene:${ending.view === "over" ? ending.ending.length : 0}`);
+    expect(seam.inner.run.map?.scenes).toBeUndefined();
     expect(course("tor-flat").blocks.some((b) => b.stands?.flat === true && b.stands.spike)).toBe(true);
     expect(course("tor-stood").blocks.some((b) => b.stands !== null && b.stands.wall && b.stands.spike && !b.stands.flat && b.stands.health > 0)).toBe(true);
     // The widest course: the cap's blocks and the hand's cap of cards.

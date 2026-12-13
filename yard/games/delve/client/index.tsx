@@ -14,7 +14,6 @@ import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
-import { INTRO } from "./intro.ts";
 import type { Shape } from "./shape.tsx";
 import { GUARD_LINE } from "./shape.tsx";
 import { skins } from "./skin.tsx";
@@ -39,7 +38,6 @@ const LADDER = `${TIER_NAMES.slice(0, -1).join(", ")} and ${TIER_NAMES.at(-1)}, 
  * The statuses (Rise, Ravenous) carry their own words on their chips.
  */
 export const words: GameWords = {
-  intro: INTRO,
   title: env["VITE_YARD_TITLE"] ?? id,
   hook: env["VITE_YARD_HOOK"] ?? null,
   drawers: { deck: "Deck", draw: "Draw pile", discard: "Discard pile" },
@@ -47,20 +45,20 @@ export const words: GameWords = {
   block: { word: "Guard", line: "A hit takes Guard before it takes health." },
   keywords: {
     // T7 r4 fixer, 2026-12-09 (looker-first-timer F5): the cards say "course" and nothing said what it is.
-    course: "The row of blocks along the floor. You lay your cards on it, and Work fires everything on it from the left.",
-    "beside the course": "A card standing beside the course takes up no block, and it keeps working at every Work.",
-    Width: "How many blocks of the course the card takes. It's the only thing a card costs.",
-    Work: "Press Work and everything on the course fires, left to right. Then the foes take their turn.",
+    course: "The row where you place cards. Work activates them from left to right.",
+    "beside the course": "These cards activate every turn without taking up a block.",
+    Width: "The number of blocks a card needs. There’s no energy cost.",
+    Work: "Activate your row from left to right. Then enemies act.",
     Guard: GUARD_LINE,
     tier: `From low to high, the tiers are ${LADDER}. Most cards' numbers grow with their tier.`,
     Cairn: "A stack of stones that stays on its block. At every Work, every card to its right gains a tier.",
     front: "The foe nearest you. Your hits strike it unless the card says otherwise.",
     seam: "The vein of ore in the last block of the course. Digging it makes noise.",
-    ore: "You keep the ore you dig. Between fights the forge can spend it to raise a card a tier.",
-    noise: "Digging and some cards that stand make noise. Make enough and something down below hears it, and comes a turn or two later.",
+    ore: "Spend ore at the forge between fights to upgrade cards.",
+    noise: "Digging and some structures make noise. Fill the meter and another enemy arrives in one or two turns.",
     lit: "In your light. You can see what a lit foe will do, and the dark doesn't help it.",
-    "night thing": "A thing that comes out at night, like a wolf or a risen stone. Some cards work only on night things.",
-    meadow: "The Long Meadow, where the first act's fights are all at night. Only the front foe stands in your light there. You can't see what the ones behind it will do, and their hits get past your Guard, though walls still stop them.",
+    "night thing": "A nocturnal enemy, such as a wolf or a risen stone. Some cards only affect these enemies.",
+    meadow: "Only the front enemy starts in the light. Enemies in the dark hide their moves and bypass Guard. Walls still stop them.",
   },
 };
 

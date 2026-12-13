@@ -148,11 +148,7 @@ function arrivalView(game: Game, run: RunState, kind: string, level: number): Ar
   return { kind, name: enemyDef(game.content, enemyId(kind)).name, level, hp: w.hp, rise: w.rise };
 }
 
-/**
- * One of a kind as a person names it: "a Starving Wolf", "an Eel", and "one of the King's Folk", a name that already
- * names many (T4 round 3: the Old Country sends the King's folk, and "a King's Folk" is not said).
- */
-export const oneOf = (name: string): string => (/\bFolk$/.test(name) ? `one of the ${name}` : `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`);
+export const oneOf = (name: string): string => `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`;
 
 /**
  * An arrival as a person says it: "a Starving Wolf (26 health, each hit 2 harder)". No "noise level", "mark" or "tell":

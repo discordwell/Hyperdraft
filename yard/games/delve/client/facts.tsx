@@ -15,15 +15,13 @@
 import type { CardId, CaseDef, Game, GameState } from "../../../packages/core/src/index.ts";
 import { createLog, gameForRun, newRun, seed, startEncounter } from "../../../packages/core/src/index.ts";
 import type { ActionKey, FactsTable, FrameRecord, FrameSource, Log } from "../../../packages/shell/src/game.ts";
-import { introScreens } from "../../../packages/shell/src/game.ts";
-import { INTRO_SCREEN_TAG, INTRO_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
+import { STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { engine } from "./engine.tsx";
-import { INTRO } from "./intro.ts";
 import { figuresOf } from "./table.tsx";
 import { rewardKind } from "./views.tsx";
 import type { CourseView, DelveEvent, DelveObs, DelveState, Shape } from "./shape.tsx";
@@ -31,21 +29,8 @@ import { FRAME, HERO, KEY, VALUE, composeTag, foeFigure, toldFigure } from "./sh
 
 /** A frame's tag that takes a legal action as the frame is placed (`press:<key>`). */
 export const PRESS_TAG = "press";
-/** A frame's tag that goes on from `n` pictures of what the run plays over the page (`scene:<n>`), as CONTINUE does. */
-export const SCENE_TAG = "scene";
 /** A frame's tag that says a rest just mended `n` health (`rested:<n>`): the rest's page, as the step to it opens it. */
 export const RESTED_TAG = "rested";
-
-/**
- * A state as it stands once the player has gone on from the scenes it plays: the page under them. The core keeps a row's
- * scene until the next action; a frame of the page itself is drawn without it, and the scene has a frame of its own.
- */
-function pastScenes(s: DelveState): DelveState {
-  if (s.inner.run.map?.scenes === undefined) return s;
-  const inner = structuredClone(s.inner);
-  delete inner.run.map!.scenes;
-  return { ...s, inner };
-}
 
 // ---- the facts ---------------------------------------------------------------------------------------------------------
 
@@ -134,8 +119,6 @@ export const facts: FactsTable<Shape> = {
   // On the player's turn Wren acts, on the foes standing, each by its name. An arrival waiting past the light is not
   // in the fight; it is named as its kind, as the foes are, so it is not listed as standing by.
   staging: (o) => (o.inner.screen.view !== "encounter" ? null : { actor: o.inner.words?.hero ?? "Wren", on: [...new Set(o.inner.screen.enemies.map((x) => x.name))], by: [] }),
-  // The scenes the run plays as it comes to a row of its map (core MapView.scenes), each with every line said in it.
-  scenes: (o) => (o.inner.run.map?.scenes ?? []).map((x) => ({ id: x.id, lines: x.panels.flatMap((p) => p.lines.map((l) => l.says)) })),
 };
 
 // ---- the frames: how a moment is reached ---------------------------------------------------------------------------
@@ -355,12 +338,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     { id: "new-run", tags: ["page:newRun"], save: null },
   ];
   const missed: string[] = [];
-  /**
-   * A frame of a page: the page as it stands once the player has gone on from the scenes the run plays there (the core
-   * keeps a row's scene until the next action), unless `scenes` asks for them drawn over it; `page` its kind's tag.
-   */
-  const push = (id: string, s: S, tags: readonly string[] = [], opts: { readonly page?: string; readonly scenes?: boolean } = {}) => {
-    const save = opts.scenes === true ? s : pastScenes(s);
+  const push = (id: string, save: S, tags: readonly string[] = [], opts: { readonly page?: string } = {}) => {
     out.push({ id, tags: [opts.page ?? pageTag(save), ...caseTags(save), ...tags], save });
   };
   /** One moment, or its reason in `missed`: a throw never reaches the page that asks for the frames. */
@@ -382,9 +360,6 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   /** The run page after the first fight, where the act's map is first offered. */
   let board: S | null = null;
 
-  // The opening: Wolves at the Door, the front wolf in Wren's lamp and the one behind it unread in the dark. The resize
-  // sweep drags the first frame of each kind of page (packages/shell/gfx/resize.ts `screensOf`): this one, bare of the
-  // intro, for the fight.
   moment("the opening", () => {
     const s = firstFight();
     push("fight", s);
@@ -445,14 +420,10 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("run", board, []);
   });
 
-  // The run's first choice (LN122, LN123): the reward page marked opening, under the game's opening title, before the
-  // first fight; and the run's introduction over it, as a new run opens it: one frame of each of its screens, in order
-  // (screen.intro-pictured; the intro question reads the last).
   moment("the first choice", () => {
     const s = run();
     if (s.inner.screen.screen !== "reward" || s.inner.screen.opening !== true) throw new Missed(`a new run opens on ${s.inner.screen.screen}, not its first choice`);
     push(FRAME.opening, s);
-    introScreens(INTRO).forEach((_, i) => push(i === 0 ? "intro" : `intro-${i + 1}`, s, [INTRO_TAG, `${INTRO_SCREEN_TAG}:${i + 1}`]));
   });
 
   // The act's map with the harder way on offer beside plain ones (screen.harder-way: "record a frame of the run page
@@ -535,17 +506,11 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     const health = (x: S, h: { readonly hp: number; readonly maxHp: number }): S => ({ ...x, inner: { ...x.inner, run: { ...x.inner.run, ...h } } });
     const tough = { hp: 999, maxHp: 999 };
     const shown = (x: S): S => health(x, { hp: Math.min(own.maxHp, Math.max(1, own.hp - 20)), maxHp: own.maxHp });
-    const wanted: string[] = [FRAME.rewardOneWay, FRAME.rewardPaid, FRAME.rewardBoss, FRAME.rewardActEnd, FRAME.rowScene];
+    const wanted: string[] = [FRAME.rewardOneWay, FRAME.rewardPaid, FRAME.rewardBoss, FRAME.rewardActEnd];
     const got = new Set<string>();
     let s = health(start, tough);
     let harder = false;
     for (let i = 0; i < 200 && wanted.some((w) => !got.has(w)) && s.inner.screen.screen !== "over"; i++) {
-      // A row's scene, the first the run comes to, drawn over the page under it (the act's middle fight, as the story's
-      // midpoint plays on its row: content/map.ts SCENES).
-      if (!got.has(FRAME.rowScene) && s.inner.run.map?.scenes !== undefined) {
-        push(FRAME.rowScene, shown(s), [], { scenes: true });
-        got.add(FRAME.rowScene);
-      }
       if (inFight(s)) {
         harder = s.inner.screen.screen === "encounter" && game.content.cases[s.inner.screen.enc.caseId]?.tier === "elite";
         s = fightOut(health(s, tough), 30);
@@ -561,9 +526,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
           if (got.has(id)) continue;
           push(id, id === FRAME.rewardOneWay ? health(s, own) : shown(s));
           got.add(id);
-          // The act's seam, as the step from the act's last reward comes through it: the act's closing and the next act's
-          // opening (the state keeps them, `DelveState.seam`), then the next act's first row's scene, over its first fight.
-          if (id === FRAME.rewardActEnd) push(FRAME.seam, shown(press(shown(s), innerKey(s, "skipCard"))), [], { scenes: true });
+          if (id === FRAME.rewardActEnd) push(FRAME.seam, shown(press(shown(s), innerKey(s, "skipCard"))));
         }
         harder = false;
         s = health(press(s, innerKey(s, "skipCard")), tough);
@@ -745,13 +708,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     if (hit === undefined) throw new Missed("no hit in the hand");
     const done = press(press(s, KEY.lay(hit.uid, 0)), KEY.work);
     if (done.inner.screen.screen !== "over") throw new Missed("the last Work did not end the run");
-    // The ending's pictures, played over the ending's page (LN162): the first of them; and the page under them, gone on
-    // from every picture (`scene:<n>`).
-    const pictures = done.inner.screen.screen === "over" ? engine.observe(done).inner.screen : null;
-    const n = pictures?.view === "over" ? pictures.ending.length : 0;
-    if (n === 0) throw new Missed("the won run's ending has no pictures");
-    push(FRAME.ending, done);
-    push("ending-won", done, [`${SCENE_TAG}:${n}`]);
+    push("ending-won", done);
   });
 
   // Every fight of the pack, by act: its first turn. The wiring check holds each to a frame tagged with its id; the
@@ -764,16 +721,11 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
 export const frames: FrameSource<Shape> = {
   scripted: (variant) => script(variant ?? null).frames,
   vocabulary: [],
-  // The shell opens a drawer (`drawer:<name>`), the new-run page (`page:newRun`) and the intro itself; `aim:<uid>`
-  // picks a hand card up, as a click on it does.
   place: (tags, send) => {
     const aim = tags.find((t) => t.startsWith("aim:"));
     if (aim !== undefined) send({ kind: "local", msg: { t: "aim", card: Number(aim.slice(4)) } });
-    // `rested:<n>` opens the rest's page a rest of n opens; `scene:<n>` goes on from n pictures the run plays.
     const rested = tags.find((t) => t.startsWith(`${RESTED_TAG}:`));
     if (rested !== undefined) send({ kind: "local", msg: { t: "rested", heal: Number(rested.slice(RESTED_TAG.length + 1)) } });
-    const scene = tags.find((t) => t.startsWith(`${SCENE_TAG}:`));
-    for (let k = Number(scene?.slice(SCENE_TAG.length + 1) ?? 0); k > 0; k--) send({ kind: "local", msg: { t: "scene" } });
     // `press:<key>` takes a legal action on the page, as a press on its control does.
     const pressed = tags.find((t) => t.startsWith(`${PRESS_TAG}:`));
     if (pressed !== undefined) send({ kind: "act", key: pressed.slice(PRESS_TAG.length + 1) as ActionKey });

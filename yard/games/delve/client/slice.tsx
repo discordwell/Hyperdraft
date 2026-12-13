@@ -1,20 +1,10 @@
-// Delve's slice of the shell's store (packages/shell/src/game.ts `Slice`). What a view holds before an action: a hand
-// card picked up by a click, waiting for a block's click (a drag needs none); the card the forge raised on its page; a
-// fight's opening; the health a fight's end or a rest gave back; and how far the player has gone through what the run
-// plays over the page (an act's seam, the scenes of the row the map came to, a won run's ending: the state keeps
-// them, so a reload shows them again). The model is what a player may see, the numbers as presented, and those. A step
-// clears the pick and the pictures gone through; a pick whose card left the hand, or was laid, goes; Escape lets go of
-// it.
-
-import type { EndingPanel } from "../../../packages/core/src/index.ts";
 import type { Committed, Slice } from "../../../packages/shell/src/game.ts";
-import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { game } from "../content/index.ts";
 import { forgeOffers } from "./views.tsx";
 import type { DelveEvent, Local, Opening, Shape } from "./shape.tsx";
 import { actWord } from "./shape.tsx";
 
-const NONE: Local = { aim: null, raised: null, opening: null, scene: 0, rested: 0 };
+const NONE: Local = { aim: null, raised: null, opening: null, rested: 0 };
 
 /** Every event of a step's log, depth first. */
 const events = (log: Committed<Shape>["shown"]): DelveEvent[] => log.flatMap((x) => ("children" in x ? events(x.children) : [x as DelveEvent]));
@@ -89,35 +79,22 @@ export function restedOf(step: Pick<Committed<Shape>, "before" | "after">): numb
   return throughRest(step) ? Math.max(0, step.after.inner.run.hp - step.before.inner.run.hp) : 0;
 }
 
-/** The client's own staging, a lay or a lift: no step of the pack's, so what the run plays over the page stays as it was. */
-const staging = (a: Committed<Shape>["action"]): boolean => a.t === "lay" || a.t === "lift";
-
-/** A core panel as the shell's scene draws it: its picture and its lines, a narrated line said by no one. */
-export const pictureOf = (p: EndingPanel): ScenePicture => ({ picture: p.panel, lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) });
-
 /** Escape (`Slice.cancel`): the pick goes, or nothing is held. */
 export const cancel = (l: Local): Local | null => (l.aim === null ? null : { ...l, aim: null });
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, raised: i.local.raised, opening: i.local.opening, healed: i.local.healed ?? 0, scene: i.local.scene, rested: i.local.rested, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, raised: i.local.raised, opening: i.local.opening, healed: i.local.healed ?? 0, rested: i.local.rested, shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
         return { ...local, aim: msg.card };
       case "drop":
         return { ...local, aim: null };
-      case "scene":
-        return { ...local, scene: local.scene + 1 };
       case "rested":
         return { ...local, rested: msg.heal };
     }
   },
-  // A forge's raise is kept for its page, so the page shows the card raised and keeps the forge's place (T7 r1 p1 fixer,
-  // 2026-12-09, looker-first-timer F11: after a raise the forge's row went and the reward's cards jumped down, and
-  // nothing showed the card raised). The pictures a step of the pack's plays are the step's own: none has been gone on
-  // from yet. A lay or a lift keeps the pictures (`DelveState.seam`, the core's row scenes), and the count gone through
-  // with them. Regression (A1 r2 verifier finding 1): each card laid or lifted played every picture over the fight again.
   onStep: (step, local) => {
     const offers = forgeOffers(step.before, step.before.legal);
     const forged = offers.find((f) => f.key === step.key)?.card ?? null;
@@ -127,7 +104,6 @@ export const slice: Slice<Shape> = {
       raised: forged === null ? null : { uid: forged.uid as unknown as number, tier: forged.tier + 1, offers: Math.max(offers.length, local.raised?.offers ?? 0) },
       opening: opened === null ? null : { ...opened, n: (local.opening?.n ?? 0) + 1 },
       healed: healedOf(step, local),
-      scene: staging(step.action) ? local.scene : 0,
       rested: restedOf(step),
     };
   },

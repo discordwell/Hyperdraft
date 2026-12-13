@@ -346,6 +346,11 @@ function rebuildUndo<G extends GameShape>(engine: Engine<G>, undo: UndoHistory<G
 
 /** What a page expects of a save of this game. */
 export function expectOf<G extends GameShape>(game: SessionGame<G>): EnvelopeExpect {
-  return { game: game.ns, schema: game.engine.schema, contentHash: (v) => game.engine.contentHash(v) };
+  return {
+    game: game.ns,
+    schema: game.engine.schema,
+    contentHash: (variant) => game.engine.contentHash(variant),
+    ...(game.engine.migrateSave ? { migrateSave: game.engine.migrateSave } : {}),
+  };
 }
 

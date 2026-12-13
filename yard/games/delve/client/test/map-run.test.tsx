@@ -1,38 +1,26 @@
-// The client brought to the run as A1 builds it (A1 r2, 2026-12-12, LN162): "a run opens on the first morning's choice,
-// drawn by the shell's reward page marked opening; the run page draws the map from run.map with the shell's RunMap ...;
-// the row scenes, each act's closing and opening panels and the ending are drawn with the shell's ScenePanel; a boss's
-// opening line is said as its fight opens; the client's own step past a day with one way goes where the map makes it
-// needless." The run page's map is run-page.test.tsx's, the rows of one stop one-way.test.tsx's; these are the rest:
-// the first choice, the map's stops that are no fight (the bench, the trader, a rest), what the run plays over a page,
-// and a boss's line. Each page is drawn as the shell draws it, over the scripted frames (facts.tsx `script`).
-
-import type { ReactElement } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { heldTo, saysIn } from "../../../../harness/checks/page/sweep.tsx";
-import type { ActionKey, GameShape, ViewProps } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, GameShape } from "../../../../packages/shell/src/game.ts";
+import { ENVELOPE_VERSION, openEnvelope } from "../../../../packages/shell/src/game.ts";
+import { expectOf } from "../../../../packages/shell/src/session/session.ts";
 import type { Says } from "../../../../packages/shell/src/page.ts";
-import { SCENE_OVER } from "../../../../packages/shell/src/page.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import type { ScenePicture } from "../../../../packages/shell/src/ui/Frame.tsx";
-import { ScenePanel } from "../../../../packages/shell/src/ui/Frame.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
-import { art } from "../art.tsx";
 import { restedWords } from "../bar.tsx";
 import { engine } from "../engine.tsx";
-import { RUN_SEED, facts, script } from "../facts.tsx";
+import { RUN_SEED, script } from "../facts.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { FRAME, KEY } from "../shape.tsx";
-import { pictureOf } from "../slice.tsx";
-import { TAKE_LINE, playedNow, prizeWords, rewardKind, route, traderLine } from "../views.tsx";
+import { TAKE_LINE, prizeWords, rewardKind, route, traderLine } from "../views.tsx";
 
 const frames = script(null).frames;
 const frame = (id: string): DelveState => {
@@ -60,37 +48,6 @@ const BOX = (() => {
 
 /** The page the store is on, as the shell's Page draws it. */
 const pageOf = (store: Store<Shape>): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: BOX })));
-
-/** The panel over the page now (`Views.over`), drawn; null with none. */
-function overOf(store: Store<Shape>): { readonly name: string; readonly markup: string } | null {
-  const model = store.getSnapshot().model;
-  const over = client.views.over(model);
-  if (over === null) return null;
-  const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(over.view, { box: BOX, model, send: (i) => store.send(i) })));
-  return { name: over.name, markup };
-}
-
-/** Goes on through every picture the run plays now, as CONTINUE does, and returns how many there were. */
-function goOn(store: Store<Shape>): number {
-  let n = 0;
-  while (overOf(store) !== null && n < 20) {
-    store.send({ kind: "local", msg: { t: "scene" } });
-    n++;
-  }
-  return n;
-}
-
-type PanelProps = { readonly picture: ScenePicture; readonly n: number; readonly of: number; readonly onGo: () => void };
-
-/** The shell's scene panel the view over the page draws now, by its props: its picture, its place, its count and what its CONTINUE does; null with none. */
-function panelOf(store: Store<Shape>): PanelProps | null {
-  const model = store.getSnapshot().model;
-  const over = client.views.over(model);
-  if (over === null) return null;
-  const el = (over.view as (p: ViewProps<Shape>) => ReactElement<PanelProps> | null)({ box: BOX, model, send: (i) => store.send(i) });
-  if (el === null || el.type !== ScenePanel) throw new Error(`the view over the page drew no scene panel: ${over.name}`);
-  return el.props;
-}
 
 /** One key pressed on the store, as a player presses it once the page is still. */
 function press(store: Store<Shape>, key: ActionKey): void {
@@ -145,6 +102,8 @@ describe("the run's first choice (LN122, LN123)", () => {
     const page = pageOf(storeOf(s));
     expect(page).toContain(`>${html(title)}<`);
     expect(page).toContain('data-reward-of="opening"');
+    expect(page).toContain("his miners");
+    expect(page).toContain("last block to mine ore");
     // Never a fight's reward: no fight was won, and with nothing to raise the forge says nothing.
     expect(page).not.toContain("data-won");
     expect(page).not.toContain("You won the fight.");
@@ -324,7 +283,7 @@ describe("a rest (A1 r2 verifier finding 5)", () => {
         if (fight.view !== "encounter") throw new Error("no fight");
         expect(m.opening).toMatchObject({ title: fight.case.name });
       }
-      goOn(store);
+      expect(client.views.over(store.getSnapshot().model)).toBeNull();
       const next = m.legal.find((l) => l.action.t === "lay") ?? m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "travel" && doesAt(m.obs!.inner.run, l.action.action.stop) !== "rest")!;
       press(store, next.key);
       expect(store.getSnapshot().model.rested, r.to).toBe(0);
@@ -338,7 +297,7 @@ describe("a rest (A1 r2 verifier finding 5)", () => {
     const r = RESTS.find((x) => x.to === "encounter")!;
     const store = storeOf(r.board);
     press(store, r.key);
-    goOn(store);
+    expect(client.views.over(store.getSnapshot().model)).toBeNull();
     const rested = engine.step(r.board, r.key);
     if (!rested.ok) throw new Error(rested.reason);
     let prev = rested.state;
@@ -348,7 +307,7 @@ describe("a rest (A1 r2 verifier finding 5)", () => {
       (s) => prev.inner.screen.screen === "board" && s.inner.screen.screen === "encounter",
       (key, s) => {
         press(store, key);
-        goOn(store);
+        expect(client.views.over(store.getSnapshot().model)).toBeNull();
         const m = store.getSnapshot().model;
         expect(m.rested, key).toBe(0);
         healed += m.healed ?? 0;
@@ -376,148 +335,26 @@ describe("a rest (A1 r2 verifier finding 5)", () => {
   });
 });
 
-describe("what the run plays over the page, in the shell's scene panel (LN162)", () => {
-  it("plays a row's scene over the page it came to, a picture at a time, then leaves the page to the player", () => {
-    const s = frame(FRAME.rowScene);
-    const scenes = engine.observe(s).inner.run.map!.scenes!;
-    expect(scenes.length).toBeGreaterThan(0);
-    // The facts say the scene the state plays, with every line said in it (screen.scene-shown reads them).
-    expect(facts.scenes!(engine.observe(s))).toEqual(scenes.map((x) => ({ id: x.id, lines: x.panels.flatMap((p) => p.lines.map((l) => l.says)) })));
-    const store = storeOf(s);
-    const first = overOf(store)!;
-    expect(first.name).toBe(`${SCENE_OVER}:1`);
-    expect(first.markup).toContain('data-region="scene-over"');
-    const panels = scenes.flatMap((x) => x.panels);
-    expect(first.markup).toContain(`data-art="${panels[0]!.panel}"`);
-    for (const l of panels[0]!.lines) expect(first.markup).toContain(html(l.says));
-    expect(goOn(store)).toBe(panels.length);
-    expect(overOf(store)).toBeNull();
+describe("uninterrupted play", () => {
+  it("resumes a saved fight and undo history without replaying old scenes", () => {
+    for (const [variant, previous] of [[null, "791f722418d71e91"], ["ring-and-a-half", "31d4ef022bec6d89"]] as const) {
+      const saved = variant === null ? frame(FRAME.seam) : engine.newRun({ seed: RUN_SEED, difficulty: "hard", variant }, engine.profiles.fresh);
+      const state = { ...saved, seam: [{ panel: "old" }], inner: { ...saved.inner, contentHash: previous } };
+      const slot = { game: client.ns, schema: engine.schema, v: ENVELOPE_VERSION, variant, contentHash: previous, state, undo: { base: state, keys: ["work"] } };
+      const opened = openEnvelope<Shape>(JSON.stringify(slot), expectOf(client));
+      if (opened.kind !== "ok") throw new Error("lost a compatible save");
+      expect(opened.envelope.state).toEqual(saved);
+      expect(opened.envelope.undo?.base).toEqual(saved);
+      expect(openEnvelope(JSON.stringify({ ...slot, contentHash: "unknown" }), expectOf(client)).kind).toBe("stale");
+    }
   });
 
-  it("plays an act's seam as the step through it comes: the act's closing, then the next act's opening, then the row's scene", () => {
-    const s = frame(FRAME.rewardActEnd);
-    const skip = engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")!;
-    const through = engine.step(s, skip.key);
-    if (!through.ok) throw new Error(through.reason);
-    const flat = (log: readonly unknown[]): { readonly e?: string; readonly panels?: readonly { readonly panel: string }[] }[] =>
-      log.flatMap((x) => ("children" in (x as object) ? flat((x as { children: unknown[] }).children) : [x as { readonly e?: string }]));
-    const seam = flat(through.log).filter((e) => e.e === "actEnded" || e.e === "actStarted").flatMap((e) => e.panels!.map((p) => p.panel));
-    expect(seam.length).toBeGreaterThan(1);
-    // The state keeps the seam's pictures, so a save taken on them shows them again; the next step of the pack's ends them.
-    expect(through.state.seam?.map((p) => p.panel)).toEqual(seam);
-    const row = (engine.observe(through.state).inner.run.map?.scenes ?? []).flatMap((x) => x.panels.map((p) => p.panel));
-    const store = storeOf(through.state);
-    expect(playedNow(store.getSnapshot().model).map((p) => p.picture)).toEqual([...seam, ...row]);
-    expect(overOf(store)!.markup).toContain(`data-art="${seam[0]}"`);
-    expect(goOn(store)).toBe(seam.length + row.length);
-    expect(route(store.getSnapshot().model)).toEqual({ view: "fight" });
-    // A lay keeps them (the client's own staging); a Work, the pack's next step, ends them.
-    const lay = engine.observe(through.state).legal.find((l) => l.action.t === "lay")!;
-    const laid = engine.step(through.state, lay.key);
-    if (!laid.ok) throw new Error(laid.reason);
-    expect(laid.state.seam).toEqual(through.state.seam);
-    const worked = engine.step(laid.state, KEY.work);
-    if (!worked.ok) throw new Error(worked.reason);
-    expect(worked.state.seam).toBeUndefined();
-    // The seam's frame is this state, with the act's name over the next act's first fight as the step opens it.
-    expect(frame(FRAME.seam).seam?.map((p) => p.panel)).toEqual(seam);
-  });
-
-  // Regression (A1 r2 verifier finding 3): the tests went on by sending the panel's message to the store, and none pressed
-  // the panel's own CONTINUE or read a picture after the first.
-  it("goes on through each picture in turn by the panel's own CONTINUE, its count saying how many, and leaves the page after the last", () => {
-    for (const id of [FRAME.rowScene, FRAME.seam, FRAME.ending]) {
+  it("goes straight to the next fight or result even after a reload", () => {
+    for (const id of [FRAME.opening, FRAME.seam, "ending-won", "ending-lost"]) {
       const store = storeOf(frame(id));
-      const pictures = playedNow(store.getSnapshot().model);
-      expect(pictures.length, id).toBeGreaterThan(0);
-      for (const [i, picture] of pictures.entries()) {
-        const p = panelOf(store);
-        expect(p, `${id} picture ${i + 1}`).not.toBeNull();
-        expect({ n: p!.n, of: p!.of, picture: p!.picture }, `${id} picture ${i + 1}`).toEqual({ n: i, of: pictures.length, picture });
-        expect(overOf(store)!.markup, `${id} picture ${i + 1}`).toContain(`data-art="${picture.picture}"`);
-        p!.onGo();
-      }
-      expect(panelOf(store), id).toBeNull();
+      expect(client.views.over(store.getSnapshot().model), id).toBeNull();
+      expect(store.getSnapshot().model.shell.intro).toBe(false);
     }
-    expect(playedNow(storeOf(frame(FRAME.seam)).getSnapshot().model).length).toBeGreaterThan(1);
-  });
-
-  // Regression (A1 r2 verifier finding 1): each card laid or lifted played every picture over the fight again, since a
-  // lay or a lift keeps them (the client's staging) and set the count gone through back to none.
-  it("brings no picture back when a card is laid or lifted, and keeps the place of one not yet gone on from", () => {
-    for (const id of [FRAME.seam, FRAME.rowScene]) {
-      const s = frame(id);
-      expect(s.inner.screen.screen, id).toBe("encounter");
-      const store = storeOf(s);
-      const all = playedNow(store.getSnapshot().model).length;
-      // Laid with a picture still up: the panel holds its place.
-      panelOf(store)!.onGo();
-      const lay = store.getSnapshot().model.legal.find((l) => l.action.t === "lay")!;
-      press(store, lay.key);
-      if (all > 1) expect(panelOf(store)?.n, id).toBe(1);
-      else expect(panelOf(store), id).toBeNull();
-      // Gone through, then a card lifted and laid again: no picture comes back.
-      while (panelOf(store) !== null) panelOf(store)!.onGo();
-      const lift = store.getSnapshot().model.legal.find((l) => l.action.t === "lift")!;
-      press(store, lift.key);
-      expect(overOf(store), `${id}: a lift`).toBeNull();
-      press(store, store.getSnapshot().model.legal.find((l) => l.action.t === "lay")!.key);
-      expect(overOf(store), `${id}: a lay`).toBeNull();
-    }
-  });
-
-  // Regression (A1 r2 verifier finding 3): a step that kept the count gone through would skip the pictures of a later
-  // step; no test played two steps on one store.
-  it("plays a later step's pictures from the first, on the same store", () => {
-    const from = tough(frame(FRAME.rowScene));
-    const store = storeOf(from);
-    const first = playedNow(store.getSnapshot().model).length;
-    expect(first).toBeGreaterThan(0);
-    while (panelOf(store) !== null) panelOf(store)!.onGo();
-    // The same keys on the store as on the engine, to the next step of the pack's (no lay or lift) that comes to pictures.
-    const staged = (key: ActionKey) => key.startsWith("lay:") || key.startsWith("lift:");
-    const came = walk(
-      from,
-      (s, key) => !staged(key) && (s.inner.run.map?.scenes !== undefined || (s.seam?.length ?? 0) > 0),
-      (key) => press(store, key),
-    );
-    const pictures = playedNow(store.getSnapshot().model);
-    const scenes = engine.observe(came).inner.run.map?.scenes ?? [];
-    expect(pictures.map((p) => p.picture)).toEqual([...(came.seam ?? []), ...scenes.flatMap((x) => x.panels)].map((p) => p.panel));
-    expect(pictures.length).toBeGreaterThan(0);
-    expect(client.views.over(store.getSnapshot().model)?.name).toBe(`${SCENE_OVER}:1`);
-    expect(panelOf(store)!.picture).toEqual(pictures[0]);
-  });
-
-  // Regression (A1 r2 verifier finding 6, S02): a narrated line is the hero's own, said by no speaker.
-  it("draws a narrated line said by no one, and a spoken line by its speaker", () => {
-    const p = pictureOf({ panel: "scene/a1.mid", lines: [{ name: "Wren", says: "Down, then.", narrated: true }, { name: "Keld", says: "Mind the roof." }] });
-    expect(p).toEqual({ picture: "scene/a1.mid", lines: [{ by: null, text: "Down, then." }, { by: "Keld", text: "Mind the roof." }] });
-  });
-
-  // Regression (A1 r2 verifier finding 6, A01): a row's scene and an act's seam are pictures `scene/<id>`, drawn as a
-  // panel's stand-in until their finals are built.
-  it("stands in for each picture the run plays with no final as a story panel, never the missing box", () => {
-    const keys = new Set([FRAME.rowScene, FRAME.seam, FRAME.ending].flatMap((id) => playedNow(storeOf(frame(id)).getSnapshot().model).map((p) => p.picture)));
-    const scenes = [...keys].filter((k): k is string => k !== null && k.startsWith("scene/"));
-    expect(scenes.length).toBeGreaterThan(0);
-    const missing = art.standIn("no-such/picture");
-    for (const k of keys) if (k !== null && art.picture(k) === null) expect(art.standIn(k), k).not.toBe(missing);
-    for (const k of scenes) expect(art.standIn(k), k).not.toBe(missing);
-  });
-
-  it("plays a won run's ending over the ending page, and the way back to the title stays under it", () => {
-    const s = frame(FRAME.ending);
-    const o = engine.observe(s).inner.screen;
-    if (o.view !== "over") throw new Error("not over");
-    expect(o.result).toBe("won");
-    expect(o.ending.length).toBeGreaterThan(0);
-    const store = storeOf(s);
-    expect(route(store.getSnapshot().model)).toEqual({ view: "ending" });
-    const first = overOf(store)!;
-    expect(first.markup).toContain(`data-art="${o.ending[0]!.panel}"`);
-    expect(goOn(store)).toBe(o.ending.length);
-    expect(pageOf(store)).toContain('data-control="to-title"');
   });
 });
 

@@ -35,7 +35,7 @@ function obsOf(s: GameState): DelveObs {
   return { inner, row: [], ore: oreOf((s.run.mech?.["course"] ?? null) as never), turn: null, legal };
 }
 
-const modelOf = (o: DelveObs): Model => ({ obs: o, shown: o, view: null, legal: o.legal, aim: null, raised: null, opening: null, scene: 0, rested: 0, shell: {} as ShellState });
+const modelOf = (o: DelveObs): Model => ({ obs: o, shown: o, view: null, legal: o.legal, aim: null, raised: null, opening: null, rested: 0, shell: {} as ShellState });
 
 /** What a stop of the map does, by its kind (content/map.ts `MAP.kinds`). */
 const doesOf = (kind: string) => game.content.map?.kinds[kind]?.does;

@@ -4,8 +4,7 @@
  * owner 2026-12-06: "I want you to update the UI for allowing them to play
  * draft or roguelike. At the beginning". One question, two doors: Draft
  * (the card games and their rack, `/draft`) and Roguelike (the YARD shelf,
- * `/roguelike`). Copy follows docs/design/brand.md: the sleepover cabinet,
- * no metas, no tutorial; never the engine's insides.
+ * `/roguelike`).
  *
  * A returning visitor sees the door they took last time marked, and the
  * Roguelike door says when a game on the shelf holds a run in progress.
@@ -58,7 +57,7 @@ function CardFan() {
 function DoorPlate({
   door,
   to,
-  num,
+  action,
   title,
   line,
   meta,
@@ -71,7 +70,7 @@ function DoorPlate({
   to: string;
   /** `to` is another app on this site (a game's own page), not a route of this one. */
   out?: boolean;
-  num: string;
+  action: string;
   title: string;
   line: string;
   meta: string;
@@ -89,25 +88,26 @@ function DoorPlate({
     >
       <div className="door-picture">{picture}</div>
       <div className="door-body">
-        <div className="door-eyebrow">
-          <span>Door {num}</span>
-          {last && (
-            <span className="door-pill" data-testid={`door-${door}-last`}>
-              Last time
-            </span>
-          )}
-          {note && (
-            <span className="door-pill quiet" data-testid={`door-${door}-note`}>
-              {note}
-            </span>
-          )}
-        </div>
+        {(last || note) && (
+          <div className="door-eyebrow">
+            {last && (
+              <span className="door-pill" data-testid={`door-${door}-last`}>
+                Last visited
+              </span>
+            )}
+            {note && (
+              <span className="door-pill quiet" data-testid={`door-${door}-note`}>
+                {note}
+              </span>
+            )}
+          </div>
+        )}
         <h2>{title}</h2>
         <p className="door-line">{line}</p>
         <div className="door-foot">
           <span>{meta}</span>
-          <span className="door-cta" aria-hidden="true">
-            Enter →
+          <span className="door-cta">
+            {action} →
           </span>
         </div>
       </div>
@@ -133,24 +133,20 @@ export function FrontDoor() {
       <main className="door-main">
         <header className="door-mast">
           <span style={{ color: 'var(--ink)' }}>HYPERDRAFT</span>
-          <span className="crumb">open shelf · no signup</span>
         </header>
 
         <section className="door-hero">
-          <h1>
-            What are we playing <em>tonight</em>?
-          </h1>
-          <p>Two shelves in the cabinet, and no one in the room has played any of it. No metas, no tutorial. Pull one off and figure it out.</p>
+          <h1>Choose a game mode</h1>
         </section>
 
-        <nav className="door-grid" aria-label="Choose a shelf">
+        <nav className="door-grid" aria-label="Game modes">
           <DoorPlate
             door="draft"
             to={DRAFT}
-            num="01"
+            action="Choose game"
             title="Draft"
-            line="Trading card games no one in the room has played. Pick a deck, sit across from a bot, read the rules as you go."
-            meta={`${gamesOnRack} games on the rack`}
+            line="Pick a deck and play a card game against a bot."
+            meta={`${gamesOnRack} games`}
             picture={<CardFan />}
             last={last === 'draft'}
           />
@@ -158,10 +154,10 @@ export function FrontDoor() {
             door="roguelike"
             to={only?.href ?? ROGUELIKE}
             out={only !== undefined}
-            num="02"
+            action={only ? (inProgress ? 'Continue' : 'Play') : 'Browse games'}
             title="Roguelike"
-            line="Deckbuilders you play alone. Start with a few cards, take better ones as you go, and when the run ends, start again knowing more."
-            meta={newest === undefined ? 'The roguelike shelf' : `${games.length} ${games.length === 1 ? 'game' : 'games'} on the shelf · ${newest.title}`}
+            line="Build your deck as you progress through a solo run."
+            meta={only?.title ?? (newest ? `${games.length} games · Latest: ${newest.title}` : '')}
             picture={newest?.cover ? <img src={newest.cover} alt={`${newest.title}: cover`} /> : <span className="shelf-plate">{newest?.title ?? 'Roguelike'}</span>}
             last={last === 'roguelike'}
             note={inProgress ? `${inProgress.title}: run in progress` : undefined}
@@ -169,7 +165,6 @@ export function FrontDoor() {
         </nav>
 
         <footer className="door-colophon">
-          <span>HYPERDRAFT — first-time play, on demand</span>
           <span>Discordwell · MIT</span>
         </footer>
       </main>
