@@ -28,7 +28,7 @@ plus the in-engine signals below:
   combo & burst, Shaman = elementals & overload, Warlock = card draw & demons,
   Druid = ramp & token swarm.
 
-Look at `players[$AI_PLAYER_ID].hero_id` to identify your class.
+Look at `mode_state.seats[$AI_PLAYER_ID].hero_class` to identify your class.
 
 ## Reading state
 
@@ -44,8 +44,8 @@ Key fields:
   `hero_power_cost` (usually 2), `weapon_attack`, `weapon_durability`.
 - `hand` — playable minions/spells/weapons. Each has `mana_cost`, `power` (attack),
   `toughness` (HP), `types`.
-- `battlefield` — minions in play. `controller`, `tapped`, `attacks_this_turn`,
-  `summoning_sickness`, `divine_shield`, `taunt` (in `keywords`), `frozen`.
+- `battlefield` — minions, both seats' weapons and your own secrets (`types`). `controller`, `tapped`, `attacks_this_turn`,
+  `summoning_sickness`, `divine_shield`, `taunt` (in `keywords`), `frozen`. The opponent's secrets are only a count, `mode_state.seats[<id>].secrets`.
 - `legal_actions` — engine-validated legal plays (preferred when available).
 
 ## Submitting actions
