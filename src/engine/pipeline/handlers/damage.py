@@ -2,7 +2,27 @@
 Damage, life, armor, and weapon-equip handlers.
 """
 
-from ...types import Event, GameState, CardType
+from typing import Optional
+
+from ...queries import get_toughness, has_ability, is_creature
+from ...types import Event, EventType, GameObject, GameState, CardType, ZoneType
+
+
+def _damage_source(event: Event, state: GameState) -> Optional[GameObject]:
+    """The object that deals the damage, wherever it is now; None for a player."""
+    return state.objects.get(event.source or event.payload.get('source'))
+
+
+def _lifelink(source: Optional[GameObject], amount: int, state: GameState) -> list[Event]:
+    """Lifelink (CR 702.15b): the source's controller gains the damage dealt."""
+    if source is None or not has_ability(source, 'lifelink', state):
+        return []
+    return [Event(
+        type=EventType.LIFE_CHANGE,
+        payload={'player': source.controller, 'amount': amount},
+        source=source.id,
+        controller=source.controller,
+    )]
 
 
 def _handle_damage(event: Event, state: GameState):
@@ -16,11 +36,13 @@ def _handle_damage(event: Event, state: GameState):
     if amount <= 0:
         return
 
+    source = _damage_source(event, state)
+
     # Damage to player
     if target_id in state.players:
         player = state.players[target_id]
         adapter.apply_player_damage(player, amount, state)
-        return
+        return _lifelink(source, amount, state)
 
     # Damage to creature/hero
     if target_id in state.objects:
@@ -47,8 +69,23 @@ def _handle_damage(event: Event, state: GameState):
         if damager:
             obj.state.last_damage_source = damager
 
+        on_battlefield = obj.zone == ZoneType.BATTLEFIELD
+
+        # Deathtouch (CR 702.2b): any damage it deals to a creature is lethal.
+        # Marked as lethal damage, not destroyed here, so the state-based
+        # actions destroy it after simultaneous combat damage is all dealt.
+        if (
+            on_battlefield
+            and source is not None
+            and is_creature(obj, state)
+            and has_ability(source, 'deathtouch', state)
+        ):
+            obj.state.damage = max(obj.state.damage, get_toughness(obj, state))
+
         # Mode-specific: HS synchronously destroys on lethal spell damage.
-        follow_ups = adapter.post_creature_damage_destroy_check(obj, event, state)
+        follow_ups = list(adapter.post_creature_damage_destroy_check(obj, event, state) or [])
+        if on_battlefield:
+            follow_ups += _lifelink(source, amount, state)
         if follow_ups:
             return follow_ups
 

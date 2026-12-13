@@ -97,7 +97,6 @@ class CombatManager:
         # Callbacks for getting player decisions
         self.get_attack_declarations: Optional[Callable[[str, list[str]], list[AttackDeclaration]]] = None
         self.get_block_declarations: Optional[Callable[[str, list[AttackDeclaration], list[str]], list[BlockDeclaration]]] = None
-        self.get_damage_assignment: Optional[Callable[[str, list[str], int], list[tuple[str, int]]]] = None
 
     def reset_combat(self) -> None:
         """Reset combat state for a new combat phase."""
@@ -369,15 +368,21 @@ class CombatManager:
                 continue
 
             if attacker_decl.attacker_id in self.combat_state.blocked_attackers:
-                blockers = self.get_blockers_of(attacker_decl.attacker_id)
+                # A blocked attacker stays blocked when its blockers leave,
+                # and assigns its damage only among those still on the
+                # battlefield: with none left and no trample it deals no
+                # combat damage (CR 510.1c).
+                blockers = [
+                    bid for bid in self.get_blockers_of(attacker_decl.attacker_id)
+                    if bid in self.state.objects
+                    and self.state.objects[bid].zone == ZoneType.BATTLEFIELD
+                ]
                 if has_ability(attacker, 'trample', self.state):
                     assignments = self._trample_assignment(
                         attacker, blockers, attacker_decl.defending_player_id, power
                     )
                 elif blockers:
-                    assignments = await self._get_attacker_damage_assignment(
-                        attacker_decl.attacker_id, blockers, power
-                    )
+                    assignments = self._get_attacker_damage_assignment(blockers, power)
                 else:
                     assignments = []
 
@@ -720,21 +725,20 @@ class CombatManager:
         # Default: no blocks
         return []
 
-    async def _get_attacker_damage_assignment(
+    def _get_attacker_damage_assignment(
         self,
-        attacker_id: str,
         blocker_ids: list[str],
         power: int
     ) -> list[tuple[str, int]]:
-        """Get damage assignment for an attacker vs blockers."""
+        """Damage assignment for an attacker without trample among its blockers.
+
+        The attacking player may divide the damage as they choose (CR 510.1c);
+        an even split, the remainder to the first blocker, is one legal choice.
+        """
         if len(blocker_ids) == 1:
             # Single blocker gets all damage
             return [(blocker_ids[0], power)]
 
-        if self.get_damage_assignment:
-            return self.get_damage_assignment(attacker_id, blocker_ids, power)
-
-        # Default: split evenly (simplified)
         per_blocker = power // len(blocker_ids)
         remainder = power % len(blocker_ids)
 
