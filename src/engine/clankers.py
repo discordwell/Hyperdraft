@@ -1045,6 +1045,26 @@ def _move_card_to_scrap(state: GameState, player_id: str, obj: GameObject) -> No
     obj.controller = player_id
 
 
+def play_refusal(state: GameState, player_id: str, card_obj_id: str) -> Optional[str]:
+    """Why ``player_id`` cannot play ``card_obj_id`` now, or None if they can.
+
+    The checks ``play_card_from_hand`` makes before it pays: the card exists
+    and has a definition, and its printed ``compute_cost`` is no more than the
+    pool. The printed cost, because the cost discounts are transforms on
+    CLANKERS_COMPUTE_SPEND that change state when they apply, so asking them
+    for a price before paying would use them up.
+    """
+    _init_clankers_state(state)
+    obj = state.objects.get(card_obj_id)
+    if obj is None or obj.card_def is None:
+        return "That card cannot be played"
+    cost = int(getattr(obj.card_def, "compute_cost", 0) or 0)
+    available = int(state.clankers_compute_pool.get(player_id, 0))
+    if cost > available:
+        return f"Costs {cost} compute, you have {available}"
+    return None
+
+
 def play_card_from_hand(
     state: GameState,
     player_id: str,
@@ -1060,20 +1080,14 @@ def play_card_from_hand(
         card's resolve_fn via the synthetic event payload.
 
     Pays compute_cost first, then performs the action. Returns the event list
-    in dispatch order: COMPUTE_SPEND → type-specific events.
+    in dispatch order: COMPUTE_SPEND → type-specific events; ``[]`` when
+    ``play_refusal`` names a reason, before anything irreversible.
     """
-    _init_clankers_state(state)
-    obj = state.objects.get(card_obj_id)
-    if obj is None or obj.card_def is None:
+    if play_refusal(state, player_id, card_obj_id) is not None:
         return []
-
+    obj = state.objects[card_obj_id]
     cd = obj.card_def
     compute_cost = int(getattr(cd, "compute_cost", 0) or 0)
-
-    # Validate affordability before doing anything irreversible.
-    available = int(state.clankers_compute_pool.get(player_id, 0))
-    if compute_cost > available:
-        return []
 
     events: list[Event] = []
     events.extend(_spend_compute(state, player_id, compute_cost, card_obj_id))

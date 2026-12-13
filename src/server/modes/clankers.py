@@ -291,6 +291,9 @@ class ClankersModeAdapter(ModeAdapter):
             hand_zone = state.zones.get(f"hand_{request.player_id}")
             if hand_zone is None or request.card_id not in hand_zone.objects:
                 return False, "Card not in your hand"
+            refusal = clankers_engine.play_refusal(state, request.player_id, request.card_id)
+            if refusal is not None:
+                return False, refusal
             kwargs: dict[str, Any] = {}
             if request.target_chassis_id:
                 kwargs["target_chassis_id"] = request.target_chassis_id

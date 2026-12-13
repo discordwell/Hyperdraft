@@ -178,3 +178,23 @@ async def test_a_solo_part_hits_for_the_power_the_board_shows(match):
                             attacker_ids=[part])
     assert ok, message
     assert hp - state.clankers_workshop_integrity[bot] == shown
+
+
+async def test_a_card_the_pool_cannot_pay_for_is_refused_with_its_price(match):
+    session, human, _bot = match
+    state = session.game.state
+    hand = state.zones[f"hand_{human}"].objects
+    card = max(hand, key=lambda oid: state.objects[oid].card_def.compute_cost)
+    cost = state.objects[card].card_def.compute_cost
+    assert cost >= 2
+    state.clankers_compute_pool[human] = cost - 1
+    log, frames = len(session._game_log), len(session.replay_frames)
+
+    ok, reason = await act(session, action_type="CLANKERS_PLAY_CARD", player_id=human, card_id=card)
+
+    assert not ok
+    assert reason == f"Costs {cost} compute, you have {cost - 1}"
+    assert card in state.zones[f"hand_{human}"].objects
+    assert state.clankers_compute_pool[human] == cost - 1
+    assert len(session._game_log) == log
+    assert len(session.replay_frames) == frames
