@@ -5863,5 +5863,173 @@
       "observation": "changes.tsv rows on its paths, which head the change list"
     },
     "proposed": []
+  },
+  {
+    "id": "LN265",
+    "date": "2026-12-13",
+    "quote": "Games Workshop can pursue away. I'd be honored if they actually did that.",
+    "rule": "The owner accepts that Games Workshop may object to this game; that risk is not a reason he gives weight to.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "His answer about this game's source.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:balance.owner-accepts-the-risk",
+      "told": "The owner accepts that Games Workshop may object to this game; that risk is not a reason he gives weight to."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN266",
+    "date": "2026-12-13",
+    "quote": "You can make it very obviously a fucking Space Marine and very obviously Warhammer art.",
+    "rule": "The owner allows the game's figures and art to be plainly Warhammer 40,000's, which the session declined on 2026-12-13 (BRIEF 5.39), so the game takes none of Warhammer 40,000's names, characters, designs, art, text or look, under those names or others, and its figures and art are its own.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:only-skating",
+    "alone": "This game's source and the session's answer to it.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:words.likeness-allowed-declined-census",
+      "told": "The owner allows the game's figures and art to be plainly Warhammer 40,000's, which the session declined on 2026-12-13 (BRIEF 5.39), so the game takes none of Warhammer 40,000's names, characters, designs, art, text or look, under those names or others, and its figures and art are its own."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN267",
+    "date": "2026-12-13",
+    "quote": "I want the style to be absolutely perfect, like that one fan film.",
+    "rule": "The style's finish is that of the fan film Astartes: its weight, grit and cinematic light, on the game's own designs.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "This game's style.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:words.fan-film-finish-census",
+      "told": "The style's finish is that of the fan film Astartes: its weight, grit and cinematic light, on the game's own designs."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN268",
+    "date": "2026-12-13",
+    "quote": "You don't have to say, \"This is a copyrighted character,\"",
+    "rule": "The game carries no notice that a character is someone's copyright.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:only-skating",
+    "alone": "This game's source.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.no-copyright-notice-census",
+      "told": "The game carries no notice that a character is someone's copyright."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN269",
+    "date": "2026-12-13",
+    "quote": "but it's pretty obvious what a Necron looks like, okay? You know what a Space Marine looks like. You know what Imperial Guards are. These are tropes that are well understood.",
+    "rule": "The game's parties are the well-understood tropes of the grim dark far future (armoured knights of a fanatic empire, its conscript infantry, skeletal metal undead, green brutes and dark gods who sell power), each drawn so a player knows the trope at a glance, in a design that is the game's own.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "This game's cast and look.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:words.tropes-at-a-glance-census",
+      "told": "The game's parties are the well-understood tropes of the grim dark far future (armoured knights of a fanatic empire, its conscript infantry, skeletal metal undead, green brutes and dark gods who sell power), each drawn so a player knows the trope at a glance, in a design that is the game's own."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN270",
+    "date": "2026-12-13",
+    "quote": "But you don't actually say, \"This is Trazyn, copyrighted character",
+    "rule": "The game never names Trazyn and never says a character is someone's copyright; the collector who wants the skater off his ground has a name and a design of his own.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "This game's cast.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:words.never-names-trazyn-census",
+      "told": "The game never names Trazyn and never says a character is someone's copyright; the collector who wants the skater off his ground has a name and a design of his own."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN271",
+    "date": "2026-12-13",
+    "quote": "you can do the old Games Workshop style. You can do the style that they had in the '80s, as opposed to the more modern style.",
+    "rule": "The owner allows the style to be the 1980s one rather than the modern one, built as a style candidate drawn from the punk-gothic science-fiction illustration of 1980s Britain and its skate-zine ink, shown beside the fan-film finish at the style stage, with no Games Workshop picture or design copied.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:only-skating",
+    "alone": "This game's style.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:words.eighties-style-allowed-census",
+      "told": "The owner allows the style to be the 1980s one rather than the modern one, built as a style candidate drawn from the punk-gothic science-fiction illustration of 1980s Britain and its skate-zine ink, shown beside the fan-film finish at the style stage, with no Games Workshop picture or design copied."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN272",
+    "date": "2026-12-13",
+    "quote": "You should copy the style of Games Workshop in the '80s.",
+    "rule": "The owner asks for Games Workshop's 1980s style to be copied, which the session declined on 2026-12-13 (BRIEF 5.39), so the style candidate of that decade is drawn from the wider punk-gothic science-fiction and skate-zine illustration of 1980s Britain and no Games Workshop picture or design is copied.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "This game's style and the session's answer to it.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:words.copy-eighties-style-declined-census",
+      "told": "The owner asks for Games Workshop's 1980s style to be copied, which the session declined on 2026-12-13 (BRIEF 5.39), so the style candidate of that decade is drawn from the wider punk-gothic science-fiction and skate-zine illustration of 1980s Britain and no Games Workshop picture or design is copied."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN273",
+    "date": "2026-12-13",
+    "quote": "You should include as many of the factions as possible as well.",
+    "rule": "The game holds many factions, as many parties after the skater as it can carry, each with its own want and each the game's own on a well-understood trope of the grim dark far future, with none of Warhammer 40,000's own factions taken.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "This game's cast.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:words.many-factions-census",
+      "told": "The game holds many factions, as many parties after the skater as it can carry, each with its own want and each the game's own on a well-understood trope of the grim dark far future, with none of Warhammer 40,000's own factions taken."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN274",
+    "date": "2026-12-13",
+    "quote": "",
+    "rule": "The theme's Imperial Guard, Orks, Trazyn, Chaos and its opening line are Warhammer 40,000's, and by LN266 this game takes none of that game's names, characters, designs, art, text or look, so every stage reads rows LN258 to LN264 as the parties' roles and wants (an empire's conscript army after the skater's loot, brutes who want to eat the skater, an ancient collector who wants the skater off his ground, dark gods whose power costs later unless a big trick is landed), gives each a name and a design of the game's own, and the research lists Warhammer 40,000's names among the names that belong to others.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "This game's source and the session's answer to it.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the session, reading each stage's result and each stop page for a name, figure or picture that is Warhammer 40,000's"
+    },
+    "proposed": []
   }
 ]
