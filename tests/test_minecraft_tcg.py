@@ -1489,12 +1489,13 @@ def test_create_match_minecraft_bot_random_pool_includes_expansion_starters(monk
 
 
 def test_minecraft_home_deck_options_stay_in_sync_with_registered_starters():
-    source = "frontend/src/pages/Home.tsx"
+    # The Draft page offers the decks listed in the Minecraft registry entry.
+    source = "frontend/src/draft/minecraft.ts"
     with open(source, encoding="utf-8") as fh:
-        home_source = fh.read()
+        client_source = fh.read()
 
     for deck_id in MINECRAFT_STARTER_DECKS:
-        assert f"value: '{deck_id}'" in home_source
+        assert f"value: '{deck_id}'" in client_source
 
 
 # ===========================================================================
