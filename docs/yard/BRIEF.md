@@ -2280,6 +2280,25 @@ Rows LN304 to LN306. The maintainer's readings, which he may overrule:
   the other games too, since the shell is shared: it comes with it, and no
   release pin is moved by the join.
 
+### 5.42 The sixth game: the dark gods' gifts (2026-12-13)
+
+When told the mechanic stage had built the gods' offer as one gift or none:
+
+> You can pick multiple offers. Alternately the Dark Gods will simply give
+> you their gifts because that's a very chaos thing to do. If it's something
+> that you would always accept, then the game can simply force it upon you
+> and you need to, when it comes up
+
+The message stops there. Rows LN317 to LN320. The maintainer's readings,
+which he may overrule:
+
+- **Every game** (LN319): a thing a player would always accept is not put
+  as a choice. The game gives it, and what the player decides is how to
+  deal with it when its cost comes due. The cut-off end is read that way.
+- **This game** (LN317, LN318): several gifts may be taken at an offer; or
+  the gods give unasked. The mechanic stage measures the three shapes of
+  the offer on the same seeds and keeps what the measures say.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section

@@ -6231,5 +6231,54 @@
       "told": "The title is drawn as a logo that looks like Caltrain's and Caltrans's: a transit agency's wordmark and mark, in its own lettering and its own artwork."
     },
     "proposed": []
+  },
+  {
+    "id": "LN317",
+    "date": "2026-12-13",
+    "quote": "You can pick multiple offers.",
+    "rule": "When the dark gods offer gifts, the player may take more than one of them.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "This game's offer.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.take-several-gifts-census",
+      "told": "When the dark gods offer gifts, the player may take more than one of them."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN318",
+    "date": "2026-12-13",
+    "quote": "Alternately the Dark Gods will simply give you their gifts because that's a very chaos thing to do.",
+    "rule": "The dark gods may give a gift unasked, with no offer, and the skater is left to deal with what it costs.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:only-skating",
+    "alone": "This game's own illustration.",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN319",
+    "date": "2026-12-13",
+    "quote": "If it's something that you would always accept, then the game can simply force it upon you and you need to, when it comes up",
+    "rule": "A thing a player would always accept is not put as a choice: the game gives it, and what the player decides is how to deal with it when its cost comes due.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.always-accepted-is-given-census",
+      "told": "A thing a player would always accept is not put as a choice: the game gives it, and what the player decides is how to deal with it when its cost comes due."
+    },
+    "proposed": []
   }
 ]

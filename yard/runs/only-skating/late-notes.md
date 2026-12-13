@@ -206,3 +206,37 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: The revision also answers the round 1 referee's findings of tuning that are the page's to answer (yard/runs/only-skating/results/T3/r1/p0/referee.md, T1, T2 and T4 to T6, T8): row LN296 is read on the decided rules and written on the page (a debt let go in Act 1 wins two runs in three and the rest of the run is a cruise, so letting a debt go is made rarer or worth less early, by a fork with both arms); a line almost never bails, so a debt lands at a boss and almost nowhere else (2 and 7 Bailiffs outside a boss against 318 and 329 at one), which leaves the power's cost with no fear in it between bosses; the gifts are offered two at a time as the page says, not in a fixed order; the party table, Owe It, the offer of two and the spot's switch are played in the simulation before they are decided; the story's cans and the stash's one wrapped gift get their place; and every foe's hits growing by 1 each time it acts is a count the screen shows with its sentence, or it goes. This adds to the round's work; every other finding of the round is still the round's.
 - placed: T3
+
+## LN317
+
+- at: 2026-12-13T19:02:49.833Z
+- by: owner
+- rule: When the dark gods offer gifts, the player may take more than one of them.
+- quote: You can pick multiple offers.
+- mark: instruction, kept
+- placed: T3
+
+## LN318
+
+- at: 2026-12-13T19:02:49.833Z
+- by: owner
+- rule: The dark gods may give a gift unasked, with no offer, and the skater is left to deal with what it costs.
+- quote: Alternately the Dark Gods will simply give you their gifts because that's a very chaos thing to do.
+- mark: example, loose
+- placed: T3
+
+## LN319
+
+- at: 2026-12-13T19:02:49.833Z
+- by: owner
+- rule: A thing a player would always accept is not put as a choice: the game gives it, and what the player decides is how to deal with it when its cost comes due.
+- quote: If it's something that you would always accept, then the game can simply force it upon you and you need to, when it comes up
+- mark: instruction, kept
+- placed: T3
+
+## LN320
+
+- at: 2026-12-13T19:02:50.584Z
+- by: maintainer
+- rule: Rows LN317 to LN319 arrive while the revision is at work and bear on the round 1 referee's G1: the offer's shape is measured, not argued, with three arms on the same seeds (one gift or none as the page has it; any number of the gifts shown; a gift given unasked at the stash and at a Rest, with the choice moved to how the debt is met: ridden out, paid down, or let go by a 720), each read for runs won, the fear between bosses and row LN296's cruise, and by row LN319 an arm in which a searching player takes the gift nearly every time is the arm where the gift is given, which also answers how a measuring player meets the offer. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T3
