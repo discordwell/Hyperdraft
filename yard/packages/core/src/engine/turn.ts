@@ -13,7 +13,7 @@ import { discardHandAtEndOfTurn, drawCards } from "./zones.ts";
 import { runEnemyTurn } from "./enemy-turn.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { drunkChances, endDrunkMarks } from "./drunk.ts";
-import { mechDraw, mechKeptBlock, runTurnEnd, runTurnStart } from "../mechanic.ts";
+import { mechDraw, mechKeptBlock, runAfterDraw, runTurnEnd, runTurnStart } from "../mechanic.ts";
 
 /**
  * Rule 13, in order: Block removed (not on turn 1); Bleeding; Drunk read for
@@ -66,6 +66,9 @@ export function startPlayerTurn(es: EncSim): void {
     }
     drawCards(es, mechDraw(es, Math.max(0, tuning.draw + staticTotal(es, "drawPerTurn"))), chances);
     // Draw triggers (Matchbook, Master Plan) run before start-of-turn effects.
+    drive(es);
+    // The modules after the draw (ask last-train T3-run-after-draw): last-train's train runs here.
+    runAfterDraw(es);
     drive(es);
   }
   if (enc.outcome === null) {

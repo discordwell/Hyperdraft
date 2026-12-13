@@ -1,0 +1,127 @@
+// The probe pack's fights and the lead board they stand on (T4 unit pack, round 1; synthesis 10, 12.5, 12.7;
+// content/keys.ts `FIGHTS`). Each fight is a case won by clearing the room (no step: `beats: []`), named as the story
+// names its scene (bible/story.ts), with its trouble mark (`mech.train.trouble`; synthesis 10.4, L23); the Hangman
+// Express's close brings the back car home (`bringsBackCar`, LN286, promise 23). Its way out, where Daisy says it, is
+// the case's closing line (`told`); the story's other voices are A1's to place.
+//
+// The run is travelled on the lead board, not a map: the chart is A1's, waiting on asks T2-scene-stop, T2-herd-count
+// and T2-trouble-mark (the architect; synthesis 12.7). Each act is six days: the cold open on day 1, its boss on day 6,
+// and four days between of the act's three other fights and days off (rule 109). Each act has:
+//
+// - one cold open: Act 1's Yard Gate; Act 2's Rail Gang (section 9's fight); Act 3's Outriders (the story's seam);
+// - a pool lead, its midpoint (day 4's lead, followed by day 5) and its hard fight's lead (the Brand Inspector, the
+//   Drovers), which arrives on day 2 or 3, so on some runs a hard fight stands beside a plain one on the board and on
+//   others beside the days off (`content.board-ways`, B5.24-harder-offered);
+// - Act 2 has no hard fight (12.5): its elite slot, which core's act needs, names its pool lead, which is no harder;
+//   it arrives on the elite's day or before it, never twice;
+// - a street lead to its cold open, closed by day 2, so it is never dealt (core leads.ts `drawLead` deals none to a
+//   closed case) and no fight comes twice. No day of these acts walks the beat: a lead or a day off is open on each.
+//
+// A day with one way on and nothing else goes straight on to its fight (content `oneWay: "on"`, index.ts).
+
+import type { ActDef, CaseDef, CaseId, EnemySlot, LeadDef, LeadId, LeadKind, NonEmpty } from "../../../packages/core/src/index.ts";
+import { leadId } from "../../../packages/core/src/index.ts";
+import type { Scene } from "../../../packages/lint/src/story/types.ts";
+import { story } from "../bible/story.ts";
+import type { CaseData } from "../mechanics/types.ts";
+import { TRAIN } from "../mechanics/types.ts";
+import type { FightKey, FoeKey } from "./keys.ts";
+import { FIGHTS, FIGHT_KEYS, fight, foe } from "./keys.ts";
+
+/** The foes in each fight's room, in board order: the simulation's (sim.mjs `ENC`) where it fights them. */
+export const ROOMS: Readonly<Record<FightKey, NonEmpty<FoeKey>>> = {
+  a1_gate: ["yard_bull"],
+  a1_heelers: ["heeler", "heeler"],
+  a1_rustlers: ["rustler", "heeler"],
+  a1_inspector: ["brand_inspector"],
+  // The engine first, so the train's hits land on it and breaking the hook takes played attacks (10.1).
+  a1_hangman: ["hangman", "hook_car"],
+  a2_gang: ["rail_gang"],
+  a2_committee: ["committee_man", "committee_man"],
+  a2_repo: ["repo_man", "committee_man"],
+  a2_town: ["company_town"],
+  a3_ties: ["tie_burner"],
+  a3_outriders: ["outrider", "outrider"],
+  a3_coyotes: ["coyote", "coyote"],
+  a3_drovers: ["drover"],
+  a3_devil: ["devil"],
+};
+
+/** The story's scene a fight plays; a key the bible lacks fails as the pack loads. */
+export function sceneOf(key: FightKey): Scene {
+  const s = story.scenes.find((x) => x.key === FIGHTS[key].scene);
+  if (s === undefined) throw new Error(`content/fights.ts: the bible has no scene ${FIGHTS[key].scene}`);
+  return s;
+}
+
+/** The case a fight makes. */
+export function caseDefOf(key: FightKey): CaseDef {
+  const f = FIGHTS[key];
+  const s = sceneOf(key);
+  const id = fight(key);
+  const data: CaseData = { trouble: f.trouble, ...(key === "a1_hangman" ? { bringsBackCar: true as const } : {}) };
+  const told = s.close?.by === "player" && s.close.text !== "" ? s.close.text : null;
+  const slot = (k: FoeKey): EnemySlot => ({ enemy: foe(k), cast: null, ownStep: null });
+  return {
+    id,
+    name: s.title,
+    mech: { [TRAIN]: data },
+    act: f.act,
+    tier: f.tier,
+    street: false,
+    place: { plate: `bg/case/${id}`, mirror: false, ways: [] },
+    opening: null,
+    people: [],
+    enemies: ROOMS[key].map(slot),
+    waves: [],
+    scene: { name: s.title, pattern: null },
+    beats: [],
+    optional: null,
+    rival: null,
+    onClose: [],
+    followUps: [],
+    ...(told === null ? {} : { told }),
+  };
+}
+
+/** The fourteen, in keys.ts's order. */
+export const CASES: readonly CaseDef[] = FIGHT_KEYS.map(caseDefOf);
+
+// ---- the lead board -------------------------------------------------------------------------------------------------
+
+/** A lead's id: the fight it leads to. */
+export const leadOf = (key: FightKey): LeadId => leadId(`lead_${key}`);
+
+function lead(key: FightKey, kind: LeadKind): LeadDef {
+  const f = FIGHTS[key];
+  return { id: leadOf(key), act: f.act, kind, title: sceneOf(key).title, lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: fight(key) }, reads: [] };
+}
+
+/** An act's fights on the board, as the header says. `hard` is null for an act with no hard fight. */
+type Board = { readonly act: 1 | 2 | 3; readonly name: string; readonly open: FightKey; readonly pool: FightKey; readonly midpoint: FightKey; readonly hard: FightKey | null; readonly boss: FightKey };
+
+/** The acts' names are the story's (story synthesis 7; the seams' act cards). */
+const BOARDS: readonly Board[] = [
+  { act: 1, name: "The Low Country", open: "a1_gate", pool: "a1_heelers", midpoint: "a1_rustlers", hard: "a1_inspector", boss: "a1_hangman" },
+  { act: 2, name: "The Steerworks", open: "a2_gang", pool: "a2_committee", midpoint: "a2_repo", hard: null, boss: "a2_town" },
+  { act: 3, name: "Over the Moon", open: "a3_outriders", pool: "a3_ties", midpoint: "a3_coyotes", hard: "a3_drovers", boss: "a3_devil" },
+];
+
+/** Every lead of the three acts: each act's pool lead, midpoint, hard fight's lead and street lead. */
+export const LEADS: readonly LeadDef[] = BOARDS.flatMap((b) => [lead(b.pool, "pool"), lead(b.midpoint, "midpoint"), ...(b.hard === null ? [] : [lead(b.hard, "elite")]), lead(b.open, "street")]);
+
+const one = (key: FightKey): NonEmpty<CaseId> => [fight(key)];
+
+/** The three acts. */
+export const ACTS: NonEmpty<ActDef> = BOARDS.map(
+  (b): ActDef => ({
+    act: b.act,
+    name: b.name,
+    coldOpens: one(b.open),
+    boss: { variants: [], fallback: fight(b.boss) },
+    midpoint: leadOf(b.midpoint),
+    elites: [leadOf(b.hard ?? b.pool)],
+    pool: [leadOf(b.pool)],
+    street: [leadOf(b.open)],
+  }),
+) as unknown as NonEmpty<ActDef>;

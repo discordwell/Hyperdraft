@@ -1,0 +1,309 @@
+// The train's words (synthesis 3, 4, 6.1 and 8.3; T4 unit "words"): every card's text read from its acts at both tiers,
+// the Cinder's, the rules one an entry, the narration's line for each of the train's events, what the train shows of
+// itself, and the fittings' words. The cards are the probe pack's 30 kinds and the Cinder as `cards.ts` makes them, on
+// the scaffold's chassis, with the real `train` and `ash`. The gate's own readers are used where a gate reads the words:
+// `content.card-words` and `page.look-alike`'s `wordsAlike`. Each break runs the same example on a planted copy.
+
+import { describe, expect, it } from "vitest";
+import type { CardDef, Game, MechEvent, Mechanic } from "../../../packages/core/src/index.ts";
+import { CHASSIS_WORDS, cardTextAt, setPath, topTier } from "../../../packages/core/src/index.ts";
+import type { Ctx } from "../../../harness/checks/types.ts";
+import { TARGETS } from "../../../harness/targets.ts";
+import cardWordsCheck, { cardWords as gateCardWords } from "../../../harness/checks/content/card-words.check.ts";
+import type { WordsSeen } from "../../../harness/checks/page/look-alike.check.ts";
+import { wordsAlike } from "../../../harness/checks/page/look-alike.check.ts";
+import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
+import { plan } from "../bible/plan.ts";
+import type { CardKey } from "../content/keys.ts";
+import { CARD_KEYS, CINDER, FITTING_KEYS, OWNER_KEYS, card } from "../content/keys.ts";
+import { ash } from "../mechanics/ash/index.ts";
+import { ASH_TUNING } from "../mechanics/ash/tuning.ts";
+import { train } from "../mechanics/train/index.ts";
+import { CARD_DEFS, KINDS, OWNER_WORDS } from "../mechanics/train/cards.ts";
+import { freshRun, freshTurn } from "../mechanics/train/run.ts";
+import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
+import type { TrainView } from "../mechanics/train/words.ts";
+import { TRAIN_TELLS, cardWords, cinderWords, dataWords, faceWords, fittingWords, rulesAt, trainNarrate, trainObserve, trainRules, trainTell } from "../mechanics/train/words.ts";
+import type { CardData, TrainState } from "../mechanics/types.ts";
+import { TRAIN } from "../mechanics/types.ts";
+
+const YARD = new URL("../../..", import.meta.url).pathname;
+const stamp = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "", contentHash: "", commit: "", load: 0 };
+const ctx: Ctx = { gameId: "last-train", plan, root: YARD, stamp, workers: 1, plant: null };
+
+/** A module that words the train's cards by `cardText`, and states them as the train does. */
+function trainWith(cardText: NonNullable<Mechanic["cardText"]>): Mechanic {
+  return { id: TRAIN, role: "defining", secondWay: false, writes: [TRAIN], tuning: {}, rules: [], check: () => [], hooks: {}, cardText };
+}
+
+/** The 30 kinds and the Cinder on the scaffold's chassis, with the modules' tunings where the pack states them. */
+function wordsGame(defining: Mechanic = train as unknown as Mechanic): Game {
+  const cards = Object.fromEntries(CARD_DEFS.map((c) => [c.id, c]));
+  const tuning = { ...scaffold.content.tuning, mech: { train: TRAIN_TUNING, ash: ASH_TUNING } };
+  return { ...scaffold, content: { ...scaffold.content, cards, tuning }, rules: { ...scaffold.rules, mechanics: { defining, risk: ash as unknown as Mechanic } } } as Game;
+}
+
+/** `g` with one path of its content set (core `setPath`, as a fork's arm sets it). */
+const withPath = (g: Game, path: string, value: unknown): Game => ({ ...g, content: setPath(g.content, path.split("."), value) as Game["content"] });
+
+const game = wordsGame();
+const cardOf = (g: Game, k: CardKey): CardDef => g.content.cards[card(k)]!;
+const textAt = (k: CardKey, tier: number, g: Game = game): string => cardTextAt({ game: g, combat: null }, cardOf(g, k), tier);
+const dataOfKind = (k: CardKey): CardData => ({ key: k, paint: KINDS[k].paint, played: KINDS[k].played, coupled: KINDS[k].coupled });
+
+/** A card's Coupled face as its words give it: what follows its last "Couple: " (or "Play or couple: "). */
+const coupledOf = (text: string): string => text.slice(text.lastIndexOf("ouple: ") + "ouple: ".length);
+const hashed = (s: string): string => s.replace(/\d+/g, "#");
+
+/**
+ * Promise 14's words, read off a game: each of the owner's eight whose Coupled face at tier 0 is not his words exactly,
+ * or whose Coupled face at tier 1 is not his sentence with the tier's numbers. Empty when every one keeps them.
+ */
+function ownerWordsMissed(g: Game): string[] {
+  const out: string[] = [];
+  for (const k of OWNER_KEYS) {
+    const want = OWNER_WORDS[k]!;
+    const [t0, t1] = [textAt(k, 0, g), textAt(k, 1, g)];
+    if (coupledOf(t0) !== want) out.push(`${k} at tier 0 reads "${coupledOf(t0)}"`);
+    if (hashed(coupledOf(t1)) !== hashed(want)) out.push(`${k} at tier 1 reads "${coupledOf(t1)}"`);
+  }
+  return out;
+}
+
+/** Every kind's words and where it is once played, as `page.look-alike` reads them: a played kind goes to the discard pile; the Cinder is never played. */
+function seen(g: Game, tier: number): WordsSeen[] {
+  return CARD_DEFS.map((c) => ({ id: c.id, name: c.name, text: cardTextAt({ game: g, combat: null }, c, tier), fate: c.id === CINDER ? null : "discard" }));
+}
+
+describe("a card's words, read from its acts", () => {
+  it("every kind has words at both tiers: its two faces named, whole sentences, nothing unbuilt", () => {
+    expect(topTier(game)).toBe(1);
+    for (const k of CARD_KEYS)
+      for (const tier of [0, 1]) {
+        const text = textAt(k, tier);
+        expect([k, tier, text]).toEqual([k, tier, expect.stringMatching(/^(Play: [A-Z].*\. Couple: [A-Z].*|Play or couple: [A-Z].*)\.$/)]);
+        expect(text).not.toMatch(/not built|undefined|NaN|\[object|\.\.|  /);
+      }
+  });
+
+  it("the starter reads as section 4 says, at both tiers", () => {
+    expect([textAt("headbutt", 0), textAt("headbutt", 1)]).toEqual(["Play: Deal 6 damage. Couple: Deal 2 damage.", "Play: Deal 9 damage. Couple: Deal 3 damage."]);
+    expect([textAt("brace", 0), textAt("brace", 1)]).toEqual(["Play: Gain 5 Block. Couple: Gain 2 Block.", "Play: Gain 8 Block. Couple: Gain 3 Block."]);
+  });
+
+  it("promise 14: the owner's eight's Coupled faces read his words at tier 0, exactly, and his sentences with the tier's numbers at tier 1", () => {
+    expect(OWNER_KEYS.filter((k) => OWNER_WORDS[k] !== undefined)).toHaveLength(8);
+    expect(ownerWordsMissed(game)).toEqual([]);
+    for (const k of OWNER_KEYS) expect([k, faceWords(KINDS[k].coupled[0], "coupled")]).toEqual([k, OWNER_WORDS[k]]);
+    expect(textAt("coal_shovel", 0)).toBe("Play: Gain 3 Heat. Couple: Generate 2 Heat.");
+    expect(textAt("steam_hammer", 1)).toBe("Play: Spend 2 Heat to deal 16 damage; without it, deal 5 damage. Couple: Spend 2 Heat to deal 16 damage.");
+  });
+
+  it("break: an owner word changed (Coal Shovel's Coupled face \"Gain 2 Heat.\"), caught by promise 14's example", () => {
+    const planted = wordsGame(trainWith((g, c, tier) => (c.id === card("coal_shovel") ? (cardWords(g, c, tier) ?? "").replace("Couple: Generate", "Couple: Gain") : cardWords(g, c, tier))));
+    expect(ownerWordsMissed(planted)).toEqual(['coal_shovel at tier 0 reads "Gain 2 Heat."', 'coal_shovel at tier 1 reads "Gain 3 Heat."']);
+  });
+
+  it("section 4's Played faces of the owner's eight and the mended three", () => {
+    const want: Readonly<Partial<Record<CardKey, string>>> = {
+      double_shift: "Play: Fire your rearmost car. Couple: Activate the preceding carriage again.",
+      dead_mans_switch: "Play: Knock your rearmost car loose and fire every other car. Couple: When this carriage is destroyed, activate every other carriage.",
+      runaway_boiler: "Play or couple: Double your Heat. Take 1 damage for every 5 Heat remaining at end of turn.",
+      coupling_rod: "Play: Swap your front and rear cars and fire both. Couple: Swap two carriages. Activate both.",
+      bellows: "Play: Gain 4 Heat. Couple: Generate 1 Heat, and 3 more if the car ahead of it made Heat this run.",
+      flywheel: "Play: Deal 4 damage, and 4 more for each repeat fire this turn. Couple: Deal 4 damage for each repeat fire this run.",
+      armour_plate: "Play: Gain 13 Block. Couple: Gain 3 Block for each car a foe's intent names this turn.",
+    };
+    for (const [k, w] of Object.entries(want)) expect([k, textAt(k as CardKey, 0)]).toEqual([k, w]);
+  });
+
+  it("the Cinder: it can't be played, lays for the lay floor as a dead car, and burns for the ash's number; on fork F2's other arm it stays", () => {
+    expect(cardTextAt({ game, combat: null }, game.content.cards[CINDER]!, 0)).toBe("Can't be played. Lay it for 1: a dead car. Held at the end of your turn, it burns you for 2. Gone when the fight ends.");
+    const hot = withPath(withPath(game, "tuning.mech.ash.burn", 3), "tuning.mech.train.layFloor", 2);
+    expect(cardTextAt({ game: hot, combat: null }, hot.content.cards[CINDER]!, 1)).toBe("Can't be played. Lay it for 2: a dead car. Held at the end of your turn, it burns you for 3. Gone when the fight ends.");
+    const stay = withPath(game, "tuning.mech.ash.cinders", "stay");
+    expect(cardTextAt({ game: stay, combat: null }, stay.content.cards[CINDER]!, 0)).toBe(cinderWords(TRAIN_TUNING, { ...ASH_TUNING, cinders: "stay" }));
+    expect(cinderWords(TRAIN_TUNING, { ...ASH_TUNING, cinders: "stay" })).not.toMatch(/burns/);
+  });
+
+  it("the words follow the card's data: a number moved on a face moves in its words, and Runaway Boiler's 5 is the tuning's", () => {
+    const moved = withPath(game, "cards.rivet_gun.mech.train.coupled.0.0.n", 5);
+    expect(textAt("rivet_gun", 0, moved)).toBe("Play: Deal 3 damage three times. Couple: Deal 5 damage.");
+    const every = withPath(game, "tuning.mech.train.boilerEvery", 4);
+    expect(textAt("runaway_boiler", 0, every)).toBe("Play or couple: Double your Heat. Take 1 damage for every 4 Heat remaining at end of turn.");
+  });
+
+  it("every act of the language has words on both faces, and the same acts on both faces are said once", () => {
+    const all = CARD_KEYS.flatMap((k) => [...KINDS[k].played, ...KINDS[k].coupled].flat().map((a) => a.do));
+    expect(new Set(all).size).toBeGreaterThanOrEqual(20);
+    for (const k of CARD_KEYS) for (const tier of [0, 1]) expect(dataWords(dataOfKind(k), tier)).toBe(textAt(k, tier));
+    expect(textAt("whistle_stop", 0)).toBe("Play or couple: Deal 6 damage for each card drawn this turn past your hand.");
+  });
+
+  it("no card's words name a number of turns (L75): a car fires each turn by the rule", () => {
+    for (const k of CARD_KEYS) for (const tier of [0, 1]) expect([k, tier, /\b\d+ turns?\b|\bturn \d+\b/i.test(textAt(k, tier))]).toEqual([k, tier, false]);
+  });
+
+  it("a card with no train data is left to the chassis", () => {
+    for (const c of Object.values(scaffold.content.cards)) expect([c.name, cardWords(game, c, 0)]).toEqual([c.name, null]);
+  });
+
+  it("every card fits the words a card holds at every tier, read by content.card-words' own reader against cards.words", async () => {
+    const line = TARGETS["cards.words"].value;
+    const read = await gateCardWords(game);
+    expect(read).toHaveLength(CARD_DEFS.length * 2);
+    for (const r of read) expect([r.card, r.tier, r.words <= line]).toEqual([r.card, r.tier, true]);
+    const v = await cardWordsCheck.run(game, ctx);
+    expect([v.state, v.faults ?? []]).toEqual(["pass", []]);
+  });
+
+  it("break: a card past the word budget (Scalding Jet with Scalded's rule on its face), caught by content.card-words", async () => {
+    const scald = " Each foe it hits is Scalded: every car's hit on it does 2 more damage until the end of this turn.";
+    const long = wordsGame(trainWith((g, c, tier) => (c.id === card("scalding_jet") ? `${cardWords(g, c, tier) ?? ""}${scald}` : cardWords(g, c, tier))));
+    const v = await cardWordsCheck.run(long, ctx);
+    expect([v.state, v.faults?.map((f) => f.path)]).toEqual(["fail", [`content cards.${card("scalding_jet")}`]]);
+  });
+});
+
+describe("openings: no two cards read alike and differ in what stays or leaves (page.look-alike)", () => {
+  it("read by the gate's own reader, no pair opens alike and differs in staying or leaving, at either tier", () => {
+    expect(wordsAlike(seen(game, 0))).toEqual([]);
+    expect(wordsAlike(seen(game, 1))).toEqual([]);
+  });
+
+  it("break: Dead Man's Switch opening as Double Shift does (\"Play: Fire your rearmost car.\") and then sending it to the discard pile, caught by the look-alike reading", () => {
+    const planted = wordsGame(
+      trainWith((g, c, tier) =>
+        c.id === card("dead_mans_switch") ? "Play: Fire your rearmost car. Then knock it loose: its card goes to your discard pile. Couple: When this carriage is destroyed, activate every other carriage." : cardWords(g, c, tier),
+      ),
+    );
+    const flagged = wordsAlike(seen(planted, 0));
+    expect(flagged).toHaveLength(1);
+    expect(flagged[0]).toMatch(/^words: Double Shift and Dead Man's Switch open alike \("Play: Fire your rearmost car\."\)/);
+  });
+});
+
+describe("the rules, one an entry (3.1 to 3.9, LN286)", () => {
+  it("each rule has its own id under the train's name and says itself in whole sentences", () => {
+    const rules = trainRules();
+    expect(new Set(rules.map((r) => r.id)).size).toBe(rules.length);
+    for (const r of rules) {
+      expect([r.id, r.id.startsWith("train.")]).toEqual([r.id, true]);
+      expect([r.id, r.text]).toEqual([r.id, expect.stringMatching(/^[A-Z].*\.$/)]);
+      expect(r.text).not.toMatch(/undefined|NaN|\[object/);
+    }
+    expect(train.rules).toEqual(rules);
+  });
+
+  it("the rules of play or lay, the run, the whistle, Heat and the car hit are there, and LN286's three", () => {
+    const ids = trainRules().map((r) => r.id);
+    for (const id of ["train.cars", "train.lay", "train.coupled", "train.run", "train.again", "train.sit-out", "train.whistle", "train.highball", "train.heat", "train.car-hit", "train.end", "train.pick-up-cap", "train.back-car", "train.offer"]) expect(ids).toContain(id);
+  });
+
+  it("the rules say the tuning's numbers and arms: flatcars, the lay floor, the highball, the car hit, the chain, the cap's scrip", () => {
+    const text = (rs: ReturnType<typeof rulesAt>): string => rs.map((r) => r.text).join(" ");
+    expect(text(rulesAt())).toMatch(/starts with three flatcars.*up to eight.*never costs less than 1.*pay 2 energy.*knocked loose and you take none of it.*pay you 15 scrip/);
+    const other = text(rulesAt({ ...TRAIN_TUNING, startFlatcars: 4, layFloor: 2, highball: 1, carHit: "hold", hold: 10, chain: "loop", pickUpAtCap: 20, firesAtCoupling: false, backCar: "none" }));
+    expect(other).toMatch(/starts with four flatcars.*never costs less than 2.*first fire at the next run.*pay 1 energy.*10 Hold.*pay you 20 scrip/);
+    expect(other).toMatch(/a car a Coupling Rod fired fires no Coupling Rod/);
+    expect(other).not.toMatch(/flatcar short/);
+  });
+});
+
+describe("the narration's lines", () => {
+  const ev = (e: string, n: number, flatcar?: number): MechEvent => (flatcar === undefined ? { by: TRAIN, ev: e, n } : { by: TRAIN, ev: e, n, about: { block: flatcar - 1 } });
+
+  it("every event the train words has a whole sentence; another event is the chassis's plain line", () => {
+    for (const e of Object.keys(TRAIN_TELLS)) {
+      for (const told of [trainTell(ev(e, 2, 3), CHASSIS_WORDS), trainTell(ev(e, 1), CHASSIS_WORDS)]) {
+        expect([e, told]).toEqual([e, expect.stringMatching(/^[A-Z0-9].*\.$/)]);
+        expect(told).not.toMatch(/undefined|NaN|null/);
+      }
+    }
+    expect(trainTell(ev("toString", 1), CHASSIS_WORDS)).toBeNull();
+    expect(trainTell(ev("nothing", 1), CHASSIS_WORDS)).toBeNull();
+  });
+
+  it("the lines: a car fires, the train runs again, Cinders thrown, a car knocked loose, the hook", () => {
+    expect(trainTell(ev("fire", 12, 3), CHASSIS_WORDS)).toBe("Car 3 fires: 12 damage.");
+    expect(trainTell(ev("fire", 0, 1), CHASSIS_WORDS)).toBe("Car 1 fires.");
+    expect(trainTell(ev("highball", 3), CHASSIS_WORDS)).toBe("Highball: the whole train runs again, 3 cars, and the Drag is gone.");
+    expect(trainTell(ev("throw", 1), CHASSIS_WORDS)).toBe("1 Cinder thrown onto your next draw.");
+    expect(trainTell(ev("loose", 0, 2), CHASSIS_WORDS)).toBe("Car 2 is knocked loose.");
+    expect(trainTell(ev("couple", 0, 1), CHASSIS_WORDS)).toBe("A card couples on flatcar 1.");
+    expect(trainTell(ev("hook", 0, 4), CHASSIS_WORDS)).toBe("The Hangman's hook takes car 4.");
+    expect(train.tell?.(ev("fire", 12, 3), CHASSIS_WORDS)).toBe("Car 3 fires: 12 damage.");
+  });
+
+  it("names the card a line is about where the port gives its name", () => {
+    expect(trainTell(ev("couple", 0, 1), CHASSIS_WORDS, "Coal Shovel")).toBe("Coal Shovel couples on flatcar 1.");
+    expect(trainTell(ev("loose", 0, 2), CHASSIS_WORDS, "Brace")).toBe("Brace is knocked loose from flatcar 2.");
+    expect(trainTell(ev("uncouple", 0, 3), CHASSIS_WORDS, "Brace")).toBe("Brace is uncoupled from flatcar 3.");
+    expect(trainTell(ev("hook", 0, 4), CHASSIS_WORDS, "Brace")).toBe("The Hangman's hook takes Brace from flatcar 4.");
+    expect(trainTell(ev("pull", 0, 1), CHASSIS_WORDS, "Steam Hammer")).toBe("The Devil pulls Steam Hammer off flatcar 1.");
+    expect(trainTell(ev("fire", 6, 1), CHASSIS_WORDS, "Steam Hammer")).toBe("Car 1 fires: 6 damage.");
+  });
+});
+
+describe("what the player sees of the train", () => {
+  /** Section 9's train on turn 3, planted: Coal Shovel on 1, Steam Hammer (tier 1) on 2 with a foe aboard, 3 free, Salvage Crew on 4 at Drag 1. */
+  const state = (): TrainState => ({
+    flatcars: 4, cars: { "1": 11, "2": 12, "4": 13 }, holds: {}, heat: 4, drag: 1, boarders: { "2": 99 }, hook: [14], aim: null, weakest: false, built: 2,
+    run: freshRun(), turn: freshTurn(), lastRun: {}, berthsDone: true,
+  });
+  const cards = { "11": { name: "Coal Shovel", key: "coal_shovel", tier: 0 }, "12": { name: "Steam Hammer", key: "steam_hammer", tier: 1 }, "13": { name: "Salvage Crew", key: "salvage_crew", tier: 0 }, "14": { name: "Brace", key: "brace", tier: 0 } };
+
+  it("each flatcar with its card, paint and chip; a car that sits out says why; the hook's cards and the models built", () => {
+    const v = trainObserve(game, state(), cards) as unknown as TrainView;
+    expect([v.heat, v.drag, v.free, v.hook, v.built]).toEqual([4, 1, 1, ["Brace"], 2]);
+    expect(v.flatcars.map((f) => [f.flatcar, f.card?.name ?? null, f.card?.paint ?? null, f.sits, f.chip])).toEqual([
+      [1, "Coal Shovel", "lemon", null, "Generate 2 Heat."],
+      [2, "Steam Hammer", "azure", "boarder", "Sits out: a foe stands on it."],
+      [3, null, null, null, "free"],
+      [4, "Salvage Crew", "jade", "drag", "Sits out: Drag."],
+    ]);
+    const clear = trainObserve(game, { ...state(), drag: 0, boarders: {} }, cards) as unknown as TrainView;
+    expect(clear.flatcars[1]!.chip).toBe("Spend 2 Heat to deal 16 damage.");
+  });
+
+  it("the text game's lines for the view", () => {
+    expect(trainNarrate(trainObserve(game, state(), cards), CHASSIS_WORDS)).toEqual([
+      "Train: Heat 4, Drag 1, 1 of 4 flatcars free.",
+      "  Flatcar 1: Coal Shovel. Generate 2 Heat.",
+      "  Flatcar 2: Steam Hammer. Sits out: a foe stands on it.",
+      "  Flatcar 3: free.",
+      "  Flatcar 4: Salvage Crew. Sits out: Drag.",
+      "  On the Hangman's hook: Brace.",
+      "  Models the Company Town has built: 2.",
+    ]);
+    // The tallies the train counts are said when there are any: a car's damage last run, repeat fires, cards drawn past the hand.
+    const busy: TrainState = { ...state(), drag: 0, boarders: {}, hook: [], built: 0, lastRun: { "1": 0, "2": 16 }, run: { ...freshRun(), repeats: 2 }, turn: { ...freshTurn(), drawnPast: 1 } };
+    expect(trainNarrate(trainObserve(game, busy, cards), CHASSIS_WORDS)).toEqual([
+      "Train: Heat 4, Drag 0, 1 of 4 flatcars free.",
+      "  Flatcar 1: Coal Shovel. Generate 2 Heat.",
+      "  Flatcar 2: Steam Hammer. Spend 2 Heat to deal 16 damage. Last run it dealt 16.",
+      "  Flatcar 3: free.",
+      "  Flatcar 4: Salvage Crew. Whenever a carriage deals damage, draw a card.",
+      "  Repeat fires this run: 2.",
+      "  Cards drawn past your hand this turn: 1.",
+    ]);
+  });
+});
+
+describe("the fittings' words (8.3)", () => {
+  it("every fitting has its words in whole sentences, with the tuning's numbers", () => {
+    for (const k of FITTING_KEYS) expect([k, fittingWords(k)]).toEqual([k, expect.stringMatching(/^[A-Z].*\.$/)]);
+    expect(fittingWords("bigger_whistle")).toBe("A highball costs 1 energy.");
+    expect(fittingWords("spark_arrestor", TRAIN_TUNING, { ...ASH_TUNING, arrestor: 3 })).toBe("A highball throws 3 fewer Cinders.");
+    expect(fittingWords("berth_2")).toBe("Choose a card for flatcar 2. It starts every fight on top of your draw pile and couples there free after your first draw.");
+    expect(() => fittingWords("whistle")).toThrow(/no fitting whistle/);
+  });
+
+  it("Flying Switch says each arm of its fork", () => {
+    expect(["free", "flatcar", "idle"].map((a) => fittingWords("flying_switch", { ...TRAIN_TUNING, flyingSwitch: a as "free" }))).toEqual([
+      "The first card you lay each turn costs nothing.",
+      "The first card you lay each turn costs nothing. Your train has one flatcar fewer.",
+      "On a turn you play no card, the first card you lay costs nothing.",
+    ]);
+  });
+});
