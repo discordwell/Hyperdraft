@@ -88,7 +88,11 @@ export function installRecorder(): void {
   const box = (r: DOMRect) => ({ x: r.x, y: r.y, w: r.width, h: r.height });
   const sample = () => {
     const app = document.querySelector<HTMLElement>("[data-region=app]");
-    const canvas = document.querySelector<HTMLCanvasElement>("[data-region=backdrop] canvas");
+    // The stage's own canvas, whose buffer the stage sizes and whose figures the probe places; not the 3D street drawn
+    // behind it (`data-cinema`, src/stage/cinema.ts, a share of the backdrop's box with a buffer of its own). Regression
+    // (the join of block world's two lines, 2026-12-13): the first canvas was read, the 3D street's, styled "100%": every
+    // screen read as stretched (a 250 by 250 buffer asked), every figure as jumping, and the 5K stage as 2048 wide.
+    const canvas = document.querySelector<HTMLCanvasElement>("[data-region=backdrop] canvas:not([data-cinema])");
     const figures: Record<string, [number, number]> = {};
     let c: (Box & { bw: number; bh: number; dw: number; dh: number; blank: boolean }) | null = null;
     if (canvas !== null) {
