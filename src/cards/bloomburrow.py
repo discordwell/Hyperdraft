@@ -2489,9 +2489,21 @@ def shoreline_looter_setup(obj: GameObject, state: GameState) -> list[Intercepto
     return [make_damage_trigger(obj, damage_effect, filter_fn=opponent_combat_dmg_filter)]
 
 
+def _permanent_spell_resolves_by_entering(targets: list, state: GameState) -> list[Event]:
+    """A permanent spell does nothing as it resolves but enter. Without a
+    resolve, the stack runs the card's text through its spell text resolver
+    (src/engine/stack.py, SpellBuilder.cast_spell), which reads "create a
+    1/1 ... token" and makes a stray token beside the enters trigger's."""
+    return []
+
+
 def stormchasers_talent_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Class enters: create 1/1 blue/red Otter token with prowess."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
+    """Level 1: enters with a 1/1 Otter with prowess. Level 2 ({3}{U}): an
+    instant or sorcery card back from your graveyard. Level 3 ({5}{U}): an
+    Otter for each instant or sorcery spell you cast."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    def otter(event: Event = None, st: GameState = None) -> list[Event]:
         return [Event(
             type=EventType.CREATE_TOKEN,
             payload={'controller': obj.controller, 'token_type': 'Creature',
@@ -2499,8 +2511,41 @@ def stormchasers_talent_setup(obj: GameObject, state: GameState) -> list[Interce
                      'colors': {Color.BLUE, Color.RED}, 'subtypes': {'Otter'},
                      'keywords': ['prowess']},
             source=obj.id)]
-    # engine gap: Class level-up and L2/L3 effects
-    return [make_etb_trigger(obj, etb_effect)]
+
+    def on_level(o: GameObject, st: GameState, level: int) -> list[Event]:
+        if level != 2:
+            return []
+        grave = st.zones.get(f"graveyard_{o.controller}")
+        spells = [st.objects[oid] for oid in (grave.objects if grave else [])
+                  if {CardType.INSTANT, CardType.SORCERY} & st.objects[oid].characteristics.types]
+        if not spells:
+            return []
+
+        def back(choice, selected, s2: GameState) -> list[Event]:
+            card = s2.objects.get(selected[0]) if selected else None
+            if card is None or card.zone != ZoneType.GRAVEYARD:
+                return []
+            return [Event(type=EventType.ZONE_CHANGE,
+                          payload={'object_id': card.id, 'from_zone_type': ZoneType.GRAVEYARD,
+                                   'to_zone_type': ZoneType.HAND}, source=o.id)]
+
+        return create_choice_and_resolve(
+            st, choice_type="target", player_id=o.controller,
+            prompt="Stormchaser's Talent: return an instant or sorcery card from your graveyard to your hand",
+            options=[{"id": c.id, "label": c.name, "name": c.name} for c in spells],
+            source_id=o.id, handler=back,
+            heuristic_pick=[max(spells, key=lambda c: len(c.characteristics.mana_cost or "")).id],
+        )
+
+    def spell_cast(event: Event, st: GameState, source: GameObject) -> bool:
+        if event.type not in (EventType.CAST, EventType.SPELL_CAST) or class_level(obj) < 3:
+            return False
+        caster = event.payload.get('caster') or event.controller
+        types = set(event.payload.get('types', []))
+        return caster == obj.controller and bool({CardType.INSTANT, CardType.SORCERY} & types)
+
+    _register_class_levels(obj, "{3}{U}", "{5}{U}", on_level)
+    return [make_etb_trigger(obj, otter), make_spell_cast_trigger(obj, otter, filter_fn=spell_cast)]
 
 
 def sugar_coat_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -6871,6 +6916,7 @@ STORMCHASERS_TALENT = make_enchantment(
     subtypes={"Class"},
     setup_interceptors=stormchasers_talent_setup,
 )
+STORMCHASERS_TALENT.resolve = _permanent_spell_resolves_by_entering
 
 SUGAR_COAT = make_enchantment(
     name="Sugar Coat",

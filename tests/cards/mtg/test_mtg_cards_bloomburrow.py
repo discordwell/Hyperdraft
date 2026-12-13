@@ -227,3 +227,42 @@ def test_hired_claw_pings_on_a_lizard_attack_and_grows_once_after_a_life_loss():
         t.resolve()
     assert _counters(claw) == 1
     assert [la for la in t.offered(claw) if la.type.name == "ACTIVATE_ABILITY"] == []  # once each turn
+
+
+def _otters(t):
+    return [o for o in t.battlefield(t.you) if "Otter" in o.characteristics.subtypes]
+
+
+@card_test(BLB, "Stormchaser's Talent", text_sha="558459d0c36ab0b552897d6c47c392acb6872f1d108ca9212c9f2a8fbec58295")
+@covers("(Gain the next level as a sorcery to add its ability.)",
+        "When this Class enters, create a 1/1 blue and red Otter creature token with prowess.",
+        "{3}{U}: Level 2",
+        "When this Class becomes level 2, return target instant or sorcery card from your graveyard to your hand.",
+        "{5}{U}: Level 3",
+        "Whenever you cast an instant or sorcery spell, create a 1/1 blue and red Otter creature token with prowess.")
+def test_stormchasers_talent_makes_otters_and_regrows_a_spell():
+    t = Table()
+    talent = t.card(BLB, "Stormchaser's Talent", ZoneType.HAND)
+    islands = t.lands("Island", 7)
+    t.cast(talent)
+    with play(t.game):
+        t.resolve()
+    assert len(_otters(t)) == 1
+
+    strike = t.card(TLA, "Lightning Strike", ZoneType.GRAVEYARD)
+    for land in islands:
+        land.state.tapped = False
+    t.activate(talent, "Level 2")
+    with play(t.game):
+        t.resolve(answers=[[strike.id]])
+    assert strike.zone == ZoneType.HAND
+
+    for land in islands:
+        land.state.tapped = False
+    t.activate(talent, "Level 3")
+    t.resolve()
+    t.lands("Mountain", 2)
+    t.cast(strike, [t.opp.id])
+    with play(t.game):
+        t.resolve()
+    assert len(_otters(t)) == 2
