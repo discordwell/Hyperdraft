@@ -101,9 +101,18 @@ export type StageState = {
   /** Another stage that must be done before this one launches (a certificate being renewed). */
   after: StageId | null;
   hold: string | null;
+  /**
+   * While `hold` is ASKS_HOLD: the failed bands whose every open fault waits on asks to the harness, and those asks. The
+   * stage stays at its gate with no round opened; the first advance after the last ask is answered reads its gate again
+   * (cmd/advance.ts). Absent or null otherwise, and in a state written before it existed.
+   */
+  waitsOn?: AsksWait | null;
   loop: LoopState;
   listed: Listed;
 };
+
+/** A stage held at its gate for asks to the harness (`StageState.waitsOn`). */
+export type AsksWait = { readonly round: number; readonly bands: readonly string[]; readonly asks: readonly string[]; readonly since: string };
 
 export type StopState = { reached: string | null; left: string | null; visits: number; page: string | null };
 
@@ -344,7 +353,10 @@ export function saysFailing(what: string, checks: readonly string[]): string[] {
 }
 
 /** Where a gate sends the open items: `wrong` fails the round; the rest are mutually exclusive, worst first. */
-export type Placed = { readonly wrong: readonly string[]; readonly waiting: readonly OpenItem[]; readonly banded: readonly OpenItem[]; readonly settled: readonly OpenItem[]; readonly defects: readonly OpenItem[] };
+export type Placed = { readonly wrong: readonly string[]; readonly waiting: readonly OpenItem[]; readonly onHarness: readonly OpenItem[]; readonly banded: readonly OpenItem[]; readonly settled: readonly OpenItem[]; readonly defects: readonly OpenItem[] };
+
+/** A filed ask as the gate reads it: its id, whether it is open, and who it is to (`harness`, a lane, the owner). */
+export type FiledAsk = { readonly id: string; readonly status: string; readonly to?: string };
 
 /**
  * Each open item by its fields, against the run's asks and this gate's verdicts:
@@ -352,6 +364,10 @@ export type Placed = { readonly wrong: readonly string[]; readonly waiting: read
  *   them. One of them since answered leaves stage work it can do now, and it goes round. A defect that blocks play
  *   never waits: it is the lane's (the HT check, 2026-12-11: named beside an open ask, a fight with no end was listed
  *   and the stage passed, the one way BLOCKS_PLAY was meant to close).
+ * - `onHarness`: its band is a band check that failed at this gate, and every ask it names is filed, open and to the
+ *   harness: the band fails on a fault of the harness's own reading. It opens no round; a failed band whose every item
+ *   is such holds its stage at its gate until the asks are answered (`afterGate`, ASKS_HOLD). Once one is answered the
+ *   item is the band round's work.
  * - `banded`: its band is a band check that failed (or read blind) at this gate. It opens no look round: it goes to the
  *   band loop with the band, its words in the band round's why (the second game's slice, 2026-12-09: the fixers' "out
  *   on N of 20 composed screens: the band round's work" opened look rounds 3 and 5).
@@ -364,16 +380,17 @@ export type Placed = { readonly wrong: readonly string[]; readonly waiting: read
  *   stage's end merges", the end merged the trunk, the check passed, and a look round was opened on the item's words;
  *   the third game's slice met the same three times).
  * - `defects`: the lane's own, for a look round.
- * - `wrong`: an ask never filed, a band that is no band check at this stage, both on one item, or a late note given as
- *   the reason the finding was left (`noteExcuses`). The round fails.
+ * - `wrong`: an ask never filed, a band that is no band check at this stage, both on one item where an ask is to a
+ *   lane or the owner, or a late note given as the reason the finding was left (`noteExcuses`). The round fails.
  *
  * One item may name both: a band this gate could not read (undecided or untrusted) and the open asks it cannot be read
  * without. That is one defect, and it waits with its asks (the third game's slice, 2026-12-11: its new band read the
  * pack as untrusted until the harness credits a module's damage to a card, the round's one such item failed the round,
  * and a fix round was opened on nothing a lane could fix).
  */
-export function placeOpen(items: readonly OpenItem[], filed: readonly { readonly id: string; readonly status: string }[], reading: Pick<Reading, "bands"> & Partial<Pick<Reading, "cells">>, classes: Readonly<Record<string, string>>, notes: readonly string[] = []): Placed {
+export function placeOpen(items: readonly OpenItem[], filed: readonly FiledAsk[], reading: Pick<Reading, "bands"> & Partial<Pick<Reading, "cells">>, classes: Readonly<Record<string, string>>, notes: readonly string[] = []): Placed {
   const status = new Map(filed.map((a) => [a.id, a.status]));
+  const to = new Map(filed.map((a) => [a.id, a.to]));
   const failing = new Set(reading.bands.map((b) => b.check));
   const gates = (reading.cells ?? []).filter((c) => c.cls === "gate");
   const passed = new Set(gates.filter((c) => c.state === "pass").map((c) => c.check));
@@ -389,15 +406,36 @@ export function placeOpen(items: readonly OpenItem[], filed: readonly { readonly
    * asks it waits on. A band that was read and failed is the band round's work, so asks beside it stay two defects.
    */
   const blindOnAsks = (d: OpenItem): boolean => d.band !== null && !failing.has(d.band) && d.asks.length > 0 && d.asks.every((a) => status.get(a) === "open");
+  /** A band named beside asks, each filed and to the harness: the band's fault is the harness's reading. */
+  const harnessBand = (d: OpenItem): boolean => d.band !== null && d.asks.length > 0 && d.asks.every((a) => status.has(a) && to.get(a) === "harness");
+  const onHarness = (d: OpenItem): boolean => d.worst < BLOCKS_PLAY && d.band !== null && failing.has(d.band) && harnessBand(d) && d.asks.every((a) => status.get(a) === "open");
   const sorted = [...items].sort((a, b) => b.worst - a.worst);
   const wrong = sorted.filter((d) => !gone(d)).flatMap((d) => [
     ...noteExcuses(d.what, notes).map((n) => `${d.what} (gives late note ${n} as its reason: a note adds work to a round and never excuses a finding, so take it)`),
     ...d.asks.filter((a) => !status.has(a)).map((a) => `${d.what} (names ask ${a}, which is not filed)`),
     ...(d.band !== null && classes[d.band] !== "band" ? [`${d.what} (names band ${d.band}, which is not a band check at this stage)`] : []),
-    ...(d.band !== null && d.asks.length > 0 && !blindOnAsks(d) ? [`${d.what} (names both asks and a band: one defect an item)`] : []),
+    ...(d.band !== null && d.asks.length > 0 && !blindOnAsks(d) && !harnessBand(d) ? [`${d.what} (names both asks and a band: one defect an item, unless every ask is to the harness)`] : []),
   ]);
   const waits = (d: OpenItem): boolean => d.worst < BLOCKS_PLAY && (blindOnAsks(d) || (d.band === null && d.asks.length > 0 && d.asks.every((a) => status.get(a) === "open")));
-  return { wrong, waiting: sorted.filter(waits), banded: sorted.filter((d) => d.band !== null && failing.has(d.band) && !waits(d)), settled: sorted.filter((d) => gone(d) || (d.band !== null && !failing.has(d.band) && !waits(d))), defects: sorted.filter((d) => !gone(d) && (d.band === null && !waits(d))) };
+  return {
+    wrong,
+    waiting: sorted.filter(waits),
+    onHarness: sorted.filter(onHarness),
+    banded: sorted.filter((d) => d.band !== null && failing.has(d.band) && !waits(d) && !onHarness(d)),
+    settled: sorted.filter((d) => gone(d) || (d.band !== null && !failing.has(d.band) && !waits(d))),
+    defects: sorted.filter((d) => !gone(d) && d.band === null && !waits(d)),
+  };
+}
+
+/**
+ * The failed bands a gate holds for the harness: each named by at least one item that waits on asks to the harness
+ * (`onHarness`) and by no item that is the band's own work (`banded`). Their asks, each once, in the items' order.
+ */
+export function bandsOnHarness(placed: Pick<Placed, "onHarness" | "banded">): { readonly bands: readonly string[]; readonly asks: readonly string[] } {
+  const own = new Set(placed.banded.map((d) => d.band));
+  const bands = [...new Set(placed.onHarness.map((d) => d.band!))].filter((b) => !own.has(b));
+  const asks = [...new Set(placed.onHarness.filter((d) => bands.includes(d.band!)).flatMap((d) => d.asks))];
+  return { bands, asks };
 }
 
 /** The `ask` field: one id or a list, the ids split at commas or spaces. Nothing else is read for an id. */
@@ -924,6 +962,15 @@ export const PROCESS_HOLD = "a process: its end was refused for a process in its
  * HARNESS_UNREAD): it stays at its gate, with no fix round opened, until the harness reads it. */
 export const HARNESS_HOLD = "the harness: its gates examined nothing, for what the game declares and the harness cannot read";
 
+/**
+ * The hold of a stage whose gate checks passed and whose failed bands each fail only on faults that wait on asks to the
+ * harness (`placeOpen`'s `onHarness`): a band round could not mend them, so none is opened. It stays at its gate until
+ * every such ask is answered, and the next advance reads its gate again by itself, with no round spent (harness unit
+ * HW, gap 1: the third game's T5 was offered a seventh round, a band round no lane could pass, while its one failing
+ * band's two faults were the counts reading's own).
+ */
+export const ASKS_HOLD = "the harness's asks: its failing bands wait only on asks to the harness";
+
 /** Whether a hold keeps its stage at its gate for the machine's or the harness's sake, with no round opened. */
 export const atGate = (hold: string | null): boolean => hold === MACHINE_HOLD || hold === RECORDS_HOLD || hold === PROCESS_HOLD || hold === HARNESS_HOLD;
 
@@ -937,7 +984,7 @@ export type GateInput = {
   readonly results: readonly StageResult[];
   readonly asks: readonly string[];
   /** Every ask of the run, by id and status: what an open item's asks are read against. */
-  readonly filed?: readonly { readonly id: string; readonly status: string }[];
+  readonly filed?: readonly FiledAsk[];
   /** The game's late notes, by id: an open item that gives one as its reason for leaving a finding fails the round. */
   readonly notes?: readonly string[];
   readonly lineOf: (check: string) => Line;
@@ -1050,12 +1097,13 @@ export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<
   // its fields what else it waits on (`OpenItem`, `placeOpen`); one whose fields name what is not there fails the round.
   const placed = placeOpen(results.flatMap((x) => x.open), input.filed ?? [], reading, input.file?.classes ?? {}, input.notes ?? []);
   if (placed.wrong.length > 0) return fixLoop(s, tx, input, `open items name what is not there: ${placed.wrong.join("; ")}`);
-  const { waiting, settled, defects } = placed;
+  const { waiting, onHarness, settled, defects } = placed;
   if (settled.length > 0) tx.log("listed", `settled|${id}|r${r}`, { stage: id, round: r, settled: settled.map((d) => ({ what: d.what, band: d.band })), why: "its band, or the gate check it says is failing, passed at this gate" });
-  if (waiting.length > 0) {
-    st.listed.defects = [...st.listed.defects.filter((x) => !/ \(waits on ask /.test(x)), ...waiting.map((d) => `${d.what} (waits on ask ${d.asks.join(", ")})`)];
-    tx.log("listed", `listed|waiting|${id}|r${r}`, { stage: id, round: r, waiting: waiting.map((d) => ({ what: d.what, asks: d.asks })) });
-  }
+  // What waits is this gate's reading alone: an item an earlier reading listed as waiting, and this one settled (its
+  // ask answered and its band in), is no longer listed.
+  const waits = [...waiting, ...onHarness].sort((a, b) => b.worst - a.worst);
+  st.listed.defects = [...st.listed.defects.filter((x) => !/ \(waits on ask /.test(x)), ...waits.map((d) => `${d.what} (waits on ask ${d.asks.join(", ")}${d.band !== null && onHarness.includes(d) ? `, band ${d.band}` : ""})`)];
+  if (waits.length > 0) tx.log("listed", `listed|waiting|${id}|r${r}`, { stage: id, round: r, waiting: waits.map((d) => ({ what: d.what, asks: d.asks, ...(onHarness.includes(d) ? { band: d.band } : {}) })) });
   if (defects.length > 0) {
     if (L.look < LOOK_ROUNDS) {
       L.look += 1;
@@ -1086,19 +1134,48 @@ export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<
   }
 
   st.listed.advisories = reading.advisories;
-  if (reading.bands.length > 0) {
-    if (g.loop === "tuning") return tuning(s, tx, input, reading);
+  // A failed band whose every open fault waits on asks to the harness is no round's work: no lane can mend the
+  // harness's reading (harness unit HW, gap 1). With no other band out, the stage holds at its gate until the asks are
+  // answered (below the band ceiling, where a round would otherwise open); beside a band of the lane's own, the round
+  // opens for that band alone.
+  const held = bandsOnHarness(placed);
+  const own = reading.bands.filter((b) => !held.bands.includes(b.check));
+  if (held.bands.length > 0) tx.log("listed", `on-harness|${id}|r${r}`, { stage: id, round: r, bands: held.bands, asks: held.asks, why: "every open fault of these bands waits on asks to the harness" });
+  if (held.bands.length > 0 && own.length === 0 && (g.loop === "tuning" || L.band < g.fix.length)) return holdOnAsks(s, tx, id, held);
+  const opens: Reading = { ...reading, bands: own };
+  if (opens.bands.length > 0) {
+    if (g.loop === "tuning") return tuning(s, tx, input, opens);
     if (L.cost === "due") return premiseRound(s, tx, id, `${id} is at twice its plan in agent-hours`);
     if (L.band < g.fix.length) {
       L.band += 1;
-      return nextRound(s, tx, id, "band", bandWhy(reading, placed.banded));
+      return nextRound(s, tx, id, "band", `${bandWhy(opens, placed.banded)}${held.bands.length > 0 ? `; ${held.bands.join(", ")} wait${held.bands.length === 1 ? "s" : ""} on the harness (ask${held.asks.length === 1 ? "" : "s"} ${held.asks.join(", ")}), no round's work` : ""}`);
     }
+  }
+  if (reading.bands.length > 0) {
     tx.log("ceiling", `ceiling|band|${id}|r${r}`, { stage: id, round: r, loop: "fix", mode: mode(run, id), then: "At the ceiling the gap is listed and the run goes on." });
     return endListed(s, tx, input, reading, placed.banded);
   }
   if (reading.frozen.length > 0) return endListed(s, tx, input, reading);
   const listed = st.listed.defects.length + st.listed.pictures.length > 0;
   return endStage(s, tx, run, id, listed ? "listed" : "passed", input.commit);
+}
+
+/**
+ * Holds a stage at its gate for asks to the harness (ASKS_HOLD): no round is opened or counted. The first advance after
+ * the last of `asks` is answered reads the gate again (cmd/advance.ts `gate`).
+ */
+function holdOnAsks(s: RunState, tx: Tx, id: StageId, held: { readonly bands: readonly string[]; readonly asks: readonly string[] }): void {
+  const st = s.stages[id]!;
+  st.hold = ASKS_HOLD;
+  st.waitsOn = { round: st.round, bands: held.bands, asks: held.asks, since: tx.at };
+  st.progress = tx.at;
+  tx.log("gate", `held-asks|${id}|r${st.round}`, { stage: id, round: st.round, bands: held.bands, asks: held.asks, then: "no round: the stage waits at its gate until each ask is answered, and the next advance reads its gate again" });
+}
+
+/** The line a stage held for asks to the harness says, on STATUS.md, `advance`'s output and a stop page. */
+export function asksWaitLine(id: StageId, w: AsksWait, open: readonly string[], game: string): string {
+  const shown = w.asks.map((a) => `${a}${open.includes(a) ? "" : " (answered)"}`).join(", ");
+  return `${id} waits on the harness: band${w.bands.length === 1 ? "" : "s"} ${w.bands.join(", ")} fail${w.bands.length === 1 ? "s" : ""} only on faults the harness's reading makes, so no round is opened (round ${w.round}'s gate, since ${w.since}). Asks: ${shown}. A harness unit answers each (\`pnpm yard ask --game ${game} --answer <id> --by "<unit>" --how "<what mended it>"\`); the first \`pnpm yard advance --game ${game}\` after the last reads the gate again, with no round spent.`;
 }
 
 /** The fixers' words on a band, once each, after the band's own gap: the band round reads what the look round saw. */
