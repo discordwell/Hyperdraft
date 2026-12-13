@@ -70,3 +70,19 @@ def test_every_offered_deck_is_legal(deck_id):
     assert len(deck.main) == 40
     assert deck.extra == []
 
+
+
+def test_the_deckbuilder_reads_each_cards_numbers():
+    pool = game_registry.get_card_pool("yugioh")
+    assert game_registry.card_to_data("yugioh", "Dark Magician", pool["Dark Magician"])["extras"] == {
+        "attribute": "DARK", "monster_type": "Normal", "level": 7, "atk": 2500, "def": 2100,
+        "spell_trap_kind": None}
+    for name, card_def in pool.items():
+        extras = game_registry.card_to_data("yugioh", name, card_def)["extras"]
+        if card_def.ygo_spell_type or card_def.ygo_trap_type:
+            assert extras["spell_trap_kind"], name
+        else:
+            assert None not in (extras["attribute"], extras["level"], extras["atk"], extras["def"]), name
+    goat = Counter(card.name for card in YGO_DECKS["goat_control"].main)
+    stats = game_registry.compute_stats("yugioh", [{"card": n, "qty": q} for n, q in goat.items()], [])
+    assert stats["extras"]["attribute_distribution"]
