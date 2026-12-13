@@ -215,6 +215,35 @@ def test_discover_bottoms_its_misses_with_the_state_rng():
     _assert_follows_the_state_rng(site)
 
 
+def test_a_redealt_fork_shuffles_from_its_own_rng():
+    """`redeal_pools` gives a fork its own RNG: the fork's next shuffle depends on the re-deal's
+    seed alone, and the true game's library and RNG are untouched."""
+    from src.ai.core.fork import fork, redeal_pools
+    from src.engine.game import Game
+
+    game = Game()
+    game.state.rng_seed = 7
+    seat, opponent = game.add_player("P1").id, game.add_player("P2").id
+    for pid, deck in ((seat, 0), (opponent, 3)):
+        for card in _served_deck(deck):
+            game.add_card_to_library(pid, card)
+        game.shuffle_library(pid)
+        game.draw_cards(pid, 7)
+    true_library = _names(game, f"library_{opponent}")
+    true_rng = _get_rng(game.state).getstate()
+
+    def site(r, global_seed):
+        world = fork(game)
+        redeal_pools(world, seat, random.Random(r), [[f"library_{seat}"], [f"hand_{opponent}", f"library_{opponent}"]])
+        random.seed(global_seed)
+        world.shuffle_library(opponent)
+        return _names(world, f"library_{opponent}")
+
+    _assert_follows_the_state_rng(site)
+    assert _names(game, f"library_{opponent}") == true_library
+    assert _get_rng(game.state).getstate() == true_rng
+
+
 def _global_random_reads(rel: str) -> list[str]:
     """Every attribute read on the `random` module, or a name it is imported as, other than
     `random.Random`, as "<file> <enclosing function> <name>.<attribute>"; and each `from random import`."""
