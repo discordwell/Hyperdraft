@@ -27,6 +27,7 @@ const check: Check = {
     "research.common-word-match",
     "research.owner-off-form",
     "research.carried-citation",
+    "research.unjudged-name",
   ],
   run: (_game, ctx) => tagsVerdict(check, ctx),
 };

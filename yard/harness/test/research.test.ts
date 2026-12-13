@@ -33,6 +33,9 @@ import bareTag from "../plants/research/bare-tag.plant.ts";
 import commonWordMatch from "../plants/research/common-word-match.plant.ts";
 import ownerOffForm from "../plants/research/owner-off-form.plant.ts";
 import carriedCitation from "../plants/research/carried-citation.plant.ts";
+import unjudgedName from "../plants/research/unjudged-name.plant.ts";
+import unsearchedName from "../plants/research/unsearched-name.plant.ts";
+import namesSearched from "../checks/research/names-searched.check.ts";
 
 const YARD = resolve(import.meta.dirname, "..", "..");
 const stamp = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "x", contentHash: "x", commit: "x", load: 0 };
@@ -64,7 +67,7 @@ describe("research.tags, T1's gate", () => {
     const v = await tags.run(NO_GAME, withResearch({ dir: FIXTURE }));
     expect(v.faults ?? []).toEqual([]);
     expect(v.state).toBe("pass");
-    expect(v.evidence).toBe("3 files (research.md and the readers its table names): 6 blocks, 3 citations, nothing listed; 6 data files searched for addresses; 40 references measured (40 pictures, 0 failed), against 40");
+    expect(v.evidence).toBe("3 files (research.md and the readers its table names): 9 blocks, 3 citations, nothing listed; 7 data files searched for addresses; 40 references measured (40 pictures, 0 failed), against 40");
   });
 
   it("fails each of its plants: an untagged claim, an unresolved citation, 39 references, an edited record, an address in a data file, a bare tag, a list's common word and off-form owner", async () => {
@@ -81,6 +84,7 @@ describe("research.tags, T1's gate", () => {
       [commonWordMatch, ["research.belongs-lint"]],
       [ownerOffForm, ["research.belongs-lint"]],
       [carriedCitation, ["research.unresolved"]],
+      [unjudgedName, ["research.names-unsearched"]],
     ] as const) {
       const v = await tags.run(NO_GAME, await planted(p));
       expect(v.state, p.id).toBe("fail");
@@ -129,6 +133,33 @@ describe("research.tags, T1's gate", () => {
     expect((await tags.run(NO_GAME, withResearch({ dir }))).faults?.map((f) => f.code)).toEqual(["research.picture-failed"]);
     rmSync(file);
     expect((await tags.run(NO_GAME, withResearch({ dir }))).faults?.map((f) => f.code)).toEqual(["research.no-references"]);
+  });
+});
+
+// Gap HW-7 (2026-12-13): the fourth game's story named a hand "Bob Wire" and the sixth's a cook "Gristle the Cook",
+// names of existing works only a referee reading by hand found.
+describe("research.names-searched, T2's gate", () => {
+  it("passes names the research searched and judged, and the game's own word", async () => {
+    const names = [
+      { where: "yard/games/planted/game.json title", text: "Orbit Keeper" },
+      { where: "yard/games/planted/bible/story.ts places[0].name", text: "Snare Hall" },
+      { where: "yard/games/planted/bible/story.ts cast[0].name", text: "the keeper" },
+    ];
+    const v = await namesSearched.run(NO_GAME, withResearch({ dir: FIXTURE, names }));
+    expect([v.state, v.faults ?? []]).toEqual(["pass", []]);
+    expect(v.evidence).toMatch(/^3 names the story proposes \(the title and the bible's\), held to 2 searched names of .*names\/searched\.json: every one searched and judged$/);
+  });
+
+  it("fails its plant, a name in no row, with the command that searches it", async () => {
+    const v = await namesSearched.run(NO_GAME, await planted(unsearchedName));
+    expect(v.state).toBe("fail");
+    expect(v.faults?.map((f) => [f.code, f.path, f.message])).toEqual([["research.name-unsearched", "yard/games/planted/bible/story.ts cast[2].name", "Bob Wire: not searched against existing works"]]);
+    expect(v.faults![0]!.fix).toMatch(/names\.py search --dir .* "Bob Wire"/);
+  });
+
+  it("reads the stub game's title, and fails it while the fixture holds no row for it", async () => {
+    const v = await namesSearched.run(NO_GAME, { ...base, research: { dir: FIXTURE } } as ResearchCtx);
+    expect(v.faults?.map((f) => [f.code, f.path])).toEqual([["research.name-unsearched", "yard/games/stub/game.json title"]]);
   });
 });
 
@@ -227,7 +258,7 @@ describe("a check that holds a game's rows", () => {
 });
 
 describe("the research tools' own tests", () => {
-  for (const file of ["test_tools.py", "test_refs.py"])
+  for (const file of ["test_tools.py", "test_refs.py", "test_names.py"])
     it(`pass (yard/tools/research/${file})`, () => {
       const r = spawnSync(process.env["YARD_PYTHON"] ?? "python3", ["-B", join(YARD, "tools", "research", file)], { encoding: "utf8" });
       expect(r.status, r.stderr.split("\n").slice(-30).join("\n")).toBe(0);

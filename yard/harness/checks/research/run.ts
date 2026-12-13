@@ -7,6 +7,8 @@
 //                      (tags.py), the list of what belongs to one work linted (belongs.py), and the visual references
 //                      measured, as many as the limit research.references, none failed, and the file as refs.py
 //                      measure wrote it of its list (refs.py verify)
+//   research.names-searched  T2's gate: every name the story proposes (the game's title and every name and title of its
+//                      bible) searched against existing works and judged (names.py, names/searched.json)
 //   research.names     the game's words held to its list of what belongs to one work (belongs.py, belongs/*.json),
 //                      and its names to the titles of the works it must not take (titles.py, titles/*.json):
 //                      research.names-list lists the hits at the stages that write the game's words, and
@@ -126,6 +128,10 @@ export async function tagsVerdict(check: Pick<Check, "id" | "rows">, ctx: Ctx): 
     }
   }
   faults.push(...belongsFaults(dir).map((x) => ({ ...x, path: shown(ctx, join(dir, x.path)), row })));
+  // Every name the research proposes searched against existing works, judged, and its table in research.md (HW-7).
+  const named = tool("names.py", ["lint", "--dir", dir, "--research"]);
+  for (const l of named.out.split("\n").filter((x) => x.trim() !== ""))
+    faults.push({ code: "research.names-unsearched", path: shown(ctx, join(dir, l.startsWith("research.md") ? "research.md" : "names/searched.json")), message: l, row, fix: "search each proposed name with yard/tools/research/names.py search, judge it with names.py taken, and put names.py table's table in research.md" });
   const listed = out.listed.length;
   return {
     check: check.id,
@@ -158,6 +164,65 @@ function belongsFaults(dir: string): Omit<Fault, "row">[] {
     .split("\n")
     .filter((l) => l.trim() !== "")
     .map((l) => ({ code: "research.belongs-lint", path: l.split(": ")[0] ?? "belongs", message: l, fix: "write the row as the research contract's shape B says (yard/harness/stages/T1.architect.md)" }));
+}
+
+// ---- the names the story proposes, searched (HW-7) -------------------------------------------------------------------
+
+/**
+ * The names the story proposes: the game's title and every `name` and `title` string of its bible, each where it is
+ * given. A plant or a test gives its own (`research.names`).
+ */
+export async function storyNames(ctx: Ctx): Promise<{ readonly items: readonly Item[]; readonly blind: readonly string[] }> {
+  const planted = (ctx as ResearchCtx).research?.names;
+  if (planted !== undefined) return { items: planted, blind: [] };
+  const { readManifest } = await import("../../../packages/core/node/manifest.ts");
+  const m = readManifest(ctx.gameId);
+  const items: Item[] = [{ where: `yard/games/${m.id}/game.json title`, text: m.title }];
+  const bibleFile = `yard/games/${m.id}/bible/story.ts`;
+  try {
+    const { bibleOf } = await import("../story/run.ts");
+    const bible = await bibleOf(ctx.root, ctx.gameId);
+    const found: Item[] = [];
+    if (bible !== null) namesIn(bible, "", found);
+    items.push(...found.map((i) => ({ where: `${bibleFile} ${i.where}`, text: i.text })));
+    return { items, blind: [] };
+  } catch (e) {
+    return { items, blind: [`${bibleFile} did not load: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`] };
+  }
+}
+
+/** T2's gate: every name the story proposes has a row of names/searched.json, judged. */
+export async function searchedVerdict(check: Pick<Check, "id" | "rows">, ctx: Ctx): Promise<Verdict> {
+  const at = await researchDir(ctx);
+  if ("none" in at) return failed(check, ctx, "research.no-folder", ctx.gameId, at.none, "name the game's documents folder in its game.json");
+  const { items, blind } = await storyNames(ctx);
+  const row = check.rows[0] ?? null;
+  if (blind.length > 0) return failed(check, ctx, "research.names-unread", ctx.gameId, `${blind.join("; ")}, so its names were not read`, "make the bible load: a check that read too little has not passed");
+  const tmp = mkdtempSync(join(tmpdir(), "yard-names-"));
+  try {
+    const file = join(tmp, "items.json");
+    writeFileSync(file, JSON.stringify(items));
+    const r = tool("names.py", ["check", "--dir", at.dir, "--items", file, "--json"]);
+    if (r.code === 2 || r.out.trim() === "") return failed(check, ctx, "research.names-did-not-run", "yard/tools/research/names.py", `names.py did not run: ${(r.err || r.out).trim().split("\n").slice(-2).join(" ")}`);
+    const out = JSON.parse(r.out) as { rows: number; hits: readonly { where: string; name: string; why: string }[] };
+    const faults: Fault[] = out.hits.map((h) => ({
+      code: h.why.startsWith("searched") ? "research.name-unjudged" : "research.name-unsearched",
+      path: h.where,
+      message: `${h.name}: ${h.why}`,
+      row,
+      fix: `python3 yard/tools/research/names.py search --dir ${shown(ctx, at.dir)} --proposed "<where>" "${h.name}", then names.py taken --as "<as proposed, or renamed ...>"`,
+    }));
+    return {
+      check: check.id,
+      state: faults.length === 0 ? "pass" : "fail",
+      examined: items.length,
+      stamp: ctx.stamp,
+      ...(faults.length > 0 ? { faults } : {}),
+      evidence: `${items.length} names the story proposes (the title and the bible's), held to ${out.rows} searched names of ${shown(ctx, at.dir)}/names/searched.json: ${faults.length === 0 ? "every one searched and judged" : `${faults.length} not`}`,
+    };
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
 }
 
 // ---- the game's words, held to its lists -----------------------------------------------------------------------------

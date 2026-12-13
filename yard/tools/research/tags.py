@@ -126,9 +126,11 @@ def main(argv: list[str]) -> int:
     data = data_files(args.dir) if args.dir is not None and not args.files else []
     for path in data:
         titles = path.parent.name == "titles"
+        searched = path.parent.name == "names" and path.name == "searched.json"
         for n, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
-            # A titles list's titles are works' names, and a work may be named like an address: it names no source.
-            if titles and re.match(r'\s*"title"\s*:', line):
+            # A titles list's titles, and the works a name search found, are works' names, and a work may be named
+            # like an address: it names no source.
+            if (titles and re.match(r'\s*"title"\s*:', line)) or (searched and re.fullmatch(r'\s*"(?:[^"\\]|\\.)*",?\s*', line)):
                 continue
             listed += [{"file": str(path), "line": n, "kind": "address", "what": a} for a in addresses(line)]
     if args.json:
