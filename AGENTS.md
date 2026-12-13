@@ -103,7 +103,7 @@ python scripts/fetch_scryfall_set.py <set_code> <module_name> "<Set Name>"
 
 ## Running Tests
 ```bash
-python tests/test_lorwyn.py
+python tests/test_fae_but_mid.py
 python tests/test_layer_nightmares.py
 python tests/test_degenerate.py
 ```

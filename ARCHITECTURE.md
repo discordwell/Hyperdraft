@@ -4,17 +4,17 @@ This document orients a new contributor to the overall shape of Hyperdraft. It i
 
 ## A. System Overview
 
-Hyperdraft is a four-mode digital TCG platform supporting Magic: The Gathering, Hearthstone, Pokemon TCG, and Yu-Gi-Oh!. The backend is a Python rules engine paired with a FastAPI + Socket.IO server (`src/server/main.py`, port 8030). The frontend is a React + TypeScript + Vite client (`frontend/`). All four game modes share one event-driven engine core but specialize it via mode-specific turn managers, combat managers, and resource systems.
+Hyperdraft is a digital TCG platform with ten games behind its Draft door: Magic: The Gathering, Hearthstone, Pokemon TCG, Yu-Gi-Oh!, Cats, Clankers, Depths, Finance, Minecraft and SCP. Each has a server mode in `src/server/modes/`. The backend is a Python rules engine paired with a FastAPI + Socket.IO server (`src/server/main.py`, port 8030). The frontend is a React + TypeScript + Vite client (`frontend/`). The games share one event-driven engine core and specialize it with their own turn managers, combat managers and resource systems.
 
 ## B. Core Philosophy
 
 > "Everything is an Event. Everything else is an Interceptor on that event."
 
-Every state change in the game — a creature dying, a card being drawn, a player gaining life — is emitted as an `Event` through the `EventPipeline` (`src/engine/pipeline.py`). Cards, keywords, replacement effects, static auras, and even state-based actions are expressed as `Interceptor`s that watch the stream and intervene.
+Every state change in the game — a creature dying, a card being drawn, a player gaining life — is emitted as an `Event` through the `EventPipeline` (`src/engine/pipeline/core.py`). Cards, keywords, replacement effects, static auras, and even state-based actions are expressed as `Interceptor`s that watch the stream and intervene.
 
 ### Pipeline phases
 
-Each event flows through `EventPipeline._process_single` (pipeline.py:56) in this order:
+Each event flows through `EventPipeline._process_single` (`pipeline/core.py:52`) in this order:
 
 1. **TRANSFORM** — interceptors can rewrite the event (e.g. "damage doubled," "if you would draw, draw two instead"). Runs in timestamp order.
 2. **PREVENT** — interceptors can cancel the event (e.g. Divine Shield, "prevent all damage"). May emit side-effect events such as `DIVINE_SHIELD_BREAK`.
@@ -36,7 +36,7 @@ Each event flows through `EventPipeline._process_single` (pipeline.py:56) in thi
 | `src/ai/` | AI decision-making. Shared `engine.py`/`evaluator.py`/`heuristics.py` plus MTG `strategies/` and per-mode adapters. |
 | `src/server/` | FastAPI + Socket.IO server. `main.py` is the ASGI entry; `session.py` is the per-game orchestrator; `routes/` exposes REST endpoints; `services/` holds cross-cutting helpers. |
 | `frontend/` | React + TypeScript + Vite + Tailwind client. `src/components/game/` holds per-mode boards; `src/stores/` holds Zustand stores; `src/hooks/` holds reusable game-state hooks. |
-| `tests/` | Python test suites. Run directly with `python tests/<file>.py` (non-MTG suites do not use pytest). |
+| `tests/` | Python test suites, run under pytest: `PYTHONPATH=. pytest -q`. A few files are still `__main__` scripts that pytest collects nothing from; `scripts/safety/direct_run_files.txt` lists them. |
 | `scripts/` | Utility scripts — Scryfall importer, Pokemon TCG importer, YGOProDeck art fetcher, stress tests. |
 | `data/` | Cached card data (Scryfall JSON, images, generated card registries). |
 | `docs/` | Design notes — architecture drafts, per-feature plans. |
@@ -88,9 +88,9 @@ AI: `src/ai/pokemon_adapter.py:PokemonAIAdapter(difficulty=str)` — planning-st
 
 ### Yu-Gi-Oh!
 
-`src/engine/yugioh_turn.py:YugiohTurnManager` runs Draw → Standby → Main 1 → Battle → Main 2 → End. First turn's Battle Phase is skipped. `yugioh_combat.py` does ATK/DEF calculation; `yugioh_summon.py` handles Normal/Tribute/Flip summon rules; `yugioh_spells.py` resolves spell effects.
+`src/engine/yugioh_turn.py:YugiohTurnManager` runs Draw → Standby → Main 1 → Battle → Main 2 → End. First turn's Battle Phase is skipped. `yugioh_combat.py` does ATK/DEF calculation. The turn manager performs summons, sets and spell and trap activations itself, in `_do_normal_summon`, `_do_activate_spell` and the other `_do_*` methods.
 
-`yugioh_chain.py` is a **parallel stack system** — separate from MTG's `stack.py` — because YGO chain resolution order (LIFO, spell speed tiers) is structurally different enough that sharing would cost more than it saves. This is deliberate.
+`yugioh_chain.py` holds a chain stack separate from MTG's `stack.py`, and `yugioh_summon.py` and `yugioh_spells.py` hold summon and spell managers. The played game uses none of the three: nothing the server runs imports them, and only tests build them.
 
 Zone shapes differ by zone: **slotted** zones (`monster_zone`, `spell_trap_zone`) are fixed-size lists with `None` in empty slots; **list** zones (`hand`, `graveyard`, `banished`) hold no `None`s. Code that mutates zones must respect this distinction. Because `YugiohTurnManager` subclasses `TurnManager`, the active player ID must be synced to both `ygo_turn_state.active_player_id` and the base class `turn_state.active_player_id` — see Section H.
 
@@ -126,7 +126,7 @@ These are documented here so contributors know what *not* to reach for as a clea
 2. **Pokemon and Yu-Gi-Oh bypass the event pipeline for zone movement.** Their turn managers mutate zone lists directly. This means interceptors on `ZONE_CHANGE` cannot observe, transform, or react to most zone transitions in those modes.
 3. ~~**Two parallel effect DSLs.**~~ **Resolved.** The declarative `src/engine/abilities/` package has been retired. All card code now goes through the single path: `src/cards/interceptor_helpers.py` + `src/cards/ability_bundles.py` + `src/cards/text_render.py`. `CardDefinition.abilities` remains as a list of keyword-ability dicts (e.g. `[{'keyword': 'taunt'}]`) used by the Hearthstone catalog and legacy keyword-substring assertions; it no longer triggers any auto-generated interceptor logic.
 4. **`TurnManager` inheritance forces dual-state syncing.** `PokemonTurnManager` and `YugiohTurnManager` maintain their own `*_turn_state` dataclasses but must also keep the base class's `turn_state.active_player_id` and `turn_state.turn_number` in lockstep, or frontend checks like `isMyTurn` silently break.
-5. **`pipeline.py` is 3,200+ lines in one module.** It handles dispatch for every `EventType` across four game modes.
+5. **One pipeline dispatches for every game.** The pipeline is the package `src/engine/pipeline/` (17 files, 4,320 lines). `core.py` runs the phases, and `handlers/` holds one module per family of event types, registered in the single `EVENT_HANDLERS` dict (`handlers/__init__.py`). Game-specific handlers, such as `handlers/yugioh_zone.py`, sit beside the shared ones.
 6. **`session.py` is a 2,700+ line god-object.** Per-mode branches for action handling, logging, serialization, and AI orchestration all live side-by-side.
 
 Addressing any of these is out of scope for this document — flagging only.
