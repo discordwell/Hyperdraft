@@ -1,12 +1,14 @@
-# only-skating: waiting
+# only-skating: halted
 
-Grade so far: complete, untuned (the go line was not read in this run)
+Grade so far: not done (halted: a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T3)
+
+HALTED: The run of only-skating halted: a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T3 round 2. Its checks passed and its end was refused by the machine: machine.loaded: pnpm game ran past its budget of 240 s (120 s, scaled for load from outside the harness), with 20.9 s more spent waiting for the machine's worker lock, which the budget does not count, the budget stretched 4 times for a step that ran on that many times fewer workers than it asked for at the merged head and was stopped, while the bench read the machine as loaded from outside the harness past the most a budget is scaled (budget scale: 2.00 (94% of the busy cores are from outside; capped at 2)): the machine's fault, not the stage's. No fix round is opened, since the work was not at fault. Still moving: T3. Once the machine is free, the session reads the gate again: `pnpm yard advance --game only-skating --regate T3 --why "<what freed the machine>"`.
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-14T00:10:40.707Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
 Bill: 10.2 of 250 agent-hours planned; 92 model runs (not planned); most: T3 4.2 of 8.9, T6 2.7 of 8.9, T1 2 of 8.9, T2 1.4 of 8.9, T0 0 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 38 rows; 33 taken, 5 placed, 0 open, 0 red.
+Late notes: 48 rows; 33 taken, 15 placed, 0 open, 0 red.
 Lanes: gameplay held by T3, graphics free, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -15,7 +17,7 @@ Lanes: gameplay held by T3, graphics free, words free, harness not made yet.
 | T1 | done, passed | 1 | first |  |  | - Late notes re-read before finishing: 18 rows, unchanged. |
 | T2 | done, passed | 1 | first |  |  | - Done. Open: the four asks; the referee's and the cold read's hearing of the lines. |
 | T6 | done, passed | 1 | first |  |  | - Not run: pnpm gfx and pnpm game (the stage's end runs them). |
-| T3 | gating | 2 | revise | 2.4 h | the session's judgment of its gate (no check is registered) | - Open, worst first: one route carries the probe's runs; an Act 1 let-off still marks the run; 5 of  |
+| T3 | gating | 2 | revise | 2.4 h | the machine: its end was refused by the machine, not by its work | - Open, worst first: one route carries the probe's runs; an Act 1 let-off still marks the run; 5 of  |
 | T4 | pending | 1 | first |  | needs T3 |  |
 | T5 | pending | 1 | first |  | needs T4 |  |
 | T7 | pending | 1 | first |  | needs T5 |  |
