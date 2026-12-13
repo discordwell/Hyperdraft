@@ -442,6 +442,9 @@ _CUTS: dict[str, list[tuple[str, dict[str, int]]]] = {
     # path records no colours spent (src/engine/priority.py, mana.py).
     "sc64_2026_02_02_7th_ub_netdeck": [
         ("Deceit", {"Doomsday Excruciator": 1, "Quantum Riddler": 2, "Bitter Triumph": 1}),
+        # "Enter as a copy" takes the copied card's abilities too; becomes_copy_of
+        # (src/cards/interceptor_helpers.py) copies only what queries answer.
+        ("Superior Spider-Man", {"Quantum Riddler": 1, "Shoot the Sheriff": 2, "Deadly Cover-Up": 1}),
     ],
     # Spider-Sense counters a triggered ability too, and a triggered ability on
     # the stack is no object a target can name (src/engine/targeting.py).
