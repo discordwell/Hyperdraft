@@ -955,6 +955,14 @@ latest stop's copy from any checkout (`--stop N` another), builds only with
 again. The stage's end says whether the trunk's checkout holds what the client
 imports, so a missing folder is found before the stop.
 
+`pnpm yard play` returns once the server is up. It bundles the play server to
+`<git common dir>/yard/play/play-server.mjs` and runs it detached, working in
+the folder it serves, outside every worktree, so no stage's end or park counts
+it as the lane's. It prints the address and `kill <pid>`, the line that stops
+it; run again, it says the server already serves. A play server working inside
+a lane is `process.foreign`: the end holds, names the kill line, and opens no
+round.
+
 **The release pin.** The trunk is the branch the public site is built from,
 and another session may deploy the site for its own reasons. So a push is not
 a release. Each game has `games/<id>/release.json`, which names one commit.

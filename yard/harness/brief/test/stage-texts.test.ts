@@ -168,10 +168,9 @@ describe("the guards a trim to the page must keep", () => {
 // in it, so one stage could not start and another failed its end. `pnpm yard play` serves from outside every lane, and
 // a stage text names it and no other way to serve a copy or a build.
 describe("the command a stage text serves a build by", () => {
-  // G4's looker line is another builder's file in harness unit HV; the checker moves it to `yard play --build`.
-  const NOT_YET: ReadonlySet<string> = new Set(["G4.md"]);
   it("is `pnpm yard play`, never the play server run in the lane", () => {
-    for (const f of readdirSync(TEXTS).filter((x) => x.endsWith(".md") && !NOT_YET.has(x))) expect(readFileSync(join(TEXTS, f), "utf8"), f).not.toMatch(/tools\/play-server\/serve\.ts|client:build/);
+    for (const f of readdirSync(TEXTS).filter((x) => x.endsWith(".md"))) expect(readFileSync(join(TEXTS, f), "utf8"), f).not.toMatch(/tools\/play-server\/serve\.ts|client:build/);
     for (const f of ["T7.md", "J1.md"]) expect(readFileSync(join(TEXTS, f), "utf8"), f).toMatch(/`pnpm yard play --game <game>` serves it/);
+    for (const f of ["G4.md", "J1.md"]) expect(readFileSync(join(TEXTS, f), "utf8"), f).toMatch(/`pnpm yard play --game <game> --build`/);
   });
 });

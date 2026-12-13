@@ -224,7 +224,8 @@ describe("N5's edits to other units' files, applied in a mirror", () => {
     // map of the Site, is in no brief of the first game's. L143 waits on its input check and is told meanwhile (HO).
     expect(g4.sort()).toEqual(["B5.23-act1", "B5.23-undo", "B5.27-run-page", "L143", "L61", "P17"]);
     const w1 = [...brief("W1").matchAll(/^- `([^`]+)`/gm)].map((m) => m[1]);
-    expect(w1.sort()).toEqual(["B5.14-tone", "B5.26-licence", "L112", "L84", "P17"]);
+    // B5.26-licence is held by the gate page.credits-shown since harness unit HV (2026-12-12), said in W1's gate section.
+    expect(w1.sort()).toEqual(["B5.14-tone", "L112", "L84", "P17"]);
   });
 
   it("a game's row may wait on a stage of the graph; without the edit the ledger check refuses it", async () => {
