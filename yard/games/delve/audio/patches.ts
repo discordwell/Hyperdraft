@@ -1,0 +1,400 @@
+// Delve's effects, each a seeded patch drawn with the shared synth (packages/client/tools/audio/synth.ts) and rendered
+// and levelled by the shared renderer (render-sfx.ts `renderPatch`). L47: sound effects are synthesized; no recording.
+//
+// A card is still a card, so the shared library's paper sounds draw, discard, shuffle and tear one. Everything else is
+// the world's own: stone set on stone, a pick in rock, iron that rings, rubble, the glassy light of lampstone, and what
+// moves below. Nothing imitates the founder game's sounds (LN7, LN48): no fuse that hisses before a burst, no pop when
+// a thing is picked up, no chime for experience.
+//
+// `variants` is 3 for the sounds that repeat inside a fight, 1 for the stings that work as motifs. `level` is dB under
+// the bus's peak, so a frequent tick sits under a heavy blow.
+
+import type { Patch } from "../../../packages/client/tools/audio/patches.ts";
+import { PATCHES as SHARED } from "../../../packages/client/tools/audio/patches.ts";
+import type { Synth } from "../../../packages/client/tools/audio/synth.ts";
+import type { DelveSound } from "./cues.ts";
+
+const fx = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Patch => ({ ms, variants, level, draw });
+
+// ---- the world's materials ---------------------------------------------------------------------------------------
+
+/** Stone struck: a short dark burst and a block's inharmonic partials, short and dull. */
+function knock(s: Synth, at: number, f: number, decay: number, peak = 1): void {
+  s.burst({ at, dur: 0.02, type: "lowpass", freq: s.vary(f * 6, 0.1), q: 0.8, attack: 0.0006, peak: peak * 0.8 });
+  s.modal(at, [
+    { f: s.vary(f, 0.05), decay, amp: peak * 0.9 },
+    { f: f * 2.31, decay: decay * 0.5, amp: peak * 0.35 },
+    { f: f * 3.7, decay: decay * 0.3, amp: peak * 0.15 },
+  ]);
+}
+
+/** Grit: small stones and dust, a spray of grains. `accel` over 1 bunches them late, as a trickle that gathers. */
+function grit(s: Synth, at: number, span: number, count: number, lo: number, hi: number, db: readonly [number, number] = [-14, -4], accel = 1.3): void {
+  s.grains({ at, span, count, dur: [0.003, 0.012], freq: [lo, hi], q: 1.6, db, accel });
+}
+
+/**
+ * Weight: a low sine that falls, with its body two and a half times up and a short knock of noise above it, so that a
+ * laptop's or a phone's speaker, which plays little under 150 Hz, still sounds the blow.
+ */
+function thump(s: Synth, at: number, f: number, dur: number, peak = 1): void {
+  s.tone({ type: "sine", freq: s.vary(f, 0.05), to: f * 0.6, at, dur, peak: peak * 0.45, attack: 0.002 });
+  s.tone({ type: "triangle", freq: f * 2.5, to: f * 1.6, at, dur: dur * 0.6, peak: peak * 0.6, attack: 0.002 });
+  s.burst({ at, dur: Math.min(0.04, dur * 0.4), type: "bandpass", freq: Math.max(600, f * 8), q: 1, attack: 0.001, peak: peak * 0.5 });
+}
+
+/** Iron struck: a bar's inharmonic partials and a bright tick, ringing for `decay`. */
+function iron(s: Synth, at: number, f: number, decay: number, peak = 1): void {
+  const base = s.vary(f, 0.02);
+  s.modal(at, [
+    { f: base, decay, amp: peak * 0.6 },
+    { f: base * 2.76, decay: decay * 0.7, amp: peak * 0.45 },
+    { f: base * 5.4, decay: decay * 0.45, amp: peak * 0.3 },
+    { f: base * 8.93, decay: decay * 0.25, amp: peak * 0.15 },
+  ]);
+  s.burst({ at, dur: 0.006, type: "highpass", freq: 4000, attack: 0.0004, peak: peak * 0.5 });
+}
+
+/** Lampstone's light: near-harmonic sines that bloom one after another, glassy and soft. */
+function glow(s: Synth, at: number, f: number, dur: number, peak = 1): void {
+  [1, 2.01, 3.03, 4.2].forEach((m, i) => s.tone({ type: "sine", freq: s.vary(f * m, 0.004), at: at + i * 0.012, dur: dur * (1 - i * 0.15), peak: (peak * 0.6) / (i + 1), attack: 0.004 }));
+}
+
+/** Stone dragged on stone: band-passed noise whose band moves from `from` to `to`. */
+function scrape(s: Synth, at: number, dur: number, from: number, to: number, peak = 1): void {
+  s.burst({ at, dur, type: "bandpass", freq: s.vary(from, 0.06), to: s.vary(to, 0.06), q: 2.2, attack: Math.min(0.004, dur * 0.1), peak });
+}
+
+/** A low voice from below: a sawtooth through a closing low-pass, gliding from `f` to `to`. */
+function rumble(s: Synth, at: number, dur: number, f: number, to: number, peak = 1): void {
+  const o = s.osc("sawtooth", s.vary(f, 0.04), at, dur, to);
+  s.chain(o, s.filter("lowpass", f * 4, 1.2, { to: to * 3, at, until: at + dur }), s.env(at, 0.006, dur, peak * 0.7));
+}
+
+/** A growl: low noise through a resonant band that a fast wobble shakes. */
+function growl(s: Synth, at: number, dur: number, f: number, peak = 1): void {
+  const n = s.noise(at, dur);
+  const bp = s.filter("bandpass", s.vary(f, 0.06), 5);
+  const lfo = s.osc("sine", s.vary(23, 0.1), at, dur);
+  const depth = s.ctx.createGain();
+  depth.gain.value = f * 0.35;
+  lfo.connect(depth).connect(bp.frequency);
+  s.chain(n, bp, s.swell(at, 0.004, dur * 0.6, dur * 0.4, peak));
+}
+
+/** A paper swish: band-passed noise whose band falls (a card in the hand). */
+function swish(s: Synth, at: number, dur: number, from: number, to: number, peak = 1): void {
+  s.burst({ at, dur, type: "bandpass", freq: s.vary(from, 0.06), to: s.vary(to, 0.06), q: 1.1, attack: dur * 0.22, peak });
+}
+
+export const PATCHES: { readonly [K in DelveSound]: Patch } = {
+  // ---- Cards: the shared library's, and the world's for what is gained and used up
+  "card.draw": SHARED["card.draw"],
+  "card.discard": SHARED["card.discard"],
+  "card.shuffle": SHARED["card.shuffle"],
+  "card.remove": SHARED["card.rip"],
+  "card.gain": fx(340, -4, (s) => {
+    swish(s, 0, 0.1, 2600, 900);
+    glow(s, 0.03, 1320, 0.26, 0.6);
+  }),
+  // Used up: the card crumbles to grit.
+  "card.spent": fx(320, -5, (s) => {
+    s.burst({ at: 0, dur: 0.08, type: "lowpass", freq: 900, q: 0.8, attack: 0.002, peak: 0.7 });
+    grit(s, 0, 0.24, 26, 500, 2500);
+    thump(s, 0, 140, 0.08, 0.4);
+  }),
+
+  // ---- The course
+  // A card set down on a block: the card's slap on stone, with the block's low knock under it.
+  "row.lay": fx(160, -3, (s) => {
+    s.burst({ at: 0, dur: 0.03, type: "bandpass", freq: s.vary(2200, 0.06), q: 1.1, attack: 0.0006 });
+    s.burst({ at: 0, dur: 0.01, type: "highpass", freq: 3000, attack: 0.0005, peak: 0.4 });
+    knock(s, 0, 210, 0.08, 0.7);
+  }),
+  // Lifted off again: a small note that rises, as the card comes up off the stone, over a breath of its paper.
+  "row.lift": fx(170, -7, (s) => {
+    const f = s.vary(520, 0.03);
+    s.tone({ type: "sine", freq: f, to: f * 1.5, at: 0, dur: 0.09, attack: 0.002 });
+    s.tone({ type: "triangle", freq: f * 2, to: f * 3, at: 0, dur: 0.05, peak: 0.25, attack: 0.002 });
+    swish(s, 0, 0.1, 1100, 3200, 0.25);
+  }),
+  // A block fires, in its card's material: wood is a hollow tok, stone a hard clack, metal rings.
+  "fire.wood": fx(170, -5, (s) => {
+    const f = s.vary(300, 0.04);
+    s.modal(0, [
+      { f, decay: 0.11, amp: 0.9 },
+      { f: f * 2.7, decay: 0.05, amp: 0.35 },
+      { f: f * 4.1, decay: 0.03, amp: 0.15 },
+    ]);
+    s.burst({ at: 0, dur: 0.015, type: "bandpass", freq: 900, q: 1.2, attack: 0.0005, peak: 0.6 });
+  }),
+  "fire.stone": fx(130, -5, (s) => {
+    knock(s, 0, 820, 0.04);
+    s.burst({ at: 0, dur: 0.008, type: "bandpass", freq: 3600, q: 1.2, attack: 0.0004, peak: 0.7 });
+  }),
+  "fire.metal": fx(420, -6, (s) => iron(s, 0, 820, 0.34)),
+  // A thing stands on the course: set down, then settling, a few crumbs.
+  "course.built": fx(280, -3, (s) => {
+    knock(s, 0, 150, 0.1);
+    s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: 2800, q: 1.4, attack: 0.0005, peak: 0.6 });
+    knock(s, 0.09, 190, 0.08, 0.6);
+    s.burst({ at: 0.09, dur: 0.01, type: "bandpass", freq: 3100, q: 1.4, attack: 0.0005, peak: 0.4 });
+    grit(s, 0.09, 0.12, 8, 800, 2400, [-18, -8]);
+  }),
+  // The seam dug: the pick's tip, the rock's weight, and stones falling away.
+  "course.dug": fx(340, -2, (s) => {
+    iron(s, 0, 1250, 0.06, 0.5);
+    s.burst({ at: 0, dur: 0.06, type: "lowpass", freq: 600, q: 0.8, attack: 0.0008, peak: 0.8 });
+    thump(s, 0, 95, 0.12, 0.8);
+    grit(s, 0.02, 0.28, 22, 500, 2800);
+  }),
+  // Dug under a Muffle: the same dig, wrapped, and far quieter.
+  "course.quiet": fx(260, -9, (s) => {
+    s.burst({ at: 0, dur: 0.05, type: "lowpass", freq: 400, q: 0.7, attack: 0.001 });
+    thump(s, 0, 90, 0.1, 0.8);
+    s.grains({ at: 0.02, span: 0.2, count: 14, dur: [0.004, 0.012], freq: [300, 900], q: 1, db: [-18, -8], type: "lowpass" });
+  }),
+  // Ore shaken loose: a trickle of small stones that gathers and spills.
+  "course.loosed": fx(440, -5, (s) => {
+    grit(s, 0, 0.38, 40, 1200, 4200, [-12, -2], 1.6);
+    for (const at of [0.12, 0.27]) iron(s, at, s.between(1700, 2300), 0.05, 0.25);
+  }),
+  // A spike rings: struck iron, a long bright ring.
+  "course.rang": fx(720, -4, (s) => {
+    iron(s, 0, 440, 0.65);
+    iron(s, 0.003, 662, 0.5, 0.35);
+  }),
+  // A wall takes a hit: a dull blow on stone, crumbs off its face.
+  "course.walled": fx(240, -2, (s) => {
+    thump(s, 0, 100, 0.16);
+    s.burst({ at: 0, dur: 0.05, type: "lowpass", freq: 500, q: 0.8, attack: 0.0008, peak: 0.8 });
+    grit(s, 0.01, 0.15, 12, 400, 1800, [-16, -6]);
+  }),
+  // A spike-wall lies flat: a slab tips, drags and lands.
+  "course.flat": fx(440, -2, (s) => {
+    scrape(s, 0, 0.16, 500, 220, 0.6);
+    thump(s, 0.15, 95, 0.22);
+    s.burst({ at: 0.15, dur: 0.06, type: "lowpass", freq: 700, q: 0.8, attack: 0.001, peak: 0.7 });
+  }),
+  // A drystone wall breaks: it comes down in pieces.
+  "course.broke": fx(640, 0, (s) => {
+    s.burst({ at: 0, dur: 0.3, type: "lowpass", freq: 900, q: 0.8, attack: 0.002 });
+    thump(s, 0, 85, 0.3);
+    grit(s, 0, 0.55, 60, 300, 2600, [-14, -2]);
+    knock(s, 0.12, 130, 0.08, 0.5);
+    knock(s, 0.25, 170, 0.07, 0.4);
+  }),
+  // A flat wall stands again: dragged up, set upright.
+  "course.stood": fx(320, -4, (s) => {
+    scrape(s, 0, 0.18, 220, 700, 0.7);
+    knock(s, 0.17, 180, 0.08);
+  }),
+  // A wall mended: two strokes of a trowel and a stone pressed home.
+  "course.mended": fx(300, -6, (s) => {
+    scrape(s, 0, 0.08, 1800, 2600, 0.6);
+    scrape(s, 0.11, 0.08, 1700, 2500, 0.5);
+    knock(s, 0.2, 260, 0.05, 0.5);
+  }),
+  // Walls thrown down: the biggest fall of stone the course makes.
+  "course.toppled": fx(820, 0, (s) => {
+    s.burst({ at: 0, dur: 0.5, type: "lowpass", freq: 700, q: 0.8, attack: 0.003 });
+    thump(s, 0, 80, 0.5);
+    grit(s, 0, 0.72, 90, 250, 2400, [-14, -1]);
+    for (const [at, f] of [[0.1, 120], [0.22, 150], [0.38, 110]] as const) knock(s, at, f, 0.09, 0.5);
+  }),
+  // Laid over on a full course: tipped, sliding off its block.
+  "course.cleared": fx(380, -4, (s) => {
+    knock(s, 0, 240, 0.06);
+    scrape(s, 0.05, 0.2, 700, 300, 0.5);
+    thump(s, 0.22, 110, 0.12, 0.6);
+  }),
+  // The course gains blocks: two blocks slid into the row.
+  "course.widened": fx(400, -5, (s) => {
+    scrape(s, 0, 0.14, 300, 500, 0.7);
+    knock(s, 0.13, 200, 0.07);
+    scrape(s, 0.16, 0.12, 320, 520, 0.5);
+    knock(s, 0.27, 220, 0.06, 0.6);
+  }),
+  // Blocks freeze: a crackle of rime and a cold glint.
+  "course.rimed": fx(440, -5, (s) => {
+    s.grains({ at: 0, span: 0.35, count: 45, dur: [0.002, 0.006], freq: [3500, 9000], q: 4, db: [-14, -2], accel: 0.8 });
+    glow(s, 0, 2400, 0.3, 0.3);
+  }),
+  // A night thing shies from a light: the lamp's glassy shimmer.
+  "course.shied": fx(540, -5, (s) => {
+    glow(s, 0, 880, 0.45);
+    s.burst({ at: 0, dur: 0.3, type: "bandpass", freq: 5000, q: 3, attack: 0.01, peak: 0.15 });
+  }),
+  // Moved beside the course: a short slide off its block.
+  "course.beside": fx(240, -7, (s) => {
+    scrape(s, 0, 0.2, 1200, 2400, 1);
+    s.burst({ at: 0.18, dur: 0.008, type: "bandpass", freq: 2600, q: 1.4, attack: 0.0005, peak: 0.5 });
+  }),
+  // A foe turned to stone: a grinding that sets hard, then one clack.
+  "course.stoned": fx(580, -2, (s) => {
+    s.burst({ at: 0, dur: 0.4, type: "bandpass", freq: 180, to: 700, q: 3, attack: 0.01 });
+    grit(s, 0, 0.45, 30, 300, 1500, [-16, -6]);
+    knock(s, 0.42, 320, 0.1);
+  }),
+  // A card found nothing to work on: a dull, short tock.
+  "course.nothing": fx(150, -9, (s) => {
+    s.tone({ type: "triangle", freq: s.vary(150, 0.04), to: 120, at: 0, dur: 0.09, attack: 0.002 });
+    s.burst({ at: 0, dur: 0.02, type: "lowpass", freq: 300, attack: 0.001, peak: 0.4 });
+  }),
+  // Ore paid: lumps of ore dropped in a pile, heavier than coins.
+  "ore.pay": fx(380, -4, (s) => {
+    for (const at of [0, s.vary(0.07, 0.15), s.vary(0.15, 0.1)]) {
+      s.modal(at, [
+        { f: s.between(900, 1300), decay: 0.08, amp: 0.5 },
+        { f: s.between(2100, 2700), decay: 0.05, amp: 0.25 },
+      ]);
+      knock(s, at, s.between(260, 340), 0.05, 0.5);
+    }
+  }),
+
+  // ---- The noise: what hears you below
+  // A mark passed: two deep knocks from under the floor, as if something knocked back.
+  "noise.mark": fx(920, -1, (s) => {
+    thump(s, 0, 52, 0.5);
+    knock(s, 0, 110, 0.18, 0.8);
+    s.burst({ at: 0, dur: 0.6, type: "lowpass", freq: 180, q: 0.9, attack: 0.01, peak: 0.6 });
+    thump(s, 0.28, 46, 0.5, 0.7);
+    knock(s, 0.28, 98, 0.2, 0.7);
+  }, 1),
+  // A tell: something stirs past the light, scrabbling and low.
+  "noise.tell": fx(820, -4, (s) => {
+    grit(s, 0, 0.5, 25, 300, 1400, [-20, -8], 1);
+    growl(s, 0.03, 0.6, 140, 0.7);
+  }, 2),
+
+  // ---- Bodies
+  // Wren's blow lands on a foe: the pick's iron bites in.
+  "hit.foe": fx(210, 0, (s) => {
+    iron(s, 0, 1500, 0.05, 0.5);
+    s.burst({ at: 0, dur: 0.05, type: "bandpass", freq: s.vary(1100, 0.08), q: 0.8, attack: 0.0006 });
+    thump(s, 0, 110, 0.1, 0.8);
+    grit(s, 0.005, 0.08, 8, 700, 2000, [-14, -6]);
+  }),
+  // A foe's blow lands on Wren: a body hit, low and soft-edged.
+  "hit.wren": fx(230, 0, (s) => {
+    thump(s, 0, 110, 0.15);
+    s.burst({ at: 0, dur: 0.03, type: "bandpass", freq: s.vary(1300, 0.08), q: 0.9, attack: 0.0006, peak: 0.9 });
+    s.burst({ at: 0, dur: 0.08, type: "bandpass", freq: 600, q: 1, attack: 0.001, peak: 0.6 });
+  }),
+  // Guard or a wall took all of it: the blow stops on stone.
+  "hit.guarded": fx(190, -2, (s) => {
+    knock(s, 0, 330, 0.07);
+    s.burst({ at: 0, dur: 0.01, type: "highpass", freq: 2500, attack: 0.0005, peak: 0.5 });
+  }),
+  "guard.up": fx(210, -5, (s) => {
+    scrape(s, 0, 0.06, 400, 900, 0.6);
+    knock(s, 0.05, 260, 0.07);
+  }),
+  heal: fx(440, -7, (s) => {
+    glow(s, 0, 523.3, 0.35, 0.5);
+    glow(s, 0.12, 659.3, 0.3, 0.5);
+  }),
+  // A foe rises: a growl that climbs.
+  "status.rise": fx(440, -5, (s) => {
+    s.burst({ at: 0, dur: 0.35, type: "bandpass", freq: 240, to: 700, q: 5, attack: 0.01 });
+    rumble(s, 0, 0.35, 110, 175, 0.6);
+  }),
+  // Ravenous: a hungry gnash of teeth over a growl.
+  "status.ravenous": fx(380, -5, (s) => {
+    for (let i = 0; i < 5; i++) s.burst({ at: i * s.vary(0.045, 0.2), dur: 0.008, type: "bandpass", freq: s.vary(3000, 0.2), q: 6, attack: 0.0005, peak: s.vary(0.8, 0.15) });
+    growl(s, 0, 0.32, 220, 0.6);
+  }),
+  "status.other": fx(150, -6, (s) => {
+    knock(s, 0, 500, 0.05);
+    s.burst({ at: 0, dur: 0.02, type: "bandpass", freq: 2000, q: 1.2, attack: 0.0005, peak: 0.4 });
+  }),
+  // Something climbs up out of the ground and lands.
+  "foe.arrive": fx(540, -3, (s) => {
+    grit(s, 0, 0.45, 35, 300, 2200, [-12, -2], 1.4);
+    s.burst({ at: 0, dur: 0.3, type: "bandpass", freq: 500, q: 0.9, attack: 0.004, peak: 0.6 });
+    thump(s, 0.3, 100, 0.15, 0.7);
+    knock(s, 0.3, 160, 0.1, 0.6);
+  }),
+  // A boss comes up: the ground itself moves.
+  "foe.arrive.boss": fx(1150, 0, (s) => {
+    rumble(s, 0, 1.0, 55, 75, 0.8);
+    s.burst({ at: 0, dur: 0.8, type: "bandpass", freq: 320, q: 0.8, attack: 0.004, peak: 0.8 });
+    grit(s, 0.05, 0.9, 70, 200, 1800, [-16, -4], 1.1);
+    knock(s, 0.6, 90, 0.3);
+  }, 1),
+  // A foe falls: down in a heap.
+  "foe.fall": fx(540, -1, (s) => {
+    s.burst({ at: 0, dur: 0.2, type: "lowpass", freq: s.vary(600, 0.1), q: 0.8, attack: 0.003 });
+    thump(s, 0, 95, 0.3);
+    grit(s, 0.02, 0.4, 30, 300, 2000, [-14, -4]);
+  }),
+  // A foe runs: quick steps going away.
+  "foe.flee": fx(440, -6, (s) => {
+    for (let i = 0; i < 6; i++) s.footfall(i * s.vary(0.06, 0.15), 0.9 - i * 0.13, s.vary(900, 0.15));
+  }),
+
+  // ---- The run
+  // A fight starts: a low horn over a drum.
+  "fight.start": fx(720, -1, (s) => {
+    thump(s, 0, 58, 0.45);
+    s.burst({ at: 0, dur: 0.5, type: "lowpass", freq: 200, q: 0.9, attack: 0.004, peak: 0.7 });
+    s.brushed(146.8, 0, 0.55, 0.6);
+    s.brushed(110, 0.02, 0.5, 0.4);
+  }, 1),
+  // A fight won: two lampstone chimes, rising.
+  "fight.won": fx(920, -2, (s) => {
+    knock(s, 0, 200, 0.1, 0.5);
+    glow(s, 0, 587.3, 0.6, 0.7);
+    glow(s, 0.14, 880, 0.6, 0.7);
+  }, 1),
+  // The forge raises a card: two hammer blows on an anvil.
+  "forge.raise": fx(920, -1, (s) => {
+    iron(s, 0, 980, 0.7);
+    thump(s, 0, 120, 0.08, 0.6);
+    iron(s, 0.22, 990, 0.5, 0.6);
+  }, 1),
+  "keepsake.take": fx(620, -4, (s) => {
+    glow(s, 0, 740, 0.5);
+    glow(s, 0.08, 1108.7, 0.45, 0.7);
+  }, 1),
+  // A keepsake wakes: one small glint.
+  "keepsake.wake": fx(280, -7, (s) => glow(s, 0, 1480, 0.22, 0.7)),
+  // A piece of the kit: set down solidly, and a two-note call.
+  "kit.take": fx(620, -2, (s) => {
+    knock(s, 0, 160, 0.12);
+    s.brushed(196, 0.04, 0.4, 0.5);
+    s.brushed(293.7, 0.12, 0.4, 0.45);
+  }, 1),
+  // A new day: a soft open fifth and a glint of light.
+  "day.dawn": fx(1220, -8, (s) => {
+    s.brushed(196, 0, 1.0, 0.5);
+    s.brushed(293.7, 0.15, 0.9, 0.4);
+    glow(s, 0.3, 1174.7, 0.6, 0.2);
+  }, 1),
+  // An act starts: three notes going down, and the ground.
+  "act.deeper": fx(1420, 0, (s) => {
+    s.brushed(220, 0, 0.5, 0.6);
+    s.brushed(164.8, 0.3, 0.6, 0.6);
+    s.brushed(110, 0.6, 0.75, 0.7);
+    thump(s, 0.6, 80, 0.6, 0.8);
+  }, 1),
+  "run.won": fx(1420, 0, (s) => {
+    knock(s, 0, 150, 0.15, 0.6);
+    s.brushed(261.6, 0, 1.2, 0.5);
+    s.brushed(392, 0.08, 1.1, 0.45);
+    s.brushed(523.3, 0.16, 1.0, 0.4);
+    glow(s, 0.3, 1046.5, 0.8, 0.3);
+  }, 1),
+  "run.lost": fx(1120, 0, (s) => {
+    s.tone({ type: "triangle", freq: 185, to: 110, at: 0, dur: 0.7, attack: 0.01 });
+    s.tone({ type: "sine", freq: 92.5, to: 55, at: 0, dur: 0.8, attack: 0.01, peak: 0.35 });
+    grit(s, 0.3, 0.6, 30, 200, 1500, [-20, -8], 0.8);
+  }, 1),
+
+  // ---- The interface
+  // The hand is full: a dull refusal.
+  "ui.full": fx(120, -2, (s) => {
+    s.tone({ type: "triangle", freq: 220, to: 180, at: 0, dur: 0.07, attack: 0.001 });
+    s.burst({ at: 0, dur: 0.02, type: "lowpass", freq: 400, attack: 0.0008, peak: 0.5 });
+  }),
+};

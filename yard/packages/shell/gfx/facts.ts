@@ -100,7 +100,16 @@ export type ControlFact = {
    * not seen). Absent in a file read before the walker read it.
    */
   readonly said?: string;
+  /**
+   * The tooltip a hover on it opens (page.ts ATTR.tip), by where its anchor stands: on it (`own`), round it (`around`),
+   * or inside it over its middle (`inside`: a card's face filling the button that plays it), with the tooltip's title and
+   * line; null when none does. Absent in a file read before the walker read it (ask T7-tip-every-control).
+   */
+  readonly tip?: TipFact | null;
 };
+
+/** A control's tooltip, as `ControlFact.tip` reads it. */
+export type TipFact = { readonly at: "own" | "around" | "inside"; readonly title: string; readonly line: string };
 
 /** A card drawn: `[data-card-uid]` in the zone `[data-card-zone]` names. */
 export type CardFact = {
@@ -118,6 +127,18 @@ export type CardFact = {
   readonly edge: Probe;
   /** What stands over its left edge or its middle, each once; never a veil. */
   readonly coveredBy: readonly Hit[];
+  /**
+   * Its title as drawn (`[data-card-name]`), where it is in sight: its words, each word a line breaks inside other than
+   * at a hyphen (`broken`), and whether its box cuts its words (`cut`). Absent with no title in sight, and in a file read
+   * before the walker read it (ask T7-name-break).
+   */
+  readonly title?: { readonly words: string; readonly broken: readonly string[]; readonly cut: boolean };
+  /**
+   * How far its rules text's words, glyphs among them, stand past their box at most, in window px (0: inside it), where
+   * the text is in sight. Absent with no text in sight, and in a file read before the walker read it (ask
+   * T7-names-width: a run no line breaks inside ran 4 to 12 px past a face's edge, and the fit read height alone).
+   */
+  readonly wordsPast?: number;
 };
 
 export type TextRun = {
@@ -142,6 +163,12 @@ export type TextRun = {
   readonly colour: string;
   /** Against what is drawn behind it, read off the frame's photograph; null where that is not measured. */
   readonly contrast: number | null;
+  /**
+   * It stands in a control that is disabled, or under a panel that makes the page inert: drawn faded to read as not live
+   * (asks T7-undo-look, T7-scene-click), the words of an inactive control, which WCAG 2.2 (1.4.3) holds to no contrast.
+   * Absent: in no such control.
+   */
+  readonly off?: true;
   /**
    * Its letters' ink stands past a box that clips it (overflow hidden or clip, not a scroller), above its first line or
    * below a line, by more than a tenth of a pixel. Measured from the font's own outlines (canvas `measureText`'s
@@ -423,6 +450,9 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
       if (s.overflowX === "visible" && s.overflowY === "visible") continue;
       const h = e as HTMLElement;
       if ((h.textContent ?? "").trim() === "") continue;
+      // Words kept for a screen reader and never drawn (a box of a pixel, clipped to nothing: ui/Offer.tsx `UNSEEN`)
+      // are not words cut: every trophy offer read as cut on its unseen separator (ask T7-unseen-cut, 2026-12-12).
+      if (h.clientWidth <= 1 && h.clientHeight <= 1) continue;
       if (h.scrollWidth > h.clientWidth + 1 || h.scrollHeight > h.clientHeight + 1) return true;
     }
     return false;
@@ -492,6 +522,19 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
       coveredBy,
       why: disabled || ariaDisabled ? why : null,
       font: words === "" ? null : r2(Number.parseFloat(getComputedStyle(el).fontSize) * scaleOf(el)),
+      tip: ((): { at: "own" | "around" | "inside"; title: string; line: string } | null => {
+        const said = (t: Element, at: "own" | "around" | "inside") => ({ at, title: t.getAttribute("data-tip") ?? "", line: t.getAttribute("data-tip-line") ?? "" });
+        if (el.hasAttribute("data-tip")) return said(el, "own");
+        const around = el.parentElement?.closest("[data-tip]") ?? null;
+        if (around !== null) return said(around, "around");
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        for (const t of el.querySelectorAll("[data-tip]")) {
+          const b = t.getBoundingClientRect();
+          if (cx >= b.left && cx <= b.right && cy >= b.top && cy <= b.bottom) return said(t, "inside");
+        }
+        return null;
+      })(),
     };
   });
 
@@ -516,6 +559,42 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
     const coveredBy: Hit[] = [];
     if (!edge.own && edge.by !== null && !edge.by.veil) pushHit(coveredBy, edge.by);
     if (!mOwn && mh !== null && mh.closest("[data-veil]") === null) pushHit(coveredBy, hitOf(mh, { id: covered, el })!);
+    // The title: each word a line breaks inside, but at a hyphen it draws or a soft hyphen's break; and whether it is cut.
+    const nameEl = el.querySelector<HTMLElement>("[data-card-name]");
+    const title = ((): { words: string; broken: string[]; cut: boolean } | null => {
+      if (nameEl === null || !nameEl.checkVisibility({ visibilityProperty: true }) || nameEl.getClientRects().length === 0) return null;
+      const broken: string[] = [];
+      const walker = document.createTreeWalker(nameEl, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
+        const t = n.textContent ?? "";
+        // Units a line may not break inside: runs of letters between spaces, hyphens and soft hyphens.
+        // Each letter's line is its own box's: a hyphen a soft hyphen draws at a line's end is reported with the letter
+        // after it, before that letter's own box.
+        for (const m of t.matchAll(/[^\s\-\u00ad]+/g)) {
+          const tops = new Set<number>();
+          for (let i = m.index; i < m.index + m[0].length; i++) {
+            const range = document.createRange();
+            range.setStart(n, i);
+            range.setEnd(n, i + 1);
+            const own = [...range.getClientRects()].filter((x) => x.width > 0.5).at(-1);
+            if (own !== undefined) tops.add(Math.round(own.top + own.height / 2));
+          }
+          if (tops.size > 1 && Math.max(...tops) - Math.min(...tops) > 2) broken.push(m[0]);
+        }
+      }
+      return { words: squash((nameEl.textContent ?? "").replace(/\u00ad/g, "")), broken, cut: nameEl.scrollWidth > nameEl.clientWidth + 1 || nameEl.scrollHeight > nameEl.clientHeight + 1 };
+    })();
+    // The rules text: how far its words stand past their box, in window px.
+    const textEl = el.querySelector<HTMLElement>(".card-text");
+    const wordsPast = ((): number | null => {
+      if (textEl === null || !textEl.checkVisibility({ visibilityProperty: true }) || (textEl.textContent ?? "").trim() === "") return null;
+      const b = textEl.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(textEl);
+      let past = 0;
+      for (const x of range.getClientRects()) if (x.width > 0.5 && x.height > 0.5) past = Math.max(past, x.right - b.right, b.left - x.left, x.bottom - b.bottom, b.top - x.top);
+      return r2(past);
+    })();
     return {
       uid,
       zone: el.getAttribute("data-card-zone") ?? "",
@@ -525,6 +604,8 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
       rendered: el.checkVisibility({ visibilityProperty: true }),
       edge,
       coveredBy,
+      ...(title === null ? {} : { title }),
+      ...(wordsPast === null ? {} : { wordsPast }),
     };
   });
 
@@ -707,6 +788,7 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
       font: r2(Number.parseFloat(s.fontSize) * scaleOf(el)),
       colour: el instanceof SVGElement ? s.fill : s.color,
       contrast: contrastOf(el, rects),
+      ...(el.closest("button:disabled, [aria-disabled=true]") === null && (el.closest("[inert]") === null || el.closest("button, [data-control]") === null) ? {} : { off: true as const }),
       // Every line of a run in view, a line its box hides whole included: words cut away are cut.
       ...(el instanceof SVGElement || !inkCutOf(el, node, rects) ? {} : { inkCut: true as const }),
     });

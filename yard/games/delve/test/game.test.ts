@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EventBlock, GameEvent, GameState, LogEntry } from "../../../packages/core/src/index.ts";
-import { cloneState, foldEvents, leadId, legalAction, newRun, observe, projectView, seed, statusTableOf, step } from "../../../packages/core/src/index.ts";
+import { cloneState, foldEvents, legalAction, newRun, nextStops, observe, projectView, seed, statusTableOf, step } from "../../../packages/core/src/index.ts";
 import { encounterState, greedyPolicy, makeBot, playEncounter, publicModel, rand, randomPolicy } from "../../../packages/sim/src/index.ts";
 import check from "../../../harness/checks/mechanic/contract.check.ts";
 import plant from "../../../harness/plants/mechanic/risk-writes-defining.plant.ts";
@@ -17,6 +17,7 @@ import { foeId } from "../content/foes.ts";
 import { KIT } from "../content/kit.ts";
 import type { NoiseState } from "../mechanics/types.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
+import { intoFirstFight } from "./helpers/first-fight.ts";
 
 const YARD = new URL("../../..", import.meta.url).pathname;
 const STONE = STARTER.map((k) => ({ card: kindId(k), upgraded: true }));
@@ -175,13 +176,16 @@ describe("the gate's check, mechanic.contract, on the probe pack", () => {
 describe("the event fold, on a game with statuses of its own", () => {
   const folds = (before: GameState, after: GameState, events: readonly EventBlock[]) => expect(JSON.stringify(foldEvents(projectView(before), events, statusTableOf(game)))).toBe(JSON.stringify(projectView(after)));
 
-  it("folds Wren's and the foes' statuses as a fight starts from the board", () => {
-    const board = cloneState(newRun(game, { seed: seed(2), difficulty: "regular" }));
+  it("folds Wren's and the foes' statuses as a fight starts from the map", () => {
+    const board = cloneState(intoFirstFight(game, newRun(game, { seed: seed(2), difficulty: "regular" })));
     board.screen = { screen: "board" };
     board.run.day = 2;
-    board.run.leads = [{ lead: leadId("delve_lead_2"), lastDay: 6, soured: false }];
-    const { state, events } = act(board, "follow:delve_lead_2");
-    expect(enc(state).caseId).toBe(fightId(2));
+    const map = board.run.map!;
+    map.at = map.stops.find((x) => x.row === 0)!.id;
+    const to = nextStops(map).find((x) => x.kind === "hollow");
+    if (to === undefined || to.case === null) throw new Error("the map's second row holds no plain fight on this seed");
+    const { state, events } = act(board, `travel:${to.id}`);
+    expect(enc(state).caseId).toBe(to.case);
     folds(board, state, events);
   });
 

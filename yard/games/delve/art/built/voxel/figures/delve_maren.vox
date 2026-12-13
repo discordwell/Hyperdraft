@@ -1,0 +1,136 @@
+# The Mason, Act 2's boss: the King's builder, huge and stooped. A hunched back of mauve stone (the Old Country's stone,
+# climbing up the stair with him), forearms like boulders that hang to his knees, a small head sunk forward between his
+# shoulders with the King's gold eyes under a heavy brow, a square folded mason's cap, an apron of the King's green, a
+# hod of cut stair-blocks on his back and a long iron bar with a blade at its end, his spear. Faces +x.
+model delve_maren
+use palette
+colour masonstone #c46cc4 jitter 0.05
+colour masondeep  #a052a6 jitter 0.04
+colour masonpale  #e2a2e2 jitter 0.04
+
+part body pivot 0 12 0
+  box -6 10 -6  11 4 12  masondeep          # the hips
+  box -7 13 -7  12 11 14  masonstone        # the belly
+  box -7 15 -7  12 2 14  strap              # a belt
+  box -8 23 -9  13 9 18  masonstone         # the shoulders, broadest of all
+  paint -8 31 -9  13 1 18  masonpale
+  box -10 25 -6  3 8 12  masondeep          # the hump of his back
+  box  5 8 -5  1 17 10  mantle              # the apron, the King's green
+  paint 5 8 -5  1 2 10  mantledeep
+  box  5 25 -5  1 6 2  mantle               # its straps over the shoulders
+  box  5 25 3  1 6 2  mantle
+  box  5 12 -1  1 3 2  mantledeep           # a pocket
+  box  4 17 6  1 6 1  bluesilver            # a chisel in the belt
+
+part hod parent body pivot -10 26 0
+  box -12 17 -6  2 15 1  trunk              # the frame, poles up his back
+  box -12 17 5  2 15 1  trunk
+  box -15 17 -6  5 1 12  trunk              # its shelf
+  box -15 18 -5  4 4 5  kstair              # cut stair-blocks, the King's own stone
+  box -15 18 0  4 4 5  kstairdeep
+  box -15 22 -3  4 4 5  kstair
+  paint -15 25 -3  4 1 5  violetpale
+
+part head parent body pivot 5 29 0
+  ball 7 33 0  4 4 3.8  masonstone
+  box  8 35 -4  4 1 8  masondeep            # the heavy brow
+  box 11 31 -1  1 3 2  masondeep            # the nose, a wedge
+  box  6 29 -4  5 2 8  masonstone           # a square jaw
+  paint 10 29 -2  1 1 4  masondeep          # the set mouth
+
+part eyes parent head pivot 5 29 0
+  box 10 34 1  1 1 2  villaineye
+  box 10 34 -3  1 1 2  villaineye
+
+part shut parent head pivot 5 29 0 hidden
+  box 10 34 1  1 1 2  masondeep
+  box 10 34 -3  1 1 2  masondeep
+
+part cap parent head pivot 6 37 0
+  box  2 36 -4  9 2 8  beard                # the folded mason's cap, square
+  paint 2 36 -4  9 1 8  greyhair
+  box  3 38 -3  7 1 6  beard
+  box  5 39 -1  4 1 2  beard                # its fold
+
+part legNear parent body pivot 0 11 3
+  box -3 2 1  6 9 5  masonstone
+  box -3 0 1  8 3 5  ash                    # feet wrapped in cloth
+  paint -3 2 1  8 1 5  ashdeep
+
+part legFar like legNear mirror
+
+part armNear parent body pivot 1 29 9
+  box -2 20 7  5 10 4  masonstone           # the upper arm
+  box -3 10 7  7 10 5  masonstone           # a forearm and fist like a boulder
+  paint -3 10 7  7 1 5  masondeep
+  box -3 19 7  7 1 5  ash                   # a wrap at the wrist
+
+part armFar like armNear mirror
+
+part bar parent armNear pivot 0 14 9 loose
+  box  0 4 9  1 31 1  irondeep              # the long iron bar, his spear; its blade under the King's crown
+  box  0 13 8  1 4 3  ashdeep               # the grip, bound
+  box  0 35 8  1 3 3  bluesilver            # the blade at its end
+  box  0 38 9  1 2 1  bluesilver
+
+# idle: stooped, the bar planted upright at his near side, the far fist hanging by his knee.
+pose idle
+  head    rz -4
+  armNear rz 6
+  bar     rz -6
+  armFar  rz 10
+
+# attack: the wind-up of the spear: the bar drawn back level at his hip, the body leaning back.
+pose attack
+  body    rz 8 dx -1
+  head    rz -10
+  armNear rz -30
+  bar     rz -60
+  armFar  rz 40
+  legNear rz 14
+  legFar  rz -12
+
+# contact: the thrust lands, the bar driven out level at a foe's chest, the body lunging after it.
+pose contact
+  body    rz -16 dx 3
+  head    rz 10
+  armNear rz 96
+  bar     rz -170
+  armFar  rz 30
+  legNear rz 26
+  legFar  rz -22
+
+# hit: rocked back on his heels, the eyes shut, the bar knocked up off the ground.
+pose hit
+  body    rz 14 dx -2
+  head    rz 14
+  eyes    hide
+  shut    show
+  armNear rz 40
+  bar     rz 10
+  armFar  rz 50
+  hod     rz 8
+  legNear rz 10
+  legFar  rz -8
+
+# recover: halfway back, the bar coming down again.
+pose recover
+  body    rz 5 dx -1
+  head    rz 4
+  armNear rz 20
+  bar     rz -8
+  armFar  rz 24
+  legNear rz 6
+
+# defeat: down on his knees, slumped forward, the bar fallen across the ground, the hod's blocks tipping off his back.
+pose defeat
+  body    rz -18 dy -7
+  head    rz -24
+  eyes    hide
+  shut    show
+  armNear rz 30
+  bar     rz -92 dy -2
+  armFar  rz 20
+  hod     rz 28
+  legNear rz 84
+  legFar  rz 80

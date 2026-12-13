@@ -7,8 +7,8 @@
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, relative, resolve } from "node:path";
-import { appendLateNote, readLateNotes } from "../brief/late-notes.ts";
+import { dirname, join, relative, resolve } from "node:path";
+import { appendLateNote, everyGamesNotes, readLateNotes } from "../brief/late-notes.ts";
 import type { Registry } from "../checks/registry.ts";
 import { STAGES } from "../graph.ts";
 import { heldLine } from "../ledger/held.ts";
@@ -139,7 +139,11 @@ export function applyIntake(result: IntakeResult, m: Message, p: Places): Applie
   const bound = result.bound.filter((b) => filedAs(held, b.row) === null);
   if (bound.length === 0 && already.length > 0) return { rows: [], fixes: [], carry: {}, bound, already };
   const late = readLateNotes(p.dir);
-  const ids = nextIds(bound.length + bound.reduce((n, b) => n + b.fixes.length, 0), [...raw.map((r) => String(r["id"])), ...late.map((r) => r.id)]);
+  // One counter numbers every game's notes (brief/late-notes.ts `nextId`): another game's maintainer notes hold ids
+  // the ledger has no row for, and a counter that read this game's file alone gave them out again (2026-12-11: the
+  // second game's rows took LN124 to LN127, which the third game's notes held).
+  const others = [...everyGamesNotes(dirname(p.dir)).values()].flat().map((r) => r.id.replace(/-.*$/, ""));
+  const ids = nextIds(bound.length + bound.reduce((n, b) => n + b.fixes.length, 0), [...raw.map((r) => String(r["id"])), ...late.map((r) => r.id), ...others]);
   const rows: LedgerRow[] = bound.map((b, i) => ({ id: ids[i]!, ...b.row }));
   const check = parseRows([...raw, ...rows]);
   if (check.faults.length > 0) throw new Error(`the new rows do not read: ${check.faults.join("; ")}`);

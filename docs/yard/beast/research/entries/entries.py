@@ -372,7 +372,7 @@ SITES = [  # (a host's ending, the site's name); an address is never written
     ("scpwiki.com", SITE), ("deviantart.com", "DeviantArt"), ("game-icons.net", "Game-icons"), ("svgrepo.com", "SVG Repo"),
     ("geograph.org.uk", "Geograph"), ("defense.gov", "the US Department of Defense"), ("openverse.org", "Openverse"),
 ]
-# A dotted name ending in a common top-level domain: the shape tools/tags.py lists as an address.
+# A dotted name ending in a common top-level domain: the shape yard/tools/research/tags.py lists as an address.
 HOST = re.compile(r"(?<![\w.-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:com|org|net|edu|gov|io|co|uk|gg|tv|wiki|de|fr|jp|ru|"
                   r"eu|au|ca|info|us|it|pl|es|nl)(?![\w-])(?:/[^\s<>\"|]*)?", re.I)
 

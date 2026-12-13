@@ -6,7 +6,7 @@
 // the floor (run/disk.ts), and installed from its lockfile (lanes.ts `installIfStale`, T1-lane-deps). The record is
 // written under the lanes lock, so two games' advances never take one spare or make one folder at once.
 
-import { existsSync, realpathSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import type { Lane } from "../graph.ts";
 import { artFolder } from "../scaffold/scaffold.ts";
@@ -17,6 +17,26 @@ import * as L from "./lanes.ts";
 /** What a game's lane holds checked out: the yard and its documents, and for the graphics lane the game's art run. */
 export const conesOf = (game: string, lane: Lane): readonly string[] => (lane === "graphics" ? [...LANE_PATHS, artFolder(game)] : LANE_PATHS);
 
+/**
+ * What a game's own client draws from, where every lane must hold it: the kept style's finals
+ * (`<art run>/final/<style>`), for a game whose manifest names a style and that has a client of its own
+ * (`yard/games/<game>/client`). The page checks import that client at every stage's gate, and the client imports its
+ * finals' manifest: in the gameplay lane, which holds no art run, both checks threw "Failed to load url
+ * .../final/voxel/manifest.json" and the second game's rules stage failed its gate on nothing else (A1 round 1,
+ * 2026-12-12; ask A1-page-art). The finals are small beside the art run's jobs and drafts, which stay the graphics
+ * lane's. Read from the checkout itself; none for a game with no style kept or no client of its own.
+ */
+export function drawnFrom(worktree: string, game: string): readonly string[] {
+  const file = join(worktree, "yard", "games", game, "game.json");
+  if (!existsSync(file) || !existsSync(join(worktree, "yard", "games", game, "client"))) return [];
+  try {
+    const art = (JSON.parse(readFileSync(file, "utf8")) as { art?: { run?: unknown; style?: unknown } }).art;
+    return typeof art?.run === "string" && typeof art.style === "string" ? [`${art.run}/final/${art.style}`] : [];
+  } catch {
+    return [];
+  }
+}
+
 /** Where a game's lane is made: `<folder>/<game>/<lane>`. */
 export const laneFolder = (c: Pick<L.LaneConfig, "folder">, game: string, lane: Lane): string => join(c.folder, game, lane);
 
@@ -24,11 +44,13 @@ export const laneFolder = (c: Pick<L.LaneConfig, "folder">, game: string, lane: 
  * Adds to a lane's checkout the cones its game's lane holds and it lacks; it never takes one away. A lane adopted where
  * it stood keeps the cones it was made with: the shared graphics lane held the second game's art run, and the third
  * game's style stage, holding it, wrote its own art run there, which git does not add outside the cones (the HM check,
- * 2026-12-10). Null, or the fault when the volume does not hold what it adds. A lane that is not sparse holds all.
+ * 2026-12-10). Every lane holds what the game's own client draws from (`drawnFrom`). Null, or the fault when the volume
+ * does not hold what it adds. A lane that is not sparse holds all.
  */
 export function holdCones(worktree: string, game: string, lane: Lane, o: { readonly volume?: Volume } = {}): Fault | null {
   const now = L.gitTry(worktree, ["sparse-checkout", "list"]).out.split("\n").filter(Boolean);
-  const lacks = now.length === 0 ? [] : conesOf(game, lane).filter((c) => !now.includes(c));
+  const held = (c: string): boolean => now.some((n) => c === n || c.startsWith(`${n}/`));
+  const lacks = now.length === 0 ? [] : [...conesOf(game, lane), ...drawnFrom(worktree, game)].filter((c) => !held(c));
   if (lacks.length === 0) return null;
   const fit = setLaneCones(worktree, [...now, ...lacks], o.volume ? { volume: o.volume } : {});
   return fit.ok ? null : { code: "lane.disk", path: `${game}:${lane}`, message: `${game}'s ${lane} lane cannot check out ${lacks.join(", ")}: ${fit.lines.join("; ")}` };

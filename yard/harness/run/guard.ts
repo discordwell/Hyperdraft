@@ -149,7 +149,28 @@ export function shrinkReasons(repo: string, base: string, head: string): Readonl
   return out;
 }
 
-function shrinkFaults(repo: string, base: string, head: string, changes: readonly Change[]): Fault[] {
+/**
+ * The faults of a stage's end that the session states without changing a file: a line in a commit's message, which a
+ * checkpoint that changes nothing writes (`checkpoint --shrinks <path>=<reason>`). An end refused for these alone opens
+ * no round: the gate holds, and its end is read again once the line is written (cmd/advance.ts `STATED_HOLD`).
+ *
+ * Of the rest of the guard's faults none is: `path.outside`, `check-file`, `pin.*` and `references.*` are undone only
+ * by changing the files; `secret.*` only by taking the secret out; and of `stage end`'s own, a dirty lane, a lane off
+ * its branch or in a merge, and a process left in it (L83) are the stage's to clear, and a late note a round did not
+ * list needs that round's agents to read it.
+ */
+export const STATED_FAULTS: ReadonlySet<string> = new Set(["diff.shrink"]);
+
+/** The one command that states a shrink's reason in a stage's lane: a checkpoint that changes no file. */
+export const statesShrink = (stage: string, game: string, path: string): string => `pnpm yard stage checkpoint ${stage} --game ${game} --unit reasons --path ${path} --shrinks ${path}="<why it shrank>"`;
+
+/** The unstated shrinks between `base` and `head`, of `only` when given (a checkpoint's own files). */
+export function unstatedShrinks(repo: string, base: string, head: string, stage: string, game: string, only?: readonly string[]): readonly Fault[] {
+  const changes = changesOf(repo, base, head).filter((c) => only === undefined || only.includes(c.path) || (c.old !== null && only.includes(c.old)));
+  return shrinkFaults(repo, base, head, changes, stage, game);
+}
+
+function shrinkFaults(repo: string, base: string, head: string, changes: readonly Change[], stage: string, game: string): Fault[] {
   const reasons = shrinkReasons(repo, base, head);
   const out: Fault[] = [];
   for (const c of changes) {
@@ -161,7 +182,7 @@ function shrinkFaults(repo: string, base: string, head: string, changes: readonl
     out.push({
       code: "diff.shrink",
       path: c.old,
-      message: `${c.status === "D" ? "deleted" : `shrank from ${before} to ${after} lines`}${c.old !== c.path && c.status !== "D" ? ` (now ${c.path})` : ""} with no stated reason (P11); a checkpoint with --shrinks ${c.old}=<reason> states one`,
+      message: `${c.status === "D" ? "deleted" : `shrank from ${before} to ${after} lines`}${c.old !== c.path && c.status !== "D" ? ` (now ${c.path})` : ""} with no stated reason (P11); \`${statesShrink(stage, game, c.old)}\` states one`,
     });
   }
   return out;
@@ -242,7 +263,7 @@ export function guard(i: GuardInput): GuardOut {
   if (!isHarnessStage(i.stage)) for (const p of checkFiles) if (p !== recorded) faults.push({ code: "check-file", path: p, message: "is on the check-files list (3.7); only a harness: stage may change it" });
   if (recorded !== null) faults.push(...recordFaults(i.repo, i.head, i.game, touched));
   faults.push(...pinFaults(i.repo, i.head, i.stage, i.game, touched));
-  faults.push(...shrinkFaults(i.repo, i.base, i.head, changes));
+  faults.push(...shrinkFaults(i.repo, i.base, i.head, changes, i.stage, i.game));
   faults.push(...secretFaults(i.repo, i.base, i.head));
   return { faults, changed: touched, checkFiles };
 }

@@ -23,8 +23,6 @@
     ],
     "graphics": [
       "yard/games/delve/game.json",
-      "yard/games/delve/mechanics/course/**",
-      "yard/games/delve/mechanics/types.ts",
       "yard/games/delve/test/**"
     ],
     "words": [

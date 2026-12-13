@@ -45,6 +45,7 @@ import { serve as serveClient } from "../packages/client/gfx/serve.ts";
 import type { MatchedId, PageRead } from "../packages/client/src/shared/facts.ts";
 import { FACTS_VERSION, MATCHED, collectFacts, compareVerdict, handCovers, moveOnProblems, outsideWindow, wordsProblems } from "../packages/client/src/shared/facts.ts";
 import { pageFrames, writeFrames } from "../packages/shell/gfx/frames.ts";
+import { stampMade } from "./made.ts";
 import { CONTRACT } from "../packages/shell/gfx/run.ts";
 import { serve as serveShell } from "../packages/shell/gfx/serve.ts";
 import * as v2 from "../packages/shell/gfx/facts.ts";
@@ -1009,6 +1010,8 @@ export async function run(argv: readonly string[]): Promise<boolean> {
     ...(t.version === 2 && !filteredPass ? { names: namesJobs.map(entry) } : {}),
   };
   if (!a.plantsOnly) writeFileSync(`${t.dir}index.json`, `${JSON.stringify(index, null, 1)}\n`);
+  // A whole pass of the game's own facts files what made them (made.ts): a gate makes again facts other code made.
+  if (!a.plantsOnly && !filteredPass && a.variant === undefined && !a.contract && a.out === undefined) stampMade(YARD, t.id, "facts", build);
   const missingFiles = a.plantsOnly ? 0 : [...index.frames, ...(index.names ?? [])].reduce((n, f) => n + sizes.length - Object.keys(f.files).length, 0);
   const plantMismatches = plants.flatMap((p) => p.mismatches);
   const report = { game: t.id, version: index.version, build, walker, frames: frames.length, names: namesJobs.length, sizes: sizes.map(sizeName), computed: todo.length + namesRead, written, cached: jobs.length - todo.length, missingFiles, failed, compared, mismatches: found, plants, ms: { total: Math.round(performance.now() - t0), pages: Math.round(ms), ...Object.fromEntries(Object.entries(phases).map(([k, v]) => [k, Math.round(v)])) } };

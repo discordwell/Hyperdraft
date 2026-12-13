@@ -33,7 +33,7 @@ describe("fights.harder-pays", () => {
   it("passes the fixture, whose elite pays spendable gold a plain fight does not", async () => {
     const v = await harderPays.run(stub, ctxOf("stub"));
     expect(v.state).toBe("pass");
-    expect(v.evidence).toMatch(/Scaffold Pair \(act 1\): spendable gold 30, card choices 1; rares expected 0; out-pays 1 of 1 plain fights/);
+    expect(v.evidence).toMatch(/Scaffold Pair \(act 1\): spendable gold 30, card choices 1; rares expected 0; out-pays 3 of 3 plain fights/);
   });
 
   it("fails its plant: every elite paid as a plain fight", async () => {

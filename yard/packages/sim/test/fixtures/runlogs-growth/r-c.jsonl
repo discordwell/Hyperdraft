@@ -1,4 +1,4 @@
-{"t": "head", "format": 1, "game": "grower", "setup": {"seed": 1, "difficulty": "hard"}, "who": {"kind": "human"}}
+{"t": "head", "format": 1, "game": "grower", "setup": {"seed": 1, "difficulty": "hard"}, "who": {"kind": "human"}, "build": {"contentHash": "b1"}}
 {"t": "act", "n": 1, "key": "work"}
 {"t": "act", "n": 2, "key": "mech:forge:raise:3"}
 {"t": "act", "n": 3, "key": "takeCard:pick"}

@@ -34,6 +34,7 @@
 // Output, not in git: loops/.cache/<id>/full/record.json, which the check `screen.recording-replays` reads (J1, F6).
 
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { stampMade } from "./made.ts";
 import { dirname, join, resolve } from "node:path";
 import type { DiffKind, Divergence, Held, PlantId, Replay, WholePlant, WholeRecord, WholeRun } from "../harness/checks/screen/whole.ts";
 import { PLANTS, WHOLE_DIFFICULTIES, WHOLE_SIZES, WHOLE_VERSION, divergenceText, firstDifference, heldText, missingRuns, plantCaught, runFaults, wholeSubpath } from "../harness/checks/screen/whole.ts";
@@ -366,6 +367,7 @@ async function main(argv: readonly string[]): Promise<number> {
   const out = join(dirname(new URL(import.meta.url).pathname), "..", wholeSubpath(m.id));
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, `${JSON.stringify(record, null, 1)}\n`);
+  stampMade(join(dirname(new URL(import.meta.url).pathname), ".."), m.id, "whole", record.build);
   const faults = [...runs.flatMap((r) => runFaults(r, held.acts).map((f) => f.text)), ...(plantsOnly ? [] : missingRuns(record).map((x) => `no run ${x}`)), ...planted.filter((p) => !plantCaught(p)).map((p) => `the planted fault "${p.what}" was not caught`)];
   console.log(`pnpm full: ${m.id}: ${runs.length} runs, ${planted.length} plants in ${((performance.now() - t0) / 1000).toFixed(1)} s; record ${wholeSubpath(m.id)}`);
   for (const f of faults) console.log(`  FAIL ${f}`);

@@ -1,17 +1,25 @@
-// The run bar on every page and on the fight (shape.tsx `TopBarProps`): Wren's health, the ore in the pack by its metal,
-// and the deck, each a glyph and its number with its words in a tooltip, on the shell's bar frame (ui/RunBar.tsx). A
-// page places it at `rect`. Gold is left off while the game has nothing to spend it on (LN28: A1 gives it a use or
-// removes it); its field stays in the contract (VALUE.gold) for the page that first gives it one.
+// The run bar on every page and on the fight (shape.tsx `TopBarProps`): Wren's health, the gold, the keepsakes, in the
+// act whose boss they are for the keepers' things, the depth (the act and its row), the ore in the pack by its metal, the
+// deck and the run's counts, each a glyph and its number or a picture, with its words in a tooltip, on the shell's bar
+// frame (ui/RunBar.tsx). A page places it at `rect`. The bar stays glyphs, numbers and pictures: no word at rest.
+//
+// G2 (the bar unit, 2026-12-12): gold is drawn now that the trader takes it (LN28); the keepsakes (`RunView.relics`), the
+// keepers' things (`RunView.flags` against content/kit.ts `KIT_FLAGS`), the depth (`VALUE.act`, `VALUE.row`) and the
+// statistics drawer's button (`CONTROL.stats`) are new. Bread, stone and lampstone wait on the pack (ask A1-bread).
 
 import type { CSSProperties, ReactNode } from "react";
+import type { Observation } from "../../../packages/core/src/index.ts";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { KIT_FLAGS } from "../content/kit.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
-import type { DelveObs, TopBarProps } from "./shape.tsx";
-import { CONTROL, HERO, VALUE } from "./shape.tsx";
+import type { DelveObs, Model, TopBarProps } from "./shape.tsx";
+import { CONTROL, DRAWER, HERO, VALUE, keepsakeArt } from "./shape.tsx";
+import { depthWords, keepersShown, keepersWords, runCounts } from "./stats.tsx";
 import { playedGame } from "./table.tsx";
 
 /** A metal's name by its tier ("2" bluesilver). */
@@ -109,6 +117,95 @@ export function oreItems(o: DelveObs): readonly { readonly metal: number; readon
  */
 export const BAR_INK = "var(--game-band)";
 
+/** The health a rest gave back, as the bar says it beside the health. */
+export const restedWords = (n: number): string => `You rested and got back ${n} health.`;
+
+/**
+ * A rest just taken: "+N" by the health glyph beside the bar's health, its sentence a tooltip, on whatever page the rest
+ * went on to, until the next step. A1 r2 (2026-12-12, verifier finding 5): every rest the sim took went straight on into
+ * a fight, and its heal was said only on the run page, which that step never shows.
+ */
+function Rested(props: { readonly n: number }) {
+  const tip = useTip({ title: "Rest", line: restedWords(props.n) });
+  return (
+    <span {...tip} data-rested={String(props.n)} role="img" aria-label={restedWords(props.n)} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+      <Glyph name="health" size={18} />
+      <span>{`+${props.n}`}</span>
+    </span>
+  );
+}
+
+/** What gold is for, on the bar: the trader is where it is spent (LN28). */
+export const GOLD_LINE = "Spend it at the Trader. She sells cards, and takes a card out of your deck for a price.";
+
+/** The most keepsakes the bar draws one by one; past it, the rest are one chip with their count, named in its tooltip. */
+export const KEEPSAKES_SHOWN = 6;
+
+/** A keepsake's picture on the bar, in design px. */
+const KEEPSAKE_PX = 24;
+
+/** A keepsake on the bar: its picture (`relic/<id>`), its name and what it does a tooltip. Never a control. */
+function Keepsake(props: { readonly relic: string; readonly name: string; readonly text: string }) {
+  const tip = useTip({ title: props.name, line: props.text });
+  return (
+    <span {...tip} role="img" aria-label={props.name} data-relic={props.relic} style={{ display: "inline-flex", flex: "none", width: KEEPSAKE_PX, height: KEEPSAKE_PX, borderRadius: 4, overflow: "hidden" }}>
+      <Art artKey={keepsakeArt(props.relic)} w={KEEPSAKE_PX} h={KEEPSAKE_PX} fit="contain" />
+    </span>
+  );
+}
+
+/** The keepsakes past `KEEPSAKES_SHOWN`: one chip with their count, their names in its tooltip. */
+function MoreKeepsakes(props: { readonly names: readonly string[] }) {
+  const n = props.names.length;
+  const tip = useTip({ title: `${n} more keepsakes`, line: `${props.names.join(", ")}.` });
+  return (
+    <span {...tip} role="img" aria-label={`${n} more keepsakes`} data-relic-more={String(n)} style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+      <Glyph name="relic" size={18} />
+      <span>{`+${n}`}</span>
+    </span>
+  );
+}
+
+/** The keepsakes Wren carries, in the order she took them: each its picture; none, nothing. */
+export function Keepsakes(props: { readonly relics: Observation["run"]["relics"] }) {
+  const shown = props.relics.length > KEEPSAKES_SHOWN ? props.relics.slice(0, KEEPSAKES_SHOWN - 1) : props.relics;
+  const rest = props.relics.slice(shown.length);
+  if (props.relics.length === 0) return null;
+  return (
+    <span data-keepsakes={String(props.relics.length)} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+      {shown.map((r) => (
+        <Keepsake key={r.relic} relic={r.relic} name={r.name} text={r.text} />
+      ))}
+      {rest.length > 0 && <MoreKeepsakes names={rest.map((r) => r.name)} />}
+    </span>
+  );
+}
+
+/** The depth: the act and the row of its map the run stands on, two numbers by one glyph; the place in the tooltip. */
+function Depth(props: { readonly o: DelveObs }) {
+  const { act, row } = runCounts(props.o);
+  const words = depthWords(props.o);
+  const tip = useTip(words);
+  return (
+    <span {...tip} role="img" aria-label={`${words.title}. ${words.line}`} data-depth={`${act}.${row}`} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+      <Glyph name="depth" size={18} />
+      <span data-value-of={VALUE.act}>{act}</span>
+      <span aria-hidden="true">·</span>
+      <span data-value-of={VALUE.row}>{row}</span>
+    </span>
+  );
+}
+
+/**
+ * Whether the page is the rest's own (views.tsx `route`: a rest just taken, the run back on the map), which says what the
+ * bunk gave back on its own mark. Regression (G2 r1 p1, looker-screen 7): the rest's page said "+21" twice, on the bar
+ * beside the health and on the bunk's mark under it, each with the same sentence.
+ */
+export function onRestPage(model: Pick<Model, "rested" | "shown" | "obs">): boolean {
+  const view = (model.shown ?? model.obs)?.inner.screen.view;
+  return model.rested > 0 && view !== undefined && view !== "encounter" && view !== "reward" && view !== "fence" && view !== "over";
+}
+
 export function TopBar(props: TopBarProps): ReactNode {
   const { model, send, rect } = props;
   const o = model.shown ?? model.obs;
@@ -116,16 +213,30 @@ export function TopBar(props: TopBarProps): ReactNode {
   const run = o.inner.run;
   const hp = model.view?.inner.hp ?? run.hp;
   const deck = run.deck.length;
+  const keepers = keepersShown(o) ? keepersWords(o) : null;
+  const held = runCounts(o).keepers;
+  const health = <BarItem glyph="health" n={`${hp}/${run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${run.maxHp}`} tip={{ title: `Health ${hp} of ${run.maxHp}`, line: "At 0 the run is over." }} />;
   return (
     <RunBar
       style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, boxSizing: "border-box", background: BAR_INK }}
-      left={<BarItem glyph="health" n={`${hp}/${run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${run.maxHp}`} tip={{ title: `Health ${hp} of ${run.maxHp}`, line: "At 0 the run is over." }} />}
+      left={
+        <>
+          {health}
+          {model.rested > 0 && !onRestPage(model) && <Rested n={model.rested} />}
+          <BarItem glyph="gold" n={run.gold} valueOf={VALUE.gold} label={`${run.gold} gold`} tip={{ title: `${run.gold} gold`, line: GOLD_LINE }} />
+          <Keepsakes relics={run.relics} />
+          {keepers !== null && <BarItem glyph="kit" n={`${held}/${KIT_FLAGS.length}`} valueOf={VALUE.count("keepers")} label={keepers.title} tip={keepers} />}
+        </>
+      }
       right={
         <>
+          <Depth o={o} />
           {oreItems(o).map((x) => (
             <Ore key={x.metal} metal={x.metal} n={x.n} dug={x.dug} />
           ))}
-          <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck, ${deck} cards`} control={CONTROL.deck} onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own." }} />
+          <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck, ${deck} cards`} control={CONTROL.deck} onClick={() => send({ kind: "drawer", open: DRAWER.deck })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own." }} />
+          {/* `valueOf` named: left out, the props' type reads Object's own valueOf and fails. */}
+          <BarItem glyph="stats" valueOf={undefined} label="This run" control={CONTROL.stats} onClick={() => send({ kind: "drawer", open: DRAWER.stats })} tip={{ title: "This run", line: "How far this run has come." }} />
         </>
       }
       variant={run.tuning?.name ?? null}

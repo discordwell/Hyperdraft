@@ -1,7 +1,7 @@
 // The Work's port onto the fight (types.ts WorkPort), over core's exported verbs: the one way the Work reads and
 // writes the encounter. Owned by the T4 unit "course".
 
-import type { CardUid, EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyUid, MechAbout } from "../../../../packages/core/src/index.ts";
 import { addBlock, dealHit, emitMech, enemyByUid, hesitate, removeFromHand, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { About, CourseEvent, WorkPort } from "../types.ts";
 import { COURSE } from "../types.ts";
@@ -21,16 +21,32 @@ export function foeName(es: EncSim, foe: number): string {
   return e === null ? `foe ${foe}` : `${e.cast ?? es.game.content.enemies[e.enemy]?.name ?? e.enemy} ${foe}`;
 }
 
-/** A course event with its words, naming what it is about (words.ts `tellAbout`); the names are read only while the log is on. */
+/**
+ * A course event with its words, naming what it is about (words.ts `tellAbout`); the names are read only while the log
+ * is on. The event carries what it is about as data too (core `MechAbout`; LN38, harness HG-B item 2), so a screen
+ * stamps the foe, flies the card from its block and moves the seam's ore on the event's own cue. An event about nothing
+ * carries no `about`.
+ */
 export function emitAbout(es: EncSim, ev: CourseEvent, n: number, about: About = {}): void {
-  emitMech(es, COURSE, ev, n, () =>
-    tellAbout(ev, n, {
-      ...(about.card === undefined ? {} : { card: cardName(es, about.card) }),
-      ...(about.block === undefined ? {} : { block: about.block }),
-      ...(about.foe === undefined ? {} : { foe: foeName(es, about.foe) }),
-      ...(ev === "alone" && n > 0 ? { edges: edgeNames(es.game) } : {}),
-      ...(ev === "rang" ? { ring: noiseWords(es.game).ring } : {}),
-    }),
+  const data: MechAbout = {
+    ...(about.card === undefined ? {} : { card: about.card as CardUid }),
+    ...(about.block === undefined ? {} : { block: about.block }),
+    ...(about.foe === undefined ? {} : { foe: about.foe as EnemyUid }),
+  };
+  emitMech(
+    es,
+    COURSE,
+    ev,
+    n,
+    () =>
+      tellAbout(ev, n, {
+        ...(about.card === undefined ? {} : { card: cardName(es, about.card) }),
+        ...(about.block === undefined ? {} : { block: about.block }),
+        ...(about.foe === undefined ? {} : { foe: foeName(es, about.foe) }),
+        ...(ev === "alone" && n > 0 ? { edges: edgeNames(es.game) } : {}),
+        ...(ev === "rang" ? { ring: noiseWords(es.game).ring } : {}),
+      }),
+    Object.keys(data).length === 0 ? undefined : data,
   );
 }
 

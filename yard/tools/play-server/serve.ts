@@ -14,7 +14,8 @@
 // 2026-12-08: the page listed the first game's variants for any build it served). GET serves files under --dir (index.html for a folder, the game itself at
 // /index.html); POST <any path>/runlog appends the chunk's lines to <logs>/<runId>.jsonl (handler.ts), each run's
 // header naming its variant. Logs go to a folder outside git unless --logs names one. Read them with
-// `pnpm sim:runlog <logs>`.
+// `pnpm sim:runlog <logs>`. The game's name and variants come from its manifest and pack, or from a play copy's own
+// `play.json`; no client code is imported (a client imports art a checkout may not hold).
 
 import type { Server } from "node:http";
 import { createServer } from "node:http";
@@ -24,9 +25,8 @@ import { homedir } from "node:os";
 import { extname, join, normalize, resolve } from "node:path";
 import { basename, dirname } from "node:path";
 import type { Game } from "../../packages/core/src/index.ts";
-import { DEFAULT_GAME, clientOf, variantsOf } from "../../packages/core/src/index.ts";
+import { DEFAULT_GAME, variantsOf } from "../../packages/core/src/index.ts";
 import { gameIds, packUrl, readManifest } from "../../packages/core/node/manifest.ts";
-import { loadShellClient } from "../../packages/shell/node/load.ts";
 import { runlogHandler } from "./handler.ts";
 
 /** Where run logs go when --logs names no folder: outside any checkout, so a public repository never holds them. */
@@ -42,15 +42,27 @@ export type PlayGame = {
   readonly inTuning?: boolean;
 };
 
-/** The game `id` as its play page lists it: a game the shell draws by its engine's variants, any other by its pack's. */
+/**
+ * The game `id` as its play page lists it: its title from its manifest, its variants from its pack, which a client's
+ * engine plays as they are (the shell's template and every game's client take `variantsOf` of the pack). No client code
+ * is imported: a game's client imports its art, which a checkout's cones may not hold (the second game's first stop,
+ * 2026-12-11, ask T8-play-sparse: the server failed to start from the trunk's checkout for want of the art manifest).
+ */
 export async function playGameOf(id: string): Promise<PlayGame> {
   const m = readManifest(id);
-  if (clientOf(m)?.kind === "shell") {
-    const c = await loadShellClient(m);
-    return { name: m.title, inTuning: m.inTuning === true, variants: c.engine.variants.map((v) => ({ name: v.name, title: v.title, about: null, isDefault: v.isDefault })) };
-  }
   const pack = (await import(packUrl(m))) as Readonly<Record<string, Game>>;
   return { name: m.title, inTuning: m.inTuning === true, variants: variantsOf(pack[m.pack.export]!).map((v) => ({ name: v.name, title: v.title, about: v.about, isDefault: v.isDefault })) };
+}
+
+/** What a play copy's folder says it holds (`play.json`, written as the copy was built), or null for a build with none. */
+export const PLAY_FILE = "play.json";
+export function copyGameOf(dir: string): PlayGame | null {
+  try {
+    const x = JSON.parse(readFileSync(join(resolve(dir), PLAY_FILE), "utf8")) as PlayGame;
+    return typeof x.name === "string" && Array.isArray(x.variants) ? x : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -154,14 +166,15 @@ export type PlayServerOptions = {
   readonly logs: string;
   readonly port: number;
   readonly host: string;
-  /** The game the play page lists (playGameOf); default: the one --dir is a build of (gameOfDir). */
+  /** The game the play page lists (playGameOf); default: what a play copy's folder says, else the one --dir is a build
+   * of (gameOfDir). */
   readonly game?: PlayGame;
 };
 
 /** Starts the server; `close` stops it. */
 export async function startPlayServer(o: PlayServerOptions): Promise<{ readonly url: string; readonly server: Server; close(): Promise<void> }> {
   const root = resolve(o.dir);
-  const game = o.game ?? (await playGameOf(gameOfDir(o.dir)));
+  const game = o.game ?? copyGameOf(o.dir) ?? (await playGameOf(gameOfDir(o.dir)));
   // The name a player knows the game by is its build's own title when the page has one (the first game's is Her Mark,
   // its manifest's working title Four Dollars), else the manifest's (a shell game's page is titled as it runs).
   const titled = /<title>([^<]*)<\/title>/.exec(await readFile(join(root, "index.html"), "utf8").catch(() => ""))?.[1]?.trim() ?? "";
@@ -244,7 +257,7 @@ function parseArgs(argv: readonly string[]): PlayServerOptions & { readonly game
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const o = parseArgs(process.argv.slice(2));
-  const game = await playGameOf(o.gameId ?? gameOfDir(o.dir));
+  const game = o.gameId === null ? (copyGameOf(o.dir) ?? (await playGameOf(gameOfDir(o.dir)))) : await playGameOf(o.gameId);
   const s = await startPlayServer({ ...o, game });
   console.log(banner(game, s.url, o.dir, o.logs));
 }

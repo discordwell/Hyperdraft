@@ -4,7 +4,7 @@
 // of 8 px; the gate's frames draw Names off, so it read 9.97 px as the smallest text). On the game served, Names on in
 // the player's stored settings, on the fight and reward frames at every size of the grid: each name drawn
 // (`[data-label-of]`), in window px as drawn, is at least `screen.text-floor` at that size, and every card face's words
-// fit their box, its names among them.
+// fit their box, its names among them, read as drawn: none stands past the box's edge, sideways or below.
 
 import { expect, test } from "@playwright/test";
 import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
@@ -38,7 +38,17 @@ for (const [i, [width, height]] of SIZE_GRID.entries())
         names: [...document.querySelectorAll<HTMLElement>("[data-label-of]")]
           .filter((l) => l.getClientRects().length > 0 && getComputedStyle(l).visibility !== "hidden")
           .map((l) => ({ of: l.getAttribute("data-label-of")!, card: l.closest("[data-card]")?.getAttribute("data-card") ?? null, px: Number.parseFloat(getComputedStyle(l).fontSize) * (l.getBoundingClientRect().height / Math.max(1, l.offsetHeight)) })),
-        faces: [...document.querySelectorAll<HTMLElement>("[data-card-uid] .card-text")].filter((t) => t.getClientRects().length > 0).map((t) => ({ card: t.closest("[data-card]")!.getAttribute("data-card")!, fits: t.scrollHeight <= t.clientHeight + 1, named: t.querySelector("[data-label-of]") !== null })),
+        // Fits by its drawn words, sideways too (ask T7-names-width: a run no line breaks inside ran past the face's edge
+        // and a reading by height passed it).
+        faces: [...document.querySelectorAll<HTMLElement>("[data-card-uid] .card-text")]
+          .filter((t) => t.getClientRects().length > 0)
+          .map((t) => {
+            const b = t.getBoundingClientRect();
+            const range = document.createRange();
+            range.selectNodeContents(t);
+            const past = Math.max(0, ...[...range.getClientRects()].filter((x) => x.width > 0.5).map((x) => Math.max(x.right - b.right, b.left - x.left, x.bottom - b.bottom, b.top - x.top)));
+            return { card: t.closest("[data-card]")!.getAttribute("data-card")!, fits: past <= 0.5, named: t.querySelector("[data-label-of]") !== null };
+          }),
       }));
       for (const n of read.names) {
         expect(n.px, `${n.of}'s name${n.card === null ? "" : ` on ${n.card}`} on ${f.id}`).toBeGreaterThanOrEqual(floor - 0.01);

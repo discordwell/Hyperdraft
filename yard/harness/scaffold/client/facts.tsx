@@ -140,7 +140,7 @@ function pastScenes(s: GameState): GameState {
  * A state whose fight's hand holds `n` cards: the deck's, then copies of them past its size, every other pile empty. A
  * frame of a hand larger than the pack deals (the fan of a game whose hand is half its deck).
  */
-function withHand(s: GameState, n: number): GameState {
+export function withHand(s: GameState, n: number): GameState {
   const out = structuredClone(s);
   if (out.screen.screen !== "encounter") return out;
   const deck = out.run.deck as unknown as Record<number, { readonly uid: number }>;
@@ -255,10 +255,13 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
       if (!seen.has(id)) {
         seen.add(id);
         push(id, s);
+        // Each day off once, from the first row that offers it: a run may meet days off on rows of other kinds.
         for (const what of ["rest", "fence", "study"] as const) {
+          if (seen.has(what)) continue;
           const l = o.legal.find((x) => x.action.t === "offDuty" && x.action.what === what);
           const t = l === undefined ? null : after(g, s, l.action);
           if (t === null) continue;
+          seen.add(what);
           if (what === "rest") push("rest", t, [`rest:${t.run.hp - s.run.hp}`]);
           else push(what, t);
         }

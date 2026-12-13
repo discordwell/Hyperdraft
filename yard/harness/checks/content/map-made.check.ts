@@ -104,6 +104,10 @@ export function unmetRules(game: Game): string[] {
   const rules = game.content.map;
   if (rules === undefined) return [];
   const out: string[] = [];
+  // A kind the map draws with no word a player reads (`screen.map-shows-ahead` read it first at T7, from the page; ask
+  // delve T7-pay-order): the content's, held here.
+  for (const [k, d] of Object.entries(rules.kinds)) if (d.word.trim() === "") out.push(`the kind ${k} has no word a player reads`);
+  if (rules.last.word.trim() === "") out.push("the act's last fight has no word a player reads");
   const acts = game.content.acts.map((a) => a.act);
   for (const x of rules.scenes ?? []) {
     if (!acts.includes(x.act)) out.push(`the scene ${x.id} plays in act ${x.act}, which the game has not`);

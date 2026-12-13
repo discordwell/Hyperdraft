@@ -701,7 +701,8 @@ async function costOf(x: MeasureInput, route: Build, fillerDeck: (cards: readonl
     lost += Math.max(0, (fb.dealt[t - 1] ?? 0) - (a.dealt[t - 1] ?? 0));
     had += fb.dealt[t - 1] ?? 0;
   }
-  const wonShare = (outs: readonly FightOut[]): number => outs.filter((o) => o.won).length / Math.max(1, outs.length);
+  // Of the fights that ended: one cut at the cap is neither won nor lost (HT's "not built" 5).
+  const wonShare = (outs: readonly FightOut[]): number => outs.filter((o) => o.won).length / Math.max(1, outs.filter((o) => o.cut === undefined).length);
   return { pays, gives: had > 0 ? lost / had : 0, won: wonShare(routeOuts), wonFiller: wonShare(fillerOuts) };
 }
 

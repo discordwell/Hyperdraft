@@ -85,6 +85,9 @@ describe("content.map-made", () => {
       [{ follows: { ...rules.follows, scaffold_pool_rack: "scaffold_nowhere" } }, /scaffold_pool_rack follows scaffold_nowhere, which no stop of any act deals/],
       [{ follows: { ...rules.follows, scaffold_nowhere: "scaffold_pool_rack" } }, /the follow-up scaffold_nowhere stands in no kind dealt as the player enters/],
       [{ caseRows: { ...rules.caseRows, scaffold_pool_rack: rules.rows } }, /scaffold_pool_rack's own row 12 is past the last row of stops \(11\)/],
+      // Ask delve T7-pay-order: a kind with no word, read first on the page at T7, is the content's here.
+      [{ kinds: { ...rules.kinds, [Object.keys(rules.kinds)[0]!]: { ...Object.values(rules.kinds)[0]!, word: " " } } }, /the kind \w+ has no word a player reads/],
+      [{ last: { word: "" } }, /the act's last fight has no word a player reads/],
     ];
     expect(unmetRules(plan as unknown as Game)).toEqual([]);
     for (const [over, says] of cases) {

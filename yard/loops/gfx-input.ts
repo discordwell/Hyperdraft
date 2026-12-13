@@ -12,6 +12,8 @@ import { existsSync } from "node:fs";
 import { withoutGame } from "../packages/core/node/manifest.ts";
 import { gfxInputPlan, graphicsFor, planLines, runPlan } from "./client.ts";
 import { loopGame } from "./steps.ts";
+import { loopPort } from "./ports.ts";
+import { withBrowser } from "../packages/lock/src/index.ts";
 
 const g = graphicsFor(process.argv.slice(2), "pnpm gfx:input", loopGame);
 const plan = gfxInputPlan(g, withoutGame(process.argv.slice(2)).filter((a) => a !== "--dry-run"), existsSync);
@@ -21,7 +23,20 @@ if (process.argv.includes("--dry-run")) {
   process.exit(0);
 }
 
+// Its servers take free ports (ports.ts; ask delve T7-input-port): a stray server never reads as a red spec.
+const port = await loopPort();
+if ("held" in port) {
+  console.log(`FAIL pnpm gfx:input: ${port.held}`);
+  process.exit(1);
+}
+process.env["YARD_GFX_PORT"] = String(port.port);
+console.log(`pnpm gfx:input: ${port.said}`);
 const t0 = performance.now();
-const ok = await runPlan("pnpm gfx:input", plan);
+// One browser job at a time on the machine (slots.browsers; ask delve T7-browser-slot): the loop holds the slot, and
+// every step it starts is covered by it.
+const ok = await withBrowser(`pnpm gfx:input --game ${g.id}`, (env) => {
+  Object.assign(process.env, env);
+  return runPlan("pnpm gfx:input", plan);
+});
 console.log(`pnpm gfx:input: ${ok ? "green" : "FAILED"} in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
 process.exit(ok ? 0 : 1);

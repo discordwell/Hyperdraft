@@ -7,7 +7,7 @@
 // change in their notes and works against it as it stands.
 
 import type { ComponentType, ReactNode } from "react";
-import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe } from "./page.ts";
+import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe, AheadFacts } from "./page.ts";
 
 export type { FigureFacts, FrameRecord, GamePageFacts, Gesture, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe };
 
@@ -278,6 +278,12 @@ export type RunLayer<P> = {
    * run with no such map.
    */
   readonly map?: MapFacts;
+  /**
+   * What lies ahead in the act, for a run on the lead board (page.ts `AheadFacts`: the board's view of the act ahead,
+   * the observation's `screen.ahead`). The page's facts carry it, and the run view draws each of its days by name.
+   * Absent for a run on a map, whose `map` shows it.
+   */
+  readonly ahead?: AheadFacts;
 };
 
 /** Where the game's model says the page is. The shell's own title and new-run pages are routed before a run. */
@@ -635,6 +641,12 @@ export type PlateModel = {
   readonly owner: string;
   readonly statuses: readonly StatusChip[];
   readonly intent: Intent | null;
+  /**
+   * The plate's tooltip line in the game's words, under the figure's name: a foe's moves in order, what it does (ask
+   * T7-plate-tip: the line was fixed at "Health N of M.", so the plate could not say what the figure's hover said).
+   * Absent: its health.
+   */
+  readonly tip?: string;
 };
 
 // ---------------------------------------------------------------------------
@@ -800,6 +812,11 @@ export type GameWords = {
    * is Guard on every screen). Absent: "Block", "Taken off a hit before health."
    */
   readonly block?: { readonly word: string; readonly line: string };
+  /**
+   * What each kind of card means, by the kind's word as a face shows it ("Skill"): the tooltip of a face's kind tag (ask
+   * T7-kind-tip: it said the card's name again under the kind). A kind with no line draws its tag with no tooltip.
+   */
+  readonly kinds?: Readonly<Record<string, string>>;
 };
 
 export type Gestures<G extends GameShape> = (legal: Legal<G>, obs: ObsOf<G>) => Gesture;

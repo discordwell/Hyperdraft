@@ -52,9 +52,12 @@ describe("screen.map-shows-ahead, planted three ways", () => {
     expect(v.faults![0]!.message).toMatch(/travelled on a map/);
   });
 
-  it("still asks nothing of a game with no map", async () => {
+  // Ask delve T7-map-gate-zero (harness unit HU-b): a game with no map travels by its board, and a set with no run page
+  // offering a choice of ways read nothing of the rule; it passed here before, with nothing examined.
+  it("fails a game with no map whose recorded pages offer no choice of ways", async () => {
     const v = await mapCheck.run(BOARD, plantRoot(t.ctx, "board", [baseFrameV2("between"), baseFrameV2("fight")]));
-    expect(v.state).toBe("pass");
-    expect(faultsOf(v)).toEqual([]);
+    expect(v.state).toBe("fail");
+    expect(codes(v)).toEqual(new Set(["screen.ahead-unrecorded"]));
+    expect(v.examined).toBe(0);
   });
 });

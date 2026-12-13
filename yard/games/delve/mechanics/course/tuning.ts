@@ -8,9 +8,12 @@ import type { CourseTuning, DelveTuning } from "../types.ts";
 
 export const COURSE_TUNING: CourseTuning = {
   magnitude: [3, 5, 8, 12, 24],
-  magnitudePast: 10,
+  // Promise 4 ("stacks") and stack.second-use: a tier past roots-metal adds the ladder's last step, so a second gained tier
+  // is worth at least the first from every tier. At 10 and 2, a lake-iron card's first gained tier added 12 M and 3 D and
+  // its second 10 and 2 (A1 r1 verifier finding 7); `tuningFaults` holds the floor.
+  magnitudePast: 12,
   dig: [1, 2, 3, 4, 7],
-  digPast: 2,
+  digPast: 3,
   lengths: [4, 5, 6],
   cap: 8,
   draw: "over",

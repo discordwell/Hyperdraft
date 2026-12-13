@@ -259,12 +259,14 @@ describe("processes", () => {
 // only, at most 2 times. The machine is made to read slow (the bench's best speed set ten times above what it can do)
 // and the load split is given; the loop's own tests take 4.5 s against a budget of 3 s.
 describe("the bench before the loop", () => {
-  const slowMachine = async (s: Scratch, load: { total: number; own: number; outside: number; ownProcs: number }) => {
+  // The memory a test means: the machine these tests run on may itself be short of it.
+  const ROOM = { pressure: 1, swapUsedMb: 0, swapTotalMb: 0 };
+  const slowMachine = async (s: Scratch, load: { total: number; own: number; outside: number; ownProcs: number }, memory: { pressure: number | null; swapUsedMb: number | null; swapTotalMb: number | null } = ROOM) => {
     const file = join(s.root, "fast.json");
-    await bench({ roots: [], threads: 1, units: 200_000, file, load });
+    await bench({ roots: [], threads: 1, units: 200_000, file, load, memory });
     const kept = JSON.parse(readFileSync(file, "utf8")) as { best: number };
     writeFileSync(file, JSON.stringify({ ...kept, best: kept.best * 10 }));
-    s.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 3, what: "the loop" } }, bench: { threads: 1, units: 200_000, file, load } });
+    s.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 3, what: "the loop" } }, bench: { threads: 1, units: 200_000, file, load, memory } });
     s.loop("wait 4500");
   };
   const slowStage = (s: Scratch) => {
@@ -308,6 +310,21 @@ describe("the bench before the loop", () => {
     expect(r.faults[0]!.message).toMatch(/ran past its budget of 6 s \(3 s, scaled for load from outside the harness\).*the machine's fault, not the stage's/);
     expect(machineOnly(r)).toBe(true);
     expect(processesUnder([s.lanes["gameplay"]!], [])).toEqual([]);
+  });
+
+  // 2026-12-12: a system process held 48 GB, swap was full and the system's pressure level read "warning". The bench's
+  // workload pages nothing, so it read a scale of 1.04, the third game's research stage's loop ran past four times its
+  // budget, and the stage was held at fault. Short of memory by the system's own report, the end is the machine's.
+  it("a loop past its budget on a machine its system reports as short of memory is the machine's fault", async () => {
+    const s = fresh();
+    await slowMachine(s, { total: 12, own: 12, outside: 0, ownProcs: 9 }, { pressure: 2, swapUsedMb: 38899, swapTotalMb: 39936 });
+    slowStage(s);
+    const r = await end(s, "A3");
+    expect(r.state).toBe("failed");
+    expect(codes(r.faults)).toEqual(["machine.memory"]);
+    expect(r.faults[0]!.message).toMatch(/ran past its budget of 3 s at the merged head.*short of memory before the loop began \(the memory: the system's pressure level is warning \(2\), swap 38\.0 of 39\.0 GB in use\): the machine's fault, not the stage's/);
+    expect(machineOnly(r)).toBe(true);
+    expect(r.lines.join("\n")).toMatch(/the loop: the memory: the system's pressure level is warning/);
   });
 
   it("a loop that waited for the worker lock past the wait a budget forgives is the machine's fault", async () => {
@@ -379,9 +396,8 @@ describe("the bench before the loop", () => {
     expect(codes(slow.faults)).toEqual(["loop.over-budget"]);
   });
 
-  it("a play copy's rebuild a killed end left running is stopped by the next end, and a rebuild leaves no record", async () => {
+  it("a play copy's build a killed end left running is stopped by the next end, which leaves no record", async () => {
     const s = fresh();
-    s.config({ play: [process.execPath, "-e", "process.exit(0)"] });
     slowStage(s);
     s.loop("pass");
     // What a killed end leaves: the rebuild's record, written by its shell before the command ran, and the rebuild.
@@ -396,7 +412,8 @@ describe("the bench before the loop", () => {
     expect(r.state, JSON.stringify(r.faults)).toBe("merged");
     expect(r.lines.join("\n")).toMatch(/stopped 1 process a killed stage end left running \(recorded by A3 \(play\)\)/);
     await gone(left.pid!);
-    expect(r.lines.join("\n")).toMatch(/the play copy is rebuilt at /);
+    // A3 is no stop's: its end builds no copy (a stop's copy: play-copy.test.ts).
+    expect(r.lines.join("\n")).not.toMatch(/play copy/);
     expect(readdirSync(dir)).toEqual([]);
   });
 });

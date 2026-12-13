@@ -22,6 +22,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { withoutGame } from "../packages/core/node/manifest.ts";
 import { loopGame, needClient } from "./steps.ts";
+import { withBrowser } from "../packages/lock/src/index.ts";
 
 const yard = fileURLToPath(new URL("..", import.meta.url));
 const argv = process.argv.slice(2);
@@ -52,11 +53,15 @@ if (argv.includes("--dry-run")) {
   process.exit(0);
 }
 
-let code = 0;
-for (const [i, c] of plan.entries()) {
-  const r = spawnSync(c.cmd, c.args, { cwd: yard, stdio: "inherit" });
-  code ||= r.status ?? 1;
-  // A shell game's whole-game test plays the build just made: a failed build stops it.
-  if (code !== 0 && i === 0 && plan.length === 2 && c.args[0] === "packages/shell/bin/build.ts") break;
-}
+// One browser job at a time on the machine (slots.browsers; ask delve T7-browser-slot): every step is covered by it.
+const code = await withBrowser(`pnpm full --game ${game.id}`, (env) => {
+  let c0 = 0;
+  for (const [i, c] of plan.entries()) {
+    const r = spawnSync(c.cmd, c.args, { cwd: yard, stdio: "inherit", env: { ...process.env, ...env } });
+    c0 ||= r.status ?? 1;
+    // A shell game's whole-game test plays the build just made: a failed build stops it.
+    if (c0 !== 0 && i === 0 && plan.length === 2 && c.args[0] === "packages/shell/bin/build.ts") break;
+  }
+  return c0;
+});
 process.exit(code);

@@ -76,13 +76,15 @@ function fight(key: string, name: string, tier: "normal" | "elite" | "boss", cou
   };
 }
 
-const CASES = [fight("first", "Scaffold First", "normal", 1), fight("pair", "Scaffold Pair", "elite", 2), fight("last", "Scaffold Last", "boss", 3)];
+const CASES = [fight("first", "Scaffold First", "normal", 1), fight("pair", "Scaffold Pair", "elite", 2), fight("last", "Scaffold Last", "boss", 3), fight("second", "Scaffold Second", "normal", 1), fight("third", "Scaffold Third", "normal", 1)];
 
 const lead = (key: string, kind: LeadDef["kind"], target: string): LeadDef => ({
   id: leadId(id(key)), act: 1, kind, title: `Scaffold ${key}`, text: `Scaffold ${key}`, lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: caseId(id(target)) }, reads: [],
 });
 
-const LEADS = [lead("midpoint", "midpoint", "first"), lead("elite", "elite", "pair"), lead("street", "street", "first")];
+// Two plain leads in the act's pool, each to a fight of its own (a lead to a case already closed is never dealt), so
+// the board that offers the harder fight offers a plain one beside it (`content.board-ways`, row B5.24-harder-offered).
+const LEADS = [lead("midpoint", "midpoint", "first"), lead("elite", "elite", "pair"), lead("street", "street", "first"), lead("second", "pool", "second"), lead("third", "pool", "third")];
 
 const economy: Economy = {
   maxHp: 60, startGold: 99, energy: 3, handCap: 10, playsPerTurn: { limit: 30, shownFrom: 20 },
@@ -113,9 +115,12 @@ const content: Content = {
   people: {},
   leads: indexById(LEADS),
   flags: {},
-  acts: [{ act: 1, name: "Scaffold", coldOpens: [caseId(id("first"))], boss: { variants: [], fallback: caseId(id("last")) }, midpoint: leadId(id("midpoint")), elites: [leadId(id("elite"))], pool: [], street: [leadId(id("street"))] }],
+  acts: [{ act: 1, name: "Scaffold", coldOpens: [caseId(id("first"))], boss: { variants: [], fallback: caseId(id("last")) }, midpoint: leadId(id("midpoint")), elites: [leadId(id("elite"))], pool: [leadId(id("second")), leadId(id("third"))], street: [leadId(id("street"))] }],
   starterDeck: ["strike", "strike", "strike", "strike", "strike", "guard", "guard", "guard", "guard", "guard"].map((k) => cardId(id(k))),
   hardJunk: cardId(id("junk")),
+  // A day with one way on and nothing else goes straight on to its fight, as a boss's day does: a page with one
+  // choice is no choice (core content.ts `oneWay`; `content.board-ways`, row B5.21-one-way-board).
+  oneWay: "on",
 };
 
 // The game's statuses and words (BUILD.md X3), beside the content as the rules are. The scaffold states the engine's

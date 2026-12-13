@@ -8,7 +8,7 @@
 // course's public events and nothing else of it (6.3). At the search's leaf a told arrival is priced as the leaf prices
 // the same enemy standing (`value`), and its events have words of their own (`tell`).
 
-import type { CaseDef, EncSim, EncounterKey, EnemyId, Game, Json, Mechanic, MechEvent, MechFault, MechRule, RngKey, RunState, Words } from "../../../../packages/core/src/index.ts";
+import type { CaseDef, CaseId, EncSim, EncounterKey, EnemyId, Game, Json, Mechanic, MechEvent, MechFault, MechRule, RngKey, RunState, Words } from "../../../../packages/core/src/index.ts";
 import { addEnemy, arrivalOrigin, caseDef, changeStacks, emitMech, enemyDef, enemyId, enemyMaxHp, rollIndex, statusTableOf } from "../../../../packages/core/src/index.ts";
 import type { NoiseCaseData, NoiseEvent, NoiseRun, NoiseState, NoiseTuning, Told } from "../types.ts";
 import { COURSE, NOISE } from "../types.ts";
@@ -62,8 +62,10 @@ function tuningFaults(t: NoiseTuning): MechFault[] {
   const path = "tuning.mech.noise";
   for (const k of ["unit", "mark", "actStep"] as const)
     if (!Number.isInteger(t[k]) || t[k] < 1) out.push({ code: "tuning", path: `${path}.${k}`, message: `${k} is ${t[k]}: a whole number of 1 or more` });
-  for (const k of ["ore", "ring", "hpPerLevel", "hitPerLevel"] as const)
+  for (const k of ["ore", "ring", "hpPerLevel", "hitPerLevel", "cell", "cellHarder"] as const)
     if (!Number.isInteger(t[k]) || t[k] < 0) out.push({ code: "tuning", path: `${path}.${k}`, message: `${k} is ${t[k]}: a whole number of 0 or more` });
+  if (t.wonFight !== "cancels" && t.wonFight !== "comes")
+    out.push({ code: "tuning", path: `${path}.wonFight`, message: `wonFight is ${String(t.wonFight)}: "cancels" (what was told never comes) or "comes" (it comes in as the room would be cleared)` });
   const [least, most] = t.delay;
   if (t.delay.length !== 2 || !Number.isInteger(least) || !Number.isInteger(most) || least! < 1 || most! < least!)
     out.push({ code: "tuning", path: `${path}.delay`, message: `delay is [${t.delay.join(", ")}]: the least and the most turns from a tell to its arrival, the least 1 or more, so the tell always shows first (2.10)` });
@@ -97,6 +99,22 @@ export const tellKey = (enc: EncounterKey, toldAt: number): RngKey => `noise/${e
 export function comesAt(es: EncSim, t: NoiseTuning, x: Told): number {
   const least = t.delay[0]!;
   return x.due + rollIndex(es.run, tellKey(es.enc.key, x.due - least), t.delay[1]! - least + 1);
+}
+
+/** One arrival comes in now (core `addEnemy` at its weight's health, its Rise by `changeStacks`), and is said. */
+function bringIn(es: EncSim, n: NoiseState, kind: string, level: number): void {
+  const w = weightOf(es.game, es.run, kind, level);
+  const k = enemyId(kind);
+  const uid = addEnemy(es, k, { origin: arrivalOrigin(es, k), cast: null, ownStep: null, from: null, hp: w.hp });
+  if (w.rise > 0) changeStacks(es, { unit: "enemy", uid }, RISE, w.rise);
+  n.arrived += 1;
+  emit(es, "arrived", level);
+}
+
+/** What a fight won adds to the act's count beside what it heard (LN28; synthesis 12.1): its cell, louder for a harder fight. */
+export function cellOf(game: Game, caseId: CaseId): number {
+  const t = noiseTuning(game);
+  return caseDef(game.content, caseId).tier === "elite" ? t.cellHarder : t.cell;
 }
 
 // ---- what a player sees --------------------------------------------------------------------------------------------
@@ -178,12 +196,45 @@ const TELLS: Readonly<Record<NoiseEvent, (n: number) => string>> = {
   neverCame: (n) => (n === 1 ? "What stirred in the dark never came." : `${n} things that stirred in the dark never came.`),
 };
 
+/**
+ * Fork won-fight's second arm (LN36 (3); docs/yard/harness X4c, item 3), the contract's `cleared` say: under "comes", as
+ * the room would be cleared, the winning Work's noise so far is counted toward its marks (not into `heard`, which
+ * `turnEnd` adds as it hears the same Work after, so nothing wakes twice), and everything told and owed comes in at once.
+ * Under "cancels", the decided arm, it says nothing and the room is cleared.
+ */
+function clearedSay(es: EncSim, s: Json, heard: readonly MechEvent[]): void {
+  const t = noiseTuning(es.game);
+  if (t.wonFight !== "comes") return;
+  const n = st(s);
+  let units = 0;
+  for (const ev of heard) units += unitsOf(t, ev);
+  const marks = Math.floor((n.heard + units) / markUnits(t));
+  if (marks > n.marks) {
+    const passed = marks - n.marks;
+    n.marks = marks;
+    n.owed = Math.max(n.owed ?? 0, levelOf(n));
+    emitMech(es, NOISE, "marked", levelOf(n), () => markedWords(passed));
+  }
+  for (const x of n.told) bringIn(es, n, x.kind, x.level);
+  if (n.owed !== null) bringIn(es, n, n.sends, n.owed);
+  n.told = [];
+  n.owed = null;
+}
+
 // ---- the module ------------------------------------------------------------------------------------------------------
 
 const T = NOISE_TUNING;
+const noiseCount = (units: number): string => noiseNumber(units / T.unit);
+
+/** A count of noise in units, as a rule says it: "one noise", "1.5 noise". */
+function noiseSaid(units: number): string {
+  const n = noiseNumber(units / NOISE_TUNING.unit);
+  return n === "1" ? "one noise" : `${n} noise`;
+}
 
 const RULES: readonly MechRule[] = [
-  { id: "noise.heard", text: "Each ore dug makes one noise, unless a Muffle to its left quiets it. A spike rings one noise each time it fires, so twice when a Swing Through before it fires it twice, but a Raise the Fold beside a larger one rings nothing; Struck Lode's ring is the ore it shakes loose, heard as ore is." },
+  // A1 r1 verifier finding 16: the noise of an ore and of a ring read off the tuning (`ore`, `ring` over `unit`).
+  { id: "noise.heard", text: `Each ore dug makes ${noiseSaid(NOISE_TUNING.ore)}, unless a Muffle to its left quiets it. A spike rings ${noiseSaid(NOISE_TUNING.ring)} each time it fires, so twice when a Swing Through before it fires it twice, but a Raise the Fold beside a larger one rings nothing; Struck Lode's ring is the ore it shakes loose, heard as ore is.` },
   { id: "noise.mark", text: `Each time the fight's noise reaches a multiple of ${T.mark}, the dark has heard: a mark. The fight's noise level is the level it opened at and its marks.` },
   {
     id: "noise.bill",
@@ -191,10 +242,16 @@ const RULES: readonly MechRule[] = [
   },
   { id: "noise.one-a-work", text: "One Work wakes one arrival, however many marks it passed." },
   { id: "noise.level", text: `An arrival comes at the fight's noise level when its tell was owed. Each level above the first gives it ${T.hpPerLevel / 100}% more health and ${T.hitPerLevel} more on each hit.` },
-  { id: "noise.won", text: "When the room is cleared, what the noise told and had not brought in never comes. The room being empty does not bring it in early." },
+  {
+    id: "noise.won",
+    text:
+      T.wonFight === "comes"
+        ? "When the room would be cleared, everything the noise told and had not brought in comes in at once, with what the winning Work woke. The room is cleared when they fall."
+        : "When the room is cleared, what the noise told and had not brought in never comes. The room being empty does not bring it in early.",
+  },
   {
     id: "noise.act-count",
-    text: `Everything heard goes on to the act's count: each ore dug and each ring. Each later fight of the act opens a noise level higher for every ${T.actStep} noise of it, with a tell on its first turn. The count starts again at each new act.`,
+    text: `Everything heard goes on to the act's count: each ore dug and each ring. Each fight won adds ${noiseCount(T.cell)} more noise to it, and a harder fight ${noiseCount(T.cellHarder)}. Each later fight of the act opens a noise level higher for every ${T.actStep} noise of it, with a tell on its first turn. The count starts again at each new act.`,
   },
 ];
 
@@ -251,13 +308,15 @@ export const noise: Mechanic = {
   },
   run: {
     init: (_game, run) => ({ act: run.act, count: 0 }) satisfies NoiseRun,
-    // A won fight's noise goes on to the act's count; a new act starts it again. (A lost fight ends the run: no close.)
+    // A won fight's noise goes on to the act's count, and its cell beside it (LN28: a harder fight's is louder); a new act
+    // starts it again. (A lost fight ends the run: no close.)
     close: (es, s, r) => {
       const prev = r as unknown as NoiseRun;
-      const heard = s === null ? 0 : st(s).heard;
-      return { act: es.run.act, count: (prev.act === es.run.act ? prev.count : 0) + heard } satisfies NoiseRun;
+      const added = (s === null ? 0 : st(s).heard) + cellOf(es.game, es.enc.caseId);
+      return { act: es.run.act, count: (prev.act === es.run.act ? prev.count : 0) + added } satisfies NoiseRun;
     },
   },
+  cleared: { most: 1, say: clearedSay },
   hooks: {
     // After the risk module's guard, before the course's start (the engine's order, ask 8): what is due comes in, then
     // the tell owed shows. A tell's arrival is never due the turn it shows (`delay[0]` is 1 or more).
@@ -271,13 +330,8 @@ export const noise: Mechanic = {
           waiting.push(x);
           continue;
         }
-        const w = weightOf(es.game, es.run, x.kind, x.level);
         // In during the player's turn, so just in: it shows its intent now and sits out this turn's foes' turn (L117).
-        const kind = enemyId(x.kind);
-        const uid = addEnemy(es, kind, { origin: arrivalOrigin(es, kind), cast: null, ownStep: null, from: null, hp: w.hp });
-        if (w.rise > 0) changeStacks(es, { unit: "enemy", uid }, RISE, w.rise);
-        n.arrived += 1;
-        emit(es, "arrived", x.level);
+        bringIn(es, n, x.kind, x.level);
       }
       n.told = waiting;
       if (n.owed !== null) {

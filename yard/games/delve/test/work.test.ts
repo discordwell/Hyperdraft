@@ -5,6 +5,8 @@
 // five changes) and what stands beside the course.
 
 import { describe, expect, it } from "vitest";
+import { game } from "../content/index.ts";
+import { courseFaults } from "../mechanics/course/data.ts";
 import { KINDS, kindId, type KindKey } from "../mechanics/course/kinds.ts";
 import { digAt, magnitudeAt, reachesSeam } from "../mechanics/course/tiers.ts";
 import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
@@ -669,9 +671,24 @@ function promise33(m: Course): void {
 describe("the ladder (2.7)", () => {
   it("M and D by tier, and past roots-metal with no top", () => {
     const t = COURSE_TUNING;
-    expect([0, 1, 2, 3, 4, 5, 7].map((x) => magnitudeAt(t, x))).toEqual([3, 5, 8, 12, 24, 34, 54]);
-    expect([0, 1, 2, 3, 4, 5, 6].map((x) => digAt(t, x))).toEqual([1, 2, 3, 4, 7, 9, 11]);
+    expect([0, 1, 2, 3, 4, 5, 7].map((x) => magnitudeAt(t, x))).toEqual([3, 5, 8, 12, 24, 36, 60]);
+    expect([0, 1, 2, 3, 4, 5, 6].map((x) => digAt(t, x))).toEqual([1, 2, 3, 4, 7, 10, 13]);
     expect(() => magnitudeAt(t, -1)).toThrow(RangeError);
+  });
+
+  // Regression (A1 r1 verifier finding 7; promise 4, stack.second-use): past roots-metal a tier added 10 M and 2 D, less
+  // than the 12 and 3 of the jump into it, so a lake-iron card's second gained tier was worth less than its first.
+  it("promise 4: a second gained tier adds at least what the first did, from every tier, on both ladders", () => {
+    const t = COURSE_TUNING;
+    for (const at of [magnitudeAt, digAt])
+      for (let tier = 0; tier <= 6; tier++) {
+        const first = at(t, tier + 1) - at(t, tier);
+        const second = at(t, tier + 2) - at(t, tier + 1);
+        expect([at.name, tier, second >= first]).toEqual([at.name, tier, true]);
+      }
+    const tuned = (k: "magnitudePast" | "digPast", n: number) => ({ ...game, content: { ...game.content, tuning: { ...game.content.tuning, mech: { ...(game.content.tuning as unknown as { mech: object }).mech, course: { ...COURSE_TUNING, [k]: n } } } } });
+    const faults = (k: "magnitudePast" | "digPast", n: number) => courseFaults(tuned(k, n) as never).filter((f) => f.path.endsWith(k));
+    expect([faults("magnitudePast", 10).length, faults("digPast", 2).length, faults("magnitudePast", 12).length]).toEqual([1, 1, 0]);
   });
 
   it("the last forged step is a jump, steeper in ratio than every step before it (LN20 (7))", () => {

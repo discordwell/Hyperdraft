@@ -273,7 +273,8 @@ describe("an attack", () => {
     for (const c of [CLASSES[1]!, CLASSES[2]!, CLASSES[3]!]) {
       const { d, r, t, slot } = blow(c);
       expect(look(d, c.id, t - 41).x - slot, c.id).toBeCloseTo(COIL[r.weight].pull * own(r, 12), 0);
-      expect(look(d, c.id, t - 41).pose, c.id).toBe("idle");
+      // In its pictured attack pose through the wind-up where it has one, at rest where it is a stand-in (ask T7-attack-hold).
+      expect(look(d, c.id, t - 41).pose, c.id).toBe(r.pictured.has("attack") ? "attack" : "idle");
       for (let u = 17; u < t - 40; u += 17) expect(Math.abs(look(d, c.id, u).x - look(d, c.id, u - 17).x), `${c.id} ${u}`).toBeGreaterThan(0.2);
     }
   });
@@ -298,7 +299,9 @@ describe("an attack", () => {
     d.beat(attack("e3", ["hero"], { weight: "heavy" }), 0, 274);
     d.beat(hit("hero", 4, { by: "heavy" }), 274, 300);
     expect(look(d, "e3", 60).x).toBe(slot);
-    expect(look(d, "e3", 200).pose).toBe("idle");
+    expect(look(d, "e3", 60).pose).toBe("idle");
+    // From its wind-up, in its pictured attack pose (ask T7-attack-hold).
+    expect(look(d, "e3", 200).pose).toBe("attack");
     expect(look(d, "e3", 274 - 41).x - slot).toBeCloseTo(COIL.heavy.pull * own(r, 12), 0);
     expect(slot - look(d, "e3", 273).x).toBeGreaterThan(20);
     expect(slot - look(d, "e3", 274).x).toBeCloseTo(reachOf(r), 0);
@@ -326,10 +329,13 @@ describe("an attack", () => {
     expect(look(contact.d, "e1", contact.t).pose).toBe("contact");
   });
 
-  it("winds a figure that blows (no raise) up at rest and shows its attack pose on the blow", () => {
+  // Regression (ask T7-attack-hold, the third game's slice, 2026-12-11): a pictured attack showed only round contact.
+  it("winds a figure that blows (no raise) up in its pictured attack pose, a stand-in at rest, and strikes in it on the blow", () => {
     const { d, t } = blow(CLASSES[2]!);
-    expect(look(d, "e3", t - 41).pose).toBe("idle");
+    expect(look(d, "e3", t - 41).pose).toBe("attack");
     expect(look(d, "e3", t).pose).toBe("attack");
+    const stand = blow(CLASSES[3]!);
+    expect(look(stand.d, "e4", stand.t - 41).pose).toBe("idle");
   });
 
   // The first game's motion look (defect 4): a tick at an act's start drew no flinch and the raise showed for 600 ms. A

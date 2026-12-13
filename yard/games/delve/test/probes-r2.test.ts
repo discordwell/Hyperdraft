@@ -77,9 +77,9 @@ describe("looker-first-timer F4 and F9: a spike's ring and a foe's rime say what
   // each time they fire (T5 r9 looker-rules R7: a Swing Through before one rings it twice).
   it("F4: a spike's words say a ring is noise the dark hears", () => {
     const g = withTuning({});
-    for (const k of ["fold", "lightroom"]) expect(course.cardText!(g, g.content.cards[`delve_${k}` as never]!, 1)).toMatch(/It makes 1 noise each time it fires\.$/);
-    expect(course.cardText!(g, g.content.cards["delve_temper" as never]!, 1)).toMatch(/It makes 1 noise as you lay it, and 1 more each Work it lifts one\.$/);
-    expect(course.cardText!(g, g.content.cards["delve_lode" as never]!, 1)).toMatch(/The ore it shakes loose makes 1 noise, as dug ore does\.$/);
+    for (const k of ["fold", "lightroom"]) expect(course.cardText!(g, g.content.cards[`delve_${k}` as never]!, 1)).toMatch(/It makes 1 noise each time it fires\. Width 1\.$/);
+    expect(course.cardText!(g, g.content.cards["delve_temper" as never]!, 1)).toMatch(/It makes 1 noise as you lay it, and 1 more each Work it lifts one\. Width 1\.$/);
+    expect(course.cardText!(g, g.content.cards["delve_lode" as never]!, 1)).toMatch(/The ore it shakes loose makes 1 noise, as dug ore does\. Width 1\.$/);
   });
   it("F9: rime says which blocks and for how long", () => {
     expect(course.enemyOp!.text("rime", 2)).toBe("freezes the 2 rightmost blocks of the course with nothing built on them for your next turn");
@@ -123,8 +123,11 @@ describe("looker-screen S15: a refused row gives its own reason", () => {
 describe("looker-rules F5 (2), looker-first-timer F3: a hit tells the walls' share after Block, as the rule runs", () => {
   it("F5 (2): on the pack's fight 1 with a wall built, the walls' share of a wolf's hit is told after Block, never before it", () => {
     const deck = ["wall", "brace", "brace", "brace", "brace", "brace"].map((k) => ({ card: kindId(k as never), upgraded: true }));
+    // LN120 (harness HT): a hit says what reached health, so a hit Guard and walls both meet reads "hits for 8: 6 into
+    // Guard, 2 taken by your walls, and you take nothing."; the seeds are read until one such hit is told.
+    const both = /hits for \d+: \d+ into Guard, \d+ taken by your walls, and you take (\d+|nothing)\./;
     let told = "";
-    for (let sd = 1; sd < 40 && !/taken by your walls/.test(told); sd++) {
+    for (let sd = 1; sd < 40 && !both.test(told); sd++) {
       const s = encounterState(pack, { caseId: fightId(1), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, sd);
       const hand = (s.screen.screen === "encounter" ? s.screen.enc.piles.hand : []).map((h) => h.uid);
       const wall = hand.find((u) => s.run.deck[u]!.card === kindId("wall"));
@@ -136,7 +139,7 @@ describe("looker-rules F5 (2), looker-first-timer F3: a hit tells the walls' sha
       told = narrate(r.events, observe(pack, s), observe(pack, r.state)).join("\n");
     }
     // Guard is delve's word for Block on every screen since T5 r3 (LN32 (3)).
-    expect(told).toMatch(/\d+ into Guard, \d+ taken by your walls, \d+ off your HP/);
+    expect(told).toMatch(both);
     expect(told).not.toMatch(/taken before (Block|Guard)/);
   });
 });

@@ -1,10 +1,17 @@
-// The stop page as one self-contained HTML file (DESIGN 1.3), for an owner with little time: numbers and pictures
-// first, few words, every part of 1.3 in its order, the spoilers folded shut, the marks page first when asked, light
-// and dark. No script, style, font or picture is fetched: everything is inside the file.
+// The stop page as one self-contained HTML file (DESIGN 1.3), for an owner with little time, who plays first and reads
+// second, by eye (BRIEF 5.4). Its first screen is what he needs in five minutes, in this order: how to play it, the
+// game's own pictures as it now plays, what changed since he last looked, the worst still open in plain words, and what
+// is his to decide (first.ts), held to a screen's budget of words (LIMITS `stop.first-screen-words`; the gate
+// `stop.page`). Everything else is below it, folded shut, each fold's heading a plain sentence with its count; the
+// marks page first when asked. Light and dark. No script, style, font or picture is fetched: everything is inside the
+// file. (The second game's first stop, 2026-12-11, opened on its story, twenty composed style screens and 170 lines of
+// it, and listed what was open as check ids and ask ids.)
 
 import type { Decision } from "../run/decisions.ts";
+import { LIMITS } from "../targets.ts";
+import { addConesLine } from "../run/play-copy.ts";
 import { THE_REST, balanceGlance, balanceParts } from "./balance.ts";
-import type { StopData } from "./read.ts";
+import type { FirstScreen, StopData } from "./read.ts";
 
 const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const day = (iso: string): string => iso.slice(0, 16).replace("T", " ");
@@ -67,6 +74,14 @@ footer{color:var(--muted);font-size:12px;padding-bottom:28px}
 .missing{color:var(--warn)}
 textarea.told{width:100%;min-height:12em;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink);background:var(--code);border:1px solid var(--line);border-radius:8px;padding:10px;resize:vertical}
 .grade-line{margin:2px 0 4px}
+#first{border-width:2px}
+#first h2{font-size:16px;margin:14px 0 6px}#first h2:first-child{margin-top:0}
+#first p.cmd{font-size:17px}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin:8px 0}
+.shots figure img{aspect-ratio:16/10;object-fit:cover}
+details.fold{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 18px;margin:10px 0}
+details.fold>summary{font-size:15px}
+details.fold>section{border:0;padding:8px 0 0;margin:0}
 @media (max-width:600px){header h1{font-size:22px}.tile b{font-size:22px}}
 `;
 
@@ -92,28 +107,7 @@ function marks(m: NonNullable<StopData["marks"]>): string {
   );
 }
 
-function tiles(d: StopData): string {
-  const cuts = d.changes.filter((c) => c.power === "down").length;
-  const t = (href: string, n: string | number, label: string, cls = "") => `<a class="tile ${cls}" href="#${href}"><b>${esc(String(n))}</b><span>${esc(label)}</span></a>`;
-  return `<nav class="tiles" aria-label="At a glance">${[
-    d.n === 1 ? "" : t("grade", d.open.length, "open bands", d.open.length ? "bad" : "good"),
-    d.n === 1 ? "" : t("changes", cuts, cuts === 1 ? "cut" : "cuts", cuts ? "bad" : ""),
-    d.n === 1 ? "" : t("changes", d.changes.length, "changes"),
-    t("read-as", d.readAs.length, "of your sentences, read"),
-    t("decided", d.decided.length, "decided in your seat"),
-    d.n === 3 ? "" : t("questions", d.questions.length, d.questions.length === 1 ? "question" : "questions"),
-    t("look", d.look.length, d.look.length === 1 ? "picture" : "pictures"),
-    t("not-measured", d.notMeasured.length, "not measured"),
-    d.lateNotes.red.length ? t("decided", d.lateNotes.red.length, "notes nobody took", "bad") : "",
-  ].join("")}</nav>`;
-}
-
-/** Up to four of the look's pictures beside the numbers, each a link to the look. Small ones only: each is a copy. */
-function strip(d: StopData): string {
-  const small = d.look.filter((p) => p.uri !== null && p.uri.length < 800_000).slice(0, 4);
-  return small.length ? `<nav class="strip" aria-label="Pictures">${small.map((p) => `<a href="#look"><img src="${p.uri}" alt="${esc(p.caption)}"></a>`).join("")}</nav>` : "";
-}
-
+/** The other ways to play (the text game, each variant, each open direction): the first screen names the main one. */
 function play(d: StopData): string {
   const card = (p: StopData["play"][number]) => {
     const link = p.href !== null && safeHref(p.href) ? `<p><a class="go" href="${esc(p.href)}">Play</a></p>` : "";
@@ -122,7 +116,8 @@ function play(d: StopData): string {
   };
   // The slice may draw a picture not made yet as its stand-in; the page names each (T7.md, HO 2026-12-10).
   const intro = d.intro === null ? "" : d.intro.standIns.length === 0 ? `<p class="muted">The intro's ${d.intro.screens} screens are drawn with the game's own pictures.</p>` : `<p class="missing">The intro's ${d.intro.screens} screens draw ${d.intro.standIns.length === 1 ? "one picture" : `${d.intro.standIns.length} pictures`} not made yet as ${d.intro.standIns.length === 1 ? "a stand-in" : "stand-ins"}: ${esc(d.intro.standIns.map((x) => `screen ${x.screen}${x.picture ? ` (${x.picture})` : ""}`).join(", "))}.</p>`;
-  return section("play", "Play", `${d.playRecorded ? "" : '<p class="muted">No play copy is recorded for this stop: each build is served by its command.</p>'}<div class="cards">${d.play.map(card).join("")}</div>${intro}`);
+  const copy = d.copy === null ? "" : `<p class="muted">The play copy: built at ${esc(d.copy.commit.slice(0, 12))} by ${esc(d.copy.stage)}'s end in its ${esc(d.copy.lane)} lane, ${esc(day(d.copy.built))}.</p>`;
+  return section("play", "Other ways to play", `${copy}${d.play.length ? `<div class="cards">${d.play.map(card).join("")}</div>` : '<p class="muted">None.</p>'}${intro}`);
 }
 
 /**
@@ -259,16 +254,20 @@ function markdown(lines: readonly string[]): string {
 
 const missingP = (why: string): string => `<p class="missing">${esc(why.charAt(0).toUpperCase() + why.slice(1))}.</p>`;
 
-/** The title, the hook sentence and the villain, before anything else (BRIEF 5.17, LN12). */
-function story(d: StopData): string {
+/**
+ * The hook sentence, and at the theme the villain: under the title, before anything else (BRIEF 5.17: "the hook, the
+ * title and the villain are settled at the story stage and shown first at the theme stop"; LN12).
+ */
+function storyHead(d: StopData): string {
   const s = d.story;
   const hook = "text" in s.hook ? `<p class="hook">${esc(s.hook.text)}</p>` : missingP(s.hook.missing);
   const v = s.villain;
+  if (d.n !== 1) return hook;
   const villain =
     "missing" in v
       ? missingP(v.missing)
       : `<p class="villain"><span class="muted">The villain:</span> <b>${esc(v.name)}</b>${v.want ? `. Wants ${esc(v.want)}.` : ""}${v.line ? ` <q>${esc(v.line)}</q>` : ""}</p>`;
-  return section("story", "The story", `${hook}${villain}`);
+  return `${hook}${villain}`;
 }
 
 /** At the theme: the story's one page, then the picked style's composed screens. */
@@ -314,31 +313,86 @@ function screens(d: StopData): string {
   );
 }
 
+// ---- the first screen ------------------------------------------------------------------------------------------
+
+/** The words of a page's first screen, as the owner reads them: its header and `#first`, tags out, each word once. */
+export function firstScreenWords(html: string): number {
+  const header = /<header>([\s\S]*?)<\/header>/.exec(html)?.[1] ?? "";
+  const first = /<section id="first">([\s\S]*?)<\/section>/.exec(html)?.[1] ?? "";
+  const text = `${header} ${first}`
+    .replace(/<button[\s\S]*?<\/button>/g, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&(?:amp|lt|gt|quot|#39);/g, " ");
+  return text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+}
+
+function firstSection(f: FirstScreen): string {
+  const p = f.play;
+  const lacks = p.lacks.length > 0 ? `<p class="missing">This checkout lacks what the game's client imports. First run <code>${esc(addConesLine(p.lacks))}</code>.</p>` : "";
+  const how = `${lacks}<p class="cmd">In <code>yard/</code>, run <code>${esc(p.command)}</code>, then open <code>${esc(p.address)}</code>.</p>${p.built === null ? '<p class="missing">No play copy is recorded, so this builds the game where you run it.</p>' : `<p class="muted">${esc(p.built)}</p>`}`;
+  const shots = f.pictures.length ? `<div class="shots">${f.pictures.map((x) => `<figure><img src="${x.uri}" alt="${esc(x.caption)}"><figcaption>${esc(x.caption)}</figcaption></figure>`).join("")}</div>` : "";
+  const ul = (xs: readonly string[], none: string, tag = "ul") => (xs.length ? `<${tag} class="plain">${xs.map((x) => `<li>${esc(x)}</li>`).join("")}</${tag}>` : `<p class="muted">${esc(none)}</p>`);
+  return `<section id="first"><h2>Play it</h2>${how}${shots}<h2>What changed</h2>${ul(f.changed, "Nothing since you last looked.")}<h2>Worst still open</h2>${ul(f.worst, "Nothing is open.", "ol")}<h2>Yours to decide</h2>${ul(f.decide, "Nothing waits on your answer. Play it, then say what is wrong in your own words, or that it can go on.")}</section>`;
+}
+
+/**
+ * The first screen at most the budget's words: lines leave from the end of what changed, then of what is open, down to
+ * two of each, then the rest of what changed, then what is open down to one. What leaves is still on the page, folded.
+ */
+function fitFirst(f: FirstScreen, header: string, budget: number): string {
+  let cut: FirstScreen = f;
+  const words = (x: FirstScreen) => firstScreenWords(`<header>${header}</header>${firstSection(x)}`);
+  const steps: ((x: FirstScreen) => FirstScreen | null)[] = [
+    (x) => (x.changed.length > 2 ? { ...x, changed: x.changed.slice(0, -1) } : null),
+    (x) => (x.worst.length > 2 ? { ...x, worst: x.worst.slice(0, -1) } : null),
+    (x) => (x.changed.length > 0 ? { ...x, changed: x.changed.slice(0, -1) } : null),
+    (x) => (x.worst.length > 1 ? { ...x, worst: x.worst.slice(0, -1) } : null),
+  ];
+  for (const step of steps)
+    for (let next = step(cut); next !== null && words(cut) > budget; next = step(cut)) cut = next;
+  return firstSection(cut);
+}
+
+/** One part below the first screen, folded shut, its heading a plain sentence with its count. A part with nothing in
+ * it (`n` 0) is left out. */
+const fold = (summary: string, body: string, n = 1): string => (body === "" || n === 0 ? "" : `<details class="fold"><summary>${esc(summary)}</summary>${body}</details>`);
+const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+
+/** Every open item with its words as its stage listed them, ids and all. */
+function openAll(d: StopData): string {
+  if (d.openAll.length === 0) return "";
+  return section("open", "Everything still open", `<p class="muted">Worst first, each as its stage listed it.</p>${list(d.openAll.map((x) => `<b>${esc(x.stage)}</b> ${esc(x.raw)}`), "")}`);
+}
+
 /** The page, whole. */
 export function renderStopPage(d: StopData): string {
   const name = "text" in d.story.title ? d.story.title.text : d.game.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
   const gradeCls = d.grade === null ? "" : d.grade.grade === "tuned" ? "tuned" : d.grade.grade === "not done" ? "notdone" : "untuned";
-  const parts = [
-    story(d),
-    onePage(d),
-    screens(d),
-    d.marks ? marks(d.marks) : "",
-    told(d),
-    tiles(d),
-    strip(d),
-    play(d),
-    yourPlay(d),
-    grade(d),
-    changes(d),
-    readAs(d),
-    decided(d),
-    listed(d),
-    look(d),
-    section("not-measured", "Not measured", list(d.notMeasured.map(esc), "")),
-    questions(d),
-    goBack(d),
-    spoilers(d),
-    maintainer(d),
+  const header = `<div><div class="kicker">stop ${d.n} · ${esc(d.title)}</div><h1>${esc(name)}</h1>${"missing" in d.story.title ? missingP(d.story.title.missing) : ""}${storyHead(d)}${d.grade ? `<p class="grade-line grade ${gradeCls}">${d.n === 3 ? "Grade" : "Grade so far"}: ${esc(d.grade.grade)}</p>` : ""}<p class="theme"><span class="pill${d.standing === "waiting for you" ? " wait" : ""}">${esc(d.standing)}</span></p></div><button id="theme" type="button" aria-label="Light or dark">◐</button>`;
+  const t = d.story.told;
+  const lines = "missing" in t ? 0 : t.lines;
+  const shown = d.story.screens === null || "missing" in d.story.screens ? 0 : d.story.screens.pictures.length;
+  const yours = "missing" in d.yourPlay ? 0 : d.yourPlay.runs.length;
+  const listedLines = d.listed.reduce((a, x) => a + x.lines.length, 0);
+  const rows = d.marks?.sections.reduce((a, x) => a + x.rows.length, 0) ?? 0;
+  const folds = [
+    d.marks ? fold(`The marks page: ${count(rows, "row", "rows")}.`, marks(d.marks)) : "",
+    fold(`Everything still open, with where each came from: ${count(d.openAll.length, "item", "items")}.`, openAll(d), d.openAll.length),
+    fold(`The story as it is told: ${count(lines, "line", "lines")}.`, `${onePage(d)}${told(d)}`),
+    d.story.screens === null ? "" : fold(`The picked style, composed: ${count(shown, "screen", "screens")}.`, screens(d)),
+    fold(`Other ways to play: ${count(d.play.length, "way", "ways")}.`, play(d), d.play.length),
+    fold(`Your recorded runs, read: ${count(yours, "run", "runs")}.`, yourPlay(d), yours),
+    d.grade === null ? "" : fold(`The grade and its bands: ${count(d.bands.length, "band", "bands")}.`, grade(d)),
+    d.n === 1 ? "" : fold(`Changes to the game's strength: ${count(d.changes.length, "change", "changes")}.`, changes(d), d.changes.length),
+    fold(`Your sentences, as read: ${count(d.readAs.length, "sentence", "sentences")}.`, readAs(d), d.readAs.length),
+    fold(`Decided in your seat: ${count(d.decided.length, "decision", "decisions")}.`, decided(d), d.decided.length + d.daggers.length),
+    fold(`Lists that block nothing: ${count(listedLines, "line", "lines")}.`, listed(d), listedLines),
+    fold(`The look, with its measures: ${count(d.look.length, "picture", "pictures")}.`, look(d), d.look.length),
+    fold(`What no number here measures: ${count(d.notMeasured.length, "line", "lines")}.`, section("not-measured", "Not measured", list(d.notMeasured.map(esc), ""))),
+    d.n === 3 ? "" : fold(`Every question, with its default: ${count(d.questions.length, "question", "questions")}.`, questions(d), d.questions.length),
+    fold(`If something built is wrong: you sent the run back ${count(d.backs.length, "time", "times")}.`, goBack(d)),
+    fold(`Spoilers: ${count(d.spoilers.length, "part", "parts")}.`, spoilers(d), d.spoilers.length),
+    fold(`For the maintainer: ${count(d.maintainer.length, "part", "parts")}.`, maintainer(d), d.maintainer.length),
   ];
   return [
     "<!doctype html>",
@@ -350,8 +404,8 @@ export function renderStopPage(d: StopData): string {
     `<style>${CSS}</style>`,
     "</head>",
     "<body>",
-    `<header><div><div class="kicker">stop ${d.n} · ${esc(d.title)}</div><h1>${esc(name)}</h1>${"missing" in d.story.title ? missingP(d.story.title.missing) : ""}${d.grade ? `<p class="grade-line grade ${gradeCls}">${d.n === 3 ? "Grade" : "Grade so far"}: ${esc(d.grade.grade)}</p>` : ""}<p class="theme">${esc(d.theme)} <span class="pill${d.standing === "waiting for you" ? " wait" : ""}">${esc(d.standing)}</span></p></div><button id="theme" type="button" aria-label="Light or dark">◐</button></header>`,
-    `<main>${parts.join("")}</main>`,
+    `<header>${header}</header>`,
+    `<main>${fitFirst(d.first, header, LIMITS["stop.first-screen-words"].value)}${folds.join("")}</main>`,
     `<footer>Built from the run folder at ${esc(day(d.now))}, covering ${esc(day(d.since))} on.${d.unread.length ? ` Not read: ${esc(d.unread.join("; "))}.` : ""}</footer>`,
     `<script>${SCRIPT}</script>`,
     "</body>",

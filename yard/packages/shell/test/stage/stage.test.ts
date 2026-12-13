@@ -35,7 +35,8 @@ describe("the stage", () => {
     const windUp = m.look("e1", t - 45)!;
     expect(windUp.x).toBeGreaterThan(out + 10);
     expect(windUp.x).toBeLessThan(slot);
-    expect(windUp.pose).toBe("idle");
+    // In its pictured attack pose from its step out (ask T7-attack-hold).
+    expect(windUp.pose).toBe("attack");
     // The travel in ends on the blow the replay laid.
     expect(m.look("e1", t - 5)!.x).toBeLessThan(windUp.x - 20);
     const attacker = m.look("e1", t + 40)!;

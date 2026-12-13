@@ -16,6 +16,7 @@ import { PLACES } from "../mechanics/types.ts";
 import { ARCHETYPES, deckFor } from "../players/decks.ts";
 import { fightStart } from "../players/record.ts";
 import { deckOf, edit, fightOf, fixture, inHand, raise, work } from "./helpers/course-fixture.ts";
+import { intoFirstFight } from "./helpers/first-fight.ts";
 
 /** Wolves at the Door on Hard with these cards at these tiers, and Hard's Rubble: all drawn on turn 1. */
 const fold = (deck: readonly (readonly [KindKey, number])[], difficulty: "regular" | "hard" = "hard"): GameState =>
@@ -67,7 +68,7 @@ describe("looker-screen S24, S25, S26; looker-rules R3, R4; looker-first-timer F
     const rows: readonly (readonly [string, string])[] = [
       // T5 r8 F7: with blocks free, the refusal says when a card may go over a thing that stands; T5 r9 looker-screen V7:
       // in two short sentences.
-      [`Work: Drive Home #${d} on 2`, "Cairn is on block 2, so lay Drive Home on free blocks (1, 3 and 4)"],
+      [`Work: Drive Home #${d} on 2`, "Cairn is on block 2, so lay Drive Home on block 1, 3 or 4"],
       [`Work: Mattock #${m} on 4`, "Mattock is 2 blocks wide, so from block 4 it runs past the course's 4 blocks"],
       [`Work: Pick #${p} on 5`, "the course has 4 blocks, so there is no block 5 for Pick"],
       [`Work: Drive Home #${d} on 3, Pick #${p} on 3`, "Drive Home is already on block 3"],
@@ -145,7 +146,7 @@ describe("LN35 (1): the first act's strings, in words a person would say (looker
 
   // Regression (R5): the screen's example, "Work: Pick #1 on 1, Chisel #4 on 2", named cards this hand did not hold.
   it("R5: the screen's example row is this hand's, and it is taken; the seam line names its diggers and their blocks", () => {
-    const s = newSession(game, "delve", 1000411, "hard").state;
+    const s = intoFirstFight(game, newSession(game, "delve", 1000411, "hard").state);
     const text = screen(s);
     const example = /type them left to right with their blocks, counted from 1: "([^"]+)"/.exec(text)?.[1];
     expect(example).toBeDefined();
@@ -196,7 +197,7 @@ describe("LN35 (1): the first act's strings, in words a person would say (looker
     const words = (Object.keys(game.content.cards) as (keyof typeof game.content.cards)[]).map((id) => cardText(game, game.content.cards[id]!, 1) ?? "");
     for (const w of words) expect([w, /in place of the rest|with no top|Used up|shaken loose into the pack|heard as ore is|Rings:|\bedge\b|never laid|^Width \d+\. Stands\./.test(w)]).toEqual([w, false]);
     expect(cardText(game, game.content.cards[kindId("temper")]!, 1)).toMatch(/each Pick, Mattock, Sledge or Chisel you lay fires \d+ tiers up if one laid that Work is bluesilver or better/);
-    expect(cardText(game, game.content.cards[kindId("wall")]!, 1)).toBe("Width 1. Stays on its block as a wall with 10 health. Each time it fires after it is built, it gains 5 health, even past 10. At 0 health it breaks and goes to the discard pile.");
+    expect(cardText(game, game.content.cards[kindId("wall")]!, 1)).toBe("A wall with 10 health that gains 5 each time it fires after it is built. At 0 health it breaks and goes to the discard pile. Width 1.");
   });
 
   // Regression (S32, F8): the snap clause said for each of three wolves; the foes had no numbers; "intents are unread".
@@ -233,7 +234,7 @@ describe("looker-screen S33, S34: the forge's lines and its short command", () =
 
   // Regression (S33): the forecast's header read "Nothing is changed; the foes' turn is not in it".
   it("S33: the forecast's header says it changes nothing and leaves out the foes' turn, in plain words", () => {
-    const s = newSession(game, "delve", 1000411, "hard").state;
+    const s = intoFirstFight(game, newSession(game, "delve", 1000411, "hard").state);
     const example = /type them left to right with their blocks, counted from 1: "([^"]+)"/.exec(renderObservation(observe(game, s)))![1]!;
     expect(forecastText(game, s, example, forecastWork)[0]).toMatch(/^Forecast: Work: .*\. This changes nothing, and it does not show the foes' turn\.$/);
   });

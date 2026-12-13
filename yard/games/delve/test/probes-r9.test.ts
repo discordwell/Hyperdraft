@@ -137,8 +137,8 @@ describe("R7: a spike's words say the noise it makes as often as it rings", () =
     const s = edit(s0, (es, c) => raise(es, c, deckOf(s0, "fold")[0]!, 1, { health: 10 }));
     const rang = courseEvents(work(s, `${inHand(s, "swing")[0]}@0`).events).filter((e) => e.startsWith("rang")).length;
     expect(rang).toBe(2);
-    expect(cardText(pack, pack.content.cards[kindId("fold")]!, 1)).toMatch(/It makes 1 noise each time it fires\.$/);
-    expect(cardText(pack, pack.content.cards[kindId("lightroom")]!, 1)).toMatch(/It makes 1 noise each time it fires\.$/);
+    expect(cardText(pack, pack.content.cards[kindId("fold")]!, 1)).toMatch(/It makes 1 noise each time it fires\. Width 1\.$/);
+    expect(cardText(pack, pack.content.cards[kindId("lightroom")]!, 1)).toMatch(/It makes 1 noise each time it fires\. Width 1\.$/);
     expect(course.rules.find((r) => r.id === "noise.heard")).toBeUndefined();
     const heard = pack.rules.mechanics.risk!.rules.find((r) => r.id === "noise.heard")!.text;
     expect(heard).toMatch(/each time it fires/);
@@ -152,9 +152,9 @@ describe("looker-first-timer F5, F6 and F8: words a first-timer read wrong", () 
 
   // F6: a Pick laid to finish a wolf behind the Great Tor hit the Tor's Guard; "Hit 5." never said whom.
   it("F6: every card that hits names the foe it hits", () => {
-    expect(words("pick")).toMatch(/^Width 1\. Hit the front foe for \d+\./);
+    expect(words("pick")).toMatch(/^Hit the front foe for \d+\./);
     expect(words("mattock")).toMatch(/Hit the front foe for \d+\./);
-    expect(words("drive")).toMatch(/Hit the front foe for \d+\./);
+    expect(words("drive")).toMatch(/^Hit the front foe for \d+[.,]/);
     expect(words("chisel")).toMatch(/Hit the farthest foe for \d+\./);
   });
 
@@ -162,7 +162,7 @@ describe("looker-first-timer F5, F6 and F8: words a first-timer read wrong", () 
   it("F5: Temper's words say when it rings, not a second thing it does, in fewer words than the 113 they were", () => {
     const t = words("temper");
     expect(t).not.toMatch(/at each Work it lifts a card/);
-    expect(t).toMatch(/It makes 1 noise as you lay it, and 1 more each Work it lifts one\.$/);
+    expect(t).toMatch(/It makes 1 noise as you lay it, and 1 more each Work it lifts one\. Width 1\.$/);
     expect(t.split(/\s+/).length).toBeLessThan(113);
   });
 

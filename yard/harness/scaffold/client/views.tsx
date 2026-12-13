@@ -12,7 +12,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
-import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -22,7 +22,7 @@ import type { Model, Shape } from "./engine.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { Fight, Held, endTurnKey, framedOf } from "./fight.tsx";
-import { BehindItem, DigGrid, MARKS, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
+import { AheadRow, BehindItem, DigGrid, MARKS, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { BAR_H, HERO, encounterOf, enemyId, faceOf, layoutOf, weightOf } from "./table.tsx";
 
@@ -158,7 +158,13 @@ function Run(props: Dressed) {
  */
 function Layer(props: Dressed) {
   const layer = layerOf(props.model);
-  if (layer.map === undefined) return <DigGrid layer={layer} />;
+  if (layer.map === undefined)
+    return (
+      <div className="col" style={{ gap: 12, alignItems: "center" }}>
+        {layer.ahead !== undefined && <AheadRow ahead={layer.ahead} />}
+        <DigGrid layer={layer} />
+      </div>
+    );
   const act = pageObs(props.model)?.run.act ?? 1;
   const w = windowOf(props);
   return <RunMap map={layer.map} open={stopsOpen(props.model.legal)} w={(w?.w ?? props.box.size.w) - 48} h={(w?.h ?? props.box.size.h - 36) - 48} glyphs={mapGlyphs()} marks={MARKS} backdrop={`map/act${act}`} />;
@@ -273,9 +279,9 @@ function Ending(props: Dressed) {
   return (
     <Body region="ending" window={windowOf(props)}>
       <h1 style={{ fontSize: "var(--fs-title)" }}>{won ? "WON" : "LOST"}</h1>
-      <button type="button" data-control="to-title" data-move-on="title" onClick={() => props.send({ kind: "title" })}>
+      <TipButton words={{ title: "Title", line: won ? "Back to the title. The run is won." : "Back to the title, to start again." }} data-control="to-title" data-move-on="title" onClick={() => props.send({ kind: "title" })}>
         TITLE
-      </button>
+      </TipButton>
     </Body>
   );
 }

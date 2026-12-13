@@ -344,4 +344,51 @@ describe("the slice's own rounds", () => {
     expect(p.waiting.map((d) => d.asks)).toEqual([["T7-keyline-walk", "T7-title-pages"]]);
     expect(p.defects.map((d) => d.what)).toEqual([items[1]!.what]);
   });
+
+  // Regression (the second game's G2, 2026-12-12; the third game's slice three times before it): a fixer left "check X
+  // fails ... it waits on the trunk's fix, which the stage's end merges (LN168)", the stage's end merged the trunk, X
+  // passed, and a look round was opened on the item's own words.
+  describe("an item that reports a gate check failing, when the check passed at this gate", () => {
+    const cells = (state: "pass" | "fail") => [
+      { check: "screen.clipping", cls: "gate" as const, state, then: "" },
+      { check: "screen.truth", cls: "gate" as const, state: "pass" as const, then: "" },
+    ];
+    const item = parseResult({ open: [{ what: "screen.clipping fails at 2560x1440 on the shell's card fit: Drystone Wall, 1.33 px past its box. It waits on the trunk's fit, which the stage's end merges (LN168).", worst: 2, ask: [], band: "" }] }).open;
+
+    it("is settled: no round, no list, and its note is not read as an excuse", () => {
+      const p = placeOpen(item, [], { bands: [], cells: cells("pass") }, {}, ["LN168"]);
+      expect(p.wrong).toEqual([]);
+      expect(p.defects).toEqual([]);
+      expect(p.settled.map((d) => d.what)).toEqual([item[0]!.what]);
+    });
+
+    it("stays the lane's, and its excuse still fails the round, while the check fails or was not read", () => {
+      for (const reading of [{ bands: [], cells: cells("fail") }, { bands: [] }]) {
+        const p = placeOpen(item, [], reading, {}, ["LN168"]);
+        expect(p.settled).toEqual([]);
+        expect(p.wrong.length).toBe(1);
+      }
+      const plain = placeOpen(item, [], { bands: [], cells: cells("fail") }, {}, []);
+      expect(plain.defects.map((d) => d.what)).toEqual([item[0]!.what]);
+    });
+
+    it("is settled when the asks it waited on are answered, waits while one is open, and is wrong for one never filed", () => {
+      const withAsk = parseResult({ open: [{ what: item[0]!.what, worst: 1, ask: ["G2-fit-subpixel"], band: "" }] }).open;
+      const at = (status: string | null) => placeOpen(withAsk, status === null ? [] : [{ id: "G2-fit-subpixel", status }], { bands: [], cells: cells("pass") }, {}, ["LN168"]);
+      expect(at("closed").settled.length).toBe(1);
+      expect(at("closed").wrong).toEqual([]);
+      expect(at("open").settled).toEqual([]);
+      expect(at("open").waiting.length).toBe(1);
+      expect(at(null).settled).toEqual([]);
+      expect(at(null).wrong.some((w) => /not filed/.test(w))).toBe(true);
+    });
+
+    it("is not settled when it only names a passing check, says another check fails too, or blocks play", () => {
+      const of = (what: string, worst = 2) => placeOpen(parseResult({ open: [{ what, worst, ask: [], band: "" }] }).open, [], { bands: [], cells: [...cells("pass"), { check: "screen.dress", cls: "gate", state: "fail", then: "" }] }, {}, []);
+      expect(of("The hand's last card is cut at 1024; screen.clipping passes and cannot see it.").settled).toEqual([]);
+      expect(of("screen.clipping fails at 2560 and screen.dress fails on the bar.").settled).toEqual([]);
+      expect(of("screen.clipping fails at 2560 and the fight cannot be ended.", BLOCKS_PLAY).settled).toEqual([]);
+      expect(of("screen.clipping fails at 2560 on three faces.").settled.length).toBe(1);
+    });
+  });
 });

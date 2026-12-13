@@ -122,6 +122,9 @@ const RESULT = {
     halt: { type: 'object', required: ['reason', 'message'], properties: { reason: STR, message: STR } },
     decisions: { type: 'array', items: { type: 'object', required: ['kind', 'what', 'alternative', 'evidence', 'overrule'], properties: { kind: STR, what: STR, alternative: STR, evidence: STR, overrule: STR } } },
     model_runs: { type: 'number' },
+    // Each tracked source file the seat shrank by more than half (tests moved to another file, a rewrite), with why: the
+    // round's checkpoint states it, so the stage's end does not refuse it (ask T7-shrink-early).
+    shrinks: { type: 'array', items: { type: 'object', required: ['path', 'why'], properties: { path: STR, why: STR } } },
   },
 }
 const GOT = [] // { agent, value } for every agent that returned, in the order they returned
@@ -186,6 +189,7 @@ function result(extra) {
     asks: all('asks'),
     probes_that_failed: all('probes_that_failed'),
     decisions: all('decisions'),
+    shrinks: all('shrinks'),
     modelRuns: GOT.reduce((n, { value }) => n + (value.model_runs || 0), 0),
     stepBack: back ? { to: back.to, why: back.why } : undefined,
     halt: first('halt'),

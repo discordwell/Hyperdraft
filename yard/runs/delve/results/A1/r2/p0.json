@@ -1,0 +1,3876 @@
+{
+  "shape": "build",
+  "game": "delve",
+  "stage": "A1",
+  "round": 2,
+  "part": 0,
+  "role": "fix",
+  "agents": [
+    {
+      "role": "unit",
+      "name": "fix",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/A1/r2/p0/fix.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "placed T0: the game's shape; this round builds through the harness's own parts and tools"
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "placed T3: the turn's design"
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "placed T3: the defining mechanic"
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "placed T1: the theme"
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "placed T0: the first game's animations"
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "placed T1: research"
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "placed T2: names; this round names nothing new"
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "placed T2: the story"
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "placed T6: the look"
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "placed T3: the mechanic's drafts"
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "placed T1: research round 2"
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "placed T2; the client still reads the title and hook from the manifest only"
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "placed T2: story drafts"
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "placed T2: story round 2"
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "placed T6: style drafts"
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "placed T6: style round 2"
+        },
+        {
+          "id": "LN17",
+          "status": "taken",
+          "how": "the client is built with the shell's own RunMap and ScenePanel; what the shell lacks (a game's marks on a map stop) is filed as ask A1-map-marks, not done by hand in the shell"
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "placed T6"
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "placed T3"
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "placed T3"
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "placed T8: stops"
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "placed G3: painting ahead; the row scenes' pictures (scene/<id>) stand in as panels until the art run paints them"
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "placed T4"
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "placed T4"
+        },
+        {
+          "id": "LN25",
+          "status": "taken",
+          "how": "Engine.marks and Engine.opening kept; the readers test counts every fight of a run that opens on the first choice (client engine.test 'count every fight a run enters')"
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "placed T4"
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "placed T5"
+        },
+        {
+          "id": "LN28",
+          "status": "taken",
+          "how": "round 1 built the run layer; this round the client draws it: the act's map, the house's stops (rest, Keld's bench, Tansy's trade as gold's use), ore on the run bar; bread waits on A4 (ask A1-bread)"
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "placed A2"
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "placed A3"
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "placed T7: its asks"
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "placed T5"
+        },
+        {
+          "id": "LN33",
+          "status": "taken",
+          "how": "the intro's frames are drawn over the run's first page, now its first choice (facts.test 'open the run on its introduction ... over the run's first choice')"
+        },
+        {
+          "id": "LN34",
+          "status": "taken",
+          "how": "the new strings are plain whole sentences with no workshop word: the opening's heading is Words.opening, the bench's the map's words, the trader's line, the rest's line; engine.player-text-words passes (252)"
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "placed T5"
+        },
+        {
+          "id": "LN36",
+          "status": "taken",
+          "how": "round 1's work, unchanged and held (forge names by cardOnScreen, no rule id, the won-fight arm)"
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "placed T7: the graphics lane's HG items"
+        },
+        {
+          "id": "LN38",
+          "status": "taken",
+          "how": "round 1's work, unchanged and held; mechanic.contract passes (7)"
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "placed T7"
+        },
+        {
+          "id": "LN40",
+          "status": "taken",
+          "how": "round 1's words and ending panels stand; this round the won ending's panels are played over the ending page in the shell's ScenePanel (map-run.test)"
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "placed A4: the voice page"
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "placed A2"
+        },
+        {
+          "id": "LN43",
+          "status": "not mine",
+          "how": "placed A2"
+        },
+        {
+          "id": "LN44",
+          "status": "not mine",
+          "how": "placed A3"
+        },
+        {
+          "id": "LN45",
+          "status": "not mine",
+          "how": "placed A4"
+        },
+        {
+          "id": "LN46",
+          "status": "taken",
+          "how": "the run page is the act's map (shell RunMap): three ways on, every stop's kind ahead, the harder way marked Harder with its ore before it is chosen, the boss's row straight into its fight with its opening line as a caption"
+        },
+        {
+          "id": "LN47",
+          "status": "not mine",
+          "how": "placed G1: the pictures; panel and scene keys stand in until painted"
+        },
+        {
+          "id": "LN48",
+          "status": "not mine",
+          "how": "placed T6"
+        },
+        {
+          "id": "LN49",
+          "status": "not mine",
+          "how": "placed T7"
+        },
+        {
+          "id": "LN50",
+          "status": "not mine",
+          "how": "placed T3"
+        },
+        {
+          "id": "LN51",
+          "status": "not mine",
+          "how": "placed T3 and A3"
+        },
+        {
+          "id": "LN52",
+          "status": "not mine",
+          "how": "placed T3 and A2"
+        },
+        {
+          "id": "LN53",
+          "status": "taken",
+          "how": "round 1's work, unchanged; the order examples pass"
+        },
+        {
+          "id": "LN54",
+          "status": "not mine",
+          "how": "placed A4"
+        },
+        {
+          "id": "LN55",
+          "status": "taken",
+          "how": "round 1's fix and ends.test stand; fights.every-fight-ends passes (1,119 fights)"
+        },
+        {
+          "id": "LN56",
+          "status": "not mine",
+          "how": "placed A2"
+        },
+        {
+          "id": "LN57",
+          "status": "not mine",
+          "how": "placed T4"
+        },
+        {
+          "id": "LN58",
+          "status": "not mine",
+          "how": "placed A3"
+        },
+        {
+          "id": "LN59",
+          "status": "not mine",
+          "how": "placed A2"
+        },
+        {
+          "id": "LN60",
+          "status": "not mine",
+          "how": "placed T6"
+        },
+        {
+          "id": "LN61",
+          "status": "not mine",
+          "how": "placed T6"
+        },
+        {
+          "id": "LN62",
+          "status": "not mine",
+          "how": "placed T3"
+        },
+        {
+          "id": "LN63",
+          "status": "not mine",
+          "how": "placed A3"
+        },
+        {
+          "id": "LN64",
+          "status": "not mine",
+          "how": "placed T4"
+        },
+        {
+          "id": "LN65",
+          "status": "not mine",
+          "how": "placed T5"
+        },
+        {
+          "id": "LN66",
+          "status": "not mine",
+          "how": "placed A2"
+        },
+        {
+          "id": "LN67",
+          "status": "not mine",
+          "how": "placed T4"
+        },
+        {
+          "id": "LN68",
+          "status": "not mine",
+          "how": "placed T7"
+        },
+        {
+          "id": "LN69",
+          "status": "not mine",
+          "how": "placed G1"
+        },
+        {
+          "id": "LN70",
+          "status": "not mine",
+          "how": "placed T5"
+        },
+        {
+          "id": "LN71",
+          "status": "not mine",
+          "how": "placed T3"
+        },
+        {
+          "id": "LN72",
+          "status": "not mine",
+          "how": "placed T3"
+        },
+        {
+          "id": "LN73",
+          "status": "not mine",
+          "how": "placed T3"
+        },
+        {
+          "id": "LN74",
+          "status": "not mine",
+          "how": "placed T3"
+        },
+        {
+          "id": "LN75",
+          "status": "not mine",
+          "how": "placed T3"
+        },
+        {
+          "id": "LN76",
+          "status": "not mine",
+          "how": "placed T1"
+        },
+        {
+          "id": "LN77",
+          "status": "not mine",
+          "how": "placed T3"
+        },
+        {
+          "id": "LN78",
+          "status": "not mine",
+          "how": "placed T3"
+        },
+        {
+          "id": "LN82",
+          "status": "not mine",
+          "how": "placed T3"
+        },
+        {
+          "id": "LN79",
+          "status": "not mine",
+          "how": "placed T5"
+        },
+        {
+          "id": "LN83",
+          "status": "not mine",
+          "how": "placed T5"
+        },
+        {
+          "id": "LN80",
+          "status": "not mine",
+          "how": "placed T3"
+        },
+        {
+          "id": "LN81",
+          "status": "not mine",
+          "how": "placed T5"
+        },
+        {
+          "id": "LN84",
+          "status": "not mine",
+          "how": "placed T3"
+        },
+        {
+          "id": "LN85",
+          "status": "not mine",
+          "how": "placed T3"
+        },
+        {
+          "id": "LN86",
+          "status": "not mine",
+          "how": "placed T3"
+        },
+        {
+          "id": "LN87",
+          "status": "taken",
+          "how": "a row of this stage's (held by page.says-true): page.says-true passes, 110,024 claims held and 0 unread; client light-leaves.test green"
+        },
+        {
+          "id": "LN91",
+          "status": "not mine",
+          "how": "placed T3: the instance's fix"
+        },
+        {
+          "id": "LN88",
+          "status": "not mine",
+          "how": "placed T3"
+        },
+        {
+          "id": "LN89",
+          "status": "not mine",
+          "how": "placed T3"
+        },
+        {
+          "id": "LN90",
+          "status": "not mine",
+          "how": "placed T3"
+        },
+        {
+          "id": "LN92",
+          "status": "not mine",
+          "how": "placed T4"
+        },
+        {
+          "id": "LN93",
+          "status": "not mine",
+          "how": "placed T5"
+        },
+        {
+          "id": "LN94",
+          "status": "not mine",
+          "how": "placed T4"
+        },
+        {
+          "id": "LN95",
+          "status": "not mine",
+          "how": "placed T5"
+        },
+        {
+          "id": "LN96",
+          "status": "not mine",
+          "how": "placed T5"
+        },
+        {
+          "id": "LN97",
+          "status": "not mine",
+          "how": "placed T4"
+        },
+        {
+          "id": "LN98",
+          "status": "not mine",
+          "how": "placed T4"
+        },
+        {
+          "id": "LN99",
+          "status": "not mine",
+          "how": "placed T4"
+        },
+        {
+          "id": "LN100",
+          "status": "not mine",
+          "how": "placed T4"
+        },
+        {
+          "id": "LN101",
+          "status": "not mine",
+          "how": "placed T4"
+        },
+        {
+          "id": "LN102",
+          "status": "not mine",
+          "how": "placed T5: Light the Room's retune"
+        },
+        {
+          "id": "LN103",
+          "status": "not mine",
+          "how": "placed T5"
+        },
+        {
+          "id": "LN104",
+          "status": "not mine",
+          "how": "placed T5"
+        },
+        {
+          "id": "LN105",
+          "status": "not mine",
+          "how": "placed T5"
+        },
+        {
+          "id": "LN106",
+          "status": "taken",
+          "how": "a row of this stage's (held by page.says-true): the face's cover is still read off the forecast's own Work (Outcome.onFace); page.says-true passes and client light-leaves.test is green"
+        },
+        {
+          "id": "LN107",
+          "status": "taken",
+          "how": "a row of this stage's (held by page.every-card-renders): every card's pages render, Drive Home's among them (9,828 pages, 0 failed)"
+        },
+        {
+          "id": "LN108",
+          "status": "not mine",
+          "how": "placed T7: the look"
+        },
+        {
+          "id": "LN109",
+          "status": "not mine",
+          "how": "placed T5"
+        },
+        {
+          "id": "LN110",
+          "status": "not mine",
+          "how": "placed T5"
+        },
+        {
+          "id": "LN111",
+          "status": "not mine",
+          "how": "placed T5"
+        },
+        {
+          "id": "LN112",
+          "status": "taken",
+          "how": "round 1's work, unchanged and held"
+        },
+        {
+          "id": "LN113",
+          "status": "not mine",
+          "how": "placed A3"
+        },
+        {
+          "id": "LN114",
+          "status": "taken",
+          "how": "the page's claims and pack.enter stand; the new scripted frames hold no claim the sweep cannot read (the seam's frame is its state after the step, DelveState.seam); both page checks pass at this gate"
+        },
+        {
+          "id": "LN117",
+          "status": "taken",
+          "how": "on the map the client takes no step of its own past a row of one (onlyWay and packStep gone; the core goes straight on); the reward names the next fight; one-way.test holds it"
+        },
+        {
+          "id": "LN118",
+          "status": "taken",
+          "how": "each harder stop's ore is read from the map's own modules (the course's Mechanic.pays), hung under the stop as Harder and +N in its metal's ink, and said in its control's name"
+        },
+        {
+          "id": "LN120",
+          "status": "taken",
+          "how": "round 1's work, unchanged and held"
+        },
+        {
+          "id": "LN121",
+          "status": "not mine",
+          "how": "placed G2"
+        },
+        {
+          "id": "LN122",
+          "status": "taken",
+          "how": "the client draws the run's first choice as the shell's reward page marked opening, and leads from it into the first fight (map-run.test)"
+        },
+        {
+          "id": "LN123",
+          "status": "taken",
+          "how": "done here as LN162 asks: the reward page draws a view marked opening under Words.opening, before the first fight, never as a fight's reward (no won line, no forge with nothing to raise); map-run.test holds it"
+        },
+        {
+          "id": "LN135",
+          "status": "not mine",
+          "how": "placed A3"
+        },
+        {
+          "id": "LN136",
+          "status": "not mine",
+          "how": "placed A3"
+        },
+        {
+          "id": "LN143",
+          "status": "not mine",
+          "how": "placed A3"
+        },
+        {
+          "id": "LN144",
+          "status": "not mine",
+          "how": "placed A3"
+        },
+        {
+          "id": "LN137",
+          "status": "not mine",
+          "how": "placed T3"
+        },
+        {
+          "id": "LN138",
+          "status": "not mine",
+          "how": "placed A3"
+        },
+        {
+          "id": "LN145",
+          "status": "not mine",
+          "how": "placed A3"
+        },
+        {
+          "id": "LN139",
+          "status": "not mine",
+          "how": "placed T3"
+        },
+        {
+          "id": "LN140",
+          "status": "not mine",
+          "how": "placed A3"
+        },
+        {
+          "id": "LN141",
+          "status": "not mine",
+          "how": "placed T3"
+        },
+        {
+          "id": "LN142",
+          "status": "not mine",
+          "how": "the owner's question, placed in the BRIEF"
+        },
+        {
+          "id": "LN146",
+          "status": "not mine",
+          "how": "placed A3"
+        },
+        {
+          "id": "LN147",
+          "status": "not mine",
+          "how": "placed A3"
+        },
+        {
+          "id": "LN149",
+          "status": "not mine",
+          "how": "placed A3"
+        },
+        {
+          "id": "LN150",
+          "status": "not mine",
+          "how": "placed A3"
+        },
+        {
+          "id": "LN148",
+          "status": "not mine",
+          "how": "the owner's question, placed in the BRIEF"
+        },
+        {
+          "id": "LN157",
+          "status": "not mine",
+          "how": "placed A4"
+        },
+        {
+          "id": "LN158",
+          "status": "not mine",
+          "how": "placed G2; the client's own tips test passes on every new page (the trader's, the rest's, the map's stops)"
+        },
+        {
+          "id": "LN159",
+          "status": "not mine",
+          "how": "placed A3"
+        },
+        {
+          "id": "LN162",
+          "status": "taken",
+          "how": "client/** named in game.json's gameplay lanes; the run opens on the first choice drawn as the reward page marked opening; the run page draws run.map with RunMap, every stop's kind and pay ahead and the harder way's ore; row scenes, act seams and the ending in ScenePanel; a boss's line as its fight opens; the client's own one-way step gone; the client's suite green (372 passed, 1 expected fail); scripted frames cover the map, the first choice, a seam and the ending; asks A1-client-start, A1-client-map and A1-client-suite answered"
+        }
+      ],
+      "found": [],
+      "open": [],
+      "left": [
+        "The new pages' look is G2's (LN162): the map over the voxel section, the trader's page and the scene panel's window.",
+        "A rest that a run goes straight on from into a fight is said only by the health on the run bar. This happens when the board stayed open because the forge had a raise to offer.",
+        "Map stops show no foe ahead, because the map names no stop's case (named is off). Drawing one is a content choice (content/map.ts named) for G2 or the owner.",
+        "The shell's RunMap takes no marks of a game's own (ask A1-map-marks, harness). Delve copies RunMap's sums in grid.tsx stopCentres, held by run-page.test.",
+        "Round 1's open asks to the harness still stand: A1-loops-blind, A1-map-module-pay, A1-foe-hit-words, A1-forecast-words, A1-story-command, A1-text-intro, A1-forecast-bounds, A1-route-carry, A1-scene-narration, A1-doc-forge-prop, A1-fence-one-choice, A1-client-follows. A1-refusal-stop to graphics also stands.",
+        "From round 1, left to later stages: balance on the map (A2), bread and the house's scenes (A4), G1-story-pictures, and course.tier's second use from lake-iron (A3).",
+        "Two harness test files timed out under load in the loop's first run: harness/test/page-checks.test.ts and harness/checks/screen/test/registry.test.ts. Both pass alone, and both passed in the final run."
+      ],
+      "tests": [
+        "yard/games/delve/client/test/map-run.test.tsx: the run's first choice (LN122, LN123) > opens a new run on the reward page marked opening, under the game's opening title, before the first fight",
+        "yard/games/delve/client/test/map-run.test.tsx: the run's first choice (LN122, LN123) > leads, taken or left, straight into the run's first fight, with a card taken in the deck",
+        "yard/games/delve/client/test/map-run.test.tsx: the stops of the map that are no fight > draws Keld's bench as its own choice, in the map's words for it, never as a fight won",
+        "yard/games/delve/client/test/map-run.test.tsx: the stops of the map that are no fight > draws the trader: each card she sells and each card of the deck she takes out, a control while the gold reaches it, and the way out",
+        "yard/games/delve/client/test/map-run.test.tsx: the stops of the map that are no fight > says on the run page what a rest just mended, and nothing of a rest once the player has gone on",
+        "yard/games/delve/client/test/map-run.test.tsx: what the run plays over the page, in the shell's scene panel (LN162) > plays a row's scene over the page it came to, a picture at a time, then leaves the page to the player",
+        "yard/games/delve/client/test/map-run.test.tsx: what the run plays over the page, in the shell's scene panel (LN162) > plays an act's seam as the step through it comes: the act's closing, then the next act's opening, then the row's scene",
+        "yard/games/delve/client/test/map-run.test.tsx: what the run plays over the page, in the shell's scene panel (LN162) > plays a won run's ending over the ending page, and the way back to the title stays under it",
+        "yard/games/delve/client/test/map-run.test.tsx: a boss's opening line (LN46, LN162) > is said as its fight opens, and goes with the player's first Work",
+        "yard/games/delve/client/test/run-page.test.tsx: the run page: the act's map > is the run's own map: every stop by its kind and every path, the stops open now each a control",
+        "yard/games/delve/client/test/run-page.test.tsx: the run page: the act's map > marks each harder stop ahead with Harder and the ore it pays, in its metal's ink, and no other stop",
+        "yard/games/delve/client/test/run-page.test.tsx: the run page: the act's map > hangs each harder mark under the stop the shell's map draws, at every size of the grid",
+        "yard/games/delve/client/test/one-way.test.tsx: a row of the map with one way on (LN117 (2), LN162) > is the pack's own step: the client takes none of its own past it",
+        "yard/games/delve/client/test/rendered.test.tsx: a reward whose choice opens the next fight at once > names no fight while the forge has a raise to offer: the choice opens the run page, the raise still to take",
+        "yard/games/delve/client/test/facts.test.tsx: the scripted frames > show each moment its name says (the first choice, bench, trader, rest, row scene, seam and ending frames)",
+        "yard/packages/protocol/test/game-words.test.ts: the map's pay ahead > keeps what a game's module pays and a prize's stated cards, in the game's words or the core's",
+        "yard/games/delve/test/map.test.ts (existing, red at the lane's head): the text game names the stops by the map's words and the harder way's pay, with no lead or relic"
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "Each harder stop ahead gets a 'Harder' tag and its ore hung under the stop. They sit over the shell's RunMap at positions from grid.tsx stopCentres, a copy of RunMap's sums. run-page.test holds the copy to RunMap's drawn stops at every size.",
+          "alternative": "Show the pay only in the stop's tooltip and the map's key. Or wait for the harness to let RunMap take a game's marks.",
+          "evidence": "LN46, LN117 and LN118 ask that the harder way be marked and show what it pays before it is chosen. The lead board drew both; RunMap has no slot for them (ask A1-map-marks).",
+          "overrule": "Drop HarderMark from grid.tsx ActMap, or move to the shell's marks once A1-map-marks lands."
+        },
+        {
+          "kind": "design",
+          "what": "The client's state keeps the act's seam pictures (DelveState.seam) until the pack's next step, as the core keeps a row's scene. A reload then shows them, and the seam's scripted frame is the state after the step.",
+          "alternative": "Keep them in the slice's local state, lost on reload, with the frame pressing the step as it is placed.",
+          "evidence": "The pressed frame made page.says-true read 35 claims against the save's legal actions and fail. Kept in the state, it passes with 110,024 claims held and 0 unread.",
+          "overrule": "Move seam back to Local and tag the seam frame so the sweep skips it."
+        },
+        {
+          "kind": "design",
+          "what": "The forge's 'Raise a card before the next fight.' line and its prop were removed.",
+          "alternative": "Keep the line.",
+          "evidence": "On the map a row of one goes straight on only when the forge has nothing to raise (core run/days.ts startDay: hubOffers), so the line could never show. rendered.test holds that a raise on offer keeps the run page.",
+          "overrule": "Restore FORGE_FIRST in views.tsx if the core's straight-on rule changes."
+        },
+        {
+          "kind": "design",
+          "what": "Map glyphs: Rest uses health, Bench card, Trader gold, Fight fight, Hard fight elite. A new 'boss' glyph (a crown) marks the act's boss.",
+          "alternative": "Draw a new glyph for every stop kind.",
+          "evidence": "The look is G2's (LN162). The existing glyphs read for what each stop gives.",
+          "overrule": "Change mapGlyphs in grid.tsx or the glyph table."
+        },
+        {
+          "kind": "design",
+          "what": "Stops on the map show no foe ahead. The lead board's foe-in-cell, and its test, went with the board.",
+          "alternative": "Draw each fight stop's case from the state's map.",
+          "evidence": "The core does not name a stop's case ahead (content/map.ts kinds set no `named`), so drawing it would show what the rules keep hidden.",
+          "overrule": "Set named: true on the fight kinds in content/map.ts and draw the stop's case."
+        },
+        {
+          "kind": "fix",
+          "what": "The text game's map pay (packages/protocol text.ts paySays) keeps the core's sentence and swaps only its money and relic words.",
+          "alternative": "Rebuild the pay from data plus the modules' words.",
+          "evidence": "The data has no field for a prize's stated cards, so a rebuild still loses 'a Cairn, a Drystone Wall or a Hone'. The swap keeps every clause, and the first game's recorded text is unchanged (fast tests green).",
+          "overrule": "Rebuild from data in paySays, with a stated-cards field added to MapStopView."
+        },
+        {
+          "kind": "test",
+          "what": "Seeds whose first hand a test reads were found again with the same hand, draws and foes: beats 2734 and 137948, rendered 2734, facts RUN_SEED 1000009.",
+          "alternative": "Rewrite those tests around the new hands.",
+          "evidence": "The map keys the cold open's draws by its row, so seed 1's hand changed. The found seeds keep each test's worked moment as written.",
+          "overrule": "Change the seed constants and the tests' hands."
+        },
+        {
+          "kind": "copy",
+          "what": "The bench's heading is the map's own words, 'Bench: a Cairn, a Drystone Wall or a Hone.'. The opening's heading is Words.opening.",
+          "alternative": "Write a heading of the client's own.",
+          "evidence": "Text comes from data (L52). The same words are the stop's tooltip.",
+          "overrule": "Change prizeWords or rewardHeading in views.tsx."
+        }
+      ],
+      "shrinks": [
+        {
+          "path": "yard/games/delve/client/grid.tsx",
+          "why": "32,689 to 13,756 bytes. The lead board is gone (the run travels the act's map, A1 r1), and its grid of leads dug a row a day went with it. The run page now draws the map with the shell's RunMap (LN162)."
+        }
+      ],
+      "asks": [
+        "A1-map-marks"
+      ],
+      "claims": [
+        "The delve client suite is green in the lane: 13 files, 372 passed, 1 expected fail (it was 115 red at the base).",
+        "pnpm game --game delve is ok in 263 s (39 of 39 steps).",
+        "pnpm yard check --stage A1 --game delve passes every gate check: content.board-ways 390, content.map-made 1,500, fights.every-fight-ends 1,119, page.every-card-renders 9,828, page.says-true 110,024 held and 0 unread.",
+        "mechanic.contract passes (7).",
+        "Asks A1-client-start, A1-client-map and A1-client-suite are answered."
+      ]
+    },
+    {
+      "role": "verifier",
+      "name": "verifier",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/A1/r2/p0/verifier.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "Placed at T0; this round's diff (client, game.json, protocol text) does not reach it."
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "Placed at T3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "Placed at T3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "Placed at T1; this round's diff does not reach it."
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "Placed at T0; this round's diff does not reach it."
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "Placed at T1; this round's diff does not reach it."
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "Placed at T2; this round's diff does not reach it."
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "Placed at T2; this round's diff does not reach it."
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "Placed at T6; this round's diff does not reach it."
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "Placed at T3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "Placed at T1; this round's diff does not reach it."
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "Placed at T2; this round's diff does not reach it."
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "Placed at T2; this round's diff does not reach it."
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "Placed at T2; this round's diff does not reach it."
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "Placed at T6; this round's diff does not reach it."
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "Placed at T6; this round's diff does not reach it."
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "Placed at T3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "Placed at T6; this round's diff does not reach it."
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "Placed at T3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "Placed at T3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "Placed at T8; this round's diff does not reach it."
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "Placed at G3 (painting ahead); this round's diff does not reach it."
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "Placed at T4; this round's diff does not reach it."
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "Placed at T4; this round's diff does not reach it."
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "Placed at T7; this round's diff does not reach it."
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "Placed at T4; this round's diff does not reach it."
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "Placed at T5; this round's diff does not reach it."
+        },
+        {
+          "id": "LN28",
+          "status": "taken",
+          "how": "I read the trader page, which is gold's use (findings 2 and 4). Food is still not built (ask A1-bread, to A4)."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "Placed at A2; this round's diff does not reach it."
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "Placed at A3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "Placed at T7; this round's diff does not reach it."
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "Placed at T5; this round's diff does not reach it."
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "Placed at T7; this round's diff does not reach it."
+        },
+        {
+          "id": "LN34",
+          "status": "taken",
+          "how": "I read the new pages' words: the opening title, the bench, the trader and the rest lines. engine.player-text-words passes (252). Finding 4 is a line that is no longer true."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "Placed at T5; this round's diff does not reach it."
+        },
+        {
+          "id": "LN36",
+          "status": "taken",
+          "how": "The diff touches none of its code, and delve's fast tests pass in my copy."
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "Placed at T7; this round's diff does not reach it."
+        },
+        {
+          "id": "LN38",
+          "status": "taken",
+          "how": "The diff touches none of its code, and delve's fast tests pass in my copy."
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "Placed at T7; this round's diff does not reach it."
+        },
+        {
+          "id": "LN40",
+          "status": "taken",
+          "how": "The diff touches none of its code, and delve's fast tests pass in my copy."
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "Placed at A4; this round's diff does not reach it."
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "Placed at A2; this round's diff does not reach it."
+        },
+        {
+          "id": "LN43",
+          "status": "not mine",
+          "how": "Placed at A2; this round's diff does not reach it."
+        },
+        {
+          "id": "LN44",
+          "status": "not mine",
+          "how": "Placed at A3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN45",
+          "status": "not mine",
+          "how": "Placed at A4; this round's diff does not reach it."
+        },
+        {
+          "id": "LN46",
+          "status": "taken",
+          "how": "I checked the map's kinds ahead, the harder way and its ore, and the boss's opening line. Breaks G02, G04, G05 and F01 are caught. G01, G03 and G07 are missed (finding 6)."
+        },
+        {
+          "id": "LN47",
+          "status": "not mine",
+          "how": "Placed at G1; this round's diff does not reach it."
+        },
+        {
+          "id": "LN48",
+          "status": "not mine",
+          "how": "Placed at T6; this round's diff does not reach it."
+        },
+        {
+          "id": "LN49",
+          "status": "not mine",
+          "how": "Placed at T7; this round's diff does not reach it."
+        },
+        {
+          "id": "LN50",
+          "status": "not mine",
+          "how": "Placed at T3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN51",
+          "status": "not mine",
+          "how": "Placed at T3 and A3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN52",
+          "status": "not mine",
+          "how": "Placed at T3 and A2; this round's diff does not reach it."
+        },
+        {
+          "id": "LN53",
+          "status": "taken",
+          "how": "The diff touches none of its code, and delve's fast tests pass in my copy."
+        },
+        {
+          "id": "LN54",
+          "status": "not mine",
+          "how": "Placed at A4; this round's diff does not reach it."
+        },
+        {
+          "id": "LN55",
+          "status": "taken",
+          "how": "fights.every-fight-ends passes in the lane (1,119 fights), and no rule changed."
+        },
+        {
+          "id": "LN56",
+          "status": "not mine",
+          "how": "Placed at A2; this round's diff does not reach it."
+        },
+        {
+          "id": "LN57",
+          "status": "not mine",
+          "how": "Placed at T4; this round's diff does not reach it."
+        },
+        {
+          "id": "LN58",
+          "status": "not mine",
+          "how": "Placed at A3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN59",
+          "status": "not mine",
+          "how": "Placed at A2; this round's diff does not reach it."
+        },
+        {
+          "id": "LN60",
+          "status": "not mine",
+          "how": "Placed at T6; this round's diff does not reach it."
+        },
+        {
+          "id": "LN61",
+          "status": "not mine",
+          "how": "Placed at T6; this round's diff does not reach it."
+        },
+        {
+          "id": "LN62",
+          "status": "not mine",
+          "how": "Placed at T3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN63",
+          "status": "not mine",
+          "how": "Placed at A3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN64",
+          "status": "not mine",
+          "how": "Placed at T4; this round's diff does not reach it."
+        },
+        {
+          "id": "LN65",
+          "status": "not mine",
+          "how": "Placed at T5; this round's diff does not reach it."
+        },
+        {
+          "id": "LN66",
+          "status": "not mine",
+          "how": "Placed at A2; this round's diff does not reach it."
+        },
+        {
+          "id": "LN67",
+          "status": "not mine",
+          "how": "Placed at T4; this round's diff does not reach it."
+        },
+        {
+          "id": "LN68",
+          "status": "not mine",
+          "how": "Placed at T7; this round's diff does not reach it."
+        },
+        {
+          "id": "LN69",
+          "status": "not mine",
+          "how": "Placed at G1; this round's diff does not reach it."
+        },
+        {
+          "id": "LN70",
+          "status": "not mine",
+          "how": "Placed at T5; this round's diff does not reach it."
+        },
+        {
+          "id": "LN71",
+          "status": "not mine",
+          "how": "Placed at T3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN72",
+          "status": "not mine",
+          "how": "Placed at T3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN73",
+          "status": "not mine",
+          "how": "Placed at T3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN74",
+          "status": "not mine",
+          "how": "Placed at T3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN75",
+          "status": "not mine",
+          "how": "Placed at T3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN76",
+          "status": "not mine",
+          "how": "Placed at T1; this round's diff does not reach it."
+        },
+        {
+          "id": "LN77",
+          "status": "not mine",
+          "how": "Placed at T3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN78",
+          "status": "not mine",
+          "how": "Placed at T3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN82",
+          "status": "not mine",
+          "how": "Placed at T3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN79",
+          "status": "not mine",
+          "how": "Placed at T5; this round's diff does not reach it."
+        },
+        {
+          "id": "LN83",
+          "status": "not mine",
+          "how": "Placed at T5; this round's diff does not reach it."
+        },
+        {
+          "id": "LN80",
+          "status": "not mine",
+          "how": "Placed at T3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN81",
+          "status": "not mine",
+          "how": "Placed at T5; this round's diff does not reach it."
+        },
+        {
+          "id": "LN84",
+          "status": "not mine",
+          "how": "Placed at T3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN85",
+          "status": "not mine",
+          "how": "Placed at T3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN86",
+          "status": "not mine",
+          "how": "Placed at T3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN87",
+          "status": "taken",
+          "how": "It is a row of this stage, held by page.says-true. That check passes in the lane (110,024 claims), and light-leaves.test ran in every client break."
+        },
+        {
+          "id": "LN91",
+          "status": "not mine",
+          "how": "Placed at T3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN88",
+          "status": "not mine",
+          "how": "Placed at T3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN89",
+          "status": "not mine",
+          "how": "Placed at T3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN90",
+          "status": "not mine",
+          "how": "Placed at T3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN92",
+          "status": "not mine",
+          "how": "Placed at T4; this round's diff does not reach it."
+        },
+        {
+          "id": "LN93",
+          "status": "not mine",
+          "how": "Placed at T5; this round's diff does not reach it."
+        },
+        {
+          "id": "LN94",
+          "status": "not mine",
+          "how": "Placed at T4; this round's diff does not reach it."
+        },
+        {
+          "id": "LN95",
+          "status": "not mine",
+          "how": "Placed at T5; this round's diff does not reach it."
+        },
+        {
+          "id": "LN96",
+          "status": "not mine",
+          "how": "Placed at T5; this round's diff does not reach it."
+        },
+        {
+          "id": "LN97",
+          "status": "not mine",
+          "how": "Placed at T4; this round's diff does not reach it."
+        },
+        {
+          "id": "LN98",
+          "status": "not mine",
+          "how": "Placed at T4; this round's diff does not reach it."
+        },
+        {
+          "id": "LN99",
+          "status": "not mine",
+          "how": "Placed at T4; this round's diff does not reach it."
+        },
+        {
+          "id": "LN100",
+          "status": "not mine",
+          "how": "Placed at T4; this round's diff does not reach it."
+        },
+        {
+          "id": "LN101",
+          "status": "not mine",
+          "how": "Placed at T4; this round's diff does not reach it."
+        },
+        {
+          "id": "LN102",
+          "status": "not mine",
+          "how": "Placed at T5; this round's diff does not reach it."
+        },
+        {
+          "id": "LN103",
+          "status": "not mine",
+          "how": "Placed at T5; this round's diff does not reach it."
+        },
+        {
+          "id": "LN104",
+          "status": "not mine",
+          "how": "Placed at T5; this round's diff does not reach it."
+        },
+        {
+          "id": "LN105",
+          "status": "not mine",
+          "how": "Placed at T5; this round's diff does not reach it."
+        },
+        {
+          "id": "LN106",
+          "status": "taken",
+          "how": "page.says-true passes (110,024), and light-leaves.test ran in every client break."
+        },
+        {
+          "id": "LN107",
+          "status": "taken",
+          "how": "page.every-card-renders passes (9,828)."
+        },
+        {
+          "id": "LN108",
+          "status": "not mine",
+          "how": "Placed at T7; this round's diff does not reach it."
+        },
+        {
+          "id": "LN109",
+          "status": "not mine",
+          "how": "Placed at T5; this round's diff does not reach it."
+        },
+        {
+          "id": "LN110",
+          "status": "not mine",
+          "how": "Placed at T5; this round's diff does not reach it."
+        },
+        {
+          "id": "LN111",
+          "status": "not mine",
+          "how": "Placed at T5; this round's diff does not reach it."
+        },
+        {
+          "id": "LN112",
+          "status": "taken",
+          "how": "The diff touches none of its code, and delve's fast tests pass in my copy."
+        },
+        {
+          "id": "LN113",
+          "status": "not mine",
+          "how": "Placed at A3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN114",
+          "status": "not mine",
+          "how": "Placed at T7; this round's diff does not reach it."
+        },
+        {
+          "id": "LN117",
+          "status": "taken",
+          "how": "content.board-ways passes (390), and the harder pay is said on the reward (V10 and E05 caught)."
+        },
+        {
+          "id": "LN118",
+          "status": "taken",
+          "how": "The harder marks read the map's module pay. G04 and G05 are caught; G07 is missed."
+        },
+        {
+          "id": "LN120",
+          "status": "taken",
+          "how": "The diff touches none of its code, and delve's fast tests pass in my copy."
+        },
+        {
+          "id": "LN121",
+          "status": "not mine",
+          "how": "Placed at G2; this round's diff does not reach it."
+        },
+        {
+          "id": "LN122",
+          "status": "taken",
+          "how": "The first choice opens the run (V01, V03 to V05 and V07 caught)."
+        },
+        {
+          "id": "LN123",
+          "status": "taken",
+          "how": "The reward page draws the opening as the run's first choice (V01, V05 and V07 caught)."
+        },
+        {
+          "id": "LN135",
+          "status": "not mine",
+          "how": "Placed at A3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN136",
+          "status": "not mine",
+          "how": "Placed at A3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN143",
+          "status": "not mine",
+          "how": "Placed at A3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN144",
+          "status": "not mine",
+          "how": "Placed at A3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN137",
+          "status": "not mine",
+          "how": "Placed at T3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN138",
+          "status": "not mine",
+          "how": "Placed at A3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN145",
+          "status": "not mine",
+          "how": "Placed at A3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN139",
+          "status": "not mine",
+          "how": "Placed at T3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN140",
+          "status": "not mine",
+          "how": "Placed at A3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN141",
+          "status": "not mine",
+          "how": "Placed at T3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN142",
+          "status": "not mine",
+          "how": "An owner's question for the brief, not a stage's work."
+        },
+        {
+          "id": "LN146",
+          "status": "not mine",
+          "how": "Placed at A3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN147",
+          "status": "not mine",
+          "how": "Placed at A3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN149",
+          "status": "not mine",
+          "how": "Placed at A3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN150",
+          "status": "not mine",
+          "how": "Placed at A3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN148",
+          "status": "not mine",
+          "how": "An owner's question for the brief, not a stage's work."
+        },
+        {
+          "id": "LN157",
+          "status": "not mine",
+          "how": "Placed at A4; this round's diff does not reach it."
+        },
+        {
+          "id": "LN158",
+          "status": "not mine",
+          "how": "Placed at G2 (tooltips); this round's diff does not reach it."
+        },
+        {
+          "id": "LN159",
+          "status": "not mine",
+          "how": "Placed at A3; this round's diff does not reach it."
+        },
+        {
+          "id": "LN162",
+          "status": "taken",
+          "how": "I checked it item by item (the table in the report). It is done, with findings 1 to 6."
+        }
+      ],
+      "found": [
+        {
+          "what": "The pictures the run plays over a fight come back each time a card is laid or lifted, until the Work. These are an act's seam and a row's scene (the middle fight, the row after it, the late scene over the boss). Cause: client/slice.tsx line 120 sets scene: 0 on every committed step. A lay or a lift keeps DelveState.seam (engine.tsx line 110, relaid) and the core's run.map.scenes, which only a core step clears. Probe tools/zz-probe-seam.test.tsx: on FRAME.seam, after going on from 6 pictures, one lay brings back scene:1 and all 6 pictures; FRAME.row-scene does the same with 1. Probe tools/pictured.ts (sim expert, Regular, seeds 0 to 59): 118 of 233 fights entered open under pictures. map-run.test checks only that state.seam is kept after a lay, never the store's over. The player can always click through, so this is not worst 4.",
+          "worst": 3,
+          "of": "gate"
+        },
+        {
+          "what": "The trader says a card can be taken out when the engine never takes it out (B5.29-page-says, LN102). views.tsx lines 797 and 798 draw every deck card in the removal row with 'Take it out of your deck for N gold.' The engine removes only `removable` cards (core run/fence.ts): never Hard's Rubble, and never the last attack card. Rubble's tooltip at the trader reads 'Take it out of your deck for 75 gold. Hard adds it to your deck. It takes up a place in your hand, and nothing removes it.' Probe: tools/zz-probe-trader.test.tsx. The page declares no says claims, so page.says-true passes it unread.",
+          "worst": 2,
+          "of": "gate"
+        },
+        {
+          "what": "Nothing tests the scene panel's own control, or a second step on one store. These breaks are missed: V28 (views.tsx line 837, n = 0: each CONTINUE shows the first picture again); V19 (onGo does nothing: CONTINUE is a dead control, since the tests send the scene message straight to the store); S03 (a step that keeps the count of pictures gone through would skip every later picture); V29 (the panel's count says 1).",
+          "worst": 2,
+          "of": "gate"
+        },
+        {
+          "what": "After a removal the trader's page stays open with no removal left, but TRADER_LINE (views.tsx line 765) still says 'or pay to take one out of your deck' (LN102).",
+          "worst": 1,
+          "of": "gate"
+        },
+        {
+          "what": "A rest's heal is said only by the run bar. Every rest the sim travelled to went straight on into a fight (tools/rests.ts: 8 of 8 on Hard, 13 of 13 on Regular), so the rest's page (restedWords) is met only when the forge has a raise. fix.md's Left describes the opposite case. These breaks are missed: S01 (restedOf returning 0; map-run.test places the rested: tag directly), S04 (the rest's mark never leaves) and V11 (the reward's heal mark for a rest on the way).",
+          "worst": 1,
+          "of": "gate"
+        },
+        {
+          "what": "Smaller missed breaks of this round's client code, which no test holds: V21 (the removal tooltip's price), S02 (narration said by a named speaker in the scene panel), G01 (the harder stop wears the plain fight glyph), G03 ('Harder' marks stay on stops already passed), G06 (the mark's offset at an open stop), G07 (the Harder mark's tooltip with no pay), G08 (no 'here' on the map for Wren) and A01 (scene/ pictures with no stand-in).",
+          "worst": 1,
+          "of": "gate"
+        },
+        {
+          "what": "packages/protocol/src/text.ts paySays returns the core's words untouched when they do not start with 'N gold'. The core's prizePay writes no '0 gold', so a relic-only prize (beast's Stores) keeps 'a relic' under a game's relic word. Probe tools/paysays.ts with the word 'trophy': 'Stores, a relic', but 'Prize, 20 prize money and a trophy'. The old code said the game's word. This is latent: no game has a relic word today.",
+          "worst": 1,
+          "of": "gate"
+        },
+        {
+          "what": "fix.md's three measures are stale. It says course.tier fails from lake-iron (+12, then +10) and lists it under Left for A3. At this head magnitudePast is 12 and digPast is 3 (round 1's fixer's mend), so a second gained tier adds +12 M and +3 D, as the first does. work.test.ts 'promise 4' holds it.",
+          "worst": 1,
+          "of": "gate"
+        },
+        {
+          "what": "LN154 (no soft lock, a line this stage carries) is not reported by the fix round. Delve's only holder is fights.every-fight-ends. It read 1,119 fights of 200 Hard runs, mostly in Act 1 (ask A1-route-carry is open). It read 0 recorded runs: the lane's playtests/runlogs holds only noir's logs, and the owner's delve logs are untracked in another worktree.",
+          "worst": 1,
+          "of": "gate"
+        }
+      ],
+      "open": [
+        {
+          "what": "The pictures over a fight (an act's seam, a row's scenes) come back each time a card is laid or lifted (slice.tsx onStep scene: 0; engine.tsx relaid).",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The trader's removal row says any deck card can be taken out, including Hard's Rubble, which the engine never removes (views.tsx lines 797 and 798).",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "No test presses the scene panel's CONTINUE or plays two steps on one store (missed breaks V28, V19, S03, V29).",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The trader's heading still offers a removal after the removal is used (views.tsx line 765).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "A rest's heal is said only by the run bar on every rest the sim met, and restedOf is untested (missed breaks S01, S04, V11).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Smaller missed breaks: V21, S02, G01, G03, G06, G07, G08, A01.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "paySays drops a game's relic word on a prize that pays no gold (latent).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "fix.md's course.tier second-use reading is stale (it holds at this head).",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "LN154 is unreported. Its holder, every-fight-ends, reads mostly Act 1 and no recorded delve run.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "Not run: pnpm game --game delve (the integrator's), pnpm game:soak, and no browser.",
+        "The trader probe uses a constructed state: a Rubble added to the trader frame's deck, because no scripted frame is a Hard trader visit.",
+        "Round 1's open asks to the harness stay open: A1-route-carry, A1-forecast-bounds, A1-scene-narration, A1-fence-one-choice, A1-map-module-pay, A1-loops-blind, A1-foe-hit-words, A1-forecast-words, A1-story-command, A1-text-intro and A1-doc-forge-prop. A1-map-marks is new.",
+        "I would file two asks but cannot, because my brief lets me write only the report and notes: page.says-true reads only declared claims, so the trader page passes unread; fights.every-fight-ends reads no recorded delve run.",
+        "The look of the new pages is G2's."
+      ],
+      "decisions": [
+        {
+          "kind": "method",
+          "what": "I ran the gate and mechanic.contract in the lane, where they write outside it. I ran every break and probe on two clone copies in my scratch folder.",
+          "alternative": "Run the breaks in the lane.",
+          "evidence": "The brief forbids writing in the lane. The lane holds the same 22 changed files before and after my checks.",
+          "overrule": "Rerun any break by its id with tools/breaks.py in the scratch folder."
+        },
+        {
+          "kind": "severity",
+          "what": "Finding 1 (pictures replay after a lay) is worst 3, not 4.",
+          "alternative": "Worst 4, as a control with no other way on.",
+          "evidence": "In the probe, CONTINUE always moves the player on. The cost is repeated clicks: six pictures again for each card laid at Act 2's start.",
+          "overrule": "Call it worst 4 if the panel blocks the fight's controls in a way the player cannot get past."
+        },
+        {
+          "kind": "scope",
+          "what": "Breaks V02, V06, V08, V09 and P05 count as unreachable on this content, not as findings.",
+          "alternative": "Report them as missing tests.",
+          "evidence": "V02: no reward page changes over 60 Regular runs (tools/rewards.ts). V06: the run opens with no ore. V08 and V09: no bench follows a fight that healed or a harder fight on this map. P05: no game on a map has takes.",
+          "overrule": "Treat them as missing tests, for when the map's spacing or a game's words change."
+        }
+      ],
+      "model_runs": 0
+    },
+    {
+      "role": "fixer",
+      "name": "fixer",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/A1/r2/p0/fixer.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "placed at T0, not A1"
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "placed at T3, not A1"
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "placed at T3, not A1"
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "placed at T1, not A1"
+        },
+        {
+          "id": "LN5",
+          "status": "not mine",
+          "how": "placed at T0, not A1"
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "placed at T1, not A1"
+        },
+        {
+          "id": "LN7",
+          "status": "not mine",
+          "how": "placed at T2, not A1"
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "placed at T2, not A1"
+        },
+        {
+          "id": "LN9",
+          "status": "not mine",
+          "how": "placed at T6, not A1"
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "placed at T3, not A1"
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "placed at T1, not A1"
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "placed at T2, not A1"
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "placed at T2, not A1"
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "placed at T2, not A1"
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "placed at T6, not A1"
+        },
+        {
+          "id": "LN16",
+          "status": "not mine",
+          "how": "placed at T6, not A1"
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "placed at T3, not A1"
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "placed at T6, not A1"
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "placed at T3, not A1"
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "placed at T3, not A1"
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "placed at T8, not A1"
+        },
+        {
+          "id": "LN22",
+          "status": "not mine",
+          "how": "placed at G3, not A1"
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "placed at T4, not A1"
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "placed at T4, not A1"
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "placed at T7, not A1"
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "placed at T4, not A1"
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "placed at T5, not A1"
+        },
+        {
+          "id": "LN28",
+          "status": "taken",
+          "how": "Tansy's trade, which is what gold is for, now draws only the cards the engine removes, and its lines are true (traderLine). Held by the map-run trader tests."
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "placed at A2, not A1"
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "placed at A3, not A1"
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "placed at T7, not A1"
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "placed at T5, not A1"
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "placed at T7, not A1"
+        },
+        {
+          "id": "LN34",
+          "status": "taken",
+          "how": "The new lines (the trader's three headings and the rest's mark) are short whole sentences, checked against WORDS.md. engine.player-text-words passes (252)."
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "placed at T5, not A1"
+        },
+        {
+          "id": "LN36",
+          "status": "taken",
+          "how": "Round 1's mends hold at this head: delve's fast tests pass (77 files)."
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "placed at T7, not A1"
+        },
+        {
+          "id": "LN38",
+          "status": "taken",
+          "how": "Round 1's mends hold at this head: delve's fast tests pass (77 files)."
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "placed at T7, not A1"
+        },
+        {
+          "id": "LN40",
+          "status": "taken",
+          "how": "The ending panels and the scenes are drawn with the shell's ScenePanel. A test now goes through them with the panel's own CONTINUE."
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "placed at A4, not A1"
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "placed at A2, not A1"
+        },
+        {
+          "id": "LN43",
+          "status": "not mine",
+          "how": "placed at A2, not A1"
+        },
+        {
+          "id": "LN44",
+          "status": "not mine",
+          "how": "placed at A3, not A1"
+        },
+        {
+          "id": "LN45",
+          "status": "not mine",
+          "how": "placed at A4, not A1"
+        },
+        {
+          "id": "LN46",
+          "status": "taken",
+          "how": "Run-page tests now hold the harder way's mark (which stops get it, its place under the stop, the pay in its tooltip, its glyph) and the mark of the stop Wren stands on."
+        },
+        {
+          "id": "LN47",
+          "status": "not mine",
+          "how": "placed at G1, not A1"
+        },
+        {
+          "id": "LN48",
+          "status": "not mine",
+          "how": "placed at T6, not A1"
+        },
+        {
+          "id": "LN49",
+          "status": "not mine",
+          "how": "placed at T7, not A1"
+        },
+        {
+          "id": "LN50",
+          "status": "not mine",
+          "how": "placed at T3, not A1"
+        },
+        {
+          "id": "LN51",
+          "status": "not mine",
+          "how": "placed at T3,A3, not A1"
+        },
+        {
+          "id": "LN52",
+          "status": "not mine",
+          "how": "placed at T3,A2, not A1"
+        },
+        {
+          "id": "LN53",
+          "status": "taken",
+          "how": "Round 1's work holds at this head: delve's fast tests pass."
+        },
+        {
+          "id": "LN54",
+          "status": "not mine",
+          "how": "placed at A4, not A1"
+        },
+        {
+          "id": "LN55",
+          "status": "taken",
+          "how": "fights.every-fight-ends passes (1,119 Hard fights). My Regular reading (854 fights) and Act 3 probe (60 fights) found no long fight."
+        },
+        {
+          "id": "LN56",
+          "status": "not mine",
+          "how": "placed at A2, not A1"
+        },
+        {
+          "id": "LN57",
+          "status": "not mine",
+          "how": "placed at T4, not A1"
+        },
+        {
+          "id": "LN58",
+          "status": "not mine",
+          "how": "placed at A3, not A1"
+        },
+        {
+          "id": "LN59",
+          "status": "not mine",
+          "how": "placed at A2, not A1"
+        },
+        {
+          "id": "LN60",
+          "status": "not mine",
+          "how": "placed at T6, not A1"
+        },
+        {
+          "id": "LN61",
+          "status": "not mine",
+          "how": "placed at T6, not A1"
+        },
+        {
+          "id": "LN62",
+          "status": "not mine",
+          "how": "placed at T3, not A1"
+        },
+        {
+          "id": "LN63",
+          "status": "not mine",
+          "how": "placed at A3, not A1"
+        },
+        {
+          "id": "LN64",
+          "status": "not mine",
+          "how": "placed at T4, not A1"
+        },
+        {
+          "id": "LN65",
+          "status": "not mine",
+          "how": "placed at T5, not A1"
+        },
+        {
+          "id": "LN66",
+          "status": "not mine",
+          "how": "placed at A2, not A1"
+        },
+        {
+          "id": "LN67",
+          "status": "not mine",
+          "how": "placed at T4, not A1"
+        },
+        {
+          "id": "LN68",
+          "status": "not mine",
+          "how": "placed at T7, not A1"
+        },
+        {
+          "id": "LN69",
+          "status": "not mine",
+          "how": "placed at G1, not A1"
+        },
+        {
+          "id": "LN70",
+          "status": "not mine",
+          "how": "placed at T5, not A1"
+        },
+        {
+          "id": "LN71",
+          "status": "not mine",
+          "how": "placed at T3, not A1"
+        },
+        {
+          "id": "LN72",
+          "status": "not mine",
+          "how": "placed at T3, not A1"
+        },
+        {
+          "id": "LN73",
+          "status": "not mine",
+          "how": "placed at T3, not A1"
+        },
+        {
+          "id": "LN74",
+          "status": "not mine",
+          "how": "placed at T3, not A1"
+        },
+        {
+          "id": "LN75",
+          "status": "not mine",
+          "how": "placed at T3, not A1"
+        },
+        {
+          "id": "LN76",
+          "status": "not mine",
+          "how": "placed at T1, not A1"
+        },
+        {
+          "id": "LN77",
+          "status": "not mine",
+          "how": "placed at T3, not A1"
+        },
+        {
+          "id": "LN78",
+          "status": "not mine",
+          "how": "placed at T3, not A1"
+        },
+        {
+          "id": "LN82",
+          "status": "not mine",
+          "how": "placed at T3, not A1"
+        },
+        {
+          "id": "LN79",
+          "status": "not mine",
+          "how": "placed at T5, not A1"
+        },
+        {
+          "id": "LN83",
+          "status": "not mine",
+          "how": "placed at T5, not A1"
+        },
+        {
+          "id": "LN80",
+          "status": "not mine",
+          "how": "placed at T3, not A1"
+        },
+        {
+          "id": "LN81",
+          "status": "not mine",
+          "how": "placed at T5, not A1"
+        },
+        {
+          "id": "LN84",
+          "status": "not mine",
+          "how": "placed at T3, not A1"
+        },
+        {
+          "id": "LN85",
+          "status": "not mine",
+          "how": "placed at T3, not A1"
+        },
+        {
+          "id": "LN86",
+          "status": "not mine",
+          "how": "placed at T3, not A1"
+        },
+        {
+          "id": "LN87",
+          "status": "taken",
+          "how": "Held by page.says-true, which passes in this round's gate (110,049 claims)."
+        },
+        {
+          "id": "LN91",
+          "status": "not mine",
+          "how": "placed at T3, not A1"
+        },
+        {
+          "id": "LN88",
+          "status": "not mine",
+          "how": "placed at T3, not A1"
+        },
+        {
+          "id": "LN89",
+          "status": "not mine",
+          "how": "placed at T3, not A1"
+        },
+        {
+          "id": "LN90",
+          "status": "not mine",
+          "how": "placed at T3, not A1"
+        },
+        {
+          "id": "LN92",
+          "status": "not mine",
+          "how": "placed at T4, not A1"
+        },
+        {
+          "id": "LN93",
+          "status": "not mine",
+          "how": "placed at T5, not A1"
+        },
+        {
+          "id": "LN94",
+          "status": "not mine",
+          "how": "placed at T4, not A1"
+        },
+        {
+          "id": "LN95",
+          "status": "not mine",
+          "how": "placed at T5, not A1"
+        },
+        {
+          "id": "LN96",
+          "status": "not mine",
+          "how": "placed at T5, not A1"
+        },
+        {
+          "id": "LN97",
+          "status": "not mine",
+          "how": "placed at T4, not A1"
+        },
+        {
+          "id": "LN98",
+          "status": "not mine",
+          "how": "placed at T4, not A1"
+        },
+        {
+          "id": "LN99",
+          "status": "not mine",
+          "how": "placed at T4, not A1"
+        },
+        {
+          "id": "LN100",
+          "status": "not mine",
+          "how": "placed at T4, not A1"
+        },
+        {
+          "id": "LN101",
+          "status": "not mine",
+          "how": "placed at T4, not A1"
+        },
+        {
+          "id": "LN102",
+          "status": "not mine",
+          "how": "placed at T5, not A1"
+        },
+        {
+          "id": "LN103",
+          "status": "not mine",
+          "how": "placed at T5, not A1"
+        },
+        {
+          "id": "LN104",
+          "status": "not mine",
+          "how": "placed at T5, not A1"
+        },
+        {
+          "id": "LN105",
+          "status": "not mine",
+          "how": "placed at T5, not A1"
+        },
+        {
+          "id": "LN106",
+          "status": "taken",
+          "how": "Held by page.says-true, which passes in this round's gate."
+        },
+        {
+          "id": "LN107",
+          "status": "taken",
+          "how": "Held by page.every-card-renders, which passes in this round's gate (9,828 pages)."
+        },
+        {
+          "id": "LN108",
+          "status": "not mine",
+          "how": "placed at T7, not A1"
+        },
+        {
+          "id": "LN109",
+          "status": "not mine",
+          "how": "placed at T5, not A1"
+        },
+        {
+          "id": "LN110",
+          "status": "not mine",
+          "how": "placed at T5, not A1"
+        },
+        {
+          "id": "LN111",
+          "status": "not mine",
+          "how": "placed at T5, not A1"
+        },
+        {
+          "id": "LN112",
+          "status": "taken",
+          "how": "Round 1's mend holds at this head: delve's fast tests pass."
+        },
+        {
+          "id": "LN113",
+          "status": "not mine",
+          "how": "placed at A3, not A1"
+        },
+        {
+          "id": "LN114",
+          "status": "not mine",
+          "how": "placed at T7, not A1"
+        },
+        {
+          "id": "LN117",
+          "status": "not mine",
+          "how": "placed at T7, not A1"
+        },
+        {
+          "id": "LN118",
+          "status": "not mine",
+          "how": "placed at T7, not A1"
+        },
+        {
+          "id": "LN120",
+          "status": "taken",
+          "how": "Round 1's mend holds at this head: delve's fast tests pass."
+        },
+        {
+          "id": "LN121",
+          "status": "not mine",
+          "how": "placed at G2, not A1"
+        },
+        {
+          "id": "LN122",
+          "status": "taken",
+          "how": "The first choice's tests in map-run pass. It is unchanged this round."
+        },
+        {
+          "id": "LN123",
+          "status": "not mine",
+          "how": "placed at G4, not A1"
+        },
+        {
+          "id": "LN135",
+          "status": "not mine",
+          "how": "placed at A3, not A1"
+        },
+        {
+          "id": "LN136",
+          "status": "not mine",
+          "how": "placed at A3, not A1"
+        },
+        {
+          "id": "LN143",
+          "status": "not mine",
+          "how": "placed at A3, not A1"
+        },
+        {
+          "id": "LN144",
+          "status": "not mine",
+          "how": "placed at A3, not A1"
+        },
+        {
+          "id": "LN137",
+          "status": "not mine",
+          "how": "placed at T3, not A1"
+        },
+        {
+          "id": "LN138",
+          "status": "not mine",
+          "how": "placed at A3, not A1"
+        },
+        {
+          "id": "LN145",
+          "status": "not mine",
+          "how": "placed at A3, not A1"
+        },
+        {
+          "id": "LN139",
+          "status": "not mine",
+          "how": "placed at T3, not A1"
+        },
+        {
+          "id": "LN140",
+          "status": "not mine",
+          "how": "placed at A3, not A1"
+        },
+        {
+          "id": "LN141",
+          "status": "not mine",
+          "how": "placed at T3, not A1"
+        },
+        {
+          "id": "LN142",
+          "status": "not mine",
+          "how": "placed at docs/yard/BRIEF.md, not A1"
+        },
+        {
+          "id": "LN146",
+          "status": "not mine",
+          "how": "placed at A3, not A1"
+        },
+        {
+          "id": "LN147",
+          "status": "not mine",
+          "how": "placed at A3, not A1"
+        },
+        {
+          "id": "LN149",
+          "status": "not mine",
+          "how": "placed at A3, not A1"
+        },
+        {
+          "id": "LN150",
+          "status": "not mine",
+          "how": "placed at A3, not A1"
+        },
+        {
+          "id": "LN148",
+          "status": "not mine",
+          "how": "placed at docs/yard/BRIEF.md, not A1"
+        },
+        {
+          "id": "LN157",
+          "status": "not mine",
+          "how": "placed at A4, not A1"
+        },
+        {
+          "id": "LN158",
+          "status": "not mine",
+          "how": "placed at G2, not A1"
+        },
+        {
+          "id": "LN159",
+          "status": "not mine",
+          "how": "placed at A3, not A1"
+        },
+        {
+          "id": "LN162",
+          "status": "taken",
+          "how": "The client follows the map. This round mends the verifier's findings on it (the pictures, the trader, the rest, the tests). The client suite has 385 passing."
+        }
+      ],
+      "found": [],
+      "open": [],
+      "left": [
+        "The look of the rest's mark on the run bar and of the trader's pages is G2's.",
+        "No run of the strongest Regular player beats Act 2's boss (0 of 43, 100 runs). That is balance on the map, for A3.",
+        "Round 1's left, for A2 to A4: bread, the house's scenes and G1-story-pictures.",
+        "pnpm game --game delve was not run: the brief keeps the whole-game loop for the integrator. The client suite, the protocol and delve fast tests, tsc, the gate and mechanic.contract all pass in the lane."
+      ],
+      "tests": [
+        "yard/games/delve/client/test/map-run.test.tsx: brings no picture back when a card is laid or lifted, and keeps the place of one not yet gone on from (finding 1)",
+        "yard/games/delve/client/test/map-run.test.tsx: goes on through each picture in turn by the panel's own CONTINUE, its count saying how many, and leaves the page after the last (finding 3)",
+        "yard/games/delve/client/test/map-run.test.tsx: plays a later step's pictures from the first, on the same store (finding 3)",
+        "yard/games/delve/client/test/map-run.test.tsx: draws for her removal only the cards the engine takes out: never a Junk card that never leaves (finding 2)",
+        "yard/games/delve/client/test/map-run.test.tsx: says what she does now: after her removal only her sale, and with too little gold the removal's price (finding 4)",
+        "yard/games/delve/client/test/map-run.test.tsx: a rest > says what it mended on the run bar of whatever page it goes on to, until the next step (finding 5)",
+        "yard/games/delve/client/test/map-run.test.tsx: a rest > is said of the step that went through it alone, never of a later step of the act (finding 5)",
+        "yard/games/delve/client/test/map-run.test.tsx: a rest > is said on the reward before it when the reward's choice goes through it into the act's last fight (finding 5, V11)",
+        "yard/games/delve/client/test/map-run.test.tsx: draws a narrated line said by no one, and a spoken line by its speaker (finding 6, S02)",
+        "yard/games/delve/client/test/map-run.test.tsx: stands in for each picture the run plays with no final as a story panel, never the missing box (finding 6, A01)",
+        "yard/games/delve/client/test/run-page.test.tsx: hangs Harder just under each harder stop still ahead, open or not, its tooltip saying what it pays, and none on a stop behind (finding 6, G03 G06 G07)",
+        "yard/games/delve/client/test/run-page.test.tsx: draws a harder stop by a glyph of its own, never a plain fight's (finding 6, G01)",
+        "yard/games/delve/client/test/run-page.test.tsx: marks the stop Wren stands on with her name (finding 6, G08)",
+        "yard/packages/protocol/test/game-words.test.ts: says a prize of no money's relic by the game's word (finding 7)"
+      ],
+      "decisions": [
+        {
+          "kind": "design",
+          "what": "A rest's heal is said on the run bar beside the health, as '+N' with its sentence in a tooltip, on whatever page the rest goes on to. The run page's own mark was removed.",
+          "alternative": "Say the heal in the opening card of the fight the rest goes straight on to.",
+          "evidence": "The opening card holds one line over its title, and the boss's 'Act one's last fight' would have had to share it. The bar is on every page, including a trader's leave that goes through the bunk into the boss.",
+          "overrule": "Draw Rested in fight.tsx's opening instead of bar.tsx."
+        },
+        {
+          "kind": "design",
+          "what": "While the gold does not reach the removal, the trader draws no deck cards for it, and her line names the price ('Taking one out of your deck costs N gold.').",
+          "alternative": "Draw the cards she would take out, dimmed, with no control.",
+          "evidence": "The core's FenceView does not say which cards may go unless the removal is affordable (legal removeCard), so the page would need a rule of its own (finding 2's fault) or a core change.",
+          "overrule": "Add removable uids to core FenceView and draw those cards dimmed."
+        },
+        {
+          "kind": "design",
+          "what": "A fight the run went straight on to through a rest opens with its name.",
+          "alternative": "Keep it opening with no name, as a fight chosen on the run page does.",
+          "evidence": "The player chose the rest on the run page, not the fight. LN117 (2) names every fight the run goes straight on to.",
+          "overrule": "Drop throughRest from wentStraightOn in client/slice.tsx."
+        }
+      ],
+      "shrinks": [
+        {
+          "path": "yard/games/delve/client/grid.tsx",
+          "why": "The fix seat's change in this round, not mine: 32,689 to 13,756 bytes. The lead board's grid of leads went with the board, and the run page draws the map with the shell's RunMap (LN162)."
+        }
+      ],
+      "claims": [
+        "The gate passes 9 of 9 in the lane at 3953ef0b3 plus this round's uncommitted work. page.says-true reads 110,049 claims.",
+        "27 of 27 deliberate breaks are caught. The control break was missed, as it should be.",
+        "Delve's client suite: 385 passed, 1 expected fail. The fast tests of protocol and delve pass (77 files). tsc is clean.",
+        "LN154: no soft lock found. All 1,119 Hard fights ended, all 854 Regular fights ended, and all 60 Act 3 fights on carried decks ended."
+      ],
+      "asks": [
+        "A1-says-unclaimed"
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN1",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T0: the game's shape; this round builds through the harness's own parts and tools)",
+        "verifier: not mine (Placed at T0; this round's diff (client, game.json, protocol text) does not reach it.)",
+        "fixer: not mine (placed at T0, not A1)"
+      ]
+    },
+    {
+      "id": "LN2",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3: the turn's design)",
+        "verifier: not mine (Placed at T3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T3, not A1)"
+      ]
+    },
+    {
+      "id": "LN3",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3: the defining mechanic)",
+        "verifier: not mine (Placed at T3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T3, not A1)"
+      ]
+    },
+    {
+      "id": "LN4",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T1: the theme)",
+        "verifier: not mine (Placed at T1; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T1, not A1)"
+      ]
+    },
+    {
+      "id": "LN5",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T0: the first game's animations)",
+        "verifier: not mine (Placed at T0; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T0, not A1)"
+      ]
+    },
+    {
+      "id": "LN6",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T1: research)",
+        "verifier: not mine (Placed at T1; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T1, not A1)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T2: names; this round names nothing new)",
+        "verifier: not mine (Placed at T2; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T2, not A1)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T2: the story)",
+        "verifier: not mine (Placed at T2; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T2, not A1)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T6: the look)",
+        "verifier: not mine (Placed at T6; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T6, not A1)"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3: the mechanic's drafts)",
+        "verifier: not mine (Placed at T3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T3, not A1)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T1: research round 2)",
+        "verifier: not mine (Placed at T1; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T1, not A1)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T2; the client still reads the title and hook from the manifest only)",
+        "verifier: not mine (Placed at T2; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T2, not A1)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T2: story drafts)",
+        "verifier: not mine (Placed at T2; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T2, not A1)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T2: story round 2)",
+        "verifier: not mine (Placed at T2; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T2, not A1)"
+      ]
+    },
+    {
+      "id": "LN15",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T6: style drafts)",
+        "verifier: not mine (Placed at T6; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T6, not A1)"
+      ]
+    },
+    {
+      "id": "LN16",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T6: style round 2)",
+        "verifier: not mine (Placed at T6; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T6, not A1)"
+      ]
+    },
+    {
+      "id": "LN17",
+      "status": "taken",
+      "by": [
+        "fix: taken (the client is built with the shell's own RunMap and ScenePanel; what the shell lacks (a game's marks on a map stop) is filed as ask A1-map-marks, not done by hand in the shell)",
+        "verifier: not mine (Placed at T3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T3, not A1)"
+      ]
+    },
+    {
+      "id": "LN18",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T6)",
+        "verifier: not mine (Placed at T6; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T6, not A1)"
+      ]
+    },
+    {
+      "id": "LN19",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3)",
+        "verifier: not mine (Placed at T3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T3, not A1)"
+      ]
+    },
+    {
+      "id": "LN20",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3)",
+        "verifier: not mine (Placed at T3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T3, not A1)"
+      ]
+    },
+    {
+      "id": "LN21",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T8: stops)",
+        "verifier: not mine (Placed at T8; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T8, not A1)"
+      ]
+    },
+    {
+      "id": "LN22",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed G3: painting ahead; the row scenes' pictures (scene/<id>) stand in as panels until the art run paints them)",
+        "verifier: not mine (Placed at G3 (painting ahead); this round's diff does not reach it.)",
+        "fixer: not mine (placed at G3, not A1)"
+      ]
+    },
+    {
+      "id": "LN23",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T4)",
+        "verifier: not mine (Placed at T4; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T4, not A1)"
+      ]
+    },
+    {
+      "id": "LN24",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T4)",
+        "verifier: not mine (Placed at T4; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T4, not A1)"
+      ]
+    },
+    {
+      "id": "LN25",
+      "status": "taken",
+      "by": [
+        "fix: taken (Engine.marks and Engine.opening kept; the readers test counts every fight of a run that opens on the first choice (client engine.test 'count every fight a run enters'))",
+        "verifier: not mine (Placed at T7; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T7, not A1)"
+      ]
+    },
+    {
+      "id": "LN26",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T4)",
+        "verifier: not mine (Placed at T4; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T4, not A1)"
+      ]
+    },
+    {
+      "id": "LN27",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T5)",
+        "verifier: not mine (Placed at T5; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T5, not A1)"
+      ]
+    },
+    {
+      "id": "LN28",
+      "status": "taken",
+      "by": [
+        "fix: taken (round 1 built the run layer; this round the client draws it: the act's map, the house's stops (rest, Keld's bench, Tansy's trade as gold's use), ore on the run bar; bread waits on A4 (ask A1-bread))",
+        "verifier: taken (I read the trader page, which is gold's use (findings 2 and 4). Food is still not built (ask A1-bread, to A4).)",
+        "fixer: taken (Tansy's trade, which is what gold is for, now draws only the cards the engine removes, and its lines are true (traderLine). Held by the map-run trader tests.)"
+      ]
+    },
+    {
+      "id": "LN29",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A2)",
+        "verifier: not mine (Placed at A2; this round's diff does not reach it.)",
+        "fixer: not mine (placed at A2, not A1)"
+      ]
+    },
+    {
+      "id": "LN30",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A3)",
+        "verifier: not mine (Placed at A3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at A3, not A1)"
+      ]
+    },
+    {
+      "id": "LN31",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7: its asks)",
+        "verifier: not mine (Placed at T7; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T7, not A1)"
+      ]
+    },
+    {
+      "id": "LN32",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T5)",
+        "verifier: not mine (Placed at T5; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T5, not A1)"
+      ]
+    },
+    {
+      "id": "LN33",
+      "status": "taken",
+      "by": [
+        "fix: taken (the intro's frames are drawn over the run's first page, now its first choice (facts.test 'open the run on its introduction ... over the run's first choice'))",
+        "verifier: not mine (Placed at T7; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T7, not A1)"
+      ]
+    },
+    {
+      "id": "LN34",
+      "status": "taken",
+      "by": [
+        "fix: taken (the new strings are plain whole sentences with no workshop word: the opening's heading is Words.opening, the bench's the map's words, the trader's line, the rest's line; engine.player-text-words passes (252))",
+        "verifier: taken (I read the new pages' words: the opening title, the bench, the trader and the rest lines. engine.player-text-words passes (252). Finding 4 is a line that is no longer true.)",
+        "fixer: taken (The new lines (the trader's three headings and the rest's mark) are short whole sentences, checked against WORDS.md. engine.player-text-words passes (252).)"
+      ]
+    },
+    {
+      "id": "LN35",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T5)",
+        "verifier: not mine (Placed at T5; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T5, not A1)"
+      ]
+    },
+    {
+      "id": "LN36",
+      "status": "taken",
+      "by": [
+        "fix: taken (round 1's work, unchanged and held (forge names by cardOnScreen, no rule id, the won-fight arm))",
+        "verifier: taken (The diff touches none of its code, and delve's fast tests pass in my copy.)",
+        "fixer: taken (Round 1's mends hold at this head: delve's fast tests pass (77 files).)"
+      ]
+    },
+    {
+      "id": "LN37",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7: the graphics lane's HG items)",
+        "verifier: not mine (Placed at T7; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T7, not A1)"
+      ]
+    },
+    {
+      "id": "LN38",
+      "status": "taken",
+      "by": [
+        "fix: taken (round 1's work, unchanged and held; mechanic.contract passes (7))",
+        "verifier: taken (The diff touches none of its code, and delve's fast tests pass in my copy.)",
+        "fixer: taken (Round 1's mends hold at this head: delve's fast tests pass (77 files).)"
+      ]
+    },
+    {
+      "id": "LN39",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7)",
+        "verifier: not mine (Placed at T7; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T7, not A1)"
+      ]
+    },
+    {
+      "id": "LN40",
+      "status": "taken",
+      "by": [
+        "fix: taken (round 1's words and ending panels stand; this round the won ending's panels are played over the ending page in the shell's ScenePanel (map-run.test))",
+        "verifier: taken (The diff touches none of its code, and delve's fast tests pass in my copy.)",
+        "fixer: taken (The ending panels and the scenes are drawn with the shell's ScenePanel. A test now goes through them with the panel's own CONTINUE.)"
+      ]
+    },
+    {
+      "id": "LN41",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A4: the voice page)",
+        "verifier: not mine (Placed at A4; this round's diff does not reach it.)",
+        "fixer: not mine (placed at A4, not A1)"
+      ]
+    },
+    {
+      "id": "LN42",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A2)",
+        "verifier: not mine (Placed at A2; this round's diff does not reach it.)",
+        "fixer: not mine (placed at A2, not A1)"
+      ]
+    },
+    {
+      "id": "LN43",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A2)",
+        "verifier: not mine (Placed at A2; this round's diff does not reach it.)",
+        "fixer: not mine (placed at A2, not A1)"
+      ]
+    },
+    {
+      "id": "LN44",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A3)",
+        "verifier: not mine (Placed at A3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at A3, not A1)"
+      ]
+    },
+    {
+      "id": "LN45",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A4)",
+        "verifier: not mine (Placed at A4; this round's diff does not reach it.)",
+        "fixer: not mine (placed at A4, not A1)"
+      ]
+    },
+    {
+      "id": "LN46",
+      "status": "taken",
+      "by": [
+        "fix: taken (the run page is the act's map (shell RunMap): three ways on, every stop's kind ahead, the harder way marked Harder with its ore before it is chosen, the boss's row straight into its fight with its opening line as a caption)",
+        "verifier: taken (I checked the map's kinds ahead, the harder way and its ore, and the boss's opening line. Breaks G02, G04, G05 and F01 are caught. G01, G03 and G07 are missed (finding 6).)",
+        "fixer: taken (Run-page tests now hold the harder way's mark (which stops get it, its place under the stop, the pay in its tooltip, its glyph) and the mark of the stop Wren stands on.)"
+      ]
+    },
+    {
+      "id": "LN47",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed G1: the pictures; panel and scene keys stand in until painted)",
+        "verifier: not mine (Placed at G1; this round's diff does not reach it.)",
+        "fixer: not mine (placed at G1, not A1)"
+      ]
+    },
+    {
+      "id": "LN48",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T6)",
+        "verifier: not mine (Placed at T6; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T6, not A1)"
+      ]
+    },
+    {
+      "id": "LN49",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7)",
+        "verifier: not mine (Placed at T7; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T7, not A1)"
+      ]
+    },
+    {
+      "id": "LN50",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3)",
+        "verifier: not mine (Placed at T3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T3, not A1)"
+      ]
+    },
+    {
+      "id": "LN51",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3 and A3)",
+        "verifier: not mine (Placed at T3 and A3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T3,A3, not A1)"
+      ]
+    },
+    {
+      "id": "LN52",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3 and A2)",
+        "verifier: not mine (Placed at T3 and A2; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T3,A2, not A1)"
+      ]
+    },
+    {
+      "id": "LN53",
+      "status": "taken",
+      "by": [
+        "fix: taken (round 1's work, unchanged; the order examples pass)",
+        "verifier: taken (The diff touches none of its code, and delve's fast tests pass in my copy.)",
+        "fixer: taken (Round 1's work holds at this head: delve's fast tests pass.)"
+      ]
+    },
+    {
+      "id": "LN54",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A4)",
+        "verifier: not mine (Placed at A4; this round's diff does not reach it.)",
+        "fixer: not mine (placed at A4, not A1)"
+      ]
+    },
+    {
+      "id": "LN55",
+      "status": "taken",
+      "by": [
+        "fix: taken (round 1's fix and ends.test stand; fights.every-fight-ends passes (1,119 fights))",
+        "verifier: taken (fights.every-fight-ends passes in the lane (1,119 fights), and no rule changed.)",
+        "fixer: taken (fights.every-fight-ends passes (1,119 Hard fights). My Regular reading (854 fights) and Act 3 probe (60 fights) found no long fight.)"
+      ]
+    },
+    {
+      "id": "LN56",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A2)",
+        "verifier: not mine (Placed at A2; this round's diff does not reach it.)",
+        "fixer: not mine (placed at A2, not A1)"
+      ]
+    },
+    {
+      "id": "LN57",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T4)",
+        "verifier: not mine (Placed at T4; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T4, not A1)"
+      ]
+    },
+    {
+      "id": "LN58",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A3)",
+        "verifier: not mine (Placed at A3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at A3, not A1)"
+      ]
+    },
+    {
+      "id": "LN59",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A2)",
+        "verifier: not mine (Placed at A2; this round's diff does not reach it.)",
+        "fixer: not mine (placed at A2, not A1)"
+      ]
+    },
+    {
+      "id": "LN60",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T6)",
+        "verifier: not mine (Placed at T6; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T6, not A1)"
+      ]
+    },
+    {
+      "id": "LN61",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T6)",
+        "verifier: not mine (Placed at T6; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T6, not A1)"
+      ]
+    },
+    {
+      "id": "LN62",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3)",
+        "verifier: not mine (Placed at T3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T3, not A1)"
+      ]
+    },
+    {
+      "id": "LN63",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A3)",
+        "verifier: not mine (Placed at A3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at A3, not A1)"
+      ]
+    },
+    {
+      "id": "LN64",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T4)",
+        "verifier: not mine (Placed at T4; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T4, not A1)"
+      ]
+    },
+    {
+      "id": "LN65",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T5)",
+        "verifier: not mine (Placed at T5; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T5, not A1)"
+      ]
+    },
+    {
+      "id": "LN66",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A2)",
+        "verifier: not mine (Placed at A2; this round's diff does not reach it.)",
+        "fixer: not mine (placed at A2, not A1)"
+      ]
+    },
+    {
+      "id": "LN67",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T4)",
+        "verifier: not mine (Placed at T4; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T4, not A1)"
+      ]
+    },
+    {
+      "id": "LN68",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7)",
+        "verifier: not mine (Placed at T7; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T7, not A1)"
+      ]
+    },
+    {
+      "id": "LN69",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed G1)",
+        "verifier: not mine (Placed at G1; this round's diff does not reach it.)",
+        "fixer: not mine (placed at G1, not A1)"
+      ]
+    },
+    {
+      "id": "LN70",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T5)",
+        "verifier: not mine (Placed at T5; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T5, not A1)"
+      ]
+    },
+    {
+      "id": "LN71",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3)",
+        "verifier: not mine (Placed at T3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T3, not A1)"
+      ]
+    },
+    {
+      "id": "LN72",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3)",
+        "verifier: not mine (Placed at T3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T3, not A1)"
+      ]
+    },
+    {
+      "id": "LN73",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3)",
+        "verifier: not mine (Placed at T3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T3, not A1)"
+      ]
+    },
+    {
+      "id": "LN74",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3)",
+        "verifier: not mine (Placed at T3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T3, not A1)"
+      ]
+    },
+    {
+      "id": "LN75",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3)",
+        "verifier: not mine (Placed at T3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T3, not A1)"
+      ]
+    },
+    {
+      "id": "LN76",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T1)",
+        "verifier: not mine (Placed at T1; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T1, not A1)"
+      ]
+    },
+    {
+      "id": "LN77",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3)",
+        "verifier: not mine (Placed at T3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T3, not A1)"
+      ]
+    },
+    {
+      "id": "LN78",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3)",
+        "verifier: not mine (Placed at T3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T3, not A1)"
+      ]
+    },
+    {
+      "id": "LN82",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3)",
+        "verifier: not mine (Placed at T3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T3, not A1)"
+      ]
+    },
+    {
+      "id": "LN79",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T5)",
+        "verifier: not mine (Placed at T5; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T5, not A1)"
+      ]
+    },
+    {
+      "id": "LN83",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T5)",
+        "verifier: not mine (Placed at T5; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T5, not A1)"
+      ]
+    },
+    {
+      "id": "LN80",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3)",
+        "verifier: not mine (Placed at T3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T3, not A1)"
+      ]
+    },
+    {
+      "id": "LN81",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T5)",
+        "verifier: not mine (Placed at T5; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T5, not A1)"
+      ]
+    },
+    {
+      "id": "LN84",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3)",
+        "verifier: not mine (Placed at T3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T3, not A1)"
+      ]
+    },
+    {
+      "id": "LN85",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3)",
+        "verifier: not mine (Placed at T3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T3, not A1)"
+      ]
+    },
+    {
+      "id": "LN86",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3)",
+        "verifier: not mine (Placed at T3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T3, not A1)"
+      ]
+    },
+    {
+      "id": "LN87",
+      "status": "taken",
+      "by": [
+        "fix: taken (a row of this stage's (held by page.says-true): page.says-true passes, 110,024 claims held and 0 unread; client light-leaves.test green)",
+        "verifier: taken (It is a row of this stage, held by page.says-true. That check passes in the lane (110,024 claims), and light-leaves.test ran in every client break.)",
+        "fixer: taken (Held by page.says-true, which passes in this round's gate (110,049 claims).)"
+      ]
+    },
+    {
+      "id": "LN91",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3: the instance's fix)",
+        "verifier: not mine (Placed at T3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T3, not A1)"
+      ]
+    },
+    {
+      "id": "LN88",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3)",
+        "verifier: not mine (Placed at T3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T3, not A1)"
+      ]
+    },
+    {
+      "id": "LN89",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3)",
+        "verifier: not mine (Placed at T3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T3, not A1)"
+      ]
+    },
+    {
+      "id": "LN90",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3)",
+        "verifier: not mine (Placed at T3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T3, not A1)"
+      ]
+    },
+    {
+      "id": "LN92",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T4)",
+        "verifier: not mine (Placed at T4; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T4, not A1)"
+      ]
+    },
+    {
+      "id": "LN93",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T5)",
+        "verifier: not mine (Placed at T5; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T5, not A1)"
+      ]
+    },
+    {
+      "id": "LN94",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T4)",
+        "verifier: not mine (Placed at T4; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T4, not A1)"
+      ]
+    },
+    {
+      "id": "LN95",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T5)",
+        "verifier: not mine (Placed at T5; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T5, not A1)"
+      ]
+    },
+    {
+      "id": "LN96",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T5)",
+        "verifier: not mine (Placed at T5; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T5, not A1)"
+      ]
+    },
+    {
+      "id": "LN97",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T4)",
+        "verifier: not mine (Placed at T4; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T4, not A1)"
+      ]
+    },
+    {
+      "id": "LN98",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T4)",
+        "verifier: not mine (Placed at T4; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T4, not A1)"
+      ]
+    },
+    {
+      "id": "LN99",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T4)",
+        "verifier: not mine (Placed at T4; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T4, not A1)"
+      ]
+    },
+    {
+      "id": "LN100",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T4)",
+        "verifier: not mine (Placed at T4; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T4, not A1)"
+      ]
+    },
+    {
+      "id": "LN101",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T4)",
+        "verifier: not mine (Placed at T4; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T4, not A1)"
+      ]
+    },
+    {
+      "id": "LN102",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T5: Light the Room's retune)",
+        "verifier: not mine (Placed at T5; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T5, not A1)"
+      ]
+    },
+    {
+      "id": "LN103",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T5)",
+        "verifier: not mine (Placed at T5; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T5, not A1)"
+      ]
+    },
+    {
+      "id": "LN104",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T5)",
+        "verifier: not mine (Placed at T5; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T5, not A1)"
+      ]
+    },
+    {
+      "id": "LN105",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T5)",
+        "verifier: not mine (Placed at T5; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T5, not A1)"
+      ]
+    },
+    {
+      "id": "LN106",
+      "status": "taken",
+      "by": [
+        "fix: taken (a row of this stage's (held by page.says-true): the face's cover is still read off the forecast's own Work (Outcome.onFace); page.says-true passes and client light-leaves.test is green)",
+        "verifier: taken (page.says-true passes (110,024), and light-leaves.test ran in every client break.)",
+        "fixer: taken (Held by page.says-true, which passes in this round's gate.)"
+      ]
+    },
+    {
+      "id": "LN107",
+      "status": "taken",
+      "by": [
+        "fix: taken (a row of this stage's (held by page.every-card-renders): every card's pages render, Drive Home's among them (9,828 pages, 0 failed))",
+        "verifier: taken (page.every-card-renders passes (9,828).)",
+        "fixer: taken (Held by page.every-card-renders, which passes in this round's gate (9,828 pages).)"
+      ]
+    },
+    {
+      "id": "LN108",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T7: the look)",
+        "verifier: not mine (Placed at T7; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T7, not A1)"
+      ]
+    },
+    {
+      "id": "LN109",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T5)",
+        "verifier: not mine (Placed at T5; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T5, not A1)"
+      ]
+    },
+    {
+      "id": "LN110",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T5)",
+        "verifier: not mine (Placed at T5; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T5, not A1)"
+      ]
+    },
+    {
+      "id": "LN111",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T5)",
+        "verifier: not mine (Placed at T5; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T5, not A1)"
+      ]
+    },
+    {
+      "id": "LN112",
+      "status": "taken",
+      "by": [
+        "fix: taken (round 1's work, unchanged and held)",
+        "verifier: taken (The diff touches none of its code, and delve's fast tests pass in my copy.)",
+        "fixer: taken (Round 1's mend holds at this head: delve's fast tests pass.)"
+      ]
+    },
+    {
+      "id": "LN113",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A3)",
+        "verifier: not mine (Placed at A3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at A3, not A1)"
+      ]
+    },
+    {
+      "id": "LN114",
+      "status": "taken",
+      "by": [
+        "fix: taken (the page's claims and pack.enter stand; the new scripted frames hold no claim the sweep cannot read (the seam's frame is its state after the step, DelveState.seam); both page checks pass at this gate)",
+        "verifier: not mine (Placed at T7; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T7, not A1)"
+      ]
+    },
+    {
+      "id": "LN117",
+      "status": "taken",
+      "by": [
+        "fix: taken (on the map the client takes no step of its own past a row of one (onlyWay and packStep gone; the core goes straight on); the reward names the next fight; one-way.test holds it)",
+        "verifier: taken (content.board-ways passes (390), and the harder pay is said on the reward (V10 and E05 caught).)",
+        "fixer: not mine (placed at T7, not A1)"
+      ]
+    },
+    {
+      "id": "LN118",
+      "status": "taken",
+      "by": [
+        "fix: taken (each harder stop's ore is read from the map's own modules (the course's Mechanic.pays), hung under the stop as Harder and +N in its metal's ink, and said in its control's name)",
+        "verifier: taken (The harder marks read the map's module pay. G04 and G05 are caught; G07 is missed.)",
+        "fixer: not mine (placed at T7, not A1)"
+      ]
+    },
+    {
+      "id": "LN120",
+      "status": "taken",
+      "by": [
+        "fix: taken (round 1's work, unchanged and held)",
+        "verifier: taken (The diff touches none of its code, and delve's fast tests pass in my copy.)",
+        "fixer: taken (Round 1's mend holds at this head: delve's fast tests pass.)"
+      ]
+    },
+    {
+      "id": "LN121",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed G2)",
+        "verifier: not mine (Placed at G2; this round's diff does not reach it.)",
+        "fixer: not mine (placed at G2, not A1)"
+      ]
+    },
+    {
+      "id": "LN122",
+      "status": "taken",
+      "by": [
+        "fix: taken (the client draws the run's first choice as the shell's reward page marked opening, and leads from it into the first fight (map-run.test))",
+        "verifier: taken (The first choice opens the run (V01, V03 to V05 and V07 caught).)",
+        "fixer: taken (The first choice's tests in map-run pass. It is unchanged this round.)"
+      ]
+    },
+    {
+      "id": "LN123",
+      "status": "taken",
+      "by": [
+        "fix: taken (done here as LN162 asks: the reward page draws a view marked opening under Words.opening, before the first fight, never as a fight's reward (no won line, no forge with nothing to raise); map-run.test holds it)",
+        "verifier: taken (The reward page draws the opening as the run's first choice (V01, V05 and V07 caught).)",
+        "fixer: not mine (placed at G4, not A1)"
+      ]
+    },
+    {
+      "id": "LN135",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A3)",
+        "verifier: not mine (Placed at A3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at A3, not A1)"
+      ]
+    },
+    {
+      "id": "LN136",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A3)",
+        "verifier: not mine (Placed at A3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at A3, not A1)"
+      ]
+    },
+    {
+      "id": "LN143",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A3)",
+        "verifier: not mine (Placed at A3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at A3, not A1)"
+      ]
+    },
+    {
+      "id": "LN144",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A3)",
+        "verifier: not mine (Placed at A3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at A3, not A1)"
+      ]
+    },
+    {
+      "id": "LN137",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3)",
+        "verifier: not mine (Placed at T3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T3, not A1)"
+      ]
+    },
+    {
+      "id": "LN138",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A3)",
+        "verifier: not mine (Placed at A3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at A3, not A1)"
+      ]
+    },
+    {
+      "id": "LN145",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A3)",
+        "verifier: not mine (Placed at A3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at A3, not A1)"
+      ]
+    },
+    {
+      "id": "LN139",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3)",
+        "verifier: not mine (Placed at T3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T3, not A1)"
+      ]
+    },
+    {
+      "id": "LN140",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A3)",
+        "verifier: not mine (Placed at A3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at A3, not A1)"
+      ]
+    },
+    {
+      "id": "LN141",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed T3)",
+        "verifier: not mine (Placed at T3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at T3, not A1)"
+      ]
+    },
+    {
+      "id": "LN142",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (the owner's question, placed in the BRIEF)",
+        "verifier: not mine (An owner's question for the brief, not a stage's work.)",
+        "fixer: not mine (placed at docs/yard/BRIEF.md, not A1)"
+      ]
+    },
+    {
+      "id": "LN146",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A3)",
+        "verifier: not mine (Placed at A3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at A3, not A1)"
+      ]
+    },
+    {
+      "id": "LN147",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A3)",
+        "verifier: not mine (Placed at A3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at A3, not A1)"
+      ]
+    },
+    {
+      "id": "LN149",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A3)",
+        "verifier: not mine (Placed at A3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at A3, not A1)"
+      ]
+    },
+    {
+      "id": "LN150",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A3)",
+        "verifier: not mine (Placed at A3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at A3, not A1)"
+      ]
+    },
+    {
+      "id": "LN148",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (the owner's question, placed in the BRIEF)",
+        "verifier: not mine (An owner's question for the brief, not a stage's work.)",
+        "fixer: not mine (placed at docs/yard/BRIEF.md, not A1)"
+      ]
+    },
+    {
+      "id": "LN157",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A4)",
+        "verifier: not mine (Placed at A4; this round's diff does not reach it.)",
+        "fixer: not mine (placed at A4, not A1)"
+      ]
+    },
+    {
+      "id": "LN158",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed G2; the client's own tips test passes on every new page (the trader's, the rest's, the map's stops))",
+        "verifier: not mine (Placed at G2 (tooltips); this round's diff does not reach it.)",
+        "fixer: not mine (placed at G2, not A1)"
+      ]
+    },
+    {
+      "id": "LN159",
+      "status": "not mine",
+      "by": [
+        "fix: not mine (placed A3)",
+        "verifier: not mine (Placed at A3; this round's diff does not reach it.)",
+        "fixer: not mine (placed at A3, not A1)"
+      ]
+    },
+    {
+      "id": "LN162",
+      "status": "taken",
+      "by": [
+        "fix: taken (client/** named in game.json's gameplay lanes; the run opens on the first choice drawn as the reward page marked opening; the run page draws run.map with RunMap, every stop's kind and pay ahead and the harder way's ore; row scenes, act seams and the ending in ScenePanel; a boss's line as its fight opens; the client's own one-way step gone; the client's suite green (372 passed, 1 expected fail); scripted frames cover the map, the first choice, a seam and the ending; asks A1-client-start, A1-client-map and A1-client-suite answered)",
+        "verifier: taken (I checked it item by item (the table in the report). It is done, with findings 1 to 6.)",
+        "fixer: taken (The client follows the map. This round mends the verifier's findings on it (the pictures, the trader, the rest, the tests). The client suite has 385 passing.)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [
+    "yard/games/delve/client/test/map-run.test.tsx: the run's first choice (LN122, LN123) > opens a new run on the reward page marked opening, under the game's opening title, before the first fight",
+    "yard/games/delve/client/test/map-run.test.tsx: the run's first choice (LN122, LN123) > leads, taken or left, straight into the run's first fight, with a card taken in the deck",
+    "yard/games/delve/client/test/map-run.test.tsx: the stops of the map that are no fight > draws Keld's bench as its own choice, in the map's words for it, never as a fight won",
+    "yard/games/delve/client/test/map-run.test.tsx: the stops of the map that are no fight > draws the trader: each card she sells and each card of the deck she takes out, a control while the gold reaches it, and the way out",
+    "yard/games/delve/client/test/map-run.test.tsx: the stops of the map that are no fight > says on the run page what a rest just mended, and nothing of a rest once the player has gone on",
+    "yard/games/delve/client/test/map-run.test.tsx: what the run plays over the page, in the shell's scene panel (LN162) > plays a row's scene over the page it came to, a picture at a time, then leaves the page to the player",
+    "yard/games/delve/client/test/map-run.test.tsx: what the run plays over the page, in the shell's scene panel (LN162) > plays an act's seam as the step through it comes: the act's closing, then the next act's opening, then the row's scene",
+    "yard/games/delve/client/test/map-run.test.tsx: what the run plays over the page, in the shell's scene panel (LN162) > plays a won run's ending over the ending page, and the way back to the title stays under it",
+    "yard/games/delve/client/test/map-run.test.tsx: a boss's opening line (LN46, LN162) > is said as its fight opens, and goes with the player's first Work",
+    "yard/games/delve/client/test/run-page.test.tsx: the run page: the act's map > is the run's own map: every stop by its kind and every path, the stops open now each a control",
+    "yard/games/delve/client/test/run-page.test.tsx: the run page: the act's map > marks each harder stop ahead with Harder and the ore it pays, in its metal's ink, and no other stop",
+    "yard/games/delve/client/test/run-page.test.tsx: the run page: the act's map > hangs each harder mark under the stop the shell's map draws, at every size of the grid",
+    "yard/games/delve/client/test/one-way.test.tsx: a row of the map with one way on (LN117 (2), LN162) > is the pack's own step: the client takes none of its own past it",
+    "yard/games/delve/client/test/rendered.test.tsx: a reward whose choice opens the next fight at once > names no fight while the forge has a raise to offer: the choice opens the run page, the raise still to take",
+    "yard/games/delve/client/test/facts.test.tsx: the scripted frames > show each moment its name says (the first choice, bench, trader, rest, row scene, seam and ending frames)",
+    "yard/packages/protocol/test/game-words.test.ts: the map's pay ahead > keeps what a game's module pays and a prize's stated cards, in the game's words or the core's",
+    "yard/games/delve/test/map.test.ts (existing, red at the lane's head): the text game names the stops by the map's words and the harder way's pay, with no lead or relic",
+    "yard/games/delve/client/test/map-run.test.tsx: brings no picture back when a card is laid or lifted, and keeps the place of one not yet gone on from (finding 1)",
+    "yard/games/delve/client/test/map-run.test.tsx: goes on through each picture in turn by the panel's own CONTINUE, its count saying how many, and leaves the page after the last (finding 3)",
+    "yard/games/delve/client/test/map-run.test.tsx: plays a later step's pictures from the first, on the same store (finding 3)",
+    "yard/games/delve/client/test/map-run.test.tsx: draws for her removal only the cards the engine takes out: never a Junk card that never leaves (finding 2)",
+    "yard/games/delve/client/test/map-run.test.tsx: says what she does now: after her removal only her sale, and with too little gold the removal's price (finding 4)",
+    "yard/games/delve/client/test/map-run.test.tsx: a rest > says what it mended on the run bar of whatever page it goes on to, until the next step (finding 5)",
+    "yard/games/delve/client/test/map-run.test.tsx: a rest > is said of the step that went through it alone, never of a later step of the act (finding 5)",
+    "yard/games/delve/client/test/map-run.test.tsx: a rest > is said on the reward before it when the reward's choice goes through it into the act's last fight (finding 5, V11)",
+    "yard/games/delve/client/test/map-run.test.tsx: draws a narrated line said by no one, and a spoken line by its speaker (finding 6, S02)",
+    "yard/games/delve/client/test/map-run.test.tsx: stands in for each picture the run plays with no final as a story panel, never the missing box (finding 6, A01)",
+    "yard/games/delve/client/test/run-page.test.tsx: hangs Harder just under each harder stop still ahead, open or not, its tooltip saying what it pays, and none on a stop behind (finding 6, G03 G06 G07)",
+    "yard/games/delve/client/test/run-page.test.tsx: draws a harder stop by a glyph of its own, never a plain fight's (finding 6, G01)",
+    "yard/games/delve/client/test/run-page.test.tsx: marks the stop Wren stands on with her name (finding 6, G08)",
+    "yard/packages/protocol/test/game-words.test.ts: says a prize of no money's relic by the game's word (finding 7)"
+  ],
+  "left": [
+    "The new pages' look is G2's (LN162): the map over the voxel section, the trader's page and the scene panel's window.",
+    "A rest that a run goes straight on from into a fight is said only by the health on the run bar. This happens when the board stayed open because the forge had a raise to offer.",
+    "Map stops show no foe ahead, because the map names no stop's case (named is off). Drawing one is a content choice (content/map.ts named) for G2 or the owner.",
+    "The shell's RunMap takes no marks of a game's own (ask A1-map-marks, harness). Delve copies RunMap's sums in grid.tsx stopCentres, held by run-page.test.",
+    "Round 1's open asks to the harness still stand: A1-loops-blind, A1-map-module-pay, A1-foe-hit-words, A1-forecast-words, A1-story-command, A1-text-intro, A1-forecast-bounds, A1-route-carry, A1-scene-narration, A1-doc-forge-prop, A1-fence-one-choice, A1-client-follows. A1-refusal-stop to graphics also stands.",
+    "From round 1, left to later stages: balance on the map (A2), bread and the house's scenes (A4), G1-story-pictures, and course.tier's second use from lake-iron (A3).",
+    "Two harness test files timed out under load in the loop's first run: harness/test/page-checks.test.ts and harness/checks/screen/test/registry.test.ts. Both pass alone, and both passed in the final run.",
+    "Not run: pnpm game --game delve (the integrator's), pnpm game:soak, and no browser.",
+    "The trader probe uses a constructed state: a Rubble added to the trader frame's deck, because no scripted frame is a Hard trader visit.",
+    "Round 1's open asks to the harness stay open: A1-route-carry, A1-forecast-bounds, A1-scene-narration, A1-fence-one-choice, A1-map-module-pay, A1-loops-blind, A1-foe-hit-words, A1-forecast-words, A1-story-command, A1-text-intro and A1-doc-forge-prop. A1-map-marks is new.",
+    "I would file two asks but cannot, because my brief lets me write only the report and notes: page.says-true reads only declared claims, so the trader page passes unread; fights.every-fight-ends reads no recorded delve run.",
+    "The look of the new pages is G2's.",
+    "The look of the rest's mark on the run bar and of the trader's pages is G2's.",
+    "No run of the strongest Regular player beats Act 2's boss (0 of 43, 100 runs). That is balance on the map, for A3.",
+    "Round 1's left, for A2 to A4: bread, the house's scenes and G1-story-pictures.",
+    "pnpm game --game delve was not run: the brief keeps the whole-game loop for the integrator. The client suite, the protocol and delve fast tests, tsc, the gate and mechanic.contract all pass in the lane."
+  ],
+  "claims": [
+    "The delve client suite is green in the lane: 13 files, 372 passed, 1 expected fail (it was 115 red at the base).",
+    "pnpm game --game delve is ok in 263 s (39 of 39 steps).",
+    "pnpm yard check --stage A1 --game delve passes every gate check: content.board-ways 390, content.map-made 1,500, fights.every-fight-ends 1,119, page.every-card-renders 9,828, page.says-true 110,024 held and 0 unread.",
+    "mechanic.contract passes (7).",
+    "Asks A1-client-start, A1-client-map and A1-client-suite are answered.",
+    "The gate passes 9 of 9 in the lane at 3953ef0b3 plus this round's uncommitted work. page.says-true reads 110,049 claims.",
+    "27 of 27 deliberate breaks are caught. The control break was missed, as it should be.",
+    "Delve's client suite: 385 passed, 1 expected fail. The fast tests of protocol and delve pass (77 files). tsc is clean.",
+    "LN154: no soft lock found. All 1,119 Hard fights ended, all 854 Regular fights ended, and all 60 Act 3 fights on carried decks ended."
+  ],
+  "asks": [
+    "A1-map-marks",
+    "A1-says-unclaimed"
+  ],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "design",
+      "what": "Each harder stop ahead gets a 'Harder' tag and its ore hung under the stop. They sit over the shell's RunMap at positions from grid.tsx stopCentres, a copy of RunMap's sums. run-page.test holds the copy to RunMap's drawn stops at every size.",
+      "alternative": "Show the pay only in the stop's tooltip and the map's key. Or wait for the harness to let RunMap take a game's marks.",
+      "evidence": "LN46, LN117 and LN118 ask that the harder way be marked and show what it pays before it is chosen. The lead board drew both; RunMap has no slot for them (ask A1-map-marks).",
+      "overrule": "Drop HarderMark from grid.tsx ActMap, or move to the shell's marks once A1-map-marks lands."
+    },
+    {
+      "kind": "design",
+      "what": "The client's state keeps the act's seam pictures (DelveState.seam) until the pack's next step, as the core keeps a row's scene. A reload then shows them, and the seam's scripted frame is the state after the step.",
+      "alternative": "Keep them in the slice's local state, lost on reload, with the frame pressing the step as it is placed.",
+      "evidence": "The pressed frame made page.says-true read 35 claims against the save's legal actions and fail. Kept in the state, it passes with 110,024 claims held and 0 unread.",
+      "overrule": "Move seam back to Local and tag the seam frame so the sweep skips it."
+    },
+    {
+      "kind": "design",
+      "what": "The forge's 'Raise a card before the next fight.' line and its prop were removed.",
+      "alternative": "Keep the line.",
+      "evidence": "On the map a row of one goes straight on only when the forge has nothing to raise (core run/days.ts startDay: hubOffers), so the line could never show. rendered.test holds that a raise on offer keeps the run page.",
+      "overrule": "Restore FORGE_FIRST in views.tsx if the core's straight-on rule changes."
+    },
+    {
+      "kind": "design",
+      "what": "Map glyphs: Rest uses health, Bench card, Trader gold, Fight fight, Hard fight elite. A new 'boss' glyph (a crown) marks the act's boss.",
+      "alternative": "Draw a new glyph for every stop kind.",
+      "evidence": "The look is G2's (LN162). The existing glyphs read for what each stop gives.",
+      "overrule": "Change mapGlyphs in grid.tsx or the glyph table."
+    },
+    {
+      "kind": "design",
+      "what": "Stops on the map show no foe ahead. The lead board's foe-in-cell, and its test, went with the board.",
+      "alternative": "Draw each fight stop's case from the state's map.",
+      "evidence": "The core does not name a stop's case ahead (content/map.ts kinds set no `named`), so drawing it would show what the rules keep hidden.",
+      "overrule": "Set named: true on the fight kinds in content/map.ts and draw the stop's case."
+    },
+    {
+      "kind": "fix",
+      "what": "The text game's map pay (packages/protocol text.ts paySays) keeps the core's sentence and swaps only its money and relic words.",
+      "alternative": "Rebuild the pay from data plus the modules' words.",
+      "evidence": "The data has no field for a prize's stated cards, so a rebuild still loses 'a Cairn, a Drystone Wall or a Hone'. The swap keeps every clause, and the first game's recorded text is unchanged (fast tests green).",
+      "overrule": "Rebuild from data in paySays, with a stated-cards field added to MapStopView."
+    },
+    {
+      "kind": "test",
+      "what": "Seeds whose first hand a test reads were found again with the same hand, draws and foes: beats 2734 and 137948, rendered 2734, facts RUN_SEED 1000009.",
+      "alternative": "Rewrite those tests around the new hands.",
+      "evidence": "The map keys the cold open's draws by its row, so seed 1's hand changed. The found seeds keep each test's worked moment as written.",
+      "overrule": "Change the seed constants and the tests' hands."
+    },
+    {
+      "kind": "copy",
+      "what": "The bench's heading is the map's own words, 'Bench: a Cairn, a Drystone Wall or a Hone.'. The opening's heading is Words.opening.",
+      "alternative": "Write a heading of the client's own.",
+      "evidence": "Text comes from data (L52). The same words are the stop's tooltip.",
+      "overrule": "Change prizeWords or rewardHeading in views.tsx."
+    },
+    {
+      "kind": "method",
+      "what": "I ran the gate and mechanic.contract in the lane, where they write outside it. I ran every break and probe on two clone copies in my scratch folder.",
+      "alternative": "Run the breaks in the lane.",
+      "evidence": "The brief forbids writing in the lane. The lane holds the same 22 changed files before and after my checks.",
+      "overrule": "Rerun any break by its id with tools/breaks.py in the scratch folder."
+    },
+    {
+      "kind": "severity",
+      "what": "Finding 1 (pictures replay after a lay) is worst 3, not 4.",
+      "alternative": "Worst 4, as a control with no other way on.",
+      "evidence": "In the probe, CONTINUE always moves the player on. The cost is repeated clicks: six pictures again for each card laid at Act 2's start.",
+      "overrule": "Call it worst 4 if the panel blocks the fight's controls in a way the player cannot get past."
+    },
+    {
+      "kind": "scope",
+      "what": "Breaks V02, V06, V08, V09 and P05 count as unreachable on this content, not as findings.",
+      "alternative": "Report them as missing tests.",
+      "evidence": "V02: no reward page changes over 60 Regular runs (tools/rewards.ts). V06: the run opens with no ore. V08 and V09: no bench follows a fight that healed or a harder fight on this map. P05: no game on a map has takes.",
+      "overrule": "Treat them as missing tests, for when the map's spacing or a game's words change."
+    },
+    {
+      "kind": "design",
+      "what": "A rest's heal is said on the run bar beside the health, as '+N' with its sentence in a tooltip, on whatever page the rest goes on to. The run page's own mark was removed.",
+      "alternative": "Say the heal in the opening card of the fight the rest goes straight on to.",
+      "evidence": "The opening card holds one line over its title, and the boss's 'Act one's last fight' would have had to share it. The bar is on every page, including a trader's leave that goes through the bunk into the boss.",
+      "overrule": "Draw Rested in fight.tsx's opening instead of bar.tsx."
+    },
+    {
+      "kind": "design",
+      "what": "While the gold does not reach the removal, the trader draws no deck cards for it, and her line names the price ('Taking one out of your deck costs N gold.').",
+      "alternative": "Draw the cards she would take out, dimmed, with no control.",
+      "evidence": "The core's FenceView does not say which cards may go unless the removal is affordable (legal removeCard), so the page would need a rule of its own (finding 2's fault) or a core change.",
+      "overrule": "Add removable uids to core FenceView and draw those cards dimmed."
+    },
+    {
+      "kind": "design",
+      "what": "A fight the run went straight on to through a rest opens with its name.",
+      "alternative": "Keep it opening with no name, as a fight chosen on the run page does.",
+      "evidence": "The player chose the rest on the run page, not the fight. LN117 (2) names every fight the run goes straight on to.",
+      "overrule": "Drop throughRest from wentStraightOn in client/slice.tsx."
+    }
+  ],
+  "shrinks": [
+    {
+      "path": "yard/games/delve/client/grid.tsx",
+      "why": "32,689 to 13,756 bytes. The lead board is gone (the run travels the act's map, A1 r1), and its grid of leads dug a row a day went with it. The run page now draws the map with the shell's RunMap (LN162)."
+    },
+    {
+      "path": "yard/games/delve/client/grid.tsx",
+      "why": "The fix seat's change in this round, not mine: 32,689 to 13,756 bytes. The lead board's grid of leads went with the board, and the run page draws the map with the shell's RunMap (LN162)."
+    }
+  ],
+  "modelRuns": 0,
+  "stopped": []
+}

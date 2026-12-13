@@ -53,7 +53,7 @@ export const EDITS: readonly FileEdits[] = [
       {
         why: "the page stage writes the whole page too",
         old: "        const page = writePage(dir, s, n);\n        s.stops[`${n}`].page = page;\n",
-        new: "        writePage(dir, s, n);\n        const page = (await writeStopPage({ dir, n, state: s, now: o.now, harness: o.harness })).page;\n        s.stops[`${n}`].page = page;\n",
+        new: "        writePage(dir, s, n);\n        const page = (await writeStopPage({ dir, n, state: s, now: o.now, harness: o.harness, repo: o.repo })).page;\n        s.stops[`${n}`].page = page;\n",
       },
     ],
   },

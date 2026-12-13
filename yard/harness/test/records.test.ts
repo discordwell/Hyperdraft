@@ -20,6 +20,7 @@ import { type PlanRunner, recordAtGate } from "../run/records.ts";
 import { type GateInput, RECORDS_HOLD, Tx, afterGate, initState, parseResult } from "../run/state.ts";
 import { NOTHING_EXAMINED, type VerdictFile, nothingExamined, settle } from "../run/verdict.ts";
 import { buildId, walkerOf } from "../../loops/facts.ts";
+import { madeFile, makerOf, stampMade } from "../../loops/made.ts";
 import { BUILD_FILE } from "../../packages/shell/src/app/build.ts";
 import { checkFiles, row, toyHarness, type Toy } from "./toy.ts";
 
@@ -48,9 +49,19 @@ const page = (text: string): void => {
   writeFileSync(join(dist(), "index.html"), text);
 };
 const build = (): string => buildId(dist());
-const facts = (walker: string, b: string): void => json(at("loops", ".cache", GAME, "facts", "index.json"), { game: GAME, version: 2, build: b, walker, sizes: GRID_NAMES, filtered: false, frames: [] });
-const sweep = (b: string): void => json(at("loops", ".cache", GAME, "resize", "record.json"), { game: GAME, version: SWEEP_VERSION, build: b, at: "t", sizes: GRID_NAMES, screens: [], plants: [] });
-const whole = (b: string): void => json(at("loops", ".cache", GAME, "full", "record.json"), { game: GAME, version: WHOLE_VERSION, build: b, at: "t", player: "t", runs: [], plants: [] });
+// Each step files what made its record as it writes it (loops/made.ts), as the loops' own steps do.
+const facts = (walker: string, b: string): void => {
+  json(at("loops", ".cache", GAME, "facts", "index.json"), { game: GAME, version: 2, build: b, walker, sizes: GRID_NAMES, filtered: false, frames: [] });
+  stampMade(root, GAME, "facts", b);
+};
+const sweep = (b: string): void => {
+  json(at("loops", ".cache", GAME, "resize", "record.json"), { game: GAME, version: SWEEP_VERSION, build: b, at: "t", sizes: GRID_NAMES, screens: [], plants: [] });
+  stampMade(root, GAME, "resize", b);
+};
+const whole = (b: string): void => {
+  json(at("loops", ".cache", GAME, "full", "record.json"), { game: GAME, version: WHOLE_VERSION, build: b, at: "t", player: "t", runs: [], plants: [] });
+  stampMade(root, GAME, "whole", b);
+};
 
 /**
  * The loops' steps stood in for: the build writes `next` as the page; each record's step writes its record of the
@@ -90,6 +101,24 @@ describe("a gate's records, made for the tree it gates", () => {
     expect(r.unbuilt).toBeNull();
     expect(r.lines.join("\n")).toContain(`the frame facts: not this tree's (the facts were read by walker ${OLD_WALKER}, the facts module is now ${walkerOf(2)}`);
     expect(r.lines.join("\n")).toMatch(/the frame facts: made again in [\d.]+ s/);
+  });
+
+  // Gap 6 of harness unit HU (2026-12-11): a record was held to its client build and its walker alone, so a fix to the
+  // code that makes it (the facts step, the sweep, the whole-game test) reached the trunk, a regate merged it, and the
+  // gate read the record the old code had made as this tree's.
+  it("makes again a record of this build that other code made, or that says nothing of what made it, and says so", async () => {
+    page("the slice");
+    facts(walkerOf(2), build());
+    sweep(build());
+    json(madeFile(root, GAME), { facts: { build: build(), maker: "0123456789ab", at: "t" } });
+    const l = loops("the slice");
+    const r = await recordAtGate({ root, gameId: GAME, kinds: ["facts", "resize"], stage: "T7", run: l.run });
+    expect(l.ran).toEqual(["build", "facts", "resize"]);
+    expect(r.unread.size).toBe(0);
+    const said = r.lines.join("\n");
+    expect(said).toContain(`the frame facts: not this tree's (it was made by other code (yard/loops/facts.ts and what it imports: 0123456789ab, now ${makerOf("facts")}): \`pnpm gfx --game stub\` makes it again)`);
+    expect(said).toContain("the resize sweep: not this tree's (no stamp says what code made it (resize is not stamped for build");
+    expect(JSON.parse(readFileSync(madeFile(root, GAME), "utf8"))).toMatchObject({ facts: { maker: makerOf("facts") }, resize: { maker: makerOf("resize") } });
   });
 
   it("builds the client from the tree, and makes again every record of the build before the merge", async () => {
@@ -256,7 +285,8 @@ describe("a gate whose checks examined nothing", () => {
     const st = s.stages[ID]!;
     expect([st.status, st.round, st.loop.fix, st.loop.look, st.hold]).toEqual(["gating", 1, 0, 0, RECORDS_HOLD]);
     expect(s.halt).toMatchObject({ reason: "machine", stage: ID });
-    expect(s.halt!.message).toContain("Its gates screen.clipping, screen.truth examined nothing: nothing examined: the gate could not make the frame facts for the tree it gates: a browser that did not start. No fix round is opened, since the work was not at fault.");
+    expect(s.halt!.message).toContain("A record its gates read is not this tree's, and the gate could not make it again: the gate could not make the frame facts for the tree it gates: a browser that did not start. No fix round is opened, since the work was not at fault.");
+    expect(s.halt!.message).not.toMatch(/screen\.(clipping|truth)/);
     expect(s.halt!.message).toContain('pnpm yard advance --game x --regate T7 --why "<what mended the records>"');
   });
 

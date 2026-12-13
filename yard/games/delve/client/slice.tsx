@@ -1,19 +1,44 @@
 // Delve's slice of the shell's store (packages/shell/src/game.ts `Slice`). What a view holds before an action: a hand
-// card picked up by a click, waiting for a block's click (a drag needs none); and the rows of the run layer dug so far,
-// which a reload keeps. The model is what a player may see, the numbers as presented, and those. A step clears the pick;
-// a pick whose card left the hand, or was laid, goes; Escape lets go of it.
+// card picked up by a click, waiting for a block's click (a drag needs none); the card the forge raised on its page; a
+// fight's opening; the health a fight's end or a rest gave back; and how far the player has gone through what the run
+// plays over the page (an act's seam, the scenes of the row the map came to, a won run's ending: the state keeps them,
+// and the save keeps how far the player has gone on through them, so a reload shows only those not yet read). The model
+// is what a player may see, the numbers as presented, and those. A step clears the pick and the pictures gone through; a
+// pick whose card left the hand, or was laid, goes; Escape lets go of it.
 
+import type { CardView, EndingPanel } from "../../../packages/core/src/index.ts";
 import type { Committed, Slice } from "../../../packages/shell/src/game.ts";
+import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { game } from "../content/index.ts";
-import { dugOf, hereOf } from "./grid.tsx";
-import { forgeOffers } from "./views.tsx";
-import type { CellKind, DelveEvent, Dug, Local, Opening, Shape } from "./shape.tsx";
-import { actWord } from "./shape.tsx";
+import { forgeOffers, forgeTiles } from "./views.tsx";
+import { hintsAfter } from "./hints.tsx";
+import type { DelveEvent, Gained, HintId, Local, Opening, Shape } from "./shape.tsx";
+import { HINT_IDS, actWord } from "./shape.tsx";
 
-const NONE: Local = { aim: null, dug: [], raised: null, opening: null };
+// G2 (the architect, 2026-12-12): a card's peek held open, the first-time hints done and the credits are local too
+// (shape.tsx `Local`). A step closes the peek and the credits; the hints done grow with each step (hints.tsx
+// `hintsAfter`) and a reload keeps them (`kept`); Escape closes the peek, then lets go of the pick.
+const NONE: Local = { aim: null, raised: null, opening: null, scene: 0, rested: 0, peek: null, hintsDone: [], credits: false };
 
-const KINDS: ReadonlySet<string> = new Set<CellKind>(["fight", "elite", "on"]);
+/** The hints done as a save keeps them: ids of the game's hints, in order, each once. */
+const hintsRead = (raw: unknown): readonly HintId[] | null => {
+  if (typeof raw !== "object" || raw === null || !Array.isArray((raw as { hintsDone?: unknown }).hintsDone)) return null;
+  const ids = (raw as { hintsDone: readonly unknown[] }).hintsDone;
+  return HINT_IDS.filter((h) => ids.includes(h));
+};
 
+/** What a fight's end put in the run, as a save keeps it; null for anything else. */
+function gainedRead(raw: unknown): Gained | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const g = raw as { readonly gold?: unknown; readonly ore?: unknown };
+  const whole = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0;
+  if (!whole(g.gold) || !Array.isArray(g.ore)) return null;
+  const ore = (g.ore as readonly unknown[]).flatMap((x) => {
+    const o = (typeof x === "object" && x !== null ? x : {}) as { readonly metal?: unknown; readonly n?: unknown };
+    return whole(o.metal) && whole(o.n) && o.n > 0 ? [{ metal: o.metal, n: o.n }] : [];
+  });
+  return g.gold === 0 && ore.length === 0 ? null : { gold: g.gold, ore };
+}
 
 /** Every event of a step's log, depth first. */
 const events = (log: Committed<Shape>["shown"]): DelveEvent[] => log.flatMap((x) => ("children" in x ? events(x.children) : [x as DelveEvent]));
@@ -23,8 +48,6 @@ const events = (log: Committed<Shape>["shown"]): DelveEvent[] => log.flatMap((x)
  * Stair"), or a boss's fight it opened, by the boss's name; null for any other step (T7 r3 fixer, 2026-12-09,
  * looker-rules 4, looker-first-timer F10: after the Great Tor the next act's first fight opened with nothing on the
  * screen to say Act 1 was over or where Wren was, and the Tor's own fight opened straight after a reward with no name).
- * The engine's log has the act (`actStarted`); its card's story line waits for the stage that rewrites it for the screen
- * (LN34).
  */
 export function openingOf(step: Pick<Committed<Shape>, "before" | "after" | "shown">): Omit<Opening, "n"> | null {
   const after = step.after.inner.screen;
@@ -37,33 +60,28 @@ export function openingOf(step: Pick<Committed<Shape>, "before" | "after" | "sho
   // Over a boss's name, that this is the act's last fight (T7 r7 fixer, 2026-12-10, looker-first-timer F7: the Great Tor
   // opened like any fight, and nothing said it was the last of Act 1).
   if (fresh && boss !== undefined) return { over: `Act ${actWord(step.after.inner.run.act)}'s last fight`, title: boss.name };
-  // LN117 (2) (2026-12-11, the maintainer): a fight the run went straight on to, with no run page before it (engine.tsx
-  // `packStep`), opens with its name over its first frame, and a harder one says that it is.
+  // LN117 (2) (2026-12-11, the maintainer): a fight the run went straight on to, with no run page before it (a row of
+  // the map with one way on, core run/days.ts `startDay`), opens with its name over its first frame, and a harder one
+  // says that it is.
   if (wentStraightOn(step)) return { over: game.content.cases[after.case.id]?.tier === "elite" ? "A harder fight" : null, title: after.case.name };
+  // G2 (the architect's unit `fight`, 2026-12-12; screens.json, Event: "the pool pieces of section 7, each with a way in,
+  // a way out"): any fight whose stage opens on a line (core `CaseDef.opening`, a pool piece's as a boss's) opens with
+  // its name over the stage, the line under it, read off the observation so a fixture's piece opens as the pack's will.
+  if (fresh && after.stage.line !== null) return { over: null, title: after.case.name };
   return null;
 }
 
 /**
- * Whether a step went straight on to a fight of this act from a page that was not the run page: a day with one way on,
- * taken as the step came to it (engine.tsx `packStep`; LN117 (2)). An act's first fight and its boss open with no run
- * page by the pack's own rule, and are not these.
+ * Whether a step went straight on to a fight of this act that the player did not choose: from a page that was not the
+ * run page, or from the run page through a rest (a row of the map with one way on, taken as the step came to it: core
+ * run/days.ts `startDay`; LN117 (2)). An act's first fight and its boss open by their own lines, and are not these.
  */
 export function wentStraightOn(step: Pick<Committed<Shape>, "before" | "after" | "shown">): boolean {
   const was = step.before.inner.screen;
   const after = step.after.inner.screen;
-  if (after.view !== "encounter" || was.view === "board" || (was.view === "encounter" && was.case.id === after.case.id)) return false;
+  if (after.view !== "encounter" || (was.view === "board" && !throughRest(step)) || (was.view === "encounter" && was.case.id === after.case.id)) return false;
   if (step.before.inner.run.act !== step.after.inner.run.act) return false;
   return !after.enemies.some((e) => game.content.enemies[e.enemy]?.role === "boss");
-}
-
-/**
- * The row a step dug by going straight on: the one way's cell, which stood under the column Wren stood in (grid.tsx
- * `waysStart` of a single way), so the layer keeps a row for the day though no run page drew it (LN117 (2)).
- */
-export function straightDug(step: Pick<Committed<Shape>, "before" | "after" | "shown">, dug: readonly Dug[]): Dug | null {
-  const after = step.after.inner;
-  if (!wentStraightOn(step) || after.screen.view !== "encounter") return null;
-  return { col: hereOf(after.run.day, dug), what: game.content.cases[after.screen.case.id]?.tier === "elite" ? "elite" : "fight" };
 }
 
 /**
@@ -77,42 +95,146 @@ export function healedOf(step: Pick<Committed<Shape>, "before" | "after" | "show
   return events(step.shown).reduce((n, e) => (e.e === "hp" && e.cause === "heal" && e.unit.unit === "player" && e.delta > 0 ? n + e.delta : n), 0);
 }
 
-/** Escape (`Slice.cancel`): the pick goes, or nothing is held. */
-export const cancel = (l: Local): Local | null => (l.aim === null ? null : { ...l, aim: null });
-
-/** The dug rows as a save keeps them: a list of a column and what its cell held. Anything else reads as none. */
-function readDug(raw: unknown): Local | null {
-  if (typeof raw !== "object" || raw === null || !Array.isArray((raw as { dug?: unknown }).dug)) return null;
-  const dug = (raw as { dug: unknown[] }).dug.flatMap((d): Dug[] => {
-    const x = (typeof d === "object" && d !== null ? d : {}) as Partial<Dug>;
-    return typeof x.col === "number" && typeof x.what === "string" && KINDS.has(x.what) ? [{ col: x.col, what: x.what }] : [];
+/**
+ * What a fight's end put in the run, kept while its reward stands, so the reward can draw it: the gold, and the ore by
+ * metal, each the step's own change (G2 r1 p1, looker-rules 5, looker-first-timer F9: the reward said the heal, and the
+ * fight's 15 gold and the ore it dug went into the bar with no word). Null off a reward, and when it put in nothing.
+ */
+export function gainedOf(step: Pick<Committed<Shape>, "before" | "after">, local: Pick<Local, "gained">): Gained | null {
+  if (step.after.inner.screen.view !== "reward") return null;
+  if (step.before.inner.screen.view !== "encounter") return local.gained ?? null;
+  const gold = Math.max(0, step.after.inner.run.gold - step.before.inner.run.gold);
+  const metals = [...new Set([...Object.keys(step.before.ore), ...Object.keys(step.after.ore)])].map(Number).sort((a, b) => a - b);
+  const ore = metals.flatMap((metal) => {
+    const n = (step.after.ore[String(metal)] ?? 0) - (step.before.ore[String(metal)] ?? 0);
+    return n > 0 ? [{ metal, n }] : [];
   });
-  return { ...NONE, dug };
+  return gold === 0 && ore.length === 0 ? null : { gold, ore };
 }
+
+/**
+ * Whether a step went through a rest stop of the act's map: a stop it took that is a rest by the map's own rules
+ * (content/map.ts). A rest heals and goes on at once (core run/off-duty.ts `rest`), and the run goes straight on from it
+ * to the next row's one stop, so the step may come to a fight, the run page or the boss's fight.
+ */
+function throughRest(step: Pick<Committed<Shape>, "before" | "after">): boolean {
+  const was = step.before.inner.run.map;
+  const is = step.after.inner.run.map;
+  if (was === undefined || is === undefined || step.before.inner.run.act !== step.after.inner.run.act) return false;
+  const taken = new Set(was.stops.filter((s) => s.been === "taken").map((s) => s.id));
+  return is.stops.some((s) => s.been === "taken" && !taken.has(s.id) && game.content.map?.kinds[s.kind]?.does.does === "rest");
+}
+
+/**
+ * The health a step mended by a rest it went through, on whatever page it came to: the run page, a fight the run went
+ * straight on to, the act's boss (A1 r2, 2026-12-12, LN162; A1 r2 verifier finding 5: every rest the sim took went
+ * straight on into a fight, and its heal was said nowhere).
+ */
+export function restedOf(step: Pick<Committed<Shape>, "before" | "after">): number {
+  return throughRest(step) ? Math.max(0, step.after.inner.run.hp - step.before.inner.run.hp) : 0;
+}
+
+/**
+ * The card a step had the trader take out of the deck (a `removeCard`), as the deck held it before the step; null for any
+ * other step (G2 r1 p1, looker-first-timer F2: after a removal no word said which card went).
+ */
+export function removedBy(step: Pick<Committed<Shape>, "before" | "action">): CardView | null {
+  const a = step.action;
+  if (a.t !== "inner" || a.action.t !== "removeCard") return null;
+  const uid = a.action.card as unknown;
+  return step.before.inner.run.deck.find((c) => (c.uid as unknown) === uid) ?? null;
+}
+
+/** The client's own staging, a lay or a lift: no step of the pack's, so what the run plays over the page stays as it was. */
+const staging = (a: Committed<Shape>["action"]): boolean => a.t === "lay" || a.t === "lift";
+
+/** A core panel as the shell's scene draws it: its picture and its lines, a narrated line said by no one. */
+export const pictureOf = (p: EndingPanel): ScenePicture => ({ picture: p.panel, lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) });
+
+/** Escape (`Slice.cancel`): a peek held open closes, else the pick goes, or nothing is held. */
+export const cancel = (l: Local): Local | null => {
+  if ((l.peek ?? null) !== null) return { ...l, peek: null };
+  return l.aim === null ? null : { ...l, aim: null };
+};
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, dug: i.local.dug, raised: i.local.raised, opening: i.local.opening, healed: i.local.healed ?? 0, shell: i.shell }),
+  model: (i) => ({
+    obs: i.obs,
+    shown: i.shown,
+    view: i.view,
+    legal: i.legal,
+    aim: i.local.aim,
+    raised: i.local.raised,
+    opening: i.local.opening,
+    healed: i.local.healed ?? 0,
+    gained: i.local.gained ?? null,
+    scene: i.local.scene,
+    rested: i.local.rested,
+    peek: i.local.peek ?? null,
+    hintsDone: i.local.hintsDone ?? [],
+    credits: i.local.credits ?? false,
+    removed: i.local.removed ?? null,
+    shell: i.shell,
+  }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
         return { ...local, aim: msg.card };
       case "drop":
         return { ...local, aim: null };
+      case "scene":
+        return { ...local, scene: local.scene + 1 };
+      case "rested":
+        return { ...local, rested: msg.heal };
+      case "peek":
+        return { ...local, peek: msg.card };
+      case "credits":
+        return { ...local, credits: true };
     }
   },
-  // A cell of the run layer taken digs its row. A forge's raise is kept for its page, so the page shows the card raised
-  // and keeps the forge's place (T7 r1 p1 fixer, 2026-12-09, looker-first-timer F11: after a raise the forge's row went
-  // and the reward's cards jumped down, and nothing showed the card raised).
+  // The pictures gone on from are kept too: the state keeps what the run plays until the next step, and a reload played
+  // them again from the first (G2 r1 p1, looker-first-timer F5: a scene read, then the run continued from the title, opened
+  // under the same scene each time). Every local message writes the save again (the shell's store), CONTINUE's among them.
+  // What a fight's end gave back and put in the run is kept too, while its reward stands, so a reload there still says it
+  // (G2 r2, looker-first-timer F10: after a reload on the reward page, "+15 gold +4 ore" was gone from beside "You won
+  // the fight.").
+  kept: {
+    write: (local) => ({ hintsDone: local.hintsDone ?? [], scene: local.scene, healed: local.healed ?? 0, gained: local.gained ?? null }),
+    read: (raw) => {
+      const hintsDone = hintsRead(raw);
+      if (hintsDone === null) return null;
+      const r = raw as { readonly scene?: unknown; readonly healed?: unknown; readonly gained?: unknown };
+      const count = (n: unknown): number => (typeof n === "number" && Number.isInteger(n) && n > 0 ? n : 0);
+      return { ...NONE, hintsDone, scene: count(r.scene), healed: count(r.healed), gained: gainedRead(r.gained) };
+    },
+  },
+  // A forge's raise is kept for its page, so the page shows the card raised and keeps the forge's place (T7 r1 p1 fixer,
+  // 2026-12-09, looker-first-timer F11: after a raise the forge's row went and the reward's cards jumped down, and
+  // nothing showed the card raised). The pictures a step of the pack's plays are the step's own: none has been gone on
+  // from yet. A lay or a lift keeps the pictures (`DelveState.seam`, the core's row scenes), and the count gone through
+  // with them. Regression (A1 r2 verifier finding 1): each card laid or lifted played every picture over the fight again.
   onStep: (step, local) => {
-    const dug = dugOf(step.before, step.key, local.dug) ?? straightDug(step, local.dug);
     const offers = forgeOffers(step.before, step.before.legal);
     const forged = offers.find((f) => f.key === step.key)?.card ?? null;
     const opened = openingOf(step);
-    return { aim: null, dug: dug === null ? local.dug : [...local.dug, dug], raised: forged === null ? null : { uid: forged.uid as unknown as number, tier: forged.tier + 1, offers: Math.max(offers.length, local.raised?.offers ?? 0) }, opening: opened === null ? null : { ...opened, n: (local.opening?.n ?? 0) + 1 }, healed: healedOf(step, local) };
+    // Where the raised card's tile stood among the forge's tiles before the raise (G2 r2, looker-first-timer F10).
+    const at = forged === null ? -1 : forgeTiles(step.before, step.before.legal).findIndex((t) => ("open" in t ? t.open.card : t.short.card)?.uid === forged.uid);
+    return {
+      aim: null,
+      raised: forged === null ? null : { uid: forged.uid as unknown as number, tier: forged.tier + 1, offers: Math.max(offers.length, local.raised?.offers ?? 0), ...(at < 0 ? {} : { at }) },
+      opening: opened === null ? null : { ...opened, n: (local.opening?.n ?? 0) + 1 },
+      healed: healedOf(step, local),
+      gained: gainedOf(step, local),
+      scene: staging(step.action) ? local.scene : 0,
+      rested: restedOf(step),
+      peek: null,
+      hintsDone: hintsAfter(step, local.hintsDone ?? []),
+      credits: false,
+      removed: removedBy(step),
+    };
   },
   // A turn's `spots` hold every hand card not laid: a pick of any other card, or with no turn open, goes.
   onSettle: (obs, local) => (local.aim !== null && obs.turn?.spots[local.aim] !== undefined ? local : { ...local, aim: null }),
   cancel,
-  kept: { write: (local) => ({ dug: local.dug }), read: readDug },
 };

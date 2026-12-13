@@ -16,6 +16,7 @@ import { rowView } from "../mechanics/course/data.ts";
 import { rowProblem } from "../mechanics/course/row.ts";
 import { TURN_CAP, fightStart } from "../players/record.ts";
 import { courseEvents, courseIn, deckOf, edit, fightOf, fixture, inHand, raise, read, work } from "./helpers/course-fixture.ts";
+import { intoFirstFight } from "./helpers/first-fight.ts";
 
 const PICKS = ["pick", "pick", "pick", "pick", "pick", "pick"] as const;
 
@@ -149,11 +150,15 @@ describe("looker-screen S16, S17; looker-first-timer F9: a Work's lines name the
 describe("LN32 (4); looker-rules R8, looker-first-timer F2, looker-screen S3: the text g forecasts a row before it is paid for", () => {
   /**
    * The starter the looker played (T5 r3, before LN109 made the starter plain hits and guards), so Wolves at the Door on
-   * Regular dev seed 1000290 deals looker-screen's hand: wall, Cairn, Drive Home, two Picks, a Mattock.
+   * Regular dev seed 1000437 deals looker-screen's hand: wall, Cairn, Drive Home, two Picks, a Mattock.
    */
   const g = { ...game, content: { ...game.content, starterDeck: (["pick", "pick", "mattock", "chisel", "swing", "grain", "cairn", "drive", "wall", "lamp"] as const).map(kindId) } };
-  /** Wolves at the Door on Regular dev seed 1000290 (looker-screen's hand: wall, Cairn, Drive Home, two Picks, a Mattock). */
-  const start = () => newSession(g, "delve", 1000290, "regular").state;
+  /**
+   * Wolves at the Door on Regular dev seed 1000437, the first choice left (looker-screen's hand: wall, Cairn, Drive Home,
+   * two Picks, a Mattock, and both wolves' first moves). The looker's seed was 1000290 on the lead board; the run's map
+   * opens its first fight under its own roll, which deals that hand on this seed.
+   */
+  const start = () => intoFirstFight(g, newSession(g, "delve", 1000437, "regular").state);
   const hand = (s: GameState) => actionNames(observe(g, s)).map((n) => n.name);
 
   it("a forecast says each fire by its block, card and tier, each hit and snap, and where the Work leaves the fight, and changes nothing", () => {
@@ -172,7 +177,8 @@ describe("LN32 (4); looker-rules R8, looker-first-timer F2, looker-screen S3: th
     // T3 round 5 (promise 25): one Cairn standing, Drive Home a tier up hits two sizes, 16 at bluesilver (the wall is no
     // Cairn), and the forecast says it.
     expect(walled).toContain("  > Block 4: Drive Home fires a tier up, at bluesilver.");
-    expect(walled).toContain("  > Starving Wolf 1 takes 16.");
+    // LN120 (harness HT): delve tells a hit by what reached health, so a hit nothing stops reads "is hit for 16 and it takes 16".
+    expect(walled).toContain("  > Starving Wolf 1 is hit for 16 and it takes 16.");
     expect(walled.at(-1)).toMatch(/After it: HP 70\/70/);
     expect(stateHash(s)).toBe(before);
     expect(hand(s).length).toBeGreaterThan(0);
@@ -206,7 +212,8 @@ describe("LN32 (4); looker-rules R8, looker-first-timer F2, looker-screen S3: th
 });
 
 describe("LN32 (3); looker-screen S10, Rubble, S11, S21; looker-first-timer F10: the words", () => {
-  const hardStart = () => newSession(game, "delve", 1000283, "hard").state;
+  // The first fight of Hard dev seed 1001824, the first choice left: the hand dev seed 1000283 dealt on the lead board.
+  const hardStart = () => intoFirstFight(game, newSession(game, "delve", 1001824, "hard").state);
 
   it("S10: the hand says once that its cards are laid with Work; no card is marked as one that cannot be played, but Rubble", () => {
     const text = renderObservation(observe(game, hardStart()));

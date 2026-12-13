@@ -15,7 +15,9 @@ import { useTip } from "../Tip.tsx";
 import { ChipFace } from "./PlateParts.tsx";
 
 /** What an unread intent's stamp says. */
-export const UNREAD_TIP = { title: "Unread", line: "What it will do cannot be seen from here." } as const;
+// A person's words (ask T7-offer-words, the third game's cold read: two of three readers did not read "What it will do
+// cannot be seen from here.").
+export const UNREAD_TIP = { title: "Hidden", line: "Its next move is hidden." } as const;
 
 /**
  * The unread stamp's glyph name: the stamp is a chip with this glyph and no number (`data-chip-glyph`), so the facts

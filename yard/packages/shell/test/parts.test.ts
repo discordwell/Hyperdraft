@@ -29,6 +29,17 @@ describe("a card", () => {
     expect(m).toContain('class="card-cost');
   });
 
+  // Regression (ask T7-kind-tip, the third game's first-timer, T7 r1): the kind tag's tooltip said the kind and then the
+  // card's name again ("SKILL / Megaphone").
+  it("says what its kind means in the game's words on its kind tag, and carries no tooltip there where the game says none", () => {
+    const plain = render(testStore().store, createElement(Card, { face: face({ kind: "skill", title: "Megaphone" }), w: 152, h: 212 }));
+    expect(tagsWith(plain, { "data-tip": "skill" })).toHaveLength(0);
+    expect(plain).not.toContain('data-tip-line="Megaphone"');
+    const { store } = testStore({ game: { ...tiny, words: { ...tiny.words, kinds: { skill: "Played for what it does, then it goes to the discard." } } } });
+    const said = render(store, createElement(Card, { face: face({ kind: "skill", title: "Megaphone" }), w: 152, h: 212 }));
+    expect(tagsWith(said, { "data-tip": "skill", "data-tip-line": "Played for what it does, then it goes to the discard." })).toHaveLength(1);
+  });
+
   it("draws no cost mark for a null cost, and a corner for an uncommon or a rare", () => {
     const { store } = testStore();
     const plain = render(store, createElement(Card, { face: face({ cost: null }), w: 152, h: 212 }));
@@ -66,6 +77,13 @@ describe("a card", () => {
     const { store } = testStore();
     const m = render(store, createElement(ThingOffer, { thing: { picture: "relic/x", name: "A Tin", text: "Gain 2 Block each fight." }, actionKey: null, width: 300, take: { title: "Take it", line: "" } }));
     expect(tagsWith(m, { "data-keyword": "Block" })).toHaveLength(1);
+  });
+
+  // Regression (ask T7-offer-words, the third game's cold read): the offer's words ran together, "Crowd PleaserAt the start
+  // of your turn ...", as its name and its rules were read in one run.
+  it("reads a thing offered as its name, then what it does, as two sentences", () => {
+    const m = render(testStore().store, createElement(ThingOffer, { thing: { picture: "relic/x", name: "A Tin", text: "Gain 2 Block each fight." }, actionKey: null, width: 300, take: { title: "Take it", line: "" } }));
+    expect(m.replace(/<[^>]*>/g, "").replace(/\s+/g, " ")).toContain("A Tin: Gain 2 Block each fight.");
   });
 
   it("splits rules text into words, keywords (any case, plural) and glyphs", () => {
@@ -123,6 +141,15 @@ describe("a plate", () => {
     expect(tagsWith(m, { "data-tip": "Guard 4", "aria-label": "Guard 4" })).toHaveLength(1);
     // The shield says Guard; a status chip says its own glyph's title, which this fixture's table calls Block.
     expect(tagsWith(m, { "data-tip": "Block 4" })).toHaveLength(0);
+  });
+
+  // Regression (ask T7-plate-tip, the second game's slice, 2026-12-11): the plate's tooltip was fixed at "Health N of M.",
+  // so a foe's plate could not list its moves in order as its figure's hover did.
+  it("says the game's line for the figure when pointed at, and its health where the game gives none", () => {
+    const tipped = render(testStore().store, createElement(Plate, { plate: { ...plates(o).hero, tip: "Bites, then rests, then bites twice." }, name: "Rat" }));
+    expect(tagsWith(tipped, { "data-tip": "Rat", "data-tip-line": "Bites, then rests, then bites twice." })).toHaveLength(1);
+    const plain = render(testStore().store, createElement(Plate, { plate: plates(o).hero, name: "You" }));
+    expect(tagsWith(plain, { "data-tip": "You", "data-tip-line": `Health ${o.hp} of ${o.maxHp}.` })).toHaveLength(1);
   });
 
   // The HG cold read on the stub, 2026-12-09: a status chip's words named its id, "2 grit. Adds to each hit it makes.".
@@ -233,5 +260,20 @@ describe("the shell's own pages", () => {
     tuning.send({ kind: "newRunPage" });
     const t = render(tuning);
     for (const s of ["difficulty-regular", "difficulty-hard", "variant-base", "variant-sharp"]) expect(tagsWith(t, { "data-setting": s }), s).toHaveLength(1);
+  });
+});
+
+// Regression (ask T7-name-break, the third game's slice, 2026-12-11): the title's last step broke a word anywhere,
+// "EVERYB / ODY / BACK IN" on a 72 px face; its last steps now keep each word whole and break one wider than the line
+// only at a syllable, with a hyphen.
+describe("a card title's last steps", () => {
+  it("never break a word anywhere, and mark a long word's syllables with soft hyphens", async () => {
+    const { nameBox, nameSteps, syllables, SOFT_HYPHEN } = await import("../src/ui/card/name.ts");
+    for (const narrow of [true, false]) for (const step of nameSteps(narrow, true)) expect(nameBox(step).overflowWrap, `${step.px}`).toBe("normal");
+    expect(nameSteps(true, true).at(-1)).toMatchObject({ px: 9, syllables: true });
+    expect(syllables("EVERYBODY").split(SOFT_HYPHEN)).toEqual(["EVE", "RY", "BODY"]);
+    expect(syllables("BARRIER").split(SOFT_HYPHEN)).toEqual(["BAR", "RIER"]);
+    expect(syllables("EVERYBODY!").split(SOFT_HYPHEN)).toEqual(["EVE", "RY", "BODY!"]);
+    expect(syllables("STRIKE")).toBe("STRIKE");
   });
 });

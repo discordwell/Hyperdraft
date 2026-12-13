@@ -40,7 +40,7 @@ export function pagesOf(game: Game, ctx: Pick<Ctx, "root" | "gameId" | "plant">)
       if (c === null) return { state: "blind", why: `${m.id} has no client yet: yard/games/${m.id}/game.json names none, so no page of it is drawn` };
       if (c.kind !== "shell") return { state: "blind", why: `${m.id}'s client is its own app, not drawn by the shell, so the generated sweep does not reach it` };
       const { client, sweep } = await loadSweep(m);
-      return { out: sweep(client, game), client: c.module };
+      return { out: sweep(client, game, { whole: true }), client: c.module };
     })();
     memo.set(key, p);
   }

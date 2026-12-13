@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { afterAll, describe, expect, it } from "vitest";
 import { loopOf, scaledBudget } from "../../run/lanes.ts";
-import { bench, scaleFrom } from "../../run/bench.ts";
+import { bench, memoryLine, memoryShort, parseSwap, readMemory, scaleFrom } from "../../run/bench.ts";
 import { loadSplit } from "../../run/reap.ts";
 import { LIMITS } from "../../targets.ts";
 import { scratch } from "./scratch.ts";
@@ -95,5 +95,35 @@ describe("a reading", () => {
     process.kill(child, "SIGKILL");
     expect(split.ownProcs).toBe(2);
     expect(split.own).toBeGreaterThan(0.1);
+  });
+});
+
+// 2026-12-12: a system process held 48 GB and swap was full. The workload pages nothing and read the machine as fast,
+// and a loop past four times its budget was held to be the stage's. The bench reads the system's own pressure level.
+describe("the memory", () => {
+  it("reads sysctl's swap line in megabytes, in either unit", () => {
+    expect(parseSwap("total = 39936.00M  used = 38898.94M  free = 1037.06M  (encrypted)")).toEqual({ usedMb: 38898.94, totalMb: 39936 });
+    expect(parseSwap("total = 2.00G  used = 0.50G  free = 1.50G")).toEqual({ usedMb: 512, totalMb: 2048 });
+    expect(parseSwap("")).toBeNull();
+  });
+  it("is short from the level the system calls a warning, and not for a full swap at a normal level", () => {
+    expect(memoryShort({ pressure: 1, swapUsedMb: 39000, swapTotalMb: 39936 })).toBe(false);
+    expect(memoryShort({ pressure: 2, swapUsedMb: 0, swapTotalMb: 0 })).toBe(true);
+    expect(memoryShort({ pressure: 4, swapUsedMb: null, swapTotalMb: null })).toBe(true);
+    expect(memoryShort({ pressure: null, swapUsedMb: null, swapTotalMb: null })).toBe(false);
+  });
+  it("says what it read in a line, and nothing where nothing was read", () => {
+    expect(memoryLine({ pressure: 2, swapUsedMb: 38899, swapTotalMb: 39936 })).toBe("the memory: the system's pressure level is warning (2), swap 38.0 of 39.0 GB in use");
+    expect(memoryLine({ pressure: 1, swapUsedMb: null, swapTotalMb: null })).toBe("the memory: the system's pressure level is normal (1)");
+    expect(memoryLine({ pressure: null, swapUsedMb: null, swapTotalMb: null })).toBeNull();
+  });
+  it("is part of a reading: the one a test gives, or the machine's own", async () => {
+    const given = await bench({ roots: [], threads: 1, units: 200_000, file: join(s.root, "m.json"), load: { total: 0, own: 0, outside: 0, ownProcs: 0 }, memory: { pressure: 4, swapUsedMb: 1, swapTotalMb: 2 } });
+    expect(given.short).toBe(true);
+    expect(given.lines[1]).toMatch(/^the memory: the system's pressure level is critical \(4\)/);
+    expect(given.lines.at(-1)).toMatch(/^budget scale:/);
+    const own = readMemory();
+    if (process.platform === "darwin") expect(own.pressure).toBeGreaterThan(0);
+    else expect(own.pressure).toBeNull();
   });
 });

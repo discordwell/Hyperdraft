@@ -1,0 +1,1827 @@
+{
+  "shape": "art-batch",
+  "game": "delve",
+  "stage": "G1",
+  "round": 1,
+  "part": 0,
+  "role": "first",
+  "agents": [
+    {
+      "role": "pilot",
+      "name": "pilot",
+      "model": "session",
+      "report": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/delve/results/G1/r1/p0/pilot.md",
+      "late_notes": [
+        {
+          "id": "LN1",
+          "status": "not mine",
+          "how": "placed at T0, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN2",
+          "status": "not mine",
+          "how": "placed at T3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN3",
+          "status": "not mine",
+          "how": "placed at T3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN4",
+          "status": "not mine",
+          "how": "placed at T1, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN5",
+          "status": "taken",
+          "how": "each new figure is built in idle, attack, hit, recover and defeat, a boss with its contact frame, so the shell's motion has a pose for every beat"
+        },
+        {
+          "id": "LN6",
+          "status": "not mine",
+          "how": "placed at T1, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN7",
+          "status": "taken",
+          "how": "every new model held to the packet's section 7 list (no founder creature, texture or interface sign); names are the story's own"
+        },
+        {
+          "id": "LN8",
+          "status": "not mine",
+          "how": "placed at T2, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN9",
+          "status": "taken",
+          "how": "red plus orange and near-black printed for the cast (1.1%, 6.5%) and every composed screen; nothing led by orange or near-black (LN48 withdrew its box-creature rule)"
+        },
+        {
+          "id": "LN10",
+          "status": "not mine",
+          "how": "placed at T3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN11",
+          "status": "not mine",
+          "how": "placed at T1, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN12",
+          "status": "not mine",
+          "how": "placed at T2, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN13",
+          "status": "not mine",
+          "how": "placed at T2, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN14",
+          "status": "not mine",
+          "how": "placed at T2, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN15",
+          "status": "not mine",
+          "how": "placed at T6, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN16",
+          "status": "taken",
+          "how": "every composed screen's hue spread read beside the accepted screens' 3.83; the Stair's single-foe fights brought over it (serpent rose, a violet stratum under the Stair), 0 of 60 under"
+        },
+        {
+          "id": "LN17",
+          "status": "not mine",
+          "how": "placed at T3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN18",
+          "status": "not mine",
+          "how": "placed at T6, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN19",
+          "status": "not mine",
+          "how": "placed at T3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN20",
+          "status": "not mine",
+          "how": "placed at T3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN21",
+          "status": "not mine",
+          "how": "placed at T8, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN22",
+          "status": "taken",
+          "how": "the whole recurring cast and every boss built now: the Mason, Tansy, Marl, three faces, and every foe of Acts 2 and 3; no image plan spent (built style)"
+        },
+        {
+          "id": "LN23",
+          "status": "not mine",
+          "how": "placed at T4, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN24",
+          "status": "not mine",
+          "how": "placed at T4, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN25",
+          "status": "not mine",
+          "how": "placed at T7, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN26",
+          "status": "not mine",
+          "how": "placed at T4, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN27",
+          "status": "not mine",
+          "how": "placed at T5, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN28",
+          "status": "not mine",
+          "how": "placed at A1, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN29",
+          "status": "not mine",
+          "how": "placed at A2, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN30",
+          "status": "not mine",
+          "how": "placed at A3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN31",
+          "status": "not mine",
+          "how": "placed at T7, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN32",
+          "status": "not mine",
+          "how": "placed at T5, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN33",
+          "status": "not mine",
+          "how": "placed at T7, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN34",
+          "status": "not mine",
+          "how": "placed at T7, A1, A4, F1, W1, not G1; this stage put no new words on a screen"
+        },
+        {
+          "id": "LN35",
+          "status": "not mine",
+          "how": "placed at T5, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN36",
+          "status": "not mine",
+          "how": "placed at A1, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN37",
+          "status": "not mine",
+          "how": "placed at T7, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN38",
+          "status": "not mine",
+          "how": "placed at A1, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN39",
+          "status": "not mine",
+          "how": "placed at T7, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN40",
+          "status": "not mine",
+          "how": "placed at A1, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN41",
+          "status": "not mine",
+          "how": "placed at A4, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN42",
+          "status": "not mine",
+          "how": "placed at A2, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN43",
+          "status": "not mine",
+          "how": "placed at A2, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN44",
+          "status": "not mine",
+          "how": "placed at A3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN45",
+          "status": "not mine",
+          "how": "placed at A4, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN46",
+          "status": "not mine",
+          "how": "placed at A1, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN47",
+          "status": "taken",
+          "how": "each act's end pictured: panel.rubble (Act 1), panel.the_door (Act 2, T7's), panel.the_last_block (the ending); the intro's three screens and the run page's ways down, shut walls and harder way (T7's) stand; no painted words"
+        },
+        {
+          "id": "LN48",
+          "status": "taken",
+          "how": "every figure and picture is voxel-built from models and rendered; nothing of the founder's own"
+        },
+        {
+          "id": "LN49",
+          "status": "not mine",
+          "how": "placed at T7, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN50",
+          "status": "not mine",
+          "how": "placed at T3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN51",
+          "status": "not mine",
+          "how": "placed at T3,A3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN52",
+          "status": "not mine",
+          "how": "placed at T3,A2, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN53",
+          "status": "not mine",
+          "how": "placed at T3,A1, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN54",
+          "status": "not mine",
+          "how": "placed at A4, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN55",
+          "status": "not mine",
+          "how": "placed at A1, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN56",
+          "status": "not mine",
+          "how": "placed at A2, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN57",
+          "status": "not mine",
+          "how": "placed at T4, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN58",
+          "status": "not mine",
+          "how": "placed at A3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN59",
+          "status": "not mine",
+          "how": "placed at A2, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN60",
+          "status": "not mine",
+          "how": "placed at T6, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN61",
+          "status": "not mine",
+          "how": "placed at T6, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN62",
+          "status": "not mine",
+          "how": "placed at T3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN63",
+          "status": "not mine",
+          "how": "placed at A3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN64",
+          "status": "not mine",
+          "how": "placed at T4, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN65",
+          "status": "not mine",
+          "how": "placed at T5, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN66",
+          "status": "not mine",
+          "how": "placed at A2, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN67",
+          "status": "not mine",
+          "how": "placed at T4, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN68",
+          "status": "not mine",
+          "how": "placed at T7, not G1; the style's own screens floor was recorded there and this stage changed no reference"
+        },
+        {
+          "id": "LN69",
+          "status": "taken",
+          "how": "python3 yard/tools/art/paths.py fix art-runs/yard-delve before any picture: 159 files, 0 changed; art.public-paths passes on 166"
+        },
+        {
+          "id": "LN70",
+          "status": "not mine",
+          "how": "placed at T5, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN71",
+          "status": "not mine",
+          "how": "placed at T3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN72",
+          "status": "not mine",
+          "how": "placed at T3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN73",
+          "status": "not mine",
+          "how": "placed at T3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN74",
+          "status": "not mine",
+          "how": "placed at T3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN75",
+          "status": "not mine",
+          "how": "placed at T3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN76",
+          "status": "not mine",
+          "how": "placed at T1, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN77",
+          "status": "not mine",
+          "how": "placed at T3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN78",
+          "status": "not mine",
+          "how": "placed at T3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN82",
+          "status": "not mine",
+          "how": "placed at T3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN79",
+          "status": "not mine",
+          "how": "placed at T5, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN83",
+          "status": "not mine",
+          "how": "placed at T5, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN80",
+          "status": "not mine",
+          "how": "placed at T3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN81",
+          "status": "not mine",
+          "how": "placed at T5, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN84",
+          "status": "not mine",
+          "how": "placed at T3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN85",
+          "status": "not mine",
+          "how": "placed at T3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN86",
+          "status": "not mine",
+          "how": "placed at T3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN87",
+          "status": "not mine",
+          "how": "placed at T3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN91",
+          "status": "not mine",
+          "how": "placed at T3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN88",
+          "status": "not mine",
+          "how": "placed at T3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN89",
+          "status": "not mine",
+          "how": "placed at T3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN90",
+          "status": "not mine",
+          "how": "placed at T3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN92",
+          "status": "not mine",
+          "how": "placed at T4, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN93",
+          "status": "not mine",
+          "how": "placed at T5, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN94",
+          "status": "not mine",
+          "how": "placed at T4, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN95",
+          "status": "not mine",
+          "how": "placed at T5, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN96",
+          "status": "not mine",
+          "how": "placed at T5, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN97",
+          "status": "not mine",
+          "how": "placed at T4, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN98",
+          "status": "not mine",
+          "how": "placed at T4, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN99",
+          "status": "not mine",
+          "how": "placed at T4, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN100",
+          "status": "not mine",
+          "how": "placed at T4, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN101",
+          "status": "not mine",
+          "how": "placed at T4, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN102",
+          "status": "not mine",
+          "how": "placed at T5, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN103",
+          "status": "not mine",
+          "how": "placed at T5, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN104",
+          "status": "not mine",
+          "how": "placed at T5, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN105",
+          "status": "not mine",
+          "how": "placed at T5, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN106",
+          "status": "not mine",
+          "how": "placed at T7, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN107",
+          "status": "not mine",
+          "how": "placed at T7, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN108",
+          "status": "not mine",
+          "how": "placed at T7, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN109",
+          "status": "not mine",
+          "how": "placed at T5, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN110",
+          "status": "not mine",
+          "how": "placed at T5, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN111",
+          "status": "not mine",
+          "how": "placed at T5, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN112",
+          "status": "not mine",
+          "how": "placed at A1, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN113",
+          "status": "not mine",
+          "how": "placed at A3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN114",
+          "status": "not mine",
+          "how": "placed at T7, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN117",
+          "status": "not mine",
+          "how": "placed at T7, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN118",
+          "status": "not mine",
+          "how": "placed at T7, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN120",
+          "status": "not mine",
+          "how": "placed at A1, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN121",
+          "status": "not mine",
+          "how": "placed at G2, not G1; the card frame's metal is the skin stage's"
+        },
+        {
+          "id": "LN122",
+          "status": "not mine",
+          "how": "placed at A1, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN123",
+          "status": "not mine",
+          "how": "placed at G4, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN135",
+          "status": "not mine",
+          "how": "placed at A3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN136",
+          "status": "not mine",
+          "how": "placed at A3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN143",
+          "status": "not mine",
+          "how": "placed at A3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN144",
+          "status": "not mine",
+          "how": "placed at A3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN137",
+          "status": "not mine",
+          "how": "placed at T3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN138",
+          "status": "not mine",
+          "how": "placed at A3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN145",
+          "status": "not mine",
+          "how": "placed at A3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN139",
+          "status": "not mine",
+          "how": "placed at T3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN140",
+          "status": "not mine",
+          "how": "placed at A3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN141",
+          "status": "not mine",
+          "how": "placed at T3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN142",
+          "status": "not mine",
+          "how": "the owner's question about the third game, placed at no stage; for the maintainer, nothing in it for delve's pictures"
+        },
+        {
+          "id": "LN146",
+          "status": "not mine",
+          "how": "placed at A3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN147",
+          "status": "not mine",
+          "how": "placed at A3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN149",
+          "status": "not mine",
+          "how": "placed at A3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN150",
+          "status": "not mine",
+          "how": "placed at A3, not G1; asks nothing of the cast's pictures"
+        },
+        {
+          "id": "LN148",
+          "status": "not mine",
+          "how": "the owner's question about the simulated player, placed at no stage; for the maintainer, nothing in it for the cast's pictures"
+        }
+      ],
+      "found": [
+        {
+          "what": "The 20 fights' own plates (bg.case.delve_fight_1 to _20, the content's case plates) have no picture, so the art check's coverage part fails on them (20 of 132 keys; the enemies' 41 missing poses are closed). They are the acts' art stage's (G3, LN22), as variants of the three places' plates.",
+          "worst": 2,
+          "of": "gate"
+        },
+        {
+          "what": "The story's picture table (bible/story.ts pictures: []) names no picture, so story.one-face-one-person and its likeness list read file ids, not people (it listed bust/trader ~ char/smith 0.488 for a reader; by eye they are two different people). Ask G1-story-pictures to gameplay.",
+          "worst": 1,
+          "of": "gate",
+          "ask": [
+            "G1-story-pictures"
+          ]
+        },
+        {
+          "what": "The acts' closing pictures (panel.rubble, panel.the_door, panel.the_last_block) reach no screen until the content declares the seam's scenes (ask T7-act-seam); ask G1-seam-pictures gives their keys.",
+          "worst": 1,
+          "of": "gate",
+          "ask": [
+            "G1-seam-pictures"
+          ]
+        },
+        {
+          "what": "Single-foe fights on the King's Stair read 3.50 to 3.81 hues at 1280x720 against the accepted screens' 3.83 (the serpent first azure, the Stair's own band; the cut face all teal and green). Fixed: serpent rose and 1.15 larger, Mason and watch stronger mauve, and one row of the Old Country's violet in the Stair's cut face (client/skin.tsx GROUND.salt); now 4.30 to 4.74, 0 of 60 screens out.",
+          "worst": 2,
+          "of": "tuning",
+          "band": "art.screens"
+        }
+      ],
+      "open": [],
+      "left": [
+        "The 20 fights' own plates (bg.case.delve_fight_<n>): G3's, as variants of the meadow, the Stair and the Old Country plates; until then the art check's coverage part fails on them alone.",
+        "18 card pictures stay drawn in code and listed (5 built); the acts' art stages build the rest from art/subjects/cards.json.",
+        "story.pictures in bible/story.ts is gameplay's: ask G1-story-pictures.",
+        "The seam's scenes in content are gameplay's (asks T7-act-seam, G1-seam-pictures); the closes' pictures are made.",
+        "Content declares no relics; art/subjects/relics.json holds the kit's five pieces (two built: horn, keystone) and the plan counts them as unknown until content names them.",
+        "Nothing committed: the integrator or the stage's end commits the lane."
+      ],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "Built every foe of Acts 2 and 3 now (eel, shell-beast, watch, serpent, Mender, elder Mender, Lamp-eater), beyond LN22's cast and bosses",
+          "alternative": "Leave them as stand-ins for G3",
+          "evidence": "The owner played into Act 3 on stand-ins (LN42); coverage went from 61 keys without a picture to 20; gate 9 of 9",
+          "overrule": "Delete the seven figures/*.vox and rebuild; the client draws their stand-ins again"
+        },
+        {
+          "kind": "design",
+          "what": "Each person is one figure in the tables' cast (char.<id>.idle, as Keld already was) plus a face in people (bust.<id>, rendered from that figure's head), not a person row",
+          "alternative": "people with a figure, which makes person.<id> and char.<id>.idle from one model: two files of one face",
+          "evidence": "build.ts renders person rows from figures/<id>.vox idle and adds every modelled pose as char rows",
+          "overrule": "Move smith, trader and surveyor from cast to people.<id>.figure in yard/games/delve/art/tables.ts"
+        },
+        {
+          "kind": "design",
+          "what": "The King's Stair's cut face gains one row of the Old Country's violet (#6A4CB4) under its green stone",
+          "alternative": "Recolour the cast further, or leave three Stair screens under the hue line at 1280 for a band round",
+          "evidence": "Recolouring and enlarging the foes moved 1280-wide Stair fights only to 3.75 to 3.81 (line 3.83); with the row they read 4.30 to 4.74 and every other band holds",
+          "overrule": "Set GROUND.salt.strata back to [[\"#2A7F68\", 2]] in yard/games/delve/client/skin.tsx and recompose; the three single-foe Stair screens fail art.screens at 1280"
+        },
+        {
+          "kind": "design",
+          "what": "Lake Serpent rose (#e0709e) and built at 1.15 size; Mason and watch a stronger, lighter mauve; watch's tabard rose",
+          "alternative": "Azure serpent (the first look), the first mauve",
+          "evidence": "Azure is a band the Stair holds: its fight read 3.50 to 3.63 hues; the packet's rule is that the cast takes inks its ground does not",
+          "overrule": "Edit the colour lines at the top of figures/delve_serpent.vox, delve_maren.vox, delve_watch.vox and rebuild"
+        },
+        {
+          "kind": "design",
+          "what": "Seven extra compose frames (fights 11, 12, 13, 14, 17, 18, 19) so every new foe is read on its own ground",
+          "alternative": "Only the slice's five composed screens",
+          "evidence": "Outline read on 157 figures (weakest 21.0, line 14.5); the extra screens found the Stair's hue shortfall",
+          "overrule": "Drop the names from COMPOSED in client/shape.tsx and the loop in client/facts.tsx"
+        },
+        {
+          "kind": "design",
+          "what": "The Mason's bar shortened so the King stays the tallest figure (Mason 0.659 of the stage, King 0.729)",
+          "alternative": "The first, longer bar (0.774, taller than the King)",
+          "evidence": "Packet section 5: the King is the largest figure",
+          "overrule": "Lengthen the bar's boxes in figures/delve_maren.vox"
+        },
+        {
+          "kind": "process",
+          "what": "The 20 fights' own plates left to G3",
+          "alternative": "Twenty scene variants of the three plates now",
+          "evidence": "LN22 gives every key the rough acts name to G3; the client draws a plate per place, so per-fight plates are an acts-stage design",
+          "overrule": "Write scenes/bg.case.delve_fight_<n>.scene in the built folder and rebuild"
+        }
+      ],
+      "tests": [
+        "yard/games/delve/client/test/look.test.tsx: draws every foe of every act from its built model, in each pose its plan asks (new)",
+        "yard/games/delve/client/test/look.test.tsx: is read by the art catalog under the manifest's style (now the lane's packet, with stage lines for Acts 1 to 3 and the plate's closing)",
+        "yard/games/delve/client/test/look.test.tsx: stands in for a figure with no final (now reads every foe's stand-in)"
+      ],
+      "claims": [
+        "Gate pnpm yard check --stage G1 --game delve --record: 9 of 9 pass",
+        "pnpm gfx --game delve green",
+        "121 finals, every foe in every pose built; coverage fails only on the 20 fights' plates",
+        "0 of 60 composed screens out; 15 scenes pass; 157 figures keep their outline"
+      ]
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN1",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T0, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN2",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN3",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN4",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T1, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN5",
+      "status": "taken",
+      "by": [
+        "pilot: taken (each new figure is built in idle, attack, hit, recover and defeat, a boss with its contact frame, so the shell's motion has a pose for every beat)"
+      ]
+    },
+    {
+      "id": "LN6",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T1, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN7",
+      "status": "taken",
+      "by": [
+        "pilot: taken (every new model held to the packet's section 7 list (no founder creature, texture or interface sign); names are the story's own)"
+      ]
+    },
+    {
+      "id": "LN8",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T2, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN9",
+      "status": "taken",
+      "by": [
+        "pilot: taken (red plus orange and near-black printed for the cast (1.1%, 6.5%) and every composed screen; nothing led by orange or near-black (LN48 withdrew its box-creature rule))"
+      ]
+    },
+    {
+      "id": "LN10",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN11",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T1, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN12",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T2, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN13",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T2, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN14",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T2, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN15",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T6, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN16",
+      "status": "taken",
+      "by": [
+        "pilot: taken (every composed screen's hue spread read beside the accepted screens' 3.83; the Stair's single-foe fights brought over it (serpent rose, a violet stratum under the Stair), 0 of 60 under)"
+      ]
+    },
+    {
+      "id": "LN17",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN18",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T6, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN19",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN20",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN21",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T8, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN22",
+      "status": "taken",
+      "by": [
+        "pilot: taken (the whole recurring cast and every boss built now: the Mason, Tansy, Marl, three faces, and every foe of Acts 2 and 3; no image plan spent (built style))"
+      ]
+    },
+    {
+      "id": "LN23",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T4, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN24",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T4, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN25",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T7, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN26",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T4, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN27",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T5, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN28",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A1, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN29",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A2, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN30",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN31",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T7, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN32",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T5, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN33",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T7, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN34",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T7, A1, A4, F1, W1, not G1; this stage put no new words on a screen)"
+      ]
+    },
+    {
+      "id": "LN35",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T5, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN36",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A1, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN37",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T7, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN38",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A1, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN39",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T7, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN40",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A1, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN41",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A4, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN42",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A2, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN43",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A2, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN44",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN45",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A4, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN46",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A1, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN47",
+      "status": "taken",
+      "by": [
+        "pilot: taken (each act's end pictured: panel.rubble (Act 1), panel.the_door (Act 2, T7's), panel.the_last_block (the ending); the intro's three screens and the run page's ways down, shut walls and harder way (T7's) stand; no painted words)"
+      ]
+    },
+    {
+      "id": "LN48",
+      "status": "taken",
+      "by": [
+        "pilot: taken (every figure and picture is voxel-built from models and rendered; nothing of the founder's own)"
+      ]
+    },
+    {
+      "id": "LN49",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T7, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN50",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN51",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3,A3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN52",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3,A2, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN53",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3,A1, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN54",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A4, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN55",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A1, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN56",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A2, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN57",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T4, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN58",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN59",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A2, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN60",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T6, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN61",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T6, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN62",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN63",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN64",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T4, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN65",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T5, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN66",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A2, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN67",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T4, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN68",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T7, not G1; the style's own screens floor was recorded there and this stage changed no reference)"
+      ]
+    },
+    {
+      "id": "LN69",
+      "status": "taken",
+      "by": [
+        "pilot: taken (python3 yard/tools/art/paths.py fix art-runs/yard-delve before any picture: 159 files, 0 changed; art.public-paths passes on 166)"
+      ]
+    },
+    {
+      "id": "LN70",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T5, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN71",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN72",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN73",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN74",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN75",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN76",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T1, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN77",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN78",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN82",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN79",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T5, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN83",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T5, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN80",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN81",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T5, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN84",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN85",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN86",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN87",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN91",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN88",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN89",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN90",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN92",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T4, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN93",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T5, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN94",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T4, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN95",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T5, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN96",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T5, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN97",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T4, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN98",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T4, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN99",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T4, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN100",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T4, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN101",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T4, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN102",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T5, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN103",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T5, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN104",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T5, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN105",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T5, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN106",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T7, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN107",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T7, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN108",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T7, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN109",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T5, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN110",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T5, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN111",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T5, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN112",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A1, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN113",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN114",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T7, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN117",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T7, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN118",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T7, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN120",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A1, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN121",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at G2, not G1; the card frame's metal is the skin stage's)"
+      ]
+    },
+    {
+      "id": "LN122",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A1, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN123",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at G4, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN135",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN136",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN143",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN144",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN137",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN138",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN145",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN139",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN140",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN141",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at T3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN142",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (the owner's question about the third game, placed at no stage; for the maintainer, nothing in it for delve's pictures)"
+      ]
+    },
+    {
+      "id": "LN146",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN147",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN149",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN150",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (placed at A3, not G1; asks nothing of the cast's pictures)"
+      ]
+    },
+    {
+      "id": "LN148",
+      "status": "not mine",
+      "by": [
+        "pilot: not mine (the owner's question about the simulated player, placed at no stage; for the maintainer, nothing in it for the cast's pictures)"
+      ]
+    }
+  ],
+  "open": [],
+  "tests": [
+    "yard/games/delve/client/test/look.test.tsx: draws every foe of every act from its built model, in each pose its plan asks (new)",
+    "yard/games/delve/client/test/look.test.tsx: is read by the art catalog under the manifest's style (now the lane's packet, with stage lines for Acts 1 to 3 and the plate's closing)",
+    "yard/games/delve/client/test/look.test.tsx: stands in for a figure with no final (now reads every foe's stand-in)"
+  ],
+  "left": [
+    "The 20 fights' own plates (bg.case.delve_fight_<n>): G3's, as variants of the meadow, the Stair and the Old Country plates; until then the art check's coverage part fails on them alone.",
+    "18 card pictures stay drawn in code and listed (5 built); the acts' art stages build the rest from art/subjects/cards.json.",
+    "story.pictures in bible/story.ts is gameplay's: ask G1-story-pictures.",
+    "The seam's scenes in content are gameplay's (asks T7-act-seam, G1-seam-pictures); the closes' pictures are made.",
+    "Content declares no relics; art/subjects/relics.json holds the kit's five pieces (two built: horn, keystone) and the plan counts them as unknown until content names them.",
+    "Nothing committed: the integrator or the stage's end commits the lane."
+  ],
+  "claims": [
+    "Gate pnpm yard check --stage G1 --game delve --record: 9 of 9 pass",
+    "pnpm gfx --game delve green",
+    "121 finals, every foe in every pose built; coverage fails only on the 20 fights' plates",
+    "0 of 60 composed screens out; 15 scenes pass; 157 figures keep their outline"
+  ],
+  "asks": [],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "scope",
+      "what": "Built every foe of Acts 2 and 3 now (eel, shell-beast, watch, serpent, Mender, elder Mender, Lamp-eater), beyond LN22's cast and bosses",
+      "alternative": "Leave them as stand-ins for G3",
+      "evidence": "The owner played into Act 3 on stand-ins (LN42); coverage went from 61 keys without a picture to 20; gate 9 of 9",
+      "overrule": "Delete the seven figures/*.vox and rebuild; the client draws their stand-ins again"
+    },
+    {
+      "kind": "design",
+      "what": "Each person is one figure in the tables' cast (char.<id>.idle, as Keld already was) plus a face in people (bust.<id>, rendered from that figure's head), not a person row",
+      "alternative": "people with a figure, which makes person.<id> and char.<id>.idle from one model: two files of one face",
+      "evidence": "build.ts renders person rows from figures/<id>.vox idle and adds every modelled pose as char rows",
+      "overrule": "Move smith, trader and surveyor from cast to people.<id>.figure in yard/games/delve/art/tables.ts"
+    },
+    {
+      "kind": "design",
+      "what": "The King's Stair's cut face gains one row of the Old Country's violet (#6A4CB4) under its green stone",
+      "alternative": "Recolour the cast further, or leave three Stair screens under the hue line at 1280 for a band round",
+      "evidence": "Recolouring and enlarging the foes moved 1280-wide Stair fights only to 3.75 to 3.81 (line 3.83); with the row they read 4.30 to 4.74 and every other band holds",
+      "overrule": "Set GROUND.salt.strata back to [[\"#2A7F68\", 2]] in yard/games/delve/client/skin.tsx and recompose; the three single-foe Stair screens fail art.screens at 1280"
+    },
+    {
+      "kind": "design",
+      "what": "Lake Serpent rose (#e0709e) and built at 1.15 size; Mason and watch a stronger, lighter mauve; watch's tabard rose",
+      "alternative": "Azure serpent (the first look), the first mauve",
+      "evidence": "Azure is a band the Stair holds: its fight read 3.50 to 3.63 hues; the packet's rule is that the cast takes inks its ground does not",
+      "overrule": "Edit the colour lines at the top of figures/delve_serpent.vox, delve_maren.vox, delve_watch.vox and rebuild"
+    },
+    {
+      "kind": "design",
+      "what": "Seven extra compose frames (fights 11, 12, 13, 14, 17, 18, 19) so every new foe is read on its own ground",
+      "alternative": "Only the slice's five composed screens",
+      "evidence": "Outline read on 157 figures (weakest 21.0, line 14.5); the extra screens found the Stair's hue shortfall",
+      "overrule": "Drop the names from COMPOSED in client/shape.tsx and the loop in client/facts.tsx"
+    },
+    {
+      "kind": "design",
+      "what": "The Mason's bar shortened so the King stays the tallest figure (Mason 0.659 of the stage, King 0.729)",
+      "alternative": "The first, longer bar (0.774, taller than the King)",
+      "evidence": "Packet section 5: the King is the largest figure",
+      "overrule": "Lengthen the bar's boxes in figures/delve_maren.vox"
+    },
+    {
+      "kind": "process",
+      "what": "The 20 fights' own plates left to G3",
+      "alternative": "Twenty scene variants of the three plates now",
+      "evidence": "LN22 gives every key the rough acts name to G3; the client draws a plate per place, so per-fight plates are an acts-stage design",
+      "overrule": "Write scenes/bg.case.delve_fight_<n>.scene in the built folder and rebuild"
+    }
+  ],
+  "modelRuns": 0,
+  "stopped": []
+}

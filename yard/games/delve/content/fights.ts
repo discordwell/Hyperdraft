@@ -3,8 +3,7 @@
 // the Great Tor here too). Each says its place on `mech.course` and the kind the place's noise sends on `mech.noise`
 // (the meadow a wolf, the caves a lake eel, the Old Country the King's folk). A fight's name is the story's (section
 // 12: the fights the owner played keep theirs where it fits, the others take the story's; T3 round 3, LN48). Every
-// seam is the place's plain one (the course's tuning); no fight asks for a longer one until the run layer's cells
-// exist.
+// seam is the place's plain one (the course's tuning).
 //
 // A fight is won by clearing the room: the course has no second way (secondWay false), so each case has no step
 // (`beats: []`) and the room's clearing passes it at every tier (rule 181). Its fight shows no track.
@@ -12,7 +11,7 @@
 // Fight 8 carries a written wave, a third eel that the cleared room brings in (rule 180): promise 10's other half; fight
 // 1 a third wolf, on turn 2 or when the room is cleared (T5 r3). The
 // last fight lights every foe while the kit holds the lamp-thief's sack (`litWhen`), and four of the Old Country's
-// fights give a piece of the kit as they close, the run layer's stand-in (kit.ts). Each gives the piece its name says
+// fights give a piece of the kit as they close (kit.ts). Each gives the piece its name says
 // where the story names one (story 7.3): the Menders' Yard the menders' bucket, the Shield-bearer the shield.
 
 import type { CaseDef, CaseId, CaseTier, EnemySlot, WaveDef } from "../../../packages/core/src/index.ts";
@@ -22,6 +21,7 @@ import type { FoeKey } from "./foes.ts";
 import { foeId } from "./foes.ts";
 import type { Piece } from "./kit.ts";
 import { KIT, gives } from "./kit.ts";
+import { bossOpening } from "./told.ts";
 
 /** One of the twenty, as the simulation lists it, with its name and what it adds to the case. */
 export type Fight = {
@@ -70,6 +70,14 @@ export const FIGHTS: readonly Fight[] = [
 /** A fight's content id, by its number in the simulation: `delve_fight_<n>`. */
 export const fightId = (n: number): CaseId => caseId(`delve_fight_${n}`);
 
+/**
+ * Each place's middle fight, by its number: on the run's map, the act's row of one where the middle band's scene plays
+ * (map.ts; mechanic synthesis 12.1). A1 (the unit run, 2026-12-12): the meadow's is the Walking Rocks, since the story's
+ * midpoint has the rocks cornering Marl in his old tunnel (story 7.1); it was the bear's.
+ */
+export const MIDPOINT: Readonly<Record<Place, number>> = { fell: 2, salt: 11, hall: 16 };
+
+
 /** The kind each place's noise sends (6.2). */
 export const SENDS: Readonly<Record<Place, FoeKey>> = { fell: "wolf", salt: "eel", hall: "household" };
 
@@ -88,7 +96,9 @@ function caseOf(f: Fight): CaseDef {
   return {
     id, name: f.name, act: ACT[f.place], tier: f.kind, street: false,
     place: { plate: `bg/case/${id}`, mirror: false, ways: [] },
-    opening: null, people: [], enemies: f.foes.map(slot), waves,
+    // A boss's fight opens on its own line (ask T7-boss-opening; LN46: "the boss's day goes straight to its fight with its
+    // own opening"), from the story (told.ts `bossOpening`).
+    opening: f.kind === "boss" ? bossOpening(ACT[f.place]) : null, people: [], enemies: f.foes.map(slot), waves,
     scene: { name: PLACE_NAMES[f.place], pattern: null },
     // No step: the cleared room passes the case.
     beats: [],

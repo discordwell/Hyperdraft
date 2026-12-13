@@ -453,10 +453,19 @@ const insert = (route: Route, at: number, said: Said): Route => ({ ...route, lin
  */
 export const speechLength = (route: Route): number => Math.max(LONG_SPEECH, 2 * Math.max(0, ...route.lines.filter((l) => l.kind === "story").map((l) => wordsIn(l.text))));
 
-/** A route's story, sentence by sentence, joined from its first until it passes `speechLength` words; null when it never does. */
-function speechOf(route: Route): string | null {
+/**
+ * A route's story, sentence by sentence, joined from its first until it passes `speechLength` words; null when it never
+ * does. Of a game's own route only lines a person says are taken (`by` named, `spoken`): told lines are a narrator's,
+ * whose paragraphs a reader rightly hears as told whoever is said to speak them, so a speech of them tests no reader's
+ * ear. The second game's slice (2026-12-11, ask T7-cold-read-seat-2): its story is a few short told lines in the second
+ * person and the King's one line; the speech made of them in the King's mouth was passed by three readers of four, one
+ * was seated, and the cold read asked no line. A route with too few spoken lines lays the speech on the reference's,
+ * as for a game too small to calibrate on its own lines; the reference's whole story is its speech (its known-good
+ * lines are people's, named by what they say, not by a speaker on the route).
+ */
+function speechOf(route: Route, spoken: boolean): string | null {
   const need = speechLength(route);
-  const sentences = route.lines.filter((l) => l.kind === "story").flatMap((l) => l.text.match(/[^.?!]+[.?!]+["'”’]?/g) ?? [l.text]);
+  const sentences = route.lines.filter((l) => l.kind === "story" && (!spoken || l.by !== null)).flatMap((l) => l.text.match(/[^.?!]+[.?!]+["'”’]?/g) ?? [l.text]);
   const speech: string[] = [];
   for (const s of sentences) {
     speech.push(s.trim());
@@ -533,9 +542,9 @@ export function clippedOn(route: Route): { readonly text: string; readonly at: n
  *   not seated. It is a floor: a reader that fails it may still pass a subtler clipped line (the HI check's probe: laid
  *   where its words are known, the owner's own line was passed by three readers of four).
  * - The workshop's words on the route's first button.
- * - The long speech: the route's own story, sentence after sentence from its first, cut at the first sentence's end past
- *   `speechLength` words, said at once by one person (the route's first speaker, or `SOMEONE`) where its first story
- *   line stands. It is more than any screen of the game carries, in one mouth, so no reading of it as a narrator's
+ * - The long speech: the route's own spoken story, sentence after sentence from its first, cut at the first sentence's
+ *   end past `speechLength` words, said at once by one person (the route's first speaker) where its first story line
+ *   stands; on a route whose spoken lines are too few, the reference's (`speechOf`). It is more than any screen of the game carries, in one mouth, so no reading of it as a narrator's
  *   paragraph excuses it. A reader that passes it hears nothing wrong in one person saying twice what the game ever
  *   puts on a screen at once, and its "a person would say this" tells nothing: it does not judge. Until 2026-12-09 the
  *   speech was 60 words and told when the route named no speaker; on the second game's slice, whose story opens in
@@ -555,8 +564,8 @@ export function plantsOn(route: Route, reference: Route): readonly CalLine[] {
   const [bRoute, buttonAt] = buttonOf(route) >= 0 ? [route, buttonOf(route)] : [reference, Math.max(0, buttonOf(reference))];
   const button = bRoute.lines[buttonAt];
   const workshop: Said = { key: "plant:workshop", text: `${button?.text ?? "Play"} · ${WORKSHOP_WORDS}`, kind: "own", by: null, as: "a button", shown: button?.shown ?? o.shown, screen: button?.screen ?? o.screen };
-  const own = ownPlace === null ? null : speechOf(route);
-  const [sRoute, q, text] = own !== null ? [route, ownPlace!, own] : [reference, place(reference)!, speechOf(reference)];
+  const own = ownPlace === null ? null : speechOf(route, true);
+  const [sRoute, q, text] = own !== null ? [route, ownPlace!, own] : [reference, place(reference)!, speechOf(reference, false)];
   if (text === null) throw new Error(`the reference's story runs under ${speechLength(reference)} words: the long speech has nothing to be made of`);
   const by = q.by ?? SOMEONE;
   const long: Said = { key: "plant:long", text, kind: "story", by, as: spoken(by), shown: q.shown, screen: q.screen };

@@ -52,6 +52,8 @@ export type WorkSpec = {
   readonly takes?: readonly string[];
   /** false: its agents never read the late-notes file, as no brief allows, and list no row. */
   readonly reads?: boolean;
+  /** Files its agents shrank by more than half, with why, as a result's `shrinks` says (brief/common.js). */
+  readonly shrinks?: readonly { readonly path: string; readonly why: string }[];
 };
 
 export type Script = {
@@ -237,7 +239,7 @@ function writeWorkflow(run: DryRun, l: Launch, spec: WorkSpec, revived: boolean,
   const stopped = revived ? [] : (spec.stopped ?? []);
   const read = spec.reads === false ? [] : seen;
   const late_notes = read.map((row) => ({ id: row, status: spec.takes?.includes(row) ? "taken" : "not mine" }));
-  const result = { report: `results/${l.stage}/r${l.round}/report.md`, agentHours: spec.agentHours ?? 1, ...(spec.modelRuns ? { modelRuns: spec.modelRuns } : {}), ...(spec.open ? { open: spec.open } : {}), ...(spec.redo ? { redo: spec.redo } : {}), ...(spec.stepBack ? { stepBack: spec.stepBack } : {}), ...(read.length ? { late_notes } : {}), stopped };
+  const result = { report: `results/${l.stage}/r${l.round}/report.md`, agentHours: spec.agentHours ?? 1, ...(spec.modelRuns ? { modelRuns: spec.modelRuns } : {}), ...(spec.open ? { open: spec.open } : {}), ...(spec.redo ? { redo: spec.redo } : {}), ...(spec.stepBack ? { stepBack: spec.stepBack } : {}), ...(spec.shrinks ? { shrinks: spec.shrinks } : {}), ...(read.length ? { late_notes } : {}), stopped };
   mkdirSync(join(session, "workflows"), { recursive: true });
   mkdirSync(join(session, "subagents", "workflows", id), { recursive: true });
   const rows = [{ type: "launched" }, { type: "started", agentId: `a-${id}`, label: `${l.work}:${l.stage}` }, stopped.length ? { type: "failed", agentId: `a-${id}` } : { type: "result", agentId: `a-${id}`, result: "{}" }];

@@ -20,8 +20,10 @@ export type Duty = {
 const BLOCKS = "A defect a player cannot go on past (a fight with no end, a blank page, a control that does nothing with no other way on) takes the top value of `worst` that the result's schema names for it, and only such a defect does.";
 const LOOK =
   `You did not build it and you fix nothing. Work from the rule text and the owner's rows, not from the builders' summary, which you may read only as what they say they built. Do not trust its tests: a test can be wrong, or pass without exercising the behaviour. ${BLOCKS}`;
+/** A file shrunk with no reason stops the stage's end (run/guard.ts, P11); one line states it (ask T7-shrink-early). */
+const SHRINKS = "A tracked source file you shrink by more than half (tests moved to another file, a rewrite) is named in `shrinks` with why, and the round's checkpoint states it; a shrink with no reason stops the stage's end.";
 const FIX =
-  "Fix every finding at its cause, without asking: a defect the harness finds is fixed. A late note adds work to the round and never narrows it: whatever a note says the round is for, every finding is taken too, and no open item gives a note as its reason (the gate refuses one that does). Each real defect gets a regression test that fails without the fix. List what you leave open in `open`, worst first, with why. " + BLOCKS + " One left open past the look rounds fails the gate, whatever ask it names. An item only another lane or the harness can fix: file its ask (`run/asks.jsonl`), put its id in the item's `ask` (every id, when it waits on several), and keep the item to what the ask asks; a defect of your own goes in an item of its own, even when it touches an ask. An item that is a band check's own fault, a band that failed at the gate: put the check's id in the item's `band`; the band round takes it, not a look round.";
+  SHRINKS + " Fix every finding at its cause, without asking: a defect the harness finds is fixed. A late note adds work to the round and never narrows it: whatever a note says the round is for, every finding is taken too, and no open item gives a note as its reason (the gate refuses one that does). Each real defect gets a regression test that fails without the fix. List what you leave open in `open`, worst first, with why. " + BLOCKS + " One left open past the look rounds fails the gate, whatever ask it names. An item only another lane or the harness can fix: file its ask (`run/asks.jsonl`), put its id in the item's `ask` (every id, when it waits on several), and keep the item to what the ask asks; a defect of your own goes in an item of its own, even when it touches an ask. An item that is a band check's own fault, a band that failed at the gate: put the check's id in the item's `band`; the band round takes it, not a look round.";
 
 export const DUTIES: Readonly<Record<string, Duty>> = {
   solo: { does: "Do the stage's task below, alone, start to finish." },
@@ -32,8 +34,8 @@ export const DUTIES: Readonly<Record<string, Duty>> = {
     does: "This is a premise attack. Two rounds failed the same gate. Write down what both rounds assumed, then test that assumption directly with a cheap probe before anything else changes. Report the assumption, the probe and what it showed. If the assumption is false, say which earlier stage it sends the work back to in `step_back`.",
     fills: ["step_back"],
   },
-  fix: { does: `The stage's gate failed: its verdicts name the faults. ${FIX}`, fills: ["tests"] },
-  "harness-fix": { does: `A gate of the harness itself failed. Fix the harness, then run \`pnpm yard selftest\` and \`pnpm yard backtest\` where they exist, and list every threshold you changed as a decision. ${FIX}`, fills: ["tests", "decisions"] },
+  fix: { does: `The stage's gate failed: its verdicts name the faults. ${FIX}`, fills: ["tests", "shrinks"] },
+  "harness-fix": { does: `A gate of the harness itself failed. Fix the harness, then run \`pnpm yard selftest\` and \`pnpm yard backtest\` where they exist, and list every threshold you changed as a decision. ${FIX}`, fills: ["tests", "decisions", "shrinks"] },
 
   draft: { does: "Write one complete draft of the stage's task, blind: you do not see the other drafts, and they do not see yours. Commit to one design; do not hedge between several." },
   "draft-codex": {
@@ -62,7 +64,7 @@ export const DUTIES: Readonly<Record<string, Duty>> = {
   "gap-briefs": { does: "The stage's gate found gaps. Plan one brief a gap as a unit, and return them in `units`, each with its paths.", fills: ["units"] },
   unit: { does: "Build your unit to the architect's contract. Your unit is named on your prompt's second line, after `as`; its paths are in the architect's report. Write only those paths." },
   integrator: {
-    does: "Join the units' work into one change. You are the one agent who runs the whole-game loop. Commit a checkpoint at each unit's result, naming the paths you add. A unit whose work breaks the loop is a finding, with the failing output.",
+    does: "Join the units' work into one change. You are the one agent who runs the whole-game loop. Commit a checkpoint at each unit's result, naming the paths you add; a unit's result that shrinks a tracked source file by more than half is committed with `--shrinks <path>=<why>`, and a checkpoint that says a file shrank with no stated reason is answered at once with the line it prints. A unit whose work breaks the loop is a finding, with the failing output.",
     finds: true,
     commits: true,
   },
@@ -70,7 +72,7 @@ export const DUTIES: Readonly<Record<string, Duty>> = {
     does: `Check the change independently. ${LOOK} Make deliberate breaks of the code that its tests must catch, and report every break that still passes as a finding. Fix nothing.`,
     finds: true,
   },
-  fixer: { does: FIX, fills: ["tests"] },
+  fixer: { does: FIX, fills: ["tests", "shrinks"] },
 
   contract: {
     does: "Write the typed contract the authors write against: the stubs and types, and the split into parts that share no file. Return the parts in `units`, each with its paths. Write no content yourself.",
@@ -102,8 +104,8 @@ export const DUTIES: Readonly<Record<string, Duty>> = {
     fills: ["claims", "probes_that_failed"],
   },
   builder: {
-    does: "Try each change the surviving claims call for as an override first, on paired dev seeds, and write it into the content only when the probe supports it. A cheap probe that disproves an idea is a result: record it. Record each change in `run/changes.tsv` with its cause table. Cards, statuses and scaling come before fights, and fights before the economy.",
-    fills: ["claims", "probes_that_failed", "decisions", "tests"],
+    does: `Try each change the surviving claims call for as an override first, on paired dev seeds, and write it into the content only when the probe supports it. A cheap probe that disproves an idea is a result: record it. Record each change in \`run/changes.tsv\` with its cause table. Cards, statuses and scaling come before fights, and fights before the economy. ${SHRINKS}`,
+    fills: ["claims", "probes_that_failed", "decisions", "tests", "shrinks"],
   },
   "mid-check": {
     does: "Measure the headline claims again yourself, on confirm seeds the builder did not use. Each claim that does not reproduce is a finding.",

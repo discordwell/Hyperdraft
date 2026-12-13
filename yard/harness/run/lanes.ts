@@ -219,13 +219,14 @@ export type LaneConfig = {
   readonly folder: string;
   readonly loops?: Partial<Record<Lane, LoopSpec>>;
   /** How `stage end` reads the bench before each loop (bench.ts): the workload's threads, by default the worker lock's
-   * slots. A test gives a small workload, a file for its best speed, and the load split it means. */
-  readonly bench?: Pick<BenchOptions, "threads" | "units" | "file" | "load">;
+   * slots. A test gives a small workload, a file for its best speed, and the load split and the memory it means. */
+  readonly bench?: Pick<BenchOptions, "threads" | "units" | "file" | "load" | "memory">;
   /** A push's time limit in seconds, and how many rejected pushes are fetched, merged and retried. */
   readonly push?: { readonly limit?: number; readonly tries?: number };
   /** Renews the art store's write token. Run before a push that carries pictures: an expired one loops (2.3). */
   readonly renew?: readonly string[] | null;
-  /** Rebuilds the play copy after a merge (2.4, N4b's play server). */
+  /** Builds a stop's play copy in a lane (2.4, play-copy.ts), run from its `yard/` with `--game <id> --out <folder>`
+   * after it. Absent: the lane's own `node harness/bin/yard.ts play --copy`. A test gives a stub build. */
   readonly play?: readonly string[] | null;
   /** Installs a lane's packages, run in its `yard/` after a merge moved a package file (stage.ts packagesMoved). Null:
    * never. Absent: `pnpm install --frozen-lockfile`. */

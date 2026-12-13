@@ -1,0 +1,70 @@
+// The examples that end a fight and read the run (unit examples-noise, A1): a harder fight's pay, Keld's forge after a
+// fight won (the course's `hub`, taken by a `MechAction`), and the King's kit. Owed, by id: harder-pay, forge-raise,
+// kit-bucket. Which rule each plays is bible/rules.json's. The fights are built as the noise's examples build theirs
+// (noise.ts): each deck dealt in its listed order, a hand for every turn played.
+
+import type { ModuleExample } from "../../../packages/core/src/index.ts";
+import { KIT } from "../content/kit.ts";
+import { COURSE, NOISE } from "../mechanics/types.ts";
+import { card, cards, expect, fight, move, shown, work } from "./noise.ts";
+
+export const RUN_EXAMPLES: readonly ModuleExample[] = [
+  {
+    // course.harder-pay. The Ice Cave is the meadow's harder fight. Roots-metal cards: two Picks strike the Thaw for 24
+    // each and a third digs the seam's 4 bluesilver ore; the next Work's Pick fells it. Roots-metal Braces hold its Crush.
+    id: "harder-pay",
+    title: "A harder fight, won, pays ore beyond what was dug there: 3 bluesilver on the meadow",
+    teaches: [],
+    setup: fight(6, [...cards("Pick", "pick", 3, 1, 4), ...cards("Brace", "brace", 3, 1, 4), card("Pick4", "pick", 4), ...cards("Brace", "brace", 5, 4, 4)], {
+      enemies: { Thaw: 1 },
+      picks: [{ actor: "Thaw", turn: 1, action: move("thaw", 2) }],
+    }),
+    script: [
+      work("{Pick1}@0,{Pick2}@1,{Brace1}@2,{Pick3}@3"),
+      expect({ check: "enemyHp", enemy: "Thaw", is: 22 }, shown("dug", 4)),
+      work("{Pick4}@0"),
+      // The 4 dug and 3 more, all bluesilver (metal 2).
+      // The noise's count with it: the 4 ore heard, and 2 more for a harder fight won (rule noise.act-count).
+      expect(
+        { check: "ended", result: "victory" },
+        { check: "events", id: COURSE, are: ["fired:4@0/Pick4", "harder:3"] },
+        { check: "carried", id: COURSE, at: "ore", is: { "2": 7 } },
+        { check: "carried", id: NOISE, at: "count", is: 60 },
+      ),
+    ],
+  },
+  {
+    // course.forge; promise 23. A roots-metal Pick digs the meadow's 4 bluesilver ore, and two more fell the Diggers.
+    // Then, on the reward screen, Keld raises the stone Mattock to bluesilver for 3 of the 4.
+    id: "forge-raise",
+    title: "After a fight won, Keld raises one card one tier for 3 bluesilver ore, up to bluesilver",
+    teaches: [],
+    setup: fight(3, [card("PickA", "pick", 4), ...cards("Brace", "brace", 3), card("Mattock", "mattock"), card("Brace4", "brace"), card("PickB", "pick", 4), card("PickC", "pick", 4), ...cards("Brace", "brace", 4, 5)], {
+      enemies: { DiggerA: 1, DiggerB: 2 },
+    }),
+    script: [
+      work("{Brace1}@0,{Brace2}@1,{Brace3}@2,{PickA}@3"),
+      work("{PickB}@0,{PickC}@1"),
+      expect({ check: "ended", result: "victory" }, { check: "carried", id: COURSE, at: "ore", is: { "2": 4 } }, { check: "tier", card: "Mattock", is: 1 }),
+      { act: { do: "hub", id: COURSE, payload: "raise:{Mattock}" } },
+      expect({ check: "tier", card: "Mattock", is: 2 }, { check: "carried", id: COURSE, at: "ore", is: { "2": 1 } }),
+    ],
+  },
+  {
+    // content.kit; promise 17. The King's fight with the menders' bucket in the kit. Four stone Picks strike him for 5
+    // each; his first move would have his menders patch him for 12.
+    id: "kit-bucket",
+    title: "With the menders' bucket, the King's menders stop patching him",
+    teaches: [],
+    setup: fight(20, [...cards("Pick", "pick", 4), ...cards("Brace", "brace", 4)], {
+      act: 3,
+      flags: [KIT.dew],
+      enemies: { King: 1 },
+    }),
+    script: [
+      expect({ check: "enemyHp", enemy: "King", is: 750 }),
+      work("{Pick1}@0,{Pick2}@1,{Pick3}@2,{Pick4}@3,{Brace1}@4,{Brace2}@5"),
+      expect({ check: "enemyHp", enemy: "King", is: 730 }),
+    ],
+  },
+];

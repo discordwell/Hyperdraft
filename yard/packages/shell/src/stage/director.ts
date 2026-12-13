@@ -1084,6 +1084,8 @@ export class Director {
         const k = COIL[r.weight];
         // Its weapon goes up for the blow's last 220 ms at most, stepping out or winding up.
         if (r.throws === "raise") r.pose.cut(Math.max(c.raise, c.blow - RAISE_MS), this.raisePose());
+        // A pictured attack is held through the wind-up into the blow, where the figure has one (`pictureAttack`).
+        else this.pictureAttack(r, c.raise);
         const big = r.weight === "heavy" || r.weight === "boss";
         // Drawn back fast to most of the way, then creeping the rest until the travel: still moving when it strikes.
         const fast = go * 0.6;
@@ -1154,6 +1156,18 @@ export class Director {
   /** A raise's wind-up pose. */
   private raisePose(): string {
     return "attack";
+  }
+
+  /**
+   * A figure whose next blow's pose has a picture shows it from `t`, its wind-up's (or its step out's) start, so the pose a
+   * game draws as its worst is read through the move and not as a flash at contact; a stand-in keeps its rest pose until
+   * contact. Regression (ask T7-attack-hold, the third game's slice, 2026-12-11): a boss's pictured attack showed
+   * for about one frame in ten of its move.
+   */
+  private pictureAttack(r: Rig, t: number): void {
+    const pose = this.strikePose(r, 1);
+    if (!r.pictured.has(pose) || r.pose.final() === pose) return;
+    r.pose.cut(t, pose, this.blendMs(r, r.pose.final(), pose));
   }
 
   /**

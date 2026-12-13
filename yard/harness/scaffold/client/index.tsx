@@ -46,6 +46,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     hook: env["VITE_YARD_HOOK"] ?? null,
     drawers: { deck: "Deck", map: "Map" },
     keywords: { Block: "Taken off a hit before health.", Exposed: "Each hit on it deals more.", Grit: "Each of its hits deals more.", Shaken: "Each of its hits deals less.", Bleeding: "Loses health each turn." },
+    // What each kind of card means, its kind tag's tooltip (ask T7-kind-tip): never the card's name again.
+    kinds: { attack: "Played to hit a foe.", skill: "Played for what it does, then discarded.", habit: "Stays in play once played, for the rest of the fight.", junk: "Takes a place in your hand and cannot be played." },
   },
   engine,
   skin: skins,

@@ -235,24 +235,32 @@ export function hueSpread(cast: readonly Colour[], refs: References, margin: num
  * Vibrancy (L57): the cast's mean chroma inside the references' spread (p10 to p90), and its share of strongly
  * coloured pixels at least the floor recorded on the picked style (its mean less two standard errors). Before a style
  * is picked there is no floor: a chroma outside the spread still fails, and otherwise the reading is undecided.
+ *
+ * For a batch that adds to a kept cast (`withKept`: the kept cast with the batch in it), both are read on the cast as it
+ * will stand, the floor having been recorded on the whole kept cast: a batch fails for how it is painted, never for what
+ * it paints. Regression (ask beast T7-batch-floor): a batch of the style's own pale old things read 11.4% strong colour
+ * and failed the floor of 27.4%, which the kept cast, nine of its 32 pictures the hero at about 65% each, set; the kept
+ * cast with that batch in it read 30.6%.
  */
-export function vibrancy(cast: readonly Colour[], refs: References): Reading {
+export function vibrancy(cast: readonly Colour[], refs: References, withKept: readonly Colour[] | null = null): Reading {
   if (cast.length === 0) return notRead("vibrancy: no cast pictures in the batch");
-  const chroma = mean(cast.map((c) => c.chroma));
-  const sat = mean(cast.map((c) => c.saturated));
+  const read = withKept ?? cast;
+  const chroma = mean(read.map((c) => c.chroma));
+  const sat = mean(read.map((c) => c.saturated));
+  const of = withKept === null ? "the cast's" : `the kept cast's with this batch in it (${withKept.length} pictures; the batch alone ${pct(mean(cast.map((c) => c.saturated)))}, chroma ${mean(cast.map((c) => c.chroma)).toFixed(1)})`;
   const lo = refs.summary.chroma.p10;
   const hi = refs.summary.chroma.p90;
   const faults: { path: string; message: string }[] = [];
-  if (chroma < lo || chroma > hi) faults.push({ path: "cast", message: `mean chroma ${chroma.toFixed(1)} is outside the references' ${lo.toFixed(1)} to ${hi.toFixed(1)}` });
+  if (chroma < lo || chroma > hi) faults.push({ path: "cast", message: `mean chroma ${chroma.toFixed(1)}${withKept === null ? "" : ` of ${of} pictures`} is outside the references' ${lo.toFixed(1)} to ${hi.toFixed(1)}` });
   const picked = refs.picked;
-  if (picked !== null && sat < picked.saturated.floor) faults.push({ path: "cast", message: `strong colour ${pct(sat)} of the cast's pixels is under the floor of ${pct(picked.saturated.floor)}, the picked style's (${picked.style})` });
+  if (picked !== null && sat < picked.saturated.floor) faults.push({ path: "cast", message: `strong colour ${pct(sat)} of ${of} pixels is under the floor of ${pct(picked.saturated.floor)}, the picked style's (${picked.style})` });
   const state: ReadingState = faults.length > 0 ? "fail" : picked === null ? "undecided" : "pass";
   const floor = picked === null ? `no floor: ${refs.game} has no picked style recorded yet; the floor is the picked style's own, recorded after the style stage` : `floor ${pct(picked.saturated.floor)}, style ${picked.style}`;
   return {
     state,
     examined: cast.length,
     value: chroma,
-    line: `vibrancy: chroma ${chroma.toFixed(1)} (references ${lo.toFixed(1)} to ${hi.toFixed(1)}), strong colour ${pct(sat)} (${floor}): ${state}`,
+    line: `vibrancy${withKept === null ? "" : `, on ${of}`}: chroma ${chroma.toFixed(1)} (references ${lo.toFixed(1)} to ${hi.toFixed(1)}), strong colour ${pct(sat)} (${floor}): ${state}`,
     printed: [],
     faults,
   };

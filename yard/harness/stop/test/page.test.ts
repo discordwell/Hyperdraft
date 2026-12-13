@@ -1,5 +1,6 @@
-// The stop page (BUILD.md N5's check, second line): it renders every part of DESIGN 1.3 from a run folder, the
-// spoilers folded shut, the marks page first when asked; one self-contained file, light and dark.
+// The stop page (BUILD.md N5's check, second line): it renders every part of DESIGN 1.3 from a run folder, below a first
+// screen for an owner with five minutes (harness unit HU), every part folded shut under a plain heading with its count,
+// the marks page first when asked; one self-contained file, light and dark.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -28,12 +29,16 @@ const part = (html: string, id: string): string => {
 };
 
 describe("the stop page at Act 1", () => {
-  it("renders every part of 1.3, in its order", async () => {
+  it("opens on its first screen, then renders every part of 1.3 in its order, each folded shut under a plain heading with its count", async () => {
     const f = at(2);
     furnishStop2(f);
     const { file } = await writeStopPage({ dir: f.dir, n: 2, now: hoursLater(21), harness: HARNESS });
     const html = readFileSync(file, "utf8");
-    expect(sections(html)).toEqual(["story", "told", "play", "your-play", "grade", "changes", "read-as", "decided", "look", "not-measured", "questions", "go-back", "spoilers"]);
+    expect(sections(html)).toEqual(["first", "open", "told", "play", "grade", "changes", "read-as", "decided", "look", "not-measured", "questions", "go-back", "spoilers"]);
+    const folds = [...html.matchAll(/<details class="fold"><summary>([^<]+)<\/summary>/g)].map((m) => m[1]!);
+    expect(folds.length).toBe(sections(html).length - 1);
+    for (const h of folds) expect(h, h).toMatch(/^[A-Z][^.]*: \d+ [a-z]+\.$|^If something built is wrong: you sent the run back \d+ times?\.$/);
+    expect(html).not.toMatch(/<details class="fold" open/);
 
     // Play: what to play first; a link to an address is never written into the page.
     expect(part(html, "play")).toContain('href="builds/abc123/?variant=base"');
@@ -99,9 +104,9 @@ describe("the stop page at Act 1", () => {
     const f = at(2);
     furnishStop2(f);
     const html = readFileSync((await writeStopPage({ dir: f.dir, n: 2, now: hoursLater(21), harness: HARNESS, marks: true })).file, "utf8");
-    // The owner, 2026-12-08 (BRIEF 5.17, LN12): the title, the hook and the villain come first on every stop page.
-    expect(sections(html).slice(0, 2)).toEqual(["story", "marks"]);
-    expect(html.indexOf('<section id="marks">')).toBeLessThan(html.indexOf('class="tiles"'));
+    // The owner, 2026-12-08 (BRIEF 5.17, LN12): the title and the hook come first on every stop page; then the first
+    // screen, and the marks page first of the folds.
+    expect(sections(html).slice(0, 2)).toEqual(["first", "marks"]);
     expect(part(html, "marks")).toMatch(/Two readings stand \(\d+\)/);
     expect(part(html, "marks")).toContain('<code>L72</code> <span class="pill loose">example, loose, Four Dollars</span>');
     // Every row of the ledger is on it once.
@@ -168,17 +173,18 @@ describe("the stop page at the theme and at the end", () => {
     writeFileSync(join(f.dir, "stops", "1", "questions.json"), JSON.stringify(qs));
     const w = await writeStopPage({ dir: f.dir, n: 1, now: hoursLater(11), harness: HARNESS });
     const html = readFileSync(w.file, "utf8");
-    expect(sections(html)).toEqual(["story", "one-page", "screens", "told", "play", "your-play", "read-as", "decided", "look", "not-measured", "questions", "go-back", "spoilers"]);
+    expect(sections(html)).toEqual(["first", "one-page", "told", "screens", "play", "decided", "not-measured", "questions", "go-back"]);
     expect(w.questions.map((q) => q.id)).toEqual(["Q1", "Q2", "Q3", "Q4", "Q5"]);
     expect(part(html, "decided")).toContain("Question 6? Taken: default 6.");
-    expect(part(html, "play")).toContain("The slice");
+    // The first screen: what is his to decide, each with what stands if he says nothing.
+    expect(part(html, "first")).toContain("Question 1? If you say nothing: default 1.");
     // Regression (the second game's slice, 2026-12-09): the page named `pnpm yard play --game <id> --variant base`, a
     // command that did not exist, under a variant the game did not have. Every yard command the page names exists, and
-    // the slice is the game's own default.
-    const commands = [...part(html, "play").matchAll(/pnpm yard ([a-z][a-z0-9-]*)[^<]*/g)];
+    // the slice is the game's own default; with no play copy recorded, the command builds it.
+    const commands = [...`${part(html, "first")}${part(html, "play")}`.matchAll(/pnpm yard ([a-z][a-z0-9-]*)[^<]*/g)];
     expect(commands.length).toBeGreaterThan(0);
     for (const c of commands) expect(existsSync(join(HARNESS, "cmd", `${c[1]}.ts`)), c[0]).toBe(true);
-    expect(part(html, "play")).toContain(`pnpm yard play --game ${f.game}<`);
+    expect(part(html, "first")).toContain(`pnpm yard play --game ${f.game} --build<`);
   });
 
   // The third game's licence notice (T1-notice, 2026-12-10): research filed "the choice is the owner's: carry it to stop
@@ -223,7 +229,7 @@ describe("the stop page at the theme and at the end", () => {
     const manifest = { ...readManifest("probe"), root: f.root, pack: { module: "pack.mjs", export: "g" } };
     const html = readFileSync((await writeStopPage({ dir: f.dir, n: 2, now: hoursLater(21), harness: HARNESS, manifest })).file, "utf8");
     const play = part(html, "play");
-    expect(play).toContain(`pnpm yard play --game ${f.game}<`);
+    expect(part(html, "first")).toContain(`pnpm yard play --game ${f.game} --build<`);
     expect(play).toContain(`pnpm yard play --game ${f.game} --variant a-step-up<`);
     expect(play).toContain("A step up");
     expect(play).not.toContain("--variant as-made");
@@ -253,8 +259,8 @@ describe("the stop page at the theme and at the end", () => {
     writeFileSync(join(f.dir, "changes.tsv"), "");
     const w = await writeStopPage({ dir: f.dir, n: 2, now: hoursLater(21), harness: join(f.root, "no-harness") });
     const html = readFileSync(w.file, "utf8");
-    expect(sections(html)).toEqual(["story", "told", "play", "your-play", "grade", "changes", "read-as", "decided", "look", "not-measured", "questions", "go-back", "spoilers"]);
-    expect(html).toContain("No play copy is recorded for this stop");
+    expect(sections(html)).toEqual(["first", "told", "grade", "not-measured", "go-back"]);
+    expect(part(html, "first")).toContain("No play copy is recorded, so this builds the game where you run it.");
     expect(w.unread.join(" ")).toMatch(/registry did not open/);
   });
 });

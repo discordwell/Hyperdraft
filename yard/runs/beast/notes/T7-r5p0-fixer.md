@@ -1,0 +1,48 @@
+# T7 r5 p0 fixer notes
+
+- Start: lane graphics at fe52350b7 (round 4 + trunk merge 4a13432c4 + records), clean. Scratch: yard-trunk-lanes/beast/scratch/T7/r5/p0/fixer.
+- Late notes read at start: 54 rows (LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161).
+- Gate at 4a13432c (post-merge): blocks on screen.tip-every-control (150), screen.words-at-rest-fight (fight-hand-9 33), screen.clipping (29: 25 shell Offer UNSEEN, 4 A Week Goes By). LN160 client half now possible (HU-c merged).
+- Plan: (1) LN160 + the three gate failures; (2) Ceiling relapse (R7/F5) in pen rules; (3) Stunt Mat forfeit words (R6/F8); (4) the lookers' smaller findings; (5) loops, screens, gate, cold read.
+- Late notes re-read: 54 rows, unchanged.
+- Ceiling relapse (R7, F5): cause = rattle's walk kept Fright (stays-like). Mend: press.ts letOut() shared by burst and walk (calm by t.burst). Sweep read/ceiling.ts (Loud-first, Hard starter + ceiling, 25 cases x 21 seeds): before 1355 relapses/213 fights, 404 won; after 0 relapses, 448 won, all ended. Test: press.test Ceiling (fails without). Trophy text, synthesis "As built (T7 r5)", probes-t7 words test updated.
+- Client: discTitle (one setting: "the door stays open"/"the pen bursts"); short forecast says keeps move, twice bars, walks out to half nerve. PlayDisc quiet/hushDisc removed (shell Tip pressed/quiet, LN160); tests replaced.
+- LN160: handSlots = shell handRow {wholeLeast 96, wholeMost 7}; spines named (inSight) only for hands <= 7 (L108 budget). AimCard with tooltip; cover + ending TipButtons; words.kinds (scare/skill/junk). tips.test.tsx copied from template (red without aim tip).
+- Two client tests broken by the trunk merge mended: shop NotNow regex (ATTR.tipLine), dress guards line by room key (seed 7 now deals moths).
+- Forfeit words (R6, F8): owedNow (Mat takes the first; none past the run's last fight), dareSaid Owing {matHeld, ahead}, dareLine mat clause; moreAhead(g,o) in behind.ts also fixes behindTip on the last fight (R10). Tests in fight.test and run-pages (boss page added to pagesOf).
+- Loud chip (S2): BeastFace.loud kept by faceOf; LoudOver draws the chip off the title wherever the title or width leaves none (hand, peek, reward, shop, study, deck, small faces); NarrowCard uses loudFace. Test: run-pages "narrow face's Loud chip off its title". tips.test parser: ignore svg leaf closes (ask T7-tips-parser to file).
+- S1: watchPointed (pointermove re-reads a pointed card; test). F2: plate hides the +panic chip while a preview number shows; Ghost flex none. R9/S7: roomLine (name as its own sentence) + markWord (title by the key's word for its mark); test. R10 TAKE TAKE: reward CardButton TAKE_TIP; test.
+- R8: metSaid (press meets an open dare due next turn). Asks filed: T7-unseen-cut, T7-words-past-slack, T7-tips-parser, T7-hard-healing (harness), T7-cell-nine-line (gameplay).
+- soft-lock.test.ts broke with the trunk merge (owner's keys no longer reach the Tenant: run draw changed). Rebuilt from the pack's Tenant (encounterState, Hard starter, seed 22 = the owner's two hands), plays by name. 3 pass. Game tests otherwise green (374 + 2 expected fail before this fix).
+- S8 TakenOut (take-out keeps its place; deck sized with takenFrom); S13 PAY_MARK_LEAST 19; S15 watching() climbs 37 per caged (packet row updated); S6 heldDoorWidth by reach. Tests for each but S13 (tiny). LN160 style screens recorded again (16 screens, floor 28.1%).
+- gfx-1 running (started on the code before S8..S6).
+- S11: cardNumbers up to 3, scalers with per glyph (CardNumber); S12: NamedUnder on narrow chips and off-title Loud chip; LoudOver now sits at the picture window's foot and draws none where the words took the window (I Bet I Can on the Read page). Tests added.
+- R4 reproduced (scratch betread.mjs): the shell's narrow face cuts I Bet I Can+'s title "I" and rules "lose"/"per" at 120 px: harness ask T7-narrow-fit. F10 (tip over pen counts) harness ask T7-tip-clear.
+- Late notes re-read: 54 rows, unchanged.
+- S9: burst told before its calm (press.ts emit order; soft-lock test on step events); thingShown shows no panic on a thing with nerve left (test). S10 not reproduced (no save; HitsAfter and the disc read the same plan).
+- Next: final loops gfx-2, gfx:input, screens, gate --record, cold read, gate.
+- gfx-2 green 165 s on build index.html 086db15e115a (107 frames 0 failing, facts 26/26 plants). Soak tests (game + fight-ends) pass: 5. Client suite 272 pass after the F2 test. S3 not reproduced on this build: new-run REGULAR/HARD/BACK/START and the cover's controls open their tooltips by mouse (scratch newrun.mjs).
+- gfx:input-1 running; then screens, gate --record, cold read, gate.
+- Report drafted at run/results/T7/r5/p0/fixer.md (placeholders for loops, gate, cold read, end). Late notes 54 rows, unchanged.
+- gfx:input-1: 42 pass, 2 fail. tip-open at 1024: Surprise!'s tooltip over Lean on It. Cause: the deal re-laid the row at the sixth card under a still pointer (and the aim card now has a tooltip). Mend: slotCount counts dealtTo(m.obs) on the same turn (row laid once; probe tipopen.mjs/tipopen2.mjs green). Test fight "lays the hand's row ...". play.spec record: the recorded-fight policy never shuts on the moths' first fight (harness spec): ask T7-record-progress.
+- Final chain next: gfx-3, gfx:input-2, screens, gate --record, cold read, gate.
+- sim:ends Hard 40 dev: 308 fights, 0 cannot end, 23 slow (Counting Man). Late notes re-read: 54.
+- Final chain script scratch chain.sh (screens, gate --record, cold read x2, gate) to start after gfx-3 + gfx:input-2.
+- gfx-3 green 170.6 s on build index.html 3488584672cc (107 frames 0 failing, 26/26 plants). Game fast tests 378 + 2 expected fail; client 273.
+- Ceiling sweep after, seeds 101-120 (+0): 525 fights, 455 won, 0 relapses, all ended.
+- gfx:input-2: record spec red again (as expected; ask T7-record-progress); waiting on the rest.
+- gfx:input-2 on build 3488584672cc: 43 pass, 1 fail (the record spec; ask T7-record-progress); tip-open green at both sizes; resize sweep ok.
+- Chain started (screens-1, gate-1 --record, coldread-1/2, gate-2).
+- gate-1 (--record): blocks on screen.clipping (shell asks) and screen.map-shows-ahead: my markWord title dropped the kind's own word ("Guard post"). Mend at the cause: content/map.ts post worded "Fight" (ask T7-post-word's want; file in this stage's paths); markWord removed; test "gives each mark of the plan one word" (red with the old word); map.test updated. Chain killed; rerunning gfx-4, gfx:input-3, then chain (screens-2, gate-3, coldread-3/4, gate-4).
+- Soak tests after the content word: 5 pass. Game fast 378 + 2 expected fail; client 273.
+- gfx-4 green 166 s (107 frames 0 failing, 26/26 plants), build e6fd461dd256; screen.map-shows-ahead passes on its facts.
+- gfx:input-3 on e6fd461dd256: 43 pass, 1 fail (record spec, ask T7-record-progress); tip-open green both sizes. Chain running: screens-2, gate-3, coldread-3/4, gate-4.
+- Ceiling sweep Regular after: 525 fights, 449 won, 0 relapses.
+- gate-3 (--record) on e6fd461dd256: blocks only on screen.clipping (shell asks); map-shows-ahead passes; art.screens band; cold-read-list advisory.
+- Cold read 3 running: 349 lines, 256 new or changed, 120 a run, 2 readers seated (claude-opus, claude-sonnet): a third run will be needed after the chain's two.
+- Cold read 3: 2 trusted readers (claude-opus, claude-sonnet; codex and haiku replaced on the plant), 240 asked, 178 on file, 136 lines left. Run 4 going; run 5 and a gate after.
+- sim:ends Hard 40 confirm seeds: 301 fights, 0 cannot end, 16 slow, 5 the player's.
+- Cold read 4: 418 answers on file, 16 lines left; 3 pages not photographed (example-1-scared, example-2-laid, fight-hand-9: drawn otherwise than their fact files). Chain's gate-4 stopped; running coldread-5 then gate-5 (no --record).
+- Cold read 5: ok, all 349 lines read, 658 answers on file (2 trusted readers). Gate-5 running.
+- gate-5 (no --record, after the cold read): blocks only on screen.clipping (29, the shell's: T7-unseen-cut, T7-words-past-slack); art.screens band 38; cold-read list advisory 148 (one new line: "End turn: the pen bursts").
+- Report complete at run/results/T7/r5/p0/fixer.md. Late notes re-read before finishing: 54 rows, unchanged. Servers and browsers closed.

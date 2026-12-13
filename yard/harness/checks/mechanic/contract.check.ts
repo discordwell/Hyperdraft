@@ -29,7 +29,7 @@
 // second, and every measure that player makes is wrong.
 
 import type { Check, Fault, Game, Plan, Verdict } from "../types.ts";
-import type { Action, CardUid, GameEvent, GameState, LogEntry, Op } from "../../../packages/core/src/index.ts";
+import type { Action, CardId, CardUid, GameEvent, GameState, LogEntry, Op } from "../../../packages/core/src/index.ts";
 
 type Mod = Game["rules"]["mechanics"]["defining"];
 
@@ -215,6 +215,24 @@ async function growthFaults(game: Game): Promise<Fault[]> {
   } catch (e) {
     return [fault("mechanic.probe", "rules.mechanics.defining.endTurn.search", `the growth probe threw: ${e instanceof Error ? e.message : String(e)}`)];
   }
+}
+
+/**
+ * The cards the risk module reads (asks beast T4-probe-dares, T4-probe-held): its data under the module's id, or the
+ * module's operation in a face (the third game's dares).
+ */
+export function riskCardsOf(game: Game): CardId[] {
+  const risk = game.rules.mechanics.risk;
+  if (risk === undefined) return [];
+  const calls = (x: unknown): boolean =>
+    Array.isArray(x) ? x.some(calls) : typeof x === "object" && x !== null ? ((x as Record<string, unknown>)["op"] === "mech" && (x as Record<string, unknown>)["id"] === risk.id) || Object.values(x).some(calls) : false;
+  return Object.values(game.content.cards).filter((c) => (c as { readonly mech?: Readonly<Record<string, unknown>> }).mech?.[risk.id] !== undefined || ("base" in c && (calls(c.base) || calls(c.upgraded)))).map((c) => c.id);
+}
+
+/** The game the probe's risk walks start from: every card the risk module reads added to the starter, or the game as it is. */
+export function riskDeck(game: Game): Game {
+  const cards = riskCardsOf(game);
+  return cards.length === 0 ? game : { ...game, content: { ...game.content, starterDeck: [...game.content.starterDeck, ...cards] } };
 }
 
 async function probe(game: Game): Promise<Fault[]> {
@@ -427,14 +445,32 @@ async function probe(game: Game): Promise<Fault[]> {
     const best = [...seeds, ...grown].sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1])[0];
     return { t: "endTurn", payload: best?.p ?? payloads.none(es) };
   };
-  const walks = [
+  /**
+   * Asks beast T4-probe-dares and T4-probe-held: the walks started from the starter, which holds no card of the risk
+   * module, so no dare was taken, lost or billed while the probe watched; and none held what the defining module lets in
+   * across a turn, so a progress that falls when the held burst out was never read. Two walks start with every card the
+   * risk module reads in the deck (its data under the module's id, or the module's operation in a face): one played by
+   * the greedy player, one that plays cards and ends every turn on the empty payload (`none`: nothing done against what
+   * comes in, so it is held and bursts).
+   */
+  const riskCards = riskCardsOf(game);
+  const risky = riskDeck(game);
+  const holding = (s: GameState): Action | undefined => {
+    const legal = core.legalActions(game, s);
+    const play = legal.find((l) => l.action.t === "play");
+    if (play !== undefined) return play.action;
+    if (!legal.some((l) => l.action.t === "endTurn")) return (legal.find((l) => l.action.t === "follow") ?? legal[0])?.action;
+    return { t: "endTurn", payload: payloads.none(core.encSim({ game, state: s, log: core.createLog(false) })) };
+  };
+  const walks: { readonly runSeed: number; readonly steps: number; readonly choose: (s: GameState) => Action | undefined; readonly start?: Game }[] = [
     ...[1, 2, 3].map((runSeed) => ({ runSeed, steps: 80, choose: randomly(seeded(runSeed)) })),
     { runSeed: 1, steps: 300, choose: greedily() },
     { runSeed: 2, steps: 80, choose: loudly },
+    ...(riskCards.length === 0 ? [] : [{ runSeed: 4, steps: 300, choose: greedily(), start: risky }, { runSeed: 5, steps: 160, choose: holding, start: risky }]),
   ];
   try {
-    for (const { runSeed, steps, choose } of walks) {
-      let s = core.newRun(game, { seed: core.seed(runSeed), difficulty: "regular" });
+    for (const { runSeed, steps, choose, start } of walks) {
+      let s = core.newRun(start ?? game, { seed: core.seed(runSeed), difficulty: "regular" });
       const hubbed = hubFault(s);
       if (hubbed !== null) return [hubbed];
       for (let i = 0; i < steps && s.screen.screen !== "over"; i++) {

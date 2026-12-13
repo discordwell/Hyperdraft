@@ -1,0 +1,71 @@
+// The page reports rest only once every figure stands with its plate and its intent shown (stage/app.ts `placed`; ask
+// T7-rest-bare, the second game's slice, 2026-12-11: in 2 of 14 Works on Hard at 1024 by 768 the page reported idle with
+// the walked foes' plates, health and intents at opacity 0, and they came up 0.2 s later). On the game served at Light,
+// from each fight frame at rest, the page's actions are taken one after another at Normal speed by the page's own hook,
+// and the page is read on the first frame of each rest: every plate and intent drawn is whole.
+
+import type { Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { ShellHooks } from "../../src/page.ts";
+
+type Win = { __yard: ShellHooks; __rest: { readonly bare: string[]; rests: number; was: boolean } };
+
+test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
+
+/** How many actions are taken from each fight frame. */
+const STEPS = 6;
+
+/** Reads, on every frame, the first frame of each rest: each plate or intent drawn under full opacity is bare. */
+async function watch(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const w = window as unknown as Win;
+    w.__rest = { bare: [], rests: 0, was: true };
+    const look = () => {
+      const busy = document.body.getAttribute("data-busy") === "true";
+      if (w.__rest.was && !busy && document.body.getAttribute("data-page-kind") === "fight") {
+        w.__rest.rests++;
+        for (const el of document.querySelectorAll<HTMLElement>("[data-plate-of], [data-intent-of]")) {
+          let o = 1;
+          for (let e: HTMLElement | null = el; e !== null; e = e.parentElement) o *= Number(getComputedStyle(e).opacity);
+          const r = el.getBoundingClientRect();
+          if (r.width > 0 && o < 0.99) w.__rest.bare.push(`${el.getAttribute("data-plate-of") ?? el.getAttribute("data-intent-of")} at ${o.toFixed(2)}`);
+        }
+      }
+      w.__rest.was = busy;
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+}
+
+test("at 1024 by 768, Light, every figure stands with its plate and intent shown when the page reports rest", async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto("index.html?hooks=1&motion=light");
+  await page.waitForFunction(() => "__yard" in window);
+  await page.evaluate(() => (window as unknown as Win).__yard.ready());
+  const saves = await page.evaluate(() => (window as unknown as Win).__yard.frames().filter((f) => f.save !== null && f.tags.includes("page:fight") && !f.tags.some((t) => /^(moment|drawer|intro|names|rest|scene)/.test(t))).map((f) => f.save));
+  expect(saves.length, "fight frames").toBeGreaterThan(0);
+  await watch(page);
+  let taken = 0;
+  for (const save of saves.slice(0, 4)) {
+    await page.evaluate((s) => (window as unknown as Win).__yard.loadSave(s), save);
+    await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("normal"));
+    for (let i = 0; i < STEPS; i++) {
+      if ((await page.evaluate(() => document.body.getAttribute("data-page-kind"))) !== "fight") break;
+      const legal = await page.evaluate(() => (window as unknown as Win).__yard.legal());
+      if (legal.length === 0) break;
+      // A play before the turn's end, so blows land and foes fall and close up.
+      const key = (legal.find((l) => l.key.startsWith("play")) ?? legal.at(-1)!).key;
+      const r = await page.evaluate((k) => (window as unknown as Win).__yard.act(k), key);
+      if (!r.ok) break;
+      taken++;
+      await page.waitForFunction(() => (window as unknown as Win).__yard.idle(), undefined, { timeout: 60_000 });
+      await page.waitForTimeout(50);
+    }
+  }
+  const seen = await page.evaluate(() => (window as unknown as Win).__rest);
+  test.info().annotations.push({ type: "rests", description: `${seen.rests} rests read after ${taken} actions` });
+  expect(seen.rests, "rests read").toBeGreaterThan(0);
+  expect(seen.bare, "plates and intents not whole when the page reported rest").toEqual([]);
+});

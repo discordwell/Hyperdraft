@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, Game, GameState } from "../../../packages/core/src/index.ts";
-import { cloneState, endTurnThroughEnemyTurn, legalAction, observe, step } from "../../../packages/core/src/index.ts";
+import { cloneState, endTurnThroughEnemyTurn, legalAction, mechValue, observe, step } from "../../../packages/core/src/index.ts";
 import { EVAL_WEIGHTS, encounterState, evaluate, makeBot, publicModel, simOf } from "../../../packages/sim/src/index.ts";
 import { fightId } from "../content/fights.ts";
 import { game as pack } from "../content/index.ts";
@@ -667,6 +667,11 @@ const BESIDE_WORTH_NOTHING: readonly [string, string] = [
   "  for (const thing of c.built) {\n    const d = data(thing.card);\n    const grows",
   "  for (const thing of c.built.filter((x) => x.at >= 0)) {\n    const d = data(thing.card);\n    const grows",
 ];
+/** Break V16's light: since A2 (2026-12-12) a light is priced once, foe by foe (`lightWorth`); beside the course, nothing. */
+const BESIDE_LIGHT_NOTHING: readonly [string, string] = [
+  "if (!c.litAlways && c.built.some((x) => data(x.card).ops.some((o) => o.op === \"light\")))",
+  "if (!c.litAlways && c.built.some((x) => x.at >= 0 && data(x.card).ops.some((o) => o.op === \"light\")))",
+];
 /** Break V15: the leaf bills a thing beside the course for a block it does not hold. */
 const BESIDE_BILLED: readonly [string, string] = ["return y - thing.width * FOE_HP * r.b.m;", "return y - Math.max(1, thing.width) * FOE_HP * r.b.m;"];
 
@@ -680,9 +685,9 @@ describe("what stands beside the course at the leaf: it yields at every Work and
   });
 
   it("break: what stands beside the course worth nothing, caught by the Chisel laid where the Lampstone goes and by its value beside", async () => {
-    const planted = await plantedLeaf(fixture, BESIDE_WORTH_NOTHING);
+    const planted = await plantedLeaf(fixture, BESIDE_WORTH_NOTHING, BESIDE_LIGHT_NOTHING);
     expect(laid(planted, lampOrChisel(planted))).toEqual(["chisel"]);
-    const v = await plantedValue(BESIDE_WORTH_NOTHING);
+    const v = await plantedValue(BESIDE_WORTH_NOTHING, BESIDE_LIGHT_NOTHING);
     expect(lampStanding(true, v)).toBeLessThan(lampStanding(false, v));
   }, 60_000);
 
@@ -709,11 +714,15 @@ const lastEel = (game: Game = pack): GameState =>
   );
 
 describe("the wave at the leaf: a written wave still to come is priced as its foes in the room (round 6)", () => {
-  it("with a written wave still to come and the last foe of the room in reach, the player fells it and the wave comes in", () => {
-    const s = lastEel();
-    const row = chosen(pack, s);
+  // The term is read with ore at the leaf's own price (runWorth 1). At the pack's price of 3 (LN112) the player leaves
+  // the eel standing this Work, so the row there is not the term's alone.
+  const atLeaf: Game = { ...pack, content: { ...pack.content, tuning: { ...pack.content.tuning, runWorth: 1 } } };
+
+  it("at the leaf's own price of ore, with a written wave still to come and the last foe of the room in reach, the player fells it and the wave comes in", () => {
+    const s = lastEel(atLeaf);
+    const row = chosen(atLeaf, s);
     expect(row).not.toBe("");
-    const after = read(work(s, row, pack).state, pack);
+    const after = read(work(s, row, atLeaf).state, atLeaf);
     expect(after.enc.waves[0]!.came).toBe(1);
   }, 60_000);
 
@@ -721,4 +730,37 @@ describe("the wave at the leaf: a written wave still to come is priced as its fo
     const blind = leafed({ ...LEAF, waveTerm: 0 }, pack);
     expect(chosen(blind, lastEel(blind))).toBe("");
   }, 60_000);
+});
+
+// ---- LN112: the run's price of ore ------------------------------------------------------------------------------------
+
+describe("LN112: the course's value prices the ore a fight carries at the game's runWorth", () => {
+  /** The Great Tor with a drystone wall standing on block 1 and, with `dug`, two ore dug. */
+  const walled = (dug: boolean): GameState => {
+    const s0 = fightOf("tor", ["wall", ...BRACES]);
+    return edit(s0, (es, c) => {
+      raise(es, c, deckOf(s0, "wall")[0]!, 0, { health: 10 });
+      if (dug) void ((c.dug = 2), (c.seam.ore -= 2));
+    });
+  };
+
+  it("LN112: runWorth multiplies the ore the fight carries into the run, and nothing else the course holds", () => {
+    const s = walled(true);
+    const [es, c] = [read(s), courseIn(s)];
+    const at = (w?: number) => course.value!(es, c as never, w);
+    expect(at()).toBe(at(1));
+    expect(at(1)).toBe(courseValue(es, c));
+    expect(at(3) - at(1)).toBeCloseTo(2 * 2 * orePrice(fixture, s.run, "fell"), 9);
+    const none = walled(false);
+    expect(course.value!(read(none), courseIn(none) as never, 3)).toBe(course.value!(read(none), courseIn(none) as never, 1));
+  });
+
+  it("LN112: the leaf's worth of the modules reads the pack's own runWorth for the course's ore", () => {
+    const runWorth = pack.content.tuning.runWorth ?? 1;
+    const atOne: Game = { ...pack, content: { ...pack.content, tuning: { ...pack.content.tuning, runWorth: 1 } } };
+    const s = edit(packFight(1, ["pick", "wall", "brace"], 1), (_es, c) => void ((c.dug = 2), (c.seam.ore -= 2)), pack);
+    const es = read(s, pack);
+    const price = orePrice(pack, s.run, courseIn(s, pack).place);
+    expect(mechValue(es) - mechValue(read(s, atOne))).toBeCloseTo((runWorth - 1) * 2 * price, 6);
+  });
 });

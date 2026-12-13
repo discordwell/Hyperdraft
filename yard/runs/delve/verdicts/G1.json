@@ -1,0 +1,281 @@
+{
+  "game": "delve",
+  "ran": {
+    "stage": "G1"
+  },
+  "at": "2026-12-12T03:31:49.674Z",
+  "machine": {
+    "mechanicsHash": "2c38fa5ee99359ce",
+    "contentHash": "f0da7b7fc78dcf01",
+    "commit": "0d50c15fd211",
+    "load": 25.89
+  },
+  "plan": {
+    "source": "yard/games/delve/bible/plan.ts",
+    "counts": {
+      "acts": 3,
+      "places": 3,
+      "people": 7,
+      "bosses": 3,
+      "archetypes": 5,
+      "roads": 3,
+      "spikes": 4,
+      "seeds": 3,
+      "seamsPerFight": 1,
+      "promises": 34
+    },
+    "mechanics": {
+      "defining": "course",
+      "risk": "noise"
+    },
+    "scalesSaid": {
+      "course:Cairns standing on the course": "each Cairn standing on the course",
+      "course:drystone walls standing on the course": "with more drystone walls on the course",
+      "course:worked edges laid this Work": {},
+      "course:ore dug this fight": "for each ore dug this fight",
+      "course:health of the walls to its left": {},
+      "turns": {}
+    },
+    "growth": [
+      "the course's length: four, five, six blocks by place, and props in a fight",
+      "the ladder: a card's tier, raised at the forge, the last step a jump",
+      "the row: next and to the right, fire twice and gain a tier",
+      "what a road counts: the Cairns standing for Drive Home, the drystone walls standing for Raise the Fold, the worked edges laid for Temper, each count rising",
+      "keepsakes and the house"
+    ],
+    "archetypes": [
+      "cairn",
+      "edge",
+      "mason",
+      "lamplight",
+      "lode"
+    ],
+    "hub": [
+      "the bunk",
+      "the forge",
+      "Tansy at the door",
+      "the thing built on the house"
+    ],
+    "promises": [
+      "The course fires from left to right, laid cards and built things alike.",
+      "A card's width is its only cost; there is no energy.",
+      "\"Next\" is the block after a card's last block; an empty next block does nothing, and the forecast says so; so does a word for every block to the right with nothing there, and so do the cards a fight's end leaves unfired.",
+      "\"Gains a tier\" lasts this Work, stacks, and has no top.",
+      "A built thing keeps its block for the fight and fires at every Work, unless a card is laid over it on a full course; a thing set beside the course (a Lampstone, Temper, Light the Room) keeps its block only for the Work it is laid, then stands beside the course, in every place, where a light still lights.",
+      "Hits on Wren meet her Guard first, then her walls, the nearest the foes first; batter doubles on walls; reach passes them.",
+      "The face is the last block; a digging card there digs if its tier reaches the seam and otherwise does as written; ore is paid as the fight closes and never taken back.",
+      "Noise bills at a later turn's start: a tell at the next start, an arrival around a turn later, which acts a turn after it comes.",
+      "One Work wakes one arrival, at the fight's noise level, and the rim shows it before Work.",
+      "A won fight cancels what the noise had told; a written arrival still comes (rule 180).",
+      "`noise` writes none of `course`'s state, and charges once.",
+      "A spike stands or is set beside the course, rings, and has no top. Light the Room and Struck Lode fire at every Work with no further act and add one to their number. Raise the Fold and Temper read a count and never grow with the Works that pass.",
+      "The draw is two more than the course's blocks.",
+      "Each place's dark does one thing, and a lampstone lights every foe, from its block or from beside the course.",
+      "Everything heard goes on to the act's count: what was dug and what a spike rang.",
+      "`progress` never falls.",
+      "Each keeper's thing takes one thing off the King's side.",
+      "A drystone wall at no health goes to the discard pile and frees its block; a spike that is a wall lies flat, keeps its block, takes no hit, and stands again when it next fires.",
+      "A thing built on the last block covers the face.",
+      "A fight's first hand holds up to two built things: a spike that counts first, where the deck holds what it counts, of two alike the higher tier, and the Fold with a wall; then the shuffle's order, with no second of the first's kind and no light where it would light nothing; the spikes that grow (Light the Room, Struck Lode) come as any other card.",
+      "On the meadow a foe that stands unlit when it acts strikes past Guard, not past walls; a night thing in the dark shies once when a set-down light first falls on it.",
+      "Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling.",
+      "At the forge less ore than one plain seam holds raises one card one tier, up to the place's metal.",
+      "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, which meets her Guard; a wall laid to the left of the hits turns every snap.",
+      "Drive Home hits its size once, and once more for each step of the Cairns standing on the course as it fires: with c Cairns, 1 + c(c+1)/2 sizes. Nothing else adds to it, and Temper does not raise it.",
+      "A full course always leaves a way to clear a block: when no block is free, a card may be laid over a thing that stands, which goes to the discard pile.",
+      "The dark hides a foe's next move and never the order of its moves.",
+      "While Raise the Fold stands, every wall mends (w-1)w/2 times the Fold's size more, w the drystone walls standing, and strikes the front foe for what it mends; a drystone wall built while the Fold stands strikes at once for the mend it will make; two Folds do not add up, and the one that does not count rings nothing.",
+      "Temper holds its block for the Work it is set, then stands beside the course; in each later Work every edge laid fires k(k+1) tiers higher, k the worked edges laid in that Work (an edge above the starter's tier); in the Work it is set it lifts the edges to its right one step fewer, and no rule forbids a first-Work kill; two Tempers do not add up; it rings when set and in each Work it raises an edge.",
+      "The forecast shows each edge at the tier it will fire, Temper's lift in it, before Work.",
+      "On the first morning Keld offers three things and Wren takes one: a Drive Home; Raise the Fold; Temper.",
+      "Doing a thing twice is better than doing it once: every road's count rises, so the second of a kind adds more than the first, and the third more again.",
+      "Light the Room and Struck Lode are offered as rewards; Light the Room holds its block only for the Work it is set, in every place and every way it is set, then stands beside the course, where it lights every foe and at each later Work adds one to its number, rings and strikes every foe.",
+      "A road is built during the run: for each road, a deck that takes rewards other than copies of its own kind wins more Hard runs than its first-morning card with no reward taken; no test fails a road because more copies of its own kind do not lift it."
+    ]
+  },
+  "classes": {
+    "art.built": "gate",
+    "art.consistency": "gate",
+    "art.hue-spread": "band",
+    "art.likeness": "advisory",
+    "art.outline": "band",
+    "art.public-paths": "gate",
+    "art.screens": "band",
+    "art.vibrancy-and-busyness": "band",
+    "story.one-face-one-person": "gate"
+  },
+  "verdicts": [
+    {
+      "check": "art.built",
+      "state": "pass",
+      "examined": 389,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "2c38fa5ee99359ce",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "0d50c15fd211",
+        "load": 25.89
+      },
+      "faults": [],
+      "evidence": "delve's kept finals (final/voxel)\npictures: 121 in the batch\nreferences: docs/yard/delve/style/references.json (the game's, named by its manifest's art)\nbuilt: 100 figure pictures on their baselines, 79 poses against their idles, 210 pairs of figures; 0 faults: pass\n  the least-moved pose: char.delve_stone.recover, 11.2% of its idle's figure (the line 5.0%)\n  the closest pair: delve_stone and delve_tor, silhouettes 85.0%, colour layout 0.08"
+    },
+    {
+      "check": "art.consistency",
+      "state": "pass",
+      "examined": 100,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "2c38fa5ee99359ce",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "0d50c15fd211",
+        "load": 25.89
+      },
+      "faults": [],
+      "evidence": "delve's kept finals (final/voxel)\npictures: 121 in the batch\nreferences: docs/yard/delve/style/references.json (the game's, named by its manifest's art)\nconsistency: 100 figures, the manifest; 0 faults: pass"
+    },
+    {
+      "check": "art.hue-spread",
+      "state": "pass",
+      "examined": 103,
+      "value": 0.010700970873786405,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "2c38fa5ee99359ce",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "0d50c15fd211",
+        "load": 25.89
+      },
+      "faults": [],
+      "evidence": "delve's kept finals (final/voxel)\npictures: 121 in the batch\nreferences: docs/yard/delve/style/references.json (the game's, named by its manifest's art)\nhue spread: red plus orange 1.1% of the cast's pixels, against the references' 14.8% (30 voxel and toy-block games (Dragon Quest Builders 2, Cube World, Trove, LEGO Builder's Journey, Veloren)): pass\n  dominant hue: blue (37.2%); bands over 1%: orange 1.1%, cyan 11.9%, azure 7.2%, blue 37.2%, violet 12.8%, magenta 7.5%, rose 4.8%\n  near-black 6.5% of the cast's pixels (printed, deciding nothing)\n  every band against the references' mean plus 5 points† (advisory): cyan 11.9% > 7.5%, blue 37.2% > 9.6%, violet 12.8% > 6.3%, magenta 7.5% > 5.9%\n  red plus orange 1.1%, beside the discarded palettes: B-orange 62.3%, C 24.1%"
+    },
+    {
+      "check": "art.likeness",
+      "state": "pass",
+      "examined": 5,
+      "value": 1,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "2c38fa5ee99359ce",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "0d50c15fd211",
+        "load": 25.89
+      },
+      "faults": [],
+      "entries": [
+        {
+          "path": "bust/trader ~ char/smith"
+        }
+      ],
+      "evidence": "delve's kept finals (final/voxel)\npictures: 121 in the batch\nreferences: docs/yard/delve/style/references.json (the game's, named by its manifest's art)\nlikeness: 5 faces, 9 pairs of different people; listed for a reader, each face's nearest look-alike, where the two are each other's nearest: 1\n  bust/trader and char/smith: 0.488\n  no face found in 19: bust/surveyor, char/delve_bear, char/delve_crawler, char/delve_eel, char/delve_household, char/delve_hungry, char/delve_maren, char/delve_noonman, char/delve_serpent, char/delve_shell, char/delve_stone, char/delve_tender, char/delve_tender2, char/delve_thaw, char/delve_tor, char/delve_watch, char/delve_wolf, char/surveyor, char/trader"
+    },
+    {
+      "check": "art.outline",
+      "state": "pass",
+      "examined": 157,
+      "value": 21,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "2c38fa5ee99359ce",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "0d50c15fd211",
+        "load": 25.89
+      },
+      "faults": [],
+      "evidence": "delve's composed screens (final/voxel/screens)\npictures: 75 in the batch\nreferences: docs/yard/delve/style/references.json (the game's, named by its manifest's art)\noutline: 157 figures on 60 screens, each with a median difference across its edge of at least 14.5 and at most 14.6% of its edge under 10 (the figures the references record); the weakest 21.0, 0.9% under; 0 out: pass"
+    },
+    {
+      "check": "art.public-paths",
+      "state": "pass",
+      "examined": 166,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "2c38fa5ee99359ce",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "0d50c15fd211",
+        "load": 25.89
+      },
+      "faults": [],
+      "evidence": "166 JSON files under art-runs/yard-delve, yard/games/delve/art; no absolute path"
+    },
+    {
+      "check": "art.screens",
+      "state": "pass",
+      "examined": 75,
+      "value": 3.95,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "2c38fa5ee99359ce",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "0d50c15fd211",
+        "load": 25.89
+      },
+      "faults": [],
+      "evidence": "delve's composed screens (final/voxel/screens)\npictures: 75 in the batch\nreferences: docs/yard/delve/style/references.json (the game's, named by its manifest's art)\nscreens: 60 composed screens, hues at least 3.83 (the least of the accepted screens), figure band at most their busiest at the same width (2560 wide 10.7%, 1920 wide 10.5%, 1440 wide 11.2%, 1280 wide 11.4%, 1024 wide 12.1%), strong colour at least 71.0% (the picked style's own kept screens); 0 of 60 out: pass\n  meadow-1024x768.png: 4.69 hues, figure band 8.8% at 1024 wide (line 12.1%), strong colour 81.5%\n  meadow-1280x720.png: 4.81 hues, figure band 7.8% at 1280 wide (line 11.4%), strong colour 77.6%\n  meadow-1440x900.png: 4.70 hues, figure band 7.8% at 1440 wide (line 11.2%), strong colour 84.0%\n  meadow-1920x1080.png: 4.71 hues, figure band 7.1% at 1920 wide (line 10.5%), strong colour 75.5%\n  meadow-2560x1440.png: 4.71 hues, figure band 7.1% at 2560 wide (line 10.7%), strong colour 75.5%\n  old-country-1024x768.png: 4.31 hues, figure band 8.9% at 1024 wide (line 12.1%), strong colour 77.2%\n  old-country-1280x720.png: 4.11 hues, figure band 8.5% at 1280 wide (line 11.4%), strong colour 75.1%\n  old-country-1440x900.png: 4.19 hues, figure band 8.0% at 1440 wide (line 11.2%), strong colour 80.5%\n  old-country-1920x1080.png: 4.19 hues, figure band 7.3% at 1920 wide (line 10.5%), strong colour 72.9%\n  old-country-2560x1440.png: 4.18 hues, figure band 7.3% at 2560 wide (line 10.7%), strong colour 72.9%\n  old-country-8-1024x768.png: 4.08 hues, figure band 10.0% at 1024 wide (line 12.1%), strong colour 78.1%\n  old-country-8-1280x720.png: 3.95 hues, figure band 9.7% at 1280 wide (line 11.4%), strong colour 75.8%\n  old-country-8-1440x900.png: 4.01 hues, figure band 9.3% at 1440 wide (line 11.2%), strong colour 81.3%\n  old-country-8-1920x1080.png: 4.00 hues, figure band 8.7% at 1920 wide (line 10.5%), strong colour 73.5%\n  old-country-8-2560x1440.png: 4.00 hues, figure band 8.7% at 2560 wide (line 10.7%), strong colour 73.5%\n  old-country-eaters-1024x768.png: 4.70 hues, figure band 9.3% at 1024 wide (line 12.1%), strong colour 78.4%\n  old-country-eaters-1280x720.png: 4.40 hues, figure band 8.5% at 1280 wide (line 11.4%), strong colour 76.6%\n  old-country-eaters-1440x900.png: 4.47 hues, figure band 8.2% at 1440 wide (line 11.2%), strong colour 82.5%\n  old-country-eaters-1920x1080.png: 4.47 hues, figure band 7.3% at 1920 wide (line 10.5%), strong colour 74.5%\n  old-country-eaters-2560x1440.png: 4.47 hues, figure band 7.3% at 2560 wide (line 10.7%), strong colour 74.5%\n  old-country-elders-1024x768.png: 4.28 hues, figure band 10.1% at 1024 wide (line 12.1%), strong colour 79.5%\n  old-country-elders-1280x720.png: 4.04 hues, figure band 9.2% at 1280 wide (line 11.4%), strong colour 77.4%\n  old-country-elders-1440x900.png: 4.14 hues, figure band 9.3% at 1440 wide (line 11.2%), strong colour 83.3%\n  old-country-elders-1920x1080.png: 4.14 hues, figure band 8.3% at 1920 wide (line 10.5%), strong colour 75.3%\n  old-country-elders-2560x1440.png: 4.14 hues, figure band 8.4% at 2560 wide (line 10.7%), strong colour 75.3%\n  old-country-menders-1024x768.png: 4.24 hues, figure band 10.0% at 1024 wide (line 12.1%), strong colour 78.3%\n  old-country-menders-1280x720.png: 4.08 hues, figure band 9.4% at 1280 wide (line 11.4%), strong colour 75.6%\n  old-country-menders-1440x900.png: 4.15 hues, figure band 9.2% at 1440 wide (line 11.2%), strong colour 81.4%\n  old-country-menders-1920x1080.png: 4.15 hues, figure band 8.3% at 1920 wide (line 10.5%), strong colour 73.6%\n  old-country-menders-2560x1440.png: 4.14 hues, figure band 8.4% at 2560 wide (line 10.7%), strong colour 73.6%\n  run-1024x768.png: 4.39 hues, figure band 10.4% at 1024 wide (line 12.1%), strong colour 82.5%\n  run-1280x720.png: 4.46 hues, figure band 8.2% at 1280 wide (line 11.4%), strong colour 74.7%\n  run-1440x900.png: 4.67 hues, figure band 8.1% at 1440 wide (line 11.2%), strong colour 81.7%\n  run-1920x1080.png: 4.66 hues, figure band 7.2% at 1920 wide (line 10.5%), strong colour 73.3%\n  run-2560x1440.png: 4.65 hues, figure band 7.2% at 2560 wide (line 10.7%), strong colour 73.3%\n  stair-1024x768.png: 4.73 hues, figure band 9.9% at 1024 wide (line 12.1%), strong colour 79.3%\n  stair-1280x720.png: 4.74 hues, figure band 9.3% at 1280 wide (line 11.4%), strong colour 76.3%\n  stair-1440x900.png: 4.80 hues, figure band 9.3% at 1440 wide (line 11.2%), strong colour 82.3%\n  stair-1920x1080.png: 4.80 hues, figure band 8.7% at 1920 wide (line 10.5%), strong colour 74.0%\n  stair-2560x1440.png: 4.80 hues, figure band 8.7% at 2560 wide (line 10.7%), strong colour 73.8%\n  stair-mason-1024x768.png: 4.43 hues, figure band 7.6% at 1024 wide (line 12.1%), strong colour 81.6%\n  stair-mason-1280x720.png: 4.32 hues, figure band 7.1% at 1280 wide (line 11.4%), strong colour 78.8%\n  stair-mason-1440x900.png: 4.45 hues, figure band 6.8% at 1440 wide (line 11.2%), strong colour 84.6%\n  stair-mason-1920x1080.png: 4.44 hues, figure band 6.2% at 1920 wide (line 10.5%), strong colour 75.9%\n  stair-mason-2560x1440.png: 4.44 hues, figure band 6.3% at 2560 wide (line 10.7%), strong colour 75.7%\n  stair-serpent-1024x768.png: 4.41 hues, figure band 8.2% at 1024 wide (line 12.1%), strong colour 82.3%\n  stair-serpent-1280x720.png: 4.30 hues, figure band 7.5% at 1280 wide (line 11.4%), strong colour 79.4%\n  stair-serpent-1440x900.png: 4.44 hues, figure band 7.5% at 1440 wide (line 11.2%), strong colour 85.3%\n  stair-serpent-1920x1080.png: 4.43 hues, figure band 6.9% at 1920 wide (line 10.5%), strong colour 76.6%\n  stair-serpent-2560x1440.png: 4.43 hues, figure band 7.0% at 2560 wide (line 10.7%), strong colour 76.4%\n  stair-shore-1024x768.png: 4.33 hues, figure band 9.4% at 1024 wide (line 12.1%), strong colour 80.8%\n  stair-shore-1280x720.png: 4.45 hues, figure band 8.3% at 1280 wide (line 11.4%), strong colour 78.2%\n  stair-shore-1440x900.png: 4.46 hues, figure band 8.2% at 1440 wide (line 11.2%), strong colour 84.3%\n  stair-shore-1920x1080.png: 4.45 hues, figure band 7.5% at 1920 wide (line 10.5%), strong colour 75.8%\n  stair-shore-2560x1440.png: 4.45 hues, figure band 7.6% at 2560 wide (line 10.7%), strong colour 75.6%\n  stair-watch-1024x768.png: 4.44 hues, figure band 8.7% at 1024 wide (line 12.1%), strong colour 80.6%\n  stair-watch-1280x720.png: 4.35 hues, figure band 7.8% at 1280 wide (line 11.4%), strong colour 78.3%\n  stair-watch-1440x900.png: 4.48 hues, figure band 7.5% at 1440 wide (line 11.2%), strong colour 84.4%\n  stair-watch-1920x1080.png: 4.46 hues, figure band 6.9% at 1920 wide (line 10.5%), strong colour 75.8%\n  stair-watch-2560x1440.png: 4.47 hues, figure band 7.0% at 2560 wide (line 10.7%), strong colour 75.6%\nscenes: 15 scenes, hues at least 2.47 (the least of the picked style's own kept scenes), figure band at most the busiest accepted scene's at the same width (2560 wide 27.8%, 1920 wide 27.5%, 1440 wide 26.7%, 1280 wide 25.4%, 1024 wide 22.2%); 0 of 15 out: pass\n  scenes/intro-1-1024x768.png: 2.68 hues, figure band 5.7% at 1024 wide, strong colour 59.7%\n  scenes/intro-1-1280x720.png: 2.67 hues, figure band 6.2% at 1280 wide, strong colour 44.7%\n  scenes/intro-1-1440x900.png: 2.62 hues, figure band 5.9% at 1440 wide, strong colour 56.5%\n  scenes/intro-1-1920x1080.png: 2.61 hues, figure band 6.2% at 1920 wide, strong colour 51.1%\n  scenes/intro-1-2560x1440.png: 2.61 hues, figure band 6.2% at 2560 wide, strong colour 51.1%\n  scenes/intro-2-1024x768.png: 3.43 hues, figure band 6.1% at 1024 wide, strong colour 59.8%\n  scenes/intro-2-1280x720.png: 3.45 hues, figure band 6.3% at 1280 wide, strong colour 44.8%\n  scenes/intro-2-1440x900.png: 3.38 hues, figure band 6.0% at 1440 wide, strong colour 56.5%\n  scenes/intro-2-1920x1080.png: 3.36 hues, figure band 6.2% at 1920 wide, strong colour 51.0%\n  scenes/intro-2-2560x1440.png: 3.37 hues, figure band 6.2% at 2560 wide, strong colour 51.1%\n  scenes/intro-3-1024x768.png: 3.54 hues, figure band 4.9% at 1024 wide, strong colour 61.0%\n  scenes/intro-3-1280x720.png: 3.56 hues, figure band 6.0% at 1280 wide, strong colour 45.8%\n  scenes/intro-3-1440x900.png: 3.49 hues, figure band 4.7% at 1440 wide, strong colour 57.6%\n  scenes/intro-3-1920x1080.png: 3.48 hues, figure band 5.1% at 1920 wide, strong colour 52.1%\n  scenes/intro-3-2560x1440.png: 3.48 hues, figure band 5.3% at 2560 wide, strong colour 51.9%"
+    },
+    {
+      "check": "art.vibrancy-and-busyness",
+      "state": "pass",
+      "examined": 108,
+      "value": 34.01951456310681,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "2c38fa5ee99359ce",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "0d50c15fd211",
+        "load": 25.89
+      },
+      "faults": [],
+      "evidence": "delve's kept finals (final/voxel)\npictures: 121 in the batch\nreferences: docs/yard/delve/style/references.json (the game's, named by its manifest's art)\nvibrancy: chroma 34.0 (references 17.7 to 44.7), strong colour 83.7% (floor 76.3%, style voxel): pass\nbusyness: the busiest plate's band 2.4% (bg.oldcountry.hall), against the accepted screens' 6.6%; 0 of 5 over: pass"
+    },
+    {
+      "check": "story.one-face-one-person",
+      "state": "pass",
+      "examined": 17,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "2c38fa5ee99359ce",
+        "contentHash": "f0da7b7fc78dcf01",
+        "commit": "0d50c15fd211",
+        "load": 25.89
+      },
+      "entries": [
+        {
+          "path": "content, for a reader: \"mender\" stands on 2 paintings: char.delve_tender.idle, char.delve_tender2.idle"
+        },
+        {
+          "path": "likeness, for a reader: bust/trader ~ char/smith"
+        }
+      ],
+      "evidence": "story rule 9 (a gate for any story): No painting carries two people or two kinds, a person stands only on their own paintings, and one person keeps one look: at most one bystander's figure, one fighter's and one bust.\nbible: examined 0, found 0\n  0 cast paintings, 0 shown; 0 labels on two paintings, for a reader\ncontent: examined 17, found 0\n  17 cast paintings, 17 shown; 1 labels on two paintings, for a reader\ncontent: read as delve's content\nlikeness: 5 faces, 10 pairs of different people; listed for a reader, each face's nearest look-alike, where the two are each other's nearest: 1\n  bust/trader and char/smith: 0.488\n  no face found in 19: bust/surveyor, char/delve_bear, char/delve_crawler, char/delve_eel, char/delve_household, char/delve_hungry, char/delve_maren, char/delve_noonman, char/delve_serpent, char/delve_shell, char/delve_stone, char/delve_tender, char/delve_tender2, char/delve_thaw, char/delve_tor, char/delve_watch, char/delve_wolf, char/surveyor, char/trader"
+    }
+  ],
+  "refused": [],
+  "blocking": []
+}

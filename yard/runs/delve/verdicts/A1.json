@@ -1,0 +1,300 @@
+{
+  "game": "delve",
+  "ran": {
+    "stage": "A1"
+  },
+  "at": "2026-12-12T11:22:57.877Z",
+  "machine": {
+    "mechanicsHash": "b2fbee6ff9916086",
+    "contentHash": "791f722418d71e91",
+    "commit": "50f092f368dc",
+    "load": 150.35
+  },
+  "plan": {
+    "source": "yard/games/delve/bible/plan.ts",
+    "counts": {
+      "acts": 3,
+      "places": 3,
+      "people": 7,
+      "bosses": 3,
+      "archetypes": 5,
+      "roads": 3,
+      "spikes": 4,
+      "seeds": 3,
+      "seamsPerFight": 1,
+      "promises": 34
+    },
+    "mechanics": {
+      "defining": "course",
+      "risk": "noise"
+    },
+    "scalesSaid": {
+      "course:Cairns standing on the course": "each Cairn standing on the course",
+      "course:drystone walls standing on the course": "with more drystone walls on the course",
+      "course:worked edges laid this Work": {},
+      "course:ore dug this fight": "for each ore dug this fight",
+      "course:health of the walls to its left": {},
+      "turns": {}
+    },
+    "growth": [
+      "the course's length: four, five, six blocks by place, and props in a fight",
+      "the ladder: a card's tier, raised at the forge, the last step a jump",
+      "the row: next and to the right, fire twice and gain a tier",
+      "what a road counts: the Cairns standing for Drive Home, the drystone walls standing for Raise the Fold, the worked edges laid for Temper, each count rising",
+      "keepsakes and the house"
+    ],
+    "archetypes": [
+      "cairn",
+      "edge",
+      "mason",
+      "lamplight",
+      "lode"
+    ],
+    "hub": [
+      "the bunk",
+      "the forge",
+      "Tansy at the door",
+      "the thing built on the house"
+    ],
+    "promises": [
+      "The course fires from left to right, laid cards and built things alike.",
+      "A card's width is its only cost; there is no energy.",
+      "\"Next\" is the block after a card's last block; an empty next block does nothing, and the forecast says so; so does a word for every block to the right with nothing there, and so do the cards a fight's end leaves unfired.",
+      "\"Gains a tier\" lasts this Work, stacks, and has no top.",
+      "A built thing keeps its block for the fight and fires at every Work, unless a card is laid over it on a full course; a thing set beside the course (a Lampstone, Temper, Light the Room) keeps its block only for the Work it is laid, then stands beside the course, in every place, where a light still lights.",
+      "Hits on Wren meet her Guard first, then her walls, the nearest the foes first; batter doubles on walls; reach passes them.",
+      "The face is the last block; a digging card there digs if its tier reaches the seam and otherwise does as written; ore is paid as the fight closes and never taken back.",
+      "Noise bills at a later turn's start: a tell at the next start, an arrival around a turn later, which acts a turn after it comes.",
+      "One Work wakes one arrival, at the fight's noise level, and the rim shows it before Work.",
+      "A won fight cancels what the noise had told; a written arrival still comes (rule 180).",
+      "`noise` writes none of `course`'s state, and charges once.",
+      "A spike stands or is set beside the course, rings, and has no top. Light the Room and Struck Lode fire at every Work with no further act and add one to their number. Raise the Fold and Temper read a count and never grow with the Works that pass.",
+      "The draw is two more than the course's blocks.",
+      "Each place's dark does one thing, and a lampstone lights every foe, from its block or from beside the course.",
+      "Everything heard goes on to the act's count: what was dug and what a spike rang.",
+      "`progress` never falls.",
+      "Each keeper's thing takes one thing off the King's side.",
+      "A drystone wall at no health goes to the discard pile and frees its block; a spike that is a wall lies flat, keeps its block, takes no hit, and stands again when it next fires.",
+      "A thing built on the last block covers the face.",
+      "A fight's first hand holds up to two built things: a spike that counts first, where the deck holds what it counts, of two alike the higher tier, and the Fold with a wall; then the shuffle's order, with no second of the first's kind and no light where it would light nothing; the spikes that grow (Light the Room, Struck Lode) come as any other card.",
+      "On the meadow a foe that stands unlit when it acts strikes past Guard, not past walls; a night thing in the dark shies once when a set-down light first falls on it.",
+      "Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling.",
+      "At the forge less ore than one plain seam holds raises one card one tier, up to the place's metal.",
+      "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, which meets her Guard; a wall laid to the left of the hits turns every snap.",
+      "Drive Home hits its size once, and once more for each step of the Cairns standing on the course as it fires: with c Cairns, 1 + c(c+1)/2 sizes. Nothing else adds to it, and Temper does not raise it.",
+      "A full course always leaves a way to clear a block: when no block is free, a card may be laid over a thing that stands, which goes to the discard pile.",
+      "The dark hides a foe's next move and never the order of its moves.",
+      "While Raise the Fold stands, every wall mends (w-1)w/2 times the Fold's size more, w the drystone walls standing, and strikes the front foe for what it mends; a drystone wall built while the Fold stands strikes at once for the mend it will make; two Folds do not add up, and the one that does not count rings nothing.",
+      "Temper holds its block for the Work it is set, then stands beside the course; in each later Work every edge laid fires k(k+1) tiers higher, k the worked edges laid in that Work (an edge above the starter's tier); in the Work it is set it lifts the edges to its right one step fewer, and no rule forbids a first-Work kill; two Tempers do not add up; it rings when set and in each Work it raises an edge.",
+      "The forecast shows each edge at the tier it will fire, Temper's lift in it, before Work.",
+      "On the first morning Keld offers three things and Wren takes one: a Drive Home; Raise the Fold; Temper.",
+      "Doing a thing twice is better than doing it once: every road's count rises, so the second of a kind adds more than the first, and the third more again.",
+      "Light the Room and Struck Lode are offered as rewards; Light the Room holds its block only for the Work it is set, in every place and every way it is set, then stands beside the course, where it lights every foe and at each later Work adds one to its number, rings and strikes every foe.",
+      "A road is built during the run: for each road, a deck that takes rewards other than copies of its own kind wins more Hard runs than its first-morning card with no reward taken; no test fails a road because more copies of its own kind do not lift it."
+    ]
+  },
+  "classes": {
+    "content.board-ways": "gate",
+    "content.map-made": "gate",
+    "content.owner-numbers": "gate",
+    "engine.player-text-words": "gate",
+    "engine.promise-examples": "gate",
+    "engine.text-from-data": "gate",
+    "fights.every-fight-ends": "gate",
+    "page.every-card-renders": "gate",
+    "page.says-true": "gate",
+    "research.entries-list": "advisory",
+    "research.names-list": "advisory"
+  },
+  "verdicts": [
+    {
+      "check": "content.board-ways",
+      "state": "pass",
+      "examined": 390,
+      "stamp": {
+        "player": "greedy, the midpoint and harder fights put off, health topped up",
+        "difficulty": "both",
+        "acts": "all",
+        "seeds": "10 a difficulty",
+        "mechanicsHash": "b2fbee6ff9916086",
+        "contentHash": "791f722418d71e91",
+        "commit": "50f092f368dc",
+        "load": 150.35
+      },
+      "faults": [],
+      "evidence": "the act maps of 10 runs, 390 boards: 0 with one way and nothing else; 49 offer a harder way beside a plain one (58 offer one)"
+    },
+    {
+      "check": "content.map-made",
+      "state": "pass",
+      "value": 0,
+      "examined": 1500,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "3",
+        "seeds": "1-500",
+        "mechanicsHash": "b2fbee6ff9916086",
+        "contentHash": "791f722418d71e91",
+        "commit": "50f092f368dc",
+        "load": 150.35
+      },
+      "faults": [],
+      "evidence": "1500 maps of 500 runs: 0 with faults of their own, 0 with a stop off the way to the last fight, 0 with a route of no real choice; each kind on the maps of hollow 100%, vein 100%, bunk 100%, bench 100%, door 100%, open 100%, middle 100% of runs (line 50%)"
+    },
+    {
+      "check": "content.owner-numbers",
+      "state": "pass",
+      "examined": 0,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "b2fbee6ff9916086",
+        "contentHash": "791f722418d71e91",
+        "commit": "50f092f368dc",
+        "load": 150.35
+      },
+      "faults": [],
+      "evidence": "the owner gave delve no number of its own; read 118 files under games/delve; each marked and pinned"
+    },
+    {
+      "check": "engine.player-text-words",
+      "state": "pass",
+      "examined": 252,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "b2fbee6ff9916086",
+        "contentHash": "791f722418d71e91",
+        "commit": "50f092f368dc",
+        "load": 150.35
+      },
+      "faults": [],
+      "evidence": "252 strings a player reads; none from the workshop"
+    },
+    {
+      "check": "engine.promise-examples",
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "b2fbee6ff9916086",
+        "contentHash": "791f722418d71e91",
+        "commit": "50f092f368dc",
+        "load": 150.35
+      },
+      "state": "pass",
+      "examined": 34,
+      "faults": [],
+      "evidence": "34 of the plan's 34 promises named by a test of the game"
+    },
+    {
+      "check": "engine.text-from-data",
+      "state": "pass",
+      "examined": 40,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "b2fbee6ff9916086",
+        "contentHash": "791f722418d71e91",
+        "commit": "50f092f368dc",
+        "load": 150.35
+      },
+      "faults": [],
+      "evidence": "40 cards, relics and foes read; no rules text written by hand"
+    },
+    {
+      "check": "fights.every-fight-ends",
+      "state": "pass",
+      "examined": 1119,
+      "stamp": {
+        "player": "game=delve p4 probes=true policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199",
+        "difficulty": "hard",
+        "acts": "whole runs",
+        "seeds": "1119 fights",
+        "mechanicsHash": "b2fbee6ff9916086",
+        "contentHash": "791f722418d71e91",
+        "commit": "50f092f368dc",
+        "load": 150.35
+      },
+      "faults": [],
+      "entries": [],
+      "evidence": "the reading runs/delve/lab/fight-ends.json: game=delve p4 probes=true policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199; 1119 fights; a long fight is past 26 turns (the far fence over 698 ordinary fights: median 7, quartiles 6 and 11) or cut off at 100; every fight ended; 16 runs people and lookers played (15 not read: the run runlog.jsonl, its content hash is b215579ab4b36864, this build's is 791f722418d71e91; the run runlog.jsonl, its content hash is b215579ab4b36864, this build's is 791f722418d71e91; the run runlog.jsonl, its content hash is b215579ab4b36864, this build's is 791f722418d71e91), 0 long fights in them, 0 that cannot end"
+    },
+    {
+      "check": "page.every-card-renders",
+      "state": "pass",
+      "examined": 9828,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "b2fbee6ff9916086",
+        "contentHash": "791f722418d71e91",
+        "commit": "50f092f368dc",
+        "load": 150.35
+      },
+      "faults": [],
+      "evidence": "9828 pages: 23 card kinds in 20 places, each in hand, laid or played, and offered, at two sizes; 0 pages failed"
+    },
+    {
+      "check": "page.says-true",
+      "state": "pass",
+      "examined": 110049,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "b2fbee6ff9916086",
+        "contentHash": "791f722418d71e91",
+        "commit": "50f092f368dc",
+        "load": 150.35
+      },
+      "faults": [],
+      "evidence": "9828 pages: 23 card kinds in 20 places, each in hand, laid or played, and offered, at two sizes; 110049 claims read, 110049 held to the engine's step, 0 not, 0 unread"
+    },
+    {
+      "check": "research.entries-list",
+      "state": "pass",
+      "examined": 0,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "b2fbee6ff9916086",
+        "contentHash": "791f722418d71e91",
+        "commit": "50f092f368dc",
+        "load": 150.35
+      },
+      "evidence": "the game keeps no entries file (entries/entries.json in its research folder): it takes nothing under a licence that asks for one, so nothing is asked"
+    },
+    {
+      "check": "research.names-list",
+      "state": "pass",
+      "examined": 0,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "b2fbee6ff9916086",
+        "contentHash": "791f722418d71e91",
+        "commit": "50f092f368dc",
+        "load": 150.35
+      },
+      "evidence": "the game keeps no list of what belongs to one work (belongs/*.json in its research folder): its words are held to none; the game keeps no list of the titles of works it must not take (titles/*.json in its research folder): its names are held to none"
+    }
+  ],
+  "refused": [],
+  "blocking": []
+}

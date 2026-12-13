@@ -1,0 +1,68 @@
+# Marl, the surveyor: a small, stooped old man who has dug under the meadow for fifty years. A bald dome with a white
+# fringe and a long white moustache, round spectacles, a long jade coat patched in paler cloth, a measuring rod banded
+# white and rose under his arm, and an old lamp held out in front of him. Faces +x.
+model surveyor
+use palette
+colour marlcoat   #3f9c8c jitter 0.04
+colour marlcoatdeep #2f7f72
+colour marlpatch  #8fd2c4
+colour marlskin   #e8c0b6
+colour marlskindeep #cf9f97
+
+part body pivot 0.5 9 0
+  box -2 8 -3  5 8 6  marlcoat
+  box -3 2 -3  6 7 6  marlcoat             # the long coat
+  paint -3 2 -3  6 1 6  marlcoatdeep
+  box  3 3 -1  1 13 2  marlcoatdeep        # its front edge
+  box -3 4 2  2 2 1  marlpatch             # a patch on the near side
+  box -1 12 -4  2 2 1  marlpatch           # and one on the far
+  box  3 12 1  1 1 1  bluesilver           # a button
+  box  3 9 1  1 1 1  bluesilver
+  box -2 0 -2  4 2 4  boot
+  box -2 15 -3  5 1 6  marlcoatdeep        # the collar
+
+part head parent body pivot 1 15 0
+  ball 2 19 0  3.6 3.8 3.4  marlskin       # bowed forward a little
+  box  5 18 -1  1 2 2  marlskindeep         # the nose
+  paint 4 16 -2  1 1 4  marlskindeep
+
+part specs parent head pivot 1 15 0
+  box  5 19 1  1 2 2  bluesilver            # round spectacles, a lens each side
+  box  5 19 -3  1 2 2  bluesilver
+  box  5 20 -1  1 1 2  bluesilver           # the bridge
+  box  5 19 2  1 1 1  eye
+  box  5 19 -2  1 1 1  eye
+
+part hair parent head pivot 1 15 0
+  box -2 17 -4  3 3 8  beard               # a white fringe round the back of the head
+  box  1 17 -4  2 2 1  beard
+  box  1 17 3  2 2 1  beard
+  box  5 16 -3  1 1 6  beard               # the long moustache
+  box  4 14 -4  2 2 1  beard
+  box  4 14 3  2 2 1  beard
+
+part armNear parent body pivot 0.5 14 3
+  box -1 8 3  2 6 2  marlcoat
+  box -1 6 3  2 2 2  marlskin
+
+part armFar like armNear mirror
+
+part lamp parent armNear pivot 0 7 4 loose
+  box  0 3 4  1 4 1  iron                   # the bail
+  box -1 0 3  3 3 3  irondeep               # an old lamp, held out
+  box  0 1 4  1 1 1  lampstone
+
+part rod parent armFar pivot 0 9 -4 loose
+  box -6 9 -5  14 1 1  beard                # a measuring rod under his arm, banded
+  paint -4 9 -5  2 1 1  blossomdeep
+  paint  0 9 -5  2 1 1  blossomdeep
+  paint  4 9 -5  2 1 1  blossomdeep
+
+# idle: stooped, his lamp held out in front of him, the rod under his far arm.
+pose idle
+  body    rz -6
+  head    rz -6
+  armNear rz 70
+  lamp    rz -70
+  armFar  rz 4
+  rod     rz -4

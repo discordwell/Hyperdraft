@@ -284,7 +284,7 @@ export function runLoopStep(loop: string, s: LoopStep): Promise<StepEnd> {
       const late = end === "failed" && s.quiet === true && s.alone !== true && isVitest(s.cmd) ? timedOutOnly(out) : null;
       if (late !== null) {
         console.log(`${loop}: ${s.label}: ${late.join(", ")} timed out after ${((performance.now() - t0) / 1000).toFixed(1)} s; run again alone`);
-        resolve(runLoopStep(loop, { ...s, label: `${s.label} (${late.join(", ")} alone)`, args: aloneArgs(s.args, late), alone: true }));
+        resolve(runLoopStep(loop, { ...s, label: `${s.label} (${late.join(", ")} alone)`, args: aloneArgs(s.args, late, out), alone: true }));
         return;
       }
       if (end === "failed" && s.quiet === true) process.stderr.write(out);

@@ -28,6 +28,15 @@ describe("a run's growth, read from its action keys", () => {
     expect(peopleRuns(`${DIR}/none`, "grower", "hard")).toEqual([]);
   });
 
+  // The HT check: the owner's runs of the second game were of a build nobody won on any more, and sim:growth read them
+  // beside today's player as if they were of the same game.
+  it("a person's runs of the build the player is read on, and no other, the rest counted", () => {
+    const same = peopleRuns(DIR, "grower", "hard", "b1");
+    expect(same.map((r) => r.result)).toEqual(["won", "won"]);
+    expect(same.other).toBe(1);
+    expect(peopleRuns(DIR, "grower", "hard", "another build")).toHaveLength(0);
+  });
+
   it("a sim run records its growth: the run policy's acts between fights", () => {
     const row = playMeasuredRun(fixture, 4, makeBot(fixture, { bot: "greedy" }), newStats(), RUN_DEFAULTS);
     expect(row.growth).toBeDefined();

@@ -370,7 +370,7 @@ format-51) [read: the rows' citations].
   fixed interval, a hold that can fail on a timer [inferred: from 1.3, 1.6]. Settle what a day is: a turn, a fight or a
   stop on the run's map [judged].
 - **T4.** Each card named after a format takes its generic name from 2.1 or its own; check every name with
-  `tools/belongs.py check` [read: the architect's plan, decision D4].
+  `yard/tools/research/belongs.py check --dir docs/yard/beast/research` [read: the architect's plan, decision D4].
 - **T6 and W1.** No platform frame, no real face, no real brand on a prize (4.2, 6.1) [read: late notes LN12].
 
 ## Not reached

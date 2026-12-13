@@ -11,7 +11,7 @@
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import type { EnemyView, IntentView, MovesView } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, EnemyView, IntentView, MovesView, Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, FigureId, Rect, StatusChip as StatusChipModel, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
@@ -20,6 +20,7 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, startDrag } from "../../../packages/shell/src/ui/drag.ts";
+import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { glyphs as glyphTable } from "./glyphs.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
@@ -34,10 +35,13 @@ import { oneOf } from "../mechanics/noise/index.ts";
 import { cutFace, cutFaceBlock, figureAspect, look } from "./art.tsx";
 import { TopBar } from "./bar.tsx";
 import { Chip, Course, workPressed } from "./course.tsx";
-import type { CourseTurn, DelveObs, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
+import { HintMark, hintNow, hintRoom } from "./hints.tsx";
+import { Peekable } from "./peek.tsx";
+import { wholeSentence } from "./turn.tsx";
+import type { CourseTurn, DelveObs, GlyphName, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
 import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure } from "./shape.tsx";
 import type { Faced, FightLayout, LineItem, Mark, Waiting } from "./table.tsx";
-import { EDGE, JUST_IN_LINE, LINE_GAP, VILLAIN, chipItem, markName, markNamePx, movesLine, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foePlate, handSlots, heroPlate, intentLine, intentOf, layFor, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, LOST_LINE } from "./table.tsx";
+import { EDGE, JUST_IN_LINE, LINE_GAP, VILLAIN, handFull, movesLine, movesOfKind, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foePlate, foeSaid, handSlots, heroPlate, heroSaid, intentOf, layFor, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, LOST_LINE } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -204,12 +208,13 @@ function FoeHead(props: { readonly figure: FigureId; readonly intent: ReturnType
  * A foe's mark on the course, on its plate's paper: its glyph and its number, with no frame of its own (a frame round
  * each of four marks in every plate made the composed fights busier than the screens the owner accepted, L57).
  */
-function MarkView(props: { readonly mark: Mark; readonly u: number }) {
+function MarkView(props: { readonly mark: Mark; readonly u: number; readonly named: boolean }) {
   const { mark: k, u } = props;
   const tip = useTip(k.tip);
   // With Names on, each mark prints its glyph's name under it, as the intents' and the statuses' chips do (T7 r2 fixer,
-  // 2026-12-09, looker-first-timer F5: only the intents and the seam took a name).
-  const labels = useSnap().shell.settings.labels;
+  // 2026-12-09, looker-first-timer F5: only the intents and the seam took a name); the first of its kind on the stage
+  // only (`namedFirst`).
+  const labels = useSnap().shell.settings.labels && props.named;
   return (
     <span {...tip} role="img" aria-label={`${k.tip.title}. ${k.tip.line}`} data-mark={k.glyph} className="display" style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", padding: `0 ${2 * u}px`, lineHeight: 1, color: "var(--on-plate)" }}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 2 * u, minHeight: 26 * u, fontSize: 18 * u }}>
@@ -226,9 +231,21 @@ function MarkView(props: { readonly mark: Mark; readonly u: number }) {
 }
 
 /** A foe's status line's items, as `FoeLine` draws them: its statuses, its marks, and what the row leaves of it, last. */
-export function foeLineItems(statuses: readonly StatusChipModel[], marks: readonly Mark[], after: After | null, names: boolean): LineItem[] {
+export function foeLineItems(statuses: readonly StatusChipModel[], marks: readonly Mark[], after: After | null, names: boolean, named: (glyph: GlyphName) => boolean = () => true): LineItem[] {
   const tag = after === null ? [] : [chipItem(afterDigits(after))];
-  return [...statuses.map((c) => chipItem(digitsOf(c.n), names ? glyphTitle(c.glyph) : "")), ...marks.map((k) => markItem(digitsOf(k.n), names ? markName(k.glyph) : "")), ...tag];
+  return [...statuses.map((c) => chipItem(digitsOf(c.n), names ? glyphTitle(c.glyph) : "")), ...marks.map((k) => markItem(digitsOf(k.n), names && named(k.glyph) ? markName(k.glyph) : "")), ...tag];
+}
+
+/**
+ * Which foe's plate names each kind of mark with Names on: the first, left to right, that wears it. A mark the stage has
+ * named already is drawn with no name, its name in its tooltip (L60: no label names what the screen already shows).
+ * Regression (G2 r2, looker-screen 5): with Names on, a live fight of the Great Tor and two wolves read 34 words at rest
+ * against the owner's 30, "Lit, Night, Snaps" under each wolf among them.
+ */
+export function namedFirst(marks: readonly { readonly uid: number; readonly marks: readonly Mark[] }[]): ReadonlyMap<GlyphName, number> {
+  const out = new Map<GlyphName, number>();
+  for (const f of marks) for (const k of f.marks) if (!out.has(k.glyph)) out.set(k.glyph, f.uid);
+  return out;
 }
 
 /**
@@ -236,14 +253,14 @@ export function foeLineItems(statuses: readonly StatusChipModel[], marks: readon
  * in the dark, a night thing, what it snaps back for), at the scale that keeps them inside the plate (table.tsx
  * `lineScale`). The plate itself is drawn with no statuses.
  */
-function FoeLine(props: { readonly figure: FigureId; readonly statuses: readonly StatusChipModel[]; readonly marks: readonly Mark[]; readonly after: After | null; readonly plate: Rect; readonly won: boolean; readonly clears: boolean; readonly justIn: boolean }) {
+function FoeLine(props: { readonly figure: FigureId; readonly statuses: readonly StatusChipModel[]; readonly marks: readonly Mark[]; readonly named: (glyph: GlyphName) => boolean; readonly after: After | null; readonly plate: Rect; readonly won: boolean; readonly clears: boolean; readonly justIn: boolean }) {
   const arrived = useArrived(props.figure);
   const line = statusLine(props.plate);
   // What the row as laid leaves of it is the line's last chip, at its right: a tag at the plate's foot stood over the
   // marks (T7 r1 p1 fixer, 2026-12-09).
   // With Names on, each name under its glyph is counted in the line's scale, as the plate is taller by a names' line.
   const names = useSnap().shell.settings.labels;
-  const u = lineScale(foeLineItems(props.statuses, props.marks, props.after, names), line, names);
+  const u = lineScale(foeLineItems(props.statuses, props.marks, props.after, names, props.named), line, names);
   return (
     // The line's words are in the plate's ink: a status chip's name, printed under it with Names on, takes the ink of
     // what holds it, and on the page's ink it stood white on the plate's paper (T7 r3 fixer, 2026-12-09).
@@ -255,7 +272,7 @@ function FoeLine(props: { readonly figure: FigureId; readonly statuses: readonly
           <StatusChip key={`status-${c.glyph}`} figure={props.figure} chip={c} u={u} />
         ))}
         {props.marks.map((k) => (
-          <MarkView key={`mark-${k.glyph}`} mark={k} u={u} />
+          <MarkView key={`mark-${k.glyph}`} mark={k} u={u} named={props.named(k.glyph)} />
         ))}
         {props.after !== null && <AfterTag figure={props.figure} after={props.after} u={u} won={props.won} clears={props.clears} justIn={props.justIn} />}
       </span>
@@ -277,13 +294,14 @@ function FigureTip(props: { readonly figure: FigureId; readonly r: Rect; readonl
 /**
  * A foe's figure's hover: who it is, its health, what it will do, the move named once (table.tsx `intentLine`), and its
  * moves in order where the game shows them, the next one named while it can be read (`movesLine`; ask T3-moves-order).
+ * Its plate says the same (table.tsx `foeSaid`, the plate's `tip`; LN158).
  */
 export function foeWords(name: string, hp: number, maxHp: number, intent: IntentView | null, hidden: boolean, justIn = false, moves?: MovesView): TipWords {
-  return { title: name, line: [`It has ${hp} of ${maxHp} health.`, intentLine(intent, hidden, justIn) ?? "", movesLine(moves) ?? ""].join(" ").replace(/ +/g, " ").trim() };
+  return foeSaid(name, hp, maxHp, intent, hidden, justIn, moves);
 }
 
 /** A figure's box on the stage: its height up from its feet, as wide as its picture stands. */
-const figureBox = (f: { readonly feet: { readonly x: number; readonly y: number }; readonly height: number }, aspect: number): Rect => {
+export const figureBox = (f: { readonly feet: { readonly x: number; readonly y: number }; readonly height: number }, aspect: number): Rect => {
   const w = f.height * aspect;
   return { x: f.feet.x - w / 2, y: f.feet.y - f.height, w, h: f.height };
 };
@@ -340,6 +358,7 @@ function Told(props: { readonly t: Waiting; readonly p: { readonly x: number; re
 function Rim(props: { readonly l: FightLayout; readonly m: Model; readonly noise: NoiseView | null; readonly after: Outcome | null }) {
   const { l, noise } = props;
   const waiting = waitingOf(props.m);
+  const page = pageObs(props.m);
   const won = props.after?.won === true;
   const clears = clearsRoom(props.after);
   const wakes = wakesOf(props.after);
@@ -354,7 +373,7 @@ function Rim(props: { readonly l: FightLayout; readonly m: Model; readonly noise
         // Its figure has a hover too, as every figure does (T7 r2 fixer, 2026-12-09, looker-rules 8).
         return f === undefined ? null : (
           <span key={t.id}>
-            <FigureTip figure={t.id} r={figureBox(f, figureAspect(look.figureArt(t.enemy)))} words={{ title: t.name, line: `It waits past the light. ${line}` }} />
+            <FigureTip figure={t.id} r={figureBox(f, figureAspect(look.figureArt(t.enemy)))} words={{ title: t.name, line: [`It waits past the light. ${line}`, page === null ? null : movesLine(movesOfKind(page.inner, t.enemy), false)].filter((x) => x !== null).join(" ") }} />
             <Told t={t} p={f.intent} line={line} />
           </span>
         );
@@ -429,6 +448,62 @@ function OpeningCard(props: { readonly opening: Opening; readonly l: FightLayout
     <div ref={ref} data-opening={props.opening.n} className="col display" style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h, boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: OPENING_OVER.gap, padding: `${OPENING_PAD.y}px 0`, background: "var(--tip)", color: "var(--on-tip)", border: "var(--stroke-hair) solid var(--line)", borderRadius: 8, pointerEvents: "none", zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>
       {props.opening.over !== null && <span style={{ fontSize: OPENING_OVER.px, lineHeight: 1 }}>{props.opening.over}</span>}
       <span style={{ fontSize: b.px, lineHeight: 1 }}>{props.opening.title}</span>
+    </div>
+  );
+}
+
+/** The least width a stage's line is given between figures; where no gap is as wide, it takes the opening's whole room. */
+export const LINE_LEAST = 200;
+
+/**
+ * The room a stage's line stands in: the opening's room (`openingRoom`), narrowed to the widest stretch of it that no
+ * figure stands across, so the line never stands over a figure (G2 r1 p1, looker-screen 4: at the room's foot the
+ * Mason's and the King's lines stood across their own lower legs at every size). Where no stretch is `LINE_LEAST` wide,
+ * the whole room.
+ */
+export function lineRoom(l: FightLayout, figures: readonly Rect[]): Rect {
+  const room = openingRoom(l);
+  const stand = figures.filter((f) => f.y < room.y + room.h && f.y + f.h > room.y).map((f) => [Math.max(room.x, f.x), Math.min(room.x + room.w, f.x + f.w)] as const).filter(([a, b]) => b > a).sort((a, b) => a[0] - b[0]);
+  let best = { x: room.x, w: 0 };
+  let from = room.x;
+  for (const [a, b] of [...stand, [room.x + room.w, room.x + room.w] as const]) {
+    if (a - from > best.w) best = { x: from, w: a - from };
+    from = Math.max(from, b);
+  }
+  const pad = OPENING_GAP;
+  return best.w - 2 * pad >= LINE_LEAST ? { x: best.x + pad, y: room.y, w: best.w - 2 * pad, h: room.h } : room;
+}
+
+/**
+ * The line the fight's stage holds (core `StageView.line`): a boss's opening, said as its fight opens and held until the
+ * player's next action (A1 r2, 2026-12-12, LN162; LN46: "the boss's day goes straight to its fight with its own
+ * opening"). It is drawn as a caption at the foot of the room the opening stands in, clear of every intent, plate and
+ * control; null when the stage holds none. `by` is who says it, null for narration (`DelveObs.narrated`: a pool piece's
+ * line, G2 verifier finding 1).
+ */
+export function stageLineOf(o: DelveObs): { readonly by: string | null; readonly text: string } | null {
+  const e = o.inner.screen;
+  const line = e.view === "encounter" ? e.stage.line : null;
+  return line === null ? null : { by: o.narrated === true ? null : line.name, text: line.says };
+}
+
+/**
+ * The stage's line: who says it on a tab over the caption, and the caption the line alone; narration has no tab, as a
+ * cutscene draws a narrated line (slice.tsx `pictureOf`). A line holds 12 words at most (core content.ts `Line`, lint
+ * 20), and the caption's count is the line's: with the speaker's name inside it, the King's opening ("Every night I'll
+ * come up, until there's nothing left on my roof.", 12 words) read 14 and failed screen.dress at every size (the G2
+ * gate; the G2 fight unit, 2026-12-12). The name is the page's own words, counted at rest.
+ */
+function StageLine(props: { readonly line: { readonly by: string | null; readonly text: string }; readonly l: FightLayout; readonly figures: readonly Rect[] }) {
+  const room = lineRoom(props.l, props.figures);
+  return (
+    <div data-stage-line="" style={{ position: "absolute", left: room.x, top: room.y, width: room.w, height: room.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", pointerEvents: "none", zIndex: "var(--z-live)" }}>
+      {props.line.by !== null && (
+        <span data-stage-by="" className="display" style={{ padding: "2px 12px", borderRadius: "var(--radius) var(--radius) 0 0", background: "var(--caption, var(--ink))", color: "var(--on-caption, var(--paper))", fontSize: "var(--fs-sm)", lineHeight: 1.3 }}>
+          {props.line.by}
+        </span>
+      )}
+      <Captions lines={[{ by: null, text: props.line.text }]} style={{ maxWidth: "100%" }} />
     </div>
   );
 }
@@ -517,7 +592,11 @@ export function costSays(o: DelveObs, uid: number): Says | null {
   return width === undefined || lays.length === 0 ? null : { what: "costs", of: VALUE.free, n: width, on: lays };
 }
 
-function HandCard(props: { readonly faced: Faced; readonly r: Rect; readonly full: { readonly w: number; readonly h: number }; readonly z: number; readonly aimed: boolean; readonly can: boolean; readonly says: Says | null; readonly onDown: ((e: PointerEvent<HTMLDivElement>) => void) | undefined; readonly onPick: () => void }) {
+/**
+ * A hand card, drawn with its peek (peek.tsx `Peekable`; G2): a right-click or a long press shows it raised, above it,
+ * clear of the hand's other cards; the card stays the control it was, and nothing on the course moves (L143).
+ */
+function HandCard(props: { readonly faced: Faced; readonly card: CardFaceView; readonly o: Observation; readonly r: Rect; readonly full: { readonly w: number; readonly h: number }; readonly z: number; readonly aimed: boolean; readonly can: boolean; readonly says: Says | null; readonly onDown: ((e: PointerEvent<HTMLDivElement>) => void) | undefined; readonly onPick: () => void }) {
   const tip = useTip(props.faced.said);
   const [over, setOver] = useState(false);
   return (
@@ -546,7 +625,9 @@ function HandCard(props: { readonly faced: Faced; readonly r: Rect; readonly ful
       }}
       style={handCardBox(props.r, props.z, props.aimed, over, props.full)}
     >
-      <Card face={props.faced.face} w={props.full.w} h={props.full.h} zone={ZONE.hand} kindWord={false} playable={props.can} selected={props.aimed} onPointerDown={props.onDown} onClick={props.onPick} />
+      <Peekable card={props.card} uid={props.faced.face.uid} o={props.o} w={props.full.w} h={props.full.h} side="above">
+        <Card face={props.faced.face} w={props.full.w} h={props.full.h} zone={ZONE.hand} kindWord={false} playable={props.can} selected={props.aimed} onPointerDown={props.onDown} onClick={props.onPick} />
+      </Peekable>
     </div>
   );
 }
@@ -576,7 +657,8 @@ const REFUSAL_W = 300;
 export function refuser(set: (f: (r: Refusal | null) => Refusal) => void): (why: string, block: number) => void {
   return (why, block) => {
     tips.clear();
-    set((r) => ({ why, at: block, n: (r?.n ?? 0) + 1 }));
+    // A whole sentence, whatever words came (ask A1-refusal-stop): the course's are made whole where a turn reads them.
+    set((r) => ({ why: wholeSentence(why), at: block, n: (r?.n ?? 0) + 1 }));
   };
 }
 
@@ -678,7 +760,7 @@ export function Fight(props: Props) {
     const c = deck.get(uid);
     if (onCourse.has(uid) || c === undefined) return [];
     const f = faceOf(c, uid, o.inner, widths[uid]);
-    return [{ uid, faced: { ...f, face: faceFor(f.face, names) } }];
+    return [{ uid, card: c, faced: { ...f, face: faceFor(f.face, names) } }];
   });
   const slots = handSlots(l, hand.length);
   const dealt = v.turn > 0;
@@ -695,17 +777,29 @@ export function Fight(props: Props) {
   // every other page reads its controls (T7 r2 fixer, 2026-12-09, looker-rules 1: read from the newest, a winning
   // Work's replay drew the reward's actions over the course as live buttons named by their keys, TAKECARD and MECH).
   const others = o.legal.filter((x) => x.action.t === "inner");
+  // A first-time hint, on the ground right of Work, where nothing else stands (hints.tsx); none where a chassis action's
+  // button stands on that row.
+  const hint = hintNow(m);
+  const hintAt = hint === null || others.length > 0 ? null : hintRoom(l);
+  // Each foe's marks on the course, and which plate names each kind of mark (`namedFirst`).
+  const marksAll = foes.map((e) => {
+    const uid = e.uid as unknown as number;
+    const next = after?.foes.find((x) => x.uid === uid) ?? null;
+    return { uid, marks: marksOf(course?.foes.find((x) => x.uid === uid), place, after === null ? null : { laid: lights, lost: next?.lost === true }) };
+  });
+  const named = namedFirst(marksAll);
   return (
     <div data-region="fight" style={FIGHT}>
       <CutFace place={place} l={l} />
       {bar}
-      <FigureTip figure={HERO} r={figureBox(hero, figureAspect("hero"))} words={{ title: "Wren", line: `You have ${hp} of ${o.inner.run.maxHp} health.` }} />
+      <FigureTip figure={HERO} r={figureBox(hero, figureAspect("hero"))} words={heroSaid(hp, o.inner.run.maxHp)} />
       {/* Wren's plate, her Guard, and what the Work as laid would leave of her. */}
       <Plate plate={heroPlate(hp, o.inner.run.maxHp, v.statuses, v.block)} name="Wren" rect={hero.plate} style={PLATE_INKS} />
       {after !== null && (after.hero.hp !== hp || after.hero.block !== v.block || heroFalls(after) !== undefined || dark > 0) && <AfterTag figure={HERO} after={{ hp: after.hero.hp, block: after.hero.block, down: after.hero.hp <= 0, lost: false, hit: null, ...(heroFalls(after) === undefined ? {} : { falls: heroFalls(after)! }), ...(dark > 0 && heroFalls(after) === undefined ? { dark } : {}) }} snapped={after.hero.snapped} r={hero.plate} won={after.won} />}
       {foes.map((e) => {
         const uid = e.uid as unknown as number;
         const fig = foeFigure(uid);
+        const marks = marksAll.find((x) => x.uid === uid)?.marks ?? [];
         const f = placed(fig);
         const now = v.enemies.find((x) => (x.uid as unknown as number) === uid) ?? null;
         const guard = now?.block ?? e.block;
@@ -721,13 +815,15 @@ export function Fight(props: Props) {
             <FigureTip figure={fig} r={figureBox(f, figureAspect(look.figureArt(e.enemy)))} words={foeWords(e.name, plate.hp, plate.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves)} />
             <FoeHead figure={fig} intent={plate.intent} p={f.intent} place={place} />
             <Plate plate={{ ...plate, statuses: [] }} name={e.name} rect={f.plate} u={plateScale(f.plate.w, plate.maxHp, plate.maxHp)} style={PLATE_INKS} />
-            <FoeLine figure={fig} statuses={plate.statuses} marks={marksOf(course?.foes.find((x) => x.uid === uid), place, after === null ? null : { laid: lights, lost: next?.lost === true })} after={next !== null && (next.hp !== plate.hp || next.block !== guard || next.lost || next.hit !== null) ? next : null} plate={f.plate} won={after?.won === true} clears={clearsRoom(after)} justIn={e.justIn} />
+            <FoeLine figure={fig} statuses={plate.statuses} marks={marks} named={(g) => named.get(g) === uid} after={next !== null && (next.hp !== plate.hp || next.block !== guard || next.lost || next.hit !== null) ? next : null} plate={f.plate} won={after?.won === true} clears={clearsRoom(after)} justIn={e.justIn} />
           </FoeParts>
         );
       })}
       <Rim l={l} m={m} noise={noise} after={after} />
       {m.opening !== null && <OpeningCard key={m.opening.n} opening={m.opening} l={l} />}
+      {stageLineOf(o) !== null && <StageLine line={stageLineOf(o)!} l={l} figures={[figureBox(hero, figureAspect("hero")), ...foes.map((e) => figureBox(placed(foeFigure(e.uid as unknown as number)), figureAspect(look.figureArt(e.enemy))))]} />}
       <Course m={m} l={l} act={act} say={say} />
+      {hint !== null && hintAt !== null && <HintMark hint={hint} at={hintAt} />}
       {refusal !== null && (
         <div role="status" data-refusal={refusal.at} style={{ position: "absolute", ...refusalBox(l, refusal.at), padding: "3px 10px", background: "var(--tip)", color: "var(--on-tip)", border: "var(--stroke-hair) solid var(--line)", borderRadius: 6, fontSize: "var(--fs-md)", textAlign: "center", zIndex: "var(--z-live)", pointerEvents: "none" }}>
           {refusal.why}
@@ -742,7 +838,7 @@ export function Fight(props: Props) {
       <Pile glyph="exhausted" n={dealt ? v.exhausted.length : null} title="Out of the fight" line="Cards that stand on the course, and cards used up, until the fight ends." zone={ZONE.exhausted} r={l.piles.exhausted} />
       <div data-zone={ZONE.hand} style={{ ...at(l.hand) }}>
         {hand.map((h, i) => (
-          <HandCard key={h.uid} faced={h.faced} r={slots[i]!} full={l.card} z={i + 1} aimed={m.aim === h.uid} can={laysAnywhere(turn, h.uid)} says={costSays(o, h.uid)} onDown={turn !== null ? drag(h.uid) : undefined} onPick={() => turn !== null && pick(h.uid)} />
+          <HandCard key={h.uid} faced={h.faced} card={h.card} o={o.inner} r={slots[i]!} full={handFull(l, slots[i]!, names)} z={i + 1} aimed={m.aim === h.uid} can={laysAnywhere(turn, h.uid)} says={costSays(o, h.uid)} onDown={turn !== null ? drag(h.uid) : undefined} onPick={() => turn !== null && pick(h.uid)} />
         ))}
       </div>
       <UndoButton style={{ ...at(l.undo) }} />

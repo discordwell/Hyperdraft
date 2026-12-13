@@ -10,12 +10,11 @@ import type { Build, Fight, FightOut, Gauntlet, Uses } from "./types.ts";
 /** Actions a fight may take at most, a guard on a module that never ends a turn; the cut is by turns (STALL_TURNS). */
 const FIGHT_CAP = 40_000;
 
-/**
- * A fight played out, and how it was cut when it did not end: "stalled" when the player lost no health in its last ten
- * turns, "capped" otherwise (sim harness.ts `endAtCap`). A cut fight is stopped, neither won nor lost, and counted apart
- * (HS not-built 4: it was a loss).
- */
-export type LabOut = FightOut & { readonly cut?: "stalled" | "capped" };
+/** A fight played out (its cut, when it did not end, is `FightOut.cut`). */
+export type LabOut = FightOut;
+
+/** The fights that ended, won or lost: a fight cut at the cap is counted apart from a loss. */
+export const ended = (outs: readonly FightOut[]): readonly FightOut[] => outs.filter((o) => o.cut === undefined);
 
 /** The seed of shuffle `k` of fight `i`: the same for every build. */
 export function fightSeed(g: Gauntlet, i: number, k: number): number {
@@ -147,6 +146,8 @@ export function values(outs: readonly FightOut[], g: Gauntlet, m: Measure = "val
   return outs.map((o) => measure(o, m, g.death));
 }
 
+/** Fights won of those that ended: a fight cut at the cap is neither (HT's "not built" 5: it read as a loss). */
 export function winRate(outs: readonly FightOut[]): number {
-  return outs.length === 0 ? 0 : outs.filter((o) => o.won).length / outs.length;
+  const done = ended(outs);
+  return done.length === 0 ? 0 : done.filter((o) => o.won).length / done.length;
 }

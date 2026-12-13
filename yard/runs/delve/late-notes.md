@@ -2,7 +2,8 @@
 
 Rows the owner or a maintainer added while the run was going, oldest first, written by `pnpm yard note`.
 Every brief says: read this file before you start, at each append to your notes file, and before you finish.
-Its rows outrank the brief where the two differ. List every row id in your result as `taken` or `not mine`.
+Its rows outrank the brief where the two differ, but a row adds work to a round and never narrows it: every finding
+is still taken. List every row id in your result as `taken` or `not mine`.
 
 ## LN1
 
@@ -940,3 +941,235 @@ Its rows outrank the brief where the two differ. List every row id in your resul
 - by: maintainer
 - rule: From round 11: the harness now reads a module's own pay for a fight (trunk 9e543a8a3; ask T7-pay-module is answered). The course module says what a harder fight pays in Mechanic.pays (core mechanic.ts, type ModulePay: what 'ore', n, words), read from the same harderPay its close pays so the two cannot drift, and the game's test holds that the close pays what pays says. Its words are words the harder way already draws on the run page where a player reads them (its tile, label or tooltip), so screen.harder-way passes on what a player sees and not on words added for the check. This adds to the round's work; every other finding of the round is still the round's.
 - placed: T7
+
+## LN120
+
+- at: 2026-12-12T00:57:40.193Z
+- by: maintainer
+- rule: The game's words state hits 'reached' and statusEnds 'ends', so a hit says what reached health and a status at 0 is said as over, as its asks T5-take-partial and T5-status-zero asked (harness HT b81bbda9f).
+- placed: A1
+
+## LN121
+
+- at: 2026-12-12T00:57:40.499Z
+- by: maintainer
+- rule: The game's skin sets card.frame 'game', so each card is drawn in its metal, as its ask T7-card-metal asked (harness HT 5dc433953).
+- placed: G2
+
+## LN122
+
+- at: 2026-12-12T00:57:40.798Z
+- by: maintainer
+- rule: The run opens on the first morning as the chassis's own first choice: content.firstChoice at start names content/seeds.ts's three cards and Words.opening gives its title line, so every harness player, the sims and the text game take it as any reward (ask T5-first-morning; harness HT 9310b95c1, 0dcc15118).
+- placed: A1
+
+## LN123
+
+- at: 2026-12-12T00:57:41.101Z
+- by: maintainer
+- rule: The reward page draws a view marked opening as the run's own first choice, under the game's opening title and before the first fight, never as a fight's reward (harness HT 9310b95c1).
+- placed: G4
+
+## LN135
+
+- at: 2026-12-12T02:18:26.827Z
+- by: owner
+- rule: The block world is fun to play as its slice stands, and what makes it so is kept through tuning.
+- quote: Okay so Block World, fun actually.
+- mark: verdict, kept
+- placed: A3
+
+## LN136
+
+- at: 2026-12-12T02:18:26.827Z
+- by: owner
+- rule: Stacking Cairns is too one-dimensional, most of all near the end of a run: the Cairn route is given more than one thing to decide and something to do late, without being made weak.
+- quote: The problem with Karen stacking is that it's too one-dimensional although it's not necessarily a bad strategy. I think it is, especially near the end.
+- mark: complaint, kept
+- placed: A3
+
+## LN143
+
+- at: 2026-12-12T02:18:26.827Z
+- by: maintainer
+- rule: Fix the instance the owner named: Cairn (from LN136).
+- placed: A3
+
+## LN144
+
+- at: 2026-12-12T02:18:26.827Z
+- by: maintainer
+- rule: Fix the instance the owner named: Drive Home (from LN136).
+- placed: A3
+
+## LN137
+
+- at: 2026-12-12T02:18:26.827Z
+- by: owner
+- rule: A route that wins by doing one thing again and again is a problem even when it is strong enough: each route gives the player more than one decision, and still has something to decide late in a run.
+- quote: The problem with Karen stacking is that it's too one-dimensional although it's not necessarily a bad strategy. I think it is, especially near the end.
+- mark: guideline, loose
+- placed: T3
+
+## LN138
+
+- at: 2026-12-12T02:18:26.827Z
+- by: owner
+- rule: Temper is far too strong by its size and not by its idea: every attack card (the Picks and Mattocks the run starts with, and Drive Home) gains a great deal from it and, unlike a Cairn, it holds no place after its Work, so its gain comes down or it pays a cost as a Cairn's place is one, and its idea stays.
+- quote: Holy hell, Temper is just way OP. It's basically Temper and then all of your picks turn into win conditions and since you have picks in Maddox to start off with, it's not really a sacrifice.
+- mark: complaint, kept
+- placed: A3
+
+## LN145
+
+- at: 2026-12-12T02:18:26.827Z
+- by: maintainer
+- rule: Fix the instance the owner named: Temper (from LN138).
+- placed: A3
+
+## LN139
+
+- at: 2026-12-12T02:18:26.827Z
+- by: owner
+- rule: A power-up is priced with what holding it costs: one that lifts the cards a deck already has by a great deal and keeps no place is too strong, where one that keeps a place is paid for by the place; lifting the starting cards is no fault in itself.
+- quote: It's basically Temper and then all of your picks turn into win conditions and since you have picks in Maddox to start off with, it's not really a sacrifice.
+- mark: guideline, loose
+- placed: T3
+
+## LN140
+
+- at: 2026-12-12T02:18:26.827Z
+- by: owner
+- rule: Raise the Fold looks very strong to the owner, unplayed, because it makes walls hit while they still defend: its strength is measured in the decks built for it before its numbers move either way.
+- quote: I didn't play the wall card. That seems really powerful too just because it's like, "Well this turns your defense into offense and you're all still benefiting from the defense."
+- mark: verdict, kept
+- placed: A3
+
+## LN141
+
+- at: 2026-12-12T02:18:26.827Z
+- by: owner
+- rule: A card that turns defense into offense while the defense still protects pays twice for one play, and is measured as carefully as a card that scales.
+- quote: this turns your defense into offense and you're all still benefiting from the defense.
+- mark: guideline, loose
+- placed: T3
+
+## LN142
+
+- at: 2026-12-12T02:18:26.827Z
+- by: owner
+- rule: The owner asks when the third game can be played.
+- quote: when can I play the Beast?
+- mark: question, loose
+- placed: docs/yard/BRIEF.md
+
+## LN146
+
+- at: 2026-12-12T02:42:01.033Z
+- by: owner
+- rule: Temper's idea is kept: a one-time power-up for the attack cards the run starts with, which the player cannot remove, fits the game.
+- quote: The aforementioned fact that it upgrades your cards that you're beginning with (and since you have no way to remove them) and the fact that it upgrades them a lot mean that, thematically, it's not bad.
+- mark: verdict, kept
+- placed: A3
+
+## LN147
+
+- at: 2026-12-12T02:42:01.033Z
+- by: owner
+- rule: Temper and Cairn are priced against each other with the Cairn's place counted: a Cairn's lift is paid for by the place it keeps, and Temper keeps none.
+- quote: It's a one-time-use thing that powers you up, which is stronger than Cairn, for example, because Cairn powers up your other cards but you have one fewer slot. It kind of compensates because of that.
+- mark: complaint, kept
+- placed: A3
+
+## LN149
+
+- at: 2026-12-12T02:42:01.033Z
+- by: maintainer
+- rule: Fix the instance the owner named: Temper (from LN147).
+- placed: A3
+
+## LN150
+
+- at: 2026-12-12T02:42:01.033Z
+- by: maintainer
+- rule: Fix the instance the owner named: Cairn (from LN147).
+- placed: A3
+
+## LN148
+
+- at: 2026-12-12T02:42:01.033Z
+- by: owner
+- rule: The owner asks what it means that the simulated player reads a card as paying nothing.
+- quote: What is the simulated player currently reading it as: paying nothing? What does that mean?
+- mark: question, loose
+- placed: docs/yard/BRIEF.md
+
+## LN157
+
+- at: 2026-12-12T06:42:21.867Z
+- by: maintainer
+- rule: The game's words state heldParts 'stopped', so the King's intent says what lands and then the part a held piece stops, as its ask T5-unless-held asked (harness HU-c ca10a9c3b).
+- placed: A4
+
+## LN158
+
+- at: 2026-12-12T06:42:22.220Z
+- by: maintainer
+- rule: The client anchors a tooltip on every control it draws, which screen.tip-every-control now gates, gives its plates' lines through PlateModel.tip in place of its figure-hover copy, and lets its tips test read the shell's title and new-run pages, which carry tooltips now (harness HU-c 7c7175c60, 2b602e8fd, 91df39c42).
+- placed: G2
+
+## LN159
+
+- at: 2026-12-12T06:42:22.561Z
+- by: maintainer
+- rule: content.card-words reads 20 card faces over the 40 words a card holds (Raise the Fold 79, Temper 78 and Light the Room 67 at tier 1): each says its numbers and its one rule, and a rule every card of its kind follows goes to the rules and the keyword's tooltip (harness HU-b 0a4601119).
+- placed: A3
+
+## LN162
+
+- at: 2026-12-12T06:42:23.599Z
+- by: maintainer
+- rule: Round 1's gate passes, and the stage's end fails on the game's own client: 115 of its tests are red at the merged head, because this stage made the run a map with an opening choice and the client still starts a run on a fight and draws a board of leads. A trunk that holds a client which cannot play the game is refused, rightly, so the fix round brings the client along. It names yard/games/delve/client/** in game.json's gameplay lanes (the graphics lane is free until G2, which needs this stage), and mends the client to the game as built: a run opens on the first morning's choice, drawn by the shell's reward page marked opening; the run page draws the map from run.map with the shell's RunMap, every stop's kind and what it pays shown ahead so a route through the act can be planned (LN22, LN46), the harder way marked with its ore; the row scenes, each act's closing and opening panels and the ending are drawn with the shell's ScenePanel; a boss's opening line is said as its fight opens; the client's own step past a day with one way goes where the map makes it needless. The client's suite is green and its scripted frames cover the map, the opening choice, a seam and the ending; asks A1-client-start, A1-client-map and A1-client-suite are answered by it. How these pages look is G2's: this round makes them work and say true things. The harness merged while round 1 ran: the gate now reads content.board-ways and the recorded runs of fights.every-fight-ends, and the shell anchors tooltips and draws RunMap's inks by part. This adds to the round's work; every other finding of the round is still the round's.
+- placed: A1
+
+## LN164
+
+- at: 2026-12-12T11:30:44.904Z
+- by: maintainer
+- rule: The job's pilot, read by the session: of 100 Hard runs it wins none, takes no card of some 600 offered (every reward skipped), and dies at fight 6 in 75 runs. Its card counts were first written as nothing played, because the job did not count a card the turn's end lays; that is mended on the trunk and the result made again (Wall laid 92 percent of draws, Pick 37). The round before measured the sim's expert at 21 percent against the Great Tor where the build before the map stood at 49, with two causes found (the sim's route on the map skips fights, ask A1-route-carry; runWorth 3 digs into arrivals) and about 15 points unexplained. This stage's seat finds the rest with a probe for each theory before it fits anything, takes cards by a policy fitted to this game, and reads its pilot beside the measuring player the harness now has (harness-HT.md: the run search over the forge's acts), saying which of the two a later stage should measure with. This adds to the round's work; every other finding of the round is still the round's.
+- placed: A2
+
+## LN166
+
+- at: 2026-12-12T13:33:28.584Z
+- by: maintainer
+- rule: What the pilot stage found that the pool is measured by (run/results/A2/r1/p1/solo.md). (1) The run policy sees a card by a fitted weight of its own (games/delve/players/run-policy.json): a card added or renamed here has no weight until pnpm sim:fit is run again, and until then the players read it as nothing, so fit again before any measure of a new card. (2) The fit prices each card alone: a card that is worth its partner (Drive Home with its Cairns, fitted at -13.6 and never taken in 229 offers, though it carried about 70% of the damage in the five recorded Hard runs) is measured as a pair, in a deck that holds the partner. (3) Both fitted players took Temper on 343 of 343 offers, the first morning included, at +73 health an act over a skip: this is LN138's size, read again. (4) Measure with the measuring player (measuringRung) where the bill allows, and name the job's pilot where a sweep cannot pay it. This adds to the stage's work; every other finding of the stage is still the stage's.
+- placed: A3
+
+## LN167
+
+- at: 2026-12-12T15:03:43.006Z
+- by: maintainer
+- rule: Rulings on the referee's readings of the decided pool (run/results/A3/r1/p0/referee.md, sections 4 and 5), for the part that builds it. R1, Temper: the fault LN138 names is its size, and LN147's block for the fight is its price. Build 'no wait' and 'every Temper counts' as switches of their own beside temperPer, so each lift is read apart, and state Temper's most a Work beside the health of the act's boss. The default is the strongest setting at which bold.far-stronger passes, the fitted measuring player no longer takes Temper on every offer, and the smith's best deck wins whole Hard runs no more often than the cairn's best deck beyond the interval; step temperPer to 1 before any other lift is taken away, and report every arm read. R2, Light the Room: build it as decided and measure the lamplight best deck in whole runs beside the cairn's; where it does not win within the interval, take the referee's other way (beside the course after its Work, a count that needs no block). The smith test of ask T5-lightroom-want is read on a deck with lights. R3 stands: copies add (LN111). R5: take the lode's fix now, its count is ore beyond the seam's own, so the starter's Picks on the face feed none of it. R4, R6, R7 stand as the synthesis has them, and LN30's arrivals go to A4 by an ask. Findings 1 to 16 of section 5 are all this part's, each at its cause; finding 15 is measured (can a run reach each best deck at the door's rising price). This adds to the part's work; every other finding of the stage is still the stage's.
+- placed: A3
+
+## LN168
+
+- at: 2026-12-12T15:40:33.256Z
+- by: maintainer
+- rule: Asks G2-fit-subpixel and G2-fit-input are answered on the trunk (623728783): the shell's card fit reads the words' line boxes as the checks do, and fill.spec uses the fit's own rule. This lane does not hold that commit until the stage's end merges the trunk, so screen.clipping at 2560 by 1440 and the two fit specs still read red here on Drystone Wall, Burst the Vein and Read the Grain; work round none of them in the client. What the fit does not mend, and is this lane's: with Names on at 1024 by 768 and 1280 by 720, a face whose named glyphs make a run no line breaks inside, wider than its box (on the trunk's build before this stage, names-faces drew Sledge 55 px and Raise the Fold 37 px past sideways, the box 86 px wide). Read names-faces and the Names-on fight at those two sizes on this lane's build, and where a face still stands past, mend it at the face (the names under their glyphs, or dropped where they cannot stand), with a frame that holds it. This adds to the part's work; every other finding of the part is still the part's.
+- placed: G2
+
+## LN190
+
+- at: 2026-12-12T18:14:54.357Z
+- by: maintainer
+- rule: A count made today for every game's pool (docs/yard/research/reference-mechanic-share.md; section 9.2 is this game): the share of a reference character's cards and relics that act on its core mechanics, and the same count on the decided pool of 106 cards and 54 keepsakes. By its floors (per road: 8 cards that make or pay the road's count, 13 with the cards that bear or lean on it, 3 keepsakes of which 1 makes or pays): the edge road is 3 short of the cards that make or pay worked edges (5: 2 make, 3 pay); lamplight is 1 short wide and 2 keepsakes short; quarry is 1 short wide; mason is 1 keepsake short; cairn and lode meet every floor. The note's section 6 says what makes a reference mechanic deep is its parts: makers in different shapes, one multiplier, a cash-in, keepsakes that each change which maker is best. Hold each road to that as it is built, say in the result which floors each road meets, and where a road is left short say why. This adds to the stage's work; every other finding of the stage is still the stage's.
+- placed: A3
+
+## LN191
+
+- at: 2026-12-12T19:11:56.451Z
+- by: maintainer
+- rule: For round 2. The lane now holds the trunk's card fit (623728783) and the gate's screen.clipping passes on it. (1) The one defect this round was opened on: read pnpm gfx:input's fill.spec and names.spec again on the merged lane, at every size; where one still fails, say whether it is the fit's measure or the face (a face too narrow for its named glyphs is this lane's). (2) Ask G2-names-art says the fit squeezes a card's picture to a strip with Names on at 1024 and 1280. With the new fit a face whose words stand 0.3 px past their box gives the words the picture's height, so look at every Names-on face at those two sizes on this build and say which pictures are cut and by how much; where the cause is the names' length on a narrow face, mend it at the face (the names under their glyphs, shorter names, or none where they cannot stand) and keep the picture whole. (3) The lookers play the merged build whole: the shell changed under it (the fit, tooltips that close when their anchor leaves, a recorded-run rule). This adds to the round's work; every other finding of the round is still the round's.
+- placed: G2

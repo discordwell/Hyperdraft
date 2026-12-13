@@ -127,6 +127,8 @@ button {
 button:hover:not(:disabled) { outline: 2px solid var(--focus); }
 button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; box-shadow: 0 0 0 1px var(--ink); }
 button:disabled { cursor: default; background: var(--btn); color: var(--on-btn); border-style: dashed; opacity: 1; }
+button:disabled:not(:has([data-card])) { opacity: 0.45; }
+[inert] button:not(:has([data-card])) { opacity: 0.45; cursor: default; }
 button[data-selected="true"] { background: var(--paper); color: var(--on-paper); outline: 3px solid var(--focus); }
 button[data-danger="true"] { background: var(--hot); color: var(--on-hot); border-width: var(--stroke-heavy); }
 [data-preview="true"] { outline: var(--stroke-hair) dotted currentColor; }

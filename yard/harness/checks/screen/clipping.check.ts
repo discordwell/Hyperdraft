@@ -17,12 +17,25 @@
 // Words are read too, where the facts carry their ink (the shell's, version 2): a run whose letters' ink stands past a
 // box that clips it, above or below its lines, fails. A line box can cut the tops of capitals with nothing overflowing
 // it by its own measure (scrollHeight); the walker reads the font's outlines (HG; ask T7-card-name-ink).
+//
+// A card's title and words, where the facts carry them (version 2): a title a line breaks inside a word but at a
+// hyphen, or whose box cuts it, fails (ask T7-name-break: "EVERYB / ODY / BACK IN" on 72 px faces passed); so do rules
+// text whose words stand past their box, read as drawn and not by the box's height (ask T7-names-width). The frames
+// drawn with Names on are read as the others are (FactsIndex.names): a name written on a face takes its room.
 
 import type { Box, ControlFact } from "./screen.ts";
 import type { Check, Fault } from "../types.ts";
 import type { FrameFacts, Page } from "./facts.ts";
 import { GRID_NAMES, gateVerdict, noFacts, openFacts, pageFault, tally } from "./facts.ts";
-import { screenOf } from "./screen.ts";
+import { isV2, screenOf } from "./screen.ts";
+
+/**
+ * How far a card's words may stand past their box, in window px: under one whole pixel. The shell's fit is made in
+ * the page's design size, and a page drawn larger than that stands its words a part of a pixel past their box (the
+ * third game's reward at 1920 and 2560 wide: 0.58 and 0.78 px, and none at 1440; ask T7-words-past-slack, 2026-12-12).
+ * Nothing a player sees is cut under a pixel.
+ */
+export const WORDS_SLACK = 1;
 
 /** The least part of a cut picture that stays in view, each way: WCAG 2.2's least pointer target (2.5.8), 24 CSS px. */
 export const POINTER = 24;
@@ -71,7 +84,7 @@ const isPicture = (c: ControlFact): boolean => c.kind === "focusable" && c.role 
 const nameOf = (c: ControlFact): string => (c.text !== "" ? c.text : (c.aria ?? c.id)).replace(/\s+/g, " ").slice(0, 40);
 const at = (b: Box): string => `${Math.round(b.x)},${Math.round(b.y)} to ${Math.round(b.x + b.w)},${Math.round(b.y + b.h)}`;
 
-export type Clipped = { readonly control: string; readonly message: string };
+export type Clipped = { readonly control: string; readonly message: string; readonly code?: "screen.name-broken" | "screen.name-cut" | "screen.card-words-past" };
 export type Allowed = { readonly control: string; readonly reason: "picture" | "scrolled" };
 
 /** What is clipped on one page, and what is cut but allowed, with the reason. */
@@ -85,6 +98,15 @@ export function clipping(f: FrameFacts): { readonly faults: readonly Clipped[]; 
   const scrollEdge = new Set<Side>();
   for (const c of shown) if (c.scroller && cutByFrame(c)) for (const side of SIDES) if (frameEdgeInside(c, side, w, h)) scrollEdge.add(side);
 
+  // A card's title and words (version 2 facts).
+  if (isV2(f))
+    for (const c of f.cards) {
+      if (!c.rendered || c.ghost) continue;
+      const name = c.title?.words ?? c.name;
+      if (c.title !== undefined && c.title.broken.length > 0) faults.push({ code: "screen.name-broken", control: `card:${c.uid}`, message: `the card name "${name}" is broken inside a word (${c.title.broken.map((w) => `"${w}"`).join(", ")}) at ${at(c.box)}` });
+      if (c.title?.cut === true) faults.push({ code: "screen.name-cut", control: `card:${c.uid}`, message: `the card name "${name}" is cut by its box at ${at(c.box)}` });
+      if (c.wordsPast !== undefined && c.wordsPast >= WORDS_SLACK) faults.push({ code: "screen.card-words-past", control: `card:${c.uid}`, message: `the words of "${name}" stand ${c.wordsPast} px past their box at ${at(c.box)}` });
+    }
   // Ink cut (TextRun.inkCut, version 2 facts): the words, where they stand.
   for (const t of s.text) if ((t as { readonly inkCut?: true }).inkCut === true) faults.push({ control: `text:${t.text.slice(0, 30)}`, message: `the words "${t.text.replace(/\s+/g, " ").slice(0, 40)}" have their letters' ink cut by a box around them (${at(t.box)})` });
   for (const c of shown) {
@@ -113,6 +135,13 @@ export function clipping(f: FrameFacts): { readonly faults: readonly Clipped[]; 
   return { faults, allowed };
 }
 
+const FIX: Readonly<Record<NonNullable<Clipped["code"]> | "screen.clipped", string>> = {
+  "screen.clipped": "keep every control whole inside the window and its frames at every size of the grid",
+  "screen.name-broken": "draw the card's name with the shell's Card: its last steps keep each word whole and break a word wider than the line only at a syllable, with a hyphen; else give the face more room",
+  "screen.name-cut": "give the face room for its name: a wider face, or the hand laid out another way at that size",
+  "screen.card-words-past": "draw the card with the shell's Card, whose fit reads its words' width as well as their height; else give the face more room",
+};
+
 const REASONS: Readonly<Record<Allowed["reason"], string>> = {
   picture: `a picture with a hover label cut by the edge it stands at (framing, not a clipped control; at least ${POINTER} by ${POINTER} px stays in view, and its label opens inside the screen)`,
   scrolled: "a control scrolled out of view inside a scroller that ends inside the window",
@@ -124,7 +153,7 @@ const check: Check = {
   level: "data",
   cls: "gate",
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
-  plants: ["screen.clipped-move-on", "screen.clipped-by-frame", "screen.v2-clipped-move-on", "screen.v2-label-cut", "screen.v2-ink-cut"],
+  plants: ["screen.clipped-move-on", "screen.clipped-by-frame", "screen.v2-clipped-move-on", "screen.v2-label-cut", "screen.v2-ink-cut", "screen.v2-name-broken", "screen.v2-card-words-past"],
   reads: ["facts"],
   least: () => GRID_NAMES.length,
   async run(_game, ctx) {
@@ -132,9 +161,11 @@ const check: Check = {
     if (!("set" in got)) return noFacts(check.id, ctx, got);
     const faults: Fault[] = [];
     const allowed: { readonly page: Page; readonly a: Allowed }[] = [];
-    for (const page of got.set.pages()) {
+    let named = 0;
+    for (const [page, names] of [...[...got.set.pages()].map((p) => [p, false] as const), ...[...got.set.namesPages()].map((p) => [p, true] as const)]) {
+      if (names) named++;
       const r = clipping(page.facts);
-      for (const x of r.faults) faults.push(pageFault("screen.clipped", page, x.message, "L140", "keep every control whole inside the window and its frames at every size of the grid"));
+      for (const x of r.faults) faults.push(pageFault(x.code ?? "screen.clipped", names ? { ...page, at: `${page.at} (Names on)` } : page, x.message, "L140", FIX[x.code ?? "screen.clipped"]));
       for (const a of r.allowed) allowed.push({ page, a });
     }
     const said = (Object.keys(REASONS) as Allowed["reason"][]).flatMap((reason) => {
@@ -142,7 +173,7 @@ const check: Check = {
       if (of.length === 0) return [];
       return [`allowed on ${new Set(of.map((x) => x.page.at)).size} pages: ${REASONS[reason]}: ${tally(of.map((x) => x.a.control.replace(/\d+/g, "#").slice(0, 40)))}`];
     });
-    return gateVerdict(check.id, ctx, got.set, faults, said);
+    return gateVerdict(check.id, ctx, got.set, faults, [`${named} pages drawn with Names on read too`, ...said]);
   },
 };
 

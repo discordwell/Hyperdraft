@@ -114,6 +114,27 @@ export type FightEnds = {
   readonly verdict: FightEndsVerdict;
   /** The verdict in words, one line a fight (at most ten), for a fault's text. */
   readonly reasons: readonly string[];
+  /** The runs people and lookers played, read the same way (`RecordedRun`); absent when none was given. */
+  readonly recorded?: RecordedEnds;
+};
+
+/**
+ * A run someone else played, read for its long fights beside the measuring player's own (harness unit HU-b; HT's "not
+ * built" 1: the third game's Cell Nine is met by the expert a looker walked, on run seed 1001515, a room after the gate's
+ * own player dies): a run log (the owner's, a looker's, a session's), replayed from its own actions; or a walk a looker
+ * names by its player and seed, walked again.
+ */
+export type RecordedRun =
+  | { readonly kind: "log"; readonly file: string }
+  | { readonly kind: "walk"; readonly name: string; readonly spec: BotSpec; readonly seed: number; readonly difficulty: "regular" | "hard" };
+
+/** A long fight of a recorded run: the run's own play of it, and a wider player's from the same start, judged as above. */
+export type RecordedLong = LongFight & { readonly run: string };
+
+/** What the recorded runs gave: each run read and its fights, or why it was not read; and their long fights. */
+export type RecordedEnds = {
+  readonly runs: readonly { readonly run: string; readonly fights: number; readonly unread?: string }[];
+  readonly long: readonly RecordedLong[];
 };
 
 /** How many times as wide the wider player searches (player-cause.ts PLAYER_CAUSE_LIMITS.width). */

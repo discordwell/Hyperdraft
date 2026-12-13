@@ -1,0 +1,25 @@
+# T7 r3 p0 looker-first-timer: notes
+
+- 1. Started. Late notes read: LN6..LN44, LN115, LN116, LN119, LN124..LN127 (LN127 added after launch list). Lane: yard-trunk-lanes/graphics. Scratch: yard-trunk-lanes/beast/scratch/T7/r3/p0/looker-first-timer.
+- 2. Build: lane packages/shell/dist/beast, build.json 3c759ab2 (lane head 5acbb4e6a is records only), copied to scratch/build; served on 4895, driver on 4896 (scratch/d.sh). Run 1 Regular 1440x900.
+  - Title 001, difficulty 002/003, intro 004-006 (3 screens; call on screen 3 only), fight 1 (two guards) 007-046, won turn 4 by shut on two.
+  - Seen so far: shut-door tip reads well (043); dare tip (049, 063); rattle tip (050); Nan scene 051-053 ("Take one." with nothing offered, 053 - filed T5-nan-take); map 054-060.
+  - Candidate findings: (a) first fight's caption "You first." stands whole fight after the way-in line (007+) - check; (b) map corridors still merge: 7b-8c-8d run on one line (054-crop-r7r8), 3b/3c/3d->4a and 3d->4b/4c overlap (054-crop-r3r4); (c) I Bet I Can in hand at 1440: rules at 11px, title wraps "I BET I / CAN" (061-crop); (d) intent glyph for a held thing is a bars icon "1" (071) - check tip; (e) the caged figure drawn in a cage while still only held in pen (071) - check tip.
+- 3. Fight 2 (2c, three moths) won turn 2, shut on three; dare won but said only to screen reader, log says "gold" (LN124 asks prize money). Ruth scene 082-083: "Ruth! You came back." - check if Ruth is met before. Fight 3 (3b Unknown, office chair): 086-091.
+  - MEGAPHONE breaks "MEGAPH/ONE" in hand at 1440x900, hand of six (086-crop-megaphone): title box 49px at 11px.
+  - Hype keyword tip on reward cards: "Cards that say Hype use this count. It does nothing by itself" - not how to gain; fight counter tip does say "a card that says gain Hype". No Hype source in my deck; Megaphone offered twice.
+  - I Bet I Can in a one-thing room: nothing warns the dare can't be won; loss told only by a top-bar icon "Forfeit owed: 7 health" (092) and screen reader.
+  - Shut moment is shown <700ms (090 at 150ms shows the cage; 075 at 700ms already reward).
+- 4. Fight 4 (4a Unknown, drain hands) - forfeit 7 paid at fight start, said only to screen reader (health 55->48 silent). Shop 097-100: no heading; trophy hover tells what it does (ok). Row-6 scene 101. Fight 5 (6a, chair+hands+moth) 102-116.
+  - At 1440x900 after Read Me the Rules + Tally, hand of 7 became nameless spines with gaps; after more plays FIVE cards stand apart with no overlap and still four drawn as blank spines (103, 105). Ask T7-fan-names open.
+  - Squeeze In "for each thing in the pen" played with two things marked to run in: 0 bars; forecast shows no arrow only (106-107).
+  - Gus named before met (116; T5-gus-early). Took no damage fights 2-5.
+- 5. Hard fight 7b (Hall Monitor + guard) 120-143. Lost. Overshot HM (Loud from bar cards I Bet I Can/Squeeze In pushes Fright past nerve, push 31 vs 24); HM stays above nerve forever after a burst, push 31-33 each turn, no card lowers it: run over. Two dares lost (17 health) silently at turn start; the 'shut on two' dare played when only one loose thing = unwinnable with no warning. Riled tip "it hits you for 21... gets out Riled 14: each hit lands 14 harder" but hit landed 21. Lost ending 143: "Locked up: 10, in 5 cells" but I caged 11 in 6 (lost fight's guard dropped); its tip "Your block".
+  - Hall Monitor stand-in figure is a plain drawn shape (stand-in, G1's).
+- 6. Run 2 Hard 1024x768: intro 147-149, fight 150-160 won turn 4. Findings: hand of six at 1024 = narrow cards with NO rules/numbers at rest (150; only name, glyph, Loud chip); end-turn tooltip stays open after a mouse click on END TURN for the whole next turn (focus), covering the rightmost thing's plate (155-158, activeElement = end-turn). Map corridors: run 1 plan 084-crop-r7r8: E7's stub rises into the band C7->G8, reads as linked to E8/C7 (r2 F1 class persists). Pot tip ok. Resize next.
+- 7. Run 2 Hard finished by mouse autopilot (auto.py: reads controls, clicks centres; plays every card that does not make the pen burst, shuts when it can) at 1440: won, health 40/70, ending 222 says "You won the run!" (r2 F5 mended). Boss attack pose caught once at 120ms (211). Replay: 2 runs, 313 decisions, 0 refused.
+  - End-turn tip reopens after the press when the pointer left during it (focus stays on the button): 032, 039 (1440), 155-158 (1024).
+  - Forecast omits dare forfeits: 141->142 forecast "11 gets past", took 11+7+10.
+  - LN124: beast words lack money/relic/outFirst/hits/statusEnds (content/index.ts words); log "+10 gold", "has no Riled", "you take 21: ...".
+  - Next: save-with-cage test (LN40), then write report.
+- 8. Save test: cage kept after reload + Continue (224-225, LN40 ok); end-turn tip seen again at 1440 (224). Browser and server closed; no page errors. Report written: results/T7/r3/p0/looker-first-timer.md (18 findings). Late notes re-read: 46 rows, none added while working.

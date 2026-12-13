@@ -226,7 +226,19 @@ stops when the session ends, and `STATUS.md` says so.
 ### 1.3 What a stop page shows
 
 Written by `pnpm yard stop <n>` to `yard/runs/<game>/stops/<n>/index.html`
-and published by the session. Every page opens on the game's title, its hook
+and published by the session. The owner plays first and reads second, by eye
+(BRIEF 5.4), so the page's first screen holds only what he needs in five
+minutes (`harness/stop/first.ts`): the title, the hook and, at the theme, the
+villain; the one command and address that play the stop
+(`pnpm yard play --game <id>`, then `http://127.0.0.1:4840/`); pictures of the
+game as it plays now, at one size; at most six lines of what changed since he
+last looked; the five worst things still open in plain words, with no check's
+or ask's id (an item that cannot be said without one is folded); and what is
+his to decide. It holds at most `stop.first-screen-words` words (300,
+`harness/targets.ts` LIMITS). Everything else, the parts below included, is
+folded under it, each fold headed by a plain sentence with its count.
+`stop.page` (T8, J2, F8) holds the budget, every link inside the page and the
+play copy serving. Below the first screen, every page opens on the game's title, its hook
 sentence and its villain (the manifest's `title` and `hook`, the bible's
 `spine.villain`), and at the theme on the story's one page and the picked
 style's composed screens, before anything else (BRIEF 5.17: the story is
@@ -927,6 +939,21 @@ it started on, and the title screen offers the newer one. The title shows the
 commit and the variant. `?variant=<name>` loads a variant, and the play page
 lists every variant side by side (L138). Every run played there is recorded in
 the run log as it is played (4.6). Logs are kept outside git.
+
+**The stop's play copy** (`harness/run/play-copy.ts`). The stage a stop's page
+reads (T7, J1, F7, from `harness/graph.ts`) builds the client at its end, in
+its own lane at the commit its end merged, where the lane holds everything the
+client imports. The build goes outside the repository's tracked files, to
+`<git common dir>/yard/play/<game>/stop-<n>/`, with `play.json` (the name and
+the variants) and up to six of the lane's recorded frames; a tracked copy would
+stay in the public history for good. `runs/<game>/stops/<n>/copy.json` records
+the commit, the stage, the lane, the folder and the folders outside `yard/`
+and `docs/yard/` the client imports. `pnpm yard play --game <id>` serves the
+latest stop's copy from any checkout (`--stop N` another), builds only with
+`--build`, and refuses a checkout that lacks an import with the
+`git sparse-checkout add` line; `pnpm yard stage copy <stage>` makes the copy
+again. The stage's end says whether the trunk's checkout holds what the client
+imports, so a missing folder is found before the stop.
 
 **The release pin.** The trunk is the branch the public site is built from,
 and another session may deploy the site for its own reasons. So a push is not

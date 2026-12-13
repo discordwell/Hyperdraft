@@ -43,14 +43,15 @@ describe("F2: the stage lines do not say the fight ends while something told is 
 describe("R4: each road's count has no top, and its words say what comes past their last number", () => {
   it("Drive Home's, Raise the Fold's and Temper's words each go on past their last number", () => {
     for (const k of ["drive", "fold", "temper"] as const) for (const tier of [0, 1, 3]) expect([k, tier, words(k, tier)]).toEqual([k, tier, expect.stringContaining("and more with each one after")]);
-    expect(words("fold")).toContain("5 more with two, 15 with three, 30 with four, and more with each one after.");
+    expect(words("fold")).toContain("5 more with two other drystone walls, 15 with three, 30 with four, and more with each one after.");
     expect(words("temper")).toContain("6 if two are, 12 if three are, and more with each one after,");
   });
 });
 
 describe("F3: the Fold's words say it is not one of the drystone walls it counts", () => {
   it("the Fold's count is of drystone walls, not counting itself", () => {
-    expect(words("fold")).toContain("gains more with more drystone walls on the course, not counting this one: 5 more with two");
+    // A1 (ask T7-card-words-long): "not counting this one" said as "other".
+    expect(words("fold")).toContain("gains 5 more with two other drystone walls");
   });
 });
 
@@ -64,7 +65,7 @@ describe("F4: Temper's words say whose metal counts: the edges laid in the same 
 describe("F5: Drive Home's words say where a Cairn comes from, since the starter holds none", () => {
   it("a newcomer offered Drive Home before any Cairn is told the Cairn is a card the rewards offer", () => {
     expect(pack.content.starterDeck.some((c) => c === kindId("cairn"))).toBe(false);
-    expect(words("drive")).toMatch(/Each Cairn standing on the course makes it hit harder: .*\. You find Cairns among the rewards\.$/);
+    expect(words("drive")).toMatch(/harder with each Cairn standing on the course: .*\. You find Cairns among the rewards\. Width 1\.$/);
   });
 });
 
@@ -76,6 +77,63 @@ describe("S2: a card aimed at a thing that stands, with blocks free, is refused 
     const s = editCourse(s0, (es, c) => raise(es, c, deckOf(s0, "wall")[0]!, 0));
     const [m] = inHand(s, "mattock");
     const why = payloadsOf(courseFixture).problem(readCourse(s), `${m}@0`);
-    expect(why).toBe("Drystone Wall is on block 1, so lay Mattock on free blocks (2, 3 and 4)");
+    // Ask T7-refusal-fit: a Mattock two blocks wide is sent only where it fits.
+    expect(why).toBe("Drystone Wall is on block 1, so lay Mattock on blocks 2 and 3 or blocks 3 and 4");
+  });
+});
+
+// ---- ask T7-refusal-fit: a refused lay sends a card only where it fits -------------------------------------------------
+
+describe("ask T7-refusal-fit: a refused lay names only the places the card fits, or says it fits nowhere now", () => {
+  /** The first blocks (from 0) a refusal's "so lay X on ..." names: "block 1, 3 or 4", "blocks 2 and 3 or blocks 3 and 4". */
+  const advised = (why: string): number[] | null => {
+    const m = / so lay .+? on (.+)$/.exec(why);
+    if (m === null) return null;
+    return m[1]!.split(/, | or /).map((part) => Number(/\d+/.exec(part)![0]) - 1);
+  };
+
+  // Regression (T7 r9 looker-rules finding 7): in the Ice Cave, blocks 3 and 4 frozen and a wall on block 2, a Mattock
+  // held over block 1 was told "so lay Mattock on the free block (1)", the very lay refused.
+  it("blocks 3 and 4 frozen and a wall on block 2: a Mattock two wide over block 1 is told it fits nowhere, never sent to block 1", () => {
+    const s0 = fightOf("pack", ["wall", "mattock", "pick", "pick"], { seed: 1 });
+    const s = editCourse(s0, (es, c) => {
+      raise(es, c, deckOf(s0, "wall")[0]!, 1);
+      c.rime = { n: 2, until: es.enc.turn };
+    });
+    const problem = (row: string) => payloadsOf(courseFixture).problem(readCourse(s), row);
+    const [m] = inHand(s, "mattock");
+    const [p] = inHand(s, "pick");
+    expect(problem(`${m}@0`)).toBe("Mattock is 2 blocks wide, and Drystone Wall is on block 2, so Mattock fits nowhere on the course now");
+    // A Pick one block wide fits the one free block, and is sent there.
+    expect(problem(`${p}@1`)).toBe("Drystone Wall is on block 2, so lay Pick on block 1");
+    expect(problem(`${p}@0`)).toBeNull();
+  });
+
+  // Every advice a refusal gives is a lay the course takes, beside the rest of the row as laid.
+  it("on courses with a thing standing, every place a refusal sends a card is taken there, with the rest of the row", () => {
+    let advice = 0;
+    for (const at of [0, 1, 2, 3])
+      for (const others of [false, true]) {
+        const s0 = fightOf("pack", ["wall", "mattock", "pick", "pick"], { seed: 1 });
+        const s = editCourse(s0, (es, c) => raise(es, c, deckOf(s0, "wall")[0]!, at));
+        const problem = (row: string) => payloadsOf(courseFixture).problem(readCourse(s), row);
+        const [m] = inHand(s, "mattock");
+        const [p] = inHand(s, "pick");
+        // With `others`, a Pick already laid on the first block the wall leaves free.
+        const firstFree = [0, 1, 2, 3].find((b) => b !== at)!;
+        const before = others ? [`${p}@${firstFree}`] : [];
+        for (let b = 0; b < 4; b++) {
+          const row = [...before, `${m}@${b}`].sort((x, y) => Number(x.split("@")[1]) - Number(y.split("@")[1]));
+          const why = problem(row.join(","));
+          const places = why === null ? null : advised(why);
+          if (places === null) continue;
+          for (const to of places) {
+            advice++;
+            const taken = [...before, `${m}@${to}`].sort((x, y) => Number(x.split("@")[1]) - Number(y.split("@")[1]));
+            expect([at, others, b, why, to, problem(taken.join(","))]).toEqual([at, others, b, why, to, null]);
+          }
+        }
+      }
+    expect(advice).toBeGreaterThan(0);
   });
 });

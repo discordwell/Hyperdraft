@@ -16,6 +16,10 @@ import type { Fills, Spot, StageTokens } from "./effects.ts";
 import { FxLayer, makeFills, pixiColor } from "./effects.ts";
 import { sample } from "./rig.ts";
 import { shadeStops } from "./shade.ts";
+import { ARRIVE_FADE_MS } from "../ui/presence.ts";
+
+/** A frame or two of the page's after the tell, for React to draw the parts it fades in. */
+const TELL_FRAMES_MS = 34;
 
 export type StageDeps = {
   readonly clock: Clock;
@@ -90,6 +94,8 @@ export class StageApp {
   private size: { readonly width: number; readonly height: number; readonly resolution: number };
   /** Who stood in their place as last told (`deps.onPresent`). */
   private told = "";
+  /** When, on the page's clock, the page was last told a figure came to stand: its parts fade in from then. */
+  private toldAt = Number.NEGATIVE_INFINITY;
 
   private constructor(app: Application, deps: StageDeps, size: { readonly width: number; readonly height: number; readonly resolution: number }) {
     this.app = app;
@@ -297,8 +303,23 @@ export class StageApp {
   }
 
   /** Whether every figure stands where the scene puts it now (director.ts `placed`); a stage taken down holds nothing. */
+  /**
+   * And, where its parts fade in (any level but off), the page has been told that every figure standing stands, and the
+   * parts of the last one told have had their fade (`ARRIVE_FADE_MS` of the page's clock) since. Regression (ask
+   * T7-rest-bare, the second game's slice, 2026-12-11): in 2 of 14 Works on Hard at 1024 the page reported rest with the
+   * walked foes' plates, health and intents at opacity 0, and they came up 0.2 s later: the stage tells the page who
+   * stands only as it draws a frame, and the page's fade runs on the page's own clock from then.
+   */
   placed(): boolean {
-    return this.destroyed || this.driver.director.placed(this.driver.time.now());
+    if (this.destroyed) return true;
+    const t = this.driver.time.now();
+    if (!this.driver.director.placed(t)) return false;
+    if (this.deps.level() === "off") return true;
+    if (this.driver.director.present(t).join("|") !== this.told) {
+      this.tell(t);
+      return false;
+    }
+    return this.deps.clock.now() - this.toldAt >= ARRIVE_FADE_MS + TELL_FRAMES_MS;
   }
 
   /** How long `who`'s going runs from its defeat beat until it is gone (director.ts `goingMs`). */
@@ -398,6 +419,8 @@ export class StageApp {
     const ids = this.driver.director.present(t);
     const key = ids.join("|");
     if (key === this.told) return;
+    const was = new Set(this.told === "" ? [] : this.told.split("|"));
+    if (ids.some((id) => !was.has(id))) this.toldAt = this.deps.clock.now();
     this.told = key;
     this.deps.onPresent(ids);
   }

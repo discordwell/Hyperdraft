@@ -13,16 +13,23 @@
 // The mend is the game's rules: what repeats costs more each time it repeats. Never a turn limit, a cap on turns, or a
 // control that skips or ends the fight: those hide the loop and leave the fight unwinnable.
 //
+// The runs people and lookers played are read too (harness unit HU-b; HT's "not built" 1: the third game's Cell Nine,
+// met by the expert a looker walked on run seed 1001515, a room after the measuring player dies): the run logs of the
+// game (the owner's, under playtests/runlogs; a looker's or a session's, under the game's run folder) and the walks a
+// looker names under the stage results (`run-hard-<seed>.txt`, walked again by the expert). Each long fight in them is
+// played again from its start by the run's own player and by one five times as wide, and judged the same way; a fight
+// neither can end fails the gate with the run named. A log another build wrote is listed as not read, with why.
+//
 // The earliest stage is T5: T4 writes the module and the probe pack, and T5 is the first with whole runs of the acts'
 // fights a player can play. It gates T5 and every later stage that changes the rules or the content: A1 (rules and
 // engine), A3 (the pool), A4 (the acts' foes and fights), A6 (tuning), A7 (fixes from play), F1 (acts 2 and 3), F3 (the
 // run's tuning), F4 (the variants), and F6, where every gate is read at one head.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 import { contentHash } from "../../../packages/core/src/index.ts";
-import type { FightEnds, LongFight, StallWhy } from "../../../packages/sim/src/index.ts";
+import type { BotSpec, FightEnds, LongFight, RecordedRun, StallWhy } from "../../../packages/sim/src/index.ts";
 import { LIMITS } from "../../targets.ts";
 import { madeRuns } from "../players/job-result.ts";
 import type { Check, Ctx, Fault, Game, Verdict } from "../types.ts";
@@ -47,8 +54,47 @@ export function endsScript(root: string): string | null {
 /** The reading's arguments: the ladder's strongest rung on Hard over the census's runs, written to `out`. */
 export const endsArgv = (gameId: string, flags: readonly string[], workers: string, out: string): string[] => ["--game", gameId, ...flags, "--hard", "--runs", String(LIMITS["census.runs"].value), "--workers", workers, "--out", out];
 
+/** Every file under `dir`, depth first; none when it is missing. */
+function filesUnder(dir: string): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n);
+    return statSync(p).isDirectory() ? filesUnder(p) : [p];
+  });
+}
+
+/**
+ * The runs people and lookers played of this game: its run logs (a .jsonl whose header names the game, under
+ * playtests/runlogs and the game's run folder) and the walks a looker names in the stage results (`run-hard-<seed>.txt`,
+ * `run-regular-<seed>.txt`), each once.
+ */
+export function recordedRuns(game: Game, ctx: Ctx, walker: BotSpec): RecordedRun[] {
+  const out: RecordedRun[] = [];
+  const names = new Set([game.content.name, ctx.gameId]);
+  const folder = join(madeRuns(ctx), ctx.gameId);
+  for (const f of [...filesUnder(join(ctx.root, "playtests", "runlogs")), ...filesUnder(folder)].filter((x) => x.endsWith(".jsonl")).sort()) {
+    const head = readFileSync(f, "utf8").split("\n", 1)[0] ?? "";
+    if (!head.includes('"t":"head"')) continue;
+    try {
+      if (names.has((JSON.parse(head) as { readonly game?: string }).game ?? "")) out.push({ kind: "log", file: f });
+    } catch {
+      continue;
+    }
+  }
+  const walks = new Map<string, RecordedRun>();
+  for (const f of filesUnder(join(folder, "results")).filter((x) => x.endsWith(".md")).sort())
+    for (const m of readFileSync(f, "utf8").matchAll(/\brun-(hard|regular)-(\d{6,9})\.txt\b/g)) {
+      const key = `${m[1]}-${m[2]}`;
+      if (!walks.has(key)) walks.set(key, { kind: "walk", name: `the walk run-${key} (${relative(folder, f)}), by the expert`, spec: walker, seed: Number(m[2]), difficulty: m[1] as "hard" | "regular" });
+    }
+  return [...out, ...walks.values()];
+}
+
+/** The recorded runs' names, as a reading holds them. */
+const runNames = (runs: readonly RecordedRun[]): string[] => runs.map((r) => (r.kind === "log" ? `the run ${r.file.split("/").at(-1)}` : r.name)).sort();
+
 /** Makes the reading where the gate reads it, on the check's slots of the worker lock; its log is kept beside it. */
-async function makeEnds(ctx: Ctx): Promise<string | null> {
+async function makeEnds(ctx: Ctx, recorded: readonly RecordedRun[]): Promise<string | null> {
   const bin = endsScript(ctx.root);
   if (bin === null) return "this tree has no `pnpm sim:ends` (the reading of fights that cannot end, builder A's)";
   const { readManifest } = await import("../../../packages/core/node/manifest.ts");
@@ -57,7 +103,9 @@ async function makeEnds(ctx: Ctx): Promise<string | null> {
   if (flags === null) return "the game's ladder has no strongest rung to read it with";
   const out = fightEndsPath(ctx);
   mkdirSync(dirname(out), { recursive: true });
-  const argv = [join(ctx.root, bin), ...endsArgv(ctx.gameId, flags, String(Math.max(1, ctx.workers)), out)];
+  const list = out.replace(/\.json$/, "-recorded.json");
+  writeFileSync(list, `${JSON.stringify(recorded, null, 1)}\n`);
+  const argv = [join(ctx.root, bin), ...endsArgv(ctx.gameId, flags, String(Math.max(1, ctx.workers)), out), "--recorded", list];
   const run = spawnSync(process.execPath, argv, { cwd: ctx.root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   writeFileSync(out.replace(/\.json$/, ".log"), `${new Date().toISOString()} node ${argv.join(" ")}\nexit ${run.status}\n${run.stdout ?? ""}${run.stderr ?? ""}`);
   const { stampReading } = await import("../content/lab-result.ts");
@@ -69,7 +117,7 @@ async function makeEnds(ctx: Ctx): Promise<string | null> {
  * The reading for the game the gate reads, or why there is none: missing, of another tool, of other content, or read
  * by another engine or other players (a rule mended in a module's code leaves the content hash as it was).
  */
-export async function readEnds(game: Game, ctx: Ctx): Promise<{ readonly ends: FightEnds | null; readonly why: string | null }> {
+export async function readEnds(game: Game, ctx: Ctx, recorded: readonly RecordedRun[] = []): Promise<{ readonly ends: FightEnds | null; readonly why: string | null }> {
   const file = fightEndsPath(ctx);
   if (!existsSync(file)) return { ends: null, why: `no reading at ${shownPath(ctx)}` };
   try {
@@ -77,6 +125,9 @@ export async function readEnds(game: Game, ctx: Ctx): Promise<{ readonly ends: F
     if (r.tool !== "fight-ends") return { ends: null, why: `${shownPath(ctx)} is not the reading of fights that cannot end` };
     const now = contentHash(game.content);
     if (r.contentHash !== undefined && r.contentHash !== now) return { ends: null, why: `${shownPath(ctx)} was read on content ${r.contentHash}, and the game's is ${now}` };
+    // A reading made before the people's and the lookers' runs it should read, or before one of them was added.
+    if (ctx.plant === null && recorded.length > 0 && JSON.stringify((r.recorded?.runs ?? []).map((x) => x.run).sort()) !== JSON.stringify(runNames(recorded)))
+      return { ends: null, why: `${shownPath(ctx)} did not read the ${recorded.length} runs people and lookers played that the game's folders hold now` };
     if (ctx.plant === null) {
       const { codeStale } = await import("../content/lab-result.ts");
       const old = await codeStale(r as FightEnds & { readonly code?: import("../content/lab-result.ts").CodeStamp }, ctx.root, ctx.gameId);
@@ -137,6 +188,19 @@ export function judgeEnds(r: FightEnds): { readonly faults: Fault[]; readonly en
       lines.push(`the player's, not the game's: ${said}; ${why}`);
     }
   }
+  // The runs people and lookers played: a fight none of them and no wider player could end fails, with the run named.
+  for (const f of r.recorded?.long ?? []) {
+    const why = f.why.length === 0 ? "nothing in its log says why" : f.why.map(whySaid).join("; ");
+    const said = `${f.name} (act ${f.act}, ${f.tier}), in ${f.run}, its fight ${f.fight + 1}: the run's own player played ${playSaid(f.player)}; a player ${r.width} times as wide played ${playSaid(f.wider)}`;
+    if (f.fault === "game") {
+      if (told.has(f.case)) continue;
+      told.add(f.case);
+      faults.push({ code: "fights.never-ends", path: f.case, message: `${said}. Neither side can finish it: ${why}. The board where it stopped: ${f.board}`, row: ROW, fix: FIX });
+    } else {
+      entries.push({ path: f.case });
+      lines.push(`${f.fault === "slow" ? "the game's, and it ends, slowly" : "the player's, not the game's"} (a run played by others): ${said}; ${why}`);
+    }
+  }
   return { faults, entries, lines };
 }
 
@@ -151,11 +215,14 @@ const check: Check = {
   least: () => 1,
   needs: "The reading of fights that cannot end for the content the gate reads (`pnpm sim:ends --game <game>`, the strongest player's whole runs on Hard, each long fight played again by a player five times as wide); the gate makes it when it is missing or of other content.",
   async run(game, ctx): Promise<Verdict> {
-    let r = await readEnds(game, ctx);
+    // A looker walks with the expert (sim cli.ts SKILLS.expert), as the screen stage's lookers do.
+    const { SKILLS, parseFlags, splitFlags } = await import("../../../packages/sim/src/index.ts");
+    const recorded = ctx.plant === null ? recordedRuns(game, ctx, parseFlags(splitFlags(SKILLS.expert.flags)).spec) : [];
+    let r = await readEnds(game, ctx, recorded);
     let blind: string | null = null;
     if (r.ends === null && ctx.plant === null) {
-      blind = await makeEnds(ctx);
-      r = await readEnds(game, ctx);
+      blind = await makeEnds(ctx, recorded);
+      r = await readEnds(game, ctx, recorded);
     } else if (r.ends === null) {
       // A planted game is read on this thread.
       const { readPlanted } = await import("./ends-planted.ts");
@@ -182,7 +249,8 @@ const check: Check = {
       entries: j.entries,
       evidence: [
         `the reading ${shownPath(ctx)}: ${e.arm}; ${e.fights} fights; a long fight is past ${e.fence.far} turns (the far fence over ${e.fence.fights} ${e.fence.from} fights: median ${e.fence.median}, quartiles ${e.fence.q1} and ${e.fence.q3}) or cut off at ${e.fence.cap}`,
-        e.long.length === 0 ? "every fight ended" : `${j.faults.length} the game's that cannot end, ${e.long.filter((f) => f.fault === "slow").length} the game's that end slowly, ${e.long.filter((f) => f.fault === "player").length} the player's`,
+        e.long.length === 0 ? "every fight ended" : `${e.long.filter((f) => f.fault === "game").length} the game's that cannot end, ${e.long.filter((f) => f.fault === "slow").length} the game's that end slowly, ${e.long.filter((f) => f.fault === "player").length} the player's`,
+        e.recorded === undefined ? "no run people or lookers played was read" : `${e.recorded.runs.length} runs people and lookers played (${e.recorded.runs.filter((x) => x.unread !== undefined).length} not read: ${e.recorded.runs.filter((x) => x.unread !== undefined).slice(0, 3).map((x) => `${x.run}, ${x.unread}`).join("; ") || "none"}), ${e.recorded.long.length} long fights in them, ${e.recorded.long.filter((f) => f.fault === "game").length} that cannot end`,
         ...j.lines,
       ].join("; "),
     };

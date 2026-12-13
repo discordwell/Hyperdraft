@@ -1725,6 +1725,282 @@ findings carried to the slice as data; the harness now lets the session take
 back its own judgment of a gate; the second game's sixth round was narrowed
 to these notes; four readers were set to find the causes.
 
+### 5.30 The owner on the block world at its first stop (2026-12-11)
+
+He played the second game's slice at its first stop and said:
+
+> Okay so Block World, fun actually. The problem with Karen stacking is that
+> it's too one-dimensional although it's not necessarily a bad strategy. I
+> think it is, especially near the end. Holy hell, Temper is just way OP. It's
+> basically Temper and then all of your picks turn into win conditions and
+> since you have picks in Maddox to start off with, it's not really a
+> sacrifice. I didn't play the wall card. That seems really powerful too just
+> because it's like, "Well this turns your defense into offense and you're all
+> still benefiting from the defense." when can I play the Beast?
+
+The maintainer's reading (the second game's rows LN135 to LN142; "Karen" is
+Cairn, "picks in Maddox" is Picks and Mattocks, "the wall card" is Raise the
+Fold):
+
+- **The block world is fun** (a verdict on the build at its first stop). What
+  makes it so is kept through tuning.
+- **Stacking Cairns is too one-dimensional**, most of all near the end of a
+  run, though it is not weak. "I think it is, especially near the end" can
+  also be read as "it is a poor strategy near the end"; both ask that the
+  route has more to it late, and the first is taken. For every game: a route
+  that wins by doing one thing again and again is a problem even when it is
+  strong enough.
+- **Temper is far too strong**, and he gives the cause: it makes the Picks and
+  Mattocks the run starts with into win conditions, so taking it gives nothing
+  up. For every game: a build's power costs something given up or arranged.
+  The harness's strength check at a raised tier reads the same card as far
+  stronger than its rivals.
+- **Raise the Fold looks very strong to him, unplayed**: defense becomes
+  offense and still defends. It is his reading of the card and not a ruling on
+  its numbers; the dud census reads the same card as paying nothing today, and
+  the pool stage finds out which is right and why. For every game: a card that
+  turns defense into offense while the defense still protects pays twice for
+  one play.
+- **He asks when the third game can be played.**
+
+What the maintainer did with it: took it as his word to go on from the stop;
+the rows are told to the pool and tuning stages (A3, A6); a round-2 build of
+the third game was served for him the same hour, ahead of its own stop.
+
+### 5.31 The owner corrects the reading of Temper (2026-12-11)
+
+The same evening, of the maintainer's reading in 5.30:
+
+> when I say that Temper lifts the pigs and Maddox, I start with: what I mean
+> is it's the combination of it no longer taking up a space persistently. The
+> aforementioned fact that it upgrades your cards that you're beginning with
+> (and since you have no way to remove them) and the fact that it upgrades
+> them a lot mean that, thematically, it's not bad. The only problem is that
+> it is just overpowered because your picks and Maddox and Drive Homes,
+> basically all your attack cards, gain just so much from it. It's a
+> one-time-use thing that powers you up, which is stronger than Cairn, for
+> example, because Cairn powers up your other cards but you have one fewer
+> slot. It kind of compensates because of that. What is the simulated player
+> currently reading it as: paying nothing? What does that mean?
+
+The maintainer's reading (rows LN146 to LN148; LN138 and LN139 reworded to
+it; "pigs and Maddox" is Picks and Mattocks):
+
+- **Temper's idea is kept.** A one-time power-up for the attack cards the run
+  starts with, which cannot be removed, fits the game. Lifting the starting
+  cards is no fault in itself: 5.30's reading, that it should lift only what
+  is arranged or paid for, was wrong and is withdrawn.
+- **Its only fault is its size**, from three things together: it keeps no
+  place after it is used, it lifts every attack card (Picks, Mattocks, Drive
+  Homes), and it lifts them a lot.
+- **A place kept is a cost that compensates.** A Cairn lifts other cards too
+  and takes a place for it; Temper takes none, so at the same lift it is the
+  stronger. For every game: a power-up is priced with what holding it costs.
+- **He asks what "paying nothing" means.** It was said of Raise the Fold, not
+  of Temper, and is answered in the reply: the measure plays runs with the
+  card added to the starting deck against runs with a blank card added, and
+  counts fights won.
+
+### 5.32 The owner meets a soft lock in the third game (2026-12-11)
+
+He played a preview of the third game's slice, ahead of its first stop, and
+said:
+
+> Okay problem with Beast. It can be impo. When a monster gets there, there
+> needs to be a way to deal with monsters that get too scared because I had a
+> fight with a Hall moth and it burst the cage. As soon as it did, I was
+> unable to build the cage because it kept going into it, bursting out and
+> reducing my bars, so essentially just soft-locked myself there.
+
+The maintainer's reading (the third game's rows LN152 to LN154; "impo" is
+impossible, cut short by dictation), with his recorded run read turn by turn
+(`yard/playtests/runlogs/r-df8d1870-fe68-4383-af39-5b1da000d550.jsonl`):
+
+- **What happened.** In his second fight he put up 8 bars and frightened a
+  Hall Moth 3 past its nerve, so it pushed 9 and burst the pen. It kept that
+  Fright, the bars went back to none, and a hand raises 8 at most while the
+  card that raises them frightens it 1 more: it pushed 10, 11 and 16 on the
+  next turns, and the last turn offered one way to end it, the burst.
+- **No fight may be left in that state** (a gate): a fight a person can
+  neither win nor get out of stops play.
+- **There has to be a way to deal with a thing that is too scared** (an
+  instruction): a means every deck holds from the first fight, shown on the
+  screen.
+- **For every game: no soft lock.** Any state an enemy can be driven into
+  that undoes the player's work every turn has an answer the player always
+  holds, and the harness finds such a state before a person does.
+
+What the maintainer did with it: the round of the screen stage then running
+was given the diagnosis and mends it in the pen's rules, each candidate rule
+read on his own run; the rule that kept a thing's Fright through a burst had
+been settled on a simulated player that over-frightens in 0.14% of fights,
+where a person does it on the first turn, so the harness is asked for a
+measuring player that plays as a first-time person does and for recorded
+runs that stop inside a fight to be played on.
+
+### 5.33 The owner plays the third game's previews: thin mechanics, and a safe place to wait (2026-12-12)
+
+He played two preview builds of the third game's slice (rounds 6 and 7,
+runs `r-edae975c` and `r-59205152` in `yard/playtests/runlogs/`), ahead of
+its first stop, and said:
+
+> I do feel like the mechanics for the beast run feels a little bit janked.
+>
+> I still don't understand what the tallies do. Pot, it feels like it's
+> basically just bars, but a slightly different version. The hype, I do
+> understand but really I think the problem is the mechanics kind of need
+> more cards and more depth.
+>
+> A lot of things have to interact with the mechanic for them to be
+> interesting. Look at the Silent. Look at how many cards involve poison
+> interactions. How many relics involve poison interactions? Same for Shivs.
+> Those are her two core mechanics. Look at ratios. Same for Ironclad and
+> Exhaust. This is Slay This Fire.
+>
+> Also I went with the strategy of playing super defensive, just focusing on
+> bars, because a dude who's in the cage, even when I haven't shut the cage
+> yet, he's not attacking me.
+
+And a few minutes later:
+
+> And really as long as I can build up enough bars and I can defend a little
+> bit, I can take my time scaring them properly.
+
+The maintainer's reading (the third game's rows LN170 to LN180; "Slay This
+Fire" is Slay the Spire, by dictation; "tallies" is read as the days chalked
+on the pen's door):
+
+- **The tally is not understood** (a complaint). After several fights he
+  cannot say what the days on the door do. For every game: every count a
+  fight keeps on the screen is one a person can explain after a run.
+- **The pot plays as bars** (a complaint). In the rules as built, what a
+  thing takes of the prize it does not push the bars with, so the pot does
+  the bars' job. For every game: two counts of one mechanic ask different
+  decisions, and one that does another's job is given its own or taken out.
+- **Hype is understood** (a verdict).
+- **The mechanic is thin** (a complaint, and a design philosophy for every
+  game): a core mechanic is what a large share of the cards and relics act
+  on, at about the share Slay the Spire gives the Silent's poison and shivs
+  and the Ironclad's exhaust. "Look at ratios" is a direction: the shares
+  are counted from that game's own lists
+  (`docs/yard/research/reference-mechanic-share.md`), and a pool is held to
+  the count.
+- **There is a safe place to wait** (a complaint). A thing behind a held
+  door loses its move, so enough bars and a little Block let the player take
+  as long as they like. For every game: no line of play lets the player wait
+  in safety; a state that stops the enemies' threat without ending the fight
+  costs more the longer it is held, and the harness's players look for the
+  safest slow line and report it.
+
+What the maintainer did with it: the rows are told to the third game's
+rules, pilot, pool and foes stages (A1 to A4), which come after its first
+stop, and to the mechanic and first-tuning stages of every later game; the
+reference's shares are being counted by two independent counts and a referee,
+then the same count on the three games' pools. The harness offered to send
+the third game back to its research and mechanic stages; that is the owner's
+to say, and it was not done.
+
+### 5.34 The owner sends the third game back, and keeps it as v0.5 (2026-12-12)
+
+Told that the harness offered to send the third game back to its research
+and mechanic stages on his words of 5.33, and that the maintainer had not
+taken the offer, he said:
+
+> Yeah go ahead and you can keep the current beast as a beast v0.5. Go ahead
+> and take it back to the research and mechanic design stages.
+
+What was done (rows LN186 and LN187):
+
+- **Beast v0.5 is kept.** The screen stage's lane as it stood after round 7
+  is the tag `beast-v0.5` (pushed), and its build is kept at
+  `art-runs/yard-beast/review/beast-v0.5`. The round then running on the art
+  band was stopped; nothing of it was merged.
+- **The run went back** with `pnpm yard back --game beast --to T1,T3` on rows
+  LN170 to LN180 and LN187. Research and the mechanic are done again, the
+  mechanic drafted fresh; the story, the style, the mechanic in text, the
+  probes and the slice follow, each from its last result. Said to stand, as
+  what his words did not fault: Hype, the theme's research, and the premise
+  in play (things frightened into a pen whose door the player shuts, with
+  the answer to a thing frightened past its nerve).
+
+### 5.35 The third game: story and style stand, boxes stay, 3D pictures, the last boss (2026-12-12)
+
+Told that the research was done again and that the story and style stages
+would follow before the mechanic was drafted fresh, he said:
+
+> the story and the style are fine. I would like the visuals redone to be
+> fully 3D. This is something where I'm going to use Astra because it's much
+> better at this. The story is basically okay and style and aesthetics, I
+> think, are fine so that does not need to be changed.
+
+And then, in a second message:
+
+> Normally I say mechanics. The reason that I have it do, going in that
+> order, is that I do want the mechanic of putting things into boxes to
+> continue. That does not have to be through bars or it could be through
+> bars, changed in a certain way. It could be simply that you could maintain
+> the mechanic while doing something where, if you beat something, it just
+> goes into a box. It ends up being just a very traditional basic bitch
+> roguelike so it is possible to change the mechanics without changing the
+> rest of the game.
+>
+> Oh and for Act 2 and 3, I want the final boss to be the enemy from "There
+> is no Antimemetics Division." And you basically overwhelm it by forcing it
+> to use its antimemetic properties on everyone at once by putting it on
+> video and that's the ending. I mean you have to beat it obviously because
+> it's a final boss but that's sort of what it looks like.
+
+Rows LN192 to LN197. The maintainer's readings, which he may overrule:
+
+- **Story and style stand** (LN192). Their stages follow the new research
+  and change only what it makes false.
+- **Boxes stay; the rest of the mechanic is free** (LN194, LN195). Bars may
+  stay, change or go. The plain form, a beaten thing goes into a box, is the
+  floor a draft may fall back to, not the target: 5.33 still asks for depth.
+- **Pictures go 3D, by Astra** (LN193). Read as: he runs that model himself,
+  as on the fourth game, so this run makes no new flat pictures for the
+  third game. Not confirmed by him.
+- **The last boss** (LN196, LN197). Read as the boss that ends Act 3, which
+  Act 2 may lead up to: SCP-3125, taken from the SCP wiki's text (CC BY-SA
+  3.0, credited in the game) and not from the 2025 book edition. The fight
+  is a real fight; its close is the Beast putting it on video.
+
+### 5.36 Sound for every game; the third game's fallen staff (2026-12-13)
+
+After the third game's new mechanic was reported to him, he said:
+
+> Okay on the Beast, we should have audio for all the games, by the way:
+> ambient soundtracks.
+>
+> On the floor in occasional Beast rooms, you can see fallen D-class
+> personnel, scientists, soldiers, mostly just at the beginning but
+> occasionally later on. The facility should look a little bit
+> battle-damaged because these monsters have been murdering their way
+> through everyone.
+>
+> Every time you hover over a body, it will tell you their status, their
+> viewer status: how many of your videos they liked and whether they were a
+> subscriber or not.
+
+And at once after:
+
+> This serves no gameplay purpose. It's simply an extra. Don't fucking say
+> it serves no gameplay purpose but the point is that it does not explicitly
+> serve a purpose as much as it is to sort of build out the lore.
+
+Rows LN202 to LN207. The maintainer's readings, which he may overrule:
+
+- **Sound** (LN202) is asked of every game: an ambient soundtrack under its
+  pages. Read as the games the harness builds; whether the ten card games
+  behind the Draft door are meant too is asked of him.
+- **The fallen** (LN203, LN204): D-class, scientists and soldiers on the
+  floor of some rooms, most in the run's first rooms; the Site a little
+  battle-damaged. Their pictures belong to the 3D redo (5.35); this run
+  builds where they lie, what a hover says, and how often.
+- **Viewer status** (LN205 to LN207): a hover names how many of his videos
+  the person liked and whether they subscribed. It changes nothing in play
+  and no rule, card or count reads it; no text says so.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section

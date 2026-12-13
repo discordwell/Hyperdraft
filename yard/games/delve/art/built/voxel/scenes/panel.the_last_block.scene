@@ -1,0 +1,13 @@
+# Act 3's ending (story a3.end, "The Last Block"): morning at home. The last course is on the roof and Wren stands on
+# it, the last block just set; Keld with her mortar by the door, Marl and Tansy come to see.
+size plate
+camera px 13 turn 8 pitch 10 ss 2
+origin -0.05 0.95
+sky #5f9ee8 #d8ecfa horizon 0.95
+point 105 8 -21 #ffd890 16 strength 1.2
+object ../props/home.vox fog #a6cdee 30 170 0.5
+object ../props/roof_course.vox keyline creases
+object ../figures/player.vox pose empty at 60 28 -40 scale 1 keyline creases ground
+object ../figures/smith.vox pose idle at 36 0 -26 scale 1 keyline creases ground
+object ../figures/surveyor.vox pose idle at 82 0 -24 scale 1 keyline creases ground face left
+object ../figures/trader.vox pose idle at 92 0 -30 scale 1 keyline creases ground face left

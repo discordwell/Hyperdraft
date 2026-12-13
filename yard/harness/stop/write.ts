@@ -25,6 +25,8 @@ export type WriteStop = {
   readonly facts?: string;
   /** Where the owner's recorded runs are read (read.ts `StopInput`). */
   readonly runs?: readonly string[];
+  /** The checkout the session plays from, whose shared git folder holds the play copy (read.ts `StopInput`). */
+  readonly repo?: string;
 };
 
 function put(file: string, text: string): void {
@@ -35,7 +37,7 @@ function put(file: string, text: string): void {
 
 /** Writes the page and its questions. Returns the page's path inside the run folder. */
 export async function writeStopPage(w: WriteStop): Promise<{ readonly page: string; readonly file: string; readonly questions: readonly Question[]; readonly unread: readonly string[] }> {
-  const data = await readStop({ dir: w.dir, n: w.n, now: w.now, ...(w.state ? { state: w.state } : {}), harness: w.harness ?? null, marks: w.marks ?? false, ...(w.manifest ? { manifest: w.manifest } : {}), ...(w.facts ? { facts: w.facts } : {}), ...(w.runs ? { runs: w.runs } : {}) });
+  const data = await readStop({ dir: w.dir, n: w.n, now: w.now, ...(w.state ? { state: w.state } : {}), harness: w.harness ?? null, marks: w.marks ?? false, ...(w.manifest ? { manifest: w.manifest } : {}), ...(w.facts ? { facts: w.facts } : {}), ...(w.runs ? { runs: w.runs } : {}), ...(w.repo ? { repo: w.repo } : {}) });
   const folder = stopFolder(w.dir, w.n);
   mkdirSync(folder, { recursive: true });
   const file = join(folder, "index.html");

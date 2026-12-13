@@ -1,38 +1,46 @@
 // Every control delve draws anchors a tooltip (T7 r9 fixer, 2026-12-11; the verifier's finding 2: the slice's text asks
 // for "a tooltip on everything", and with Work's tooltip removed every client test passed, while no screen check reads
 // whether a control has one). Each scripted frame is loaded as the graphics loop loads it (packages/shell/src/hooks
-// hooks.ts `loadSave`, `place`) and rendered at every size of the grid through the shell's own Page, with the game's
-// drawer when one is open. A control is what the facts walker takes for one (packages/shell/gfx/facts.ts `CONTROL`, less
-// the bare `[tabindex]` that a tooltip's own anchor carries), and it anchors a tooltip when it or an element around it
-// carries `data-tip` (page.ts ATTR.tip): a hover there opens it. The shell's own title and new-run pages are the
-// harness's, and are left to its check (ask T7-tip-every-control). Run from yard/:
+// hooks.ts `loadSave`, `place`) and drawn at every size of the grid, as the client template's test draws it: the page,
+// the shell's own title and new-run pages, the run's introduction, a panel over the page and an open drawer, the
+// shell's settings among them. A control is what the facts walker takes for one (packages/shell/gfx/facts.ts `CONTROL`,
+// less the bare `[tabindex]` that a tooltip's own anchor carries), and it anchors a tooltip when it, an element around it,
+// or the one element filling it carries `data-tip` with words (page.ts ATTR.tip): a hover there opens it.
+//
+// G2 (2026-12-12, LN158): the shell's title and new-run pages carry tooltips now (harness HU-c), so this test reads them
+// too, where it left them to the harness's check before (ask T7-tip-every-control). The gate over the recorded pages is
+// `screen.tip-every-control`. Run from yard/:
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/tips.test.tsx
 
+import type { ReactNode } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { INTRO_TAG, introScreenOf } from "../../../../packages/shell/src/page.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { IntroPanel } from "../../../../packages/shell/src/app/Intro.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
-import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { SETTINGS_DRAWER, Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { Drawer } from "../../../../packages/shell/src/ui/Drawer.tsx";
+import { Settings } from "../../../../packages/shell/src/ui/Settings.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
-import { CONTROL } from "../shape.tsx";
+import { CONTROL, DRAWER, FRAME } from "../shape.tsx";
 
-/** An element of rendered markup: its tag, its attributes, the element it stands in, and its own words. */
-type El = { readonly tag: string; readonly attrs: Readonly<Record<string, string>>; readonly parent: El | null; text: string };
+/** An element of rendered markup: its tag, its attributes, the element it stands in, its children, and its own words. */
+type El = { readonly tag: string; readonly attrs: Readonly<Record<string, string>>; readonly parent: El | null; readonly kids: El[]; text: string };
 
-const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
+const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr", "path", "circle", "rect", "ellipse", "line", "polyline", "polygon", "use", "stop"]);
 
-/** The elements of the markup React renders, each with its parent, in document order. */
+/** The elements of the markup React renders, each with its parent and children, in document order. */
 function elements(markup: string): El[] {
   const out: El[] = [];
-  let at: El = { tag: "#root", attrs: {}, parent: null, text: "" };
+  let at: El = { tag: "#root", attrs: {}, parent: null, kids: [], text: "" };
   for (const m of markup.matchAll(/<(\/?)([a-zA-Z][\w-]*)([^>]*?)(\/?)>|([^<]+)/g)) {
     if (m[5] !== undefined) {
       for (let e: El | null = at; e !== null; e = e.parent) e.text += m[5];
@@ -44,7 +52,8 @@ function elements(markup: string): El[] {
     }
     const attrs: Record<string, string> = {};
     for (const a of m[3]!.matchAll(/([\w:-]+)(?:="([^"]*)")?/g)) attrs[a[1]!] = a[2] ?? "";
-    const el: El = { tag: m[2]!.toLowerCase(), attrs, parent: at, text: "" };
+    const el: El = { tag: m[2]!.toLowerCase(), attrs, parent: at, kids: [], text: "" };
+    at.kids.push(el);
     out.push(el);
     if (!VOID.has(el.tag) && m[4] !== "/") at = el;
   }
@@ -55,11 +64,15 @@ function elements(markup: string): El[] {
 const isControl = (e: El): boolean =>
   e.tag === "button" || "data-control" in e.attrs || (e.tag === "a" && "href" in e.attrs) || "data-move-on" in e.attrs || e.attrs["role"] === "button" || ["input", "select", "textarea", "summary"].includes(e.tag);
 
-/** Whether a hover on the control opens a tooltip: it, or an element it stands in, carries `data-tip`. */
-const anchorsTip = (e: El): boolean => {
-  for (let x: El | null = e; x !== null; x = x.parent) if ("data-tip" in x.attrs) return true;
+const tipped = (e: El): boolean => (e.attrs["data-tip"] ?? "").trim() !== "";
+
+/** Whether a hover on the control opens a tooltip with words: it or an element round it carries one, or the element filling it. */
+function anchorsTip(e: El): boolean {
+  for (let x: El | null = e; x !== null; x = x.parent) if (tipped(x)) return true;
+  // Inside it over its middle: in markup, the one element it holds (a card's face filling the button that plays it).
+  for (let x: El | undefined = e.kids.length === 1 ? e.kids[0] : undefined; x !== undefined; x = x.kids.length === 1 ? x.kids[0] : undefined) if (tipped(x)) return true;
   return false;
-};
+}
 
 /** How a sentence names a control. */
 const nameOf = (e: El): string => e.attrs["data-control"] ?? e.attrs["data-action-key"] ?? e.attrs["aria-label"] ?? e.text.trim().slice(0, 30);
@@ -82,36 +95,36 @@ function loaded(f: { readonly tags: readonly string[]; readonly save: unknown })
   return store;
 }
 
-/** The page the store is on at a size, with the game's drawer over it when one is open; null on a page the shell draws. */
-function rendered(store: Store<Shape>, w: number, h: number): string | null {
-  const shell = store.getSnapshot().shell;
-  if ((shell.screen === "title" && client.views.title === undefined) || (shell.screen === "newRun" && client.views.newRun === undefined)) return null;
+/** The page the store is on at a size, with what stands over it: the introduction, a panel, an open drawer. */
+function rendered(store: Store<Shape>, w: number, h: number): string {
   const b = boxFor({ w, h });
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-  const D = shell.drawer === null ? undefined : client.views.drawers[shell.drawer];
-  const send = (i: Parameters<Store<Shape>["send"]>[0]) => store.send(i);
-  return renderToStaticMarkup(
-    createElement(
-      StoreContext.Provider,
-      { value: store as unknown as Store<GameShape> },
-      createElement(Page, { box: b.box }),
-      D === undefined ? null : createElement(D, { box: b.box, model: store.getSnapshot().model, send }),
-    ),
-  );
+  const snap = store.getSnapshot();
+  const s = snap.shell;
+  const send = sendOf(store as unknown as Store<GameShape>);
+  const over = s.screen === "game" && snap.model !== null ? client.views.over(snap.model) : null;
+  const intro = s.screen === "game" && s.intro ? (client.words.intro ?? null) : null;
+  const frame = client.frame === undefined ? null : { rect: client.frame.window(b.box), radius: client.frame.radius };
+  const D = s.drawer === null || s.drawer === SETTINGS_DRAWER ? undefined : client.views.drawers[s.drawer];
+  const layers: ReactNode[] = [
+    createElement(Page, { key: "page", box: b.box }),
+    over === null ? null : createElement(over.view, { key: "over", box: b.box, model: snap.model!, send }),
+    intro === null ? null : createElement(IntroPanel, { key: "intro", intro, at: s.introAt, box: b.box, level: "off", frame, onGo: () => {}, onSkip: () => {} }),
+    s.drawer === SETTINGS_DRAWER ? createElement(Settings, { key: "drawer" }) : D === undefined ? null : createElement(Drawer, { key: "drawer", title: s.drawer!, kind: s.drawer!, children: createElement(D, { box: b.box, model: snap.model!, send }) }),
+  ];
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, ...layers));
 }
 
 describe("every control delve draws", () => {
   const frames = script(null).frames;
 
-  it("anchors a tooltip, on every scripted frame at every size of the grid", () => {
+  it("anchors a tooltip with words, on every scripted frame at every size of the grid", () => {
     const bare: string[] = [];
     let read = 0;
     for (const f of frames) {
       const store = loaded(f);
       for (const [w, h] of SIZE_GRID) {
-        const page = rendered(store, w, h);
-        if (page === null) continue;
-        for (const e of elements(page).filter(isControl)) {
+        for (const e of elements(rendered(store, w, h)).filter(isControl)) {
           read++;
           if (!anchorsTip(e)) bare.push(`${f.id} at ${w}x${h}: ${nameOf(e)}`);
         }
@@ -121,14 +134,28 @@ describe("every control delve draws", () => {
     expect([...new Set(bare)]).toEqual([]);
   });
 
+  // LN158: the shell's own pages are read with the game's: the title, its settings, the new-run page, the introduction,
+  // and the settings drawer over the run page (the pause).
+  it("reads the shell's own title, settings and new-run pages, the introduction and the pause", () => {
+    const ids = new Set(frames.filter((f) => f.save === null || f.tags.includes(INTRO_TAG)).map((f) => f.id));
+    for (const id of ["title", "title-settings", "new-run", "intro"]) expect([...ids], id).toContain(id);
+    const read = (id: string): number => {
+      const f = frames.find((x) => x.id === id)!;
+      return elements(rendered(loaded(f), 1440, 900)).filter(isControl).length;
+    };
+    for (const id of ["title", "title-settings", "new-run", "intro", FRAME.pause]) expect(read(id), id).toBeGreaterThan(0);
+  });
+
   it("reads the frames that hold the controls a player touches most: Work, a lay, a lift, the reward's take and skip, the forge, a way on and the ending", () => {
     const keys = new Set<string>();
     for (const f of frames) {
-      const store = loaded(f);
-      const page = rendered(store, 1440, 900);
-      if (page === null) continue;
-      for (const e of elements(page).filter(isControl)) keys.add((e.attrs["data-control"] ?? (e.attrs["data-action-key"] ?? "").split(":")[0]!).replace(/^cell-\d+$/, "cell"));
+      const page = rendered(loaded(f), 1440, 900);
+      for (const e of elements(page).filter(isControl)) keys.add((e.attrs["data-control"] ?? (e.attrs["data-action-key"] ?? "").split(":")[0]!).replace(/^stop-\w+$/, "stop"));
     }
-    for (const k of [CONTROL.work, CONTROL.toTitle, CONTROL.deck, "lay", "lift", "takeCard", "skipCard", "mech", "cell"]) expect([...keys], k).toContain(k);
+    // A1 r2 (2026-12-12, LN162): a way on is a stop of the act's map (the shell's RunMap, `stop-<id>`), and the trader's
+    // controls are read too. A scene's CONTINUE is the shell's panel over the page (App), with its own tooltip. G2
+    // (2026-12-12): the run bar's button to the run's counts.
+    for (const k of [CONTROL.work, CONTROL.toTitle, CONTROL.deck, CONTROL.stats, "lay", "lift", "takeCard", "skipCard", "takeRelic", "mech", "stop", "buyCard", "leaveFence"]) expect([...keys], k).toContain(k);
+    expect(Object.keys(client.views.drawers)).toContain(DRAWER.stats);
   });
 });

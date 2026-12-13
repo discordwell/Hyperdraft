@@ -128,12 +128,30 @@ test("a press where the page's own controls stand, under the introduction, chang
     const revision = await page.evaluate(() => (window as unknown as Win).__yard.revision());
     const under = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[inert] button")].map((b) => b.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 })));
     expect(under.length, "controls of the page under the introduction").toBeGreaterThan(0);
-    // Each press lands on the introduction, which goes on: open it again before the next.
+    // Each press lands on the introduction: inside its window it goes on (open it again before the next); outside it, on
+    // a game with a frame, where the page's bar stands faded round the window, it turns no page (ask T7-scene-click: the
+    // bar's Settings pressed on the first screen went to the second).
     for (const p of under.slice(0, 6)) {
       await page.evaluate(() => (window as unknown as Win).__yard.place(["intro"]));
+      const outside = await page.evaluate(({ x, y }) => {
+        const w = document.querySelector("[data-region=intro] [data-region=scene]")?.getBoundingClientRect();
+        return w !== undefined && (x < w.left || x > w.right || y < w.top || y > w.bottom);
+      }, p);
+      const before = await page.evaluate(() => document.querySelector("[data-region=intro]")?.getAttribute("data-intro-screen") ?? null);
       await page.mouse.click(p.x, p.y);
       await page.evaluate(() => (window as unknown as Win).__yard.settle());
       expect(await page.evaluate(() => (window as unknown as Win).__yard.revision())).toBe(revision);
+      if (outside) {
+        expect(await page.evaluate(() => document.querySelector("[data-region=intro]")?.getAttribute("data-intro-screen") ?? null), "a press outside the window turns no page").toBe(before);
+        const look = await page.evaluate(({ x, y }) => {
+          const b = [...document.querySelectorAll<HTMLElement>("[inert] button")].find((e) => {
+            const r = e.getBoundingClientRect();
+            return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+          });
+          return b === undefined ? null : Number(getComputedStyle(b).opacity);
+        }, p);
+        if (look !== null) expect(look, "a control under the introduction is drawn as not live").toBeLessThan(0.6);
+      }
     }
   } finally {
     await page.context().close();

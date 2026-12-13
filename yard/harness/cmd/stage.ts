@@ -23,6 +23,9 @@
 //       `yard check --stage` run by the lane's own tree
 //   pnpm yard stage end <stage> --game <id> [--json]
 //       refuse, merge, loop, fast-forward, push, reap; run twice it leaves the same state
+//   pnpm yard stage copy <stage> --game <id>
+//       a stage a stop's page needs, after its end: its stop's play copy built again in its lane at the commit the end
+//       merged (run/play-copy.ts); its end builds it, and this remakes one that did not build or was removed
 //   pnpm yard stage drop <stage> --game <id>
 //       a stage whose work does not merge (F4's dropped variant): frees its lanes, keeps its branch under dropped/
 //   pnpm yard stage pin --game <id> --commit <rev> --yes "<the owner's words>"
@@ -39,9 +42,9 @@ import { parseArgs } from "node:util";
 import type { Fault } from "../run/guard.ts";
 import { adoptLanes, everyLane, installIfStale, makeLanes, readConfig, setRenew, spares, topOf } from "../run/lanes.ts";
 import { makeSeatScratch } from "../run/scratch.ts";
-import { checkpoint, dropStage, endStage, gateInLane, laneLines, movePin, startStage, whereStage } from "../run/stage.ts";
+import { checkpoint, copyStage, dropStage, endStage, gateInLane, laneLines, movePin, startStage, whereStage } from "../run/stage.ts";
 
-export const about = "start | where | scratch | checkpoint | gate | end | drop <stage> --game <id>; lanes; pin: a stage's branch, its commits, its merge";
+export const about = "start | where | scratch | checkpoint | gate | end | copy | drop <stage> --game <id>; lanes; pin: a stage's branch, its commits, its merge";
 
 const YARD = resolve(fileURLToPath(new URL("..", import.meta.url)), "..");
 
@@ -53,6 +56,7 @@ const USAGE = [
   "       pnpm yard stage checkpoint <stage> --game <id> --unit <name> --path <p>... [--shrinks <path>=<reason>]...",
   "       pnpm yard stage gate <stage> --game <id> [--workers N]",
   "       pnpm yard stage end <stage> --game <id> [--json]",
+  "       pnpm yard stage copy <stage> --game <id>",
   "       pnpm yard stage drop <stage> --game <id>",
   "       pnpm yard stage pin --game <id> --commit <rev> --yes \"<the owner's words>\"",
   "       any of them: [--repo <dir>] [--runs <dir>]",
@@ -158,6 +162,12 @@ export async function main(argv: readonly string[]): Promise<number> {
     }
     if (what === "start") {
       const r = startStage(a);
+      for (const l of r.lines) console.log(l);
+      printFaults(r.faults);
+      return r.ok ? 0 : 1;
+    }
+    if (what === "copy") {
+      const r = await copyStage({ ...a, runs });
       for (const l of r.lines) console.log(l);
       printFaults(r.faults);
       return r.ok ? 0 : 1;

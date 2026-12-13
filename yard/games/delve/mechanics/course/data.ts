@@ -8,7 +8,7 @@ import type { CardDef, CardId, CardUid, EncSim, EnemyId, EnemyUid, Game, Json, M
 import { faceOf as cardFaceOf, starterTier, statusTableOf, wordsOf } from "../../../../packages/core/src/index.ts";
 import type { CourseCardData, CourseCaseData, CourseFoeData, CourseOp, CourseState, CourseTuning, HandCard, Laid, LaidCard, Place, RowView, WorkRules } from "../types.ts";
 import { COURSE, DELVE_ARCHETYPES, FEED_KINDS, PLACES, WORKED } from "../types.ts";
-import type { RowWords } from "./row.ts";
+import type { RowWords, Span } from "./row.ts";
 import { courseTuning } from "./tuning.ts";
 import { faceOf, freeBlocks } from "./work.ts";
 
@@ -251,6 +251,13 @@ export function rowView(es: EncSim, c: CourseState): RowView {
   return { len: c.len, free: freeBlocks(c, es.enc.turn, r), face: faceOf(c), hand: handOf(es, r.t) };
 }
 
+/** The places a card fits, as a person says them: "block 1, 3 or 4"; "blocks 2 and 3 or blocks 3 and 4". */
+export function fitWords(fits: readonly Span[]): string {
+  const or = (xs: readonly string[]): string => (xs.length === 1 ? xs[0]! : `${xs.slice(0, -1).join(", ")} or ${xs.at(-1)}`);
+  if (fits.every((f) => f.from === f.to)) return `block ${or(fits.map((f) => String(f.from + 1)))}`;
+  return or(fits.map((f) => (f.to - f.from === 1 ? `blocks ${f.from + 1} and ${f.to + 1}` : `blocks ${f.from + 1} to ${f.to + 1}`)));
+}
+
 /**
  * The names a refused row is said in (row.ts `RowWords`): a card in the hand by its name, any other by its name and
  * number; a card in the hand the course never lays with why (Hard's Rubble, as the game's words say it); and what keeps
@@ -274,15 +281,14 @@ export function rowWords(es: EncSim, c: CourseState): RowWords {
     },
     // T5 r8 F7 (player-model-a, player-first-timer-a: "Light the Room stands on block 5" with a block free): a thing that
     // stands is laid over only on a full course (rule course.full, promise 26), so a refusal while blocks are free names
-    // them. T5 r9 looker-screen V7: as two short sentences a person would say, not one of three clauses over block 1.
-    // T5 r10 looker-screen S2: every refusal is one sentence that the page and the forecast close (the bubble read "...
-    // block 1. Lay Mattock on free blocks (2, 3 and 4)" with no stop), so the two are joined by "so".
-    holds: (b, uid) => {
+    // them. T5 r10 looker-screen S2: one sentence, the two halves joined by "so". Ask T7-refusal-fit (T7 r9 looker-rules
+    // 7: in the Ice Cave a Mattock was sent to the one free block, the very lay refused): it names only the places the
+    // card fits beside the rest of the row (row.ts `fitsBeside`), or says it fits nowhere now.
+    holds: (b, uid, fits) => {
       const s = c.built.find((x) => x.at >= 0 && x.at <= b && b < x.at + x.width);
       if (s === undefined) return `block ${b + 1} is frozen`;
-      const open = freeBlocks(c, es.enc.turn, workRules(es.game, c.place)).flatMap((f, i) => (f ? [i + 1] : []));
-      const where = open.length === 1 ? `the free block (${open[0]})` : `free blocks (${open.slice(0, -1).join(", ")} and ${open.at(-1)})`;
-      return open.length === 0 ? `${named(s.uid)} is on block ${b + 1}` : `${named(s.uid)} is on block ${b + 1}, so lay ${named(uid)} on ${where}`;
+      const there = `${named(s.uid)} is on block ${b + 1}`;
+      return fits.length === 0 ? `${there}, so ${named(uid)} fits nowhere on the course now` : `${there}, so lay ${named(uid)} on ${fitWords(fits)}`;
     },
   };
 }
@@ -350,6 +356,14 @@ function tuningFaults(game: Game, t: CourseTuning): MechFault[] {
   };
   list("magnitude", 5);
   list("dig", 5);
+  // Promise 4: a gained tier stacks, so a second is worth at least the first from every tier (stack.second-use): each step
+  // of a ladder, the steps past its top among them, is no smaller than the step before it.
+  for (const [k, past] of [["magnitude", "magnitudePast"], ["dig", "digPast"]] as const) {
+    const v = t[k];
+    if (!Array.isArray(v)) continue;
+    const steps = [...v.slice(1).map((x, i) => x - v[i]!), t[past]];
+    if (steps.some((d, i) => i > 0 && d < steps[i - 1]!)) at(past, `a step of ${k} is smaller than the step before it (${steps.join(", ")}): a second gained tier would add less than the first`);
+  }
   list("lengths", 3);
   list("seamMetal", 3);
   list("seamOre", 3);

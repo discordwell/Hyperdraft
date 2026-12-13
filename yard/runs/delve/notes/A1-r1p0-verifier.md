@@ -1,0 +1,23 @@
+# A1 r1 p0 verifier notes
+
+- start 2026-12-12 (session clock). Late notes: 136 rows at first read (LN1..LN150, gaps). A1 rows: LN28, LN34, LN36, LN38, LN40, LN46, LN53, LN55, LN112, LN120, LN122.
+- lane: yard-trunk-lanes/gameplay; scratch: yard-trunk-lanes/delve/scratch/A1/r1/p0/verifier
+- copy of lane ab7204de2 at scratch/copy (cp -c), art voxel finals from trunk added; private git in copy/yard for breaks.
+- baseline: delve fast tests in copy 32 files, 687 pass. Gate in lane: 6 gates pass, page.* throw (no art). Gate in copy with art: all 8 gates pass (every-card-renders 9760, says-true 108970), every-fight-ends 1092 fights.
+- next: read diff, modules, then breaks.
+- loop in copy (art present): delve client tests 116 red / 9 files (A1's new start + map; integrator's 114). Other reds in copy are environmental (no .git, noir art missing): harness new/runs/art-disk, intake bind, noir card-close. Run page draws leftover travel actions as controls (Leftover), so no dead end.
+- found so far: tier ladder second-use fails from lake-iron (M +12 then +10) and the dig ladder too (D +3 then +2: unit did not report the dig one). Temper's card no longer says its first-Work lift ("From then on"). Rule texts hard-code tuning (draw "two", batter "twice", dig "one below", noise.heard "one noise" vs Louder Spikes variant).
+- breaks batch 1 (40) next, runner tools/breaks.py on scratch/brk.
+- mechanic.contract in lane: pass (7). Gate copy: 8/8.
+- breaks b1: B01..B37 all caught except B23 (first-hand "no second of the first's kind": a second Temper may be dealt second; no test plays it).
+- finding: one raise a visit (architect's T7-forge-one-piece) hardens Act 1 for the expert: owner-line Tor won 80/191 -> 43/184, runs won 5 -> 0; probe with many raises 18 and Tor 85/200. LN43 (owner): no stage hardens Act 1 for the expert. Also LN112's own claim (census 25/200 bare Hard) is 0/200 at head.
+- finding: leaf-dig and value tests moved to runWorth 1 to stay green; at the shipped runWorth 3 the noise no longer holds the t2 dig back (unit-4's own tuning fact).
+- probe: run pages on the map always offer 2-3 travels; fence pages with only leave occur (core fence; WORDS rule 8).
+- census (sim expert skill, Hard, seeds 0-39; scratch tools/census.ts): head 159 fights all Act 1, 0 won; base 252 fights (12 in Act 2). At runWorth 3, 143/159 fights draw an arrival; at runWorth 1, 20/163; cells add ~10. Chisel next-empty 7.6% of fires (unit: 6.6%).
+- maps: row 5 is 2+ Rests on 50/50 maps; 201 of 481 row-4 stops offer two identical Rests (a choice with nothing to choose; WORDS rule 8, LN46).
+- breaks b2: N02-N14, C01-C07 caught so far. LN55's ends.test catches none of C05/C06 (Temper ringing, second Fold ringing): other tests do.
+- breaks done: b1 40, b2 41, b3 14, b4 9 (+K15). Missed: B23 (second Temper in first hand), C12 (bench of two: map.test compares to its own BENCH). K14 was my unfaithful revert; K15 (faithful) caught by game-isolated protocol test. ends.test alone catches none of C03-C06 (LN55's causes put back): other tests do.
+- contract: the course forecast member returns tiers above topTier (temper-forecast example: PickW@0:8; tier-stacks fires 5, 6); mechanic.contract's odd-fire clause refuses tier > 4, passes only because its probe meets no such state (ask A1-forecast-bounds).
+- text game map page: narration printed as Wren's speech ("Wren: Marl points down his tunnel") (ask A1-scene-narration); "day N" header on a map run.
+- lane still clean at ab7204de2.
+- report written: results/A1/r1/p0/verifier.md; late notes 136 at last read.

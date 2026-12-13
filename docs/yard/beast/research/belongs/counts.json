@@ -1,0 +1,98 @@
+{
+  "unit": "counts",
+  "written": "2026-12-12",
+  "rows": [
+    {
+      "id": "counts-1",
+      "name": "Gremlin Nob and Jaw Worm, Act 1 enemies of Slay the Spire",
+      "kind": "creature",
+      "owner": "a video game (Slay the Spire)",
+      "match": ["gremlin nob", "jaw worm"],
+      "instead": "a thing of the Site's own",
+      "why": "The two foes of the fights read in counts.md section 3 [read: counts R9, R10]."
+    },
+    {
+      "id": "counts-2",
+      "name": "The intent icons: a weapon over each enemy that grows from a small sword to a scythe with the damage, with its number and hits",
+      "kind": "interface",
+      "owner": "a video game (Slay the Spire)",
+      "match": [],
+      "look": "a sword, scimitar, cleaver, axe or scythe over a foe's head with a damage number and a hit count",
+      "instead": "the game's own intent glyph and number, in its own drawing",
+      "why": "The intent's icons and their ranges [read: counts R11, R16]."
+    },
+    {
+      "id": "counts-3",
+      "name": "Poison drawn as a green length at the end of a creature's health bar, the health its next tick takes",
+      "kind": "interface",
+      "owner": "a video game (Slay the Spire)",
+      "match": [],
+      "look": "a red health bar whose last stretch turns green by the poison's amount",
+      "instead": "a forecast drawn into the thing's own bar in the game's own colours and marks",
+      "why": "The decompiled health bar [read: counts R3]."
+    },
+    {
+      "id": "counts-4",
+      "name": "Wildfrost's counter: a countdown on every unit that fires its action at zero and resets, stopped by Snow",
+      "kind": "mechanic",
+      "owner": "a video game (Wildfrost)",
+      "match": [],
+      "instead": "a thing held behind the door loses its move",
+      "why": "The counter and Snow, the stall nearest a held door [read: counts R18, R19]."
+    },
+    {
+      "id": "counts-5",
+      "name": "The Wave Bell and the Redraw Bell",
+      "kind": "name",
+      "owner": "a video game (Wildfrost)",
+      "match": ["wave bell", "redraw bell"],
+      "instead": "a count of turns in the game's own words",
+      "why": "The two bells beside Wildfrost's field [read: counts R23, R24]."
+    },
+    {
+      "id": "counts-6",
+      "name": "A hand scored as chips times mult against a blind's score, with set hands and discards a round",
+      "kind": "mechanic",
+      "owner": "a video game (Balatro)",
+      "match": [],
+      "instead": "",
+      "why": "Balatro's round [read: counts R32, R33, R35]."
+    },
+    {
+      "id": "counts-7",
+      "name": "Small Blind, Big Blind and Boss Blind as a round's names",
+      "kind": "name",
+      "owner": "a video game (Balatro)",
+      "match": ["boss blind"],
+      "instead": "the game's own names for its fights",
+      "why": "Balatro's three blinds an ante [read: counts R45]."
+    },
+    {
+      "id": "counts-8",
+      "name": "A train of floors, each with a unit capacity, that enemies climb toward the Pyre on top, whose health is the run's",
+      "kind": "mechanic",
+      "owner": "a video game (Monster Train)",
+      "match": [],
+      "instead": "",
+      "why": "Monster Train's battle [read: counts R27, R28, R31]."
+    },
+    {
+      "id": "counts-9",
+      "name": "Every enemy attack shown on the tile it will hit, a set number of turns to hold, and a shared Grid Power lost when a building is hit",
+      "kind": "mechanic",
+      "owner": "a video game (Into the Breach)",
+      "match": [],
+      "instead": "the forecast of the press, said before it and drawn on the things",
+      "why": "Into the Breach's mission [read: counts R39, R42, R43]."
+    },
+    {
+      "id": "counts-10",
+      "name": "The Vek, Into the Breach's enemies",
+      "kind": "creature",
+      "owner": "a video game (Into the Breach)",
+      "match": ["vek"],
+      "instead": "a thing of the Site's own",
+      "why": "Into the Breach's enemies [read: counts R41]."
+    }
+  ]
+}

@@ -3,7 +3,9 @@
 // as a cube-built stand-in; each place's plate is its fight's backdrop; everything built on the course draws differently
 // (LN108); the course, the cut face and the stand-ins draw in the skin's inks alone; the skin reads (its text on its
 // fills) and is led by no orange and no near-black (LN9); and the art catalog reads the voxel packet by the manifest's
-// style (LN31 (1)). Run from yard/:
+// style (LN31 (1)). G2 (2026-12-12): each card is framed in its metal (LN121); the six glyphs the screen list adds are
+// pictures; the rest's house and every keepsake are served, as finals or stand-ins of their own; and the screens tool
+// composes the home and a piece's fight. Run from yard/:
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/look.test.tsx
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -17,14 +19,17 @@ import { packetFile } from "../../../../tools/art/catalog.ts";
 import { readPacket } from "../../../../tools/art/packets.ts";
 import { game } from "../../content/index.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
-import { FINAL_ASPECTS, FINAL_NAMES, PLATE, art, cutFace, figureAspect, look, stage, standInFamily } from "../art.tsx";
+import { FINAL_ASPECTS, FINAL_NAMES, PLATE, art, cutFace, figureAspect, keepsakeLook, look, stage, standInFamily } from "../art.tsx";
 import { BAR_INK } from "../bar.tsx";
+import { KEEPSAKES } from "../fixtures.ts";
 import { glyphs } from "../glyphs.tsx";
-import type { BuiltLook, Material, Place } from "../shape.tsx";
-import { GLYPHS, INTRO_PANELS, RUN_ART, panelKey } from "../shape.tsx";
-import { GROUND, INK, METAL, ROUND, RUN, SANS, skins, voxel } from "../skin.tsx";
+import type { BuiltLook, GlyphName, Material, Place } from "../shape.tsx";
+import { COMPOSED, FRAME, GLYPHS, HOUSE_ART, INTRO_PANELS, RUN_ART, keepsakeArt, panelKey } from "../shape.tsx";
+import { GROUND, INK, METAL, ROUND, RUN, SANS, cardFrame, skins, voxel } from "../skin.tsx";
 import { PLATE_INKS } from "../fight.tsx";
 import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
+import type { Frame } from "../../../../packages/shell/gfx/frames.ts";
+import { PAGES, jobsOf, missingPages } from "../../art/screens.ts";
 
 /** The file a URL of the client's names, as vitest serves it: a file URL, or vite's `/@fs/` path. */
 function fileOf(url: string): string {
@@ -42,6 +47,13 @@ const STAND_IN_BOX = { w: 240, h: 480 } as const;
 const ENEMIES = Object.keys(game.content.enemies);
 const BUILT: readonly BuiltLook[] = ["wall", "wall-flat", "lamp", "light-room", "temper", "lode", "spike", "stands"];
 const MATERIALS: readonly Material[] = [...TIER_NAMES, "lampstone"];
+/**
+ * Keepsakes by ids a later stage may give them: the kit's four things as kit.ts words them, the built relics, and the
+ * road and the noise each of synthesis 7.1's drafts lifts.
+ */
+const KEEPSAKE_SAMPLES: readonly string[] = ["delve_bucket", "delve_horn", "delve_sack", "delve_shield", "keystone", "delve_first_cairn", "delve_first_wall", "delve_worked_edge", "delve_quiet_spike", "delve_far_rim"];
+/** The glyphs G2 adds (shape.tsx `GLYPHS`): the run bar's depth, the statistics, a hint, the house, the kit, a peek. */
+const G2_GLYPHS: readonly GlyphName[] = ["depth", "stats", "hint", "house", "kit", "peek"];
 
 /** Every ink the skin names. */
 const INKS = new Set(
@@ -140,6 +152,14 @@ describe("the glyphs", () => {
     expect(new Set(pictures).size).toBe(pictures.length);
     const titles = GLYPHS.map((n) => glyphs[n].title);
     expect(new Set(titles).size).toBe(titles.length);
+  });
+
+  // Regression (G2 r1 p1, looker-screen 9): with Names on, a fight of three lit foes read 31 words at rest against its 30,
+  // "Comes to nothing" under each foe's move among them: that move names itself in one word, and none in more than three.
+  it("names each glyph a foe's move or status wears in three words at most, a move that comes to nothing in one", () => {
+    for (const name of ["hit", "guard", "rise", "ravenous", "reach", "batter", "rime", "snap", "arrive", "flee", "act", "unread", "waits", "front", "lit", "dark", "night", "stone", "lost", "void"] as const)
+      expect(glyphs[name].title.split(" ").length, name).toBeLessThanOrEqual(3);
+    expect(glyphs.void.title).toBe("Fizzles");
   });
 
   it("says Guard for Block, as every screen of this game does (LN32 (3))", () => {
@@ -243,6 +263,17 @@ describe("the figures", () => {
     for (const id of act1) for (const pose of ["idle", "attack", "hit"]) expect(art.figure(look.figureArt(id), pose), `${id} ${pose}`).not.toBeNull();
   });
 
+  // G1 (2026-12-11; LN22: the whole cast and every boss painted ahead): no foe of any act stands in. Each is built in
+  // every pose the game's pose plan asks of it, a boss with its contact frame, and each is drawn from its final.
+  it("draws every foe of every act from its built model, in each pose its plan asks", () => {
+    for (const id of ENEMIES) {
+      const key = look.figureArt(id);
+      const role = game.content.enemies[id as keyof typeof game.content.enemies]!.role;
+      const poses = ["idle", "attack", "hit", "recover", "defeat", ...(role === "boss" ? ["contact"] : [])];
+      for (const pose of poses) expect(art.figure(key, pose), `${id} ${pose}`).not.toBeNull();
+    }
+  });
+
   it("draws every foe of the pack idle first, with its attack and its hit, each as a final or a stand-in", () => {
     for (const id of ENEMIES) {
       const key = look.figureArt(id);
@@ -266,10 +297,10 @@ describe("the figures", () => {
 
   // LN48 (the owner, 2026-12-10): the figures are voxel-built, and LN9's rule against box creatures is withdrawn; packet
   // section 7: a head is a rounded mass of cubes, never one box with a face drawn on it.
+  // G1 (2026-12-11): every foe now has its final, so the stand-in each key would draw is read for every foe, not only
+  // for the ones still missing: a figure a later stage adds stands in the same way.
   it("stands in for a figure with no final with cubes in its own inks, the same for its key every time", () => {
-    const missing = ENEMIES.filter((id) => art.figure(look.figureArt(id), "idle") === null);
-    expect(missing.length).toBeGreaterThan(0);
-    const drawings = missing.map((id) => [id, art.standIn(look.figureArt(id))(STAND_IN_BOX)] as const);
+    const drawings = ENEMIES.map((id) => [id, art.standIn(look.figureArt(id))(STAND_IN_BOX)] as const);
     for (const [id, svg] of drawings) {
       expect(svg, id).toMatch(/<rect /);
       expect(coloursIn(svg).filter((c) => !INKS.has(c)), id).toEqual([]);
@@ -346,7 +377,7 @@ describe("the drawings made in code", () => {
         draw(cutFace(p, 40), 1024, 400),
         art.standIn(PLATE[p].replaceAll(".", "/"))({ w: 1024, h: 420 }),
       ]),
-      ...[...ENEMIES.map((id) => look.figureArt(id)), "hero", "card/delve_brace", RUN_ART, "relic/anything", ...INTRO_PANELS.map(panelKey)].map((k) => art.standIn(k)(STAND_IN_BOX)),
+      ...[...ENEMIES.map((id) => look.figureArt(id)), "hero", "card/delve_brace", RUN_ART, HOUSE_ART, "relic/anything", ...KEEPSAKE_SAMPLES.map(keepsakeArt), ...INTRO_PANELS.map(panelKey)].map((k) => art.standIn(k)(STAND_IN_BOX)),
       ...Object.values(glyphs).map((g) => g.svg),
     ];
     const strays = [...new Set(drawn.flatMap(coloursIn))].filter((c) => !INKS.has(c));
@@ -442,12 +473,91 @@ describe("the skin", () => {
 
 describe("the packet", () => {
   // LN31 (1): the art catalog finds a style's packet by the manifest's `art.style`, and the packet is in its one format.
+  // G1 (2026-12-11): the cast stage copies the style stage's packet into the graphics lane, where the catalog reads it
+  // first, and gives it the stage lines and the plate's closing a place needs, so the art plan counts the places.
   it("is read by the art catalog under the manifest's style", () => {
     const file = packetFile(MANIFEST, STYLE);
-    expect(file).toBe(join(MANIFEST.root, "docs", "yard", "delve", "style", `packet-${STYLE}.md`));
+    expect(file).toBe(join(MANIFEST.root, "yard", "games", "delve", "style", `packet-${STYLE}.md`));
     const recipe = readPacket(file!, STYLE);
     expect(recipe.id).toBe(STYLE);
     expect(recipe.style("figure", 1, { hero: true, accent: "" }).join(" ")).toMatch(/small cubes/);
     expect(readFileSync(file!, "utf8")).toMatch(/^## 8\. The furniture/m);
+    for (const act of [1, 2, 3]) expect(recipe.cleared?.stage(act, false), `Act ${act}`).toMatch(/\w/);
+    expect(recipe.style("scenery", 1, { hero: false, accent: "" }).join(" ")).toMatch(/floor of blocks/);
+  });
+});
+
+describe("the screen list's look (G2)", () => {
+  // LN121 (the maintainer, 2026-12-12; ask T7-card-metal): with the shell's rarity frame an uncommon or rare card could
+  // never wear its metal. The frame is the game's, and a card's drawer sets it to the card's metal.
+  it("strokes every card's frame in the game's ink, and names each tier's metal for it (LN121)", () => {
+    expect(voxel.card?.frame).toBe("game");
+    TIER_NAMES.forEach((name, tier) => {
+      expect((cardFrame(tier) as Record<string, string>)["--card-frame"], name).toBe(`var(--game-metal-${name})`);
+      expect(voxel.game[`metal-${name}`], name).toBe(METAL[name]);
+    });
+    expect(cardFrame(TIER_NAMES.length + 3)).toEqual(cardFrame(TIER_NAMES.length - 1));
+    expect(cardFrame(-1)).toEqual(cardFrame(0));
+  });
+
+  // The architect's placeholders were one stone block apiece: each is now a picture in the packet's voxel (section 8).
+  it("draws each glyph the screen list adds as a picture, in inks of its own beside the keyline", () => {
+    for (const name of G2_GLYPHS) {
+      const svg = glyphs[name].svg;
+      expect(new Set(coloursIn(svg).filter((c) => c !== INK.key.toUpperCase())).size, name).toBeGreaterThanOrEqual(2);
+      expect(svg.match(/<(path|rect|circle)\b/g)?.length ?? 0, name).toBeGreaterThanOrEqual(4);
+    }
+    // the depth is the run's layer cut open; the house has its lit windows; a peek shows the card raised to bluesilver
+    for (const ink of RUN.open.slice(0, 2)) expect(glyphs.depth.svg).toContain(ink);
+    expect(glyphs.house.svg).toContain(INK.lamp);
+    expect(glyphs.peek.svg).toContain(INK.bluesilver);
+  });
+
+  it("serves the rest's picture, the house by day, from its final, and stands in for it with the house", () => {
+    const url = art.picture(HOUSE_ART);
+    expect(url).not.toBeNull();
+    expect(loadsFinal(url!, "bg.home.day")).toBe(true);
+    expect(fileOf(url!)).toBe(join(FINAL_DIR, "bg.home.day.webp"));
+    const house = art.standIn(HOUSE_ART)({ w: 1440, h: 900 });
+    expect(coloursIn(house).filter((c) => !INKS.has(c))).toEqual([]);
+    for (const ink of [INK.stone, INK.dress, INK.lamp, INK.turf]) expect(house, ink).toContain(ink);
+    expect(house).not.toBe(art.standIn(RUN_ART)({ w: 1440, h: 900 }));
+    expect(house).not.toBe(art.standIn("bg/none")({ w: 1440, h: 900 }));
+  });
+
+  it("serves each built relic under its keepsake's key", () => {
+    const relics = FINAL_NAMES.filter((n) => n.startsWith("relic."));
+    expect(relics.length).toBeGreaterThan(0);
+    for (const name of relics) expect(loadsFinal(art.picture(keepsakeArt(name.slice("relic.".length)))!, name), name).toBe(true);
+  });
+
+  // The fixture's keepsakes (fixtures.ts) and every keepsake a stage writes before its picture is built: five on the
+  // run bar were five copies of one keystone.
+  it("stands in for each keepsake with no final as an object of its own, in the skin's inks", () => {
+    for (const ids of [KEEPSAKES as readonly string[], KEEPSAKE_SAMPLES]) {
+      const missing = ids.filter((id) => art.picture(keepsakeArt(id)) === null);
+      const looks = missing.map((id) => keepsakeLook(keepsakeArt(id)));
+      expect(new Set(looks).size, `${missing.join(", ")}: ${looks.join(", ")}`).toBe(missing.length);
+      for (const id of missing) {
+        const svg = art.standIn(keepsakeArt(id))({ w: 96, h: 96 });
+        expect(svg, id).toMatch(/^<svg [^>]*>.*<rect /s);
+        expect(coloursIn(svg).filter((c) => !INKS.has(c)), id).toEqual([]);
+      }
+    }
+    expect(["delve_bucket", "delve_horn", "delve_sack", "delve_shield"].map((id) => keepsakeLook(keepsakeArt(id)))).toEqual(["bucket", "horn", "sack", "shield"]);
+    expect(art.standIn(keepsakeArt("anything"))({ w: 96, h: 96 })).toBe(art.standIn(keepsakeArt("anything"))({ w: 96, h: 96 }));
+  });
+
+  it("composes the home and a piece's fight beside the tagged screens, each from a frame the client names", () => {
+    const frames = Object.values(FRAME) as readonly string[];
+    for (const [name, id] of Object.entries(PAGES)) {
+      expect(frames, name).toContain(id);
+      expect(COMPOSED as readonly string[], name).not.toContain(name);
+    }
+    expect(PAGES["home"]).toBe(FRAME.rest);
+    const frame = (id: string, tags: readonly string[] = []): Frame => ({ id, tags, save: {} }) as unknown as Frame;
+    const jobs = jobsOf([frame("meadow", ["compose:meadow"]), frame(FRAME.rest), frame(FRAME.bench), frame("intro-1", ["intro-screen:0"])], [], [], null);
+    expect(jobs.map((j) => [j.kind, j.name])).toEqual([["screen", "meadow"], ["screen", "home"], ["scene", "intro-1"]]);
+    expect(missingPages([frame(FRAME.rest)])).toEqual([`page meadow-piece: the build makes no frame ${FRAME.piece}`]);
   });
 });

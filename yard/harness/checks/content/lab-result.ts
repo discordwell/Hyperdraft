@@ -215,11 +215,25 @@ export async function playerTrust(ctx: Ctx, game: Game): Promise<Trust | null> {
   }
 }
 
-/** A measure's state, the player's reading beside it: a result the gate could not read fails; one read by a player that is the cause is untrusted. */
-export function trustedState(readFaults: number, faults: number, enough: boolean, trust: Trust | null): "pass" | "fail" | "untrusted" {
+/**
+ * A measure's state, the player's reading beside it: a result the gate could not read fails; one read by a player that
+ * is the cause, or read where its measuring player wins too little (`nobodyWins`), is untrusted.
+ */
+export function trustedState(readFaults: number, faults: number, enough: boolean, trust: Trust | null, losing: string | null = null): "pass" | "fail" | "untrusted" {
   if (readFaults > 0 || !enough) return "fail";
-  if (trust?.verdict === "player") return "untrusted";
+  if (trust?.verdict === "player" || losing !== null) return "untrusted";
   return faults > 0 ? "fail" : "pass";
+}
+
+/**
+ * Why a measure read where its measuring player wins too little is untrusted, or null (the HT check's "Not held" 3: on
+ * the second game's build every player lost every run by act 2, and every measure was still read and printed): `won` of
+ * `runs` at the measure's own point (a run's end for the census, the act's boss it reads for the growth measure). Under
+ * `measure.least-wins` every arm loses there, and no difference it reads is the card's or the way of growing's.
+ */
+export function nobodyWins(won: number, runs: number, point: string): string | null {
+  const least = LIMITS["measure.least-wins"].value;
+  return won >= least ? null : `untrusted: the measuring player wins ${won} of ${runs} runs ${point}, under the ${least} a measure is read on (measure.least-wins): every arm loses there, so no difference it reads is a card's or a way of growing's; a player must win through the acts the game has (players.wins-through)`;
 }
 
 /** The player's reading in a line for a verdict's evidence. */

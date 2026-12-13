@@ -1,0 +1,5 @@
+# Tansy's face: her figure's own head under its hat, close, a cut-out. One face: the same cubes as her figure.
+size square
+camera px 38 turn -48 pitch 8 ss 2
+origin 0.5 1.25
+object ../figures/trader.vox pose idle keyline creases face left

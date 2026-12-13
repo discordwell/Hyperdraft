@@ -21,6 +21,40 @@ const ROW = "B5.29-look-alike";
 /** A card's words as a player first reads them: their first sentence, each number as #. */
 export const openingOf = (text: string): string => (/^.*?[.!?](?=\s|$)/.exec(text.trim())?.[0] ?? text.trim()).replace(/\d+/g, "#").replace(/\s+([.,!?;:])/g, "$1");
 
+/** A card's words' sentences, each number as #. */
+const sentencesOf = (text: string): string[] =>
+  (text.trim().match(/.*?[.!?](?=\s|$)|.+$/g) ?? [])
+    .map((x) => x.trim().replace(/\d+/g, "#").replace(/\s+([.,!?;:])/g, "$1"))
+    .filter((x) => x !== "");
+
+/**
+ * Each card's opening as it tells the card from the others: its first sentence that is not the game's own form, a
+ * sentence so many of the kinds open with (a third of them, and at least three) that it tells none apart. A card whose
+ * every sentence is that form keeps its last. Regression (ask T7-width-opening, the second game's slice, 2026-12-11):
+ * every card's words opened "Width N.", the width the face's glyphs already show, and 46 pairs read alike on it.
+ */
+export function openingsOf(texts: readonly string[]): readonly string[] {
+  const sents = texts.map(sentencesOf);
+  const at = sents.map(() => 0);
+  const shared = Math.max(3, Math.ceil(texts.length / 3));
+  for (let moved = true; moved; ) {
+    moved = false;
+    const count = new Map<string, number>();
+    for (const [i, s] of sents.entries()) {
+      const o = s[at[i]!];
+      if (o !== undefined) count.set(o, (count.get(o) ?? 0) + 1);
+    }
+    for (const [i, s] of sents.entries()) {
+      const o = s[at[i]!];
+      if (o !== undefined && (count.get(o) ?? 0) >= shared && at[i]! + 1 < s.length) {
+        at[i]!++;
+        moved = true;
+      }
+    }
+  }
+  return sents.map((s, i) => s[at[i]!] ?? "");
+}
+
 /** The words that say what stays or leaves. */
 const FATE = /\b(stays?|stand(s|ing)?|keeps?|leaves?|left|returns?|moves?|beside|exhausts?|exhausted|retains?|removed?|gone|for the fight|discards?|discarded)\b/i;
 
@@ -83,10 +117,12 @@ export async function wordsOf(game: Game): Promise<readonly WordsSeen[]> {
 /** The pairs of kinds whose words open alike and that differ in what stays or leaves. */
 export function wordsAlike(seen: readonly WordsSeen[]): string[] {
   const out: string[] = [];
+  const openings = openingsOf(seen.map((s) => s.text));
   for (const [i, a] of seen.entries())
-    for (const b of seen.slice(i + 1)) {
-      const opening = openingOf(a.text);
-      if (opening === "" || opening !== openingOf(b.text)) continue;
+    for (const [j, b] of seen.entries()) {
+      if (j <= i) continue;
+      const opening = openings[i]!;
+      if (opening === "" || opening !== openings[j]) continue;
       const fates = a.fate !== null && b.fate !== null && a.fate !== b.fate;
       const fa = fateWords(a.text).join(" ");
       const fb = fateWords(b.text).join(" ");
@@ -97,14 +133,19 @@ export function wordsAlike(seen: readonly WordsSeen[]): string[] {
 }
 
 /** The pairs of kinds the drawn page shows alike (one glyph on the board, or drawn words that open alike) that end the turn in different places. */
-export function pageAlike(seen: readonly { readonly name: string; readonly opening: string | null; readonly board: readonly string[]; readonly fate: string | null }[]): string[] {
+export function pageAlike(seen: readonly { readonly name: string; readonly opening: string | null; readonly board: readonly string[]; readonly fate: string | null; readonly words?: string | null | undefined }[]): string[] {
   const out: string[] = [];
+  // The drawn words' openings past the game's own form, where the sweep kept the words; else the first sentence it read.
+  const told = openingsOf(seen.map((k) => k.words ?? k.opening ?? ""));
+  const opening = (i: number): string | null => (seen[i]!.words === undefined || seen[i]!.words === null ? seen[i]!.opening : told[i]!);
   for (const [i, a] of seen.entries())
-    for (const b of seen.slice(i + 1)) {
+    for (const [j, b] of seen.entries()) {
+      if (j <= i) continue;
       if (a.fate === null || b.fate === null || a.fate === b.fate) continue;
       const glyph = a.board.find((g) => b.board.includes(g));
+      const oa = opening(i);
       if (glyph !== undefined) out.push(`page: ${a.name} and ${b.name} wear the same glyph (${glyph}) once laid, and once the turn has ended ${a.name} is at ${a.fate} and ${b.name} at ${b.fate}`);
-      else if (a.opening !== null && a.opening !== "" && a.opening === b.opening) out.push(`page: ${a.name} and ${b.name} are drawn with words that open alike ("${a.opening}"), and once the turn has ended ${a.name} is at ${a.fate} and ${b.name} at ${b.fate}`);
+      else if (oa !== null && oa !== "" && oa === opening(j)) out.push(`page: ${a.name} and ${b.name} are drawn with words that open alike ("${oa}"), and once the turn has ended ${a.name} is at ${a.fate} and ${b.name} at ${b.fate}`);
     }
   return out;
 }

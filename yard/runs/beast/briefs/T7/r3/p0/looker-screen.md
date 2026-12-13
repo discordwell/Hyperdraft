@@ -119,7 +119,8 @@ The targets those checks read. Each number is in `yard/harness/targets.ts` and n
 
 ## Late notes at launch
 
-`LN6`, `LN7`, `LN8`, `LN9`, `LN10`, `LN11`, `LN12`, `LN13`, `LN14`, `LN15`, `LN16`, `LN17`, `LN18`, `LN19`, `LN20`, `LN21`, `LN22`, `LN23`, `LN24`, `LN25`, `LN26`, `LN27`, `LN28`, `LN29`, `LN30`, `LN31`, `LN32`, `LN33`, `LN34`, `LN35`, `LN36`, `LN37`, `LN38`, `LN39`, `LN40`, `LN41`, `LN42`, `LN43`, `LN44`, `LN115`, `LN116`, `LN119` are in `run/late-notes.md` now. Read them, and every row added while you work.
+`LN6`, `LN7`, `LN8`, `LN9`, `LN10`, `LN11`, `LN12`, `LN13`, `LN14`, `LN15`, `LN16`, `LN17`, `LN18`, `LN19`, `LN20`, `LN21`, `LN22`, `LN23`, `LN24`, `LN25`, `LN26`, `LN27`, `LN28`, `LN29`, `LN30`, `LN31`, `LN32`, `LN33`, `LN34`, `LN35`, `LN36`, `LN37`, `LN38`, `LN39`, `LN40`, `LN41`, `LN42`, `LN43`, `LN44`, `LN115`, `LN116`, `LN119`, `LN124`, `LN125`, `LN126` are in `run/late-notes.md` now. Read them, and every row added while you work.
+A note adds work to the round and never narrows it: what it asks is done beside every finding, never instead of one.
 
 ## Inputs
 
@@ -148,7 +149,7 @@ Keep the style packet at `docs/yard/<game>/style/packet-<style>.md`.
 
 Finish by the recipe's last steps: the drawing and input loops green on one build, then the gate. Leave a build to play, and name the command that serves it. The lookers play it by mouse at two sizes before it is done: a slice that passes its checks and is dull to play is a finding, with the turn that shows it.
 
-An independent look, without trusting the builders. You did not build it and you fix nothing. Work from the rule text and the owner's rows, not from the builders' summary, which you may read only as what they say they built. Do not trust its tests: a test can be wrong, or pass without exercising the behaviour. Find where it does not do what the rules and the owner's rows say, through your lens. Each defect is a finding, with where it shows and how to see it again.
+An independent look, without trusting the builders. You did not build it and you fix nothing. Work from the rule text and the owner's rows, not from the builders' summary, which you may read only as what they say they built. Do not trust its tests: a test can be wrong, or pass without exercising the behaviour. A defect a player cannot go on past (a fight with no end, a blank page, a control that does nothing with no other way on) takes the top value of `worst` that the result's schema names for it, and only such a defect does. Find where it does not do what the rules and the owner's rows say, through your lens. Each defect is a finding, with where it shows and how to see it again.
 
 Your lens: the screen at every size of the size grid: every control and every state shown.
 
