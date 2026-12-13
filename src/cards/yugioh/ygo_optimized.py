@@ -873,9 +873,9 @@ def _snatch_steal_setup(obj, state):
     """Standby-phase 'gift' clause: opponent gains 1000 LP each of THEIR
     standby phases while Snatch Steal is on the field.
 
-    The control-theft proper is handled by ``yugioh_spells.activate_spell``
-    (which equips Snatch Steal to the target). This setup only covers the
-    LP-gift drawback.
+    ``YugiohTurnManager._do_activate_spell`` records the equip
+    (``obj.state.equipped_to``); nothing takes control of the target yet.
+    This setup covers only the LP gift.
     """
     def effect_fn(o, state):
         target_id = getattr(o.state, 'equipped_to', None)

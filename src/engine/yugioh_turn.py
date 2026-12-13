@@ -59,7 +59,6 @@ class YugiohTurnManager(TurnManager):
     - No mana system
     - Normal Summon limited to 1 per turn
     - Battle Phase skipped on first turn
-    - Chain system for responses (handled by chain manager)
     """
 
     def __init__(self, state: GameState):
@@ -68,7 +67,6 @@ class YugiohTurnManager(TurnManager):
         self.ygo_ai_handler = None
         self.ai_players: set[str] = set()
         self.human_action_handler = None  # async fn(player_id, game_state) -> action_dict
-        self._chain_manager = None  # Set by Game._connect_subsystems
         self.action_log_callback = None  # fn(text, event_type, player_id) — set by session for AI logging
 
     def set_ai_handler(self, handler):
