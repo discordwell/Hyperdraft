@@ -647,3 +647,147 @@ def test_peek_on_win_knows_the_other_hand_while_those_cards_stay_there():
     assert step.state.seats[0].known == other
     after = play(play(step.state, 0, FILLER).state, 1, "Biscuit")  # round 2: seat 1 Counters with Biscuit
     assert after.state.seats[0].known == (card(state, 1, "Crumpet"),)
+
+
+# ── Step 6: random legal play, determinism and purity ───────────────────────
+
+DECK_NAMES = list(CATS_DECKS)
+PAIRINGS = [(a, b) for a in DECK_NAMES for b in DECK_NAMES]  # all 36 ordered pairings
+SEEDS_PER_PAIRING = 14  # 504 games
+
+
+def _places(state: C.CatsState) -> list[str]:
+    """Every card where it is: hands, libraries, discards, the trick, piles and attached Trinkets."""
+    out: list[str] = []
+    for s in state.seats:
+        out += [*s.hand, *s.library, *s.discard, *(c for p in s.piles for c in p), *(c for p in s.attached for c in p)]
+    t = state.trick
+    if t.claim:
+        out += t.claim
+    elif t.pounce is not None and state.spec(t.pounce).kind != C.TRINKET:
+        out.append(t.pounce)
+    return out
+
+
+def _an_illegal_action(state: C.CatsState, i: int) -> C.Action:
+    seat, phase = C.to_move(state)
+    other = state.seats[1 - seat]
+    kind = i % 3
+    if kind == 0:  # the wrong seat
+        return C.Action(C.PLAY, 1 - seat, card=(other.hand or other.library)[0])
+    if kind == 1 and phase != C.CLAIM:  # a card not in the mover's hand
+        return C.Action(C.PLAY, seat, card=(other.hand or other.library)[0])
+    offered = C.claim_piles(state)[0] if phase == C.CLAIM else ()
+    return C.Action(C.CLAIM_PILE, seat, pile=next(p for p in C.PILES if p not in offered))
+
+
+def _random_game(a: str, b: str, seed: int, check=None) -> tuple[C.CatsState, list]:
+    state, rng, events = C.new_game((CATS_DECKS[a], CATS_DECKS[b]), seed), random.Random(seed), []
+    i = 0
+    while C.to_move(state) is not None:
+        if check:
+            check(state, i)
+        actions = C.legal_actions(state)
+        step = C.apply(state, rng.choice(actions))
+        assert step.ok, step.reason
+        state, i = step.state, i + 1
+        events += step.events
+    return state, events
+
+
+def test_random_legal_play_always_ends_after_round_9_with_every_card_in_one_place():
+    def check(state, i):
+        every = sorted(C.card_id(seat, j) for seat in (0, 1) for j in range(len(state.seats[seat].deck)))
+        assert sorted(_places(state)) == every
+        for seat in (0, 1):
+            piles = state.seats[seat].piles
+            assert len(piles[0]) <= C.cap(state, seat, C.TERRITORY) and len(piles[1]) <= C.cap(state, seat, C.NAP)
+            assert len(piles[2]) <= C.cap(state, seat, C.SNACK) + 1  # a forced claim may take Snack past its cap
+        assert C.legal_actions(state)
+        bad = _an_illegal_action(state, i)
+        refused = C.apply(state, bad)
+        assert not refused.ok and refused.reason and refused.state is state, bad
+
+    games = 0
+    for a, b in PAIRINGS:
+        for seed in range(SEEDS_PER_PAIRING):
+            state, events = _random_game(a, b, seed, check)
+            assert state.phase == C.OVER and state.round == C.ROUNDS + 1
+            result = C.outcome(state)
+            scores = [C.score(state, s) for s in (0, 1)]
+            assert result.totals == (scores[0].total, scores[1].total)
+            assert result.attention == (scores[0].attention, scores[1].attention)
+            assert events[-1] == C.GameEnded(result.winner, result.totals, result.attention)
+            resolved = [e.round for e in events if isinstance(e, C.TrickResolved)]
+            assert resolved == list(range(1, C.ROUNDS + 1))
+            games += 1
+    assert games >= 500
+
+
+def test_same_seed_same_game_in_one_process():
+    for a, b, seed in (("Couch Empire", "Greg's Diary", 4), ("Snack Rush", "Naptime Denial", 9)):
+        first_run: list = []
+        _random_game(a, b, seed, lambda s, i: first_run.append(s))
+        second_run: list = []
+        _random_game(a, b, seed, lambda s, i: second_run.append(s))
+        assert first_run == second_run and len(first_run) > 18
+
+
+_FINAL_STATE_SHA = """
+import hashlib, random, sys
+import src.engine.cats_core as C
+from src.cards.cats.CATS.decks import CATS_DECKS
+decks = list(CATS_DECKS.values())
+state, rng = C.new_game((decks[1], decks[4]), 17), random.Random(17)
+while C.to_move(state) is not None:
+    state = C.apply(state, rng.choice(C.legal_actions(state))).state
+sys.stdout.write(hashlib.sha256(repr(state).encode()).hexdigest())
+"""
+
+
+def _run(code: str, **env) -> str:
+    import os
+    import subprocess
+    import sys
+
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    out = subprocess.run([sys.executable, "-c", code], cwd=root, capture_output=True, text=True, check=True,
+                         env={**os.environ, "PYTHONPATH": root, **env})
+    return out.stdout.strip().splitlines()[-1]
+
+
+def test_same_seed_same_game_across_processes_with_different_hash_seeds():
+    one, two = _run(_FINAL_STATE_SHA, PYTHONHASHSEED="1"), _run(_FINAL_STATE_SHA, PYTHONHASHSEED="2")
+    assert one == two and len(one) == 64
+
+
+_ALONE = """
+import importlib.util, random, sys
+spec = importlib.util.spec_from_file_location("cats_core_alone", "src/engine/cats_core.py")
+C = importlib.util.module_from_spec(spec)
+sys.modules["cats_core_alone"] = C
+spec.loader.exec_module(C)
+deck = [C.CardSpec(f"Cat {i}", C.CAT, i % 10 + 1, "Sleek") for i in range(30)]
+state, rng = C.new_game(((None, deck), (None, deck)), 3), random.Random(3)
+while C.to_move(state) is not None:
+    state = C.apply(state, rng.choice(C.legal_actions(state))).state
+loaded = sorted(m for m in sys.modules if m == "src" or m.startswith("src."))
+import src.engine.cats_core
+print(loaded, "src.engine.cats" in sys.modules, C.outcome(state) is not None)
+"""
+
+
+def test_the_core_runs_without_the_engine_package_and_never_loads_the_interceptor_engine():
+    # Loaded from its file, the core plays a whole game with nothing from src imported. Imported as
+    # src.engine.cats_core, src/engine/__init__.py (not this unit's file) loads game and pipeline, but
+    # src.engine.cats stays out.
+    assert _run(_ALONE) == "[] False True"
+
+
+def test_apply_never_changes_the_state_it_is_given():
+    state, rng = C.new_game(deck_pairs(0, 2), seed=21), random.Random(21)
+    while C.to_move(state) is not None:
+        before = json.dumps(C.to_json(state), sort_keys=True)
+        step = C.apply(state, rng.choice(C.legal_actions(state)))
+        assert json.dumps(C.to_json(state), sort_keys=True) == before
+        state = step.state
