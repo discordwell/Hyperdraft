@@ -119,15 +119,14 @@ function goStraightOn(sim: Sim): void {
 }
 
 /**
- * A board a step between fights leaves with one way on and nothing else (asks delve G2-after-raise; WORDS.md rule 8): a
- * module's act taken there (a forge raise) that leaves no other act. On a map the run travels on, as `startDay` does on
- * arriving at such a stop; on the lead board it goes straight on where the content says so (`oneWay`). The step's log
- * says what the act did, for the page it comes to.
+ * A map's board a step between fights leaves with one way on and nothing else (ask delve G2-after-raise; WORDS.md rule
+ * 8): a module's act taken there (a forge raise) that leaves no other act travels on, as `startDay` does on arriving at
+ * such a stop. The step's log says what the act did, for the page it comes to. The lead board keeps its page after a
+ * module's act (X4b: the act ends no day).
  */
 function goOnFromBoard(sim: Sim): void {
   const { game, state } = sim;
-  if (state.screen.screen !== "board" || hubOffers(game, state.run).length > 0) return;
-  if (!onMap(game)) return goStraightOn(sim);
+  if (!onMap(game) || state.screen.screen !== "board" || hubOffers(game, state.run).length > 0) return;
   if (choosingAt(game, state.run) !== null) return;
   const ways = travelActions(game, state);
   const way = ways.length === 1 ? ways[0]! : null;

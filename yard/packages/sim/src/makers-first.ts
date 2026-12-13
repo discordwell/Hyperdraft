@@ -9,7 +9,7 @@
 // the order of everything else, stays the inner player's.
 
 import type { CardUid, Game, LegalAction, Observation } from "@yard/core";
-import { cloneState, playActionsOf } from "@yard/core";
+import { cloneState, legalAction, playActionsOf } from "@yard/core";
 import type { Bot, Decision } from "./bots.ts";
 import type { PublicModel } from "./model.ts";
 import { applyInPlace, simIn } from "./model.ts";
@@ -59,8 +59,8 @@ export class MakersFirst implements Bot {
   decide(obs: Observation, model: PublicModel): Decision {
     const d = this.inner.decide(obs, model);
     if (obs.screen.view !== "encounter" || obs.screen.pending !== null) return d;
-    const chosen = obs.legal.find((l) => l.key === d.key);
-    if (chosen === undefined || chosen.action.t !== "play") return d;
+    const chosen = legalAction(this.game, model.sample(0), d.key);
+    if (chosen === null || chosen.action.t !== "play") return d;
     const maker = makerFirst(this.game, model, obs.legal, chosen.action.card, this.roles);
     if (maker === null) return d;
     this.moved++;

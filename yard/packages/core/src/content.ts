@@ -981,9 +981,9 @@ export type Content = {
    * before it ends, as it goes to a boss, so no page offers one choice (WORDS.md rule 8; ask delve T7-forced-day). The
    * modules' acts between fights stood on the page the step left. Absent: the board shows the page, the first game's play.
    * A run on a map goes on by its own rule (run/map.ts). The same holds after a step between fights that leaves one way
-   * on (asks delve A1-fence-one-choice, G2-fence-one-way, G2-fence-buy, G2-after-raise): a buy or a removal at the Fence
-   * that leaves nothing to pay for leaves it (run/fence.ts), and a module's act on the board that leaves one way goes
-   * on (run/days.ts), on a map always and on the lead board where this says "on".
+   * on (asks delve A1-fence-one-choice, G2-fence-one-way, G2-fence-buy): a buy or a removal at the Fence that leaves
+   * nothing to pay for leaves it (run/fence.ts), on a map always and on the lead board where this says "on". A
+   * module's act on a map's board that leaves one way travels on (run/days.ts, G2-after-raise).
    */
   readonly oneWay?: "on";
   /**
