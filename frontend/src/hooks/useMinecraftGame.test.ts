@@ -2,12 +2,19 @@
  * useMinecraftGame: once the game is over nothing on the board can act.
  * After the winning blow the board used to stay live, with End Turn and
  * every Attack button lit, because the hook still called it your turn.
+ *
+ * A refused move: its reason went to the sidebar's error box, which is hidden
+ * below the large breakpoint, so on a narrow screen a refused move looked
+ * taken. The hook now keeps the reason for the board to show by its control.
  */
-import { renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CardData, GameState, PlayerData } from '../types';
 
 vi.mock('./useSocket', () => ({ useSocket: () => ({ isConnected: true }) }));
+
+const api = vi.hoisted(() => ({ submitAction: vi.fn() }));
+vi.mock('../services/api', () => ({ matchAPI: api }));
 
 import { useMinecraftGame } from './useMinecraftGame';
 import { useGameStore } from '../stores/gameStore';
@@ -65,7 +72,11 @@ function state(isGameOver: boolean): GameState {
 }
 
 afterEach(() => {
-  useGameStore.setState({ matchId: null, playerId: null, gameState: null });
+  act(() => {
+    useGameStore.setState({ matchId: null, playerId: null, gameState: null });
+    useGameStore.getState().setError(null);
+  });
+  vi.clearAllMocks();
 });
 
 describe('useMinecraftGame', () => {
@@ -85,5 +96,40 @@ describe('useMinecraftGame', () => {
     expect(result.current.isMyTurn()).toBe(false);
     expect(result.current.canUseMob(mob)).toBe(false);
     expect(result.current.canPlayCard(state(true).hand[0])).toBe(false);
+  });
+
+  it('reads mode_state, with empty maps for the keys a state lacks', () => {
+    const sent = { oil: { alice: 0, bob: 3 }, oil_to_lose: 5, attack: { mob: 3 } };
+    useGameStore.setState({ matchId: 'm1', playerId: 'alice', gameState: { ...state(false), mode_state: sent } });
+    const { result } = renderHook(() => useMinecraftGame());
+
+    expect(result.current.modeState).toEqual({ ...sent, avatar: {} });
+  });
+
+  it("keeps a refused move's reason, not the store's error, and clears it when the next move starts", async () => {
+    useGameStore.setState({ matchId: 'm1', playerId: 'alice', gameState: state(false) });
+    api.submitAction.mockResolvedValueOnce({ success: false, message: 'Worker is not ready' });
+    const { result } = renderHook(() => useMinecraftGame());
+
+    act(() => result.current.mineWithWorker('mob', 0));
+    await waitFor(() => expect(result.current.refusal).toBe('Worker is not ready'));
+    expect(useGameStore.getState().ui.error).toBeNull();
+
+    let answer: (value: unknown) => void = () => undefined;
+    api.submitAction.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+    act(() => { void result.current.endTurn(); });
+    expect(result.current.refusal).toBeNull();
+    await act(async () => answer({ success: true, message: 'Action processed' }));
+    expect(result.current.refusal).toBeNull();
+  });
+
+  it('shows a failed request the same way and does not reject', async () => {
+    useGameStore.setState({ matchId: 'm1', playerId: 'alice', gameState: state(false) });
+    api.submitAction.mockRejectedValueOnce(new Error('Network down'));
+    const { result } = renderHook(() => useMinecraftGame());
+
+    await act(async () => { await expect(result.current.endTurn()).resolves.toBeUndefined(); });
+    expect(result.current.refusal).toBe('Network down');
+    expect(useGameStore.getState().ui.error).toBeNull();
   });
 });

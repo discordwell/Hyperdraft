@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { MCGameBoard } from '../components/game/MCGameBoard';
 import { MCMulliganModal } from '../components/game/MCMulliganModal';
-import { useMinecraftGame } from '../hooks/useMinecraftGame';
+import { useMinecraftGame, type MinecraftModeState } from '../hooks/useMinecraftGame';
 import { useGameStore } from '../stores/gameStore';
 import { matchAPI } from '../services/api';
 import { GameLog } from '../components/game/GameLog';
@@ -17,20 +17,25 @@ import type { GameState, PlayerData } from '../types';
 
 /**
  * Why a player lost, read from the final state. The engine ends a Minecraft
- * game three ways: an avatar at 0 HP with no Bed, 5 oil counters, or a draw
- * from an empty deck (`src/engine/minecraft.py` handle_avatar_deaths, the
- * empty-library draw in `pipeline/handlers/draw.py`). Oil counters are not
- * sent to the client, so a loser with HP and cards left lost to oil.
+ * game three ways: an avatar at 0 HP with no Bed, oil counters at the count
+ * that loses (both sent in `mode_state`), or a draw from an empty deck
+ * (`src/engine/minecraft.py` handle_avatar_deaths, the empty-library draw in
+ * `pipeline/handlers/draw.py`). Null when the state shows none of the three.
  */
-function lossCause(who: string, loser: PlayerData): string {
+function lossCause(who: string, loser: PlayerData, modeState: MinecraftModeState): string | null {
   if (loser.life <= 0) return `${who} dropped to 0 HP.`;
+  const oil = modeState.oil[loser.id] ?? 0;
+  if (modeState.oil_to_lose !== null && oil >= modeState.oil_to_lose) {
+    return `${who} reached ${modeState.oil_to_lose} oil counters.`;
+  }
   if (loser.library_size === 0) return `${who} had no card to draw.`;
-  return `${who} reached 5 oil counters.`;
+  return null;
 }
 
 function MCEndScreen({
   gameState,
   playerId,
+  modeState,
   rematchPending,
   rematchError,
   onRematch,
@@ -38,6 +43,7 @@ function MCEndScreen({
 }: {
   gameState: GameState;
   playerId: string;
+  modeState: MinecraftModeState;
   rematchPending: boolean;
   rematchError: string | null;
   onRematch: () => void;
@@ -88,9 +94,10 @@ function MCEndScreen({
         className="min-w-[18rem] border-2 border-emerald-400 bg-slate-950 p-6 text-center text-slate-100"
       >
         <h2 id="mc-end-title" className="text-3xl font-black">{title}</h2>
-        {players.filter((p) => p.has_lost).map((p) => (
-          <p key={p.id} className="mt-2 text-sm text-slate-300">{lossCause(nameOf(p), p)}</p>
-        ))}
+        {players.filter((p) => p.has_lost).map((p) => {
+          const cause = lossCause(nameOf(p), p, modeState);
+          return cause && <p key={p.id} className="mt-2 text-sm text-slate-300">{cause}</p>;
+        })}
         <div className="mt-3 flex justify-center gap-4 text-sm font-bold">
           {ordered.map((p) => (
             <span key={p.id}>{nameOf(p)} {Math.max(0, p.life)} HP</span>
@@ -151,6 +158,8 @@ export function MCGameView() {
     declareBlockers,
     endTurn,
     sendMulliganDecision,
+    modeState,
+    refusal,
     setError,
     error,
   } = useMinecraftGame();
@@ -262,6 +271,7 @@ export function MCGameView() {
           myMobs={myMobs}
           opponentMobs={opponentMobs}
           isMyTurn={isMyTurn()}
+          refusal={refusal}
           canPlayCard={canPlayCard}
           canUseMob={canUseMob}
           canBlockMob={canBlockMob}
@@ -329,6 +339,7 @@ export function MCGameView() {
         <MCEndScreen
           gameState={gameState}
           playerId={playerId}
+          modeState={modeState}
           rematchPending={rematchPending}
           rematchError={rematchError}
           onRematch={handleRematch}

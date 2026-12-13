@@ -2,11 +2,37 @@ import { useCallback, useMemo } from 'react';
 import { useGameStore } from '../stores/gameStore';
 import { useSocket } from './useSocket';
 import { matchAPI } from '../services/api';
-import type { ActionType, CardData, PlayerData } from '../types';
+import { useRefusal } from '../components/draft/RefusalNote';
+import type { ActionType, CardData, GameState, PlayerData } from '../types';
+
+/**
+ * The numbers the server sends in `mode_state` (`src/server/modes/mc.py`
+ * client_fields): oil counters by seat and the count that loses, what each
+ * mob on the battlefield hits for when it attacks now, and each avatar's
+ * hit and armor. `oil_to_lose` is null when the state carries none.
+ */
+export interface MinecraftModeState {
+  oil: Record<string, number>;
+  oil_to_lose: number | null;
+  attack: Record<string, number>;
+  avatar: Record<string, { attack: number; armor: number }>;
+}
+
+/** `mode_state` narrowed, with empty maps for any key the state lacks. */
+export function readMinecraftModeState(gameState: GameState | null): MinecraftModeState {
+  const sent = (gameState?.mode_state ?? {}) as Partial<MinecraftModeState>;
+  return {
+    oil: sent.oil ?? {},
+    oil_to_lose: sent.oil_to_lose ?? null,
+    attack: sent.attack ?? {},
+    avatar: sent.avatar ?? {},
+  };
+}
 
 export function useMinecraftGame() {
   const store = useGameStore();
   const { matchId, playerId, gameState, setGameState, setError } = store;
+  const { reason: refusal, submit, dismiss: dismissRefusal } = useRefusal();
 
   const { isConnected } = useSocket({
     matchId: matchId || undefined,
@@ -46,13 +72,17 @@ export function useMinecraftGame() {
       keep: opts.keep,
     };
     try {
-      const result = await matchAPI.submitAction(matchId, request);
-      if (result.success && result.new_state) setGameState(result.new_state);
-      else if (!result.success) setError(result.message);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Action failed');
+      await submit(async () => {
+        const result = await matchAPI.submitAction(matchId, request);
+        if (result.success && result.new_state) setGameState(result.new_state);
+        return { ok: result.success, reason: result.message };
+      });
+    } catch {
+      // The refusal note already shows the error's message.
     }
-  }, [playerId, matchId, setGameState, setError]);
+  }, [playerId, matchId, setGameState, submit]);
+
+  const modeState = useMemo(() => readMinecraftModeState(gameState), [gameState]);
 
   // Once the game is over it is nobody's turn, so nothing on the board acts.
   const isMyTurn = useCallback(() => (
@@ -190,6 +220,9 @@ export function useMinecraftGame() {
     declareBlockers,
     endTurn,
     sendMulliganDecision,
+    modeState,
+    refusal,
+    dismissRefusal,
     setError,
     error: store.ui.error,
   };
