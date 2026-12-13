@@ -42,3 +42,20 @@ restart continues from here. Scratch: `/private/tmp/claude-501/-Users-discordwel
   - p9 Corposant x status makers: +4.8/+6.8/+3.8 (se 1.3/1.8/0.7). Stated, measured.
 - The expert's drafter scores most route payoffs near the bottom (`routes/out/drafter-view.txt`): Moth Swarm -4.0,
   Salt the Wound -4.0, Red Tide -4.1, Bonfire -1.4, Moth to the Flame -0.9, Brine Lash -0.5, Storm Petrels 0.8.
+- 02:25 batch 2 done (`routes/out/d1-decks.txt`, `p10`..`p18`):
+  - d1, whole decks at the Act 2 boss, Act 3 elite and Act 3 boss (deaths of 30 at the Act 3 boss): today's kinds
+    Energy 21, Trail 1, Spread 4, Block wall 0 (8.7 turns, 13 HP lost); first route decks Flame 30, Salt 8, Keep 30,
+    Fog 22. Salt deals the most a turn at the Act 3 boss (135, a third of it Bleeding). Flame banks 10 to 12 Grit but
+    dies by turn 4: it has no Block and the ramp is slow.
+  - p10 Ship's Bell x2 into the Energy deck without relics: HP lost at the Act 2 boss 52 -> 23 (Pocket) / 28 (no
+    Pocket; se 2.3 each). Strongest single card measured.
+  - p11/p12 Moth Swarm (0 cost) x2: alone Act 2 elite deaths 28 -> 5; no interaction with Arc Lamp or Grit makers.
+  - p13 Haunting Bell x Brine Barrel: none; the Bell alone hurts in a deck with few applications.
+  - p14 Moth to the Flame x multi-hit: HP -6.8/-11.0 (se 2.1/2.7), but the bot plays it every cycle and bleeds; cut
+    its self-Bleeding from 3 to 2.
+  - p15 Bonfire x Grit makers: none at Grit 6 to 8.
+  - p16 Spare Wick = Marsh Wisp for the bot; cut as a near-copy (kept as a test card).
+  - p17 Low Tide at 2 is worse than nothing; at 1 it takes the Act 2 elite from 28 deaths to 0. Back to 1, flagged
+    strong. p18 Low Tide (2) x multi-hit: HP -3.7/-10.7 at Act 1, none on damage.
+- Loop finder on the design game (`routes/loops.ts`, 20,000 trials): 0 loops.
+- Added: Still Water (boss: hand kept), Glass Chimney, Sounding Line, Ash Moth, Driftwood.
