@@ -12,7 +12,7 @@ import { actionId, endTurnThroughEnemyTurn, legalAction, observe, parseSpendPayl
 import { noir } from "@yard/content-noir";
 import { edit, enc, end, play, start } from "../../content-noir/test/verify/helpers.ts";
 import {
-  EVAL_WEIGHTS, SearchBot, T2_DEFAULTS, applyOverrides, determinize, evaluate, paceOf, parseOverride, publicModel, rootContext, simIn, simOf, wavesToCome,
+  EVAL_WEIGHTS, SearchBot, T2_DEFAULTS, applyOverrides, caseTurnsLeft, determinize, evaluate, paceOf, parseOverride, playerBleed, publicModel, rootContext, simIn, simOf, wavesToCome,
 } from "../src/index.ts";
 
 /** T2's whole turn from `s`, played for real: the actions in order (a play names its card) and the state after. */
@@ -296,5 +296,34 @@ describe("an optional step is worth what its reward does", () => {
     const { actions } = t2Turn(noir, at(70));
     expect(actions.find((a) => a.startsWith("end "))).toBeDefined();
     expect(enc(t2Turn(noir, at(70)).after).progress.optional!.filled).toBe(false);
+  });
+});
+
+// Her Mark 5, Act 3 (f08bf2990): at a flat 1.5 a stack the expert held the Ashworth House's last rite step for four
+// turns with the lens in hand while the glass's cuts stacked to 9 Bleeding (45 HP to come, read as 13.5), and bled out
+// at full health. Bleeding takes n HP as a turn starts and then a stack less (rules 76, 77), so the leaf prices it by
+// what it will still take over the turns the case has left. The independent check (2026-12-12, plant P37) found no test
+// that held this: the soak test the fix named passes with the flat rate put back.
+describe("the player's Bleeding costs the leaf what it will still take", () => {
+  const bleeding = (n: number) =>
+    simIn(
+      noir,
+      edit(start(noir, { case: "the_ledger_cage", deck: ["jab", "case_file", "shot_of_rye", "snoop", "shoe_leather", ...STARTER] }), (c) => {
+        enc(c).player.statuses = { ...enc(c).player.statuses, bleeding: n };
+      }),
+    );
+
+  it("7 Bleeding in a case with four or more turns to go costs 7 + 6 + 5 + 4 HP or more, not a flat rate a stack", () => {
+    const left = caseTurnsLeft(bleeding(7)).turns;
+    expect(left).toBeGreaterThanOrEqual(4);
+    const cost = evaluate(bleeding(0)) - evaluate(bleeding(7));
+    expect(cost).toBeCloseTo(playerBleed(7, left), 6);
+    expect(cost).toBeGreaterThanOrEqual(7 + 6 + 5 + 4);
+  });
+
+  it("the same Bleeding costs less as the case nears its close, and 2 Bleeding costs what it did (3)", () => {
+    expect(playerBleed(7, 1)).toBe(7);
+    expect(playerBleed(7, 2)).toBe(13);
+    expect(playerBleed(2, 5)).toBe(3);
   });
 });
