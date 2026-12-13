@@ -3,6 +3,7 @@
 // state. Every conditional relic has a test for each branch. The cards, cases
 // and enemies come from the vocabulary fixtures (verify/vocab-content.ts).
 
+import { noirWords } from "../src/words.ts";
 import { describe, expect, it } from "vitest";
 import type { Effect, Game, GameState, RelicDef } from "@yard/core";
 import { cardUid, indexById, observe, OPS_ALLOWED_IN, relicText, spendAction, triggerFeedsItself } from "@yard/core";
@@ -17,6 +18,8 @@ const mine = [...archetypeRelics, ...drinkingRelics].filter(notSample);
 const G: Game = {
   content: { ...vocabGame.content, relics: indexById([...Object.values(vocabGame.content.relics).filter((r) => !mine.includes(r)), ...mine]) },
   rules: vocabGame.rules,
+  // The game's own words, as its relics print them (a flee counts as a defeat, Words.defeated).
+  words: noirWords,
 };
 
 /** The listed cards on top, then plain books: 11 cards or more, so uids 1-5 are the first hand and 6-11 are still to draw. */
@@ -57,8 +60,8 @@ const withWindow = (s: GameState, uids: number[]) =>
 describe("text: each relic prints part 4's text", () => {
   const designed: Record<string, string> = {
     mouthguard: "Whenever an enemy applies a status to you, gain 3 Block.",
-    lead_pipe: "Whenever an enemy is defeated on your turn, gain 2 Grit.",
-    prize_belt: "Whenever an enemy is defeated on your turn, if your spend limit is 2 or less, your spend limit is 1 higher this turn.",
+    lead_pipe: "Whenever an enemy is defeated or flees on your turn, gain 2 Grit.",
+    prize_belt: "Whenever an enemy is defeated or flees on your turn, if your spend limit is 2 or less, your spend limit is 1 higher this turn.",
     field_glasses: "Whenever you scry, deal 3 damage to all enemies.",
     flashlight: "At the end of your turn, if your window holds 2 or more cards, next turn, gain 1 energy.",
     bellboys_tip: "At the start of your turn, if it is turn 1, draw 2 cards.",

@@ -77,4 +77,7 @@ export const noirWords: Words = {
   // A Rewrite told by its step's name and what it turns into or asks now (4d item 3): "Rewrite step 2 to 4 of book" in
   // the Ball's tip read as a note from the workshop (BRIEF 5.21, WORDS rule 7).
   rewriteBy: "name",
+  // Rule 58: a foe that flees is defeated too, and a trigger that watches for a defeat says so (the look, 2026-12-12:
+  // Back Alley Rules fired as the Debtors fled, and its words did not say a flee counts).
+  defeated: "is defeated or flees",
 };

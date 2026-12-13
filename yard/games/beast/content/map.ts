@@ -1,4 +1,4 @@
-// The run on the Site's plan, Act 1's floor (the T4 architect's unit 6): synthesis 10.6's `MapRules` as written, with
+// The run on the Site's plan, Act 1's floor (T4 round 2, the map unit): synthesis 12.6's `MapRules` as written, with
 // story 6.1 to 6.3's rows, kinds and words, the bible's scenes by row and content/fights.ts' pieces. The worked example
 // of the whole plan is yard/games/stub-map/content/plan.ts.
 //
@@ -47,9 +47,9 @@ function panelsOf(key: string, lines: readonly StoryLine[]): EndingSlot[] {
 // ---- the scenes by row -----------------------------------------------------------------------------------------------
 
 /**
- * The row a scene plays on, counted as the core counts: the bible's row it comes before, less one. The call (0.5) plays
- * as he comes to the cold open's row, *Cell One* (1.5) to the first row he chooses on, *Shut Out* (3) to the bible's
- * row 3; the middle room's (6) and the last guard post's (10) to their own rows.
+ * The row a scene plays on, counted as the core counts: the bible's row it comes before, less one. *Cell One* (1.5)
+ * plays as he comes to the first row he chooses on, *Shut Out* (3) to the bible's row 3; the middle room's (6) and the
+ * last guard post's (10) to their own rows.
  */
 const rowOf = (s: Pick<Scene, "day">): number => Math.ceil(s.day) - 1;
 
@@ -60,9 +60,14 @@ function beforeTheFight(s: Scene): StoryLine[] {
   return [...(s.opening === undefined ? [] : [s.opening]), ...(after < 0 ? lines : lines.slice(0, after))];
 }
 
-/** The bible's Act 1 scenes between fights (the call and the home scenes), and the middle room's and the guard post's. */
+/**
+ * The bible's Act 1 home scenes between fights, and the middle room's and the guard post's. The call is not among them:
+ * the bible tells it once, as the intro's third picture (story 8; client/intro.ts), so no row's scene says it again.
+ * 2026-12-11, beast LN119, the maintainer: "The call is told once, as the intro's third picture, where the bible puts it;
+ * the first row's scene does not say it again."
+ */
 const SCENE_SOURCES: readonly (readonly [Scene, readonly StoryLine[]])[] = [
-  ...story.scenes.filter((s) => s.act === 1 && (s.slot === "call" || s.slot === "office")).map((s) => [s, s.lines ?? []] as const),
+  ...story.scenes.filter((s) => s.act === 1 && s.slot === "office").map((s) => [s, s.lines ?? []] as const),
   ...PIECES.filter((p) => SAID_BY_ROW.includes(p.kind)).map((p) => sceneOf(p.scene)).map((s) => [s, beforeTheFight(s)] as const),
 ];
 
@@ -80,7 +85,7 @@ export const PEOPLE: readonly PersonDef[] = [
 
 // ---- the plan ----------------------------------------------------------------------------------------------------------
 
-/** The plan of Act 1's floor (synthesis 10.6), as the core's `makeMap` makes it on every seed. */
+/** The plan of Act 1's floor (synthesis 12.6), as the core's `makeMap` makes it on every seed. */
 export const PLAN: MapRules = {
   kinds: {
     // The pool's pieces, dealt as he enters, each no lower than its own row, a follow-up only after its first piece.
@@ -92,16 +97,20 @@ export const PLAN: MapRules = {
     odd: { does: { does: "fight", tier: "normal", cases: casesOf("odd") }, word: "Unknown", weight: 5, hidden: true, dealt: "entered" },
     // A store room: a trophy, taken or left, and no fight.
     stores: { does: { does: "prize", relics: 1 }, word: "Stores", weight: 2 },
-    // The bunk room: he sleeps, or Ruth reads a card its page. No stop offers the two as one choice yet (ask
-    // T3-map-rules), so they are two kinds under two words, both drawn as the bunk room.
-    rest: { does: { does: "rest" }, word: "Rest", weight: 2 },
-    page: { does: { does: "study" }, word: "Read", weight: 1 },
+    // The bunk room: he sleeps, or Ruth reads a card its page, one or the other (story 6.4). The board waits on the
+    // choice before the next row (core `StopDoes` either).
+    // 2026-12-12, beast LN125, the maintainer: "the Rest room is one map kind { does: 'either', of: ['rest', 'study'] } in
+    // place of two kinds under one word".
+    rest: { does: { does: "either", of: ["rest", "study"] }, word: "Rest", weight: 3 },
     // Nan's hatch at the tray lift (story 6.4).
     shop: { does: { does: "fence" }, word: "Shop", weight: 3 },
     // The spine's rooms, each one stop every path runs through: the cold open, the middle room, the last guard post.
     open: { does: { does: "fight", tier: "normal", cases: casesOf("open") }, word: "Fight", weight: 0 },
     middle: { does: { does: "fight", tier: "normal", cases: casesOf("middle") }, word: "Fight", weight: 0, named: true },
-    post: { does: { does: "fight", tier: "normal", cases: casesOf("post") }, word: "Guard post", weight: 0, named: true },
+    // Worded as its mark is (the fight's cross), its room named in the line ("Cell Nine"). Regression (the looker-rules,
+    // T7 r5, 2026-12-12): room 10a was titled "Guard post" under the fight's cross, a word the key does not have (ask
+    // T7-post-word).
+    post: { does: { does: "fight", tier: "normal", cases: casesOf("post") }, word: "Fight", weight: 0, named: true },
   },
   last: { word: "Boss" },
   unknown: "Unknown",
@@ -109,12 +118,12 @@ export const PLAN: MapRules = {
   width: [3, 4],
   spacing: {
     through: { 0: "open", 5: "middle", 9: "post" },
-    // The Rest row under the stair: both kinds of bunk room on every plan, each reached from the last guard post.
-    beforeLast: ["rest", "page"],
+    // The Rest row under the stair: bunk rooms only, each reached from the last guard post.
+    beforeLast: ["rest"],
     // 2026-12-10, beast LN33, the owner: "settle the hard rooms from row 7 (spacing.from, counted from 0 at row 1: 6)".
     // No Rest, Shop or Stores room on the bible's rows 2 and 3: he has no deck yet, and nothing is hurt.
-    from: { odd: 1, hard: 6, rest: 3, page: 3, shop: 3, stores: 3 },
-    notTwice: ["hard", "rest", "page", "shop", "stores"],
+    from: { odd: 1, hard: 6, rest: 3, shop: 3, stores: 3 },
+    notTwice: ["hard", "rest", "shop", "stores"],
   },
   passed: LOOSE,
   scenes: SCENES,

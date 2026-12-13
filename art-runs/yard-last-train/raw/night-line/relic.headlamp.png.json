@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-last-train/raw/night-line/relic.headlamp.png",
+ "prompt": "A single small object for a 2D game, about 60% of the canvas height, centred, in three-quarter view. Object: A big locomotive headlamp: a square iron lamp box of muted slate blue with a round glass lens glowing lemon-white, a little chimney on top and a bracket below to bolt it onto an engine, with pale steel bolts and one raspberry-pink lining stripe.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. One object alone, drawn as a small treasure in the same painted style, in a clear, cool, nearly white light that shows its own colours true, with no coloured rim of light.\nBackground: fully transparent. Only the object, with no table, surface, backdrop, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1312,
+ "height": 1199,
+ "mode": "RGBA",
+ "sha256": "4b6140ea66ab4be8ab0234204bd07445525162c8ecbc0d0b735e0cdc50f902e1",
+ "generation_id": "bfadb664-38ca-48a4-8ec6-06ea793b82d5",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T06-39-15-01a26f6a-1e00-7491-b411-ae7f71ffd901.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f6a-1e00-7491-b411-ae7f71ffd901/exec-d8c1595f-a471-4ec3-9118-2e1d8fd0d040.png",
+ "wall_seconds": 50.2,
+ "tool_seconds": 33.9
+}

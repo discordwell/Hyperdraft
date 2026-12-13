@@ -1,0 +1,271 @@
+{
+ "by": "art-runs/yard-last-train/style/draft-2/compose/finals.py",
+ "units": "engine heights, rail to stack top",
+ "figures": {
+  "char.engine.idle": {
+   "canvas": [
+    1408,
+    466
+   ],
+   "baseline": 461,
+   "anchor": 726,
+   "units": 1.0,
+   "window": [
+    489,
+    117,
+    604,
+    227
+   ]
+  },
+  "char.player.idle": {
+   "canvas": [
+    1262,
+    918
+   ],
+   "baseline": 913,
+   "anchor": 452,
+   "units": 0.4
+  },
+  "char.player.attack": {
+   "canvas": [
+    1399,
+    839
+   ],
+   "baseline": 834,
+   "anchor": 611,
+   "units": 0.44
+  },
+  "char.player.hit": {
+   "canvas": [
+    1190,
+    911
+   ],
+   "baseline": 906,
+   "anchor": 594,
+   "units": 0.42
+  },
+  "char.villain.idle": {
+   "canvas": [
+    1408,
+    966
+   ],
+   "baseline": 961,
+   "anchor": 738,
+   "units": 1.0
+  },
+  "char.hand.idle": {
+   "canvas": [
+    811,
+    1408
+   ],
+   "baseline": 1403,
+   "anchor": 342,
+   "units": 0.78
+  },
+  "char.hand.attack": {
+   "canvas": [
+    1002,
+    1081
+   ],
+   "baseline": 1076,
+   "anchor": 509,
+   "units": 0.74
+  },
+  "char.hand.hit": {
+   "canvas": [
+    950,
+    1408
+   ],
+   "baseline": 1403,
+   "anchor": 534,
+   "units": 0.8
+  },
+  "char.machine.idle": {
+   "canvas": [
+    820,
+    1373
+   ],
+   "baseline": 1368,
+   "anchor": 399,
+   "units": 0.92
+  },
+  "char.machine.attack": {
+   "canvas": [
+    1014,
+    1069
+   ],
+   "baseline": 1064,
+   "anchor": 589,
+   "units": 0.92
+  },
+  "char.machine.hit": {
+   "canvas": [
+    930,
+    1350
+   ],
+   "baseline": 1345,
+   "anchor": 502,
+   "units": 0.95
+  },
+  "char.hound.idle": {
+   "canvas": [
+    1408,
+    688
+   ],
+   "baseline": 683,
+   "anchor": 732,
+   "units": 0.48
+  },
+  "char.hound.attack": {
+   "canvas": [
+    1408,
+    527
+   ],
+   "baseline": 522,
+   "anchor": 1300,
+   "units": 0.5
+  },
+  "char.hound.hit": {
+   "canvas": [
+    1147,
+    813
+   ],
+   "baseline": 808,
+   "anchor": 642,
+   "units": 0.48
+  },
+  "char.stoker.idle": {
+   "canvas": [
+    814,
+    1103
+   ],
+   "baseline": 1098,
+   "anchor": 443,
+   "units": 0.36
+  },
+  "char.car_coal.idle": {
+   "canvas": [
+    678,
+    577
+   ],
+   "baseline": 572,
+   "anchor": 343,
+   "sheet": "sheet.cars_a",
+   "sheet_px": 569,
+   "sheet_length": 670,
+   "trim_scale": 1.0,
+   "units": 0.7099
+  },
+  "char.car_hammer.idle": {
+   "canvas": [
+    703,
+    691
+   ],
+   "baseline": 686,
+   "anchor": 352,
+   "sheet": "sheet.cars_a",
+   "sheet_px": 683,
+   "sheet_length": 695,
+   "trim_scale": 1.0,
+   "units": 0.8521
+  },
+  "char.car_dining.idle": {
+   "canvas": [
+    687,
+    547
+   ],
+   "baseline": 542,
+   "anchor": 342,
+   "sheet": "sheet.cars_a",
+   "sheet_px": 539,
+   "sheet_length": 679,
+   "trim_scale": 1.0,
+   "units": 0.6724
+  },
+  "char.car_flat.idle": {
+   "canvas": [
+    682,
+    176
+   ],
+   "baseline": 171,
+   "anchor": 341,
+   "sheet": "sheet.cars_b",
+   "sheet_px": 168,
+   "sheet_length": 674,
+   "trim_scale": 1.0,
+   "units": 0.2112
+  },
+  "char.car_boiler.idle": {
+   "canvas": [
+    689,
+    464
+   ],
+   "baseline": 459,
+   "anchor": 350,
+   "sheet": "sheet.cars_b",
+   "sheet_px": 456,
+   "sheet_length": 681,
+   "trim_scale": 1.0,
+   "units": 0.5734
+  },
+  "char.car_caboose.idle": {
+   "canvas": [
+    681,
+    475
+   ],
+   "baseline": 470,
+   "anchor": 348,
+   "sheet": "sheet.cars_b",
+   "sheet_px": 467,
+   "sheet_length": 673,
+   "trim_scale": 1.0,
+   "units": 0.5872
+  }
+ },
+ "painted": [
+  "char.engine.idle",
+  "char.player.idle",
+  "char.player.attack",
+  "char.player.hit",
+  "char.villain.idle",
+  "char.hand.idle",
+  "char.hand.attack",
+  "char.hand.hit",
+  "char.machine.idle",
+  "char.machine.attack",
+  "char.machine.hit",
+  "char.hound.idle",
+  "char.hound.attack",
+  "char.hound.hit",
+  "char.stoker.idle",
+  "char.car_coal.idle",
+  "char.car_hammer.idle",
+  "char.car_dining.idle",
+  "char.car_flat.idle",
+  "char.car_boiler.idle",
+  "char.car_caboose.idle",
+  "sheet.player",
+  "sheet.villain",
+  "card.coal_shovel",
+  "card.full_steam",
+  "card.dining_car",
+  "card.steam_hammer",
+  "card.coupling_rod",
+  "card.runaway_boiler",
+  "panel.intro_1",
+  "panel.act3_open",
+  "relic.headlamp",
+  "relic.bell",
+  "relic.whistle"
+ ],
+ "drawn": [
+  "bg.low.range.png",
+  "bg.works.slag.png",
+  "bg.high.trestle.png",
+  "bg.cab.home.png"
+ ],
+ "sheets": {
+  "sheet.cars_a": 0.0012475538160469665,
+  "sheet.cars_b": 0.001257396449704142
+ }
+}

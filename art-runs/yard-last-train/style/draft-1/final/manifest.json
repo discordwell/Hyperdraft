@@ -1,0 +1,207 @@
+{
+ "style": "draft-1",
+ "stage": {
+  "unit": "the background's height",
+  "spritePxPerUnit": 1882
+ },
+ "characters": {
+  "player": {
+   "height": 0.24,
+   "canvas": [
+    992,
+    495
+   ],
+   "baseline": 487,
+   "anchor": 261,
+   "facing": "right",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "villain": {
+   "height": 0.6,
+   "canvas": [
+    372,
+    1145
+   ],
+   "baseline": 1137,
+   "anchor": 171,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ]
+  },
+  "stoker": {
+   "height": 0.16,
+   "canvas": [
+    236,
+    317
+   ],
+   "baseline": 309,
+   "anchor": 129,
+   "facing": "right",
+   "poses": [
+    "idle"
+   ]
+  },
+  "brand_hand": {
+   "height": 0.42,
+   "canvas": [
+    608,
+    807
+   ],
+   "baseline": 799,
+   "anchor": 217,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "model_one": {
+   "height": 0.36,
+   "canvas": [
+    1193,
+    717
+   ],
+   "baseline": 709,
+   "anchor": 480,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "hound": {
+   "height": 0.3,
+   "canvas": [
+    1647,
+    611
+   ],
+   "baseline": 603,
+   "anchor": 658,
+   "facing": "left",
+   "poses": [
+    "idle",
+    "attack",
+    "hit"
+   ]
+  },
+  "herd": {
+   "height": 0.2,
+   "canvas": [
+    1111,
+    392
+   ],
+   "baseline": 384,
+   "anchor": 471,
+   "facing": "right",
+   "poses": [
+    "idle"
+   ]
+  },
+  "engine": {
+   "height": 0.3,
+   "canvas": [
+    1721,
+    581
+   ],
+   "baseline": 573,
+   "anchor": 860,
+   "facing": "right",
+   "poses": [
+    "idle"
+   ]
+  },
+  "car_empty": {
+   "height": 0.0839,
+   "canvas": [
+    732,
+    174
+   ],
+   "baseline": 166,
+   "anchor": 366,
+   "facing": "right",
+   "poses": [
+    "idle"
+   ]
+  },
+  "car_coal_shovel": {
+   "height": 0.1577,
+   "canvas": [
+    732,
+    313
+   ],
+   "baseline": 305,
+   "anchor": 366,
+   "facing": "right",
+   "poses": [
+    "idle"
+   ]
+  },
+  "car_steam_hammer": {
+   "height": 0.2092,
+   "canvas": [
+    732,
+    410
+   ],
+   "baseline": 402,
+   "anchor": 366,
+   "facing": "right",
+   "poses": [
+    "idle"
+   ]
+  },
+  "car_salvage_crew": {
+   "height": 0.1147,
+   "canvas": [
+    732,
+    232
+   ],
+   "baseline": 224,
+   "anchor": 366,
+   "facing": "right",
+   "poses": [
+    "idle"
+   ]
+  },
+  "car_dining_car": {
+   "height": 0.1657,
+   "canvas": [
+    732,
+    328
+   ],
+   "baseline": 320,
+   "anchor": 366,
+   "facing": "right",
+   "poses": [
+    "idle"
+   ]
+  },
+  "car_caboose": {
+   "height": 0.2012,
+   "canvas": [
+    732,
+    395
+   ],
+   "baseline": 387,
+   "anchor": 366,
+   "facing": "right",
+   "poses": [
+    "idle"
+   ]
+  }
+ },
+ "people": {},
+ "backgrounds": {
+  "home.cab": {},
+  "low_country.line": {},
+  "over_the_moon.trestles": {},
+  "steerworks.flats": {}
+ },
+ "casts": {}
+}

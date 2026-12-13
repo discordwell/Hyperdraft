@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-1/raw/char.engine.idle.png",
+ "prompt": "One wide game sprite of a whole vehicle, side-on, filling about 90% of the canvas width with clear margins.\nFrom a comic Western game set in Cow Hell, the underworld where dead cattle go, at the bottom of which a stolen steam train is escaping: The Devil's own steam locomotive and its coal tender, side-on in exact profile facing screen-right, the whole engine in frame from the tip of the cowcatcher to the back of the tender: a long, tall nineteenth-century American steam locomotive with a big cowcatcher at the front, a big square headlamp on the smokebox, a tall flared smokestack, a long boiler with a steam dome and a sand dome, a bell, two large spoked driving wheels joined by a long connecting rod, two small leading wheels, and a tall cab at the back with one large square side window, the inside of the cab dark and empty. Behind it a low tender heaped with coal, on two small four-wheeled trucks. All the wheels sit on one straight line along the bottom. No face on the smokebox, no legs, no driver, no smoke and no steam, no rails. Its iron is a glossy deep night blue-black lined with fine jade-green stripes; its rods, rails, bands and cowcatcher are pale steel; its cab and tender sides are deep night blue-black with jade lining; its headlamp glass glows lemon-white. \nStyle: a painted 2D game illustration like a hand-painted gouache poster. Bold, simple shapes with big readable silhouettes, laid in broad flat planes of opaque colour with two or three soft steps of shade inside each, and a clean contour line of deep plum the same weight round every shape. No hatching, no engraved lines, no grain, no photographic texture, no tiny detail. The light is a violet night lit from below: the air glows violet and rose like a lamplit haze, every figure carries a thin rim of pale rose light along its back and top edges, and lamps, sparks and the hearts of fires are small points of lemon and white. The darkest tone anywhere is a deep night blue-black or the deep plum of the line, never pure black. No orange, no gold, no brass, no copper, no red, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or rose.\nNo text, letters, numbers, signs with writing, logos or trademarks anywhere.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+ "transparent": true,
+ "refs": [],
+ "width": 2172,
+ "height": 724,
+ "mode": "RGBA",
+ "sha256": "b33788c8b587ebc22f522ffbf6f3d2442afc5cf36ee111f01778f8bc325eb331",
+ "generation_id": "fe342a7b-7fbf-4526-a892-42a140fa8a8e",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-09-52-01a26f18-48d2-7f01-b3ca-d385309f8cc8.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f18-48d2-7f01-b3ca-d385309f8cc8/exec-30d97c4e-756a-4463-9a5a-f5515becc8af.png",
+ "wall_seconds": 53.6,
+ "tool_seconds": 31.4
+}

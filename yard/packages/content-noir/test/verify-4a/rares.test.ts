@@ -33,7 +33,7 @@ describe("rare cards", () => {
     expect(my(s, "grit")).toBe(4);
   });
 
-  // "Whenever an enemy is defeated on your turn, gain 1 energy and draw 1 card."
+  // "Whenever an enemy is defeated or flees on your turn, gain 1 energy and draw 1 card."
   it("Back Alley Rules: a Jab kill refunds the energy and draws a card", () => {
     let s = begin("v4_frail", ["back_alley_rules", "jab", "f_none", "f_none", "f_none"]);
     s = play(play(s, 1), 2, 1);

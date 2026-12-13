@@ -864,3 +864,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: T3 (T3 r5 referee): the bars' and the crowd's card families did not earn a deck of their own on paper; the pool gives each family its makers, payoffs and bridges, and measures that a deck of each clears acts.
 - placed: A3
+
+## LN293
+
+- at: 2026-12-13T15:44:12.544Z
+- by: maintainer
+- rule: The trunk's reference player now plays a boss's fight by a search over the next four turns (the sim's expert, --boss-c3 4,6,4, c69ec3dc5), and a rollout's fight that cannot end is cut at 100 turns, so the measures of the cage read at T5 were read on a weaker player at the bosses and are read again on this one.
+- placed: A2

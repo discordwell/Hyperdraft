@@ -142,3 +142,6 @@ art-runs/yard-delve/review/voxel-style-*/
 # last-train's pictures and their history are kept, in Git LFS (yard new).
 !art-runs/yard-last-train/
 art-runs/yard-last-train/review/play-build-*/
+# only-skating's pictures and their history are kept, in Git LFS (yard new).
+!art-runs/yard-only-skating/
+art-runs/yard-only-skating/review/play-build-*/

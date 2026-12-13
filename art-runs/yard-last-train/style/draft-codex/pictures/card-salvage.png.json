@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-codex/pictures/card-salvage.png",
+ "prompt": "PAINTING DIRECTION. A supernatural Western with industrial Gothic ironwork. Fully modeled opaque oil and casein paint, spare broad dry-brushed planes, crisp selective edges, recognizable materials and weight. Working frontier machinery, pointed iron brackets, long low range silhouettes. Malachite and celadon reflected up from cool mineral dust and slag, pale opal bounce on undersides, plum in occlusion. Green (true mineral green between forest and jade) occupies the largest color field where a field is called for. Preserve local materials: soot-iron reads dark, canvas reads pale oatmeal, fur reads brown or cream, shadows take a little color. Large calm shapes; fine detail only at the focal point. Sparks, when asked for, are tiny pale pinpoints. Invented unlettered hardware; no writing, numbers, marks, logos, panel labels, captions, badges, gore, meat, leather or nooses.\n\nOver the Moon: pale ash, violet rock, deep bottle-green shadows. Far below the rails is an immense lime moon; pale rose and lemon break at the far rim. Pinpoint flame in trestle joints.\n\nCentered card picture with full painted bleed, portrait-friendly focus. A triangular railway hand derrick lifts a broken metal crescent above a wooden trestle parapet. Ash-white rock far below it and a pale rim. Quiet forest-green shadows. No characters, border or writing.",
+ "transparent": false,
+ "refs": [],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGB",
+ "sha256": "38b3e2cc870c18e93de650c38367be17f6ab11592b4a8b813ae9de409e3f25ce",
+ "generation_id": "20c8ca51-b7ba-4413-8ecb-dd75d23104b6",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-12-41-01a26f1a-de09-75f0-8a67-827e472b55b2.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f1a-de09-75f0-8a67-827e472b55b2/exec-96e99acf-71ec-4a6b-bdc1-6a01601bc7ba.png",
+ "wall_seconds": 44.9,
+ "tool_seconds": 29.3
+}

@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-1/raw/card.steam_hammer.png",
+ "prompt": "From a comic Western game set in Cow Hell, the underworld where dead cattle go, at the bottom of which a stolen steam train is escaping: Steam Hammer: in the Devil's foundry, a huge pale steel steam hammer slams down onto a bar of lemon-white hot iron on an anvil, a burst of lemon and white sparks flying; blue-grey slag walls and white steam lit rose behind.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. The light is a violet night lit from below: the air glows violet and rose like a lamplit haze, every figure carries a thin rim of pale rose light along its back and top edges, and lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no red, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or rose.\nA card's picture: one clear subject, large and centred, read at a glance at a small size, with a simple background of the place's own sky and ground. No border, no frame, no text, no letters, no numbers.\nNo text, letters, numbers, signs with writing, logos or trademarks anywhere.",
+ "transparent": false,
+ "refs": [],
+ "width": 1218,
+ "height": 1291,
+ "mode": "RGB",
+ "sha256": "2a73868f9fa9d1599f1f38ba10f72a4598aa45c2c961b5b570b06fb429b0b194",
+ "generation_id": "32e2a31d-79f8-4d6e-a455-f6623814d7c9",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-26-52-01a26f27-d86c-74a2-b874-d86083dcb5bf.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f27-d86c-74a2-b874-d86083dcb5bf/exec-2741ce82-f207-4df5-937c-ba7204a5b547.png",
+ "wall_seconds": 40.0,
+ "tool_seconds": 24.8
+}

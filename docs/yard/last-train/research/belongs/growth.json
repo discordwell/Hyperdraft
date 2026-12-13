@@ -1,0 +1,61 @@
+{
+ "unit": "growth",
+ "written": "2026-12-13",
+ "rows": [
+  {
+   "id": "growth-1",
+   "name": "Trains, Hisashi Hayashi's deckbuilding board game of railways in Tokyo and Osaka",
+   "kind": "name",
+   "owner": "a board game (Trains)",
+   "match": [],
+   "look": "the title Trains used as this game's name, a mode's or a set's, above all for a deckbuilder about building a railway",
+   "instead": "a title of the game's own",
+   "why": "The work's title; 'trains' is an ordinary word in a train game's text, so the row is checked by eye [read R17; judged]."
+  },
+  {
+   "id": "growth-2",
+   "name": "Trains' starter cards Lay Rails and Station Expansion",
+   "kind": "name",
+   "owner": "a board game (Trains)",
+   "match": ["lay rails", "station expansion"],
+   "instead": "starter cards named in the cow's own words",
+   "why": "Two of the three card names in every Trains starting deck, beside seven Normal Trains [read R17]."
+  },
+  {
+   "id": "growth-3",
+   "name": "Laying a rail or building a station puts a Waste card in the deck; a player who passes a whole turn returns every Waste in hand",
+   "kind": "mechanic",
+   "owner": "a board game (Trains)",
+   "match": [],
+   "instead": "a price set by the train's own rules, never a junk card gained for each piece built and shed by passing a turn",
+   "why": "Trains' defining cost: the railway that scores fills the deck with Waste, and passing is the way to shed it [read R17]."
+  },
+  {
+   "id": "growth-4",
+   "name": "A boss that gains Strength whenever the player plays a Power card (The Awakened One)",
+   "kind": "mechanic",
+   "owner": "a video game (Slay the Spire)",
+   "match": [],
+   "instead": "a foe that answers installed carriages by a rule of its own, never one that grows each time a lasting card is played",
+   "why": "One boss's defining rule, which a later stage asking whether a foe should tax installing could copy whole [read R3; judged]."
+  },
+  {
+   "id": "growth-5",
+   "name": "When the draw runs out, a Starvation card of rising power and health arrives on the foe's side each turn",
+   "kind": "mechanic",
+   "owner": "a video game (Inscryption)",
+   "match": [],
+   "instead": "an answer to an empty draw built from the train's own rules, never a stronger filler creature placed each turn on the foe's side",
+   "why": "Inscryption's answer to a deck drawn dry, which a later stage asking what an empty draw does could copy whole [read R20; judged]."
+  },
+  {
+   "id": "growth-6",
+   "name": "Put this card and a card from your hand onto your Island mat, out of the deck until the game ends, where both still score",
+   "kind": "mechanic",
+   "owner": "a board game (Dominion)",
+   "match": [],
+   "instead": "an installed card leaving the draw by the owner's rule (LN218), never a card set aside on a mat with a second card for points",
+   "why": "One Seaside card's defining set-aside [read R10]."
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-codex/pictures/slag-run-attack.png",
+ "prompt": "PAINTING DIRECTION. A supernatural Western with industrial Gothic ironwork. Fully modeled opaque oil and casein paint, spare broad dry-brushed planes, crisp selective edges, recognizable materials and weight. Working frontier machinery, pointed iron brackets, long low range silhouettes. Malachite and celadon reflected up from cool mineral dust and slag, pale opal bounce on undersides, plum in occlusion. Green (true mineral green between forest and jade) occupies the largest color field where a field is called for. Preserve local materials: soot-iron reads dark, canvas reads pale oatmeal, fur reads brown or cream, shadows take a little color. Large calm shapes; fine detail only at the focal point. Sparks, when asked for, are tiny pale pinpoints. Invented unlettered hardware; no writing, numbers, marks, logos, panel labels, captions, badges, gore, meat, leather or nooses.\n\nSteerworks: blue-grey slag and soot-black iron with white steam, cool blue-white furnace apertures. The slag throws a pale mineral-green reflection on undersides.\n\nIsolated single game asset, clean real transparency outside the figure. Full silhouette inside canvas, no pedestal, no cast ground shadow, no painted backdrop, no ghosted views. Keep extreme pose features well inside frame. \n\nA rolling slag obstruction at the front of the line, one rough faceted grey-violet clinker boulder rolling LEFT out of a fallen iron skip, sharp tilt, hot pale core cracked through, square riveted skip lip and two shards forming a single compact sprite silhouette. This is inert metal and rock with no face, limbs, or wheels. Strong opal-green bounce from below. No rail or ground. Contact pose. Lunging or rolling in the facing direction, decisively more extended than idle; one tight puff of pale dust at contact. Preserve the exact material, size and silhouette features of the reference.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/style/draft-codex/pictures/slag-run-idle.png",
+   "sha256": "e35ab0b55a614c4157120c0ce926406cc2c843545eebce488b4bf5ac36606346"
+  }
+ ],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGBA",
+ "sha256": "81e8a6f31b3ada8c7af55bdde5ca3fc48aca5a4d6e06bea1e642c4ba5363776c",
+ "generation_id": "a0006e3e-8a92-4d3f-83e7-1b3a0f9d848b",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-17-19-01a26f1f-1dea-7703-8b80-66e1086d44b6.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f1f-1dea-7703-8b80-66e1086d44b6/exec-10caa0c7-dbc5-4f4a-bd76-8558fc05bac7.png",
+ "wall_seconds": 51.4,
+ "tool_seconds": 31.1
+}

@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-codex/pictures/fitting-bell.png",
+ "prompt": "PAINTING DIRECTION. A supernatural Western with industrial Gothic ironwork. Fully modeled opaque oil and casein paint, spare broad dry-brushed planes, crisp selective edges, recognizable materials and weight. Working frontier machinery, pointed iron brackets, long low range silhouettes. Malachite and celadon reflected up from cool mineral dust and slag, pale opal bounce on undersides, plum in occlusion. Green (true mineral green between forest and jade) occupies the largest color field where a field is called for. Preserve local materials: soot-iron reads dark, canvas reads pale oatmeal, fur reads brown or cream, shadows take a little color. Large calm shapes; fine detail only at the focal point. Sparks, when asked for, are tiny pale pinpoints. Invented unlettered hardware; no writing, numbers, marks, logos, panel labels, captions, badges, gore, meat, leather or nooses.\n\nIsolated single game asset, clean real transparency outside the figure. Full silhouette inside canvas, no pedestal, no cast ground shadow, no painted backdrop, no ghosted views. Keep extreme pose features well inside frame. \n\nA single long-throated cast silver railway bell with flat malachite iron yoke and two visibly bolted mounting feet. Strong single shape, two reflective planes, soot in its lip. Bracket included, ready to bolt to boiler.",
+ "transparent": true,
+ "refs": [],
+ "width": 1316,
+ "height": 1195,
+ "mode": "RGBA",
+ "sha256": "08d71d043b5e5c1155125a223c395752659fdb8188891fe2de6bcb4e51695955",
+ "generation_id": "9986cf2d-fd49-4c9b-acea-3f8a9704dc1e",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-13-11-01a26f1b-52d5-7de0-8332-9ef5d0836e2c.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f1b-52d5-7de0-8332-9ef5d0836e2c/exec-f2c98a93-7ebd-4378-a435-deb29880332b.png",
+ "wall_seconds": 38.9,
+ "tool_seconds": 25.6
+}

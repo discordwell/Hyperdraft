@@ -1,0 +1,1236 @@
+{
+  "unit": "grimdark",
+  "written": "2026-12-13",
+  "rows": [
+    {
+      "id": "grimdark-1",
+      "name": "Warhammer 40,000, the title",
+      "kind": "name",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [
+        "warhammer 40,000",
+        "warhammer 40000",
+        "warhammer 40k",
+        "wh40k"
+      ],
+      "instead": "",
+      "why": "Games Workshop's miniature wargame, first published in 1987 [read R2]"
+    },
+    {
+      "id": "grimdark-2",
+      "name": "Warhammer, Games Workshop's name for its settings and its stores' brand",
+      "kind": "brand",
+      "owner": "a company (Games Workshop)",
+      "match": [
+        "warhammer",
+        "warhammer community",
+        "warhammer world"
+      ],
+      "instead": "",
+      "why": "the company's best-known products carry the name; Warhammer World is its visitor centre [read R17]; Warhammer Community is its news site [read R11]"
+    },
+    {
+      "id": "grimdark-3",
+      "name": "The tagline: \"In the grim darkness of the far future, there is only war\"",
+      "kind": "phrase",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [
+        "grim darkness of the far future",
+        "there is only war"
+      ],
+      "instead": "the mood of the kind in the game's own sentences; the plain words \"grim dark far future\" are the owner's (own.txt)",
+      "why": "the series' tagline, which named the grimdark genre [read R2, R3]; LN274 lists the theme's opening line, which is this tagline with one word changed, among Warhammer 40,000's [read: yard/harness/ledger/rows.json, row LN274]"
+    },
+    {
+      "id": "grimdark-4",
+      "name": "The 41st millennium, the setting's time",
+      "kind": "name",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [
+        "41st millennium",
+        "m41"
+      ],
+      "instead": "a far future with no year that is the setting's",
+      "why": "most of the fiction is set around 40,000 AD [read R2]; the wiki dates its events in the 41st millennium as M41 [read R78, R40]"
+    },
+    {
+      "id": "grimdark-5",
+      "name": "The Imperium of Man",
+      "kind": "place",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [
+        "imperium of man"
+      ],
+      "instead": "an empire of the game's own under its own name; \"empire\" is a plain word",
+      "why": "the setting's authoritarian, techno-feudal, theocratic human empire [read R2]"
+    },
+    {
+      "id": "grimdark-6",
+      "name": "The Emperor of Mankind, the God-Emperor, on his Golden Throne",
+      "kind": "character",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [
+        "emperor of mankind",
+        "god-emperor",
+        "master of mankind",
+        "corpse emperor",
+        "golden throne"
+      ],
+      "instead": "a throne-bound god-king is older than the setting (Leto II, the Fisher King; section 4); the throne, its name and its look are the game's own",
+      "why": "the empire's founder, kept alive on life support and worshipped [read R2]; his titles [read R57]; the throne [read R79]"
+    },
+    {
+      "id": "grimdark-7",
+      "name": "Holy Terra and the Astronomican",
+      "kind": "place",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [
+        "holy terra",
+        "astronomican"
+      ],
+      "instead": "Earth may be named plainly; the psychic beacon is the setting's",
+      "why": "the Emperor's mind still generates a psychic beacon called the Astronomican [read R2]; Holy Terra is the setting's name for the throne world [read R80]"
+    },
+    {
+      "id": "grimdark-8",
+      "name": "The Horus Heresy and the primarchs",
+      "kind": "name",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [
+        "horus heresy",
+        "primarch",
+        "primarchs"
+      ],
+      "instead": "a civil war in the empire's past, told the game's own way if at all",
+      "why": "the setting's founding civil war and its Black Library series [read R2]; the Emperor's gene-sons [read R81]"
+    },
+    {
+      "id": "grimdark-9",
+      "name": "The Space Marines (Adeptus Astartes, Primaris), and the word battle-brother",
+      "kind": "character",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [
+        "space marine",
+        "space marines",
+        "adeptus astartes",
+        "primaris",
+        "battle brother",
+        "battle brothers"
+      ],
+      "instead": "the armoured knights: giants in powered armour of the game's own design. The term \"space marine\" is older than the setting (1932), but in a grim far future it is Warhammer 40,000's; the bare word \"astartes\" is left to the fan film's row (style)",
+      "why": "the setting's most popular soldiers [read R2]; Games Workshop claimed \"space marine\" as its European trademark against the e-book Spots the Space Marine in 2012-13 [read R16, R17]; \"battle-brother\" is its word for one of them [read R74]"
+    },
+    {
+      "id": "grimdark-10",
+      "name": "The Space Marine chapters Games Workshop lists (Black Templars, Blood Angels, Dark Angels, Deathwatch, Grey Knights, Imperial Fists, Iron Hands, Raven Guard, Salamanders, Space Wolves, Ultramarines, White Scars)",
+      "kind": "character",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [
+        "black templars",
+        "blood angels",
+        "dark angels",
+        "grey knights",
+        "imperial fists",
+        "iron hands",
+        "raven guard",
+        "space wolves",
+        "ultramarines",
+        "white scars"
+      ],
+      "instead": "orders of knights with names, colours and badges of the game's own; \"Salamanders\" and \"Deathwatch\" are dictionary words and carry no match string here",
+      "why": "Games Workshop's own list on its site, 2026-12-13 [read R11]"
+    },
+    {
+      "id": "grimdark-11",
+      "name": "The armoured knight as Games Workshop draws him",
+      "kind": "look",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [],
+      "look": "a giant in ceramite plate: rounded shoulder guards with a chapter badge, a two-headed eagle across the chest, wax purity seals with parchment strips, a backpack, a bolter",
+      "instead": "powered armour, a helmet that hides the face and a squad that moves as one are the trope's, seen in Heinlein, Halo, Fallout and Doom (section 4); badges on rounded shoulder guards, an eagle across the chest and wax seals with parchment strips are not",
+      "why": "the pauldrons carry the chapter's identification; the Mark VII \"Aquila\" armour bears a two-headed eagle on the chest [read R38]; purity seals are blessings fixed to the armour [read R82]"
+    },
+    {
+      "id": "grimdark-12",
+      "name": "The Imperial Guard (Astra Militarum), the Hammer of the Emperor",
+      "kind": "character",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [
+        "imperial guard",
+        "astra militarum",
+        "imperial guardsman",
+        "imperial guardsmen",
+        "hammer of the emperor"
+      ],
+      "instead": "the conscripts: an empire's mass infantry in uniforms of the game's own. Napoleon's Imperial Guard is history, but in a far future the name is Warhammer 40,000's (LN274)",
+      "why": "the empire's mass army, weak but plentiful infantry with strong artillery [read R2]; its tithe of regiments and its nickname [read R40]"
+    },
+    {
+      "id": "grimdark-13",
+      "name": "The Imperial Guard's regiments (Cadian, Krieg, Catachan, Valhallan, Tallarn, Mordian, Vostroyan)",
+      "kind": "character",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [
+        "cadia",
+        "cadian",
+        "cadians",
+        "death korps",
+        "krieg",
+        "catachan",
+        "valhallan",
+        "tallarn",
+        "mordian",
+        "vostroyan"
+      ],
+      "instead": "regiments named for places of the game's own",
+      "why": "the best-known regiments [read R2, R40, R83]"
+    },
+    {
+      "id": "grimdark-14",
+      "name": "The conscript as Games Workshop draws him",
+      "kind": "look",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [],
+      "look": "Cadian helmet with flak breastplate and shoulder plates and a lasgun; Krieg's gas mask and dark greatcoat",
+      "instead": "steel helmets, greatcoats and gas masks are the trench armies' and are history (section 4); the regiments' own patterns are not",
+      "why": "Cadian flak armour of breastplate and shoulder plates, short-peak officers' caps [read R83]; Krieg's dark greatcoats and trademark gas masks [read R78], a regiment based on World War I Germany [read R2]"
+    },
+    {
+      "id": "grimdark-15",
+      "name": "The commissars (Officio Prefectus) and their named heroes",
+      "kind": "character",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [
+        "officio prefectus",
+        "yarrick",
+        "commissar yarrick",
+        "commissar graves",
+        "ciaphas cain"
+      ],
+      "instead": "a political officer behind the line is history's (section 4); \"commissar\" is a dictionary word and carries no match string here",
+      "why": "the setting's political officers [read R42]; Commissar Yarrick and Commissar Graves [read R12]; Ciaphas Cain's novels [read R84]"
+    },
+    {
+      "id": "grimdark-16",
+      "name": "The commissar's look",
+      "kind": "look",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [],
+      "look": "a high-peaked cap with a death's-head badge, a black leather long coat, gloves and jackboots",
+      "instead": "a political officer's peaked cap and long coat are history's; the death's-head badge on that cap is not",
+      "why": "\"leather long coat, gloves, jack boots, and high-peaked caps\" and the death's-head emblem [read R42]"
+    },
+    {
+      "id": "grimdark-17",
+      "name": "The Adeptus Mechanicus, its tech-priests, skitarii and Omnissiah",
+      "kind": "character",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [
+        "adeptus mechanicus",
+        "mechanicus",
+        "mechanicum",
+        "cult mechanicus",
+        "tech-priest",
+        "tech-priests",
+        "skitarii",
+        "omnissiah",
+        "belisarius cawl",
+        "cog mechanicum",
+        "mechadendrite",
+        "mechadendrites"
+      ],
+      "instead": "the machine priests: a cult that guards old machines, drawn the game's own way; a ban on thinking machines is Dune's (section 4)",
+      "why": "the setting's machine cult [read R2, R43]; Belisarius Cawl [read R12]"
+    },
+    {
+      "id": "grimdark-18",
+      "name": "The machine priest's look",
+      "kind": "look",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [],
+      "look": "rust-red robes over a body of machine parts, mechadendrites, the Cog Mechanicum sigil",
+      "instead": "robes and cybernetics are the trope's; the cog-and-skull sigil and the rust-red robes with tendrils are not",
+      "why": "robes of rust-red or black, bionics and mechadendrites, the Cog Mechanicum sigil, a binary cant [read R43]"
+    },
+    {
+      "id": "grimdark-19",
+      "name": "The Adepta Sororitas, the Sisters of Battle",
+      "kind": "character",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [
+        "adepta sororitas",
+        "sororitas",
+        "sisters of battle",
+        "morvenn vahl",
+        "penitent engine",
+        "penitent engines"
+      ],
+      "instead": "the warrior nuns: armed nuns are older (Joan of Arc, Warrior Nun Areala; section 4); the order, its saints and its machines are the game's own",
+      "why": "the state church's all-female military arm [read R2, R46]; Morvenn Vahl [read R12]; penitent engines [read R63]"
+    },
+    {
+      "id": "grimdark-20",
+      "name": "The warrior nun as Games Workshop draws her",
+      "kind": "look",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [],
+      "look": "power armour with the Sisterhood's fleur-de-lis on the helm",
+      "instead": "armour over a habit is the trope's; the fleur-de-lis helm crest is the Sisterhood's honour in this setting",
+      "why": "a Sabbat-pattern helm with the Sisterhood's fleur-de-lis on the front [read R38]"
+    },
+    {
+      "id": "grimdark-21",
+      "name": "The Inquisition's ordos, seal and named inquisitors, and the Imperial Agents army",
+      "kind": "character",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [
+        "imperial agents",
+        "ordo malleus",
+        "ordo hereticus",
+        "ordo xenos",
+        "inquisitorial rosette",
+        "eisenhorn"
+      ],
+      "instead": "inquisitors are history (section 4); \"inquisitor\" is a dictionary word and carries no match string here",
+      "why": "the empire's secret police and its ordos [read R2, R49]; the Imperial Agents army [read R12]; the rosette as an inquisitor's seal [read R49]; Eisenhorn's novels [read R84]"
+    },
+    {
+      "id": "grimdark-22",
+      "name": "The Adeptus Custodes, the golden guard",
+      "kind": "character",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [
+        "adeptus custodes",
+        "legio custodes",
+        "custodian guard",
+        "auramite",
+        "guardian spear"
+      ],
+      "instead": "an emperor's picked bodyguard is history's (the Praetorian and Varangian guards; section 4); golden armour and the spear are this setting's",
+      "why": "the Emperor's bodyguard in gleaming auramite with the signature Guardian Spear [read R51]"
+    },
+    {
+      "id": "grimdark-23",
+      "name": "The Imperial Knights (Questor Imperialis) and Freeblades",
+      "kind": "character",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [
+        "imperial knights",
+        "questor imperialis",
+        "questoris",
+        "freeblade",
+        "freeblades"
+      ],
+      "instead": "a knight's house in a walking machine of the game's own design (BattleTech's houses and Wells' walkers are older; section 4)",
+      "why": "piloted walkers 9 to 12 metres tall, pilots from a feudal aristocracy [read R55]; added to the tabletop in the sixth edition [read R2]"
+    },
+    {
+      "id": "grimdark-24",
+      "name": "The Titans and their Legions (Collegia Titanica, Warhound, Reaver and Warlord classes)",
+      "kind": "character",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [
+        "titan legions",
+        "collegia titanica",
+        "warhound titan",
+        "reaver titan",
+        "warlord titan",
+        "god-engine",
+        "god-engines"
+      ],
+      "instead": "a walking machine the size of a building is older (Wells' fighting machines, mecha; section 4); these classes and their banners are the setting's",
+      "why": "the god-engines of the Mechanicus [read R54]"
+    },
+    {
+      "id": "grimdark-25",
+      "name": "The Officio Assassinorum and its temples",
+      "kind": "character",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [
+        "officio assassinorum",
+        "assassinorum",
+        "callidus",
+        "eversor",
+        "vindicare",
+        "culexus"
+      ],
+      "instead": "a secret order of killers is history's (section 4)",
+      "why": "the empire's assassins and their temples [read R60]"
+    },
+    {
+      "id": "grimdark-26",
+      "name": "The Rogue Traders and their warrants of trade",
+      "kind": "character",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [
+        "rogue trader",
+        "rogue traders",
+        "warrant of trade"
+      ],
+      "instead": "a privateer with a licence to take is history's (letters of marque; section 4)",
+      "why": "the setting's licensed merchant-explorers [read R58]; the first edition's subtitle [read R2]"
+    },
+    {
+      "id": "grimdark-27",
+      "name": "The Adeptus Arbites",
+      "kind": "character",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [
+        "adeptus arbites",
+        "arbites"
+      ],
+      "instead": "the street judge is 2000 AD's (row grimdark-85) and riot police are history's",
+      "why": "the empire's law enforcers [read R61]"
+    },
+    {
+      "id": "grimdark-28",
+      "name": "The state church: the Adeptus Ministorum, the Imperial Cult and its creed",
+      "kind": "character",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [
+        "adeptus ministorum",
+        "ministorum",
+        "imperial cult",
+        "imperial creed"
+      ],
+      "instead": "a state church is history's; \"Ecclesiarchy\" is a dictionary word and carries no match string here",
+      "why": "the state church and its creed [read R63, R64]"
+    },
+    {
+      "id": "grimdark-29",
+      "name": "The clerks: the Adeptus Terra, the Administratum, the Munitorum, the High Lords of Terra",
+      "kind": "character",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [
+        "adeptus terra",
+        "administratum",
+        "departmento munitorum",
+        "munitorum",
+        "high lords of terra"
+      ],
+      "instead": "a bureaucracy that treats a catastrophe as paperwork is everyone's (Beetlejuice, Paranoia; section 4)",
+      "why": "the empire's clerks [read R62]; the Munitorum Field Manual is the game's points book [read R11]"
+    },
+    {
+      "id": "grimdark-30",
+      "name": "The psykers and the Adeptus Astra Telepathica",
+      "kind": "character",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [
+        "psyker",
+        "psykers",
+        "astra telepathica",
+        "astropath",
+        "astropaths",
+        "sanctioned psyker"
+      ],
+      "instead": "telepaths and witch-hunts are older; the Black Ships are left without a match string, as \"black ships\" is also history (1853)",
+      "why": "the setting's word for its wizards [read R2]; the Telepathica and its astropaths [read R69]"
+    },
+    {
+      "id": "grimdark-31",
+      "name": "Servitors and servo-skulls",
+      "kind": "character",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [
+        "servo-skull",
+        "servo-skulls",
+        "gun servitor",
+        "combat servitor"
+      ],
+      "instead": "held back (research.md 4.4): no root outside the setting was read for wired bodies and floating skulls; a skull with a lens is this setting's; \"servitor\" is a dictionary word and carries no match string here",
+      "why": "the setting's machine-slaved bodies and floating skulls with spy-lenses [read R65, R66, R46]"
+    },
+    {
+      "id": "grimdark-32",
+      "name": "The abhumans: ogryns and ratlings",
+      "kind": "creature",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [
+        "ogryn",
+        "ogryns",
+        "ratling",
+        "ratlings"
+      ],
+      "instead": "held back (research.md 4.4): no root outside the setting was read for big dim soldiers and small sharp ones; these names are the setting's",
+      "why": "the Imperial Guard's abhuman auxiliaries [read R67, R68, R12]"
+    },
+    {
+      "id": "grimdark-33",
+      "name": "The navy and the Navigator houses",
+      "kind": "character",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [
+        "navis imperialis",
+        "navis nobilite"
+      ],
+      "instead": "a navy is anyone's; these names are the setting's",
+      "why": "the empire's navy and its Navigator houses [read R85, R86]"
+    },
+    {
+      "id": "grimdark-34",
+      "name": "The setting's arms and machines",
+      "kind": "name",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [
+        "boltgun",
+        "boltguns",
+        "bolt pistol",
+        "storm bolter",
+        "heavy bolter",
+        "chainsword",
+        "chainswords",
+        "lasgun",
+        "lasguns",
+        "laspistol",
+        "meltagun",
+        "multi-melta",
+        "terminator armour",
+        "tactical dreadnought armour",
+        "land raider",
+        "leman russ",
+        "baneblade",
+        "rogal dorn"
+      ],
+      "instead": "weapons named for what they do, in the game's own words; \"bolter\" is a dictionary word and carries no match string here",
+      "why": "bolters, lasguns and Terminator armour appear earlier in Bryan Ansell's Laserburn rules, and Ansell later worked at Games Workshop [read R2]; the arms as the setting uses them [read R87, R88, R89, R12, R40]"
+    },
+    {
+      "id": "grimdark-35",
+      "name": "The setting's mottoes and war cries",
+      "kind": "phrase",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [
+        "the emperor protects",
+        "suffer not the alien to live",
+        "only in death does duty end",
+        "they shall know no fear",
+        "knowledge is power guard it well",
+        "imperial thought for the day"
+      ],
+      "instead": "lines the game's own people would say (docs/yard/harness/WORDS.md)",
+      "why": "the Sisters' faith that the Emperor protects [read R46]; the Deathwatch war cry [read R90]; the Custodes' first maxim [read R51]; the Emperor's words on the Space Marines [read R14]; the Inquisition's saying [read R49]; the Imperial Thought for the Day [read R35]"
+    },
+    {
+      "id": "grimdark-36",
+      "name": "The Imperial Aquila, the two-headed eagle",
+      "kind": "logo",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [],
+      "look": "a two-headed eagle with spread wings, on armour, banners and buildings; a winged skull beside it",
+      "instead": "an emblem of the game's own; the two-headed eagle is old heraldry, but on a grim far-future empire it reads as this one",
+      "why": "the two-headed eagle sigil of the whole Imperium; a winged skull variant [read R70]"
+    },
+    {
+      "id": "grimdark-37",
+      "name": "The skull as the empire's ornament",
+      "kind": "look",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [],
+      "look": "skulls set into armour, banners, buildings and machines; floating skulls with lenses",
+      "instead": "Gothic architecture and ossuaries are public domain; an empire that hangs skulls on everything for its god's sacrifice is this setting's",
+      "why": "the skull is prevalent in Imperial iconography and architecture as a sign of the Emperor's sacrifice [read R57]; the art moved to Gothic architecture and art after the first edition [read R2]"
+    },
+    {
+      "id": "grimdark-38",
+      "name": "The golden guard's look",
+      "kind": "look",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [],
+      "look": "gleaming gold power armour, a long bladed spear",
+      "instead": "an emperor's guard in rich armour is history's; gleaming gold power armour with a long spear is this setting's",
+      "why": "gleaming auramite and the Guardian Spear [read R51]"
+    },
+    {
+      "id": "grimdark-39",
+      "name": "The Titan's look",
+      "kind": "look",
+      "owner": "a board game (Warhammer 40,000)",
+      "match": [],
+      "look": "a crewed walker as tall as a building, hung with banners and huge wax seals",
+      "instead": "a building that walks is Wells' and the mecha's; banners hung from a walker's waist and giant purity seals are this setting's",
+      "why": "banners hung from its waist, kill banners, giant purity seals [read R54]"
+    },
+    {
+      "id": "grimdark-40",
+      "name": "Games Workshop",
+      "kind": "brand",
+      "owner": "a company (Games Workshop)",
+      "match": [
+        "games workshop"
+      ],
+      "instead": "",
+      "why": "the company that makes the game [read R17]"
+    },
+    {
+      "id": "grimdark-41",
+      "name": "Citadel Miniatures, Black Library, Forge World, White Dwarf",
+      "kind": "brand",
+      "owner": "a company (Games Workshop)",
+      "match": [
+        "citadel miniatures",
+        "black library",
+        "forge world"
+      ],
+      "instead": "\"White Dwarf\", the magazine, carries no match string: it is also a kind of star",
+      "why": "the company's miniatures brand, publishing arm, resin division and magazine [read R17]"
+    },
+    {
+      "id": "grimdark-42",
+      "name": "Games Workshop's logos and trade dress",
+      "kind": "logo",
+      "owner": "a company (Games Workshop)",
+      "match": [],
+      "look": "the Games Workshop, Warhammer, Warhammer 40,000 and Citadel logos and their boxes' and books' layout",
+      "instead": "a logo and layout of the game's own",
+      "why": "Citadel's name is a trademarked brand [read R17]; the Warhammer 40,000 logo was redesigned with the ninth edition in 2020 [read R2]"
+    },
+    {
+      "id": "grimdark-43",
+      "name": "Blood Bowl",
+      "kind": "name",
+      "owner": "a board game (Blood Bowl)",
+      "match": [
+        "blood bowl"
+      ],
+      "instead": "",
+      "why": "Games Workshop's parody of American football, 1986 [read R20]"
+    },
+    {
+      "id": "grimdark-44",
+      "name": "Blood Bowl's turnover: a failed action ends the team's turn at once",
+      "kind": "mechanic",
+      "owner": "a board game (Blood Bowl)",
+      "match": [],
+      "instead": "a failed trick that ends a chain is skating's own bail; whether it also ends the turn is T3's, said in the skater's terms",
+      "why": "the rule its article calls \"arguably the defining feature of Blood Bowl\" [read R20]"
+    },
+    {
+      "id": "grimdark-45",
+      "name": "Necromunda",
+      "kind": "name",
+      "owner": "a board game (Necromunda)",
+      "match": [
+        "necromunda"
+      ],
+      "instead": "",
+      "why": "a skirmish game of gangs on a hive world, 1995 [read R17]"
+    },
+    {
+      "id": "grimdark-46",
+      "name": "Space Hulk",
+      "kind": "name",
+      "owner": "a board game (Space Hulk)",
+      "match": [
+        "space hulk"
+      ],
+      "instead": "",
+      "why": "a Warhammer 40,000 board game [read R17]"
+    },
+    {
+      "id": "grimdark-47",
+      "name": "Epic (Epic 40,000, Epic Armageddon)",
+      "kind": "name",
+      "owner": "a board game (Epic)",
+      "match": [
+        "epic 40,000",
+        "epic armageddon"
+      ],
+      "instead": "",
+      "why": "Games Workshop's small-scale battle game [read R17]"
+    },
+    {
+      "id": "grimdark-48",
+      "name": "Adeptus Titanicus",
+      "kind": "name",
+      "owner": "a board game (Adeptus Titanicus)",
+      "match": [
+        "adeptus titanicus"
+      ],
+      "instead": "",
+      "why": "the Titans' game [read R17]"
+    },
+    {
+      "id": "grimdark-49",
+      "name": "Kill Team",
+      "kind": "name",
+      "owner": "a board game (Kill Team)",
+      "match": [],
+      "instead": "\"kill team\" is a plain military phrase and carries no match string; the title is Games Workshop's",
+      "why": "a skirmish version of Warhammer 40,000 [read R17]"
+    },
+    {
+      "id": "grimdark-50",
+      "name": "Warhammer Fantasy Battle and Warhammer: The Old World",
+      "kind": "name",
+      "owner": "a board game (Warhammer Fantasy Battle)",
+      "match": [
+        "warhammer fantasy",
+        "warhammer fantasy battle"
+      ],
+      "instead": "",
+      "why": "Games Workshop's fantasy wargame, 1983 [read R2, R17]"
+    },
+    {
+      "id": "grimdark-51",
+      "name": "Warhammer Age of Sigmar",
+      "kind": "name",
+      "owner": "a board game (Warhammer Age of Sigmar)",
+      "match": [
+        "age of sigmar"
+      ],
+      "instead": "",
+      "why": "the fantasy setting's successor [read R17]"
+    },
+    {
+      "id": "grimdark-52",
+      "name": "Gorkamorka",
+      "kind": "name",
+      "owner": "a board game (Gorkamorka)",
+      "match": [
+        "gorkamorka"
+      ],
+      "instead": "",
+      "why": "a vehicle skirmish game of rival Ork factions on a desert world [read R17]"
+    },
+    {
+      "id": "grimdark-53",
+      "name": "Dark Future",
+      "kind": "name",
+      "owner": "a board game (Dark Future)",
+      "match": [],
+      "instead": "\"dark future\" is a plain phrase and carries no match string; the setting is not to be called the Dark Future",
+      "why": "a Games Workshop board game \"similar to Car Wars\" [read R17]"
+    },
+    {
+      "id": "grimdark-54",
+      "name": "Battlefleet Gothic",
+      "kind": "name",
+      "owner": "a board game (Battlefleet Gothic)",
+      "match": [
+        "battlefleet gothic"
+      ],
+      "instead": "",
+      "why": "a game Games Workshop made, or made with others under licence [read R17]"
+    },
+    {
+      "id": "grimdark-55",
+      "name": "Mordheim",
+      "kind": "name",
+      "owner": "a board game (Mordheim)",
+      "match": [
+        "mordheim"
+      ],
+      "instead": "",
+      "why": "a game Games Workshop made, or made with others under licence [read R17]"
+    },
+    {
+      "id": "grimdark-56",
+      "name": "Legions Imperialis",
+      "kind": "name",
+      "owner": "a board game (Legions Imperialis)",
+      "match": [
+        "legions imperialis"
+      ],
+      "instead": "",
+      "why": "a game Games Workshop made, or made with others under licence [read R17]"
+    },
+    {
+      "id": "grimdark-57",
+      "name": "Aeronautica Imperialis",
+      "kind": "name",
+      "owner": "a board game (Aeronautica Imperialis)",
+      "match": [
+        "aeronautica imperialis"
+      ],
+      "instead": "",
+      "why": "a game Games Workshop made, or made with others under licence [read R17]"
+    },
+    {
+      "id": "grimdark-58",
+      "name": "Space Crusade",
+      "kind": "name",
+      "owner": "a board game (Space Crusade)",
+      "match": [
+        "space crusade"
+      ],
+      "instead": "",
+      "why": "a game Games Workshop made, or made with others under licence [read R17]"
+    },
+    {
+      "id": "grimdark-59",
+      "name": "HeroQuest",
+      "kind": "name",
+      "owner": "a board game (HeroQuest)",
+      "match": [
+        "heroquest"
+      ],
+      "instead": "",
+      "why": "a game Games Workshop made, or made with others under licence [read R17]"
+    },
+    {
+      "id": "grimdark-60",
+      "name": "Warhammer Underworlds",
+      "kind": "name",
+      "owner": "a board game (Warhammer Underworlds)",
+      "match": [
+        "warhammer underworlds"
+      ],
+      "instead": "",
+      "why": "a game Games Workshop made, or made with others under licence [read R17]"
+    },
+    {
+      "id": "grimdark-61",
+      "name": "Warhammer Quest",
+      "kind": "name",
+      "owner": "a board game (Warhammer Quest)",
+      "match": [
+        "warhammer quest"
+      ],
+      "instead": "",
+      "why": "a game Games Workshop made, or made with others under licence [read R17]"
+    },
+    {
+      "id": "grimdark-62",
+      "name": "Blackstone Fortress",
+      "kind": "name",
+      "owner": "a board game (Blackstone Fortress)",
+      "match": [
+        "blackstone fortress"
+      ],
+      "instead": "",
+      "why": "a game Games Workshop made, or made with others under licence [read R17]"
+    },
+    {
+      "id": "grimdark-63",
+      "name": "Dark Millennium",
+      "kind": "name",
+      "owner": "a board game (Dark Millennium)",
+      "match": [
+        "dark millennium"
+      ],
+      "instead": "",
+      "why": "a collectible card game of the setting by Games Workshop's subsidiary Sabertooth Games, 2005 [read R2]"
+    },
+    {
+      "id": "grimdark-64",
+      "name": "Warhammer 40,000: Dawn of War, the series (I to IV)",
+      "kind": "name",
+      "owner": "a video game (Warhammer 40,000: Dawn of War - Definitive Edition)",
+      "match": [
+        "dawn of war"
+      ],
+      "instead": "",
+      "why": "the series as the Steam store lists it [read R73]"
+    },
+    {
+      "id": "grimdark-65",
+      "name": "Warhammer 40,000: Space Marine 2",
+      "kind": "name",
+      "owner": "a video game (Warhammer 40,000: Space Marine 2)",
+      "match": [
+        "space marine 2"
+      ],
+      "instead": "",
+      "why": "an Ultramarines lieutenant's game, 2024 [read R91, R73]"
+    },
+    {
+      "id": "grimdark-66",
+      "name": "Warhammer 40,000: Darktide",
+      "kind": "name",
+      "owner": "a video game (Warhammer 40,000: Darktide)",
+      "match": [
+        "darktide"
+      ],
+      "instead": "",
+      "why": "as the Steam store heads it [read R73]"
+    },
+    {
+      "id": "grimdark-67",
+      "name": "Warhammer 40,000: Chaos Gate - Daemonhunters",
+      "kind": "name",
+      "owner": "a video game (Warhammer 40,000: Chaos Gate - Daemonhunters)",
+      "match": [
+        "chaos gate"
+      ],
+      "instead": "",
+      "why": "as the Steam store heads it [read R73]"
+    },
+    {
+      "id": "grimdark-68",
+      "name": "Warhammer 40,000: Gladius - Relics of War",
+      "kind": "name",
+      "owner": "a video game (Warhammer 40,000: Gladius - Relics of War)",
+      "match": [
+        "gladius relics of war"
+      ],
+      "instead": "",
+      "why": "as the Steam store heads it [read R73]"
+    },
+    {
+      "id": "grimdark-69",
+      "name": "Warhammer 40,000: Battlesector",
+      "kind": "name",
+      "owner": "a video game (Warhammer 40,000: Battlesector)",
+      "match": [
+        "battlesector"
+      ],
+      "instead": "",
+      "why": "as the Steam store heads it [read R73]"
+    },
+    {
+      "id": "grimdark-70",
+      "name": "Warhammer 40,000: Inquisitor - Martyr",
+      "kind": "name",
+      "owner": "a video game (Warhammer 40,000: Inquisitor - Martyr)",
+      "match": [
+        "inquisitor martyr"
+      ],
+      "instead": "",
+      "why": "as the Steam store heads it [read R73]"
+    },
+    {
+      "id": "grimdark-71",
+      "name": "Warhammer 40,000: Mechanicus",
+      "kind": "name",
+      "owner": "a video game (Warhammer 40,000: Mechanicus)",
+      "match": [],
+      "instead": "its title's words are held by the setting's rows above",
+      "why": "as the Steam store heads it [read R73]"
+    },
+    {
+      "id": "grimdark-72",
+      "name": "Warhammer 40,000: Boltgun",
+      "kind": "name",
+      "owner": "a video game (Warhammer 40,000: Boltgun)",
+      "match": [],
+      "instead": "its title's words are held by the setting's rows above",
+      "why": "as the Steam store heads it [read R73]"
+    },
+    {
+      "id": "grimdark-73",
+      "name": "Warhammer 40,000: Rogue Trader",
+      "kind": "name",
+      "owner": "a video game (Warhammer 40,000: Rogue Trader)",
+      "match": [],
+      "instead": "its title's words are held by the setting's rows above",
+      "why": "as the Steam store heads it [read R73]"
+    },
+    {
+      "id": "grimdark-74",
+      "name": "Warhammer 40,000: Speed Freeks",
+      "kind": "name",
+      "owner": "a video game (Warhammer 40,000: Speed Freeks)",
+      "match": [
+        "speed freeks"
+      ],
+      "instead": "",
+      "why": "as the Steam store heads it [read R73]"
+    },
+    {
+      "id": "grimdark-75",
+      "name": "Warhammer 40,000: Shootas, Blood & Teef",
+      "kind": "name",
+      "owner": "a video game (Warhammer 40,000: Shootas, Blood & Teef)",
+      "match": [
+        "shootas blood teef"
+      ],
+      "instead": "",
+      "why": "as the Steam store heads it [read R73]"
+    },
+    {
+      "id": "grimdark-76",
+      "name": "Warhammer 40,000: Dakka Squadron - Flyboyz Edition (Classic)",
+      "kind": "name",
+      "owner": "a video game (Warhammer 40,000: Dakka Squadron - Flyboyz Edition (Classic))",
+      "match": [
+        "dakka squadron"
+      ],
+      "instead": "",
+      "why": "as the Steam store heads it [read R73]"
+    },
+    {
+      "id": "grimdark-77",
+      "name": "Total War: WARHAMMER 40,000",
+      "kind": "name",
+      "owner": "a video game (Total War: WARHAMMER 40,000)",
+      "match": [],
+      "instead": "its title's words are held by the setting's rows above",
+      "why": "as the Steam store heads it [read R73]"
+    },
+    {
+      "id": "grimdark-78",
+      "name": "Warhammer Combat Cards",
+      "kind": "name",
+      "owner": "a video game (Warhammer Combat Cards)",
+      "match": [
+        "warhammer combat cards"
+      ],
+      "instead": "",
+      "why": "a card game among the store's results for the setting [read R73]"
+    },
+    {
+      "id": "grimdark-79",
+      "name": "Grimdark Future",
+      "kind": "name",
+      "owner": "a board game (Grimdark Future)",
+      "match": [
+        "grimdark future"
+      ],
+      "instead": "",
+      "why": "One Page Rules' free science-fiction wargame [read R33]; the English Wikipedia article on Warhammer 40,000 lists it under See also [read R2]"
+    },
+    {
+      "id": "grimdark-80",
+      "name": "Grimdark Future's factions",
+      "kind": "character",
+      "owner": "a board game (Grimdark Future)",
+      "match": [
+        "human defense force",
+        "blessed sisters",
+        "custodian brothers",
+        "prime brothers",
+        "machine cult",
+        "human inquisition",
+        "titan lords",
+        "havoc brothers",
+        "robot legions",
+        "orc marauders",
+        "alien hives",
+        "dark elf raiders",
+        "high elf fleets",
+        "elven jesters",
+        "dwarf guilds",
+        "eternal dynasty",
+        "soul-snatcher cults",
+        "infected colonies",
+        "wormhole daemons",
+        "dao union",
+        "saurian starhost",
+        "ratmen clans",
+        "goblin reclaimers",
+        "voidspace stalkers",
+        "rebel guerrillas"
+      ],
+      "instead": "a party name that is not the trope in two plain words: this game already named the tropes that way (grimdark.md section 6); \"Jackals\" is a dictionary word and carries no match string here, and \"Battle Brothers\" is held by row grimdark-9",
+      "why": "the publisher's factions list, 27 Grimdark Future entries on 2026-12-13 [read R15]"
+    },
+    {
+      "id": "grimdark-81",
+      "name": "Dune's names: Arrakis, the Atreides, the Harkonnen, the Sardaukar, the Padishah Emperor, the Butlerian Jihad, Mentats, God Emperor of Dune",
+      "kind": "character",
+      "owner": "a book (Dune, Frank Herbert)",
+      "match": [
+        "arrakis",
+        "atreides",
+        "harkonnen",
+        "sardaukar",
+        "padishah emperor",
+        "butlerian jihad",
+        "mentat",
+        "mentats",
+        "god emperor of dune"
+      ],
+      "instead": "a feudal star empire and an emperor's fanatic troops are the kind's; these names are Herbert's",
+      "why": "the novel's houses, planet, emperor and troops [read R21]; Leto II [read R22]"
+    },
+    {
+      "id": "grimdark-82",
+      "name": "The ban on thinking machines after a war against them",
+      "kind": "mechanic",
+      "owner": "a book (Dune, Frank Herbert)",
+      "match": [],
+      "instead": "an empire that fears machines may come from its own history; the jihad that destroyed all computers is Herbert's, and Warhammer 40,000 took it",
+      "why": "the Butlerian Jihad [read R21]; the setting's ban came from the Dune novels [read R2]"
+    },
+    {
+      "id": "grimdark-83",
+      "name": "Starship Troopers",
+      "kind": "name",
+      "owner": "a book (Starship Troopers, Robert A. Heinlein)",
+      "match": [
+        "starship troopers",
+        "mobile infantry",
+        "juan rico",
+        "johnny rico",
+        "terran federation"
+      ],
+      "instead": "soldiers in powered armour are the trope Heinlein popularised; his names, his Federation and its citizenship by service are his",
+      "why": "the novel, 1959 [read R4]"
+    },
+    {
+      "id": "grimdark-84",
+      "name": "Starship Troopers (1997): its propaganda newsreels and their lines",
+      "kind": "phrase",
+      "owner": "a film (Starship Troopers, 1997)",
+      "match": [
+        "would you like to know more",
+        "i'm doing my part"
+      ],
+      "instead": "a state that speaks through propaganda is the kind's; these lines and the newsreel format between scenes are the film's",
+      "why": "the film's slogans \"have become part of the cultural lexicon\" [read R9]"
+    },
+    {
+      "id": "grimdark-85",
+      "name": "The street judges and Mega-City One, Judge Dredd's city",
+      "kind": "character",
+      "owner": "a book (2000 AD, Rebellion)",
+      "match": [
+        "mega-city one",
+        "street judge",
+        "street judges",
+        "lawmaster"
+      ],
+      "instead": "police with summary power are history's; the judge-cop who convicts and sentences on the street, his city and his kit are 2000 AD's",
+      "why": "a street judge empowered to arrest, convict, sentence and execute [read R23]; his city [read R24]"
+    },
+    {
+      "id": "grimdark-86",
+      "name": "Termight, the Terran Empire's Earth in Nemesis the Warlock",
+      "kind": "character",
+      "owner": "a book (2000 AD, Rebellion)",
+      "match": [
+        "termight"
+      ],
+      "instead": "the historical Grand Inquisitor is public domain, but a far-future Torquemada who exterminates aliens is 2000 AD's; style's rows hold his name, the strip's and Dredd's",
+      "why": "Pat Mills and Kevin O'Neill's strip, 1980 [read R25]; the historical Torquemada [read R47]"
+    },
+    {
+      "id": "grimdark-87",
+      "name": "Helldivers 2: Super Earth, managed democracy, the Helldivers, the Terminids",
+      "kind": "character",
+      "owner": "a video game (HELLDIVERS™ 2)",
+      "match": [
+        "helldivers",
+        "helldiver",
+        "super earth",
+        "managed democracy",
+        "terminids",
+        "democracy space station"
+      ],
+      "instead": "a satirical empire played straight is the kind's; these names and the jokes on democracy are the game's",
+      "why": "the game's setting and enemies [read R10]; the store's heading [read R92]"
+    },
+    {
+      "id": "grimdark-88",
+      "name": "Halo: the Master Chief, the UNSC, Cortana, the Spartans",
+      "kind": "character",
+      "owner": "a video game (Halo: The Master Chief Collection)",
+      "match": [
+        "master chief",
+        "unsc",
+        "cortana",
+        "spartan-ii"
+      ],
+      "instead": "supersoldiers in powered armour are the trope's; these names are Halo's",
+      "why": "the franchise's people and powers [read R29]; the store's heading [read R92]"
+    },
+    {
+      "id": "grimdark-89",
+      "name": "Doom: the Doom Slayer and the UAC",
+      "kind": "character",
+      "owner": "a video game (DOOM Eternal)",
+      "match": [
+        "doom slayer",
+        "doomguy",
+        "doom marine",
+        "union aerospace corporation"
+      ],
+      "instead": "a lone armoured soldier against Hell's demons is the trope's; these names are Doom's",
+      "why": "the protagonist's names and his employer [read R28]; the store's heading [read R92]"
+    },
+    {
+      "id": "grimdark-90",
+      "name": "Fallout's Brotherhood of Steel",
+      "kind": "character",
+      "owner": "a video game (Fallout: A Post Nuclear Role Playing Game)",
+      "match": [
+        "brotherhood of steel"
+      ],
+      "instead": "an order of knights in power armour hoarding old machines is the trope's; the name is Fallout's",
+      "why": "the faction [read R30]; the store's heading [read R92]"
+    },
+    {
+      "id": "grimdark-91",
+      "name": "Dead Space: Unitology, the Necromorphs, the Ishimura, Isaac Clarke",
+      "kind": "character",
+      "owner": "a video game (Dead Space)",
+      "match": [
+        "unitology",
+        "necromorph",
+        "necromorphs",
+        "ishimura",
+        "isaac clarke",
+        "earthgov"
+      ],
+      "instead": "a church that worships a relic is the kind's; these names are Dead Space's. The title carries no match string: \"dead space\" is a plain phrase",
+      "why": "the game's factions, ship and hero [read R26]; the store's heading [read R92]"
+    },
+    {
+      "id": "grimdark-92",
+      "name": "Mörk Borg",
+      "kind": "name",
+      "owner": "a board game (MÖRK BORG)",
+      "match": [
+        "mork borg"
+      ],
+      "instead": "",
+      "why": "Pelle Nilsson and Johan Nohr's apocalyptic role-playing game [read R31]"
+    },
+    {
+      "id": "grimdark-93",
+      "name": "Event Horizon",
+      "kind": "name",
+      "owner": "a film (Event Horizon, 1997)",
+      "match": [],
+      "instead": "\"event horizon\" is a physics term and carries no match string; a ship that went to Hell, built Gothic, is the film's",
+      "why": "Paul W. S. Anderson's film and its dark, Gothic design [read R27]"
+    },
+    {
+      "id": "grimdark-94",
+      "name": "Blame!'s City",
+      "kind": "look",
+      "owner": "a book (Blame!, Tsutomu Nihei)",
+      "match": [],
+      "look": "the City: an endless megastructure of concrete and machinery",
+      "instead": "a city that never ends is the kind's; Nihei's megastructure is his",
+      "why": "the City, a megastructure the size of the Solar System [read R32]"
+    },
+    {
+      "id": "grimdark-95",
+      "name": "BattleTech's BattleMechs",
+      "kind": "name",
+      "owner": "a board game (BattleTech)",
+      "match": [
+        "battletech",
+        "battlemech",
+        "battlemechs"
+      ],
+      "instead": "giant piloted walkers ruled by feudal houses are the kind's; these names are BattleTech's",
+      "why": "the franchise, 1984, and its 12-metre BattleMechs [read R53]"
+    },
+    {
+      "id": "grimdark-96",
+      "name": "Warrior Nun Areala",
+      "kind": "character",
+      "owner": "a book (Warrior Nun Areala, Ben Dunn)",
+      "match": [
+        "warrior nun areala",
+        "areala"
+      ],
+      "instead": "an armed nun is older than this comic; the name is Ben Dunn's",
+      "why": "the comic character, 1993 [read R45]"
+    },
+    {
+      "id": "grimdark-97",
+      "name": "\"Nobody expects the Spanish Inquisition!\"",
+      "kind": "phrase",
+      "owner": "a television series (Monty Python's Flying Circus)",
+      "match": [
+        "nobody expects the spanish inquisition"
+      ],
+      "instead": "inquisitors as a joke are fair; this line is Monty Python's",
+      "why": "the sketch's inept inquisitors [read R6]"
+    }
+  ]
+}

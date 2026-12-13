@@ -1,192 +1,243 @@
-// The pen's value: its fight state in the Beast's health at a search's leaf (the contract's `value`, X4b; synthesis
-// 11.1), sized from the rules and checked by behaviour, never by a win rate (X4-contract, "A module's value at the
-// leaf"). A player that reads it shuts the last door where one that does not holds (LN38), and holds a door with a moth
-// behind it for a deck of day cards where it shuts it for a plain deck.
+// The cage's value: its fight state in the Beast's health at a search's leaf (the contract's `value`, X4b; synthesis
+// 13.1), sized from the rules and checked by behaviour, never by a win rate (X4-contract, "A module's value at the
+// search's leaf"). A searching player that reads it shuts the last door where one that does not leaves the last thing
+// loose (LN38); it holds a short door for a few health and lets the cage burst where holding costs more; it raises its
+// Hype when the deck holds a card that reads it, and not when it holds none.
 
 import { describe, expect, it } from "vitest";
-import type { Game, GameState, Mechanic } from "../../../packages/core/src/index.ts";
-import { actionId, observe } from "../../../packages/core/src/index.ts";
+import type { Game, GameState, Mechanic, StatusStacks } from "../../../packages/core/src/index.ts";
+import { observe } from "../../../packages/core/src/index.ts";
 import { evaluate, makeBot, publicModel } from "../../../packages/sim/src/index.ts";
-import { pen } from "../mechanics/pen/index.ts";
-import { FOE_HP, FOE_STANDS, penValue } from "../mechanics/pen/value.ts";
-import type { PenState } from "../mechanics/types.ts";
-import { PEN } from "../mechanics/types.ts";
-import type { Entry } from "./helpers/pen-fixture.ts";
-import { STARTER_DECK, THING, edit, fightOf, fixture, holdIn, penIn, press, read, withPen } from "./helpers/pen-fixture.ts";
+import { CORNERED } from "../content/keys.ts";
+import type { KindKey } from "../mechanics/cage/cards.ts";
+import { kindId } from "../mechanics/cage/cards.ts";
+import { cage } from "../mechanics/cage/index.ts";
+import { cageTuning } from "../mechanics/cage/tuning.ts";
+import { BAR, FOE_HP, FOE_STANDS, cageValue, prizeWorth } from "../mechanics/cage/value.ts";
+import type { TrophyKey } from "../mechanics/types.ts";
+import type { Entry } from "./helpers/cage-fixture.ts";
+import { STARTER_DECK, THING, act, cageIn, edit, endTurn, fightOf, fixture, frighten, putIn, read, withCage, withTuning } from "./helpers/cage-fixture.ts";
 
-const value = (s: GameState, game: Game = fixture): number => penValue(read(s, game), penIn(s, game));
-const { value: _priced, ...unpriced } = pen;
-/** The fixture with a pen that states no value: the leaf reads the chassis alone. */
-const blind = withPen(unpriced as Mechanic);
+const value = (s: GameState, game: Game = fixture, runWorth = 1): number => cageValue(read(s, game), cageIn(s, game), runWorth);
+const { value: _priced, ...unpriced } = cage;
+/** The fixture with a cage that states no value: the leaf reads the chassis alone. */
+const blind = withCage(unpriced as Mechanic);
 
-/** His hand put down: an opening position where the turn's only choice is the door. */
+/** His hand put down: a position where the turn's only choice is the door. */
 const emptyHand = (s: GameState, game: Game = fixture): GameState =>
   edit(s, (es) => {
     for (const h of es.enc.piles.hand) es.enc.piles.discard.push(h.uid);
     es.enc.piles.hand = [];
   }, game);
 
-/** The door the searching player chooses. */
-function door(game: Game, s: GameState): string {
+/** The hand made of one kind's first card, every other card in the draw pile (a position). */
+const handOf = (s: GameState, k: KindKey, game: Game = fixture): GameState =>
+  edit(s, (es) => {
+    const p = es.enc.piles;
+    const all = [...p.hand.map((h) => h.uid), ...p.window, ...p.unseen, ...p.discard];
+    const uid = all.find((u) => s.run.deck[u]!.card === kindId(k))!;
+    p.hand = [{ uid, paired: false }];
+    p.unseen = all.filter((u) => u !== uid);
+    p.window = [];
+    p.discard = [];
+  }, game);
+
+/** The searching player's turn from `s`, played to its end: the kinds it played, then its end. */
+function turnOf(game: Game, s: GameState): { readonly keys: readonly string[]; readonly state: GameState } {
   const player = makeBot(game, { bot: "t2" });
   player.reset();
-  return player.decide(observe(game, s), publicModel(game, s)).key;
+  const keys: string[] = [];
+  let x = s;
+  for (let i = 0; i < 20; i++) {
+    const d = player.decide(observe(game, x), publicModel(game, x));
+    const m = /^play:(\d+)/.exec(d.key);
+    keys.push(m === null ? d.key : x.run.deck[Number(m[1]) as never]!.card);
+    x = act(x, d.key, game).state;
+    if (d.key.startsWith("endTurn")) break;
+  }
+  return { keys, state: x };
 }
 
-/** A moth in a held pen with bars to spare: the wave fight's last thing, three moths to walk in once it is shut. */
+/** The wave fight's moth one Fright short of its nerve with 20 bars up, and a hand of Hello, Everybody! and four Duck. */
 const lastMoth = (game: Game): GameState =>
-  emptyHand(edit(fightOf("wave", ["duck", "duck", "duck", "duck", "duck"], { game }), (es, p) => {
-    holdIn(es, p, es.enc.enemies[0]!.uid);
-    p.bars = 20;
-  }, game), game);
+  edit(fightOf("wave", ["duck", "duck", "duck", "duck", "hello"], { game }), (es, c) => {
+    frighten(es, es.enc.enemies[0]!.uid, THING.moth.nerve - 1);
+    c.bars = 20;
+  }, game);
 
-/**
- * A moth in a held pen with bars over its push, and the eyes loose at Fright 14, within a turn of the deck's Fright of
- * their nerve: the door's choice, for a deck. (At Fright 10 the eyes were out of a turn's reach, and since T5 r3 a thing
- * out of reach is no reason to shut: looker-rules finding 3.)
- */
-const mothAndEyes = (deck: readonly Entry[]): GameState =>
-  emptyHand(edit(fightOf("eyes", deck), (es, p) => {
-    holdIn(es, p, es.enc.enemies[1]!.uid);
-    p.bars = 12;
-    es.enc.enemies[0]!.hp = es.enc.enemies[0]!.maxHp - 14;
+/** The moths fight's first moth in the cage on bars that hold its push, `panic` past its nerve, and nothing in hand. */
+const shortBy = (panic: number, opts: { readonly hp?: number; readonly trophies?: readonly TrophyKey[] } = {}): GameState =>
+  emptyHand(edit(fightOf("moths", STARTER_DECK, opts), (es, c) => {
+    putIn(es, c, es.enc.enemies[0]!.uid, panic);
+    c.bars = THING.moth.push;
   }));
 
-const DAYS_DECK: readonly Entry[] = ["week", "week", "tally", "tally", "jump_cut", "jump_cut", "day_hundred", "lean", "lean", "duck", "put_up_bars", "put_up_bars"];
-
-describe("the pen's value: its state in health at a search's leaf", () => {
-  it("it reads and writes nothing, and is a finite number, at every state of a walk", () => {
-    let s = fightOf("eyes", [...STARTER_DECK, "prize", "turn_up", "week"]);
-    for (let i = 0; i < 5 && s.screen.screen === "encounter"; i++) {
-      const before = JSON.stringify(s);
-      expect(Number.isFinite(value(s))).toBe(true);
-      expect(JSON.stringify(s)).toBe(before);
-      s = press(s, "hold").state;
+describe("the cage's value: its state in health at a search's leaf", () => {
+  it("it reads and writes nothing, and is a finite number, at every state of a fight the greedy player plays", () => {
+    const decks: readonly (readonly [string, readonly Entry[]])[] = [
+      ["boss", STARTER_DECK],
+      ["mixed", [...STARTER_DECK, "turn_it_up", "unboxing", "scaffolding", "hype_man", "air_horn", "megaphone"]],
+    ];
+    for (const [fight, deck] of decks) {
+      const player = makeBot(fixture, { bot: "greedy" });
+      player.reset();
+      let s = fightOf(fight, deck, { seed: 3 });
+      for (let i = 0; i < 120 && s.screen.screen === "encounter"; i++) {
+        const before = JSON.stringify(s);
+        for (const rw of [1, 3]) expect(Number.isFinite(value(s, fixture, rw))).toBe(true);
+        expect(JSON.stringify(s)).toBe(before);
+        s = act(s, player.decide(observe(fixture, s), publicModel(fixture, s)).key).state;
+      }
     }
   });
 
-  it("a cage is worth more than the full room that walks in after it (LN38): the leaf after the last door shuts beats the leaf that holds it", () => {
-    const s = lastMoth(fixture);
-    const shut = press(s, "shut").state;
-    const held = press(s, "hold").state;
-    expect(read(shut).enc.enemies.length).toBe(3);
-    // The leaf's own price of the three moths that walk in.
-    const room = 3 * (FOE_HP * THING.moth.nerve + FOE_STANDS);
-    expect(value(shut) - value(held)).toBeGreaterThan(room);
-    expect(evaluate(read(shut))).toBeGreaterThan(evaluate(read(held)));
-    expect(evaluate(read(shut, blind))).toBeLessThan(evaluate(read(held, blind)));
+  it("LN38: a cage is worth more than the room that walks in after it, so the leaf after the last door beats the leaf that leaves the last thing loose", () => {
+    const shut = (game: Game) => endTurn(emptyHand(edit(lastMoth(game), (es, c) => putIn(es, c, es.enc.enemies[0]!.uid), game), game), "press", game).state;
+    const loose = (game: Game) => endTurn(emptyHand(lastMoth(game), game), "press", game).state;
+    // The door brought the wave's two moths in.
+    expect(read(shut(fixture)).enc.enemies).toHaveLength(2);
+    expect(read(loose(fixture)).enc.enemies).toHaveLength(1);
+    expect(evaluate(read(shut(fixture)))).toBeGreaterThan(evaluate(read(loose(fixture))));
+    expect(evaluate(read(shut(blind), blind))).toBeLessThan(evaluate(read(loose(blind), blind)));
+    // What the cage credits for that room: the leaf's price of its two moths standing whole and a thing's standing
+    // more, beside the cell's prize money.
+    const s = shut(fixture);
+    expect(value(s)).toBeCloseTo(2 * (FOE_HP * THING.moth.nerve + FOE_STANDS) + FOE_STANDS + prizeWorth(read(s)), 9);
   });
 
-  it("the searching player shuts the last door with the pen's value, and holds it without (LN38)", () => {
-    expect(door(fixture, lastMoth(fixture))).toBe("endTurn:shut");
-    expect(door(blind, lastMoth(blind))).toBe("endTurn:hold");
-  });
-
-  it("the searching player holds a door with a moth behind it for a deck of day cards, and shuts it for a plain deck", () => {
-    expect(door(fixture, mothAndEyes(DAYS_DECK))).toBe("endTurn:hold");
-    expect(door(fixture, mothAndEyes(STARTER_DECK))).toBe("endTurn:shut");
-  });
-
-  // T5 r1, F2 (LN90): the reference player held the door on none of the presses it could with the starter and the plain
-  // deck, though a shut throws away the bars a hold keeps for the next thing in. A pen that after the next rattle still
-  // holds what is in it, and with a turn of the deck's bars could take the biggest thing still loose beside it, holds a
-  // whole catch; beside a thing it could not take (the eyes, above) a hold only puts off a burst.
-  it("the searching player holds a moth while the bars could take the next moth beside it, and the hold is worth the whole catch", () => {
-    const s = emptyHand(edit(fightOf("three", STARTER_DECK), (es, p) => {
-      holdIn(es, p, es.enc.enemies[0]!.uid);
-      p.bars = 14;
-    }));
-    expect(door(fixture, s)).toBe("endTurn:hold");
-    const held = press(s, "hold").state;
-    const shut = press(s, "shut").state;
-    // Both leaves hold the one moth's catch; the hold keeps its bars for the next moth in, the shut throws them away.
-    expect(value(held)).toBeGreaterThan(value(shut));
-  });
-
-  // T5 r1 (LN37 (2), LN90): with Found You! the reference player frightened the Counting Man toward his nerve before the
-  // bars could hold him, and every loud card after brought the burst nearer. A thing within a turn's noise of its nerve
-  // that the pen cannot take with a turn of the deck's bars costs the pen the turns it must wait; with the bars up it
-  // costs nothing.
-  it("a big thing frightened within a turn's noise of its nerve costs the pen while the bars cannot take it, and not once they can", () => {
-    const eyesAt = (left: number, bars: number): GameState =>
-      emptyHand(edit(fightOf("eyes_alone", STARTER_DECK), (es, p) => {
-        es.enc.enemies[0]!.hp = left;
-        p.bars = bars;
+  // Regression (T4 r2 verifier, finding 12): the door's term below passed every test with each thing's standing price
+  // taken out of it, since the room the door brought in outweighed it in the test above.
+  it("LN38: a door whose bars hold is worth each thing it shuts in at its standing price, and its cell's prize money", () => {
+    const shut = (n: number) =>
+      emptyHand(edit(fightOf("moths", STARTER_DECK), (es, c) => {
+        for (const e of es.enc.enemies.slice(0, n)) putIn(es, c, e.uid);
+        c.bars = n * THING.moth.push;
       }));
-    // The starter's noise a turn is 5 (half its Loud numbers): 2 left is in reach, 12 is not.
-    expect(value(eyesAt(2, 0))).toBeLessThan(value(eyesAt(12, 0)));
-    expect(value(eyesAt(2, 20))).toBeGreaterThanOrEqual(value(eyesAt(12, 20)));
+    const prize = prizeWorth(read(shut(2)));
+    expect(value(shut(2))).toBeCloseTo(2 * FOE_STANDS + 4 * prize, 9);
+    expect(value(shut(2)) - value(shut(1))).toBeGreaterThan(FOE_STANDS);
   });
 
-  // T5 r1, F12 (LN37 (2), LN90): the reference player played Everybody Back In into a room near its nerve and could
-  // then play no loud card without a burst; the leaf priced the chain as a flat power. Read by the press itself, run on
-  // the room at its nerve: a power while the pen and a turn of bars hold it all, a cost while they do not.
-  it("Everybody Back In down is worth a power while the bars hold the room at its nerve, and costs while they do not", () => {
-    const chained = (bars: number, chain: number): GameState =>
-      emptyHand(edit(fightOf("three", STARTER_DECK), (es, p) => {
-        for (const e of es.enc.enemies) e.hp = 2;
-        p.bars = bars;
-        p.chain = chain;
+  it("LN38: the searching player frightens the last thing into the cage with the cage's value, and leaves it loose without it", () => {
+    const priced = turnOf(fixture, lastMoth(fixture));
+    expect(priced.keys).toContain(kindId("hello"));
+    expect(read(priced.state).enc.waves[0]!.came).toBe(1);
+    const unread = turnOf(blind, lastMoth(blind));
+    expect(unread.keys).not.toContain(kindId("hello"));
+    expect(read(unread.state, blind).enc.waves[0]!.came).toBe(0);
+  });
+
+  it("a short cage's worth falls by the door's price for each bar short while he may hold it, and is the burst's once holding costs more: never off an edge", () => {
+    const t = cageTuning(fixture);
+    // Covered, then one bar short: the door's price and nothing more.
+    expect(value(shortBy(0)) - value(shortBy(1))).toBeCloseTo(t.doorPrice, 9);
+    expect(value(shortBy(1)) - value(shortBy(4))).toBeCloseTo(3 * t.doorPrice, 9);
+    // Spare Key's price a bar.
+    const key = { trophies: ["spare_key"] as const };
+    expect(value(shortBy(1, key)) - value(shortBy(4, key))).toBeCloseTo(3 * t.spareKey, 9);
+    // Where holding costs more than the burst, the burst: its worth no longer falls with the bars short.
+    expect(value(shortBy(20))).toBeCloseTo(value(shortBy(30)), 9);
+    expect(value(shortBy(20))).toBeGreaterThan(value(shortBy(0)) - 20 * t.doorPrice);
+    // A door he cannot hold, its price would end the run, is the burst's.
+    expect(value(shortBy(1, { hp: t.doorPrice }))).toBeCloseTo(value(shortBy(30)), 9);
+  });
+
+  it("the searching player holds a short door for a few health, and lets the cage burst where holding costs more than the burst", () => {
+    expect(turnOf(fixture, shortBy(1)).keys).toEqual(["endTurn:hold"]);
+    expect(turnOf(fixture, shortBy(3)).keys).toEqual(["endTurn:hold"]);
+    const burst = turnOf(fixture, shortBy(20));
+    expect(burst.keys).toEqual(["endTurn:press"]);
+    expect(cageIn(burst.state).cornered[String(read(shortBy(20)).enc.enemies[0]!.uid)]).toBe(1);
+  });
+
+  it("Hype is worth what the best reader the deck holds makes of it, and nothing in a deck with none", () => {
+    const at = (deck: readonly Entry[], hype: number) => value(edit(fightOf("eyes", deck), (_es, c) => void (c.hype = hype)));
+    const withReader: readonly Entry[] = [...STARTER_DECK, "unboxing"];
+    expect(at(withReader, 5)).toBeGreaterThan(at(withReader, 0));
+    expect(at(withReader, 10)).toBeGreaterThan(at(withReader, 5));
+    expect(at(STARTER_DECK, 10)).toBeCloseTo(at(STARTER_DECK, 0), 9);
+    // Never more than the room can still take: the eyes' nerve and push, and the moth's.
+    const room = FOE_HP * (THING.eyes.nerve + THING.moth.nerve) + BAR * (THING.eyes.push + THING.moth.push);
+    expect(at(withReader, 1000) - at(withReader, 0)).toBeLessThanOrEqual(room + 1e-9);
+  });
+
+  it("the searching player doubles its Hype into a cage it must then hold when the deck holds a card that reads it, and keeps Go Viral in hand when it holds none", () => {
+    // The moth in the cage on bars that just hold it, the eyes loose, Hype 10: Go Viral's Loud 1 makes the door cost 2.
+    const at = (reader: KindKey) =>
+      handOf(edit(fightOf("eyes", ["go_viral", reader, reader, "duck", "duck", "duck", "duck", "duck", "duck", "duck"]), (es, c) => {
+        putIn(es, c, es.enc.enemies[1]!.uid);
+        c.bars = THING.moth.push;
+        c.hype = 10;
+      }), "go_viral");
+    expect(turnOf(fixture, at("unboxing")).keys).toEqual([kindId("go_viral"), "endTurn:hold"]);
+    expect(turnOf(fixture, at("surprise")).keys).toEqual(["endTurn:press"]);
+  });
+
+  it("bars are worth as far as they stand after the turn and cover what is loose: whole for a thing this hand can bring to its nerve, half for one it cannot", () => {
+    // The moth 4 from its nerve, the eyes untouched; a hand of one Surprise! reaches 6.
+    const at = (bars: number) =>
+      value(handOf(edit(fightOf("eyes", STARTER_DECK), (es, c) => {
+        frighten(es, es.enc.enemies[1]!.uid, THING.moth.nerve - 4);
+        c.bars = bars;
+      }), "surprise"));
+    expect(at(4) - at(0)).toBeCloseTo(4 * BAR, 9);
+    expect(at(40) - at(0)).toBeCloseTo((THING.moth.push + THING.eyes.push / 2) * BAR, 9);
+    // In a cage whose door will shut, every bar goes with the cell, so bars past its push are worth nothing; under the
+    // fork's arm where a cell takes only what it needs, they stand for what is loose.
+    const inDoor = (bars: number, game: Game = fixture) =>
+      value(emptyHand(edit(fightOf("eyes", STARTER_DECK, { game }), (es, c) => {
+        putIn(es, c, es.enc.enemies[1]!.uid);
+        c.bars = bars;
+      }, game), game), game);
+    expect(inDoor(30)).toBeCloseTo(inDoor(THING.moth.push), 9);
+    const needed = withTuning({ cellBars: "needed" });
+    expect(inDoor(30, needed) - inDoor(THING.moth.push, needed)).toBeCloseTo((THING.eyes.push / 2) * BAR, 9);
+  });
+
+  it("a Cornered thing costs its worse hits on its next move", () => {
+    const at = (stacks: number) =>
+      value(edit(fightOf("moth", STARTER_DECK), (es) => {
+        (es.enc.enemies[0]!.statuses as unknown as StatusStacks)[CORNERED] = stacks;
       }));
-    expect(value(chained(0, 2))).toBeLessThan(value(chained(0, 0)));
-    expect(value(chained(40, 2))).toBeGreaterThan(value(chained(40, 0)));
+    expect(at(0) - at(3)).toBeCloseTo(3, 9);
   });
 
-  it("a pen that will burst is worth less than one that holds the same things, and a held thing with nothing loose is worth no more than its hit and the bars that hold it", () => {
-    const s = mothAndEyes(STARTER_DECK);
-    const short = edit(s, (_es, p) => void (p.bars = 2));
-    expect(value(short)).toBeLessThan(value(s));
-    const alone = lastMoth(fixture);
-    const p: PenState = penIn(alone);
-    expect(p.inside.length).toBe(1);
-    // The moth's hit next turn, and the bars at 0.5 a bar up to its push and 6 over (sim.py's leaf).
-    expect(value(alone)).toBeLessThanOrEqual(Math.max(...THING.moth.hits) + 0.5 * (THING.moth.strain + 6));
-    expect(value(mothAndEyes(STARTER_DECK))).toBeGreaterThan(value(alone) + FOE_HP * (THING.moth.nerve + THING.moth.strain));
-  });
-
-  it("a pen that will burst is priced by the hits it lets out: the same burst with a moth showing its harder move is worth less", () => {
-    // A moth held and the other at its nerve, running in: a push of 12 against 2 bars, short by more than the
-    // starter's bars a turn, so the press bursts the pen and lets both out riled.
-    const bursting = (move: "flutter" | "dive"): GameState =>
-      emptyHand(edit(fightOf("moths", STARTER_DECK), (es, p) => {
-        holdIn(es, p, es.enc.enemies[0]!.uid);
-        es.enc.enemies[1]!.hp = 0;
-        es.enc.enemies[1]!.intent = { action: actionId(move), hesitate: false };
-        p.bars = 2;
+  it("a power down is worth less as the room nears its end, and nothing once nothing is left loose", () => {
+    // The boss's room: the Counting Man and two moths, each untouched, or each one Fright from its nerve, or all caged.
+    const at = (left: number | null, scaffold: boolean, caged = false) =>
+      value(edit(fightOf("boss", STARTER_DECK), (es, c) => {
+        for (const e of es.enc.enemies) {
+          if (caged) putIn(es, c, e.uid);
+          else if (left !== null) frighten(es, e.uid, e.maxHp - left);
+        }
+        c.powers.scaffold = scaffold;
       }));
-    const soft = bursting("flutter");
-    const hard = bursting("dive");
-    expect(penIn(soft).inside).toHaveLength(1);
-    // Flutter hits 5 and Dive 7: the riled hit it lets out is half again as hard.
-    expect(value(soft) - value(hard)).toBeCloseTo(1.5 * (THING.moth.hits[1] - THING.moth.hits[0]), 9);
+    const whole = at(null, true) - at(null, false);
+    expect(whole).toBeGreaterThan(0);
+    expect(at(1, true) - at(1, false)).toBeLessThan(whole);
+    expect(at(1, true) - at(1, false)).toBeGreaterThan(0);
+    expect(at(null, true, true) - at(null, false, true)).toBeCloseTo(0, 9);
   });
 
-  it("the counts are worth what the deck reads them into: days with a reader, the pot with a reader, Hype with a reader", () => {
-    const at = (deck: readonly Entry[], change: (p: PenState) => void) => value(edit(fightOf("eyes", deck), (_es, p) => change(p))) - value(fightOf("eyes", deck));
-    expect(at(DAYS_DECK, (p) => void (p.days = 40))).toBeGreaterThan(at(STARTER_DECK, (p) => void (p.days = 40)));
-    expect(at([...STARTER_DECK, "raise_stakes"], (p) => void (p.pot = 10))).toBeGreaterThan(at(STARTER_DECK, (p) => void (p.pot = 10)));
-    expect(at([...STARTER_DECK, "unboxing"], (p) => void (p.hype = 5))).toBeGreaterThan(at(STARTER_DECK, (p) => void (p.hype = 5)));
-    expect(at(STARTER_DECK, (p) => void (p.hype = 5))).toBe(0);
-  });
-
-  it("a won fight's leaf carries its catches and nothing else of the pen", () => {
-    const s = edit(fightOf("moth", ["duck", "duck", "duck", "duck", "duck"]), (es, p) => {
-      es.enc.enemies[0]!.hp = 0;
-      p.bars = 20;
-      p.days = 50;
-      p.pot = 9;
-    });
-    const won = press(s, "shut").state;
-    expect(won.screen.screen).not.toBe("encounter");
-    const es = read(s);
-    const caged = edit(s, (x, p) => {
-      x.enc.defeated.push({ enemy: x.enc.enemies[0]!.enemy, cast: null, caged: x.enc.enemies[0]!.uid });
-      x.enc.enemies.splice(0, 1);
-      x.enc.outcome = "victory";
-      p.inside = [];
-    });
-    const own = FOE_HP * (THING.moth.nerve + THING.moth.strain) + FOE_STANDS;
-    expect(value(caged)).toBeCloseTo(2 * own, 9);
-    expect(es.enc.mech![PEN]).toBeDefined();
+  it("a won fight's leaf carries the cells' prize money, by the square of their heads, and only that is multiplied by runWorth", () => {
+    const won = (cells: readonly (readonly ("safe" | "euclid" | "keter")[])[], trophies: readonly TrophyKey[] = []) =>
+      edit(fightOf("moth", STARTER_DECK, { trophies }), (es, c) => {
+        c.cells = cells.map((classes) => ({ heads: classes.length, kinds: [], classes: [...classes], row: 0, hundred: false }));
+        es.enc.enemies = [];
+        es.enc.outcome = "victory";
+      });
+    const prize = prizeWorth(read(won([])));
+    // Cells of 3, 1 and 1 pay 11, the synthesis's own example (20.2).
+    const s = won([["safe", "safe", "safe"], ["safe"], ["safe"]]);
+    expect(value(s)).toBeCloseTo(11 * prize, 9);
+    expect(value(s, fixture, 3)).toBeCloseTo(33 * prize, 9);
+    // Mixed Bag doubles a cell of two classes or more.
+    expect(value(won([["safe", "keter"]], ["mixed_bag"]))).toBeCloseTo(8 * prize, 9);
+    // At an open leaf with no cell, runWorth changes nothing.
+    const open = fightOf("moths", STARTER_DECK);
+    expect(value(open, fixture, 3)).toBeCloseTo(value(open), 9);
+    // A point of prize money is what it buys of a common card at the game's own price (the chassis's dollar at a
+    // tenth of a point of health, its common card at 50).
+    expect(prize).toBeCloseTo((0.1 * 50) / fixture.content.economy.cardPrice.common, 9);
   });
 });

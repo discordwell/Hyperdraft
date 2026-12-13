@@ -1,0 +1,28 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-codex/pictures/cutscene-last-offer.png",
+ "prompt": "PAINTING DIRECTION. A supernatural Western with industrial Gothic ironwork. Fully modeled opaque oil and casein paint, spare broad dry-brushed planes, crisp selective edges, recognizable materials and weight. Working frontier machinery, pointed iron brackets, long low range silhouettes. Malachite and celadon reflected up from cool mineral dust and slag, pale opal bounce on undersides, plum in occlusion. Green (true mineral green between forest and jade) occupies the largest color field where a field is called for. Preserve local materials: soot-iron reads dark, canvas reads pale oatmeal, fur reads brown or cream, shadows take a little color. Large calm shapes; fine detail only at the focal point. Sparks, when asked for, are tiny pale pinpoints. Invented unlettered hardware; no writing, numbers, marks, logos, panel labels, captions, badges, gore, meat, leather or nooses.\n\nOver the Moon: pale ash, violet rock, deep bottle-green shadows. Far below the rails is an immense lime moon; pale rose and lemon break at the far rim. Pinpoint flame in trestle joints.\n\nThe Devil is a lean older cattleman with a light olive face, a long square chin, downturned narrow eyes, a small iron-grey moustache, and two pale short blunt horns through holes in an unusually wide flat black hat. Tall, in a long black frock coat, high pale linen collar, dark cloth trousers. His expression is courteous and composed. Wide wordless cutscene from the high range. True side view of the Devil, now tall as the locomotive, galloping in silence on a huge black horse beside the stolen locomotive, both moving to the RIGHT. The Devil straightens his hat with one hand and the hint of a smile is gone. Daisy is in the locomotive's open cab, looking ahead. Enormous pale lime moon BELOW an ascending wooden trestle, bottle-green cavern dark, pale rose and lemon far on the upper rim. A few trestle joints burning, tiny sparks. Keep the whole composition legible as silhouettes balanced across a luminous gulf.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/style/draft-codex/pictures/devil-model.png",
+   "sha256": "9f24e4f819392ebcb7ebfa46ff85147724d2055055868e6c6f2cf8ba664dbfc9"
+  },
+  {
+   "path": "art-runs/yard-last-train/style/draft-codex/pictures/devil-mounted.png",
+   "sha256": "bd8b487047d645274af382d9066c8fa58910c1d31cc1164a7194050715e649ad"
+  },
+  {
+   "path": "art-runs/yard-last-train/style/draft-codex/pictures/engine-idle.png",
+   "sha256": "b2e6e2ff6814464dc47062cd966934f1dff0d1b43744ec6d15f0a5ba1521ea3d"
+  }
+ ],
+ "width": 1774,
+ "height": 887,
+ "mode": "RGB",
+ "sha256": "15726e220a2a04525ffc74baf829709746a652c402e5ff6d4ed3de7f9867439d",
+ "generation_id": "49d80bd3-6e78-4571-bd16-5912e6c9fb62",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-21-42-01a26f23-2020-7f82-a0ab-5df22b0c047d.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f23-2020-7f82-a0ab-5df22b0c047d/exec-e20d93f3-36c0-4eed-8a4b-eb5713f1ef6f.png",
+ "wall_seconds": 67.5,
+ "tool_seconds": 46.0
+}

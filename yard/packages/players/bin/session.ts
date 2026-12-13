@@ -122,17 +122,20 @@ function withArm(p: Played, a: Args): Played {
   const named = a.values.get("--arm") ?? (existsSync(join(a.dir, ARM_FILE)) ? (JSON.parse(readFileSync(join(a.dir, ARM_FILE), "utf8")) as { arm: string }).arm : undefined);
   if (named === undefined) return p;
   const [forkId, armName] = named.split(":");
-  if (forkId === undefined || armName === undefined || forkId === "" || armName === "") throw new UsageError(`--arm takes FORK:ARM, as in --arm burst:stays: "${named}"`);
+  if (forkId === undefined || armName === undefined || forkId === "" || armName === "") throw new UsageError(`--arm takes FORK:ARM, as in --arm door-price:one-a-bar: "${named}"`);
   const m = readManifest(p.id);
   const file = join(m.root, "yard", "games", m.id, "bible", "forks.json");
   if (!existsSync(file)) throw new UsageError(`${m.id} has no forks (yard/games/${m.id}/bible/forks.json)`);
-  type Arm = { readonly name: string; readonly sets: Readonly<Record<string, unknown>>; readonly size?: number };
+  // A size arm grows the measure's population, not the game: `size` (a number) or `sizes` (beast's fork gate, round 2:
+  // `bossAs`, `count`), each read by the game's own forks runner.
+  type Arm = { readonly name: string; readonly sets: Readonly<Record<string, unknown>>; readonly size?: number; readonly sizes?: Readonly<Record<string, unknown>> };
   const forks = (JSON.parse(readFileSync(file, "utf8")) as { forks: readonly { readonly id: string; readonly arms: readonly Arm[] }[] }).forks;
   const fork = forks.find((f) => f.id === forkId);
   if (fork === undefined) throw new UsageError(`${m.id} has no fork "${forkId}"; its forks are ${forks.map((f) => f.id).join(", ")}`);
   const arm = fork.arms.find((x) => x.name === armName);
   if (arm === undefined) throw new UsageError(`fork ${forkId} has no arm "${armName}"; its arms are ${fork.arms.map((x) => x.name).join(", ")}`);
-  if (arm.size !== undefined) throw new UsageError(`arm ${named} sizes the measure's fights (size ${arm.size}), not the game: a run plays the game as it is`);
+  if (arm.size !== undefined || arm.sizes !== undefined)
+    throw new UsageError(`arm ${named} sizes the measure's fights (${arm.size !== undefined ? `size ${arm.size}` : `sizes ${JSON.stringify(arm.sizes)}`}), not the game: a run plays the game as it is`);
   if (a.verb === "new" && !existsSync(join(a.dir, FILES.meta))) {
     mkdirSync(a.dir, { recursive: true });
     writeFileSync(join(a.dir, ARM_FILE), `${JSON.stringify({ arm: named })}\n`);

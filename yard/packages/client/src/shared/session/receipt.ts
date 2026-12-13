@@ -2,7 +2,7 @@
 // step's `encounterEnd` block. Saved in the envelope, so a reload on the
 // reward screen still shows it.
 
-import type { EncounterWay, EventBlock, FindDef, KitPiece, LogEntry, Observation, PartView, RelicId } from "@yard/core";
+import type { EncounterWay, EventBlock, FindDef, FlagId, KitPiece, LogEntry, Observation, PartView, RelicId } from "@yard/core";
 
 export type CaseReceipt = {
   readonly caseName: string;
@@ -25,6 +25,13 @@ export type CaseReceipt = {
    * the find the kit did not take and the gold paid for it (counted apart from `gold`). Absent for a case with none.
    */
   readonly find?: { readonly took: KitPiece; readonly replaced: KitPiece | null } | { readonly refused: FindDef; readonly gold: number };
+  /**
+   * The flags the fight wrote in the Casebook: its close's, and its optional step's when it filled (Her Mark 5). The
+   * receipt names those that are exhibits, by their names. Absent for a case that wrote none. Regression (the owner of a
+   * fight, BRIEF 5.24: "does that give you any reward?"): an exhibit a fight gave showed in the Casebook and on the
+   * Ball's tile, never on that fight's receipt.
+   */
+  readonly flags?: readonly FlagId[];
 };
 
 function find(entries: readonly LogEntry[], kind: EventBlock["block"]): EventBlock | null {
@@ -80,5 +87,9 @@ export function receiptOf(events: readonly EventBlock[], before: Observation, af
   const opt = before.screen.view === "encounter" ? before.screen.optional : null;
   const filledNow = events.some((b) => [...walk([b])].some((x) => !("block" in x) && x.e === "stepFilled" && x.optional));
   const optional = opt !== null && (opt.filled || filledNow) ? { optional: { name: opt.name, parts: opt.rewardParts } } : {};
-  return { caseName, way, heal, hpAfter: after.run.hp, maxHp: after.run.maxHp, gold, relics, ...optional, ...(found === undefined ? {} : { find: found }) };
+  // Written by this step (the close's, or the optional step filled by it), or by the optional step on an earlier turn.
+  const flags = new Set<FlagId>();
+  for (const x of walk(events)) if (!("block" in x) && x.e === "flag") flags.add(x.flag);
+  if (opt !== null && opt.filled) for (const p of opt.rewardParts) if (p.part === "flag") flags.add(p.flag);
+  return { caseName, way, heal, hpAfter: after.run.hp, maxHp: after.run.maxHp, gold, relics, ...optional, ...(found === undefined ? {} : { find: found }), ...(flags.size === 0 ? {} : { flags: [...flags] }) };
 }

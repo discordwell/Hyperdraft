@@ -81,8 +81,8 @@ const table: Row[] = [
   { id: "bad_temper", rarity: "uncommon", cost: 2, type: "habit", symbols: ["boot", "key"], text: "At the start of your turn, gain 3 Grit.", upgraded: "At the start of your turn, gain 4 Grit." },
   {
     id: "back_alley_rules", rarity: "rare", cost: 1, type: "habit", symbols: ["book"],
-    text: "Whenever an enemy is defeated on your turn, gain 1 energy and draw 1 card.",
-    upgraded: "Costs 0. Whenever an enemy is defeated on your turn, gain 1 energy and draw 1 card.",
+    text: "Whenever an enemy is defeated or flees on your turn, gain 1 energy and draw 1 card.",
+    upgraded: "Costs 0. Whenever an enemy is defeated or flees on your turn, gain 1 energy and draw 1 card.",
   },
   { id: "get_under_his_skin", rarity: "common", cost: 1, type: "skill", symbols: ["lips"], text: "Apply 3 Exposed and 1 Shaken.", upgraded: "Apply 4 Exposed and 2 Shaken." },
   { id: "cheap_shot", rarity: "common", cost: 1, type: "attack", symbols: ["boot", "wild"], text: "Deal 6 damage. Apply 3 Bleeding.", upgraded: "Deal 9 damage. Apply 4 Bleeding." },

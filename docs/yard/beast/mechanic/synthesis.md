@@ -16,6 +16,10 @@ rules, six players, every reading), `runall.sh` (every reading for one seed pool
 tables of section 16 from the result files), `short.py` (one line a result), the result files in `out-dev/` and
 `out-confirm/`, and `example-boss.txt`. Each job is one process under one slot of the yard's worker lock.
 
+**As built (T4, 2026-12-13).** T4 built this page in the text game (`yard/games/beast/`). It changed the page only where
+the build made a sentence untrue, and where rows LN248 and LN249 ask the page to say more. Each changed section opens
+with an "As built (T4)" note. No number of a card, a thing or a rule changed.
+
 ## Round 5: what changed, and why
 
 The cage's rules stand (LN201, LN85). What changed, each from a finding with its cause:
@@ -180,6 +184,12 @@ fight. There is no second way through (`secondWay` is false). Caging pays nothin
 
 ### 2.9 Every count on the screen (LN172, LN174)
 
+**As built (T4).** Each module declares its counts in `counts` (core `CountDef`), each with its sentence, what raises
+and lowers it, and its core mechanic (LN229, LN232). The cage declares seven (`mechanics/cage/counts.ts`): a thing's
+Fright, its panic, the push in the cage, the bars, Hype, Cornered and the big noise. The dare declares one, the open
+dares. Intent, health, Block and a card's Loud are the chassis's own. A thing's own push does not move, so it is a
+number of the thing and not a count. Spooked, a prize and Hiding are the cage's marks, not statuses.
+
 A count a first-time player cannot explain after a run is a fault. Each line below is written as a player would say it
 after an act. The last column is LN174's test: the decision that count asks and no other count asks.
 
@@ -201,9 +211,9 @@ after an act. The last column is LN174's test: the decision that count asks and 
 A starter fight shows the first eight; Hype, Cornered, the big noise and a dare appear when a card or a burst brings
 them. That is eight to twelve, against 17 to 24 in v0.5 and 7 to 13 in the references (research `counts.md`). Round 4
 kept the turn's noise and left it off this list and off the screen (its referee's finding T7): it is on both now, and
-it is drawn only in a deck that reads it, as Hype is. Spooked, Starstruck, a
-prize and Hiding are statuses, each with a chip and a hover (8.5). The draw and discard piles are the reference's. The
-first fight teaches three things by script, as the reference's first fight teaches energy, Block and intent: **a
+it is drawn only in a deck that reads it, as Hype is. Starstruck is a status;
+Spooked, a prize and Hiding are the cage's marks. Each has a chip and a hover (8.5). The draw and discard piles are
+the reference's. The first fight teaches three things by script, as the reference's first fight teaches energy, Block and intent: **a
 thing's nerve filling**, **bars over push**, and **Loud**. The cold read of T7 is the test: a first-timer says, before
 any tooltip and again after an act, what each count does and why he would want it higher.
 
@@ -289,6 +299,12 @@ note) at that size.
 
 ## 4. The cards
 
+**As built (T4).** `mechanics/cage/cards.ts` holds the 53 kinds at these numbers, each face as its operations (13.1).
+Three rules this table left open are decided (LN249). Slam the Door on an empty cage or on short bars shuts nothing,
+judges no dare, and only its noise lands. A Hundred Days' cell leaves the bars standing, as `sim.py` plays it. Last
+One In is the module's pick, the first on the board on a tie, and names no thing. The better faces are a draft in
+`cards.ts` (half again on the first number, at least one more), and A3 writes the pool's.
+
 Names send up a challenge-video format or are the Beast's own words (LN10, LN12 (1)); none names a real video, product
 or brand. Every name here passed `titles.py check` against the SCP Wiki's entry titles (section 15). Draft numbers, at
 Act 1's tier. "Used up" leaves the deck for the fight. A power is used up when played and lasts the fight. A scaler, a
@@ -322,7 +338,7 @@ list under the table.
 | The scare | Bump in the Night | the overnight challenge | Frighten every loose thing 3 | quiet |
 | The scare | Double Take* | the second look | Double one thing's Fright | 1 |
 | The scare | Creepy Mask | the costume reveal | Frighten one thing 4; it is Spooked (every Loud number lands on it twice) | 1 |
-| The scare | Last One In† | last one in | Of the loose things at half their nerve or more, the one with the most nerve runs in now | 1 |
+| The scare | Last One In† | last one in | Of the loose things at half their nerve or more, the one with the most nerve runs in now (the first on the board on a tie) | 1 |
 | The scare | **Peer Pressure** (the push in the cage) | | Frighten one thing by half the push in the cage | quiet |
 | The scare | **Never Seen Anything Like It** (statuses on it) | the variety prize | Frighten one thing 4 for each different status on it | 1 |
 | The prize | A Prize Nobody Asked For† | a prize nobody asked for | A thing holds the prize: it loses its next move. Used up | 1 |
@@ -335,7 +351,7 @@ list under the table.
 | The cage | Lean In Hard | | Bars 7, Block 3 | quiet |
 | The cage | **Squeeze In** (the push in the cage) | how many fit in one cell | Bars equal to the push in the cage. Used up | quiet |
 | The cage | **Mixed Company** (classes in the cage) | ages in a row | Bars 5 for each different class in the cage | quiet |
-| The cage | Slam the Door* | the door slammed on the loser | Shut the door now, if the bars hold; a new cage stands. Then its noise | 3 |
+| The cage | Slam the Door* | the door slammed on the loser | Shut the door now, if the bars hold; a new cage stands. On an empty cage or short bars nothing shuts. Then its noise | 3 |
 | The crowd | Everybody Back In (power) | his own shout | Each thing that runs in frightens every loose thing by a quarter of its own nerve | 1 |
 | The crowd | **Head Count** (things in the cage) | counting very high | Draw a card for each thing in the cage | quiet |
 | The Show | Turn It Up† | the host getting louder | Hype +3. Draw a card | 1 |
@@ -354,7 +370,7 @@ list under the table.
 | The Volume | **Wall of Sound**† (the big noise this turn) | | Bars 6, and 3 more for each point of big noise this turn | quiet |
 | The Volume | Louder! | "louder!" | The rest of this turn, every Loud number counts twice | 1 |
 | The Volume | Encore† | the encore | Draw a card | 3 |
-| The owner's example | A Hundred Days† (used up) | a hundred days in a box | The thing in the cage that pushes hardest is shut in a cell of its own now, whatever the bars, with a hundred days chalked on its door | quiet |
+| The owner's example | A Hundred Days† (used up) | a hundred days in a box | The thing in the cage that pushes hardest is shut in a cell of its own now, whatever the bars, with a hundred days chalked on its door. The bars stay up | quiet |
 | Dares | Last to Leave*† | last to leave wins | Bars 10. Dare: the next door shuts on two or more. Used up | quiet |
 | Dares | I Bet I Can*† | "I bet I can" | Bars 8. Dare: the next door shuts on three or more. Used up | 4 |
 | Dares | Double Dare*† | the double dare | Hype +4. Dare: the next door shuts on three or more. Used up | 2 |
@@ -383,6 +399,11 @@ Make Some Noise! or Louder! where they doubled it), added up. It is gone when th
 
 ## 5. The hundred days (LN7), and the tally the owner could not read (LN171, LN181)
 
+**As built (T4).** The hundred is `CageTuning.hundred`, and the dated comment below is on it in
+`mechanics/cage/tuning.ts`. A Hundred Days' cell leaves the bars standing (LN249): the card spares him the bars. Of
+two things that push alike, the first in is shut. A cell records the plan's row it was shut on and whether A Hundred
+Days shut it, and its days come from the row.
+
 **Changes to the owner's example, newest first: two.**
 
 1. **Round 5: the card acts on a thing already in the cage.** Round 4's card shut in a loose thing he named at half
@@ -391,7 +412,8 @@ Make Some Noise! or Louder! where they doubled it), added up. It is gone when th
    his push. It needed no partner. It also needed a member the contract does not have: a card that may be played on
    one thing and not on another (G2; 13.1). Now it locks **the thing in the cage that pushes hardest**: he has to
    frighten it all the way in first, and the card then spares him the bars. Read again (16.6): one copy and two in
-   the plain mix now beat the bosses no more often than the plain mix alone. The comment in the card's definition:
+   the plain mix now beat the bosses no more often than the plain mix alone. The comment on the hundred in
+   `mechanics/cage/tuning.ts`:
 
    `// 2026-12-12, LN7 (example, loose): "lock this guy in a cage for 100 days": A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with a hundred days chalked on its door. Round 5 moved its condition from "a loose thing at half its nerve" to "in the cage" (run/changes.tsv).`
 
@@ -413,6 +435,12 @@ that may still move on evidence are its rarity and whether it is used up.
 
 ## 6. The risk module: dares
 
+**As built (T4).** The dare hears no events. It reads the cage's turn marks, one for each door and each burst of the
+turn, in order (13.2). Of two doors after a dare in one turn, the first judges it. Slam the Door that shuts nothing
+leaves no mark and judges no dare (LN249). A door in the middle of a turn that takes the room's last thing is on the
+marks before the fight closes, and it judges every open dare as the fight closes, before the case pays (LN248). The cage counts the dares taken from each dare card's own `dared`
+operation.
+
 The challenge video's own bet, carried from v0.5, which the owner did not fault, with one change for L75.
 
 - **A dare card** is a strong card with a bet on the next cell: "the next door I shut holds two or more". **It is used
@@ -423,8 +451,9 @@ The challenge video's own bet, carried from v0.5, which the owner did not fault,
 - **Judged at the next door that shuts**, held or not. A burst before it loses the dare. A dare still open as the room
   clears is judged by the last door. v0.5 judged at the end of the turn after, which is a rule on an announced turn.
 - **Every door is a door.** A door slammed in the middle of a turn (Slam the Door) judges an open dare, and so does
-  the cell of one that A Hundred Days shuts: a bet on two is lost to it. A door that shut before a dare was taken
-  does not judge it (13.2 says how the module knows).
+  the cell of one that A Hundred Days shuts: a bet on two is lost to it. A Slam the Door that shuts nothing is no
+  door. Of two doors after a dare in one turn, the first judges it. A door that shut before a dare was taken does not
+  judge it (13.2 says how the module knows).
 - **Won:** prize money by the bet's size. **Lost:** a forfeit, 7 health, as a hit from the dare at the next turn's
   start; lost as the room clears, it is owed at the next fight's first turn.
 - **Leaning in costs more.** Each dare open when another is taken raises the new one's forfeit by 3. Nothing refuses
@@ -432,10 +461,10 @@ The challenge video's own bet, carried from v0.5, which the owner did not fault,
 - **Its hidden price is the cage's.** A bet on a cell of three asks him to bring three in at once, which is three
   pushes on one set of bars.
 - **Trophies that lean in** (B1.4): Stunt Mat (the first forfeit each fight costs nothing), Double or Nothing (a won
-  dare pays twice), Crowd Pleaser (each dare taken gives Hype +2). Crowd Pleaser is a trophy the cage reads: the count
-  of dares taken is public, and the dare module writes no Hype (L62).
-- **L62 by structure.** Its state is its own: the open dares and the forfeits owed. It reads the cage's public `shut`
-  and `burst` events with their head counts. Its bill is a hit through the chassis and its pay is prize money. A dare
+  dare pays twice), Crowd Pleaser (each dare taken gives Hype +2). Crowd Pleaser is a trophy the cage reads: each dare
+  card tells the cage it was taken by its own `dared` operation, and the dare module writes no Hype (L62).
+- **L62 by structure.** Its state is its own: the open dares and the forfeits owed. It reads the cage's turn marks
+  (`turnMarks`) and writes none of them. Its bill is a hit through the chassis and its pay is prize money. A dare
   card's bars or Hype are the cage's operation; the dare fires only the bet.
 
 The simulation does not play dares (16.8).
@@ -611,6 +640,13 @@ tests, for T5: the crowd's deck with the push lighter, and with no panic. Neithe
 
 ### 8.5 Buffs and debuffs, each applied and read (L27)
 
+**As built (T4).** The pack's status table is Cornered (core's `hitBonus`), Starstruck (core's `dealsLess`, one move)
+and the Counting Man's count (core's `hitBonus`, 12.4). Cornered's half again of the shown hit rounds down, as
+`sim.py` cuts a hit to a whole: a Cornered 9 hits 13. Spooked, a prize and Hiding are the cage's marks: kept in its
+state and drawn as chips from its view (the ask `T4-cage-marks`, to graphics). A prize's lost move is core's
+`hesitate`. Never Seen Anything Like It counts Cornered, Spooked, Starstruck and a prize alike. Hype is the cage's
+count. Netted is A4's.
+
 | Status | On | What it does | Applied by | Read by |
 |---|---|---|---|---|
 | Cornered | a thing | its hits land half again as hard until it is caged; once more for each time it gets out | a burst | Never Seen Anything Like It; The Padded Cage |
@@ -631,11 +667,16 @@ its own steep cost (P1): the Show's overshoot, the Volume's panic, one set of ba
 
 ### 8.7 What the routes read, for the measure (LN14)
 
-`scales`, by card. The Unboxing, Crowd Barrier, The Big Reveal, Cool Down, Megaphone: "your Hype". Air Horn, Wall of
-Sound: "the big noise this turn". Make Some Noise!: "loud cards of 3 or more". Double Up, Rattle the Bars, Behind the
-Bars, Check the Locks: "your bars". Peer Pressure, Squeeze In: "the push in the cage". Head Count: "things in the
-cage". Mixed Company: "classes in the cage". Reaction Shot: "panic in the cage". Never Seen Anything Like It:
-"statuses on it". Every other card: none. The plan's `scalesSaid` gives each count the words a card's text says.
+**As built (T4).** Three more cards are stated, for 21 scalers: Go Viral ("your Hype"), Double Take ("its Fright") and
+Previously On ("cards drawn this turn"). Each grows with a count its own words name, so the count is stated
+(B5.24-scales-said). `scales` reads a card's own operations at either face (`mechanics/cage/scales.ts`).
+
+`scales`, by card. The Unboxing, Crowd Barrier, The Big Reveal, Cool Down, Megaphone, Go Viral: "your Hype". Air
+Horn, Wall of Sound: "the big noise this turn". Make Some Noise!: "loud cards of 3 or more". Double Up, Rattle the
+Bars, Behind the Bars, Check the Locks: "your bars". Peer Pressure, Squeeze In: "the push in the cage". Head Count:
+"things in the cage". Mixed Company: "classes in the cage". Reaction Shot: "panic in the cage". Never Seen Anything
+Like It: "statuses on it". Double Take: "its Fright". Previously On: "cards drawn this turn". Every other card: none.
+The plan's `scalesSaid` (`bible/plan.ts`) gives each count the words a card's text says.
 
 ## 9. No safe place to wait, and no fight he cannot leave (LN152 to LN154, LN179, LN180)
 
@@ -811,12 +852,19 @@ its head count and its days. The run line carries it ("cells 9, the biggest of f
 
 ### 12.4 The bosses, as the rules hold them (LN74, LN196 to LN198)
 
+**As built (T4).** The cage writes the Counting Man's count (LN249). At each turn's start it counts on once for each
+move he had in the turn before, made or lost to a prize, as core's `hitBonus` under the count's status. Core's
+`hesitate` skips a hesitating thing's whole move, so a count written inside his move would be lost with it. A thing
+that came in after the fight's start has no move to count until a turn later. The Porter's `open` and SCP-3125's
+`forget` are A4's: `cage.check` refuses a move that uses them until A4 builds them.
+
 Directions for A4. The first is simulated.
 
 - **The Counting Man** (Act 1, Keter). He threatens from his first turn and counts: each move hits harder than the
   last. **He counts a move he loses too** (round 5): a prize takes his hit and not his count, so no card makes him
-  wait (section 9). Caught by bars built in an empty cage over two turns and one big turn of scares, by Hype turned
-  into Fright and bars, or by one loud hand and a Wall of Sound. A strong deck may send him in on the first turn;
+  wait (section 9). The cage writes the count at each turn's start, for a move made or lost. Caught by bars built
+  in an empty cage over two turns and one big turn of scares, by Hype turned into Fright and bars, or by one loud hand
+  and a Wall of Sound. A strong deck may send him in on the first turn;
   nothing forbids it.
 - **An act's boss is its gate** (round 5; 8.0, 12.5). He is bigger than his act's rooms by more than the rooms grew,
   and from Act 2 on he counts by two. A boss that counts by one is out-blocked by a plain deck with three Take Covers,
@@ -905,90 +953,147 @@ inside the contract as built.
 
 ### 13.1 `cage`, the defining module
 
+**As built (T4).** The module is `mechanics/cage/index.ts`. Its rules are pure functions on a port
+(`mechanics/cage/rules.ts`, `CagePort`), and every shape is in `mechanics/types.ts`. What changed from this table as
+round 5 wrote it:
+
+- The card words are `CageCardEv`'s. `power` is split into `scaffold`, `echo`, `wild` and `amp`. `scareLoose`,
+  `prizeAll`, `doubleHype`, `drawByDrawn` and `draw` are added. `scareByLoud` and `barsByLoud` are named
+  `scareByNoise` and `barsByNoise`. `stun` is gone with Too Scared to Swing.
+- A reader with a floor is two operations. Every card ends with `loud`. A card's draw is the cage's.
+- The turn end appends marks and tells no `door` events (13.2).
+- Spooked and a prize are the cage's marks.
+- There is no `aimable` member.
+- The module declares its `counts`.
+
 | Member | What it does |
 |---|---|
-| `role`, `secondWay`, `atZero` | defining; `false`; `"stays"`: a thing at its nerve stays on the board, in the cage, until the end of the turn removes it, and no card can aim at it (core's `aimable`) |
+| `role`, `secondWay`, `atZero` | defining; `false`; `"stays"`: a thing at its nerve stays on the board, in the cage, until the end of the turn removes it, and no card can aim at it: the module states no `aimable`, and core's default aims at no thing at 0, which is every thing in the cage |
 | nerve | **Nerve is the chassis's health under the game's word.** A thing's nerve left is its `hp`. Every Fright is the cage's own event (`cardOp`), lowering it through core's `loseHp` with the card as its source (LN36, LN115). Health stops at 0, so the Fright past the nerve is the cage's own count, panic |
-| `writes` | `cage` (the bars, who is in the cage, each thing's panic, Hype, the turn's big noise, Megaphone's turn, the powers down, the cells, the doors shut this turn, the count of dares taken, told by each dare card's own `cage` operation); enemies' health (Fright; a burst's half nerve through core's `healEnemy`); the statuses Cornered (core's `hitBonus`, sized from the thing's shown hit and refreshed as its intent changes, stacking), Spooked (read by the cage), Starstruck (core's `dealsLess`, one move), a prize (core's `hesitate`); the defeated list (`defeatEnemies(es, uids, "caged")`); the hand (draws); his health at a held door (core's `loseHp` on the player, which Block does not stop) |
-| `tuning`, `rules` | panic a point a point; a cell takes every bar; the door's 2 health a bar; a burst's half nerve and its Cornered; Cornered's half again; the hand's five and the three kept cards. One rule an entry, as section 2 |
-| `check` | every enemy has a class and a push in its `mech.cage` data; every card's `mech` operation names an event the cage knows; every aimed card carries `aimed`; no card or status lowers a thing's health but as Fright; every power and used-up card says so; Put Up Bars, Duck and Hello, Everybody! are `kept`; every card that takes a thing's move and every dare card is used up; no card may be played on one loose thing and not on another (13.5); no enemy move mends more nerve or cuts more bars than section 9 allows; no status counts turns |
-| `init` | an empty cage: no bars, Hype 0, no power down; the run's trophies; the first hand's quiet Block card (it may order the draw pile) |
-| `run` | `init`: an empty block. `close`: the fight's cells to the block, each with its heads and its days; prize money by the square of each head count (`gainGold`). `carried`: "cells 9, the biggest of four" |
+| `writes` | `cage`: the bars, who is in the cage, each thing's panic, Hype, the turn's big noise, Louder! and Megaphone this turn, the powers down, the Spooked and the prized, how often each thing got out, the hiders found, the cards a card drew this turn, the loud cards played this turn, the turn's marks, the cells, the dares taken (told by each dare card's own `dared`), the once-a-fight trophies spent, the things the fight wrote and when each arrival came. The chassis's parts: `enemies` (Fright through `loseHp`; a burst's half nerve through `healEnemy`); `statuses` (Cornered, core's `hitBonus`, sized from the thing's shown hit and sized again as its intent changes, stacking; Starstruck, core's `dealsLess`, one move; the Counting Man's count, `hitBonus`); `intents` (a prize, core's `hesitate`); `defeated` (`defeatEnemies(es, uids, "caged")`); `arrivals` (a boss's call, `addEnemy`); `hand` (draws); `health` (a held door, core's `loseHp` on the player, which Block does not stop) |
+| `tuning`, `rules` | panic a point a point; a cell takes every bar; the door's 2 health a bar; a burst's half nerve and its Cornered; Cornered's half again; the hand's five and the three kept cards. One rule an entry, as section 2. The numbers and switches are `CageTuning`, under `content.tuning.mech.cage`, so a fork's arm reaches each by path |
+| `check` | every enemy has a class and a push in its `mech.cage` data; every card carries `mech.cage` and ends with the cage's `loud`, its `n` the card's Loud; every card's `mech` operation names an event the cage knows; every aimed card carries `aimed`; no card or status lowers a thing's health but as Fright; every power and used-up card says so; Put Up Bars, Duck and Hello, Everybody! are `kept`; every card that takes a thing's move and every dare card is used up; no card may be played on one loose thing and not on another (13.5); no enemy move mends more nerve or cuts more bars than section 9 allows, and none uses a word A4 has not built (`open`, `forget`); no status counts turns |
+| `init` | an empty cage: no bars, Hype 0 (The Biscuit Tin's where he holds it), no power down, the things the fight writes counted from the case's enemies, its written waves and the things its boss can call (the case's `mech.cage.calls`); the first hand's quiet Block card (it orders the draw pile and changes no card). The run's trophies are read at each call (`trophiesOf`) |
+| `run` | `init`: an empty block. `close`, on a win and on a loss (LN229): the fight's cells to the block, each with its heads, its kinds, its classes, the plan's row and whether A Hundred Days shut it; on a win, prize money by the square of each head count (`gainGold`), a cell of two classes or more doubled under Mixed Bag. `carried`: "cells 9, the biggest of four" |
 | `hub` | none (B5.14-office) |
-| `hooks.turnStart` | the turn's big noise back to none; Louder! and Megaphone ended; the list of doors shut this turn emptied; a Cornered thing's stacks refreshed by its new intent; SCP-3125's forgetting (12.4) |
-| a card's word to it | `{ op: "mech", id: "cage", ev, n, target? }` (`cardOp`): `scare`, `loud`, `bars`, `hype`, `calm`, `spook`, `star`, `prize`, `power`, `aimed`, and the readers `scareByHype`, `barsByHype`, `reveal`, `cooldown`, `scareByLoud`, `barsByLoud`, `louder`, `double`, `rattle`, `behind`, `drawByBars`, `barsByPush`, `scareByPush`, `drawByHeads`, `barsByClasses`, `hypeByPanic`, `scareByStatuses`, `doubleFright`, `megaphone`, `runNow` (Last One In: the module picks the thing), `stun`, `shutNow` (Slam the Door), `lockOne` (A Hundred Days: the module picks the thing), `dared` (a dare card's own word to the cage: one more dare taken). A card's draw and the card it puts back are the chassis's own operations (`draw`, `topdeck`). **The run-in happens inside `cardOp.apply`**: after each card's last operation (its `loud`), every loose thing at its nerve runs in, and Everybody Back In's Fright lands there too, until no one else runs |
-| `hooks.turnEnd(payload)` | the end of the turn: first it tells again each door that shut earlier this turn, in order, as `door` with its head count (13.5); then, with the bars covering the push, or the payload `hold`, one `defeatEnemies(es, cell, "caged")`; the door's health; else the burst. Events `ran`, `shut` (its number the head count, and `held` when he paid) with a `door` beside it, `burst`, each with `about.foe` |
-| `enemyOp` | `cut` (a guard: bars down by n), `call` (a boss: one thing arrives through core's `addEnemy`, just in), `open` (the Porter: one thing walked past comes through, just in), `forget` (SCP-3125) |
+| `hooks.turnStart` | the turn's big noise, Louder!, Megaphone, the cards drawn and the loud cards played back to none; the turn's marks emptied; a Cornered thing's stacks sized again from its new intent; the count (12.4: once for each move of the turn before, made or lost to a prize). SCP-3125's forgetting is A4's `forget` |
+| a card's word to it | `{ op: "mech", id: "cage", ev, n, target? }` (`cardOp`), `ev` one of `CageCardEv` (each word's meaning in its comment). Aimed, on the card's target: `aimed` (leads every aimed card: it finds a hider and carries Megaphone), `scare`, `spook`, `star`, `prize`, `scareByHype`, `scareByPush`, `scareByStatuses`, `doubleFright`. Not aimed: `loud` (last on every card, 0 for a quiet one), `scareLoose`, `bars`, `hype`, `draw`, `calm`, `prizeAll`; the powers `scaffold`, `echo`, `wild`, `amp`; for the turn, `megaphone` and `louder`; the readers `barsByHype`, `reveal`, `cooldown`, `doubleHype`, `hypeByPanic`, `scareByNoise`, `barsByNoise`, `double`, `rattle`, `behind`, `drawByBars`, `barsByPush`, `drawByHeads`, `barsByClasses`, `drawByDrawn`; the cash-ins the module aims, `runNow` (Last One In), `shutNow` (Slam the Door) and `lockOne` (A Hundred Days); and `dared` (a dare card's own word to the cage: one more dare taken). A reader with a floor is two operations, the floor first (The Unboxing: `scare` 6, then `scareByHype` 3). Block and the card put back are the chassis's (`block`, `topdeck`). Every draw a card makes is the cage's `draw`, so the cage counts them for Previously On. **The run-in happens inside `cardOp.apply`**: at each card's last operation, `loud`, the noise lands, and then every loose thing at its nerve runs in, with Everybody Back In's Fright, until no one else runs |
+| `hooks.turnEnd(payload)` | the end of the turn: fork `left`'s arms first; an empty cage keeps its bars; with the bars covering the push, or the payload `hold`, the door's mark goes on the turn's marks and then one `defeatEnemies(es, cell, "caged")`, with the held door's health past Block; else the burst's mark and the burst. Nothing runs in at the turn's end. No `door` event is told again: the dare reads the marks (13.2). The cage's public events are `ran`, `shut` (its number the head count), `held`, `burst`, `locked`, `calmed`, `cut`, `arrived`, `found`, `prized`, `panicked`, `barsUp`, `barsDown`, `hypeUp`, `hypeSpent`, `power`, `megaphone`, `louder` and `counted`, each with `about.foe` where it names one thing |
+| `enemyOp` | `cut` (a guard: bars down by n), `call` (a boss: the nth thing of the case's call list arrives through core's `addEnemy`, just in, each at most once a fight). `open` (the Porter: one thing walked past comes through, just in) and `forget` (SCP-3125) are A4's: `check` refuses a move that uses them until A4 builds them |
 | `canPlay` | refuses a card by the room and never by its target: A Hundred Days while the cage is empty; Last One In while no loose thing is at half its nerve or more |
-| `endTurn` | two payloads. `press`: the door shuts if the bars hold, and the cage bursts if they do not. `hold`: the door is held, listed only when the bars are short and the price leaves him alive. `name`: "End turn: shut the door on two", "End turn: hold the door (take 4)", "End turn: the cage bursts (2 get out)". `problem`: none. `search.seeds`: both; no `grow` (cards are the chassis's plays, and the search's beam grows the turn's order) |
+| `endTurn` | two payloads. `press`: the door shuts if the bars hold, and the cage bursts if they do not. `hold`: the door is held, listed only when the bars are short and the price leaves him alive. `name`: "End turn: shut the door on two", "End turn: hold the door (take 4)", "End turn: the cage bursts (2 get out)", and plain "End turn" for an empty cage. `none`: `press`. `problem`: a payload not on the menu, in the words of `REFUSED` (`mechanics/cage/words.ts`). `search.seeds`: the menu; no `grow` (cards are the chassis's plays, and the search's beam grows the turn's order) |
 | `draw` | none: the chassis's five |
-| `intentHidden` | a hider no card has been aimed at this fight; SCP-3125, any turn no card has been aimed at it |
-| `progress` | things caged over every thing the fight writes, arrivals and the gate's queue counted from the start; a burst takes back no cage, so it never falls |
-| `value` | in health, at the leaf: each caged thing worth more than the room that walks in after it (HR-A's note, LN38); Fright on a loose thing by its share of its nerve; bars as far as they cover what is near its nerve; a Cornered thing by its worse hits; Hype by the readers the deck holds; a power down by the turns left. Health paid at a door is health, so a short cage's worth falls a little for each bar short and not off an edge (19, the third decision) |
-| `scales` | 8.7 |
-| `cardText`, `tierWord` | the words of every card with a cage operation, Loud number included; no tier word |
-| `observe`, `narrate`, `tell` | the cage (bars over push, who is in it), each thing's nerve, panic and push, Cornered; "The moth runs into the cage." "The door shuts on two chairs and a guard." "He holds the door: 4." "The cage bursts." |
+| `intentHidden` | a hider no card has been aimed at this fight; SCP-3125, any turn no card has been aimed at it (A4's) |
+| `progress` | things caged over every thing the fight writes: the case's things, its written waves and its call list, all counted as the fight starts, so an arrival does not lower it; a burst takes back no cage, so it never falls |
+| `value` | in health, at the leaf: each caged thing worth more than the room that walks in after it (HR-A's note, LN38); Fright on a loose thing by its share of its nerve; bars as far as they cover what is near its nerve; a Cornered thing by its worse hits; Hype by the readers the deck holds; a power down by the turns left. Health paid at a door is health, so a short cage's worth falls a little for each bar short and not off an edge (19, the third decision). Only the cells' prize money is multiplied by the game's `runWorth` |
+| `scales` | 8.7, read from the card's own operations at either face (`mechanics/cage/scales.ts`) |
+| `counts` | seven, each a `CountDef` with its sentence, its claims and its core mechanic, "the cage" or "the show" (`mechanics/cage/counts.ts`; 2.9) |
+| `cardText`, `tierWord` | the words of every card, for every card carries `mech.cage`: its act, "Used up." where it is, and its Loud last, "Loud N." or "Quiet."; no tier word |
+| `observe`, `narrate`, `tell` | the cage (bars over push, who is in it), each thing's nerve, panic and push, Cornered, and the cage's marks (Spooked, a prize, Hiding); "The moth runs into the cage." "The door shuts on two chairs and a guard." "He holds the door: 4." "The cage bursts." |
 
 ### 13.2 `dare`, the risk module
 
-v0.5's module, with two changes: it judges a dare at the next door, not at the end of the turn after it is taken
-(section 6), and a dare card is used up. Its own list; `{ op: "mech", id: "dare", ev: "bet", n }`; `turnEnd(heard)`
-reads the heard `door` and `burst` events in order, judges each open dare, pays or books a forfeit; `turnStart` lands
-the forfeits (`dealHit`, no attacker) and notes the chassis's count of things caged (`enc.defeated`); `value` prices
-open dares and forfeits; `scales`: none. `writes`: `dare` only.
+**As built (T4).** LN248 (G3 of round 5's referee): a door in the middle of a turn that takes the room's last thing
+wins the fight at once in core. No turn end runs, and a later operation on the same card does not fire. So the dare
+hears no event. It reads the cage's turn marks, and judges at its turn end and in its `run.close`, which core runs as
+the fight closes, before the case pays. It states no `cleared` say: a say holds a room open only by bringing someone
+in, and the dare brings no one (T4 round 2; the gate's probe cannot clear a room that `atZero: "stays"` keeps, ask
+`T4-cleared-stays`). It no longer reads the chassis's count of things caged. The module is
+`mechanics/dare/index.ts`, and its judging is a pure function (`mechanics/dare/judge.ts`).
 
-**Which door judges which dare.** `dare` hears only at the turn's end, so it has to tell a door that shut before a
-bet from one that shut after. As a bet is taken it notes the chassis's count of things caged, which it may read and
-does not write. At the turn's end it walks the heard doors in order, adding each door's heads to the count it noted
-at the turn's start: a door whose running count is no more than a bet's own count shut before that bet and does not
-judge it; the first door after it does. A burst is the cage's last word of a turn, after every door.
+v0.5's module, with two changes: it judges a dare at the next door, not at the end of the turn after it is taken
+(section 6), and a dare card is used up. Its own list. `{ op: "mech", id: "dare", ev: "bet", n }` opens a dare, its
+forfeit raised by the step for each dare open. `turnEnd` judges each open dare by the turn's marks: a won one pays prize
+money (twice under Double or Nothing), and a lost one books its forfeit. `turnStart` lands the forfeits due (`dealHit`, no attacker; The Stunt Mat takes the first each
+fight). `run.close`, on a win and on a loss (LN229), judges a won fight's dares still open by the turn's marks, as the
+room clears, and owes what was lost. `value` prices open dares
+and forfeits. `counts`: the open dares. `scales`: none. `writes`: `dare` only.
+
+**Which door judges which dare.** The cage keeps the turn's marks (`CageState.marks`; types.ts `TurnMark`): one for
+each door, held, shut in the middle of the turn or shut at its end, and one for each burst, in the order they
+happened. It puts each mark on the list before it cages anyone, so a door that clears the room is on the list before
+the fight closes. It empties the list at its turn start. `dare` reads the list through `turnMarks(es)` and writes none
+of it (13.3). As a bet is taken, the dare notes how many marks there are; a dare carried into a later turn reads from
+that turn's first mark. The first mark at its place or after it judges it: a door of at least its bet wins it, a
+smaller door loses it, and a burst loses it. With no such mark it stays open. So of two doors after a dare in one
+turn, the first judges it, and a door shut before the dare never does. Slam the Door on an empty cage or on short bars
+shuts nothing and leaves no mark (LN249). The dare judges at its turn end, which core runs after the cage's, and in its
+`run.close` as a won fight closes, before the case pays; a dare judged at a turn's end is not judged again.
 
 ### 13.3 The gate's third part (L62), by structure and by test
+
+**As built (T4).** The cage counts the dares taken from each dare card's own `dared` operation, not from a public
+event. `dare` reads the cage's turn marks (13.2) and writes none of them, and the engine's L62 comparison holds that.
 
 - **Structure.** `dare` keeps only its own list and is given only its own state. Its `writes` names nothing of
   `cage`'s. It never opens, empties or weakens a cage, never moves a bar, a Fright or a Hype. A lost dare costs health
   and a won one pays money, both through the chassis. A dare card's bars or Hype are put up by `cage` from the card's
-  `cage` operation. Crowd Pleaser's Hype is the cage's to give: the cage counts the dares taken from the public event.
+  `cage` operation. Crowd Pleaser's Hype is the cage's to give: the cage counts the dares taken from each dare card's
+  own `dared` operation. `dare` reads the cage's turn marks and writes none of them.
 - **Test.** `cage`'s fight and run state, as JSON, are byte-equal before and after every member of `dare` the engine
   calls, on a fight that takes, wins and loses dares and clears a room with one open; and a planted `dare` that takes
   one bar off the cage when it bills is stopped by the engine's L62 comparison (`mechanic.contract`'s probe).
 
 ### 13.4 Asks
 
+**As built (T4).** One ask more, filed by T4 to graphics: `T4-cage-marks`. The paths are proved in
+`test/paths.test.ts`. Round 5's second path, the door heard by `dare` at the turn's end, is no core path now: `dare`
+reads the cage's marks, the same state core hands it (13.2). LN248 adds a fifth path, a door that clears the room
+(2 below, numbered as the tests number it), and the build adds two more (5 and 6).
+
 - **Filed** (`run/asks.jsonl`), to graphics: `T3-cage-screen` (round 4). The fight's screen for the cage, with
   the pictures the game already has (LN200): the cage's plate as bars over push, red when short; a nerve bar that runs
   past its end for panic; a thing's push by its class mark; the end-turn control with two ends when the cage is short,
   each with its price; the Cornered chip. The held door, the days on it and the pot are no longer drawn. And
   `T3-noise-count` (round 5): the turn's big noise as a number on the speaker by the cage, in a deck that reads it
-  (2.9), and a put-back choice drawn as the shell draws core's `topdeck`.
+  (2.9), and a put-back choice drawn as the shell draws core's `topdeck`. And `T4-cage-marks` (T4): Spooked and a prize,
+  the cage's marks, drawn as chips from its view.
 - **Standing, to the harness:** `T3-refill-line` (the growth line read in the shape the routes measure uses for a game
   whose things stay at 0; section 25, open 1) and `T5-search-order` (the reference player's search dropping lines that
   put the bars up first). The second binds less here: with the door, a line whose bars are not up yet reads as a few
   health and not as a burst, so the beam keeps it. T5 says whether it still binds.
-- **Four paths T4 proves before it writes the module**, each an ask to the harness if its test fails: a cage in the
-  middle of the turn from `cardOp.apply` (Slam the Door, A Hundred Days; v0.5 only ever caged at the end of the
-  turn); that same door heard by `dare` at the turn's end, in its place among the turn's doors (13.5); an arrival
-  from `enemyOp.apply` through `addEnemy`; the door's health through `loseHp` on the player, past Block. The first,
-  third and fourth were read from core's source by round 4's buildable judge as holding; the second is this round's.
+- **The paths T4 proves before the cage leans on them**, in `test/paths.test.ts` (`path N:`), on core with a
+  throwaway pair of modules. Each path whose test fails is an ask to the harness.
+  1. A cage in the middle of the turn from `cardOp.apply` (Slam the Door, A Hundred Days; v0.5 only ever caged at the
+     end of the turn). The fight goes on while others stand.
+  2. That door taking the room's last thing (LN248). The fight is won before any turn end. The risk module's
+     `cleared` say runs before the fight closes, and it reads the defining module's state as `cardOp.apply` left it,
+     the door's mark on it. The risk module's `turnEnd` does not run. Both modules' `run.close` run, and read the same
+     state. `dare` judges there, in its `run.close`, and states no say (13.2).
+  3. An arrival from `enemyOp.apply` through `addEnemy`: it shows its intent and acts a turn later.
+  4. The door's health through `loseHp` on the player, past Block, with Block unchanged.
+  5. A card of the cage's `draw`, core's `topdeck` and the cage's `loud`: the last operation runs after the hand choice.
+  6. A prize: `hesitate` skips the thing's whole move, and the defining module's turn start then adds `hitBonus`
+     stacks that its next hit carries.
+
+  Round 4's buildable judge read the first, third and fourth from core's source as holding.
 
 ### 13.5 The two paths round 4 left out, mended (the gate's first part)
+
+**As built (T4).** G1's mend is the turn's marks (13.2), not `door` events told again at the turn's end. The marks also
+carry G3 (LN248): a door in the middle of a turn that clears the room. G2 stands as written. The module's two picks
+break a tie by the first: the first in the cage, the first on the board (LN249).
 
 Both were read against core's source again in this round (`packages/core/src/mechanic.ts`): `runTurnEnd` sets what is
 heard only while the defining module's `turnEnd` runs; `canPlay(es, s, card, face)` is not given a target and
 `aimable(es, s, enemy)` is not given a card.
 
-**G1. A door shut in the middle of a turn is heard.** `emitMech` reaches the risk module only from inside the cage's
-turn end, so a `shut` that Slam the Door or A Hundred Days emits from `cardOp.apply` is logged and never heard. The
-mend is the cage's own and needs no core member: it keeps the head count of each door shut this turn, and at its turn
-end it emits one `door` event for each, in the order they shut, before the end of turn's own door and before a burst.
-`shut` stays what the log and the screen say as a door shuts; `door` is what `dare` hears. 13.2 says how `dare` tells
-a door from before a bet. Promise 19's proof has the fights: a dare met by a door slammed in the middle of the turn,
-and a dare taken after such a door and not judged by it.
+**G1 and G3. A door shut in the middle of a turn judges the dare.** `emitMech` reaches the risk module only from inside
+the cage's turn end, so a `shut` that Slam the Door or A Hundred Days emits from `cardOp.apply` is logged and never
+heard. When that door takes the room's last thing, core wins the fight at once: no turn end runs, and a later operation
+on the same card does not fire (G3, LN248). The mend is the cage's own and needs no core member. The cage keeps the
+turn's marks, one for each door and each burst in the order they happened, and puts each on the list before it cages
+anyone. `dare` reads them (`turnMarks`) at its turn end and in its `run.close`, which core runs as the fight closes,
+before the case pays. `shut` stays what the log and the screen say as a door shuts. 13.2 says which door judges which dare. Promise
+19's proof has the fights: a dare met by a door slammed in the middle of the turn; a dare taken after such a door and
+not judged by it; and a door in the middle of a turn that clears the room, one dare met by it and one lost to it, judged
+as the fight closes, before the case pays.
 
 **G2. No card is refused by its target.** Round 4 had three cards that could be played on a thing at half its nerve
 and not on a thing under it. No member can say that: a module can refuse a card for the whole room, or a thing for
 every card. Round 5 has no such card. A Hundred Days and Last One In name no thing: the module picks it by a rule the
-card states (the hardest pusher in the cage; the loose thing of most nerve among those at half or more), and
+card states (the hardest pusher in the cage, the first in on a tie; the loose thing of most nerve among those at half
+or more, the first on the board on a tie), and
 `canPlay` refuses each while no thing fits. Too Scared to Swing is out of the pool. `cage.check` refuses a card
 that may be played on one loose thing and not on another, so A3 cannot write one back without an ask to the harness
 for `aimable` given the card.
@@ -1657,9 +1762,15 @@ again with a third arm (fork `left`) and stands.
 
 ### 20.1 What T4 builds, in order
 
-1. **Four tests on core's paths**, before the module: a cage in the middle of the turn from `cardOp.apply`; that door
-   heard by `dare` at the turn's end, in its place (13.5); an arrival from `enemyOp.apply`; health lost at the door
-   past Block. Each that fails is an ask to the harness, named in T4's report.
+**As built (T4).** Item 1's second path is the door in the middle of a turn that clears the room (LN248), and the build
+proves two more paths (13.4).
+
+1. **Six tests on core's paths**, before the module (13.4): a cage in the middle of the turn from `cardOp.apply`; that
+   door taking the room's last thing, with a risk module's `cleared` say run before the fight closes and both modules'
+   `run.close` as it closes (13.4, 13.5); an arrival from
+   `enemyOp.apply`; health lost at the door past Block; a card's last operation run after core's `topdeck` choice; a
+   prize's lost move, with the defining module's hit bonus added at the turn's start. Each that fails is an ask to the
+   harness, named in T4's report.
 2. **The end of the turn**, one pure function of the cage's state, the things, the payload and a port: shut, hold or
    burst. Every promise of the cage is proved on it first, the owner's fight among them (section 9's fixture).
 3. **`cage` and `dare`** on the contract (section 13), with `value` and `scales` written with the module (LN14), and
@@ -1673,6 +1784,13 @@ again with a third arm (fork `left`) and stands.
 v0.5 stays under its tag (LN186). The pen is replaced, not kept beside the cage.
 
 ### 20.2 The promises, and the test that proves each
+
+**As built (T4).** The promises' words are `PROMISES` in `bible/plan.ts`: promise N is `PROMISES[N - 1]`. The plan
+words three past this table, each on a row placed at T4. Promise 6 names the door's price as the tuning's
+(`doorPrice`, which fork `door-price` moves). Promise 18 says A Hundred Days leaves the bars standing (LN249). Promise
+19 says which door judges a dare when two shut in one turn, and that a door in the middle of a turn that clears the
+room judges it as the fight closes, before the case pays (LN248). Rows 18 and 19 below carry the plan's words, and promise 19's proof
+has a ninth fight.
 
 Each promise's example is a test whose title starts `promise N:`, written as a function of the thing it tests, so a
 deliberate break's test runs the same example on a planted copy and expects it to fail.
@@ -1696,8 +1814,8 @@ deliberate break's test runs the same example on a planted copy and expects it t
 | 15 | A hider's intent shows from the moment a card is aimed at it. A card's Loud number alone does not find it. | Lights Out: still hidden. Surprise! on it: shown, and it stays shown |
 | 16 | Hype never falls but by a card that spends it. Megaphone lasts the turn it is played, works only through a card he aims at a thing, and is not used up. | Ten turns with no Hype card: Hype as it was. Megaphone played at Hype 5: Surprise! frightens its target 5 more this turn and Put Up Bars frightens nothing; next turn Surprise! frightens 5, and Megaphone is in the discard pile |
 | 17 | A converter spends what it reads, and a reader has a floor. | Rattle the Bars on 20 bars: every loose thing takes 10, bars 0. Behind the Bars on 20: Block 10, bars 10. The Big Reveal and Cool Down at Hype 6: Hype 0. The Unboxing at Hype 0 frightens 6 and Crowd Barrier puts up 6 bars. Air Horn after four Surprise! reads no big noise: its own act is 3 on every loose thing; after Hello, Everybody! its act is 19 |
-| 18 | A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with a hundred days on its door. With the cage empty it cannot be played. No card may be played on one loose thing and not on another. | A Keter and a moth in the cage with no bars: the Keter is caged, the cell reads a hundred days, and the moth is still in the cage. With the cage empty: `cannotPlay`. Last One In with a moth at half its nerve and the boss under half: the moth runs in, and the card names no thing. `cage.check` on the pack |
-| 19 | A dare names its bet. It is judged at the next door that shuts after it is taken, held or not, in the middle of a turn or at its end; a burst before it loses it; as the room clears it is judged by the last door. Won, it pays prize money. Lost, its forfeit lands at the start of the next turn, or at the first turn of the next fight. | Eight fights: a dare met by a shut; one met by a held door; one lost to a burst; one met as the room clears; one missed as it clears, whose forfeit is the first thing the next fight does; one met by Slam the Door on three in the middle of the turn, where the end of turn's door then shuts on one; one taken after Slam the Door in the same turn, which that door does not judge; one lost to A Hundred Days' cell of one. A dare open over three turns with an empty cage is still open |
+| 18 | A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with a hundred days on its door, and leaves the bars standing. With the cage empty it cannot be played. No card may be played on one loose thing and not on another. | A Keter and a moth in the cage with no bars: the Keter is caged, the cell reads a hundred days, and the moth is still in the cage. With bars up, the bars stand as they were. With the cage empty: `cannotPlay`. Last One In with a moth at half its nerve and the boss under half: the moth runs in, and the card names no thing. `cage.check` on the pack |
+| 19 | A dare names its bet. It is judged at the next door that shuts after it is taken, held or not, in the middle of a turn or at its end: of two doors after it in one turn the first judges it, a door shut before it never does, and a door in the middle of a turn that clears the room judges it as the fight closes, before the case pays. A burst before its door loses it. Won, it pays prize money. Lost, its forfeit lands at the start of the next turn, or at the first turn of the next fight. | Nine fights: a dare met by a shut; one met by a held door; one lost to a burst; one met as the room clears at the turn's end; one missed as it clears, whose forfeit is the first thing the next fight does; one met by Slam the Door on three in the middle of the turn, where the end of turn's door then shuts on one; one taken after Slam the Door in the same turn, which that door does not judge; one lost to A Hundred Days' cell of one; and a door in the middle of a turn that clears the room, one dare met by it and one lost to it, judged as the fight closes, before the case pays. Slam the Door on an empty cage judges nothing. A dare open over three turns with an empty cage is still open |
 | 20 | Each dare open when another is taken raises the new one's forfeit. Nothing refuses a dare. A dare card is used up. | Three dares in one turn: their forfeits rise by the step, and all three are open. A deck with one Last to Leave, played ten turns behind a held room: one bet taken |
 | 21 | `dare` writes none of `cage`'s state. | 13.3's test, on the pair of modules |
 | 22 | A cell pays prize money by the square of its head count as the fight closes, and nothing else: no pay reads the turns a fight took or the days on a door. | Cells of 3, 1 and 1 pay 11. The same cells shut on turn 3 and on turn 30 pay 11, and the fight's reward is the same |
@@ -1706,6 +1824,9 @@ deliberate break's test runs the same example on a planted copy and expects it t
 | 25 | Nothing counts turns: no status lasts a number of turns, and no rule fires on a turn's number or on a count reaching a number. | `cage.check` on the pack; A Hundred Days is a card played, and its hundred is a record |
 
 ### 20.3 The deliberate breaks
+
+**As built (T4).** The dare hears no door, so its break is a door the dare misses, and the door that clears the room is
+among them (LN248).
 
 T4 makes each break and shows the check that catches it.
 
@@ -1725,7 +1846,7 @@ T4 makes each break and shows the check that catches it.
 | A prize card that comes round again; a boss whose count waits while he holds a prize | Promise 9's example |
 | Read Me the Rules that puts no card back | Promise 12's example |
 | A card that may be played on one loose thing and not on another | `cage.check`; promise 18's example |
-| A door shut in the middle of a turn that `dare` does not hear; a dare judged by a door that shut before it was taken | Promise 19's examples |
+| A door in the middle of a turn that the dare misses, the door that clears the room among them; a dare judged by a door that shut before it was taken | Promise 19's examples |
 | A dare card that is not used up | Promise 20's example |
 | Rattle the Bars that keeps the bars | Promise 17's example |
 | A dare judged at the end of the next turn | Promise 19's example |
@@ -1737,6 +1858,12 @@ T4 makes each break and shows the check that catches it.
 
 ## 21. The plan
 
+**As built (T4).** The plan is `yard/games/beast/bible/plan.ts` and the forks are `yard/games/beast/bible/forks.json`.
+Where this table and those files differ, the files are the build. Four rows changed: the forks (fork `gate`'s arms
+change the boss's size, and fork `left` reads its second arm as two), `scalesSaid` (eleven counts, each a phrase or a
+pattern), the statuses (Spooked, a prize and Hiding are the cage's marks), and what a check counts (21 scalers, for
+8.7's three more; 25 encounters, for Act 1's pieces on the Site's plan).
+
 What the next stage writes as data in `yard/games/beast/bible/plan.ts` (export `plan`, a `Plan` of
 `yard/harness/checks/types.ts`), where the checks read it. No identifier carries the title or the hook: the modules are
 `cage` and `dare`.
@@ -1744,16 +1871,16 @@ What the next stage writes as data in `yard/games/beast/bible/plan.ts` (export `
 | Part | What it holds |
 |---|---|
 | **The modules** | `plan.mechanics`: `cage` (defining), `dare` (risk). `secondWay: false` and `atZero: "stays"` are the `cage` module's own members |
-| **The promises** | `plan.promises`: the twenty-five of 20.2, in order, from a `PROMISES` list (promise N is `PROMISES[N - 1]`) |
-| **The forks** | `bible/forks.json`: the seven of section 17, each with its arms as content paths, its measure, its direction, its player and its population, written before anything is measured |
+| **The promises** | `plan.promises`: the twenty-five of 20.2, in order, from a `PROMISES` list (promise N is `PROMISES[N - 1]`), three of them worded past 20.2's table (20.2) |
+| **The forks** | `bible/forks.json`: the seven of section 17, with 18 arms, written before anything is measured. Each arm sets content paths; fork `gate`'s second and third arms change the boss's size instead (`sizes`: `bossAs`, `count`), and fork `left`'s second arm is two, Cornered at a quarter again and at half again. Each fork has its measure, its direction, its player and its population. Its `job` is T5's measuring job |
 | **The growth systems** | `plan.growth`, four: "the deck: a route's makers and readers, found and bought"; "Ruth's pages: a card's better face"; "trophies: what changes the best maker, lifts a limit of the cage, or leans into dares"; "the block: cells that pay by the square of their head count" |
 | **The routes** | `plan.archetypes`: `show`, `volume` (section 8). A card's route is its `mech.cage.route`; the cage's readers and the bars' parts carry `cage`, and belong to no route. Each route's counts are the `scales` words of 8.7: "your Hype"; "the big noise this turn" and "loud cards of 3 or more". Each is read in fights beside the plain decks of its size and in the measure's shape |
-| **`scalesSaid`** | For each count 8.7 names, the words a card's text says it grows with: "for each Hype", "for each point of big noise this turn", "every Loud number of 3 or more", "the bars", "the push in the cage", "each thing in the cage", "each different class in the cage", "the panic in the cage", "each different status on it" |
+| **`scalesSaid`** | For each of the eleven counts `scales` names (8.7), the words a card's text says it grows with, a phrase or a pattern. Hype: "for each Hype", "by your Hype" or "double your Hype". The bars: "double your bars", "take every bar", "take half your bars" or "for every N bars". One phrase each for the rest: "for each point of big noise", "every Loud number of 3 or more", "the push in the cage", "for each thing in the cage", "for each different class in the cage", "the panic in the cage", "for each different status on it", "double its Fright", "for each card a card has drawn you this turn" |
 | **The risk resource** | Not a field of `Plan`. Dares: the open dares, the forfeits due and what is owed are `dare`'s state (13.2) |
-| **The statuses** | Not a field. The pack's status table holds Cornered, Spooked, Starstruck, a prize, Hiding and Netted (8.5). Hype and panic are the cage's own counts. Block is the chassis's. Fright is the chassis's health under the word "nerve" |
+| **The statuses** | Not a field. The pack's status table holds Cornered, Starstruck and the Counting Man's count (8.5). Spooked, a prize and Hiding are the cage's marks. Netted is A4's. Hype and panic are the cage's own counts. Block is the chassis's. Fright is the chassis's health under the word "nerve" |
 | **The map** | The content's `map`, as 12.6 writes it, with A1's test that every seed's act meets it. Not a field of `Plan` |
 | **The hub's places** | `plan.hub`: none of the module's. The story's rooms: the bunk room (Rest), the tray lift's hatch (Shop), the block and Cell One (home) |
-| **What a check counts** | `plan.counts`, what this plan itself promises: `acts` 3; `people` and `bosses` as `bible/story.ts` names them; `archetypes` 2; `scalers` 18 (every card 8.7 gives a growth word); `growth` 4; `promises` 25; `forks` 7. And the probe pack's sizes, which T4 writes as it builds it: `cards` 53 kinds (the starter's 4 and 49 of the pool), `enemies` 8 kinds, `encounters` 8 fights (5 plain, 2 hard, 1 boss), `relics` 15. The game's pool, relics and encounters are A3's and A4's to write here when they write them; the harness's content plan is the target `content.counts`, and no number of it is copied |
+| **What a check counts** | `plan.counts`, what this plan itself promises: `acts` 3; `people` and `bosses` as `bible/story.ts` names them; `archetypes` 2; `scalers` 21 (every card 8.7 gives a growth word); `growth` 4; `promises` 25; `forks` 7. And the probe pack's sizes, which T4 writes as it builds it: `cards` 53 kinds (the starter's 4 and 49 of the pool), `enemies` 8 kinds, `encounters` 25 (Act 1's pieces on the Site's plan, with 16.1's eight fights among them: 5 plain, 2 hard, 1 boss), `relics` 15. The game's pool, relics and encounters are A3's and A4's to write here when they write them; the harness's content plan is the target `content.counts`, and no number of it is copied |
 | **Acts built** | `plan.built`: absent. The first act by the join and every act by the integration, as the graph has it |
 
 ## 22. Carried from round 3, and dropped
@@ -1832,6 +1959,10 @@ out (53 kinds), kept a third starter card, gave a plain draw its price (2.2), pu
 
 ## 24. Decided in this seat
 
+**As built (T4).** Round 5's row "G1 is mended by the cage telling its doors again, and `dare` reading the chassis's
+count" is overruled. T4 built the turn's marks, which the dare reads, because a door that clears the room runs no turn
+end (LN248; 13.2, 13.5).
+
 Each can be undone. Section 19 holds the eight that answer a judge.
 
 | Decision | The alternative | Evidence | To overrule |
@@ -1863,6 +1994,11 @@ Round 5's, each on a finding of round 4's referee or on a cause found under T1:
 | Acts are read on 40 seeds a pool | 20, as every other reading | the order of a deck's cards alone moved 20 acts by about 4 | read them on 20: 16.5's last column is that reading |
 
 ## 25. Done and open
+
+**As built (T4).** This section is round 5's record. Where its gate table says the cage tells its doors again and
+`dare` reads `enc.defeated`, T4 built the turn's marks in their place (13.2, 13.5; LN248). Open item 9's module now
+exists; the owner's recorded run is still to be replayed on it (17, carried to T5). T4's own done and open are in its
+report.
 
 **Done in round 5.** Round 4's mechanic revised on its referee's two contract paths and ten findings (LN201), with
 the cage's rules left as they stood. The two paths are mended inside the contract as built (13.5). The three

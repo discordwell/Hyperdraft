@@ -21,7 +21,8 @@ describe("--skill", () => {
     expect(parseFlags(["--skill", "newcomer"]).spec).toEqual({ bot: "t2", fallible: { epsilon: 7, salt: 17 }, eval: { defeatTarget: 0.6 }, policy: "newcomer", spread: { temp: 4, salt: 17 } });
     expect(parseFlags(["--skill", "careless"]).spec).toEqual({ bot: "t2", fallible: { epsilon: 14, salt: 17 }, eval: { defeatTarget: 0.6 }, policy: "newcomer", spread: { temp: 4, salt: 17 } });
     expect(parseFlags(["--skill", "mid"]).spec).toEqual({ bot: "t2", fallible: { epsilon: 10, salt: 17 } });
-    expect(parseFlags(["--skill", "expert"]).spec).toEqual({ bot: "t2" });
+    // A boss's fight by C3 (the check of Her Mark 5, 2026-12-12: the one-turn leaf missed Mayor Hale's turn 2).
+    expect(parseFlags(["--skill", "expert"]).spec).toEqual({ bot: "t2", bossC3: { width: 4, rollouts: 6, horizon: 4 } });
     expect(parseFlags(["--skill", "greedy"]).spec).toEqual({ bot: "greedy" });
   });
 
@@ -36,7 +37,7 @@ describe("--skill", () => {
   it("says which skill ran", () => {
     expect(describeSpec(parseFlags(["--skill", "newcomer"]))).toBe("newcomer: t2 fallible=7 run-temp=4 eval.defeatTarget=0.6 policy=newcomer");
     expect(describeSpec(parseFlags(["--skill", "newcomer", "--salt", "5"]))).toBe("newcomer: t2 fallible=7 run-temp=4 salt=5 eval.defeatTarget=0.6 policy=newcomer");
-    expect(describeSpec(parseFlags(["--skill", "expert"]))).toBe("expert: t2");
+    expect(describeSpec(parseFlags(["--skill", "expert"]))).toBe("expert: t2 boss-c3=4,6,4");
   });
 
   it("refuses a skill the table does not hold", () => {
@@ -47,7 +48,7 @@ describe("--skill", () => {
 describe("--relic", () => {
   it("starts the run holding the relic, and says so", () => {
     const f = parseFlags(["--skill", "expert", "--relic", "rosas_tab"]);
-    expect(describeSpec(f)).toBe("expert: t2 relic=rosas_tab");
+    expect(describeSpec(f)).toBe("expert: t2 boss-c3=4,6,4 relic=rosas_tab");
     const held: string[][] = [];
     playMeasuredRun(noir, SEED_POOLS.dev[0]!, makeBot(noir, f.spec), newStats(), {
       difficulty: "regular",
@@ -63,7 +64,7 @@ describe("--relic", () => {
 describe("--card", () => {
   it("adds the card to the starting deck after the starter cards, and says so", () => {
     const f = parseFlags(["--skill", "expert", "--card", "filing_system"]);
-    expect(describeSpec(f)).toBe("expert: t2 card=filing_system");
+    expect(describeSpec(f)).toBe("expert: t2 boss-c3=4,6,4 card=filing_system");
     const decks: string[][] = [];
     playMeasuredRun(noir, SEED_POOLS.dev[0]!, makeBot(noir, f.spec), newStats(), {
       difficulty: "regular",

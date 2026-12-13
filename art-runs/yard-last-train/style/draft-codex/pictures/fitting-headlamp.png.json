@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-codex/pictures/fitting-headlamp.png",
+ "prompt": "PAINTING DIRECTION. A supernatural Western with industrial Gothic ironwork. Fully modeled opaque oil and casein paint, spare broad dry-brushed planes, crisp selective edges, recognizable materials and weight. Working frontier machinery, pointed iron brackets, long low range silhouettes. Malachite and celadon reflected up from cool mineral dust and slag, pale opal bounce on undersides, plum in occlusion. Green (true mineral green between forest and jade) occupies the largest color field where a field is called for. Preserve local materials: soot-iron reads dark, canvas reads pale oatmeal, fur reads brown or cream, shadows take a little color. Large calm shapes; fine detail only at the focal point. Sparks, when asked for, are tiny pale pinpoints. Invented unlettered hardware; no writing, numbers, marks, logos, panel labels, captions, badges, gore, meat, leather or nooses.\n\nIsolated single game asset, clean real transparency outside the figure. Full silhouette inside canvas, no pedestal, no cast ground shadow, no painted backdrop, no ghosted views. Keep extreme pose features well inside frame. \n\nA single boxy rail headlight with a circular frosted opal lens, a round pale beam visible in the lens only, iron bolt-on feet. Three-quarter view, tight selective reflections and celadon underside.",
+ "transparent": true,
+ "refs": [],
+ "width": 1312,
+ "height": 1199,
+ "mode": "RGBA",
+ "sha256": "45e24128494b4d324203df920ab1f0df91fb58b92a12f9f85a6793cc1ebbc221",
+ "generation_id": "09503e7b-e611-4b62-ac42-93c57938f83d",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-13-26-01a26f1b-8d62-7f60-b2cb-77b2afab1e52.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f1b-8d62-7f60-b2cb-77b2afab1e52/exec-36618584-34fa-43a7-a0ff-0fc1e90b5e1a.png",
+ "wall_seconds": 55.8,
+ "tool_seconds": 41.9
+}

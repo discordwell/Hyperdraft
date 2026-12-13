@@ -1,35 +1,55 @@
-// The probe pack's statuses (T4 unit pack; synthesis 7.5, 11.1): the two the pen writes, each a behaviour from core's
-// list (core statuses.ts).
+// The probe pack's statuses (T4 unit pack, round 2; synthesis 8.5, 13.1; content/keys.ts): the three the cage writes,
+// each a behaviour from core's list (core statuses.ts).
 //
-// - Shaken: a thing at half its nerve or more hits a quarter softer (core's `dealsLess` at the content's `shakenBps`,
-//   7500). It never ticks: the pen sets and clears it by each thing's Fright, at a turn's start and again at the press.
-// - Riled: a thing a burst lets out hits half again as hard that turn (`hitBonus`, stacks of half its shown hit, set by
-//   the pen's port). It never ticks: the pen takes it off whole at the next turn's start (T5 r3, S13 and N10: ticking at
-//   its side's end it read "3 Riled", then "2 Riled" after the hit, then none, a count that moved for no reason).
+// - Cornered: a thing that got out of the cage hits harder for each time it got out, until it is caged (2.6). Core's
+//   `hitBonus`, never ticking: the cage's port sets its stacks from the thing's shown hit at `cornerBps` for each time,
+//   and it goes with the thing into its cell.
+// - Starstruck: its next hit lands softer (Selfie). Core's `dealsLess` at the content's `shakenBps`; it ticks at its
+//   side's end with a cap of 1, so it lasts the thing's next move and no longer, however many Selfies land (promise 25:
+//   no status lasts a number of turns).
+// - The Counting Man's count: every hit after a move he makes or loses lands harder (12.4). Core's `hitBonus`, never
+//   ticking, under the classic Grit key, so the turn search's leaf reads it as the hit bonus it is (sim eval.ts
+//   `statusValue`).
 //
-// Hype and Hiding are the pen's own counts, not statuses (7.5: they have no behaviour of their own). Jumpy, Jitters and
-// Netted come with A3's cards that apply them.
+// Spooked, a prize and Hiding are the cage's marks, not statuses (types.ts `CageState`): core's four behaviours hold
+// none that only marks. Round 1's Shaken and Riled are the pen's, under the tag beast-v0.5, and the classic Exposed and
+// Bleeding it kept for the leaf are gone: the leaf reads a missing key as none (ask T4-leaf-statuses, closed).
 //
-// The classic Grit, Exposed and Bleeding follow, applied by nothing in this game: the turn search's leaf still reads a
-// unit's statuses by the classic four's keys (packages/sim/src/eval.ts `statusValue`), and a table without one makes
-// every leaf value NaN, where the greedy and searching players lose every fight in a turn (ask T4-leaf-statuses).
-// Shaken is this game's own under the classic key. Nothing puts Bleeding on a thing, which the pen's check holds
-// (pen/data.ts `penCheck`).
+// Each note opens with its status's name, so two notes under one thing can be told apart, and says what the status does
+// in the numbers the pack's tuning states.
 
 import type { StatusDef, StatusTable } from "../../../packages/core/src/index.ts";
-import { CLASSIC_STATUSES } from "../../../packages/core/src/index.ts";
-import { COUNTED, RILED, SHAKEN } from "./keys.ts";
+import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
+import { COUNTED, CORNERED, STARSTRUCK } from "./keys.ts";
+
+/** The share a basis-point factor says, as a person says it: "half again", "a quarter". */
+function share(bps: number): string {
+  const said: Readonly<Record<number, string>> = { 2500: "a quarter", 5000: "half", 7500: "three quarters" };
+  return said[bps] ?? `${bps / 100}%`;
+}
+
+/** The pack's Starstruck factor (`tuning.shakenBps` in content/index.ts): what a Starstruck thing's hit keeps. */
+export const STARSTRUCK_BPS = 7500;
 
 const OWN: readonly StatusDef[] = [
-  // Each note opens with its status's name, so two notes under one thing can be told apart.
-  { id: SHAKEN, behaviour: "dealsLess", ticks: "never", name: "Shaken", note: "Shaken: with its Fright at half its nerve or more, it hits a quarter softer" },
-  { id: RILED, behaviour: "hitBonus", ticks: "never", name: "Riled", note: "Riled: the pen burst and let it out, and it hits half again as hard this turn" },
-  // The Counting Man's count (T5 r1, F3; LN74: the last boss threatens on his own turns and ramps, never idles).
+  {
+    id: CORNERED,
+    behaviour: "hitBonus",
+    ticks: "never",
+    name: "Cornered",
+    note: `Cornered: it got out of your cage, and each of its hits lands ${share(CAGE_TUNING.cornerBps)} again as hard for each time, until it is caged`,
+  },
+  {
+    id: STARSTRUCK,
+    behaviour: "dealsLess",
+    ticks: "sideEnd",
+    cap: 1,
+    name: "Starstruck",
+    note: `Starstruck: its next hit lands ${share(10000 - STARSTRUCK_BPS)} softer`,
+  },
+  // The Counting Man's count (12.4; LN74: the last boss threatens on his own turns and ramps, never idles).
   { id: COUNTED, behaviour: "hitBonus", ticks: "never", name: "Counted", note: "Counted: every hit lands harder by the count, which never comes down" },
 ];
 
-/** The game's status table: the pen's two, then the classic keys the search's leaf reads. */
-export const STATUSES: StatusTable = [...OWN, ...CLASSIC_STATUSES.filter((d) => !OWN.some((o) => o.id === d.id))];
-
-/** The pen's own statuses, before the leaf's stand-ins. */
-export const OWN_STATUSES: readonly StatusDef[] = OWN;
+/** The game's status table: the cage's three. */
+export const STATUSES: StatusTable = OWN;

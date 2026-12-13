@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-last-train/raw/night-line/char.herd.idle.png",
+ "prompt": "One full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.\nPose: standing in a row, all three side-on in exact profile facing screen-left, their hooves on one level line, their ears and tails blown back toward screen-right; nothing under their hooves: no roof, no car, no floor.\nA character from a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: the herd aboard, three cows the stolen train has picked up. Three cows standing close together side by side in a row, braced against the wind with their eyes half shut, plainly glad to be going. One is old and bony. They are real cattle drawn in a painted style, on four legs, with no tags, no brands and no clothes. It is read by its silhouette: three cows in a row. One is black and white, one a pale dun, one a soft grey.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+ "transparent": true,
+ "refs": [],
+ "width": 1774,
+ "height": 887,
+ "mode": "RGBA",
+ "sha256": "a7449d5b87ee1d424e824289252259e32956f3caa3385854f3745464b53e3a4d",
+ "generation_id": "65584183-fc73-40a5-8e01-b96928c28a2a",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T06-37-29-01a26f68-82fb-7d73-806b-a8c4874484d7.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f68-82fb-7d73-806b-a8c4874484d7/exec-a0a21de0-e90a-4043-9553-1ee1e4e30a2a.png",
+ "wall_seconds": 47.3,
+ "tool_seconds": 27.6
+}

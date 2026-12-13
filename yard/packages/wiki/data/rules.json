@@ -1900,7 +1900,7 @@
     {
       "n": 182,
       "section": "2.4",
-      "text": "When an elite or boss case's room is cleared and no wave is left to come, its last wave comes in again, up to 40 times; cleared after that, the case is passed.",
+      "text": "When an elite or boss case's room is cleared and no wave is left to come, its last wave comes in again, up to 40 times; cleared after that, the case is passed. Each time it comes in again with no step filled since it last came, its enemies come with 2 more Grit and half again the health of the time before; otherwise as it first came.",
       "order": false,
       "terms": [],
       "cites": []

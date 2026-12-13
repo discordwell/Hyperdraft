@@ -1,85 +1,112 @@
-// The dare's fixture game (T4 unit dare): the scaffold's pack with beast's risk module, `dare`, beside a stand-in
-// defining module with the pen's id whose end-turn payload names what it emits, as the X4 fixture's cairn stacks what
-// its payload names (packages/sim/test/contract/fixture.ts). So the dare is shown on what it hears, with no press
-// under it. It does not import the pack: its cards are `KINDS`' dare cards and Duck, and its relics the dare's three
+// The dare's fixture game (T4 unit dare, round 2): the scaffold's pack with beast's risk module, `dare`, beside a stub
+// defining module with the cage's id that keeps this turn's doors as the cage does (types.ts `TurnMark`: a door's mark is
+// appended before anyone is caged) and shuts doors in the middle of a turn: its own Slam the Door and A Hundred Days. So
+// the dare is shown on the marks it reads, with no Fright, nerve or noise under it. It does not import the pack: its
+// cards are `KINDS`' dare cards, Slam the Door, A Hundred Days, Steel Bars and Duck, and its relics the dare's two
 // trophies under their ids.
 //
-// The stand-in's payload is "hold", or "shut:n": the door shuts on n things (those behind the door first, then the
-// board's first), caged as one batch, its `shut` event's number the head count, as the pen's press emits it. Its state
-// holds bars, the things behind its door and the cells it shut, and its run state the cells, so a planted dare that
-// takes a bar writes something the L62 guard reads.
+// The stub cage: a test puts things into it (`herd`, at 0 as the cage keeps them under `atZero: "stays"`); each pushes
+// `PUSH`. Its end-turn payload is "press" (the door shuts on everything in the cage if the bars cover the push and takes
+// every bar, else the cage bursts: the bars are gone and everything in it is out at half its health) or "hold" (listed
+// only when the bars are short: the door is held and shuts). Slam the Door shuts the door now if the bars hold, and does
+// nothing on an empty cage or short bars (LN249); A Hundred Days shuts the first thing in the cage in a cell of its own
+// and leaves the bars standing. Its state holds the bars, the cage, the marks, the dares counted and the cells, and its
+// run state the cells, so a planted dare that takes a bar writes something the L62 guard reads.
 
 import type { CardUid, CaseDef, EncSim, EnemyUid, EventBlock, Game, GameEvent, GameState, Json, LogEntry, Mechanic, RelicDef } from "../../../../packages/core/src/index.ts";
-import { CHASSIS_WORDS, caseId, cloneState, createLog, defeatEnemies, emitMech, encSim, indexById, legalAction, legalActions, startEncounter, step } from "../../../../packages/core/src/index.ts";
+import { caseId, cloneState, createLog, defeatEnemies, emitMech, encSim, indexById, legalAction, legalActions, mechState, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { SCAFFOLD_PREFIX, game as scaffold } from "../../../../harness/scaffold/content/index.ts";
 import { trophyId } from "../../content/keys.ts";
 import { dare } from "../../mechanics/dare/index.ts";
 import { DARE_TUNING } from "../../mechanics/dare/tuning.ts";
-import type { KindKey } from "../../mechanics/pen/cards.ts";
-import { cardDefOf, kindId } from "../../mechanics/pen/cards.ts";
-import type { BeastTuning, DareRun, DareState, DareTuning, TrophyKey } from "../../mechanics/types.ts";
-import { DARE, PEN } from "../../mechanics/types.ts";
+import type { KindKey } from "../../mechanics/cage/cards.ts";
+import { cardDefOf, kindId } from "../../mechanics/cage/cards.ts";
+import type { BeastTuning, DareRun, DareState, DareTuning, TrophyKey, TurnMark } from "../../mechanics/types.ts";
+import { CAGE, DARE } from "../../mechanics/types.ts";
 
 const id = (s: string): string => `${SCAFFOLD_PREFIX}${s}`;
 
-// ---- the stand-in for the pen --------------------------------------------------------------------------------------
+// ---- the stub cage -------------------------------------------------------------------------------------------------
 
-/** The stand-in's state: the pen's bars, the things behind its door (its public `inside`), the cells it shut. */
-export type StubPen = { bars: number; inside: number[]; cells: number };
-export type StubPenRun = { cells: number };
+/** What each thing in the stub cage pushes: two are held by 8 bars, three are not by 10. */
+export const PUSH = 4;
 
-/** The head count a payload shuts the door on, 0 for "hold", or null when the text is not one. */
-export function shutOf(payload: string): number | null {
-  if (payload === "hold") return 0;
-  const m = /^shut:([1-9])$/.exec(payload);
-  return m === null ? null : Number(m[1]);
+/** The stub cage's fight state: the bars, who is in the cage, this turn's marks, the dares told by `dared`, the cells' heads. */
+export type StubCage = { bars: number; inCage: number[]; marks: TurnMark[]; dares: number; cells: number[] };
+export type StubCageRun = { cells: number[] };
+
+const cageOf = (s: Json): StubCage => s as unknown as StubCage;
+const short = (c: StubCage): boolean => c.inCage.length > 0 && c.bars < PUSH * c.inCage.length;
+
+/** A door: its mark first, then the things caged as one batch, so a door that clears the room is in the list as the fight closes (G3). */
+function door(es: EncSim, c: StubCage, uids: readonly number[], held: boolean, mid: boolean): void {
+  c.marks.push({ kind: "door", heads: uids.length, held, mid });
+  c.cells.push(uids.length);
+  c.inCage = c.inCage.filter((u) => !uids.includes(u));
+  emitMech(es, CAGE, "shut", uids.length);
+  defeatEnemies(es, uids as EnemyUid[], "caged");
 }
 
-const MENU = ["hold", "shut:1", "shut:2", "shut:3"];
-const penOf = (s: Json): StubPen => s as unknown as StubPen;
+const menu = (es: EncSim): string[] => (short(cageOf(mechState(es, stubCage))) ? ["press", "hold"] : ["press"]);
 
-export const stubPen: Mechanic = {
-  id: PEN,
+export const stubCage: Mechanic = {
+  id: CAGE,
   role: "defining",
   secondWay: false,
-  writes: [PEN, "defeated"],
+  atZero: "stays",
+  writes: [CAGE, "defeated"],
   tuning: {},
   rules: [],
   check: () => [],
-  init: () => ({ bars: 0, inside: [], cells: 0 }) satisfies StubPen,
+  init: () => ({ bars: 0, inCage: [], marks: [], dares: 0, cells: [] }) satisfies StubCage,
   run: {
-    init: () => ({ cells: 0 }) satisfies StubPenRun,
-    close: (_es, s, r) => ({ cells: (r as unknown as StubPenRun).cells + (s === null ? 0 : penOf(s).cells) }) satisfies StubPenRun,
+    init: () => ({ cells: [] }) satisfies StubCageRun,
+    close: (_es, s, r) => ({ cells: [...(r as unknown as StubCageRun).cells, ...(s === null ? [] : cageOf(s).cells)] }) satisfies StubCageRun,
   },
   hooks: {
+    turnStart: (_es, s) => {
+      cageOf(s).marks = [];
+    },
     turnEnd: (es, s, end) => {
-      const n = shutOf(end.payload) ?? 0;
-      if (n === 0) return;
-      const p = penOf(s);
-      const order = [...p.inside, ...es.enc.enemies.map((e) => e.uid as number).filter((u) => !p.inside.includes(u))];
-      const cell = order.filter((u) => es.enc.enemies.some((e) => e.uid === u)).slice(0, n);
-      if (cell.length === 0) return;
-      emitMech(es, PEN, "shut", cell.length);
-      p.inside = p.inside.filter((u) => !cell.includes(u));
-      p.bars = 0;
-      p.cells += 1;
-      defeatEnemies(es, cell as EnemyUid[], "caged");
+      const c = cageOf(s);
+      const inside = [...c.inCage];
+      if (inside.length === 0) return;
+      if (end.payload === "hold" || !short(c)) {
+        c.bars = 0;
+        door(es, c, inside, end.payload === "hold", false);
+        return;
+      }
+      c.marks.push({ kind: "burst", out: inside.length });
+      c.bars = 0;
+      c.inCage = [];
+      for (const e of es.enc.enemies) if (inside.includes(e.uid)) e.hp = Math.ceil(e.maxHp / 2);
+      emitMech(es, CAGE, "burst", inside.length);
     },
   },
   cardOp: {
-    apply: (_es, s, ev, n) => {
-      if (ev === "bars") penOf(s).bars += n;
+    apply: (es, s, ev, n) => {
+      const c = cageOf(s);
+      if (ev === "bars") c.bars += n;
+      else if (ev === "dared") c.dares += 1;
+      else if (ev === "shutNow") {
+        if (c.inCage.length === 0 || short(c)) return;
+        c.bars = 0;
+        door(es, c, [...c.inCage], false, true);
+      } else if (ev === "lockOne") {
+        const first = c.inCage[0];
+        if (first !== undefined) door(es, c, [first], false, true);
+      }
     },
-    text: (ev, n) => (ev === "bars" ? `put up ${String(n)} bars` : ev === "loud" ? `Loud ${String(n)}` : ev),
+    text: (ev, n) => `${ev} ${JSON.stringify(n)}`,
   },
   endTurn: {
-    none: () => "hold",
-    menu: () => MENU,
-    problem: (_es, payload) => (shutOf(payload) === null ? `"${payload}" is not "hold" or "shut:n"` : null),
-    name: (payload) => (payload === "hold" ? "hold the door" : `shut the door on ${payload.slice(5)}`),
+    none: () => "press",
+    menu,
+    problem: (es, payload) => (payload === "press" ? null : payload === "hold" ? (menu(es).includes("hold") ? null : "the bars are not short") : `"${payload}" is not press or hold`),
+    name: (payload) => (payload === "hold" ? "End turn: hold the door" : "End turn"),
     cards: () => [],
-    search: { seeds: () => MENU },
+    search: { seeds: menu },
   },
 };
 
@@ -87,38 +114,44 @@ export const stubPen: Mechanic = {
 
 const base = scaffold.content;
 
-export const BET_I_CAN = kindId("bet_i_can");
 export const LAST_TO_LEAVE = kindId("last_to_leave");
+export const BET_I_CAN = kindId("bet_i_can");
+export const DOUBLE_DARE = kindId("double_dare");
+export const SLAM = kindId("slam");
+export const HUNDRED = kindId("hundred_days");
+export const STEEL = kindId("steel_bars");
 export const DUCK = kindId("duck");
-const KINDS_HERE: readonly KindKey[] = ["bet_i_can", "last_to_leave", "duck"];
+const KINDS_HERE: readonly KindKey[] = ["last_to_leave", "bet_i_can", "double_dare", "slam", "hundred_days", "steel_bars", "duck"];
 
-/** The dare's three trophies (5), by the ids the dare reads; no passives, as the pack's. */
-const TROPHIES: Readonly<Partial<Record<TrophyKey, string>>> = { stunt_mat: "Stunt Mat", double: "Double or Nothing", pleaser: "Crowd Pleaser" };
+/** The dare's two trophies (6), by the ids the dare reads; no passives, as the pack's. */
+const TROPHIES: Readonly<Partial<Record<TrophyKey, string>>> = { stunt_mat: "Stunt Mat", double: "Double or Nothing" };
 const RELICS: RelicDef[] = Object.entries(TROPHIES).map(([k, name]) => ({ id: trophyId(k as TrophyKey), name: name!, rarity: "common", passives: { triggers: [], statics: [] } }));
 export const STUNT_MAT = trophyId("stunt_mat");
 export const DOUBLE = trophyId("double");
-export const PLEASER_RELIC = trophyId("pleaser");
 
-/** Each case is won by clearing the room (it has no step): "first" holds one dummy, "pair" two, "last" three. */
+/** Each case is won by clearing the room (it has no step): "first" holds one dummy, "pair" two, "last" three, "five" five. */
 const cleared = (c: CaseDef): CaseDef => ({ ...c, beats: [] });
+const last = base.cases[caseId(id("last"))]!;
+const FIVE: CaseDef = cleared({ ...last, id: caseId(id("five")), name: "Scaffold Five", tier: "normal", enemies: [...last.enemies, last.enemies[0]!, last.enemies[0]!] });
+export type CaseKey = "first" | "pair" | "last" | "five";
 
 export const fixture: Game = {
   ...scaffold,
-  words: { ...CHASSIS_WORDS, caged: "is shut in", beat: "cage" },
+  words: { ...scaffold.words, money: "prize money" },
   content: {
     ...base,
     name: "dare-fixture",
     tuning: { ...base.tuning, spendLimit: 0, mech: { dare: DARE_TUNING } } as unknown as BeastTuning,
     cards: { ...base.cards, ...indexById(KINDS_HERE.map(cardDefOf) as never) },
     relics: { ...base.relics, ...indexById(RELICS) },
-    cases: indexById(Object.values(base.cases).map(cleared)),
+    cases: { ...indexById(Object.values(base.cases).map(cleared)), ...indexById([FIVE]) },
   },
-  rules: { ...scaffold.rules, mechanics: { defining: stubPen, risk: dare } },
+  rules: { ...scaffold.rules, mechanics: { defining: stubCage, risk: dare } },
 };
 
 /** The fixture with `risk` as its risk module (the dare, or a planted copy). */
 export function withRisk(risk: Mechanic, game: Game = fixture): Game {
-  return { ...game, rules: { ...game.rules, mechanics: { defining: stubPen, risk } } };
+  return { ...game, rules: { ...game.rules, mechanics: { defining: stubCage, risk } } };
 }
 
 /** The fixture with the dare's tuning changed. */
@@ -130,13 +163,13 @@ export function withDareTuning(game: Game, change: Partial<DareTuning>): Game {
 
 // ---- fights and steps ----------------------------------------------------------------------------------------------
 
-/** Two I Bet I Can, two Last to Leave and six Duck: every turn's hand can hold both dare cards. */
-export const DECK = [BET_I_CAN, BET_I_CAN, LAST_TO_LEAVE, LAST_TO_LEAVE, DUCK, DUCK, DUCK, DUCK, DUCK, DUCK];
+/** Two of each dare card but one Double Dare, two Slam the Door, A Hundred Days, three Steel Bars and four Duck. */
+export const DECK = [LAST_TO_LEAVE, LAST_TO_LEAVE, BET_I_CAN, BET_I_CAN, DOUBLE_DARE, SLAM, SLAM, HUNDRED, STEEL, STEEL, STEEL, DUCK, DUCK, DUCK, DUCK];
 
-/** A fight of the fixture at its first turn: the scaffold's case `key`, the deck, these trophies, 60 health. */
-export function fight(key: "first" | "pair" | "last", opts: { readonly relics?: readonly string[]; readonly game?: Game; readonly seed?: number } = {}): GameState {
+/** A fight of the fixture at its first turn: the case `key`, the deck, these trophies, 60 health. */
+export function fight(key: CaseKey, opts: { readonly relics?: readonly string[]; readonly game?: Game; readonly deck?: readonly string[]; readonly seed?: number } = {}): GameState {
   const game = opts.game ?? fixture;
-  const deck = DECK.map((card) => ({ card, upgraded: false }));
+  const deck = (opts.deck ?? DECK).map((card) => ({ card: card as never, upgraded: false }));
   return encounterState(game, { caseId: caseId(id(key)), difficulty: "regular", soured: false, deck, relics: (opts.relics ?? []) as never, flags: [], hp: 60 }, opts.seed ?? 7);
 }
 
@@ -150,7 +183,7 @@ export function edit(s: GameState, change: (es: EncSim) => void, game: Game = fi
   return c;
 }
 
-/** Takes the action `key` ("play:3", "endTurn:shut:2"), with the events. */
+/** Takes the action `key` ("play:3", "endTurn:press"), with the events. */
 export function act(s: GameState, key: string, game: Game = fixture): { readonly state: GameState; readonly events: readonly EventBlock[] } {
   const l = legalAction(game, s, key);
   if (l === null) throw new Error(`${key} is not legal: ${legalActions(game, s).map((x) => x.key).join(" ")}`);
@@ -166,12 +199,15 @@ export function inHand(s: GameState, card: string, game: Game = fixture): CardUi
   return uid;
 }
 
-/** Plays a card of this kind from the hand, then ends the turn on `payload`; both with their events. */
+/** Plays a card of this kind from the hand, with its events. */
+export const play = (s: GameState, card: string, game: Game = fixture) => act(s, `play:${inHand(s, card, game)}`, game);
+
+/** Plays a card of each kind from the hand in order, then ends the turn on `payload`; all with their events. */
 export function turn(s: GameState, plays: readonly string[], payload: string, game: Game = fixture): { readonly state: GameState; readonly events: readonly EventBlock[] } {
   let state = s;
   const events: EventBlock[] = [];
   for (const card of plays) {
-    const r = act(state, `play:${inHand(state, card, game)}`, game);
+    const r = play(state, card, game);
     state = r.state;
     events.push(...r.events);
   }
@@ -179,15 +215,33 @@ export function turn(s: GameState, plays: readonly string[], payload: string, ga
   return { state: r.state, events: [...events, ...r.events] };
 }
 
-/** The hand set to these cards of the deck, in order, the rest in the draw pile. */
+/** The hand set to these cards of the deck, in order, the rest of the cards not used up in the draw pile. */
 export function withHand(s: GameState, cards: readonly string[], game: Game = fixture): GameState {
   return edit(s, (es) => {
-    const all = Object.values(es.run.deck).map((c) => c.uid);
+    const gone = new Set<number>(es.enc.piles.exhausted);
+    const all = Object.values(es.run.deck).map((c) => c.uid).filter((u) => !gone.has(u));
     const picked: CardUid[] = [];
-    for (const c of cards) picked.push(all.find((u) => es.run.deck[u]!.card === c && !picked.includes(u))!);
+    for (const c of cards) {
+      const uid = all.find((u) => es.run.deck[u]!.card === c && !picked.includes(u));
+      if (uid === undefined) throw new Error(`no ${c} left in the deck`);
+      picked.push(uid);
+    }
     es.enc.piles.hand = picked.map((uid) => ({ uid, paired: false }));
     es.enc.piles.unseen = all.filter((u) => !picked.includes(u));
     es.enc.piles.discard = [];
+  }, game);
+}
+
+/** The first `k` loose things run into the stub cage, at 0 as the cage keeps them. */
+export function herd(s: GameState, k: number, game: Game = fixture): GameState {
+  return edit(s, (es) => {
+    const c = es.enc.mech![CAGE] as unknown as StubCage;
+    const loose = es.enc.enemies.filter((e) => !c.inCage.includes(e.uid));
+    if (loose.length < k) throw new Error(`only ${loose.length} loose things to herd, not ${k}`);
+    for (const e of loose.slice(0, k)) {
+      c.inCage.push(e.uid);
+      e.hp = 0;
+    }
   }, game);
 }
 
@@ -212,11 +266,13 @@ export function byBlock(entries: readonly LogEntry[], kind: string, out: Record<
 export const dareIn = (s: GameState, game: Game = fixture): DareState => read(s, game).enc.mech![DARE] as unknown as DareState;
 /** The dare's run state. */
 export const owedIn = (s: GameState): DareRun => s.run.mech![DARE] as unknown as DareRun;
-/** The stand-in pen's state, as JSON text with its run state: what L62 compares. */
-export const penJson = (s: GameState): string => JSON.stringify([s.screen.screen === "encounter" ? s.screen.enc.mech?.[PEN] : null, s.run.mech?.[PEN] ?? null]);
+/** The stub cage's fight state. */
+export const cageIn = (s: GameState, game: Game = fixture): StubCage => read(s, game).enc.mech![CAGE] as unknown as StubCage;
+/** The stub cage's state as JSON text with its run state: what L62 compares. */
+export const cageJson = (s: GameState): string => JSON.stringify([s.screen.screen === "encounter" ? s.screen.enc.mech?.[CAGE] : null, s.run.mech?.[CAGE] ?? null]);
 
 /** The next fight of a run whose fight `won` is won: the case `key` opened from it, with the events of its start. */
-export function nextFight(won: GameState, key: "first" | "pair" | "last", game: Game = fixture): { readonly state: GameState; readonly events: readonly EventBlock[] } {
+export function nextFight(won: GameState, key: CaseKey, game: Game = fixture): { readonly state: GameState; readonly events: readonly EventBlock[] } {
   const s: GameState = { ...cloneState(won), screen: { screen: "board" } };
   const log = createLog(true);
   startEncounter({ game, state: s, log }, { caseId: caseId(id(key)), soured: false, street: null });

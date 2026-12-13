@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-2/raw/sheet.player.png",
+ "prompt": "A character model sheet of one cow: three views side by side of the same cow standing on four legs, the same size and the same markings in each: from the front, in three-quarter view facing right, and in profile facing right.\nDaisy, a dairy cow: a real cow's shape on four legs, never standing upright, never a mascot: a long body, a deep chest, a straight back with a bony hip, thin legs with cloven hooves, a long face with a broad muzzle, big dark eyes, ears held out sideways and two short curved pale horns. She is white with big irregular patches of dark, cool coffee brown: one over her left eye and ear, a big one on her side and one on her rump. Her muzzle is pale grey-pink. In her left ear is a plain flat rectangular tag, a tab shape and never round, of deep raspberry rose with no writing on it. No brand, no collar, no bell, no clothes. She is plain, dry and set on getting out: a level gaze, never cute.\nStyle: a painted illustration for a Western horror comedy, in broad flat planes like a moonlit oil sketch simplified to poster shapes: big simple shapes, a few confident strokes, no fine texture, no hatching, no grain. Every figure and machine is drawn in full and reads as one solid shape, with a thin deep bottle-green contour line, and the edges that face the moon (its top and its left side) carry a thin bright rim of lime-green moonlight. The light is a huge lime-green moon, a yellow-green halfway between lemon and leaf green: it lays a cool yellow-green on every lit top and edge. The shade is deep bottle green or deep plum, and nothing is black: the darkest tone is a deep bottle green. Hell's fire burns cold: the stolen engine's firebox, lamps and sparks burn lime-white, and the Devil's branding fires and furnaces burn blue-white. The one warm colour is a deep raspberry rose (a cool crimson-pink leaning to magenta, never scarlet, never orange), and it marks only what the Devil owns: his tags, his brands, his danger flags and the driving wheels of his engine. No orange, no gold, no brass, no copper, no yellow-orange, no red-orange and no warm brown light anywhere.\nOne flat colour on each large part with one step of shade and the lime rim; hair, cloth and hide are a few big shapes, never many small locks or folds. A figure's own colours are the ones its description names; the moon only lights them.\nBackground: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.",
+ "transparent": false,
+ "refs": [],
+ "width": 2172,
+ "height": 724,
+ "mode": "RGB",
+ "sha256": "82a69014028f7d66540a9b4b79a34a395db7d86eb3e917a40771fec12a1974b6",
+ "generation_id": "38136dd2-085d-4440-ad66-4955c5b7787a",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-19-09-01a26f20-c72c-7423-91b2-e273fd10fffc.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f20-c72c-7423-91b2-e273fd10fffc/exec-fe60b104-2cd0-4039-8421-92511dce1c72.png",
+ "wall_seconds": 45.3,
+ "tool_seconds": 23.9
+}
