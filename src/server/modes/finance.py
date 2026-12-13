@@ -8,7 +8,6 @@ SETTLEMENT → MARKET_CLOSE).
 
 from __future__ import annotations
 
-import asyncio
 import time
 from typing import TYPE_CHECKING, Any, Optional
 
@@ -23,6 +22,10 @@ if TYPE_CHECKING:
 
 class FinanceModeAdapter(ModeAdapter):
     """Finance TCG server adapter."""
+
+    action_prefix = "FIN"
+    timeout_action = "FIN_END_TURN"
+    end_turn_actions = frozenset({"FIN_END_TURN", "FIN_END_PHASE"})
 
     async def setup_game(self, session: "GameSession") -> None:
         from src.ai.finance_adapter import FinanceAIAdapter
@@ -72,71 +75,6 @@ class FinanceModeAdapter(ModeAdapter):
             tm.action_log_handler = (
                 lambda pid, atype, obj: self._log_ai_action(session, pid, atype, obj)
             )
-
-    async def run_game_loop(self, session: "GameSession") -> None:
-        while not session.is_finished:
-            await session.game.turn_manager.run_turn()
-
-            # Finance turn manager bypasses the MTG priority pipeline —
-            # mirror pkm.py / cats.py's per-turn frame safety net so the
-            # replay archive captures progression even when the LLM falls
-            # silent. See pkm.py for the longer rationale.
-            if session.record_actions_for_replay:
-                active = session.game.get_active_player()
-                turn_mgr = session.game.turn_manager
-                turn_number = getattr(turn_mgr, "turn_number", 0)
-                session._record_frame(action={
-                    "kind": "turn_complete",
-                    "player_id": active,
-                    "player_name": session.player_names.get(active, active or ""),
-                    "action_type": "FIN_TURN_COMPLETE",
-                    "turn": turn_number,
-                })
-
-            if session.game.is_game_over():
-                session.is_finished = True
-                session.winner_id = session.game.get_winner()
-                if session.on_state_change:
-                    for pid in session.player_ids:
-                        state = session.get_client_state(pid)
-                        await session.on_state_change(pid, state.model_dump())
-                break
-
-            if session.on_state_change:
-                for pid in session.player_ids:
-                    state = session.get_client_state(pid)
-                    await session.on_state_change(pid, state.model_dump())
-
-    async def get_human_action(
-        self, session: "GameSession", player_id: str, game_state: Any
-    ) -> dict:
-        """Block until the client submits a Finance action."""
-        if session._action_processed_event:
-            session._action_processed_event.set()
-            session._action_processed_event = None
-
-        loop = asyncio.get_event_loop()
-        session._pending_action_future = loop.create_future()
-        session._pending_player_id = player_id
-        session._action_processed_event = asyncio.Event()
-
-        if session.on_state_change:
-            for pid in session.player_ids:
-                state = session.get_client_state(pid)
-                await session.on_state_change(pid, state.model_dump())
-
-        try:
-            action = await asyncio.wait_for(session._pending_action_future, timeout=300.0)
-            session._fin_consecutive_timeouts = 0
-            return action
-        except asyncio.TimeoutError:
-            # Dead-LLM short-circuit — see pkm.py.
-            session._fin_consecutive_timeouts = (
-                getattr(session, "_fin_consecutive_timeouts", 0) + 1
-            )
-            if session._fin_consecutive_timeouts >= 3:
-                session.is_finished = True
-            return {"action_type": "FIN_END_TURN"}
 
     async def handle_action(
         self,
@@ -208,35 +146,7 @@ class FinanceModeAdapter(ModeAdapter):
 
         self._add_log(session, request, action_dict)
 
-        if (
-            session._pending_action_future
-            and not session._pending_action_future.done()
-            and session._pending_player_id == request.player_id
-        ):
-            is_end_turn = request.action_type in ("FIN_END_TURN", "FIN_END_PHASE")
-            pending_future = session._pending_action_future
-            processed_event = session._action_processed_event
-
-            session._pending_action_future.set_result(action_dict)
-            session._record_frame(action=request.model_dump())
-
-            timeout = 30.0 if is_end_turn else 5.0
-            if processed_event:
-                try:
-                    await asyncio.wait_for(processed_event.wait(), timeout=timeout)
-                except asyncio.TimeoutError:
-                    pass
-
-            if session._pending_action_future is pending_future:
-                session._pending_action_future = None
-                session._pending_player_id = None
-            if session._action_processed_event is processed_event:
-                session._action_processed_event = None
-
-            await asyncio.sleep(0.05)
-            return True, "Action accepted"
-
-        return False, "No pending action expected"
+        return await self.submit_human_action(session, request, action_dict)
 
     def _log_ai_action(
         self,

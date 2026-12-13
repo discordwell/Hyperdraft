@@ -82,6 +82,7 @@ class _StubSession:
     _pending_player_id: Optional[str] = None
     _action_processed_event: Optional[asyncio.Event] = None
     _game_log: list = field(default_factory=list)
+    _consecutive_timeouts: int = 0
     on_state_change: Optional[Callable] = None
     mode: str = "bot_vs_bot"
 
@@ -97,10 +98,10 @@ class _StubSession:
 
 # Each entry: (label, AdapterClass, streak_attr, fallback_action_type, frame_prefix)
 ADAPTERS = [
-    ("ygo", YugiohModeAdapter, "_ygo_consecutive_timeouts", "end_phase", "YGO"),
-    ("hs", HearthstoneModeAdapter, "_hs_consecutive_timeouts", "HS_END_TURN", "HS"),
-    ("mc", MinecraftModeAdapter, "_mc_consecutive_timeouts", "MC_END_TURN", "MC"),
-    ("finance", FinanceModeAdapter, "_fin_consecutive_timeouts", "FIN_END_TURN", "FIN"),
+    ("ygo", YugiohModeAdapter, "_consecutive_timeouts", "end_phase", "YGO"),
+    ("hs", HearthstoneModeAdapter, "_consecutive_timeouts", "HS_END_TURN", "HS"),
+    ("mc", MinecraftModeAdapter, "_consecutive_timeouts", "MC_END_TURN", "MC"),
+    ("finance", FinanceModeAdapter, "_consecutive_timeouts", "FIN_END_TURN", "FIN"),
     ("scp", SCPModeAdapter, "_scp_consecutive_timeouts", "SCP_END_TURN", "SCP"),
     ("depths", DepthsModeAdapter, "_depths_consecutive_timeouts", "DEPTHS_END_TURN", "DEPTHS"),
 ]

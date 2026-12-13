@@ -165,6 +165,9 @@ class GameSession:
     _pending_action_future: Optional[asyncio.Future] = None
     _pending_player_id: Optional[str] = None
     _action_processed_event: Optional[asyncio.Event] = None
+    # Human prompts that timed out in a row, both seats counted together
+    # (modes on the shared ModeAdapter loop).
+    _consecutive_timeouts: int = 0
     # Pending human choice (scry/target/modal/etc.)
     _pending_choice_future: Optional[asyncio.Future] = None
     _pending_choice_player_id: Optional[str] = None
@@ -865,28 +868,9 @@ class GameSession:
 
         return False, "No pending action expected"
 
-    # === Per-mode action shims (for test compatibility) =====================
-    # These are thin pass-throughs to the corresponding mode adapters. They
-    # exist so test modules (and any legacy callers) that invoke
-    # `session.handle_hs_action(...)` / `session.handle_pkm_action(...)` /
-    # `session.handle_ygo_action(...)` continue to work.
-
     async def handle_hs_action(self, request: PlayerActionRequest) -> tuple[bool, str]:
+        """Pass-through to the Hearthstone mode, kept for one test caller."""
         return await get_server_mode_adapter("hearthstone").handle_action(self, request)
-
-    async def handle_pkm_action(self, request: PlayerActionRequest) -> tuple[bool, str]:
-        return await get_server_mode_adapter("pokemon").handle_action(self, request)
-
-    async def handle_ygo_action(self, request: PlayerActionRequest) -> tuple[bool, str]:
-        return await get_server_mode_adapter("yugioh").handle_action(self, request)
-
-    def _add_pkm_log(self, text: str, event_type: str, player: Optional[str] = None) -> None:
-        """Shim: delegate PKM log entry creation to the Pokemon adapter."""
-        get_server_mode_adapter("pokemon").add_log(self, text, event_type, player)
-
-    def _add_ygo_log(self, text: str, event_type: str, player: Optional[str] = None) -> None:
-        """Shim: delegate YGO log entry creation to the Yu-Gi-Oh! adapter."""
-        get_server_mode_adapter("yugioh").add_log(self, text, event_type, player)
 
     def _build_action(self, request: PlayerActionRequest) -> PlayerAction:
         """Convert API request to engine PlayerAction."""

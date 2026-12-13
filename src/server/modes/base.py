@@ -12,6 +12,7 @@ deals with socket-facing orchestration.
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Any, Optional
 
 if TYPE_CHECKING:
@@ -22,6 +23,21 @@ if TYPE_CHECKING:
     )
 
 
+# A seat that lets the human prompt time out this many times in a row (both
+# seats counted together) is taken as gone, and the match is marked finished.
+MAX_CONSECUTIVE_TIMEOUTS = 3
+HUMAN_ACTION_TIMEOUT_S = 300.0
+
+
+async def broadcast_state(session: "GameSession") -> None:
+    """Send every seat its client state."""
+    if not session.on_state_change:
+        return
+    for pid in session.player_ids:
+        state = session.get_client_state(pid)
+        await session.on_state_change(pid, state.model_dump())
+
+
 class ModeAdapter:
     """
     Base mode adapter. Concrete modes override as needed.
@@ -29,7 +45,20 @@ class ModeAdapter:
     All methods receive the `GameSession` explicitly rather than being bound
     to it — adapters are stateless singletons; per-session state lives on the
     session itself.
+
+    A mode whose turn manager asks for each human move through
+    ``human_action_handler`` (Finance, Hearthstone, Minecraft, Pokemon,
+    Yu-Gi-Oh) uses the game loop and human prompt below as they are and sets
+    the three class attributes.
     """
+
+    # Replay frames written after each turn read "<action_prefix>_TURN_COMPLETE".
+    action_prefix: str = ""
+    # The action handed to the engine when the human prompt times out.
+    timeout_action: str = ""
+    # Submitted action types that end the turn: their request waits longer,
+    # since the bot's turn runs before the engine asks the human again.
+    end_turn_actions: frozenset[str] = frozenset()
 
     # --- Setup / teardown -------------------------------------------------
     async def setup_game(self, session: "GameSession") -> None:  # noqa: D401
@@ -43,8 +72,36 @@ class ModeAdapter:
 
     # --- Game loop --------------------------------------------------------
     async def run_game_loop(self, session: "GameSession") -> None:
-        """Run the main game loop until human input needed or game ends."""
-        raise NotImplementedError
+        """Run turns until the game ends.
+
+        ``run_turn`` waits on the human prompt during a human's turn and plays
+        a bot's turn through, so the loop only records a replay frame and
+        sends every seat the state after each turn.
+        """
+        while not session.is_finished:
+            await session.game.turn_manager.run_turn()
+
+            # The turn manager bypasses the MTG priority pipeline, so
+            # `on_action_processed` never records a frame. When an Ultra agent
+            # falls silent its turns end by timeout without any /action, and
+            # this frame is all the replay archive gets of them.
+            if session.record_actions_for_replay:
+                active = session.game.get_active_player()
+                session._record_frame(action={
+                    "kind": "turn_complete",
+                    "player_id": active,
+                    "player_name": session.player_names.get(active, active or ""),
+                    "action_type": f"{self.action_prefix}_TURN_COMPLETE",
+                    "turn": getattr(session.game.turn_manager, "turn_number", 0),
+                })
+
+            if session.game.is_game_over():
+                session.is_finished = True
+                session.winner_id = session.game.get_winner()
+                await broadcast_state(session)
+                break
+
+            await broadcast_state(session)
 
     # --- Action handling --------------------------------------------------
     async def handle_action(
@@ -67,8 +124,87 @@ class ModeAdapter:
         player_id: str,
         game_state: Any,
     ) -> Any:
-        """Block until the client submits an action. Return action dict."""
-        raise NotImplementedError
+        """Wait until ``player_id`` submits an action; return its action dict.
+
+        Registered as the turn manager's ``human_action_handler``. Being asked
+        again means the previous action is done, so this releases the request
+        that submitted it. After ``HUMAN_ACTION_TIMEOUT_S`` it returns
+        ``timeout_action``.
+        """
+        self.on_human_prompt(session, player_id)
+
+        if session._action_processed_event:
+            session._action_processed_event.set()
+            session._action_processed_event = None
+
+        loop = asyncio.get_event_loop()
+        session._pending_action_future = loop.create_future()
+        session._pending_player_id = player_id
+        session._action_processed_event = asyncio.Event()
+
+        await broadcast_state(session)
+
+        try:
+            action = await asyncio.wait_for(
+                session._pending_action_future, timeout=HUMAN_ACTION_TIMEOUT_S
+            )
+            session._consecutive_timeouts = 0
+            return action
+        except asyncio.TimeoutError:
+            # An Ultra agent that died (auth failure, idle kill, OOM) never
+            # acts again, and without this the engine would end one 300 s
+            # turn after another until a deck-out, hours later.
+            session._consecutive_timeouts += 1
+            if session._consecutive_timeouts >= MAX_CONSECUTIVE_TIMEOUTS:
+                session.is_finished = True
+            return {"action_type": self.timeout_action}
+
+    def on_human_prompt(self, session: "GameSession", player_id: str) -> None:
+        """Called each time the human prompt opens, before it waits."""
+        return None
+
+    async def submit_human_action(
+        self,
+        session: "GameSession",
+        request: "PlayerActionRequest",
+        action_dict: dict,
+    ) -> tuple[bool, str]:
+        """Hand ``action_dict`` to the engine waiting on ``request.player_id``.
+
+        Records the replay frame and waits until the engine asks again (30 s
+        for an action in ``end_turn_actions``, which waits through the bot's
+        turn; 5 s otherwise).
+        """
+        pending_future = session._pending_action_future
+        if (
+            pending_future is None
+            or pending_future.done()
+            or session._pending_player_id != request.player_id
+        ):
+            return False, "No pending action expected"
+
+        processed_event = session._action_processed_event
+        pending_future.set_result(action_dict)
+        session._record_frame(action=request.model_dump())
+
+        timeout = 30.0 if request.action_type in self.end_turn_actions else 5.0
+        if processed_event:
+            try:
+                await asyncio.wait_for(processed_event.wait(), timeout=timeout)
+            except asyncio.TimeoutError:
+                pass
+
+        # Clear only the context resolved here: the engine may already have
+        # opened the next prompt.
+        if session._pending_action_future is pending_future:
+            session._pending_action_future = None
+            session._pending_player_id = None
+        if session._action_processed_event is processed_event:
+            session._action_processed_event = None
+
+        # Let the game loop take the next step before the response is built.
+        await asyncio.sleep(0.05)
+        return True, "Action accepted"
 
     # --- Card serialization ----------------------------------------------
     def serialize_card(self, session: "GameSession", obj: Any, **kwargs: Any) -> "CardData":

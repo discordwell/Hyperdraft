@@ -7,7 +7,6 @@ action logging/validation, and YGO-specific card serialization.
 
 from __future__ import annotations
 
-import asyncio
 import time
 from typing import TYPE_CHECKING, Any, Optional
 
@@ -23,6 +22,10 @@ if TYPE_CHECKING:
 
 class YugiohModeAdapter(ModeAdapter):
     """Yu-Gi-Oh! adapter."""
+
+    action_prefix = "YGO"
+    timeout_action = "end_phase"
+    end_turn_actions = frozenset({"YGO_END_TURN", "YGO_END_PHASE"})
 
     async def setup_game(self, session: "GameSession") -> None:
         from src.ai.yugioh_adapter import YugiohAIAdapter
@@ -57,57 +60,8 @@ class YugiohModeAdapter(ModeAdapter):
         # Setup game (shuffle, draw 5, coin flip)
         await session.game.turn_manager.setup_game()
 
-    async def run_game_loop(self, session: "GameSession") -> None:
-        """
-        Yu-Gi-Oh! game loop.
-
-        run_turn() blocks during human turns (via future) and auto-executes
-        AI turns, so we just keep calling it in a loop.
-        """
-        while not session.is_finished:
-            await session.game.turn_manager.run_turn()
-
-            # YGO's turn manager bypasses the MTG priority system, so
-            # `on_action_processed` never fires and per-action frames only
-            # come from handle_action. When an ultra-AI subprocess dies the
-            # action handler never fires, turns advance silently, and the
-            # replay archive captures only the initial start_game frame.
-            # Mirror the per-turn safety net used by pkm.py and cats.py.
-            if session.record_actions_for_replay:
-                active = session.game.get_active_player()
-                turn_mgr = session.game.turn_manager
-                turn_number = getattr(turn_mgr, "turn_number", 0)
-                session._record_frame(action={
-                    "kind": "turn_complete",
-                    "player_id": active,
-                    "player_name": session.player_names.get(active, active or ""),
-                    "action_type": "YGO_TURN_COMPLETE",
-                    "turn": turn_number,
-                })
-
-            if session.game.is_game_over():
-                session.is_finished = True
-                session.winner_id = session.game.get_winner()
-                if session.on_state_change:
-                    for pid in session.player_ids:
-                        state = session.get_client_state(pid)
-                        await session.on_state_change(pid, state.model_dump())
-                break
-
-            # Broadcast updated state after each turn
-            if session.on_state_change:
-                for pid in session.player_ids:
-                    state = session.get_client_state(pid)
-                    await session.on_state_change(pid, state.model_dump())
-
-    async def get_human_action(
-        self, session: "GameSession", player_id: str, game_state: Any
-    ) -> dict:
-        """
-        Callback for YugiohTurnManager.human_action_handler.
-
-        Blocks (via asyncio.Future) until the client submits a YGO action.
-        """
+    def on_human_prompt(self, session: "GameSession", player_id: str) -> None:
+        """Log the turn's start when the human is first prompted in it."""
         turn = session.game.turn_manager.turn_number if hasattr(session.game.turn_manager, "turn_number") else 0
         player_name = session.player_names.get(player_id, "Player")
         if (
@@ -116,36 +70,6 @@ class YugiohModeAdapter(ModeAdapter):
             or session._game_log[-1].event_type != "turn_start"
         ):
             self.add_log(session, f"Turn {turn} - {player_name}'s turn.", "turn_start", player_id)
-
-        if session._action_processed_event:
-            session._action_processed_event.set()
-            session._action_processed_event = None
-
-        loop = asyncio.get_event_loop()
-        session._pending_action_future = loop.create_future()
-        session._pending_player_id = player_id
-        session._action_processed_event = asyncio.Event()
-
-        # Notify the client they need to act
-        if session.on_state_change:
-            for pid in session.player_ids:
-                state = session.get_client_state(pid)
-                await session.on_state_change(pid, state.model_dump())
-
-        try:
-            action = await asyncio.wait_for(session._pending_action_future, timeout=300.0)
-            session._ygo_consecutive_timeouts = 0
-            return action
-        except asyncio.TimeoutError:
-            # Dead-LLM short-circuit (see pkm.py for the long explanation).
-            # 3 consecutive timeouts across either seat ≈ 15 min of silence;
-            # mark the match finished so run_game_loop exits cleanly.
-            session._ygo_consecutive_timeouts = (
-                getattr(session, "_ygo_consecutive_timeouts", 0) + 1
-            )
-            if session._ygo_consecutive_timeouts >= 3:
-                session.is_finished = True
-            return {"action_type": "end_phase"}
 
     async def handle_action(
         self,
@@ -205,38 +129,7 @@ class YugiohModeAdapter(ModeAdapter):
         # Log the action
         self.log_action(session, request, action_dict)
 
-        # Resolve the pending future
-        if (
-            session._pending_action_future
-            and not session._pending_action_future.done()
-            and session._pending_player_id == request.player_id
-        ):
-
-            is_end = request.action_type in ("YGO_END_TURN", "YGO_END_PHASE")
-            pending_future = session._pending_action_future
-            processed_event = session._action_processed_event
-
-            session._pending_action_future.set_result(action_dict)
-            session._record_frame(action=request.model_dump())
-
-            timeout = 30.0 if is_end else 5.0
-
-            if processed_event:
-                try:
-                    await asyncio.wait_for(processed_event.wait(), timeout=timeout)
-                except asyncio.TimeoutError:
-                    pass
-
-            if session._pending_action_future is pending_future:
-                session._pending_action_future = None
-                session._pending_player_id = None
-            if session._action_processed_event is processed_event:
-                session._action_processed_event = None
-
-            await asyncio.sleep(0.05)
-            return True, "Action accepted"
-
-        return False, "No pending action expected"
+        return await self.submit_human_action(session, request, action_dict)
 
     # --- Action logging ---------------------------------------------------
 

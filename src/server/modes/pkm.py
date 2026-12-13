@@ -7,7 +7,6 @@ action logging, and Pokemon-specific card serialization.
 
 from __future__ import annotations
 
-import asyncio
 import time
 from typing import TYPE_CHECKING, Any, Optional
 
@@ -22,6 +21,10 @@ if TYPE_CHECKING:
 
 class PokemonModeAdapter(ModeAdapter):
     """Pokemon adapter."""
+
+    action_prefix = "PKM"
+    timeout_action = "PKM_END_TURN"
+    end_turn_actions = frozenset({"PKM_END_TURN"})
 
     async def setup_game(self, session: "GameSession") -> None:
         from src.ai.pokemon_adapter import PokemonAIAdapter
@@ -54,63 +57,8 @@ class PokemonModeAdapter(ModeAdapter):
         # Setup game (shuffle, draw 7, mulligans, prizes, coin flip)
         await session.game.turn_manager.setup_game()
 
-    async def run_game_loop(self, session: "GameSession") -> None:
-        """
-        Pokemon game loop.
-
-        run_turn() blocks during human turns (via future) and auto-executes
-        AI turns, so we just keep calling it in a loop.
-        """
-        while not session.is_finished:
-            await session.game.turn_manager.run_turn()
-
-            # Pokemon's turn manager bypasses the MTG priority system, so
-            # `on_action_processed` never fires and the only per-action
-            # frames come from handle_action when the LLM/human submits an
-            # action through the API. When an ultra-AI subprocess dies or
-            # the agent goes idle, `get_human_action` returns its
-            # PKM_END_TURN timeout dict directly without going through
-            # handle_action — turns keep advancing but no frames are
-            # recorded, leaving the replay archive with only the initial
-            # frame from start_game(). Mirror bot_game.py's per-turn frame
-            # safety net here so /match/ ultra replays still capture the
-            # turn-by-turn progression even when the LLM falls silent.
-            if session.record_actions_for_replay:
-                active = session.game.get_active_player()
-                turn_mgr = session.game.turn_manager
-                turn_number = getattr(turn_mgr, "turn_number", 0)
-                session._record_frame(action={
-                    "kind": "turn_complete",
-                    "player_id": active,
-                    "player_name": session.player_names.get(active, active or ""),
-                    "action_type": "PKM_TURN_COMPLETE",
-                    "turn": turn_number,
-                })
-
-            if session.game.is_game_over():
-                session.is_finished = True
-                session.winner_id = session.game.get_winner()
-                if session.on_state_change:
-                    for pid in session.player_ids:
-                        state = session.get_client_state(pid)
-                        await session.on_state_change(pid, state.model_dump())
-                break
-
-            # Broadcast updated state after each turn
-            if session.on_state_change:
-                for pid in session.player_ids:
-                    state = session.get_client_state(pid)
-                    await session.on_state_change(pid, state.model_dump())
-
-    async def get_human_action(
-        self, session: "GameSession", player_id: str, game_state: Any
-    ) -> dict:
-        """
-        Callback for PokemonTurnManager.human_action_handler.
-
-        Blocks (via asyncio.Future) until the client submits a Pokemon action.
-        """
-        # Log turn start when human is prompted for action
+    def on_human_prompt(self, session: "GameSession", player_id: str) -> None:
+        """Log the turn's start when the human is first prompted in it."""
         turn = session.game.turn_manager.turn_number if hasattr(session.game.turn_manager, "turn_number") else 0
         player_name = session.player_names.get(player_id, "Player")
         # Only log if this is a new turn (avoid double-logging)
@@ -120,48 +68,6 @@ class PokemonModeAdapter(ModeAdapter):
             or session._game_log[-1].event_type != "turn_start"
         ):
             self.add_log(session, f"Turn {turn} - {player_name}'s turn.", "turn_start", player_id)
-
-        if session._action_processed_event:
-            session._action_processed_event.set()
-            session._action_processed_event = None
-
-        loop = asyncio.get_event_loop()
-        session._pending_action_future = loop.create_future()
-        session._pending_player_id = player_id
-        session._action_processed_event = asyncio.Event()
-
-        # Notify the client they need to act
-        if session.on_state_change:
-            for pid in session.player_ids:
-                state = session.get_client_state(pid)
-                await session.on_state_change(pid, state.model_dump())
-
-        try:
-            action = await asyncio.wait_for(session._pending_action_future, timeout=300.0)
-            # Reset the dead-LLM streak whenever the seat actually acts.
-            session._pkm_consecutive_timeouts = 0
-            return action
-        except asyncio.TimeoutError:
-            # Bot-vs-bot ultra: if the ultra-agent subprocess has died (auth
-            # failure, watchdog idle-kill, OOM) the action handler never
-            # fires and we fall through to this branch on every turn,
-            # auto-ending each one via PKM_END_TURN. Without the
-            # has_lost-on-stalemate guard below, the engine would churn for
-            # 300 s/turn until a deckout fires — multiple hours after the
-            # operator-visible spectator wall-time cap. Track consecutive
-            # timeouts across both seats and short-circuit the match once
-            # we're confident no agent will act again.
-            session._pkm_consecutive_timeouts = (
-                getattr(session, "_pkm_consecutive_timeouts", 0) + 1
-            )
-            if session._pkm_consecutive_timeouts >= 3:
-                # Both seats have timed out 3 times in a row; nobody is
-                # acting. Mark the match finished so run_game_loop exits
-                # cleanly on the next iteration. winner_id stays unset
-                # (effectively a draw / abandoned match) so the archive
-                # still records what little frame data we have.
-                session.is_finished = True
-            return {"action_type": "PKM_END_TURN"}
 
     async def handle_action(
         self,
@@ -246,42 +152,13 @@ class PokemonModeAdapter(ModeAdapter):
         # Log the action for the game log
         self.log_action(session, request, action_dict)
 
-        # Resolve the pending future
-        if (
-            session._pending_action_future
-            and not session._pending_action_future.done()
-            and session._pending_player_id == request.player_id
-        ):
+        ok, message = await self.submit_human_action(session, request, action_dict)
 
-            is_end_turn = request.action_type == "PKM_END_TURN"
-            pending_future = session._pending_action_future
-            processed_event = session._action_processed_event
+        # Check for KOs after attack resolves
+        if ok and request.action_type == "PKM_ATTACK":
+            self._check_and_log_kos(session)
 
-            session._pending_action_future.set_result(action_dict)
-            session._record_frame(action=request.model_dump())
-
-            timeout = 30.0 if is_end_turn else 5.0
-
-            if processed_event:
-                try:
-                    await asyncio.wait_for(processed_event.wait(), timeout=timeout)
-                except asyncio.TimeoutError:
-                    pass
-
-            if session._pending_action_future is pending_future:
-                session._pending_action_future = None
-                session._pending_player_id = None
-            if session._action_processed_event is processed_event:
-                session._action_processed_event = None
-
-            # Check for KOs after attack resolves
-            if request.action_type == "PKM_ATTACK":
-                self._check_and_log_kos(session)
-
-            await asyncio.sleep(0.05)
-            return True, "Action accepted"
-
-        return False, "No pending action expected"
+        return ok, message
 
     # --- Logging helpers --------------------------------------------------
 
