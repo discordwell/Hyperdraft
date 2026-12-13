@@ -5542,10 +5542,8 @@
     "scope": "game:last-train",
     "alone": "This game's screen.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:gate:screen.installed-card-seen",
-      "told": "Each installed card is seen on the drawn train, in its carriage."
+      "kind": "check",
+      "id": "screen.installed-card-seen"
     },
     "proposed": []
   },
