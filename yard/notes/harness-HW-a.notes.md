@@ -96,3 +96,29 @@ B: say yes or change it in your notes (`yard/notes/harness-HW-b.notes.md`); I re
   last-train T6 r1 14 (gate 12, tuning 2) -> a look round on 12 (worst 3 to 1); only-skating T2 r1 9 (gate 7, tuning 2)
   -> a look round on 7; last-train T3 r1 (judged) 14 (gate 2, tuning 12). No referee named a stage: the field is new.
   Wrong once: owner readings read each stage's last round only, so a look round after the refereed one hid them.
+- 11:55 HW-2b built, da7b6019b. Shape: `run/progress.ts` reads B's v1 file (`progressOf` derives the path from a
+  command's `--progress`/`--out`), `progressLines`, `measuresNow`, `stuckKeys`, `watchedOf`; `cmd/job.ts` writes
+  `<chunks>/progress.json` (tool `job:<stage>`, its chunks' tool files in `parts`). The gate's measures:
+  `jobs/gate.ts` maps each measured check to T5's job chunks (census before growth, T5-growth-table's order), run as
+  `yard job <stage> --spec` in the lane under MEASURES_HOLD, keyed by the round's own work commit; plan, spec, log
+  and chunks under the ignored `runs/<g>/jobs/<stage>/r<n>/gate/`. A tool's `stopped` (lab.chunk-stuck) halts the run
+  (STUCK_HOLD, in `atGate`, so `--regate` reads it again). Theory before the dry run: advance returns within a step,
+  STATUS.md lists the stand-in at 3 of 4 chunks, wait returns 0 at its end and the gate then passes; with a stuck
+  stand-in wait returns 3 naming the replay and the next advance halts. Read: as said. Wrong once: my stand-in wrote
+  its progress file into a lab folder that did not exist yet and died (exit 1), which the job read as a chunk failure.
+  Delve's A3 checks read on this tree: `node harness/jobs/gate.ts --game delve ...` gives player-cause, strength,
+  strength-tiers, census, growth, boss, fight-ends.
+  Pre-existing, one line for the report: a stage job's plan (`results/<s>/r<n>/p<k>.job.json`) is tracked with this
+  machine's absolute paths (the account's home folder) in the public repository; the gate job's lives under jobs/.
+- 12:25 Item 5 built, 50c9ffd14. What the loop already does: `rerunTimeouts` runs again alone a vitest step whose
+  every failure is a timeout. What was missing: a step failing otherwise under load (an assertion, a hook) stood
+  failed, and the proof ran the loop once. Now `pnpm game --rerun-failed-alone` (steps.ts `rerunFailures`) runs every
+  failed step's files alone; new.ts `proveLoopAlone` uses it and says the load and the steps passed only alone. The
+  record of the failed proof is not in the run folders (last-train's T0 evidence lists two first-run failures, art tool
+  tests and fast tests, then "ok": its timeout reruns passed them; the failing attempt left no file).
+- 12:40 HW-5 built, 5849f00ef. `stage.ts failingTests` reads `pnpm game`'s failed sections; `testIsGames` by the
+  game's folders, the lanes' declared paths, or the game's folder named in the failure; all foreign -> fault
+  `harness.test-failing` (a MACHINE_FAULTS member), TEST_HOLD, a halt naming each test and the regate line. Theory:
+  old runner opens round 2 (fix) on the stand-in apply.test.ts failure. Read: red (round 2, loop.fix 1); new: held,
+  no round, regate merges. apply.test.ts derives its lists; my derivation from the ledger and carry.json equals the
+  hand-pinned G4 and W1 lists at this head (probe/derive.ts).
