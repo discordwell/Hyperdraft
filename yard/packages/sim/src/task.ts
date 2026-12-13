@@ -6,7 +6,7 @@
 import type { Difficulty, Game, Sym } from "@yard/core";
 import { SYMBOLS, withNamedTuning } from "@yard/core";
 import type { Bot, BotOptions, Fallible, RunSpread } from "./bots.ts";
-import { BOT_DEFAULTS, RandomBot, SearchBot } from "./bots.ts";
+import { BOT_DEFAULTS, BossSearchBot, RandomBot, SearchBot } from "./bots.ts";
 import { C3_DEFAULTS, EncounterSearchBot } from "./encounter-search.ts";
 import type { RunRow, Stats } from "./metrics.ts";
 import { newStats } from "./metrics.ts";
@@ -43,6 +43,11 @@ export type BotSpec = {
   readonly t2?: Partial<Omit<T2Params, "weights">>;
   /** C3's skill dial. */
   readonly rollouts?: number;
+  /**
+   * A boss's fight played by C3 with these numbers, every other one by the bot (T2 only; bots.ts BossSearchBot): the
+   * reference's look past the one enemy turn its leaf sees, where a boss's threat comes later (the check, 2026-12-12).
+   */
+  readonly bossC3?: { readonly width: number; readonly rollouts: number; readonly horizon: number };
   /** EVAL_WEIGHTS overrides by dotted path ("enemyHp", "enemyStatus.grit"). */
   readonly eval?: Readonly<Record<string, number>>;
   /** Run policy weight overrides by name (policy/run-policy.json's `weights`). */
@@ -121,15 +126,22 @@ export function makeBot(game: Game, spec: BotSpec): Bot {
   if (spec.watch !== undefined && (spec.bot === "t2" || spec.bot === "greedy" || spec.bot === "p4")) {
     const wider = botOptions(widerSpec(spec, spec.watch.width)).t2;
     const inner = spec.bot === "p4" ? new LookaheadBot(game, o, lookaheadParams(spec.lookahead)) : new SearchBot(game, o, spec.bot === "greedy");
-    return new WatchedBot(game, inner, spec.bot === "greedy" ? { ...wider, maxNodes: 1, chanceSamples: 0, beam: spec.watch.width } : wider, spec.watch.margin, spec.watch.every ?? 1);
+    const watched = new WatchedBot(game, inner, spec.bot === "greedy" ? { ...wider, maxNodes: 1, chanceSamples: 0, beam: spec.watch.width } : wider, spec.watch.margin, spec.watch.every ?? 1);
+    // The reference's boss fights stay C3's (its plays unchanged by the watch); the turns read are T2's.
+    if (spec.bot === "t2" && spec.bossC3 !== undefined) return new BossSearchBot(game, watched, new EncounterSearchBot(game, o, { ...C3_DEFAULTS(o.t2), ...spec.bossC3 }));
+    return watched;
   }
   switch (spec.bot) {
     case "random":
       return new RandomBot();
     case "greedy":
       return new SearchBot(game, o, true);
-    case "t2":
-      return new SearchBot(game, o);
+    case "t2": {
+      const t2 = new SearchBot(game, o);
+      if (spec.bossC3 === undefined) return t2;
+      const c3 = new EncounterSearchBot(game, o, { ...C3_DEFAULTS(o.t2), ...spec.bossC3 });
+      return new BossSearchBot(game, t2, c3);
+    }
     case "c3": {
       const p = C3_DEFAULTS(o.t2);
       return new EncounterSearchBot(game, o, spec.rollouts === undefined ? p : { ...p, rollouts: spec.rollouts });
