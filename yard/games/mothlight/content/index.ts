@@ -10,6 +10,8 @@ const leads: LeadDef[] = [];
 const attack = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
 const shell = (amount: number): Op => ({ op: "gainBlock", amount, target: { sel: "self" } });
 const curse = (status: "shaken" | "exposed" | "bleeding"): Op => ({ op: "applyStatus", status, stacks: 2, target: { sel: "player" } });
+/** The boss's own Grit: each hit it lands after gains this much more. */
+const gather = (stacks: number): Op => ({ op: "applyStatus", status: "grit", stacks, target: { sel: "self" } });
 type Move = [string, ...Op[]];
 
 function coast(act: ActNo, name: string, cast: [string, string, string, string, string], signal: string): ActDef {
@@ -40,7 +42,10 @@ function coast(act: ActNo, name: string, cast: [string, string, string, string, 
   const ray = foe("ray", cast[3], 29 + act * 24, ["Undertow", attack(surge + 3), curse("shaken")], ["Breach", attack(5 + act, 2)], ["Sink", shell(9), attack(surge)]);
   const boss = foe("boss", cast[4], [0, 88, 141, 219][act]!,
     ["Black tide", attack(surge + 3), act === 1 ? shell(5) : curse(act === 2 ? "exposed" : "bleeding")],
-    ["Shipwreck", attack(4 + act, act + 1)], ["Low water", shell(5 * act), attack(6)],
+    ["Shipwreck", attack(4 + act, act + 1)],
+    // The rising tide (2026-12-13, the pool's tuner): no foe grew over a fight, so a deck that blocked one cycle of a
+    // boss's moves blocked them all and waited in safety. Low water now gathers Grit for every hit after it.
+    ["Low water", shell(5 * act), attack(6), ...(act > 1 ? [gather(2 * (act - 1))] : [])],
     ["High water", attack(10 + act * 6)]);
   function fight(key: string, title: string, tier: CaseDef["tier"], ...slots: typeof crab[]) {
     const id = caseId(prefix + key);

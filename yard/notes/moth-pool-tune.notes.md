@@ -107,3 +107,6 @@ Branch yard-moth-pool. Start head a73f80068 (the build's last commit).
   +10 [+4.1, +15.9] (10/0), Night Watch +4 [+0.1, +7.9], Low Tide +4, Ghost Light +3, Tallow +1, Candle End 0, Moon
   Jar -1, Gutter -1, Oil Flask -2, Nightjar -3, Last Drop -4; all seven "blind strong" forced together +15 [+4.4,
   +25.6] (23/8) = 53. The drafter's blind spot is Ship's Bell (taken on 0 of 60 offers, worth +10 when forced).
+- 06:27 r3 = r2b + the rising tide (Low water gives the Act 2 boss 2 Grit, the Act 3 boss 4): c3 Hard dev200 84/200
+  (42.0%) vs r2b 86 (paired 4/2): the tide costs the 3-4 turn boss fights nothing measurable. Kept. Ported the tide
+  to the worktree (content/index.ts).

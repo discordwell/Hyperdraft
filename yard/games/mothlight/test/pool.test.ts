@@ -313,3 +313,25 @@ describe("words", () => {
     expect(game.content.relics["moth_slack" as never]!.says).toBe("At the end of your turn, if you played 2 or fewer cards, gain 1 energy next turn.");
   });
 });
+
+describe("the rising tide", () => {
+  // 2026-12-13, the pool's tuner: no foe grew over a fight, so a deck that blocked one cycle of a boss's moves blocked
+  // them all. Low water, the third move, now gives the Act 2 boss 2 Grit and the Act 3 boss 4, and every hit after it
+  // lands that much harder.
+  const afterLowWater = (act: number) => {
+    let state = fight({ deck: fold(10), fight: `${act}_beacon`, hp: 300 });
+    for (let turn = 0; turn < 3; turn++) state = endTurn(state);
+    return state;
+  };
+
+  it.each([[1, 0], [2, 2], [3, 4]] as const)("Act %i's boss gathers %i Grit at Low water", (act, grit) => {
+    expect(foe(afterLowWater(act)).statuses.grit ?? 0).toBe(grit);
+  });
+
+  it("its next hit shows and lands the Grit", () => {
+    const state = afterLowWater(3);
+    expect(view(state).enemies[0]!.intent?.text).toContain(String(28 + 4));
+    const hp = state.run.hp;
+    expect(endTurn(state).run.hp).toBe(hp - (28 + 4));
+  });
+});
