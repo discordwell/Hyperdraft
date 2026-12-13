@@ -84,3 +84,4 @@
 {"at":"2026-12-13T13:17:07.774Z","key":"hours|T6|r1|p0","event":"agent-hours","stage":"T6","round":1,"hours":2.2556758333333335,"from":"the workflow's wall time"}
 {"at":"2026-12-13T13:17:07.774Z","key":"model-runs|T6|r1|p0","event":"model-runs","stage":"T6","round":1,"runs":115}
 {"at":"2026-12-13T13:17:07.774Z","key":"ready|T6|r1|p1","event":"ready","stage":"T6","round":1,"part":1,"work":"job","role":"first"}
+{"at":"2026-12-13T13:17:21.776Z","key":"started|T6|r1|p1|job","event":"started","stage":"T6","round":1,"part":1,"work":"job","run":"job"}
