@@ -23,6 +23,7 @@ import { LAST_STOP, UNKNOWN_STOP } from "../content.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { GameState, MapState, MapStop, RunState, StopId } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
+import { moneyWord, relicWord, wordsOf } from "../text/words.ts";
 import { rollBelow, rollWeighted, shuffled } from "../rng.ts";
 import { cardDef, caseDef } from "../engine/lookup.ts";
 import { startEncounter } from "../engine/encounter.ts";
@@ -569,7 +570,9 @@ export function prizePay(game: Game, prize: Extract<StopDoes, { does: "prize" }>
   const relics = prize.relics ?? 0;
   const stated = (prize.cards ?? []).map((c) => article(cardDef(game.content, c).name));
   const card = prize.card !== undefined ? ["a card"] : stated.length > 0 ? [orList(stated)] : [];
-  const says = andList([...((prize.gold ?? 0) > 0 ? [`${prize.gold} gold`] : []), ...(relics > 0 ? ["a relic"] : []), ...card]);
+  // The game's own words for its money and its relic (ask beast T4-money-words: its map said "40 gold" of prize money).
+  const w = wordsOf(game);
+  const says = andList([...((prize.gold ?? 0) > 0 ? [`${prize.gold} ${moneyWord(w)}`] : []), ...(relics > 0 ? [article(relicWord(w))] : []), ...card]);
   return { says, pays: { gold: prize.gold ?? 0, relic: relics > 0, card: card.length > 0, takes: [] } };
 }
 
@@ -612,9 +615,8 @@ function saysOf(game: Game, run: RunState, s: MapStop, rules: MapRules): Pick<Ma
       // What a rest heals from empty: what it heals is no more than is missing when it is reached (rule 110).
       return { says: `heal ${mulBps(run.maxHp, game.content.economy.restHeal)} at most` };
     case "study":
-      return { says: `make ${economyValue(game, run, "studyUpgrades")} cards better` };
     case "fence":
-      return { says: "spend gold on cards, or pay to remove one" };
+      return { says: doesSays(game, run, d.does.does) };
     case "prize":
       return prizePay(game, d.does);
     case "either":
@@ -625,8 +627,11 @@ function saysOf(game: Game, run: RunState, s: MapStop, rules: MapRules): Pick<Ma
 /** What a rest, a study or a shop offers, in the map's words (saysOf's), for a stop of one or the other. */
 function doesSays(game: Game, run: RunState, does: EitherDoes): string {
   if (does === "rest") return `heal ${mulBps(run.maxHp, game.content.economy.restHeal)} at most`;
-  if (does === "study") return `make ${economyValue(game, run, "studyUpgrades")} cards better`;
-  return "spend gold on cards, or pay to remove one";
+  if (does === "study") {
+    const n = economyValue(game, run, "studyUpgrades");
+    return `make ${n} ${n === 1 ? "card" : "cards"} better`;
+  }
+  return `spend ${moneyWord(wordsOf(game))} on cards, or pay to remove one`;
 }
 
 /** Every stop the player can still reach from where it stands, by the map's paths (ask beast T5-unknown-passed). */

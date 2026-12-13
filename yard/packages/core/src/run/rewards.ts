@@ -370,15 +370,20 @@ export function endingPanels(game: Game, run: RunState): EndingPanel[] {
 
 /**
  * A cutscene's pictures as the run's flags choose them (rule 105): each slot's first choice whose conditions all hold,
- * with its lines named as the screen names them (the hero's as narration). Rule 186's closings and openings, and the
- * ending.
+ * with its lines named as the screen names them (narration marked: a line that says it is, and the hero's unless the
+ * content marks its narration, Content.narration). Rule 186's closings and openings, and the ending.
  */
 export function panelsOf(game: Game, run: RunState, slots: readonly EndingSlot[]): EndingPanel[] {
   return slots.flatMap((slot) => {
     const pick = slot.find((c) => c.when.every((cond) => runCondition(run, cond)));
     if (pick === undefined) return [];
-    const named = ({ who, says }: Line) =>
-      who.by === "augie" ? { name: wordsOf(game).hero, says, narrated: true as const } : { name: who.by === "person" ? (game.content.people[who.person]?.name ?? who.person) : (who.cast ?? game.content.enemies[who.enemy]?.name ?? who.enemy), says };
+    // A line is narration where it says so, or, unless the content marks its narration, where it is the hero's.
+    const narrated = (l: Line): boolean => l.narrated === true || (l.who.by === "augie" && game.content.narration !== "marked");
+    const named = (l: Line) => {
+      const { who, says } = l;
+      const name = who.by === "augie" ? wordsOf(game).hero : who.by === "person" ? (game.content.people[who.person]?.name ?? who.person) : (who.cast ?? game.content.enemies[who.enemy]?.name ?? who.enemy);
+      return narrated(l) ? { name, says, narrated: true as const } : { name, says };
+    };
     return [{ panel: pick.panel, lines: endingLines(pick.says).map(named) }];
   });
 }

@@ -15,7 +15,7 @@
 
 import { LIMITS } from "../../targets.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
-import { labCommand, labStamp, readOrMake, readOrMakeTrust, trustSaid, trustedState } from "./lab-result.ts";
+import { labCommand, labStamp, nobodyWins, readOrMake, readOrMakeTrust, trustSaid, trustedState } from "./lab-result.ts";
 
 const ROW = "LN74";
 
@@ -60,7 +60,11 @@ const check: Check = {
     const trust = await readOrMakeTrust(ctx, game);
     // A boss no run reached, the player's or a person's, cannot be passed: the reading is blind there.
     const unreadBosses = (m?.unread ?? []).filter((u) => u.tier === "boss");
-    const state = trustedState(r.faults.length, faults.length, reads.length >= 1, trust);
+    // The HU check's "Not held" 9: where the measuring player wins too few of the bosses' fights the reading is read on,
+    // every boss reads as busy against a player it beats, and the reading says so, as the census does.
+    const bossFights = (m?.cases ?? []).filter((c) => c.tier === "boss" && c.lab !== true).flatMap((c) => c.fights.filter((f) => f.by === "player"));
+    const losing = bossFights.length === 0 ? null : nobodyWins(bossFights.filter((f) => f.result === "won").length, bossFights.length, "against the acts' bosses (fights, here)");
+    const state = trustedState(r.faults.length, faults.length, reads.length >= 1, trust, losing);
     return {
       check: check.id,
       state: state === "pass" && unreadBosses.length > 0 ? "blind" : state,
@@ -71,6 +75,7 @@ const check: Check = {
       evidence: [
         m === null ? `no result at ${r.shown}` : `the boss reading ${r.shown} (${m.spent.fights} fights)`,
         trustSaid(trust),
+        ...(losing === null ? [] : [losing]),
         `the line: after ${line.setup} turns of set-up (boss.setup†), at most ${pct(line.idle)} of a boss's turns do nothing to the player (boss.idle-line†), a set-up counting when a turn within ${line.dueWithin} after it threatens (boss.due-within†); felled on the first turn in over ${pct(line.firstTurn)} of a route's fights is listed as common (boss.first-turn-line†), never failed`,
         ...lines,
         ...(m?.unread ?? []).map((u) => `${u.name} (${u.tier}): not reached by any run, the player's or a person's${u.tier === "boss" ? ", so the reading is blind there" : ""}`),
