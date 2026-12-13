@@ -26,6 +26,7 @@ from typing import Optional
 
 from src.engine.types import (
     CardDefinition,
+    CardType,
     Event,
     EventType,
     GameObject,
@@ -460,28 +461,36 @@ BRIDGE_LOGBOOK = make_doctrine(
 # Actions (12)
 # =============================================================================
 
+# The token Decoy Buoy creates. ``depths_intercept_once`` stands for its
+# printed "can intercept once"; nothing reads it yet (DEP-6).
+DECOY_TOKEN = make_vessel(
+    name="Decoy",
+    cost=None,
+    power=0,
+    hull=2,
+    default_depth=DepthBand.SURFACE,
+    subtypes={"Decoy"},
+    is_token=True,
+    text="Can intercept once.",
+)
+DECOY_TOKEN.depths_intercept_once = True
+
+
 def _decoy_buoy_cast(obj: GameObject, state: GameState) -> list[Event]:
-    """Create a 0/2 Decoy Vessel token at SURFACE; can intercept once."""
-    decoy_def = make_vessel(
-        name="Decoy",
-        cost=None,
-        power=0,
-        hull=2,
-        default_depth=DepthBand.SURFACE,
-        subtypes={"Decoy"},
-        is_token=True,
-        text="Can intercept once.",
-    )
-    # Mark the can-intercept-once flag on the token def so the engine /
-    # combat module can read it when filtering blockers.
-    decoy_def.depths_intercept_once = True
+    """Create a 0/2 Decoy Vessel token at SURFACE."""
     return [Event(
-        type=EventType.CREATE_TOKEN,
+        type=EventType.OBJECT_CREATED,
         payload={
+            "name": DECOY_TOKEN.name,
             "controller": obj.controller,
-            "token": decoy_def,
-            "count": 1,
+            "owner": obj.controller,
+            "types": {CardType.DEPTHS_VESSEL},
+            "subtypes": {"Decoy"},
+            "power": 0,
+            "toughness": 2,
             "depth_band": DepthBand.SURFACE,
+            "is_token": True,
+            "card_def": DECOY_TOKEN,
         },
         source=obj.id,
         controller=obj.controller,

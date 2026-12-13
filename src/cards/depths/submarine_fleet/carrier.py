@@ -221,14 +221,6 @@ DRONE_TOKEN = make_drone_token(
     default_depth=DepthBand.SURFACE,
 )
 
-# Decoy Vessel — listed as 0/2 in design notes (reused across the set).
-DECOY_VESSEL_TOKEN = make_drone_token(
-    name="Decoy Vessel",
-    power=0,
-    hull=2,
-    default_depth=DepthBand.SURFACE,
-)
-
 
 def _create_drone_event(controller: str, source_id: str,
                         *, name: str = "Drone", power: int = 2, hull: int = 1,
