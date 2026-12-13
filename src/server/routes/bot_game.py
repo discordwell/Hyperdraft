@@ -350,10 +350,9 @@ async def start_bot_game(
             main, extra = (b1_main, b1_extra) if idx == 0 else (b2_main, b2_extra)
             session.game.setup_yugioh_player(player, main, extra)
 
-        # Apply strategy to AI adapter (shared — use bot1's strategy)
-        strategy = b1_strat or b2_strat
-        if strategy:
-            session.ygo_ai_strategy = strategy
+        # Each bot plays its own deck's strategy.
+        session.ai_profiles_by_player[bot1_id]["ygo_strategy"] = b1_strat
+        session.ai_profiles_by_player[bot2_id]["ygo_strategy"] = b2_strat
 
     elif request.mode == "pokemon":
         # Pokemon bot-vs-bot: random starter decks

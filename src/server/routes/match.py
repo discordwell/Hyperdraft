@@ -488,21 +488,18 @@ async def create_match(
                     session.game.setup_yugioh_player(player, p1_main, p1_extra)
                 elif ai_id and pid == ai_id:
                     session.game.setup_yugioh_player(player, p2_main, p2_extra)
-            if p2_strategy:
-                session.ygo_ai_strategy = p2_strategy
+            if ai_id:
+                session.ai_profiles_by_player[ai_id]["ygo_strategy"] = p2_strategy
 
         elif request.mode == "bot_vs_bot":
-            # Bot 1 gets p1 deck, Bot 2 gets p2 deck
+            # Bot 1 gets p1 deck, Bot 2 gets p2 deck, each with its deck's strategy
             bot_decks = [(p1_main, p1_extra, p1_strategy), (p2_main, p2_extra, p2_strategy)]
             for idx, pid in enumerate(session.player_ids):
                 player = session.game.state.players.get(pid)
                 if player and idx < len(bot_decks):
-                    dm, de, _ = bot_decks[idx]
+                    dm, de, strategy = bot_decks[idx]
                     session.game.setup_yugioh_player(player, dm, de)
-            # Use p1 strategy for the shared AI adapter (bot_vs_bot shares one adapter)
-            strategy = p1_strategy or p2_strategy
-            if strategy:
-                session.ygo_ai_strategy = strategy
+                    session.ai_profiles_by_player[pid]["ygo_strategy"] = strategy
 
         else:
             # Fallback: set up all players with p1 deck
