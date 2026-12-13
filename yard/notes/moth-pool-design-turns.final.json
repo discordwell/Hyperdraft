@@ -1,0 +1,1728 @@
+{
+ "cards": [
+  {
+   "id": "moth_lastdrop",
+   "name": "Last Drop",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "if",
+      "cond": {
+       "cond": "compare",
+       "of": {
+        "count": "energy"
+       },
+       "atMost": 1
+      },
+      "then": [
+       {
+        "op": "gainEnergy",
+        "n": 1
+       }
+      ],
+      "else": []
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "if",
+      "cond": {
+       "cond": "compare",
+       "of": {
+        "count": "energy"
+       },
+       "atMost": 1
+      },
+      "then": [
+       {
+        "op": "gainEnergy",
+        "n": 2
+       }
+      ],
+      "else": []
+     }
+    ]
+   },
+   "measuredAs": "moth_lastdrop"
+  },
+  {
+   "id": "moth_gutter",
+   "name": "Gutter",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": {
+       "base": 18,
+       "per": -6,
+       "of": {
+        "count": "energy"
+       }
+      },
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": {
+       "base": 24,
+       "per": -6,
+       "of": {
+        "count": "energy"
+       }
+      },
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "measuredAs": "moth_gutter"
+  },
+  {
+   "id": "moth_match",
+   "name": "Strike the Match",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "gainGrit",
+      "n": 2
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "gainGrit",
+      "n": 3
+     }
+    ]
+   },
+   "measuredAs": "moth_match2"
+  },
+  {
+   "id": "moth_bellows",
+   "name": "Bellows",
+   "rarity": "rare",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 1,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "gainGrit",
+      "n": {
+       "base": 0,
+       "per": 1,
+       "of": {
+        "count": "statusStacks",
+        "status": "grit",
+        "target": {
+         "sel": "player"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "gainGrit",
+      "n": {
+       "base": 0,
+       "per": 1,
+       "of": {
+        "count": "statusStacks",
+        "status": "grit",
+        "target": {
+         "sel": "player"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "measuredAs": "moth_bellows"
+  },
+  {
+   "id": "moth_plumb",
+   "name": "Plumb Line",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": {
+       "base": 6,
+       "per": 4,
+       "of": {
+        "count": "statusStacks",
+        "status": "grit",
+        "target": {
+         "sel": "player"
+        }
+       }
+      },
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": {
+       "base": 6,
+       "per": 6,
+       "of": {
+        "count": "statusStacks",
+        "status": "grit",
+        "target": {
+         "sel": "player"
+        }
+       }
+      },
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "measuredAs": "moth_plumb2"
+  },
+  {
+   "id": "moth_peck",
+   "name": "Gull Peck",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 3,
+      "times": 2,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 4,
+      "times": 2,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "measuredAs": "moth_peck2"
+  },
+  {
+   "id": "moth_tern",
+   "name": "Tern",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 7,
+      "times": 2,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 9,
+      "times": 2,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "measuredAs": "moth_tern2"
+  },
+  {
+   "id": "moth_swarm",
+   "name": "Moth Swarm",
+   "rarity": "rare",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 4,
+      "times": {
+       "base": 0,
+       "per": 1,
+       "of": {
+        "count": "energy"
+       }
+      },
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 5,
+      "times": {
+       "base": 0,
+       "per": 1,
+       "of": {
+        "count": "energy"
+       }
+      },
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "measuredAs": "moth_swarm2"
+  },
+  {
+   "id": "moth_pyre",
+   "name": "Pyre",
+   "rarity": "rare",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 1,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "exhaustFromHand",
+      "n": 2
+     },
+     {
+      "op": "gainGrit",
+      "n": {
+       "base": 0,
+       "per": 1,
+       "of": {
+        "count": "exhausted"
+       }
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "exhaustFromHand",
+      "n": 3
+     },
+     {
+      "op": "gainGrit",
+      "n": {
+       "base": 0,
+       "per": 1,
+       "of": {
+        "count": "exhausted"
+       }
+      }
+     }
+    ]
+   },
+   "measuredAs": "moth_pyre"
+  },
+  {
+   "id": "moth_lampoil",
+   "name": "Lamp Oil",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "if",
+      "cond": {
+       "cond": "compare",
+       "of": {
+        "count": "playedThisTurn"
+       },
+       "atMost": 1
+      },
+      "then": [
+       {
+        "op": "gainEnergy",
+        "n": 2
+       }
+      ],
+      "else": []
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "if",
+      "cond": {
+       "cond": "compare",
+       "of": {
+        "count": "playedThisTurn"
+       },
+       "atMost": 1
+      },
+      "then": [
+       {
+        "op": "gainEnergy",
+        "n": 2
+       },
+       {
+        "op": "draw",
+        "n": 1
+       }
+      ],
+      "else": []
+     }
+    ]
+   },
+   "measuredAs": "moth_dawnoil2"
+  },
+  {
+   "id": "moth_stillflame",
+   "name": "Still Flame",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "if",
+      "cond": {
+       "cond": "compare",
+       "of": {
+        "count": "playedThisTurn"
+       },
+       "atMost": 1
+      },
+      "then": [
+       {
+        "op": "damage",
+        "amount": 12,
+        "times": 1,
+        "target": {
+         "sel": "chosen"
+        }
+       }
+      ],
+      "else": []
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "if",
+      "cond": {
+       "cond": "compare",
+       "of": {
+        "count": "playedThisTurn"
+       },
+       "atMost": 1
+      },
+      "then": [
+       {
+        "op": "damage",
+        "amount": 16,
+        "times": 1,
+        "target": {
+         "sel": "chosen"
+        }
+       }
+      ],
+      "else": []
+     }
+    ]
+   },
+   "measuredAs": "moth_stillflame3"
+  },
+  {
+   "id": "moth_chorus",
+   "name": "Dawn Chorus",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "draw",
+      "n": {
+       "base": 0,
+       "per": 1,
+       "of": {
+        "count": "energy"
+       }
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "draw",
+      "n": {
+       "base": 1,
+       "per": 1,
+       "of": {
+        "count": "energy"
+       }
+      }
+     }
+    ]
+   },
+   "measuredAs": "moth_chorus2"
+  },
+  {
+   "id": "moth_backdraft",
+   "name": "Backdraft",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 2,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 16,
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     },
+     {
+      "op": "if",
+      "cond": {
+       "cond": "compare",
+       "of": {
+        "count": "playedThisTurn"
+       },
+       "atLeast": 3
+      },
+      "then": [
+       {
+        "op": "gainEnergy",
+        "n": 2
+       }
+      ],
+      "else": []
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 2,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 20,
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     },
+     {
+      "op": "if",
+      "cond": {
+       "cond": "compare",
+       "of": {
+        "count": "playedThisTurn"
+       },
+       "atLeast": 3
+      },
+      "then": [
+       {
+        "op": "gainEnergy",
+        "n": 2
+       }
+      ],
+      "else": []
+     }
+    ]
+   },
+   "measuredAs": "moth_backdraft2"
+  },
+  {
+   "id": "moth_kingfisher",
+   "name": "Kingfisher",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "if",
+      "cond": {
+       "cond": "compare",
+       "of": {
+        "count": "statusStacks",
+        "status": "exposed",
+        "target": {
+         "sel": "chosen"
+        }
+       },
+       "atLeast": 1
+      },
+      "then": [
+       {
+        "op": "damage",
+        "amount": 16,
+        "times": 1,
+        "target": {
+         "sel": "chosen"
+        }
+       }
+      ],
+      "else": [
+       {
+        "op": "applyStatus",
+        "status": "exposed",
+        "stacks": 2,
+        "target": {
+         "sel": "chosen"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "if",
+      "cond": {
+       "cond": "compare",
+       "of": {
+        "count": "statusStacks",
+        "status": "exposed",
+        "target": {
+         "sel": "chosen"
+        }
+       },
+       "atLeast": 1
+      },
+      "then": [
+       {
+        "op": "damage",
+        "amount": 20,
+        "times": 1,
+        "target": {
+         "sel": "chosen"
+        }
+       }
+      ],
+      "else": [
+       {
+        "op": "applyStatus",
+        "status": "exposed",
+        "stacks": 2,
+        "target": {
+         "sel": "chosen"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "measuredAs": "moth_kingfisher2"
+  },
+  {
+   "id": "moth_lighthouse",
+   "name": "Lighthouse",
+   "rarity": "rare",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 3,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 15,
+      "times": 3,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 3,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 18,
+      "times": 3,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "measuredAs": "moth_lighthouse2"
+  },
+  {
+   "id": "moth_float",
+   "name": "Glass Float",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 0,
+    "keywords": [
+     "pocket"
+    ],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": {
+       "base": 3,
+       "per": 3,
+       "of": {
+        "count": "energy"
+       }
+      },
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [
+     "pocket"
+    ],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": {
+       "base": 3,
+       "per": 4,
+       "of": {
+        "count": "energy"
+       }
+      },
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "measuredAs": "moth_float3"
+  },
+  {
+   "id": "moth_drift",
+   "name": "Driftwood",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 1,
+    "keywords": [
+     "pocket"
+    ],
+    "effect": [
+     {
+      "op": "block",
+      "amount": 8
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [
+     "pocket"
+    ],
+    "effect": [
+     {
+      "op": "block",
+      "amount": 11
+     }
+    ]
+   },
+   "measuredAs": "moth_drift"
+  },
+  {
+   "id": "moth_tidemark",
+   "name": "Tide Mark",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "draw",
+      "n": 2
+     },
+     {
+      "op": "topdeck",
+      "n": 1
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "draw",
+      "n": 3
+     },
+     {
+      "op": "topdeck",
+      "n": 1
+     }
+    ]
+   },
+   "measuredAs": "moth_tidemark"
+  },
+  {
+   "id": "moth_flotsam",
+   "name": "Flotsam",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "topdeck",
+      "n": 1
+     },
+     {
+      "op": "gainEnergy",
+      "n": 1
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "topdeck",
+      "n": 1
+     },
+     {
+      "op": "gainEnergy",
+      "n": 2
+     }
+    ]
+   },
+   "measuredAs": "moth_flotsam"
+  },
+  {
+   "id": "moth_bank",
+   "name": "Bank the Coals",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "delay",
+      "effect": [
+       {
+        "op": "gainEnergy",
+        "n": 2
+       }
+      ]
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "delay",
+      "effect": [
+       {
+        "op": "gainEnergy",
+        "n": 2
+       }
+      ]
+     }
+    ]
+   },
+   "measuredAs": "moth_bank"
+  },
+  {
+   "id": "moth_watch",
+   "name": "Night Watch",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "block",
+      "amount": 6
+     },
+     {
+      "op": "delay",
+      "effect": [
+       {
+        "op": "draw",
+        "n": 2
+       }
+      ]
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "block",
+      "amount": 9
+     },
+     {
+      "op": "delay",
+      "effect": [
+       {
+        "op": "draw",
+        "n": 2
+       }
+      ]
+     }
+    ]
+   },
+   "measuredAs": "moth_watch"
+  },
+  {
+   "id": "moth_nightjar",
+   "name": "Nightjar",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 9,
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     },
+     {
+      "op": "delay",
+      "effect": [
+       {
+        "op": "gainEnergy",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 12,
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     },
+     {
+      "op": "delay",
+      "effect": [
+       {
+        "op": "gainEnergy",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   "measuredAs": "moth_nightjar2"
+  },
+  {
+   "id": "moth_seafret",
+   "name": "Sea Fret",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "block",
+      "amount": 6
+     },
+     {
+      "op": "delay",
+      "effect": [
+       {
+        "op": "gainEnergy",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "block",
+      "amount": 9
+     },
+     {
+      "op": "delay",
+      "effect": [
+       {
+        "op": "gainEnergy",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   "measuredAs": "moth_seafret"
+  },
+  {
+   "id": "moth_kindling",
+   "name": "Kindling",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "exhaustFromHand",
+      "n": 2
+     },
+     {
+      "op": "draw",
+      "n": 2
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "exhaustFromHand",
+      "n": 2
+     },
+     {
+      "op": "draw",
+      "n": 3
+     }
+    ]
+   },
+   "measuredAs": "moth_kindling"
+  },
+  {
+   "id": "moth_singe",
+   "name": "Singe",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 4,
+      "times": 1,
+      "target": {
+       "sel": "player"
+      }
+     },
+     {
+      "op": "gainEnergy",
+      "n": 2
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 3,
+      "times": 1,
+      "target": {
+       "sel": "player"
+      }
+     },
+     {
+      "op": "gainEnergy",
+      "n": 2
+     }
+    ]
+   },
+   "measuredAs": "moth_singe"
+  },
+  {
+   "id": "moth_undertow",
+   "name": "Undertow",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": {
+       "base": 4,
+       "per": 3,
+       "of": {
+        "count": "statusStacks",
+        "status": "bleeding",
+        "target": {
+         "sel": "chosen"
+        }
+       }
+      },
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": {
+       "base": 4,
+       "per": 5,
+       "of": {
+        "count": "statusStacks",
+        "status": "bleeding",
+        "target": {
+         "sel": "chosen"
+        }
+       }
+      },
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "measuredAs": "moth_undertow"
+  },
+  {
+   "id": "moth_fishhook",
+   "name": "Fish Hook",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 5,
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     },
+     {
+      "op": "applyStatus",
+      "status": "bleeding",
+      "stacks": 3,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 7,
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     },
+     {
+      "op": "applyStatus",
+      "status": "bleeding",
+      "stacks": 4,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "measuredAs": "moth_fishhook"
+  },
+  {
+   "id": "moth_shatter",
+   "name": "Shatter",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "addCard",
+      "card": "moth_flash",
+      "upgraded": false,
+      "temporary": true
+     },
+     {
+      "op": "addCard",
+      "card": "moth_flash",
+      "upgraded": false,
+      "temporary": true
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "addCard",
+      "card": "moth_flash",
+      "upgraded": true,
+      "temporary": true
+     },
+     {
+      "op": "addCard",
+      "card": "moth_flash",
+      "upgraded": true,
+      "temporary": true
+     }
+    ]
+   },
+   "measuredAs": "moth_shatter",
+   "note": "needs wick.ts cardText: \"Add 2 temporary Flashbulbs to your hand.\""
+  },
+  {
+   "id": "moth_fogbank",
+   "name": "Fog Bank",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 2,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "changeIntent",
+      "target": {
+       "sel": "chosen"
+      },
+      "to": "hesitate"
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "changeIntent",
+      "target": {
+       "sel": "chosen"
+      },
+      "to": "hesitate"
+     }
+    ]
+   },
+   "measuredAs": "moth_fogbank"
+  },
+  {
+   "id": "moth_keeplight",
+   "name": "Keep the Light",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "habit",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [],
+    "passives": {
+     "statics": [],
+     "triggers": [
+      {
+       "on": "turnStart",
+       "when": {
+        "cond": "compare",
+        "of": {
+         "count": "statusStacks",
+         "status": "grit",
+         "target": {
+          "sel": "player"
+         }
+        },
+        "atLeast": 2
+       },
+       "effect": [
+        {
+         "op": "gainEnergy",
+         "n": 1
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [],
+    "passives": {
+     "statics": [],
+     "triggers": [
+      {
+       "on": "turnStart",
+       "when": {
+        "cond": "compare",
+        "of": {
+         "count": "statusStacks",
+         "status": "grit",
+         "target": {
+          "sel": "player"
+         }
+        },
+        "atLeast": 2
+       },
+       "effect": [
+        {
+         "op": "gainEnergy",
+         "n": 1
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "measuredAs": "moth_keeplight",
+   "note": "Habit: needs the client habit row and kind word; not measurable by the search today"
+  },
+  {
+   "id": "moth_still",
+   "name": "Still Water",
+   "rarity": "rare",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "habit",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [],
+    "passives": {
+     "statics": [
+      {
+       "mod": "endOfTurnKeep",
+       "which": "all",
+       "to": "hand"
+      }
+     ],
+     "triggers": []
+    }
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [],
+    "passives": {
+     "statics": [
+      {
+       "mod": "endOfTurnKeep",
+       "which": "all",
+       "to": "hand"
+      }
+     ],
+     "triggers": []
+    }
+   },
+   "measuredAs": "moth_still",
+   "note": "Habit: needs the client habit row and kind word; not measurable by the search today"
+  }
+ ],
+ "relics": [
+  {
+   "id": "moth_seal",
+   "name": "Wax Seal",
+   "rarity": "uncommon",
+   "passives": {
+    "statics": [
+     {
+      "mod": "energyCarry",
+      "cap": 1
+     }
+    ],
+    "triggers": []
+   },
+   "measuredAs": "moth_seal"
+  },
+  {
+   "id": "moth_slowmatch",
+   "name": "Slow Match",
+   "rarity": "rare",
+   "passives": {
+    "statics": [],
+    "triggers": [
+     {
+      "on": "turnStart",
+      "when": {
+       "cond": "turnIs",
+       "turn": 2
+      },
+      "effect": [
+       {
+        "op": "gainEnergy",
+        "n": 2
+       },
+       {
+        "op": "draw",
+        "n": 2
+       }
+      ]
+     }
+    ]
+   },
+   "measuredAs": "moth_slowmatch",
+   "note": "a lantern: add to content/index.ts firstChoice.relics (lanterns in cards.ts)"
+  },
+  {
+   "id": "moth_tideclock",
+   "name": "Tide Clock",
+   "rarity": "boss",
+   "passives": {
+    "statics": [
+     {
+      "mod": "energyPerTurn",
+      "delta": 2
+     },
+     {
+      "mod": "drawPerTurn",
+      "delta": -1
+     }
+    ],
+    "triggers": []
+   },
+   "measuredAs": "moth_x_tideclock1"
+  },
+  {
+   "id": "moth_case",
+   "name": "Glass Case",
+   "rarity": "common",
+   "passives": {
+    "statics": [
+     {
+      "mod": "endOfTurnKeep",
+      "which": "leftmost",
+      "to": "hand"
+     }
+    ],
+    "triggers": []
+   },
+   "measuredAs": "moth_case"
+  },
+  {
+   "id": "moth_sounding",
+   "name": "Sounding Line",
+   "rarity": "rare",
+   "passives": {
+    "statics": [],
+    "triggers": [
+     {
+      "on": "statusApplied",
+      "to": "enemy",
+      "when": null,
+      "effect": [
+       {
+        "op": "gainGrit",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   "measuredAs": "moth_sounding"
+  },
+  {
+   "id": "moth_emberpot",
+   "name": "Ember Pot",
+   "rarity": "uncommon",
+   "passives": {
+    "statics": [],
+    "triggers": [
+     {
+      "on": "turnEnd",
+      "when": null,
+      "effect": [
+       {
+        "op": "damage",
+        "amount": {
+         "base": 0,
+         "per": 4,
+         "of": {
+          "count": "energy"
+         }
+        },
+        "times": 1,
+        "target": {
+         "sel": "allEnemies"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "measuredAs": "moth_emberpot",
+   "note": "needs wick.ts hooks.turnEnd to fire turnEnd triggers"
+  },
+  {
+   "id": "moth_shipbell",
+   "name": "Ship's Bell",
+   "rarity": "common",
+   "passives": {
+    "statics": [],
+    "triggers": [
+     {
+      "on": "turnStart",
+      "when": {
+       "cond": "compare",
+       "of": {
+        "count": "statusStacks",
+        "status": "grit",
+        "target": {
+         "sel": "player"
+        }
+       },
+       "atLeast": 3
+      },
+      "effect": [
+       {
+        "op": "draw",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   "measuredAs": "moth_shipbell",
+   "note": "threshold 3 proposed; measured at 4"
+  },
+  {
+   "id": "moth_crown",
+   "name": "Coral Crown",
+   "rarity": "rare",
+   "passives": {
+    "statics": [],
+    "triggers": [
+     {
+      "on": "turnStart",
+      "when": null,
+      "effect": [
+       {
+        "op": "gainGrit",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   "measuredAs": "moth_x_crown",
+   "note": "replaces the boss relic Coral Crown"
+  }
+ ],
+ "note": "Turns designer final proposal (2026-12-13), measured versions renamed to final ids; see moth-pool-design-turns.md. Card ids are plain strings here (cardId() in content)."
+}
