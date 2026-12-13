@@ -1,0 +1,88 @@
+// Verbs a module calls in a fight (harness unit HW-b): Block taken off a unit (ask delve A3-block-strip), a foe moved
+// in the line (A3-move-foe), a card lost for the run (last-train T3-lose-for-run), and the hero's Block a module keeps
+// through the next turn's start (A3-guard-stays). On the scaffold's pack.
+
+import { describe, expect, it } from "vitest";
+import type { EncSim, Game, GameEvent, GameState, Mechanic } from "../../src/index.ts";
+import { addBlock, caseId, cloneState, createLog, encSim, legalActions, loseBlock, loseForRun, moveEnemy, newRun, seed, step } from "../../src/index.ts";
+import { game as scaffold } from "../../../../harness/scaffold/content/index.ts";
+
+const flat = (blocks: readonly unknown[]): GameEvent[] => blocks.flatMap((b) => ("block" in (b as object) ? flat((b as { children: readonly unknown[] }).children) : [b as GameEvent]));
+
+/** A run of `game` in its first fight, with a fight sim on a copy. */
+function fight(game: Game = scaffold): { state: GameState; es: EncSim } {
+  const state = cloneState(newRun(game, { seed: seed(3), difficulty: "regular" }));
+  if (state.screen.screen !== "encounter") throw new Error("no fight");
+  const log = createLog(true);
+  log.open("play", "test");
+  return { state, es: encSim({ game, state, log }) };
+}
+
+describe("a module's verbs in a fight", () => {
+  it("takes Block off the hero or a foe, no more than there is, with its event", () => {
+    const { es } = fight();
+    addBlock(es, { unit: "player" }, 5);
+    expect(loseBlock(es, { unit: "player" }, 3)).toBe(3);
+    expect(es.enc.player.block).toBe(2);
+    expect(loseBlock(es, { unit: "player" }, 9)).toBe(2);
+    expect(es.enc.player.block).toBe(0);
+    const foe = es.enc.enemies[0]!;
+    addBlock(es, { unit: "enemy", uid: foe.uid }, 4);
+    expect(loseBlock(es, { unit: "enemy", uid: foe.uid }, 10)).toBe(4);
+    es.log.close();
+    expect(flat(es.log.take()).filter((e) => e.e === "block").map((e) => (e as { delta: number }).delta)).toEqual([5, -3, -2, 4, -4]);
+  });
+
+  it("moves a foe in the line, the others keeping their order", () => {
+    const three = { ...scaffold, content: { ...scaffold.content, acts: scaffold.content.acts.map((a) => ({ ...a, coldOpens: [caseId("scaffold_last")] })) } } as Game;
+    const { es } = fight(three);
+    const order = es.enc.enemies.map((e) => e.uid);
+    expect(order.length).toBe(3);
+    moveEnemy(es, order[2]!, 0);
+    expect(es.enc.enemies.map((e) => e.uid)).toEqual([order[2], order[0], order[1]]);
+  });
+
+  it("loses a card for the run: out of the fight now, out of the deck as the fight ends, logged as a removal", () => {
+    const { state, es } = fight();
+    const uid = es.enc.piles.hand[0]!.uid;
+    loseForRun(es, uid);
+    expect(es.enc.piles.hand.some((h) => h.uid === uid)).toBe(false);
+    expect(es.enc.piles.exhausted).toContain(uid);
+    es.log.close();
+    // The fight won at once: the card leaves the deck as it closes.
+    let s = state;
+    for (const e of (s.screen as { enc: { enemies: { hp: number }[] } }).enc.enemies) e.hp = 1;
+    for (let i = 0; i < 40 && s.screen.screen === "encounter"; i++) {
+      const legal = legalActions(scaffold, s);
+      const a = legal.find((l) => l.action.t === "play") ?? legal.find((l) => l.action.t === "endTurn") ?? legal[0]!;
+      const r = step(scaffold, s, a.action, { events: true });
+      if (!r.ok) throw new Error("refused");
+      if (r.state.screen.screen !== "encounter") expect(flat(r.events).some((e) => e.e === "cardRemoved" && e.card === uid)).toBe(true);
+      s = r.state;
+    }
+    expect(s.run.deck[uid]).toBeUndefined();
+  });
+});
+
+describe("Block a module keeps", () => {
+  const keeper: Mechanic = { ...scaffold.rules.mechanics.defining, keepsBlock: () => 3 };
+  const game = { ...scaffold, rules: { ...scaffold.rules, mechanics: { ...scaffold.rules.mechanics, defining: keeper } } } as Game;
+  const blockNextTurn = (g: Game): number => {
+    let s = cloneState(newRun(g, { seed: seed(3), difficulty: "regular" }));
+    if (s.screen.screen !== "encounter") throw new Error("no fight");
+    s.screen.enc.player.block = 7;
+    const end = legalActions(g, s).find((l) => l.action.t === "endTurn")!;
+    const r = step(g, s, end.action);
+    if (!r.ok || r.state.screen.screen !== "encounter") throw new Error("the fight ended");
+    s = r.state;
+    return (s.screen as { enc: { player: { block: number } } }).enc.player.block;
+  };
+
+  it("stands through the next turn's start, up to what the module keeps; with none kept, rule 13 drops it all", () => {
+    // The foes hit as their turn comes; what is left after their hits is kept up to 3.
+    const kept = blockNextTurn(game);
+    expect(kept).toBeGreaterThan(0);
+    expect(kept).toBeLessThanOrEqual(3);
+    expect(blockNextTurn(scaffold)).toBe(0);
+  });
+});

@@ -9,6 +9,7 @@ import type { UnitRef } from "../events.ts";
 import { enemyByUid } from "./lookup.ts";
 import { fireHook, hasStatic } from "./triggers.ts";
 import { loseHp } from "./damage.ts";
+import { idiv } from "../math.ts";
 
 /** The unit's statuses (player or enemy): every status of the game's table, whatever its type names (statuses.ts). */
 export function statusesOf(es: EncSim, unit: UnitRef): Statuses {
@@ -112,10 +113,10 @@ function addLot(es: EncSim, unit: UnitRef, status: StatusKey, n: number, by: Eff
 function shares(n: number, lots: readonly StatusLot[]): number[] {
   const total = lots.reduce((a, l) => a + l.n, 0);
   if (total <= 0) return lots.map(() => 0);
-  const exact = lots.map((l) => (n * l.n) / total);
-  const out = exact.map(Math.floor);
+  const out = lots.map((l) => idiv(n * l.n, total));
   let left = Math.min(n, total) - out.reduce((a, b) => a + b, 0);
-  const order = exact.map((x, i) => ({ i, r: x - Math.floor(x) })).sort((a, b) => b.r - a.r || a.i - b.i);
+  // The remainders, whole numbers over `total`: the largest first, then the lot put on first.
+  const order = lots.map((l, i) => ({ i, r: n * l.n - out[i]! * total })).sort((a, b) => b.r - a.r || a.i - b.i);
   for (const { i } of order) {
     if (left <= 0) break;
     out[i]!++;

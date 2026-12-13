@@ -13,7 +13,7 @@ import { discardHandAtEndOfTurn, drawCards } from "./zones.ts";
 import { runEnemyTurn } from "./enemy-turn.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { drunkChances, endDrunkMarks } from "./drunk.ts";
-import { mechDraw, runTurnEnd, runTurnStart } from "../mechanic.ts";
+import { mechDraw, mechKeptBlock, runTurnEnd, runTurnStart } from "../mechanic.ts";
 
 /**
  * Rule 13, in order: Block removed (not on turn 1); Bleeding; Drunk read for
@@ -40,11 +40,15 @@ export function startPlayerTurn(es: EncSim): void {
   enc.turnState = freshTurnState();
   log.emit({ e: "turnStarted", turn: enc.turn });
 
-  // Rule 13: Block gained before your first turn (a start-of-encounter effect) is kept on turn 1.
+  // Rule 13: Block gained before your first turn (a start-of-encounter effect) is kept on turn 1; a module may keep some
+  // through every turn's start (`keepsBlock`).
   if (player.block > 0 && enc.turn > 1) {
-    const removed = player.block;
-    player.block = 0;
-    log.emit({ e: "block", unit: { unit: "player" }, delta: -removed, after: 0 });
+    const kept = Math.min(player.block, mechKeptBlock(es));
+    const removed = player.block - kept;
+    if (removed > 0) {
+      player.block = kept;
+      log.emit({ e: "block", unit: { unit: "player" }, delta: -removed, after: kept });
+    }
   }
   bleed(es, { unit: "player" });
   if (enc.outcome === null) {

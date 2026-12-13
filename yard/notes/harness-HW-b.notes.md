@@ -178,3 +178,10 @@ that put them on (`enc.lots`) and shares each tick across them, largest remainde
 its source; lots fall with their stacks. EffectSource gains `{ src: "module", id }` and Mechanic `cause` (the words a
 loss it causes is told by); the narration line that names it is C's (`narrate.ts`, where a tick's `by` now names a
 card on a game that credits ticks). Test `packages/core/test/engine/tick-credit.test.ts`.
+
+### 11:30 asks A3-block-strip, A3-move-foe, A3-guard-stays, T3-lose-for-run; the intro's data (core halves)
+
+Core verbs `loseBlock`, `moveEnemy`, `loseForRun` (Exhausted now, out of the deck as the fight ends with
+`cardRemoved`, as a card for the fight alone goes); Mechanic `keepsBlock` read before rule 13 drops the hero's Block;
+`Content.intro` (IntroData). Test `packages/core/test/engine/module-verbs.test.ts`. The tick credit's shares now use
+whole numbers (core's determinism lint failed my float shares in e116d0262; the core suite, 536, passes).

@@ -142,6 +142,34 @@ export function addBlock(es: EncSim, unit: UnitRef, n: number): void {
 }
 
 /**
+ * Takes up to `n` Block off a unit, a foe's or the hero's (ask delve A3-block-strip), with its `block` event; returns
+ * what it took. Settles nothing: Block lost changes no health.
+ */
+export function loseBlock(es: EncSim, unit: UnitRef, n: number): number {
+  if (n <= 0 || isGone(es, unit)) return 0;
+  const e = enemyOrNull(es, unit);
+  const has = e === null ? es.enc.player.block : e.block;
+  const took = Math.min(has, n);
+  if (took <= 0) return 0;
+  if (e === null) es.enc.player.block -= took;
+  else e.block -= took;
+  es.log.emit({ e: "block", unit, delta: -took, after: has - took });
+  return took;
+}
+
+/**
+ * Moves a foe to place `to` in the line, the others keeping their order (ask delve A3-move-foe: the farthest to the
+ * front); the board's order is where it stands, as each foe's rolls and a card's "front" read it. Nothing for a foe no
+ * longer on the board.
+ */
+export function moveEnemy(es: EncSim, uid: EnemyUid, to: number): void {
+  const from = es.enc.enemies.findIndex((x) => x.uid === uid);
+  if (from === -1) return;
+  const [e] = es.enc.enemies.splice(from, 1);
+  es.enc.enemies.splice(Math.max(0, Math.min(to, es.enc.enemies.length)), 0, e!);
+}
+
+/**
  * Heals the player up to max HP (rule 98). Usable in and out of encounters.
  * Returns the HP gained. It has no log, so the caller emits `hp` with cause "heal".
  */

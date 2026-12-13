@@ -223,6 +223,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   /** Ask 3: the turn's draw, from the chassis's (rule 13's draw and its statics). */
   readonly draw?: (es: EncSim, s: S, chassis: number) => number;
   /**
+   * The hero's Block it keeps through the next turn's start, read before rule 13 drops the rest (ask delve
+   * A3-guard-stays: a guard that stands). Absent, or 0: rule 13 drops all of it.
+   */
+  readonly keepsBlock?: (es: EncSim, s: S) => number;
+  /**
    * X4c: its say as a cleared room would end, when no enemy stands and no written wave is left, before the fight is won
    * (or an elite's or boss's last wave comes again, rule 182): delve's noise bringing in what it told (fork won-fight).
    */
@@ -574,6 +579,16 @@ export function mechDraw(es: EncSim, chassis: number): number {
   for (const m of modulesOf(es.game)) {
     const draw = m.draw;
     if (draw !== undefined) n = Math.max(0, guarded(es, m, "draw", () => draw(es, mechState(es, m), n)));
+  }
+  return n;
+}
+
+/** The hero's Block the modules keep through the turn's start (`keepsBlock`), summed; 0 when none states it. */
+export function mechKeptBlock(es: EncSim): number {
+  let n = 0;
+  for (const m of modulesOf(es.game)) {
+    const keeps = m.keepsBlock;
+    if (keeps !== undefined) n += Math.max(0, guarded(es, m, "keepsBlock", () => keeps(es, mechState(es, m))));
   }
   return n;
 }
