@@ -1,12 +1,12 @@
-# beast: waiting
+# beast: launches printed
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-10T17:01:07.844Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 61.5 of 250 agent-hours planned; 91 model runs (not planned); most: T7 25.6 of 8.9, T3 13.9 of 8.9, T5 6.3 of 8.9, T1 5.6 of 8.9, T2 4.1 of 8.9
+Bill: 65.6 of 250 agent-hours planned; 97 model runs (not planned); most: T7 25.6 of 8.9, T3 13.9 of 8.9, T5 10.4 of 8.9, T1 5.6 of 8.9, T2 4.1 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 109 rows; 89 taken, 20 placed, 0 open, 0 red.
+Late notes: 109 rows; 96 taken, 13 placed, 0 open, 0 red.
 Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -17,7 +17,7 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 | T6 | done, passed | 3 | following |  |  |   head's sentence about the tag then); nothing of the last boss is drawn (LN193). |
 | T3 | done, passed | 5 | revise |  |  | - Report written: run/results/T3/r5/p0/revise.md. Late notes at the last read: LN6 to LN208 (94 rows |
 | T4 | done, passed | 2 | following |  |  | - Report written: results/T4/r2/p0/verifier.md (16 findings; finding 1 the gate with the say's alter |
-| T5 | running | 5 | following | 0.6 h |  | - Final late-notes read: LN6..LN42, no new rows. Report written: run/results/T5/r4/p0/looker-screen. |
+| T5 | ready | 6 | fix |  |  | - Report written: run/results/T5/r5/p1/triage.md. Late notes at last read: 109 rows (LN6..LN256), no |
 | T7 | pending | 10 | following |  | needs T5 | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
@@ -44,7 +44,7 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 30 to the harness, 12 a stage must close, 7 with no stage named, 1 to the owner
+## Open asks: 37 to the harness, 12 a stage must close, 7 with no stage named, 1 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-notice (to owner, about docs/yard/beast/research/licence.md): The repository has no licence. beast's SCP-derived text and pictures must be offered under CC BY-SA 3.0 or a later version with the sam
@@ -80,6 +80,13 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T4-held-falls-masked (to harness, about yard/harness/plants/mechanic/held-falls.plant.ts): The plant mechanic.held-falls (harness/plants/mechanic/held-falls.plant.ts) is not caught by mechanic.contrac
 - T4-nan-order (to harness, about yard/packages/core/src/run/rewards.ts): Core offers the run's first choice at 'firstFight' among the first fight's own rewards (packages/core/src/run/rewards.ts closeCa
 - T4-incoming-hold (to harness, about yard/packages/protocol/src/text.ts): While the end-turn control offers a second payload, the fight's forecast reads the default payload alone: on beast's pack with 
+- T5-text-intro (to harness, about yard/packages/players/bin/session.ts): The text game never plays a game's introduction: beast's intro and call (bible/story.ts a1-intro, a1-call: the Beast's cell and 
+- T5-target-slot (to harness, about yard/packages/protocol/src/names.ts): A target is named two ways in one fight's text (beast T5 r5, player-model-d run3 line 36 and run1): the action list names it by 
+- T5-loss-read-as-lock (to harness, about yard/packages/sim/src/fight-ends-read.ts): fights.every-fight-ends fails beast's T5 gate (lane head 2fee7ea3371f, run by player-model-b r5) on fights the first-
+- T5-lock-healthy (to harness, about yard/packages/sim/src/soft-lock.ts): fights.every-fight-ends reads The Gym (beast T5 r5 gate at 2fee7ea3371f: the first-time player's run, seed 1000150, fight 155) a
+- T5-end-turn-full-hand (to harness, about yard/packages/sim/src/turn-search.ts): The measuring player (sim:cause, --bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --prob
+- T5-kept-page (to harness, about yard/packages/shell): The shop's page names the cards whose last copy Nan never takes, with the game's why (beast promise 14, 'her page says why'; T5 r5 finding F11). C
+- T5-count-money (to harness, about yard/packages/sim/src/counts.ts): content.counts-explained reads beast's open dares (dare.dares) as showing what they do in 13 of 53 fights (T5 r5 p1 fixer, lane head
 
 A stage must close (each blocks that stage's end):
 - T1-credits (to graphics, for G1, about yard/packages/client/src/run/Credits.tsx): The client's Credits drawer lists only the type faces and the music. Each SCP entry the game takes must be credited wi

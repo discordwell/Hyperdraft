@@ -236,18 +236,17 @@
       }
     },
     "T5": {
-      "status": "running",
-      "round": 5,
-      "part": 1,
-      "role": "following",
-      "why": "follows T1, T3, which the owner sent back (LN170, LN171, LN172, LN173, LN174, LN175, LN176, LN177, LN178, LN179, LN180, LN187)",
+      "status": "ready",
+      "round": 6,
+      "part": 0,
+      "role": "fix",
+      "why": "open items name what is not there: content.counts-explained: open dares show what they do in 13 of 53 fights; only a lost dare shows, since a won dare pays money and the counts reading has no move for money. (names both asks and a band: one defect an item)",
       "work": [
-        "job",
         "play"
       ],
-      "run": "wf_421d33c4-c4a",
-      "started": "2026-12-13T08:58:09.447Z",
-      "progress": "2026-12-13T09:31:54.078Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-13T13:39:17.680Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -255,7 +254,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -264,7 +263,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-13T08:58:09.447Z",
         "cost": null
       },
       "listed": {
