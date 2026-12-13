@@ -2997,7 +2997,10 @@ def test_card_flamebraider():
     only to cast Elemental spells or activate abilities of Elemental sources.
 
     One action per pair of colours, a colour twice included: 15 (MTG-17). The
-    red-green one adds R and G, and both stay in the pool for Elemental spells."""
+    red-green one adds R and G, and both stay in the pool for Elemental spells.
+    The engine reads only that half of the restriction: no restricted mana pays
+    an activated ability, so this mana cannot pay an Elemental source's ability
+    (``parse_spend_restriction``)."""
     game, p1, p2 = _new_game()
     obj, mana_actions = _creature_mana_source(game, p1, "Flamebraider")
     assert len(mana_actions) == 15
