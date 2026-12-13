@@ -7,7 +7,10 @@
 // - with the one taken away, raising the other (by a ladder up to the most it reached in the fights read, on the foes
 //   the first one's move named) gives back every move taking the first away made, on at least `counts.one-job` of the
 //   steps where the first moved anything.
-// The pair fails together, each named with the other. Two counts both needed for one result (the third game's bars and
+// A count no one other count stands in for may be given back by several raised together: the third game's pot brought
+// a thing in (Fright's job) and lowered what it pushed with (what the bars meet), so the bars and Fright together give it
+// back. The count fails, named with the counts that do its job. One that one other gives back and that works through it
+// (taken away, that count moves: it makes it, as Noxious Fumes makes Poison) is its maker, and passes. Two counts both needed for one result (the third game's bars and
 // Fright: a thing runs in only at its nerve, and the pen holds only while the bars meet the push) share a signature and
 // are no stand-ins: raising one never gives back what taking the other away took, so they pass.
 //
@@ -25,18 +28,28 @@ const ROW = "LN174";
 /** A count's move signatures (kind, unit, gate), of the moves that are its own. */
 const signatures = (c: CountSeen): Set<string> => new Set(c.moves.filter((m) => m.move !== "count" && m.move !== "play").map((m) => `${m.move} ${m.on} at ${m.when}`));
 
-/** Pairs that do one job: each with the share of the first's moving steps the second gave back, and the signatures they share. */
-export function oneJob(counts: readonly CountSeen[], line: number): { readonly a: CountSeen; readonly b: CountSeen; readonly gave: number; readonly of: number; readonly shared: readonly string[] }[] {
-  const out: { a: CountSeen; b: CountSeen; gave: number; of: number; shared: string[] }[] = [];
-  for (const a of counts)
-    for (const b of counts) {
-      if (a.key === b.key) continue;
-      const shared = [...signatures(a)].filter((s) => signatures(b).has(s));
-      if (shared.length === 0) continue;
-      const s = a.standIns[b.key];
-      if (s === undefined || s.of === 0 || s.gave / s.of < line) continue;
-      out.push({ a, b, gave: s.gave, of: s.of, shared });
-    }
+/**
+ * Counts that do another's job: each with the counts that stand in for it (one, or several raised together), the share
+ * of its moving steps they gave back, and the signatures it shares with them. One stand-in is named before a set.
+ */
+export function oneJob(counts: readonly CountSeen[], line: number): { readonly a: CountSeen; readonly by: readonly CountSeen[]; readonly gave: number; readonly of: number; readonly shared: readonly string[] }[] {
+  const byKey = new Map(counts.map((c) => [c.key, c]));
+  const out: { a: CountSeen; by: CountSeen[]; gave: number; of: number; shared: string[] }[] = [];
+  for (const a of counts) {
+    const found = Object.entries(a.standIns)
+      .filter(([, s]) => s.of > 0 && s.gave / s.of >= line)
+      .map(([k, s]) => ({ by: k.split("+").map((x) => byKey.get(x)).filter((x): x is CountSeen => x !== undefined), s }))
+      .filter((f) => f.by.length > 0)
+      .sort((x, y) => x.by.length - y.by.length || y.s.gave / y.s.of - x.s.gave / x.s.of)[0];
+    if (found === undefined) continue;
+    // A count that works through one other (taken away, that count moves: Noxious Fumes makes Poison, the third game's
+    // Everybody Back In makes Fright) is its maker, not a second count for its job. One that only two or more together
+    // give back does a job of theirs in a form of its own, and is read as doing it.
+    if (found.by.length === 1 && a.moves.some((m) => m.move === "count" && m.on === found.by[0]!.name)) continue;
+    const shared = [...signatures(a)].filter((x) => found.by.some((b) => signatures(b).has(x)));
+    if (shared.length === 0) continue;
+    out.push({ a, by: found.by, gave: found.s.gave, of: found.s.of, shared });
+  }
   return out;
 }
 
@@ -57,17 +70,20 @@ const check: Check = {
     const faults: Fault[] = [];
     const told = new Set<string>();
     for (const p of pairs) {
-      const k = [p.a.key, p.b.key].sort().join(" ");
+      const names = [p.a, ...p.by];
+      const k = names.map((x) => x.key).sort().join(" ");
       if (told.has(k)) continue;
       told.add(k);
-      const back = pairs.find((q) => q.a.key === p.b.key && q.b.key === p.a.key);
-      const both = back === undefined ? `raising ${said(p.b)} gives back what taking ${said(p.a)} away takes on ${p.gave} of ${p.of} steps` : `each gives back what taking the other away takes (${p.gave} of ${p.of} steps, and ${back.gave} of ${back.of})`;
+      const others = p.by.map(said).join(" and ");
+      const back = p.by.length === 1 ? pairs.find((q) => q.a.key === p.by[0]!.key && q.by.length === 1 && q.by[0]!.key === p.a.key) : undefined;
+      if (back !== undefined) told.add([p.a.key, back.a.key].sort().join(" "));
+      const both = back !== undefined ? `each gives back what taking the other away takes (${p.gave} of ${p.of} steps, and ${back.gave} of ${back.of})` : `raising ${others}${p.by.length > 1 ? " together" : ""} gives back what taking ${said(p.a)} away takes on ${p.gave} of ${p.of} steps`;
       faults.push({
         code: "content.count-twice",
-        path: `mechanic ${p.a.key} ${p.b.key}`,
-        message: `${said(p.a)} and ${said(p.b)} do one job: taken away, each ${p.shared.join("; ")}, and ${both}. ${p.a.name}: "${p.a.says}" ${p.b.name}: "${p.b.says}"`,
+        path: `mechanic ${names.map((x) => x.key).join(" ")}`,
+        message: `${said(p.a)} does the job of ${others}: taken away, ${p.a.name} ${p.shared.join("; ")}, and ${both}. ${names.map((x) => `${x.name}: "${x.says}"`).join(" ")}`,
         row: ROW,
-        fix: `give one of them a job the other cannot do (its own unit, its own point of the turn, or a result the other never gives), or take it out and give its cards to the other`,
+        fix: `give ${p.a.name} a job ${p.by.length > 1 ? "they" : "the other"} cannot do (its own unit, its own point of the turn, a result ${p.by.length > 1 ? "they" : "it"} never give${p.by.length > 1 ? "" : "s"}), or take it out and give its cards to ${others}`,
       });
     }
     const tried = counts.counts.filter((c) => Object.keys(c.standIns).length > 0);

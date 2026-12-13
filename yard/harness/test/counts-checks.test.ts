@@ -36,7 +36,7 @@ describe("the checks of counts on the watch fixture", () => {
   it("content.counts-explained fails a tally the turn raises and nothing reads, and nothing else does", async () => {
     const m = await idle.make(scaffold as unknown as Game, ctx);
     expect(codes(await explained.run(m.game, m.ctx))).toEqual(["content.count-shows-nothing"]);
-    expect((await explained.run(m.game, m.ctx)).faults![0]!.message).toMatch(/^tally \(watch\.tally\): it stood in \d+ fights of 12 runs and showed what it does in 0/);
+    expect((await explained.run(m.game, m.ctx)).faults![0]!.message).toMatch(/^tally \(watch\.tally\): it stood in \d+ fights of 24 runs and showed what it does in 0/);
     expect((await twice.run(m.game, m.ctx)).state).toBe("pass");
   }, 120_000);
 
@@ -45,7 +45,7 @@ describe("the checks of counts on the watch fixture", () => {
     const v = await twice.run(m.game, m.ctx);
     expect(codes(v)).toEqual(["content.count-twice"]);
     expect(v.faults).toHaveLength(1);
-    expect(v.faults![0]!.message).toMatch(/heat \(watch\.heat\) and glow \(watch\.glow\) do one job/);
+    expect(v.faults![0]!.message).toMatch(/heat \(watch\.heat\) does the job of glow \(watch\.glow\).*each gives back what taking the other away takes/);
     expect((await explained.run(m.game, m.ctx)).state).toBe("pass");
   }, 120_000);
 

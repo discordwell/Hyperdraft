@@ -163,6 +163,23 @@ export function movedFoes(a: Taken, b: Taken): number[] {
   return [...out].sort((x, y) => x - y);
 }
 
+/**
+ * Whether two steps leave the fight the same on what the engine counts: the same foes out and the same foes moving, the
+ * hero's health and Block, each foe's health, the fight's end and the modules' progress. A stand-in is read on where a
+ * step leaves the fight, not on how it got there (the third game's pot brings a thing in by paying it to its nerve, and
+ * Fright by frightening it there: the thing is caught either way).
+ */
+export function sameResult(game: Game, a: Taken, b: Taken): boolean {
+  if (!a.ok || !b.ok) return false;
+  if (ended(a) !== ended(b)) return false;
+  if (JSON.stringify([...outs(a.events)].sort()) !== JSON.stringify([...outs(b.events)].sort())) return false;
+  if (JSON.stringify(actors(a.events)) !== JSON.stringify(actors(b.events))) return false;
+  if (a.state.run.hp !== b.state.run.hp || blockOf(a.state) !== blockOf(b.state)) return false;
+  if (a.state.screen.screen !== "encounter" || b.state.screen.screen !== "encounter") return true;
+  const hp = (s: GameState) => (s.screen.screen === "encounter" ? JSON.stringify(s.screen.enc.enemies.map((e) => [e.uid, e.hp])) : "");
+  return hp(a.state) === hp(b.state) && JSON.stringify(progressOf(game, a.state)) === JSON.stringify(progressOf(game, b.state));
+}
+
 /** Health a step took from the hero and from the foes. */
 function healthLost(entries: readonly LogEntry[]): { readonly hero: number; readonly foes: number } {
   let hero = 0;
@@ -302,10 +319,16 @@ type Tally = {
 
 const newTally = (): Tally => ({ stood: new Set(), most: 0, raisedCard: new Set(), raisedTurn: new Set(), cards: new Map(), loweredCard: new Set(), loweredTurn: new Set(), moves: new Map(), tried: 0, moved: new Set(), standIns: new Map() });
 
-/** A stand-in's raises, least first: 1, 2, 3, 4, then half again each rung, up to `most`. */
+/** Raises a stand-in is tried at one by one before they grow by half again each rung. */
+const FINE = 20;
+
+/**
+ * A stand-in's raises, least first: every whole number to FINE, then half again each rung, up to `most`. A raise must
+ * be found nearly exact: a thing frightened one past its nerve pushes the pen open, where one at it is held.
+ */
 export function ladder(most: number): number[] {
   const out: number[] = [];
-  for (let n = 1; n <= most; n = n < 4 ? n + 1 : Math.ceil(n * 1.5)) out.push(n);
+  for (let n = 1; n <= most; n = n < FINE ? n + 1 : Math.ceil(n * 1.5)) out.push(n);
   if (out.at(-1) !== most && most > 0) out.push(most);
   return out;
 }
@@ -414,7 +437,10 @@ export function readCounts(game: Game, bot: Bot, arm: string, o: CountsOptions):
     const c = refs.find((x) => x.key === k.count)!;
     const t = tally.get(c.key)!;
     const b = takeAway(game, k.before, k.action, c);
-    const want = new Set(movesOf(game, k.action, k.after, b, refs, c).map(signature));
+    // Its own moves: another count moving or a play refused follow from them, and a raise of the stand-in moves itself.
+    const own = (ms: readonly Move[]) => ms.filter((m) => m.move !== "count" && m.move !== "play");
+    const want = new Set(own(movesOf(game, k.action, k.after, b, refs, c)).map(signature));
+    if (want.size === 0) continue;
     const foes = movedFoes(k.after, b);
     const gone = withCount(game, k.before, c, 0);
     for (const o2 of refs) {
@@ -424,13 +450,32 @@ export function readCounts(game: Game, bot: Bot, arm: string, o: CountsOptions):
       let gave = false;
       for (const by of ladder(most)) {
         const up = withCount(game, gone, o2, raised(game, gone, o2, by, foes));
-        gave = movesOf(game, k.action, k.after, takeStep(game, up, k.action), refs, c).filter((m) => want.has(signature(m))).length === 0;
+        gave = sameResult(game, k.after, takeStep(game, up, k.action));
         if (gave) break;
       }
       const row = t.standIns.get(o2.key) ?? { gave: 0, of: 0 };
       row.of++;
       if (gave) row.gave++;
       t.standIns.set(o2.key, row);
+    }
+    // The others that share a signature with it, raised together by one rung at a time: a count that does the job of
+    // two others at once (the third game's pot brought a thing in, which is Fright's job, and lowered what it pushes
+    // with, which the bars meet) is given back by neither alone.
+    const peers = refs.filter((o2) => o2.key !== c.key && tally.get(o2.key)!.most > 0 && [...sigs.get(c.key)!].some((x) => sigs.get(o2.key)!.has(x)));
+    if (peers.length >= 2) {
+      const key = peers.map((p) => p.key).join("+");
+      const top = Math.max(...peers.map((p) => tally.get(p.key)!.most));
+      let gave = false;
+      for (const by of ladder(top)) {
+        let up = gone;
+        for (const p of peers) up = withCount(game, up, p, raised(game, up, p, Math.min(by, tally.get(p.key)!.most), foes));
+        gave = sameResult(game, k.after, takeStep(game, up, k.action));
+        if (gave) break;
+      }
+      const row = t.standIns.get(key) ?? { gave: 0, of: 0 };
+      row.of++;
+      if (gave) row.gave++;
+      t.standIns.set(key, row);
     }
   }
 
