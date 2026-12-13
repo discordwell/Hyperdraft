@@ -372,3 +372,32 @@ def test_irohs_demonstration_pings_their_board_or_burns_one_creature():
     with play(t.game):
         t.resolve(answers=[[1], [giant.id]])
     assert giant.zone == ZoneType.GRAVEYARD
+
+
+@card_test(TLA, "The Unagi of Kyoshi Island", text_sha="6912e35d1637862528751463a4aece5d8fe0106c3ecadc713db979b93d6e3b13")
+@covers("Ward—Waterbend {4}. (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {4}. They can tap their artifacts and creatures to help. Each one pays for {1}.)",
+        "Whenever an opponent draws their second card each turn, you draw two cards.")
+def test_the_unagi_wards_for_4_and_draws_two_off_their_second_draw():
+    from src.engine import Event, EventType
+    for paid in (True, False):
+        t = Table()
+        unagi = t.card(TLA, "The Unagi of Kyoshi Island")
+        strike = t.card(TLA, "Lightning Strike", ZoneType.HAND, owner=t.opp)
+        t.lands("Mountain", 6, owner=t.opp)
+        t.cast(strike, [unagi.id], player=t.opp)
+        t.answer([paid])
+        t.resolve()
+        assert unagi.state.damage == (3 if paid else 0), paid
+        assert sum(land.state.tapped for land in t.battlefield(t.opp)) == (6 if paid else 2)
+
+    t = Table()
+    t.card(TLA, "The Unagi of Kyoshi Island")
+    for _ in range(3):
+        t.any_card("Island", ZoneType.LIBRARY)
+        t.any_card("Island", ZoneType.LIBRARY, owner=t.opp)
+    t.game.emit(Event(type=EventType.DRAW, payload={"player": t.opp.id, "amount": 1}))
+    assert len(t.hand()) == 0
+    with play(t.game):
+        t.game.emit(Event(type=EventType.DRAW, payload={"player": t.opp.id, "amount": 1}))
+        t.resolve()
+    assert len(t.hand()) == 2

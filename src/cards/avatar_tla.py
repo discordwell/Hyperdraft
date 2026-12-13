@@ -2795,36 +2795,73 @@ def ty_lee_chi_blocker_setup(obj: GameObject, state: GameState) -> list[Intercep
     return [make_etb_trigger(obj, etb_effect)]
 
 
+def _ward_pay_mana(obj: GameObject, cost_text: str) -> Interceptor:
+    """Ward with a mana cost: when this becomes the target of a spell or
+    ability an opponent controls, that player pays the cost or it is
+    countered. The engine's ward counters with no chance to pay, so the
+    payment is asked here."""
+    from src.engine.mana import ManaCost
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    cost = ManaCost.parse(cost_text)
+
+    def targeted(event: Event, st: GameState) -> bool:
+        return (event.type == EventType.TARGET_CHOSEN and obj.zone == ZoneType.BATTLEFIELD
+                and event.payload.get('target_id') == obj.id
+                and event.payload.get('controller') not in (None, obj.controller))
+
+    def ward(event: Event, st: GameState) -> InterceptorResult:
+        spell_id, payer = event.payload.get('spell_id'), event.payload.get('controller')
+        counter = [Event(type=EventType.COUNTER, payload={'spell_id': spell_id, 'reason': 'ward'}, source=obj.id)]
+        mana = st._game.mana_system
+        if not mana.can_cast(payer, cost):
+            return InterceptorResult(action=InterceptorAction.REACT, new_events=counter)
+
+        def answered(choice, selected, s2: GameState) -> list[Event]:
+            if selected and selected[0] is True and s2._game.mana_system.pay_cost(payer, cost):
+                return []
+            return counter
+
+        events = create_choice_and_resolve(
+            st, choice_type="shockland", player_id=payer,
+            prompt=f"Ward: pay {cost_text}, or your spell or ability is countered?",
+            options=[True, False], source_id=obj.id, handler=answered, heuristic_pick=[True],
+        )
+        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
+
+    return Interceptor(id=new_id(), source=obj.id, controller=obj.controller, priority=InterceptorPriority.REACT,
+                       filter=targeted, handler=ward, duration='while_on_battlefield')
+
+
 def the_unagi_of_kyoshi_island_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Ward—Waterbend {4}: ward cost is {4} for now (the waterbend
-    tap-artifacts/creatures discount is engine gap).
+    """Ward—Waterbend {4}: the targeting opponent pays {4} in mana or the
+    spell or ability is countered (paying with tapped artifacts and creatures
+    is waterbend's, which src/engine/bending.py does not offer).
 
     Plus: whenever an opponent draws their second card each turn, draw two.
     """
-    from src.cards.interceptor_helpers import make_ward
-
-    ward_ic = make_ward(obj, mana_cost="{4}")
+    ward_ic = _ward_pay_mana(obj, "{4}")
 
     def opp_second_draw_filter(event: Event, st: GameState) -> bool:
+        # The card counts the opponent's draws itself: it read a turn_data key
+        # nothing writes, so it never fired.
         if event.type != EventType.DRAW:
             return False
         drawer = event.payload.get('player')
-        if not drawer or drawer == obj.controller:
+        if not drawer or drawer == obj.controller or drawer not in st.players:
             return False
-        drawn = st.turn_data.get(f"{drawer}_cards_drawn_this_turn", 0)
-        if drawn < 2:
-            return False
+        seen_key = f"{obj.id}_unagi_draws_{drawer}"
+        before = st.turn_data.get(seen_key, 0)
+        st.turn_data[seen_key] = before + int(event.payload.get('amount', event.payload.get('count', 1)) or 1)
         fired_key = f"{obj.id}_unagi_fired_{drawer}"
-        if st.turn_data.get(fired_key):
-            return False
-        return True
+        return before < 2 <= st.turn_data[seen_key] and not st.turn_data.get(fired_key)
 
     def unagi_react(event: Event, st: GameState) -> list[Event]:
         drawer = event.payload.get('player')
         st.turn_data[f"{obj.id}_unagi_fired_{drawer}"] = True
         return [Event(
             type=EventType.DRAW,
-            payload={'player': obj.controller, 'count': 2},
+            payload={'player': obj.controller, 'amount': 2},
             source=obj.id, controller=obj.controller,
         )]
 
