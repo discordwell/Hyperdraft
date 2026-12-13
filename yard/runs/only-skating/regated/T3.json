@@ -22,5 +22,11 @@
     "why": "The other games' measuring jobs that held the cores have ended (the fifth game's tuning job and the third game's gate job); no test of the page failed in any earlier reading.",
     "at": "2026-12-13T23:52:30.342Z",
     "trunk": "d953cb437b8707062ab82cb1b56ff334edcabbb3"
+  },
+  {
+    "round": 2,
+    "why": "Round 2's stage end failed on the harness's own stuck-chunk test, whose plant ended by itself on a loaded machine; the test is mended in the trunk. No test of the page failed in any reading.",
+    "at": "2026-12-13T23:56:53.621Z",
+    "trunk": "022e54a7ccd37d550fa447e59275562bbaad4a2e"
   }
 ]
