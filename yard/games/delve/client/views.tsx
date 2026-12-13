@@ -542,6 +542,15 @@ function NextFight(props: { readonly next: Next }) {
  */
 export const TAKE_LINE = "Take a card.";
 
+/**
+ * The run's first page teaches the rule before the first choice (the owner's lines, 2026-12-13, through Codex; G4.wire:
+ * teach an unusual rule up front, with a reminder by its control, which the first fight's hints are): who sends what
+ * comes, then how Work fires the course. The story line counts as story and the rule as rules text, read when wanted, as
+ * a card's own text is; neither counts among the page's words at rest.
+ */
+export const OPENING_STORY = "The King sent his miners to tear down your house.";
+export const OPENING_RULE = "Work activates cards from left to right. Put a pick on the last block to mine ore.";
+
 /** The run page's line under the place's name: what the player does here, and why. */
 export const RUN_LINE = "Choose your way down to the king.";
 
@@ -791,9 +800,10 @@ function Reward(props: Props) {
       </span>
       {next !== null && <NextFight next={next} />}
       {kind === "opening" && (
-        <div style={{ textAlign: "center", fontSize: "var(--fs-lg)" }}>
-          The King sent his miners to tear down your house.<br />
-          Work activates cards from left to right. Put a pick on the last block to mine ore.
+        <div data-opening-lines="" style={{ textAlign: "center", fontSize: "var(--fs-lg)" }}>
+          <span data-words="story">{OPENING_STORY}</span>
+          <br />
+          <span data-words="rules">{OPENING_RULE}</span>
         </div>
       )}
       {cards.length > 0 && kind === "fight" && (

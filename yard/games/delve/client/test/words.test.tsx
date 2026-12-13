@@ -4,6 +4,7 @@ import { game } from "../../content/index.ts";
 import { cardText } from "../../mechanics/course/words.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
 import { words } from "../index.tsx";
+import { OPENING_RULE, OPENING_STORY } from "../views.tsx";
 
 describe("new run", () => {
   it("starts with a choice instead of a story overlay", () => {
@@ -38,6 +39,8 @@ describe("every string a player reads here", () => {
     ...Object.values(words.drawers),
     words.block?.word ?? "",
     words.block?.line ?? "",
+    OPENING_STORY,
+    OPENING_RULE,
   ].filter((s) => s !== "");
 
   const OLD_STORY = [/\bStowe\b/, /\bAldous\b/, /\bsplinter\b/i, /\bsun\b/i, /\bthe well\b/i, /\bHanging House\b/i, /\bthe Salt\b/, /\bNoon Hall\b/, /\bthe Fell\b/, /\bHester\b/, /\bAmos\b/, /\bPip\b/, /\bMaren\b/, /\bvillage\b/i, /\bmother\b/i, /\bslate\b/i, /\bsalt-iron\b/i];

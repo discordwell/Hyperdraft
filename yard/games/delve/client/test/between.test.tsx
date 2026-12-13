@@ -28,7 +28,8 @@ import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
 import { CONTROL, DRAWER, FRAME, HOUSE_ART, VALUE } from "../shape.tsx";
 import { RUN } from "../skin.tsx";
 import { runCounts } from "../stats.tsx";
-import { CREDITS, ENDING, FIND_LINE, RUN_LINE, TOP_TIER, forgeOffers, forgeRaises, forgeTiles, mapBox, rewardParts, route, tookWren } from "../views.tsx";
+import { facts } from "../facts.tsx";
+import { CREDITS, ENDING, FIND_LINE, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, forgeOffers, forgeRaises, forgeTiles, mapBox, rewardParts, route, tookWren } from "../views.tsx";
 
 // The peek is the bar unit's (peek.tsx). Here it is a stand-in that marks each card it wraps, so a page is read for
 // whether every card it draws stands in one.
@@ -255,6 +256,27 @@ describe("the run's first choice", () => {
     expect(page).toContain("data-next-fight");
     expect(page).not.toContain("visibility:hidden");
     for (const l of model.legal) expect(page, l.key).toContain(`data-action-key="${html(l.key)}"`);
+  });
+
+  // Codex's lines (the owner's, 2026-12-13) were written into the page as bare text, where no words check read them and
+  // they counted as 27 of the page's words at rest: 43, where its budget is 30.
+  it("teaches the rule before the first choice, the story and the rule read as such, the page inside its words at rest", () => {
+    const store = storeOf(frame(FRAME.opening));
+    const page = viewOf(store, client.views.reward!, store.getSnapshot().model);
+    expect(page).toContain(`<span data-words="story">${html(OPENING_STORY)}</span>`);
+    expect(page).toContain(`<span data-words="rules">${html(OPENING_RULE)}</span>`);
+    // The page's words at rest, as the screen checks count them: neither story nor rules text, nor a tooltip.
+    const atRest: string[] = [];
+    const skip: boolean[] = [];
+    for (const m of pageOf(store).matchAll(/<(\/?)([a-zA-Z][\w:-]*)([^>]*?)(\/?)>|([^<]+)/g)) {
+      if (m[5] !== undefined) {
+        if (!skip.some(Boolean)) atRest.push(...m[5].split(/\s+/).filter((t) => /\p{L}/u.test(t)));
+        continue;
+      }
+      if (m[1] === "/") skip.pop();
+      else if (!/^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i.test(m[2]!) && m[4] !== "/") skip.push(/\sdata-words=/.test(m[3]!) || /role="tooltip"/.test(m[3]!) || m[2] === "svg");
+    }
+    expect(atRest.length, atRest.join(" ")).toBeLessThanOrEqual(facts.budgets.reward!);
   });
 });
 
