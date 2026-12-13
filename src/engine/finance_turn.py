@@ -395,15 +395,13 @@ class FinanceTurnManager(TurnManager):
         if self._is_ai_player(player_id):
             ai = self._get_ai(player_id)
             if ai is not None:
-                result = self._call_ai(ai, "choose_attackers", self.state, player_id)
-                attackers = await self._maybe_await(result) or []
+                attackers = await self._maybe_await(
+                    ai.choose_attackers(self.state, player_id)
+                ) or []
 
         self.fin_turn_state.attackers_declared = list(attackers)
 
-        decl_events = await self._invoke_combat(
-            combat_mgr, "declare_attackers", player_id, attackers
-        )
-        events.extend(decl_events)
+        events.extend(await combat_mgr.declare_attackers(player_id, attackers))
         self._check_game_over()
         if self._is_game_over():
             return events
@@ -417,10 +415,9 @@ class FinanceTurnManager(TurnManager):
         if self._is_ai_player(opponent_id):
             ai = self._get_ai(opponent_id)
             if ai is not None:
-                result = self._call_ai(
-                    ai, "choose_blockers", self.state, attackers, opponent_id
-                )
-                blocks = await self._maybe_await(result) or {}
+                blocks = await self._maybe_await(
+                    ai.choose_blockers(self.state, attackers, opponent_id)
+                ) or {}
         elif self.human_action_handler is not None:
             action = await self.human_action_handler(opponent_id, self.state)
             atype = action.get("action_type", "") if action else ""
@@ -430,23 +427,15 @@ class FinanceTurnManager(TurnManager):
 
         self.fin_turn_state.combat_blocks = dict(blocks)
 
-        block_events = await self._invoke_combat(
-            combat_mgr, "declare_blockers", opponent_id, blocks
-        )
-        events.extend(block_events)
+        events.extend(await combat_mgr.declare_blockers(opponent_id, blocks))
         self._check_game_over()
         if self._is_game_over():
             return events
 
         # Resolve combat damage.
-        dmg_events = await self._invoke_combat(
-            combat_mgr,
-            "resolve_combat_damage",
-            attackers,
-            blocks,
-            opponent_id,
+        events.extend(
+            await combat_mgr.resolve_combat_damage(attackers, blocks, opponent_id)
         )
-        events.extend(dmg_events)
 
         # Post-combat SBA: liquidate Traders with fatal damage.
         self._check_game_over()
@@ -524,8 +513,7 @@ class FinanceTurnManager(TurnManager):
                 break
 
             if is_ai and ai is not None:
-                result = self._call_ai(ai, "choose_play_action", self.state, player_id)
-                action = await self._maybe_await(result)
+                action = await self._maybe_await(ai.choose_play_action(self.state, player_id))
             elif self.human_action_handler is not None:
                 action = await self.human_action_handler(player_id, self.state)
             else:
@@ -897,11 +885,9 @@ class FinanceTurnManager(TurnManager):
             if ai is None or not hasattr(ai, "choose_response_action"):
                 return None
             top = self.fin_stack.peek()
-            try:
-                result = ai.choose_response_action(self.state, player_id, top)
-            except Exception:
-                return None
-            return await self._maybe_await(result)
+            return await self._maybe_await(
+                ai.choose_response_action(self.state, player_id, top)
+            )
         if self.human_action_handler is not None:
             self.fin_turn_state.pending_response_player = player_id
             try:
@@ -1487,9 +1473,8 @@ class FinanceTurnManager(TurnManager):
         if self._is_ai_player(player_id):
             ai = self._get_ai(player_id)
             if ai is not None:
-                result = self._call_ai(ai, "choose_discard", self.state, player_id, hand)
+                result = ai.choose_discard(self.state, player_id, hand)
                 if result is not None:
-                    # choose_discard may be sync; return immediately.
                     return result if isinstance(result, str) else None
             # Fallback: discard last card in hand (least recent draw).
             return hand[-1]
@@ -1580,55 +1565,14 @@ class FinanceTurnManager(TurnManager):
         return [ev]
 
     # ------------------------------------------------------------------
-    # AI / combat utility helpers
+    # Bot call helper
     # ------------------------------------------------------------------
-
-    def _call_ai(self, handler, method_name: str, *args):
-        """Look up handler.method_name and call it. Returns result or None."""
-        if handler is None:
-            return None
-        method = getattr(handler, method_name, None)
-        if method is None:
-            return None
-        try:
-            return method(*args)
-        except TypeError:
-            try:
-                return method(args[0], args[1]) if len(args) >= 2 else method(*args)
-            except Exception:
-                return None
 
     @staticmethod
     async def _maybe_await(value):
         if inspect.isawaitable(value):
             return await value
         return value
-
-    async def _invoke_combat(self, mgr, method_name: str, *args) -> list[Event]:
-        """Call a method on the combat manager and return its event list.
-
-        Handles both sync and async combat-manager methods.
-        """
-        method = getattr(mgr, method_name, None)
-        if method is None:
-            return []
-        try:
-            result = method(*args)
-        except TypeError:
-            try:
-                result = method(args[0]) if args else method()
-            except Exception:
-                return []
-        if inspect.isawaitable(result):
-            try:
-                result = await result
-            except Exception:
-                return []
-        if isinstance(result, list):
-            return result
-        if isinstance(result, tuple) and len(result) == 3:
-            return result[2] if isinstance(result[2], list) else []
-        return []
 
     # ------------------------------------------------------------------
     # Properties for client compatibility
