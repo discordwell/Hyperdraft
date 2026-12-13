@@ -13,6 +13,8 @@ Regressions:
   board's Detection Window and Declare Interceptors panels read (SRV-1). A
   person who could block is now asked which attackers to detect and which
   Vessel intercepts which, and the context describes the open prompt.
+- A person over the hand limit at Surface lost their newest cards with no
+  prompt (DEP-3). They now pick the cards that go.
 """
 
 from __future__ import annotations
@@ -30,7 +32,7 @@ from src.engine.depths_combat import (
 from src.engine.types import ZoneType
 from src.server.models import PlayerActionRequest
 
-from tests.test_depths_turn_server import _card_def, _end, _prompt, _run, _running
+from tests.test_depths_turn_server import _card_def, _end, _prompt, _put, _run, _running
 
 PERISCOPE = depths.DepthBand.PERISCOPE
 
@@ -507,3 +509,100 @@ def test_the_server_asks_only_people_to_defend(monkeypatch):
 
     assert seats == {human}
     assert ultra not in seats
+
+
+# ---------------------------------------------------------------------------
+# Step 5: a person chooses the discards
+# ---------------------------------------------------------------------------
+
+def _fill_hand(game, player_id: str, size: int) -> list[str]:
+    """Grow ``player_id``'s hand to ``size`` cards; returns the hand's ids, oldest first."""
+    hand = game.state.zones[f"hand_{player_id}"]
+    while len(hand.objects) < size:
+        _put(game, player_id, "U-Boat Wolf-cub", ZoneType.HAND)
+    return list(hand.objects)
+
+
+async def _settled_discard(session, ids: list[str], loop_task) -> None:
+    """Wait until the engine has moved ``ids`` to the graveyard (or the loop ended)."""
+    while not loop_task.done():
+        if all(session.game.state.objects[cid].zone == ZoneType.GRAVEYARD for cid in ids):
+            return
+        await asyncio.sleep(0.002)
+
+
+async def _discard_through_the_session():
+    async with _running() as (session, human, _bot, loop_task):
+        assert await _prompt(session, human, loop_task)
+        game = session.game
+        hand = _fill_hand(game, human, 10)
+
+        loop = asyncio.get_running_loop()
+        start = loop.time()
+        ended = await session.handle_action(_end(human))
+        seconds = loop.time() - start
+        choice = session.get_client_state(human).pending_choice
+
+        # The two oldest: not the cards the engine discarded on its own.
+        picked = hand[:2]
+        answer = None
+        if choice is not None:
+            answer = await session.handle_choice(choice.id, human, picked)
+        await _settled_discard(session, hand[-2:] if choice is None else picked, loop_task)
+        zones = {cid: game.state.objects[cid].zone for cid in hand}
+        return ended, seconds, choice, answer, hand, zones
+
+
+def test_a_person_chooses_the_discards():
+    ended, seconds, choice, answer, hand, zones = _run(_discard_through_the_session())
+    print(f"End Turn returned {ended} in {seconds:.2f} s")
+
+    gone = [hand.index(c) for c, z in zones.items() if z == ZoneType.GRAVEYARD]
+    assert choice is not None, f"no choice; the engine discarded hand positions {gone} of 0-9"
+    assert ended == (True, "Turn ended")
+    assert seconds < 1, f"End Turn took {seconds:.2f} s"
+    assert (choice.choice_type, choice.min_choices, choice.max_choices) == ("discard", 2, 2)
+    assert sorted(opt["id"] for opt in choice.options) == sorted(hand)
+    assert answer[0] is True, answer
+    assert [cid for cid in hand if zones[cid] == ZoneType.GRAVEYARD] == hand[:2]
+    assert all(zones[cid] == ZoneType.HAND for cid in hand[2:])
+
+
+async def _discard_unanswered(monkeypatch):
+    from src.server.modes import depths_mode
+
+    monkeypatch.setattr(depths_mode, "HUMAN_ACTION_TIMEOUT_S", 0.05)
+    async with _running() as (session, human, _bot, loop_task):
+        assert await _prompt(session, human, loop_task)
+        game = session.game
+        hand = _fill_hand(game, human, 10)
+        await session.handle_action(_end(human))
+        await _settled_discard(session, hand[-2:], loop_task)
+        return hand, {cid: game.state.objects[cid].zone for cid in hand}, session._pending_choice_future
+
+
+def test_an_unanswered_discard_takes_the_newest_cards(monkeypatch):
+    hand, zones, waiting = _run(_discard_unanswered(monkeypatch))
+
+    assert [cid for cid in hand if zones[cid] == ZoneType.GRAVEYARD] == hand[-2:]
+    assert waiting is None
+
+
+async def _game_ends_during_the_discard():
+    async with _running() as (session, human, _bot, loop_task):
+        assert await _prompt(session, human, loop_task)
+        game = session.game
+        hand = _fill_hand(game, human, 10)
+        await session.handle_action(_end(human))
+        assert session._pending_choice_future is not None
+        session.finish_match()
+        await asyncio.wait_for(loop_task, timeout=10)
+        return loop_task.exception(), session._pending_choice_future, game.state.pending_choice, \
+            [cid for cid in hand if game.state.objects[cid].zone == ZoneType.GRAVEYARD]
+
+
+def test_a_game_that_ends_during_the_discard_leaves_the_wait_quietly():
+    error, waiting, pending, discarded = _run(_game_ends_during_the_discard())
+
+    assert (error, waiting, pending) == (None, None, None)
+    assert len(discarded) == 2

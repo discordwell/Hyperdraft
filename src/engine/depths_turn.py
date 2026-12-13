@@ -52,7 +52,8 @@ but ``choose_discards``; a handler without a method is skipped):
 
     choose_discards(state, player_id, count)
         Returns ``count`` card ids to discard during the SURFACE cleanup
-        step. May return fewer if the hand is below the limit.
+        step. May return fewer if the hand is below the limit; the newest
+        cards make up the rest.
 
 A seat that is not a bot (a person, or an Ultra agent through the server) is
 asked through ``human_action_handler(player_id, state)``, which returns one
@@ -68,6 +69,8 @@ action dict per call; the engine's ``(ok, reason)`` for it goes in
         (``DEPTHS_DECLARE_INTERCEPTORS``), only when a detected attacker has
         a legal interceptor. End passes either. ``state.depths_combat_context``
         describes the open prompt.
+    at SURFACE over the hand limit, through ``human_choice_handler``, which
+        the server wires: one ``discard`` PendingChoice of exactly the excess.
 """
 
 from __future__ import annotations
@@ -92,6 +95,7 @@ from .types import (
     Event,
     EventType,
     GameState,
+    PendingChoice,
     ZoneType,
 )
 
@@ -172,6 +176,10 @@ class DepthsTurnManager(TurnManager):
         # its people here). Any other seat defends through its AI handler,
         # if it has one, else not at all.
         self.defence_prompt_seats: set[str] = set()
+        # async fn(player_id, state) -> None: waits until the seat answers
+        # ``state.pending_choice`` (the server wires it). Without it a person
+        # over the hand limit loses their newest cards.
+        self.human_choice_handler = None
         # ``(ok, message)`` of the last move taken from ``human_action_handler``,
         # stored before the next prompt; the server mode returns it.
         self.human_action_result: tuple[bool, str] | None = None
@@ -1163,16 +1171,19 @@ class DepthsTurnManager(TurnManager):
         if excess <= 0:
             return events
 
-        # A bot seat may choose its discards. A human seat is not asked (no
-        # request carries a discard choice), so it loses its newest cards.
+        # A bot seat may choose its discards; a person is asked through
+        # ``human_choice_handler`` when the server wired one.
         ai = self._ai_handler(game, player_id)
         chosen: list[str] = []
-        if self._is_ai_player(player_id) and ai is not None:
+        if self._is_bot(game, player_id):
             chosen = await self._maybe_await(
                 self._call_ai(ai, "choose_discards", self.state, player_id, excess)
             ) or []
+        elif self.human_choice_handler is not None:
+            chosen = await self._ask_discards(player_id, hand.objects, excess)
 
-        # If the AI under-supplied, top up by discarding the rightmost cards.
+        # If the chooser under-supplied (or timed out), top up by discarding
+        # the rightmost (newest) cards.
         if len(chosen) < excess:
             for oid in reversed(hand.objects):
                 if oid not in chosen:
@@ -1198,6 +1209,41 @@ class DepthsTurnManager(TurnManager):
             events.append(zc)
 
         return events
+
+    async def _ask_discards(self, player_id: str, hand: list[str], excess: int) -> list[str]:
+        """The ``excess`` cards a person picks from ``hand``, through one
+        ``discard`` PendingChoice; none if it goes unanswered.
+
+        The options list the newest card first, so a choice answered with its
+        first options (the server's timeout answer) discards what the engine
+        discarded before people were asked.
+        """
+        picked: list[str] = []
+
+        def record(choice, selected, state) -> list[Event]:
+            picked.extend(s.get("id") if isinstance(s, dict) else s for s in selected)
+            return []
+
+        choice = PendingChoice(
+            choice_type="discard",
+            player=player_id,
+            prompt=f"Discard {excess} (hand limit {depths.HAND_SIZE_LIMIT})",
+            options=[
+                {"id": oid, "label": self.state.objects[oid].name}
+                for oid in reversed(hand) if oid in self.state.objects
+            ],
+            source_id=player_id,
+            min_choices=excess,
+            max_choices=excess,
+            callback_data={"handler": record},
+        )
+        self.state.push_pending_choice(choice)
+        try:
+            await self.human_choice_handler(player_id, self.state)
+        finally:
+            if self.state.pending_choice is choice:
+                self.state.pop_pending_choice()
+        return [oid for oid in picked if oid in hand]
 
     # =====================================================================
     # Helpers
