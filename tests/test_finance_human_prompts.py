@@ -454,6 +454,55 @@ def test_the_bots_turn_waits_on_the_humans_dark_pool_target():
     _play(setup, body)
 
 
+async def _stage_flash_then_end_turn(session, human, loop_task):
+    """Stage the human's Dark Pool Flash Order, then end the turn; the engine
+    then waits on its target at the start of the bot's Trading Session."""
+    await _until(loop_task, lambda: _my_turn_prompt(session, human), "the human's turn")
+    session.game.state.players[human].mana_crystals_available = 5
+    flash = _put(session, human, FINA_CARDS["Dark Pool Flash Order"], ZoneType.HAND)
+    ok, message = await _act(session, human, "FIN_PLAY_CARD", card_id=flash.id)
+    assert ok, message
+    await _end_my_turn(session, human, loop_task)
+    await _until(loop_task, lambda: _choosing(session, human), "the human was asked to choose")
+
+
+def test_an_unanswered_choice_gets_its_heuristic_pick(monkeypatch):
+    import src.server.modes.finance as finance_mode
+
+    monkeypatch.setattr(finance_mode, "HUMAN_ACTION_TIMEOUT_S", 0.2)
+    board: dict = {}
+
+    def setup(session, human, bot):
+        trader = _put(session, bot, _trader("Target Desk", 2, 5))
+        board["trader"] = trader
+        board["bot"] = Scripted(watch=trader)
+        session.game.turn_manager.set_ai_handler(bot, board["bot"])
+
+    async def body(session, human, bot, loop_task):
+        await _stage_flash_then_end_turn(session, human, loop_task)
+        await _until(loop_task, lambda: bool(board["bot"].calls), "the bot acted")
+        assert board["bot"].calls[0] == ("choose_play_action", 2)
+        assert session._pending_choice_future is None
+
+    _play(setup, body)
+
+
+def test_a_game_that_ends_during_the_choice_wait_ends_the_loop():
+    def setup(session, human, bot):
+        _put(session, bot, _trader("Target Desk", 2, 5))
+        session.game.turn_manager.set_ai_handler(bot, Scripted())
+
+    async def body(session, human, bot, loop_task):
+        await _stage_flash_then_end_turn(session, human, loop_task)
+        session.game.state.players[bot].has_lost = True
+        session.finish_match()
+        await asyncio.wait_for(loop_task, timeout=BOUND_S)
+        assert session.is_finished and session.winner_id == human
+        assert session._pending_choice_future is None
+
+    _play(setup, body)
+
+
 # === Step 5: a targeted Order takes the target sent with it ================
 
 
