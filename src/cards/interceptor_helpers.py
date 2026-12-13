@@ -6095,7 +6095,6 @@ from src.engine.eoe_mechanics import (  # noqa: E402  (re-exports)
     make_void_trigger,
     CHARGE_COUNTER,
     add_station_charge,
-    get_station_charge,
     is_stationed,
 )
 

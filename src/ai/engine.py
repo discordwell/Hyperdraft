@@ -491,6 +491,7 @@ class AIEngine:
     ) -> float:
         """Score a target for selection priority."""
         from src.engine import CardType
+        from src.engine.queries import has_ability
 
         evaluator = BoardEvaluator(state)
         layers = None
@@ -541,15 +542,14 @@ class AIEngine:
             toughness = obj.characteristics.toughness or 0
             score += power * 2 + toughness
 
-            # Keywords make it more threatening
-            keywords = obj.characteristics.keywords or set()
-            if "flying" in keywords:
+            # Keywords make it more threatening, printed ones too.
+            if has_ability(obj, "flying", state):
                 score += 2
-            if "lifelink" in keywords:
+            if has_ability(obj, "lifelink", state):
                 score += 2
-            if "deathtouch" in keywords:
+            if has_ability(obj, "deathtouch", state):
                 score += 3
-            if "trample" in keywords:
+            if has_ability(obj, "trample", state):
                 score += 1
 
         # Planeswalkers are high priority
@@ -990,6 +990,7 @@ class AIEngine:
     ) -> float:
         """Score a target for damage allocation priority."""
         from src.engine import CardType
+        from src.engine.queries import has_ability
 
         obj = state.objects.get(target_id)
         if not obj:
@@ -1014,15 +1015,14 @@ class AIEngine:
             toughness = obj.characteristics.toughness or 0
             score += power * 3 + toughness
 
-            # Keywords make it more threatening
-            keywords = obj.characteristics.keywords or set()
-            if "flying" in keywords:
+            # Keywords make it more threatening, printed ones too.
+            if has_ability(obj, "flying", state):
                 score += 5
-            if "lifelink" in keywords:
+            if has_ability(obj, "lifelink", state):
                 score += 5
-            if "deathtouch" in keywords:
+            if has_ability(obj, "deathtouch", state):
                 score += 8
-            if "trample" in keywords:
+            if has_ability(obj, "trample", state):
                 score += 3
 
         return score

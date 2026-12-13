@@ -615,3 +615,47 @@ def test_a_copy_does_not_take_a_keyword_granted_by_a_card_in_the_library():
 def test_a_copy_takes_a_keyword_granted_from_the_battlefield():
     """Guard."""
     assert _copy_with_keyword_granted_from(ZoneType.BATTLEFIELD)
+
+
+# Step 8. The legal-action packet and the legacy bot's threat scores see a
+# keyword printed only in rules text, as ``has_ability`` does.
+
+def _flyers():
+    """Leonin Skyhunter (2/2, its Flying printed only in its text), the same
+    body with Flying as a keyword ability, and the same body without it."""
+    import dataclasses
+    game, a, b = _game()
+    printed = _card(game, b, "Leonin Skyhunter")
+    base = ALL_CARDS["Leonin Skyhunter"]
+
+    def body(name, abilities):
+        return dataclasses.replace(base, name=name, text="", characteristics=dataclasses.replace(
+            base.characteristics, abilities=abilities))
+
+    keyword = _card(game, b, "", card_def=body("Keyword Skyhunter", [{"keyword": "flying"}]))
+    plain = _card(game, b, "", card_def=body("Plain Skyhunter", []))
+    return game, a, printed, keyword, plain
+
+
+def test_the_legal_action_packet_lists_a_printed_flying():
+    from src.engine.mtg_legal_actions import _public_card
+    game, _, printed, keyword, plain = _flyers()
+
+    assert [_public_card(game, card)["abilities"] for card in (printed, keyword, plain)] == [
+        ["flying"], ["flying"], [],
+    ]
+
+
+def test_the_legacy_bot_scores_a_printed_flyer_as_a_flyer():
+    from src.ai.engine import AIEngine
+    game, a, printed, keyword, plain = _flyers()
+    ai = AIEngine()
+
+    def target_score(card):
+        return ai._score_target(card.id, game.state, a.id, True)
+
+    def damage_score(card):
+        return ai._score_damage_target(card.id, game.state, a.id)
+
+    for score in (target_score, damage_score):
+        assert score(printed) == score(keyword) > score(plain), score.__name__
