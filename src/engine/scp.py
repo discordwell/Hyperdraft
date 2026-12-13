@@ -295,6 +295,23 @@ def _emit(game, etype: EventType, controller: Optional[str] = None, **payload: A
     return game.emit(Event(type=etype, payload=payload, source="SCP_SYSTEM", controller=controller))
 
 
+def game_rng(state: GameState):
+    """The source of every random choice SCP makes.
+
+    ``state._rng`` when it is set (a seeded state, or a fork that ``redeal_pools`` re-dealt);
+    else a ``random.Random(state.rng_seed)`` stored as ``state._rng``; else the global ``random``
+    module, stored nowhere, so a caller that seeds only the global stream plays as it always has.
+    (``turn_state._get_rng`` would make an unseeded Random there instead.)
+    """
+    rng = getattr(state, "_rng", None)
+    if rng is not None:
+        return rng
+    if state.rng_seed is not None:
+        state._rng = random.Random(state.rng_seed)
+        return state._rng
+    return random
+
+
 # ---------------------------------------------------------------------------
 # Resource / AP helpers
 # ---------------------------------------------------------------------------
@@ -704,7 +721,7 @@ def deal_damage(game, insurgent_id: str, n: int) -> list[Event]:
         if not hand:
             ir["burned_out"] = True
             break
-        victim = state.objects.get(random.choice(hand))
+        victim = state.objects.get(game_rng(state).choice(hand))
         if victim:
             events.extend(_relocate(game, victim, ZoneType.GRAVEYARD))
     events.extend(_emit(game, EventType.SCP_DAMAGE, controller=insurgent_id,
@@ -740,7 +757,7 @@ def _resolve_subroutine(game, insurgent_id: str, layer: GameObject, run: dict) -
     elif sub == "discard":
         hand = hand_ids(state, insurgent_id)
         if hand:
-            victim = state.objects.get(random.choice(hand))
+            victim = state.objects.get(game_rng(state).choice(hand))
             if victim:
                 events.extend(_relocate(game, victim, ZoneType.GRAVEYARD))
     return events
@@ -847,7 +864,7 @@ def _access_central(game, insurgent_id: str, name: str) -> list[Event]:
     if name == "hq" and fid is not None:
         hand = hand_ids(state, fid)
         if hand:
-            victim = state.objects.get(random.choice(hand))
+            victim = state.objects.get(game_rng(state).choice(hand))
             if victim:
                 events.extend(_relocate(game, victim, ZoneType.GRAVEYARD))
                 effect = "hand_trash"
@@ -1066,7 +1083,7 @@ def discard_to_max(game, player_id: str) -> list[Event]:
     events: list[Event] = []
     limit = int(ensure_scp_state(state, player_id).get("max_hand") or MAX_HAND)
     while len(hand_ids(state, player_id)) > limit:
-        victim = state.objects.get(random.choice(hand_ids(state, player_id)))
+        victim = state.objects.get(game_rng(state).choice(hand_ids(state, player_id)))
         if not victim:
             break
         events.extend(_relocate(game, victim, ZoneType.GRAVEYARD))
@@ -1081,7 +1098,7 @@ def setup_scp_game(game, foundation_player: Player, insurgency_player: Player, *
                     opening_hand: int = 5) -> None:
     """Wire up a full scp game: factions, libraries, identities, opening hands, turn order
     (Foundation first). Decks are lists of CardDefinition (templates)."""
-    rng = rng or random
+    rng = rng or game_rng(game.state)
     setup_scp_player(game, foundation_player, FOUNDATION)
     setup_scp_player(game, insurgency_player, INSURGENCY)
 
