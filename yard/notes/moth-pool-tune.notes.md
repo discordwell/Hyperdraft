@@ -110,3 +110,46 @@ Branch yard-moth-pool. Start head a73f80068 (the build's last commit).
 - 06:27 r3 = r2b + the rising tide (Low water gives the Act 2 boss 2 Grit, the Act 3 boss 4): c3 Hard dev200 84/200
   (42.0%) vs r2b 86 (paired 4/2): the tide costs the 3-4 turn boss fights nothing measurable. Kept. Ported the tide
   to the worktree (content/index.ts).
+- 06:28 Committed c512e806b (tide) after 91c53300a (cards). Old pool on fresh seeds (copy game `mothold`, c3 Hard
+  confirm[100..300)): 94/200 = 47.0% [40.2, 53.9], likeness 0.523, trio 94/94, Twin Flint 200/200, Ash/Trail 46%.
+- Final queue q21 (worktree): synergies 60/cell, route decks, wall, strength, expert dev200, c3 confirm[100..300),
+  c3 Regular dev100 -> tune/final/. q20 (copy): strongest-play arms on the final pool. q22 (copy): whole-run pair
+  arms (Candle+Swarm, Relight+Bell, Lamp Oil+Chorus), loops, coverage.
+- 06:43 Strongest play on the final pool (copy = c512e806b's game; tune/arms/strong-r3-c3-dev100.txt; c3, dev[0..100),
+  base 37): Ship's Bell forced (cost 3) 41 (+4 [-2, +10]; at cost 2 it was +10); the seven blind-strong forced 46 (+9
+  [+0.1, +17.9]); the map's corrected picks (prefer Bell Buoy, Mist Veil, Cinder Coat, Sea Foam, Fresnel Lens; omit
+  Daybreak, Arc Lamp, Skim, Searchlight, Live Ember, Echo) 54 (+17 [+7.3, +26.7]) -- on the old pool the same picks won
+  100 of 100. The pool's breadth offers each old engine card a third as often: the old strongest play is no longer
+  there to draft. Testing Hard's heal after a case 3 -> 4 (normal fights now leak HP: Act 3 boss starts at 39.5 vs 49).
+- 06:53 Heal 4 on Hard (c3 dev200): 87 vs 84 (paired 9/6): not the lever, not adopted. The README holds the owner's
+  "roughly 20% Hard win target" for the expert; the old pool sat at 37% (expert) and 54% (c3).
+- 06:53 Final synergy screen (tune/final/syn60-out.txt): real 1, 3 (elite), 4 (elite), 15a, 15b, 17, 19, 22, 26;
+  borderline 2a, 6, 7, 10, 11; the rest refuted, 20 and 21 anti. Shatter at cost 0 is strong alone (-11.9, 2 copies),
+  so its pairs 13 and 24 are gone (additive). Candle End + Moth Swarm (new, variant screen): -10.3 (2.2) / -3.8 (1.5).
+- 07:08 Final route decks at the bosses (tune/final/routes40-out.txt; c3, 40 a cell). Act 3 boss deaths before ->
+  now: T-Energy 19 -> 27, T-Trail 0 -> 1, T-Wall 0 -> 0 (HP 15.3 -> 29.3), Wick 40 -> 24, Ash 1 -> 1, Trail 34 -> 37,
+  Lamp 14 -> 23, Brine 6 -> 7, Fog 7 -> 13, Salt+Fog 1 -> 5, Ash+Wick 2 -> 1, Lamp+Wick 12 -> 8, Wall+ 0 -> 0 (10.2 ->
+  14.2 HP over 12.2 turns). The tide costs the 5-7 turn decks more than the earlier 30-a-cell test said (Lamp, Fog,
+  Energy). q25 tests a late tide (High water gathers instead of Low water; the Grit lands from turn 5).
+- 07:12 Whole-run pairs (tune/final/pairs-runs-c3-dev100.txt; c3, always take, dev[0..100), base 37): Candle End 37,
+  Moth Swarm 30 (-7 [-12, -2]), both 32 (interaction +2 wins); Relight 35, Bell Buoy 39, both 39 (+2); Lamp Oil 33,
+  Dawn Chorus 38, both 34 (0). None readable at 100 runs (about +-5); forcing every copy floods a deck.
+- 07:16 Fresh seeds, c3 Hard confirm[100..300): old pool 94/200 (47.0% [40.2, 53.9]) -> final 77/200 (38.5% [32.0,
+  45.4]); paired 58/41. Likeness 0.523 -> 0.288; trio 94/94 -> 8/77; core-six 5% of winners; turn-1 normal fights 84%
+  -> 33%; kinds: Lamp 35%, Ash 14%, Ash/Lamp 13%, Lamp/Trail 13% (old: Ash/Trail 46%, Ash 28%). Loops: 0 in 20,000.
+- 07:18 Late tide (High water gathers, from turn 5; tune/decks/latetide-out.txt, Act 3 boss, 40 a cell) against the
+  final tide: Energy 27 vs 25, Fog 13 vs 16, Salt+Fog 5 vs 3, Lamp 23 vs 19, Wick 24 vs 24; wall 24.9 HP, full stack
+  13.1. No readable difference: kept on Low water. The tide's price on the 5-7 turn fixed decks is about 5-8 deaths in
+  40 at the Act 3 boss (Energy 19 -> 27, Lamp 14 -> 23, Fog 7 -> 13); on c3's whole runs 2 of 200.
+- 07:24 Final wall (tune/final/wall30-out.txt; tide + Bell at 3; Act 3 boss, 30 a cell): old wall 28.2 HP / 9.3 t (was
+  14.1 / 8.9); + Low Tide x2 26.1, + Watch x2 28.1, + Bells 20.9, + Bells + Relight 17.4, + Fog Bank x2 20.9, + Tallow
+  27.2, + Drift 33.8, Long Night for North Star 62.7 (28 of 30 die), Barrel 32.6, Tide Clock 20.9; every new piece with
+  North Star ("all-nonight") 9.8 (0.9) / 10.1 t; the same three estimates on other seeds 13.9 and 13.1 (build ids
+  differ, so shuffles differ). The full stack still waits a little more safely than the old wall's pre-tide 14.1 / 8.9:
+  the fault is smaller, not gone.
+- 07:27 Expert Hard dev200 final: 59/200 (29.5% [23.6, 36.2]) vs map 74 (37.0%), paired 52/37. c3 Regular dev100 final:
+  100/100. Coverage: every card played, every relic fired, 0 stalemates. Final strength: no card carries a deck.
+- 07:28 Four-card rewards (`economy.offerSize` 3 -> 4), c3 Hard dev200: 99/200 (49.5% [42.6, 56.4]) vs 84, paired
+  22/37; likeness 0.317, trio 7/99, top kind Lamp 35%. It answers the cause (each card offered a third as often in a
+  pool three times as wide) and puts c3 back in the map's interval [47.1, 60.8]. Adopted (content/index.ts, README).
+  Re-measuring c3 confirm, expert dev200 and c3 Regular with it (q27).

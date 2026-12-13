@@ -23,6 +23,9 @@ Drag a card out of your hand onto the stage for Block or onto the intended foe f
 - **Cards that carry a card or a turn.** Pocket keeps Driftwood, Moon Jar and Ship's Bell in hand. Low Tide, Nightjar, Oil Flask and Night Watch pay next turn. Flotsam and Tide Mark put a card on top. Relight takes back the card last Exhausted; Ebb Tide takes the top of the discard pile.
 - **The end of the turn.** The wick lights first, then Ember Pot, Wind Chime and Slack Water fire.
 - **Cinder Coat Exhausts.** Its Block once a fight is the price of growing with the pile.
+- **The rising tide.** Low water gives the Act 2 boss 2 Grit and the Act 3 boss 4, so a fight that is blocked through
+  one cycle of moves gets harder in the next. Rewards offer four cards, so a deck's partners can be found in a pool
+  three times as wide. The tune that set these and the Wick's numbers, with its measures: `yard/notes/moth-pool-tune.md`.
 
 `games/mothlight/test/pool.test.ts` plays every card at both tiers and fails one that changes nothing, and plays each new kind of effect for its numbers.
 
