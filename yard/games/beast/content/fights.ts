@@ -1,16 +1,17 @@
-// Act 1's pieces as cases, for the probe pack (the T4 architect's unit 6; story 7.1, synthesis 10.6). Each piece is a
+// Act 1's pieces as cases, for the probe pack (T4 round 2, the map unit; story 7.1, synthesis 12.6). Each piece is a
 // row of `PIECES`: its key, the bible's scene it plays, its kind on the plan (content/map.ts `PLAN.kinds`) and the things
 // in its room. Its name, its way in and its way out are the bible's (bible/story.ts), read as the pack loads.
 //
 // - Every case has no step (`beats: []`): it is won by clearing the room, which a shut door does (LN12 (3)).
 // - Every room is built from the probe's eight things (keys.ts `THING_KEYS`, content/things.ts). The eight measured
 //   fights stand under keys.ts `fightId` with the things keys.ts writes for them; the forks unit reads those eight.
-// - The other pieces take things that fit their story, two or three heads a room as Act 1 holds (synthesis 10.5).
+// - The other pieces take things that fit their story, two or three heads a room as Act 1 holds (synthesis 12.5).
 //   Unknown rooms are plain fights of one or two small things; their optional steps are A1's.
-// - A piece whose story hides a thing says which: `mech.pen.hides` on the case, the enemy ids of the things that hide
-//   in it (synthesis 8: the coat rack among the coats; *A Thousand Crates*, hide and seek at scale, story 12).
+// - A piece whose story hides a thing says which: `mech.cage.hides` on the case (mechanics/types.ts `CaseData`), the
+//   enemy ids of the things that hide in it (synthesis 10: the coat rack among the coats; *A Thousand Crates*, hide and
+//   seek at scale, story 12).
 // - Walked past, each Hard room sets its flag (`LOOSE`, map.ts `PLAN.passed`): its thing is loose ahead (story 6.2).
-//   Act 1's boss holds no queue: the gate's queue of six (synthesis 14.1) is Act 3's.
+//   Act 1's boss holds no queue: the gate's queue is Act 3's (synthesis 12.4, 12.5).
 // - A piece's own row on the plan is the bible's day less one (map.ts `PLAN.caseRows`), and a follow-up follows the
 //   case of the bible's scene it follows.
 //
@@ -20,6 +21,8 @@ import type { CaseDef, CaseId, EnemyId, EnemySlot, FlagDef, FlagId, Line, NonEmp
 import { caseId, flagId } from "../../../packages/core/src/index.ts";
 import type { Scene } from "../../../packages/lint/src/story/types.ts";
 import { story } from "../bible/story.ts";
+import type { CaseData } from "../mechanics/types.ts";
+import { CAGE } from "../mechanics/types.ts";
 import type { ThingKey } from "./keys.ts";
 import { PREFIX, thingId } from "./keys.ts";
 
@@ -37,7 +40,7 @@ export type Piece = {
   readonly kind: PieceKind;
   /** The first wave, in board order. */
   readonly things: NonEmpty<ThingKey>;
-  /** The things that hide in it (synthesis 8). */
+  /** The things that hide in it (synthesis 10). */
   readonly hides?: readonly ThingKey[];
 };
 
@@ -115,10 +118,11 @@ function caseOf(p: Piece): CaseDef {
   const opening = SAID_BY_ROW.includes(p.kind) ? null : his(s.opening);
   const told = his(s.close);
   const slot = (k: ThingKey): EnemySlot => ({ enemy: thingId(k), cast: null, ownStep: null });
+  const hides = p.hides === undefined ? null : ({ hides: p.hides.map((k) => thingId(k)) } satisfies CaseData);
   return {
     id,
     name: s.title,
-    ...(p.hides === undefined ? {} : { mech: { pen: { hides: p.hides.map((k) => thingId(k)) } } }),
+    ...(hides === null ? {} : { mech: { [CAGE]: hides } }),
     act: 1,
     tier: TIER[p.kind],
     street: false,
@@ -176,8 +180,8 @@ export const FOLLOWS: Readonly<Record<CaseId, CaseId>> = Object.fromEntries(
   }),
 );
 
-/** The enemy ids that hide in a case (its `mech.pen.hides`), none where it says nothing. */
+/** The enemy ids that hide in a case (its `mech.cage.hides`), none where it says nothing. */
 export function hidersOf(c: Pick<CaseDef, "mech">): readonly EnemyId[] {
-  const hides = (c.mech?.["pen"] as { readonly hides?: unknown } | undefined)?.hides;
+  const hides = (c.mech?.[CAGE] as { readonly hides?: unknown } | undefined)?.hides;
   return Array.isArray(hides) ? (hides.filter((x) => typeof x === "string") as EnemyId[]) : [];
 }
