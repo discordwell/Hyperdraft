@@ -782,12 +782,8 @@ class MinecraftModeAdapter(GameModeAdapter):
 
     def apply_player_damage(self, player, amount, state):
         # Avatar armor reduces incoming player damage while equipped.
-        armor_id = getattr(player, "mc_avatar_gear", {}).get("armor")
-        armor_obj = state.objects.get(armor_id) if armor_id else None
-        reduction = 0
-        if armor_obj and armor_obj.card_def:
-            reduction = int(getattr(armor_obj.card_def, "mc_armor", 0) or 0)
-        player.life -= max(0, amount - reduction)
+        from .minecraft import avatar_armor
+        player.life -= max(0, amount - avatar_armor(state, player.id))
         return 0
 
     def post_creature_damage_destroy_check(self, obj, event, state):
