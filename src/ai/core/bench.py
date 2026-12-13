@@ -22,11 +22,19 @@ function of the seat that ``build_match`` calls once the seats exist.
 
 Seeds and pairs. Pair ``k`` of a run plays pairing ``k mod P`` at index
 ``k div P``. The deal of pairing ``(X, Y)`` at ``index`` comes from
-``seed_for(run_seed, f"{game}:{X}|{Y}", index)``, so bot labels never change a
-deal. The bot in seat ``s`` gets ``seed_for(run_seed, f"{game}:{X}|{Y}:seat{s}", index)``.
-A pair is two games on one deal: A in seat 0 and B in seat 1, then B in seat 0
-and A in seat 1. Decks keep their seats, so A pilots both decks. Each game
-depends only on its key ``(pairing, index, which game of the pair)``.
+``seed_for(run_seed, f"{game}:{X}|{Y}", index)``. A pair is two games on one
+deal: A in seat 0 and B in seat 1, then B in seat 0 and A in seat 1. Decks keep
+their seats, so A pilots both decks. Bot seeds go by slot, not by seat: bot A
+gets ``seed_for(run_seed, f"{game}:{X}|{Y}:a", index)`` in both games of its
+pair and bot B gets ``...:b``, so each bot keeps one stream of luck across the
+two seats, as the deal is kept, and the two games differ by the seat alone. A
+game record's ``bot_seeds`` lists them by seat. In a self-play run, seat 0 holds
+A's seed in game 0 and B's in game 1, so the two games differ whenever the bot
+draws on its seed. A bot that draws nothing on its seed, such as SCP's legacy
+tiers, still plays both games of a self-play pair as one game, as it should;
+its floor is read from its run against another rung. Neither a deal nor a bot
+seed depends on a bot label. Each game depends only on its key ``(pairing,
+index, which game of the pair)``.
 
 Outcomes. A game ends at its end, at ``CAPS.turns`` or at ``CAPS.decisions``
 bot calls. Seen from A, a game is a win (1), a loss (0), a draw (0.5) or an
@@ -228,7 +236,8 @@ def _play_one(registry: Any, run_seed: int, x: str, y: str, index: int, which: i
               seated: tuple[tuple[str, Factory], tuple[str, Factory]], ms: dict[str, list[float]]) -> dict[str, Any]:
     matchup = f"{registry.GAME}:{x}|{y}"
     seed = seed_for(run_seed, matchup, index)
-    bot_seeds = [seed_for(run_seed, f"{matchup}:seat{s}", index) for s in (0, 1)]
+    by_slot = [seed_for(run_seed, f"{matchup}:{slot}", index) for slot in ("a", "b")]
+    bot_seeds = by_slot if which == 0 else by_slot[::-1]
     labels = [label for label, _ in seated]
     record: dict[str, Any] = {
         "pairing": [x, y], "index": index, "game": which, "seed": seed, "bot_seeds": bot_seeds, "bots": labels,

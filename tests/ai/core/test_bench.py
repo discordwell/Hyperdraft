@@ -181,7 +181,8 @@ def test_the_scp_mirror_flags_no_deck(mirror):
 
     assert _flagged(mirror) == {}
     assert mirror["outcomes"]["error"] == 0
-    # One bot on both seats, one deal and seat-keyed bot seeds: both games of a pair are one game.
+    # One bot on both seats and one deal, and the legacy SCP bots draw nothing on their seed:
+    # both games of a pair are one game, though bot seeds now go by slot.
     assert all(g0["digest"] == g1["digest"] for g0, g1 in zip(games[::2], games[1::2]))
     assert mirror["share"] == {"share": 0.5, "low": 0.5, "high": 0.5, "pairs": 200}
 
@@ -314,6 +315,16 @@ def test_random_legal_bots_end_every_pile_game_and_each_call_is_counted():
         assert sum(g["calls"]) == g["turns"] == len(moves)
         assert g["cause"] == "last stone"
     assert len({g["digest"] for g in result["games"]}) > 1  # the bots' seeds vary the games
+
+
+def test_a_random_legal_floor_run_has_an_interval_of_nonzero_width():
+    result = bench.run(PileRegistry, "random", "random", 30)
+    games = result["games"]
+
+    assert result["outcomes"]["error"] == 0
+    assert result["share"]["high"] - result["share"]["low"] > 0
+    assert any(g0["digest"] != g1["digest"] for g0, g1 in zip(games[::2], games[1::2]))
+    assert all(g0["bot_seeds"] == g1["bot_seeds"][::-1] for g0, g1 in zip(games[::2], games[1::2]))
 
 
 def test_the_caps_end_a_game_as_a_draw_naming_the_cap():
