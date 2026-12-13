@@ -909,3 +909,15 @@ def test_a_game_never_calls_the_global_random(monkeypatch):
         monkeypatch.setattr(random, name, refuse)
     s, n = play_random(3, forge_deck(), forge_deck(), check=False)
     assert core.outcome(s) is not None and n > 0
+
+
+def test_the_triggers_of_one_actions_steps_resolve_in_the_order_of_the_steps(monkeypatch):
+    """A part played onto a chassis enters, then attaches: its own enter trigger resolves before the chassis's
+    attach trigger, though the chassis has the lower id."""
+    hook = core.Card("Test Hook", core.WEAPON, "test", cost=1, power_bonus=1, slot_cost=1,
+                     effects=(core.Effect(core.ENTERS, core.GAIN_SCRAP, 1),))
+    monkeypatch.setitem(core.catalog(), hook.name, hook)
+    pos = build(seat(hand=[hook.name], floor=["Smelter Frame"]), seat())
+    result = do(pos.state, "play", pos[hook.name], placement=pos["Smelter Frame"])
+    assert [(e["card"], e["do"]) for e in result.events if e["kind"] == "effect"] == [
+        ("Test Hook", "gain_scrap"), ("Smelter Frame", "add_counter")]

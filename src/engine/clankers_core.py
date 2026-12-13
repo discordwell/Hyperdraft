@@ -19,8 +19,9 @@ The calls a caller uses:
 
 Triggers resolve right after the step that caused them. A step's triggers are
 ordered by their source: the active seat's first, then by object id number,
-then by the effect's place on its card. What a trigger causes is settled (lethal
-damage checked, its own triggers resolved) before the next trigger resolves.
+then by the effect's place on its card; the triggers of a later step wait behind
+those of an earlier one. What a trigger causes is settled (lethal damage checked,
+its own triggers resolved) before the next waiting trigger resolves.
 
 Nothing here uses the global `random`, `uuid` or `hash()`: the deal comes from
 `state.rng`, and every collection the rules walk is a list or an
@@ -843,6 +844,7 @@ class _Ctx:
         self.events: list[dict] = []
         self.notes: list[str] = []
         self.queue: list[_Trigger] = []
+        self.mark = 0  # where the next step's triggers go in the queue: after the earlier steps' of this one
         self.hits: dict[str, str] = {}  # damaged object -> source of its last damage this step
         self.core_cause: dict[str, str] = {}  # seat -> what last damaged its Core
         self.modes: dict[str, tuple[int, ...]] = {}  # a played card -> the modes chosen for it
@@ -1126,10 +1128,12 @@ def _combat_damage(state: State, ctx: _Ctx) -> None:
 
 
 def _push(state: State, ctx: _Ctx, found: list[_Trigger]) -> None:
-    """Put a step's triggers ahead of those already waiting, in the documented order."""
+    """Queue a step's triggers in the documented order: after the earlier steps of the action or trigger
+    being resolved, ahead of the triggers that were already waiting before it."""
     active = state.active
     found.sort(key=lambda t: (state.objects[t.source].owner != active, _num(t.source), t.index))
-    ctx.queue[0:0] = found
+    ctx.queue[ctx.mark:ctx.mark] = found
+    ctx.mark += len(found)
 
 
 def _resolve(state: State, ctx: _Ctx, trig: _Trigger) -> None:
@@ -1198,8 +1202,11 @@ def _settle(state: State, ctx: _Ctx) -> None:
     while True:
         _state_check(state, ctx)
         if state.result is not None or not ctx.queue:
+            ctx.mark = 0
             return
-        _resolve(state, ctx, ctx.queue.pop(0))
+        trigger = ctx.queue.pop(0)
+        ctx.mark = 0
+        _resolve(state, ctx, trigger)
 
 
 def _state_check(state: State, ctx: _Ctx) -> None:
