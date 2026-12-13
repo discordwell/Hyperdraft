@@ -1,0 +1,63 @@
+# last-train: launches printed
+
+Grade so far: complete, untuned (the go line was not read in this run)
+Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-13T20:07:54.124Z.
+Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
+Bill: 0 of 250 agent-hours planned; 0 model runs (not planned); most: T0 0 of 8.9
+Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
+First run: 32 stages have never completed under the harness.
+Late notes: 17 rows; 0 taken, 17 placed, 0 open, 0 red.
+Lanes: gameplay not made yet, graphics not made yet, words held by T1, harness not made yet.
+
+| Stage | Status | Round | Role | Age | Waits on | Last notes line |
+|---|---|---|---|---|---|---|
+| T0 | done, passed | 1 | first |  |  |  |
+| T1 | ready | 1 | first |  |  |  |
+| T2 | pending | 1 | first |  | needs T1 |  |
+| T6 | pending | 1 | first |  | needs T2 |  |
+| T3 | pending | 1 | first |  | needs T2, T6 |  |
+| T4 | pending | 1 | first |  | needs T3 |  |
+| T5 | pending | 1 | first |  | needs T4 |  |
+| T7 | pending | 1 | first |  | needs T5, T6 |  |
+| T8 | pending | 1 | first |  | needs T7 |  |
+| A1 | pending | 1 | first |  | needs T8, T5 |  |
+| A2 | pending | 1 | first |  | needs A1 |  |
+| A3 | pending | 1 | first |  | needs A2 |  |
+| A4 | pending | 1 | first |  | needs A3 |  |
+| A5 | pending | 1 | first |  | needs A4 |  |
+| A6 | pending | 1 | first |  | needs A5, A4 |  |
+| A7 | pending | 1 | first |  | needs A6 |  |
+| G1 | pending | 1 | first |  | needs T8 |  |
+| G2 | pending | 1 | first |  | needs G1, A1 |  |
+| G3 | pending | 1 | first |  | needs G1, A4 |  |
+| G4 | pending | 1 | first |  | needs G2, G3 |  |
+| G5 | pending | 1 | first |  | needs A1 |  |
+| W1 | pending | 1 | first |  | needs A4 |  |
+| J1 | pending | 1 | first |  | needs A7, G4, G5, W1 |  |
+| J2 | pending | 1 | first |  | needs J1 |  |
+| F1 | pending | 1 | first |  | needs J2 |  |
+| F2 | pending | 1 | first |  | needs F1 |  |
+| F3 | pending | 1 | first |  | needs F2 |  |
+| F4 | pending | 1 | first |  | needs F3 |  |
+| F5 | pending | 1 | first |  | needs F3 |  |
+| F6 | pending | 1 | first |  | needs F4, F5 |  |
+| F7 | pending | 1 | first |  | needs F6 |  |
+| F8 | pending | 1 | first |  | needs F7 |  |
+
+## Open asks: 14 to the harness, 0 a stage must close, 0 with no stage named, 0 to the owner
+
+To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
+- LN209-holder (to harness, about yard/harness/ledger/rows.json): Row LN209 ("This session builds the whole game, its pictures and screens included.") waits on advisory check content.session-builds-it-c
+- LN210-holder (to harness, about yard/harness/ledger/rows.json): Row LN210 ("The hero is a cow who died in a slaughterhouse, went to Cow Hell, stole a train there and is escaping Cow Hell on it.") wait
+- LN211-holder (to harness, about yard/harness/ledger/rows.json): Row LN211 ("The game's names and lines are full of cow puns.") waits on advisory check content.cow-puns-census, which no check holds yet
+- LN212-holder (to harness, about yard/harness/ledger/rows.json): Row LN212 ("This game's balance gets more care than a game's usual share, as cards that fire by themselves every turn are hard to balanc
+- LN214-holder (to harness, about yard/harness/ledger/rows.json): Row LN214 ("A card in hand is either played as a card or installed in a free carriage of the train, where it stays for the rest of the c
+- LN215-holder (to harness, about yard/harness/ledger/rows.json): Row LN215 ("Every installed card activates by itself each turn, in carriage order from the locomotive to the caboose.") waits on gate ch
+- LN218-holder (to harness, about yard/harness/ledger/rows.json): Row LN218 ("An installed card no longer comes round in the draw for that combat, so installing builds the engine and thins the deck at o
+- LN219-holder (to harness, about yard/harness/ledger/rows.json): Row LN219 ("Enemies act on the train itself: they board it, attack particular carriages, damage the track ahead or race alongside.") wai
+- LN220-holder (to harness, about yard/harness/ledger/rows.json): Row LN220 ("The three bosses are a rival train that steals the rearmost carriage, a moving factory city that makes ever more dangerous e
+- LN221-holder (to harness, about yard/harness/ledger/rows.json): Row LN221 ("The look is supernatural Western meeting industrial Gothic, with the whole train drawn side-on and moving through the underw
+- LN222-holder (to harness, about yard/harness/ledger/rows.json): Row LN222 ("Each installed card is seen on the drawn train, in its carriage.") waits on gate check screen.installed-card-seen, which no 
+- LN223-holder (to harness, about yard/harness/ledger/rows.json): Row LN223 ("Now and then a run builds a train so strong that the fight nearly plays itself, and reaching that is what is hard.") waits o
+- LN224-holder (to harness, about yard/harness/ledger/rows.json): Row LN224 ("With the engine running the player still has something to decide each turn: cards worth playing by hand, a battlefield that 
+- LN225-holder (to harness, about yard/harness/ledger/rows.json): Row LN225 ("The idea is rated 9.7 of 10 before anything is built.") waits on band check balance.pitch-rating, which no check holds yet. 

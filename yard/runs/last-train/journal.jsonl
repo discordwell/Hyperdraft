@@ -17,3 +17,10 @@
 {"at":"2026-12-13T06:07:54.124Z","key":"note|LN224","event":"note","row":"LN224","by":"owner","what":"appended to late-notes.md","placed":"T3"}
 {"at":"2026-12-13T06:07:54.124Z","key":"note|LN225","event":"note","row":"LN225","by":"owner","what":"appended to late-notes.md","placed":"T0"}
 {"at":"2026-12-13T06:07:54.124Z","key":"intake|2026-12-13T06:07:54.124Z","event":"note","what":"intake","rows":["LN209","LN210","LN211","LN212","LN213","LN214","LN215","LN216","LN217","LN218","LN219","LN220","LN221","LN222","LN223","LN224","LN225"],"fixes":[]}
+{"at":"2026-12-13T06:24:03.335Z","key":"result|T0|r1|p0","event":"result","stage":"T0","round":1,"part":0,"work":"session","result":"results/T0/r1/p0.json"}
+{"at":"2026-12-13T06:24:03.335Z","key":"hours|T0|r1|p0","event":"agent-hours","stage":"T0","round":1,"hours":0,"from":"the result"}
+{"at":"2026-12-13T06:24:03.335Z","key":"load|T0|r1","event":"load","stage":"T0","round":1,"load":18.51}
+{"at":"2026-12-13T06:24:03.335Z","key":"cell|T0|r1|content.iterations-carried-census","event":"cell","stage":"T0","round":1,"check":"content.iterations-carried-census","cls":"advisory","state":"fail","then":"Listed on the page."}
+{"at":"2026-12-13T06:24:03.335Z","key":"gate|T0|r1","event":"gate","stage":"T0","round":1,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T0.json"}
+{"at":"2026-12-13T06:24:03.335Z","key":"merge|T0|r1","event":"merge","stage":"T0","round":1,"commit":"97191afdae7ace786252bf51da31e4040ebe9439","outcome":"passed"}
+{"at":"2026-12-13T06:24:03.335Z","key":"ready|T1|r1|p0","event":"ready","stage":"T1","round":1,"part":0,"work":"build","role":"first"}
