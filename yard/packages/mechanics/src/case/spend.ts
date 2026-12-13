@@ -260,7 +260,17 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
     es.log.emit({ e: "floor", wilds: subs });
     return placed + placePool(es, { symbols: rest.symbols.slice(subs * n), wilds: rest.wilds + subs }, false);
   }
-  if (es.enc.outcome !== null) return placed;
+  if (es.enc.outcome !== null) {
+    // A spend that closes the case loses what no step took, and says so when the optional step, open and unfilled, takes
+    // one of them (rule 42: only when it goes first). The look (2026-12-12) spent the cufflink's key and the notebook's
+    // book in a closing spend twice, and the optional step's pay went with no line.
+    const opt = es.enc.progress.optional;
+    const lostN = rest.symbols.length + rest.wilds;
+    if (opt !== null && !opt.filled && lostN > 0 && (rest.wilds > 0 || rest.symbols.some((x) => opt.def.goal.accepts.includes(x)))) {
+      es.log.emit({ e: "symbolsLost", n: lostN, symbols: inSymbolOrder(rest.symbols), wilds: rest.wilds });
+    }
+    return placed;
+  }
   // Rule 28: on a placement that holds, the held symbols and the rest together, as many as the later steps still need,
   // are held; the rest is lost. On any other the held stay as they were and the whole rest is lost (ruling 16).
   const progress = es.enc.progress;

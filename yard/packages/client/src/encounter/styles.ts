@@ -101,6 +101,7 @@ export const ENCOUNTER_CSS = `
 .enc-or { align-self: stretch; width: 2px; margin: 0 calc(6 * var(--u)); background: var(--step-join); opacity: 0.6; transform: skewX(-18deg); }
 button.enc-first { align-self: center; min-height: 0; width: calc(34 * var(--u)); height: calc(34 * var(--u)); padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 button.enc-first[data-selected="true"] { background: var(--step-done); color: var(--on-step-done); --cut: var(--step-done); }
+button.enc-first[data-wanted="true"] { outline: calc(3 * var(--u)) solid var(--spot); outline-offset: calc(2 * var(--u)); }
 /* The rival's track, drawn red in every case (BUILD-WORDS W7; "the red track" in its tooltips and the log): the runner's
    face, the boxes, and at its end what a full track costs, on the red that costs you. */
 .enc-meter {

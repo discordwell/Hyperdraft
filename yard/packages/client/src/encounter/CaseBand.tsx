@@ -115,7 +115,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
               </span>
             )}
           </div>
-          {toggle && <FirstToggle on={snap.staging.optionalFirst} u={u} reduced={reduced} onPress={() => store.toggleOptionalFirst()} />}
+          {toggle && <FirstToggle on={snap.staging.optionalFirst} wanted={store.optionalFirstWanted()} u={u} reduced={reduced} onPress={() => store.toggleOptionalFirst()} />}
         </>
       )}
       {band.meter !== null && (
@@ -300,10 +300,10 @@ function Tab(props: { readonly parts: readonly TabPart[]; readonly act: number; 
 }
 
 /** The optional step's TAKE SYMBOLS FIRST, as the "first" glyph (key O): this turn's symbols go to the optional step before the case. */
-function FirstToggle(props: { readonly on: boolean; readonly u: number; readonly reduced: boolean; readonly onPress: () => void }) {
+function FirstToggle(props: { readonly on: boolean; readonly wanted: boolean; readonly u: number; readonly reduced: boolean; readonly onPress: () => void }) {
   const tip = useTip(words("first"), { reduced: props.reduced });
   return (
-    <button type="button" className="enc-first" data-control="optional-first" data-selected={props.on ? "true" : undefined} aria-pressed={props.on} aria-label={`${words("first").title}. ${words("first").line}`} {...tip} onClick={props.onPress}>
+    <button type="button" className="enc-first" data-control="optional-first" data-selected={props.on ? "true" : undefined} data-wanted={props.wanted ? "true" : undefined} aria-pressed={props.on} aria-label={`${words("first").title}. ${words("first").line}`} {...tip} onClick={props.onPress}>
       <Sym name="first" size={20 * props.u} />
     </button>
   );

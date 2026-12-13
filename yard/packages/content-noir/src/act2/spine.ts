@@ -62,21 +62,28 @@ const deepHeading: Place = { plate: "bg/case/down_number_nine", mirror: false, w
 const THE_CAGE = { thing: "the cage", at: 0.08 } as const;
 
 /**
- * Story v2 C4, first pass: below the third level, two of the deep shift and an honest Miner, who can be talked up the
- * ladder; a Pale Crawler out of the old workings at the left on turn 3; one more of the deep shift last. Nell waits at
- * the cage at the left. The close has no words: its picture carries it, with Walt beside Nell when he came up.
+ * Story v2 C4, as Her Mark 5's tuning left it: below the third level, one of the deep shift and an honest Miner, who can
+ * be talked up the ladder; a Pale Crawler out of the old workings at the left on turn 3; two more of the deep shift
+ * last. Nell waits at the cage at the left. The close has no words: its picture carries it, with Walt beside Nell when
+ * he came up.
  */
 export const downNumberNine: CaseDef = {
   id: DOWN_NUMBER_NINE, name: "Down Number Nine", act: 2, tier: "normal", street: false,
   place: deepHeading,
   opening: { who: { by: "enemy", enemy: SANDHOG }, says: "Turn that lamp out. They don't like the light down here." },
   people: [{ who: NELL, at: 0.06 }],
-  enemies: [slot(DEEP_SHIFT), slot(DEEP_SHIFT), slot(SANDHOG)],
+  // Her Mark 5 (Act 2 on Hard): one Deep Shift moved from the first wave to the last. The first pass's first wave (two
+  // Deep Shifts and the Miner, 94 of the case's 160 HP, 21.3 shown a turn) carried the case and its last wave (one, 32
+  // HP) was the weaker, against lint 25 and the owner's "around turn 5, more or harder enemies show up" (BRIEF 5.4); the
+  // midpoint cost the reference 16 HP (median 15) where Act 2's ordinary band is 7 to 10.5. Moved, on 191 paired boards:
+  // -7.2 HP [-8.5, -5.8]; on paired Hard runs to Act 3, dev 200: -7.3 [-8.7, -6.0] (mean 8.7), confirm 150: -8.3 [-9.9,
+  // -6.7] (mean 10.5); Act 2 survival +9.4 points [+4.2, +14.7] and +2.1 [-4.2, +8.4] (notes/her-mark-5.act2.notes.md).
+  enemies: [slot(DEEP_SHIFT), slot(SANDHOG)],
   waves: [
     wave([slot(PALE_CRAWLER_ACT2)], 3, undefined, { via: OLD_WORKINGS }),
-    // "One Deep Shift when the room is cleared (the last wave)": every wave comes in when the room is cleared (rule 176),
-    // and an ordinary case's last wave is due on turn 4 or 5 (lint 14).
-    wave([slot(DEEP_SHIFT)], LAST_WAVE_TURN.normal),
+    // The last wave: every wave comes in when the room is cleared (rule 176), and an ordinary case's last wave is due on
+    // turn 4 or 5 (lint 14).
+    wave([slot(DEEP_SHIFT), slot(DEEP_SHIFT)], LAST_WAVE_TURN.normal),
   ],
   scene: { name: "The Shaft", pattern: null },
   beats: [
@@ -155,18 +162,22 @@ const openTheGate = action("open_the_gate", "Open the Gate", [advance(1), apply(
 /**
  * Story v2 C5, first pass (the split's ruling 1: Act 2's Hale is `mayor_hale`; Act 3's `hale` stays until C10): Open the
  * Gate opens his pattern and comes every third action, so the water's three boxes fill on turn 7, the rate the build
- * measured for Dunne; between, Gavel 16 and Speech, 1 Grit to every enemy, so he grows on two of three actions (lint 17)
+ * measured for Dunne; between, Gavel 19 and Speech, 1 Grit to every enemy, so he grows on two of three actions (lint 17)
  * and is the only enemy who raises the water (lint 18). When Close the gate fills, rule 139 swaps Open the Gate for Hold
  * Him Under. The water does not hurt him (rule 188, Amphibious).
+ * Her Mark 5, the whole run (2026-12-12): Gavel 16 and Hold Him Under 8 x 2 went to 19 and 14 x 2. Once the reference
+ * priced an energy it met him at 47 HP and he killed 8% (the boss band 19%). On 26 of its boards, double his hits killed
+ * 31%, half again 19%, and Gavel 19 with Hold Him Under 14 x 2 23%: the growth goes on the turns after the gate shuts,
+ * since a Gavel over 19 puts his opening more than half over the boss band for a deck that fills fast (lint 8).
  */
 export const act2Boss: readonly EnemyDef[] = [
   {
     id: MAYOR_HALE, name: "Mayor Hale", acts: [2], role: "boss", hp: 210,
     pattern: cycle([openTheGate], [
-      action("gavel", "Gavel", [attack(16)], "club"),
+      action("gavel", "Gavel", [attack(19)], "club"),
       action("speech", "Speech", [apply("grit", 1, allEnemies)]),
       openTheGate,
-    ], [{ when: { swap: "stepFilled", step: CLOSE_IT }, from: openTheGate, to: action("hold_him_under", "Hold Him Under", [attack(8, 2)], "water") }]),
+    ], [{ when: { swap: "stepFilled", step: CLOSE_IT }, from: openTheGate, to: action("hold_him_under", "Hold Him Under", [attack(14, 2)], "water") }]),
     triggers: [],
     traits: [{ id: "amphibious", name: "Amphibious", says: "The water doesn't hurt him." }],
   },

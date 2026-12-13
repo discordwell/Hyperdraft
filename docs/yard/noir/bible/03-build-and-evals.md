@@ -141,8 +141,9 @@ run declares itself converged.
 
 **Tier 1, is it balanced.** Search bots at volume.
 - The ladder: random, greedy, turn search with a beam (the volume bot),
-  encounter search (audits), and a run policy that scores leads, rewards and
-  shop choices. Bots see only what a player sees. A separate seer mode reads
+  encounter search (audits, and the expert's at a boss, whose threat can come
+  after the one enemy turn a turn search sees), and a run policy that scores
+  leads, rewards and shop choices. Bots see only what a player sees. A separate seer mode reads
   the seed and is used only to ask whether an encounter was winnable. This
   settles conflict 12.
 - Per card: pick rate by archetype and act, play rate when drawn, spent

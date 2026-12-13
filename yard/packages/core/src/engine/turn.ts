@@ -157,14 +157,16 @@ export function spendAction(spend: readonly CardUid[], optionalFirst = false): A
   return { t: "endTurn", payload: spendPayload(spend, optionalFirst) };
 }
 
+const UID_TEXT = new RegExp("^[1-9][0-9]{0,8}$");
+
 /** A spend payload read back, in any order of its uids, or null when the text is not one. */
 export function parseSpendPayload(payload: string): { readonly spend: readonly CardUid[]; readonly optionalFirst: boolean } | null {
   const optionalFirst = payload.endsWith(":opt");
   const body = optionalFirst ? payload.slice(0, -":opt".length) : payload;
   if (body === "") return { spend: [], optionalFirst };
   const parts = body.split(",");
-  const isUid = (p: string) => p.length > 0 && p.length <= 9 && p[0] !== "0" && [...p].every((c) => c >= "0" && c <= "9");
-  if (!parts.every(isUid)) return null;
+  // One to nine digits, the first not 0 (read at every leaf of a search, so a pattern, not a spread of each text).
+  if (!parts.every((p) => UID_TEXT.test(p))) return null;
   const spend = parts.map((p) => cardUid(Number(p)));
   return new Set(spend).size === spend.length ? { spend, optionalFirst } : null;
 }

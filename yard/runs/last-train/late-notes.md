@@ -199,3 +199,52 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: For rows LN212, LN223 and LN224 each draft's simulation reports four numbers over the same fights and seeds, on the searching player, so the drafts can be compared on balance and not on argument: the turn by which installing a card has paid back the play it gave up, per example card; how often a run's train reaches the state where ending the turn with no card played still wins the fight, and by which act; the share of turns after that state on which the best play differs from playing nothing; and the spread of fight cost between a train with every carriage full and one with half of them, with every count the fight shows declared and explainable.
 - placed: T3
+
+## LN284
+
+- at: 2026-12-13T15:24:20.001Z
+- by: maintainer
+- rule: the contract's two rows to mend (results/T3/r1/p0/referee.md findings 1 and 2): a felled Company Town ends the fight through a member core has (the module sends its models off with defeatEnemies at its next call, or an ask is filed), and a Berth is built in the form section 6.4 gives (the card on top of the draw pile, coupled free on turn 1), since core's initEncMech throws when init moves a card out of the draw pile.
+- placed: T4
+
+## LN285
+
+- at: 2026-12-13T15:24:20.001Z
+- by: maintainer
+- rule: these rules of the mechanic document were decided without a measure or against the owner's rows, and each is built as a fork with both arms so T5 can read it (results/T3/r1/p0/referee.md findings 4, 5, 6, 7, 9, 10): a hit car knocked loose by any hit past Block against a car that holds (LN223: the first cuts the self-running train to about a fifth); a fire made by an activation activating nothing against a chain capped only where it can loop (act-again cards multiply, the bold rows); Flying Switch as free coupling against a priced one that takes a flatcar or frees a lay only on a turn nothing was played (LN139); Ash Hopper burning one Cinder against every Cinder in hand; Armour Plate as section 4 words it, which the simulation never played; and the Company Town met by a train-only deck with no Semaphore.
+- placed: T4
+
+## LN286
+
+- at: 2026-12-13T15:24:20.001Z
+- by: maintainer
+- rule: three of the story's things have no rule yet (results/T3/r1/p0/referee.md finding 12): The Offer's price, whether the train is a flatcar short after the scene The Back Car until the boss ends, and what a Pick-up pays a train already at its cap; and three counts the fight shows are not declared with a sentence (the cards the Hangman's hook holds, the models the Town has built, the damage each car did last run).
+- placed: T4
+
+## LN287
+
+- at: 2026-12-13T15:24:20.001Z
+- by: maintainer
+- rule: the owner's row LN223 reads reversed in the simulation and is the stage's first measure (results/T3/r1/p0/referee.md finding 4): 69 of 160 runs first reach the train that plays itself in Act 1, mostly on starters, and none of 149 Act 3 hard fights and bosses holds it; read it by act with the harness's own players and drafter on each arm of T4's forks, with LN280's four numbers, until reaching it is rare, late and earned.
+- placed: T5
+
+## LN288
+
+- at: 2026-12-13T15:24:20.001Z
+- by: maintainer
+- rule: several of the simulation's numbers measure its player and its drafter, not the rules (results/T3/r1/p0/referee.md findings 3 and 8, LN90): the searching player stops playing playable attacks from turn 3 because its kept candidates are all couplings, and the drafter takes by rarity, never skips and marks ash cards down, so winning decks hold three to five Dead Man's Switches; no number of the document's section 13 is trusted until the harness's players reproduce it.
+- placed: T5
+
+## LN289
+
+- at: 2026-12-13T15:24:20.001Z
+- by: maintainer
+- rule: kept from the document's own open list (results/T3/r1/p0/referee.md finding 11): waiting is cheap in Acts 1 and 2 (LN180), stacking deck manipulation is unmeasured and its one measure has the second use saving less (L26), Dining Car as worded is 1 energy every turn, and the joined rules were never run on confirm seeds.
+- placed: T5
+
+## LN290
+
+- at: 2026-12-13T15:24:20.001Z
+- by: maintainer
+- rule: the mechanic adds a fifth car paint (ash) to the picked style's four and a train of ten cars (Long Siding) to a style packet fitted to eight, where at eight the cow already reads small on the smallest screen (results/T3/r1/p0/referee.md finding 13).
+- placed: T7

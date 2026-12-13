@@ -798,7 +798,7 @@ The intro card is part of the `encounterStart` cue. Over the stage plate it show
 +--------------------+-----------------------------------------------------------------+
 ```
 
-- **The receipt**, at 16, 52, 288, 640, is built from the `encounterEnd` block: the case name, "CLOSED ON TURN n" from `encounterEnded.turn`, the heal that landed, the gold, and any relic gained as a tile with its text. It is saved in the envelope, so a reload on this screen still shows it.
+- **The receipt**, at 16, 52, 288, 640, is built from the `encounterEnd` block: the case name, "CLOSED ON TURN n" from `encounterEnded.turn`, the heal that landed, the gold, and any relic gained as a tile with its text; an exhibit the fight gave (its close's, or its optional step's) by its name beside the Casebook's mark, its meaning under the pointer (Her Mark 5). It is saved in the envelope, so a reload on this screen still shows it.
 - **The card choice**: the options at 1.4 times hand size, each with TAKE, and SKIP. Pointing at an option adds its symbols to the deck strip as ghosts.
 - **The boss relic choice**: three tiles, 300 by 344, with the name, the whole text at 16 px, and TAKE. There is no SKIP, because no skip action is legal.
 - **At 1024**: the faces at 1.2 times, and the receipt as a 72 px band above them.

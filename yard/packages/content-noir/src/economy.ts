@@ -69,4 +69,9 @@ export const tuning: Tuning = {
   substitution: null,
   pairs: true,
   waveOffset: 0,
+  // Rule 182's growth (Her Mark 5, Act 3; the owner on a fight nobody can finish: what repeats costs more each time it
+  // repeats). A last wave that comes again with no step filled since it last came brings 2 more Grit and half again the
+  // health each time; a fill puts it back as it first came. The fixed reference meets it nowhere (the house and the
+  // Mirrors +0.0 HP on their boards); a player who farms the returns meets it within a few.
+  lastWaveGrows: { grit: 2, healthBps: 15000 },
 };

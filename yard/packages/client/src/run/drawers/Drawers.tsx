@@ -139,13 +139,14 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
 
 /**
  * The log (SPEC §7.10): the journal's narration, the last 200 lines, newest at the bottom, opened at the bottom. A turn
- * starts at a rule, with no number (screen look 1, defect 8; the owner: "I don't want a timer").
+ * starts at a rule, with no number (screen look 1, defect 8; the owner: "I don't want a timer"). A cutscene's picture with
+ * no words (the ending's ledger, its last image) leaves no empty line.
  */
 function Log() {
   const snap = useSnap();
   const meanings = snap.obs?.run.flagMeanings ?? {};
   const end = useRef<HTMLDivElement>(null);
-  const lines = snap.journal.flatMap((j, i) => [{ k: `${i}`, head: true, text: `DAY ${j.day} · ${j.said ?? j.name}` }, ...j.lines.map((l, n) => ({ k: `${i}.${n}`, head: false, text: plainLine(l, meanings) }))]).slice(-200);
+  const lines = snap.journal.flatMap((j, i) => [{ k: `${i}`, head: true, text: `DAY ${j.day} · ${j.said ?? j.name}` }, ...j.lines.map((l, n) => ({ k: `${i}.${n}`, head: false, text: plainLine(l, meanings) })).filter((l) => l.text !== "")]).slice(-200);
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
   }, [lines.length]);

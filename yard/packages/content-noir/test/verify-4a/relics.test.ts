@@ -11,7 +11,7 @@ import { act, begin, view, block, drunk, edit, enc, end, endR, energy, flatEvent
 const meter = (s: Parameters<typeof enc>[0]) => enc(s).progress.meter?.filled;
 
 describe("rare relics", () => {
-  // "Whenever an enemy is defeated on your turn, your spend limit is 1 higher this turn."
+  // "Whenever an enemy is defeated or flees on your turn, your spend limit is 1 higher this turn."
   // The maintainer's ruling 13 (2026-12-04): "Each gets a cap or a once-a-turn limit in its words."
   it("Prize Belt: a kill on your turn is one more spend, while your spend limit is 2 or less", () => {
     let s = begin("v4_frail", ["jab", "jab"], { relics: ["prize_belt"] });
@@ -268,7 +268,7 @@ describe("relics with part 4 vocabulary", () => {
     expect(block(s)).toBe(0);
   });
 
-  // "Whenever an enemy is defeated on your turn, gain 2 Grit."
+  // "Whenever an enemy is defeated or flees on your turn, gain 2 Grit."
   it("Lead Pipe: a kill on your turn gives 2 Grit", () => {
     const s = play(begin("v4_frail", ["jab"], { relics: ["lead_pipe"] }), 1, 1);
     expect(my(s, "grit")).toBe(2);
