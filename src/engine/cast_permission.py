@@ -46,6 +46,7 @@ from .types import (
     ZoneType, new_id,
 )
 from .mana import ManaCost
+from .queries import interceptor_is_live
 
 
 # Payload keys for the synthetic QUERY_CAST_LEGALITY event.
@@ -271,11 +272,13 @@ def query_cast_permission(
         controller=player_id,
     )
 
-    # Sort by timestamp for deterministic ordering (matches cost_query.py).
+    # The live QUERY interceptors (``interceptor_is_live``, with the card
+    # being cast as the subject, so a card's permission for itself holds in
+    # every zone), by timestamp for deterministic ordering (as cost_query.py).
     interceptors = sorted(
         [
             i for i in state.interceptors.values()
-            if i.priority == InterceptorPriority.QUERY
+            if i.priority == InterceptorPriority.QUERY and interceptor_is_live(i, state, card_id)
         ],
         key=lambda i: i.timestamp,
     )

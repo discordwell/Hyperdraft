@@ -231,14 +231,15 @@ async def test_a_basic_land_type_taps_for_its_colour_when_the_text_does_not_say_
 
 
 # Auto-pay taps a source for the mana its abilities make now: it reads each
-# "Activate only if" clause, counts every unit a source makes, and never
-# counts "Spend this mana only ..." mana.
+# "Activate only if" clause, counts every unit a source makes, and spends
+# "Spend this mana only ..." mana only on a spell the clause admits.
 
-def _pays(game, player, cost):
-    """Whether auto-pay can pay ``cost``, and whether it does."""
+def _pays(game, player, cost, for_card=None):
+    """Whether auto-pay can pay ``cost`` (for ``for_card``), and whether it does."""
     from src.engine.mana import ManaCost
     parsed = ManaCost.parse(cost)
-    return game.mana_system.can_cast(player.id, parsed), game.mana_system.pay_cost(player.id, parsed)
+    return (game.mana_system.can_cast(player.id, parsed, for_card=for_card),
+            game.mana_system.pay_cost(player.id, parsed, for_card=for_card))
 
 
 def test_auto_pay_reads_floodfarm_verges_condition():
@@ -294,11 +295,19 @@ def test_lys_alana_dignitary_pays_two_green_only_with_an_elf_card_in_the_graveya
     assert dignitary.state.tapped
 
 
-def test_auto_pay_does_not_spend_restricted_mana_from_a_land():
+def test_auto_pay_spends_restricted_mana_from_a_land_only_on_what_its_clause_admits():
     game, a, _ = _game()
     cavern = _card(game, a, "Cavern of Souls")
+    cavern.state.chosen_type = "Elf"
+    elves = _card(game, a, "Llanowar Elves", ZoneType.HAND)
+    growth = _card(game, a, "Giant Growth", ZoneType.HAND)
 
     assert _pays(game, a, "{G}") == (False, False)
+    assert _pays(game, a, "{G}", for_card=growth) == (False, False)
+    assert _pays(game, a, "{G}", for_card=elves) == (True, True)
+    assert cavern.state.tapped
+
+    cavern.state.tapped = False
     assert _pays(game, a, "{1}") == (True, True)
     assert cavern.state.tapped
 
