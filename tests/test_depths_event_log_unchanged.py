@@ -11,7 +11,7 @@ the winner.
 Comparing two runs (PLAN section 2.1): each side runs in its own interpreter
 with ``PYTHONHASHSEED=0``, ``random.seed(SEED)``, ``state.rng_seed = SEED``
 and ``uuid.uuid4`` drawing from a seeded RNG, so play that orders by id is the
-same each run. Ids are then renumbered by ``renumber`` below.
+same each run. Ids are then renumbered by ``src.ai.core.fork.renumber``.
 
 The fixture was recorded at the wave-1 base (7fdc571e6). Re-record it only
 after a deliberate change to how a medium game plays::
@@ -29,12 +29,11 @@ import importlib.util
 import json
 import os
 import random
-import re
 import subprocess
 import sys
 import uuid
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "depths" / "medium_game_event_log.json.gz"
 SEED = 20261212
@@ -43,8 +42,7 @@ DECKS = ("SUBS_wolfpack", "SUBS_silent_hunter")
 
 
 # ---------------------------------------------------------------------------
-# The renumbering rule (PLAN section 2.1; the same contract SRV-1 and CORE-1
-# write, merged by T2)
+# Determinism (PLAN section 2.1)
 # ---------------------------------------------------------------------------
 
 def seed_ids(seed: int) -> None:
@@ -55,74 +53,6 @@ def seed_ids(seed: int) -> None:
         return uuid.UUID(int=rng.getrandbits(128), version=4)
 
     uuid.uuid4 = _uuid4  # type: ignore[assignment]
-
-
-def _literal_pattern(words) -> Optional[re.Pattern]:
-    """One regex matching any of ``words``, longest first, built as a trie."""
-    trie: dict = {}
-    for word in words:
-        node = trie
-        for char in word:
-            node = node.setdefault(char, {})
-        node[""] = {}
-
-    def build(node: dict) -> str:
-        branches = [re.escape(char) + build(child) for char, child in sorted(node.items()) if char]
-        if not branches:
-            return ""
-        body = branches[0] if len(branches) == 1 else "(?:" + "|".join(branches) + ")"
-        return f"(?:{body})?" if "" in node else body
-
-    return re.compile(build(trie)) if trie else None
-
-
-def _set_sort_key(value: Any) -> tuple[str, str]:
-    return (type(value).__name__, json.dumps(value, sort_keys=True, default=str))
-
-
-def renumber(value: Any, known_ids) -> Any:
-    """Return ``value`` with every known id replaced by ``#<n>``.
-
-    The walk is depth-first: lists and tuples in order, dicts in insertion
-    order, each key before its value. Every occurrence of a known id inside
-    any string (dict keys and log text included) becomes ``#<n>``, ``n``
-    counting ids in order of first appearance. An id first met inside a set
-    becomes ``#?``, and a set is written as a sorted list.
-    """
-    pattern = _literal_pattern({i for i in known_ids if i})
-    numbers: dict[str, int] = {}
-
-    def sub(text: str, in_set: bool) -> str:
-        if pattern is None:
-            return text
-
-        def repl(match: re.Match) -> str:
-            found = match.group(0)
-            if found in numbers:
-                return f"#{numbers[found]}"
-            if in_set:
-                return "#?"
-            numbers[found] = len(numbers) + 1
-            return f"#{numbers[found]}"
-
-        return pattern.sub(repl, text)
-
-    def walk(node: Any, in_set: bool) -> Any:
-        if isinstance(node, str):
-            return sub(node, in_set)
-        if isinstance(node, dict):
-            out = {}
-            for key, item in node.items():
-                new_key = walk(key, in_set)
-                out[new_key] = walk(item, in_set)
-            return out
-        if isinstance(node, (list, tuple)):
-            return [walk(item, in_set) for item in node]
-        if isinstance(node, (set, frozenset)):
-            return sorted((walk(item, True) for item in node), key=_set_sort_key)
-        return node
-
-    return walk(value, False)
 
 
 def _jsonable(value: Any) -> Any:
@@ -190,6 +120,8 @@ def record(seed: int = SEED) -> dict:
         }
 
     raw = asyncio.run(play())
+    from src.ai.core.fork import renumber
+
     return _jsonable(renumber(raw, known))
 
 
