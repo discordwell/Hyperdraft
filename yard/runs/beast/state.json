@@ -174,7 +174,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "the session's judgment of its gate (no check is registered)",
+      "hold": "a line the session states: its checks passed and its end asks for a reason that changes no file",
       "loop": {
         "fix": 1,
         "premise": false,
