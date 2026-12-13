@@ -267,6 +267,17 @@ describe("what the player sees of the train", () => {
       "  On the Hangman's hook: Brace.",
       "  Models the Company Town has built: 2.",
     ]);
+    // The tallies the train counts are said when there are any: a car's damage last run, repeat fires, cards drawn past the hand.
+    const busy: TrainState = { ...state(), drag: 0, boarders: {}, hook: [], built: 0, lastRun: { "1": 0, "2": 16 }, run: { ...freshRun(), repeats: 2 }, turn: { ...freshTurn(), drawnPast: 1 } };
+    expect(trainNarrate(trainObserve(game, busy, cards), CHASSIS_WORDS)).toEqual([
+      "Train: Heat 4, Drag 0, 1 of 4 flatcars free.",
+      "  Flatcar 1: Coal Shovel. Generate 2 Heat.",
+      "  Flatcar 2: Steam Hammer. Spend 2 Heat to deal 16 damage. Last run it dealt 16.",
+      "  Flatcar 3: free.",
+      "  Flatcar 4: Salvage Crew. Whenever a carriage deals damage, draw a card.",
+      "  Repeat fires this run: 2.",
+      "  Cards drawn past your hand this turn: 1.",
+    ]);
   });
 });
 

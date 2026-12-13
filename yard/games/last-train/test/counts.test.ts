@@ -225,10 +225,11 @@ describe("the train's counts: one for each count a fight shows", () => {
         const stands = (role: string) => es.enc.enemies.some((e) => e.hp > 0 && (es.game.content.enemies[e.enemy]!.mech?.[TRAIN] as { readonly role?: string } | undefined)?.role === role);
         expect(count(s, "hook")).toBe(stands("hook") ? view.hook.length : 0);
         expect(count(s, "built")).toBe(stands("town") ? view.built : 0);
-        // The tallies, from the state: each car that reads one draws it.
-        expect(count(s, "repeats")).toBe(t.run.repeats);
-        expect(count(s, "drawn")).toBe(t.turn.drawnPast);
-        expect(count(s, "hardest")).toBe(stands("devil") ? Math.max(0, ...Object.values(t.lastRun)) : 0);
+        // The tallies are on the screen too (the T4 integrator: the view lacked them), each from the view.
+        expect(count(s, "repeats")).toBe(view.repeats);
+        expect(count(s, "drawn")).toBe(view.drawnPast);
+        expect(count(s, "hardest")).toBe(stands("devil") ? Math.max(0, ...view.flatcars.map((f) => f.last)) : 0);
+        expect(view.flatcars.map((f) => f.last)).toEqual(view.flatcars.map((f) => t.lastRun[String(f.flatcar)] ?? 0));
         seen++;
         s = act(s, player.decide(observe(game, s), publicModel(game, s)).key);
       }

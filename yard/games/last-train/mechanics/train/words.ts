@@ -325,9 +325,14 @@ export type FlatcarView = {
   readonly boarded: boolean;
   readonly sits: "boarder" | "drag" | null;
   readonly chip: string;
+  /** The damage this flatcar's car dealt in the last whole run (count `hardest`: the Devil's Reach takes the most). */
+  readonly last: number;
 };
 
-/** The observation's `mech.train`. `hook`: the names of the cards the Hangman's hook holds. */
+/**
+ * The observation's `mech.train`: every count the train declares (counts.ts) is here. `hook`: the names of the cards
+ * the Hangman's hook holds. `repeats`: repeat fires this run. `drawnPast`: cards the train drew past the hand this turn.
+ */
 export type TrainView = {
   readonly heat: number;
   readonly drag: number;
@@ -335,6 +340,8 @@ export type TrainView = {
   readonly flatcars: readonly FlatcarView[];
   readonly hook: readonly string[];
   readonly built: number;
+  readonly repeats: number;
+  readonly drawnPast: number;
 };
 
 /** The flatcars whose cars sit out the next run for Drag: the rearmost coupled ones, as many as the Drag. */
@@ -358,7 +365,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     const uid = s.cars[String(f)];
     const boarded = s.boarders[String(f)] !== undefined;
     if (uid === undefined) {
-      flatcars.push({ flatcar: f, card: null, boarded, sits: null, chip: "free" });
+      flatcars.push({ flatcar: f, card: null, boarded, sits: null, chip: "free", last: 0 });
       continue;
     }
     const c = cards[String(uid)];
@@ -366,7 +373,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     const sits = boarded ? "boarder" : drag.has(f) ? "drag" : null;
     const does = d === null || c === undefined ? "A dead car." : faceWords(d.coupled[at(c.tier)], "coupled", t);
     const chip = sits === "boarder" ? "Sits out: a foe stands on it." : sits === "drag" ? "Sits out: Drag." : does;
-    flatcars.push({ flatcar: f, card: { uid, name: c?.name ?? "a card", key: c?.key ?? "", paint: d?.paint ?? null }, boarded, sits, chip });
+    flatcars.push({ flatcar: f, card: { uid, name: c?.name ?? "a card", key: c?.key ?? "", paint: d?.paint ?? null }, boarded, sits, chip, last: s.lastRun[String(f)] ?? 0 });
   }
   const view: TrainView = {
     heat: s.heat,
@@ -375,6 +382,8 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     flatcars,
     hook: s.hook.map((uid) => cards[String(uid)]?.name ?? "a card"),
     built: s.built,
+    repeats: s.run.repeats,
+    drawnPast: s.turn.drawnPast,
   };
   return view as unknown as Json;
 }
@@ -384,7 +393,9 @@ export function trainNarrate(view: Json, words: Words): readonly string[] {
   void words;
   const v = view as unknown as TrainView;
   const lines = [`Train: Heat ${v.heat}, Drag ${v.drag}, ${v.free} of ${v.flatcars.length} flatcars free.`];
-  for (const f of v.flatcars) lines.push(f.card === null ? `  Flatcar ${f.flatcar}: free.` : `  Flatcar ${f.flatcar}: ${f.card.name}. ${f.chip}`);
+  for (const f of v.flatcars) lines.push(f.card === null ? `  Flatcar ${f.flatcar}: free.` : `  Flatcar ${f.flatcar}: ${f.card.name}. ${f.chip}${f.last > 0 ? ` Last run it dealt ${f.last}.` : ""}`);
+  if (v.repeats > 0) lines.push(`  Repeat fires this run: ${v.repeats}.`);
+  if (v.drawnPast > 0) lines.push(`  Cards drawn past your hand this turn: ${v.drawnPast}.`);
   if (v.hook.length > 0) lines.push(`  On the Hangman's hook: ${v.hook.join(", ")}.`);
   if (v.built > 0) lines.push(`  Models the Company Town has built: ${v.built}.`);
   return lines;
