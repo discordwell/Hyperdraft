@@ -1,4 +1,4 @@
-// pnpm discover:routes --game <id>|<module>#<export> [--regular] [--out FILE] [--scales <module>#<export>]
+// pnpm discover:routes --game <id>|<module>#<export> [--regular] [--out FILE] [--scales <module>#<export>] [--tier N|reached]
 //                      [--workers N] [--runs N] [--fights N] [--quick N] [--shortlist N] [--partners N] [--hands N] [--seed N] [--line X] [--cache DIR]
 //
 // The scaling measure (BRIEF 5.24; src/routes.ts): every scaler in the pool read alone, with the partners that feed it
@@ -12,6 +12,11 @@
 // module carries it, --scales names a function of the same shape to read in its place; with neither, the module's cards
 // are listed as unread. --runs 0 skips the whole runs (no shares, no sameness). Results are kept in the cache folder
 // (default beside FILE), so a stopped measure starts again where it was.
+//
+// --tier reads every deck at a tier: the starter raised to it and every card added at it (asks delve T3-routes-tier,
+// A3-scaler-as-run-plays: a scaler that counts raises reads dead in the starter as dealt). `reached` is the highest tier
+// the strongest player's runs reach by the act `growth.act` names (src/tiers.ts `tiersReached`, as discover:tiers reads
+// strength); give it its own --out (routes-tier.json beside the measure) so the plain reading stays.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -23,6 +28,8 @@ import { progressPath } from "@yard/sim";
 import type { Fight, Gauntlet, Guide, ModuleScales, Pilot, RoutesMeasured, RunRecord } from "../src/index.ts";
 import { DiskCache, Lab, Pool, ROUTE_SHAPE, measureOn, add, bossesOf, describeCards, drawGrowsWithDeck, gameRefOf, judge, loadGame, measureScalers, moduleScalesOf, rewardPool, runsRead, scalersOf, startOf, touching, valuesIn } from "../src/index.ts";
 import { renderRoutes } from "../src/routes-report.ts";
+import { raised, tiersReached } from "../src/tiers.ts";
+import { censusPlayers } from "./players.ts";
 
 const argv = process.argv.slice(2);
 const flag = (name: string): string | undefined => {
@@ -55,7 +62,18 @@ if (scalesArg !== undefined) {
   scales = f as ModuleScales;
 }
 
-const start = startOf(game, difficulty);
+const dealt = startOf(game, difficulty);
+// The tier the decks are read at: the starter's own, a tier given, or the highest a run reaches by the act's boss.
+const tierArg = flag("--tier");
+let readAt: { readonly tier: number; readonly from: string } | null = null;
+if (tierArg === "reached") {
+  const [strongest] = await censusPlayers(isId ? gameArg : null);
+  const act = Math.min(LIMITS["growth.act"].value, game.content.acts.length);
+  const r = await tiersReached({ game, ref, spec: strongest!.spec, difficulty, overrides: { tuning: [], content: [] }, runs: LIMITS["census.runs"].value, act });
+  const top = r.tiers.at(-1);
+  if (top !== undefined) readAt = { tier: top, from: `the highest tier the strongest player's decks hold at act ${act}'s boss (${JSON.stringify(r.from)})` };
+} else if (tierArg !== undefined) readAt = { tier: Number(tierArg), from: "given" };
+const start = readAt === null ? dealt : { ...dealt, build: raised(game, dealt.build, readAt.tier) };
 const pool = rewardPool(game);
 const starterCards = start.build.deck.map(([c]) => c);
 const census = scalersOf(game, [...pool, ...starterCards], scales);
@@ -77,6 +95,7 @@ const plain = new Lab(runPool, ref, plainG, pilot);
 const tier = (game.content.tuning.starterTier ?? 0) > 0;
 const log = (l: string): void => console.log(l);
 
+if (readAt !== null) log(`routes: every deck read at tier ${readAt.tier}: ${readAt.from}`);
 log(`routes: ${ref.export} on ${difficulty}; ${census.scalers.length} scalers (${census.scalers.map((s) => s.id).join(", ")}); ${census.unread.length} module cards unread; fights ${fightIds.join(" ")}; the line ${line}`);
 if (census.unread.length > 0) log(`routes: no module statement reaches ${census.unread.join(", ")}: their effects are the module's data, which the lab cannot read (the contract member \`scales\`)`);
 
@@ -91,6 +110,7 @@ const measured = await measureOn(runPool, measureScalers({
   quick,
   starter: { deck: start.build.deck, relics: [] },
   tier,
+  ...(readAt === null ? {} : { at: readAt.tier }),
   census,
   pool,
   // A core count's partners are the cards whose data touches it (what adds to it, what else reads it); a module's count
@@ -142,6 +162,7 @@ const result: RoutesMeasured = {
   runs,
   stressBy: game.rules.mechanics.defining.atZero === "stays" ? "refill" : "health",
   ...(drawGrows ? { sized: true as const } : {}),
+  ...(readAt === null ? {} : { tier: readAt }),
 };
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, `${JSON.stringify(result, null, 1)}\n`);
