@@ -20,3 +20,10 @@
 {"at":"2026-12-13T10:29:20.896Z","key":"intake|2026-12-13T10:29:20.896Z","event":"note","what":"intake","rows":["LN265","LN266","LN267","LN268","LN269","LN270","LN271","LN272","LN273"],"fixes":[]}
 {"at":"2026-12-13T10:29:33.249Z","key":"note|LN274","event":"note","row":"LN274","by":"maintainer","what":"appended to late-notes.md","placed":"T1"}
 {"at":"2026-12-13T10:29:52.946Z","key":"bind|LN274|2026-12-13T10:29:52.946Z","event":"note","what":"bound in the ledger","row":"LN274","holder":"a judge, no check: the session, reading each stage's result and each stop page for a name, figure or picture that is Warhammer 40,000's"}
+{"at":"2026-12-13T10:30:41.485Z","key":"result|T0|r1|p0","event":"result","stage":"T0","round":1,"part":0,"work":"session","result":"results/T0/r1/p0.json"}
+{"at":"2026-12-13T10:30:41.485Z","key":"hours|T0|r1|p0","event":"agent-hours","stage":"T0","round":1,"hours":0,"from":"the result"}
+{"at":"2026-12-13T10:30:41.485Z","key":"load|T0|r1","event":"load","stage":"T0","round":1,"load":9.57}
+{"at":"2026-12-13T10:30:41.485Z","key":"cell|T0|r1|content.iterations-carried-census","event":"cell","stage":"T0","round":1,"check":"content.iterations-carried-census","cls":"advisory","state":"fail","then":"Listed on the page."}
+{"at":"2026-12-13T10:30:41.485Z","key":"gate|T0|r1","event":"gate","stage":"T0","round":1,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T0.json"}
+{"at":"2026-12-13T10:30:41.485Z","key":"merge|T0|r1","event":"merge","stage":"T0","round":1,"commit":"4f39e6467ad58d2c70aad31c44e975e2df21db8d","outcome":"passed"}
+{"at":"2026-12-13T10:30:41.485Z","key":"ready|T1|r1|p0","event":"ready","stage":"T1","round":1,"part":0,"work":"build","role":"first"}
