@@ -359,7 +359,6 @@ KNOWN_GAPS = {
     ('MTG::Tersa Lightshatter', 'unwired'): ('MTG-6', 'no live code: "When Tersa Lightshatter enters, discard up to two cards, then draw that many cards."'),
     ('MTG::Ugin, Eye of the Storms', 'unwired'): ('MTG-6', 'no live code: "When you cast this spell, exile up to one target permanent that\'s one or more colors."'),
     # partial: 17 (listed by hand; read from each card's code, not run)
-    ("MTG::Aang's Iceberg", 'partial'): ('MTG-6', 'its setup\'s own comment names the gap; missing: "until this enchantment leaves the battlefield" "Waterbend {3}: Sacrifice this enchantment. If you do, scry 2."'),
     ("MTG::Artist's Talent", 'partial'): ('MTG-6', 'only level 1 is wired (setup comment); missing: "{2}{R}: Level 2" "Noncreature spells you cast cost {1} less to cast." "{2}{R}: Level 3" "If a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, it deals that much damage plus 2 instead."'),
     ('MTG::Badgermole Cub', 'partial'): ('engine', 'src/engine/mana.py: ManaSystem.pay_cost taps a creature for mana with no event (and a mana ability activated by hand emits none either), so no card code can hear it; missing: "Whenever you tap a creature for mana, add an additional {G}."'),
     ('MTG::Combustion Technique', 'partial'): ('MTG-6', 'its resolve\'s docstring names the gap; missing: "If that creature would die this turn, exile it instead."'),

@@ -23,10 +23,11 @@ from src.engine import (
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
+import re
 from typing import Optional, Callable
 
 from src.cards.interceptor_helpers import (
-    make_etb_trigger, make_death_trigger, make_attack_trigger,
+    make_etb_trigger, make_death_trigger, make_attack_trigger, make_leaves_battlefield_trigger,
     make_static_pt_boost, make_keyword_grant, make_upkeep_trigger,
     make_spell_cast_trigger, make_tap_trigger, make_end_step_trigger,
     make_delayed_trigger,
@@ -1805,30 +1806,88 @@ def aang_the_last_airbender_setup(obj: GameObject, state: GameState) -> list[Int
     ]
 
 
-def aangs_iceberg_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """ETB exile up to one other nonland permanent (engine gap: 'until this leaves' is permanent)."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        legal = [
-            o.id for o in state.objects.values()
-            if o.zone == ZoneType.BATTLEFIELD
-            and o.id != obj.id
-            and CardType.LAND not in o.characteristics.types
-        ]
-        if not legal:
+def _left_battlefield(event: Event, state: GameState, obj: GameObject) -> bool:
+    """Whether ``event`` took ``obj`` off the battlefield: a zone change from
+    it, or a destroy or sacrifice (which move the card with no zone change)."""
+    if event.payload.get('object_id') != obj.id:
+        return False
+    if event.type == EventType.ZONE_CHANGE:
+        return event.payload.get('from_zone_type') == ZoneType.BATTLEFIELD
+    return event.type in (EventType.OBJECT_DESTROYED, EventType.SACRIFICE) and obj.zone != ZoneType.BATTLEFIELD
+
+
+def _exile_until_this_leaves(obj: GameObject, prompt: str, legal: Callable[[GameObject, GameState], bool],
+                             *, optional: bool) -> list[Interceptor]:
+    """"When this enters, exile [up to one] target <legal> until this leaves
+    the battlefield": the enters trigger exiles the chosen permanent and the
+    leaves trigger returns it under its owner's control."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    def exile_chosen(choice, selected, st: GameState) -> list[Event]:
+        target = st.objects.get(selected[0]) if selected else None
+        if target is None or target.zone != ZoneType.BATTLEFIELD or obj.zone != ZoneType.BATTLEFIELD:
             return []
-        create_target_choice(
-            state=state,
-            player_id=obj.controller,
-            source_id=obj.id,
-            legal_targets=legal,
-            prompt="Exile up to one other target nonland permanent",
-            min_targets=0,
-            max_targets=1,
-            callback_data={'effect': 'exile', 'source_id': obj.id},
+        obj.state.exiled_with_source = [target.id]
+        return [Event(type=EventType.ZONE_CHANGE,
+                      payload={'object_id': target.id, 'from_zone_type': ZoneType.BATTLEFIELD,
+                               'to_zone_type': ZoneType.EXILE},
+                      source=obj.id)]
+
+    def enters(event: Event, st: GameState) -> list[Event]:
+        options = [o for o in st.objects.values() if o.zone == ZoneType.BATTLEFIELD and o.id != obj.id and legal(o, st)]
+        if not options:
+            return []
+        theirs = [o for o in options if o.controller != obj.controller]
+        best = max(theirs, key=lambda o: _mana_value(o)) if theirs else None
+        return create_choice_and_resolve(
+            st, choice_type="target", player_id=obj.controller, prompt=prompt,
+            options=[{"id": o.id, "label": o.name, "name": o.name} for o in options],
+            source_id=obj.id, min_choices=0 if optional else 1, max_choices=1,
+            handler=exile_chosen, heuristic_pick=[best.id] if best else ([] if optional else [options[0].id]),
         )
-        # engine gap: "until this enchantment leaves" temporary-exile reversal
-        return []
-    return [make_etb_trigger(obj, etb_effect)]
+
+    def leaves(event: Event, st: GameState) -> list[Event]:
+        held, obj.state.exiled_with_source = list(obj.state.exiled_with_source), []
+        events = []
+        for oid in held:
+            card = st.objects.get(oid)
+            if card is not None and card.zone == ZoneType.EXILE:
+                card.controller = card.owner
+                events.append(Event(type=EventType.ZONE_CHANGE,
+                                    payload={'object_id': oid, 'from_zone_type': ZoneType.EXILE,
+                                             'to_zone_type': ZoneType.BATTLEFIELD},
+                                    source=obj.id))
+        return events
+
+    return [make_etb_trigger(obj, enters), make_leaves_battlefield_trigger(obj, leaves, _left_battlefield)]
+
+
+def _mana_value(obj: GameObject) -> int:
+    total = 0
+    for symbol in re.findall(r"\{([^}]+)\}", obj.characteristics.mana_cost or ""):
+        total += int(symbol) if symbol.isdigit() else (0 if symbol == "X" else 1)
+    return total
+
+
+def aangs_iceberg_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Enters: exile up to one other nonland permanent until this leaves.
+    Waterbend {3}: sacrifice this; if you do, scry 2."""
+    from src.engine.bending import make_waterbend_activated_ability
+
+    def sacrifice_and_scry(o: GameObject, st: GameState, targets) -> list[Event]:
+        if o.zone != ZoneType.BATTLEFIELD:
+            return []
+        return [Event(type=EventType.SACRIFICE, payload={'object_id': o.id, 'player': o.controller}, source=o.id),
+                Event(type=EventType.SCRY, payload={'player': o.controller, 'amount': 2}, source=o.id)]
+
+    make_waterbend_activated_ability(
+        obj, waterbend_cost="{3}", effect_fn=sacrifice_and_scry,
+        description="Waterbend {3}: Sacrifice this enchantment. If you do, scry 2.",
+    )
+    return _exile_until_this_leaves(
+        obj, "Aang's Iceberg: exile up to one other target nonland permanent",
+        lambda o, st: CardType.LAND not in o.characteristics.types, optional=True,
+    )
 
 
 def airbender_ascension_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
