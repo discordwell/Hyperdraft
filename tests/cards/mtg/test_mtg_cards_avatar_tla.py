@@ -368,9 +368,12 @@ def test_irohs_demonstration_pings_their_board_or_burns_one_creature():
     assert [b.state.damage for b in theirs] == [1, 1] and mine.state.damage == 0
 
     giant = t.any_card("Fire Elemental", owner=t.opp)
+    t.any_card("Survey Mechan", owner=t.opp)  # prints hexproof: no target for the burn
     t.cast(t.card(TLA, "Iroh's Demonstration", ZoneType.HAND))
+    offered = []
     with play(t.game):
-        t.resolve(answers=[[1], [giant.id]])
+        t.resolve(answers=[[1], lambda c: offered.extend(o["id"] for o in c.options) or [giant.id]])
+    assert giant.id in offered and len(offered) == 4  # the bears, yours and the giant; not the hexproof one
     assert giant.zone == ZoneType.GRAVEYARD
 
 
