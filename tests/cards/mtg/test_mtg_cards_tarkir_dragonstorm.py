@@ -137,3 +137,34 @@ def test_marang_river_regent_bounces_two_or_coils_and_catches():
         t.resolve(answers=[[spare.id]])
     assert regent.zone == ZoneType.LIBRARY
     assert [c.name for c in t.hand()] == ["Island"] * 3 and t.graveyard() == [spare]
+
+
+@card_test(TKR, "Qarsi Revenant", text_sha="fbc8df31ad310a1d857a55e0f2aeb669c230a35102768f599737554dedf88610")
+@covers("Flying, deathtouch, lifelink",
+        "Renew — {2}{B}, Exile this card from your graveyard: Put a flying counter, a deathtouch counter, and a lifelink counter on target creature.",
+        "Activate only as a sorcery.")
+def test_qarsi_revenant_has_its_keywords_and_renews_them_onto_a_creature():
+    from src.engine import Event, EventType
+    from src.engine.queries import has_ability
+    t = Table()
+    revenant = t.card(TKR, "Qarsi Revenant")
+    assert all(has_ability(revenant, k, t.state) for k in ("flying", "deathtouch", "lifelink"))
+    t.game.emit(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": revenant.id}))
+    assert revenant.zone == ZoneType.GRAVEYARD
+    bear = t.card(*GROUND)
+    t.lands("Swamp", 3)
+    with play(t.game):
+        t.activate(revenant, "Renew", [bear.id])
+        t.resolve()
+    assert revenant.zone == ZoneType.EXILE
+    assert all(bear.state.counters.get(k) == 1 for k in ("flying", "deathtouch", "lifelink"))
+    assert all(has_ability(bear, k, t.state) for k in ("flying", "deathtouch", "lifelink"))
+
+
+def test_qarsi_revenant_renews_only_as_a_sorcery():
+    from src.engine.turn import Phase, Step
+    t = Table(phase=Phase.COMBAT, step=Step.DECLARE_ATTACKERS)
+    revenant = t.card(TKR, "Qarsi Revenant", ZoneType.GRAVEYARD)
+    t.card(*GROUND)
+    t.lands("Swamp", 3)
+    assert [la for la in t.offered(revenant) if "Renew" in la.description] == []

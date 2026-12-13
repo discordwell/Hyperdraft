@@ -2604,6 +2604,26 @@ NIGHTBLADE_BRIGADE = make_creature(
     rarity="common",
 )
 
+def qarsi_revenant_in_graveyard(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Renew — {2}{B}, exile it from your graveyard: a flying, a deathtouch and
+    a lifelink counter on target creature, as a sorcery."""
+    from src.engine.activated import register_activated_ability
+
+    def renew(o: GameObject, st: GameState, targets) -> list[Event]:
+        ids = [getattr(t, 'id', t) for t in targets if t is not None]
+        return [Event(type=EventType.COUNTER_ADDED,
+                      payload={'object_id': oid, 'counter_type': kind, 'amount': 1}, source=o.id)
+                for oid in ids if oid in st.objects and st.objects[oid].zone == ZoneType.BATTLEFIELD
+                for kind in ('flying', 'deathtouch', 'lifelink')]
+
+    register_activated_ability(
+        obj, cost="{2}{B}, Exile this card", effect_fn=renew, sorcery_speed=True,
+        description="Renew — {2}{B}, Exile this card from your graveyard: Put a flying counter, a deathtouch counter, and a lifelink counter on target creature.",
+        target_requirements=[target_creature()],
+    )
+    return []
+
+
 QARSI_REVENANT = make_creature(
     name="Qarsi Revenant",
     power=3, toughness=3,
@@ -2613,6 +2633,7 @@ QARSI_REVENANT = make_creature(
     text="Flying, deathtouch, lifelink\nRenew — {2}{B}, Exile this card from your graveyard: Put a flying counter, a deathtouch counter, and a lifelink counter on target creature. Activate only as a sorcery.",
     rarity="rare",
 )
+QARSI_REVENANT.setup_in_graveyard = qarsi_revenant_in_graveyard
 
 ROTCURSE_RAKSHASA = make_creature(
     name="Rot-Curse Rakshasa",
