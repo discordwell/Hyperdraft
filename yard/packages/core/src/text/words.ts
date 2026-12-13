@@ -180,6 +180,12 @@ export type Words = {
    */
   readonly rewriteBy?: "number" | "name";
   /**
+   * What a foe's defeat is, as a trigger that watches for it says it after "an enemy" (rule 58: a foe that flees is
+   * defeated too): absent, "is defeated". Her Mark says "is defeated or flees": the look (2026-12-12) found Back Alley
+   * Rules firing as a step's fill sent the Debtors running, and its words did not say a flee counts.
+   */
+  readonly defeated?: string;
+  /**
    * How an intent says a part a run condition stops now (an `if` on a flag or a kit piece, read off the fight's state):
    * absent or "said", the chassis's, the whole effect and its condition ("gains 35 Guard, 4 Rise and mends 12, unless the
    * kit holds the bucket"); "stopped", what lands and then what is stopped and why ("gains 35 Guard and 4 Rise. The kit
@@ -266,6 +272,9 @@ export const heroHealthWord = (w: Pick<Words, "health" | "heroHealth">): string 
 
 /** What the player does to the last standing, as a verb (Words.beat). */
 export const beatWord = (w: Pick<Words, "beat">): string => w.beat ?? "beat";
+
+/** What a foe's defeat is, after "an enemy" (Words.defeated). */
+export const defeatedWord = (w: Pick<Words, "defeated">): string => w.defeated ?? "is defeated";
 
 /** What a caged foe does, after its name (Words.caged). */
 export const cagedWord = (w: Pick<Words, "caged">): string => w.caged ?? "is caught";

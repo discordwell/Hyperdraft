@@ -761,6 +761,14 @@ export type Tuning = {
    */
   readonly playedStaysOut?: boolean;
   /**
+   * Rule 182's growth, a game's own (Her Mark 5; the owner on a fight nobody can finish: what repeats costs more each
+   * time it repeats, so the fight comes to an end one way or the other): each time an elite's or boss's last wave comes
+   * in again with no step filled since it last came (its first coming counts), each of its enemies comes with `grit`
+   * more Grit than the time before and the health it came with the time before times `healthBps` (basis points; 15000
+   * is half again); after a fill it comes as it first came. Absent: the returns come as the wave first came.
+   */
+  readonly lastWaveGrows?: { readonly grit: number; readonly healthBps: Bps };
+  /**
    * Ask delve T3-wave-leaf: the searching players' leaf prices a written wave a cleared room brings (rule 180) as foes
    * already in the room, so felling the last foe is never read as a loss when the wave's fresh foes cost more than the
    * old. Absent: such a wave is left to the search's own turn, the first game's leaf.

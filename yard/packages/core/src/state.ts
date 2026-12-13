@@ -385,6 +385,12 @@ export type WaveState = {
    * still applies as it comes in.
    */
   brings?: readonly number[];
+  /**
+   * Rule 182's growth (Tuning.lastWaveGrows): how many times in a row it has come in again with no step filled since it
+   * last came (0 for its first coming and for a return after a fill), and how many steps had filled when it last came.
+   * Kept for an elite's or boss's last wave from its first coming; absent for every other wave.
+   */
+  again?: { readonly streak: number; readonly filled: number };
 };
 
 /** Rule 139, from a `swapAction` operation. Pattern-declared swaps are derived from state instead. */

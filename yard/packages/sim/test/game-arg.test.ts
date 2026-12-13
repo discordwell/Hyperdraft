@@ -38,8 +38,8 @@ describe("parseFlags --game", () => {
   });
 
   it("names another game in a label, and leaves the first game's labels as they were", () => {
-    expect(describeSpec(parseFlags(["--skill", "expert"]))).toBe("expert: t2");
-    expect(describeSpec(parseFlags(["--skill", "expert", "--game", "anchor"]))).toBe("game=anchor expert: t2");
+    expect(describeSpec(parseFlags(["--skill", "expert"]))).toBe("expert: t2 boss-c3=4,6,4");
+    expect(describeSpec(parseFlags(["--skill", "expert", "--game", "anchor"]))).toBe("game=anchor expert: t2 boss-c3=4,6,4");
   });
 });
 
