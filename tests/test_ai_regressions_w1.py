@@ -13,6 +13,10 @@
   topping up its pool, one free {4} ability looped 177 times in a turn.
 - Legality also read a multi-colour land as its first colour only, so with
   land taps gone a spell needing the land's other colour was never offered.
+- Auto-pay tapped lands only, so the bot still spent actions tapping mana
+  creatures and rocks, and a mana ability legality offered from the hand was
+  still a bot action.
+- A {2/W} symbol was paid with nothing.
 """
 
 import asyncio
@@ -26,6 +30,7 @@ from src.engine import (
     Characteristics,
     Game,
     LegalAction,
+    ManaCost,
     ManaType,
     Phase,
     PlayerAction,
@@ -37,7 +42,9 @@ from src.engine import (
 MOUNTAIN = make_land("Mountain", text="({T}: Add {R}.)", subtypes={"Mountain"}, supertypes={"Basic"})
 FOREST = make_land("Forest", text="({T}: Add {G}.)", subtypes={"Forest"}, supertypes={"Basic"})
 SWAMP = make_land("Swamp", text="({T}: Add {B}.)", subtypes={"Swamp"}, supertypes={"Basic"})
+PLAINS = make_land("Plains", text="({T}: Add {W}.)", subtypes={"Plains"}, supertypes={"Basic"})
 UB_DUAL = make_land("Murky Ford", text="{T}: Add {U} or {B}.")
+ELF = make_creature("Llanowar Elves", power=1, toughness=1, mana_cost="{G}", colors=set(), text="{T}: Add {G}.")
 GRIZZLY = make_creature("Grizzly Bears", power=2, toughness=2, mana_cost="{1}{G}", colors=set())
 NIGHT_HERON = make_creature("Night Heron", power=2, toughness=2, mana_cost="{1}{B}", colors=set())
 
@@ -204,3 +211,65 @@ def test_spell_needing_a_multicolour_lands_second_colour_is_offered_and_paid():
     assert heron.zone == ZoneType.STACK
     assert all(f.state.tapped for f in fords)
     assert game.mana_system.get_pool(p1.id).total() == 0
+
+
+def test_bot_casts_with_a_mana_creature_without_tapping_it_first():
+    game, p1, _ = _main_phase_game()
+    forest = _put(game, p1.id, FOREST, ZoneType.BATTLEFIELD)
+    elf = _put(game, p1.id, ELF, ZoneType.BATTLEFIELD)
+    bears = _put(game, p1.id, GRIZZLY, ZoneType.HAND)
+    game.state.turn_start_timestamp = game.state.next_timestamp()
+    legal = game.priority_system.get_legal_actions(p1.id)
+    assert any(a.type == ActionType.CAST_SPELL and a.card_id == bears.id for a in legal)
+
+    chosen = _choices(AIEngine(difficulty="medium"), p1.id, game, legal)
+    assert not [a for a in chosen if a.type == ActionType.ACTIVATE_ABILITY]
+    assert (ActionType.CAST_SPELL, bears.id) in {(a.type, a.card_id) for a in chosen}
+
+    _execute(game, PlayerAction(type=ActionType.CAST_SPELL, player_id=p1.id, card_id=bears.id))
+
+    assert bears.zone == ZoneType.STACK
+    assert forest.state.tapped and elf.state.tapped
+    assert game.mana_system.get_pool(p1.id).total() == 0
+
+
+def test_summoning_sick_mana_creature_is_not_tapped_to_pay():
+    game, p1, _ = _main_phase_game()
+    _put(game, p1.id, FOREST, ZoneType.BATTLEFIELD)
+    game.state.turn_start_timestamp = game.state.next_timestamp()
+    elf = _put(game, p1.id, ELF, ZoneType.BATTLEFIELD)
+    game.state.next_timestamp()
+
+    assert not game.mana_system.can_cast(p1.id, ManaCost.parse("{1}{G}"))
+    assert not game.mana_system.pay_cost(p1.id, ManaCost.parse("{1}{G}"))
+    assert not elf.state.tapped
+
+
+def test_bot_ignores_a_mana_ability_offered_from_the_hand():
+    game, p1, _ = _main_phase_game()
+    land_in_hand = _put(game, p1.id, FOREST, ZoneType.HAND)
+    from_hand = LegalAction(
+        type=ActionType.ACTIVATE_ABILITY,
+        source_id=land_in_hand.id,
+        ability_id="mana:0",
+        description="Activate Forest: {T}: Add {G}.",
+    )
+
+    chosen = _choices(AIEngine(difficulty="medium"), p1.id, game, [LegalAction(type=ActionType.PASS), from_hand])
+
+    assert [a.type for a in chosen] == [ActionType.PASS] * len(chosen)
+
+
+def test_two_generic_hybrid_symbol_is_paid():
+    twobrid = ManaCost.parse("{2/W}")
+    game, p1, _ = _main_phase_game()
+    assert not game.mana_system.can_cast(p1.id, twobrid)
+
+    plains = _put(game, p1.id, PLAINS, ZoneType.BATTLEFIELD)
+    assert game.mana_system.pay_cost(p1.id, twobrid)
+    assert plains.state.tapped
+
+    game, p1, _ = _main_phase_game()
+    swamps = [_put(game, p1.id, SWAMP, ZoneType.BATTLEFIELD) for _ in range(2)]
+    assert game.mana_system.pay_cost(p1.id, twobrid)
+    assert all(s.state.tapped for s in swamps)

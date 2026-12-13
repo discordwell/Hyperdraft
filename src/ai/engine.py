@@ -1195,19 +1195,30 @@ class AIEngine:
     ) -> list[ActionCandidateScore]:
         """Fast first-pass scoring followed by deeper scoring of retained candidates.
 
-        A mana ability of a land that auto-pay taps is never a candidate: the
-        land is tapped when a spell or ability is paid for, so activating it on
-        its own only floats mana. Auto-pay taps nothing but lands
-        (``ManaSystem.get_untapped_lands``), so a creature's or an artifact's
-        mana ability stays a candidate.
+        A mana ability is not a candidate when auto-pay taps its source
+        (``ManaSystem.taps_when_paying``: lands, and permanents that only tap
+        for one mana): the source is tapped when a spell or ability is paid
+        for, so activating it on its own only floats mana. Nor is one whose
+        source is off the battlefield, where it cannot be activated. A source
+        that makes more than one mana or carries a condition (Bloom Tender,
+        Heritage Druid) keeps its mana ability as a candidate.
         """
         from src.engine import ManaSystem
 
-        auto_paid = {source.land_id for source in ManaSystem(state).get_untapped_lands(player_id)}
+        mana_system = ManaSystem(state)
+        battlefield = state.zones.get('battlefield')
+        on_battlefield = set(battlefield.objects) if battlefield else set()
+
+        def paid_when_casting(action: 'LegalAction') -> bool:
+            if not str(action.ability_id or "").startswith("mana:"):
+                return False
+            source = state.objects.get(action.source_id)
+            return source is None or source.id not in on_battlefield or mana_system.taps_when_paying(source)
+
         candidates = [
             self._score_action_candidate(action, state, evaluator, player_id)
             for action in legal_actions
-            if not (str(action.ability_id or "").startswith("mana:") and action.source_id in auto_paid)
+            if not paid_when_casting(action)
         ]
 
         retained = self._retain_for_deep_scoring(candidates)
