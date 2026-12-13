@@ -202,3 +202,11 @@ The stub's growth (20 chunks, Q3 0.11 s) drew a stop at 1.1 s: the stop is now n
 finished chunk. `discover:routes --tier N|reached` and `bold.routes` counting a route found only there
 (`routes-tier.json`). `CaseDef.marks` on `MapStopView`. The trace gate at `adda9e0cf`: 101 items, 0 differ, identical
 (1,657 s). Then `pnpm game --game four-dollars --workers 2` at the final head.
+
+### 12:45 the finish
+
+`pnpm game --game four-dollars --workers 2`: 37 of 38 steps ok (fast tests fail only beast's `it.fails` and delve's
+forecast pin, both this unit's mends). The first run of it found two real faults of mine, mended in `83af9ea86`: the
+makers-first player looked its choice up in the listed actions (sim's lint), and the raise going on broke X4b on the
+lead board (now a map's alone). Fixtures stub, stub-map, stub-frame: the same two only. Dry run 43 of 43. Trace at
+`adda9e0cf` 101 items, 0 differ.

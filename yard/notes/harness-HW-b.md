@@ -17,12 +17,12 @@ You want to one-shot these games, and a stage the harness stops is mended in the
    with the command that plays it alone. The second game's hang, planted on a fixture, is named in 5 seconds and
    stopped in 16.
 4. **The contract probe on a game whose beaten things stay** now fells a room as the game does, and its plant is read.
-5. **Twenty more asks** (below), among them: a lost fight no longer read as a soft lock, a count spent in the step it
-   is made, a boss that takes money, the shop and the forge going on when one way is left, a tick credited to its
-   cards, and verbs the games asked for.
+5. **The other asks** (33 answered in all, below), among them: a lost fight no longer read as a soft lock, a count
+   spent in the step it is made, a boss that takes money, the shop and the forge going on when one way is left, a tick
+   credited to its cards, scalers read at the tier a run reaches, and verbs the games asked for.
 
-Not built: the scaler read in decks grown as a run grows them, the no-cruise band, the advisory censuses, the run
-policy's worth of a fight's carry, and 2s and 1s listed below.
+Not built: the census and far-stronger at a run's tier (the routes reading is built), the no-cruise band, the
+advisory censuses, the run policy's worth of a fight's carry, and the 2s and 1s listed below.
 
 ---
 
@@ -148,6 +148,10 @@ Items that are no ask, answered by commit above: HW-2a, HW-4.
 - `yard/harness/jobs/ladder.ts` `RUN_SEARCH` (no builder's): add `"--distinct", "1"`, so the measuring rung's search
   keeps one node of each outcome (T5-search-order). Without it the switch is built and unused.
 - `yard/package.json` (shared): this branch adds `"discover:chunks"`.
+- Two live games' tests read this unit's mends and must change with it at the merge (or at each game's next stage):
+  `games/beast/test/game.test.ts` line 173, `it.fails(` becomes `it(` (its comment says so once T4-held-falls-masked is
+  answered: the probe now catches the plant); `games/delve/test/probes-r3.test.ts` lines 174 and 182, `After it: HP`
+  becomes `After it: health` (A1-forecast-words). With them unchanged, `pnpm game`'s fast tests fail on these two.
 - `yard/harness/jobs/gate.ts` `GATE_MEASURES` (A's): at A3 and A6, `discover:routes --game <g> --tier reached --out
   runs/<g>/lab/routes-tier.json`, which `bold.routes` reads beside the starter's reading.
 - The protocol (C's): name a module's own effect by `Mechanic.cause` ("loses 1 to the pen"); print `Content.intro`
@@ -204,4 +208,27 @@ Fence and the board (the first game is on the lead board and states none), `Cont
 
 ### Suites at the final head
 
-SUITES
+At `83af9ea86` (the last change to code; later commits are notes), at most two workers, on a machine shared with
+the live runs (load 17 to 77):
+
+- **The first game's trace gate** at `adda9e0cf`: 101 items, 0 differ, identical (1,657 s). Its text digest: 2 of 2
+  equal (inside `pnpm game`, and alone).
+- **`pnpm game --game four-dollars --workers 2`**: 37 of 38 steps ok in 502 s: every typecheck (25 projects), the
+  ledger ok, harness tests 569 of 569, screen checks 258, briefs 93 (`runner.test.ts` timed out under load and passed
+  run again alone), intake and stop page 140, story checks 53 and 1 skipped, the wiki 375 pages, the art check 72 and
+  15 skipped, audio 15, play server 31; fast tests 5,578 passed and 2 failed, the two live games' tests named above
+  for the checker (beast's `it.fails` that this unit answers, delve's forecast pin). An earlier run failed
+  `harness/test/bin.test.ts` once because I committed while it ran (its verdict read one commit behind); the second
+  run passed it.
+- **`pnpm game` for the fixtures** `stub`, `stub-map` and `stub-frame`: each fails only those same two live-game
+  tests (37, 38 and 35 steps).
+- **The dry run** (`harness/test/dryrun`, one worker): 43 of 43 (586 s).
+- `pnpm typecheck` (all 38 projects): clean but `games/delve/client`, which imports `art-runs/yard-delve/...` that this
+  sparse checkout does not hold (it compiles on the trunk). `pnpm yard ledger check`: ok.
+- The tests of this unit, each red on the code before it (read by putting the old file back): counts-reading (3),
+  contract-stays (2), lab-stuck (2), growth-table (2), boss-loot (2), routes-tier (2) in `harness/test`;
+  stuck-chunk (3) and routes-tier (2) in `packages/discover/test`; distinct-beam (2), lost-not-locked (3),
+  loops-laid (1), relic-worth (2) in `packages/sim/test`; one-way-steps (3), tick-credit (2), module-verbs (4),
+  leave-relics (4), first-choice-draw (2), map-marks (2) in `packages/core/test`; forecast-words (1) and scene-story
+  (2) in `packages/players/test`. Load slowed `packages/sim/test/harness-books.test.ts` R27 and
+  `run-policy.test.ts`'s fit past 5 s alone on the base code as on this branch.
