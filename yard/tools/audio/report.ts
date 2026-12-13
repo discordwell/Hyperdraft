@@ -11,6 +11,12 @@
 //
 // --beds and --sources name where the built beds and the downloaded sources are when they are not where the table says
 // (a checkout that never built the client); --no-render leaves the effects unmeasured, and the report cannot pass.
+//
+// A game's built beds and its downloads are ignored by git, so a checkout where its bed build never ran held none: the
+// gate passed in the lane that built them and failed in any other (the second game's audio stage, 2026-12-12, ask
+// G5-bed-build). So the report builds the beds not built here first, with the build its table names (`bedBuild`): from
+// the downloads kept here, else downloading them against their pinned hashes. Where neither can be done here, the gate
+// examined nothing and says the command (`audioVerdict`): it holds, and opens no round, for no lane's work is at fault.
 
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
@@ -21,6 +27,7 @@ import type { Manifest } from "../../packages/core/node/manifest.ts";
 import { ManifestError, gameArg, readManifest } from "../../packages/core/node/manifest.ts";
 import { measure } from "../../packages/client/tools/audio/loudness.ts";
 import type { Ctx, Verdict } from "../../harness/checks/types.ts";
+import { nothingExamined } from "../../harness/run/verdict.ts";
 import { engineEvents } from "./events.ts";
 
 /** A bed: a music track or an ambience loop, downloaded under CC0 and built for the client. */
@@ -72,6 +79,12 @@ export type AudioTable = {
   readonly sourceDir: string | null;
   /** A downloaded source's file name in `sourceDir`. */
   sourceFile(bed: Bed): string;
+  /**
+   * The game's bed build, each a command run from yard/: `offline` builds every bed from the downloads kept in
+   * `sourceDir` alone; `online` first downloads what is not kept, refusing a file without its pinned sha256. Absent: the
+   * beds are built with the game's client, as the first game's are, and a bed not built here is the report's fault.
+   */
+  readonly bedBuild?: { readonly offline: readonly string[]; readonly online: readonly string[] };
 };
 
 export type Line = { readonly part: "cues" | "sounds" | "effects" | "beds"; readonly what: string; readonly problems: readonly string[] };
@@ -157,7 +170,7 @@ export function auditBeds(t: AudioTable, o: { readonly bedDir: string | null; re
     if (src === null || !existsSync(src)) problems.push("the downloaded source is not here: its pinned hash is not checked");
     else if (sha256(src) !== b.sha256) problems.push(`the source's sha256 is not the pinned ${b.sha256.slice(0, 12)}`);
     const built = o.bedDir === null ? [] : ["webm", "m4a"].map((x) => join(o.bedDir!, `${b.file}.${x}`));
-    if (built.length === 0 || built.some((f) => !existsSync(f))) problems.push("not built here: its loudness is not measured");
+    if (built.length === 0 || built.some((f) => !existsSync(f))) problems.push(NOT_BUILT);
     else
       for (const f of built) {
         const e = loud(f);
@@ -171,16 +184,63 @@ export function auditBeds(t: AudioTable, o: { readonly bedDir: string | null; re
 
 export const NOT_JUDGED = "Whether the music suits the game is not judged.";
 
+/** The line a bed not built here carries, which `audioVerdict` reads. */
+export const NOT_BUILT = "not built here: its loudness is not measured";
+
+const builtHere = (t: Pick<AudioTable, "bedDir">, b: Bed): boolean => t.bedDir !== null && ["webm", "m4a"].every((x) => existsSync(join(t.bedDir!, `${b.file}.${x}`)));
+const keptHere = (t: Pick<AudioTable, "sourceDir" | "sourceFile">, b: Bed): boolean => t.sourceDir !== null && existsSync(join(t.sourceDir, t.sourceFile(b))) && sha256(join(t.sourceDir, t.sourceFile(b))) === b.sha256;
+
+/** How a command runs: its exit code and the end of what it said. */
+export type RunCommand = (cmd: readonly string[], cwd: string) => { readonly code: number; readonly said: string };
+
+const runCommand: RunCommand = (cmd, cwd) => {
+  const r = spawnSync(cmd[0]!, cmd.slice(1), { cwd, encoding: "utf8", timeout: 20 * 60_000 });
+  return { code: r.status ?? 1, said: `${r.stdout ?? ""}${r.stderr ?? ""}${r.error === undefined ? "" : r.error.message}` };
+};
+
+/**
+ * Builds the beds not built here with the game's bed build, run from `yard`: offline when every download they need is
+ * kept here with its pinned hash, else online. Null when every bed is built, or the table names no build; else the
+ * command run, and why it failed when a bed is still not built.
+ */
+export function buildBeds(t: AudioTable, yard: string, run: RunCommand = runCommand): { readonly cmd: string; readonly failed: string | null } | null {
+  const missing = t.beds.filter((b) => !builtHere(t, b));
+  if (missing.length === 0 || t.bedBuild === undefined) return null;
+  const cmd = missing.every((b) => keptHere(t, b)) ? t.bedBuild.offline : t.bedBuild.online;
+  const r = run(cmd, yard);
+  const still = missing.filter((b) => !builtHere(t, b));
+  const shown = cmd.join(" ");
+  if (still.length === 0) return { cmd: shown, failed: null };
+  return { cmd: shown, failed: `${still.map((b) => b.id).join(", ")} still not built (exit ${r.code}: ${r.said.trim().split("\n").slice(-2).join(" ").slice(0, 240)})` };
+}
+
 export async function audioReport(
   game: string,
   t: AudioTable,
-  o: { readonly events?: readonly string[]; readonly bedDir?: string | null; readonly sourceDir?: string | null; readonly render?: boolean; readonly loudness?: (path: string) => { readonly integrated: number; readonly truePeak: number } } = {},
+  o: {
+    readonly events?: readonly string[];
+    readonly bedDir?: string | null;
+    readonly sourceDir?: string | null;
+    readonly render?: boolean;
+    readonly loudness?: (path: string) => { readonly integrated: number; readonly truePeak: number };
+    /** The yard/ folder the table's bed build runs from: the beds not built here are built first. Absent: none is run. */
+    readonly yard?: string;
+    readonly run?: RunCommand;
+  } = {},
 ): Promise<Report> {
   const events = o.events ?? engineEvents();
-  const beds = auditBeds(t, { bedDir: o.bedDir === undefined ? t.bedDir : o.bedDir, sourceDir: o.sourceDir === undefined ? t.sourceDir : o.sourceDir, ...(o.loudness === undefined ? {} : { loudness: o.loudness }) });
+  const built = o.yard === undefined || o.bedDir !== undefined ? null : buildBeds(t, o.yard, o.run);
+  const beds = auditBeds(t, { bedDir: o.bedDir === undefined ? t.bedDir : o.bedDir, sourceDir: o.sourceDir === undefined ? t.sourceDir : o.sourceDir, ...(o.loudness === undefined ? {} : { loudness: o.loudness }) }).map((l) =>
+    l.problems.includes(NOT_BUILT) ? { ...l, problems: l.problems.map((p) => (p !== NOT_BUILT ? p : t.bedBuild === undefined ? `${NOT_BUILT}, and the audio table names no \`bedBuild\` that builds it here` : `${NOT_BUILT}: \`${built?.cmd ?? t.bedBuild.online.join(" ")}\` builds it${built?.failed ? `, and here it failed: ${built.failed}` : ""}`)) } : l,
+  );
   const lines = [...auditCues(t, events), ...(o.render === false ? [] : await auditEffects(t)), ...beds];
   const silent = Object.entries(t.cues).filter(([, c]) => c === "silent").map(([k]) => k);
-  const notes = [`silent by choice: ${silent.length === 0 ? "none" : silent.join(", ")}`, ...(o.render === false ? ["effects not rendered (--no-render): the report cannot pass"] : []), NOT_JUDGED];
+  const notes = [
+    `silent by choice: ${silent.length === 0 ? "none" : silent.join(", ")}`,
+    ...(built !== null && built.failed === null ? [`beds built here first: ${built.cmd}`] : []),
+    ...(o.render === false ? ["effects not rendered (--no-render): the report cannot pass"] : []),
+    NOT_JUDGED,
+  ];
   return { game, lines, pass: o.render !== false && lines.every((l) => l.problems.length === 0), notes };
 }
 
@@ -208,12 +268,17 @@ export type AudioCtx = Ctx & {
   readonly loudness?: (path: string) => { readonly integrated: number; readonly truePeak: number };
 };
 
-export async function audioVerdict(ctx: AudioCtx): Promise<Verdict> {
-  const t = ctx.audio ?? (await loadAudio(readManifest(ctx.gameId)));
+export async function audioVerdict(ctx: AudioCtx & { readonly run?: RunCommand; readonly yard?: string }): Promise<Verdict> {
+  const m = ctx.audio === undefined ? readManifest(ctx.gameId) : null;
+  const t = ctx.audio ?? (await loadAudio(m!));
   const base = { check: "audio.report", stamp: ctx.stamp };
   if (t === null) return { ...base, state: "fail", examined: 0, evidence: `${ctx.gameId} has no audio table (yard/games/${ctx.gameId}/audio/table.ts)` };
-  const r = await audioReport(ctx.gameId, t, { ...(ctx.bedDir === undefined ? {} : { bedDir: ctx.bedDir }), ...(ctx.sourceDir === undefined ? {} : { sourceDir: ctx.sourceDir }), ...(ctx.loudness === undefined ? {} : { loudness: ctx.loudness }) });
+  const yard = ctx.yard ?? (m === null ? undefined : join(m.root, "yard"));
+  const r = await audioReport(ctx.gameId, t, { ...(ctx.bedDir === undefined ? {} : { bedDir: ctx.bedDir }), ...(ctx.sourceDir === undefined ? {} : { sourceDir: ctx.sourceDir }), ...(ctx.loudness === undefined ? {} : { loudness: ctx.loudness }), ...(yard === undefined ? {} : { yard }), ...(ctx.run === undefined ? {} : { run: ctx.run }) });
   const faults = r.lines.flatMap((l) => l.problems.map((p) => ({ code: `audio.${l.part}`, path: l.what.split(" ")[0]!, message: p, row: "L47" as const, fix: null })));
+  // Beds its own build could not make here, and nothing else wrong: no lane's work is at fault, and the gate holds.
+  const unbuilt = faults.filter((f) => f.message.startsWith(`${NOT_BUILT}: \``));
+  if (unbuilt.length > 0 && unbuilt.length === faults.length) return { ...nothingExamined({ id: "audio.report" }, ctx.stamp, `the beds ${unbuilt.map((f) => f.path).join(", ")} are not built here and could not be built here (${unbuilt[0]!.message.slice(NOT_BUILT.length + 2)})`), evidence: formatReport(r) };
   return { ...base, state: r.pass ? "pass" : "fail", examined: r.lines.length, faults, evidence: formatReport(r) };
 }
 
@@ -242,7 +307,7 @@ async function main(argv: readonly string[]): Promise<number> {
   };
   const beds = flag("--beds");
   const sources = flag("--sources");
-  const r = await audioReport(m.id, t, { ...(beds === undefined ? {} : { bedDir: resolve(beds) }), ...(sources === undefined ? {} : { sourceDir: resolve(sources) }), render: !argv.includes("--no-render") });
+  const r = await audioReport(m.id, t, { ...(beds === undefined ? {} : { bedDir: resolve(beds) }), ...(sources === undefined ? {} : { sourceDir: resolve(sources) }), render: !argv.includes("--no-render"), yard: join(m.root, "yard") });
   console.log(formatReport(r));
   return r.pass ? 0 : 1;
 }
