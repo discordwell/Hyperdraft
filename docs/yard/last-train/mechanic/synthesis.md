@@ -239,7 +239,8 @@ Read against `docs/yard/harness/X4-contract.md`.
 ### 6.1 `train`
 
 **As built (T4).** The module is `mechanics/train/index.ts`. Its rules are pure functions of the train's state, its
-tuning, the card table and a port (`TrainPort`; `mechanics/train/port.ts` is the real one over core's verbs), and every
+tuning, the card table, the foe table and a port (`TrainPort`; `mechanics/train/port.ts` is the real one over core's
+verbs, and its `ctxOf` gives every member that context), and every
 shape is in `mechanics/types.ts`. What changed from this table as T3 wrote it:
 
 - The run is core's `afterDraw` (3.3, 6.3).
@@ -275,7 +276,7 @@ shape is in `mechanics/types.ts`. What changed from this table as T3 wrote it:
 | `scales` | only a card that grows with a count states it, in the plan's words (12.6). A flat car states nothing. No card states "turns" |
 | `progress` | not stated (a share of starting health falls when a model arrives) |
 | `counts` | Heat, Drag, free flatcars, repeat fires, cards drawn past the hand, the cards on the hook, the models built, the hardest car's damage last run (12.4) |
-| `observe`, `narrate`, `tell` | each flatcar with its card, paint, boarder and the chip of what it will do; Heat; Drag; the hook's cards; the Town's models built; "Car 3 fires: 12 to the Rail Gang" |
+| `observe`, `narrate`, `tell` | each flatcar with its card, paint, boarder, the chip of what it will do at its tier and the damage it dealt last run; Heat; Drag; repeat fires this run; cards drawn past the hand this turn; the hook's cards; the Town's models built; "Car 3 fires: 12 damage." |
 
 ### 6.2 `ash`
 
