@@ -75,7 +75,8 @@ _MC_ACTION_TYPES = frozenset({
 
 _FIN_ACTION_TYPES = frozenset({
     "FIN_PLAY_CARD", "FIN_DECLARE_ATTACKERS", "FIN_DECLARE_BLOCKERS",
-    "FIN_ACTIVATE_ABILITY", "FIN_END_PHASE", "FIN_END_TURN",
+    "FIN_ACTIVATE_ABILITY", "FIN_PLAY_RESPONSE", "FIN_PASS_RESPONSE",
+    "FIN_END_PHASE", "FIN_END_TURN",
 })
 
 _DEPTHS_ACTION_TYPES = frozenset({
@@ -589,10 +590,11 @@ class GameSession:
             for action in self.game.priority_system.get_legal_actions(player_id):
                 legal_actions.append(self._serialize_legal_action(action))
 
-        # Get combat state
+        # MTG's combat. Other games' combat managers (Depths) keep no
+        # combat_state; their combat goes out in the mode's own fields.
         combat = None
-        if self.game.get_current_phase() == Phase.COMBAT:
-            combat_state = self.game.combat_manager.combat_state
+        combat_state = getattr(self.game.combat_manager, "combat_state", None)
+        if self.game.get_current_phase() == Phase.COMBAT and combat_state is not None:
             combat = CombatData(
                 attackers=[
                     {"attacker_id": a.attacker_id, "defending_player": a.defending_player_id}
@@ -2071,6 +2073,22 @@ class GameSession:
 
         return out
 
+    def _card_image_url(self, obj) -> Optional[str]:
+        """The card's art URL: the one its definition carries (Depths,
+        Minecraft), else for Finance the URL derived from its name."""
+        image_url = getattr(obj.card_def, "image_url", None) if obj.card_def else None
+        if image_url is None and self.game.state.game_mode == "finance" and obj.card_def:
+            image_url = _finance_image_url(obj.card_def, obj.name)
+        return image_url
+
+    def _mc_keywords(self, obj) -> list[str]:
+        """A Minecraft card's keywords: printed, and granted to this object."""
+        if self.game.state.game_mode != "minecraft" or not obj.card_def:
+            return []
+        from src.engine import minecraft
+
+        return sorted(minecraft.mc_keywords_of(obj))
+
     def _serialize_permanent(self, obj) -> CardData:
         """Serialize a permanent for the client."""
         from src.engine.queries import get_power, get_toughness, is_creature
@@ -2082,12 +2100,8 @@ class GameSession:
             or CardType.FIN_TRADER in obj.characteristics.types
         )
         toughness = get_toughness(obj, self.game.state) if has_pt else obj.characteristics.toughness
-
-        # Finance card art — wire through to CardData.image_url so the
-        # frontend can render bespoke PNGs from /api/card-art/finance/...
-        _image_url: Optional[str] = None
-        if self.game.state.game_mode == "finance" and getattr(obj, "card_def", None):
-            _image_url = _finance_image_url(obj.card_def, obj.name)
+        # The current power of anything that has one (a Depths Vessel too).
+        has_power = has_pt or obj.characteristics.power is not None
 
         # Depths card fields
         _depth_band_raw = getattr(obj.state, "depth_band", None)
@@ -2101,11 +2115,6 @@ class GameSession:
                 _depths_cost = dict(_cd_cost)
             elif _cd_cost is not None and hasattr(_cd_cost, "torpedo"):
                 _depths_cost = {"tc": int(_cd_cost.torpedo), "sc": int(_cd_cost.sonar)}
-        # Card-art URL. Already populated on the CardDefinition for sets that
-        # ship art (e.g. Depths submarine_fleet); this carries it onto the
-        # wire so the frontend's CardData.image_url is populated.
-        _image_url = getattr(obj.card_def, "image_url", None) if obj.card_def else None
-
         return CardData(
             id=obj.id,
             name=obj.name,
@@ -2113,7 +2122,7 @@ class GameSession:
             mana_cost=obj.characteristics.mana_cost,
             types=[t.name for t in obj.characteristics.types],
             subtypes=list(obj.characteristics.subtypes),
-            power=get_power(obj, self.game.state) if has_pt else None,
+            power=get_power(obj, self.game.state) if has_power else None,
             toughness=toughness,
             text=obj.card_def.text if obj.card_def else "",
             tapped=obj.state.tapped,
@@ -2134,7 +2143,7 @@ class GameSession:
             mc_grid_y=obj.state.mc_grid_y,
             mc_gear_slot=obj.state.mc_gear_slot,
             mc_exhausted=obj.state.mc_exhausted,
-            mc_keywords=sorted(getattr(obj.card_def, "mc_keywords", None) or ()) if obj.card_def else [],
+            mc_keywords=self._mc_keywords(obj),
             # Depths fields
             depth_band=_depth_band,
             detected=bool(getattr(obj.state, "detected", False)),
@@ -2143,7 +2152,7 @@ class GameSession:
                 or "Flagship" in list(obj.characteristics.subtypes)
             ),
             depths_cost=_depths_cost,
-            image_url=_image_url,
+            image_url=self._card_image_url(obj),
         )
 
     def _serialize_card(self, obj) -> CardData:
@@ -2156,18 +2165,6 @@ class GameSession:
                 _depths_cost_hand = dict(_cd_cost)
             elif _cd_cost is not None and hasattr(_cd_cost, "torpedo"):
                 _depths_cost_hand = {"tc": int(_cd_cost.torpedo), "sc": int(_cd_cost.sonar)}
-        # Per-engine image_url resolution. Prefer card_def.image_url
-        # (Depths submarine_fleet, Minecraft sets via _wire_image_urls);
-        # fall back to Finance's name-derived path if no pre-wired URL.
-        _image_url: Optional[str] = (
-            getattr(obj.card_def, "image_url", None) if obj.card_def else None
-        )
-        if (
-            _image_url is None
-            and self.game.state.game_mode == "finance"
-            and getattr(obj, "card_def", None)
-        ):
-            _image_url = _finance_image_url(obj.card_def, obj.name)
         return CardData(
             id=obj.id,
             name=obj.name,
@@ -2187,9 +2184,9 @@ class GameSession:
             mc_grid_y=obj.state.mc_grid_y,
             mc_gear_slot=obj.state.mc_gear_slot,
             mc_exhausted=obj.state.mc_exhausted,
-            mc_keywords=sorted(getattr(obj.card_def, "mc_keywords", None) or ()) if obj.card_def else [],
+            mc_keywords=self._mc_keywords(obj),
             depths_cost=_depths_cost_hand,
-            image_url=_image_url,
+            image_url=self._card_image_url(obj),
         )
 
     def _serialize_stack_item(self, item) -> StackItemData:

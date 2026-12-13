@@ -218,9 +218,7 @@ class FinanceModeAdapter(ModeAdapter):
         if fin_stack is not None:
             for item in fin_stack.items:
                 obj = game_state.objects.get(item.card_id)
-                name = ""
-                if obj is not None and obj.characteristics:
-                    name = obj.characteristics.name or ""
+                name = obj.name if obj is not None else ""
                 stack.append({
                     "card_id": item.card_id,
                     "controller": item.controller,

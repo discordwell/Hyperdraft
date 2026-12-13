@@ -477,9 +477,9 @@ export interface GameState {
   scp_assignment_slots?: Record<string, number>;
   // Cats engine — nested payload; useCatsGame.ts projects it into CatsState
   cats?: unknown;
-  // Clankers engine — nested payload; useClankersGame.ts projects it into
-  // ClankersState. Backend serializer pending — currently the hook falls
-  // back to a mock fixture when the field is absent.
+  // Clankers engine — nested payload filled by ClankersModeAdapter.client_fields
+  // (src/server/modes/clankers.py); useClankersGame.ts projects it into
+  // ClankersState.
   clankers?: unknown;
   // Per-game fields added from here on, set by the active server mode's
   // client_fields (src/server/modes). Empty until a game uses it.
