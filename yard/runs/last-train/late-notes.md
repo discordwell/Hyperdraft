@@ -248,3 +248,28 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: the mechanic adds a fifth car paint (ash) to the picked style's four and a train of ten cars (Long Siding) to a style packet fitted to eight, where at eight the cow already reads small on the smallest screen (results/T3/r1/p0/referee.md finding 13).
 - placed: T7
+
+## LN304
+
+- at: 2026-12-13T16:21:11.532Z
+- by: owner
+- rule: The game is referred to as CowTrain, and CowTrans is the name beside it, the pair a send-up of Caltrain and Caltrans.
+- quote: I think it should be referred to as CowTrain and CowTrans, which is making fun of Caltrain and CalTrans.
+- mark: instruction, kept
+- placed: T2
+
+## LN305
+
+- at: 2026-12-13T16:21:11.532Z
+- by: owner
+- rule: The game's logo is a cow-themed send-up of Caltrain's, and CowTrans's of Caltrans's: its own lettering and its own mark in the look of a transit agency's wordmark, with none of either agency's artwork reproduced.
+- quote: Try to get a similar logo but cow-themed.
+- mark: guideline, loose
+- placed: T7
+
+## LN307
+
+- at: 2026-12-13T16:22:30.365Z
+- by: maintainer
+- rule: By rows LN304 and LN305 the slice's title screen, top bar and wiki say CowTrain, with The Last Train Out of Hell as the line under it, the Devil's company that runs the line and the roads is CowTrans wherever the story names an authority, and the logo is drawn for the title screen in the look of a transit agency's wordmark (bold slanted letters and one simple mark made from a cow, in the kept style's own colours), copying neither Caltrain's nor Caltrans's artwork; game.json's title and the bible's strings change with it and no identifier does.
+- placed: T7

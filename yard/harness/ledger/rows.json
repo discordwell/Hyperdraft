@@ -6113,5 +6113,56 @@
       "told": "Set a Prop is close to required to win, which he reads as a fault of how the deck scales against the course's width and not of the card."
     },
     "proposed": []
+  },
+  {
+    "id": "LN304",
+    "date": "2026-12-13",
+    "quote": "I think it should be referred to as CowTrain and CowTrans, which is making fun of Caltrain and CalTrans.",
+    "rule": "The game is referred to as CowTrain, and CowTrans is the name beside it, the pair a send-up of Caltrain and Caltrans.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "This game's name.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.cowtrain-and-cowtrans-census",
+      "told": "The game is referred to as CowTrain, and CowTrans is the name beside it, the pair a send-up of Caltrain and Caltrans."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN305",
+    "date": "2026-12-13",
+    "quote": "Try to get a similar logo but cow-themed.",
+    "rule": "The game's logo is a cow-themed send-up of Caltrain's, and CowTrans's of Caltrans's: its own lettering and its own mark in the look of a transit agency's wordmark, with none of either agency's artwork reproduced.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:last-train",
+    "alone": "This game's logo.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:screen.cow-themed-logo-census",
+      "told": "The game's logo is a cow-themed send-up of Caltrain's, and CowTrans's of Caltrans's: its own lettering and its own mark in the look of a transit agency's wordmark, with none of either agency's artwork reproduced."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN306",
+    "date": "2026-12-13",
+    "quote": "Yeah you should combo the Blockworld Codex's stuff. You should combine that work with your work. Take the best of both and make sure that it all plays together nicely.",
+    "rule": "Block world as Codex changed it and block world as the harness built it are joined into one game that keeps the better of each and plays whole.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "A task on this game's two lines of work.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.join-codex-and-harness-census",
+      "told": "Block world as Codex changed it and block world as the harness built it are joined into one game that keeps the better of each and plays whole."
+    },
+    "proposed": []
   }
 ]
