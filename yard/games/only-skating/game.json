@@ -1,0 +1,22 @@
+{
+  "id": "only-skating",
+  "title": "Only Skating",
+  "pack": {
+    "module": "yard/games/only-skating/content/index.ts",
+    "export": "game"
+  },
+  "docs": "docs/yard/only-skating",
+  "lanes": {
+    "gameplay": [
+      "yard/games/only-skating/test/**",
+      "yard/games/only-skating/tsconfig.json",
+      "yard/games/only-skating/game.json"
+    ],
+    "graphics": [
+      "yard/games/only-skating/game.json"
+    ],
+    "words": [
+      "yard/games/only-skating/game.json"
+    ]
+  }
+}
