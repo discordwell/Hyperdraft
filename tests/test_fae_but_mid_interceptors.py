@@ -2948,8 +2948,13 @@ def test_card_flamebraider():
 
 
 def test_card_lys_alana_dignitary():
-    """Lys Alana Dignitary: ... {T}: Add {G}{G}. ..."""
+    """Lys Alana Dignitary: ... {T}: Add {G}{G}. Activate only if there is an Elf card in your graveyard."""
     game, p1, p2 = _new_game()
+    elf = game.create_object(name='GY Elf', owner_id=p1.id, zone=ZoneType.GRAVEYARD,
+        characteristics=Characteristics(types={CardType.CREATURE}, subtypes={'Elf'}), card_def=None)
+    gy = game.state.zones.get(f'graveyard_{p1.id}')
+    if gy is not None and elf.id not in gy.objects:
+        gy.objects.append(elf.id)
     _assert_creature_mana_produces(game, p1, "Lys Alana Dignitary", ["G"])
 
 
