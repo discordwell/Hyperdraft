@@ -383,11 +383,11 @@ def _check_invariants(built: Built, setup: dict) -> None:
         want = (len(spec.get("hand", [])) + int(spec.get("hand_random", 0)), len(spec.get("scrap_heap", [])))
         if (hand, heap) != want:
             raise PuzzleError(f"{seat}: hand and scrap heap hold {(hand, heap)}, the setup says {want}")
+        core_def, deck = CLAN_STARTER_DECKS[spec["deck"]]()
         placed = sum(1 for oid in built.where if state.objects[oid].owner == pid)
-        if placed != len(CLAN_STARTER_DECKS[spec["deck"]]()[1]):
-            raise PuzzleError(f"{seat}: {placed} cards in the game, the deck has a different count")
-        if [state.objects[o].name for o in state.zones[f"command_{pid}"].objects] != [
-                CLAN_STARTER_DECKS[spec["deck"]]()[0].name]:
+        if placed != len(deck):
+            raise PuzzleError(f"{seat}: {placed} cards in the game, the deck has {len(deck)}")
+        if [state.objects[o].name for o in state.zones[f"command_{pid}"].objects] != [core_def.name]:
             raise PuzzleError(f"{seat}: the command zone does not hold the deck's Core alone")
         for oid in _floor(state, pid):
             obj = state.objects[oid]
@@ -450,9 +450,9 @@ def _call(game: Any, pid: str, action: dict) -> bool:
     raise PuzzleError(f"no engine call for {kind!r}")
 
 
-def _target_candidates(state: Any, built_seats: dict) -> list[str]:
+def _target_candidates(state: Any, seats: dict) -> list[str]:
     """Each unit on either floor, then each Core: what a single-target transient may name."""
-    pids = list(built_seats.values())
+    pids = list(seats.values())
     units = [oid for pid in pids for oid in _floor(state, pid) if _is_unit(state.objects[oid])]
     return units + [state.clankers_cores[pid] for pid in pids]
 
