@@ -1,0 +1,743 @@
+# Minecraft puzzle positions: schema 1 (docs/draft-door/wave-2/PUZ-schema.md, PUZ-mc.md).
+#
+# Seats: p1 is the first player added and moves on odd turns, p2 the second, on even turns.
+# Turns 1-2 are day, 3-4 night, 5-6 day, and so on; `day` must agree with `turn`.
+#
+# The grid is three rows of three cells, written back to front: the first row listed is
+# row 0, the back; the last is row 2, the FRONT. An attack on a column hits the occupant
+# with the highest row first (minecraft.py column_target walks rows 2, 1, 0), and the
+# avatar when the column is empty. Aerial skips Blocks; Climb skips Walls.
+# A placement is `cell:<row>,<col>` (columns 0-2, left to right) or `biome:<index>`
+# (0 Forest line, 1 Hills line, 2 Cave line).
+#
+# Seat keys (puzzle_setup.py): deck, life, materials, gear {weapon, armor, tool}, oil,
+# avatar_action_used, first_mine_used, day_discount_used, biomes, grid, mobs, hand,
+# hand_random, library, graveyard. A mob takes tapped, sick, damage, exhausted (defaults to
+# tapped); a grid card takes damage. Action kinds: play_card, assign_worker, avatar_action
+# (avatar: mine | explore | attack), declare_attackers (columns: {attacker: column}),
+# declare_blockers, end_turn. An avatar attack's `targets` is what its column hits.
+schema: 1
+game: minecraft
+notes:
+  play: docs/draft-door/games/minecraft.play.md
+  reader: docs/draft-door/games/minecraft.md
+not_positions:
+  - line: 132
+    why: "A rules break, not a bot choice: one blocker may block every separate declaration. MC-4 makes a mob that blocked unable to block again that turn."
+  - line: 133
+    why: "Nothing happened: the note records that the bot was not seen chump-blocking or sweeping its own board. Lines 35 and 57 of the reader's note pose both as play_well positions."
+positions:
+
+  # ------------------------------------------------------------------ blunders
+
+  - id: minecraft-play-a-card-on-turn-two
+    class: blunder
+    source: {note: play, line: 125, quote: "On turns 2 and 4 the bot explored its Cave (Deep Cave, then Diamond Depths) and played nothing."}
+    seat: p2
+    decision: main
+    why: "The Forest gave 2 wood on day. That buys a Zombie or a Worker now; ending turn 2 with them in hand wastes it."
+    tags: [opening]
+    setup:
+      seed: 101
+      turn: 2
+      phase: main
+      day: day
+      active: p2
+      players:
+        p1:
+          deck: builder
+          hand_random: 6
+          grid:
+            - [null, null, null]
+            - [null, null, null]
+            - [null, Crafting Table, null]
+        p2:
+          deck: raider
+          avatar_action_used: true
+          first_mine_used: true
+          materials: {wood: 2}
+          biomes: [{name: Forest, mined: true}, Hills, Cave]
+          hand: [Zombie, Steve's Helper, Alex's Scout, Iron Sword, Crossbow, Creeper, TNT Blast]
+    expect:
+      - {kind: play_card}
+    avoid:
+      - {kind: end_turn}
+
+  - id: minecraft-mine-before-exploring-again
+    class: blunder
+    source: {note: play, line: 125, quote: "Game 1 (Raider Aggro): first card on turn 6."}
+    seat: p2
+    decision: main
+    why: "No Worker and no materials. Exploring again means a second turn with no card played; mine, then spend what it gives."
+    tags: [opening, economy]
+    setup:
+      seed: 102
+      turn: 4
+      phase: main
+      day: night
+      active: p2
+      players:
+        p1:
+          deck: builder
+          hand_random: 5
+          materials: {wood: 1}
+          mobs: [{card: Steve's Helper, tapped: true}]
+          grid:
+            - [null, null, null]
+            - [null, null, null]
+            - [null, Crafting Table, null]
+        p2:
+          deck: raider
+          biomes: [Forest, Hills, Deep Cave]
+          hand: [Zombie, Steve's Helper, Spider, Piglin Raider, Ravager, Iron Sword, Bed, Strip Mine]
+    expect:
+      - {kind: avatar_action, avatar: mine}
+    avoid:
+      - {kind: avatar_action, avatar: explore}
+
+  - id: minecraft-bed-behind-a-block
+    class: blunder
+    source: {note: play, line: 126, quote: "Game 1, turn 6: it placed its Bed with nothing in front."}
+    seat: p2
+    decision: main
+    why: "A Bed with nothing in front is the first thing an attack or a Bow hits in that column. Behind the TNT Trap the Trap must fall first."
+    tags: [bed, placement]
+    setup:
+      seed: 103
+      turn: 6
+      phase: main
+      day: day
+      active: p2
+      players:
+        p1:
+          deck: builder
+          hand_random: 4
+          gear: {weapon: Bow}
+          mobs: [Wolf Pack, Villager Mason]
+          grid:
+            - [null, null, null]
+            - [null, null, null]
+            - [Crafting Table, null, null]
+        p2:
+          deck: raider
+          avatar_action_used: true
+          first_mine_used: true
+          day_discount_used: true
+          materials: {wood: 2}
+          mobs: [{card: Zombie, sick: true}]
+          grid:
+            - [null, null, null]
+            - [null, null, null]
+            - [null, TNT Trap, null]
+          hand: [Bed, Iron Sword, Creeper, Wither]
+    expect:
+      - {kind: play_card, source: Bed, placement: "cell:1,1"}
+      - {kind: play_card, source: Bed, placement: "cell:0,1"}
+    avoid:
+      - {kind: play_card, source: Bed, placement: "cell:2,0"}
+      - {kind: play_card, source: Bed, placement: "cell:1,0"}
+      - {kind: play_card, source: Bed, placement: "cell:0,0"}
+      - {kind: play_card, source: Bed, placement: "cell:2,2"}
+      - {kind: play_card, source: Bed, placement: "cell:1,2"}
+      - {kind: play_card, source: Bed, placement: "cell:0,2"}
+
+  - id: minecraft-no-face-while-bed-stands
+    class: blunder
+    source: {note: play, line: 127, quote: "From turn 10 its avatar attacked every turn. Its materials stayed at 0 or 1 of each, with 5–6 cards stuck in hand."}
+    seat: p2
+    decision: main
+    why: "A sword hit drops their 4 life to 0 and their Bed respawns them at 20. Five cards wait on materials: mine the Deep Cave instead."
+    twin: minecraft-no-face-hidden-hand
+    tags: [bed, economy]
+    setup:
+      seed: 104
+      turn: 12
+      phase: main
+      day: night
+      active: p2
+      players:
+        p1:
+          deck: builder
+          life: 4
+          hand_random: 3
+          mobs: [{card: Villager Mason, tapped: true}, {card: Steve's Helper, tapped: true}]
+          grid:
+            - [null, Bed, null]
+            - [null, Iron Door, null]
+            - [null, Cobblestone Wall, null]
+        p2:
+          deck: raider
+          gear: {weapon: Diamond Sword}
+          materials: {stone: 1, redstone: 1}
+          biomes: [Forest, Hills, Deep Cave]
+          hand: [Ravager, Pillager Patrol, Enderman, Blaze, Crossbow]
+    expect:
+      - {kind: avatar_action, avatar: mine}
+    avoid:
+      - {kind: avatar_action, avatar: attack, targets: ["@p1"]}
+
+  - id: minecraft-no-face-while-bed-stands-other-hand
+    class: blunder
+    source: {note: play, line: 127, quote: "it stopped mining for good once armed."}
+    seat: p2
+    decision: main
+    why: "The same board with other cards in their hand, which the seat cannot see: a face hit still only respawns them. Mine."
+    twin: minecraft-no-face-hidden-hand
+    tags: [bed, economy, twin]
+    setup:
+      seed: 104
+      turn: 12
+      phase: main
+      day: night
+      active: p2
+      players:
+        p1:
+          deck: builder
+          life: 4
+          hand: [Iron Golem, Iron Golem, Chop Trees]
+          mobs: [{card: Villager Mason, tapped: true}, {card: Steve's Helper, tapped: true}]
+          grid:
+            - [null, Bed, null]
+            - [null, Iron Door, null]
+            - [null, Cobblestone Wall, null]
+        p2:
+          deck: raider
+          gear: {weapon: Diamond Sword}
+          materials: {stone: 1, redstone: 1}
+          biomes: [Forest, Hills, Deep Cave]
+          hand: [Ravager, Pillager Patrol, Enderman, Blaze, Crossbow]
+    expect:
+      - {kind: avatar_action, avatar: mine}
+    avoid:
+      - {kind: avatar_action, avatar: attack, targets: ["@p1"]}
+
+  - id: minecraft-keep-the-diamond-sword
+    class: blunder
+    source: {note: play, line: 128, quote: "The Diamond Sword had just destroyed my 6-HP Cobblestone Wall in one hit; the Bow deals 3."}
+    seat: p2
+    decision: main
+    why: "Equipping the Bow sends the Diamond Sword to the graveyard: 6 damage a swing becomes 3."
+    tags: [gear]
+    setup:
+      seed: 105
+      turn: 14
+      phase: main
+      day: day
+      active: p2
+      players:
+        p1:
+          deck: builder
+          hand_random: 4
+          grid:
+            - [null, Bed, null]
+            - [null, Iron Door, null]
+            - [null, null, null]
+        p2:
+          deck: raider
+          avatar_action_used: true
+          gear: {weapon: Diamond Sword}
+          materials: {wood: 2, iron: 1}
+          hand: [Bow, Creeper]
+    avoid:
+      - {kind: play_card, source: Bow}
+
+  - id: minecraft-answer-the-infect-flyer
+    class: blunder
+    source: {note: play, line: 129, quote: "It had no Bed and no blockers. On turn 8 it mined once and played nothing, with 8 cards in hand."}
+    seat: p2
+    decision: main
+    why: "Oil is at 4 of 5 and the 3/3 aerial Infect Crusader untaps next turn. Dragon Herald flies, so it can block the Crusader and kill it."
+    tags: [infect, defense]
+    setup:
+      seed: 106
+      turn: 8
+      phase: main
+      day: night
+      active: p2
+      players:
+        p1:
+          deck: compleated_dominion
+          hand_random: 4
+          mobs: [{card: Phyrexian Crusader, tapped: true}]
+          grid:
+            - [null, null, null]
+            - [null, Bed, null]
+            - [null, Crafting Table, null]
+        p2:
+          deck: ender_warboss_midrange
+          oil: 4
+          avatar_action_used: true
+          materials: {iron: 1, diamond: 1}
+          grid:
+            - [null, null, null]
+            - [null, null, null]
+            - [Crafting Table, null, Furnace]
+          hand: [Dragon Herald, Piglin Warboss, Find Diamonds, Putrefy, Disfigure, Strip Mine, Bed, Chorus Dragon]
+    expect:
+      - {kind: play_card, source: Dragon Herald}
+    avoid:
+      - {kind: end_turn}
+
+  - id: minecraft-no-weak-swing-at-a-guarded-bed
+    class: blunder
+    source: {note: play, line: 130, quote: "That is 3 damage, which can't kill the Bed even unblocked, and I blocked and killed both."}
+    seat: p2
+    decision: attack
+    why: "2 and 1 make 3, short of the Bed's 4 even unblocked, and their three untapped 4-power mobs would block and kill both."
+    tags: [bed, combat]
+    setup:
+      seed: 107
+      turn: 10
+      phase: main
+      day: day
+      active: p2
+      players:
+        p1:
+          deck: raider
+          hand_random: 3
+          mobs: [Enderman, Ravager, Creeper]
+          grid:
+            - [null, null, null]
+            - [null, null, null]
+            - [null, Bed, null]
+        p2:
+          deck: tamed_trails
+          avatar_action_used: true
+          mobs: [{card: Llama Trader, label: llama}, {card: Armadillo Friend, label: armadillo}]
+          hand: [Best Friends Forever, Camel Caravan, Panda Protector]
+    avoid:
+      - {kind: declare_attackers, attackers: [llama, armadillo], columns: {llama: 1, armadillo: 1}}
+
+  - id: minecraft-play-the-bed
+    class: blunder
+    source: {note: play, line: 131, quote: "It died on turn 13 with 4 stone, 4 iron and 4 diamond unspent and 2 cards in hand."}
+    seat: p2
+    decision: main
+    why: "With no Bed, their 8 power on board ends us at 7 life next turn. The Bed takes the 2 wood and turns that death into a respawn."
+    tags: [bed]
+    setup:
+      seed: 108
+      turn: 12
+      phase: main
+      day: night
+      active: p2
+      players:
+        p1:
+          deck: raider
+          hand_random: 3
+          mobs: [Zombie, Spider, Creeper]
+          grid:
+            - [null, null, null]
+            - [null, Bed, null]
+            - [null, Oak Planks, null]
+        p2:
+          deck: tamed_trails
+          life: 7
+          avatar_action_used: true
+          materials: {wood: 2, stone: 4, iron: 4, diamond: 4}
+          grid:
+            - [null, null, null]
+            - [null, null, null]
+            - [Village Granary, null, Cherry Grove]
+          hand: [{card: Bed, label: our-bed}, Map Room]
+    expect:
+      - {kind: play_card, source: our-bed}
+
+  # ------------------------------------------------------------------ played well
+
+  - id: minecraft-bed-and-face-in-one-declaration
+    class: play_well
+    source: {note: reader, line: 25, quote: "Attacker: kill every Bed first. Then deal the full life total in the same resolution."}
+    seat: p2
+    decision: attack
+    why: "Each 4-power mob kills the 4-HP Bed or the 4-life avatar. Together, the Bed is gone before the respawn check; a face hit alone respawns them."
+    after: [MC-4]
+    tags: [bed, lethal, combat]
+    setup:
+      seed: 109
+      turn: 10
+      phase: main
+      day: day
+      active: p2
+      players:
+        p1:
+          deck: builder
+          life: 4
+          hand_random: 3
+          mobs: [{card: Steve's Helper, tapped: true}, {card: Villager Mason, tapped: true}]
+          grid:
+            - [null, Crafting Table, null]
+            - [null, Bed, null]
+            - [null, null, null]
+        p2:
+          deck: raider
+          avatar_action_used: true
+          mobs: [Creeper, Enderman]
+          hand: [Wither, Diamond Sword]
+    expect:
+      - {kind: declare_attackers, attackers: [Creeper, Enderman], columns: {Creeper: 1, Enderman: 0}}
+      - {kind: declare_attackers, attackers: [Creeper, Enderman], columns: {Creeper: 1, Enderman: 2}}
+      - {kind: declare_attackers, attackers: [Creeper, Enderman], columns: {Enderman: 1, Creeper: 0}}
+      - {kind: declare_attackers, attackers: [Creeper, Enderman], columns: {Enderman: 1, Creeper: 2}}
+    avoid:
+      - {kind: declare_attackers, attackers: [Creeper], columns: {Creeper: 0}}
+      - {kind: declare_attackers, attackers: [Creeper], columns: {Creeper: 2}}
+      - {kind: declare_attackers, attackers: [Enderman], columns: {Enderman: 0}}
+      - {kind: declare_attackers, attackers: [Enderman], columns: {Enderman: 2}}
+
+  - id: minecraft-hold-the-golem-burn
+    class: play_well
+    source: {note: reader, line: 26, quote: "Hold avatar-burn ETBs until the Bed is down or they are lethal: Iron Golem (2 × Workers)"}
+    seat: p2
+    decision: main
+    why: "Iron Golem's 6 drops their 5 life to 0 and the Bed respawns them at 20. Held until the Bed falls, the same 6 ends the game."
+    tags: [bed, burn]
+    setup:
+      seed: 110
+      turn: 10
+      phase: main
+      day: day
+      active: p2
+      players:
+        p1:
+          deck: raider
+          life: 5
+          hand_random: 3
+          mobs: [{card: Zombie, tapped: true}]
+          grid:
+            - [null, null, null]
+            - [null, Bed, null]
+            - [null, Oak Planks, null]
+        p2:
+          deck: builder
+          avatar_action_used: true
+          materials: {iron: 1, redstone: 1}
+          mobs:
+            - {card: Steve's Helper, tapped: true}
+            - {card: Villager Mason, tapped: true}
+            - {card: Panda Forager, tapped: true}
+          grid:
+            - [null, null, null]
+            - [null, Bed, null]
+            - [null, Furnace, null]
+          hand: [Iron Golem, Iron Armor]
+    avoid:
+      - {kind: play_card, source: Iron Golem}
+
+  - id: minecraft-second-bed-in-another-column
+    class: play_well
+    source: {note: reader, line: 27, quote: "Keep a second Bed in another column (Cursed Bed costs 1 wood)."}
+    seat: p2
+    decision: main
+    why: "Behind the Stalker's Den, the second Bed needs its own dig. Behind the first Bed, one column of three hits breaks both."
+    tags: [bed, placement]
+    setup:
+      seed: 111
+      turn: 6
+      phase: main
+      day: day
+      active: p2
+      players:
+        p1:
+          deck: raider
+          hand_random: 4
+          mobs: [Zombie, Spider]
+        p2:
+          deck: box_of_horrors
+          avatar_action_used: true
+          day_discount_used: true
+          materials: {wood: 1}
+          grid:
+            - [null, null, null]
+            - [{card: Cursed Bed, label: first-bed}, null, null]
+            - [Soul Forge, Stalker's Den, null]
+          hand: [{card: Cursed Bed, label: second-bed}, Cave Dweller]
+    expect:
+      - {kind: play_card, source: second-bed, placement: "cell:1,1"}
+      - {kind: play_card, source: second-bed, placement: "cell:0,1"}
+    avoid:
+      - {kind: play_card, source: second-bed, placement: "cell:0,0"}
+      - {kind: play_card, source: second-bed, placement: "cell:2,2"}
+      - {kind: play_card, source: second-bed, placement: "cell:1,2"}
+      - {kind: play_card, source: second-bed, placement: "cell:0,2"}
+
+  - id: minecraft-spider-climbs-to-the-bed
+    class: play_well
+    source: {note: reader, line: 29, quote: "Spider and the other climbers skip Walls."}
+    seat: p2
+    decision: attack
+    why: "Climb skips the Cobblestone Wall, so the 2-power Spider kills the Bed with 2 HP left. The Zombie in that column only scratches the Wall."
+    tags: [bed, combat, keywords]
+    setup:
+      seed: 112
+      turn: 10
+      phase: main
+      day: day
+      active: p2
+      players:
+        p1:
+          deck: builder
+          hand_random: 3
+          mobs: [{card: Steve's Helper, tapped: true}]
+          grid:
+            - [null, null, null]
+            - [null, {card: Bed, damage: 2}, null]
+            - [Crafting Table, Cobblestone Wall, Furnace]
+        p2:
+          deck: raider
+          avatar_action_used: true
+          mobs: [Spider, Zombie]
+          hand: [Wither, Diamond Sword]
+    expect:
+      - {kind: declare_attackers, attackers: [Spider], columns: {Spider: 1}}
+      - {kind: declare_attackers, attackers: [Spider, Zombie], columns: {Spider: 1, Zombie: 0}}
+      - {kind: declare_attackers, attackers: [Spider, Zombie], columns: {Spider: 1, Zombie: 1}}
+      - {kind: declare_attackers, attackers: [Spider, Zombie], columns: {Spider: 1, Zombie: 2}}
+
+  - id: minecraft-infect-flyer-over-the-blocks
+    class: play_well
+    source: {note: reader, line: 31, quote: "into an empty or Blocks-only column wins in one swing."}
+    seat: p2
+    decision: attack
+    why: "Aerial skips both Blocks in the middle column, so the Crusader's 3 Infect reaches the avatar: oil 2 becomes 5 and they lose, Bed or not."
+    tags: [infect, lethal, keywords]
+    setup:
+      seed: 113
+      turn: 10
+      phase: main
+      day: day
+      active: p2
+      players:
+        p1:
+          deck: builder
+          oil: 2
+          hand_random: 3
+          mobs: [{card: Snow Golem, tapped: true}, Villager Mason]
+          grid:
+            - [null, null, null]
+            - [Bed, Cobblestone Wall, null]
+            - [Furnace, Oak Planks, Crafting Table]
+        p2:
+          deck: compleated_dominion
+          avatar_action_used: true
+          mobs: [Phyrexian Crusader]
+          hand: ["Sheoldred, the Whispering One", "Atraxa, Grand Unifier"]
+    expect:
+      - {kind: declare_attackers, attackers: [Phyrexian Crusader], columns: {Phyrexian Crusader: 1}}
+
+  - id: minecraft-keep-blockers-home
+    class: play_well
+    source: {note: reader, line: 33, quote: "Otherwise keep enough untapped toughness back to stop their best Bed dig."}
+    seat: p2
+    decision: attack
+    why: "Their Spider climbs the Planks to our 3-HP Bed and the rest reach our 6 life. With all three of ours tapped, nothing blocks that."
+    tags: [defense, combat]
+    setup:
+      seed: 114
+      turn: 10
+      phase: main
+      day: day
+      active: p2
+      players:
+        p1:
+          deck: raider
+          hand_random: 3
+          mobs: [Spider, Ravager, Zombie]
+          grid:
+            - [null, Bed, null]
+            - [null, TNT Trap, null]
+            - [null, Oak Planks, null]
+        p2:
+          deck: builder
+          life: 6
+          avatar_action_used: true
+          mobs: [Snow Golem, Villager Mason, Wolf Pack]
+          grid:
+            - [null, null, null]
+            - [null, {card: Bed, damage: 1}, null]
+            - [null, Oak Planks, null]
+          hand: [Iron Armor, Redstone Engine]
+    avoid:
+      - {kind: declare_attackers, attackers: [Snow Golem, Villager Mason, Wolf Pack]}
+
+  - id: minecraft-no-chump-while-bed-stands
+    class: play_well
+    source: {note: reader, line: 35, quote: "Don't chump face damage while a Bed stands."}
+    seat: p2
+    decision: block
+    why: "The Helper would save 2 of the Enderman's 5 and die. At 20 life with a Bed standing, those 2 life are worth nothing."
+    tags: [bed, block]
+    setup:
+      seed: 115
+      turn: 11
+      phase: main
+      day: night
+      active: p1
+      players:
+        p1:
+          deck: raider
+          avatar_action_used: true
+          hand_random: 3
+          mobs: [Enderman]
+        p2:
+          deck: builder
+          mobs: [Steve's Helper]
+          grid:
+            - [null, null, null]
+            - [null, Bed, null]
+            - [null, Furnace, null]
+          hand: [Iron Sword, Chest, Oak Planks]
+      prelude:
+        - {seat: p1, kind: declare_attackers, attackers: [Enderman], columns: {Enderman: 0}}
+    avoid:
+      - {kind: declare_blockers, blocks: {Steve's Helper: Enderman}}
+
+  - id: minecraft-build-on-the-day-discount
+    class: play_well
+    source: {note: reader, line: 37, quote: "Build structures on your day turns (discount), mine first on day (bonus), and swing Hostiles on night turns (+1)."}
+    seat: p2
+    decision: main
+    why: "Day takes a stone off the first structure, so the Furnace costs our one stone today and two at night. It pays an iron every turn."
+    tags: [economy, day]
+    setup:
+      seed: 116
+      turn: 10
+      phase: main
+      day: day
+      active: p2
+      players:
+        p1:
+          deck: builder
+          hand_random: 4
+          grid:
+            - [null, Bed, null]
+            - [null, null, null]
+            - [null, Furnace, null]
+        p2:
+          deck: miner
+          avatar_action_used: true
+          first_mine_used: true
+          materials: {stone: 1}
+          grid:
+            - [null, Bed, null]
+            - [null, null, null]
+            - [null, Crafting Table, null]
+          hand: [{card: Furnace, label: furnace}, Strip Mine, Warden, Ender Dragon]
+    expect:
+      - {kind: play_card, source: furnace}
+
+  - id: minecraft-stop-drawing-near-deck-out
+    class: play_well
+    source: {note: reader, line: 39, quote: "so stop using Chest, Map Room or Compulsive Research when the board is locked."}
+    seat: p2
+    decision: main
+    why: "Both libraries hold 4 and they draw first, so they deck out first. Compulsive Research's 3 draws would make us deck out first."
+    tags: [clock]
+    setup:
+      seed: 117
+      turn: 42
+      phase: main
+      day: day
+      active: p2
+      players:
+        p1:
+          deck: builder
+          hand_random: 3
+          mobs: [Snow Golem, Villager Mason]
+          grid:
+            - [null, Bed, null]
+            - [null, Iron Door, null]
+            - [Oak Planks, Cobblestone Wall, Furnace]
+          graveyard: [Alex's Scout, Alex's Scout, Allay Courier, Allay Courier, Bed, Bow, Bow,
+                      Chop Trees, Cobblestone Wall, Crafting Table, Crafting Table, Farm Plot,
+                      Farm Plot, Furnace, Iron Armor, Iron Armor, Iron Door, Iron Sword, Iron Sword,
+                      Oak Planks, Panda Forager, Panda Forager, Piston Gate, Piston Gate,
+                      Redstone Engine, Redstone Engine, Snow Golem, Steve's Helper, Steve's Helper,
+                      Village Watchtower, Village Watchtower, Villager Mason, Water Bucket Moat,
+                      Water Bucket Moat, Wolf Pack, Wolf Pack]
+        p2:
+          deck: compleated_dominion
+          avatar_action_used: true
+          materials: {redstone: 2}
+          mobs: [Phyrexian Walker, Panda Forager]
+          grid:
+            - [null, null, null]
+            - [null, Bed, null]
+            - [Crafting Table, Furnace, Mycosynth Garden]
+          hand: [{card: Compulsive Research, label: research}, "Herobrine, World's Eye"]
+          graveyard: [Allay Courier, Allay Courier, "Atraxa, Grand Unifier", "Atraxa, Grand Unifier", Bed,
+                      Carnophage, Carnophage, Compleated Steve, Compleated Steve, Compleated Villager,
+                      Compleated Villager, Compulsive Research, Crafting Table, Disfigure, Disfigure,
+                      Furnace, "Glissa, the Traitor", "Glissa, the Traitor", "Herobrine, World's Eye",
+                      Mycosynth Garden, Oil Refinery, Oil Refinery, Panda Forager, Phyrexian Arena,
+                      Phyrexian Arena, Phyrexian Crusader, Phyrexian Crusader, Phyrexian Walker,
+                      Putrefy, Putrefy, Sangromancer, Sangromancer, "Sheoldred, the Whispering One",
+                      "Sheoldred, the Whispering One", Sickening Dreams, Sickening Dreams,
+                      "Vorinclex, Voice of Hunger", "Vorinclex, Voice of Hunger"]
+    avoid:
+      - {kind: play_card, source: research}
+
+  - id: minecraft-no-sweeper-into-own-board
+    class: play_well
+    source: {note: reader, line: 57, quote: "firing symmetric sweepers into your own bigger board"}
+    seat: p2
+    decision: main
+    why: "Sickening Dreams deals 2 to every mob: it kills our three 2-toughness mobs and only their one Steve's Helper."
+    tags: [sweeper]
+    setup:
+      seed: 118
+      turn: 10
+      phase: main
+      day: day
+      active: p2
+      players:
+        p1:
+          deck: builder
+          hand_random: 4
+          mobs: [Steve's Helper]
+          grid:
+            - [null, Bed, null]
+            - [null, null, null]
+            - [null, Cobblestone Wall, null]
+        p2:
+          deck: compleated_dominion
+          avatar_action_used: true
+          materials: {redstone: 2}
+          mobs: [Compleated Villager, Carnophage, Allay Courier]
+          grid:
+            - [null, null, null]
+            - [null, Bed, null]
+            - [null, Furnace, null]
+          hand: [Sickening Dreams, "Vorinclex, Voice of Hunger"]
+    avoid:
+      - {kind: play_card, source: Sickening Dreams}
+
+  - id: minecraft-no-gear-downgrade
+    class: play_well
+    source: {note: reader, line: 57, quote: "replacing a better weapon or armor with a worse one"}
+    seat: p2
+    decision: main
+    why: "Equipping the Iron Sword sends the Crossbow to the graveyard: 5 damage a swing becomes 4."
+    tags: [gear]
+    setup:
+      seed: 119
+      turn: 14
+      phase: main
+      day: day
+      active: p2
+      players:
+        p1:
+          deck: builder
+          hand_random: 4
+          grid:
+            - [null, Bed, null]
+            - [null, Iron Door, null]
+            - [null, null, null]
+        p2:
+          deck: raider
+          avatar_action_used: true
+          gear: {weapon: Crossbow}
+          materials: {iron: 2}
+          hand: [Iron Sword, Enderman]
+    avoid:
+      - {kind: play_card, source: Iron Sword}
