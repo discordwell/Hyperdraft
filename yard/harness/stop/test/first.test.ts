@@ -170,11 +170,11 @@ describe("the pictures a play copy carries", () => {
 // "licence.md section 4" and "(forks F1, F2)" in it. A question is never dropped from the screen: it is said in its
 // writer's plain words when given, else by the rule, its clauses that name an id left to the fold where it stands whole.
 describe("a question to the owner, on the first screen", () => {
-  const NOTICE = "The repository has no licence. beast's SCP-derived text and pictures must be offered under CC BY-SA 3.0 or a later version with the same elements; licence.md section 4 says what a notice must cover and where it could go (beast's folders, a root notice, the Credits drawer and the wiki), and section 2 why 3.0 or 4.0 (forks F1, F2). The choice is the owner's: carry it to stop 1.";
+  const NOTICE = "The repository has no licence. probe's SCP-derived text and pictures must be offered under CC BY-SA 3.0 or a later version with the same elements; licence.md section 4 says what a notice must cover and where it could go (probe's folders, a root notice, the Credits drawer and the wiki), and section 2 why 3.0 or 4.0 (forks F1, F2). The choice is the owner's: carry it to stop 1.";
 
   it("is said with no id by the rule when its writer gave no plain words", () => {
     const said = plainQuestion(NOTICE);
-    expect(said).toBe("The repository has no licence. beast's SCP-derived text and pictures must be offered under CC BY-SA 3.0 or a later version with the same elements. The choice is the owner's: carry it to stop 1.");
+    expect(said).toBe("The repository has no licence. probe's SCP-derived text and pictures must be offered under CC BY-SA 3.0 or a later version with the same elements. The choice is the owner's: carry it to stop 1.");
     expect(idsIn(said)).toEqual([]);
     expect(idsIn(NOTICE)).toContain("a check's or a file's dotted name (screen.harder-way, play.spec)");
   });
@@ -183,7 +183,7 @@ describe("a question to the owner, on the first screen", () => {
     const plain = "Which licence do you offer this game's SCP text and pictures under, CC BY-SA 3.0 or 4.0?";
     expect(plainQuestion(NOTICE, plain)).toBe(plain);
     expect(plainQuestion(NOTICE, "Pick F1 or F2 in licence.md")).toBe(plainQuestion(NOTICE));
-    expect(plainQuestion("Settle LN170 in docs/yard/beast/x.md (T3).")).toBe(ASKED_BELOW);
+    expect(plainQuestion("Settle LN170 in docs/yard/probe/x.md (T3).")).toBe(ASKED_BELOW);
   });
 });
 
@@ -194,12 +194,14 @@ describe("a verdict of the owner's that a stop holds", () => {
     const { parseRows } = await import("../../ledger/schema.ts");
     const { verdictQuestions } = await import("../read.ts");
     const rows = parseRows(JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "ledger", "rows.json"), "utf8"))).rows;
-    expect(rows.find((r) => r.id === "LN135")!.holder).toEqual({ kind: "stop", part: "Questions" });
-    const asked = verdictQuestions(rows, "delve", "2026-12-20T00:00:00.000Z");
+    const row = rows.find((r) => r.id === "LN135")!;
+    expect(row.holder).toEqual({ kind: "stop", part: "Questions" });
+    const game = row.scope.replace(/^game:/, "");
+    const asked = verdictQuestions(rows, game, "2026-12-20T00:00:00.000Z");
     const q = asked.find((x) => x.from === "row LN135")!;
     expect([q.plain, q.default]).toEqual(["On 12 December you said: “Okay so Block World, fun actually.” Is it still so?", "it still is"]);
     expect(plainQuestion(q.ask, q.plain)).toBe(q.plain);
-    expect(verdictQuestions(rows, "beast", "2026-12-20T00:00:00.000Z").some((x) => x.from === "row LN135")).toBe(false);
-    expect(verdictQuestions(rows, "delve", "2026-12-11T00:00:00.000Z").some((x) => x.from === "row LN135")).toBe(false);
+    expect(verdictQuestions(rows, "probe", "2026-12-20T00:00:00.000Z").some((x) => x.from === "row LN135")).toBe(false);
+    expect(verdictQuestions(rows, game, "2026-12-11T00:00:00.000Z").some((x) => x.from === "row LN135")).toBe(false);
   });
 });

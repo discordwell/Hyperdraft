@@ -149,12 +149,17 @@ export function changesOf(repo: string, base: string, head: string): readonly Ch
 
 // ---- P11: a source file that shrank by more than half ---------------------------------------------------------------
 
+/** Files that hold source. A shim in place of one of these is what P11 is about. */
+export const SOURCE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|py|sh|rs|go|css|scss|html|vue|svelte)$/;
+
 /**
- * Files that hold source, and the data tables a game's content and rules are written in. A shim in place of one of
- * these is what P11 is about; a table cut to a stub is the same loss (the HU check's plant, 2026-12-11: a content table
- * of 60 lines cut to 5 as `table.json` merged unsaid, and as `table.ts` was held; its "Not held" 2).
+ * The data tables a game's content and rules are written in: a table cut to a stub is the loss P11 is about (the HU
+ * check's plant, 2026-12-11: a content table of 60 lines cut to 5 merged unsaid as `table.json`, and was held as
+ * `table.ts`; its "Not held" 2). Inside the yard's games and packages, never the records the harness itself writes
+ * there (a game's release pin, its research's measured references), which are rewritten whole.
  */
-export const SOURCE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|py|sh|rs|go|css|scss|html|vue|svelte|json|ya?ml|tsv|csv)$/;
+const DATA = /\.(json|ya?ml|tsv|csv)$/;
+const isTable = (path: string, game: string): boolean => DATA.test(path) && /^yard\/(games|packages)\//.test(path) && path !== pinPath(game) && path !== recordedPath(game);
 
 const lines = (text: string | null): number => (text === null || text === "" ? 0 : text.split("\n").length - (text.endsWith("\n") ? 1 : 0));
 
@@ -194,7 +199,7 @@ function shrinkFaults(repo: string, base: string, head: string, changes: readonl
   const reasons = shrinkReasons(repo, base, head);
   const out: Fault[] = [];
   for (const c of changes) {
-    if (c.old === null || !SOURCE.test(c.old)) continue;
+    if (c.old === null || !(SOURCE.test(c.old) || isTable(c.old, game))) continue;
     const before = lines(show(repo, base, c.old));
     const after = c.status === "D" ? 0 : lines(show(repo, head, c.path));
     if (before === 0 || after * 2 >= before) continue;
