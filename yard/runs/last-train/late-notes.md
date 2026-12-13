@@ -185,3 +185,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: T2's referee (yard/runs/last-train/results/T2/r1/p0/referee.md, finding 3) measured that Act 3 has no cow-pun name in its eighteen scene titles and three pun lines in a sampled run, which falls short of row LN211, so Act 3's pool and cold opens get pun names as Acts 1 and 2 have them, and whether the Devil stays silent through Act 3 goes to stop 1 as the referee's reading 1.
 - placed: A4
+
+## LN279
+
+- at: 2026-12-13T13:17:30.514Z
+- by: maintainer
+- rule: T6's referee (yard/runs/last-train/results/T6/r1/p0/referee.md) left fourteen findings unfixed when the style's drafts closed, and the slice mends the ones that are faults against the story or a row before it builds on the style: the Devil's dress and his size in Act 3 contradict bible/story.ts (findings 2 and 3), rose is both Act 1's light and the Devil's colour (finding 4, row L58), the packet states the chart's direction wrongly and three chart labels overprint (findings 5 and 6), lemon and jade each mean two things on a card (finding 7), and four card pictures do not show their car (finding 8).
+- placed: T7
