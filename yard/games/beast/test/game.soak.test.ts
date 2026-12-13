@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState, LegalAction } from "../../../packages/core/src/index.ts";
-import { faceOf, legalAction, legalActions, observe } from "../../../packages/core/src/index.ts";
+import { faceOf, legalAction, observe } from "../../../packages/core/src/index.ts";
 import type { Policy } from "../../../packages/sim/src/index.ts";
 import { emptyStats, encounterState, greedyPolicy, makeBot, playEncounter, playMeasuredRun, playRun, publicModel, rand, seedsOf } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";

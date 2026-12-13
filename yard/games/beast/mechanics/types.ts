@@ -46,10 +46,12 @@ export type ThingData = {
 };
 
 /**
- * A case's cage data (10): `hides`, the enemy ids in its room that hide there. A thing hides where its own data says so
- * or where its case lists it (the coat rack's chair among the coats; content/fights.ts).
+ * A case's cage data (10, 12.4): `hides`, the enemy ids in its room that hide there (a thing hides where its own data
+ * says so or where its case lists it: the coat rack's chair among the coats; content/fights.ts); `calls`, the things
+ * its boss can call in (`CageEnemyEv` `call`, n the index of this list), each at most once a fight, so the things a
+ * fight writes are counted from its start and `progress` never falls at a call (promise 23).
  */
-export type CaseData = { readonly hides?: readonly string[] };
+export type CaseData = { readonly hides?: readonly string[]; readonly calls?: readonly string[] };
 
 // ---- a card: its faces' operations, and `mech.cage` on its definition (section 4) ----------------------------------
 
@@ -241,7 +243,7 @@ export type CageState = {
   dares: number;
   /** Trophies that act once a fight, each true once spent: The Old Padlock's first door, The Padded Cage's first burst. */
   spent: { padlock: boolean; padded: boolean };
-  /** The things the fight writes, counted as it starts and as anyone comes in: `progress`'s denominator. */
+  /** The things the fight writes, counted as it starts, the case's call list included: `progress`'s denominator. */
   written: number;
   /** The turn each thing that came in after the fight's start came in, by uid: it has no move to count until a turn later (12.4). */
   arrived: Record<string, number>;
@@ -269,6 +271,8 @@ export type ThingView = {
   /** Its shown intent's largest hit, and how many times it lands (0 and 0 for none): what Cornered is sized from. */
   readonly hit: number;
   readonly times: number;
+  /** Starstruck on it now (core `dealsLess` under `STARSTRUCK`): Never Seen Anything Like It counts it. */
+  readonly star: boolean;
 };
 
 /**
@@ -285,6 +289,11 @@ export type CagePort = {
   readonly restoreNerve: (uid: number, left: number) => void;
   /** Cage these things as one batch before one settle (core `defeatEnemies(es, uids, "caged")`). */
   readonly cage: (uids: readonly number[]) => void;
+  /**
+   * Add n to a thing's count (core `hitBonus` under `COUNTED`): every hit after it lands n harder. The Counting Man's
+   * count, written by the cage at each turn's start (LN249), and fork left's bite.
+   */
+  readonly count: (uid: number, n: number) => void;
   /** Set a thing's Cornered (core `hitBonus` status) to n stacks. */
   readonly corner: (uid: number, stacks: number) => void;
   /** Starstruck: its next hit a quarter softer (core `dealsLess`, one move). */

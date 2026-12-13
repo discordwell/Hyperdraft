@@ -6,22 +6,15 @@
 // (content/keys.ts `CORNERED`), Starstruck core's `dealsLess` for one move (`STARSTRUCK`), a prize core's `hesitate`;
 // a held door's price is core's `loseHp` on the player, which Block does not stop; the Counting Man's count and fork
 // left's bite are core's `hitBonus` status under the count's key (`COUNTED`).
-//
-// Two members the rules read are not in types.ts yet: `CagePort.count` and `ThingView.star` (the T4 unit rules asks the
-// integrator to add them). The port gives both already (`Port`, `View`), so it holds the contract before and after.
 
 import type { CardUid, EffectSource, EncSim, EnemyState, EnemyUid, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
 import { addBlock, changeStacks, defeatEnemies, drawCards, emitMech, enemyDef, healEnemy, hesitate, loseHp } from "../../../../packages/core/src/index.ts";
 import { CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
-import type { CagePort, ThingData, ThingView } from "../types.ts";
+import type { CagePort, CageState, ThingData, ThingView } from "../types.ts";
 import { CAGE } from "../types.ts";
 import { hidersIn, thingDataOf } from "./data.ts";
 import { cageTuning } from "./tuning.ts";
-
-/** The port as built: the contract's, and `count`, which adds n to a thing's count (each n harder on every hit after). */
-export type Port = CagePort & { readonly count: (uid: number, n: number) => void };
-/** A thing as the port shows it: the contract's view, and whether it is Starstruck now (Never Seen Anything Like It reads it). */
-export type View = ThingView & { readonly star: boolean };
+import { cageSay } from "./words.ts";
 
 /** A thing with no cage data plays as a Safe thing that pushes with nothing (the cage's check reports it). */
 const NO_DATA: ThingData = { push: 0, cls: "safe" };
@@ -49,7 +42,7 @@ export function shownHit(es: EncSim, e: EnemyState): { readonly hit: number; rea
 }
 
 /** A thing on the board as the rules read it (types.ts `ThingView`): its nerve and what is left of it, its data, its shown hit. */
-export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = hidersIn(es.game, es.enc.caseId)): View {
+export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = hidersIn(es.game, es.enc.caseId)): ThingView {
   const d = thingDataOf(es.game, e.enemy) ?? NO_DATA;
   const { hit, times } = shownHit(es, e);
   return {
@@ -73,7 +66,7 @@ export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = 
  * events are the cage's (`emitMech`), about the thing they name and the card where there is one, worded by the cage's
  * `tell`.
  */
-export function cagePort(es: EncSim, card: CardUid | null): Port {
+export function cagePort(es: EncSim, card: CardUid | null): CagePort {
   const find = (uid: number): EnemyState | undefined => es.enc.enemies.find((e) => e.uid === uid);
   const by: EffectSource | undefined = card === null ? undefined : { src: "card", card, attack: false };
   const setStacks = (uid: number, status: StatusKey, n: number): void => {
@@ -123,7 +116,13 @@ export function cagePort(es: EncSim, card: CardUid | null): Port {
     },
     emit: (ev, n, foe) => {
       const about = { ...(foe === undefined ? {} : { foe: asUid(foe) }), ...(card === null ? {} : { card }) };
-      emitMech(es, CAGE, ev, n, undefined, Object.keys(about).length === 0 ? undefined : about);
+      // The log's line names the thing and gives a count's new total ("Hall Moth 1 runs into the cage.", "You put up 6
+      // bars, to 12."), which the module's `tell` cannot: it is given the event alone, with no board.
+      const say = (): string | null => {
+        const s = es.enc.mech?.[CAGE] as unknown as CageState | undefined;
+        return s === undefined ? null : cageSay(es, s, ev, n, foe);
+      };
+      emitMech(es, CAGE, ev, n, say, Object.keys(about).length === 0 ? undefined : about);
     },
   };
 }

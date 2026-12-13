@@ -88,16 +88,6 @@ function saidIn(text: string): ScalesCount[] {
 }
 
 /**
- * Behind the Bars' better face takes down three quarters of the bars (cards.ts: `up(50)`), and the plan's words for
- * "your bars" name only every bar and half of them (`plan.scalesSaid`). Its words say what it does, so at tier 1 they
- * say no count the plan knows until the plan's pattern reads a share of the bars: the change this unit asks of the
- * contract (its result). The gate passes either way, as it reads a count said at any tier. Once the plan reads it, this
- * gap closes by itself and the strict reading below holds for every card.
- */
-const sharesRead = says("Take down three quarters of your bars, and gain that much Block.", (plan.scalesSaid ?? {})["your bars"] ?? "");
-const gap = (k: KindKey, tier: number): boolean => !sharesRead && k === "behind" && tier === 1;
-
-/**
  * Read as the gate reads it: every card that carries a module's data (`moduleData`), its words at each tier against
  * what the game's defining module states for it. One line a tier where the words say a count the statement leaves out,
  * or the statement names a count the words do not say. Empty when they agree.
@@ -107,11 +97,10 @@ function disagreements(g: Game): string[] {
   const out: string[] = [];
   for (const card of Object.values(g.content.cards).filter(moduleData)) {
     const states = scales(g, card);
-    const key = String(card.id).replace(/^beast_/, "") as KindKey;
     wordsAt(g, card).forEach((text, tier) => {
       const heard: readonly string[] = saidIn(text);
       for (const c of heard) if (!states.includes(c)) out.push(`${card.name} at tier ${tier}: says ${c}, states ${states.join(", ") || "nothing"}`);
-      for (const c of states) if (!heard.includes(c) && !gap(key, tier)) out.push(`${card.name} at tier ${tier}: states ${c}, says ${heard.join(", ") || "nothing"}`);
+      for (const c of states) if (!heard.includes(c)) out.push(`${card.name} at tier ${tier}: states ${c}, says ${heard.join(", ") || "nothing"}`);
     });
   }
   return out;
@@ -141,7 +130,7 @@ describe("scales: what each cage card grows with (LN14)", () => {
     for (const k of KEYS) {
       const words = wordsAt(g, g.content.cards[kindId(k)]!);
       expect(words).toHaveLength(2);
-      words.forEach((text, tier) => expect([k, tier, text, saidIn(text)]).toEqual([k, tier, text, gap(k, tier) ? [] : (GROWS[k] ?? [])]));
+      words.forEach((text, tier) => expect([k, tier, text, saidIn(text)]).toEqual([k, tier, text, GROWS[k] ?? []]));
     }
   });
 

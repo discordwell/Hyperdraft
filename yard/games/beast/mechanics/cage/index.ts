@@ -20,7 +20,7 @@
 // never falling; `value`, `counts`, `scales`, `cardText` and the words from their files.
 //
 // The things a fight writes are counted as it starts: those on the board, every written wave's and the case's call list
-// (data.ts `CaseCage`), each of which comes in at most once. So an arrival never lowers `progress` (promise 23).
+// (types.ts `CaseData` `calls`), each of which comes in at most once. So an arrival never lowers `progress` (promise 23).
 
 import type { CardFace, CardUid, EncSim, EnemyUid, Json, Mechanic } from "../../../../packages/core/src/index.ts";
 import { addEnemy, arrivalOrigin, caseDef, enemyId, faceOf, gainGold, mechState } from "../../../../packages/core/src/index.ts";

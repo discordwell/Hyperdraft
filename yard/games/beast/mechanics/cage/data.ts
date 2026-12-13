@@ -1,10 +1,5 @@
 // The cage's data on content, read at the boundary (types.ts `ThingData`, `CardData`, `CaseData`), the trophies the run
 // holds, and the module's `check` (synthesis 13.1). Owned by the T4 unit "cage": the signatures are the architect's.
-//
-// A case's `mech.cage` holds `calls` beside `hides`: the things its boss can call in (types.ts `CageEnemyEv` `call`, n
-// the index of this list). Each comes in at most once a fight, so the things a fight writes are counted from its start
-// and `progress` never falls at a call (promise 23). `CaseData` in types.ts does not name the list yet; this file reads
-// it as `CaseCage` (the T4 unit cage's result asks the integrator to add it there).
 
 import type { CardDef, CardFace, CaseDef, CaseId, EncSim, EnemyDef, EnemyId, Game, Json, MechFault, Op, StatusDef } from "../../../../packages/core/src/index.ts";
 import { statusTableOf } from "../../../../packages/core/src/index.ts";
@@ -13,9 +8,6 @@ import type { CageCardEv, CageEnemyEv, CardData, CardGroup, CaseData, Route, Rou
 import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, CAGE_ENEMY_EVS, CARD_GROUPS, CLASSES, DARE, POWER_EVS, ROUTES, TROPHY_KEYS } from "../types.ts";
 import { kindId } from "./cards.ts";
 import type { KindKey } from "./cards.ts";
-
-/** A case's cage data as this module reads it: types.ts `CaseData` and the things its boss can call in, by enemy id. */
-export type CaseCage = CaseData & { readonly calls?: readonly string[] };
 
 type Obj = { readonly [key: string]: Json };
 const isObj = (v: Json | undefined): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -66,7 +58,7 @@ export function readCard(raw: Json | undefined): CardData | string {
 }
 
 /** A case's `mech.cage`, or why it does not parse: `hides` and `calls`, each a list of enemy ids, and nothing else. Absent: an empty record. */
-export function readCase(raw: Json | undefined): CaseCage | string {
+export function readCase(raw: Json | undefined): CaseData | string {
   if (raw === undefined) return {};
   if (!isObj(raw)) return "is not a record";
   const bad = extra(raw, ["hides", "calls"]);
@@ -102,7 +94,7 @@ export function cardDataOf(game: Game, card: CardDef): CardData | null {
 }
 
 /** A case's cage data in this game: an empty record for a case with none, or that the game lacks, or whose data does not parse. */
-export function caseDataOf(game: Game, caseId: CaseId | string): CaseCage {
+export function caseDataOf(game: Game, caseId: CaseId | string): CaseData {
   const c = casesOf(game)[caseId];
   const r = c === undefined ? {} : readCase(c.mech?.[CAGE]);
   return typeof r === "string" ? {} : r;

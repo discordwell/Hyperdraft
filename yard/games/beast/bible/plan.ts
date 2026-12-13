@@ -59,7 +59,7 @@ const SCALES_SAID = {
   "your Hype": /\bfor each Hype\b|\bby your Hype\b|\bdouble your Hype\b/i,
   "the big noise this turn": /\bfor each point of big noise\b/i,
   "loud cards of 3 or more": /\bevery Loud number of 3 or more\b/i,
-  "your bars": /\bdouble your bars\b|\btake (?:down )?(?:every bar|half your bars)\b|\bfor every \d+ bars\b/i,
+  "your bars": /\bdouble your bars\b|\btake (?:down )?(?:every bar|half your bars|(?:a quarter|three quarters|\d+%) of your bars)\b|\bfor every \d+ bars\b/i,
   "the push in the cage": "the push in the cage",
   "things in the cage": "for each thing in the cage",
   "classes in the cage": "for each different class in the cage",

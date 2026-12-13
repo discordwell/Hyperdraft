@@ -276,7 +276,7 @@ describe("the narration's lines and the end-turn control's names", () => {
 const NO_TROPHIES = Object.fromEntries(TROPHY_KEYS.map((k) => [k, false])) as unknown as Trophies;
 const ctx = (r: Partial<Trophies> = {}): RuleCtx => ({ t: CAGE_TUNING, r: { ...NO_TROPHIES, ...r } });
 
-const thing = (o: Partial<ThingView> & Pick<ThingView, "uid">): ThingView => ({ enemy: "beast_moth", nerve: 8, left: 8, push: 4, cls: "safe", hides: false, counts: 0, hit: 4, times: 1, ...o });
+const thing = (o: Partial<ThingView> & Pick<ThingView, "uid">): ThingView => ({ enemy: "beast_moth", nerve: 8, left: 8, push: 4, cls: "safe", hides: false, counts: 0, hit: 4, times: 1, star: false, ...o });
 
 /** A board the view reads through the rules: its things, and a port that writes nothing. */
 function board(things: readonly ThingView[], health = 70): CagePort {
@@ -285,6 +285,7 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     loseNerve: () => 0,
     restoreNerve: () => {},
     cage: () => {},
+    count: () => {},
     corner: () => {},
     star: () => {},
     hesitate: () => false,
@@ -482,6 +483,7 @@ describe("on the probe pack, through the engine", () => {
     }
     expect(told.map((t) => t.ev)).toContain("ran");
     for (const t of told) expect([t.ev, t.told]).toEqual([t.ev, expect.stringMatching(/^[A-Z].*\.$/)]);
-    expect(told.find((t) => t.ev === "ran")?.told).toBe("A thing runs into the cage.");
+    // The port tells each event with the board in hand: the thing by its name, and a count with its new total.
+    expect(told.find((t) => t.ev === "ran")?.told).toMatch(/^Hall Moth( \d)? runs into the cage\.$/);
   });
 });
