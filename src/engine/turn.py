@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Optional, TYPE_CHECKING
 from enum import Enum, auto
 
+from .mana import ManaSystem
 from .types import (
     GameState, Event, EventType, ZoneType, CardType, new_id
 )
@@ -523,9 +524,6 @@ class TurnManager:
                         target_obj.characteristics.subtypes = set(original)
                 becomes_creature_cleanups.pop(tag_id, None)
 
-        # Empty mana pools
-        # (Would be handled by mana system)
-
         return events
 
     # =====================================================================
@@ -683,18 +681,32 @@ class TurnManager:
         return [event]
 
     def _set_phase(self, phase: Phase) -> None:
-        """Set the current phase."""
+        """End the current phase and begin ``phase``."""
+        self._empty_mana_pools()
         old_phase = self.turn_state.phase
         self.turn_state.phase = phase
         if self.on_phase_change:
             self.on_phase_change(old_phase, phase)
 
     def _set_step(self, step: Step) -> None:
-        """Set the current step."""
+        """End the current step and begin ``step``. The combat manager sets
+        the combat steps through here too."""
+        self._empty_mana_pools()
         old_step = self.turn_state.step
         self.turn_state.step = step
         if self.on_step_change:
             self.on_step_change(old_step, step)
+
+    def _empty_mana_pools(self) -> None:
+        """Unspent mana leaves every pool when a step or phase ends (CR 500.4).
+
+        Only a Magic ``ManaSystem``: Depths reaches ``_set_step`` through
+        Magic's combat manager with a charge system whose pools must stay.
+        ``Game`` sets ``mana_system`` after construction.
+        """
+        mana_system = getattr(self, 'mana_system', None)
+        if isinstance(mana_system, ManaSystem):
+            mana_system.empty_pools()
 
     # Action helpers
 
