@@ -15,6 +15,7 @@ from src.cards.card_factories import (
 )
 
 from src.engine import (
+    has_ability,
     Event, EventType,
     Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
     GameObject, GameState, ZoneType, CardType, Color,
@@ -421,8 +422,7 @@ def j_jonah_jameson_setup(obj: GameObject, state: GameState) -> list[Interceptor
             return False
         if CardType.CREATURE not in attacker.characteristics.types:
             return False
-        # Check if attacker has menace
-        return 'menace' in attacker.characteristics.keywords
+        return has_ability(attacker, 'menace', state)
 
     def menace_attack_effect(event: Event, state: GameState) -> list[Event]:
         return [Event(
@@ -4887,7 +4887,7 @@ def _scout_the_city_mode_bring_down(state: GameState, caster_id: str, spell_id: 
         oid for oid, o in state.objects.items()
         if (o.zone == ZoneType.BATTLEFIELD
             and CardType.CREATURE in o.characteristics.types
-            and 'flying' in (o.characteristics.keywords or set()))
+            and has_ability(o, 'flying', state))
     ]
     if not legal:
         return []

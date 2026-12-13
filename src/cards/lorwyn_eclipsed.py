@@ -15,6 +15,7 @@ from src.cards.card_factories import (
 )
 
 from src.engine import (
+    has_ability,
     Event, EventType,
     Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
     GameObject, GameState, ZoneType, CardType, Color,
@@ -5692,7 +5693,7 @@ def _unforgiving_aim_mode_destroy_flier(state: GameState, caster_id: str, spell_
         oid for oid, o in state.objects.items()
         if (o.zone == ZoneType.BATTLEFIELD
             and CardType.CREATURE in o.characteristics.types
-            and 'flying' in (o.characteristics.keywords or set()))
+            and has_ability(o, 'flying', state))
     ]
     if not legal:
         return []

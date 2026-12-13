@@ -15,6 +15,7 @@ from src.cards.card_factories import (
 )
 
 from src.engine import (
+    has_ability,
     Event, EventType,
     Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
     GameObject, GameState, ZoneType, CardType, Color,
@@ -685,8 +686,7 @@ def air_nomad_legacy_setup(obj: GameObject, state: GameState) -> list[Intercepto
             return False
         if CardType.CREATURE not in target.characteristics.types:
             return False
-        # Check for flying keyword
-        return 'flying' in getattr(target.characteristics, 'keywords', [])
+        return has_ability(target, 'flying', state)
 
     interceptors = make_static_pt_boost(obj, 1, 1, flying_creatures)
 
@@ -2125,7 +2125,7 @@ def momo_friendly_flier_setup(obj: GameObject, state: GameState) -> list[Interce
             return False
         if CardType.CREATURE not in entering_obj.characteristics.types:
             return False
-        return 'flying' in entering_obj.characteristics.keywords
+        return has_ability(entering_obj, 'flying', state)
 
     def pump_effect(event: Event, state: GameState) -> list[Event]:
         return [Event(

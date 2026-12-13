@@ -15,6 +15,7 @@ from src.cards.card_factories import (
 )
 
 from src.engine import (
+    has_ability,
     Event, EventType,
     Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
     GameObject, GameState, ZoneType, CardType, Color,
@@ -430,7 +431,7 @@ def pileated_provisioner_setup(obj: GameObject, state: GameState) -> list[Interc
                 perm.zone == ZoneType.BATTLEFIELD and
                 CardType.CREATURE in perm.characteristics.types and
                 perm.id != obj.id and
-                'flying' not in perm.characteristics.keywords)
+                not has_ability(perm, 'flying', state))
         ]
 
         if not valid_targets:
@@ -975,7 +976,7 @@ def plumecreed_mentor_setup(obj: GameObject, state: GameState) -> list[Intercept
             return True
         return (entering.controller == source.controller and
                 CardType.CREATURE in entering.characteristics.types and
-                'flying' in entering.characteristics.keywords)
+                has_ability(entering, 'flying', state))
 
     def counter_effect(event: Event, state: GameState) -> list[Event]:
         # Find creature without flying
@@ -983,7 +984,7 @@ def plumecreed_mentor_setup(obj: GameObject, state: GameState) -> list[Intercept
             if (target.controller == obj.controller and
                 target.zone == ZoneType.BATTLEFIELD and
                 CardType.CREATURE in target.characteristics.types and
-                'flying' not in target.characteristics.keywords):
+                not has_ability(target, 'flying', state)):
                 return [Event(
                     type=EventType.COUNTER_ADDED,
                     payload={'object_id': target.id, 'counter_type': '+1/+1', 'amount': 1},
@@ -1619,7 +1620,7 @@ def jackdaw_savior_setup(obj: GameObject, state: GameState) -> list[Interceptor]
             return True
         return (dying.controller == source.controller and
                 CardType.CREATURE in dying.characteristics.types and
-                'flying' in dying.characteristics.keywords)
+                has_ability(dying, 'flying', state))
 
     def return_effect(event: Event, state: GameState) -> list[Event]:
         # Simplified - return a creature from graveyard (needs targeting system)
@@ -1677,7 +1678,7 @@ def salvation_swan_setup(obj: GameObject, state: GameState) -> list[Interceptor]
                 perm.zone == ZoneType.BATTLEFIELD and
                 CardType.CREATURE in perm.characteristics.types and
                 perm.id != obj.id and
-                'flying' not in perm.characteristics.keywords)
+                not has_ability(perm, 'flying', state))
         ]
 
         if not valid_targets:
@@ -1768,7 +1769,7 @@ def seedpod_squire_setup(obj: GameObject, state: GameState) -> list[Interceptor]
             if (target.controller == obj.controller and
                 target.zone == ZoneType.BATTLEFIELD and
                 CardType.CREATURE in target.characteristics.types and
-                'flying' not in target.characteristics.keywords):
+                not has_ability(target, 'flying', state)):
                 return [Event(
                     type=EventType.PUMP,
                     payload={'object_id': target.id, 'power': 1, 'toughness': 1, 'duration': 'end_of_turn'},

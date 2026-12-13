@@ -15,6 +15,7 @@ from src.cards.card_factories import (
 )
 
 from src.engine import (
+    has_ability,
     Event, EventType,
     Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
     GameObject, GameState, ZoneType, CardType, Color,
@@ -1765,9 +1766,7 @@ def empyrean_eagle_setup(obj: GameObject, state: GameState) -> list[Interceptor]
             return False
         if target.zone != ZoneType.BATTLEFIELD:
             return False
-        # Check for flying keyword
-        keywords = getattr(target.characteristics, 'keywords', []) or []
-        return 'flying' in keywords or 'Flying' in keywords
+        return has_ability(target, 'flying', state)
 
     return make_static_pt_boost(obj, 1, 1, has_flying)
 
