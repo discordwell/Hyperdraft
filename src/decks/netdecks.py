@@ -448,6 +448,12 @@ _CUTS: dict[str, list[tuple[str, dict[str, int]]]] = {
     ],
     # Spider-Sense counters a triggered ability too, and a triggered ability on
     # the stack is no object a target can name (src/engine/targeting.py).
+    # Zhao's "nonbasic lands are Mountains (They lose all other land types and
+    # abilities ...)" must take away a land's text mana abilities, which
+    # mana.mana_abilities reads with no abilities query (src/engine/mana.py).
+    "mono_red_netdeck": [
+        ("Zhao, the Moon Slayer", {"Lightning Strike": 2, "Sear": 1}),
+    ],
     # Cori Mountain Monastery's "you may play that card" includes a land, and
     # the engine offers a land play only from the hand or, with a permission,
     # the graveyard (src/engine/priority.py, get_legal_actions).
