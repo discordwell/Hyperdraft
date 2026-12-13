@@ -55,9 +55,12 @@ The gaps:
 - `untargeted`: an instant or sorcery whose text says "target" and that
   declares no `target_requirements`: it is cast with no target check (MTG-3).
   A modal spell built with `make_modal_resolve` (src/cards/interceptor_helpers.py)
-  chooses its modes, then each chosen mode's targets, as it resolves: it is
-  targeted when each mode whose bullet says "target" declares that mode's
-  `target_requirement`, which the targeting system checks.
+  chooses its modes, then each chosen mode's targets, as it resolves, and the
+  cast check reads no mode (src/engine/priority.py, `_required_targets_exist`).
+  So it has no gap only when it is legal to cast with nothing to target: each
+  mode whose bullet says "target" declares that mode's `target_requirement`,
+  and some mode needs no target (Iroh's Demonstration's "1 damage to each
+  creature your opponents control").
 - `mana_condition`: a text mana ability whose "Activate only if" clause is not
   one of the three forms the engine reads ("you control a(n) X [or a(n) Y]",
   "you control N or more [untapped] Xs", "there is a(n) X card in your
@@ -297,7 +300,7 @@ def card_gaps(key: str, card_def) -> dict:
         if card_def.resolve is None:
             gaps["text_fallback"] = "no resolve: the stack's text resolver runs its text"
         if re.search(r"\btarget\b", plain_text(card_def), re.IGNORECASE) and not card_def.target_requirements \
-                and not modes_declare_their_targets(card_def):
+                and not modal_with_an_untargeted_mode(card_def):
             gaps["untargeted"] = 'says "target" and declares no target_requirements'
     elif not has_live_code(card_def):
         unread = [words for words, kind in units if kind in ("activated", "other")]
@@ -327,10 +330,11 @@ def card_gaps(key: str, card_def) -> dict:
     return gaps
 
 
-def modes_declare_their_targets(card_def) -> bool:
-    """Whether a `make_modal_resolve` spell declares a target requirement for
-    each mode whose bullet says "target" (its modes are read from the
-    resolve's closure, in bullet order)."""
+def modal_with_an_untargeted_mode(card_def) -> bool:
+    """Whether a `make_modal_resolve` spell is legal to cast with nothing to
+    target: it declares a target requirement for each mode whose bullet says
+    "target", and one of its modes needs no target. Its modes are read from
+    the resolve's closure, in bullet order."""
     try:
         modes = inspect.getclosurevars(card_def.resolve).nonlocals.get("mode_specs") if card_def.resolve else None
     except TypeError:
@@ -338,8 +342,14 @@ def modes_declare_their_targets(card_def) -> bool:
     bullets = [line for line in (card_def.text or "").splitlines() if line.lstrip().startswith("•")]
     if not modes or len(modes) != len(bullets):
         return False
-    return all(mode.target_requirement is not None
-               for mode, bullet in zip(modes, bullets) if re.search(r"\btarget\b", bullet, re.IGNORECASE))
+
+    def requirements(mode) -> list:
+        req = mode.target_requirement
+        return [] if req is None else req if isinstance(req, list) else [req]
+
+    declared = all(requirements(mode)
+                   for mode, bullet in zip(modes, bullets) if re.search(r"\btarget\b", bullet, re.IGNORECASE))
+    return declared and any(all(r.min_targets() == 0 for r in requirements(mode)) for mode in modes)
 
 
 # Served OTJ cards whose KNOWN_FAILURES entry in tests/test_otj_interceptors.py
@@ -571,6 +581,20 @@ def test_no_served_real_card_registers_an_inert_setup():
                    if not is_custom(key) and cd.setup_interceptors is not None
                    and setup_shape(cd.setup_interceptors) == "inert")
     assert inert == []
+
+
+@pytest.mark.parametrize(("set_code", "name", "untargeted"), [
+    ("FDN", "Abrade", True),
+    ("EOE", "Archenemy's Charm", True),
+    ("DSK", "Get Out", True),
+    ("TLA", "Iroh's Demonstration", False),
+])
+def test_a_modal_spell_whose_every_mode_targets_is_untargeted(set_code, name, untargeted):
+    # The cast check reads no mode, so each of the first three is offered with
+    # nothing to target; Iroh's Demonstration's "1 damage to each creature your
+    # opponents control" needs none.
+    card_def = dict(SET_REGISTRIES)[set_code][name]
+    assert ("untargeted" in card_gaps(f"MTG::{name}", card_def)) is untargeted
 
 
 # ---------------------------------------------------------------------------
