@@ -198,3 +198,37 @@ async def test_a_card_the_pool_cannot_pay_for_is_refused_with_its_price(match):
     assert state.clankers_compute_pool[human] == cost - 1
     assert len(session._game_log) == log
     assert len(session.replay_frames) == frames
+
+
+async def test_the_first_turn_is_turn_1_with_4_compute(match):
+    session, human, _bot = match
+    view = clankers_state(session, human)
+    assert view["turn_number"] == 1
+    assert view["active_player"] == "me"
+    assert view["player"]["compute_pool"] == 4
+
+
+async def test_each_seat_gets_the_compute_its_turn_number_gives(match):
+    """The human plays turns 1, 3, 5 and the bot 2, 4, 6; each opens with min(10, 3 + turn)."""
+    session, human, bot = match
+    # The human only passes; a deep workshop keeps the bot's attacks from ending
+    # the game inside three rounds. Integrity plays no part in compute.
+    session.game.state.clankers_workshop_integrity[human] = 1000
+    human_turns = []
+    for _ in range(3):
+        view = clankers_state(session, human)
+        human_turns.append((view["turn_number"], view["player"]["compute_pool"]))
+        await end_turn(session, human)
+
+    log = session.game.state.event_log
+    bot_turn_numbers = [ev.payload["turn_number"] for ev in log
+                        if ev.type == EventType.TURN_START and ev.payload.get("player") == bot]
+    bot_pools = [ev.payload["amount"] for ev in log
+                 if ev.type == EventType.CLANKERS_COMPUTE_GAIN and ev.payload.get("player_id") == bot
+                 and ev.payload.get("reason") == "boot_refresh"]
+    bot_turns = list(zip(bot_turn_numbers, bot_pools))
+
+    assert human_turns == [(1, 4), (3, 6), (5, 8)]
+    assert bot_turns == [(2, 5), (4, 7), (6, 9)]
+    for turn, pool in human_turns + bot_turns:
+        assert pool == min(10, 3 + turn)

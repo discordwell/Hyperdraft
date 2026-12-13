@@ -1996,7 +1996,7 @@ def make_core_passive(
 
 
 # =============================================================================
-# Mode adapter (lazy-built; see cats.py:1233 for pattern)
+# Mode adapter (lazy-built; the pattern of cats.py)
 # =============================================================================
 
 def _clankers_mode_adapter_class():
@@ -2015,6 +2015,8 @@ def _clankers_mode_adapter_class():
             events instead of auto-losing the game.
           - setup_starting_hands: setup_clankers_player already drew the
             opening 7, so skip the MTG mulligan flow.
+          - skips_turn_order_setup: the server mode set the turn order and
+            opened turn 1, so Game.start_game leaves the game as it is.
 
         Damage persists across turns in Clankers (chassis.state.damage_marked
         is intentionally NOT cleared on cleanup) — we rely on
@@ -2046,6 +2048,14 @@ def _clankers_mode_adapter_class():
             the standard MTG mulligan flow."""
             return True
 
+        def skips_turn_order_setup(self):
+            """The server mode's ``setup_game`` has already set the turn order
+            and opened the first player's turn 1. ``Game.start_game`` returns
+            at once, so it neither reorders the seats nor resets the turn
+            count to 0 (which made the first turn read "Turn 0" and skewed
+            each seat's compute)."""
+            return True
+
         def create_combat_manager(self, state):
             # ClankersCombatManager accepts either a Game or a GameState.
             # The mode_adapter factory only has ``state``; the manager will
@@ -2069,6 +2079,6 @@ def _clankers_mode_adapter_class():
 
 def ClankersModeAdapter(*args, **kwargs):
     """Public constructor — produces a ClankersModeAdapter instance via the
-    lazy class builder. Mirrors the cats.py:1270 pattern."""
+    lazy class builder. Mirrors the pattern of cats.py."""
     cls = _clankers_mode_adapter_class()
     return cls(*args, **kwargs)
