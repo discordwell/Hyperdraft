@@ -254,7 +254,7 @@ positions:
       players:
         p1:
           deck: FINA_high_frequency
-          hand: [Bandwidth Predator, Momentum Ignition]
+          hand: [Bandwidth Predator, Latency Arbitrageur]
           traders: [{card: Front-Running Algo, label: fra}]
         p2:
           deck: FINA_quant
