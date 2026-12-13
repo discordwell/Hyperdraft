@@ -69,14 +69,15 @@ async def end_turn(session, human: str) -> None:
     assert session.game.state.active_player == human
 
 
-def draw(state, pid: str, card_type: CardType, n: int) -> list[str]:
-    """``n`` cards of ``card_type`` in the hand: those already there first, then
-    the first ones in the library, moved into the hand."""
+def draw(state, pid: str, card_type: CardType, n: int, where=lambda obj: True) -> list[str]:
+    """``n`` cards of ``card_type`` for which ``where`` holds, in the hand: those
+    already there first, then the first ones in the library, moved into the hand."""
     hand = state.zones[f"hand_{pid}"]
     library = state.zones[f"library_{pid}"].objects
 
     def of_type(ids):
-        return [oid for oid in ids if card_type in state.objects[oid].characteristics.types]
+        return [oid for oid in ids
+                if card_type in state.objects[oid].characteristics.types and where(state.objects[oid])]
 
     picked = (of_type(hand.objects) + of_type(library))[:n]
     assert len(picked) == n, f"hand and library hold fewer than {n} {card_type.name}"
@@ -245,7 +246,13 @@ async def test_the_board_gets_maximum_integrity_floor_costs_and_structure_kind(m
     session, human, bot = match
     state = session.game.state
     (chassis,) = draw(state, human, CardType.CLANKERS_CHASSIS, 1)
-    attached, solo = draw(state, human, CardType.CLANKERS_WEAPON, 2)
+    # The deal differs from match to match (the shuffle is keyed on the seat's
+    # id), so the weapon to attach is one the chassis has room for: a 2-slot
+    # weapon played onto a 1-slot chassis lands solo.
+    room = state.objects[chassis].card_def.weapon_slots
+    (attached,) = draw(state, human, CardType.CLANKERS_WEAPON, 1,
+                       where=lambda obj: obj.card_def.weapon_slot_cost <= room)
+    (solo,) = draw(state, human, CardType.CLANKERS_WEAPON, 1, where=lambda obj: obj.id != attached)
     (structure,) = draw(state, human, CardType.CLANKERS_STRUCTURE, 1)
     await play(session, human, chassis)
     await play(session, human, attached, target_chassis_id=chassis)
