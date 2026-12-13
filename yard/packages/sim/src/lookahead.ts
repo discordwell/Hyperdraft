@@ -56,6 +56,13 @@ export type LookaheadParams = {
    * fixture raises it to plant the second game's rollout that could not end (discover/test/stuck-chunk.test.ts).
    */
   readonly fightTurns?: number;
+  /**
+   * Actions a rollout may take (ROLLOUT_CAP when absent). A test hook beside `fightTurns`: with the fight cut raised
+   * alone, the planted rollout still ended at the action cap, and on a loaded machine that came before the fence over
+   * its slowed fellows stopped it, so the measure passed and the stuck-chunk test failed at another game's stage end
+   * (2026-12-13). A plant raises both, so its rollout never ends by itself whatever the machine's speed.
+   */
+  readonly actions?: number;
 };
 
 /**
@@ -115,9 +122,9 @@ export function foesLeft(s: GameState): number {
 const deathValue = (p: LookaheadParams, lastFight: GameState | null): number => -p.death * (lastFight === null ? 1 : foesLeft(lastFight));
 
 /** Plays on with `bot` until `done` holds or the run is over; null when the cap is hit. `seen` hears each state before it is played from. */
-function playOn(game: Game, start: GameState, bot: Bot, done: (s: GameState) => boolean, seen?: (s: GameState) => void, fightTurns = ROLLOUT_FIGHT_TURNS): GameState | null {
+function playOn(game: Game, start: GameState, bot: Bot, done: (s: GameState) => boolean, seen?: (s: GameState) => void, fightTurns = ROLLOUT_FIGHT_TURNS, actions = ROLLOUT_CAP): GameState | null {
   let s = start;
-  for (let i = 0; i < ROLLOUT_CAP; i++) {
+  for (let i = 0; i < actions; i++) {
     if (s.screen.screen === "over" || done(s)) return s;
     seen?.(s);
     if (s.screen.screen === "encounter" && s.screen.enc.turn > fightTurns) return null;
@@ -139,7 +146,7 @@ function bossProbe(game: Game, from: GameState, bot: Bot, p: LookaheadParams): n
   const state = cloneState(from);
   startEncounter({ game, state, log: quiet }, { caseId: bossCase(game, state.run), soured: false, street: null });
   let last: GameState | null = null;
-  const end = playOn(game, state, bot, (s) => s.screen.screen !== "encounter", (s) => void (last = s), p.fightTurns);
+  const end = playOn(game, state, bot, (s) => s.screen.screen !== "encounter", (s) => void (last = s), p.fightTurns, p.actions);
   if (end === null) return deathValue(p, last);
   return end.run.lastEncounter?.result === "victory" ? end.run.hp : deathValue(p, last);
 }
@@ -153,7 +160,7 @@ function rolloutValue(game: Game, sample: GameState, action: Action, bot: Bot, p
   const stopDay = sample.run.day + 1 + p.horizon;
   bot.reset();
   let last: GameState | null = null;
-  const end = playOn(game, r.state, bot, (s) => s.run.act !== act || (s.screen.screen === "board" && s.run.day >= stopDay), (s) => void (last = s.screen.screen === "encounter" ? s : last), p.fightTurns);
+  const end = playOn(game, r.state, bot, (s) => s.run.act !== act || (s.screen.screen === "board" && s.run.day >= stopDay), (s) => void (last = s.screen.screen === "encounter" ? s : last), p.fightTurns, p.actions);
   if (end === null) return deathValue(p, last);
   if (end.screen.screen === "over") return end.screen.result === "won" ? end.run.hp : deathValue(p, last);
   if (!p.boss || end.run.act !== act) return end.run.hp;
