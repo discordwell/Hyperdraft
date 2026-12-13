@@ -198,7 +198,7 @@
       }
     },
     "T4": {
-      "status": "ready",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -206,9 +206,9 @@
       "work": [
         "build"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_513eb170-2ac",
+      "started": "2026-12-13T15:29:02.363Z",
+      "progress": "2026-12-13T15:29:02.363Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
