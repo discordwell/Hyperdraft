@@ -12,10 +12,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RulesSheet, type RulesSheets } from './RulesSheet';
 import { GAME_MODES } from '../brand/modes';
 
-function renderAt(path: string, engineId?: string) {
+function renderAt(path: string, engineId?: string, sheets?: RulesSheets) {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <RulesSheet engineId={engineId} />
+      <RulesSheet engineId={engineId} sheets={sheets} />
     </MemoryRouter>,
   );
 }
@@ -122,6 +122,23 @@ describe('RulesSheet by game', () => {
     expect(panel).toHaveTextContent('rules sheet');
     expect(panel).toHaveTextContent(firstHeading(SHEETS[id]));
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  // One sheet per game whose first heading names it, so the test does not depend on which sheet files exist.
+  const NAMED_SHEETS: RulesSheets = Object.fromEntries(GAME_MODES.map((m) => [m.id, `## The ${m.id} sheet\n\nText.`]));
+
+  it('shows the game the deckbuilder route names on `?`', () => {
+    renderAt('/deckbuilder/pokemon', undefined, NAMED_SHEETS);
+    fireEvent.keyDown(document, { key: '?' });
+    expect(screen.getByRole('dialog', { name: 'Pokémon rules sheet' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('The pokemon sheet');
+  });
+
+  it.each(['/deckbuilder', '/deckbuilder/not-a-game'])('shows Magic on `?` at %s, as the deckbuilder does', (path) => {
+    renderAt(path, undefined, NAMED_SHEETS);
+    fireEvent.keyDown(document, { key: '?' });
+    expect(screen.getByRole('dialog', { name: 'Magic rules sheet' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('The mtg sheet');
   });
 
   it('shows the Cats wiki in the same slide-over once the Cats sheet is gone, without leaving the match', async () => {
