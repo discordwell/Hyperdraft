@@ -19,7 +19,8 @@ Types are in `yard/packages/core/src/ops.ts` (`Op`, `Amount`, `Count`, `Conditio
 `yard/packages/core/src/content.ts` (card and relic shapes) and `yard/packages/core/src/statuses.ts`. Each op runs in
 `yard/packages/core/src/ops/<op>.ts`. Card text is rendered from the data (`core/src/text/render.ts`), so a new card
 needs no words of its own. The example lines below are the renderer's own output. Every entry marked "verified" was
-played in a Mothlight fight by `map/tools/semantics-probe.ts` (output `map/semantics-probe.txt`).
+played in a Mothlight fight by `map/tools/semantics-probe.ts` or `map/tools/semantics-probe2.ts` (outputs
+`map/semantics-probe.txt` and `map/semantics-probe2.txt`).
 
 **Live** means it works in Mothlight today. **Dead** means it runs but does nothing here, because it needs a module
 Mothlight does not have.
@@ -94,8 +95,9 @@ Live counts:
   being played.
 - `exhausted`: "plus 5 for each card Exhausted this encounter".
 - `statusStacks { status, target: chosen | player | subject }`: "plus 3 for each Grit you have". Verified.
-- `enemies`: enemies on the board.
-- `differentStatusesOn { target }`: how many of the four statuses the unit has.
+- `enemies`: enemies on the board. Verified: "Deal 4 damage to all enemies for each enemy on the board."
+- `differentStatusesOn { target }`: how many of the four statuses the unit has. Verified: "Deal 1 damage, plus 5 for
+  each different status on the target."
 - `enemiesNamed { enemy }`: enemies of one type. Mothlight's enemy ids differ by act.
 - `scriedThisEncounter` and `windowSize`: only with scry.
 
@@ -109,7 +111,8 @@ Live:
 - `turnIs { turn }`: every "first turn" relic uses it.
 - `compare { of: <live count>, atLeast | atMost }`: "if 2 or more cards are Exhausted this encounter".
 - `targetDefeated`.
-- `statusesOnEnemies { statuses }`.
+- `statusesOnEnemies { statuses }`: "At the start of your turn, if Exposed and Shaken are each on at least one enemy, gain
+  7 Block." Verified.
 
 Dead: `paired`, `flag` (Mothlight sets no flags), `hasMeter`, `passed` (read only when a case closes) and `piece`.
 
@@ -128,8 +131,8 @@ Fired by core, so live:
 - `cardDrawn`, whose subject is the drawn card: "Whenever you draw a card, gain 1 Block." Verified.
 - `statusApplied { to, status?, by? }` (`engine/statuses.ts:54`): "Whenever you apply a status to an enemy, deal 3
   damage to it." Verified.
-- `enemyDefeated` (`encounter.ts:365`): "Whenever an enemy is defeated on your turn, gain 1 energy."
-- `caseClosed` (`run/rewards.ts:188`; it may only heal or give a reward): "When you win a fight, heal 2."
+- `enemyDefeated` (`encounter.ts:365`): "Whenever an enemy is defeated on your turn, gain 2 energy." Verified.
+- `caseClosed` (`run/rewards.ts:188`; it may only heal or give a reward): "When you win a fight, heal 5." Verified.
 - `scried`: only with scry.
 
 Dead in Mothlight:
@@ -155,7 +158,7 @@ Live:
 - `endOfTurnKeep { which: leftmost | rightmost | all, to: hand | drawTop }`: "the leftmost card left in your hand that
   is not Junk stays in your hand". Verified.
 - `economy { field: offerSize | studyUpgrades | leadLifespan | offDutyPerAct | healAfterCase }`.
-- `enemyStatusesStay`: Exposed and Shaken on enemies stop dropping.
+- `enemyStatusesStay`: "Exposed and Shaken on enemies do not drop." Verified.
 - `hideIntents`: a downside.
 - `scryBonus`: only with scry.
 
@@ -299,6 +302,19 @@ Cards almost never taken:
 
 The pool the expert actually uses is about ten cards. Blue Flame, Coral Crown and Storm Glass are never held.
 
+**How the expert's drafter scores a card.** This decides a new card's take rate. `map/tools/drafter-view.ts` prints the
+score for every reward card (output `map/drafter-view.txt`).
+
+- The drafter is linear (`packages/sim/src/policy.ts effectFeatures`). It adds up damage, block, draw, energy, debuff,
+  Grit and cost.
+- `packages/sim/src/deck-policy.ts` raises the three counts to what the current deck would make. In a core deck it
+  assumes about 4.2 cards played, 4.1 energy and 3.75 cards exhausted.
+- It cannot see an unstated synergy. Spark Shower scores as 9 flat damage, last of 19 in both the starter and a core
+  deck, because nothing models Grit on each hit.
+- `topdeck`, `exhaustFromHand`, `addCard` and `mech` all score as `misc`. Pocket scores 0.5 `misc`. A new status scores
+  as a "debuff".
+- Block cards score low, so Mist Veil, Sea Foam and Cinder Coat sit near the bottom.
+
 ## 4. The client: what a new card needs
 
 The card face is drawn from data by the shell (`packages/shell/src/ui/card/Card.tsx`), using `faceOf` in
@@ -374,7 +390,7 @@ All commands run from `yard/`.
 | `pnpm discover:strength --game mothlight --workers 2` | Each card's worth in fights with nothing arranged: one more copy against the deck without it, paired by fight, over 27 cases, by the search pilot. The drafter is not involved. | tiny: 11 s; full (100 fights an arm) not run | yes |
 | `pnpm discover:census`, `discover:boss`, `discover:growth`, `discover:tiers`, `discover --game mothlight --hard` (the full lab pass; `--bill` prints its cost: 1.0 to 3.5 thread-hours) | Dud census; boss turns; growth; strength at tiers; the whole lab. | census 9 s and boss 7 s, tiny | yes, with the weak "strongest" |
 | `pnpm play --game mothlight --seed N [--hard]` and `pnpm play:session new/act --dir D --game mothlight` | The text game, and the driver a model player uses to play a whole run. | instant | yes |
-| `pnpm game --game mothlight --workers 2` | The gameplay gate: typechecks, every package's fast tests, harness checks, and the game's client tests. | see section 7 | see section 7 |
+| `pnpm game --game mothlight --workers 2` | The gameplay gate: typechecks, every package's fast tests, harness checks, and the game's client tests. | 8 min 49 s | runs. 1 of 38 steps fails, on the Beast and Delve hooks, not on Mothlight (section 7, item 11) |
 | `pnpm full --game mothlight`, `pnpm pilot --game mothlight` | A whole run in a real browser kept in step with a headless copy; a model pilot in the browser. | not run (a browser, and a model call for the pilot) | listed by `docs/yard/mothlight/README.md` as passing earlier |
 | `pnpm sim:bench`, `sim:route-gain`, `sim:growth`, `yard balance` | The first game's STAND-IN bench; map routes; comparison with people's runs. | — | **no**: no bench cases, "not travelled on a map", and no person's Mothlight run is recorded |
 | `sim:forks`, `forks-search`, `sim:calibrate`, `players-record`, `record-hand-run`, `build-value` | The first game's forks, model players and bench. | — | not for Mothlight (read, not run) |
@@ -475,4 +491,56 @@ Beside it, three plainer numbers the later stages can move:
 
 ## 7. Limits
 
-LIMITS
+1. **The machine was loaded.** The load average ran 40 to 85 on 16 cores. Sim tools take slots from a machine-wide worker
+   lock (`~/.cache/yard/workers`, 8 slots) that other sessions' tests also hold, so wall times here can run about
+   twice a quiet machine's.
+2. **The harness's "strongest" player is the weak one for this game.** Mothlight has no fitted run policy
+   (`games/mothlight/players/run-policy.json`), so `harness/jobs/ladder.ts measuringRung` falls back to the search on
+   the prior policy. That player won 0 of 100 on Hard. `discover:census`, `discover:boss`, `discover:growth`, the
+   discover pass and the ladder all play it. Use `--skill expert` for whole runs. Fitting a policy
+   (`pnpm sim:fit --game mothlight`) would add the reference rung. It was not done here: it is large, and it would
+   change what the discover tools play.
+3. **Take rates measure the drafter's judgement, not what a card is worth.** The drafter cannot see unstated synergies
+   (section 3). Prove a synergy by forcing it: card arms with `--prefer`, `sim:ab --card`, or `sim:damage fight` builds.
+   Never prove it by take rate.
+4. **The turn search looks one turn ahead, plus the enemy's turn.** Its leaf scores:
+   - health and enemy health
+   - the classic four statuses
+   - Pocket cards kept in hand
+   - delayed effects
+   - carried energy
+
+   It does not score the exhausted pile or a status the game adds itself. So a card whose payoff comes later is played
+   less than its worth, unless that worth shows up in one of those terms.
+5. **Dead or unfinished vocabulary** (details in section 2):
+   - `turnEnd` triggers never fire here (section 2.6).
+   - Scry needs a client screen.
+   - Habits need a row on the fight screen and a kind word other than "habit".
+   - Spending, Both, pairs, drink and case steps all belong to other modules.
+6. **No person's Mothlight run is on disk.** `sim:growth`, `yard balance` and discover's people boards therefore report
+   "blind". The README's human Hard run (seed 1291093464) is not in `playtests/runlogs`.
+7. **`sim:damage fight` has three gaps:**
+   - `--cases elite,boss` resolves only Act 1 cases, so give the case ids.
+   - It prints no table per build; use `map/tools/fight-by-build.py`.
+   - Shuffle seeds differ per build, so the comparison is not paired. Use 30 or more samples, or one file per build
+     with the same id.
+8. **Two tools write into the worktree.** `sim:runs` without `--out` and `sim:spread` write to `packages/sim/out/`. Git
+   ignores that folder. I deleted my copies.
+9. **This seed range was partly used before.** The baseline seeds dev[0..200) include dev[0..48), which the earlier
+   tuning inspected (`docs/yard/mothlight/README.md`). For a fresh check, use confirm from 100.
+10. **Found while mapping, and already broken before this run.** None is a live bug in Mothlight's own content:
+    - The street lead "The Shoal" (`moth_{1,2,3}_shoal`) is never offered in whole runs (`coverage.ts`).
+    - The renderer words a hit count that grows awkwardly: "Deal 3 damage once, plus once for each card you played this
+      turn." The existing Echo Chamber reads "Deal 2 damage, plus 2 for each card you played this turn 3 times." Any
+      new multi-hit card will meet this.
+    - A greedy random-deck stalemate shows up in `moth_2_deep` (seed 7000171, coverage).
+
+11. **`pnpm game --game mothlight --workers 2` fails at this head** (8 min 49 s), for reasons that do not involve
+    Mothlight:
+    - Two fast tests fail because a recent commit, which revised the shelf blurbs, gave the Beast and Delve hooks two
+      sentences: `games/beast/test/story.test.ts:63` and `games/delve/test/story.test.ts:60` expect one.
+    - The story check and the intake/stop-page/restart steps failed under load, then passed alone (53 of 54 and 137 of
+      137).
+    - Every Mothlight step passes.
+
+ARMS_LIMIT

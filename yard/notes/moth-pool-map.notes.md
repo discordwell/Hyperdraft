@@ -29,3 +29,10 @@
 - Relic sameness: 100% of winning runs (Hard and Regular) hold Twin Flint + Star Chart + North Star; lantern Twin Flint 200/200 runs both settings. >=5 of 6 core cards in 88% winning Hard decks (84% Regular).
 - pnpm game --game mothlight running; 2 harness steps FAIL so far (story check tests; intake/stop page/restart job) - check whether pre-existing/unrelated.
 - Arms rate ~3.5 tasks/min -> ~90 min total (started 00:29:47).
+- Draft map committed 7e5104c5b and pushed (placeholders ARMS_TABLE, LIMITS).
+- Gate failures (story checks; intake/stop page/restart) PASS when run alone (53/54, 137/137): load flakes, unrelated.
+- Queue2 (c3 Hard dev[0..40), expert won 15/40 there) and queue3 (fixed-deck demo: medoid deck seed 1000668 +2 Spark / +Coral Crown / both, act 2+3 bosses, 30 samples) queued behind arms.
+- pnpm game --game mothlight: 1 of 38 steps FAIL (8:49): fast tests fail only beast/delve story.test hook-one-sentence (pre-existing, shelf blurbs commit). Story-check + intake steps flaked under load, pass alone. Mothlight steps pass.
+- Probe2 verified enemyDefeated, caseClosed, differentStatusesOn, enemies, statusesOnEnemies, enemyStatusesStay.
+- Drafter view (map/drafter-view.txt): Spark scored last (9 flat dmg), block cards low.
+- queue4: full discover:strength behind queue3.
