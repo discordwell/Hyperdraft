@@ -3787,36 +3787,52 @@ def get_adjacent_enemy_minions(target_id: str, state) -> list[str]:
 
 def make_cost_reduction_aura(obj, card_type_filter, amount, floor=0, state=None):
     """
-    Create interceptors that add/remove a cost modifier while obj is on the battlefield.
+    Create interceptors that keep a cost modifier on obj's controller while obj
+    is on the battlefield.
 
-    Directly applies the modifier immediately (setup_interceptors is only called
-    when the object enters the battlefield), and registers cleanup interceptors
-    for when it leaves.
+    setup_interceptors runs wherever a card is created, the library and the
+    hand included, so the modifier is added at setup only when obj is already
+    on the battlefield (a minion summoned straight there). A REACT interceptor
+    adds it whenever obj enters the battlefield, and two more remove it when
+    obj leaves or is destroyed. The modifier's id is fixed, so it is never
+    added twice.
 
     Args:
         obj: The source minion (e.g. Sorcerer's Apprentice)
         card_type_filter: CardType to reduce cost for (e.g. CardType.SPELL)
         amount: How much to reduce (positive = reduce, negative = increase)
         floor: Minimum cost (0 for most, 1 for Summoning Portal)
-        state: GameState — used to directly add the modifier
+        state: GameState — used to add the modifier at setup
 
     Returns list of Interceptors.
     """
     modifier_id = f"aura_{obj.id}"
 
-    # Directly add the cost modifier now — setup_interceptors is only called
-    # when the object is on the battlefield, so no need for an ETB interceptor.
-    if state:
+    def add_modifier(state) -> None:
         player = state.players.get(obj.controller)
-        if player:
-            player.cost_modifiers.append({
-                'id': modifier_id,
-                'card_type': card_type_filter,
-                'amount': amount,
-                'duration': 'while_on_battlefield',
-                'source': obj.id,
-                'floor': floor,
-            })
+        if not player or any(m.get('id') == modifier_id for m in player.cost_modifiers):
+            return
+        player.cost_modifiers.append({
+            'id': modifier_id,
+            'card_type': card_type_filter,
+            'amount': amount,
+            'duration': 'while_on_battlefield',
+            'source': obj.id,
+            'floor': floor,
+        })
+
+    if state and obj.zone == ZoneType.BATTLEFIELD:
+        add_modifier(state)
+
+    def enter_filter(event, state) -> bool:
+        if event.type != EventType.ZONE_CHANGE:
+            return False
+        return (event.payload.get('object_id') == obj.id and
+                event.payload.get('to_zone_type') == ZoneType.BATTLEFIELD)
+
+    def enter_handler(event, state):
+        add_modifier(state)
+        return InterceptorResult(action=InterceptorAction.PASS)
 
     def leave_filter(event, state) -> bool:
         if event.type != EventType.ZONE_CHANGE:
@@ -3837,6 +3853,15 @@ def make_cost_reduction_aura(obj, card_type_filter, amount, floor=0, state=None)
         return event.payload.get('object_id') == obj.id
 
     return [
+        Interceptor(
+            id=new_id(),
+            source=obj.id,
+            controller=obj.controller,
+            priority=InterceptorPriority.REACT,
+            filter=enter_filter,
+            handler=enter_handler,
+            duration='permanent'
+        ),
         Interceptor(
             id=new_id(),
             source=obj.id,

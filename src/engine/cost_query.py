@@ -27,9 +27,10 @@ The interceptor model gives us:
 
   - Multiple reductions stack additively (each interceptor adds to the
     running ``reduction`` total).
-  - Reductions only apply while the source object is on the battlefield
-    (the pipeline's ``_get_interceptors`` gating already enforces this for
-    ``while_on_battlefield`` interceptors).
+  - A reduction with no duration, or ``while_on_battlefield``, applies while
+    its card is on the battlefield, or to that card itself wherever it is
+    (``queries.interceptor_is_live``, the rule the pipeline also uses). A
+    reduction that must act from another zone declares another duration.
   - Conditional reductions ("...if you control a Wizard") are expressed as
     a predicate inside the filter or by computing ``amount`` dynamically.
 
@@ -46,9 +47,10 @@ from typing import Optional
 
 from .types import (
     Event, EventType, GameObject, GameState,
-    Interceptor, InterceptorPriority, ZoneType,
+    Interceptor, InterceptorPriority,
 )
 from .mana import ManaCost
+from .queries import interceptor_is_live
 
 
 # Sentinel payload key used by reduction interceptors to publish how much
@@ -131,10 +133,10 @@ def get_effective_mana_cost(
     if base_cost is None:
         base_cost = ManaCost.parse(card.characteristics.mana_cost or "")
 
-    # Build a synthetic event and walk every QUERY-priority interceptor whose
-    # filter accepts it. This mirrors the pattern in queries.py for QUERY_POWER
-    # / QUERY_TOUGHNESS, but lives here because cost queries fire from priority
-    # / casting code rather than from object reads.
+    # Build a synthetic event and walk every live QUERY-priority interceptor
+    # whose filter accepts it. This mirrors the pattern in queries.py for
+    # QUERY_POWER / QUERY_TOUGHNESS, but lives here because cost queries fire
+    # from priority / casting code rather than from object reads.
     event = _make_query_event(card, player_id, base_cost)
 
     # Sort by timestamp for deterministic ordering (matches queries.py).
@@ -142,6 +144,7 @@ def get_effective_mana_cost(
         [
             i for i in state.interceptors.values()
             if i.priority == InterceptorPriority.QUERY
+            and interceptor_is_live(i, state, card.id)
             and _is_cost_query(i, event, state)
         ],
         key=lambda i: i.timestamp,
@@ -173,21 +176,6 @@ def _is_cost_query(interceptor: Interceptor, event: Event, state: GameState) -> 
         return bool(interceptor.filter(event, state))
     except Exception:
         return False
-
-
-# ---------------------------------------------------------------------------
-# Compatibility shim: external code may want to ask "is the source still on
-# the battlefield?" (a common precondition for cost-reduction triggers).
-# Most reduction interceptors carry duration='while_on_battlefield', and the
-# pipeline's _get_interceptors already gates those - but cost queries don't
-# go through the pipeline (they're a synthesised read), so we expose a small
-# helper here for filters that want an explicit check.
-# ---------------------------------------------------------------------------
-
-def source_on_battlefield(source_id: str, state: GameState) -> bool:
-    """True if the named object is currently on the battlefield."""
-    obj = state.objects.get(source_id)
-    return bool(obj and obj.zone == ZoneType.BATTLEFIELD)
 
 
 # ---------------------------------------------------------------------------
@@ -251,6 +239,7 @@ def get_effective_activation_cost(
         [
             i for i in state.interceptors.values()
             if i.priority in candidate_priorities
+            and interceptor_is_live(i, state, source.id if source else None)
             and _is_activation_query(i, event, state)
         ],
         key=lambda i: i.timestamp,
