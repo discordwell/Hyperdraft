@@ -18,7 +18,6 @@ from __future__ import annotations
 from src.engine.types import (
     CardDefinition,
     CardType,
-    Characteristics,
     Event,
     EventType,
     GameObject,
@@ -35,165 +34,14 @@ from src.cards.interceptor_helpers import (
     make_attack_trigger,
     make_activated_ability,
 )
-
-
-# =============================================================================
-# Card factory functions
-# =============================================================================
-
-def make_trader(
-    name: str,
-    cost: str,
-    power: int,
-    toughness: int,
-    *,
-    subtypes: set[str] | None = None,
-    text: str = "",
-    setup_interceptors=None,
-    domain: str = "FINA",
-    rarity: str | None = None,
-) -> CardDefinition:
-    chars = Characteristics(
-        types={CardType.FIN_TRADER},
-        subtypes=subtypes or set(),
-        mana_cost=cost,
-        power=power,
-        toughness=toughness,
-    )
-    return CardDefinition(
-        name=name,
-        mana_cost=cost,
-        characteristics=chars,
-        text=text,
-        domain=domain,
-        rarity=rarity,
-        setup_interceptors=setup_interceptors,
-    )
-
-
-def make_order(
-    name: str,
-    cost: str,
-    *,
-    text: str = "",
-    resolve=None,
-    setup_interceptors=None,
-    dark_pool: bool = False,
-    domain: str = "FINA",
-    rarity: str | None = None,
-) -> CardDefinition:
-    subtypes: set[str] = {"Dark Pool Order"} if dark_pool else {"Market Order"}
-    chars = Characteristics(
-        types={CardType.FIN_ORDER},
-        subtypes=subtypes,
-        mana_cost=cost,
-    )
-    return CardDefinition(
-        name=name,
-        mana_cost=cost,
-        characteristics=chars,
-        text=text,
-        domain=domain,
-        rarity=rarity,
-        resolve=resolve,
-        setup_interceptors=setup_interceptors,
-    )
-
-
-def make_strategy(
-    name: str,
-    cost: str,
-    *,
-    text: str = "",
-    resolve=None,
-    domain: str = "FINA",
-    rarity: str | None = None,
-) -> CardDefinition:
-    chars = Characteristics(
-        types={CardType.FIN_STRATEGY},
-        mana_cost=cost,
-    )
-    return CardDefinition(
-        name=name,
-        mana_cost=cost,
-        characteristics=chars,
-        text=text,
-        domain=domain,
-        rarity=rarity,
-        resolve=resolve,
-    )
-
-
-def make_asset(
-    name: str,
-    cost: str,
-    *,
-    text: str = "",
-    setup_interceptors=None,
-    domain: str = "FINA",
-    rarity: str | None = None,
-) -> CardDefinition:
-    chars = Characteristics(
-        types={CardType.FIN_ASSET},
-        mana_cost=cost,
-    )
-    return CardDefinition(
-        name=name,
-        mana_cost=cost,
-        characteristics=chars,
-        text=text,
-        domain=domain,
-        rarity=rarity,
-        setup_interceptors=setup_interceptors,
-    )
-
-
-def make_structure(
-    name: str,
-    cost: str,
-    *,
-    text: str = "",
-    setup_interceptors=None,
-    domain: str = "FINA",
-    rarity: str | None = None,
-) -> CardDefinition:
-    chars = Characteristics(
-        types={CardType.FIN_STRUCTURE},
-        mana_cost=cost,
-    )
-    return CardDefinition(
-        name=name,
-        mana_cost=cost,
-        characteristics=chars,
-        text=text,
-        domain=domain,
-        rarity=rarity,
-        setup_interceptors=setup_interceptors,
-    )
-
-
-def make_derivative(
-    name: str,
-    cost: str,
-    *,
-    text: str = "",
-    setup_interceptors=None,
-    domain: str = "FINA",
-    rarity: str | None = None,
-) -> CardDefinition:
-    chars = Characteristics(
-        types={CardType.FIN_DERIVATIVE},
-        mana_cost=cost,
-    )
-    return CardDefinition(
-        name=name,
-        mana_cost=cost,
-        characteristics=chars,
-        text=text,
-        domain=domain,
-        rarity=rarity,
-        setup_interceptors=setup_interceptors,
-    )
+from src.cards.finance.fina.factories import (
+    make_asset,
+    make_derivative,
+    make_order,
+    make_strategy,
+    make_structure,
+    make_trader,
+)
 
 
 # =============================================================================

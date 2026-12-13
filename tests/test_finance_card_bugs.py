@@ -179,10 +179,9 @@ def test_bug18_alpha_plus4_no_solo_buff_in_multi_attack():
 # ---------------------------------------------------------------------------
 
 def test_bug3_low_latency_strike_clears_summoning_sickness():
-    """LLS must remove summoning_sickness from ALL controlled Traders.
-
-    Tests the cast_effect path (what the finance engine actually invokes)
-    via the shared ``_low_latency_strike_apply`` helper.
+    """``_low_latency_strike_apply`` clears summoning sickness on the
+    controller's Traders (both have Alpha Strike) and leaves the opponent's
+    Trader sick.
     """
     game, p1, p2 = _make_finance_game()
     a = _put_on_battlefield(game, p1.id, RETAIL_FLOW_CHASER)
@@ -209,16 +208,42 @@ def test_bug3_low_latency_strike_clears_summoning_sickness():
     print("test_bug3_low_latency_strike_clears_summoning_sickness  PASS")
 
 
-def test_bug3_low_latency_strike_card_has_cast_effect_attribute():
-    """Smoke check: LLS card_def has cast_effect set (the attr the finance
-    engine's one-shot dispatcher looks up). Pre-fix, only ``resolve`` was
-    set and the dispatcher silently no-op'd.
+def test_bug3_low_latency_strike_played_lets_sick_alpha_strike_trader_attack():
+    """Played through the turn manager, Low-Latency Strike goes on the stack,
+    resolves, and the caster's Alpha Strike Trader played this turn can attack.
     """
-    fn = getattr(LOW_LATENCY_STRIKE, "cast_effect", None)
-    assert callable(fn), (
-        "Bug #3: LOW_LATENCY_STRIKE must expose a callable cast_effect"
+    game, p1, p2 = _make_finance_game()
+    tm = game.turn_manager
+    cm = tm.finance_combat_manager
+    p1.mana_crystals = p1.mana_crystals_available = 10
+
+    def _in_hand(card_def):
+        return game.create_object(
+            name=card_def.name,
+            owner_id=p1.id,
+            zone=ZoneType.HAND,
+            characteristics=card_def.characteristics,
+            card_def=card_def,
+        )
+
+    trader = _in_hand(RETAIL_FLOW_CHASER)  # "Alpha Strike."
+    asyncio.run(tm._play_card_action(p1.id, trader.id, []))
+    assert trader.zone == ZoneType.BATTLEFIELD
+    assert trader.id not in cm.get_legal_attackers(p1.id), (
+        "a Trader played this turn is summoning-sick"
     )
-    print("test_bug3_low_latency_strike_card_has_cast_effect_attribute  PASS")
+
+    lls = _in_hand(LOW_LATENCY_STRIKE)
+    events = asyncio.run(tm._play_card_action(p1.id, lls.id, []))
+    seen = [e.type for e in events if e.payload.get("card_id") == lls.id]
+    assert EventType.FIN_CARD_CAST in seen and EventType.FIN_CARD_RESOLVED in seen, (
+        f"Low-Latency Strike must be cast onto the stack and resolve; saw {seen}"
+    )
+    assert trader.id in cm.get_legal_attackers(p1.id), (
+        "Bug #3: after Low-Latency Strike resolves, the caster's Alpha Strike "
+        "Trader may attack despite summoning sickness"
+    )
+    print("test_bug3_low_latency_strike_played_lets_sick_alpha_strike_trader_attack  PASS")
 
 
 # ---------------------------------------------------------------------------
@@ -1685,8 +1710,8 @@ class TestPriorityClassBugs:
 
         Pre-fix:
           1. priority=TRANSFORM (cost_query only walks priority==QUERY).
-          2. Filter checked card_def._dark_pool but the attribute is
-             `dark_pool` (no underscore).
+          2. The filter and the card factories named the Dark Pool flag
+             differently (one flag now: card_def._dark_pool).
           3. Handler mutated payload['cost'] (cost_query reads
              transformed_event.payload['reduction']).
           4. finance_turn._play_card_action never invoked
@@ -1705,11 +1730,6 @@ class TestPriorityClassBugs:
             characteristics=DARK_POOL_FLASH_ORDER.characteristics,
             card_def=DARK_POOL_FLASH_ORDER,
         )
-        # Sanity check: card_def.dark_pool is True (the attribute the filter reads).
-        assert getattr(DARK_POOL_FLASH_ORDER, "dark_pool", False), (
-            "Bug #28 setup: DARK_POOL_FLASH_ORDER must have dark_pool=True"
-        )
-
         p1.mana_crystals = 5
         p1.mana_crystals_available = 5
         avail_before = p1.mana_crystals_available
@@ -4332,7 +4352,7 @@ def _run_all():
         test_bug2_solo_alpha_still_buffs,
         test_bug18_alpha_plus4_no_solo_buff_in_multi_attack,
         test_bug3_low_latency_strike_clears_summoning_sickness,
-        test_bug3_low_latency_strike_card_has_cast_effect_attribute,
+        test_bug3_low_latency_strike_played_lets_sick_alpha_strike_trader_attack,
         test_bug4_dma_upgrades_alpha_bonus_to_plus4,
         test_bug4_dma_etb_sets_upgrade_flag,
         test_bug5_speed_amplifier_destroys_when_host_destroyed,
