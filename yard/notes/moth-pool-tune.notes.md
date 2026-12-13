@@ -153,3 +153,7 @@ Branch yard-moth-pool. Start head a73f80068 (the build's last commit).
   22/37; likeness 0.317, trio 7/99, top kind Lamp 35%. It answers the cause (each card offered a third as often in a
   pool three times as wide) and puts c3 back in the map's interval [47.1, 60.8]. Adopted (content/index.ts, README).
   Re-measuring c3 confirm, expert dev200 and c3 Regular with it (q27).
+- 07:37 Four-card rewards, final: c3 Hard confirm[100..300) 101/200 (50.5% [43.6, 57.4]) vs old 94 (paired 46/53);
+  expert dev200 73/200 (36.5%) vs map 74 (paired 42/41). Likeness 0.316-0.318; trio 7 of 73-101; core six 9-11%;
+  turn-1 normal fights 37-38%. Star Chart is in 94-98% of winning runs (100% before): a free lift, flagged, unchanged.
+  Wick kinds fall to 2-7% of wins with four cards (16% with three): with more choice c3 takes its favourites.
