@@ -192,3 +192,28 @@ def test_spell_snare_counters_only_a_two_mana_spell():
     snare = t.card(ECL, "Spell Snare", ZoneType.HAND)
     t.lands("Island", 1)
     assert t.offered(snare) == []  # only a mana value 5 spell on the stack
+
+
+@card_test(ECL, "Formidable Speaker", text_sha="f8fda61d169ddd592f7cb0cb970f7379bea7289520a2015147485856743f8d90")
+@covers("When this creature enters, you may discard a card.",
+        "If you do, search your library for a creature card, reveal it, put it into your hand, then shuffle.",
+        "{1}, {T}: Untap another target permanent.")
+def test_formidable_speaker_trades_a_discard_for_a_creature_and_untaps():
+    t = Table()
+    bear = t.card(*GROUND, ZoneType.LIBRARY)
+    t.any_card("Island", ZoneType.LIBRARY)
+    spare = t.any_card("Mountain", ZoneType.HAND)
+    speaker = t.card(ECL, "Formidable Speaker", ZoneType.HAND)
+    forests = t.lands("Forest", 4)
+    t.cast(speaker)
+    with play(t.game):
+        t.resolve(answers=[[spare.id], [bear.id]])
+    assert spare.zone == ZoneType.GRAVEYARD and bear.zone == ZoneType.HAND
+
+    speaker.entered_zone_at = -1
+    speaker.state.summoning_sickness = False
+    tapped = forests[0]
+    assert tapped.state.tapped
+    t.activate(speaker, "Untap", [tapped.id])
+    t.resolve()
+    assert not tapped.state.tapped and speaker.state.tapped

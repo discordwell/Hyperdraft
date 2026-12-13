@@ -68,8 +68,12 @@ from src.engine.targeting import (
 # --- Spell helpers (MTG-6) ----------------------------------------------------
 
 def _target_ids(targets) -> list[str]:
-    """The ids chosen for a spell's targets, in order, as one flat list."""
-    return [getattr(t, 'id', t) for group in (targets or []) for t in (group or []) if t is not None]
+    """The ids chosen for a spell's targets (one list per requirement) or an
+    activated ability's (already one flat list), in order, as one flat list."""
+    flat = []
+    for entry in targets or []:
+        flat.extend(entry if isinstance(entry, (list, tuple)) else [entry])
+    return [getattr(t, 'id', t) for t in flat if t is not None]
 
 
 def _resolving(state: GameState, name: str):
@@ -5662,6 +5666,54 @@ DUNDOOLIN_WEAVER = make_creature(
     setup_interceptors=dundoolin_weaver_setup
 )
 
+def formidable_speaker_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Enters: you may discard a card; if you do, tutor a creature card.
+    {1}, {T}: untap another target permanent."""
+    from src.cards.interceptor_helpers import open_library_search
+    from src.engine.activated import register_activated_ability
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    def enters(event: Event, st: GameState) -> list[Event]:
+        hand = st.zones.get(f"hand_{obj.controller}")
+        cards = [st.objects[oid] for oid in (hand.objects if hand else [])]
+        if not cards:
+            return []
+
+        def discarded(choice, selected, s2: GameState) -> list[Event]:
+            card = s2.objects.get(selected[0]) if selected and selected[0] != "none" else None
+            if card is None or card.zone != ZoneType.HAND:
+                return []
+            s2._game.emit(Event(type=EventType.DISCARD, payload={'player': obj.controller, 'object_id': card.id},
+                                source=obj.id))
+            return open_library_search(
+                s2, obj.controller, obj.id,
+                filter_fn=lambda o, s3: CardType.CREATURE in o.characteristics.types,
+                destination="hand", reveal=True, shuffle_after=True, optional=True, max_count=1,
+                prompt="Formidable Speaker: search for a creature card")
+
+        land = next((c for c in cards if CardType.LAND in c.characteristics.types), None)
+        return create_choice_and_resolve(
+            st, choice_type="target", player_id=obj.controller,
+            prompt="Formidable Speaker: discard a card to search for a creature card?",
+            options=[{"id": "none", "label": "Don't discard", "name": "Don't discard"}]
+                    + [{"id": c.id, "label": c.name, "name": c.name} for c in cards],
+            source_id=obj.id, handler=discarded, heuristic_pick=[land.id if land else "none"],
+        )
+
+    def untap(o: GameObject, st: GameState, targets) -> list[Event]:
+        return [Event(type=EventType.UNTAP, payload={'object_id': oid}, source=o.id)
+                for oid in _target_ids(targets) if _on_battlefield(st, oid) and oid != o.id]
+
+    register_activated_ability(
+        obj, cost="{1}, {T}", effect_fn=untap, description="{1}, {T}: Untap another target permanent.",
+        target_requirements=[TargetRequirement(
+            filter=TargetFilter(types={CardType.CREATURE, CardType.ARTIFACT, CardType.ENCHANTMENT,
+                                       CardType.LAND, CardType.PLANESWALKER}, exclude_self=True),
+            label="another target permanent")],
+    )
+    return [make_etb_trigger(obj, enters)]
+
+
 FORMIDABLE_SPEAKER = make_creature(
     name="Formidable Speaker",
     power=2, toughness=4,
@@ -5669,6 +5721,7 @@ FORMIDABLE_SPEAKER = make_creature(
     colors={Color.GREEN},
     subtypes={"Druid", "Elf"},
     text="When this creature enters, you may discard a card. If you do, search your library for a creature card, reveal it, put it into your hand, then shuffle.\n{1}, {T}: Untap another target permanent.",
+    setup_interceptors=formidable_speaker_setup,
 )
 
 GILTLEAFS_EMBRACE = make_enchantment(
