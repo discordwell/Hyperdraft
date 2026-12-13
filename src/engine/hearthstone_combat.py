@@ -9,8 +9,7 @@ Direct attack system for Hearthstone mode:
 - Windfury allows attacking twice per turn
 """
 
-from dataclasses import dataclass, field
-from typing import Optional, Callable, TYPE_CHECKING
+from typing import Optional, TYPE_CHECKING
 from enum import Enum
 
 from .types import (
@@ -22,14 +21,6 @@ if TYPE_CHECKING:
     from .turn import TurnManager
     from .priority import PrioritySystem
     from .pipeline import EventPipeline
-
-
-@dataclass
-class HearthstoneAttack:
-    """A single Hearthstone attack declaration."""
-    attacker_id: str      # Minion or hero attacking
-    target_id: str        # Minion or hero being attacked
-    is_hero_attack: bool  # True if hero is attacking (with weapon)
 
 
 class HearthstoneCombatManager:
@@ -52,10 +43,6 @@ class HearthstoneCombatManager:
         self.turn_manager: Optional['TurnManager'] = None
         self.priority_system: Optional['PrioritySystem'] = None
         self.pipeline: Optional['EventPipeline'] = None
-
-        # Callback for getting player attack decisions
-        # Returns: (attacker_id, target_id)
-        self.get_attack_decision: Optional[Callable[[str, list[str], list[str]], tuple[str, str]]] = None
 
     def reset_combat(self, player_id: str = None) -> None:
         """Reset combat state for a new turn.
@@ -440,24 +427,3 @@ class HearthstoneCombatManager:
                 targets.append(obj_id)
 
         return targets
-
-    # MTG compatibility methods (for code that expects CombatManager interface)
-
-    async def run_combat(self) -> list[Event]:
-        """
-        MTG compatibility method.
-        In Hearthstone, combat happens via declare_attack(), not a phase.
-        """
-        return []
-
-    async def _declare_attackers_step(self) -> list[Event]:
-        """MTG compatibility - no-op in Hearthstone."""
-        return []
-
-    async def _declare_blockers_step(self) -> list[Event]:
-        """MTG compatibility - no-op in Hearthstone."""
-        return []
-
-    async def _combat_damage_step(self) -> list[Event]:
-        """MTG compatibility - no-op in Hearthstone."""
-        return []

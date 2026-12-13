@@ -105,35 +105,6 @@ class HearthstoneManaSystem:
             return 0
         return player.mana_crystals
 
-    def add_temporary_crystal(self, player_id: str):
-        """
-        Add a temporary mana crystal this turn only (like "Coin" card).
-        Does not increase max crystals, just available for this turn.
-        """
-        player = self.state.players.get(player_id)
-        if player:
-            player.mana_crystals_available += 1
-
-    def add_empty_crystal(self, player_id: str, count: int = 1):
-        """
-        Add empty mana crystal(s) - increases max but not available this turn.
-        Used by cards like "Wild Growth".
-        """
-        player = self.state.players.get(player_id)
-        if not player:
-            return
-
-        player.mana_crystals = min(10, player.mana_crystals + count)
-
-    def refill_crystals(self, player_id: str):
-        """
-        Refill available crystals to maximum.
-        Normally called at turn start, but some effects may refresh mana mid-turn.
-        """
-        player = self.state.players.get(player_id)
-        if player:
-            player.mana_crystals_available = player.mana_crystals
-
     # MTG compatibility methods (no-ops for Hearthstone mode)
 
     def get_pool(self, player_id: str):
