@@ -59,6 +59,9 @@ describe("--held, what holds a row", () => {
     expect(parseHeld("check:research.names")).toEqual({ kind: "check", id: "research.names" });
     expect(parseHeld("brief:Cage, never kill. | observation:the synthesis's worked encounter")).toEqual({ kind: "brief", line: "Cage, never kill.", observation: "the synthesis's worked encounter" });
     expect(parseHeld("judge:the story's referee")).toEqual({ kind: "none", proxy: `${JUDGE}the story's referee` });
+    // A judge-held row told to the stages that judge it (harness unit HW, HW-intake).
+    expect(parseHeld("judge:T2's referee and T6's referee read their stage's result against it | told:The hero is a cow.")).toEqual({ kind: "none", proxy: `${JUDGE}T2's referee and T6's referee read their stage's result against it`, told: "The hero is a cow." });
+    expect(() => parseHeld("judge: | told:x")).toThrow(/says who reads it/);
     expect(parseHeld("edge:T2>T3")).toEqual({ kind: "edge", from: "T2", to: "T3" });
     expect(parseHeld("pending:harness | then:check:advisory:content.x-census")).toEqual({ kind: "pending", unit: "harness", then: "check:advisory:content.x-census" });
     expect(() => parseHeld("brief:a line with no observation")).toThrow(/observation/);

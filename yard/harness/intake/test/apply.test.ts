@@ -149,7 +149,10 @@ describe("`yard note apply` with the session's own reading", () => {
     expect(out.join("\n")).toContain(`${LN(1)} · instruction, kept · every game · gate content.no-clock (pending harness; told meanwhile to the stages it bears on)`);
     expect(parseRows(JSON.parse(readFileSync(p.ledger, "utf8"))).rows.length).toBe(REAL.length + 3);
     const asks = readFileSync(join(f.dir, "asks.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l) as { id: string; to: string; what: string });
-    expect(asks.map((a) => [a.id, a.to])).toEqual([[`${LN(1)}-holder`, "harness"], [`${LN(3)}-holder`, "harness"]]);
+    // Only a row a measure reads waits on a check; one no measure reads is held by the seats of its stages, and asks the
+    // harness for nothing (harness unit HW, HW-intake).
+    expect(asks.map((a) => [a.id, a.to])).toEqual([[`${LN(1)}-holder`, "harness"]]);
+    expect(parseRows(JSON.parse(readFileSync(p.ledger, "utf8"))).rows.find((r) => r.id === LN(3))!.holder).toMatchObject({ kind: "none", proxy: expect.stringMatching(/^a judge, no check: /) });
     expect(asks[0]!.what).toContain(`pnpm yard note --game <game> --bind ${LN(1)} --held`);
     expect(readFileSync(join(inbox, `${hoursLater(11).replace(/[:.]/g, "-")}.txt`), "utf8")).toContain("I don't want a timer.");
   });

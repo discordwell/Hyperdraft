@@ -190,7 +190,8 @@ function briefLines(input: BriefInput, said: ReadonlySet<string>): string[] {
     if (!carriedAt(input.index.carry, r, input.id)) continue;
     const h = r.holder;
     const line = lineOf(r);
-    if (h.kind === "pending" && h.told !== undefined) {
+    if (h.kind === "none" && h.told !== undefined) out.push(`- ${code(r.id)} (${r.mark}, ${r.binding}; ${h.proxy}): ${sayRule(line!)}${hisWords(r)}`);
+    else if (h.kind === "pending" && h.told !== undefined) {
       const then = parseThen(h.then);
       const until = then.kind === "check" ? `told until the check ${code(then.id)} is built` : `told while it waits on ${code(h.unit)}`;
       out.push(`- ${code(r.id)} (${r.mark}, ${r.binding}; ${until}): ${sayRule(line!)}${hisWords(r)}`);
