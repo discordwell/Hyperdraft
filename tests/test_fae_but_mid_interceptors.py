@@ -2482,15 +2482,6 @@ def _target_player(pid):
     return _T()
 
 
-def _xfail_until_cost_choice(cost):
-    """Strict xfail for a card whose board can pay its printed cost, though the
-    engine refuses the ability: ``cost`` needs a choice it cannot ask for
-    (MTG-16, wave 2). MTG-5 (wave 3, ``activated.py``) adds the choice."""
-    return pytest.mark.xfail(
-        strict=True, raises=AssertionError,
-        reason=f"MTG-5 (wave 3): {cost} needs a cost choice; MTG-16 refuses the ability until then")
-
-
 def _assert_offered(game, player, source):
     offered = [a.ability_id for a in game.priority_system.get_legal_actions(player.id)
                if a.source_id == source.id and (a.ability_id or '').startswith('activated:')]
@@ -3046,7 +3037,6 @@ def test_card_bre_of_clan_stoutarm():
         f"should grant flying + lifelink, got {sorted(k for k in kws if k)}")
 
 
-@_xfail_until_cost_choice("Blight 1")
 def test_card_gristle_glutton():
     """Gristle Glutton: {T}, Blight 1: Discard a card. If you do, draw a card.
 
@@ -3268,25 +3258,47 @@ def test_card_heap_doll():
 def test_card_scarblade_elite():
     """Scarblade Elite: {T}, Exile an Assassin card from your graveyard: Destroy target creature.
 
-    The exile cost needs a choice of card the engine cannot ask for, so the
-    ability is refused rather than paid without it (MTG-16, wave 2)."""
+    With no Assassin card in the graveyard the ability is not offered; with
+    one it is, and the Assassin card pays for it."""
     game, p1, p2 = _new_game()
     obj = _setup_activated(game, p1, "Scarblade Elite")
     victim = _spawn(game, p2, power=2, toughness=2, name='Victim')
+    game.create_object(name="Elf Card", owner_id=p1.id, zone=ZoneType.GRAVEYARD,
+                       characteristics=Characteristics(types={CardType.CREATURE}, subtypes={"Elf"}))
     _assert_refused(game, p1, obj, targets=[_target_obj(victim)])
     assert victim.zone == ZoneType.BATTLEFIELD
+    assassin = game.create_object(name="Assassin Card", owner_id=p1.id, zone=ZoneType.GRAVEYARD,
+                                  characteristics=Characteristics(types={CardType.CREATURE}, subtypes={"Assassin"}))
+    _assert_offered(game, p1, obj)
+    cost, resolve = _activate(game, p1, obj, targets=[_target_obj(victim)])
+    assert EventType.TAP in [e.type for e in cost], "ability should tap the source"
+    assert [e.payload.get('object_id') for e in cost if e.type == EventType.EXILE] == [assassin.id], (
+        f"should exile the Assassin card as the cost, got {[e.type.name for e in cost]}")
+    assert any(e.type == EventType.DESTROY and e.payload.get('object_id') == victim.id for e in resolve), (
+        f"should destroy the target, got {[e.type.name for e in resolve]}")
 
 
 def test_card_scarblade_scout():
     """Scarblade Scout: {T}, Exile an Elf card from your graveyard: Destroy target creature that was dealt damage this turn.
 
-    The exile cost needs a choice of card the engine cannot ask for, so the
-    ability is refused rather than paid without it (MTG-16, wave 2)."""
+    With no Elf card in the graveyard the ability is not offered; with one it
+    is, and the Elf card pays for it."""
     game, p1, p2 = _new_game()
     obj = _setup_activated(game, p1, "Scarblade Scout")
     victim = _spawn(game, p2, power=2, toughness=2, name='Victim')
+    game.create_object(name="Assassin Card", owner_id=p1.id, zone=ZoneType.GRAVEYARD,
+                       characteristics=Characteristics(types={CardType.CREATURE}, subtypes={"Assassin"}))
     _assert_refused(game, p1, obj, targets=[_target_obj(victim)])
     assert victim.zone == ZoneType.BATTLEFIELD
+    elf = game.create_object(name="Elf Card", owner_id=p1.id, zone=ZoneType.GRAVEYARD,
+                             characteristics=Characteristics(types={CardType.CREATURE}, subtypes={"Elf"}))
+    _assert_offered(game, p1, obj)
+    cost, resolve = _activate(game, p1, obj, targets=[_target_obj(victim)])
+    assert EventType.TAP in [e.type for e in cost], "ability should tap the source"
+    assert [e.payload.get('object_id') for e in cost if e.type == EventType.EXILE] == [elf.id], (
+        f"should exile the Elf card as the cost, got {[e.type.name for e in cost]}")
+    assert any(e.type == EventType.DESTROY and e.payload.get('object_id') == victim.id for e in resolve), (
+        f"should destroy the target, got {[e.type.name for e in resolve]}")
 
 
 def test_card_rhys_the_redeemed():
@@ -3313,7 +3325,6 @@ def test_card_twilight_diviner():
         f"target loses 1, you gain 1; got {[(e.type.name, e.payload.get('amount'), e.payload.get('player')) for e in resolve]}")
 
 
-@_xfail_until_cost_choice("Sacrifice another creature")
 def test_card_brion_stoutarm():
     """Brion Stoutarm: {R}, {T}, Sacrifice another creature: deals damage equal to the sacrificed creature's power to target player or planeswalker.
 

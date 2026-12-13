@@ -363,9 +363,9 @@ def test_hs_end_turn_does_not_clear_next_pending_action_future():
             blockers=[],
         )
 
-        task = asyncio.create_task(session.handle_hs_action(request))
+        task = asyncio.create_task(session.handle_action(request))
 
-        # Let handle_hs_action resolve first_future and start waiting on first_event.
+        # Let handle_action resolve first_future and start waiting on first_event.
         await asyncio.sleep(0)
 
         # Simulate race: next turn's human input future is created before cleanup.
