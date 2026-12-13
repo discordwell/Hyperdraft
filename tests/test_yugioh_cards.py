@@ -12,7 +12,6 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from src.engine.game import Game, make_ygo_monster, make_ygo_spell, make_ygo_trap
 from src.engine.types import ZoneType, CardType, EventType, Event, Characteristics
-from src.engine.yugioh_spells import YugiohSpellTrapManager
 from src.engine.yugioh_summon import YugiohSummonManager
 from src.cards.yugioh.ygo_classic import (
     DARK_MAGICIAN, BLUE_EYES_WHITE_DRAGON, BLUE_EYES_ULTIMATE_DRAGON,
@@ -79,7 +78,6 @@ def count_monsters(game, player_id):
 def test_dark_hole_destroys_all():
     """Test Dark Hole destroys all monsters on the field."""
     game, p1, p2 = make_test_game()
-    spell_mgr = YugiohSpellTrapManager(game.state)
 
     # Place monsters for both players
     place_on_field(game, p1, CELTIC_GUARDIAN)
@@ -89,7 +87,8 @@ def test_dark_hole_destroys_all():
     assert count_monsters(game, p2.id) == 1
 
     dh = add_to_hand(game, p1, DARK_HOLE)
-    events = spell_mgr.activate_spell(dh.id, p1.id)
+    events = game.turn_manager._execute_action(
+        p1.id, {'action_type': 'activate_spell', 'card_id': dh.id})
 
     assert count_monsters(game, p1.id) == 0
     assert count_monsters(game, p2.id) == 0
@@ -100,7 +99,6 @@ def test_dark_hole_destroys_all():
 def test_mirror_force_destroys_atk_opponents():
     """Test Mirror Force destroys all ATK-position opponent monsters."""
     game, p1, p2 = make_test_game()
-    spell_mgr = YugiohSpellTrapManager(game.state)
 
     # P2 has 2 ATK monsters, 1 DEF
     m1 = place_on_field(game, p2, LA_JINN, 'face_up_atk')
@@ -110,7 +108,8 @@ def test_mirror_force_destroys_atk_opponents():
     # P1 has Mirror Force set
     mf = set_trap(game, p1, MIRROR_FORCE)
 
-    events = spell_mgr.activate_trap(mf.id, p1.id)
+    events = game.turn_manager._execute_action(
+        p1.id, {'action_type': 'activate_trap', 'card_id': mf.id})
 
     # ATK position monsters destroyed
     assert m1.zone == ZoneType.GRAVEYARD
@@ -123,7 +122,6 @@ def test_mirror_force_destroys_atk_opponents():
 def test_monster_reborn_revives():
     """Test Monster Reborn revives a monster from GY."""
     game, p1, p2 = make_test_game()
-    spell_mgr = YugiohSpellTrapManager(game.state)
 
     # Place and destroy a monster to put it in GY
     dm = place_on_field(game, p1, DARK_MAGICIAN)
@@ -139,15 +137,12 @@ def test_monster_reborn_revives():
     )
 
     # Activate with target
-    resolve_event = Event(
-        type=EventType.YGO_ACTIVATE_SPELL,
-        payload={'card_id': mr.id, 'player': p1.id, 'targets': [dm.id]},
-        source=mr.id, controller=p1.id,
-    )
-    events = mr_def.resolve(resolve_event, game.state)
+    events = game.turn_manager._execute_action(
+        p1.id, {'action_type': 'activate_spell', 'card_id': mr.id, 'targets': [dm.id]})
 
     assert dm.zone == ZoneType.MONSTER_ZONE
     assert dm.state.ygo_position == 'face_up_atk'
+    assert mr.zone == ZoneType.GRAVEYARD
     print("  PASS: test_monster_reborn_revives")
 
 

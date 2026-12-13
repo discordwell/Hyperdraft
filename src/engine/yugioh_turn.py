@@ -18,20 +18,13 @@ Per-turn limits: 1 Normal Summon/Set, position changes tracked per monster.
 
 import random
 from dataclasses import dataclass, field
-from typing import Optional, TYPE_CHECKING
-from enum import Enum, auto
+from typing import Optional
 
 from .types import (
-    GameState, Event, EventType, ZoneType, CardType, new_id
+    GameState, Event, EventType, ZoneType, CardType
 )
-from .turn import TurnManager, Phase, Step, TurnState
-from .yugioh_helpers import get_ygo_atk, get_ygo_def
-from .yugioh_types import YGOPhase, STARTING_HAND_SIZE, STARTING_LP, MAX_HAND_SIZE
-
-if TYPE_CHECKING:
-    from .priority import PrioritySystem
-    from .combat import CombatManager
-    from .pipeline import EventPipeline
+from .turn import TurnManager
+from .yugioh_types import YGOPhase, STARTING_HAND_SIZE, MAX_HAND_SIZE
 
 
 @dataclass
@@ -59,7 +52,6 @@ class YugiohTurnManager(TurnManager):
     - No mana system
     - Normal Summon limited to 1 per turn
     - Battle Phase skipped on first turn
-    - Chain system for responses (handled by chain manager)
     """
 
     def __init__(self, state: GameState):
@@ -68,7 +60,6 @@ class YugiohTurnManager(TurnManager):
         self.ygo_ai_handler = None
         self.ai_players: set[str] = set()
         self.human_action_handler = None  # async fn(player_id, game_state) -> action_dict
-        self._chain_manager = None  # Set by Game._connect_subsystems
         self.action_log_callback = None  # fn(text, event_type, player_id) — set by session for AI logging
 
     def set_ai_handler(self, handler):
@@ -362,9 +353,6 @@ class YugiohTurnManager(TurnManager):
                     type=EventType.DISCARD,
                     payload={'player': player_id, 'card_id': obj_id}
                 ))
-
-        # Clean up end-of-turn effects
-        self._cleanup_end_of_turn()
 
         return events
 
@@ -884,134 +872,7 @@ class YugiohTurnManager(TurnManager):
     def _resolve_attack(self, attacker_pid: str, attacker_id: str,
                         target_id: Optional[str], opponent_id: str) -> list[Event]:
         """Resolve a single attack declaration and damage."""
-        events = []
-        combat = getattr(self, 'combat_manager', None)
-        if not combat:
-            # Fallback to inline combat if no combat manager wired
-            return self._inline_resolve_attack(attacker_pid, attacker_id, target_id, opponent_id)
-
-        return combat.resolve_attack(attacker_pid, attacker_id, target_id, opponent_id)
-
-    def _inline_resolve_attack(self, attacker_pid: str, attacker_id: str,
-                                target_id: Optional[str], opponent_id: str) -> list[Event]:
-        """Inline attack resolution (used when combat manager not yet wired)."""
-        events = []
-        attacker = self.state.objects.get(attacker_id)
-        if not attacker:
-            return events
-
-        # Must be face-up ATK to attack
-        if getattr(attacker.state, 'ygo_position', None) != 'face_up_atk':
-            return events
-
-        # Track attack
-        self.ygo_turn_state.attacks_declared[attacker_id] = \
-            self.ygo_turn_state.attacks_declared.get(attacker_id, 0) + 1
-
-        # Read effective ATK (applies lord boosts, Bushido pumps, equip
-        # bonuses, atk_bonus_eot, etc. via QUERY_POWER interceptors). Battle
-        # context (battle_opponent_id) is threaded so battle-conditional
-        # pumps like Mothrider Samurai can fire.
-        atk_val = get_ygo_atk(attacker, self.state,
-                              battle_opponent_id=target_id)
-
-        if target_id is None:
-            # Direct attack
-            opponent = self.state.players.get(opponent_id)
-            if opponent:
-                opponent.lp = max(0, opponent.lp - atk_val)
-                events.append(Event(
-                    type=EventType.YGO_BATTLE_DAMAGE,
-                    payload={
-                        'player': opponent_id,
-                        'amount': atk_val,
-                        'source': attacker_id,
-                        'direct': True,
-                    }
-                ))
-                if opponent.lp <= 0:
-                    opponent.has_lost = True
-        else:
-            # Attack a monster
-            defender = self.state.objects.get(target_id)
-            if not defender:
-                return events
-
-            # Flip face-down defenders
-            if defender.state.face_down:
-                defender.state.face_down = False
-                if defender.state.ygo_position == 'face_down_def':
-                    defender.state.ygo_position = 'face_up_def'
-                events.append(Event(
-                    type=EventType.YGO_FLIP,
-                    payload={'card_id': target_id, 'card_name': defender.name}
-                ))
-
-            # Read effective ATK/DEF for defender so lord boosts apply to both
-            # sides of the battle (also pass attacker as battle opponent so
-            # defender's battle-conditional pumps fire correctly).
-            def_atk = get_ygo_atk(defender, self.state,
-                                  battle_opponent_id=attacker_id)
-            def_def = get_ygo_def(defender, self.state)
-
-            if defender.state.ygo_position == 'face_up_atk':
-                # ATK vs ATK
-                if atk_val > def_atk:
-                    damage = atk_val - def_atk
-                    self._destroy_monster(target_id, opponent_id)
-                    opp = self.state.players.get(opponent_id)
-                    if opp:
-                        opp.lp = max(0, opp.lp - damage)
-                    events.append(Event(
-                        type=EventType.YGO_BATTLE_DAMAGE,
-                        payload={'player': opponent_id, 'amount': damage, 'source': attacker_id}
-                    ))
-                elif atk_val == def_atk:
-                    self._destroy_monster(attacker_id, attacker_pid)
-                    self._destroy_monster(target_id, opponent_id)
-                else:
-                    damage = def_atk - atk_val
-                    self._destroy_monster(attacker_id, attacker_pid)
-                    p = self.state.players.get(attacker_pid)
-                    if p:
-                        p.lp = max(0, p.lp - damage)
-                    events.append(Event(
-                        type=EventType.YGO_BATTLE_DAMAGE,
-                        payload={'player': attacker_pid, 'amount': damage, 'source': target_id}
-                    ))
-            else:
-                # ATK vs DEF
-                if atk_val > def_def:
-                    self._destroy_monster(target_id, opponent_id)
-                    # No battle damage
-                elif atk_val == def_def:
-                    pass  # No destruction, no damage
-                else:
-                    damage = def_def - atk_val
-                    p = self.state.players.get(attacker_pid)
-                    if p:
-                        p.lp = max(0, p.lp - damage)
-                    events.append(Event(
-                        type=EventType.YGO_BATTLE_DAMAGE,
-                        payload={'player': attacker_pid, 'amount': damage, 'source': target_id}
-                    ))
-
-            # Check for LP loss
-            for pid in [attacker_pid, opponent_id]:
-                p = self.state.players.get(pid)
-                if p and p.lp <= 0:
-                    p.has_lost = True
-
-        events.append(Event(
-            type=EventType.YGO_BATTLE_DECLARE,
-            payload={
-                'attacker_id': attacker_id,
-                'target_id': target_id,
-                'attacker_player': attacker_pid,
-            }
-        ))
-
-        return events
+        return self.combat_manager.resolve_attack(attacker_pid, attacker_id, target_id, opponent_id)
 
     # === Zone Helpers ===
 
@@ -1118,13 +979,6 @@ class YugiohTurnManager(TurnManager):
             obj.state.face_down = False
             obj.state.ygo_position = None
 
-    def _destroy_monster(self, card_id: str, owner_id: str):
-        """Destroy a monster — send to GY."""
-        obj = self.state.objects.get(card_id)
-        if not obj:
-            return
-        self._send_to_graveyard(card_id, obj.owner)
-
     def _increment_set_turns(self):
         """Increment turns_set on all face-down cards controlled by active player."""
         pid = self.ygo_turn_state.active_player_id
@@ -1138,10 +992,6 @@ class YugiohTurnManager(TurnManager):
                 obj = self.state.objects.get(obj_id)
                 if obj and obj.state.face_down:
                     obj.state.turns_set = getattr(obj.state, 'turns_set', 0) + 1
-
-    def _cleanup_end_of_turn(self):
-        """Clean up end-of-turn temporary effects."""
-        pass  # Will be expanded in Stage 2
 
     def _should_enter_battle_phase(self, player_id: str) -> bool:
         """Check if player wants to enter battle phase."""
@@ -1173,33 +1023,3 @@ class YugiohTurnManager(TurnManager):
             if player.has_lost:
                 return True
         return False
-
-    def get_monsters_on_field(self, player_id: str) -> list:
-        """Get all monster objects on a player's field."""
-        zone_key = f"monster_zone_{player_id}"
-        zone = self.state.zones.get(zone_key)
-        if not zone:
-            return []
-        monsters = []
-        for obj_id in zone.objects:
-            if obj_id is None:
-                continue
-            obj = self.state.objects.get(obj_id)
-            if obj:
-                monsters.append(obj)
-        return monsters
-
-    def get_spell_traps_on_field(self, player_id: str) -> list:
-        """Get all spell/trap objects on a player's field."""
-        zone_key = f"spell_trap_zone_{player_id}"
-        zone = self.state.zones.get(zone_key)
-        if not zone:
-            return []
-        cards = []
-        for obj_id in zone.objects:
-            if obj_id is None:
-                continue
-            obj = self.state.objects.get(obj_id)
-            if obj:
-                cards.append(obj)
-        return cards
