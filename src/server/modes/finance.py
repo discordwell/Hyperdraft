@@ -217,8 +217,8 @@ class FinanceModeAdapter(ModeAdapter):
                           icon=icon, card_ids=card_ids)]
 
     def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
-        """Phase, dark pool, derivative desks, the priority stack and an open
-        response window."""
+        """Phase, dark pool, derivative desks, the priority stack, an open
+        response window, and in ``mode_state`` an open block prompt."""
         tm = session.game.turn_manager
         finance_phase = tm.fin_turn_state.phase.name if hasattr(tm, "fin_turn_state") else None
         turn_data: dict = {}
@@ -251,10 +251,30 @@ class FinanceModeAdapter(ModeAdapter):
                 "top_controller": top["controller"],
             }
 
-        return {
+        fields = {
             "finance_phase": finance_phase,
             "finance_dark_pool": game_state.turn_data.get("finance_dark_pool"),
             "finance_turn_data": turn_data,
             "finance_stack": stack,
             "finance_pending_response": pending_response,
         }
+        combat = _block_prompt(tm)
+        if combat is not None:
+            fields["mode_state"] = {"finance_combat": combat}
+        return fields
+
+
+def _block_prompt(tm: Any) -> Optional[dict[str, Any]]:
+    """The block prompt the board draws while the engine waits on a person's
+    blocks: the attacking and defending seats and each declared attacker that
+    is on the battlefield and attacking. None while no block is asked."""
+    turn_state = tm.fin_turn_state
+    defender = turn_state.awaiting_blocks_from
+    if defender is None:
+        return None
+    return {
+        "phase": "declare_blockers",
+        "attacking_player": turn_state.active_player_id,
+        "defending_player": defender,
+        "attackers": [{"attacker_id": aid} for aid in tm.attacking_now(turn_state.attackers_declared)],
+    }

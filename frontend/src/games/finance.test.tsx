@@ -84,11 +84,19 @@ function gameState(): GameState {
   } as GameState;
 }
 
-function board(currentPhase: string, onDeclareAttackers: (a: { attacker_id: string }[]) => void) {
+function board(
+  currentPhase: string,
+  onDeclareAttackers: (a: { attacker_id: string }[]) => void,
+  opts: {
+    state?: GameState;
+    isMyTurn?: boolean;
+    onDeclareBlockers?: (b: { attacker_id: string; blocker_id: string }[]) => void;
+  } = {},
+) {
   const noop = () => {};
   return (
     <FinanceGameBoard
-      gameState={gameState()}
+      gameState={opts.state ?? gameState()}
       playerId="p1"
       opponentId="p2"
       myPlayer={makePlayer('p1', 'You')}
@@ -104,13 +112,13 @@ function board(currentPhase: string, onDeclareAttackers: (a: { attacker_id: stri
       myLiquidity={3}
       myLiquidityMax={3}
       darkPoolActive={false}
-      isMyTurn
+      isMyTurn={opts.isMyTurn ?? true}
       canPlayCard={() => false}
       canAttack={(c) => c.controller === 'p1' && !c.tapped && !c.summoning_sickness}
       canBlock={() => false}
       onPlayCard={noop}
       onDeclareAttackers={onDeclareAttackers}
-      onDeclareBlockers={noop}
+      onDeclareBlockers={opts.onDeclareBlockers ?? noop}
       onActivateAbility={noop}
       onEndTurn={noop}
     />
@@ -167,5 +175,61 @@ describe('FinanceGameBoard attack selection', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'Clear' }));
     expect(declare).toHaveBeenLastCalledWith([]);
     expect(screen.queryAllByText('ATK')).toHaveLength(0);
+  });
+});
+
+describe('FinanceGameBoard block prompt', () => {
+  // The bot (p2) attacks with Rival Desk; you (p1) are asked to block.
+  const prompt = {
+    phase: 'declare_blockers',
+    attacking_player: 'p2',
+    defending_player: 'p1',
+    attackers: [{ attacker_id: 'e' }],
+  };
+  const botTurn = (fields: Partial<GameState>): GameState => ({
+    ...gameState(),
+    active_player: 'p2',
+    priority_player: 'p2',
+    ...fields,
+  });
+  const panel = () => screen.getByText('DECLARE BLOCKERS').closest('.border-rose-500') as HTMLElement;
+
+  it('opens from mode_state, and Confirm sends the chosen block', () => {
+    const declare = vi.fn();
+    render(board('TRADING_SESSION', vi.fn(), {
+      state: botTurn({ mode_state: { finance_combat: prompt } }),
+      isMyTurn: false,
+      onDeclareBlockers: declare,
+    }));
+
+    expect(within(panel()).getByText('Rival Desk')).toBeInTheDocument();
+    expect(screen.getByText('CHOOSE YOUR BLOCKS')).toBeInTheDocument();
+    expect(screen.queryByText('AWAITING OPPONENT')).toBeNull();
+
+    fireEvent.change(within(panel()).getByRole('combobox'), { target: { value: 'a' } });
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Confirm' }));
+    expect(declare).toHaveBeenLastCalledWith([{ attacker_id: 'e', blocker_id: 'a' }]);
+  });
+
+  it('sends no blocks on Take Hits', () => {
+    const declare = vi.fn();
+    render(board('TRADING_SESSION', vi.fn(), {
+      state: botTurn({ mode_state: { finance_combat: prompt } }),
+      isMyTurn: false,
+      onDeclareBlockers: declare,
+    }));
+
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Take Hits' }));
+    expect(declare).toHaveBeenLastCalledWith([]);
+  });
+
+  it('reads the prompt only from mode_state', () => {
+    render(board('TRADING_SESSION', vi.fn(), {
+      state: botTurn({ finance_combat: prompt } as unknown as Partial<GameState>),
+      isMyTurn: false,
+    }));
+
+    expect(screen.queryByText('DECLARE BLOCKERS')).toBeNull();
+    expect(screen.getByText('AWAITING OPPONENT')).toBeInTheDocument();
   });
 });

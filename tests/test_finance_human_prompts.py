@@ -376,3 +376,32 @@ def test_an_error_in_the_human_handler_reaches_the_caller_of_run_turn():
         asyncio.run(tm.run_turn(a.id))
     assert asked == [b.id]
     assert tm.fin_turn_state.pending_response_player is None
+
+
+# === Step 3: the block prompt reaches the board ===========================
+
+
+def test_the_block_prompt_reaches_the_board_in_mode_state():
+    board: dict = {}
+
+    def setup(session, human, bot):
+        board["raider"] = _put(session, bot, _trader("Raider", 3, 5))
+        board["wall"] = _put(session, human, _trader("Wall", 1, 5))
+        session.game.turn_manager.set_ai_handler(bot, Scripted(attack=[board["raider"].id]))
+
+    async def body(session, human, bot, loop_task):
+        await _end_my_turn(session, human, loop_task)
+        await _until(loop_task, lambda: _asked(session, human), "the human was asked to block")
+
+        prompt = {
+            "phase": "declare_blockers", "attacking_player": bot, "defending_player": human,
+            "attackers": [{"attacker_id": board["raider"].id}],
+        }
+        assert session.get_client_state(human).mode_state.get("finance_combat") == prompt
+        assert session.get_client_state(bot).mode_state.get("finance_combat") == prompt
+
+        assert await _act(session, human, "FIN_DECLARE_BLOCKERS") == (True, "")
+        await _until(loop_task, lambda: _my_turn_prompt(session, human), "the human's next turn")
+        assert "finance_combat" not in session.get_client_state(human).mode_state
+
+    _play(setup, body)

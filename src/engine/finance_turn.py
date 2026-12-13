@@ -110,6 +110,9 @@ class FinanceTurnState:
     # Set while ``_poll_response`` is awaiting a player's response to the
     # top of the FinanceStack. Cleared when the priority window closes.
     pending_response_player: Optional[str] = None
+    # Set while ``_person_blocks`` is awaiting a person's blocks; the server
+    # sends the block prompt while it is set.
+    awaiting_blocks_from: Optional[str] = None
 
 
 # =============================================================================
@@ -469,19 +472,23 @@ class FinanceTurnManager(TurnManager):
         """Ask the defender for blocks (attacker id -> blocker id) until the
         engine takes them. A refused block is answered with its reason and
         asked again; any action but a block declaration is no blocks."""
-        for _ in range(_ACTION_LOOP_CAP):
-            action = await self.human_action_handler(defender, self.state)
-            atype = action.get("action_type", "") if action else ""
-            if atype != ACTION_DECLARE_BLOCKERS:
-                self.human_action_result = (True, "")
-                return {}
-            blocks = dict(action.get("blocks", {}))
-            refusal = self._block_refusal(defender, attackers, blocks)
-            if refusal is None:
-                self.human_action_result = (True, "")
-                return blocks
-            self.human_action_result = (False, refusal)
-        return {}
+        self.fin_turn_state.awaiting_blocks_from = defender
+        try:
+            for _ in range(_ACTION_LOOP_CAP):
+                action = await self.human_action_handler(defender, self.state)
+                atype = action.get("action_type", "") if action else ""
+                if atype != ACTION_DECLARE_BLOCKERS:
+                    self.human_action_result = (True, "")
+                    return {}
+                blocks = dict(action.get("blocks", {}))
+                refusal = self._block_refusal(defender, attackers, blocks)
+                if refusal is None:
+                    self.human_action_result = (True, "")
+                    return blocks
+                self.human_action_result = (False, refusal)
+            return {}
+        finally:
+            self.fin_turn_state.awaiting_blocks_from = None
 
     # ------------------------------------------------------------------
     # Phase 4: SETTLEMENT
@@ -642,7 +649,7 @@ class FinanceTurnManager(TurnManager):
         Each attacker named is attacking in this combat, each blocker can
         block, and no blocker is named twice. No blocks is legal.
         """
-        attacking = set(self._attacking_now(attackers))
+        attacking = set(self.attacking_now(attackers))
         legal = set(self.finance_combat_manager.get_legal_blockers(defender, list(attackers)))
         used: set[str] = set()
         for attacker_id, blocker_id in blocks.items():
@@ -655,7 +662,7 @@ class FinanceTurnManager(TurnManager):
             used.add(blocker_id)
         return None
 
-    def _attacking_now(self, attackers: list[str]) -> list[str]:
+    def attacking_now(self, attackers: list[str]) -> list[str]:
         """The declared attackers that are on the battlefield and attacking."""
         battlefield = self.state.zones.get("battlefield")
         on_field = set(battlefield.objects) if battlefield else set()
