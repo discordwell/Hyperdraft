@@ -2,45 +2,50 @@
 Beyond Kamigawa — engine integration tests for the Eiganjo Samurai PoC.
 
 Validates that the Samurai archetype loads, its deck is legal, key effect
-monsters' setup_interceptors fire, and a Samurai-vs-Samurai AI mirror
-match runs to completion without crashing.
+monsters' setup_interceptors fire, the PendingChoice cards ask the right
+player the right question (and the AI path takes the heuristic pick), and a
+Samurai-vs-Samurai AI mirror match runs without crashing.
+
+Run: pytest tests/test_beyond_kamigawa.py
 """
 
 import asyncio
+import copy
 import os
 import sys
+from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-if __name__ != "__main__":
-    import pytest
-    pytest.skip("Run directly: `python tests/test_beyond_kamigawa.py`",
-                allow_module_level=True)
-
+import pytest
 
 from src.engine.game import Game
+from src.engine.types import Event, EventType, ZoneType
+from src.engine.yugioh_helpers import revive_from_graveyard
+from src.cards.yugioh.ygo_classic import KURIBOH, BLUE_EYES_WHITE_DRAGON, DARK_HOLE
+from src.cards.yugioh.beyond.kamigawa._archetype_helpers import soulshift_revive
+from src.cards.yugioh.beyond.kamigawa.moonfolk import (
+    _brainstorm_resolve, _reality_stutter_resolve, _tide_of_knowledge_resolve,
+)
 from src.cards.yugioh.beyond.kamigawa.samurai import (
     BEYOND_KAMIGAWA_SAMURAI,
     make_samurai_deck,
     KONDA_LORD_OF_EIGANJO, HAND_OF_HONOR, HAND_OF_CRUELTY,
     KONDAS_BANNER_BEARER, IMPERIAL_RECOVERY_UNIT,
-    IMPERIAL_EDICT,
-    _imperial_edict_resolve,
+    ISAMARU_HOUND_OF_KONDA, DEVOTED_RETAINER, EIGANJO_FREE_RIDER,
+    HEIKO_YAMAZAKI, LIGHT_PAWS_EMPERORS_VOICE,
+    _heiko_yamazaki_setup, _imperial_edict_resolve,
+    _imperial_mobilization_resolve, _wandering_decree_resolve,
+)
+from src.cards.yugioh.beyond.kamigawa.spirit_dragons import (
+    YOSEI_THE_MORNING_STAR, KOKUSHO_THE_EVENING_STAR, JUGAN_THE_RISING_STAR,
+    ATSUSHI_THE_BLAZING_SKY, INAME_DEATH_ASPECT, INAME_LIFE_ASPECT, HANA_KAMI,
+    _atsushi_setup, _jugan_setup, _petals_of_insight_resolve,
 )
 
 
-passed = 0
-failed = 0
-
-
 def check(name, condition, detail=""):
-    global passed, failed
-    if condition:
-        print(f"  PASS: {name}")
-        passed += 1
-    else:
-        print(f"  FAIL: {name}{(' - ' + detail) if detail else ''}")
-        failed += 1
+    assert condition, f"{name} - {detail}" if detail else name
 
 
 def run(coro):
@@ -55,127 +60,72 @@ def run(coro):
 # Test 1: Set load
 # =============================================================================
 
-print("\n=== Test 1: Samurai archetype loads ===")
-check("BEYOND_KAMIGAWA_SAMURAI has >= 35 cards",
-      len(BEYOND_KAMIGAWA_SAMURAI) >= 35,
-      f"got {len(BEYOND_KAMIGAWA_SAMURAI)}")
-main, extra = make_samurai_deck()
-check("Main deck is exactly 40 cards", len(main) == 40, f"got {len(main)}")
-check("Extra deck is <= 15 cards", len(extra) <= 15, f"got {len(extra)}")
-check("Extra deck has >= 1 card", len(extra) >= 1)
+def test_samurai_archetype_loads():
+    check("BEYOND_KAMIGAWA_SAMURAI has >= 35 cards",
+          len(BEYOND_KAMIGAWA_SAMURAI) >= 35,
+          f"got {len(BEYOND_KAMIGAWA_SAMURAI)}")
+    main, extra = make_samurai_deck()
+    check("Main deck is exactly 40 cards", len(main) == 40, f"got {len(main)}")
+    check("Extra deck is <= 15 cards", len(extra) <= 15, f"got {len(extra)}")
+    check("Extra deck has >= 1 card", len(extra) >= 1)
 
 
 # =============================================================================
 # Test 2: Multiplicity (no card appears more than 3x in main)
 # =============================================================================
 
-print("\n=== Test 2: Deck multiplicity ===")
-from collections import Counter
-counts = Counter(card.name for card in main)
-violations = [(n, k) for n, k in counts.items() if k > 3]
-check("No card exceeds 3 copies in main deck",
-      not violations, f"violations: {violations}")
+def test_samurai_deck_multiplicity():
+    main, _extra = make_samurai_deck()
+    counts = Counter(card.name for card in main)
+    violations = [(n, k) for n, k in counts.items() if k > 3]
+    check("No card exceeds 3 copies in main deck",
+          not violations, f"violations: {violations}")
 
 
 # =============================================================================
 # Test 3: Key cards have proper subtypes (archetype tag)
 # =============================================================================
 
-print("\n=== Test 3: Archetype subtypes ===")
-check("Konda has 'Samurai' subtype",
-      "Samurai" in KONDA_LORD_OF_EIGANJO.characteristics.subtypes)
-check("Konda has 'Warrior' subtype",
-      "Warrior" in KONDA_LORD_OF_EIGANJO.characteristics.subtypes)
-check("Hand of Honor has Bushido setup_interceptors",
-      HAND_OF_HONOR.setup_interceptors is not None)
-check("Konda's Banner-Bearer has lord setup_interceptors",
-      KONDAS_BANNER_BEARER.setup_interceptors is not None)
-check("Imperial Recovery Unit has destroy-trigger setup",
-      IMPERIAL_RECOVERY_UNIT.setup_interceptors is not None)
+def test_samurai_archetype_subtypes_and_setups():
+    check("Konda has 'Samurai' subtype",
+          "Samurai" in KONDA_LORD_OF_EIGANJO.characteristics.subtypes)
+    check("Konda has 'Warrior' subtype",
+          "Warrior" in KONDA_LORD_OF_EIGANJO.characteristics.subtypes)
+    check("Hand of Honor has Bushido setup_interceptors",
+          HAND_OF_HONOR.setup_interceptors is not None)
+    check("Konda's Banner-Bearer has lord setup_interceptors",
+          KONDAS_BANNER_BEARER.setup_interceptors is not None)
+    check("Imperial Recovery Unit has destroy-trigger setup",
+          IMPERIAL_RECOVERY_UNIT.setup_interceptors is not None)
 
 
 # =============================================================================
-# Test 4: Bushido lord static effect
+# Test 4: Bushido lord registers its interceptors on the field
 # =============================================================================
 
-print("\n=== Test 4: Bushido lord static effect ===")
-# Place 2 Hand of Honor onto a player's monster zone, query their ATK,
-# confirm that the second one has +200 from the first via Bushido.
-from src.engine.types import ZoneType, CardType
-from src.cards.yugioh.beyond.kamigawa.samurai import HAND_OF_HONOR
-import copy
-
-
-def make_test_game():
+def test_hand_of_honor_registers_interceptors_on_field():
     game = Game(mode="yugioh")
     p1 = game.add_player("Test 1")
-    p2 = game.add_player("Test 2")
-    return game, p1, p2
-
-
-def place_card(game, player_id, card_def, zone_type=ZoneType.HAND):
-    obj = game.create_object(
-        card_def.name, player_id, zone_type,
-        copy.deepcopy(card_def.characteristics), card_def,
+    game.add_player("Test 2")
+    m1 = game.create_object(
+        HAND_OF_HONOR.name, p1.id, ZoneType.MONSTER_ZONE,
+        copy.deepcopy(HAND_OF_HONOR.characteristics), HAND_OF_HONOR,
     )
-    return obj
-
-
-game, p1, p2 = make_test_game()
-m1 = place_card(game, p1.id, HAND_OF_HONOR, ZoneType.MONSTER_ZONE)
-check("Hand of Honor object exists", m1 is not None)
-check("Hand of Honor has interceptors registered",
-      len(m1.interceptor_ids) > 0,
-      f"got {len(m1.interceptor_ids)} interceptors")
+    check("Hand of Honor object exists", m1 is not None)
+    check("Hand of Honor has interceptors registered",
+          len(m1.interceptor_ids) > 0,
+          f"got {len(m1.interceptor_ids)} interceptors")
 
 
 # =============================================================================
 # Test 4b: Imperial Edict — PendingChoice deck-search (Phase 4 demo)
 # =============================================================================
 
-print("\n=== Test 4b: Imperial Edict PendingChoice ===")
-
-from src.engine.types import Event, EventType
-from src.cards.yugioh.ygo_classic import KURIBOH, BLUE_EYES_WHITE_DRAGON, DARK_HOLE
-
-
-def _make_edict_state():
-    g = Game(mode="yugioh")
-    a = g.add_player("Edict-A")
-    b = g.add_player("Edict-B")
-    g.setup_yugioh_player(a, [])
-    g.setup_yugioh_player(b, [])
-    return g, a, b
-
-
-def _stock_library(g, player_id, card_defs):
-    """Replace player's library with the given card defs (front of list = top)."""
-    lib = g.state.zones.get(f"library_{player_id}")
-    assert lib is not None, f"no library zone for {player_id}"
-    # Clear any starter objects we may have created.
-    for cid in list(lib.objects):
-        lib.objects.remove(cid)
-    ids = []
-    for cdef in card_defs:
-        obj = g.create_object(
-            name=cdef.name,
-            owner_id=player_id,
-            zone=ZoneType.LIBRARY,
-            characteristics=copy.deepcopy(cdef.characteristics),
-            card_def=cdef,
-        )
-        # create_object placed it in LIBRARY but the existing setup_yugioh_player
-        # path may have also appended; this guards correctness.
-        if obj.id not in lib.objects:
-            lib.objects.append(obj.id)
-        ids.append(obj.id)
-    return ids
-
 
 def test_imperial_edict_human_emits_pending_choice_over_library():
     """Human path: Imperial Edict emits a target PendingChoice over the library,
     no library cards have moved to hand yet, and min/max_choices == 2."""
-    g, a, _b = _make_edict_state()
+    g, a, _b = _new_test_game()
     lib_ids = _stock_library(g, a.id, [KURIBOH, BLUE_EYES_WHITE_DRAGON, DARK_HOLE])
     # Spell card id is just a placeholder for source_id.
     spell_id = "imperial-edict-test"
@@ -209,7 +159,7 @@ def test_imperial_edict_human_emits_pending_choice_over_library():
 
 def test_imperial_edict_empty_library_short_circuits():
     """Empty library → no-op (no events, no PendingChoice)."""
-    g, a, _b = _make_edict_state()
+    g, a, _b = _new_test_game()
     # Ensure library is empty.
     lib = g.state.zones.get(f"library_{a.id}")
     for cid in list(lib.objects):
@@ -231,7 +181,7 @@ def test_imperial_edict_ai_path_uses_heuristic_top_2():
     back to ``heuristic_pick`` (top-2 of library). Verify the chosen cards
     actually move to hand and the auto-discard fires."""
     from src.ai.yugioh_adapter import YugiohAIAdapter
-    g, a, _b = _make_edict_state()
+    g, a, _b = _new_test_game()
     lib_ids = _stock_library(g, a.id, [KURIBOH, BLUE_EYES_WHITE_DRAGON, DARK_HOLE])
     # Register `a` as AI so the inline resolver takes the AI path.
     ai = YugiohAIAdapter(difficulty="medium")
@@ -269,14 +219,7 @@ def test_imperial_edict_ai_path_uses_heuristic_top_2():
           f"gy_now={gy_now}")
 
 
-test_imperial_edict_human_emits_pending_choice_over_library()
-test_imperial_edict_empty_library_short_circuits()
-test_imperial_edict_ai_path_uses_heuristic_top_2()
-
 # Additional samurai cards used by the Phase 4 tests below.
-from src.cards.yugioh.beyond.kamigawa.samurai import (
-    ISAMARU_HOUND_OF_KONDA, DEVOTED_RETAINER, EIGANJO_FREE_RIDER,
-)
 
 
 # =============================================================================
@@ -290,8 +233,6 @@ from src.cards.yugioh.beyond.kamigawa.samurai import (
 #
 # Plus a chain-stack integrity test at the end to confirm a mid-chain
 # PendingChoice doesn't corrupt the chain.
-
-print("\n=== Test 4c: Phase 4 PendingChoice migration ===")
 
 
 def _reset_pending(g):
@@ -417,11 +358,6 @@ def _activate_event(spell_id, player_id):
 
 # ---- Reality Stutter (opponent picks 2 hand cards to shuffle to deck) -------
 
-print("\n--- Reality Stutter ---")
-from src.cards.yugioh.beyond.kamigawa.moonfolk import (
-    _reality_stutter_resolve, REALITY_STUTTER,
-)
-
 
 def test_reality_stutter_human_emits_choice_for_opponent():
     g, a, b = _new_test_game()
@@ -475,15 +411,7 @@ def test_reality_stutter_ai_uses_heuristic_top_2():
           hand_ids[2] in hand_b)
 
 
-test_reality_stutter_human_emits_choice_for_opponent()
-test_reality_stutter_empty_opp_hand_short_circuits()
-test_reality_stutter_ai_uses_heuristic_top_2()
-
-
 # ---- Brainstorm (draw 3, then pick 2 hand cards to top of deck) -------------
-
-print("\n--- Brainstorm ---")
-from src.cards.yugioh.beyond.kamigawa.moonfolk import _brainstorm_resolve
 
 
 def test_brainstorm_human_emits_choice_after_draw():
@@ -565,16 +493,7 @@ def test_brainstorm_ai_uses_heuristic_last_2():
           f"lib={lib_now} expected={lib_ids[1:]}")
 
 
-test_brainstorm_human_emits_choice_after_draw()
-test_brainstorm_empty_library_still_works()
-test_brainstorm_empty_hand_pre_draw_no_choice()
-test_brainstorm_ai_uses_heuristic_last_2()
-
-
 # ---- Tide of Knowledge (bounce 2 face-up opp monsters; opp draws 1) ---------
-
-print("\n--- Tide of Knowledge ---")
-from src.cards.yugioh.beyond.kamigawa.moonfolk import _tide_of_knowledge_resolve
 
 
 def test_tide_human_emits_choice_over_opp_field():
@@ -626,20 +545,7 @@ def test_tide_ai_uses_heuristic_first_2():
           f"hand_b={hand_b} expected={mon_ids}")
 
 
-test_tide_human_emits_choice_over_opp_field()
-test_tide_no_opp_monsters_opp_still_draws()
-test_tide_ai_uses_heuristic_first_2()
-
-
 # ---- Petals of Insight (look 3, pick 1 Spirit, mill rest) -------------------
-
-print("\n--- Petals of Insight ---")
-from src.cards.yugioh.beyond.kamigawa.spirit_dragons import (
-    _petals_of_insight_resolve, _is_spirit,
-)
-from src.cards.yugioh.beyond.kamigawa.spirit_dragons import (
-    YOSEI_THE_MORNING_STAR, KOKUSHO_THE_EVENING_STAR,
-)
 
 
 def test_petals_human_choice_over_revealed_spirits():
@@ -705,18 +611,7 @@ def test_petals_ai_uses_first_spirit():
           lib_ids[1] in gy and lib_ids[2] in gy, f"gy={gy}")
 
 
-test_petals_human_choice_over_revealed_spirits()
-test_petals_no_spirit_revealed_mills_all()
-test_petals_empty_library_short_circuits()
-test_petals_ai_uses_first_spirit()
-
-
 # ---- Imperial Mobilization (up to 2 Lv 3 Samurai from GY) -------------------
-
-print("\n--- Imperial Mobilization ---")
-from src.cards.yugioh.beyond.kamigawa.samurai import (
-    _imperial_mobilization_resolve, _is_samurai,
-)
 
 
 def test_mobilization_human_choice_over_gy_samurai():
@@ -792,18 +687,7 @@ def test_mobilization_ai_revives_first_2_in_gy_order():
           gy_ids[2] not in field, f"field={field}")
 
 
-test_mobilization_human_choice_over_gy_samurai()
-test_mobilization_empty_gy_short_circuits()
-test_mobilization_no_eligible_short_circuits()
-test_mobilization_ai_revives_first_2_in_gy_order()
-
-
 # ---- The Wandering Decree (tribute Samurai, revive Lv-5+ Samurai) -----------
-
-print("\n--- The Wandering Decree ---")
-from src.cards.yugioh.beyond.kamigawa.samurai import (
-    _wandering_decree_resolve, THE_WANDERING_DECREE,
-)
 
 
 def test_decree_human_choice_over_field_samurai():
@@ -851,14 +735,7 @@ def test_decree_ai_tributes_first_samurai():
           field_ids[0] in gy_now, f"gy={gy_now}")
 
 
-test_decree_human_choice_over_field_samurai()
-test_decree_no_samurai_on_field_short_circuits()
-test_decree_ai_tributes_first_samurai()
-
-
 # ---- Chain-stack integrity ---------------------------------------------------
-
-print("\n--- Chain-stack integrity (mid-chain PendingChoice) ---")
 
 
 def test_imperial_edict_mid_chain_does_not_corrupt_stack():
@@ -904,9 +781,6 @@ def test_imperial_edict_mid_chain_does_not_corrupt_stack():
           f"events={[str(e.type) for e in events]}")
 
 
-test_imperial_edict_mid_chain_does_not_corrupt_stack()
-
-
 # =============================================================================
 # Test 4d: Phase 4 follow-up — Soulshift + Heiko Yamazaki PendingChoice
 # =============================================================================
@@ -920,24 +794,8 @@ test_imperial_edict_mid_chain_does_not_corrupt_stack()
 # Each card gets the three standard tests: human-emits-choice,
 # AI-uses-heuristic, empty-short-circuits.
 
-print("\n=== Test 4d: Soulshift + Heiko Yamazaki PendingChoice ===")
-
-from src.cards.yugioh.beyond.kamigawa._archetype_helpers import soulshift_revive
-from src.cards.yugioh.beyond.kamigawa.spirit_dragons import (
-    YOSEI_THE_MORNING_STAR, KOKUSHO_THE_EVENING_STAR, JUGAN_THE_RISING_STAR,
-    KEIGA_THE_TIDE_STAR, RYUSEI_THE_FALLING_STAR, ATSUSHI_THE_BLAZING_SKY,
-    INAME_DEATH_ASPECT, INAME_LIFE_ASPECT, HANA_KAMI,
-    _jugan_setup, _atsushi_setup,
-)
-from src.cards.yugioh.beyond.kamigawa.samurai import (
-    HEIKO_YAMAZAKI, _heiko_yamazaki_setup,
-    HAND_OF_HONOR, HAND_OF_CRUELTY, DEVOTED_RETAINER, ISAMARU_HOUND_OF_KONDA,
-)
-
 
 # ---- soulshift_revive() helper -----------------------------------------------
-
-print("\n--- soulshift_revive helper ---")
 
 
 def test_soulshift_empty_gy_returns_empty():
@@ -1040,17 +898,7 @@ def test_soulshift_ai_uses_heuristic():
           f"gy_now={gy_now}")
 
 
-test_soulshift_empty_gy_returns_empty()
-test_soulshift_single_candidate_auto_revives()
-test_soulshift_multi_candidate_human_emits_choice()
-test_soulshift_excludes_source_id()
-test_soulshift_respects_max_level()
-test_soulshift_ai_uses_heuristic()
-
-
 # ---- Jugan, the Rising Star (Spirit Dragon Soulshift wired path) -------------
-
-print("\n--- Jugan Soulshift (wired) ---")
 
 
 def test_jugan_destroy_trigger_emits_choice_over_gy_spirits():
@@ -1149,14 +997,7 @@ def test_atsushi_soulshift_respects_lv7_cap():
           g.state.pending_choice is None)
 
 
-test_jugan_destroy_trigger_emits_choice_over_gy_spirits()
-test_jugan_empty_gy_no_choice()
-test_atsushi_soulshift_respects_lv7_cap()
-
-
 # ---- make_soulshift helper (Village Guide Spirit Soulshift 2) ---------------
-
-print("\n--- make_soulshift helper (Village Guide Spirit) ---")
 
 
 def test_make_soulshift_emits_choice_via_village_guide():
@@ -1192,12 +1033,7 @@ def test_make_soulshift_emits_choice_via_village_guide():
           g.state.pending_choice is not None)
 
 
-test_make_soulshift_emits_choice_via_village_guide()
-
-
 # ---- Heiko Yamazaki, the General (Tribute Summon → SS 2 Lv≤4 Samurai) ------
-
-print("\n--- Heiko Yamazaki ---")
 
 
 def test_heiko_empty_gy_short_circuits():
@@ -1291,14 +1127,7 @@ def test_heiko_ai_uses_heuristic_first_2_samurai():
           gy_ids[2] in gy_now)
 
 
-test_heiko_empty_gy_short_circuits()
-test_heiko_human_emits_choice_over_lv4_samurai()
-test_heiko_ai_uses_heuristic_first_2_samurai()
-
-
 # ---- Chain-stack integrity for a Soulshift-driven card ----------------------
-
-print("\n--- Chain-stack integrity (mid-chain Soulshift PendingChoice) ---")
 
 
 def test_jugan_soulshift_mid_chain_does_not_corrupt_stack():
@@ -1342,9 +1171,6 @@ def test_jugan_soulshift_mid_chain_does_not_corrupt_stack():
           g.state.pending_choice is None)
 
 
-test_jugan_soulshift_mid_chain_does_not_corrupt_stack()
-
-
 # =============================================================================
 # Revive triggers on-summon (re-arms setup_interceptors)
 # =============================================================================
@@ -1355,13 +1181,6 @@ test_jugan_soulshift_mid_chain_does_not_corrupt_stack()
 # Fix: yugioh_helpers.revive_from_graveyard now re-runs setup_interceptors on
 # the revived obj so the triggers are re-armed before the YGO_SPECIAL_SUMMON
 # event fires through the pipeline.
-
-print("\n=== Revive triggers on-summon ===")
-
-from src.engine.yugioh_helpers import revive_from_graveyard
-from src.cards.yugioh.beyond.kamigawa.samurai import (
-    LIGHT_PAWS_EMPERORS_VOICE,
-)
 
 
 def test_revive_rearms_summon_interceptor():
@@ -1457,17 +1276,9 @@ def test_revive_idempotent_on_repeated_calls():
           f"first={n1} second={n2}")
 
 
-test_revive_rearms_summon_interceptor()
-test_revive_on_summon_trigger_fires_through_pipeline()
-test_revive_idempotent_on_repeated_calls()
-
-
 # =============================================================================
 # Test 5: AI vs AI mirror (Samurai vs Samurai), short run
 # =============================================================================
-
-print("\n=== Test 5: AI mirror match ===")
-
 
 async def run_mirror_match(max_turns: int = 20):
     from src.ai.yugioh_adapter import YugiohAIAdapter
@@ -1492,20 +1303,12 @@ async def run_mirror_match(max_turns: int = 20):
     return turns, g.is_game_over()
 
 
-try:
+def test_samurai_ai_mirror_match_runs():
+    """A crash in the 20-turn mirror raises here."""
     turns, ended = run(run_mirror_match(max_turns=20))
     check(f"Mirror match ran {turns} turns without crashing",
           turns > 0, f"turns={turns}, ended_early={ended}")
-except Exception as ex:
-    check("Mirror match runs without crashing", False,
-          f"{type(ex).__name__}: {ex}")
 
 
-# =============================================================================
-# Summary
-# =============================================================================
-
-print(f"\n{'=' * 60}")
-print(f"PASSED: {passed}    FAILED: {failed}")
-print(f"{'=' * 60}")
-sys.exit(0 if failed == 0 else 1)
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-q"]))
