@@ -63,11 +63,15 @@ Every number below is on Hard, whole runs, and measured unless it says otherwise
    act's last risk before Hale). The deck meets Hale at 47.2 HP.
 5. **The deadlines a day earlier.** Coyle's Furnace, Hard's forced elite, kills 3.9% (102 met). Down Number Nine
    costs a band-sized fight (Act 2's step).
-6. **Down Number Nine.** Inside the midpoint's band since Act 2's step: 8.7 to 10.5 HP.
-7. **The flood (Hale).** He kills 15.3% of the decks that reach him (band 19%) and costs 21.9 HP (median 22) over 6.9
-   turns. His later turns now hit (Hold Him Under 14 twice).
-8. **Graves at the Mirrors.** Never stalls: 7.5 turns. It costs a built deck 4 to 8 HP and kills 2 of 105. That is
-   under the elite band's 14 to 21, which is the newcomer's band.
+6. **Down Number Nine.** It costs the reference 8.8 HP (median 7) on 57 fights of fresh confirm seeds (corrected after
+   the check; the check read 6.9 on its seeds, this step's dev and confirm 8.7 to 10.5). The band it was eased toward is
+   the newcomer's and is struck; the change stands on lint 25 (a last wave at least the first).
+7. **The flood (Hale).** He kills 15.3% of the decks that reach him and costs 21.9 HP (median 22) over 6.9 turns. His
+   later turns now hit (Hold Him Under 14 twice). Against the reference that now plays a boss's fight by C3: 15.1% and
+   15.0 HP on fresh confirm seeds (after the check).
+8. **Graves at the Mirrors.** Never stalls: 7.5 turns. It costs the reference 7.9 HP (median 4) and kills none of 44 on
+   fresh confirm seeds (corrected after the check: "4 to 8 HP" was Act 3's step's reading before the run step's hits;
+   the check read 11.8 on its seeds).
 9. **The kit.** Unchanged since Act 3's step. 98 to 100% of runs reach the house with three pieces; no route needed a
    top-up in 6,000 runs.
 10. **The last boss.** The house kills 22.6% of the decks that reach it (band 24%), lasts 7.4 turns and costs 20.5 HP.
@@ -147,9 +151,9 @@ This step's rows of the table; the read's, Act 2's and Act 3's are above them.
    tip's day a day off outscores every lead (`tipboard.ts`: Study or the Fence at 111 to 308, every follow -4 to
    -136). The tip's elite goes cold unplayed, and the policy does not price the relic lost with it. This is a
    run-policy question, not a game one.
-6. **Act 3's elites cost a built deck 5.7 HP** (the elite band 14 to 21 is the newcomer's). A built Act 3 deck, with a
-   median Grit of 25, fells them before their hits tell; a quarter more on their hits moved 1.8 HP. They are no
-   threat to the reference.
+6. **Act 3's elites cost the reference 9.2 HP (median 6) over 122 fights on fresh confirm seeds** (corrected after the
+   check: "5.7 HP" was before the run step's hits; the check read 9.6). One in 122 killed a deck. They are a cost, not a
+   threat, to the reference.
 7. **Mr. Ashworth's letter never reaches Act 3** in the reference's runs: 0 of 40, and the butler burned it in 33. Its
    Hesitate at the Mirrors goes unmet. Read the Act 1 case that sets it if the owner wants the exhibit met.
 8. **`enemies.grow-by-act`:** Act 2's won ordinary fights cost 0.4 HP less than Act 1's. That is Down Number Nine's
@@ -246,7 +250,30 @@ play (`her-mark-5-look.md`) fixed at its cause with a regression test, or shown 
 `fix2` (the whole runs) and `fix3` (the merged head). Every number is on Hard and measured unless it says otherwise.
 "The reference" is the expert as it now ships; "the old reference" is the expert before this step.
 
-<!-- FIRST SCREEN -->
+### First screen
+
+**No number moved. The reference now plays a boss's fight by C3, the check's stronger line, and every band holds on
+it; four rules and words were fixed to say what they do, and one engine fault and five screen faults are gone.**
+
+- **The reference against the stronger line.** The check found the expert's one-turn leaf missed Mayor Hale's turn 2.
+  The expert now plays a boss's fight by C3 (4 candidate plans, 6 rollouts, 4 turns on) and every other fight by T2.
+  Against the old reference on the same fresh confirm seeds (24 paired): Hale's fight -7.8 HP [-13.2, -2.4], his kills
+  7 of 22 -> 4 of 23, the run +12.5 points [-1.0, +26.0]. Behaviour test: `boss-lookahead.soak.test.ts`.
+- **Hard on the reference** (confirm[110..170), 60 runs, seeds no step read before): **won 41.7% [30.1, 54.3]**, inside
+  `hard.beatable` (25% or more) and `hard.band` (25 to 50%, its top proposed). Hale kills 15.1% of the decks that reach
+  him and his fight costs 15.0 HP; the house kills 30.6%; Act 1's Ragman 1.7% (Act 1 easy once known, BRIEF 5.23). Every
+  fight band of F3 holds. Power meets power only over the band, so nothing hardens: the bosses still threaten the
+  stronger player.
+- **Rule 182 does what it says:** a boss's or elite's last wave that comes back with nothing filled since it came grows
+  from its first return. No fight of the reference moved; a deck that farms the returns meets it one return sooner.
+- **The words say what fires:** Back Alley Rules, Lead Pipe and Prize Belt read "is defeated or flees".
+- **The optional step's pay is not thrown away unseen:** a closing spend says what it lost and why, and the FIRST toggle
+  is ringed while the staged spend holds a symbol only the optional step would take.
+- **Not reproduced, read a third time** (below): Regular's gap over Hard and the rest fix's reach stay unresolved at 16
+  seeds; Hale's numbers alone hold (+3.48 HP [+1.47, +5.49]); the report's case costs are corrected to the third reading.
+- **Open, worst first:** the trace gate does not fit two workers (it fits neither before nor after this step; the
+  reference's boss search costs more); the run policy's refit; Bad Temper's rivals (a design step); one 32-turn Act 1
+  elite on one seed.
 
 ### The check's findings
 
@@ -336,5 +363,20 @@ Each is undone or justified in the changes table:
    the hot tip's elite when at 60% HP or more), paired on 16 dev seeds: won +6.2 points [-6.0, +18.5] (9 -> 10); the tip
    was there in 4 of 16 runs. The policy stays; the tip's day is a judgment, not a play the sim refuses for a fixed
    reason it would lose by.
+
+### Readings the check did not reproduce, read a third time
+
+On fresh confirm seeds (confirm[110..170) for the reference, [110..126) for the paired arms), the new reference
+playing (it differs from the old only at a boss):
+
+| Reading | The wave | The check | The third reading | Which stands |
+|---|---|---|---|---|
+| Regular over Hard, won | +25.0 points [+5.5, +44.5] (dev 20) | +6.2 [-21.9, +34.4] (16) | +12.5 [-17.8, +42.8] (16); Hale met 18.1 HP higher [+5.8, +30.4] | Unresolved at these sizes; Regular is clearly easier in health at Hale, in all three |
+| `restLow` 120, reach of Act 3 | +15.3 [+7.6, +23.0] (dev 85, before the pricing) | +6.2 [-6.0, +18.5] (16) | +6.2 [-6.0, +18.5] (16); won +6.2 [-6.0, +18.5] | The direction holds; the size is the check's, unresolved |
+| Hale's numbers alone, a fight | +4.35 HP [+1.76, +6.93] (26 dev boards) | +2.32 [-0.71, +5.35] (22 confirm boards) | +3.48 [+1.47, +5.49] (25 confirm boards, C3 at the boss) | It holds against the stronger line |
+| Down Number Nine (question 6) | 8.7 to 10.5 HP | 6.9 (median 5), 56 | 8.8 (median 7), 57 | The third; the band it named is the newcomer's |
+| The Mirrors (question 8) | "4 to 8 HP" | 11.8 (median 11), 45 | 7.9 (median 4), 44 | The third; "4 to 8" predated the run step's hits |
+| Act 3's elites (Open 6) | "5.7 HP" (the table: 8.5) | 9.6 (median 6), 127 | 9.2 (median 6), 122 | The check's and the third agree |
+| The newcomer on Hard | 0 of 20 won, Act 1 cleared 4 of 20 | 1 of 16, 9 of 16 | 0 of 16, 3 of 16 (the Ledger Cage 5, Big Sal 4) | "A blind first run loses" holds in all three |
 
 <!-- THE REST -->

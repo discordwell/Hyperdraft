@@ -173,3 +173,25 @@ The check's mechanism: the expert's leaf sees one enemy turn; Hale's threat is h
   'clear')" on Esc out of the ending onto the account. Base, and flaky: 3 of 5 runs failed with the account's old tile
   lookup put back. Cause, from the trace's stack: the look layer's texture callback drew an overlay's mask after the
   stage had destroyed it. Fixed (88619148d): 10 passes in a row, 1 failure in 18 runs after.
+
+## The whole runs, final (00:51; `tune/fix2/out`, the snapshot of 8858810bd with the C3 guard patched in at 00:37)
+
+- **N, the reference, Hard, confirm[110..170), 60 runs: won 41.7% [30.1, 54.3]** (`hard.beatable` holds; `hard.band`
+  on its point, the interval to 54). Act 1 95.0% (the Ragman kills 1 of 58), Act 2 78.9% (Hale kills 8 of 53, **15.1%
+  [7.9, 27.1]**, met at 44.2 HP, his fight 15.0 HP), Act 3 55.6% (the house kills 11 of 36, **30.6% [18.0, 46.9]**, met
+  at 39.6 HP; the Reading Room 6 deaths). Acts 2 and 3 start at 67.3 and 66.3 HP.
+- F3's fight bands: `fights.healthy-run-death` 1 of 729 (0.14%); `fights.p90-cost` 9, 17, 24 by act; `fights.clean-share`
+  27%, 36%, 38%; `pace.median-turns` 3, 4, 4. `enemies.grow-by-act` (won runs' ordinary fights): 3.40, 4.26, 4.54 HP.
+  One fight of 20 turns or more (the School, 32, above).
+- Named: Down Number Nine 8.8 HP (median 7), 57 met; Coyle's Furnace 8.6 (median 7), no death in 56; the Mirrors 7.9
+  (median 4), no death in 44; Act 3's elites 9.2 (median 6) over 122; the Reading Room 10.2 (median 4), 6 of 42; the Ball
+  8.4 (median 7). Head Start held at the end: 2 of 60.
+- **N against O, 24 seeds paired:** won +12.5 points [-1.0, +26.0] (9 -> 12); reached Act 3 +16.7 [+1.4, +31.9]; Hale's
+  fight -7.77 HP [-13.17, -2.37], his kills 7 of 22 -> 4 of 23; the house the same (3 of 12, 4 of 16).
+- **R (Regular) against N, 16 paired:** won +12.5 [-17.8, +42.8] (6 -> 8); Hale met 18.1 HP higher [+5.8, +30.4].
+- **L (`restLow` 0) against N, 16 paired:** won -6.2 [-18.5, +6.0], reached Act 3 -6.2 [-18.5, +6.0].
+- **W (the newcomer, Hard), 16:** won 0; Act 1 cleared 3 of 16; Act 1 deaths the Ledger Cage 5, Big Sal 4, the Roofs 2.
+- No band leaves its line: no number moves. The boss threat holds against the stronger line: Hale kills one deck in
+  seven that reaches him and costs 15 HP; the house one in three.
+- One N job (confirm 2001088) threw inside C3 (a candidate's play met a rollout sample without its card); fixed
+  (874b95172) and the job run again with the guard.
