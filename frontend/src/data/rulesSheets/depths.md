@@ -8,7 +8,7 @@ Dive: your Vessels untap, you gain 1 Torpedo and 1 Sonar charge, and draw 1. The
 
 ## Charges
 
-Unspent charges stay. The Dive gain stops at the turn number, counting both players' turns, and no pool passes 10. Costs read 2T (Torpedo), 1S (Sonar), or 2 for either pool.
+Unspent charges stay. The Dive gain stops at the turn number, counting both players' turns. A card can gain past that, and no pool passes 10. Costs read 2T (Torpedo), 1S (Sonar), or 2 for either pool.
 
 ## Depth
 
