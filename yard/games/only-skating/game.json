@@ -1,6 +1,7 @@
 {
   "id": "only-skating",
   "title": "Only Skating",
+  "hook": "You're a skater crossing a grim far future at war to skate the oldest pool there is, with the army after your booty, the brutes after a meal, the pool's ancient keeper wanting you off his ground, and the dark gods selling you power that never ends well, unless you can land a 720.",
   "pack": {
     "module": "yard/games/only-skating/content/index.ts",
     "export": "game"
