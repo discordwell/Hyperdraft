@@ -14,6 +14,7 @@ import { codeStamp, playerTrust } from "../checks/content/lab-result.ts";
 import causeCheck from "../checks/content/player-cause.check.ts";
 import onlyWide, { longFight, plantEnds } from "../plants/fights/only-wide-ends.plant.ts";
 import bothBlockPlant, { bothBlock } from "../plants/fights/both-block.plant.ts";
+import tauntPlant from "../plants/fights/taunt-lock.plant.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
 
 const game = scaffold as unknown as Game;
@@ -109,7 +110,7 @@ describe("a reading made by other code than the tree's", () => {
 
   it("is set aside, for the reading of fights that cannot end and the player's reading alike", async () => {
     const now = await codeStamp(YARD, "stub");
-    const ends = { tool: "fight-ends", game: "stub", contentHash: contentHash(game.content), arm: "a", player: { bot: "t2" }, wider: { bot: "t2" }, width: 5, fights: 40, fence: { from: "ordinary", fights: 40, q1: 3, median: 4, q3: 5, far: 11, cap: 100 }, long: [longFight(game, "game")], verdict: "game", reasons: [] };
+    const ends = { tool: "fight-ends", game: "stub", contentHash: contentHash(game.content), arm: "a", player: { bot: "t2" }, wider: { bot: "t2" }, width: 5, fights: 40, fence: { from: "ordinary", fights: 40, q1: 3, median: 4, q3: 5, far: 11, cap: 100 }, long: [longFight(game, "game")], verdict: "game", reasons: [], first: { runs: 0, fights: 0, traps: [] } };
     const endsFile = join(live.runs!, "stub", "lab", "fight-ends.json");
     put(endsFile, { ...ends, code: now });
     expect((await readEnds(game, live)).ends).not.toBeNull();
@@ -124,4 +125,26 @@ describe("a reading made by other code than the tree's", () => {
     put(causeFile, { ...cause, code: { ...now, measuring: "--bot t2 --policy prior" } });
     expect(await playerTrust(live, game)).toMatchObject({ verdict: "blind", stale: true, reasons: [expect.stringMatching(/read by --bot t2 --policy prior, and the measuring player is --bot p4/)] });
   }, 120_000);
+});
+
+// A state plain play reaches on the first turn that no play wins from (row LN154; ask beast T7-abandoned-run): the
+// first-time player's arm, each fight it does not win played on from its second turn.
+describe("fights.every-fight-ends: a soft lock the first-time player meets", () => {
+  it("passes the scaffold's pack, whose every fight a player wins from where the first-time player's first turn leaves it", async () => {
+    const stub = (await import("../scaffold/content/index.ts")).game as unknown as Game;
+    const v = await endsCheck.run(stub, { ...ctx, root: join(import.meta.dirname, "..", ".."), plant: "scaffold" });
+    expect(codes(v).filter((c) => c === "fights.soft-lock"), v.evidence).toEqual([]);
+    expect(v.evidence).toMatch(/the first-time player: \d+ runs/);
+  }, 240_000);
+
+  it("fails Taunt (every foe 20 Grit, free), which a first-time player plays on his first turn, naming the run and the board", async () => {
+    const stub = (await import("../scaffold/content/index.ts")).game as unknown as Game;
+    const made = await tauntPlant.make(stub, { ...ctx, root: join(import.meta.dirname, "..", ".."), plant: null });
+    const v = await endsCheck.run(made.game, made.ctx);
+    expect(codes(v)).toContain("fights.soft-lock");
+    const f = v.faults!.find((x) => x.code === "fights.soft-lock")!;
+    expect(f.row).toBe("LN154");
+    expect(f.message).toMatch(/in the first-time player's run, seed \d+, its fight \d+: from its turn 2 \(the hero at \d+ of the \d+ health he began it with\) the strongest player lost/);
+    expect(f.message).toMatch(/from the fight's start the strongest player won/);
+  }, 240_000);
 });

@@ -11,6 +11,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { heldTo, saysIn } from "../../../../harness/checks/page/sweep.tsx";
+import type { Line } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, GameShape, ViewProps } from "../../../../packages/shell/src/game.ts";
 import type { Says } from "../../../../packages/shell/src/page.ts";
 import { SCENE_OVER } from "../../../../packages/shell/src/page.ts";
@@ -32,7 +33,7 @@ import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { FRAME, KEY } from "../shape.tsx";
 import { pictureOf } from "../slice.tsx";
-import { TAKE_LINE, playedNow, prizeWords, rewardKind, route, traderLine } from "../views.tsx";
+import { REMOVE_LINE, TAKE_LINE, playedNow, removeRowWidth, rewardKind, route, stockLine, traderLine } from "../views.tsx";
 
 const frames = script(null).frames;
 const frame = (id: string): DelveState => {
@@ -143,7 +144,11 @@ describe("the run's first choice (LN122, LN123)", () => {
     expect(o.inner.screen).toMatchObject({ view: "reward", opening: true });
     expect(rewardKind(o.inner)).toBe("opening");
     const page = pageOf(storeOf(s));
-    expect(page).toContain(`>${html(title)}<`);
+    // Regression (G2 r2, looker-rules 7): the title's colon brings on the text game's list, and on the page it brought on
+    // nothing: "TAKE ONE BEFORE THEY REACH YOUR DOOR:". It ends on a full stop where the cards stand under it.
+    const shown = title.replace(/:\s*$/, ".");
+    expect(page).toContain(`>${html(shown)}<`);
+    expect(page).not.toMatch(/data-reward-of="opening"[^>]*>[^<]*:</);
     expect(page).toContain('data-reward-of="opening"');
     // Never a fight's reward: no fight was won, and with nothing to raise the forge says nothing.
     expect(page).not.toContain("data-won");
@@ -173,15 +178,28 @@ describe("the run's first choice (LN122, LN123)", () => {
 });
 
 describe("the stops of the map that are no fight", () => {
-  it("draws Keld's bench as its own choice, in the map's words for it, never as a fight won", () => {
+  it("draws Keld's bench as its own choice, Keld by it, never as a fight won", () => {
     const s = frame(FRAME.bench);
     const o = engine.observe(s);
     expect(rewardKind(o.inner)).toBe("prize");
     const page = pageOf(storeOf(s));
-    expect(page).toContain(`>${html(prizeWords(o.inner))}<`);
-    expect(prizeWords(o.inner)).toMatch(/^Bench: a Cairn, a Drystone Wall or a Hone\.$/);
     expect(page).not.toContain("data-won");
+    expect(page).toContain(`data-host="smith"`);
+    expect(page).toContain(`data-art="bust/smith"`);
     for (const l of o.legal) expect(page, l.key).toContain(`data-action-key="${html(l.key)}"`);
+  });
+
+  // Regression (G2 r1 p1, looker-rules 2, looker-first-timer F4): the bench's heading was the map stop's words, "Bench: a
+  // Cairn, a Drystone Wall or a Hone.", over the three cards each named on its face, and it never said to take one (L60).
+  it("heads the bench with what to do, and names none of the cards drawn under it", () => {
+    const s = frame(FRAME.bench);
+    const o = engine.observe(s);
+    const page = pageOf(storeOf(s));
+    const heading = /data-reward-of="prize"[^>]*>([^<]*)</.exec(page)?.[1];
+    expect(heading).toBe(html(TAKE_LINE));
+    const choice = o.inner.screen.view === "reward" ? o.inner.screen.choice : null;
+    expect(choice?.choice).toBe("card");
+    for (const c of choice?.choice === "card" ? choice.options : []) expect(heading, c.name).not.toContain(html(c.name));
   });
 
   // LN28 (the maintainer): gold had no use; Tansy at the door sells cards for it and takes one out.
@@ -195,7 +213,9 @@ describe("the stops of the map that are no fight", () => {
     const removals = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard");
     expect(removals.length).toBeGreaterThan(0);
     expect(traderLine(fence!, removals.length)).toBe("Buy a card with gold, or pay to take one out of your deck.");
-    expect(page).toContain(`>${html(traderLine(fence!, removals.length))}<`);
+    expect(page).toContain(`>${html(traderLine(fence!, removals.length)!)}<`);
+    expect(page).toContain(`data-host="trader"`);
+    expect(page).toContain(`data-art="bust/trader"`);
     const kinds = new Set(o.legal.map((l) => (l.action.t === "inner" ? l.action.action.t : l.action.t)));
     expect(kinds).toContain("leaveFence");
     for (const l of o.legal) expect(page, l.key).toContain(`data-action-key="${html(l.key)}"`);
@@ -207,6 +227,78 @@ describe("the stops of the map that are no fight", () => {
     }
     // Each card she would take out says its price, and no card she would not is drawn for it.
     expect(page.split(html(`Take it out of your deck for ${fence!.removalPrice} gold.`)).length - 1).toBe(removals.length);
+  });
+
+  // Regression (G2 r1 p1, looker-screen 2, looker-first-timer F2): the deck's cards stood over the same gold price as her
+  // stock, under one heading, so a Pick at 75 read as a Pick for sale; and once one was taken out no word said which.
+  it("marks every card she would take out apart from her stock, and once one is out, draws that card in their place", () => {
+    const s = frame(FRAME.trader);
+    const store = storeOf(s);
+    const page = pageOf(store);
+    const o = engine.observe(s);
+    const removals = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard");
+    const shop = page.slice(page.indexOf('data-zone="shop"'), page.indexOf('data-zone="remove"'));
+    const zone = page.slice(page.indexOf('data-zone="remove"'));
+    expect(shop).not.toContain("data-price-out");
+    expect(zone.split("data-price-out").length - 1).toBe(removals.length);
+    expect(zone).toContain("data-remove-mark");
+    const one = removals[0]!;
+    const uid = one.action.t === "inner" && one.action.action.t === "removeCard" ? (one.action.action.card as unknown as number) : -1;
+    const name = o.inner.run.deck.find((c) => (c.uid as unknown as number) === uid)!.name;
+    store.send({ kind: "act", key: one.key });
+    store.settleNow();
+    const after = pageOf(store);
+    expect(after).not.toContain('data-zone="remove"');
+    expect(after).toContain(`data-removed="${uid}"`);
+    expect(after).toContain(html(`Tansy took ${name} out of your deck.`));
+  });
+
+  // Regression (G2 r1 p1, looker-rules 7): after the removal, with too little gold for any card, the line still said
+  // "Buy a card with gold." over three prices out of reach.
+  it("never tells the player to buy when the gold reaches no card", () => {
+    const fence = { removalUsed: true, removalPrice: 75 };
+    expect(traderLine(fence, 0, 0)).toBeNull();
+    expect(traderLine({ ...fence, removalUsed: false }, 0, 0)).toBe("Taking a card out of your deck costs 75 gold.");
+    expect(traderLine(fence, 0, 1)).toBe("Buy a card with gold.");
+    expect(traderLine({ ...fence, removalUsed: false }, 3, 0)).toBe("Pay to take a card out of your deck.");
+    const s = frame(FRAME.trader);
+    const poor = { ...s, inner: { ...s.inner, run: { ...s.inner.run, gold: 10 } } } as DelveState;
+    const page = pageOf(storeOf(poor));
+    expect(page).not.toContain(html("Buy a card"));
+  });
+
+  // Regression (G2 r2, looker-rules 1, looker-first-timer F7): a card bought stood in her row at its price, faded as a
+  // card the gold did not reach was, and only its hover said "Sold."; looker-screen 10: a card the gold did not reach was
+  // drawn at full ink, and its tooltip said "Buy it for 75 gold.".
+  it("marks a card bought on this visit apart from a card the gold does not reach, each at rest", () => {
+    const base = frame(FRAME.trader);
+    const stockOf = (st: DelveState) => {
+      const o = engine.observe(st);
+      return o.inner.screen.view === "fence" ? o.inner.screen.cards : [];
+    };
+    const cheapest = Math.min(...stockOf(base).map((c) => c.price));
+    // Gold for the cheapest card alone: once it is bought, no other is in reach.
+    const s = { ...base, inner: { ...base.inner, run: { ...base.inner.run, gold: cheapest } } } as DelveState;
+    const buyKey = engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "buyCard")!;
+    const r = engine.step(s, buyKey.key);
+    if (!r.ok) throw new Error(r.reason);
+    const cards = stockOf(r.state);
+    const gold = engine.observe(r.state).inner.run.gold;
+    const sold = cards.filter((c) => c.sold);
+    const short = cards.filter((c) => !c.sold && c.price > gold);
+    expect(sold.length).toBe(1);
+    expect(short.length).toBeGreaterThan(0);
+    const page = pageOf(storeOf(r.state));
+    const shop = page.slice(page.indexOf('data-zone="shop"'), page.indexOf('data-zone="remove"') < 0 ? undefined : page.indexOf('data-zone="remove"'));
+    expect(shop.split('data-stock="sold"').length - 1).toBe(1);
+    expect(shop.split("data-sold-mark").length - 1).toBe(1);
+    expect(shop).toContain(html(stockLine("sold", sold[0]!.price, gold)));
+    expect(shop).not.toContain(">Sold.<");
+    expect(shop.split('data-stock="short"').length - 1).toBe(short.length);
+    for (const c of short) {
+      expect(shop, c.card.name).toContain(html(stockLine("short", c.price, gold)));
+      expect(shop, c.card.name).not.toContain(html(`Buy it for ${c.price} gold.`));
+    }
   });
 
   // Regression (A1 r2 verifier finding 2): every card of the deck was drawn for her removal, each saying "Take it out of
@@ -240,6 +332,23 @@ describe("the stops of the map that are no fight", () => {
       }
   });
 
+  // Regression (G2 integrator, 2026-12-12, screen.resize-sweep): her removal row wrapped by the window's width, so a
+  // resize across 1050 px moved a card a whole line. Its width is set by the cards alone, nine at most a line, even lines.
+  it("lays her removal row in lines set by its count of cards, never by the window's width", () => {
+    const s = frame(FRAME.trader);
+    const n = engine.observe(s).legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard").length;
+    const zone = pageOf(storeOf(s)).match(/<div[^>]*data-zone="remove"[^>]*>/)?.[0] ?? "";
+    expect(zone).toContain(`width:${removeRowWidth(n)}px`);
+    expect(zone).not.toContain("max-width");
+    for (let k = 1; k <= 40; k++) {
+      const perLine = Math.floor((removeRowWidth(k) + 8) / (96 + 8));
+      const lines = Math.ceil(k / perLine);
+      expect(perLine, `${k}`).toBeLessThanOrEqual(REMOVE_LINE);
+      expect(lines, `${k}`).toBe(Math.ceil(k / REMOVE_LINE));
+      expect(perLine * lines - k, `${k}`).toBeLessThan(lines);
+    }
+  });
+
   // Regression (A1 r2 verifier finding 4): after a removal the page stayed on the trader and still said she would take one
   // out.
   it("says what she does now: after her removal only her sale, and with too little gold the removal's price", () => {
@@ -250,7 +359,10 @@ describe("the stops of the map that are no fight", () => {
     const after = engine.observe(r.state);
     expect(after.inner.screen).toMatchObject({ view: "fence", removalUsed: true });
     const page = pageOf(storeOf(r.state));
-    expect(page).toContain(">Buy a card with gold.<");
+    // The gold left reaches none of her cards here (G2 r1 p1, looker-rules 7): the line says nothing of buying.
+    const reach = after.inner.screen.view === "fence" ? after.inner.screen.cards.filter((c) => !c.sold && c.price <= after.inner.run.gold).length : -1;
+    expect(page).toContain(reach > 0 ? ">Buy a card with gold.<" : "<h2");
+    if (reach === 0) expect(page).not.toContain("Buy a card");
     expect(page).not.toContain("take one out");
     expect(page).not.toContain('data-zone="remove"');
     const poor: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, gold: 0 } } };
@@ -258,7 +370,8 @@ describe("the stops of the map that are no fight", () => {
     const price = o.inner.screen.view === "fence" ? o.inner.screen.removalPrice : -1;
     expect(o.legal.some((l) => l.action.t === "inner" && l.action.action.t === "removeCard")).toBe(false);
     const short = pageOf(storeOf(poor));
-    expect(short).toContain(`>Buy a card with gold. Taking one out of your deck costs ${price} gold.<`);
+    expect(short).toContain(`>Taking a card out of your deck costs ${price} gold.<`);
+    expect(short).not.toContain("Buy a card");
     expect(short).not.toContain('data-zone="remove"');
   });
 });
@@ -312,11 +425,17 @@ describe("a rest (A1 r2 verifier finding 5)", () => {
       expect(m.rested, r.to).toBe(heal);
       const page = pageOf(store);
       const bar = page.slice(page.indexOf('data-region="run-bar"'));
-      expect(bar.slice(0, bar.indexOf("</div>")), r.to).toContain(`data-rested="${heal}"`);
-      expect(page, r.to).toContain(`aria-label="${html(restedWords(heal))}"`);
+      // On the rest's own page the bunk's mark says it, and the bar does not say it again (G2 r1 p1, looker-screen 7).
+      if (r.to === "board") {
+        expect(bar.slice(0, bar.indexOf("</div>")), r.to).not.toContain("data-rested");
+        expect(page.split(`data-slept="${heal}"`).length - 1, r.to).toBe(1);
+      } else {
+        expect(bar.slice(0, bar.indexOf("</div>")), r.to).toContain(`data-rested="${heal}"`);
+        expect(page, r.to).toContain(`aria-label="${html(restedWords(heal))}"`);
+      }
       if (r.to === "board") {
         expect(route(m)).toEqual({ view: "rest" });
-        // The rest's page is the run page: the map, its stops open now each a control.
+        // The rest's page is the house's bunk (G2, 2026-12-12): each way on from it, and the forge, a control.
         for (const l of m.legal) expect(page, l.key).toContain(`data-action-key="${html(l.key)}"`);
       } else {
         // The fight the rest went on to, which the player did not choose, opens with its name.
@@ -504,6 +623,62 @@ describe("what the run plays over the page, in the shell's scene panel (LN162)",
     const missing = art.standIn("no-such/picture");
     for (const k of keys) if (k !== null && art.picture(k) === null) expect(art.standIn(k), k).not.toBe(missing);
     for (const k of scenes) expect(art.standIn(k), k).not.toBe(missing);
+  });
+
+  // Regression (G2 r1 p1, looker-first-timer F5): a scene read, then the run continued from the title, opened under the
+  // same scene again, since a reload kept the hints done and not the pictures gone on from.
+  it("keeps over a reload how far the player went on through what the run plays, so nothing read plays again", () => {
+    const store = storeOf(frame(FRAME.rowScene));
+    const n = playedNow(store.getSnapshot().model).length;
+    expect(n).toBeGreaterThan(0);
+    for (let i = 0; i < n; i++) store.send({ kind: "local", msg: { t: "scene" } });
+    const local = { aim: null, raised: null, opening: null, scene: n, rested: 0, peek: null, hintsDone: [], credits: false };
+    const back = client.slice.kept!.read(JSON.parse(JSON.stringify(client.slice.kept!.write(local))));
+    expect(back?.scene).toBe(n);
+    const model = { ...store.getSnapshot().model, scene: back!.scene };
+    expect(client.views.over(model)).toBeNull();
+    // A save from before kept no count, and reads as none gone through.
+    expect(client.slice.kept!.read({ hintsDone: [] })?.scene).toBe(0);
+  });
+
+  // Regression (G2 r1 p1, looker-first-timer F3): every scene drew one empty meadow by day with a lamp post: the old man
+  // its lines named, the rocks round him, Marl speaking and Wren were in none of them.
+  it("draws in each scene with no final its place and everyone who speaks in it, from the cast's own figures", () => {
+    const figureOf = (who: Line["who"]): string => (who.by === "augie" ? "player" : who.by === "person" ? String(who.person).replace(/^delve_/, "") : String(who.enemy));
+    const slots = [...(game.content.map?.scenes ?? []).flatMap((x) => x.panels), ...game.content.acts.flatMap((a) => [...(a.opening ?? []), ...(a.closing ?? [])])];
+    const said = new Map<string, Set<string>>();
+    for (const slot of slots)
+      for (const choice of slot) {
+        if (!choice.panel.startsWith("scene/") || art.picture(choice.panel) !== null) continue;
+        const lines = choice.says === null ? [] : Array.isArray(choice.says) ? choice.says : [choice.says as Line];
+        const who = said.get(choice.panel) ?? new Set<string>();
+        for (const l of lines) who.add(figureOf(l.who));
+        said.set(choice.panel, who);
+      }
+    expect(said.size).toBeGreaterThan(5);
+    const drawn = new Set<string>();
+    for (const [panel, who] of said) {
+      const svg = art.standIn(panel)({ w: 1408, h: 600 });
+      expect(drawn.has(svg), `${panel} is a picture of its own`).toBe(false);
+      drawn.add(svg);
+      expect(svg, panel).toContain('data-figure="player"');
+      for (const id of who) expect(svg, `${panel}: ${id}`).toContain(`data-figure="${id}"`);
+    }
+    // Marl is drawn from the cast stage's own figure of him.
+    expect(art.standIn("scene/a1.mid")({ w: 1408, h: 600 })).toMatch(/data-figure="surveyor"[^>]*><image href="data:image\/webp;base64,/);
+  });
+
+  // Regression (G2 r2, looker-rules 4): the scene after the middle fight drew the scene before it, the rocks still
+  // cornering Marl after the fight the player had just won. Each after-scene's stand-in stands no foe; the content gives
+  // it a picture of its own (ask G2-after-scene).
+  it("draws each scene after a middle fight with no foe standing, and apart from the scene before it", () => {
+    for (const act of [1, 2, 3]) {
+      const after = art.standIn(`scene/a${act}.mid.after`)({ w: 1408, h: 600 });
+      const before = art.standIn(`scene/a${act}.mid`)({ w: 1408, h: 600 });
+      expect(after, `act ${act}`).toContain('data-figure="player"');
+      expect(after, `act ${act}`).not.toMatch(/data-figure="delve_/);
+      expect(after, `act ${act}`).not.toBe(before);
+    }
   });
 
   it("plays a won run's ending over the ending page, and the way back to the title stays under it", () => {

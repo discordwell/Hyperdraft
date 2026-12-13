@@ -287,6 +287,13 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * module pays that fight nothing more. The game's own test holds that the close pays what this says.
    */
   readonly pays?: (game: Game, caseId: string) => readonly ModulePay[];
+  /**
+   * Every count it keeps on a fight's screen (BRIEF 5.33; rows LN172, LN174, LN177): what a person sees and must be
+   * able to explain after a run. The harness reads each in play (sim counts.ts): what raises it, and what it does,
+   * found by taking it away on a copy of the fight and playing on. A module that shows a count and declares none is read
+   * as declaring nothing: the checks of counts read it as unexamined. Absent: no count.
+   */
+  readonly counts?: readonly CountDef<S>[];
   /** What a player sees of its state, in the observation's `mech[id]`. */
   readonly observe?: (es: EncSim, s: S) => Json;
   /** The text game's lines for its view. */
@@ -300,6 +307,66 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
  * the words a page draws it by ("3 bluesilver ore").
  */
 export type ModulePay = { readonly what: string; readonly n: number; readonly words: string };
+
+/**
+ * What a count moves in a fight, in the engine's own terms: what changes when it is taken away (set to 0) on a copy of
+ * the fight and the same plays go on to the next turn's start (sim counts.ts). Each is said from the count's side:
+ * - "out": it takes a foe out of the fight (killed, fled or caged); taken away, the foe stays;
+ * - "keeps": it keeps a foe in; taken away, the foe leaves;
+ * - "stops": it stops a foe's move; taken away, the foe makes a move it did not;
+ * - "spurs": it makes a foe move; taken away, a move is not made;
+ * - "guards": it saves the hero health; taken away, the hero loses more;
+ * - "costs": it costs the hero health; taken away, the hero loses less;
+ * - "hurts": it takes a foe's health; taken away, the foe keeps more;
+ * - "hand": it changes the cards drawn or the energy;
+ * - "count": it moves another count (it converts);
+ * - "objective": it moves the module's own progress;
+ * - "ends": it changes how or whether the fight ends;
+ * - "play": it lets a play be made, or refuses it.
+ */
+export type CountMove = "out" | "keeps" | "stops" | "spurs" | "guards" | "costs" | "hurts" | "hand" | "count" | "objective" | "ends" | "play";
+export const COUNT_MOVES: readonly CountMove[] = ["out", "keeps", "stops", "spurs", "guards", "costs", "hurts", "hand", "count", "objective", "ends", "play"];
+
+/** Where in a turn a count's move first shows: a card's play, the turn's end (its payload's rule), the foes' turn, or the next turn's start. */
+export type CountGate = "card" | "turn-end" | "foes" | "turn-start";
+export const COUNT_GATES: readonly CountGate[] = ["card", "turn-end", "foes", "turn-start"];
+
+/** What raises or lowers a count: a card's play, or the turn (its end's rule, the foes' turn, the next turn's start). */
+export type CountSource = "card" | "turn";
+
+/**
+ * What a count's sentence claims, in the terms play can show (sim counts.ts): what raises it, what lowers it, and each
+ * move it makes and where. A claim play never shows, or a source play shows that is not claimed, contradicts the
+ * sentence; the claims are read, never trusted (DESIGN 3.5).
+ */
+export type CountClaims = {
+  readonly raisedBy: readonly CountSource[];
+  readonly loweredBy: readonly CountSource[];
+  readonly does: readonly { readonly move: CountMove; readonly when: CountGate }[];
+};
+
+/**
+ * One count a module keeps on a fight's screen (`Mechanic.counts`; BRIEF 5.33, rows LN172, LN174, LN177). `read` and
+ * `set` let the engine find what raises it and what it does by itself; `says` and `claims` are what the game holds it
+ * to. `mechanic`: the core mechanic it belongs to, by the name the game's plan gives its core mechanics (`plan.core`),
+ * absent for a count that is no core mechanic's.
+ */
+export type CountDef<S extends Json = Json> = {
+  /** Its id in the module ("bars"). */
+  readonly id: string;
+  /** The word the screen says it by ("bars", "the days on the door"). */
+  readonly name: string;
+  /** One number for the fight, or one on each foe. */
+  readonly on: "fight" | "foe";
+  /** Its value now: a number, or each foe's by uid (a foe it is not on is left out). */
+  readonly read: (es: EncSim, s: S) => number | Readonly<Record<number, number>>;
+  /** Sets it (one foe's, for a count on each foe), as a card or a rule would. */
+  readonly set: (es: EncSim, s: S, n: number, foe?: EnemyUid) => void;
+  /** The one sentence a player would say of it after a run, in the game's words. */
+  readonly says: string;
+  readonly claims: CountClaims;
+  readonly mechanic?: string;
+};
 
 /** A game's modules: one defining, at most one risk. */
 export type Mechanics = { readonly defining: Mechanic; readonly risk?: Mechanic };

@@ -19,6 +19,7 @@ import { madeRuns } from "../../checks/players/job-result.ts";
 import { checkpoint, endStage, laneLines, startStage, whereStage } from "../../run/stage.ts";
 import { writeVerdictFile } from "../../run/verdict.ts";
 import { drawnFrom, holdCones } from "../../run/game-lanes.ts";
+import { clientImports } from "../../run/play-copy.ts";
 import { type Scratch, run, scratch, write } from "./scratch.ts";
 
 const YARD = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
@@ -129,6 +130,21 @@ describe("each game's own lanes", () => {
     const again = startStage({ repo: s.repo, game: "demo", stage: "A4" });
     expect([again.ok, codes(again.faults)]).toEqual([false, ["lane.missing"]]);
     expect(existsSync(lane)).toBe(false);
+  });
+
+  // The third game's style stage, 2026-12-12: its lane kept `client/node_modules` from the slice's round, the folder
+  // held nothing git knows, and `git commit -- <paths>` refused the whole checkpoint on it.
+  it("a checkpoint whose paths include a folder of ignored files only commits the rest", () => {
+    const s = fresh();
+    const a = { repo: s.repo, game: "demo", stage: "A3" };
+    expect(startStage(a).ok).toBe(true);
+    const wt = whereStage(a);
+    write(wt, "yard/games/demo/content/left/.gitignore", "*\n");
+    write(wt, "yard/games/demo/content/left/node_modules/x.js", "1\n");
+    write(wt, "yard/games/demo/content/made/a3.ts", "export const a3 = 1;\n");
+    const c = checkpoint({ ...a, unit: "the round", paths: ["yard/games/demo/content/left", "yard/games/demo/content/made"] });
+    expect(c.ok, JSON.stringify(c.faults)).toBe(true);
+    expect(c.files).toEqual(["yard/games/demo/content/made/a3.ts"]);
   });
 
   it("two games' stage ends reaching the trunk together lose no commit: the trunk lock takes them one at a time, by fast-forwards", async () => {
@@ -356,6 +372,27 @@ describe("the shared four of a machine set up before HM", () => {
     run(gameplay, ["sparse-checkout", "set", "--cone", "yard", "docs/yard", "art-runs/yard-hollow"]);
     expect(holdCones(gameplay, "hollow", "gameplay")).toBeNull();
     expect(run(gameplay, ["sparse-checkout", "list"]).trim().split("\n")).toEqual(["art-runs/yard-hollow", "docs/yard", "yard"]);
+  });
+
+  // Regression (the HU check's "Not held" 1, 2026-12-11): a client that imports a folder outside the yard and its
+  // documents (its planted palette and font) built nowhere: the graphics lane held only the lanes' paths and the art run,
+  // so the slice's end merged with no play copy and said so only then. Every lane holds what its game's client imports.
+  it("a lane holds the folders outside the yard that its game's client imports", () => {
+    const { s, shared } = sharedMachine();
+    const graphics = shared["graphics"]!;
+    write(s.repo, "yard/games/hollow/game.json", `${JSON.stringify({ id: "hollow", client: "yard/games/hollow/client/index.tsx" })}\n`);
+    write(s.repo, "yard/games/hollow/client/index.tsx", 'import { ink } from "../../../../tools/palette/ink.ts";\nimport font from "../../../../fonts/game/face.woff2?url";\nexport default { ink, font };\n');
+    write(s.repo, "tools/palette/ink.ts", "export const ink = '#f07b1f';\n");
+    write(s.repo, "fonts/game/face.woff2", "a font\n");
+    run(s.repo, ["add", "-A"]);
+    run(s.repo, ["commit", "-qm", "hollow's client imports a palette and a font"]);
+    run(graphics, ["sparse-checkout", "set", "--cone", "yard", "docs/yard", "art-runs/yard-hollow"]);
+    run(graphics, ["checkout", "-q", "--detach", run(s.repo, ["rev-parse", "HEAD"]).trim()]);
+    expect(existsSync(join(graphics, "tools/palette/ink.ts"))).toBe(false);
+    expect(clientImports(graphics, "hollow").missing).toEqual(["fonts/game", "tools/palette"]);
+    expect(holdCones(graphics, "hollow", "graphics")).toBeNull();
+    expect(clientImports(graphics, "hollow").missing).toEqual([]);
+    expect(run(graphics, ["sparse-checkout", "list"]).trim().split("\n")).toEqual(["art-runs/yard-hollow", "docs/yard", "fonts/game", "tools/palette", "yard"]);
   });
 
   it("with no hand step: a held shared lane's stage ends under this code, and that end adopts the four", async () => {

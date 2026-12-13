@@ -398,10 +398,15 @@ def reference_ids(lines: list[str]) -> frozenset[str]:
 class Citation:
     line: int
     source: str | None  # a reader's short name, a file's path, or None: the citing file's own table
-    id: str
+    id: str  # an R<n> id; "" for a path cited whole ("[read: docs/yard/x.md section 6]"): the file must exist
+    unknown: bool = False  # the source is a name in a reader's place that no row of the reader table holds
 
     @property
     def label(self) -> str:
+        if self.unknown:
+            return f"{self.source} {self.id} (no reader '{self.source}' in research.md's table)"
+        if not self.id:
+            return f"{self.source} (no such file)"
         return f"{self.source} {self.id}" if self.source else self.id
 
 
@@ -411,10 +416,16 @@ def _tokens(words: tuple[str, ...]) -> re.Pattern:
     word = "|".join(re.escape(w) for w in sorted(words, key=len, reverse=True)) or "(?!)"
     return re.compile(
         rf"(?P<path>(?<![\w/.-]){_PATH}\b)"
-        rf"|(?P<reader>\b(?:{word})\b)"
+        rf"|(?P<reader>(?<![\w-])(?:{word})(?![\w-]))"
         r"|(?P<range>\bR(?P<ra>\d+)\s+to\s+R?(?P<rb>\d+)\b)"
         r"|(?P<id>\bR(?P<in>\d+)\b)"
+        # A name in a reader's place, just before an id, that the reader table may not hold.
+        r"|(?P<word>(?<![\w/.-])[A-Za-z][\w-]*(?![\w/.-])(?=\s+R\d))"
     )
+
+
+# Words a citation says before an id that are not a reader's name ("[inferred: from R4]").
+_CONNECTORS = frozenset({"read", "counted", "inferred", "judged", "from", "also", "and", "see", "in", "per", "cf", "as", "after", "via", "under"})
 
 
 def citations(block: Block, m: Map, default: str | None = None) -> list[Citation]:
@@ -427,28 +438,44 @@ def citations(block: Block, m: Map, default: str | None = None) -> list[Citation
     out = []
     text = block.cited
     tokens = _tokens(tuple(m.readers))
+    # A reader's file named by its stem ("what-binds" for `what-binds.md`) is that reader.
+    stems = {f.rsplit("/", 1)[-1].removesuffix(".md"): short for short, f in m.readers.items()}
+    unknown = False
     for br in _BRACKET.finditer(text):
         body = br.group(1)
         flat = " ".join(body.split())
         if not (_TAG_START.match(flat) or _BARE_IDS.fullmatch(flat)):
             continue
         source = default
+        files: dict[str, Citation] = {}  # repository paths cited whole, until an id cites from one
         for t in tokens.finditer(body):
             at = block.line + text[: br.start(1) + t.start()].count("\n")
+            seg = body[: t.start()].rsplit(";", 1)[-1]
+            if t.group("word"):
+                # Only in a reader's place, opening a segment: a word there no table row holds is a misnamed reader,
+                # which before fell back silently to the citing file's own table (ask T1-cite-resolve).
+                w = t.group("word")
+                if m.readers and _SEGMENT_START.fullmatch(seg) and w.lower() not in _CONNECTORS:
+                    source, unknown = (stems[w], False) if w in stems else (w, True)
+                continue
             named = t.group("path") or t.group("reader")
             if named:
                 # A name opens a segment ("[read: format R2; capture R5]") or is followed by an id ("from L75,
                 # format R16"); elsewhere it is a word ("every format quoted in R19").
-                seg = body[: t.start()].rsplit(";", 1)[-1]
                 if _SEGMENT_START.fullmatch(seg) or _ID_NEXT.match(body, t.end()):
-                    source = named
+                    source, unknown = named, False
+                # A repository path is a citation of its file too, which must exist ("[read: docs/yard/x.md section 6]").
+                if t.group("path") and "/" in named:
+                    files.setdefault(named, Citation(at, named, ""))
                 continue
             if t.group("range"):
                 a, b = int(t.group("ra")), int(t.group("rb"))
             else:
                 a = b = int(t.group("in"))
+            files.pop(source or "", None)
             for n in range(a, b + 1):
-                out.append(Citation(at, source, f"R{n}"))
+                out.append(Citation(at, source, f"R{n}", unknown and source is not None))
+        out.extend(files.values())
     return out
 
 
@@ -489,8 +516,31 @@ class Folder:
             return self.root / self.map.readers[source]
         if "/" not in source:
             return self.root / source
-        return self.repository / source if self.repository else None
+        if self.repository is None:
+            return None
+        # `run/` is the game's run folder, as a brief names it (yard/runs/<game>/), the research folder's game.
+        if source.startswith("run/"):
+            return self.repository / "yard" / "runs" / self.root.parent.name / source.removeprefix("run/")
+        return self.repository / source
 
     def resolves(self, c: Citation, citing: Path) -> bool:
+        if c.unknown:
+            return False
         path = self.target(c, citing)
-        return path is not None and c.id in self.ids(path)
+        if path is None:
+            return False
+        if c.id == "":
+            return self.exists(path)
+        return c.id in self.ids(path)
+
+    def exists(self, path: Path) -> bool:
+        """Whether a file is here, or in HEAD of the repository (a sparse worktree lacks some committed files)."""
+        if path.exists():
+            return True
+        if self.repository is None:
+            return False
+        try:
+            rel = path.resolve().relative_to(self.repository.resolve())
+        except ValueError:
+            return False
+        return subprocess.run(["git", "-C", str(self.repository), "cat-file", "-e", f"HEAD:{rel.as_posix()}"], capture_output=True).returncode == 0

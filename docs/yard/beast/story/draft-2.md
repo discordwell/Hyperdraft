@@ -954,7 +954,7 @@ For A3 (LN10). Every card name is held to `belongs/format.json`.
 
 ## 14. Checked
 
-- **Names.** `python3 docs/yard/beast/research/tools/belongs.py check` and `entries.py check` on this file (results in
+- **Names.** `python3 yard/tools/research/belongs.py --dir docs/yard/beast/research check` and `entries.py check` on this file (results in
   this seat's report). The new names against the wiki's 10,388 titles (section 10).
 - **Words a cutscene holds.** Counted by script, words as runs of letters and digits: the longest is *The Only Door*,
   38, and 42 with its act card, under the 48 of round 3's budget.

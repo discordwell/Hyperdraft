@@ -29,9 +29,9 @@ import { StoreContext } from "../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../packages/shell/src/stage/timeline.ts";
-import type { RenderFault, SaysFault, SweepAt, SweepOpts, SweepOut } from "./sweep-types.ts";
+import type { RenderFault, SaysFault, SweepAt, SweepOpts, SweepOut, Unclaimed } from "./sweep-types.ts";
 
-export type { KindSeen, RenderFault, SaysFault, SweepAt, SweepOpts, SweepOut } from "./sweep-types.ts";
+export type { KindSeen, RenderFault, SaysFault, SweepAt, SweepOpts, SweepOut, Unclaimed } from "./sweep-types.ts";
 
 const SIZES: readonly (readonly [number, number])[] = [
   [1024, 768],
@@ -221,8 +221,8 @@ export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, op
   const places = whole || opts.places !== undefined ? every : every.slice(0, 1);
   const kinds = (Object.values(game.content.cards) as CardDef[]).filter((k) => opts.kinds === undefined || opts.kinds.includes(k.id));
   const empty = { read: 0, held: 0, unread: 0, unreadWhy: [] };
-  if (enter === null) return { blind: "the client's engine keeps a state of its own (engine.pack) and names no way in from the pack's (PackBridge.enter), so no page of it can be drawn from the pack", places: 0, kinds: 0, pages: 0, renders: [], claims: empty, says: [], seen: [] };
-  if (places.length === 0 || kinds.length === 0) return { blind: `the pack has ${places.length} places and ${kinds.length} card kinds`, places: places.length, kinds: kinds.length, pages: 0, renders: [], claims: empty, says: [], seen: [] };
+  if (enter === null) return { blind: "the client's engine keeps a state of its own (engine.pack) and names no way in from the pack's (PackBridge.enter), so no page of it can be drawn from the pack", places: 0, kinds: 0, pages: 0, renders: [], claims: empty, says: [], unclaimed: [], seen: [] };
+  if (places.length === 0 || kinds.length === 0) return { blind: `the pack has ${places.length} places and ${kinds.length} card kinds`, places: places.length, kinds: kinds.length, pages: 0, renders: [], claims: empty, says: [], unclaimed: [], seen: [] };
 
   const renders: RenderFault[] = [];
   const says: SaysFault[] = [];
@@ -326,7 +326,9 @@ export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, op
       }
     }
   }
-  // The claims on each scripted frame's page, each held to its action's step from the frame's save.
+  // The claims on each scripted frame's page, each held to its action's step from the frame's save; and each control the
+  // page draws for one of the player's own actions whose step changes what the facts give, with no claim naming it.
+  const unclaimed: Unclaimed[] = [];
   for (const f of client.frames.scripted()) {
     if (f.save === null || f.tags.some((t) => OFF_PAGE.test(t))) continue;
     const at = { place: "scripted frame", kind: f.id, how: "scripted" as const, step: null };
@@ -340,9 +342,42 @@ export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, op
     }
     pages++;
     claimsOn(f.save as StateOf<G>, markup, at);
+    unclaimed.push(...unclaimedOn(client, f.id, f.save as StateOf<G>, markup));
   }
   const seen = [...seenKinds.values()].map((k) => ({ id: k.id, name: k.name, opening: k.opening, words: k.words, board: [...k.board].sort(), fate: k.fate }));
-  return { blind: null, places: places.length, kinds: kinds.length, pages, renders, claims: { read, held, unread, unreadWhy: [...unreadWhy] }, says, seen };
+  return { blind: null, places: places.length, kinds: kinds.length, pages, renders, claims: { read, held, unread, unreadWhy: [...unreadWhy] }, says, unclaimed, seen };
+}
+
+/**
+ * The controls a page draws for the player's own actions (its `data-action-key`s) whose step changes what the facts give
+ * (a number of `truth`, the place of a thing `where` placed before), when no claim the page draws names that action
+ * (ask A1-says-unclaimed: the second game's trader drew "Take it out of your deck for N gold." on every card of the
+ * deck, Hard's Rubble among them, which the engine never removes, and declared no claim, so nothing held the page to it).
+ */
+export function unclaimedOn<G extends GameShape>(client: GameClient<G>, frame: string, state: StateOf<G>, markup: string): Unclaimed[] {
+  const engine = client.engine;
+  const before = engine.observe(state);
+  const claimed = new Set(saysIn(markup).flatMap((c) => ("bad" in c ? [] : c.on)));
+  const keys = new Set([...markup.matchAll(new RegExp(`\\s${ATTR.actionKey}="([^"]*)"`, "g"))].map((m) => unescape(m[1]!)));
+  const out: Unclaimed[] = [];
+  for (const l of engine.legal(before)) {
+    const key = l.key as string;
+    if (!keys.has(key) || claimed.has(key) || !engine.own(l.action)) continue;
+    const r = engine.step(state, l.key);
+    if (!r.ok) continue;
+    const after = engine.observe(r.state);
+    const t0 = client.facts.truth(before);
+    const t1 = client.facts.truth(after);
+    const changes = Object.keys(t0).filter((k) => t1[k] !== undefined && t1[k] !== t0[k]).map((k) => `${k} ${t0[k]} to ${t1[k]}`);
+    const where = client.facts.where;
+    if (where !== undefined) {
+      const w0 = where(before);
+      const w1 = where(after);
+      for (const id of Object.keys(w0)) if (w1[id] !== w0[id]) changes.push(`${id} from ${w0[id]} to ${w1[id] ?? "gone"}`);
+    }
+    if (changes.length > 0) out.push({ frame, key, name: engine.name(before, l.key), changes });
+  }
+  return out;
 }
 
 /** What a page threw, in one line: its message and the first frame of the game's own code that threw it. */

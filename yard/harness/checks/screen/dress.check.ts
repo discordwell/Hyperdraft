@@ -48,7 +48,7 @@ export function dressProblems(f: FrameFacts): readonly { readonly code: string; 
 }
 
 const FIX: Readonly<Record<string, string>> = {
-  "screen.dress-pressable": "draw dress with the shell's parts (RunBar's dress, DressMark, Progress): a picture or a mark, never a button, a tooltip's anchor or a control's fill and frame",
+  "screen.dress-pressable": "draw dress with the shell's parts (RunBar's dress, DressMark, Progress): a picture or a mark, never a button or a control's fill and frame; a dress item says more in its own tooltip (DressItem.tip)",
   "screen.dress-uncounted": "leave a dress word as the screen's own words: they count toward the words at rest",
   "screen.caption-over": "stand the line where the fight shows nothing: clear of every intent, status, plate, card and control",
   "screen.caption-long": `say it in ${CAPTION_WORDS} words at most`,

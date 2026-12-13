@@ -21,6 +21,7 @@ import type { Manual } from "../manual.ts";
 import type { Rule } from "../rules.ts";
 import { rulesInForce } from "../manual.ts";
 import { flagParts } from "../flag-words.ts";
+import type { Credits } from "../../../protocol/src/credits.ts";
 import type { PageSpec, Site } from "./html.ts";
 import { a, esc, glyph, page as frame, picture, rel, rich, rulePath, sectionPath, spoiler, table, withSprite } from "./html.ts";
 import { cap, cardFace, cardPath, chipsHtml, enemyPath, enemyPicture, enemyTile, intentIconPath, personTile, rarityCorner, rarityName, relicMedal, relicPath, ro, symbolChips } from "./faces.ts";
@@ -734,7 +735,21 @@ export function checksPage(model: Model, checks: readonly CheckResult[]): string
  */
 export const RECORDING = "Each run is recorded without a name, to tune the game: the cards, the choices, the times and the size of the window. A random id is kept in this browser. Settings' RECORD RUNS turns it off; off, nothing is recorded or sent.";
 
-function home(model: Model): string {
+/** The path of the credits page (asks T2-credit-wiki, T1-credits; B5.26-licence). */
+export const CREDITS_PATH = "credits.html";
+
+/**
+ * The credits page: what the game takes from elsewhere, part by part, each line in whole sentences with a link to the
+ * page that states it and its licence, the same list the game's own credits page draws (packages/protocol credits.ts).
+ */
+export function creditsPage(credits: Credits): string {
+  const body = credits
+    .map((part) => `<h2>${esc(part.title)}</h2>\n${part.lines.map((l) => `<p data-credit="">${esc(l.line)}${l.page === null ? "" : ` <a href="${esc(l.page)}" rel="noreferrer">Its page</a>`}</p>`).join("\n")}`)
+    .join("\n");
+  return page({ path: CREDITS_PATH, title: "Credits", crumbs: [["index.html", "Wiki"]], body, lede: "What this game takes from elsewhere, who made it, and its licence." });
+}
+
+function home(model: Model, credited: boolean): string {
   const from = "index.html";
   const pics = (keys: readonly string[], cls: string) => `<span class="tile-pics">${keys.map((k) => picture(k, "", cls)).join("")}</span>`;
   const pick = <T,>(xs: readonly T[], n: number) => xs.filter((_, i) => i % Math.max(1, Math.floor(xs.length / n)) === 0).slice(0, n);
@@ -750,6 +765,7 @@ function home(model: Model): string {
     ["cases/index.html", Fights(model), `${model.cases.length} ${fights(model)}, folded away by act`, pics(pick(model.cases.filter((c) => c.def.act === 1 && !c.def.street), 4).map((c) => model.art.place(c.def.id)), "pic-thumb")],
     ["manual.html", "The manual", "Everything in one long read", ""],
     ...(model.examples.length === 0 ? [] : [["examples/index.html", "Examples", `${model.examples.length} examples played move by move`, ""] as const]),
+    ...(credited ? [[CREDITS_PATH, "Credits", "Who made what the game takes, and its licence", ""] as const] : []),
   ];
   const body = `<a class="lead-tile" href="${esc(rel(from, "differ.html"))}"><span class="lt-kicker">Start here</span><span class="lt-title">How this game differs</span><span class="lt-sub">For a player who knows Slay-the-Spire-style deckbuilders: what is standard, and the ${model.wiki.differ.different.length} things that are not. A few minutes.</span></a>
 <div class="tiles">${tiles.map(([to, title, sub, art]) => `<a class="tile" href="${esc(rel(from, to))}">${art}<span class="tile-title">${esc(title)}</span><span class="tile-sub">${esc(sub)}</span></a>`).join("")}</div>
@@ -777,7 +793,7 @@ function navOf(model: Model): readonly (readonly [string, string])[] {
   ];
 }
 
-export function buildPages(model: Model, manual: Manual): Pages {
+export function buildPages(model: Model, manual: Manual, credits: Credits = []): Pages {
   SITE = { title: model.wiki.title, tagline: model.wiki.tagline, nav: navOf(model) };
   SPOILER_ACT = spoilerAct(model);
   const files = new Map<string, string>();
@@ -786,7 +802,9 @@ export function buildPages(model: Model, manual: Manual): Pages {
     if (files.has(path)) throw new Error(`two pages at ${path}`);
     files.set(path, withSprite(html, model.art.glyphs, model.shades));
   };
-  add("index.html", home(model));
+  const credited = credits.some((p) => p.lines.length > 0);
+  add("index.html", home(model, credited));
+  if (credited) add(CREDITS_PATH, creditsPage(credits));
   add("differ.html", differPage(model));
   search.push({ t: "How this game differs", k: "Start here", u: "differ.html", x: model.wiki.differ.lede, m: model.wiki.differ.different.map((d) => d.title).join(" ") });
   add("manual.html", manualPage(model, manual));

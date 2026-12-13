@@ -1,0 +1,226 @@
+{
+ "switches": {
+  "R5": true,
+  "CORNER": "burst",
+  "LEFTOVER": "0",
+  "SHAKEN": false,
+  "PANIC": true,
+  "HAND": "5",
+  "HOLD": true,
+  "HOLDX": 2.0,
+  "HYPE_RULE": "none",
+  "WMUL": 0.6,
+  "GROW": {
+   "1": [
+    1.0,
+    1.0,
+    1.0,
+    1
+   ],
+   "2": [
+    1.5,
+    1.15,
+    2.0,
+    2
+   ],
+   "3": [
+    1.7,
+    1.3,
+    2.2,
+    2
+   ]
+  },
+  "BGROW": 1,
+  "KGROW": 0,
+  "HOLDK": 0.35,
+  "BEAM": 10,
+  "WALLX": 3,
+  "HORNX": 4,
+  "PRIZE": "used",
+  "COUNTS": 1,
+  "HUNDRED": "cage",
+  "MEGA": "turn",
+  "TIU": "draw",
+  "UNBOX_BASE": 6,
+  "BARRIER_BASE": 6,
+  "BIGLOUD": 1,
+  "HORN_BASE": 3,
+  "WALL_BASE": 6,
+  "LOOT": "rules",
+  "LOOTTO": "top",
+  "ENCORE": "one",
+  "LEFT": 0,
+  "DRAWFIRST": true,
+  "TOPW": 0.3,
+  "HYPE0": 0
+ },
+ "args": {
+  "cmd": "read",
+  "pool": "confirm",
+  "seeds": 20,
+  "players": "search,stall",
+  "player": "greedy",
+  "act": 3,
+  "size": 24,
+  "random_decks": 0,
+  "seed": 3,
+  "fight": "boss",
+  "out": "out-confirm/t2-prize-a3.json",
+  "only": "",
+  "acts": 0,
+  "deck": "",
+  "decks": "plain mix|prize 2|prize 4, cover 3"
+ },
+ "out": {
+  "plain mix / search": {
+   "cards": 24,
+   "fights": {
+    "n": 160,
+    "won": 87.5,
+    "lost_in_won": 12.0,
+    "turns_won": 3.19,
+    "bursts": 1,
+    "capped": 0,
+    "holds": 55,
+    "heldhp": 234,
+    "big_cells": 47
+   },
+   "boss": {
+    "n": 20,
+    "won": 0.0,
+    "lost_in_won": null,
+    "turns_won": null,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 3,
+    "heldhp": 16,
+    "big_cells": 7
+   }
+  },
+  "plain mix / stall": {
+   "cards": 24,
+   "fights": {
+    "n": 160,
+    "won": 81.2,
+    "lost_in_won": 26.8,
+    "turns_won": 5.81,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 0,
+    "heldhp": 0,
+    "big_cells": 25
+   },
+   "boss": {
+    "n": 20,
+    "won": 0.0,
+    "lost_in_won": null,
+    "turns_won": null,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 0,
+    "heldhp": 0,
+    "big_cells": 0
+   }
+  },
+  "prize 2 / search": {
+   "cards": 24,
+   "fights": {
+    "n": 160,
+    "won": 87.5,
+    "lost_in_won": 8.4,
+    "turns_won": 3.72,
+    "bursts": 1,
+    "capped": 0,
+    "holds": 34,
+    "heldhp": 158,
+    "big_cells": 64
+   },
+   "boss": {
+    "n": 20,
+    "won": 0.0,
+    "lost_in_won": null,
+    "turns_won": null,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 4,
+    "heldhp": 20,
+    "big_cells": 11
+   }
+  },
+  "prize 2 / stall": {
+   "cards": 24,
+   "fights": {
+    "n": 160,
+    "won": 87.5,
+    "lost_in_won": 21.7,
+    "turns_won": 6.41,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 0,
+    "heldhp": 0,
+    "big_cells": 33
+   },
+   "boss": {
+    "n": 20,
+    "won": 0.0,
+    "lost_in_won": null,
+    "turns_won": null,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 0,
+    "heldhp": 0,
+    "big_cells": 0
+   }
+  },
+  "prize 4, cover 3 / search": {
+   "cards": 24,
+   "fights": {
+    "n": 160,
+    "won": 87.5,
+    "lost_in_won": 6.2,
+    "turns_won": 4.38,
+    "bursts": 5,
+    "capped": 0,
+    "holds": 86,
+    "heldhp": 414,
+    "big_cells": 59
+   },
+   "boss": {
+    "n": 20,
+    "won": 0.0,
+    "lost_in_won": null,
+    "turns_won": null,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 8,
+    "heldhp": 46,
+    "big_cells": 10
+   }
+  },
+  "prize 4, cover 3 / stall": {
+   "cards": 24,
+   "fights": {
+    "n": 160,
+    "won": 87.5,
+    "lost_in_won": 14.2,
+    "turns_won": 8.14,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 0,
+    "heldhp": 0,
+    "big_cells": 29
+   },
+   "boss": {
+    "n": 20,
+    "won": 0.0,
+    "lost_in_won": null,
+    "turns_won": null,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 0,
+    "heldhp": 0,
+    "big_cells": 0
+   }
+  }
+ }
+}

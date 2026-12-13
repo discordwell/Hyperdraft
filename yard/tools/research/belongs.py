@@ -10,8 +10,8 @@ DIR is the game's research folder (`docs/yard/<game>/research`), which holds bel
 
 lint   Every belongs/*.json to the research's shape: its keys and types, its unit named as its file, each row's id
        "<unit>-<n>" and unique across the files, each kind one of the list's, each "why" tagged. Each match string is
-       lower-case, trimmed, held by one owner only (compared as `check` reads it), and never one of the game's own
-       words; a mechanic row has none. The game's own words are belongs/own.txt's lines, if the game has that file
+       lower-case, trimmed, held by one row only (compared as `check` reads it), and never one of the game's own
+       words; a mechanic row has none. A work (a row's name) is held under one owner string only. The game's own words are belongs/own.txt's lines, if the game has that file
        (one word or phrase a line; a line starting "#" is a comment, for the dated note that says whose word it is).
        Prints <file>: <row id>: <problem>; exits 1 on any.
 table  research.md's "Belongs to one work" table, as Markdown: rows grouped by owner, then by kind.
@@ -164,6 +164,25 @@ def _across(rows: list[Row]) -> list[str]:
         if len(held) > 1:
             named = "; ".join(f"{owner} ({', '.join(by)})" for owner, by in held.items())
             out.append(f"belongs: match {s!r} is held by {len(held)} owners: {named}")
+        else:
+            # One owner's match string in two rows (ask T1-belongs-owner, 2026-12-12): a string another row holds is
+            # not added again.
+            by = next(iter(held.values()))
+            if len(by) > 1:
+                out.append(f"belongs: match {s!r} is held by {len(by)} rows of one owner: {', '.join(by)}")
+    # One work under two owner strings (the same ask): a work keeps its owner string exactly, so a copy of a row with
+    # " Inc." added to its owner is the same thing listed twice. Two owners of one name whose strings read alike, the one
+    # the other with words added, are one; a company and a game that share a name are two.
+    works: dict[str, dict[str, list[str]]] = {}
+    for r in rows:
+        works.setdefault(normalise(r.name), {}).setdefault(r.owner, []).append(r.id)
+    for name, held in works.items():
+        owners = sorted(held, key=lambda o: len(normalise(o)))
+        for i, a in enumerate(owners):
+            for b in owners[i + 1 :]:
+                na, nb = normalise(a), normalise(b)
+                if nb == na or nb.startswith(f"{na} "):
+                    out.append(f"belongs: the work {name!r} is held under two owner strings: {a!r} ({', '.join(held[a])}) and {b!r} ({', '.join(held[b])})")
     return out
 
 

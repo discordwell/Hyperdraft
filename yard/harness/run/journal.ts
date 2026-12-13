@@ -28,6 +28,7 @@ export type JournalEvent =
   | "ceiling" // a loop reached its end (2.5)
   | "premise" // a premise attack
   | "step-back"
+  | "kept" // the owner's words keep stages' results, with no send-back (`yard back --keep` alone; guard.ts keptBy)
   | "bound" // a step back refused at its bound
   | "stale" // stages reopened by a step back
   | "degraded" // 2.7

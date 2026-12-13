@@ -79,7 +79,7 @@
       }
     },
     "T2": {
-      "status": "running",
+      "status": "done",
       "round": 5,
       "part": 0,
       "role": "following",
@@ -89,9 +89,9 @@
       ],
       "run": "wf_cd37b7b3-f0f",
       "started": "2026-12-12T21:17:26.150Z",
-      "progress": "2026-12-12T21:17:26.150Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-12T21:59:15.495Z",
+      "merged": "478f4357e4dc2845eb63137820f5704aa5cc38b0",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -106,35 +106,37 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-12T21:17:26.150Z",
         "cost": null
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
-        "advisories": []
+        "advisories": [
+          "research.names-list (4)"
+        ]
       }
     },
     "T6": {
-      "status": "pending",
+      "status": "done",
       "round": 3,
-      "part": 0,
+      "part": 1,
       "role": "following",
       "why": "follows T1, T3, which the owner sent back (LN170, LN171, LN172, LN173, LN174, LN175, LN176, LN177, LN178, LN179, LN180, LN187)",
       "work": [
         "several",
         "job"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-12T17:48:52.739Z",
-      "merged": null,
-      "outcome": null,
+      "run": "job",
+      "started": "2026-12-12T22:05:09.488Z",
+      "progress": "2026-12-12T22:37:07.472Z",
+      "merged": "e5ba11871643e83350fc5cda8685a537cc84eaa0",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T2",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -145,7 +147,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-12T22:05:09.488Z",
         "cost": null
       },
       "listed": {
@@ -156,25 +158,25 @@
       }
     },
     "T3": {
-      "status": "pending",
-      "round": 4,
+      "status": "done",
+      "round": 5,
       "part": 0,
-      "role": "again",
-      "why": "the owner sent the run back here (LN170, LN171, LN172, LN173, LN174, LN175, LN176, LN177, LN178, LN179, LN180, LN187): The mechanics feel janky and thin: the tally is not understood, the pot plays as bars, far more cards and trophies must act on each core mechanic (the reference's shares, counted), and bars with a held door are a safe place to wait.",
+      "role": "revise",
+      "why": "the gate failed: session.judged (fail: the session judged the gate failed: Part one, the module's contract fits, is not met on two paths the referee names (results/T3/r4/p0/referee.md list one): G1, a door shut in the middle of a turn is not heard by the risk module, so a dare cannot be judged at the next door as section 13.2 and promise 19 say; G2, a card playable only on a thing at half its nerve or more has no member, since aimable is not given the card and canPlay is not given the target, and A Hundred Days needs it. Parts two and three hold. The cage's design stands; the round mends the two paths and the findings LN201 names.)",
       "work": [
         "several"
       ],
       "run": null,
-      "started": null,
-      "progress": "2026-12-12T17:48:52.739Z",
-      "merged": null,
-      "outcome": null,
+      "started": "2026-12-13T01:18:11.746Z",
+      "progress": "2026-12-13T06:30:36.573Z",
+      "merged": "85a3810346c739b1c30eabfd6fcee41f31d4cd06",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T2, T6",
+      "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -183,7 +185,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-12T22:41:08.756Z",
         "cost": null
       },
       "listed": {
@@ -194,7 +196,7 @@
       }
     },
     "T4": {
-      "status": "pending",
+      "status": "running",
       "round": 2,
       "part": 0,
       "role": "following",
@@ -202,15 +204,15 @@
       "work": [
         "build"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-12T17:48:52.739Z",
+      "run": "wf_c75b9945-896",
+      "started": "2026-12-13T06:33:37.579Z",
+      "progress": "2026-12-13T06:33:37.579Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T3",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -288,7 +290,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T5, T6",
+      "hold": "needs T5",
       "loop": {
         "fix": 0,
         "premise": false,

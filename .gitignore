@@ -139,3 +139,6 @@ art-runs/yard-delve/review/play-slice-*/
 art-runs/yard-beast/review/play-build-*/
 art-runs/yard-delve/review/built-prototypes/
 art-runs/yard-delve/review/voxel-style-*/
+# last-train's pictures and their history are kept, in Git LFS (yard new).
+!art-runs/yard-last-train/
+art-runs/yard-last-train/review/play-build-*/

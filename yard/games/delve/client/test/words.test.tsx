@@ -13,6 +13,7 @@ import { game } from "../../content/index.ts";
 import { cardText } from "../../mechanics/course/words.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
 import { art } from "../art.tsx";
+import { facts } from "../facts.tsx";
 import { words } from "../index.tsx";
 import { INTRO } from "../intro.ts";
 import { INTRO_PANELS, panelKey } from "../shape.tsx";
@@ -44,6 +45,15 @@ describe("the run's introduction", () => {
       if (built) expect(art.picture(s.picture), s.picture).not.toBeNull();
       else expect(art.standIn(s.picture)({ w: 1440, h: 900 }), s.picture).toMatch(/<svg/);
     }
+  });
+
+  // G2 (2026-12-12, LN34, LN47): the intro stands over the run's first choice, and the words at rest of both count
+  // against the reward page's budget (facts.tsx `budgets`): the third screen's 29 words and the choice's page under it
+  // read 47. A screen keeps at most half the page's budget, its speaker's name counted, and leaves the rest to the choice.
+  it("keeps each screen to a short line, so the first choice under it stays inside the reward page's budget", () => {
+    const words = (s: string) => s.split(/\s+/).filter((w) => w !== "").length;
+    const budget = facts.budgets.reward!;
+    for (const s of screens) expect(s.lines.map(introLine).reduce((n, l) => n + words(l.text) + words(l.by ?? ""), 0), s.picture).toBeLessThanOrEqual(budget / 2);
   });
 
   it("says who the player is", () => {

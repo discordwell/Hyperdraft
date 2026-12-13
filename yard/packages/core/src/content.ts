@@ -344,8 +344,13 @@ export type Speaker = { readonly by: "augie" } | { readonly by: "person"; readon
  */
 export const HERO: Speaker = { by: "augie" };
 
-/** A line of story, said over the picture, at most 12 words (lint 20). It is never a turn (rule 175). */
-export type Line = { readonly who: Speaker; readonly says: string };
+/**
+ * A line of story, said over the picture, at most 12 words (lint 20). It is never a turn (rule 175). `narrated`: a
+ * narrator says it, shown plain with no speaker's name whoever `who` is (asks delve G2-narrated-line, G2-scene-narrated:
+ * the second game's story says both the narrator's words and its hero's, and its Event screen drew the hero's name over
+ * "Your pick breaks into a cave, and a bear wakes up."). Absent: the line is `who`'s, as before.
+ */
+export type Line = { readonly who: Speaker; readonly says: string; readonly narrated?: true };
 
 /** Which way Augie faces as he works a step. */
 export type Facing = "left" | "right";
@@ -945,6 +950,12 @@ export type Content = {
    * and goes on as before.
    */
   readonly firstChoice?: FirstChoice;
+  /**
+   * Which of a cutscene's lines are narration (asks delve G2-scene-narrated, A1-scene-narration): absent, every line of
+   * the hero's is (the first game's, whose story tells his lines as his narration); "marked", only a line marked
+   * `narrated` is, and the hero's own words are drawn under his name.
+   */
+  readonly narration?: "marked";
   /**
    * A day of the lead board with one way on and nothing else of the day's own to do (a forced day's one route, rules 120
    * and 132; one lead and no day off; walkBeat alone). `on`: the run goes straight on to that way's fight as the step

@@ -442,6 +442,33 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
     ids.set(base, n + 1);
     return n === 0 ? base : `${base}~${n + 1}`;
   };
+  /**
+   * How far the words in `e` stand past its box at either side, in window px, read by their line boxes: a centred line
+   * wider than its box overruns both sides, which `scrollWidth` does not count at the left (ask T7-narrow-fit: "I BET I
+   * CAN+" drawn as "| BET I CAN+" on a narrow face, its scroll width equal to its width).
+   */
+  const sidesPast = (e: Element): number => {
+    const b = e.getBoundingClientRect();
+    let past = 0;
+    // Its words alone, by their text: a picture or a mark placed past the box on purpose is no word cut, and nor are
+    // words kept for a screen reader in a box a pixel square, clipped to nothing (ui/Offer.tsx `UNSEEN`), whose line
+    // boxes still run on past it (the HV check, 2026-12-12: such words in a box that clips read as cut at its side).
+    const unseen = (t: Node): boolean => {
+      for (let p = t.parentElement; p !== null && p !== e.parentElement; p = p.parentElement) {
+        const r = p.getBoundingClientRect();
+        if (r.width <= 1 && r.height <= 1) return true;
+      }
+      return false;
+    };
+    const texts = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+    for (let n = texts.nextNode(); n !== null; n = texts.nextNode()) {
+      if ((n.textContent ?? "").trim() === "" || unseen(n)) continue;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      for (const x of range.getClientRects()) if (x.width > 0.5 && x.height > 0.5) past = Math.max(past, x.right - b.right, b.left - x.left);
+    }
+    return past;
+  };
   /** Whether a part of `el` that clips its overflow holds words that overflow it by more than a pixel. */
   const labelCutOf = (el: Element): boolean => {
     for (const e of [el, ...el.querySelectorAll("*")]) {
@@ -453,7 +480,7 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
       // Words kept for a screen reader and never drawn (a box of a pixel, clipped to nothing: ui/Offer.tsx `UNSEEN`)
       // are not words cut: every trophy offer read as cut on its unseen separator (ask T7-unseen-cut, 2026-12-12).
       if (h.clientWidth <= 1 && h.clientHeight <= 1) continue;
-      if (h.scrollWidth > h.clientWidth + 1 || h.scrollHeight > h.clientHeight + 1) return true;
+      if (h.scrollWidth > h.clientWidth + 1 || h.scrollHeight > h.clientHeight + 1 || sidesPast(h) > 1) return true;
     }
     return false;
   };
@@ -582,7 +609,7 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
           if (tops.size > 1 && Math.max(...tops) - Math.min(...tops) > 2) broken.push(m[0]);
         }
       }
-      return { words: squash((nameEl.textContent ?? "").replace(/\u00ad/g, "")), broken, cut: nameEl.scrollWidth > nameEl.clientWidth + 1 || nameEl.scrollHeight > nameEl.clientHeight + 1 };
+      return { words: squash((nameEl.textContent ?? "").replace(/\u00ad/g, "")), broken, cut: nameEl.scrollWidth > nameEl.clientWidth + 1 || nameEl.scrollHeight > nameEl.clientHeight + 1 || sidesPast(nameEl) > 1 };
     })();
     // The rules text: how far its words stand past their box, in window px.
     const textEl = el.querySelector<HTMLElement>(".card-text");

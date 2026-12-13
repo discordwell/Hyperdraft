@@ -68,6 +68,41 @@ export function plainOf(text: string): string | null {
   return /[.?!]$/.test(t) ? t : `${t}.`;
 }
 
+/** The ids a text still names, each by what it is (PLAIN.ids), after its parentheses are taken out. */
+export function idsIn(text: string): readonly string[] {
+  let t = text;
+  for (let prev = ""; prev !== t; ) [prev, t] = [t, t.replace(PLAIN.drop, "")];
+  return PLAIN.ids.filter((x) => x.re.test(t)).map((x) => x.what);
+}
+
+/** Said in place of a question none of whose words are plain: the question is asked whole in the fold below. */
+export const ASKED_BELOW = "A choice waits on your answer, asked in full below.";
+
+/**
+ * A question to the owner in plain words, for the first screen (the HU check's "Not held" 3, 2026-12-11: the third
+ * game's licence question carried "licence.md section 4" and "(forks F1, F2)" onto it). The question's own plain words
+ * when its writer gave them and they name no id; else its words by the rule: parentheses out, and each clause that
+ * still names an id left to the fold, where the question stands whole. A question is never dropped from the screen.
+ */
+export function plainQuestion(ask: string, plain?: string): string {
+  if (plain !== undefined && plain.trim() !== "" && idsIn(plain).length === 0) {
+    const t = plain.replace(/\s+/g, " ").trim();
+    return /[.?!]$/.test(t) ? t : `${t}.`;
+  }
+  let t = ask.replace(PLAIN.lead, "");
+  for (let prev = ""; prev !== t; ) [prev, t] = [t, t.replace(PLAIN.drop, "")];
+  t = t.replace(/\s+/g, " ").trim();
+  const clauses: string[] = [];
+  for (let rest = t; rest !== ""; ) {
+    const end = firstEnd(rest);
+    const clause = rest.slice(0, end).trim().replace(/[\s,:;—-]+$/, "");
+    rest = rest.slice(end).replace(/^[\s;]+/, "");
+    if (clause !== "" && !PLAIN.ids.some((x) => x.re.test(clause))) clauses.push(/[.?!]$/.test(clause) ? clause : `${clause}.`);
+  }
+  const out = clauses.map((c) => c.charAt(0).toUpperCase() + c.slice(1)).join(" ");
+  return out === "" ? ASKED_BELOW : out;
+}
+
 // ---- what is open --------------------------------------------------------------------------------------------------
 
 /** One thing a stage left open, as the stage listed it, how bad its finding said it was, and its plain words. */

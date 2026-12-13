@@ -12,6 +12,7 @@ import type { Lane } from "../graph.ts";
 import { artFolder } from "../scaffold/scaffold.ts";
 import { LANE_PATHS, type Volume, bytesText, duBytes, makeSparseLane, setLaneCones } from "./disk.ts";
 import type { Fault } from "./guard.ts";
+import { clientImports } from "./play-copy.ts";
 import * as L from "./lanes.ts";
 
 /** What a game's lane holds checked out: the yard and its documents, and for the graphics lane the game's art run. */
@@ -37,6 +38,14 @@ export function drawnFrom(worktree: string, game: string): readonly string[] {
   }
 }
 
+/**
+ * The folders outside the yard and its documents that a game's client imports (play-copy.ts `clientImports`), read from
+ * the checkout's own files: a lane holds them too, so the stage before a stop builds its play copy and every gate's page
+ * checks load the client. The HU check's planted client imported a palette and a font folder of its own; the graphics
+ * lane held neither, and the slice's end merged with no copy, named only then (2026-12-11, its "Not held" 1).
+ */
+export const importedBy = (worktree: string, game: string): readonly string[] => clientImports(worktree, game).outside;
+
 /** Where a game's lane is made: `<folder>/<game>/<lane>`. */
 export const laneFolder = (c: Pick<L.LaneConfig, "folder">, game: string, lane: Lane): string => join(c.folder, game, lane);
 
@@ -44,13 +53,13 @@ export const laneFolder = (c: Pick<L.LaneConfig, "folder">, game: string, lane: 
  * Adds to a lane's checkout the cones its game's lane holds and it lacks; it never takes one away. A lane adopted where
  * it stood keeps the cones it was made with: the shared graphics lane held the second game's art run, and the third
  * game's style stage, holding it, wrote its own art run there, which git does not add outside the cones (the HM check,
- * 2026-12-10). Every lane holds what the game's own client draws from (`drawnFrom`). Null, or the fault when the volume
+ * 2026-12-10). Every lane holds what the game's own client draws from (`drawnFrom`) and imports (`importedBy`). Null, or the fault when the volume
  * does not hold what it adds. A lane that is not sparse holds all.
  */
 export function holdCones(worktree: string, game: string, lane: Lane, o: { readonly volume?: Volume } = {}): Fault | null {
   const now = L.gitTry(worktree, ["sparse-checkout", "list"]).out.split("\n").filter(Boolean);
   const held = (c: string): boolean => now.some((n) => c === n || c.startsWith(`${n}/`));
-  const lacks = now.length === 0 ? [] : [...conesOf(game, lane), ...drawnFrom(worktree, game)].filter((c) => !held(c));
+  const lacks = now.length === 0 ? [] : [...new Set([...conesOf(game, lane), ...drawnFrom(worktree, game), ...importedBy(worktree, game)])].filter((c) => !held(c));
   if (lacks.length === 0) return null;
   const fit = setLaneCones(worktree, [...now, ...lacks], o.volume ? { volume: o.volume } : {});
   return fit.ok ? null : { code: "lane.disk", path: `${game}:${lane}`, message: `${game}'s ${lane} lane cannot check out ${lacks.join(", ")}: ${fit.lines.join("; ")}` };

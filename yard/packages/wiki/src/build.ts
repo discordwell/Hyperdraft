@@ -7,6 +7,7 @@ import type { Model } from "./model.ts";
 import { checkBehaviour, checkCoverage, checkExamples, checkFlagClauses, checkLinks, checkOnFill, checkPatterns, checkRulesCurrent, checkTextCollisions, claimResults, coverage, raiseBaseline, readBaseline } from "./checks.ts";
 import { checkPlayerRules, checkPlayerText, checkTermsLinked } from "./player.ts";
 import type { Source } from "./game.ts";
+import type { Credits } from "../../protocol/src/credits.ts";
 import { buildManual, laterActMentions, manualMarkdown, rulesInForce, rulesLeftOut, wordCount } from "./manual.ts";
 import { buildModel } from "./model.ts";
 import type { RuleBook } from "./rules.ts";
@@ -28,6 +29,8 @@ export type WikiGame = {
   readonly bible: string | null;
   readonly noExample: string | null;
   readonly baseline: string | null;
+  /** What the game takes from elsewhere, credited on the wiki's credits page as on the game's (packages/protocol credits.ts). */
+  readonly credits?: Credits;
 };
 
 export type BuildOptions = {
@@ -64,7 +67,7 @@ export function buildWiki(game: WikiGame, opts: BuildOptions = {}): BuildResult 
   const manual = buildManual(model);
   const md = manualMarkdown(manual);
   checks.push(checkManual(model, manual, md));
-  const { files, search } = buildPages(model, manual);
+  const { files, search } = buildPages(model, manual, game.credits);
   checks.push(checkOnFill(model, files), checkPatterns(model, files), checkTermsLinked(model, files), checkPlayerText(model, files, md));
   files.set("manual.md", md);
   files.set("assets/site.css", CSS);

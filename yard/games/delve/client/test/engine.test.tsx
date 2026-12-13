@@ -6,7 +6,8 @@
 // engine unit, 2026-12-11): what stands on the face once the Work is done is the forecast's (LN106), `alone` counts the
 // cards to its right (ask T5-alone-line), what stands beside the course is listed with its own fires (asks T4-beside,
 // T5-beside-marks), and each road's scaler reads its count off the module's own Work (asks T4-drive-op, T4-road-ops,
-// T5-fold-chip).
+// T5-fold-chip). G2 (the fixtures unit, 2026-12-12): a state on a fixture keeps it through every step, and no state a
+// run makes names one, so a recorded run replays as before (LN25).
 
 import { describe, expect, it } from "vitest";
 import type { GameEvent, GameState } from "../../../../packages/core/src/index.ts";
@@ -26,6 +27,7 @@ import { driveTimes, foldSteps, temperTiers } from "../../mechanics/course/stand
 import type { CourseOp, CourseState } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
+import { withFixture } from "../fixtures.ts";
 import { firstFight } from "./first-fight.tsx";
 import { KEY } from "../shape.tsx";
 import type { DelveEvent, DelveObs, DelveState, DelveView, Laid, Scale } from "../shape.tsx";
@@ -553,5 +555,42 @@ describe("the readers of people's runs (LN25)", () => {
     expect(engine.opening!(engine.observe(s))).toBeNull();
     const first = run.steps.find((a) => a.after.inner.screen.view === "encounter")!;
     expect(fights[0]).toMatchObject({ t: "fight", id: (first.after.inner.screen as { readonly case: { readonly id: string } }).case.id });
+  });
+});
+
+describe("a state on a fixture (G2)", () => {
+  it("keeps its fixture through a lay, a lift, a Work and the pack's own steps, to the fight's reward", () => {
+    let s = withFixture(fightAt(3), "keepsakes");
+    const first = lays(engine.observe(s))[0]!;
+    s = act(s, first.key).state;
+    expect(s.fixture).toBe("keepsakes");
+    s = act(s, KEY.lift((first.action as { card: number }).card)).state;
+    expect(s.fixture).toBe("keepsakes");
+    s = act(s, KEY.work).state;
+    expect(s.fixture).toBe("keepsakes");
+    const run = playUntil(s, (a) => a.after.inner.screen.view === "reward");
+    expect(run.state.inner.screen.screen).toBe("reward");
+    for (const a of run.steps) expect(a.state.fixture, a.key).toBe("keepsakes");
+    const skip = engine.observe(run.state).legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")!;
+    expect(act(run.state, skip.key).state.fixture).toBe("keepsakes");
+  });
+
+  it("never comes from a run: no state of a whole run names one, and its keys replay to the same states and marks (LN25)", () => {
+    const s = start(7);
+    expect("fixture" in s).toBe(false);
+    const run = playUntil(s, () => false, 3000);
+    expect(engine.ended(run.steps.at(-1)!.log)).not.toBeNull();
+    for (const a of run.steps) expect("fixture" in a.state, a.key).toBe(false);
+    const marks = (steps: readonly Act[]) => JSON.stringify(steps.flatMap((a) => engine.marks!(a.log, a.before, a.after)));
+    let q = start(7);
+    const again: Act[] = [];
+    for (const a of run.steps) {
+      const b = act(q, a.key);
+      expect(JSON.stringify(b.state), a.key).toBe(JSON.stringify(a.state));
+      again.push(b);
+      q = b.state;
+    }
+    expect(marks(again)).toBe(marks(run.steps));
+    expect(engine.opening!(engine.observe(start(7)))).toEqual(engine.opening!(engine.observe(s)));
   });
 });

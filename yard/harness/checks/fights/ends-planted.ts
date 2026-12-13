@@ -18,5 +18,9 @@ export async function readPlanted(game: Game, ctx: Ctx): Promise<FightEnds> {
   const strong = await strongOf(m);
   const arm = { game: s.gameRefOf(m), gameId: ctx.gameId, spec: strong.spec, seeds: s.seedsOf("dev", PLANTED_RUNS), difficulty: "hard" as const, overrides: { tuning: [], content: overridesOf(base, game) }, arm: `${strong.name}, hard, ${PLANTED_RUNS} dev runs, planted ${ctx.plant}` };
   const { runs: _, ...reading } = await s.readFightEnds(arm, { workers: 0 });
-  return reading;
+  // The first-time player's runs on the planted game itself (soft-lock.ts), each fight it does not win played on from its
+  // second turn by the strongest player and the wider one.
+  const width = s.FIGHT_ENDS_WIDTH;
+  const first = s.firstTimerTraps(game, s.makeBot(game, { bot: "first" }), s.makeBot(game, strong.spec), s.makeBot(game, s.widerSpec(strong.spec, width)), s.seedsOf("dev", PLANTED_RUNS), "hard", s.STALL_TURNS, width);
+  return { ...reading, first };
 }

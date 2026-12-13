@@ -31,7 +31,10 @@ check  Every name that equals a title. A name and a title are compared with case
 fill   Makes titles/<NAME>.json from the pages of a list of works, as the research stage read them: each PAGE a copy
        of one page saved by the stage's own fetch (HTML, or its text), never fetched here. Every list item of a page,
        and every line of a page saved as text, that reads "<the work> - <its title>" (a hyphen, en dash or em dash
-       with a space each side, the first such) is a title, its work as "of". The file says where it was read (SITE
+       with a space each side, the first such) is a title, its work as "of", unless it is the site's navigation (a
+       work that is a page's own title or a link's slug beginning with a page's, or, of two pages or more, an item
+       more than half of them list alike;
+       ask T1-titles-nav, 2026-12-12). The file says where it was read (SITE
        and each page's title, its HTML title, else its file's name) and when (--read, the day the pages were saved),
        lists the titles in the pages' order with repeats left out, and is linted as lint reads it; a second run on the
        same pages writes the same file. Prints {"list", "pages", "titles", "file"}. Exits 1 when no page holds a
@@ -168,17 +171,44 @@ def page_titles(text: str) -> tuple[str | None, list[tuple[str, str]]]:
     return (_plain(head.group(1)) if head is not None else None), pairs
 
 
+_SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)+$")
+
+
+def navigation(read: list[tuple[str, str | None, list[tuple[str, str]]]]) -> set[tuple[str, str]]:
+    """The pairs of a fill that are the site's own navigation, not a list's works (ask T1-titles-nav, 2026-12-12: the
+    third game's list took its series pages' hub links and each page's "Tales Edition" link as titles). Each page is
+    (its file's stem, its own title, its pairs). Navigation is a pair whose work is one of the pages' own titles (its
+    HTML title, or the part of it before " - <site>"), or a link's slug that starts with a page's own slug
+    ("scp-series-10-tales-edition" on the page scp-series-10), or, of two pages or more, a pair listed alike on more
+    than half of them: a work is listed on one page of a list, the site's links on every page."""
+    def slug(t: str) -> str:
+        return normalise(t).replace(" ", "-")
+
+    owns = {normalise(t) for _, own, _ in read if own for t in (own, own.rsplit(" - ", 1)[0])}
+    slugs = {x for stem, own, _ in read for x in (stem.lower(), *([slug(own.rsplit(" - ", 1)[0])] if own else []))}
+    out = {(w, t) for _, _, pairs in read for w, t in pairs if normalise(w) in owns or (_SLUG.match(w.strip()) and any(w.strip().startswith(f"{x}-") or w.strip() == x for x in slugs))}
+    if len(read) >= 2:
+        seen: dict[tuple[str, str], int] = {}
+        for _, _, pairs in read:
+            for key in {(normalise(w), normalise(t)) for w, t in pairs}:
+                seen[key] = seen.get(key, 0) + 1
+        out |= {(w, t) for _, _, pairs in read for w, t in pairs if seen[(normalise(w), normalise(t))] * 2 > len(read)}
+    return out
+
+
 def fill(folder: Path, name: str, site: str, read: str, pages: list[Path]) -> dict:
-    """titles/<name>.json from the saved pages, in their order, a title of a work once; what was written."""
+    """titles/<name>.json from the saved pages, in their order, a title of a work once, the site's navigation left out;
+    what was written."""
     rows: list[dict] = []
     seen: set[tuple[str, str]] = set()
     read_from: list[str] = []
-    for page in pages:
-        own, pairs = page_titles(page.read_text(encoding="utf-8", errors="replace"))
+    each = [page_titles(page.read_text(encoding="utf-8", errors="replace")) for page in pages]
+    nav = navigation([(page.stem, own, pairs) for page, (own, pairs) in zip(pages, each)])
+    for page, (own, pairs) in zip(pages, each):
         read_from.append(own or page.stem)
         for work, title in pairs:
             key = (normalise(work), normalise(title))
-            if key in seen:
+            if key in seen or (work, title) in nav:
                 continue
             seen.add(key)
             rows.append({"title": title, "of": work})

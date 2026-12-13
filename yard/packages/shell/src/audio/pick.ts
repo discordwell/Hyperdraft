@@ -1,0 +1,63 @@
+// What a game's sound table asks for (game.ts `GameAudio`), read pure: the sounds a cue plays, the bed under a page, and
+// the mix with the first game's numbers where the game leaves a part out. The player (player.ts) plays what these say;
+// the heard check (harness/checks/audio) holds the page to them.
+
+import type { AudioMix, BedAt, Delivered, EventOf, GameAudio, GameShape, ObsOf, PageKind, SoundBus } from "../game.ts";
+
+/** A sound a cue asks for, and which rule named it: the event's own values, or one of its beats. */
+export type Asked = { readonly sound: string; readonly from: "event" | "beat" };
+
+/**
+ * The sounds a delivered cue plays: the one `event` names for an event's own values; where it names none (or the cue is
+ * a block's edge or a panel), the one `beat` names for each of the cue's beats, each once.
+ */
+export function soundsOf<G extends GameShape>(audio: GameAudio<G>, d: Delivered<EventOf<G>>): readonly Asked[] {
+  if (d.cue.t === "event" && audio.event !== undefined) {
+    const s = audio.event(d.cue.event);
+    if (s !== null) return [{ sound: s, from: "event" }];
+  }
+  if (audio.beat === undefined) return [];
+  const out: Asked[] = [];
+  for (const b of d.beats) {
+    const s = audio.beat(b);
+    if (s !== null && !out.some((a) => a.sound === s)) out.push({ sound: s, from: "beat" });
+  }
+  return out;
+}
+
+/** Before a run: no act, no boss. */
+export const NO_RUN: BedAt = { act: null, boss: false };
+
+/** The bed a page plays: the table's for the page's kind and where the run stands (none off a run). */
+export function bedWanted<G extends GameShape>(audio: GameAudio<G>, page: PageKind, obs: ObsOf<G> | null): string | null {
+  const at = obs === null || audio.at === undefined ? NO_RUN : audio.at(obs);
+  return audio.bed(page, at);
+}
+
+/** The mix a game plays with: its own parts over the first game's (packages/client skin-a.ts `audio`). */
+export type Mix = {
+  readonly busPeak: Readonly<Record<SoundBus, number>>;
+  readonly momentaryUnderPeak: number;
+  readonly truePeak: number;
+  readonly gain: Readonly<Record<"master" | "music" | "effects" | "ui", number>>;
+  readonly crossfadeMs: number;
+};
+
+export const MIX: Mix = {
+  busPeak: { effects: -10, ui: -16 },
+  momentaryUnderPeak: 12,
+  truePeak: -1,
+  gain: { master: -3, music: -6, effects: 0, ui: -4 },
+  crossfadeMs: 700,
+};
+
+export function mixOf(m: AudioMix | undefined): Mix {
+  if (m === undefined) return MIX;
+  return {
+    busPeak: m.busPeak ?? MIX.busPeak,
+    momentaryUnderPeak: m.momentaryUnderPeak ?? MIX.momentaryUnderPeak,
+    truePeak: m.truePeak ?? MIX.truePeak,
+    gain: { ...MIX.gain, ...m.gain },
+    crossfadeMs: m.crossfadeMs ?? MIX.crossfadeMs,
+  };
+}

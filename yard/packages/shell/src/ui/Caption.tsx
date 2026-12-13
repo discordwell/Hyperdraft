@@ -25,7 +25,11 @@ export function Captions(props: { readonly lines: readonly Said[]; readonly word
               {l.by}
             </span>
           )}
-          <span data-words={words}>{l.text}</span>
+          {/* Its lines set from the speaker's side: a wrapped line's box is as wide as the row, so centred lines stood far
+              from the speaker's label, and the label and the words no longer read as one line said (ask T7-caption-wrap). */}
+          <span data-words={words} style={{ textAlign: "left" }}>
+            {l.text}
+          </span>
         </p>
       ))}
     </div>

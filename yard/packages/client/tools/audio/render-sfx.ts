@@ -34,6 +34,15 @@ export function busPeak(id: SoundId): number {
 
 /** Renders one variant and normalizes it in float. */
 export async function renderVariant(id: SoundId, p: Patch, variant: number): Promise<Float32Array> {
+  return renderPatch(id, p, variant, busPeak(id));
+}
+
+/**
+ * Renders one variant of any game's patch, seeded by its id and variant, and normalizes it in float to its bus's peak
+ * (`busPeakDb`) less the patch's level, or to the momentary ceiling under that, whichever is lower. A game's own audio
+ * table renders its patches here (games/<id>/audio), so every game's effects are made and levelled one way.
+ */
+export async function renderPatch(id: string, p: Pick<Patch, "ms" | "level" | "draw">, variant: number, busPeakDb: number): Promise<Float32Array> {
   const ctx = new OfflineAudioContext(1, Math.ceil((RATE * p.ms) / 1000), RATE);
   p.draw(new Synth(ctx, hashString(id) + variant * 7919));
   const buf = await ctx.startRendering();
@@ -42,7 +51,7 @@ export async function renderVariant(id: SoundId, p: Patch, variant: number): Pro
   for (let i = 0; i < fade; i++) data[data.length - 1 - i]! *= i / fade;
   const m = measure(data);
   if (!Number.isFinite(m.peak)) throw new Error(`${id}.${variant} rendered silence`);
-  const peakDb = busPeak(id) + p.level;
+  const peakDb = busPeakDb + p.level;
   const gainDb = Math.min(peakDb - m.peak, peakDb - MOMENTARY_UNDER_PEAK - m.momentary);
   const g = 10 ** (gainDb / 20);
   for (let i = 0; i < data.length; i++) data[i]! *= g;

@@ -1,0 +1,109 @@
+{
+ "switches": {
+  "R5": true,
+  "CORNER": "burst",
+  "LEFTOVER": "0",
+  "SHAKEN": false,
+  "PANIC": true,
+  "HAND": "5",
+  "HOLD": true,
+  "HOLDX": 2.0,
+  "HYPE_RULE": "none",
+  "WMUL": 0.6,
+  "GROW": {
+   "1": [
+    1.0,
+    1.0,
+    1.0,
+    1
+   ],
+   "2": [
+    1.5,
+    1.15,
+    2.0,
+    2
+   ],
+   "3": [
+    1.7,
+    1.3,
+    2.2,
+    2
+   ]
+  },
+  "BGROW": 1,
+  "KGROW": 0,
+  "HOLDK": 0.35,
+  "BEAM": 10,
+  "WALLX": 3,
+  "HORNX": 3,
+  "PRIZE": "used",
+  "COUNTS": 1,
+  "HUNDRED": "cage",
+  "MEGA": "turn",
+  "TIU": "draw",
+  "UNBOX_BASE": 6,
+  "BARRIER_BASE": 6,
+  "BIGLOUD": 0,
+  "HORN_BASE": 0,
+  "WALL_BASE": 6,
+  "LOOT": "rules",
+  "LOOTTO": "top",
+  "ENCORE": "one",
+  "LEFT": 0,
+  "DRAWFIRST": true,
+  "TOPW": 0.3,
+  "HYPE0": 0
+ },
+ "args": {
+  "cmd": "acts",
+  "pool": "dev",
+  "seeds": 40,
+  "players": "random,everything,greedy,search",
+  "player": "greedy",
+  "act": 2,
+  "size": 17,
+  "random_decks": 0,
+  "seed": 3,
+  "fight": "boss",
+  "out": "out-dev/t4-volume-allnoise-a2.json",
+  "only": "volume",
+  "acts": 0,
+  "deck": "",
+  "decks": ""
+ },
+ "out": {
+  "volume 17": {
+   "acts": 14,
+   "of": 40,
+   "fell": {
+    "boss": 26
+   },
+   "rooms": 24.2,
+   "boss": 16,
+   "boss_lost": 53.1,
+   "boss_turns": 7.44
+  },
+  "volume 17 alone": {
+   "acts": 0,
+   "of": 40,
+   "fell": {
+    "boss": 40
+   },
+   "rooms": 28.6,
+   "boss": 0,
+   "boss_lost": null,
+   "boss_turns": null
+  },
+  "volume 17 swapped": {
+   "acts": 3,
+   "of": 40,
+   "fell": {
+    "boss": 37
+   },
+   "rooms": 23.4,
+   "boss": 8,
+   "boss_lost": 62.2,
+   "boss_turns": 8
+  }
+ }
+}

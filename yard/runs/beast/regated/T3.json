@@ -16,5 +16,11 @@
     "why": "the stage's end was refused for a process an earlier round's agent left running in the lane (pid 63152, a simulation read from standard input, orphaned for five and a half hours); it was this session's and is stopped",
     "at": "2026-12-11T02:07:23.855Z",
     "trunk": "f1c2b751ba815e90f99cb362b230fa105641b0d8"
+  },
+  {
+    "round": 5,
+    "why": "The end's loop failed on the harness's own intake test (apply.test.ts pinned W1's brief lines and did not yet name LN238, a row the session added on the trunk an hour before); the test is mended on the trunk (commit above) and nothing of the stage's lane was at fault, so the gate is read again and round 6 is not run.",
+    "at": "2026-12-13T06:30:36.573Z",
+    "trunk": "dee96fd63f37df02d7fd9d2669e77790682c9919"
   }
 ]

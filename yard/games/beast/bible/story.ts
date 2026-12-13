@@ -31,6 +31,16 @@
 // 2026-12-10, beast LN17, the owner's example, loose, built first as given: "You could make the next turn button look
 // like a [video site's] play, with references to like and subscribe." The control is T6's. The story's share is three
 // jokes in his mouth: the sign-off after Act 2's first fight, the yard's speakers, and the copier's wrong copies.
+//
+// 2026-12-12, beast LN196, the owner's direction, kept: "for Act 2 and 3, I want the final boss to be the enemy from
+// 'There is no Antimemetics Division.'" The last boss is SCP-3125 as the SCP Wiki's own page writes it (by qntm, CC
+// BY-SA 3.0; LN198: names and facts from the wiki's text, never from the 2025 book edition). It is `boss-3`, Act 3's
+// boss; the Porter stays the villain and stays at the gate. Its credit is in `strings`.
+//
+// 2026-12-12, beast LN197, the owner's direction, kept: "you basically overwhelm it by forcing it to use its
+// antimemetic properties on everyone at once by putting it on video and that's the ending. I mean you have to beat it
+// obviously". The fight at the gate is real and ends with it under a cage; the ending opens with the Beast holding
+// his camera on it for everybody watching, and it cannot make all of them forget it at once.
 
 import type { Bible, Line, Scene, Speaker } from "../../../packages/lint/src/story/types.ts";
 
@@ -68,6 +78,9 @@ const cast: Bible["cast"] = [
   // It is caged at Act 1's end, not gone: it asks after him through its door in Act 3.
   { id: "boss-1", name: "the Counting Man", role: "boss", want: "to finish its count and find whoever is hiding", fear: "something that will not hide", voice: ["Ninety-nine."] },
   { id: "boss-2", name: "the Director", role: "boss", gone: "a2-close", want: "her two hundred staff out of the shelters and home, whatever walks out behind them", fear: "a cell of her own", voice: ["This is the Director."] },
+  // LN196: the last boss, the SCP Wiki's entry by qntm. The Site's book gives it a number and no name. It is the one
+  // thing all night that comes for him, and the last to be afraid of him: of his camera (LN19, LN197).
+  { id: "boss-3", name: "SCP-3125", role: "boss", want: "nobody left who knows what it is", fear: "everybody looking at it at once", voice: ["You have not seen me."] },
   // The voices of one scene (5.5): the old things that answer him, a wrong copy of him, and one guard. Each is met in
   // its own scene, by him.
   { id: "dread-1", name: "the thing in gold", role: "minor", fear: "a wish it has to grant" },
@@ -101,6 +114,10 @@ const facts: Bible["facts"] = [
   { id: "boss-2.holds", says: "The Director saw Ruth on his camera, puts her off her staff and orders her held, and the Beast shuts her in himself.", harm: { by: "boss-2", to: "keeper" } },
   { id: "boss-2.key", says: "The Director turns her key, and the way to the front gate is open." },
   { id: "rule.turned", says: "The Beast lets Ruth out, and the rule holds the Director by her own book." },
+  // The last boss (LN196). Its page is the turn: the first thing nothing explains. The Porter's open doors are the tie.
+  { id: "boss-3.page", says: "One page of the Site's book has a number where its name should be, SCP-3125, and tells only of a room: nothing learned in that room is to leave it." },
+  { id: "boss-3.tie", says: "The Porter's open doors took the lock off that room, the one place it was safe to know about it, so whoever walks out of it now walks out remembering.", tie: { from: "boss-3", to: "villain", how: "serves" } },
+  { id: "boss-3.comes", says: "It comes for whoever knows what it looks like and for anyone who thinks as they do, and Ruth has studied how the Beast thinks for six years.", harm: { by: "boss-3", to: "keeper" } },
   { id: "villain.gate", says: "The Porter holds the front gate open, and everything loose is making for it." },
   { id: "villain.left", says: "Everything still loose in the Site is at the gate, and the hard rooms the Beast left behind are in the fight." },
   { id: "villain.stakes", says: "The town is at the bottom of the hill, and Ruth's street is the first one." },
@@ -339,6 +356,9 @@ const act2: Scene[] = [
     lines: [
       say("runner", "Don't let him near me."),
       say("sentry", "Get behind us!"),
+      // LN198, the lead-up: every monitor shows his video, and something is in the back of every shot. He takes it for
+      // his lens, and the line says so: the hint's cover.
+      host("I'm on every screen in there. There's a smudge on my lens, and it's in every shot.", { when: "after the fight, at the glass", hint: { cover: "a dirty lens" } }),
     ],
     close: host("She's turned her key, and the front gate's light just went green. The big one's already gone up the lift shaft.", { when: "after the fight, at the glass" }),
   },
@@ -361,7 +381,7 @@ const act2: Scene[] = [
     ],
   },
 
-  // Act 2's pool (13). No piece gives Ruth or Gus a line: she is held from the midpoint on, and a pool piece can stand on
+  // Act 2's pool (14). No piece gives Ruth or Gus a line: she is held from the midpoint on, and a pool piece can stand on
   // any row past its own.
   fight("a2-typing", 2, 2, "The Typing Pool", host("Forty typewriters are all typing the same page, all by themselves."), host("They've all stopped on the same letter."),
     { optional: { name: "Read the page", pays: [{ kind: "tip" }] } }),
@@ -382,6 +402,12 @@ const act2: Scene[] = [
     { names: { people: ["keeper"], objects: ["obj.camera"] }, optional: { name: "Read what she wrote about you", pays: [{ kind: "card" }] } }),
   find("a2-quiet", 2, 4, "The Quiet Room", host("The sign on this lab door asks for silence. Whatever's in there eats every sound it hears, and nothing on this corridor has made one in years."), host("It's at the back of its cell with every hand it's got over its ears."),
     { lines: [host("Hello, everybody!", { when: "as loud as he can" })], optional: { name: "Sit in the quiet for a minute", pays: [{ kind: "heal" }] } }),
+  // LN198, the lead-up, for the runs that pass its door: the division that visits the room by the gatehouse every
+  // six weeks (the wiki's entry). One desk is left. The cover is an out-of-the-way office on a floor of them.
+  find("a2-department", 2, 4, "No Such Department",
+    host("The sign on this door says Antimemetics Division. I've asked everyone I've caged on this floor, and nobody's heard of it.", { hint: { cover: "an out-of-the-way office on a floor of them" } }),
+    host("There's one desk, one coat on the hook, and a calendar with every sixth week ringed. I've shut the door."),
+    { optional: { name: "See what's ringed for tonight", pays: [{ kind: "tip" }] } }),
   // 5.3: the one thing in this act his cheer does not undo. Nothing is left in the cage.
   fight("a2-burned", 2, 5, "Burned Open", host("A cage I filled an hour ago has been burned open, and there's nothing left in it. There are men in masks walking away."), host("They're in the cage next to it."),
     { lines: [host("That one was mine.")] }),
@@ -414,6 +440,8 @@ const act3: Scene[] = [
       say("trader", "Much quieter. I haven't heard it this quiet in sixty years.", { dates: [{ since: "trader.in", years: 60 }] }),
       say("boss-1", "Is he gone?", { when: "very quietly, through its door" }),
       say("trader", "No, dear. He lives here."),
+      host("Nan, I've wiped this lens twice, and the smudge is still in every shot.", { hint: { cover: "a scratch on the lens, as Nan says" } }),
+      say("trader", "Then it's a scratch, dear."),
       say("guard", "I've hidden in six rooms tonight, and he's opened every one. Lock me in something. Please.", { when: "on the floor outside his locker, with his arm in a sling" }),
       host("Gladly."),
     ],
@@ -440,28 +468,60 @@ const act3: Scene[] = [
     // Row 10, the last stretch below the gate. The plan of the yard draws the queue: one mark for each hard room the run
     // left behind.
     key: "a3-late", act: 3, day: 10, slot: "late", title: "The Queue", fight: true,
-    names: { people: ["villain"] },
+    meets: meet(["boss-3", "keeper"]), names: { people: ["villain"], objects: ["obj.book"] }, states: ["boss-3.page"],
     opening: host("Everything left in the yard has lined up at the gate, and the Porter's letting it out one at a time."),
-    lines: [host("Excuse me. Sorry. Coming through.")],
+    lines: [
+      host("Excuse me. Sorry. Coming through."),
+      // The turn (7.5): as in Act 1's late scene, Ruth reads the boss's page, and this one says nothing of its thing.
+      say("keeper", "This one's got a number where its name should be. SCP-3125. It's a page about a room by the gatehouse, and it doesn't say what's kept in it.", { when: "after the fight, reading the page pinned by the gate", hint: { cover: null } }),
+      say("keeper", "Nothing learned in that room is to leave it."),
+      host("A room with nothing on its page. Then there's one I've missed."),
+    ],
     close: host("The front of the queue is in cages, and the rest have gone very quiet."),
+  },
+  {
+    // Row 11.5: it plays as he leaves the Rest row for the gate, whatever room he took there, as *Shut Out* plays at
+    // row 3. The room by the gatehouse is the wiki's unit: clad in lead, an airlock of two doors for one person at a
+    // time, gas on the way out. Both doors stand open tonight, so he walks out remembering. While he is inside, the picture in
+    // the frame is dark: no signal leaves the room.
+    key: "a3-room", act: 3, day: 11.5, slot: "office", title: "One at a Time", fight: false,
+    names: { people: ["villain", "boss-3"], objects: ["obj.camera"], facts: ["boss-3.page"] }, states: ["boss-3.tie", "boss-3.comes"],
+    lines: [
+      host("Here's the room. Both its doors are standing open, like every door tonight."),
+      say("keeper", "One at a time. It's meant to gas you on the way out, so you forget what you saw.", { when: "reading the sign between the two doors" }),
+      host("It's lined with lead, everybody, so you'll lose me for a minute. Don't go anywhere.", { when: "to the camera, going in" }),
+      host("It isn't a scratch. It's been behind me in every shot, and the walls in there are covered in drawings of it.", { when: "coming out, with the picture back", hint: { cover: null } }),
+      host("They say it comes for whoever knows what it looks like, and for anybody who thinks like them, until nobody's left who remembers it."),
+      say("keeper", "Nobody thinks like you."),
+      host("You've been taking notes for six years.", { dates: [{ since: "keeper.came", years: 6 }] }),
+    ],
   },
   {
     key: "a3-boss", act: 3, day: 12, slot: "boss", title: "The Front Gate", fight: true,
     states: ["villain.left", "villain.stakes"],
-    opening: host("The Porter's standing in the open gate with the town's lights behind him, and everything still loose in the Site is coming across the yard."),
+    names: { people: ["villain", "boss-3"], objects: ["obj.camera"] },
+    opening: host("The Porter's standing in the open gate with the town's lights behind him, and everything still loose in the Site is coming across the yard. Behind all of it the smudge off my lens is standing up, and it's the size of the gatehouse."),
     lines: [
       say("villain", "Do come through, all of you."),
       say("keeper", "If they get through that gate, all of it goes down my street."),
+      say("boss-3", "You have not seen me.", { when: "from every speaker in the yard" }),
+      host("Seen you? You're in my video!"),
       host("Nobody's leaving. Everybody back in!"),
     ],
-    close: host("The yard's empty. The Porter's standing alone in the gateway, still holding the gate."),
+    close: host("It's flat on the concrete with a cage over it. The yard's empty, and the Porter's standing alone in the gateway, still holding the gate."),
   },
   {
-    // 8: the ending, eight panels. The last picture is his own cell: the door open, the Porter holding it, the camera back
-    // on its bracket, and the Beast on his bunk saying his count up at it.
+    // 8: the ending, eleven panels. The first three are LN197's: he holds his camera on the thing under the cage, every
+    // screen in the Site shows it, and it cannot make everybody forget it at once; it goes into the room by the
+    // gatehouse, the one room it was never in. The last picture is his own cell: the door open, the Porter holding it,
+    // the camera back on its bracket, and the Beast on his bunk saying his count up at it.
     key: "a3-end", act: 3, day: 13, slot: "ending", title: "Day One", fight: false,
-    names: { people: ["villain", "keeper"], objects: ["obj.hook", "obj.book", "obj.camera"], facts: ["villain.first"] },
+    names: { people: ["villain", "keeper", "boss-3"], objects: ["obj.hook", "obj.book", "obj.camera"], facts: ["villain.first", "boss-3.comes"] },
     lines: [
+      host("Everybody, this is SCP-3125. It makes whoever sees it forget it. Let's see it manage all of you at once!", { when: "holding his camera on the cage" }),
+      say("boss-3", "Stop looking at me.", { when: "on every screen in the Site" }),
+      host("Congratulations! You're famous."),
+      host("It's small enough to carry now. I've shut it in the one room it's never been in.", { when: "at the room by the gatehouse, chalking its door" }),
       host("The gate's shut, from the inside. Come on. I'll walk you down."),
       host("After you.", { when: "at the door of his own cell" }),
       host("He can't say no to that.", { when: "whispering to the camera" }),
@@ -508,12 +568,15 @@ export const story: Bible = {
     bosses: [
       { act: 1, boss: "boss-1", scene: "a1-boss", why: ["boss-1.tie", "boss-1.harm", "boss-1.hunts"] },
       { act: 2, boss: "boss-2", scene: "a2-boss", why: ["boss-2.shut", "boss-2.orders", "boss-2.tie", "boss-2.holds", "boss-2.key"] },
-      { act: 3, boss: "villain", scene: "a3-boss", why: ["hook.doors", "villain.gate", "villain.left", "villain.stakes"] },
+      // LN196: Act 3's boss is SCP-3125. The Porter, the villain, still holds the gate in its fight and opens the doors
+      // the hard rooms come through (6.2), so his three facts are still why this fight must be won.
+      { act: 3, boss: "boss-3", scene: "a3-boss", why: ["boss-3.page", "boss-3.tie", "boss-3.comes", "villain.gate", "villain.left", "villain.stakes"] },
     ],
     // The frame (LN18) and the fear (LN19) are facts every run must see, beside the hook and the rule.
-    must: ["hook.cell", "hook.doors", "hook.want", "frame.camera", "frame.watched", "fear.runs", "fear.yard", "villain.first", "rule.held", "rule.turned"],
-    // 7.5: no genre turn. Comedy against horror is on the screen from the first picture (LN11).
-    turn: null,
+    must: ["hook.cell", "hook.doors", "hook.want", "frame.camera", "frame.watched", "fear.runs", "fear.yard", "villain.first", "rule.held", "rule.turned", "boss-3.page"],
+    // 7.5: one turn, of the plot and not of the tone (LN11): the last thing to cage is one nobody may know about. It
+    // is teased from Act 2 (B5.14-tease), and the first thing nothing explains is its page, read at the gate.
+    turn: { fact: "boss-3.page", scene: "a3-late" },
   },
   cast,
   facts,
@@ -541,12 +604,12 @@ export const story: Bible = {
   chronology: { now: 60, events: { "trader.in": 0, "boss-2.came": 30, "tenant.in": 49, "keeper.came": 54 } },
   limits: { cutsceneWords: 48 },
   method: {
-    "2": { taken: false, because: "the clash of comedy and horror is the tone from the first picture (LN11), and the video is on the screen from the first frame; a turn would be a third tone" },
+    "2": { taken: true },
     "3": { taken: true },
     "4": { taken: true },
     "5": { taken: true },
     "6": { taken: false, because: "the hard rooms the run leaves behind go up ahead of it and are the last fight (6.2): the leavings do the kit's work, with a price on them, and a kit that took the Porter's doors off would pay the same thoroughness twice" },
-    "7": { taken: false, because: "no turn" },
+    "7": { taken: true },
     "8": { taken: true },
     "10": { taken: true },
     "11": { taken: true },
@@ -566,5 +629,8 @@ export const story: Bible = {
     { path: "plan/key/boss", text: "Boss", story: false },
     // 5.4: the play triangle ends the turn and says so (LN17, LN24).
     { path: "fight/end-turn", text: "End turn", story: false },
+    // 10: the credit the licence asks for the one entry the game takes (LN12 (2), LN198; research/licence.md 5). The
+    // Credits drawer and the wiki's credits page show it beside the line for the SCP Wiki and its authors.
+    { path: "credits/entries/scp-3125", text: "\"SCP-3125\" (\"The Escapee\") by qntm, from the SCP Wiki, page scp-3125, licensed under CC BY-SA 3.0. The last boss is based on it.", story: false },
   ],
 };

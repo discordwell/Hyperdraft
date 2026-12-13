@@ -19,6 +19,7 @@
 // When the result is missing or of other content or another engine, the check makes it before it reads, holding its
 // slots of the worker lock, so a gate reads the tree it gates (a stage's job makes it earlier: T5's).
 
+import { keptApart } from "./kept.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
 import { LIMITS } from "../../targets.ts";
 import { readStrength, readTiers, strengthCommand, strengthLine, strengthStamp, tiersCommand } from "./strength-result.ts";
@@ -37,7 +38,7 @@ const check: Check = {
   target: "strength.far-stronger",
   plants: ["bold.far-stronger-card", "bold.far-stronger-starter", "bold.far-stronger-work", "bold.far-stronger-tier"],
   least: () => 2,
-  needs: "The strength measure's result for the content and engine the gate reads (`pnpm discover:strength --game <game>`, which reads every card a player can hold, the starter's included), and its reading at the tiers a run reaches where cards rise past the starter's tier (`pnpm discover:tiers --game <game>`); the gate makes each when it is missing or stale.",
+  needs: "The strength measure's result for the content and engine the gate reads (`pnpm discover:strength --game <game>`, which reads every card a player can hold, the starter's included), and its reading at the tiers a run reaches where cards rise past the starter's tier (`pnpm discover:tiers --game <game>`); the gate makes each when it is missing or stale. A card an owner's kept row holds as built goes in the plan's `kept` with the row's id, and its faults are listed apart.",
   async run(game, ctx): Promise<Verdict> {
     let r = await readStrength(game, ctx, ROW);
     if (ctx.plant === null && r.faults.some((f) => f.code === "bold.no-strength" || f.code === "bold.stale-strength" || f.code === "bold.strength-unread")) {
@@ -116,6 +117,10 @@ const check: Check = {
         row: ROW,
         fix: "the game's module names the card behind each hit it deals (its event's `about.card`, as the second game's course does when a card fires), then run the measure again",
       });
+    // A card an owner's kept row holds as built is read apart, with its row (ask delve A3-kept-verdict).
+    const { faults: held, apart } = keptApart(faults, ctx, ROW);
+    faults.length = 0;
+    faults.push(...held);
     const blindWork = hidden && faults.every((f) => f.code !== "bold.strength-hidden");
     const starter = j?.contexts.find((c) => c.context === "starter");
     const drafts = j?.contexts.find((c) => c.context === "drafts");
@@ -131,7 +136,9 @@ const check: Check = {
       examined,
       stamp: strengthStamp(ctx, m),
       faults,
+      ...(apart.length > 0 ? { entries: apart.map((a) => ({ path: a.path })) } : {}),
       evidence: [
+        ...apart.map((a) => a.line),
         m === null ? `no result at ${r.shown}` : `the strength measure ${r.shown} (seed ${m.seed}, ${m.spent.threadHours} thread-hours)`,
         `the line: ${LIMITS["strength.times"].value} times the next strongest (strength.times†), bound ${LIMITS["strength.bound"].value} (strength.bound†), ${Math.round(LIMITS["strength.share"].value * 100)}% of the starting health a fight (strength.share†), ${LIMITS["strength.group"].value === 1 ? "one card at a time" : `at most ${LIMITS["strength.group"].value} cards together`} (strength.group†); a starter card's damage share over its effort share by ${Math.round(100 * LIMITS["strength.work"].value)} points (strength.work†)`,
         j === null || j.work.fights === 0 ? "the starter's work: not read" : j.work.cards.every((x) => x.dealt === 0) ? `the starter's work over ${j.work.fights} fights: no card of the starter is credited with any damage` : `the starter's work over ${j.work.fights} fights: ${j.work.cards.filter((x) => x.dealt > 0).slice(0, 3).map((x) => `${x.name} ${Math.round(100 * x.dealt)}% of the damage for ${Math.round(100 * x.effort)}% of the effort`).join(", ")}`,

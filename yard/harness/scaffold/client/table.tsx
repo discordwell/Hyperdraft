@@ -137,7 +137,9 @@ export function statusChips(s: Statuses): StatusChip[] {
     const n = s[k];
     if (n <= 0) return [];
     const def = table.find((d) => d.id === k);
-    return [{ glyph: k, n, tip: def === undefined ? k : (STATUS_LINE[def.behaviour] ?? def.name) }];
+    // How its count is drawn, as the game's words say it (Words.statusCounts): a state on or off by its glyph alone.
+    const shown = game.words?.statusCounts?.[k];
+    return [{ glyph: k, n, tip: def === undefined ? k : (STATUS_LINE[def.behaviour] ?? def.name), ...(shown === undefined ? {} : { shown }) }];
   });
 }
 
