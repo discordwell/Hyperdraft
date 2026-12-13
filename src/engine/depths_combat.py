@@ -464,9 +464,12 @@ class DepthsCombatManager:
     ) -> tuple[bool, str, list[AttackerSpec]]:
         """Register attacks. Returns (ok, message, accepted_specs).
 
-        Validates each spec; rejects illegal ones. Taps each accepted attacker
-        and emits ``ATTACK_DECLARED``. The caller (turn manager) is responsible
-        for choosing which player is attacking; we trust ``state.active_player``.
+        Two passes, so every attack trigger sees the whole attack:
+          1. validate each spec in order; tap the accepted attacker and mark it
+             attacking (a second spec for the same attacker fails as tapped);
+          2. emit one ``ATTACK_DECLARED`` per accepted attacker, in order.
+        The caller (turn manager) is responsible for choosing which player is
+        attacking; we trust ``state.active_player``.
         """
 
         self._ensure_modifier_installed(state)
@@ -475,13 +478,13 @@ class DepthsCombatManager:
             ok, _reason = self._validate_attacker(state, spec)
             if not ok:
                 continue
-            attacker = state.objects.get(spec.vessel_id)
-            if attacker is None:
-                continue
+            attacker = state.objects[spec.vessel_id]
             attacker.state.tapped = True
             attacker.state.attacking = True
             accepted.append(spec)
 
+        for spec in accepted:
+            attacker = state.objects[spec.vessel_id]
             ev = Event(
                 type=EventType.ATTACK_DECLARED,
                 payload={

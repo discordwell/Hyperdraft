@@ -6,6 +6,8 @@ Regressions, each failing at the wave-2 base (8ced7db79):
   1 Sonar, combat charged 2.
 - The fleet-wipe loss could not fire: ``count_vessels`` counted the Flagship,
   so a player left with nothing but a Flagship had 1 Vessel and played on.
+- Wolfpack counted only the attackers declared before each one: three Pack
+  Runners got +0, +1 and +1, and a Pack Leader declared first pumped nobody.
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ import pytest
 from src.engine import depths, depths_combat
 from src.engine.depths import DepthBand, setup_depths_player
 from src.engine.game import Game
+from src.engine.queries import get_power
 from src.engine.types import ZoneType
 
 
@@ -114,3 +117,39 @@ def test_one_vessel_left_in_the_library_keeps_the_player_in():
 
     assert depths.count_vessels(player.id, game.state) == 1
     assert _check_loss(player, game.state) is False
+
+
+# ---------------------------------------------------------------------------
+# Wolfpack counts the whole attack
+# ---------------------------------------------------------------------------
+
+def _declare_together(names: list[str]) -> tuple[list, object]:
+    """Put ``names`` ready at SURFACE for player A and declare them all at B's Flagship."""
+    game, attacker, defender = _two_seat_game()
+    game.state.active_player = attacker.id
+    vessels = [_put(game, attacker, name, ZoneType.BATTLEFIELD, DepthBand.SURFACE) for name in names]
+    flagship = depths.get_flagship(defender.id, game.state)
+    specs = [depths_combat.AttackerSpec(v.id, flagship.id, DepthBand.SURFACE) for v in vessels]
+
+    ok, _, accepted = depths_combat.DepthsCombatManager().declare_attackers(game.state, specs)
+    assert ok and len(accepted) == len(names)
+    return vessels, game.state
+
+
+def _printed_power(name: str) -> int:
+    return _card(name).characteristics.power
+
+
+def test_three_pack_runners_each_get_plus_one():
+    names = ["Pack Runner"] * 3  # Wolfpack 1: +1 power EOT.
+    vessels, state = _declare_together(names)
+
+    assert [get_power(v, state) for v in vessels] == [_printed_power(n) + 1 for n in names]
+
+
+def test_pack_leader_declared_first_pumps_the_whole_pack():
+    # Wolfpack 2: your attacking Submarines get +1 power EOT.
+    names = ["Pack Leader U-99", "U-Boat Wolf-cub", "U-Boat Wolf-cub"]
+    vessels, state = _declare_together(names)
+
+    assert [get_power(v, state) for v in vessels] == [_printed_power(n) + 1 for n in names]
