@@ -1,9 +1,10 @@
 """
 Server-side ModeAdapter base class.
 
-Each game mode (MTG, Hearthstone, Pokemon, Yu-Gi-Oh!) implements these hooks
-so `GameSession` can stay mode-agnostic. The set of methods is the MINIMUM
-needed for the orchestrator to delegate cleanly.
+Each game mode overrides these hooks so `GameSession` can stay mode-agnostic.
+The base class also holds the one game loop, human prompt and move submit
+that the modes driven by a turn manager's ``human_action_handler`` share, and
+the game-log helpers.
 
 Note: the upstream `GameModeAdapter` in `src/engine/mode_adapter.py` handles
 engine-level concerns. This class is a separate *server*-side adapter that
