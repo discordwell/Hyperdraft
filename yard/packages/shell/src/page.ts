@@ -308,6 +308,12 @@ export type MapStopFacts = {
   /** What a fight there pays, as data (core run/leads.ts `LeadPay`): the harder way's check reads it. */
   readonly pays?: { readonly gold: number; readonly relic: boolean; readonly card: boolean; readonly takes: readonly unknown[] };
   /**
+   * What the game's modules pay for a fight there in their own run resource (core mechanic.ts `ModulePay`, the core's
+   * `MapStopView.modules`): what it is, how many, and the words the module gives it ("3 bluesilver ore"). The harder
+   * way's check counts it as the stop's own pay (ask A1-map-module-pay). Absent: none.
+   */
+  readonly modules?: readonly { readonly what: string; readonly n: number; readonly words: string }[];
+  /**
    * Walked past, it left something a later fight reads (core content `MapRules.passed`: the flag its case sets when its
    * stop is walked past, which a later fight's enemies wait on): what, in the game's words. The map marks the stop as
    * such (`ATTR.stopMark` `left`), so a route is planned knowing what it leaves behind (BRIEF 5.27).
