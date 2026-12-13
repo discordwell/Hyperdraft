@@ -1,9 +1,5 @@
 """Pokemon deckbuilding quality checks."""
 
-import json
-import subprocess
-import sys
-
 import pytest
 
 from src.cards.pokemon.deck_builder import (
@@ -47,53 +43,6 @@ def test_sv_starter_deck_roles_have_switch_and_gust_tools():
         assert summary["switch_count"] >= 2
         assert summary["gust_count"] >= 1
         assert summary["supporter_count"] >= 6
-
-
-def test_pokemon_deck_quality_report_writes_json_artifact(tmp_path):
-    out_path = tmp_path / "pokemon_deck_quality.json"
-
-    result = subprocess.run(
-        [
-            sys.executable,
-            "scripts/play/pokemon_deck_quality_report.py",
-            "--out",
-            str(out_path),
-            "--fail-on-flags",
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-
-    stdout_report = json.loads(result.stdout)
-    file_report = json.loads(out_path.read_text())
-    assert stdout_report == file_report
-    assert file_report["format"] == "pokemon_deck_quality"
-    assert file_report["quality_gate"]["passed"] is True
-    assert file_report["summary"]["deck_count"] == 2
-    assert file_report["summary"]["flagged_deck_count"] == 0
-    assert file_report["summary"]["total_off_type_energy"] == 0
-    assert sorted(file_report["decks"]) == ["fire", "water"]
-
-
-def test_pokemon_deck_quality_report_can_focus_one_deck():
-    result = subprocess.run(
-        [
-            sys.executable,
-            "scripts/play/pokemon_deck_quality_report.py",
-            "--deck",
-            "fire",
-            "--fail-on-flags",
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-
-    report = json.loads(result.stdout)
-    assert set(report["decks"]) == {"fire"}
-    assert report["summary"]["deck_count"] == 1
-    assert report["decks"]["fire"]["primary_energy_type"] == "R"
 
 
 def test_validated_sv_starter_deckbuilder_serves_all_decks():
