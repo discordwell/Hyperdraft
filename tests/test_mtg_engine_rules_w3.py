@@ -259,13 +259,18 @@ def test_starting_town_pays_generic_mana_with_its_colourless_for_no_life():
     assert town.state.tapped and a.life == 20
 
 
-def test_starting_town_at_zero_life_does_not_pay_for_coloured_mana():
+def test_starting_town_pays_for_coloured_mana_only_while_its_controller_has_the_life():
+    """CR 119.4: a player at 0 life cannot pay 1 life; at 1 life they can."""
     game, a, _ = _game()
     town = _card(game, a, "Starting Town")
     a.life = 0
 
     assert _pays(game, a, "{G}") == (False, False)
     assert not town.state.tapped and a.life == 0
+
+    a.life = 1
+    assert _pays(game, a, "{G}") == (True, True)
+    assert town.state.tapped and a.life == 0
 
 
 def test_gene_pollinator_pays_blue_and_taps_another_permanent_for_its_cost():
@@ -277,14 +282,18 @@ def test_gene_pollinator_pays_blue_and_taps_another_permanent_for_its_cost():
     assert pollinator.state.tapped and other.state.tapped
 
 
-def test_gene_pollinator_with_no_other_untapped_permanent_is_not_counted():
+def test_gene_pollinator_is_counted_only_while_another_permanent_can_be_tapped():
     game, a, _ = _game()
     pollinator = _card(game, a, "Gene Pollinator")
-    _card(game, a, "Leonin Skyhunter").state.tapped = True
+    other = _card(game, a, "Leonin Skyhunter")
+    other.state.tapped = True
 
     assert _pays(game, a, "{U}") == (False, False)
     assert not pollinator.state.tapped
     assert not game.mana_system.taps_when_paying(pollinator)
+
+    other.state.tapped = False
+    assert game.mana_system.taps_when_paying(pollinator)
 
 
 def test_a_permanent_tapped_for_mana_is_not_also_tapped_for_gene_pollinators_cost():
