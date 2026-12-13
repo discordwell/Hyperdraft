@@ -140,3 +140,8 @@ that cannot end does not record such a count as the player's work. `healthyAt` r
 Test `packages/sim/test/lost-not-locked.test.ts` (a heap the module empties: work-undone without the field, none with
 it, red with the filter off; 13 of 70 is not healthy). Beast's next stage: its cage's push and bars state
 `empties: "turn-end"`.
+
+### 12:35 ask T5-growth-table
+
+`balance.growth-pays` makes the census first at a gate, and reads again a growth result whose table found no census of
+its content while one is beside it now (`harness/test/growth-table.test.ts`).
