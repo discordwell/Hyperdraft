@@ -4622,11 +4622,40 @@ SHADOW_OF_THE_GOBLIN = make_enchantment(
     setup_interceptors=shadow_of_the_goblin_setup,
 )
 
+def _resolving(state: GameState, name: str) -> Optional[GameObject]:
+    """The spell named ``name`` on the stack, topmost first."""
+    stack = state.zones.get('stack')
+    for oid in reversed(list(stack.objects if stack else [])):
+        obj = state.objects.get(oid)
+        if obj is not None and obj.name == name:
+            return obj
+    return None
+
+
+def shock_resolve(targets: list, state: GameState) -> list[Event]:
+    """2 damage to the target, if it is still a player or on the battlefield."""
+    spell = _resolving(state, "Shock")
+    if spell is None:
+        return []
+    events = []
+    for group in targets or []:
+        for target in group or []:
+            tid = getattr(target, 'id', target)
+            if tid in state.players or (tid in state.objects and state.objects[tid].zone == ZoneType.BATTLEFIELD):
+                events.append(Event(type=EventType.DAMAGE,
+                                    payload={'target': tid, 'amount': 2, 'is_combat': False,
+                                             'is_player': tid in state.players, 'source': spell.id},
+                                    source=spell.id, controller=spell.controller))
+    return events
+
+
 SHOCK = make_instant(
     name="Shock",
     mana_cost="{R}",
     colors={Color.RED},
     text="Shock deals 2 damage to any target.",
+    resolve=shock_resolve,
+    target_requirements=[target_any()],
 )
 
 SHOCKER_UNSHAKABLE = make_creature(

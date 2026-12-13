@@ -75,3 +75,24 @@ def test_multiversal_passage_becomes_the_chosen_type_and_enters_tapped_unless_yo
     assert (passage.state.tapped, t.life()) == (True, 20)
     passage.state.tapped = False
     assert [la.description for la in t.offered(passage)] == ["Activate Multiversal Passage: {T}: Add {G}."]
+
+
+@card_test(SPM, "Shock", text_sha="a7b357197a4c544b56984802625f09764893a30f06241be624c13c722ada0fd4")
+@covers("Shock deals 2 damage to any target.")
+def test_shock_deals_2_to_a_creature_or_a_player_and_needs_a_target():
+    t = Table()
+    bear = t.card(*GROUND, owner=t.opp)
+    shock = t.card(SPM, "Shock", ZoneType.HAND)
+    t.lands("Mountain", 1)
+    t.cast(shock, [bear.id])
+    with play(t.game):
+        t.resolve()
+    assert bear.zone == ZoneType.GRAVEYARD
+
+    t = Table()
+    shock = t.card(SPM, "Shock", ZoneType.HAND)
+    t.lands("Mountain", 1)
+    t.cast(shock, [t.opp.id])
+    with play(t.game):
+        t.resolve()
+    assert t.life(t.opp) == 18
