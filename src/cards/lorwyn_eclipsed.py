@@ -23,6 +23,7 @@ from src.engine import (
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
+import re
 from typing import Callable
 from src.cards.interceptor_helpers import (
     make_etb_trigger, make_death_trigger, make_attack_trigger,
@@ -62,6 +63,29 @@ from src.engine.targeting import (
     # Phase 5b cross-target builders (callable spec entries)
     target_creature_different_controller,
 )
+
+
+# --- Spell helpers (MTG-6) ----------------------------------------------------
+
+def _target_ids(targets) -> list[str]:
+    """The ids chosen for a spell's targets, in order, as one flat list."""
+    return [getattr(t, 'id', t) for group in (targets or []) for t in (group or []) if t is not None]
+
+
+def _resolving(state: GameState, name: str):
+    """The spell named ``name`` on the stack, topmost first."""
+    stack = state.zones.get('stack')
+    for oid in reversed(list(stack.objects if stack else [])):
+        obj = state.objects.get(oid)
+        if obj is not None and obj.name == name:
+            return obj
+    return None
+
+
+def _on_battlefield(state: GameState, oid: str, card_type=None) -> bool:
+    obj = state.objects.get(oid)
+    return bool(obj and obj.zone == ZoneType.BATTLEFIELD
+                and (card_type is None or card_type in obj.characteristics.types))
 
 
 def _make_typecycling_setup(mana_cost: str, land_subtype):
@@ -4720,11 +4744,77 @@ PERFECT_INTIMIDATION = make_sorcery(
     resolve=perfect_intimidation_resolve,
 )
 
+def requiting_hex_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """The optional blight 1, asked as the spell is cast: the cast path reads
+    no optional additional cost, so the card asks on its own CAST event,
+    before any player gets priority, and marks the spell when it is paid."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    def cast_filter(event: Event, st: GameState) -> bool:
+        return event.type == EventType.CAST and event.payload.get('spell_id') == obj.id
+
+    def blighted(choice, selected, st: GameState) -> list[Event]:
+        if not selected or selected[0] == "none":
+            return []
+        obj.state.requiting_hex_blighted = True
+        return [Event(type=EventType.COUNTER_ADDED,
+                      payload={'object_id': selected[0], 'counter_type': '-1/-1', 'amount': 1},
+                      source=obj.id)]
+
+    def ask(event: Event, st: GameState) -> InterceptorResult:
+        obj.state.requiting_hex_blighted = False
+        caster = event.payload.get('caster') or obj.controller
+        mine = [o for o in st.objects.values()
+                if o.zone == ZoneType.BATTLEFIELD and o.controller == caster
+                and CardType.CREATURE in o.characteristics.types]
+        if not mine:
+            return InterceptorResult(action=InterceptorAction.REACT)
+        sturdiest = max(mine, key=lambda o: get_toughness(o, st))
+        events = create_choice_and_resolve(
+            st, choice_type="target", player_id=caster,
+            prompt="Requiting Hex: blight 1 (a -1/-1 counter on a creature you control) to gain 2 life?",
+            options=[{"id": "none", "label": "Don't blight", "name": "Don't blight"}]
+                    + [{"id": o.id, "label": o.name, "name": o.name} for o in mine],
+            source_id=obj.id, handler=blighted,
+            heuristic_pick=[sturdiest.id if get_toughness(sturdiest, st) >= 3 else "none"],
+        )
+        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
+
+    return [Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
+                        priority=InterceptorPriority.REACT, filter=cast_filter, handler=ask,
+                        duration='forever')]
+
+
+def requiting_hex_resolve(targets, state: GameState) -> list[Event]:
+    """Destroy the creature if it is still a legal target; gain 2 life if blighted."""
+    spell = _resolving(state, "Requiting Hex")
+    events = []
+    for oid in _target_ids(targets):
+        target = state.objects.get(oid)
+        if _on_battlefield(state, oid, CardType.CREATURE) and _mana_value_of(target) <= 2:
+            events.append(Event(type=EventType.OBJECT_DESTROYED, payload={'object_id': oid},
+                                source=spell.id if spell else None))
+    if spell is not None and getattr(spell.state, 'requiting_hex_blighted', False):
+        events.append(Event(type=EventType.LIFE_CHANGE,
+                            payload={'player': spell.controller, 'amount': 2}, source=spell.id))
+    return events
+
+
+def _mana_value_of(obj) -> int:
+    total = 0
+    for symbol in re.findall(r"\{([^}]+)\}", obj.characteristics.mana_cost or ""):
+        total += int(symbol) if symbol.isdigit() else (0 if symbol == "X" else 1)
+    return total
+
+
 REQUITING_HEX = make_instant(
     name="Requiting Hex",
     mana_cost="{B}",
     colors={Color.BLACK},
     text="As an additional cost to cast this spell, you may blight 1. (You may put a -1/-1 counter on a creature you control.)\nDestroy target creature with mana value 2 or less. If this spell's additional cost was paid, you gain 2 life.",
+    setup_interceptors=requiting_hex_setup,
+    resolve=requiting_hex_resolve,
+    target_requirements=[target_creature(mana_value_max=2)],
 )
 
 RETCHED_WRETCH = make_creature(
