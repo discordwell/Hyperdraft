@@ -787,7 +787,7 @@ class _Work:
     lead = CatsState.lead
     spec = CatsState.spec
 
-    def random(self) -> random.Random:
+    def next_random(self) -> random.Random:
         """The next random step's generator, from the state's own seed and counter (rule 9)."""
         rng = random.Random((self.seed << 32) | self.rng)
         self.rng += 1
@@ -948,7 +948,7 @@ def _resolve(w: _Work) -> None:
     if p_trinket or c_trinket:
         winner = counter if p_trinket else pounce
         w.events.append(TrickResolved(w.round, *plays, None, None, None, None, winner, True))
-        won, lost = (cc, None) if p_trinket else (pc, None)
+        won, lost = (cc if p_trinket else pc), None
         claim = (won,)
     else:
         winner, rule, set_by, values, tie = _decide(w, pc, cc)
@@ -993,7 +993,7 @@ def _draw(w: _Work, seat: int, n: int, cause: str, card: str | None) -> None:
                 break
             cards = list(s.discard)
             s.discard.clear()
-            w.random().shuffle(cards)
+            w.next_random().shuffle(cards)
             s.library = cards
             w.events.append(Shuffled(seat, len(cards)))
         s.hand.append(s.library.pop(0))
@@ -1047,7 +1047,7 @@ def new_game(decks, seed: int) -> CatsState:
     w = _Work(CatsState(1, POUNCE, tuple(SeatState(commanders[s], specs[s]) for s in (0, 1)), Trick(), seed, 0))
     for seat in (0, 1):
         ids = [card_id(seat, i) for i in range(len(specs[seat]))]
-        w.random().shuffle(ids)
+        w.next_random().shuffle(ids)
         w.seats[seat].hand, w.seats[seat].library = ids[:HAND_SIZE], ids[HAND_SIZE:]
     _start_round(w)
     return w.freeze()
