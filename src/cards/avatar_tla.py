@@ -5076,11 +5076,42 @@ def day_of_black_sun_resolve(targets: list, state: GameState) -> list[Event]:
 
 # --- COMBUSTION_TECHNIQUE: 2 + Lessons damage; if dies, exile instead --------
 
-def combustion_technique_resolve(targets: list, state: GameState) -> list[Event]:
-    """Deal (2 + Lessons in GY) damage to target creature. (Exile-on-death is engine gap.)
+def _exile_if_it_would_die_this_turn(creature_id: str, source_id: str, state: GameState) -> None:
+    """"If that creature would die this turn, exile it instead": a
+    replacement until end of turn. A destroy or sacrifice moves the card with
+    no zone change, so those mark it to be exiled as it leaves; a zone change
+    from the battlefield to a graveyard is sent to exile."""
+    def would_die(event: Event, st: GameState) -> bool:
+        if event.payload.get('object_id') != creature_id:
+            return False
+        if event.type in (EventType.OBJECT_DESTROYED, EventType.SACRIFICE):
+            return True
+        return (event.type == EventType.ZONE_CHANGE
+                and event.payload.get('from_zone_type') == ZoneType.BATTLEFIELD
+                and event.payload.get('to_zone_type') == ZoneType.GRAVEYARD)
 
-    Phase 5b: consume the cast-time target picked via PendingChoice.
-    """
+    def exile_instead(event: Event, st: GameState) -> InterceptorResult:
+        creature = st.objects.get(creature_id)
+        if creature is None or creature.zone != ZoneType.BATTLEFIELD:
+            return InterceptorResult(action=InterceptorAction.PASS)
+        if event.type == EventType.ZONE_CHANGE:
+            moved = event.copy()
+            moved.payload['to_zone_type'] = ZoneType.EXILE
+            moved.payload['to_zone'] = 'exile'
+            return InterceptorResult(action=InterceptorAction.TRANSFORM, transformed_event=moved)
+        creature.state._exile_on_leave_battlefield = True
+        return InterceptorResult(action=InterceptorAction.PASS)
+
+    interceptor = Interceptor(id=new_id(), source=source_id, controller=state.objects[creature_id].controller,
+                              priority=InterceptorPriority.TRANSFORM, filter=would_die, handler=exile_instead,
+                              duration='end_of_turn')
+    interceptor.timestamp = state.next_timestamp()
+    state.interceptors[interceptor.id] = interceptor
+
+
+def combustion_technique_resolve(targets: list, state: GameState) -> list[Event]:
+    """Deal (2 + Lessons in your graveyard) damage to target creature; if it
+    would die this turn, it is exiled instead."""
     caster_id, spell_id = _tla_caster_and_id(state, "Combustion Technique")
     spell_id = spell_id or "combustion_technique_spell"
     if not caster_id:
@@ -5088,12 +5119,14 @@ def combustion_technique_resolve(targets: list, state: GameState) -> list[Event]
     if not targets or not targets[0]:
         return []
     tid, is_player = normalize_target(targets[0][0], state)
-    if is_player:
+    target = state.objects.get(tid)
+    if is_player or target is None or target.zone != ZoneType.BATTLEFIELD:
         return []
+    _exile_if_it_would_die_this_turn(tid, spell_id, state)
     damage = 2 + _tla_count_lessons_in_graveyard(state, caster_id)
     return [Event(
         type=EventType.DAMAGE,
-        payload={'target': tid, 'amount': damage, 'is_combat': False},
+        payload={'target': tid, 'amount': damage, 'is_combat': False, 'source': spell_id},
         source=spell_id,
     )]
 

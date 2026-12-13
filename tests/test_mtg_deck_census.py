@@ -359,7 +359,6 @@ KNOWN_GAPS = {
     ('MTG::Ugin, Eye of the Storms', 'unwired'): ('MTG-6', 'no live code: "When you cast this spell, exile up to one target permanent that\'s one or more colors."'),
     # partial: 17 (listed by hand; read from each card's code, not run)
     ('MTG::Badgermole Cub', 'partial'): ('engine', 'src/engine/mana.py: ManaSystem.pay_cost taps a creature for mana with no event (and a mana ability activated by hand emits none either), so no card code can hear it; missing: "Whenever you tap a creature for mana, add an additional {G}."'),
-    ('MTG::Combustion Technique', 'partial'): ('MTG-6', 'its resolve\'s docstring names the gap; missing: "If that creature would die this turn, exile it instead."'),
     ('MTG::Earthbender Ascension', 'partial'): ('MTG-6', 'only the landfall quest counter is wired; missing: "When this enchantment enters, earthbend 2." "Then search your library for a basic land card, put it onto the battlefield tapped, then shuffle." "When you do, if it has four or more quest counters on it, put a +1/+1 counter on target creature you control."'),
     ('MTG::Fabled Passage', 'partial'): ('MTG-6', 'its setup\'s own comment names the gap; missing: "Then if you control four or more lands, untap that land."'),
     ('MTG::Fecund Greenshell', 'partial'): ('MTG-6', 'its setup\'s own comment names the gap; missing: "As long as you control ten or more lands, creatures you control get +2/+2." "If it\'s a land card, you may put it onto the battlefield tapped."'),

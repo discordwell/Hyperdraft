@@ -209,3 +209,26 @@ def test_abandon_attachments_trades_a_discard_for_two_cards():
     _burn(t, "Abandon Attachments", "Island")
     t.resolve(answers=[["none"]])
     assert t.hand() == [kept] and len(t.library()) == 1
+
+
+@card_test(TLA, "Combustion Technique", text_sha="e4434f21c814235a9c7f50a72bc2d6762207227ce7a075829d2b9f25e5eb208a")
+@covers("Combustion Technique deals damage equal to 2 plus the number of Lesson cards in your graveyard to target creature.",
+        "If that creature would die this turn, exile it instead.")
+def test_combustion_technique_burns_by_lessons_and_exiles_what_dies():
+    t = Table()
+    t.card(TLA, "Boomerang Basics", ZoneType.GRAVEYARD)  # one Lesson: 3 damage
+    giant = t.any_card("Fire Elemental", owner=t.opp)  # a 5/4
+    _burn(t, "Combustion Technique", "Mountain", [giant.id])
+    with play(t.game):
+        t.resolve()
+    assert (giant.zone, giant.state.damage) == (ZoneType.BATTLEFIELD, 3)
+    _burn(t, "Lightning Strike", "Mountain", [giant.id])  # it dies later this turn
+    with play(t.game):
+        t.resolve()
+    assert giant.zone == ZoneType.EXILE
+
+    t = Table()
+    bear = t.card(*GROUND, owner=t.opp)
+    _burn(t, "Combustion Technique", "Mountain", [bear.id])
+    t.resolve()
+    assert bear.zone == ZoneType.EXILE
