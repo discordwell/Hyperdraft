@@ -4,12 +4,12 @@
 // `virtual:yard-game`. Its id, title and hook are the manifest's, which the build hands in (packages/shell/vite.config.ts):
 // no line here carries the title or the hook (LN12), so changing either is one edit to game.json.
 
-import type { AudioTable, GameWords } from "../../../packages/shell/src/game.ts";
+import type { GameWords } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
-import { PAGE_BEDS, beatSound } from "../audio/cues.ts";
 import { tierName } from "../mechanics/course/words.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
 import { art, stage } from "./art.tsx";
+import { audio } from "./audio.ts";
 import { cues } from "./beats.tsx";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
@@ -63,13 +63,6 @@ export const words: GameWords = {
     meadow: "Only the front enemy starts in the light. Enemies in the dark hide their moves and bypass Guard. Walls still stop them.",
   },
 };
-
-/**
- * Sounds by beat and beds by kind of page (G5; the cue table, the patches and the beds are in games/delve/audio). The
- * shell plays none of it yet (ask G5-shell-plays), and its table cannot yet say a run's act or a boss's fight, so a
- * run's own pages have no bed here until it can (ask G5-shell-audio-shape; audio/cues.ts `bedFor` holds the rule).
- */
-export const audio: AudioTable = { beds: PAGE_BEDS, sound: beatSound };
 
 export default defineGame<Shape>({
   id,
