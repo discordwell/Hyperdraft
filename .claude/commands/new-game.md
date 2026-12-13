@@ -112,7 +112,7 @@ Brief:
 
 #### Agent 2 — `src/engine/<engine>_combat.py`
 Brief:
-> Implement combat for the `<engine>` engine following `docs/games/<engine>.md`. Patterns to mirror from `src/engine/minecraft_combat.py` (column-based) and `src/engine/combat.py` (MTG attacker/blocker). Provide a `<Engine>CombatManager` class with at minimum: `declare_attackers`, `declare_blockers`, `assign_damage`, `resolve_combat`. Export the manager + any helper enums/dataclasses.
+> Implement combat for the `<engine>` engine following `docs/games/<engine>.md`. Patterns to mirror from `src/engine/minecraft.py` (column-based: `declare_attackers`, `declare_blockers`, `resolve_combat`, `column_target`) and `src/engine/combat.py` (MTG attacker/blocker). Provide a `<Engine>CombatManager` class with at minimum: `declare_attackers`, `declare_blockers`, `assign_damage`, `resolve_combat`. Export the manager + any helper enums/dataclasses.
 >
 > Do not edit `<engine>.py` or `<engine>_turn.py`.
 

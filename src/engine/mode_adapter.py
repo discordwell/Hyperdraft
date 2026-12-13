@@ -728,10 +728,6 @@ class MinecraftModeAdapter(GameModeAdapter):
         # heals from exceeding the starting cap.
         return int(getattr(player, "max_life", None) or 20)
 
-    def create_combat_manager(self, state):
-        from .minecraft_combat import MinecraftCombatManager
-        return MinecraftCombatManager(state)
-
     def create_turn_manager(self, state):
         from .minecraft_turn import MinecraftTurnManager
         return MinecraftTurnManager(state)
