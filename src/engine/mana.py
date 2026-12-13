@@ -8,6 +8,7 @@ Also supports hybrid {W/U}, Phyrexian {W/P}, and snow {S}.
 
 import re
 from dataclasses import dataclass, field
+from itertools import product
 from typing import Any, Callable, Optional
 from enum import Enum, auto
 
@@ -449,24 +450,16 @@ class ManaPool:
             if not remove_any(cost.snow, snow_required=True):
                 return False
 
-        # 4. Pay hybrid costs (try to use what we have more of)
-        for opt1, opt2 in cost.hybrid:
-            opt1_type = self._symbol_to_type(opt1)
-            opt2_type = self._symbol_to_type(opt2)
-
-            # Try option 1 first
-            if opt1_type and not remove_mana(opt1_type, 1):
-                # Try option 2
-                if opt2_type and not remove_mana(opt2_type, 1):
-                    # Try generic if one option is a number
-                    if opt1.isdigit():
-                        if not remove_any(int(opt1)):
-                            return False
-                    elif opt2.isdigit():
-                        if not remove_any(int(opt2)):
-                            return False
-                    else:
-                        return False
+        # 4. Pay hybrid costs: a colour option first, then {2/W}'s two generic.
+        for pair in cost.hybrid:
+            for option in sorted(pair, key=str.isdigit):
+                if option.isdigit():
+                    if remove_any(int(option)):
+                        break
+                elif (option_type := self._symbol_to_type(option)) and remove_mana(option_type, 1):
+                    break
+            else:
+                return False
 
         # 5. Pay phyrexian costs (for now, just try to pay with mana)
         for p in cost.phyrexian:
@@ -523,11 +516,22 @@ class ManaPool:
 
 @dataclass
 class LandManaSource:
-    """Represents an untapped land that can produce mana."""
-    land_id: str
+    """An untapped permanent auto-pay can tap for one mana: a land, or another
+    permanent whose only mana abilities are ``{T}: Add`` one mana."""
+    land_id: str  # the permanent's id
     land_name: str
     produces: list[ManaType]  # What colors this land can produce
     is_snow: bool = False
+    is_land: bool = True
+
+
+# A mana ability auto-pay taps a non-land for: {T} and nothing else, one mana
+# out, no condition and no spend restriction on the line.
+_TAP_FOR_ONE_MANA = re.compile(
+    r'\{T\}: Add (?:(\{[WUBRGC]\}(?:,? (?:or )?\{[WUBRGC]\})*)|one mana of any color)\.',
+    re.IGNORECASE,
+)
+_FIVE_COLOURS = [ManaType.WHITE, ManaType.BLUE, ManaType.BLACK, ManaType.RED, ManaType.GREEN]
 
 
 @dataclass
@@ -599,6 +603,77 @@ class ManaSystem:
                 ))
 
         return sources
+
+    def get_untapped_mana_sources(self, player_id: str) -> list[LandManaSource]:
+        """What auto-pay may tap now: the untapped lands, then the player's
+        other untapped permanents that tap for one mana (``taps_when_paying``),
+        leaving out summoning-sick creatures."""
+        sources = self.get_untapped_lands(player_id)
+        battlefield = self.state.zones.get('battlefield')
+        for obj_id in battlefield.objects if battlefield else []:
+            obj = self.state.objects.get(obj_id)
+            if (
+                obj is None
+                or obj.controller != player_id
+                or obj.state.tapped
+                or CardType.LAND in obj.characteristics.types
+                or self._summoning_sick(obj)
+            ):
+                continue
+            produces = self._tap_for_one_mana(obj)
+            if produces:
+                sources.append(LandManaSource(
+                    land_id=obj.id,
+                    land_name=obj.name,
+                    produces=produces,
+                    is_snow='Snow' in obj.characteristics.supertypes,
+                    is_land=False,
+                ))
+        return sources
+
+    def taps_when_paying(self, obj) -> bool:
+        """Whether auto-pay taps ``obj`` for mana when a cost is paid (once it
+        is untapped and, for a creature, not summoning sick): a land that makes
+        mana, or a non-land whose every mana ability is ``{T}: Add`` one mana."""
+        if CardType.LAND in obj.characteristics.types:
+            return bool(self._get_land_mana_production(obj))
+        return bool(self._tap_for_one_mana(obj))
+
+    def _tap_for_one_mana(self, obj) -> list[ManaType]:
+        """The colours a non-land's mana abilities make, when each is ``{T}:
+        Add`` one mana with no condition or restriction; otherwise none. An
+        ability is a line, or the part of a line from a sentence that starts
+        with a cost, so a condition sentence stays with its ability."""
+        text = (obj.card_def.text if obj.card_def else '') or ''
+        if 'spend this mana only' in text.lower():
+            return []
+        produces: list[ManaType] = []
+        for line in text.splitlines():
+            for part in re.split(r'(?<=\.)\s+(?=\{)', line.strip()):
+                part = part.strip('()').strip()
+                if '{t}' not in part.lower() or 'add' not in part.lower():
+                    continue
+                ability = _TAP_FOR_ONE_MANA.fullmatch(part)
+                if ability is None:
+                    return []
+                colours = (
+                    [ManaType(symbol) for symbol in re.findall(r'\{([WUBRGC])\}', ability.group(1).upper())]
+                    if ability.group(1) else _FIVE_COLOURS
+                )
+                produces += [colour for colour in colours if colour not in produces]
+        return produces
+
+    def _summoning_sick(self, obj) -> bool:
+        """A creature that entered the battlefield this turn and lacks haste,
+        by the rule ``CombatManager._can_attack`` applies to attackers."""
+        if CardType.CREATURE not in obj.characteristics.types:
+            return False
+        from .queries import has_ability
+
+        turn_start = getattr(self.state, 'turn_start_timestamp', 0) or 0
+        entered = obj.entered_zone_at
+        sick = entered >= turn_start if turn_start else entered == self.state.timestamp
+        return sick and not has_ability(obj, 'haste', self.state)
 
     def _get_land_mana_production(self, land_obj) -> list[ManaType]:
         """Determine what mana a land can produce."""
@@ -672,8 +747,8 @@ class ManaSystem:
         return produces
 
     def get_available_mana(self, player_id: str) -> dict[ManaType, int]:
-        """Get total available mana from untapped lands (potential, not in pool)."""
-        sources = self.get_untapped_lands(player_id)
+        """Get total available mana from untapped sources (potential, not in pool)."""
+        sources = self.get_untapped_mana_sources(player_id)
         available = {mt: 0 for mt in ManaType}
 
         for source in sources:
@@ -693,33 +768,18 @@ class ManaSystem:
         for_card: Any = None,
     ) -> bool:
         """
-        Check if a player can pay a mana cost using their untapped lands.
+        Check if a player can pay a mana cost from the pool and untapped sources.
 
-        This checks potential mana from lands, not just the mana pool.
         ``for_card`` is the card being cast (or its CardDefinition); restricted
         mana in the pool only counts when its predicate matches.
         """
-        # First check if pool already has enough
         pool = self.get_pool(player_id)
         if pool.can_pay(cost, x_value, for_card=for_card):
             return True
+        plan = self._plan_payment(pool, self.get_untapped_mana_sources(player_id), cost, x_value, for_card=for_card)
+        return plan is not None
 
-        # If the pool has restricted mana matching this card, attempt to pay
-        # using a fresh combined view of pool + untapped lands. We don't
-        # currently auto-tap restricted-mana sources here; restricted mana is
-        # only honoured when it's already been added to the pool by an
-        # explicit activation.
-        sources = self.get_untapped_lands(player_id)
-        if not sources:
-            # No additional mana available from untapped lands; the pool check
-            # above already failed.
-            return False
-
-        # Project untapped lands into a synthetic pool that still respects the
-        # caller's existing pool restrictions, then test affordability.
-        return self._can_pay_with_pool_and_lands(pool, sources, cost, x_value, for_card=for_card)
-
-    def _can_pay_with_pool_and_lands(
+    def _plan_payment(
         self,
         pool: 'ManaPool',
         sources: list['LandManaSource'],
@@ -727,26 +787,96 @@ class ManaSystem:
         x_value: int,
         *,
         for_card: Any = None,
-    ) -> bool:
-        """Check affordability using the existing pool plus potential land mana.
+    ) -> Optional[tuple[list['ManaUnit'], list['LandManaSource']]]:
+        """The floating units to spend and the sources to tap that pay ``cost``.
 
-        Lands always produce unrestricted mana for purposes of this check
-        (basic land tap abilities are unrestricted in the rules). Pool units
-        retain their restrictions.
+        ``can_cast`` asks whether a plan exists and ``pay_cost`` carries it out,
+        so what legality offers is what gets charged. Each mana symbol is a
+        slot for one unit: a coloured symbol takes its colour, a hybrid symbol
+        either colour, {S} a snow unit, generic and X any unit; a Phyrexian
+        symbol takes its colour, as ``ManaPool.pay`` pays it. {2/W} is tried
+        as a W slot, then as two generic slots. A floating unit is its colour,
+        and a source makes one unit of whichever colour its slot takes.
+
+        Slots are filled by augmenting paths, offering units in order: floating
+        mana, single-colour lands, multi-colour lands, then other permanents.
+        A unit is kept only when it fills one more slot, so floating mana is
+        spent first and a creature is tapped last. Returns None when the
+        slots cannot all be filled.
         """
-        # Build a synthetic pool: copy current pool units (preserving restrictions),
-        # then add one unit per untapped land (always unrestricted, picking the
-        # first declared color as the produced color).
-        synthetic = ManaPool()
-        synthetic.mana = list(pool.mana)
-        for source in sources:
-            if not source.produces:
-                continue
-            # Take any single color the land produces — for affordability
-            # this is conservative since multi-color lands could produce
-            # more flexible color combinations than what we project.
-            synthetic.add(source.produces[0], 1, snow=source.is_snow)
-        return synthetic.can_pay(cost, x_value, for_card=for_card)
+        spendable = [unit for unit in pool.mana if pool._unit_is_spendable(unit, for_card)]
+        units = [
+            (frozenset({unit.color}), unit.snow, unit)
+            for unit in sorted(spendable, key=lambda unit: unit.restriction is not None)
+        ] + [
+            (frozenset(source.produces), source.is_snow, source)
+            for source in sorted(sources, key=lambda s: (not s.is_land, len(s.produces) > 1))
+            if source.produces
+        ]
+
+        def colours(*symbols: str) -> frozenset:
+            return frozenset(pool._symbol_to_type(symbol) for symbol in symbols) - {None}
+
+        slots = [
+            (colours(symbol), False)
+            for symbol, count in (('W', cost.white), ('U', cost.blue), ('B', cost.black),
+                                  ('R', cost.red), ('G', cost.green), ('C', cost.colorless))
+            for _ in range(count)
+        ]
+        slots += [(None, True)] * cost.snow
+        slots += [(colours(*pair), False) for pair in cost.hybrid if not any(o.isdigit() for o in pair)]
+        slots += [(colours(symbol), False) for symbol in cost.phyrexian]
+        slots += [(None, False)] * (cost.generic + cost.x_count * x_value)
+        twobrid = [sorted(pair, key=str.isdigit) for pair in cost.hybrid if any(o.isdigit() for o in pair)]
+
+        for as_generic in sorted(product((False, True), repeat=len(twobrid)), key=sum):
+            extra = []
+            for (colour, generic), paid_as_generic in zip(twobrid, as_generic):
+                extra += [(None, False)] * int(generic) if paid_as_generic else [(colours(colour), False)]
+            filled = self._fill_slots(units, slots + extra)
+            if filled is not None:
+                return (
+                    [unit for unit in filled if isinstance(unit, ManaUnit)],
+                    [unit for unit in filled if isinstance(unit, LandManaSource)],
+                )
+        return None
+
+    @staticmethod
+    def _fill_slots(units: list[tuple], slots: list[tuple]) -> Optional[list]:
+        """One unit per slot, by augmenting paths over ``units`` in order.
+
+        A unit ``(colours, snow, ref)`` fits a slot ``(colours or None, needs
+        snow)`` when it can make one of the slot's colours (None takes any)
+        and is snow if the slot needs snow. Returns each slot's ``ref``, or
+        None when some slot stays empty.
+        """
+        if len(units) < len(slots):
+            return None
+        holder: list[Optional[int]] = [None] * len(slots)
+
+        def fits(unit: tuple, slot: tuple) -> bool:
+            unit_colours, unit_snow, _ = unit
+            slot_colours, needs_snow = slot
+            return (slot_colours is None or bool(unit_colours & slot_colours)) and (unit_snow or not needs_snow)
+
+        def place(u: int, seen: set[int]) -> bool:
+            for s, slot in enumerate(slots):
+                if s in seen or not fits(units[u], slot):
+                    continue
+                seen.add(s)
+                if holder[s] is None or place(holder[s], seen):
+                    holder[s] = u
+                    return True
+            return False
+
+        filled = 0
+        for u in range(len(units)):
+            if filled == len(slots):
+                break
+            filled += place(u, set())
+        if filled < len(slots):
+            return None
+        return [units[u][2] for u in holder]
 
     def _can_pay_with_lands(self, sources: list[LandManaSource], cost: ManaCost, x_value: int = 0) -> bool:
         """Check if the given land sources can pay a cost."""
@@ -907,39 +1037,6 @@ class ManaSystem:
             is_unique=not has_choices
         )
 
-    def auto_tap_and_pay(
-        self,
-        player_id: str,
-        cost: ManaCost,
-        x_value: int = 0,
-        *,
-        for_card: Any = None,
-    ) -> tuple[bool, Optional[TapSolution]]:
-        """
-        Automatically tap lands and pay a cost if there's no ambiguity.
-
-        Returns (success, solution).
-        - If successful and unambiguous: (True, solution with is_unique=True)
-        - If successful but ambiguous: (False, solution with is_unique=False) - caller should prompt
-        - If impossible: (False, None)
-        """
-        solution = self.find_auto_tap_solution(player_id, cost, x_value)
-        if not solution:
-            return (False, None)
-
-        if not solution.is_unique:
-            # Ambiguous - let caller decide whether to prompt or accept default
-            return (False, solution)
-
-        # Unambiguous - execute the taps and add mana to pool
-        self._execute_tap_solution(player_id, solution)
-
-        # Pay from pool
-        pool = self.get_pool(player_id)
-        pool.pay(cost, x_value, for_card=for_card)
-
-        return (True, solution)
-
     def execute_tap_solution(
         self,
         player_id: str,
@@ -980,31 +1077,40 @@ class ManaSystem:
         for_card: Any = None,
     ) -> bool:
         """
-        Pay a mana cost, auto-tapping lands if needed.
+        Pay a mana cost: floating mana first, then untapped sources for the rest.
 
-        For simple cases, this auto-taps. For complex cases,
-        the caller should use find_auto_tap_solution and execute_tap_solution.
+        Pays every cost ``can_cast`` calls payable. Returns False, and taps and
+        spends nothing, when the pool and the untapped sources cannot pay.
 
         ``for_card`` is the card whose cost is being paid; restricted mana in
         the pool is only spent when its predicate matches.
         """
-        # First try to pay from existing pool
         pool = self.get_pool(player_id)
         if pool.can_pay(cost, x_value, for_card=for_card):
             return pool.pay(cost, x_value, for_card=for_card)
 
-        # Try auto-tap (auto-tap doesn't know about restrictions; it just
-        # adds unrestricted mana to the pool, then we re-attempt to pay).
-        success, solution = self.auto_tap_and_pay(player_id, cost, x_value, for_card=for_card)
-        if success:
-            return True
+        # With nothing floating, the lands-only solver picks the lands. It
+        # skips hybrid, Phyrexian and {C} symbols, so its lands are used only
+        # when their mana really covers the cost.
+        if not pool.mana:
+            solution = self.find_auto_tap_solution(player_id, cost, x_value)
+            if solution:
+                covered = ManaPool()
+                for mana_type, amount in solution.mana_produced.items():
+                    covered.add(mana_type, amount)
+                if covered.can_pay(cost, x_value, for_card=for_card):
+                    self._execute_tap_solution(player_id, solution)
+                    return pool.pay(cost, x_value, for_card=for_card)
 
-        # If we got a solution but it's ambiguous, use it anyway (default behavior)
-        if solution:
-            self._execute_tap_solution(player_id, solution)
-            return pool.pay(cost, x_value, for_card=for_card)
-
-        return False
+        plan = self._plan_payment(pool, self.get_untapped_mana_sources(player_id), cost, x_value, for_card=for_card)
+        if plan is None:
+            return False
+        spent, tapped = plan
+        spent_ids = {id(unit) for unit in spent}
+        pool.mana = [unit for unit in pool.mana if id(unit) not in spent_ids]
+        for source in tapped:
+            self.state.objects[source.land_id].state.tapped = True
+        return True
 
     def produce_mana(
         self,
