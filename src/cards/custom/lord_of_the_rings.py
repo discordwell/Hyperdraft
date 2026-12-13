@@ -147,50 +147,6 @@ def make_ring_bearer_bonus(source_obj: GameObject, power_bonus: int, toughness_b
     return make_static_pt_boost(source_obj, power_bonus, toughness_bonus, ring_bearer_filter)
 
 
-def make_corruption_upkeep(source_obj: GameObject) -> Interceptor:
-    """
-    Corruption - At the beginning of your upkeep, put a corruption counter on this creature.
-    If it has 3+ corruption counters, sacrifice it.
-    """
-    def upkeep_effect(event: Event, state: GameState) -> list[Event]:
-        events = [Event(
-            type=EventType.COUNTER_ADDED,
-            payload={'object_id': source_obj.id, 'counter_type': 'corruption', 'amount': 1},
-            source=source_obj.id
-        )]
-        # Check current corruption count
-        current = source_obj.state.counters.get('corruption', 0)
-        if current >= 2:  # Will be 3 after adding
-            events.append(Event(
-                type=EventType.SACRIFICE,
-                payload={'object_id': source_obj.id},
-                source=source_obj.id
-            ))
-        return events
-
-    return make_upkeep_trigger(source_obj, upkeep_effect)
-
-
-def make_corruption_death_trigger(source_obj: GameObject, effect_fn: Callable[[Event, GameState], list[Event]]) -> Interceptor:
-    """
-    Trigger when a creature with corruption counters dies.
-    """
-    def corruption_death_filter(event: Event, state: GameState, obj: GameObject) -> bool:
-        if event.type != EventType.ZONE_CHANGE:
-            return False
-        if event.payload.get('from_zone_type') != ZoneType.BATTLEFIELD:
-            return False
-        if event.payload.get('to_zone_type') != ZoneType.GRAVEYARD:
-            return False
-        dying_id = event.payload.get('object_id')
-        dying = state.objects.get(dying_id)
-        if not dying:
-            return False
-        return dying.state.counters.get('corruption', 0) > 0
-
-    return make_death_trigger(source_obj, effect_fn, filter_fn=corruption_death_filter)
-
-
 # =============================================================================
 # Slice-5 thin-bust setups (2026-05-19): minimum-viable depth-1+ buffs for
 # previously-vanilla LTR cards. Each setup reads BATTLEFIELD/GRAVEYARD zone
