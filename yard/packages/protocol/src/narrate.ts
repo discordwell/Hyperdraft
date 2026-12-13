@@ -4,9 +4,11 @@
 // what the player could see.
 
 import type { BlockKind, CardUid, EncounterView, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy, Words } from "@yard/core";
-import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, heroHealthWord, moneyWord, playerEvents, ruleCited, statusKit, statusNameIn } from "@yard/core";
+import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, heroHealthWord, lostWord, moneyWord, playerEvents, relicWord, ruleCited, statusKit, statusNameIn, statusSaid } from "@yard/core";
 import { endingLine, heldText } from "./text.ts";
 import { foeName, vocabularyOf } from "./names.ts";
+
+const capital = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 
 // The event log names enemies by uid; `namesOf` turns them into the names the screens use.
 
@@ -315,6 +317,10 @@ function reachedLine(e: Extract<GameEvent, { e: "hit" }>, by: string, actor: str
   const block = e.absorbed > 0 ? [`${e.absorbed} into ${bw}`] : [];
   const module = (e.taken ?? 0) > 0 ? [`${e.taken} ${w.takenAfterBlock ?? `taken before ${bw}`}`] : [];
   const shares = w.takenAfterBlock === undefined ? [...module, ...block] : [...block, ...module];
+  // A hit nothing stopped is said once, as the "taken" form says it, where the game says so (Words.hitOnce; ask delve
+  // A1-foe-hit-words: "Starving Wolf 1 is hit for 5 and it takes 5."); a hit something stopped in part leads with the
+  // whole hit and says what reached health.
+  if (w.hitOnce === true && shares.length === 0 && hp === e.amount) return you ? (actor !== "" ? `${actor} hits you for ${e.amount}${kind}.` : `You take ${e.amount}${kind}.`) : `${by}${target} takes ${e.amount}${kind}.`;
   // The hitter leads where the line is its act ("The Great Tor 1 hits for 16"); a hit on a foe names the foe.
   const head = you ? (actor !== "" ? `${actor} hits for ${e.amount}` : `You are hit for ${e.amount}`) : `${by}${target} is hit for ${e.amount}`;
   const reached = hp === 0 ? `${you ? "you take" : "it takes"} nothing` : `${you ? "you take" : "it takes"} ${hp}`;
@@ -328,7 +334,7 @@ function reachedLine(e: Extract<GameEvent, { e: "hit" }>, by: string, actor: str
  */
 function lossLine(e: Extract<GameEvent, { e: "hp" }>, n: Names, overTime: string, w: Words): string {
   const lose = e.unit.unit === "player" ? "lose" : "loses";
-  const health = e.unit.unit === "player" ? heroHealthWord(w) : healthWord(w);
+  const health = lostWord(w, e.unit.unit === "player");
   const by = e.by === undefined ? null : e.by.src === "card" || e.by.src === "habit" ? n.card(e.by.card) : e.by.src === "relic" ? n.relic(e.by.relic) : e.by.src === "enemy" ? n.enemy(e.by.enemy) : null;
   if (by !== null) return `${n.unit(e.unit)} ${lose} ${-e.delta} ${health} to ${by}.`;
   return overTime === "" ? `${n.unit(e.unit)} ${lose} ${-e.delta} ${health}.` : `${n.unit(e.unit)} ${lose} ${-e.delta} to ${overTime}.`;
@@ -452,12 +458,12 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         if (e.taken !== undefined) {
           const parts = w.takenAfterBlock === undefined ? `${e.taken} taken before ${bw}, ${e.absorbed} into ${bw}` : `${e.absorbed} into ${bw}, ${e.taken} ${w.takenAfterBlock}`;
           // HG (ask T5-chassis-text 3): "you take 4: ..., 0 off your HP" said you took what nothing took off you.
-          if (hp === 0) lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} nothing of ${e.amount}${kind}: ${parts}, 0 off ${you ? "your" : "its"} ${you ? heroHealthWord(w) : healthWord(w)}.`);
-          else lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}: ${parts}, ${hp} off ${you ? "your" : "its"} ${you ? heroHealthWord(w) : healthWord(w)}.`);
+          if (hp === 0) lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} nothing of ${e.amount}${kind}: ${parts}, 0 off ${you ? "your" : "its"} ${lostWord(w, you)}.`);
+          else lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}: ${parts}, ${hp} off ${you ? "your" : "its"} ${lostWord(w, you)}.`);
         }
         else if (e.absorbed === 0) lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}.`);
-        else if (hp === 0) lines.push(`${by}${you ? "your" : `${n.unit(e.target)}'s`} ${bw} stops all ${e.amount}${kind}; no ${you ? heroHealthWord(w) : healthWord(w)} lost.`);
-        else lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}: ${e.absorbed} into ${bw}, ${hp} off ${you ? "your" : "its"} ${you ? heroHealthWord(w) : healthWord(w)}.`);
+        else if (hp === 0) lines.push(`${by}${you ? "your" : `${n.unit(e.target)}'s`} ${bw} stops all ${e.amount}${kind}; no ${lostWord(w, you)} lost.`);
+        else lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}: ${e.absorbed} into ${bw}, ${hp} off ${you ? "your" : "its"} ${lostWord(w, you)}.`);
         break;
       }
       case "hp":
@@ -471,9 +477,13 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
           const lead = w.actorLead === "name" && e.unit.unit === "enemy" && n.unit(e.unit) === actor ? "" : by;
           // A status that ends, said as a person says a state that is over, where the game says so (Words.statusEnds).
           if (e.after === 0 && w.statusEnds === "ends") lines.push(`${lead}${e.unit.unit === "player" ? (lead === "" ? "Your" : "your") : `${n.unit(e.unit)}'s`} ${statusNameIn(statuses, e.status)} ends.`);
-          else {
+          else if (e.after > 0 && w.statusCounts?.[e.status] === "none") {
+            // A state on or off is said by its name alone (ask beast T5-status-count: "Hall Moth 1 has 1 Shaken.").
+            const who = e.unit.unit === "player" ? `${lead === "" ? "You" : "you"} are` : `${n.unit(e.unit)} is`;
+            lines.push(`${lead}${who} ${statusNameIn(statuses, e.status)}.`);
+          } else {
             const who = e.unit.unit === "player" ? `${lead === "" ? "You" : "you"} have` : `${n.unit(e.unit)} has`;
-            lines.push(`${lead}${who} ${e.after === 0 ? "no" : e.after} ${statusNameIn(statuses, e.status)}.`);
+            lines.push(`${lead}${who} ${e.after === 0 ? `no ${statusNameIn(statuses, e.status)}` : statusSaid(w, e.status, statusNameIn(statuses, e.status), e.after)}.`);
           }
         }
         break;
@@ -588,7 +598,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "relic":
         // A relic a step's reward gives as the case closes is drawn, not chosen (rule 43); an elite's is chosen of two on the
         // reward screen since the maintainer's ruling 23 (2026-12-04), as a boss's of three (rules 100, 101).
-        lines.push(within.includes("encounterEnd") ? `Relic, drawn at random: ${n.relic(e.relic)}.` : `Relic: ${n.relic(e.relic)}.`);
+        // The game's word for a relic (ask beast T7-relic-word: "Relic: The Biscuit Tin." where the game says trophy).
+        lines.push(within.includes("encounterEnd") ? `${capital(relicWord(w))}, drawn at random: ${n.relic(e.relic)}.` : `${capital(relicWord(w))}: ${n.relic(e.relic)}.`);
         break;
       case "cardGained": {
         const leaves = e.lifetime === "run" ? "" : ` (it leaves at the end of the ${e.lifetime})`;
@@ -609,8 +620,9 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(e.result === "won" ? "The run is won." : "The run is over.");
         break;
       case "told":
-        // CaseDef.told: what the case's close tells, in the log (run-whole.md R1, R8).
-        lines.push(e.says);
+        // CaseDef.told: what the case's close tells, in the log (run-whole.md R1, R8); the hero's, named as the hero's
+        // lines in a fight are, where the game's words say the close is the hero's (ask beast T5-close-speaker).
+        lines.push(w.toldBy === "hero" ? `${w.hero}: “${e.says}”` : e.says);
         break;
       case "actEnded":
         // Rule 186: the closing cutscene of the act that ended, one line a picture, as the ending's.

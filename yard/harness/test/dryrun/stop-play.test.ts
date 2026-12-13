@@ -5,7 +5,7 @@
 // folder records it, the page names the command and its address, and `pnpm yard play` serves it from the trunk's
 // checkout, which could not build the client.
 
-import { spawn } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -70,25 +70,18 @@ describe("the first stop, played from the trunk's checkout", () => {
     expect(first).toContain("Built from the slice as it passed on");
   });
 
-  it("`pnpm yard play` serves the copy from the trunk's checkout", async () => {
-    const p = spawn(process.execPath, [join(YARD, "harness/bin/yard.ts"), "play", "--game", "probe", "--runs", run.runs, "--repo", run.lanes.repo, "--port", "0", "--logs", join(run.root, "logs")], { cwd: YARD, stdio: ["ignore", "pipe", "pipe"] });
+  it("`pnpm yard play` serves the copy from the trunk's checkout, from outside every checkout", async () => {
+    const r = spawnSync(process.execPath, [join(YARD, "harness/bin/yard.ts"), "play", "--game", "probe", "--runs", run.runs, "--repo", run.lanes.repo, "--port", "0", "--logs", join(run.root, "logs")], { cwd: YARD, encoding: "utf8", timeout: 120_000 });
+    expect(r.status, r.stderr).toBe(0);
+    const url = / at (http:\/\/127\.0\.0\.1:\d+\/)/.exec(r.stdout)![1]!;
+    const pid = Number(/`kill (\d+)` stops it/.exec(r.stdout)![1]);
     try {
-      const url = await new Promise<string>((done, fail) => {
-        let said = "";
-        p.stdout.on("data", (b: Buffer) => {
-          said += b.toString();
-          const m = / at (http:\/\/127\.0\.0\.1:\d+\/)/.exec(said);
-          if (m) done(m[1]!);
-        });
-        p.stderr.on("data", (b: Buffer) => (said += b.toString()));
-        p.once("exit", (code) => fail(new Error(`yard play exited ${code}: ${said}`)));
-      });
-      const r = await fetch(url);
-      expect(r.status).toBe(200);
-      expect(await r.text()).toContain("The probe, drawn");
+      const page = await fetch(url);
+      expect(page.status).toBe(200);
+      expect(await page.text()).toContain("The probe, drawn");
       expect(await (await fetch(new URL("hero.png", url))).text()).toBe("a picture of the probe\n");
     } finally {
-      p.kill("SIGINT");
+      process.kill(pid, "SIGTERM");
     }
   });
 });

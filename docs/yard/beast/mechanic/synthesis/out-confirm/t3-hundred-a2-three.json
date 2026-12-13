@@ -1,0 +1,126 @@
+{
+ "switches": {
+  "R5": true,
+  "CORNER": "burst",
+  "LEFTOVER": "0",
+  "SHAKEN": false,
+  "PANIC": true,
+  "HAND": "5",
+  "HOLD": true,
+  "HOLDX": 2.0,
+  "HYPE_RULE": "none",
+  "WMUL": 0.6,
+  "GROW": {
+   "1": [
+    1.0,
+    1.0,
+    1.0,
+    1
+   ],
+   "2": [
+    1.5,
+    1.15,
+    2.0,
+    2
+   ],
+   "3": [
+    1.7,
+    1.3,
+    2.2,
+    2
+   ]
+  },
+  "BGROW": 1,
+  "KGROW": 0,
+  "HOLDK": 0.35,
+  "BEAM": 10,
+  "WALLX": 3,
+  "HORNX": 4,
+  "PRIZE": "used",
+  "COUNTS": 1,
+  "HUNDRED": "three",
+  "MEGA": "turn",
+  "TIU": "draw",
+  "UNBOX_BASE": 6,
+  "BARRIER_BASE": 6,
+  "BIGLOUD": 1,
+  "HORN_BASE": 3,
+  "WALL_BASE": 6,
+  "LOOT": "rules",
+  "LOOTTO": "top",
+  "ENCORE": "one",
+  "LEFT": 0,
+  "DRAWFIRST": true,
+  "TOPW": 0.3,
+  "HYPE0": 0
+ },
+ "args": {
+  "cmd": "read",
+  "pool": "confirm",
+  "seeds": 20,
+  "players": "search",
+  "player": "greedy",
+  "act": 2,
+  "size": 17,
+  "random_decks": 0,
+  "seed": 3,
+  "fight": "boss",
+  "out": "out-confirm/t3-hundred-a2-three.json",
+  "only": "",
+  "acts": 0,
+  "deck": "",
+  "decks": "mix, 1 Hundred Days|mix, 2 Hundred Days"
+ },
+ "out": {
+  "mix, 1 Hundred Days / search": {
+   "cards": 17,
+   "fights": {
+    "n": 160,
+    "won": 89.4,
+    "lost_in_won": 8.3,
+    "turns_won": 3.01,
+    "bursts": 3,
+    "capped": 0,
+    "holds": 36,
+    "heldhp": 130,
+    "big_cells": 40
+   },
+   "boss": {
+    "n": 20,
+    "won": 15.0,
+    "lost_in_won": 52,
+    "turns_won": 7,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 4,
+    "heldhp": 20,
+    "big_cells": 6
+   }
+  },
+  "mix, 2 Hundred Days / search": {
+   "cards": 17,
+   "fights": {
+    "n": 160,
+    "won": 90.6,
+    "lost_in_won": 9.8,
+    "turns_won": 2.94,
+    "bursts": 3,
+    "capped": 0,
+    "holds": 34,
+    "heldhp": 128,
+    "big_cells": 19
+   },
+   "boss": {
+    "n": 20,
+    "won": 25.0,
+    "lost_in_won": 63.2,
+    "turns_won": 7,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 2,
+    "heldhp": 14,
+    "big_cells": 3
+   }
+  }
+ }
+}

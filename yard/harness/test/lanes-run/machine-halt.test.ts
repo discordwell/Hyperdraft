@@ -113,6 +113,28 @@ describe("a stage's end refused by the machine", () => {
     expect([run.state().halt, run.state().stages["T1"]!.loop.fix]).toEqual([null, 0]);
   });
 
+  // HU-a's class E (the HU check's "Not held" 8): the second game's slice failed screen.harder-way on a pay the harness
+  // could not read and was sent round again (T7 r10, 2026-12-11), though no lane could mend a reading the harness lacks.
+  // A gate whose checks met only what the harness cannot read holds the stage the same way, and says what.
+  it("a gate whose checks cannot read what the game declares halts the run, opens no round, and merges on the regate", async () => {
+    const why = "nothing examined: the harness cannot read the pay a module states at a map's stop (MapStopFacts.modules): screen.harder-way counts a stop's reward and gold alone";
+    const run = new DryRun({ name: "a declaration not read at T1's gate", stops: [], verdicts: { "dry.t1": { "1": { state: "fail", examined: 0, code: "verdict.harness-unread", evidence: why } } }, work: {} });
+    made.push(run);
+    run.lanes.loop("pass");
+    const fails: string[] = [];
+    const out = await drive(run, (ok, what) => void (ok || fails.push(what)), (o) => o.standing === "halted");
+    expect(fails).toEqual([]);
+    const st = run.state();
+    expect(st.halt).toMatchObject({ reason: "machine", stage: "T1", round: 1 });
+    expect(st.halt!.message).toContain(`Its gates met what the game declares and the harness cannot read: ${why.replace(/^nothing examined: /, "")}. No fix round is opened, since no lane can mend a reading the harness lacks.`);
+    expect(out.lines.join("\n")).toContain('Once the harness reads it: pnpm yard advance --game probe --regate T1 --why "<what mended the harness>"');
+    expect([st.stages["T1"]!.status, st.stages["T1"]!.round, st.stages["T1"]!.loop.fix]).toEqual(["gating", 1, 0]);
+    expect(ofKind(run.journal(), "round").filter((r) => r.stage === "T1")).toEqual([]);
+    writeFileSync(run.scriptFile, JSON.stringify({ "dry.t1": { "*": { state: "pass" } } }));
+    const again = await run.advance({ regate: { stage: "T1", why: "screen.harder-way reads a module's pay" } });
+    expect(again.lines[0]).toBe("regated T1: round 1's gate read again (screen.harder-way reads a module's pay); T1 is done (passed), with no round spent");
+  });
+
   it("a stage end the work refused still opens a fix round", async () => {
     const run = new DryRun({ name: "the work at T1's end", stops: [], verdicts: {}, work: {} });
     made.push(run);

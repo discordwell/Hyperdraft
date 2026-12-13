@@ -31,6 +31,9 @@ export type Ask = {
   readonly stage?: string;
   /** For an ask to the owner: what the run does if the owner says nothing, as a stop page's question says it. */
   readonly default?: string;
+  /** For an ask to the owner: the question as said to him, with no id or path (WORDS.md); a stop page's first screen
+   * says it in place of `what`. */
+  readonly plain?: string;
   /** Who answered or declined it, how, and when. */
   readonly by?: string;
   readonly how?: string;
@@ -51,7 +54,7 @@ export function parseAsk(line: string): Ask | null {
   // Anything but closed or declined is open, as the gate has always read it (a hand-written "answered" stays open).
   const status: AskStatus = o["status"] === "closed" || o["status"] === "declined" ? o["status"] : "open";
   const str = (k: string) => (typeof o[k] === "string" ? { [k]: o[k] as string } : {});
-  return { id: o["id"], from: typeof o["from"] === "string" ? o["from"] : "", to: o["to"], what: typeof o["what"] === "string" ? o["what"] : "", status, ...str("path"), ...str("stage"), ...str("default"), ...str("by"), ...str("how"), ...str("at") };
+  return { id: o["id"], from: typeof o["from"] === "string" ? o["from"] : "", to: o["to"], what: typeof o["what"] === "string" ? o["what"] : "", status, ...str("path"), ...str("stage"), ...str("default"), ...str("plain"), ...str("by"), ...str("how"), ...str("at") };
 }
 
 /** Every ask of a run, in file order. */

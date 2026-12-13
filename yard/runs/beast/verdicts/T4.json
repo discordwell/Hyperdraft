@@ -3,50 +3,55 @@
   "ran": {
     "stage": "T4"
   },
-  "at": "2026-12-11T04:59:33.687Z",
+  "at": "2026-12-13T08:54:29.533Z",
   "machine": {
-    "mechanicsHash": "d42c0e17bf33e1de",
-    "contentHash": "147954c0a2553f30",
-    "commit": "760c3c57170d",
-    "load": 10.92
+    "mechanicsHash": "d29beaa6f7b0f7c5",
+    "contentHash": "de4be12713aad953",
+    "commit": "edd19527a12f",
+    "load": 14.04
   },
   "plan": {
     "source": "yard/games/beast/bible/plan.ts",
     "counts": {
       "acts": 3,
-      "people": 16,
-      "bosses": 3,
-      "archetypes": 3,
-      "scalers": 11,
+      "people": 17,
+      "bosses": 4,
+      "archetypes": 2,
+      "scalers": 21,
       "growth": 4,
       "promises": 25,
       "forks": 7,
-      "cards": 32,
+      "cards": 53,
       "enemies": 8,
       "encounters": 25,
-      "relics": 10
+      "relics": 15
     },
     "mechanics": {
-      "defining": "pen",
+      "defining": "cage",
       "risk": "dare"
     },
     "growth": [
-      "the deck: cards of each route, found and bought, all of it coming round every two turns",
-      "Ruth's pages: a card's better face, so a doubler doubles more",
-      "trophies: what feeds a count, lifts a limit of the pen, or leans into dares",
-      "the block: cells that pay prize money by the square of their head count"
+      "the deck: a route's makers and readers, found and bought",
+      "Ruth's pages: a card's better face",
+      "trophies: what changes the best maker, lifts a limit of the cage, or leans into dares",
+      "the block: cells that pay by the square of their head count"
     ],
     "scalesSaid": {
-      "the pot": {},
-      "days on the door": {},
       "your Hype": {},
-      "things in the pen": "for each thing in the pen",
-      "kinds in the pen": "for each different kind in the pen"
+      "the big noise this turn": {},
+      "loud cards of 3 or more": {},
+      "your bars": {},
+      "the push in the cage": "the push in the cage",
+      "things in the cage": "for each thing in the cage",
+      "classes in the cage": "for each different class in the cage",
+      "panic in the cage": "the panic in the cage",
+      "statuses on it": "for each different status on it",
+      "its Fright": {},
+      "cards drawn this turn": {}
     },
     "archetypes": [
-      "pot",
-      "days",
-      "hype"
+      "show",
+      "volume"
     ],
     "hub": [
       "the bunk room",
@@ -55,42 +60,80 @@
     ],
     "promises": [
       "Nothing is killed. No card lowers a thing's health but as Fright against its nerve, and a thing leaves a fight only through a shut door.",
-      "There is no energy. A card costs nothing to play; its price is its Loud number, Fright on every loose thing, its own target too.",
-      "At the press every loose thing whose Fright has reached its nerve runs into the pen, and the pot is offered to the rest nearest first: a thing it covers runs in and takes what it was short by. None is chosen and none is left.",
-      "The pen holds while its bars are at least what everything in it pushes with. Short, it bursts: the bars are gone, and everything in it is out, acts that turn half again as hard, and falls to half its nerve.",
-      "A shut door catches everything in a pen that holds, as one cell. Its bars go with it and a new pen stands with none. A held door costs each thing in it its next move.",
-      "Every held thing rattles the bars by its class as the things' turn ends, and a day is chalked on the door for each bar it takes.",
-      "At each turn's start each loose thing takes one Fright for each thing in the pen.",
-      "A door with a hundred days on it locks on whatever is in the pen, whatever the bars (as given). In the variant there is no lock, and every ten days are a bar rattling cannot take.",
-      "Days last the fight, and the pot lasts until something takes it. Days rise only by bars rattled away and by day cards played while someone is behind the door, never by a turn passing and never on an empty pen.",
-      "A thing at half its nerve or more hits a quarter softer, read as it acts.",
-      "What the screen shows before the press is what the press does.",
-      "The fight is won only when the last thing is shut in. A held thing is not caught.",
+      "There is no energy. A card costs nothing to play; its price is its Loud number, Fright on everything not shut in, in the cage or out, its own target too.",
+      "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it. In the cage no card can aim at it.",
+      "Fright past the nerve is panic: in the cage a thing pushes with its push and with every point past its nerve. Duck calms the cage: everything in it falls back to its nerve.",
+      "When the bars cover the push, the end of the turn shuts the door on everything in the cage as one cell. The cell takes every bar. An empty cage keeps its bars.",
+      "A short cage offers two ends. Held, he loses the door's price in health for each bar short, Block does not stop it, and the door shuts. Holding is not offered when it would end the run.",
+      "A burst takes every bar and lets everything out at half its nerve with no panic, Cornered once more. Nothing it lets out can run back in without being frightened again.",
+      "A Cornered thing hits half again as hard for each time it got out, until it is caged.",
+      "Nothing is in the cage during the things' turn, and everything not shut in acts. Only a prize takes a thing's move; a card that gives one is used up, and a boss that counts still counts the move he loses.",
+      "What the screen shows before the end of the turn is what the end of the turn does.",
+      "The fight is won only when the last thing is shut in.",
+      "He draws five cards a turn. A plain card that draws two puts a card of his hand back on top of the draw pile. No card is played twice in a turn.",
       "The first hand of a fight holds a quiet Block card when the deck has one.",
+      "Put Up Bars, Duck and Hello, Everybody! are kept: Nan never takes them out, and her page says why.",
       "A hider's intent shows from the moment a card is aimed at it. A card's Loud number alone does not find it.",
-      "Megaphone works only through a card he aims at a thing.",
-      "A dare names its bet. It is judged at the end of the turn after it is taken, or as the room clears. Won, it pays prize money. Lost, its forfeit lands at the start of the turn after, or at the first turn of the next fight.",
-      "Each dare open when another is taken raises the new one's forfeit. Nothing refuses a dare.",
-      "`dare` writes none of `pen`'s state.",
-      "A cell pays prize money by the square of its head count as the fight closes, and nothing else: no pay reads the days on a door or the turns a fight took.",
+      "Hype never falls but by a card that spends it. Megaphone lasts the turn it is played, works only through a card he aims at a thing, and is not used up.",
+      "A converter spends what it reads, and a reader has a floor.",
+      "A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with a hundred days on its door, and leaves the bars standing. With the cage empty it cannot be played. No card may be played on one loose thing and not on another.",
+      "A dare names its bet. It is judged at the next door that shuts after it is taken, held or not, in the middle of a turn or at its end: of two doors after it in one turn the first judges it, a door shut before it never does, and a door in the middle of a turn that clears the room judges it as the fight closes, before the case pays. A burst before its door loses it. Won, it pays prize money. Lost, its forfeit lands at the start of the next turn, or at the first turn of the next fight.",
+      "Each dare open when another is taken raises the new one's forfeit. Nothing refuses a dare. A dare card is used up.",
+      "`dare` writes none of `cage`'s state.",
+      "A cell pays prize money by the square of its head count as the fight closes, and nothing else: no pay reads the turns a fight took or the days on a door.",
       "`progress` never falls.",
-      "The Porter's *After you* opens the pen. He walks into an empty pen the Beast holds open when nothing else is loose.",
-      "Each turn he draws half his deck by count, rounded up on the fight's odd turns and down on its even ones, and never fewer than five. So a card found never makes another card come round less often, and a card that draws adds to this hand and takes nothing from the next.",
-      "No card is played twice in a turn: a card played joins the discard pile as the turn ends.",
-      "Fright past a thing's nerve is panic: in the pen it pushes with its strain and with every point past its nerve, for as long as it keeps that Fright.",
-      "What a thing takes of the prize, it does not push with."
+      "No fight is left that he can neither win nor lose.",
+      "Nothing counts turns: no status lasts a number of turns, and no rule fires on a turn's number or on a count reaching a number."
     ]
   },
   "classes": {
+    "content.board-ways": "gate",
+    "content.card-words": "band",
     "content.map-made": "gate",
     "engine.promise-examples": "gate",
     "mechanic.contract": "gate",
     "mechanic.scales": "gate",
     "mechanic.scales-said": "gate",
+    "page.look-alike": "advisory",
     "research.entries-list": "advisory",
     "research.names-list": "advisory"
   },
   "verdicts": [
+    {
+      "check": "content.board-ways",
+      "state": "pass",
+      "examined": 316,
+      "stamp": {
+        "player": "greedy, the midpoint and harder fights put off, health topped up",
+        "difficulty": "both",
+        "acts": "all",
+        "seeds": "10 a difficulty",
+        "mechanicsHash": "d29beaa6f7b0f7c5",
+        "contentHash": "de4be12713aad953",
+        "commit": "edd19527a12f",
+        "load": 14.04
+      },
+      "faults": [],
+      "evidence": "the act maps of 10 runs, 316 boards: 0 with one way and nothing else; 26 offer a harder way beside a plain one (35 offer one)"
+    },
+    {
+      "check": "content.card-words",
+      "state": "pass",
+      "value": 31,
+      "examined": 108,
+      "stamp": {
+        "player": "none",
+        "difficulty": "both",
+        "acts": "1-3",
+        "seeds": "none",
+        "mechanicsHash": "d29beaa6f7b0f7c5",
+        "contentHash": "de4be12713aad953",
+        "commit": "edd19527a12f",
+        "load": 14.04
+      },
+      "faults": [],
+      "evidence": "108 card faces read (every card at tiers 0 to 1); the longest 31 words; 0 over 40"
+    },
     {
       "check": "content.map-made",
       "state": "pass",
@@ -101,13 +144,13 @@
         "difficulty": "none",
         "acts": "1",
         "seeds": "1-500",
-        "mechanicsHash": "d42c0e17bf33e1de",
-        "contentHash": "147954c0a2553f30",
-        "commit": "760c3c57170d",
-        "load": 10.92
+        "mechanicsHash": "d29beaa6f7b0f7c5",
+        "contentHash": "de4be12713aad953",
+        "commit": "edd19527a12f",
+        "load": 14.04
       },
       "faults": [],
-      "evidence": "500 maps of 500 runs: 0 with faults of their own, 0 with a stop off the way to the last fight, 0 with a route of no real choice; each kind on the maps of fight 100%, hard 100%, odd 100%, stores 86%, rest 100%, page 100%, shop 96%, open 100%, middle 100%, post 100% of runs (line 50%)"
+      "evidence": "500 maps of 500 runs: 0 with faults of their own, 0 with a stop off the way to the last fight, 0 with a route of no real choice; each kind on the maps of fight 100%, hard 100%, odd 100%, stores 86%, rest 100%, shop 97%, open 100%, middle 100%, post 100% of runs (line 50%)"
     },
     {
       "check": "engine.promise-examples",
@@ -116,10 +159,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "d42c0e17bf33e1de",
-        "contentHash": "147954c0a2553f30",
-        "commit": "760c3c57170d",
-        "load": 10.92
+        "mechanicsHash": "d29beaa6f7b0f7c5",
+        "contentHash": "de4be12713aad953",
+        "commit": "edd19527a12f",
+        "load": 14.04
       },
       "state": "pass",
       "examined": 25,
@@ -133,14 +176,14 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "d42c0e17bf33e1de",
-        "contentHash": "147954c0a2553f30",
-        "commit": "760c3c57170d",
-        "load": 10.92
+        "mechanicsHash": "d29beaa6f7b0f7c5",
+        "contentHash": "de4be12713aad953",
+        "commit": "edd19527a12f",
+        "load": 14.04
       },
       "state": "pass",
       "examined": 6,
-      "evidence": "plan yard/games/beast/bible/plan.ts: defining pen, risk dare, growth the deck: cards of each route, found and bought, all of it coming round every two turns, Ruth's pages: a card's better face, so a doubler doubles more, trophies: what feeds a count, lifts a limit of the pen, or leans into dares, the block: cells that pay prize money by the square of their head count; both fit the contract and the probe ran clean"
+      "evidence": "plan yard/games/beast/bible/plan.ts: defining cage, risk dare, growth the deck: a route's makers and readers, found and bought, Ruth's pages: a card's better face, trophies: what changes the best maker, lifts a limit of the cage, or leans into dares, the block: cells that pay by the square of their head count; both fit the contract and the probe ran clean"
     },
     {
       "check": "mechanic.scales",
@@ -149,14 +192,14 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "d42c0e17bf33e1de",
-        "contentHash": "147954c0a2553f30",
-        "commit": "760c3c57170d",
-        "load": 10.92
+        "mechanicsHash": "d29beaa6f7b0f7c5",
+        "contentHash": "de4be12713aad953",
+        "commit": "edd19527a12f",
+        "load": 14.04
       },
       "state": "pass",
-      "examined": 32,
-      "evidence": "32 of 33 cards carry a module's data; pen and dare state scales; 11 cards grow with a count (Raise the Stakes: the pot; You Haven't Heard the Prize!: the pot; Jump Cut: days on the door; Day One Hundred: days on the door; Megaphone: your Hype; The Unboxing: your Hype; Crowd Barrier: your Hype; Everybody Back In: things in the pen; Squeeze In: things in the pen; Head Count: things in the pen; Mixed Company: kinds in the pen); no fault"
+      "examined": 53,
+      "evidence": "53 of 54 cards carry a module's data; cage and dare state scales; 21 cards grow with a count (Previously On: cards drawn this turn; Double Take: its Fright; Peer Pressure: the push in the cage; Never Seen Anything Like It: statuses on it; Double Up: your bars; Rattle the Bars: your bars; Behind the Bars: your bars; Check the Locks: your bars; Squeeze In: the push in the cage; Mixed Company: classes in the cage; Head Count: things in the cage; Go Viral: your Hype; Reaction Shot: panic in the cage; The Unboxing: your Hype; Crowd Barrier: your Hype; The Big Reveal: your Hype; Cool Down: your Hype; Megaphone: your Hype; Make Some Noise!: loud cards of 3 or more; Air Horn: the big noise this turn; Wall of Sound: the big noise this turn); no fault"
     },
     {
       "check": "mechanic.scales-said",
@@ -165,51 +208,68 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "d42c0e17bf33e1de",
-        "contentHash": "147954c0a2553f30",
-        "commit": "760c3c57170d",
-        "load": 10.92
+        "mechanicsHash": "d29beaa6f7b0f7c5",
+        "contentHash": "de4be12713aad953",
+        "commit": "edd19527a12f",
+        "load": 14.04
       },
       "state": "pass",
-      "examined": 32,
-      "evidence": "32 cards carry a module's data, read at every tier against the plan's words for 5 counts; 11 state one (Raise the Stakes: the pot; You Haven't Heard the Prize!: the pot; Jump Cut: days on the door; Day One Hundred: days on the door; Megaphone: your Hype; The Unboxing: your Hype; Crowd Barrier: your Hype; Everybody Back In: things in the pen; Squeeze In: things in the pen; Head Count: things in the pen; Mixed Company: kinds in the pen); every statement agrees with its card's words"
+      "examined": 53,
+      "evidence": "53 cards carry a module's data, read at every tier against the plan's words for 11 counts; 21 state one (Previously On: cards drawn this turn; Double Take: its Fright; Peer Pressure: the push in the cage; Never Seen Anything Like It: statuses on it; Double Up: your bars; Rattle the Bars: your bars; Behind the Bars: your bars; Check the Locks: your bars; Squeeze In: the push in the cage; Mixed Company: classes in the cage; Head Count: things in the cage; Go Viral: your Hype; Reaction Shot: panic in the cage; The Unboxing: your Hype; Crowd Barrier: your Hype; The Big Reveal: your Hype; Cool Down: your Hype; Megaphone: your Hype; Make Some Noise!: loud cards of 3 or more; Air Horn: the big noise this turn; Wall of Sound: the big noise this turn); every statement agrees with its card's words"
+    },
+    {
+      "check": "page.look-alike",
+      "state": "pass",
+      "examined": 54,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "d29beaa6f7b0f7c5",
+        "contentHash": "de4be12713aad953",
+        "commit": "edd19527a12f",
+        "load": 14.04
+      },
+      "entries": [],
+      "evidence": "54 card kinds read from the engine's words, 0 played by the chassis's own play; the drawn page not read: beast has no client yet: yard/games/beast/game.json names none, so no page of it is drawn; no look-alike pair"
     },
     {
       "check": "research.entries-list",
       "state": "pass",
-      "examined": 1893,
+      "examined": 2016,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "d42c0e17bf33e1de",
-        "contentHash": "147954c0a2553f30",
-        "commit": "760c3c57170d",
-        "load": 10.92
+        "mechanicsHash": "d29beaa6f7b0f7c5",
+        "contentHash": "de4be12713aad953",
+        "commit": "edd19527a12f",
+        "load": 14.04
       },
-      "evidence": "1893 runs of words from yard/games/beast/bible, yard/games/beast/content, held to 107 entries of docs/yard/beast/research: no hit"
+      "evidence": "2016 runs of words from yard/games/beast/bible, yard/games/beast/content, held to 109 entries of docs/yard/beast/research: no hit"
     },
     {
       "check": "research.names-list",
       "state": "pass",
-      "examined": 1893,
+      "examined": 2300,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "d42c0e17bf33e1de",
-        "contentHash": "147954c0a2553f30",
-        "commit": "760c3c57170d",
-        "load": 10.92
+        "mechanicsHash": "d29beaa6f7b0f7c5",
+        "contentHash": "de4be12713aad953",
+        "commit": "edd19527a12f",
+        "load": 14.04
       },
       "entries": [
         {
-          "path": "yard/games/beast/content/fights.ts:105: Augie Sloane, the ex-cop detective (a YARD game: Her Mark, the first game (id four-dollars), house-2); use instead: beast's own hero, the Beast"
+          "path": "yard/games/beast/content/fights.ts:108: Augie Sloane, the ex-cop detective (a YARD game: Her Mark, the first game (id four-dollars), house-2); use instead: beast's own hero, the Beast"
         }
       ],
-      "evidence": "1893 runs of words from yard/games/beast/bible, yard/games/beast/content, held to 263 rows of docs/yard/beast/research: 1 hit"
+      "evidence": "2016 runs of words from yard/games/beast/bible, yard/games/beast/content, held to 324 rows of docs/yard/beast/research: 1 hit; 284 names from yard/games/beast/game.json, yard/games/beast/bible/story.ts, yard/games/beast/content/index.ts, held to 10425 titles of docs/yard/beast/research: no hit"
     }
   ],
   "refused": [],

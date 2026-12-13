@@ -75,7 +75,7 @@ export type RunFlags = Config & {
   readonly skill: SkillName | null;
 };
 
-const BOTS: readonly BotKind[] = ["random", "greedy", "t2", "c3", "p4"];
+const BOTS: readonly BotKind[] = ["random", "greedy", "t2", "c3", "p4", "first"];
 
 /**
  * The named skills every sim command reads with `--skill`, so a new

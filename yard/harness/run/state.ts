@@ -16,7 +16,7 @@ import { LIMITS } from "../targets.ts";
 import { DEFAULT_PLAN, type Plan } from "./bill.ts";
 import type { Decision, DecisionKind } from "./decisions.ts";
 import { type JournalEvent, type JournalRow, readJournal } from "./journal.ts";
-import { NOTHING_EXAMINED, type VerdictFile } from "./verdict.ts";
+import { HARNESS_UNREAD, NOTHING_EXAMINED, UNREAD, type VerdictFile } from "./verdict.ts";
 
 // ---- run.json ---------------------------------------------------------------------------------------------------
 
@@ -118,7 +118,7 @@ export const HALTS: Readonly<Record<HaltReason, string>> = {
   "over-slots": "the harness's own process tree holding the machine above its slots for 20 minutes†",
   "api-gone": "an API that does not come back after the prefix's probes",
   "confirmed-action": "a deploy or other confirmed action",
-  machine: "a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install; or a stage's gates that examined nothing, for records the gate could not make for its tree",
+  machine: "a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree",
 };
 
 export type Halt = { reason: HaltReason; stage: StageId | null; round: number; message: string; at: string };
@@ -494,8 +494,8 @@ export type Reading = {
   frozen: string[];
   advisories: string[];
   untrustedGates: string[];
-  /** Gates and bands not run for a record they could not read (verdict.ts NOTHING_EXAMINED): they hold the stage, and are no defect. */
-  unexamined: { check: string; why: string }[];
+  /** Gates and bands not run for a record they could not read, or for what the harness cannot read (verdict.ts UNREAD): they hold the stage, and are no defect. */
+  unexamined: { check: string; why: string; code: string }[];
   go: { pass: boolean; evidence: string } | null;
   gaps: Gap[];
 };
@@ -517,10 +517,10 @@ export function readVerdicts(file: VerdictFile | null, gateError: string | null,
       continue;
     }
     out.cells.push({ check: v.check, cls, state, then: CELLS[cls][state] });
-    const unread = v.state !== "pass" ? v.faults?.find((f) => f.code === NOTHING_EXAMINED) : undefined;
+    const unread = v.state !== "pass" ? v.faults?.find((f) => UNREAD.has(f.code)) : undefined;
     // A gate or a band whose record the gate could not make read nothing: it holds the stage, and opens no round.
     if ((cls === "gate" || cls === "band") && unread !== undefined) {
-      out.unexamined.push({ check: v.check, why: unread.message });
+      out.unexamined.push({ check: v.check, why: unread.message, code: unread.code });
       continue;
     }
     if (cls === "gate" && v.state !== "pass") {
@@ -916,8 +916,16 @@ export const MACHINE_HOLD = "the machine: its end was refused by the machine, no
 /** The hold of a stage whose gates examined nothing for records the gate could not make for its tree (run/records.ts). */
 export const RECORDS_HOLD = "the records: its gates examined nothing, for records the gate could not make for its tree";
 
+/** The hold of a stage whose end was refused only for a process in its lane that no stage started (stage.ts
+ * `previewOutside`): it stays at its gate, with no fix round opened, until the process is stopped. */
+export const PROCESS_HOLD = "a process: its end was refused for a process in its lane that no stage started";
+
+/** The hold of a stage whose gates examined nothing for a declaration of the game's the harness cannot read (verdict.ts
+ * HARNESS_UNREAD): it stays at its gate, with no fix round opened, until the harness reads it. */
+export const HARNESS_HOLD = "the harness: its gates examined nothing, for what the game declares and the harness cannot read";
+
 /** Whether a hold keeps its stage at its gate for the machine's or the harness's sake, with no round opened. */
-export const atGate = (hold: string | null): boolean => hold === MACHINE_HOLD || hold === RECORDS_HOLD;
+export const atGate = (hold: string | null): boolean => hold === MACHINE_HOLD || hold === RECORDS_HOLD || hold === PROCESS_HOLD || hold === HARNESS_HOLD;
 
 // ---- after a gate ------------------------------------------------------------------------------------------------
 
@@ -1023,12 +1031,19 @@ export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<
   // stage waits at its gate, as for a machine's refusal, until the records can be made (the second game's slice,
   // 2026-12-09: facts written before the gate's merge read "examined 0" on every screen gate and opened a round).
   if (reading.unexamined.length > 0) {
-    st.hold = RECORDS_HOLD;
     tx.log("gate", `unexamined|${id}|r${r}|${tx.at}`, { stage: id, round: r, unexamined: reading.unexamined.map((u) => u.check), evidence: input.evidence });
     // The halt names the record and how it is made, never the checks it feeds (they are in the journal row): the
-    // session's work is the record (gap 6 of harness unit HU).
-    const why = [...new Set(reading.unexamined.map((u) => u.why.replace(/^nothing examined: /, "")))].join("; ");
-    return haltRun(s, tx, "machine", id, `A record its gates read is not this tree's, and the gate could not make it again: ${why}. No fix round is opened, since the work was not at fault.`, false, `Once the records can be made for the lane's tree, the session reads the gate again: \`pnpm yard advance --game ${s.game} --regate ${id} --why "<what mended the records>"\`.`);
+    // session's work is the record (gap 6 of harness unit HU). A declaration the harness cannot read is the harness's
+    // to mend (HU-a's class E), and the halt says what it cannot read.
+    const unreadBy = (code: string) => [...new Set(reading.unexamined.filter((u) => u.code === code).map((u) => u.why.replace(/^nothing examined: /, "")))].join("; ");
+    if (reading.unexamined.every((u) => u.code === HARNESS_UNREAD)) {
+      st.hold = HARNESS_HOLD;
+      return haltRun(s, tx, "machine", id, `Its gates met what the game declares and the harness cannot read: ${unreadBy(HARNESS_UNREAD)}. No fix round is opened, since no lane can mend a reading the harness lacks.`, false, `Once the harness reads it, the session reads the gate again: \`pnpm yard advance --game ${s.game} --regate ${id} --why "<what mended the harness>"\`.`);
+    }
+    st.hold = RECORDS_HOLD;
+    const records = unreadBy(NOTHING_EXAMINED);
+    const harness = unreadBy(HARNESS_UNREAD);
+    return haltRun(s, tx, "machine", id, `A record its gates read is not this tree's, and the gate could not make it again: ${records}.${harness === "" ? "" : ` And the harness cannot read what the game declares: ${harness}.`} No fix round is opened, since the work was not at fault.`, false, `Once the records can be made for the lane's tree, the session reads the gate again: \`pnpm yard advance --game ${s.game} --regate ${id} --why "<what mended the records>"\`.`);
   }
 
   // Look and fix (2.5): the lane's own defects still open go round again, then to the page, worst first. An item says by

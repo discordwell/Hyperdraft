@@ -1,0 +1,22 @@
+// A tooltip kept clear of the parts of the page a game names (ui/Tip.tsx `placeTip`, `data-tip-clear`; ask T7-tip-clear:
+// at 1024 by 768 the hand's end cards' tooltips stood over the pen's count and the draw pile their own forecast changes).
+
+import { describe, expect, it } from "vitest";
+import { placeTip } from "../src/ui/Tip.tsx";
+
+const ROOM = { w: 1024, h: 768 };
+const TIP = { w: 240, h: 60 };
+
+describe("a tooltip's place", () => {
+  it("stands above its anchor, centred, where nothing is kept clear", () => {
+    expect(placeTip({ x: 500, y: 600, w: 100, h: 140 }, TIP, ROOM)).toEqual({ x: 430, y: 532 });
+  });
+
+  it("leans away from a part kept clear, and covers none of it", () => {
+    const count = { x: 400, y: 520, w: 120, h: 40 };
+    const at = placeTip({ x: 500, y: 600, w: 100, h: 140 }, TIP, ROOM, [count]);
+    const covers = at.x < count.x + count.w && count.x < at.x + TIP.w && at.y < count.y + count.h && count.y < at.y + TIP.h;
+    expect(covers).toBe(false);
+    expect(at).not.toEqual({ x: 430, y: 532 });
+  });
+});

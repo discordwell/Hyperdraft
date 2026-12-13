@@ -1,279 +1,269 @@
-// The forks' runner (players/forks.ts, record.ts, measures.ts, decks.ts, sizes.ts) and the job that runs it (bible/
-// forks.json's `job`). The measures are read on made-up records, so each count is checked against its definition in
-// sim.py and forks.json without playing a fight; the decks and the act sizes against the simulation's; the arms are
-// applied to the pen's and the dare's tunings as the pack states them; the last blocks play fights of the pack through
-// the recorder with the cheap players.
+// The forks' runner (players/forks.ts, record.ts, measures.ts, decks.ts, sizes.ts, slow.ts) and the job that runs it
+// (bible/forks.json's `job`). The measures are read on made-up records, so each count is checked against its definition
+// in sim.py and forks.json without playing a fight; the decks and the act sizes against the simulation's; the arms are
+// applied to the cage's and the dare's tunings as the pack states them; the last block plays fights of the pack through
+// the recorder with the forks' own players. Everything above that block reads no pack: the runner loads it only to play.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { CaseDef, EnemyDef, Game, GameState, LogEntry } from "../../../packages/core/src/index.ts";
-import { caseId, cloneState, enemyId, legalAction, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
-import { makeBot, publicModel } from "../../../packages/sim/src/index.ts";
-import { ROUTE_SHAPE } from "../../../packages/discover/src/routes.ts";
+import type { EnemyDef, Game, GameEvent, GameState, LogEntry, StatusStacks } from "../../../packages/core/src/index.ts";
+import { cloneState, createLog, encSim, enemyId, legalAction, step } from "../../../packages/core/src/index.ts";
+import { encounterState } from "../../../packages/sim/src/index.ts";
+import { COUNTED } from "../content/keys.ts";
+import { cage } from "../mechanics/cage/index.ts";
+import { STARTER as STARTER_KINDS, kindId } from "../mechanics/cage/cards.ts";
+import type { CageState } from "../mechanics/types.ts";
+import { CAGE } from "../mechanics/types.ts";
 import { parseSpec } from "../../../harness/cmd/job.ts";
 import { forksJob } from "../../../harness/jobs/T5.job.ts";
-import { game as pack } from "../content/index.ts";
-import { FIGHT_KEYS, fightId, thingId } from "../content/keys.ts";
-import { STARTER } from "../mechanics/pen/cards.ts";
+import { FIGHT_KEYS, FIGHT_TIERS, fightId, thingId } from "../content/keys.ts";
+import { KINDS, STARTER } from "../mechanics/cage/cards.ts";
+import type { KindKey } from "../mechanics/cage/cards.ts";
+import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { DARE_TUNING } from "../mechanics/dare/tuning.ts";
-import { hidersIn } from "../mechanics/pen/data.ts";
-import { PEN_TUNING, penTuning } from "../mechanics/pen/tuning.ts";
 import type { ThingData } from "../mechanics/types.ts";
-import { DECKS_17, DECKS_24, DECK_NAMES, PLAIN7, ROUTE_FIVE, deckFor, pairOf } from "../players/decks.ts";
+import { ROUTES } from "../mechanics/types.ts";
+import type { DeckName } from "../players/decks.ts";
+import { DECKS_17, DECK_NAMES, DRAW3, GROW, IN_MAKERS_PLACES, IN_READERS_PLACES, PLAIN7, PLAIN_DECKS, PLAIN_KINDS, ROUTE_AT_24, ROUTE_CARDS, SUPPORT, deckFor, pairOf } from "../players/decks.ts";
 import type { Unit } from "../players/forks.ts";
-import { ACT_ORDER, FIGHTS, FORKS_FILE, POPULATIONS, Seats, applySets, armGame, fightSeed, hiderCases, playUnit, readForks, sortRecords, tallyOff } from "../players/forks.ts";
+import { ACT_ORDER, FIGHTS, FORKS_FILE, NAMES, PLAIN_FIGHTS, POPULATIONS, Seats, applySets, armGame, fightSeed, loadPack, playUnit, readForks, sortRecords } from "../players/forks.ts";
 import * as M from "../players/measures.ts";
-import type { ActRecord, FightRecord, RunRecord, TurnRecord } from "../players/record.ts";
-import { penEvents, playRun, topClass, turnStartLoss } from "../players/record.ts";
-import { ACT_SIZES, sized, sizedThing } from "../players/sizes.ts";
+import type { ActRecord, FightRecord, TurnRecord } from "../players/record.ts";
+import { TURN_CAP, cageSaid, cagedIn, eventsIn, healthLostIn } from "../players/record.ts";
+import { ACT_SIZES, roundBps, sized, sizedThing } from "../players/sizes.ts";
 
 const raw = JSON.parse(readFileSync(FORKS_FILE, "utf8")) as { forks: unknown[]; job: Record<string, unknown> };
 const forks = readForks(raw);
 
 // ---- made-up records --------------------------------------------------------------------------------------------------
 
-const turn = (o: Partial<TurnRecord> = {}): TurnRecord => ({
-  turn: 1, drawn: 9, played: 5, kept: 0, door: "hold", ran: 0, burst: false, locked: false, shut: false, held: false, cls: null,
-  rattleDays: 0, forfeit: 0, darePlayed: 0, dareKept: 0, daresJudged: null, daresLost: null, intents: 3, hidden: 0, tally: null, ...o,
-});
+const turn = (o: Partial<TurnRecord> = {}): TurnRecord => ({ turn: 1, hp: 70, drawn: 5, played: 5, kept: 0, door: "press", caged: 0, shut: 0, paid: 0, burst: false, ...o });
 
 const fight = (o: Partial<FightRecord> = {}): FightRecord => ({
-  fight: "beast_moths", tier: "normal", size: 1, deck: "plain", player: "reference", seed: 1, won: true, capped: false,
-  hpStart: 70, hpEnd: 60, turns: [turn()], hiders: [], ...o,
+  fight: "beast_moths", tier: "normal", size: 1, deck: "starter", player: "reference", seed: 1, won: true, capped: false,
+  hpStart: 70, hpEnd: 60, turns: [turn()], ...o,
 });
 
-const act = (o: Partial<ActRecord> = {}): ActRecord => ({ size: 1, deck: "plain", player: "reference", seed: 1, cleared: true, hpEnd: 40, fights: [fight()], ...o });
+const act = (o: Partial<ActRecord> = {}): ActRecord => ({ size: 1, deck: "starter", player: "reference", seed: 1, cleared: true, hpEnd: 40, fights: [fight()], ...o });
 
-const run = (o: Partial<RunRecord> = {}): RunRecord => ({
-  deck: "dares", player: "reference", seed: 1, result: "victory", hpEnd: 50, cards: 16, owedLanded: 0, goldGained: 30, bought: { gold: 20, cards: 2, relics: 0 }, fights: [fight()], ...o,
+/** An act lost in this fight. */
+const lostAt = (where: string, o: Partial<ActRecord> = {}): ActRecord => act({ cleared: false, hpEnd: 0, fights: [fight(), fight({ fight: where, won: false, hpEnd: 0 })], ...o });
+
+describe("the counts of an act, a fight and a turn", () => {
+  it("acts: how many, how many cleared, health left (0 for one lost), and the fight each lost one fell in", () => {
+    const m = M.actsOf([act({ hpEnd: 30 }), lostAt("beast_boss"), lostAt("beast_boss"), lostAt("beast_eyes")]);
+    expect(m).toEqual({ acts: 4, cleared: 1, share: 0.25, hpLeft: 7.5, fell: { beast_boss: 2, beast_eyes: 1 } });
+    expect(M.actsOf([])).toEqual({ acts: 0, cleared: 0, share: null, hpLeft: null, fell: {} });
+  });
+
+  it("what a turn cost: its health less the next turn's, the last less the fight's end; a capped fight's last turn left out", () => {
+    const f = fight({ hpStart: 70, hpEnd: 50, turns: [turn({ turn: 1, hp: 70 }), turn({ turn: 2, hp: 64 }), turn({ turn: 3, hp: 55 })] });
+    expect(M.turnCosts(f)).toEqual([6, 9, 5]);
+    expect(M.turnCosts(fight({ won: false, hpEnd: 0, turns: [turn({ hp: 12 })] }))).toEqual([12]);
+    expect(M.turnCosts({ ...f, won: false, capped: true, hpEnd: 0 })).toEqual([6, 9]);
+  });
+
+  it("the door, a fight: doors held, the health paid at them, bursts", () => {
+    const fs = [fight({ turns: [turn({ door: "hold", paid: 4 }), turn({ burst: true })] }), fight({ turns: [turn({ door: "hold", paid: 6 })] })];
+    expect(M.doors(fs)).toEqual({ fights: 2, heldAFight: 1, paidAFight: 5, burstsAFight: 0.5 });
+  });
+
+  it("fights run to the cap, an act's fights counted", () => {
+    expect(M.capped([fight({ capped: true, won: false, hpEnd: 0 })], [act({ fights: [fight(), fight({ capped: true, won: false })] })])).toEqual({ fights: 3, capped: 2 });
+  });
+
+  it("the best deck by acts cleared, the first named on a tie, none when none was played", () => {
+    const rows = { a: M.actsOf([act()]), b: M.actsOf([act(), lostAt("x")]), c: M.actsOf([act(), act()]) };
+    expect(M.bestOf(rows, ["a", "b"])).toEqual({ deck: "a", cleared: 1 });
+    expect(M.bestOf(rows, ["a", "c"])).toEqual({ deck: "c", cleared: 2 });
+    expect(M.bestOf(rows, ["z"])).toBeNull();
+  });
 });
 
-describe("the counts of a turn and a fight, as sim.py counts them", () => {
-  it("a card kept: one still in hand at the turn's end that could have been played", () => {
-    expect(M.keptTurn(turn({ kept: 1 }))).toBe(true);
-    expect(M.keptTurn(turn({ kept: 0 }))).toBe(false);
+describe("each fork's measure on made-up records, as forks.json words it", () => {
+  const n = NAMES;
+
+  it("door-price: the careless player's acts beside the reference player's, the doors, and fights run to the cap", () => {
+    const acts = [
+      act({ player: "careless", cleared: false, hpEnd: 0, fights: [fight({ player: "careless", turns: [turn({ door: "hold", paid: 6 })] }), fight({ won: false, capped: true })] }),
+      act({ player: "careless", hpEnd: 10 }),
+      act({ player: "reference", hpEnd: 50 }),
+    ];
+    const m = M.doorPrice(acts, n);
+    expect(m.careless).toMatchObject({ acts: 2, cleared: 1, hpLeft: 5 });
+    expect(m.reference).toMatchObject({ acts: 1, cleared: 1, hpLeft: 50 });
+    expect(m.doors.careless).toMatchObject({ fights: 3, heldAFight: 0.3333, paidAFight: 2 });
+    expect([m.fights, m.capped]).toEqual([4, 1]);
   });
 
-  it("the tally changed the line: off, the turn's end bursts where it did not, or keeps fewer bars", () => {
-    expect(M.tallyTurn(turn({ locked: true, shut: true, tally: { burst: true, barsLess: false } }))).toBe(true);
-    expect(M.tallyTurn(turn({ tally: { burst: false, barsLess: true } }))).toBe(true);
-    expect(M.tallyTurn(turn({ burst: true, tally: { burst: true, barsLess: false } }))).toBe(false);
-    expect(M.tallyTurn(turn({ locked: true, tally: { burst: false, barsLess: false } }))).toBe(false);
-    expect(M.tallyTurn(turn({ tally: null }))).toBe(false);
+  it("cell-bars: the careless player's acts, and the reference player's health lost in a won fight from full health", () => {
+    const fs = [fight({ hpEnd: 60 }), fight({ hpEnd: 50 }), fight({ won: false, hpEnd: 0 }), fight({ player: "careless" })];
+    const m = M.cellBars(fs, [act({ player: "careless", cleared: false, hpEnd: 0 })], n);
+    expect(m.careless).toMatchObject({ acts: 1, cleared: 0 });
+    expect(m.referenceFights).toEqual({ fights: 3, won: 0.6667, hpLostWon: 15, turnsWon: 1 });
   });
 
-  it("a burst at two presses running, and not at two presses apart", () => {
-    expect(M.burstTwice(fight({ turns: [turn({ burst: true }), turn({ burst: true })] }))).toBe(true);
-    expect(M.burstTwice(fight({ turns: [turn({ burst: true }), turn(), turn({ burst: true })] }))).toBe(false);
+  it("hype-rule: the makers alone's acts over the Show's; none over none is null", () => {
+    const acts = [act({ deck: "show" }), act({ deck: "show" }), lostAt("x", { deck: "show" }), act({ deck: "show-makers" }), lostAt("x", { deck: "show-makers" })];
+    expect(M.hypeRule(acts, n).makersOverShow).toBe(0.5);
+    expect(M.hypeRule([lostAt("x", { deck: "show" })], n).makersOverShow).toBeNull();
   });
 
-  it("the highest class behind the door; none with nobody there", () => {
-    expect(topClass(["safe", "keter", "euclid"])).toBe("keter");
-    expect(topClass([undefined, "safe"])).toBe("safe");
-    expect(topClass([])).toBeNull();
+  it("push: each route's acts over the best plain deck's, the best named", () => {
+    const acts = [act({ deck: "plain-mix" }), act({ deck: "plain-cover" }), act({ deck: "plain-cover" }), act({ deck: "show" }), act({ deck: "show" }), act({ deck: "show" }), lostAt("x", { deck: "volume" })];
+    const m = M.push(acts, n);
+    expect(m.bestPlain).toEqual({ deck: "plain-cover", cleared: 2 });
+    expect([m.showOverBest, m.volumeOverBest]).toEqual([1.5, 0]);
+  });
+
+  it("left: the slow player's health a turn by the turns taken, early (1 to 3) against late (4 on), and the reference player's acts", () => {
+    const hp = [70, 66, 62, 58, 50, 42];
+    const long = fight({ player: "slow", hpEnd: 34, turns: hp.map((h, i) => turn({ turn: i + 1, hp: h })) });
+    const short = fight({ player: "slow", hpEnd: 64, turns: [turn({ turn: 1, hp: 70 }), turn({ turn: 2, hp: 68 })] });
+    const m = M.left([long, short], [act(), lostAt("beast_boss")], n);
+    expect(m.slow.early).toEqual({ turns: 5, cost: 3.6 });
+    expect(m.slow.late).toEqual({ turns: 3, cost: 8 });
+    expect(m.slow.rise).toBe(4.4);
+    expect(m.slow.byTurn[0]).toEqual({ turn: 1, turns: 2, cost: 3 });
+    expect(m.reference).toMatchObject({ acts: 2, cleared: 1 });
+  });
+
+  it("draw-back: the three-draw deck's acts over the better route's", () => {
+    const acts = [act({ deck: "draw3" }), act({ deck: "show" }), act({ deck: "volume" }), act({ deck: "volume" })];
+    const m = M.drawBack(acts, n);
+    expect(m.betterRoute).toEqual({ deck: "volume", cleared: 2 });
+    expect(m.draw3OverBetter).toBe(0.5);
+  });
+
+  it("gate: the best plain deck's acts over each route's, and each route's share", () => {
+    const acts = [act({ deck: "plain-scares" }), lostAt("beast_boss", { deck: "plain-aimed" }), act({ deck: "show" }), act({ deck: "show" }), lostAt("beast_boss", { deck: "volume" })];
+    const m = M.gate(acts, n);
+    expect(m.bestPlain).toEqual({ deck: "plain-scares", cleared: 1 });
+    expect([m.overShow, m.overVolume]).toEqual([0.5, null]);
+    expect(m.routes).toEqual({ show: 1, volume: 0 });
   });
 });
 
 describe("what a step's events say", () => {
-  const mech = (ev: string, foe?: number): LogEntry => ({ e: "mech", by: "pen", ev, n: 1, ...(foe === undefined ? {} : { about: { foe: foe as never } }) });
-  const hp = (delta: number, unit: "player" | "enemy" = "player"): LogEntry => ({ e: "hp", unit: unit === "player" ? { unit } : { unit, uid: 1 as never }, delta, after: 50, cause: "damage" });
+  const caged = (uid: number): LogEntry => ({ e: "defeated", enemy: uid as never, how: "killed", caged: true });
+  const hp = (delta: number): LogEntry => ({ e: "hp", unit: { unit: "player" }, delta, after: 50, cause: "damage" });
+  const mech = (ev: string, by = "cage"): LogEntry => ({ e: "mech", by: by as never, ev, n: 1 });
+  const events: LogEntry[] = [
+    { block: "endTurn", label: "", children: [hp(-6), { block: "trigger", label: "", children: [caged(1), caged(2), mech("burst", "dare")] }, mech("shut")] },
+    { block: "enemyTurn", label: "", children: [hp(-9), caged(3)] },
+  ];
+  const end = eventsIn(events, "endTurn") as GameEvent[];
 
-  it("the press's events are the pen's in the turn's end; the rattle's at the next turn's start are not", () => {
-    const events: LogEntry[] = [
-      { block: "endTurn", label: "", children: [mech("ran", 3), { block: "trigger", label: "", children: [mech("shut")] }, { e: "mech", by: "dare", ev: "won", n: 1 }] },
-      { block: "turnStart", label: "", children: [mech("rattled")] },
-    ];
-    expect(penEvents(events, "endTurn").map((e) => e.ev)).toEqual(["ran", "shut"]);
-    expect(penEvents(events, "turnStart").map((e) => e.ev)).toEqual(["rattled"]);
+  it("the turn's end is its block alone: the things' turn after it is not", () => {
+    expect([cagedIn(end), healthLostIn(end)]).toEqual([2, 6]);
+    expect(healthLostIn(eventsIn(events, "enemyTurn") as GameEvent[])).toBe(9);
   });
 
-  it("a forfeit is the Beast's health lost inside a turn's start; a things' hit in their turn is not", () => {
-    const events: LogEntry[] = [
-      { block: "enemyTurn", label: "", children: [hp(-8)] },
-      { block: "turnStart", label: "", children: [hp(-7), hp(-3, "enemy")] },
-    ];
-    expect(turnStartLoss(events)).toBe(7);
-  });
-});
-
-describe("each fork's measure on made-up records", () => {
-  it("hundred-days, by act size: the tally's share of fights beside fights won, bosses and health lost in a win", () => {
-    const fs = [
-      fight({ size: 1, turns: [turn({ locked: true, tally: { burst: true, barsLess: false } })] }),
-      fight({ size: 1, turns: [turn({ tally: { burst: false, barsLess: false } })], hpEnd: 50 }),
-      fight({ size: 1, tier: "boss", won: false, hpEnd: 0, turns: [turn({ tally: { burst: false, barsLess: false } })] }),
-      fight({ size: 2, tier: "boss", turns: [turn({ tally: { burst: false, barsLess: true } })] }),
-    ];
-    const m = M.hundredDays(fs);
-    expect(m["act 1"]).toEqual({ fights: 3, won: 0.6667, hpLostWon: 15, turnsWon: 1, tallyChanged: 0.3333, locked: 0.3333, bosses: { won: 0, of: 1 } });
-    expect(m["act 2"]).toMatchObject({ tallyChanged: 1, locked: 0, bosses: { won: 1, of: 1 } });
-  });
-
-  it("burst: acts cleared and health left by player, the gap, and fights that burst twice running", () => {
-    const twice = fight({ turns: [turn({ burst: true }), turn({ burst: true })] });
-    const acts = [
-      act({ player: "reference", deck: "plain", hpEnd: 40, fights: [twice, fight()] }),
-      act({ player: "reference", deck: "pot", hpEnd: 20 }),
-      act({ player: "greedy", deck: "plain", cleared: false, hpEnd: 0 }),
-      act({ player: "greedy", deck: "pot", hpEnd: 10 }),
-    ];
-    const m = M.burst(acts, "reference", "greedy");
-    expect(m.reference).toEqual({ acts: 2, cleared: 1, hpLeft: 30, fights: 3, burstTwice: 0.3333 });
-    expect(m.greedy).toMatchObject({ acts: 2, cleared: 0.5, hpLeft: 5 });
-    expect(m.gap).toBe(25);
-    expect(m.byDeck["plain"]!.gap).toBe(40);
-  });
-
-  it("strain: kept in hand for the reference player; acts by greedy and plays-everything; by size, the two players, and the plain deck against each route on the same fights", () => {
-    const fs = [
-      fight({ size: 1, deck: "starter", turns: [turn({ kept: 1 }), turn(), turn()] }),
-      fight({ size: 2, deck: "plain", won: false, hpEnd: 0, turns: [turn({ kept: 2 })] }),
-      fight({ size: 2, deck: "plain", fight: "beast_guards", turns: [turn()] }),
-      fight({ size: 2, deck: "pot", turns: [turn()] }),
-      fight({ size: 2, deck: "pot", fight: "beast_guards", won: false, hpEnd: 0, turns: [turn()] }),
-      fight({ size: 2, deck: "plain", player: "plays-everything", won: false, hpEnd: 0 }),
-      fight({ size: 2, deck: "plain", player: "plays-everything", fight: "beast_guards" }),
-    ];
-    const acts = [act({ player: "greedy" }), act({ player: "greedy", cleared: false, hpEnd: 0 }), act({ player: "plays-everything", cleared: false, hpEnd: 0 })];
-    const m = M.strain(fs, acts, { reference: "reference", greedy: "greedy", everything: "plays-everything", plain: (s) => (s === 2 ? "plain" : null), starter: "starter" });
-    expect(m.keptInHand).toBe(share(2, 7));
-    expect(m.acts).toEqual({ greedy: 0.5, everything: 0, everythingLessGreedy: -0.5 });
-    expect(m.size["act 2"]!.decks["plain"]).toMatchObject({ reference: { fights: 2, won: 0.5 }, everything: { fights: 2, won: 0.5 }, gap: 0 });
-    expect(m.size["act 2"]!.plainAgainstRoutes["pot"]).toEqual({ fights: 2, plainLostRouteWon: 1, plainFights: 2 });
-    expect(m.starterTurnsWonAtAct1).toBe(3);
-  });
-
-  it("rattle: held of the turns the pen holds someone, by class, the spread of the classes, and days by rattle a fight", () => {
-    const fs = [
-      fight({ deck: "starter", turns: [turn({ held: true, cls: "safe", rattleDays: 1 }), turn({ shut: true, cls: "safe" }), turn({ burst: true, cls: "keter" })] }),
-      fight({ deck: "plain", size: 2, turns: [turn({ held: true, cls: "keter", rattleDays: 4 }), turn({ held: true, cls: "keter", rattleDays: 3 }), turn()] }),
-    ];
-    const m = M.rattle(fs);
-    expect(m.held).toBe(0.75);
-    expect(m.byClass).toEqual({ safe: 0.5, euclid: null, keter: 1 });
-    expect(m.classSpread).toBe(0.5);
-    expect(m.byDeck).toEqual({ starter: 0.5, plain: 1 });
-    expect(m.rattleDaysAFight).toBe(4);
-  });
-
-  it("dare: dare cards played of those in hand, dares won, forfeits a fight, the hatch, and the dare deck less its control", () => {
-    const runs = [
-      run({ fights: [fight({ turns: [turn({ darePlayed: 2, dareKept: 1, daresJudged: 0, daresLost: 0 }), turn({ darePlayed: 1, daresJudged: 2, daresLost: 1, forfeit: 7 })] }), fight()], owedLanded: 7, hpEnd: 40, cards: 17 }),
-      run({ deck: "dare-plain", hpEnd: 50, cards: 16, result: "loss" }),
-    ];
-    const m = M.dare(runs, "dares", "dare-plain");
-    expect(m["dares"]).toMatchObject({ runs: 1, won: 1, fights: 2, darePlayed: 0.75, dareTurns: 1, daresJudged: 2, daresWon: 0.5, forfeitAFight: 7, bought: { gold: 20, cards: 2, relics: 0 } });
-    expect(m.lessControl).toEqual({ hpEnd: -10, cards: 1, won: 1 });
-  });
-
-  it("megaphone: the Hype deck's bursts a fight and wins, the pot's bursts, and the route reading against the plain deck's early turns", () => {
-    const out = (dealt: number[]) => ({ won: false, hpLeft: 0, hpLost: 0, turns: dealt.length, uses: {}, dealt });
-    const lab: M.LabOut[] = [
-      { deck: "hype", out: out([1, 1, 1, 1, 1, 1, 30, 30, 30]) },
-      { deck: "plain", out: out([10, 10, 10, 10, 10, 10, 10, 10, 10]) },
-    ];
-    const fs = [fight({ deck: "hype", turns: [turn({ burst: true }), turn()] }), fight({ deck: "hype", won: false, hpEnd: 0 }), fight({ deck: "pot", turns: [turn({ burst: true }), turn({ burst: true })] })];
-    const m = M.megaphone(fs, lab, { hype: "hype", pot: "pot", plain: "plain" }, ROUTE_SHAPE);
-    expect(m.hype).toEqual({ fights: 2, won: 0.5, burstsAFight: 0.5 });
-    expect(m.pot).toEqual({ fights: 1, burstsAFight: 2 });
-    expect(m.routeReading).toMatchObject({ fights: 1, late: 30, baseEarly: 10, growth: 3 });
-  });
-
-  it("hidden: intents hidden at a turn's start, and hiders found on or before the turn they first act", () => {
-    const fs = [
-      fight({ deck: "starter", turns: [turn({ intents: 3, hidden: 1 }), turn({ intents: 2, hidden: 0 })], hiders: [{ uid: 1, found: 1, acted: 1 }, { uid: 2, found: 3, acted: 2 }] }),
-      fight({ deck: "plain", turns: [turn({ intents: 3, hidden: 1 })], hiders: [{ uid: 1, found: null, acted: 1 }, { uid: 2, found: null, acted: null }] }),
-    ];
-    const m = M.hidden(fs);
-    expect(m).toMatchObject({ fights: 2, intentsHidden: 0.25, hiders: 4, foundBeforeActing: 0.3333, neverActed: 1 });
-    expect(m.byDeck["starter"]).toMatchObject({ foundBeforeActing: 0.5 });
+  it("a word of the cage's is the cage's own: the same word from the dare is not", () => {
+    expect(cageSaid(end, "shut")).toBe(true);
+    expect(cageSaid(end, "burst")).toBe(false);
   });
 });
 
-const share = (n: number, of: number): number => Math.round((n / of) * 10_000) / 10_000;
+describe("the decks (sim.py STARTER, PLAIN7, SUPPORT, ROUTES, routeDeck, threeWays, grow; synthesis 8.0, 16.1, 16.6)", () => {
+  const keys = (name: string): KindKey[] => deckFor(name, 0).map((c) => c.key);
 
-describe("the decks (sim.py STARTER, PLAIN7, ROUTES; beside.py deckOf)", () => {
-  const keys = (name: string) => deckFor(name, 0).map((c) => c.key);
-
-  it("the starter is the pack's; the plain deck of seventeen is it and the seven plain finds", () => {
+  it("the starter is the pack's; each plain deck is it and its seven plain finds, in sim.py's order", () => {
     expect(keys("starter")).toEqual(STARTER);
-    expect(keys("plain")).toEqual([...STARTER, ...PLAIN7]);
-    expect(keys("plain24")).toEqual([...STARTER, ...PLAIN7, ...PLAIN7]);
+    for (const k of PLAIN_KINDS) expect(keys(`plain-${k}`)).toEqual([...STARTER, ...PLAIN7[k]]);
+    expect(PLAIN7.mix).toEqual(["found_you", "steel_bars", "take_cover", "read_rules", "lights_out", "lean_on_it", "jump_scare"]);
+    expect(PLAIN7.cover).toEqual(["read_rules", "take_cover", "take_cover", "found_you", "jump_scare", "take_cover", "lean_on_it"]);
   });
 
-  it("a route's deck is the plain deck of its size with five finds swapped in place for its five; Steel Bars and Take Cover stay where they stand", () => {
-    for (const d of [...DECKS_17, ...DECKS_24].filter((x) => !x.startsWith("plain"))) {
-      const route = d.replace("24", "") as keyof typeof ROUTE_FIVE;
-      const plain = keys(d.endsWith("24") ? "plain24" : "plain");
-      const mine = keys(d);
-      expect(mine).toHaveLength(plain.length);
-      const changed = mine.flatMap((k, i) => (k === plain[i] ? [] : [k]));
-      expect([...changed].sort()).toEqual([...ROUTE_FIVE[route]].sort());
-      mine.forEach((k, i) => (plain[i] === "steel_bars" || plain[i] === "take_cover" ? expect(k).toBe(plain[i]) : undefined));
+  it("a route's deck is the starter, a Read Me the Rules, two Take Covers, its two readers and its two makers (8.0)", () => {
+    for (const r of ROUTES) {
+      const { readers, makers } = ROUTE_CARDS[r];
+      expect(keys(r)).toEqual([...STARTER, ...SUPPORT, ...readers, ...makers]);
+      for (const k of readers) expect(KINDS[k], k).toMatchObject({ route: r, role: "reader" });
+      for (const k of makers) if (k !== "jump_scare") expect(KINDS[k], k).toMatchObject({ route: r, role: "maker" });
     }
-    // beside.py's twenty-four: the plain finds twice with one copy of each of the five swapped.
-    const pot24 = keys("pot24");
-    expect(pot24.filter((k) => k === "surprise")).toHaveLength(STARTER.filter((k) => k === "surprise").length + 1);
-    expect(pot24.filter((k) => k === "steel_bars")).toHaveLength(2);
+    // 8.2: the Volume's makers in its deck are Encore and Jump Scare, a plain find that is one of its big loud cards.
+    expect(ROUTE_CARDS.volume.makers).toEqual(["encore", "jump_scare"]);
   });
 
-  it("the dare deck and its control differ in the dare cards' three slots, the Found You! in both", () => {
-    const d = keys("dares");
-    const c = keys("dare-plain");
-    expect(d.flatMap((k, i) => (k === c[i] ? [] : [[k, c[i]]]))).toEqual([["last_to_leave", "hold_door"], ["last_to_leave", "hold_door"], ["bet_i_can", "lights_out"]]);
-    expect(d.at(-1)).toBe("found_you");
+  it("each half alone fills the other half's slots: Found You! and Lean on It for the makers, Found You! and Steel Bars for the readers", () => {
+    for (const r of ROUTES) {
+      const whole = keys(r);
+      const differ = (d: KindKey[]) => d.flatMap((k, i) => (k === whole[i] ? [] : [[whole[i], k]]));
+      expect(differ(keys(`${r}-readers`))).toEqual(ROUTE_CARDS[r].makers.map((k, i) => [k, IN_MAKERS_PLACES[i]]).filter(([a, b]) => a !== b));
+      expect(differ(keys(`${r}-makers`))).toEqual(ROUTE_CARDS[r].readers.map((k, i) => [k, IN_READERS_PLACES[i]]));
+    }
   });
 
-  it("decks of one size are paired for their shuffles; a deck it does not know is refused", () => {
-    expect(pairOf("plain")).toBe(pairOf("hype"));
-    expect(pairOf("plain24")).toBe(pairOf("days24"));
-    expect(pairOf("plain")).not.toBe(pairOf("starter"));
-    expect(() => deckFor("full-house", 0)).toThrow(/no deck "full-house"/);
-    for (const d of DECK_NAMES) expect(deckFor(d, 0).every((c) => c.tier === 0)).toBe(true);
+  it("the three-draw deck (16.6, fork draw-back): the starter, three Read Me the Rules, Found You!, Steel Bars, Take Cover, Jump Scare", () => {
+    expect(keys("draw3")).toEqual([...STARTER, "read_rules", "read_rules", "read_rules", "found_you", "steel_bars", "take_cover", "jump_scare"]);
+    expect(DRAW3).toHaveLength(7);
+  });
+
+  it("at twenty-four: a route adds its four route cards again, Found You!, Steel Bars and Take Cover; every other deck the plain finds", () => {
+    for (const r of ROUTES) expect(keys(`${r}-24`)).toEqual([...keys(r), ...ROUTE_CARDS[r].readers, ...ROUTE_CARDS[r].makers, ...ROUTE_AT_24]);
+    expect(keys("plain-mix-24")).toEqual([...keys("plain-mix"), ...GROW]);
+    expect(keys("show-readers-24")).toEqual([...keys("show-readers"), ...GROW]);
+  });
+
+  it("every deck holds the pack's kinds at seventeen or twenty-four; decks of one size are paired; a deck it does not know is refused", () => {
+    for (const d of DECK_NAMES) expect(keys(d).length, d).toBe(d === "starter" ? 10 : d.endsWith("-24") ? 24 : 17);
+    expect(DECKS_17).toHaveLength(7 + 3 * ROUTES.length + 1);
+    expect(PLAIN_DECKS).toHaveLength(7);
+    expect(pairOf("plain-mix")).toBe(pairOf("show"));
+    expect(pairOf("plain-mix-24")).toBe(pairOf("volume-24"));
+    expect(pairOf("plain-mix")).not.toBe(pairOf("starter"));
+    expect(() => deckFor("hype", 0)).toThrow(/no deck "hype"/);
+    expect(() => deckFor("show-24-24", 0)).toThrow(/no deck/);
+    expect(deckFor("show", 1).every((c) => c.tier === 1)).toBe(true);
   });
 });
 
-describe("the act sizes (synthesis 10.5; sim.py GROWN)", () => {
-  const thing = (o: Partial<ThingData> = {}): EnemyDef =>
+describe("the act sizes (synthesis 12.5; sim.py GROW)", () => {
+  const thing = (o: Partial<EnemyDef> = {}, data: Partial<ThingData> = {}): EnemyDef =>
     ({
-      id: enemyId("beast_x"), name: "X", acts: [1], role: "regular", hp: 8, triggers: [],
-      pattern: { actions: [{ id: "a" as never, name: "A", effect: [{ op: "attack", amount: 5, times: 1 }, { op: "mech", id: "pen", ev: "cut", n: 2 }], how: "fist" }], opener: [], then: { kind: "cycle", order: ["a" as never] }, swaps: [] },
-      mech: { pen: { strain: 6, cls: "safe", ...o } },
+      id: enemyId("beast_x"), name: "X", acts: [1], role: "regular", hp: 19, triggers: [],
+      pattern: { actions: [{ id: "a" as never, name: "A", effect: [{ op: "attack", amount: 6, times: 1 }, { op: "mech", id: "cage", ev: "cut", n: 2 }], how: "fist" }], opener: [], then: { kind: "cycle", order: ["a" as never] }, swaps: [] },
+      mech: { cage: { push: 7, cls: "euclid", ...data } },
+      ...o,
     }) as unknown as EnemyDef;
   const hit = (e: EnemyDef) => (e.pattern.actions[0]!.effect[0] as { amount: number }).amount;
-  const strainOf = (e: EnemyDef) => (e.mech!["pen"] as ThingData).strain;
+  const dataOf = (e: EnemyDef) => e.mech!["cage"] as ThingData;
 
-  it("Act 2: three times the nerve and strain, hits a quarter harder (up); Act 3: four times, half again; a pen word on a move unchanged", () => {
-    expect(ACT_SIZES[2]).toEqual({ grow: 30_000, hits: 12_500 });
-    const two = sizedThing(thing(), { act: 2, bps: 10_000 });
-    expect([two.hp, strainOf(two), hit(two)]).toEqual([24, 18, 7]);
-    const three = sizedThing(thing(), { act: 3, bps: 10_000 });
-    expect([three.hp, strainOf(three), hit(three)]).toEqual([32, 24, 8]);
-    expect(three.pattern.actions[0]!.effect[1]).toEqual({ op: "mech", id: "pen", ev: "cut", n: 2 });
+  it("12.5's table: rooms 1.5 and 1.7 times, the boss 2.0 and 2.2 times, his count twice from Act 2, hits 1.15 and 1.3 times", () => {
+    expect(ACT_SIZES).toEqual({
+      1: { rooms: 10_000, boss: 10_000, count: 1, hits: 10_000 },
+      2: { rooms: 15_000, boss: 20_000, count: 2, hits: 11_500 },
+      3: { rooms: 17_000, boss: 22_000, count: 2, hits: 13_000 },
+    });
   });
 
-  it("fork strain's size: bps of the act's nerve and strain together, the hits as the act has them", () => {
-    const low = sizedThing(thing(), { act: 2, bps: 8000 });
-    expect([low.hp, strainOf(low), hit(low)]).toEqual([19, 14, 7]);
-    const one = sizedThing(thing(), { act: 1, bps: 12_500 });
-    expect([one.hp, strainOf(one), hit(one)]).toEqual([10, 8, 5]);
+  it("rounds as sim.py does: nerve and push to the nearest whole, a half to the even one; a hit cut to a whole", () => {
+    expect([roundBps(19, 15_000), roundBps(29, 15_000), roundBps(7, 15_000), roundBps(8, 17_000)]).toEqual([28, 44, 10, 14]);
+    const two = sizedThing(thing(), { act: 2 });
+    expect([two.hp, dataOf(two).push, hit(two)]).toEqual([28, 10, 6]);
+    const three = sizedThing(thing(), { act: 3 });
+    expect([three.hp, dataOf(three).push, hit(three)]).toEqual([32, 12, 7]);
+    expect(three.pattern.actions[0]!.effect[1]).toEqual({ op: "mech", id: "cage", ev: "cut", n: 2 });
   });
 
-  it("the Porter and an enemy the pen holds no data for are not sized; Act 1 at its own size is the game itself", () => {
-    expect(sizedThing(thing({ porter: true }), { act: 3, bps: 10_000 }).hp).toBe(8);
+  it("the boss grows as the boss, counts twice his own; fork gate's sizes grow him as his rooms, or set his count", () => {
+    const boss = thing({ role: "boss", hp: 68 }, { push: 23, cls: "keter", counts: 1 });
+    expect([sizedThing(boss, { act: 2 }).hp, dataOf(sizedThing(boss, { act: 2 })).push, dataOf(sizedThing(boss, { act: 2 })).counts]).toEqual([136, 46, 2]);
+    expect(sizedThing(boss, { act: 3 }).hp).toBe(150);
+    expect(sizedThing(boss, { act: 2, boss: { bossAs: "rooms" } }).hp).toBe(102);
+    expect(dataOf(sizedThing(boss, { act: 2, boss: { count: 1 } })).counts).toBe(1);
+    expect(dataOf(sizedThing(boss, { act: 1 })).counts).toBe(1);
+    // A thing that does not count is given no count.
+    expect(dataOf(sizedThing(thing(), { act: 2 })).counts).toBeUndefined();
+  });
+
+  it("an enemy the cage holds no data for is not sized; Act 1 with no boss sizes is the game itself", () => {
     const plain = { ...thing(), mech: undefined } as unknown as EnemyDef;
-    expect(sizedThing(plain, { act: 3, bps: 10_000 })).toBe(plain);
-    expect(sized(pack, { act: 1, bps: 10_000 })).toBe(pack);
-  });
-
-  it("every thing of the pack at Act 3's size: four times its nerve and strain", () => {
-    const g = sized(pack, { act: 3, bps: 10_000 });
-    for (const [id, e] of Object.entries(pack.content.enemies)) {
-      const d = e.mech?.["pen"] as ThingData | undefined;
-      if (d === undefined || d.porter === true) continue;
-      const s = g.content.enemies[id as keyof typeof g.content.enemies]!;
-      expect([s.hp, (s.mech!["pen"] as ThingData).strain], id).toEqual([e.hp * 4, d.strain * 4]);
-    }
+    expect(sizedThing(plain, { act: 3 })).toBe(plain);
+    const g = { content: { enemies: {} } } as unknown as Game;
+    expect(sized(g, { act: 1 })).toBe(g);
+    expect(sized(g, { act: 1, boss: { count: 1 } })).not.toBe(g);
   });
 });
 
@@ -282,7 +272,7 @@ describe("bible/forks.json and its job", () => {
     expect(Object.keys(POPULATIONS).sort()).toEqual(forks.map((f) => f.id).sort());
   });
 
-  it("the job parses as T5 reads it, and runs each arm of each fork once, through players/forks.ts, on dev seeds", () => {
+  it("the job parses as T5 reads it, and runs each arm of each fork once, through players/forks.ts, on dev seeds, all of them", () => {
     const job = parseSpec(forksJob(raw, "forks.json").job, "forks.json");
     const arms = forks.flatMap((f) => f.arms.map((a) => `${f.id}/${a.name}`));
     expect(job.arms).toBe(arms.length);
@@ -297,164 +287,187 @@ describe("bible/forks.json and its job", () => {
     expect(job.chunkThreadSeconds).toBeGreaterThan(0);
   });
 
-  it("an arm's size is read beside its sets, and refused unless a whole number of bps", () => {
-    expect(forks.find((f) => f.id === "strain")!.arms.filter((a) => a.size !== undefined).map((a) => [a.name, a.size])).toEqual([["size-lower", 8000], ["size-higher", 12500]]);
-    const bad = { ...raw, forks: [{ ...(raw.forks[0] as object), arms: [{ name: "x", sets: {}, size: 0.5 }] }] };
-    expect(() => readForks(bad)).toThrow(/size is bps/);
-  });
-});
-
-/** The pack's content with both modules' tunings stated as types.ts has them, whatever the pack states. */
-const withTunings: Game = { ...pack, content: { ...pack.content, tuning: { ...pack.content.tuning, mech: { pen: PEN_TUNING, dare: DARE_TUNING } } as never } };
-
-describe("an arm's sets, applied as content paths", () => {
-  it("every arm of every fork applies to the pen's and the dare's tunings, and sets what it names", () => {
-    for (const f of forks)
-      for (const a of f.arms) {
-        const g = armGame(f, a, withTunings);
-        for (const [path, v] of Object.entries(a.sets)) expect(path.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown>)[k], g.content), `${f.id} ${a.name} ${path}`).toEqual(v);
-      }
-  });
-
-  it("every arm applies to the pack itself: the pack states every key both tunings have", () => {
-    for (const f of forks) for (const a of f.arms) expect(() => armGame(f, a)).not.toThrow();
-  });
-
-  it("a path that does not exist is refused; so is a value of another kind or a record with other keys", () => {
-    expect(() => applySets(withTunings, { "tuning.mech.pen.strainBp": 7500 }, "typo")).toThrow(/does not exist/);
-    expect(() => applySets(withTunings, { "tuning.mech.pen.strainBps": "lower" }, "kind")).toThrow(/cannot take/);
-    expect(() => applySets(withTunings, { "tuning.mech.pen.rattle": { safe: 0, euclid: 2 } }, "keys")).toThrow(/cannot take/);
-    expect(applySets(withTunings, {}, "none")).toBe(withTunings);
-  });
-
-  it("the tally switched off: as given, a lock no door reaches; in the variant, no day-bars; nothing else changed", () => {
-    const given = tallyOff(withTunings);
-    expect(penTuning(given).hundred).toBeGreaterThan(1e6);
-    expect(penTuning(given).countUpEvery).toBe(PEN_TUNING.countUpEvery);
-    const up = tallyOff(applySets(withTunings, { "tuning.mech.pen.hundredDays": "count-up" }, "count-up"));
-    expect(penTuning(up).countUpEvery).toBeGreaterThan(1e6);
-    expect(penTuning(up).hundred).toBe(PEN_TUNING.hundred);
+  it("an arm's sizes are read beside its sets: fork gate's two, and a size of another shape refused", () => {
+    expect(forks.find((f) => f.id === "gate")!.arms.map((a) => [a.name, a.sizes ?? null])).toEqual([["as-decided", null], ["boss-as-rooms", { bossAs: "rooms" }], ["count-one", { count: 1 }]]);
+    const one = (sizes: unknown) => ({ ...raw, forks: [{ ...(raw.forks[0] as object), arms: [{ name: "x", sets: {}, sizes }] }] });
+    expect(() => readForks(one({ count: 0.5 }))).toThrow(/count is what his count adds/);
+    expect(() => readForks(one({ bossAs: "eyes" }))).toThrow(/bossAs is "rooms"/);
+    expect(() => readForks(one({ size: 8000 }))).toThrow(/not size/);
   });
 });
 
 describe("the populations", () => {
-  it("the eight fights and an act in order, each a case of the pack; the Hall Monitor's fight is not in the act (sim.py ACT)", () => {
+  it("the eight fights, the five ordinary rooms, and an act in order without the Hall Monitor's fight (sim.py ACT)", () => {
     expect(FIGHTS).toEqual(FIGHT_KEYS.map(fightId));
-    for (const c of FIGHTS) expect(pack.content.cases[c], c).toBeDefined();
-    expect(ACT_ORDER.at(-1)).toBe("boss");
-    expect(ACT_ORDER).not.toContain("monitor");
+    expect(PLAIN_FIGHTS).toEqual(["moths", "guards", "drain", "chairs", "drains"].map((k) => fightId(k as never)));
+    expect(PLAIN_FIGHTS.every((c) => FIGHT_TIERS[c.slice("beast_".length) as never] === "normal")).toBe(true);
+    expect(ACT_ORDER).toEqual(["moths", "chairs", "drain", "guards", "drains", "eyes", "boss"]);
   });
 
-  it("every fork's units, at one seed, as forks.json counts them", () => {
-    const n = (id: string) => POPULATIONS[id]!.units(pack, [7]);
-    expect(n("hundred-days")).toHaveLength(3 * 8);
-    expect(n("burst")).toHaveLength(5 * 2);
-    expect(n("strain")).toHaveLength(9 * 8 * 2 + 9 * 2);
-    expect(n("rattle")).toHaveLength(5 * 8 * 2);
-    expect(n("dare")).toHaveLength(2);
-    expect(n("megaphone")).toHaveLength(2 * 8 + 2 * 8);
-    expect(n("hidden").every((u) => hiderCases(pack).includes(u.caseId!))).toBe(true);
+  it("every fork's units at one seed, as forks.json words its population", () => {
+    const u = (id: string) => POPULATIONS[id]!.units([7]);
+    const what = (us: readonly Unit[]) => us.map((x) => `${x.kind} ${x.deck} ${x.player} act ${x.size}`);
+    expect(what(u("door-price"))).toEqual(["act starter careless act 1", "act starter reference act 1"]);
+    expect(u("cell-bars").filter((x) => x.kind === "fight").map((x) => x.caseId)).toEqual([...FIGHTS]);
+    expect(u("cell-bars")).toHaveLength(2 + 8);
+    expect(what(u("hype-rule"))).toEqual(["act show reference act 2", "act show-makers reference act 2"]);
+    expect(u("push").map((x) => x.deck)).toEqual([...PLAIN_DECKS, "show", "volume"]);
+    expect(u("gate").map((x) => x.deck)).toEqual([...PLAIN_DECKS, "show", "volume"]);
+    expect(what(u("left"))).toEqual([...PLAIN_FIGHTS.map(() => "fight plain-cover slow act 2"), "act starter reference act 1"]);
+    expect(u("draw-back").map((x) => x.deck)).toEqual(["draw3", "show", "volume"]);
+    expect(POPULATIONS["push"]!.units([7, 14])).toHaveLength(18);
   });
 
   it("every arm and every player meets the same shuffles; decks of one size do too, and a deck of another size does not", () => {
-    const u = (deck: Unit["deck"], player: Unit["player"] = "reference", size: Unit["size"] = 1): Unit => ({ kind: "fight", size, caseId: FIGHTS[0]!, deck, player, seed: 7 });
-    expect(fightSeed(u("plain"), FIGHTS[0]!)).toBe(fightSeed(u("hype", "plays-everything", 2), FIGHTS[0]!));
-    expect(fightSeed(u("plain"), FIGHTS[0]!)).not.toBe(fightSeed(u("starter"), FIGHTS[0]!));
-    expect(fightSeed(u("plain"), FIGHTS[0]!)).not.toBe(fightSeed(u("plain"), FIGHTS[1]!));
+    const u = (deck: DeckName, player: Unit["player"] = "reference", size: Unit["size"] = 1): Unit => ({ kind: "fight", size, caseId: FIGHTS[0]!, deck, player, seed: 7 });
+    expect(fightSeed(u("plain-mix"), FIGHTS[0]!)).toBe(fightSeed(u("show-makers", "slow", 2), FIGHTS[0]!));
+    expect(fightSeed(u("plain-mix"), FIGHTS[0]!)).not.toBe(fightSeed(u("starter"), FIGHTS[0]!));
+    expect(fightSeed(u("plain-mix"), FIGHTS[0]!)).not.toBe(fightSeed(u("plain-mix"), FIGHTS[1]!));
   });
 
-  it("the map's fights that hold a hider: a thing's own `hides`, or its case's list of them", () => {
-    const base = Object.values(pack.content.cases)[0] as CaseDef;
-    const x = thingId("chair");
-    const g: Game = {
-      ...pack,
-      content: {
-        ...pack.content,
-        cases: {
-          [caseId("listed")]: { ...base, id: caseId("listed"), enemies: [{ enemy: x, cast: null, ownStep: null }], mech: { pen: { hides: [x] } } },
-          [caseId("none")]: { ...base, id: caseId("none"), enemies: [{ enemy: x, cast: null, ownStep: null }], mech: {} },
-        } as never,
-      },
-    };
-    expect(hiderCases(g)).toEqual(["listed"]);
-    expect([...hidersIn(g, "listed")]).toEqual([x]);
-    const hiding: Game = { ...g, content: { ...g.content, enemies: { ...g.content.enemies, [x]: { ...g.content.enemies[x]!, mech: { pen: { strain: 5, cls: "safe", hides: true } } } } } };
-    expect(hiderCases(hiding).sort()).toEqual(["listed", "none"]);
+  it("records are sorted back by what each unit was", () => {
+    const units: Unit[] = [
+      { kind: "act", size: 1, caseId: null, deck: "starter", player: "reference", seed: 1 },
+      { kind: "fight", size: 1, caseId: FIGHTS[0]!, deck: "starter", player: "reference", seed: 1 },
+    ];
+    const r = sortRecords(units, [act(), fight()]);
+    expect([r.acts.length, r.fights.length]).toEqual([1, 1]);
   });
 });
 
-describe("fights of the pack, played and recorded", () => {
-  const seats = (fork: string) => new Seats(pack, 10_000, POPULATIONS[fork]!.probes);
+// ---- the pack ---------------------------------------------------------------------------------------------------------
+// The blocks below play the pack (content/index.ts) and the cage's rules, which the runner loads only to play.
 
-  it("a fight with the starter, greedy: a record a turn, numbered from 1, the door each turn, and the fight's end on its last", () => {
-    const unit: Unit = { kind: "fight", size: 1, caseId: fightId("moths"), deck: "starter", player: "greedy", seed: 3 };
-    const r = playUnit(seats("rattle"), unit) as FightRecord;
-    expect(r.turns.length).toBeGreaterThan(0);
-    expect(r.turns.map((t) => t.turn)).toEqual(r.turns.map((_, i) => i + 1));
-    for (const t of r.turns) {
-      expect(["hold", "shut"]).toContain(t.door);
-      expect(t.drawn).toBeGreaterThanOrEqual(5);
-      expect(t.held && t.shut).toBe(false);
-      expect(t.tally).toBeNull();
+/** The pack's content with both modules' tunings stated as their files have them, whatever the pack states. */
+const withTunings = (pack: Game): Game => ({ ...pack, content: { ...pack.content, tuning: { ...pack.content.tuning, mech: { cage: CAGE_TUNING, dare: DARE_TUNING } } as never } });
+
+describe("an arm's sets, applied as content paths on the pack", () => {
+  it("every arm of every fork applies to the pack, and sets what it names", async () => {
+    const pack = await loadPack();
+    for (const f of forks)
+      for (const a of f.arms) {
+        const g = armGame(f, a, pack);
+        for (const [path, v] of Object.entries(a.sets)) expect(path.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown>)[k], g.content), `${f.id} ${a.name} ${path}`).toEqual(v);
+      }
+  });
+
+  it("a path that does not exist is refused; so is a value of another kind or a record with other keys", async () => {
+    const g = withTunings(await loadPack());
+    expect(() => applySets(g, { "tuning.mech.cage.doorPrise": 1 }, "typo")).toThrow(/does not exist/);
+    expect(() => applySets(g, { "tuning.mech.cage.doorPrice": "one" }, "kind")).toThrow(/cannot take/);
+    expect(() => applySets(g, { "tuning.mech.cage.bite": { safe: 1, euclid: 2 } }, "keys")).toThrow(/cannot take/);
+    expect(applySets(g, {}, "none")).toBe(g);
+  });
+
+  it("every thing of the pack at Act 2's size: a room's 1.5 times, the boss's 2.0 times and counting 2", async () => {
+    const pack = await loadPack();
+    const g = sized(pack, { act: 2 });
+    const of = (game: Game, k: Parameters<typeof thingId>[0]) => game.content.enemies[thingId(k)]!;
+    expect([of(g, "moth").hp, (of(g, "moth").mech!["cage"] as ThingData).push]).toEqual([roundBps(of(pack, "moth").hp, 15_000), roundBps((of(pack, "moth").mech!["cage"] as ThingData).push, 15_000)]);
+    expect(of(g, "counting").hp).toBe(roundBps(of(pack, "counting").hp, 20_000));
+    expect((of(g, "counting").mech!["cage"] as ThingData).counts).toBe(2 * ((of(pack, "counting").mech!["cage"] as ThingData).counts ?? 0));
+  });
+});
+
+// Regression (T4 r2 verifier, finding 6): the test above holds that each arm sets its path; these hold that the cage
+// reads it in play, through its port. With the port reading a thing's push without `pushBps`, or adding 1 to a count
+// whatever it is given, the push fork's second arm, Act 2's boss and fork left's bite each played as the first arm.
+describe("each arm reaches the cage in play, through its port", () => {
+  const fork = (id: string) => forks.find((f) => f.id === id)!;
+  const arm = (pack: Game, f: string, a: string) => armGame(fork(f), fork(f).arms.find((x) => x.name === a)!, withTunings(pack));
+  const DECK = STARTER_KINDS.map((k) => ({ card: kindId(k), upgraded: false }));
+  const start = (g: Game, f: Parameters<typeof fightId>[0]): GameState =>
+    encounterState(g, { caseId: fightId(f), difficulty: "regular", soured: false, deck: DECK, relics: [], flags: [], hp: 70 }, 1);
+  /** A copy of the state, changed, with the cage's state. */
+  const edit = (g: Game, s: GameState, change: (es: ReturnType<typeof encSim>, c: CageState) => void): GameState => {
+    const c = cloneState(s);
+    const es = encSim({ game: g, state: c, log: createLog(false) });
+    change(es, es.enc.mech![CAGE] as unknown as CageState);
+    return c;
+  };
+  const endTurn = (g: Game, s: GameState): GameState => {
+    const r = step(g, s, legalAction(g, s, "endTurn:press")!.action);
+    if (!r.ok) throw new Error(r.rejected.reason);
+    return r.state;
+  };
+  const counted = (g: Game, s: GameState, k: Parameters<typeof thingId>[0]): number => {
+    const e = encSim({ game: g, state: s, log: createLog(false) }).enc.enemies.find((x) => x.enemy === thingId(k))!;
+    return (e.statuses as unknown as StatusStacks)[COUNTED] ?? 0;
+  };
+
+  it("fork push: under its second arm a moth in the cage pushes half its nerve, 4 of 8 under the first", async () => {
+    const pack = await loadPack();
+    const push = (g: Game): number => {
+      const s = edit(g, start(g, "moths"), (es, c) => {
+        es.enc.enemies[0]!.hp = 0;
+        c.inCage.push(es.enc.enemies[0]!.uid);
+      });
+      const es = encSim({ game: g, state: s, log: createLog(false) });
+      return cage.counts!.find((x) => x.id === "push")!.read(es, es.enc.mech![CAGE]!) as number;
+    };
+    expect([push(arm(pack, "push", "third")), push(arm(pack, "push", "half"))]).toEqual([4, 6]);
+  });
+
+  it("fork gate: Act 2's boss counts 2 a move as decided and 1 under the count-one arm; Act 1's counts 1", async () => {
+    const pack = await loadPack();
+    const after = (g: Game) => counted(g, endTurn(g, start(g, "boss")), "counting");
+    const gate = fork("gate");
+    const sizes = (a: string) => gate.arms.find((x) => x.name === a)!.sizes ?? {};
+    expect([after(pack), after(sized(pack, { act: 2, boss: sizes("as-decided") })), after(sized(pack, { act: 2, boss: sizes("count-one") }))]).toEqual([1, 2, 1]);
+  });
+
+  it("fork left: under its bite arm a Keter left loose at half its nerve bites 2 harder by its class, and nothing under the first arm", async () => {
+    const pack = await loadPack();
+    const bite = (g: Game) =>
+      counted(g, endTurn(g, edit(g, start(g, "eyes"), (es) => {
+        const eyes = es.enc.enemies.find((e) => e.enemy === thingId("eyes"))!;
+        eyes.hp = Math.floor(eyes.maxHp / 2);
+      })), "eyes");
+    expect([bite(arm(pack, "left", "nothing")), bite(arm(pack, "left", "bite"))]).toEqual([0, CAGE_TUNING.bite.keter]);
+  });
+});
+
+describe("fights of the pack, played and recorded with the forks' own players", () => {
+  const seats = async () => new Seats(await loadPack());
+  const play = async (u: Partial<Unit>) => playUnit(await seats(), { kind: "fight", size: 1, caseId: fightId("moths"), deck: "starter", player: "careless", seed: 3, ...u });
+
+  it("the careless player: a record a turn, numbered from 1; never a card kept it could play; a door held only at 7 health or less", async () => {
+    for (const caseId of [fightId("moths"), fightId("guards"), fightId("boss")]) {
+      const r = (await play({ caseId })) as FightRecord;
+      expect(r.turns.length).toBeGreaterThan(0);
+      expect(r.turns.map((t) => t.turn)).toEqual(r.turns.map((_, i) => i + 1));
+      for (const t of r.turns) {
+        expect(t.kept).toBe(0);
+        expect(["press", "hold", ""]).toContain(t.door);
+        if (t.door === "hold") expect(t.paid).toBeLessThanOrEqual(7);
+        if (t.door === "press") expect(t.paid).toBe(0);
+      }
+      expect(r.won || r.capped || r.hpEnd === 0).toBe(true);
+      expect(r.turns.length).toBeLessThanOrEqual(TURN_CAP);
     }
+  });
+
+  it("the slow player never holds the door and never lets the cage burst: it plays nothing into a short cage", async () => {
+    for (const seed of [3, 4]) {
+      const r = (await play({ deck: "plain-cover", size: 2, player: "slow", caseId: fightId("guards"), seed })) as FightRecord;
+      expect(r.turns.length).toBeGreaterThan(0);
+      for (const t of r.turns) expect([t.door === "hold", t.burst]).toEqual([false, false]);
+    }
+  });
+
+  it("the reference player plays a fight of the pack to its end, a record a turn", async () => {
+    const r = (await play({ player: "reference" })) as FightRecord;
+    expect(r.turns.map((t) => t.turn)).toEqual(r.turns.map((_, i) => i + 1));
     expect(r.won || r.capped || r.hpEnd === 0).toBe(true);
   });
 
-  it("the player who plays every card keeps no card it could play", () => {
-    const unit: Unit = { kind: "fight", size: 1, caseId: fightId("guards"), deck: "plain", player: "plays-everything", seed: 3 };
-    const r = playUnit(seats("strain"), unit) as FightRecord;
-    expect(r.turns.length).toBeGreaterThan(0);
-    for (const t of r.turns) expect(t.kept).toBe(0);
-  });
-
-  it("fork hundred-days steps each turn's end again with the tally off; an act carries health from fight to fight", () => {
-    const f = playUnit(seats("hundred-days"), { kind: "fight", size: 1, caseId: fightId("moths"), deck: "days", player: "greedy", seed: 3 }) as FightRecord;
-    for (const t of f.turns) expect(t.tally).not.toBeNull();
-    const a = playUnit(seats("burst"), { kind: "act", size: 1, caseId: null, deck: "plain", player: "greedy", seed: 3 }) as ActRecord;
+  it("an act carries health from fight to fight, with the Rest's heal before the boss", async () => {
+    const a = (await play({ kind: "act", caseId: null, deck: "plain-cover", player: "careless" })) as ActRecord;
     expect(a.fights.length).toBeGreaterThan(0);
     a.fights.slice(1).forEach((x, i) => {
       if (ACT_ORDER[i + 1] !== "boss") expect(x.hpStart).toBe(a.fights[i]!.hpEnd);
       else expect(x.hpStart).toBeGreaterThanOrEqual(a.fights[i]!.hpEnd);
     });
-    const recs = sortRecords([{ kind: "act", size: 1, caseId: null, deck: "plain", player: "greedy", seed: 3 }], [a]);
-    expect(recs.acts).toHaveLength(1);
-  });
-
-  // Regression (this unit, 2026-12-10): the route reading's player searched the game outside the routes measure's shape,
-  // whose cases hold no refill, and the first room it cleared threw "no wave 0".
-  it("a fight of the route reading is played in the routes measure's shape: the room fills again, read to the late window's end", () => {
-    const unit: Unit = { kind: "lab", size: 2, caseId: fightId("moths"), deck: "hype", player: "greedy", seed: 3 };
-    const r = playUnit(seats("megaphone"), unit) as M.LabOut;
-    expect(r.deck).toBe("hype");
-    expect(r.out.won).toBe(false);
-    expect(r.out.turns).toBe(ROUTE_SHAPE.late[1]);
-    expect(r.out.dealt.reduce((a, b) => a + b, 0)).toBeGreaterThan(3 * 8 * 3);
-  });
-
-  it("a whole run with the dares: its fights recorded, each turn's dares read beside the cards played", () => {
-    const r = playUnit(seats("dare"), { kind: "run", size: 1, caseId: null, deck: "dares", player: "greedy", seed: 3 }) as RunRecord;
-    expect(["victory", "loss", "capped"]).toContain(r.result);
-    expect(r.fights.length).toBeGreaterThan(0);
-    const ts = r.fights.flatMap((f) => [...f.turns]);
-    for (const t of ts) expect([t.daresJudged, t.daresLost].every((x) => x !== null && x >= 0)).toBe(true);
-    const lost = ts.reduce((a, t) => a + (t.daresLost ?? 0), 0);
-    expect(ts.reduce((a, t) => a + (t.daresJudged ?? 0), 0)).toBeGreaterThanOrEqual(lost);
-    expect(r.cards).toBeGreaterThanOrEqual(deckFor("dares", 0).length);
-  });
-
-  it("a forfeit the run owes between fights is counted as the next fight's first turn starts, outside any turn's end", () => {
-    const bot = makeBot(pack, { bot: "greedy" });
-    let s: GameState = newRun(pack, { seed: seed(5), difficulty: "regular" });
-    for (let i = 0; i < 500 && s.screen.screen === "encounter"; i++) {
-      const r = step(pack, s, legalAction(pack, s, bot.decide(observe(pack, s), publicModel(pack, s)).key)!.action);
-      if (!r.ok) throw new Error("a legal action was refused");
-      s = r.state;
-    }
-    expect(s.screen.screen).not.toBe("encounter");
-    const owes = cloneState(s);
-    owes.run.mech = { ...owes.run.mech, dare: { owed: [DARE_TUNING.forfeit] } };
-    const r = playRun({ game: pack, bot, probes: { tally: null, dry: true } }, owes, { deck: "starter", player: "greedy", seed: 5 });
-    expect(r.owedLanded).toBe(DARE_TUNING.forfeit);
-    expect(r.fights[0]!.hpStart).toBe(s.run.hp - DARE_TUNING.forfeit);
+    expect(a.cleared).toBe(a.fights.length === ACT_ORDER.length && a.fights.every((f) => f.won));
   });
 });

@@ -321,6 +321,19 @@ class Tags(unittest.TestCase):
         self.f.edit("research.md", "look.md R1]", "look.md R2]")
         self.assertEqual(kinds(self.f.tags("research.md")), ["unresolved: look.md R2"])
 
+    def test_a_reader_name_the_table_lacks_and_a_cited_file_that_is_not_there_are_unresolved(self) -> None:
+        # Ask T1-cite-resolve (2026-12-12): "[read: nosuch R1]" fell back to the citing file's own table, and a path
+        # cited with no R id was never checked for its file. A reader's file named by its stem is that reader; a word
+        # a citation says before an id ("from") is no reader's name; `run/` is the game's run folder.
+        self.f.edit("research.md", "[read: genre R1 to R2; look R1]", "[read: genre R1 to R2; nosuch R1]")
+        self.assertEqual(kinds(self.f.tags("research.md")), ["unresolved: nosuch R1 (no reader 'nosuch' in research.md's table)"])
+        self.f.edit("research.md", "nosuch R1]", "look R1; docs/yard/research/no-such-file.md section 6]")
+        self.assertEqual(kinds(self.f.tags("research.md")), ["unresolved: docs/yard/research/no-such-file.md (no such file)"])
+        self.f.edit("research.md", "docs/yard/research/no-such-file.md section 6]", "docs/yard/other/research/deckbuilders.md section 6]")
+        self.assertEqual(self.f.tags("research.md").stdout, "")
+        self.f.edit("research.md", "; look R1;", "; from R1; look R1;")
+        self.assertEqual(self.f.tags("research.md").stdout, "")
+
     def test_a_path_form_citation_reads_a_file_a_sparse_worktree_lacks(self) -> None:
         # HEAD holds the other game's file, as a sparse checkout leaves it: committed, then removed from the tree.
         top = self.f.top
@@ -444,8 +457,10 @@ class Tags(unittest.TestCase):
         self.f.edit("research.md", "| genre | `genre.md` |", "| genre | `genre-two.md` |")
         self.f.edit("genre-two.md", "| R2 | the dig wiki |", "| R7 | the dig wiki |")
         self.assertEqual(kinds(self.f.tags("research.md")), ["unresolved: genre R2"])
+        # Ask T1-cite-resolve (2026-12-12): its citations then name a reader no row holds, and say so; before, each fell
+        # back silently to research.md's own table.
         self.f.edit("research.md", "| genre | `genre-two.md` | The genre |\n", "")
-        self.assertEqual(kinds(self.f.tags("research.md")), ["unresolved: R1", "unresolved: R1", "unresolved: R2"])
+        self.assertEqual(kinds(self.f.tags("research.md")), ["unresolved: genre R1 (no reader 'genre' in research.md's table)", "unresolved: genre R1 (no reader 'genre' in research.md's table)", "unresolved: genre R2 (no reader 'genre' in research.md's table)"])
 
     def test_with_no_file_it_reads_research_md_and_every_reader_and_counts_them(self) -> None:
         r = run("tags.py", "--dir", str(self.f.root), "--json")
@@ -509,14 +524,27 @@ class Belongs(unittest.TestCase):
         finally:
             FORMAT["rows"][0]["match"] = ["wurm games"]
 
-    def test_two_owners_sharing_a_match_fail_lint_and_one_owner_may_share(self) -> None:
+    def test_a_match_string_is_held_by_one_row_whoever_owns_it(self) -> None:
         # "wurm-games" reads as "wurm games" in check, so it is the same match string.
         row = {"id": "genre-1", "name": "Wurm Games", "kind": "name", "owner": "a video game (Wurm Games)", "match": ["wurm-games"],
                "instead": "a show", "why": "[read R1]"}
         out = self.lint("genre", {"unit": "genre", "written": "2026-12-10", "rows": [row]})
         self.assertEqual(out, ["belongs: match 'wurm games' is held by 2 owners: a company (wurm inc) (format-1); a video game (wurm games) (genre-1)"])
+        # Ask T1-belongs-owner (2026-12-12): one owner's match string in two rows is listed too, where it once passed.
         row["owner"] = "a company  (Wurm Inc)"
         self.f.belongs_file("genre", {"unit": "genre", "written": "2026-12-10", "rows": [row]})
+        self.assertEqual(self.f.belongs("lint").stdout.splitlines(), [
+            "belongs: match 'wurm games' is held by 2 rows of one owner: format-1, genre-1",
+            "belongs: the work 'wurm games' is held under two owner strings: 'a company (Wurm Inc)' (format-1) and 'a company  (Wurm Inc)' (genre-1)",
+        ])
+
+    def test_one_work_under_two_owner_strings_fails_lint_and_two_works_of_one_name_pass(self) -> None:
+        # Ask T1-belongs-owner (2026-12-12): a copy of a row with " Inc." added to its owner passed lint.
+        copy = {"id": "genre-1", "name": "Wurm Games", "kind": "name", "owner": "a company (Wurm Inc) Inc.", "match": [], "instead": "a show", "why": "[read R1]"}
+        out = self.lint("genre", {"unit": "genre", "written": "2026-12-10", "rows": [copy]})
+        self.assertEqual(out, ["belongs: the work 'wurm games' is held under two owner strings: 'a company (Wurm Inc)' (format-1) and 'a company (Wurm Inc) Inc.' (genre-1)"])
+        copy["owner"] = "a video game (Wurm Games)"
+        self.f.belongs_file("genre", {"unit": "genre", "written": "2026-12-10", "rows": [copy]})
         self.assertEqual(self.f.belongs("lint").stdout, "")
 
     def test_lint_holds_every_row_to_shape_b(self) -> None:
@@ -829,6 +857,21 @@ class Fill(unittest.TestCase):
         self.assertEqual(self.f.titles("fill", "--list", "x", "--site", "the fixture wiki", "--read", "10 Dec", str(self.pages / "jokes.txt")).returncode, 2)
         self.assertEqual(self.f.titles("fill", "--list", "x", "--site", "the fixture wiki", "--read", "2026-12-10", str(self.pages / "gone.html")).returncode, 2)
         self.assertFalse((self.f.root / "titles").exists())
+
+    def test_the_site_s_navigation_is_no_title(self) -> None:
+        # Ask T1-titles-nav (2026-12-12): the third game's list took its series pages' hub links and each page's "Tales
+        # Edition" link as titles. A hub box every page lists, a page's own title as a work, and a link's slug that
+        # starts with a page's are the site's; an entry named by a slug of its own stays.
+        hub = '<li><a href="/hub">Universe Hub</a> - For information on Sites and more.</li>'
+        def page(n: str, own: str, rows: str) -> str:
+            return f"<html><head><title>{own} - Fixture Wiki</title></head><body><ul>{hub}<li><strong><a href=\"/series-{n}-tales\">{own} - Tales Edition</a></strong> - Tales of this Series.</li>{rows}</ul></body></html>"
+        (self.pages / "series-1.html").write_text(page("1", "Series I", '<li><a href="/xq-303">XQ-303</a> - The Doorman</li>'), encoding="utf-8")
+        (self.pages / "series-2.html").write_text(page("2", "Series II", '<li><a class="newpage" href="/series-2-tales-edition">series-2-tales-edition</a> - Tales of this Series.</li><li><a href="/xq-3-j">xq-3-j</a> - Bring Your Kid to Work Day!</li>'), encoding="utf-8")
+        (self.pages / "series-3.html").write_text(page("3", "Series III", '<li><a href="/xq-404">XQ-404</a> - Not Found</li>'), encoding="utf-8")
+        r = self.f.titles("fill", "--list", "fixture-entries", "--site", "the fixture wiki", "--read", "2026-12-10", *(str(self.pages / f"series-{n}.html") for n in "123"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        data = json.loads((self.f.root / "titles/fixture-entries.json").read_text())
+        self.assertEqual(data["titles"], [{"title": "The Doorman", "of": "XQ-303"}, {"title": "Bring Your Kid to Work Day!", "of": "xq-3-j"}, {"title": "Not Found", "of": "XQ-404"}])
 
 
 if __name__ == "__main__":

@@ -3680,9 +3680,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "brief:A harder fight pays more than a plain one by one stronger reward or a wider choice, never so much that taking it stops being a choice. | observation:fights.harder-pays prints each act's harder fights' pay beside its plain fights'; a ceiling waits on a measure of it"
+      "kind": "brief",
+      "line": "A harder fight pays more than a plain one by one stronger reward or a wider choice, never so much that taking it stops being a choice.",
+      "observation": "fights.harder-pays prints each act's harder fights' pay beside its plain fights' (the checks' evidence at T5, A4 and F1); a ceiling on it is not measured"
     },
     "proposed": []
   },
@@ -3695,9 +3695,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "brief:Material taken under a share-alike licence is credited by entry in the game and in its wiki, and what is made from it is shared alike. | observation:research.credits, once written, holds each usable entry's credit in the game and the wiki"
+      "kind": "check",
+      "id": "page.credits-shown"
     },
     "proposed": []
   },
@@ -4706,10 +4705,8 @@
     "scope": "game:delve",
     "alone": "A verdict on this game's build at its first stop.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:balance.block-world-fun",
-      "told": "The block world is fun to play as its slice stands, and what makes it so is kept through tuning."
+      "kind": "stop",
+      "part": "Questions"
     },
     "proposed": []
   },
@@ -4919,10 +4916,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:gate:content.no-soft-lock",
-      "told": "No play leaves the player in a fight they can neither win nor get out of: any state an enemy can be driven into that undoes the player's work every turn has an answer the player always holds, and the harness finds such a state before a person does."
+      "kind": "check",
+      "id": "fights.every-fight-ends"
     },
     "proposed": []
   },
@@ -4969,10 +4964,8 @@
     "binding": "loose",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.every-count-explained-after-play-census",
-      "told": "Every count a fight keeps on the screen is one a person can explain after a run (what raises it, and what it does for them), and a count a first-time player cannot explain after playing is a fault of the mechanic or of its page."
+      "kind": "check",
+      "id": "content.counts-explained"
     },
     "proposed": []
   },
@@ -5002,10 +4995,8 @@
     "binding": "loose",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.no-count-twice-census",
-      "told": "Two counts of one mechanic ask different decisions of the player, and one that does another's job under a new name is given a job of its own or taken out."
+      "kind": "check",
+      "id": "content.count-twice"
     },
     "proposed": []
   },
@@ -5019,10 +5010,8 @@
     "scope": "game:beast",
     "alone": "A verdict on this game's Hype.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:balance.hype-understood",
-      "told": "Hype is understood as built."
+      "kind": "check",
+      "id": "content.counts-explained"
     },
     "proposed": []
   },
@@ -5052,10 +5041,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:design.core-mechanic-share-of-pool",
-      "told": "A game's core mechanics are what a large share of its cards and relics act on, read or pay off, about the share the reference game gives a character's core mechanics (in Slay the Spire, the Silent's poison and shivs and the Ironclad's exhaust), and the pool stage counts that share for each core mechanic against the reference's, counted from the reference itself."
+      "kind": "check",
+      "id": "content.core-share"
     },
     "proposed": []
   },
@@ -5100,10 +5087,8 @@
     "binding": "loose",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.no-safe-place-to-wait-census",
-      "told": "No line of play lets the player wait in safety: a state that stops the enemies' threat without ending the fight costs more the longer it is held, and the harness's players look for the safest slow line of every game and report what it wins and what it risks."
+      "kind": "check",
+      "id": "fights.safe-wait"
     },
     "proposed": []
   },
@@ -5149,10 +5134,9 @@
     "scope": "game:beast",
     "alone": "This game's story and style as built.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:balance.beast-story-style-stand",
-      "told": "The third game's story, its style and its look stand as built on 2026-12-12 and are not designed again when its mechanic is."
+      "kind": "default",
+      "path": "harness/run/guard.ts",
+      "example": "a stage the owner's send-back keeps (`yard back --keep`) has its end hold each file of its result it changes or removes, with no round opened, until a checkpoint names the finding that made it false (`--kept <path>=\"<the finding>\"`), as a shrink states its reason"
     },
     "proposed": []
   },
@@ -5198,10 +5182,9 @@
     "scope": "game:beast",
     "alone": "This game's mechanic.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.beast-mechanic-free-to-plain-census",
-      "told": "The third game's mechanic may be changed as far as a plain traditional deckbuilder fight where a beaten thing goes into a box, with the rest of the game left as it is."
+      "kind": "brief",
+      "line": "The third game's mechanic may be changed as far as a plain fight in which a beaten thing goes into a box, with the rest of the game left as it is.",
+      "observation": null
     },
     "proposed": []
   },
@@ -5246,10 +5229,8 @@
     "binding": "loose",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:screen.every-game-ambient-soundtrack-census",
-      "told": "Every game is heard when played, with an ambient soundtrack under its pages."
+      "kind": "check",
+      "id": "audio.beds-under"
     },
     "proposed": []
   },
@@ -5330,6 +5311,421 @@
       "kind": "default",
       "path": "harness/cmd/direction.ts",
       "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN209",
+    "date": "2026-12-13",
+    "quote": "Good news Claude. You get to build this one.",
+    "rule": "This session builds the whole game, its pictures and screens included.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "Who builds this game.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.session-builds-it-census",
+      "told": "This session builds the whole game, its pictures and screens included."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN210",
+    "date": "2026-12-13",
+    "quote": "Except you're a cow. That's the plot. You are a cow and you died in a slaughterhouse and then, to add insult to injury, went to Cow Hell. And then you stole a train and now you're escaping Cow Hell.",
+    "rule": "The hero is a cow who died in a slaughterhouse, went to Cow Hell, stole a train there and is escaping Cow Hell on it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "This game's theme and story.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:words.cow-plot-census",
+      "told": "The hero is a cow who died in a slaughterhouse, went to Cow Hell, stole a train there and is escaping Cow Hell on it."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN211",
+    "date": "2026-12-13",
+    "quote": "Suffice it to say, there are a lot of cow puns.",
+    "rule": "The game's names and lines are full of cow puns.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "This game's voice.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.cow-puns-census",
+      "told": "The game's names and lines are full of cow puns."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN212",
+    "date": "2026-12-13",
+    "quote": "Anyhow this one is going to be very tricky to balance so I expect you to do an extra good job there.",
+    "rule": "This game's balance gets more care than a game's usual share, as cards that fire by themselves every turn are hard to balance.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "Said of this game's mechanic.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.balance-extra-care-census",
+      "told": "This game's balance gets more care than a game's usual share, as cards that fire by themselves every turn are hard to balance."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN213",
+    "date": "2026-12-13",
+    "quote": "Keep the boiler hot, pick up damned souls, and don't stop for anything.",
+    "rule": "The train keeps moving, its boiler is kept hot and it picks up the damned on the way.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:last-train",
+    "alone": "This game's own illustration.",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN214",
+    "date": "2026-12-13",
+    "quote": "Core mechanic: Your deck is a train. Every card you acquire can either be played normally or permanently installed in an available train carriage for the duration of combat.",
+    "rule": "A card in hand is either played as a card or installed in a free carriage of the train, where it stays for the rest of the combat.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "This game's defining mechanic.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:content.play-or-install",
+      "told": "A card in hand is either played as a card or installed in a free carriage of the train, where it stays for the rest of the combat."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN215",
+    "date": "2026-12-13",
+    "quote": "Installed cards activate automatically each turn, from the locomotive to the caboose.",
+    "rule": "Every installed card activates by itself each turn, in carriage order from the locomotive to the caboose.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "This game's defining mechanic.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:content.carriages-fire-in-order",
+      "told": "Every installed card activates by itself each turn, in carriage order from the locomotive to the caboose."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN216",
+    "date": "2026-12-13",
+    "quote": "Imagine installing these three cards: Coal Shovel: Generate 2 Heat. Steam Hammer: Spend 2 Heat to deal 12 damage. Salvage Crew: Whenever a carriage deals damage, draw a card. Now you've built a little automated damage-and-draw engine.",
+    "rule": "Installed cards feed one another, as one that makes Heat, one that spends it to hit and one that draws when a carriage hits.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:last-train",
+    "alone": "This game's own illustration.",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN217",
+    "date": "2026-12-13",
+    "quote": "But what if you find: Double Shift: Activate the preceding carriage again. Dead Man's Switch: When this carriage is destroyed, activate every other carriage. Runaway Boiler: Double your Heat. Take 1 damage for every 5 Heat remaining at end of turn. Dining Car: Whenever you draw your third card this turn, gain 1 energy. Coupling Rod: Swap two carriages. Activate both.",
+    "rule": "Some cards act on the train itself: one fires the carriage before it again, one fires the rest when its carriage is destroyed, one doubles the Heat at a price, one swaps two carriages and fires both.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:last-train",
+    "alone": "This game's own illustration.",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN218",
+    "date": "2026-12-13",
+    "quote": "The really interesting decision is that installing a card removes it from your normal draw cycle. You're simultaneously constructing an engine and thinning your deck.",
+    "rule": "An installed card no longer comes round in the draw for that combat, so installing builds the engine and thins the deck at once.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "This game's defining mechanic.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:content.install-thins-the-deck",
+      "told": "An installed card no longer comes round in the draw for that combat, so installing builds the engine and thins the deck at once."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN219",
+    "date": "2026-12-13",
+    "quote": "Enemies can board the train, attack specific carriages, damage the tracks ahead, or race alongside you.",
+    "rule": "Enemies act on the train itself: they board it, attack particular carriages, damage the track ahead or race alongside.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "This game's own content.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.enemies-on-the-train-census",
+      "told": "Enemies act on the train itself: they board it, attack particular carriages, damage the track ahead or race alongside."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN220",
+    "date": "2026-12-13",
+    "quote": "Bosses: The Hangman Express: A rival train that steals your rearmost carriage. The Company Town: A mobile industrial city that manufactures increasingly dangerous enemies. The Devil Himself: Riding a magnificent black horse alongside your train at sixty miles an hour.",
+    "rule": "The three bosses are a rival train that steals the rearmost carriage, a moving factory city that makes ever more dangerous enemies, and the Devil himself riding beside the train.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "This game's own content.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.three-bosses-census",
+      "told": "The three bosses are a rival train that steals the rearmost carriage, a moving factory city that makes ever more dangerous enemies, and the Devil himself riding beside the train."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN221",
+    "date": "2026-12-13",
+    "quote": "Art direction: Supernatural Western meets industrial Gothic. A fully rendered side-on locomotive tearing through the underworld. Sparks flying, connecting rods pumping, burning trestle bridges, enormous silhouettes moving through the smoke.",
+    "rule": "The look is supernatural Western meeting industrial Gothic, with the whole train drawn side-on and moving through the underworld.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "This game's look.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:screen.western-gothic-train-census",
+      "told": "The look is supernatural Western meeting industrial Gothic, with the whole train drawn side-on and moving through the underworld."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN222",
+    "date": "2026-12-13",
+    "quote": "Every installed carriage visibly changes your train.",
+    "rule": "Each installed card is seen on the drawn train, in its carriage.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "This game's screen.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:screen.installed-card-seen",
+      "told": "Each installed card is seen on the drawn train, in its carriage."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN223",
+    "date": "2026-12-13",
+    "quote": "Why I love it: This is the game where I want you to occasionally build something so absurdly powerful that the game practically plays itself. Getting there is the challenge.",
+    "rule": "Now and then a run builds a train so strong that the fight nearly plays itself, and reaching that is what is hard.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "Said of this game ('This is the game where').",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.engine-plays-itself-census",
+      "told": "Now and then a run builds a train so strong that the fight nearly plays itself, and reaching that is what is hard."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN224",
+    "date": "2026-12-13",
+    "quote": "Design risk: An optimal engine becomes automatic and leaves the player with nothing interesting to do. We need meaningful active cards, changing battlefield circumstances and opportunities to deliberately overload the machine.",
+    "rule": "With the engine running the player still has something to decide each turn: cards worth playing by hand, a battlefield that changes, and chances to overload the machine on purpose.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "Said of this game's mechanic.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.engine-leaves-decisions-census",
+      "told": "With the engine running the player still has something to decide each turn: cards worth playing by hand, a battlefield that changes, and chances to overload the machine on purpose."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN225",
+    "date": "2026-12-13",
+    "quote": "My rating: 9.7/10.",
+    "rule": "The idea is rated 9.7 of 10 before anything is built.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "A verdict on this game's idea.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:balance.pitch-rating",
+      "told": "The idea is rated 9.7 of 10 before anything is built."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN233",
+    "date": "2026-12-13",
+    "quote": "I do feel like a lot of the games, not so much Hermark but some of the other games, suffer from a limited card pool.",
+    "rule": "A game's card pool is broad enough that a player does not feel its limits within a few runs.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.pool-feels-limited-census",
+      "told": "A game's card pool is broad enough that a player does not feel its limits within a few runs."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN234",
+    "date": "2026-12-13",
+    "quote": "Especially now, in the Miner game, the card pool is tight. You can definitely tell it's well balanced but you can tell that it's limited.",
+    "rule": "Block world's pool, as played, is well balanced and too small.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "A verdict on this game's build.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:balance.miner-pool-tight",
+      "told": "Block world's pool, as played, is well balanced and too small."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN235",
+    "date": "2026-12-13",
+    "quote": "The same for the Moth game. The Moth game feels a lot more samey though.",
+    "rule": "Runs of one game do not feel alike: a pool whose runs feel the same is a worse fault than a pool that is only small.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.runs-feel-samey-census",
+      "told": "Runs of one game do not feel alike: a pool whose runs feel the same is a worse fault than a pool that is only small."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN236",
+    "date": "2026-12-13",
+    "quote": "Honestly we just need to have a lot more breadth",
+    "rule": "A game's pool has a lot more breadth than the builds so far: more cards, of more kinds.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN237",
+    "date": "2026-12-13",
+    "quote": "this is where you really need to use that game-playing harness because as you add more cards, the trick is to add cards that work with existing cards in synergistic ways.",
+    "rule": "A card is added to a pool for how it works with the cards already there, and the harness's players measure that it does.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.added-cards-work-together-census",
+      "told": "A card is added to a pool for how it works with the cards already there, and the harness's players measure that it does."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN238",
+    "date": "2026-12-13",
+    "quote": "Not everything has to be a super obvious synergy. Not everything has to be spelled out as a synergy.",
+    "rule": "Many of a pool's synergies are left for the player to find, with no keyword or card text that names them.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.unstated-synergies-census",
+      "told": "Many of a pool's synergies are left for the player to find, with no keyword or card text that names them."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN239",
+    "date": "2026-12-13",
+    "quote": "For example the Matic and the Strike Twice: that's a strong synergy because you're playing a car that costs 2 spaces twice with a 1-space card. It's a good synergy because you're not explicit. There's no explicit mechanic that says, \"Hey this is a synergy. Come look at me.\"",
+    "rule": "The Mattock, which takes two spaces, fired twice by a card that takes one, is a strong synergy and a good one, as nothing on either card names it.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:delve",
+    "alone": "This game's own illustration, and a verdict on two of its cards.",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN240",
+    "date": "2026-12-13",
+    "quote": "I want you to look at the three non-Hermark games and improve the card selection.",
+    "rule": "The card selection of block world, the Beast and the Moth game is looked at and improved now.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "A task on three named games, of which this is one.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.improve-three-pools-census",
+      "told": "The card selection of block world, the Beast and the Moth game is looked at and improved now."
     },
     "proposed": []
   }

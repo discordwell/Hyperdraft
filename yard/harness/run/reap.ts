@@ -101,8 +101,9 @@ function otherSession(p: ProcRow, byPid: ReadonlyMap<number, ProcRow>, mine: Rea
   return null;
 }
 
-/** The owner's play copies (DESIGN 2.4): the play server and the builds it serves. Never a stage's to stop. */
-export const PLAY_COPY: readonly string[] = ["tools/play-server/serve.ts", "play-build"];
+/** The owner's play copies (DESIGN 2.4): the play server (run from a checkout's code, or bundled by `yard play`) and
+ * the builds it serves. Never a stage's to stop. */
+export const PLAY_COPY: readonly string[] = ["tools/play-server/serve.ts", "play-server.mjs", "play-build"];
 
 /** The repository's standing processes: they belong to no stage (stage.ts's own list). */
 export const STANDING: readonly string[] = ["wip_autobackup"];

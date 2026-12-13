@@ -30,20 +30,20 @@ import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { spawnSync } from "node:child_process";
 import type { Verdict } from "../checks/types.ts";
-import type { Lane } from "../graph.ts";
+import { type Lane, stageOf } from "../graph.ts";
 import { LIMITS } from "../targets.ts";
 import { unlistedFaults } from "../brief/late-notes.ts";
 import { type Memory, type Reading, bench, memoryLine } from "./bench.ts";
-import { type Fault, STATED_FAULTS, declaredPaths, gameLanesIn, guard, matchesAny, unstatedShrinks } from "./guard.ts";
+import { type Fault, STATED_FAULTS, declaredPaths, gameLanesIn, guard, keptFaults, matchesAny, unstatedShrinks } from "./guard.ts";
 import { ensureLane, holdCones } from "./game-lanes.ts";
 import * as L from "./lanes.ts";
 import { PIN_STAGE, pinPath, writePin } from "./pin.ts";
 import { defaultRenew, fetchTrunk, picturesToPush, pushTrunk, renewToken, runTimed } from "./push.ts";
 import { WAITS_ENV, grantFactor, waitedMs } from "../../packages/lock/src/waits.ts";
-import { carryClientRed, clientAtEnd } from "./client-suite.ts";
+import { CLIENT_CHECK, carryClientRed, clientAtEnd } from "./client-suite.ts";
 import { reapStage, records, startedDir } from "./reap.ts";
 import { clientImports, copyCommand, hasClient, makeCopy, stopAfter } from "./play-copy.ts";
-import type { VerdictFile } from "./verdict.ts";
+import { type VerdictFile, verdictDir } from "./verdict.ts";
 
 export type StageArgs = { readonly repo: string; readonly game: string; readonly stage: string; readonly now?: string };
 
@@ -90,7 +90,7 @@ const holds = (r: L.LaneRecord | null, a: StageArgs): r is L.Held => r !== null 
 
 // ---- processes: a stage closes what it started (L83) ----------------------------------------------------------------
 
-export type Proc = { readonly pid: number; readonly command: string; readonly where: string };
+export type Proc = { readonly pid: number; readonly command: string; readonly where: string; /** Its working folder, where the OS shows it. */ readonly cwd?: string };
 
 /** `ps`'s elapsed time, `[[dd-]hh:]mm:ss`, in seconds. */
 const seconds = (etime: string): number => {
@@ -153,8 +153,8 @@ export function processesUnder(roots: readonly string[], standing: readonly stri
   for (const p of procs) {
     if (mine.has(p.pid) || standing.some((s) => s !== "" && p.command.includes(s))) continue;
     const at = cwd.get(p.pid);
-    if (at !== undefined && inside(at)) out.push({ pid: p.pid, command: p.command, where: "works in the lane" });
-    else if (named.some((re) => re.test(p.command))) out.push({ pid: p.pid, command: p.command, where: "names the lane in its command" });
+    const where = at !== undefined && inside(at) ? "works in the lane" : named.some((re) => re.test(p.command)) ? "names the lane in its command" : null;
+    if (where !== null) out.push({ pid: p.pid, command: p.command, where, ...(at === undefined ? {} : { cwd: at }) });
   }
   return out;
 }
@@ -172,6 +172,42 @@ function plain(command: string, lanes: Readonly<Record<string, string>>): string
 
 const STANDING = ["wip_autobackup"];
 const standingOf = (c: L.LaneConfig): readonly string[] => c.standing ?? STANDING;
+
+/** A play server's command line: run from a checkout's own code, or the one `yard play` runs (cmd/play.ts SERVER_FILE). */
+const PLAY_SERVER = /(?:^|[\s/])(?:tools\/play-server\/serve\.ts|play-server\.mjs)(?=\s|$)/;
+
+/**
+ * The folder a play server serves, when it lies outside every one of `roots`; else null (no play server, its folder
+ * inside a lane, or a relative folder whose base the OS did not show). Such a server is a preview of a recorded copy or
+ * of another checkout's build, which reads nothing of the lane: the session started it, by hand from the lane's folder
+ * or by a `yard play` that ran the server where it was started (2026-12-12: the third game's style stage could not
+ * start, "T7 is not parked", and the second game's map round failed its end on it). A play server on a folder inside
+ * the lane serves the stage's own build (a looker's) and is the stage's to close (L83).
+ */
+export function previewOutside(p: Proc, roots: readonly string[]): string | null {
+  // `yard play` as it ran before harness unit HV, serving a stop's recorded copy in its own process: the copy lies in
+  // the repository's shared git folder, outside every lane (a `--build`, `--copy` or `--text` run reads the lane's tree).
+  if (/(?:^|[\s/])harness\/bin\/yard\.ts\s+play\b/.test(p.command) && !/\s--(?:build|copy|text)\b/.test(p.command)) return "the stop's recorded play copy";
+  if (!PLAY_SERVER.test(p.command)) return null;
+  const given = /\s--dir(?:=|\s+)(\S+)/.exec(p.command)?.[1];
+  if (given === undefined) return null;
+  const dir = given.startsWith("/") ? given : p.cwd === undefined ? null : join(p.cwd, given);
+  if (dir === null) return null;
+  const real = existsSync(dir) ? realpathSync(dir) : dir;
+  const all = roots.flatMap((r) => (existsSync(r) ? [r, realpathSync(r)] : [r]));
+  return all.some((r) => [dir, real].some((d) => d === r || d.startsWith(`${r}/`))) ? null : dir;
+}
+
+/**
+ * A process found in a stage's lanes, as the fault that names it: `process.foreign` for one the stage did not start (a
+ * preview, `previewOutside`), with the one command that stops it, which holds the stage at its gate and opens no round
+ * (MACHINE_FAULTS); else `process.left`, the stage's own (L83).
+ */
+function processFault(p: Proc, roots: Readonly<Record<string, string>>, game: string): Fault {
+  if (previewOutside(p, Object.values(roots)) !== null)
+    return { code: "process.foreign", path: `pid ${p.pid}`, message: `${plain(p.command, roots)} ${p.where}: a play server on a folder outside the lane, which no stage starts. \`kill ${p.pid}\` stops it; \`pnpm yard play --game ${game}\` serves the copy again from outside every lane` };
+  return { code: "process.left", path: `pid ${p.pid}`, message: `${plain(p.command, roots)} ${p.where}; a stage closes every process it started (L83)` };
+}
 
 async function reap(procs: readonly Proc[]): Promise<void> {
   const signal = (pid: number, s: NodeJS.Signals) => {
@@ -304,7 +340,15 @@ function heldBy(a: StageArgs, lanes: readonly Lane[]): L.Held {
 
 // ---- checkpoints: each unit's result is a commit ----------------------------------------------------------------------
 
-export type CheckpointArgs = StageArgs & { readonly unit: string; readonly paths: readonly string[]; readonly shrinks?: readonly (readonly [string, string])[] };
+export type CheckpointArgs = StageArgs & {
+  readonly unit: string;
+  readonly paths: readonly string[];
+  readonly shrinks?: readonly (readonly [string, string])[];
+  /** Each part of a kept stage's result the unit changes, with the finding that made it false (guard.ts `keptFaults`). */
+  readonly kept?: readonly (readonly [string, string])[];
+  /** Each of the game's documents a later stage amends, with the finding it follows (guard.ts `amendFaults`). */
+  readonly amends?: readonly (readonly [string, string])[];
+};
 export type CheckpointOut = Out & { readonly commit: string | null; readonly files: readonly string[]; readonly unstated?: readonly Fault[] };
 
 /**
@@ -327,6 +371,8 @@ export function checkpoint(a: CheckpointArgs): CheckpointOut {
     else if (!matchesAny(p, declared) && !matchesAny(`${p}/x`, declared)) faults.push({ code: "path.outside", path: p, message: `is outside ${a.stage}'s declared paths` });
   }
   for (const [p] of a.shrinks ?? []) if (!paths.some((q) => p === q || p.startsWith(`${q}/`))) faults.push({ code: "path.outside", path: p, message: "a shrink's reason names a file outside this unit's paths" });
+  for (const [p] of a.kept ?? []) if (!paths.some((q) => p === q || p.startsWith(`${q}/`))) faults.push({ code: "path.outside", path: p, message: "a kept part's finding names a file outside this unit's paths" });
+  for (const [p] of a.amends ?? []) if (!paths.some((q) => p === q || p.startsWith(`${q}/`))) faults.push({ code: "path.outside", path: p, message: "an amendment's finding names a file outside this unit's paths" });
   if (faults.length > 0) return { ok: false, faults, lines: [`no checkpoint for ${a.unit}`], commit: null, files: [] };
 
   // A lane adopted where it stood may lack the cones its game's stage writes in (its art run).
@@ -338,8 +384,11 @@ export function checkpoint(a: CheckpointArgs): CheckpointOut {
   if (present.length > 0) L.git(wt, ["add", "-A", "--", ...present]);
   const staged = present.length === 0 ? [] : L.git(wt, ["diff", "--cached", "--name-only", "--", ...present]).split("\n").filter(Boolean);
   const shrinks = a.shrinks ?? [];
-  if (staged.length === 0 && shrinks.length === 0) return { ok: true, faults: [], lines: [`${a.unit}: nothing new to commit`], commit: null, files: [] };
-  const message = [`checkpoint(${a.game} ${a.stage}): ${a.unit}`, ...(shrinks.length ? ["", ...shrinks.map(([p, why]) => `Shrinks: ${p} ${why}`)] : [])].join("\n");
+  const kept = a.kept ?? [];
+  const amends = a.amends ?? [];
+  if (staged.length === 0 && shrinks.length + kept.length + amends.length === 0) return { ok: true, faults: [], lines: [`${a.unit}: nothing new to commit`], commit: null, files: [] };
+  const reasons = [...shrinks.map(([p, why]) => `Shrinks: ${p} ${why}`), ...kept.map(([p, why]) => `Kept: ${p} ${why}`), ...amends.map(([p, why]) => `Amends: ${p} ${why}`)];
+  const message = [`checkpoint(${a.game} ${a.stage}): ${a.unit}`, ...(reasons.length ? ["", ...reasons] : [])].join("\n");
   // A reason given after the shrink was committed goes in a commit of its own; `--only` keeps a neighbour's staged files out.
   // Only the paths with something staged are named to the commit: git refuses a path it knows no file of, and a
   // declared folder that holds nothing but ignored files is one (the third game's style stage, 2026-12-12: its lane
@@ -389,7 +438,41 @@ export async function gateInLane(a: StageArgs & { readonly runs: string; readonl
   const file = leftFile(a, "gating");
   const stopped = await stopLeft(file, ["harness/bin/yard.ts check"], `the gate of ${a.stage}`);
   const r = await runRecorded(file, [process.execPath, ...args], join(c.worktrees[held.primary], "yard"), 24 * 3_600_000);
-  return { code: r.hung || r.code === null ? 2 : r.code, out: `${stopped === null ? "" : `${stopped}\n`}${r.out}${r.err}` };
+  const code = r.hung || r.code === null ? 2 : r.code;
+  const client = a.check || code === 2 ? [] : await clientAtGate(a, c.worktrees[held.primary], L.sha(a.repo, c.trunk));
+  return { code, out: `${stopped === null ? "" : `${stopped}\n`}${r.out}${r.err}${client.map((l) => `\n${l}`).join("")}` };
+}
+
+/**
+ * A stage whose work the client follows (graph.ts `clientFollows`) runs the game's client typecheck and suite at its
+ * gate, as its end does, and the gate's verdict file holds it as a gate (`CLIENT_CHECK`): a round learns at its gate
+ * that the client does not know what its rules now hold, not only at its end. A suite past its time at the gate adds
+ * no verdict: the end runs it again under the machine's rules. Returns the lines it ran.
+ */
+export async function clientAtGate(a: StageArgs & { readonly runs: string }, wt: string, trunk: string | null): Promise<readonly string[]> {
+  if (L.isHarnessStage(a.stage) || stageOf(a.stage).clientFollows !== true || trunk === null) return [];
+  const vfile = join(verdictDir(a.runs, a.game), `${a.stage}.json`);
+  if (!existsSync(vfile)) return [];
+  const report = join(L.yardDir(a.repo), "client-suite", a.game, `${a.stage}.gate.json`);
+  const cl = await clientAtEnd({ wt, game: a.game, trunk, gfx: false, writes: true, report, limitMs: LIMITS["loop.game"].value * 2 * 1000 });
+  if (cl.fault?.code === "client.over-budget") return [`${CLIENT_CHECK}: ${cl.fault.message}; not read at the gate, and the end runs it again`];
+  if (cl.fault === null && cl.lines.length === 0) return [];
+  const f = JSON.parse(readFileSync(vfile, "utf8")) as VerdictFile;
+  writeFileSync(vfile, `${JSON.stringify(withClientSuite(f, cl), null, 2)}\n`);
+  return [`${CLIENT_CHECK}: ${cl.fault === null ? "pass" : "fail"}`, ...cl.lines];
+}
+
+/** A verdict file with the client's suite as a gate of its own: failing on the stage's own red, passing otherwise. */
+export function withClientSuite(file: VerdictFile, cl: { readonly fault: Fault | null; readonly lines: readonly string[] }): VerdictFile {
+  const v: Verdict = {
+    check: CLIENT_CHECK,
+    state: cl.fault === null ? "pass" : "fail",
+    examined: 1,
+    stamp: { player: "none", difficulty: "none", acts: "none", seeds: "none", ...file.machine },
+    faults: cl.fault === null ? [] : [{ code: cl.fault.code, path: cl.fault.path, message: cl.fault.message, row: null, fix: null }],
+    evidence: cl.fault === null ? cl.lines.join("; ") : cl.fault.message,
+  };
+  return { ...file, verdicts: [...file.verdicts.filter((x) => x.check !== CLIENT_CHECK), v], classes: { ...file.classes, [CLIENT_CHECK]: "gate" }, blocking: [...file.blocking.filter((x) => x !== CLIENT_CHECK), ...(cl.fault === null ? [] : [CLIENT_CHECK])] };
 }
 
 // ---- what a killed `advance` leaves in a lane ----------------------------------------------------------------------
@@ -520,7 +603,7 @@ export function parkStage(a: StageArgs): Out {
   const { c, lanes } = checked(a);
   const held = heldBy(a, lanes);
   const roots = Object.fromEntries(lanes.map((l) => [l, c.worktrees[l]]));
-  const faults: Fault[] = processesUnder(Object.values(roots), standingOf(c), held.since).map((p) => ({ code: "process.left", path: `pid ${p.pid}`, message: `${plain(p.command, roots)} ${p.where}; a stage closes every process it started (L83)` }));
+  const faults: Fault[] = processesUnder(Object.values(roots), standingOf(c), held.since).map((p) => processFault(p, roots, a.game));
   if (faults.length === 0) {
     const cp = checkpoint({ ...a, unit: "parked", paths: stagePaths(a) });
     faults.push(...cp.faults);
@@ -578,15 +661,14 @@ function refusals(a: StageArgs, c: GameConfig, held: L.Held, lanes: readonly Lan
   for (const l of lanes)
     for (const f of L.dirtyFiles(c.worktrees[l])) faults.push({ code: "lane.dirty", path: `${l}:${f}`, message: "is not in a checkpoint; each unit's result is committed before its stage ends (2.3)" });
   const roots = Object.fromEntries(lanes.map((l) => [l, c.worktrees[l]]));
-  for (const p of processesUnder(Object.values(roots), standingOf(c), held.since))
-    faults.push({ code: "process.left", path: `pid ${p.pid}`, message: `${plain(p.command, roots)} ${p.where}; a stage closes every process it started (L83)` });
+  for (const p of processesUnder(Object.values(roots), standingOf(c), held.since)) faults.push(processFault(p, roots, a.game));
   const head = L.sha(a.repo, `refs/heads/${held.branch}`);
   if (head === null) {
     faults.push({ code: "branch.missing", path: held.branch, message: "the stage's branch is gone" });
     return { faults, checkFiles: [] };
   }
   const g = guard({ repo: a.repo, base: mergeBase(a.repo, c.trunk, head), head, stage: a.stage, game: a.game, lanes });
-  faults.push(...g.faults, ...unlistedFaults(runDir, a.stage));
+  faults.push(...g.faults, ...unlistedFaults(runDir, a.stage), ...keptFaults(a.repo, mergeBase(a.repo, c.trunk, head), head, a.stage, a.game, runDir));
   return { faults, checkFiles: g.checkFiles };
 }
 
@@ -659,7 +741,9 @@ export function onlyRunFolders(cwd: string, from: string, to: string): boolean {
  * its audio credits and manifest with the day's date in a fresh lane, 2026-12-08). Each is named in the end's lines.
  */
 async function afterLoop(c: GameConfig, lanes: readonly Lane[], wt: string, began: number, what: string, lines: string[]): Promise<void> {
-  const left = processesUnder(lanes.map((l) => c.worktrees[l]), standingOf(c), began);
+  const roots0 = lanes.map((l) => c.worktrees[l]);
+  // A preview the session started while the loop ran is not the loop's: it is left alone, and named at the next end.
+  const left = processesUnder(roots0, standingOf(c), began).filter((p) => previewOutside(p, roots0) === null);
   if (left.length > 0) {
     await reapGroups(left.map((p) => p.pid));
     const roots = Object.fromEntries(lanes.map((l) => [l, c.worktrees[l]]));
@@ -725,7 +809,7 @@ async function runLoops(a: StageArgs, c: GameConfig, lanes: readonly Lane[], wt:
     // opened a fix round with nothing to fix).
     const reading = await benchBefore(a, c, runs);
     const limit = L.scaledBudget(LIMITS["loop.game"].value, reading.scale);
-    const cl = await clientAtEnd({ wt, game: a.game, trunk: trunkAt, gfx, writes: lanes.includes("graphics") || runs === null, report: join(L.yardDir(a.repo), "client-suite", a.game, `${a.stage.replace(":", "-")}.json`), limitMs: limit * 1000 });
+    const cl = await clientAtEnd({ wt, game: a.game, trunk: trunkAt, gfx, writes: lanes.includes("graphics") || stageOf(a.stage).clientFollows === true || runs === null, report: join(L.yardDir(a.repo), "client-suite", a.game, `${a.stage.replace(":", "-")}.json`), limitMs: limit * 1000 });
     if (cl.lines.length > 0 || cl.fault !== null) await afterLoop(c, lanes, wt, began, "client suite", lines);
     lines.push(...cl.lines);
     if (cl.fault !== null) return clientFaultAt(cl.fault, reading);
@@ -972,7 +1056,8 @@ async function pushWithRenewal(repo: string, c: L.LaneConfig, limit: number): Pr
  * lacks. */
 async function afterMerge(a: StageArgs, c: GameConfig, lanes: readonly Lane[], merged: string, runDir: string | null, lines: string[], began: number): Promise<void> {
   lines.push(...(await copyInLane(a, c, L.primaryOf(lanes), merged, runDir)));
-  const left = processesUnder(lanes.map((l) => c.worktrees[l]), standingOf(c), began);
+  const roots = lanes.map((l) => c.worktrees[l]);
+  const left = processesUnder(roots, standingOf(c), began).filter((p) => previewOutside(p, roots) === null);
   if (left.length > 0) {
     await reap(left);
     lines.push(`reaped ${left.length} process${left.length > 1 ? "es" : ""} the end itself left in the lane`);
@@ -1047,7 +1132,7 @@ export function dropStage(a: StageArgs): Out {
   const faults: Fault[] = [];
   for (const l of lanes) for (const f of L.dirtyFiles(c.worktrees[l])) faults.push({ code: "lane.dirty", path: `${l}:${f}`, message: "is not in a checkpoint; a dropped stage's work is kept on its branch, so it is committed first" });
   const roots = Object.fromEntries(lanes.map((l) => [l, c.worktrees[l]]));
-  for (const p of processesUnder(Object.values(roots), standingOf(c), held.since)) faults.push({ code: "process.left", path: `pid ${p.pid}`, message: `${plain(p.command, roots)} ${p.where}; a stage closes every process it started (L83)` });
+  for (const p of processesUnder(Object.values(roots), standingOf(c), held.since)) faults.push(processFault(p, roots, a.game));
   if (faults.length > 0) return { ok: false, faults, lines: [`${a.stage} is not dropped`] };
   const trunk = L.sha(a.repo, c.trunk)!;
   const kept = `yard/${a.game}/dropped/${a.stage.replace(":", "-")}-${now.replace(/[^0-9]/g, "").slice(0, 14)}`;
@@ -1107,11 +1192,15 @@ function renewLine(repo: string, c: L.LaneConfig): string {
  * The faults of a stage's end that are the machine's and not the stage's work: a loop past its budget while the bench
  * read the machine as loaded from outside at its cap (`machine.loaded`), or on a machine its system reported as short
  * of memory before the loop began (`machine.memory`, 2026-12-12), or past the wait for the worker lock a budget
- * forgives (`machine.lock-wait`); a lane whose packages did not install after the trunk's merge (`lane.install`). A
- * fix round would send agents to revise work that was not at fault, so `advance` halts the run on an end refused by
- * these alone, with the one command that reads the gate again once the machine is free.
+ * forgives (`machine.lock-wait`); a lane whose packages did not install after the trunk's merge (`lane.install`); a
+ * process in its lane that the stage did not start (`process.foreign`, a preview: `previewOutside`). A fix round would
+ * send agents to revise work that was not at fault, so `advance` halts the run on an end refused by these alone, with
+ * the one command that reads the gate again once the machine is free.
+ *
+ * Not `statedOnly`: a stated line changes no file but moves the lane's head, and a stage held for one waits until it
+ * does; stopping a process moves nothing in the lane, so the gate is read again by the regate the halt prints.
  */
-export const MACHINE_FAULTS: ReadonlySet<string> = new Set(["machine.loaded", "machine.memory", "machine.lock-wait", "lane.install"]);
+export const MACHINE_FAULTS: ReadonlySet<string> = new Set(["machine.loaded", "machine.memory", "machine.lock-wait", "lane.install", "process.foreign"]);
 
 /** Whether a stage end said no only for what the session states in a line, changing no file (guard.ts STATED_FAULTS). */
 export const statedOnly = (e: Pick<EndOut, "state" | "faults">): boolean => e.state === "refused" && e.faults.length > 0 && e.faults.every((f) => STATED_FAULTS.has(f.code));

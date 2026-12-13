@@ -15,6 +15,8 @@ import type { OfferSlot } from "./economy.ts";
 import { offerSlots } from "./economy.ts";
 import { leadDays, leadLifespan } from "./difficulty.ts";
 import { hasFlag, setFlag } from "./flags.ts";
+import { moneyWord, relicWord, wordsOf } from "../text/words.ts";
+import { article } from "../text/grammar.ts";
 
 /** Rule 120: the midpoint is day 4's new lead. */
 export const MIDPOINT_DAY = 4;
@@ -672,7 +674,9 @@ function takeText(slots: readonly OfferSlot[]): string {
  */
 export function rewardText(game: Game, run: RunState, kase: Pick<CaseDef, "tier" | "onClose">, soured: boolean, more: readonly string[] = []): string {
   const pay = rewardOf(game, run, kase, soured);
-  const parts = [`${pay.gold} gold`, ...(pay.relic ? ["a relic"] : []), ...(pay.card ? ["a card"] : []), ...more, ...pay.takes.map((t) => takeText(t.slots))];
+  // The game's own words for its money and its relic, "gold" and "relic" where it gives none (ask beast T4-money-words).
+  const w = wordsOf(game);
+  const parts = [`${pay.gold} ${moneyWord(w)}`, ...(pay.relic ? [article(relicWord(w))] : []), ...(pay.card ? ["a card"] : []), ...more, ...pay.takes.map((t) => takeText(t.slots))];
   return parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]!}`;
 }
 

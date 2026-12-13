@@ -759,3 +759,108 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Rows LN203 to LN207: some rooms show fallen staff on the floor (D-class, scientists, soldiers), most in the run's first rooms and now and then later, and the Site looks a little battle-damaged. Each body is a thing on the stage a pointer can rest on, with a tooltip of the person's viewer status: how many of the Beast's videos they liked, and whether they were a subscriber. It is dress and lore: no rule, card, count or check of play reads it, it is no count of the fight (LN172 does not hold it to an explanation by play), and no text a player reads says it does nothing. The game's data says which rooms hold whom and each person's two facts; the page draws them from that. Their pictures and the damage belong to the 3D redo (LN193): list each for it, and stand each in with the nearest picture the game has. This adds to the round's work; every other finding of the round is still the round's.
 - placed: T7
+
+## LN229
+
+- at: 2026-12-13T06:23:11.356Z
+- by: maintainer
+- rule: Each module declares every count it shows in counts (core CountDef) with the plan's sentence, its claims and its core mechanic, and each module's run close reads a lost fight's state, as it now runs on a loss; the words state statusCounts for a state with no count and for a hit bonus, healthLost for what a thing loses, toldBy 'hero' and unknownHolds (harness HV-b 99332b64c, 1ce2555e2; HV-c a34a022bf, b9bf1817b).
+- placed: T4
+
+## LN230
+
+- at: 2026-12-13T06:23:11.913Z
+- by: maintainer
+- rule: The client gives words.credits with the bible's credits/entries/scp-3125 line as written, which page.credits-shown gates at T7, words.hard from the template's hardLine, a rarityRoom for its rarity tag, DressItem.tip on its bar's counts and data-tip-clear on the counts a card changes (harness HV-c cce8a0d78, 95176e649, 6643029c5).
+- placed: T7
+
+## LN231
+
+- at: 2026-12-13T06:23:12.427Z
+- by: maintainer
+- rule: The wiki data gives credits, the client's own list, which page.credits-shown gates at W1 (harness HV-c cce8a0d78).
+- placed: W1
+
+## LN232
+
+- at: 2026-12-13T06:23:12.950Z
+- by: maintainer
+- rule: The mechanic's document was drafted before the harness read counts, so this stage first writes, for each count a fight will show, the sentence a player would say of it, what raises and lowers it and what it does, and for each core mechanic the counts it is made of, and each module then declares them in counts (core CountDef); T5 reads them in play (content.counts-explained, content.count-twice, fights.safe-wait, and the first-time player's soft locks in fights.every-fight-ends) and A3 each core mechanic's share of the pool (content.core-share) (harness HV-b 99332b64c, 740dc78a3). This adds to the round's work; every other finding of the round is still the round's.
+- placed: T4
+
+## LN246
+
+- at: 2026-12-13T06:23:31.716Z
+- by: maintainer
+- rule: The Beast is one of the three games named in LN240: its card selection is broad (LN233, LN236), each card is there for how it works with the others as the harness's players measure it, together against apart (LN237), most synergies are named on no card (LN238), and winning runs end on decks of several kinds (LN235). The mechanic's document sizes the pool at about 54 cards and 15 trophies; that is the floor for this stage's module, not the game's pool, which A3 takes well past it. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T4
+
+## LN247
+
+- at: 2026-12-13T06:23:32.247Z
+- by: maintainer
+- rule: The Beast is one of the three games named in LN240: its card selection is broad (LN233, LN236), each card is there for how it works with the others as the harness's players measure it, together against apart (LN237), most synergies are named on no card (LN238), and winning runs end on decks of several kinds (LN235). The mechanic's document sizes the pool at about 54 cards and 15 trophies; that is the floor for this stage's module, not the game's pool, which A3 takes well past it. This adds to the round's work; every other finding of the round is still the round's.
+- placed: A3
+
+## LN248
+
+- at: 2026-12-13T06:25:02.401Z
+- by: maintainer
+- rule: G3 (T3 r5 referee, results/T3/r5/p0/referee.md): a door shut in the middle of a turn (Slam the Door, A Hundred Days) that takes the room's last thing wins the fight at once in core, so no turn end runs and the dare never hears that door; a player who meets a dare by slamming the door on the room's last things is billed the forfeit. Say in 13.2 and 13.5 that the cage tells such a door to the dare before the fight closes, add it as a fifth path of 13.4, add a ninth fight to promise 19 (a slammed door that ends the fight), and say which door judges when two doors shut in one turn; build it in the module with those tests.
+- placed: T4
+
+## LN249
+
+- at: 2026-12-13T06:25:02.401Z
+- by: maintainer
+- rule: T7 (T3 r5 referee): write the rules the document does not say before building them: whether A Hundred Days' cell takes the bars (the simulation leaves them standing); what Slam the Door does on an empty cage and whether such a door judges a dare; who writes the Counting Man's count on a move he loses to a prize (core's hesitate skips his whole effect, his count's operation with it; 13.1 names the writer); and whether Last One In is aimed by the player or picked by the module.
+- placed: T4
+
+## LN250
+
+- at: 2026-12-13T06:25:02.401Z
+- by: maintainer
+- rule: T1 (T3 r5 referee): each route's lead over plain decks is one card that draws a card (Turn It Up, Encore), not the route; with that draw taken away the Show reads level with plain decks. Find on the real engine what the route itself is worth, and price the drawn card so the route carries the deck.
+- placed: T5
+
+## LN251
+
+- at: 2026-12-13T06:25:02.401Z
+- by: maintainer
+- rule: T2 (T3 r5 referee): A Hundred Days, the owner's example card, moved to the hardest pusher in the cage, is worth less than Steel Bars at a boss. It should be worth its place; find why it is not before changing its number.
+- placed: T5
+
+## LN252
+
+- at: 2026-12-13T06:25:02.401Z
+- by: maintainer
+- rule: T3 (T3 r5 referee): no deck built of the bars' cards or of the crowd's cards clears an act; each family should earn a deck of its own or bridge into the routes that do.
+- placed: T5
+
+## LN253
+
+- at: 2026-12-13T06:25:02.401Z
+- by: maintainer
+- rule: T4 (T3 r5 referee): Take Cover carries every act's deck (the Show clears 17 acts of 40 with its second Take Cover, 5 with Steel Bars in its place, 2 with a blank). Block costs only its place while the act's price is health: price it by what holding it costs, never by a cap.
+- placed: T5
+
+## LN254
+
+- at: 2026-12-13T06:25:02.401Z
+- by: maintainer
+- rule: T5 (T3 r5 referee, LN180): a slow line in an ordinary room pays a steady price, not a rising one; no slow line beats a boss or clears an act, but in a room nothing rises. fights.safe-wait now reads this at the gate.
+- placed: T5
+
+## LN255
+
+- at: 2026-12-13T06:25:02.401Z
+- by: maintainer
+- rule: T6 (T3 r5 referee): six of the starter's ten cards can never be taken out (Put Up Bars, Duck, Hello, Everybody! are kept by kind), so the remover thins only the four Surprise!. Weigh keeping one copy of each.
+- placed: T5
+
+## LN256
+
+- at: 2026-12-13T06:25:02.401Z
+- by: maintainer
+- rule: T3 (T3 r5 referee): the bars' and the crowd's card families did not earn a deck of their own on paper; the pool gives each family its makers, payoffs and bridges, and measures that a deck of each clears acts.
+- placed: A3

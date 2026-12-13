@@ -167,8 +167,9 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
 /**
  * Called by `step` once `enc.outcome` is set. Rule 97: Exhausted cards and
  * Habits return, Drunk, Block and statuses clear, `encounter`-lifetime cards
- * leave the deck. Records `run.lastEncounter`. Victory -> run/rewards.ts
- * closeCase; loss -> rule 99, the `over` screen.
+ * leave the deck. Records `run.lastEncounter`. Each module's run state closes
+ * on the fight either way. Victory -> run/rewards.ts closeCase; loss -> rule
+ * 99, the `over` screen.
  */
 export function finishEncounter(es: EncSim): void {
   const { enc, run, log } = es;
@@ -191,7 +192,9 @@ export function finishEncounter(es: EncSim): void {
     runFightClose(es);
     closeCase(es);
   } else {
-    // Rule 99.
+    // A lost fight's module state reaches the run too (ask beast T7-lost-cells: the lost ending read the cells of the
+    // fights won and left out the fight it was lost in), so the over screen reads the run as it stood. Rule 99.
+    runFightClose(es);
     es.state.screen = { screen: "over", result: "lost" };
     log.emit({ e: "runEnded", result: "lost" });
   }

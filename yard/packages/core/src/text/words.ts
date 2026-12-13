@@ -150,6 +150,12 @@ export type Words = {
    * health every time, as a person would ("The Great Tor 1 hits for 16: 13 into Guard, and you take 3.").
    */
   readonly hits?: "taken" | "reached";
+  /**
+   * Under `hits: "reached"`, a hit nothing stopped is said once, as the "taken" form says it ("Starving Wolf 1 takes 5.";
+   * ask delve A1-foe-hit-words: "is hit for 5 and it takes 5" on every card laid into a foe). Absent: the whole hit and
+   * what reached health, as before.
+   */
+  readonly hitOnce?: true;
   /** The run's money, as a noun after its count: "22 gold". Absent: "gold" (ask beast T4-money-words: prize money). */
   readonly money?: string;
   /**
@@ -200,7 +206,45 @@ export type Words = {
    * lasting line alone, the chassis's (ask beast T7-junk-words: "Can never be removed." said nothing of the setting).
    */
   readonly hardJunk?: string;
+  /**
+   * The noun the narration's "loses N" and "N off its" sentences say a thing loses, where the health word is a label
+   * ("nerve left 0/14" and "loses 5 nerve"; ask beast T7-health-forms: "loses 5 nerve left to Surprise!"). Absent:
+   * `health`, and for the hero `heroHealth`.
+   */
+  readonly healthLost?: string;
+  /**
+   * What a stop hidden on purpose may hold, in the game's words ("a fight, a find or a person"), said where the text
+   * game's map counts the hidden stops ahead (ask beast T7-unknown-ahead). Absent: the count alone.
+   */
+  readonly unknownHolds?: string;
+  /**
+   * The lead board's word for what lies ahead in the act (core observe `AheadView`), which opens a line of the days to
+   * come whose fight the rules fix, each by day and name (HU check, not held 4). Absent: no such line.
+   */
+  readonly ahead?: string;
+  /** The mark on a lead to a harder fight (`LeadView.harder`) that carries no elite's mark of its own. Absent: none. */
+  readonly harderMark?: string;
+  /**
+   * Who says a case's closing line (content `CaseDef.told`): "hero", the hero's, named as the hero's lines in a fight
+   * are (ask beast T5-close-speaker). Absent: the line plain, the telling's own.
+   */
+  readonly toldBy?: "hero";
+  /**
+   * How a status's count is said, by the status's id (asks beast T5-status-count, T7-shaken-count): "none", a state on
+   * or off, said and drawn by its name alone ("Hall Moth 1 is Shaken.", not "has 1 Shaken"); "adds", a hit's bonus, said
+   * and drawn by what it adds ("Riled +4"). Absent: its count, as the chassis says it.
+   */
+  readonly statusCounts?: Readonly<Record<string, "none" | "adds">>;
 };
+
+/** A status with its count as the game says it (Words.statusCounts): "Shaken", "Riled +4", or "4 Riled". */
+export function statusSaid(w: Pick<Words, "statusCounts">, id: string, name: string, n: number): string {
+  const how = w.statusCounts?.[id];
+  return how === "none" ? name : how === "adds" ? `${name} +${n}` : `${n} ${name}`;
+}
+
+/** The noun a thing loses in the narration's sentences (Words.healthLost), the hero's or a foe's. */
+export const lostWord = (w: Pick<Words, "health" | "heroHealth" | "healthLost">, hero: boolean): string => w.healthLost ?? (hero ? (w.heroHealth ?? w.health ?? "HP") : (w.health ?? "HP"));
 
 /** More than one of a noun ("relic" "relics", "trophy" "trophies"), as a list names them. */
 export function pluralOf(noun: string): string {

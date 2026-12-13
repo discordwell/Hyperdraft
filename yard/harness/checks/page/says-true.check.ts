@@ -39,6 +39,8 @@ const check: Check = {
     for (const f of o.says) faults.push({ code: "page.says-wrong", path: `${f.place}, ${f.kind} ${f.how}${f.step === null ? "" : ` (${f.step})`}`, message: f.message, row: ROW, fix: FIX });
     if (o.blind === null && o.claims.read === 0) faults.push({ code: "page.says-nothing", path: p.client, message: "the page declares no claim of what an action will do (page.ts `Says`): its cost marks and forecasts are held to nothing", row: ROW, fix: "draw each claim with page.ts's says attributes on the element that shows it (the shell's Card takes `says` for its cost mark)" });
     for (const why of o.claims.unreadWhy) faults.push({ code: "page.says-unread", path: p.client, message: why, row: ROW, fix: "give the facts' `where` the things the claims name, and `truth` the fields" });
+    // A control whose action changes what the facts give, which no claim on its page names (ask A1-says-unclaimed).
+    for (const u of o.unclaimed) faults.push({ code: "page.says-unclaimed", path: `scripted frame ${u.frame}`, message: `${u.name} changes ${u.changes.slice(0, 3).join(", ")}${u.changes.length > 3 ? ` and ${u.changes.length - 3} more` : ""}, and no claim on the page says so`, row: ROW, fix: "draw on the control what its action does, with page.ts's says attributes (a cost, what stays or leaves), read from the engine's own step" });
     const seen = new Set<string>();
     const listed = faults.filter((f) => {
       const k = `${f.code}|${f.message}`;

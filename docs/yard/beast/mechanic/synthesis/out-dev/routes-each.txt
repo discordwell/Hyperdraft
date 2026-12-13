@@ -1,0 +1,18 @@
+starter 1.04
+plain 17 1.15
+crowd: scalers alone (partners swapped for plain cards) 1.12
+crowd: with partners 1.21
+crowd: partners, scalers swapped for plain cards 1.05
+crowd: among random cards 1.14
+volume: scalers alone (partners swapped for plain cards) 1.08
+volume: with partners 1.3
+volume: partners, scalers swapped for plain cards 1.27
+volume: among random cards 1.07
+hype: scalers alone (partners swapped for plain cards) 1.09
+hype: with partners 1.09
+hype: partners, scalers swapped for plain cards 1.1
+hype: among random cards 1.0
+build: scalers alone (partners swapped for plain cards) 0.91
+build: with partners 0.97
+build: partners, scalers swapped for plain cards 0.99
+build: among random cards 0.9

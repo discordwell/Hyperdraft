@@ -136,3 +136,6 @@ art-runs/yard-delve/review/play-build-*/
 # beast's pictures and their history are kept, in Git LFS (yard new).
 !art-runs/yard-beast/
 art-runs/yard-beast/review/play-build-*/
+# last-train's pictures and their history are kept, in Git LFS (yard new).
+!art-runs/yard-last-train/
+art-runs/yard-last-train/review/play-build-*/

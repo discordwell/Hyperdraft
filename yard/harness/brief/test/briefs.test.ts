@@ -188,6 +188,23 @@ describe("the seats the graph gives the screens and the pool", () => {
     expect(seatsOf("solo", castOf("G5", "solo", "first")).map((x) => x.name)).toEqual(["solo"]);
   });
 
+  // Ask A1-client-follows (2026-12-12): the second game's rules stage learnt at its end that its client could not play
+  // the game it had made, and a note widened its lane by hand. A stage the client follows says so from its first round.
+  it("a stage the client follows names the client's folder in its paths and has a unit bring the client along", () => {
+    const brief = (id: "A1" | "A3", game: string) => {
+      const seat = seatsOf("build", castOf(id, id === "A1" ? "build" : "author", "first"))[0]!;
+      return briefText({ game, dir, id, round: 1, part: id === "A1" ? 0 : 1, role: "first", shape: id === "A1" ? "build" : "author", index, worker }, castOf(id, id === "A1" ? "build" : "author", "first"), seat).replace(/\s+/g, " ");
+    };
+    const a1 = brief("A1", "stub-frame");
+    expect(a1).toContain("## The game's client");
+    expect(a1).toContain("its lane holds the client's folder, `yard/games/stub-frame/client/`, beside its own paths. One unit of the round brings the client to the new view with the shell's own parts");
+    expect(a1).toContain("and the game's client in `yard/games/stub-frame/client/`");
+    expect(a1).toContain("The gate runs the client's typecheck and suite (`run.client-suite`)");
+    // Not for a stage the client does not follow, nor for a client that is an app of its own (the first game's).
+    expect(brief("A3", "stub-frame")).not.toContain("## The game's client");
+    expect(brief("A1", "four-dollars")).not.toContain("## The game's client");
+  });
+
   it("the pool's fix rounds are its critics, a revision and the referee", () => {
     expect(workOf("A3", "critics-revision")).toEqual(["several"]);
     const cast = castOf("A3", "several", "critics-revision");

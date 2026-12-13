@@ -5,7 +5,7 @@
 
 import type { GameShape, TestClock } from "../game.ts";
 import { introFacts } from "../game.ts";
-import type { GamePageFacts, Rect, ShellHooks } from "../page.ts";
+import type { AudioProbe, GamePageFacts, Rect, ShellHooks } from "../page.ts";
 import { ATTR, INTRO_TAG, MOMENT_TAG, MOTION_TAG, NAMES_TAG, STRUCK_POSES, introScreenOf, isPageKind } from "../page.ts";
 import type { MotionSetting } from "../game.ts";
 import { pageKindOf } from "../app/App.tsx";
@@ -27,7 +27,7 @@ type ErrorMark = { readonly console: number; readonly store: number; readonly re
 /** A tag's value (`page:newRun` → "newRun"), or undefined. */
 export const tagValue = (tags: readonly string[], name: string): string | undefined => tags.find((t) => t.startsWith(`${name}:`))?.slice(name.length + 1);
 
-export function installHooks<G extends GameShape>(store: Store<G>, clock: TestClock, ready: Promise<void>): ShellHooks {
+export function installHooks<G extends GameShape>(store: Store<G>, clock: TestClock, ready: Promise<void>, audio: { probe(): AudioProbe } | null = null): ShellHooks {
   const origError = console.error.bind(console);
   console.error = (...args: unknown[]) => {
     consoleErrors.push(args.map(String).join(" "));
@@ -215,6 +215,7 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       ...glyphErrors.slice(since.glyph),
     ],
     stage: () => store.stageApi?.probe() ?? null,
+    audio: () => audio?.probe() ?? null,
     game: game.hooks?.({ send, model: () => (store.getSnapshot().shell.screen === "game" ? store.getSnapshot().model : null), obs: () => store.obs() }) ?? {},
   };
   (window as unknown as { __yard: ShellHooks }).__yard = hooks;

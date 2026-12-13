@@ -55,6 +55,9 @@ export function nameBox(step: NameStep): CSSProperties {
     maxHeight: lines * NAME_LINE * step.px + 2 * room,
     overflowWrap: "normal",
     hyphens: "manual",
+    // One alignment whatever its line count: a title of two lines was centred by a button round the card and one of one
+    // line was not, so a hand mixed the two (ask T7-title-align).
+    textAlign: "left",
   };
 }
 

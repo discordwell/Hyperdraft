@@ -50,6 +50,16 @@ export function costSays(h: HandCard, plays: readonly { readonly key: ActionKey 
   return { what: "costs", of: "energy", n: h.cost, on: plays.map((p) => p.key) };
 }
 
+/**
+ * What a hand card says while the engine waits on a choice from the hand (a card to put on top, to exhaust): the card
+ * picked leaves the hand, on the action that picks it, which the generated sweep holds to the step (ask
+ * A1-says-unclaimed: a control whose action moves a card said nothing the page could be held to). None when it is no
+ * answer to the choice.
+ */
+export function choiceSays(uid: number, chosen: ActionKey | null): Says | null {
+  return chosen === null ? null : { what: "leaves", of: `card:${uid}`, n: null, on: [chosen] };
+}
+
 /** END TURN with nothing spent. */
 export function endTurnKey(legal: readonly Legal<Shape>[]): ActionKey | null {
   return legal.find((l) => l.action.t === "endTurn" && l.action.payload === "")?.key ?? null;
@@ -237,7 +247,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             if (h === undefined) return null;
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && x.action.card === h.uid)?.key ?? null);
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
-            const face = <Card face={faceOf(h)} w={r.w} h={r.h} zone="hand" playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={r.inSight} says={costSays(h, plays, enc)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />;
+            const face = <Card face={faceOf(h)} w={r.w} h={r.h} zone="hand" playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={r.inSight} says={choice === null ? costSays(h, plays, enc) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />;
             // Every card of the row is one of a fan of like controls (the covered check reads `data-fan`).
             const fan = { "data-fan": "hand" };
             const control =

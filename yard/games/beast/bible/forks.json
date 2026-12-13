@@ -1,673 +1,625 @@
 {
-  "about": "Every fork the plan leaves open (docs/yard/beast/mechanic/synthesis.md section 15), each with the measure that settles it and its direction, written before anything is measured (T4). An arm's `sets` are content paths, as a variant file writes them (core variant.ts), so a fork kept open becomes a variant by copying them; fork strain's size arms carry `size` instead, every thing's nerve and strain in bps of its act's, which players/sizes.ts applies as it builds the population. Fork hundred-days is the owner's and stays open to stop 1 (LN7, L75). The probes stage runs `job` (harness/jobs/T5.job.ts). LN37 hands the T3 r3 referee's findings 1, 2, 4 and 5 to T5 as tuning data; they are measures of T5's rounds, not forks. T5 r1 settled every fork (`settled`): its triage closed five, and its fixer read every fork again with the mended reference player and closed burst on stays (that arm's sets are now the pack's, and the as-decided arm's are round 3's half). Closed forks name the arm the pack plays; the one kept open (hundred-days, the owner's) is a named variant in variants/, with what would settle it.",
-  "forks": [
+ "about": "Every fork the cage's plan leaves open (docs/yard/beast/mechanic/synthesis.md section 17, round 5), each with the measure that settles it, its direction, its player and its population, written before anything is measured (T4 r2). An arm's `sets` are content paths, as a variant file writes them (core variant.ts), so a fork kept open becomes a variant by copying them; fork gate's arms carry `sizes` instead, the act's boss as players/sizes.ts builds it (`bossAs`: \"rooms\", the boss grown as his rooms; `count`: what his count adds each move). At most two stay open at T5's end. Round 1's pen forks are under the tag beast-v0.5 (LN186). The probes stage runs `job` (harness/jobs/T5.job.ts); the forks unit writes `job` and times its chunks.",
+ "forks": [
+  {
+   "id": "door-price",
+   "from": "synthesis 2.6, 16.5 and fork 1; 19, decision 8; LN153",
+   "measure": "Acts of Act 1 cleared with health carried by the careless player with the starter (six rooms in order, the Rest's three tenths, the boss), of 40 dev seeds; beside it the reference player's acts of the same, and the fights of every arm run to the cap (players/record.ts TURN_CAP).",
+   "direction": "Lower is better for the careless player's acts (a first run loses on health), so long as the reference player's acts are not lowered by more than the measure's noise (five acts of 40, 16.8) and no fight under any arm runs to the cap.",
+   "player": "the careless player: plays every card in the order dealt, each aimed card at the loose thing nearest its nerve, and holds the door when it costs 7 or less (synthesis 16.1, what a first-time person does; LN156); and the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value",
+   "population": "the starter x an act of Act 1's size in order (content/keys.ts: moths, chairs, drain, guards, drains, eyes, a rest, the boss) with health and the modules' run state carried x 40 dev seeds, for each player",
+   "arms": [
     {
-      "id": "hundred-days",
-      "from": "LN7; L75; synthesis 4 and fork 1",
-      "measure": "For the reference player with the days deck of seventeen on the eight fights at Act 1's, Act 2's and Act 3's sizes: the share of fights where the tally changes the line (as given: a lock that catches a pen the bars could not have held; count-up: day-bars that hold a rattle or a push the bars alone would not), shown beside the fights won, the bosses won and the health lost in a won fight of each arm.",
-      "direction": "Neither arm is better by a count: the owner picks at stop 1 (LN7, L75). Both are built and logged, and the share is shown to him beside each. This fork stays open whatever is measured.",
-      "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value",
-      "population": "the days deck of seventeen x the simulation's eight fights (content/keys.ts FIGHT_KEYS: five plain, two hard, the boss), each from full health x 3 act sizes (players/sizes.ts) x 20 dev seeds",
-      "arms": [
-        {
-          "name": "as-given",
-          "sets": {}
-        },
-        {
-          "name": "count-up",
-          "sets": {
-            "tuning.mech.pen.hundredDays": "count-up"
-          }
-        }
-      ],
-      "settled": {
-        "state": "open",
-        "variant": "count-up",
-        "by": "T5 r1 triage",
-        "why": "The owner's fork: its direction says no count settles it and it stays open to stop 1 (LN7, L75). The tally changes the line in 1.3%, 11.9% and 5.6% of the days deck's fights at Acts 1, 2 and 3 as given, against 18.1%, 37.5% and 29.4% under count-up; fights won 1, 1, 0.76 against 1, 1, 0.79; bosses won 20, 20, 0 of 20 in both; health lost in a won fight 1.0, 17.4, 26.5 against 0.9, 16.8, 26.5 (20 dev seeds, 160 fights an act a arm). In twelve played runs the days on a door peaked at 17 or fewer, but 56 in model-b's built days run, and no lock fired: neither arm changed a player's line in Act 1. Read again by the fixer of T5 r1 with the mended reference player (it holds the door, prices Everybody Back In and a thing frightened before the pen can take it; 20 dev seeds, the job's populations): the tally changes the line in 0%, 16.9% and 3.8% of fights as given against 10%, 39.4% and 22.5% under count-up; the door now locks in 18.1% of Act 2's fights as given; fights won 1, 0.99, 0.85 and bosses 20, 19, 0 in both arms.",
-        "settles": "The owner's pick at stop 1, shown the shares above beside each arm. Count-up is played with `pnpm play:session new --tuning count-up`."
-      }
+     "name": "two-a-bar",
+     "sets": {}
     },
     {
-      "id": "burst",
-      "from": "synthesis 2.4 step 3 and fork 2; the bold judge (never a softer burst)",
-      "measure": "With health carried over an act (the seven fights in order and the boss, synthesis 14.1): the greedy player's health left against the reference player's, and the share of fights in which the pen bursts at two presses running, for the reference player.",
-      "direction": "The widest gap between greedy's health left and the reference player's whose share of fights bursting twice running stays under one in twenty for the reference player. Never a softer burst for its own sake.",
-      "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value; and the greedy player (sim makeBot greedy) beside it",
-      "population": "the starter, the plain deck of seventeen and the three route decks of seventeen (players/decks.ts; synthesis 7.2: the plain deck with five finds swapped for a route's three scalers and two adders) x an act of Act 1's things in order with health carried x 20 dev seeds",
-      "arms": [
-        {
-          "name": "as-decided",
-          "sets": {
-            "tuning.mech.pen.burst": "half"
-          }
-        },
-        {
-          "name": "stays",
-          "sets": {}
-        },
-        {
-          "name": "braver",
-          "sets": {
-            "tuning.mech.pen.burst": "braver"
-          }
-        }
-      ],
-      "settled": {
-        "state": "closed",
-        "arm": "stays",
-        "by": "T5 r1 fixer; read again by the T5 r2 fixer",
-        "why": "Read again as the triage's `settles` said, once the reference player holds the door (finding F2; it holds on 0.30 of the presses it could): greedy's health left trails the reference player's by 2.52 under stays, 2.50 braver and 2.34 as decided (round 3's half), and the reference player bursts twice running in 0.14% of fights under stays (0 in the other two), under one in twenty (100 acts a player an arm, 20 dev seeds). Stays is the widest gap, so by the rule written before the reading it is the pack's. The three gaps are within a fifth of a point, so the measure is near flat, and on a flat measure the arm with the larger swing is taken: under stays a burst costs the bars and a riled hit, never the Fright already landed, so a turn can win back a burst at the next press, and a pen that is short again bursts again. The days deck, the triage's worry, clears every act under all three arms (65.8 health left). Routes each arm leaves: all three under every arm (each route deck clears 0.95 to 1 of Act 1's acts); stays asks the player to put the bars back up before the next press after any burst. The triage's reading with the unmended player: 5.64, 3.08, 3.47. Promise 4 and its tests now say stays. Read again by the fixer of T5 r2 on the looker's finding that a room can loop (results/T5/r2/p0/looker-rules.md, finding 2; synthesis 14's own row: 'a fight with one big thing out cannot be recovered'): under stays a burst whose push passes every bar the deck holds bursts again at every press, and the reference player lost such fights because its leaf priced the burst once (LN90). The leaf now prices that burst as the fight, and panic as bars spent. With the mended player (10 dev seeds, Act 1's eight fights from full health): the starter with one more card bursts twice running in 1 to 3 of 80 fights under stays and 0 under half, and wins 77 to 79 of 80 under stays, 79 to 80 under half; the player who plays every card wins 1 of 80 of Act 2's fights with the plain deck of seventeen and 3 of 80 of Act 3's with twenty-four under stays, against 20 and 30 under half (LN32: he loses with any deck). Kept on stays: the loop is the price of a burst that keeps the Fright landed, met by a strong player who brings a big thing to its nerve only with its bars up, and under one in twenty for the reference player; the forecast shows it before every press. Overrule: set tuning.mech.pen.burst to \"half\" (the arm as-decided)."
-      }
+     "name": "one-a-bar",
+     "sets": {
+      "tuning.mech.cage.doorPrice": 1
+     }
     },
     {
-      "id": "strain",
-      "from": "synthesis 2.1, 10.5 and fork 3 (two axes); T3 r3 referee findings 1 and 2 as LN37 hands them to T5",
-      "measure": "Strain against nerve: the share of the reference player's turns with a card kept in hand, and the acts the plays-everything player clears against the greedy player's, with health carried. Size: with the deck an act leaves (seventeen cards against Act 2's things, twenty-four against Act 3's), the fights the plays-everything player wins beside the reference player's, the fights a plain deck of that size wins beside each route deck of that size, and the turns a won fight takes.",
-      "direction": "Strain: kept in hand on between a third and four fifths of turns, with plays-everything clearing fewer acts than greedy. Size: the widest gap between the two players at which a won fight takes no more turns than Act 1's does with the starter, and at which the plain deck of that size loses fights a route deck of that size wins.",
-      "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value; the greedy player; the plays-everything player (players/decks.ts `playsEverything`: every card, each at the loose thing nearest its nerve, then the better door)",
-      "population": "the starter, the plain deck of seventeen and the three route decks of seventeen (players/decks.ts; synthesis 7.2: the plain deck with five finds swapped for a route's three scalers and two adders), and the same at twenty-four cards x the simulation's eight fights (content/keys.ts FIGHT_KEYS: five plain, two hard, the boss), each from full health x Act 2's and Act 3's sizes x 20 dev seeds; acts of 20 with health carried for the strain axis",
-      "arms": [
-        {
-          "name": "as-decided",
-          "sets": {}
-        },
-        {
-          "name": "strain-lower",
-          "sets": {
-            "tuning.mech.pen.strainBps": 7500
-          }
-        },
-        {
-          "name": "strain-higher",
-          "sets": {
-            "tuning.mech.pen.strainBps": 12500
-          }
-        },
-        {
-          "name": "size-lower",
-          "sets": {},
-          "size": 8000
-        },
-        {
-          "name": "size-higher",
-          "sets": {},
-          "size": 12500
-        }
-      ],
-      "settled": {
-        "state": "closed",
-        "arm": "as-decided",
-        "by": "T5 r1 triage",
-        "why": "Strain axis: a card kept in hand on 0.74 of the reference player's turns (band a third to four fifths), plays-everything clearing 0 acts against greedy's 0.51. Strain-higher reads 0.82, out of the band. Strain-lower (0.66; 0.06 against 0.86) meets the band but lets plays-everything clear a quarter of the plain and days decks' Act 3 acts, against LN32 (the player who plays every card loses with any deck), and it widens every exact line a model seat played by 3 to 5 bars, which shrinks what a turn decides; the owner's rows want the larger swing. The seats kept a card on 0.56 to 0.84 of turns as decided. Size axis: flat. No arm meets either line: the plain deck loses 0 to 8 of 160 fights a route deck wins at Acts 2 and 3 in every arm (the reference player wins 0.89 to 1 of fights from full health with every deck, a ceiling the line cannot read through), and the size arms scale Act 1 with the rest, so the decks of seventeen take 1.32 to 1.36 times the arm's own Act 1 starter's turns to win at Act 2 in all three arms (as decided 6.44 against 4.79). On a flat measure the arm with the larger swing: size-lower is the safer arm (greedy clears 0.70 of acts against 0.51) and size-higher drops greedy to 0.24 with the gap no wider at Act 3 (0.46 against 0.48). A4 sizes the acts. Read again by the fixer of T5 r1 with the mended reference player (it holds the door, prices Everybody Back In and a thing frightened before the pen can take it; 20 dev seeds, the job's populations): kept in hand on 0.72 (lower 0.66, higher 0.80, at the band's edge); plays-everything clears 0 acts against greedy's 0.68 (lower 0.06 against 0.87). Size: the plain deck loses 1 of 160 fights a route deck wins at Act 2's size as decided, 0 in either size arm. Unchanged: as decided."
-      }
-    },
-    {
-      "id": "rattle",
-      "from": "synthesis 2.1, 2.5 and fork 4",
-      "measure": "For the reference player: the share of turns the door is held of the turns something is in the pen, and the days earned by rattle a fight.",
-      "direction": "The door held on between a fifth and a half of the turns it could be, and the arm under which a thing's class changes that share most (the classes read apart).",
-      "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value",
-      "population": "the starter, the plain deck of seventeen and the three route decks of seventeen (players/decks.ts; synthesis 7.2: the plain deck with five finds swapped for a route's three scalers and two adders) x the simulation's eight fights (content/keys.ts FIGHT_KEYS: five plain, two hard, the boss), each from full health at Act 1's and Act 2's sizes x 20 dev seeds",
-      "arms": [
-        {
-          "name": "as-decided",
-          "sets": {}
-        },
-        {
-          "name": "safe-free",
-          "sets": {
-            "tuning.mech.pen.rattle": {
-              "safe": 0,
-              "euclid": 2,
-              "keter": 4
-            }
-          }
-        },
-        {
-          "name": "flat",
-          "sets": {
-            "tuning.mech.pen.rattle": {
-              "safe": 2,
-              "euclid": 2,
-              "keter": 2
-            }
-          }
-        }
-      ],
-      "settled": {
-        "state": "closed",
-        "arm": "as-decided",
-        "by": "T5 r1 triage",
-        "why": "Closed on play: the job's held share is the reference player's (0.107 as decided, 0.103 safe-free, 0.112 flat; class spread 0.171, 0.164, 0.179, inside the job's interval), and that player holds only with the days deck (LN90). Six of six model seats held the door on 33% to 50% of presses with something in the pen as decided, inside the band of a fifth to a half, and the class changed the share: Safe and Euclid things held, a Keter never (each went in at the shutting press). Flat breaks the exact lines seats played (first-timer-b's run 1 fight 1 ends 22 against 24 and bursts) and doubles a moth's rattle; safe-free cuts the rattle days a fight from 0.29 to 0.11, starving the days route. Model-c leaned flat (the only arm making a held Keter a line), five seats as decided. Read again with F2's player. Read again by the fixer of T5 r1 with the mended reference player (it holds the door, prices Everybody Back In and a thing frightened before the pen can take it; 20 dev seeds, the job's populations): held on 0.297 of the presses it could as decided, 0.275 flat, 0.328 safe-free, every arm inside the band; by class, Safe 0.457, Euclid 0.220, Keter 0 as decided (flat 0.417, 0.213, 0; safe-free 0.511, 0.231, 0), so the classes read apart in every arm; rattle days a fight 0.92, 1.34, 0.37. Safe-free's spread is the widest by 0.054, a Safe thing held free; it takes three fifths of the rattle days that feed the days route, breaks promise 6 and 9's words (a held thing rattles by its class, and days rise by bars rattled away), and five of six seats played as decided. Kept: as decided, the fixer's pick (overrule: the safe-free arm's sets and promise 6)."
-      }
-    },
-    {
-      "id": "dare",
-      "from": "synthesis 5, 14.5 and fork 5",
-      "measure": "On whole runs of the probe's act on the Site's plan: the share of dare cards in hand that are played; the share of dares won; health lost to forfeits a fight; and what the prize money bought (cards and relics taken at Nan's hatch), each beside the same run with plain finds in the dare cards' slots.",
-      "direction": "Dare cards played on between a fifth and four fifths of the turns they are in hand, and a run with dares ends no poorer in health and cards together than the same run with plain finds.",
-      "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value, playing whole runs (core newRun, the sim's run policy for the day's acts)",
-      "population": "the starter with two Last to Leave, an I Bet I Can and a Found You!, against the starter with two Hold the Door, a Lights Out and a Found You! in the same slots x whole runs of the probe's act x 20 dev seeds",
-      "arms": [
-        {
-          "name": "as-decided",
-          "sets": {}
-        },
-        {
-          "name": "two-for-cards",
-          "sets": {
-            "tuning.mech.dare.rule": "two-for-cards"
-          }
-        }
-      ],
-      "settled": {
-        "state": "closed",
-        "arm": "as-decided",
-        "by": "T5 r1 triage",
-        "why": "As decided meets the direction: dare cards played on 0.48 of the turns in hand (0.63 of turns with one in hand), and a run with dares ends level with the run of plain finds (health -0.8, cards +0.15; 20 runs a deck). Two-for-cards wins 59% of dares against 95%, loses 3.84 health a fight to forfeits against 0.60, and ends 17.7 health poorer. All six seats lean as decided. The seats' finding stands apart: a bet is met by the play the player makes anyway (finding F10). Read again by the fixer of T5 r1 with the mended reference player (it holds the door, prices Everybody Back In and a thing frightened before the pen can take it; 20 dev seeds, the job's populations): dare cards played on 0.45 of the turns in hand, dares won 0.94, forfeits 0.78 health a fight; the run ends 3.4 health poorer and 0.25 cards richer than with plain finds (two-for-cards: 0.72 won, 2.08 a fight, 7.8 poorer). As decided stays nearer the direction; the dare's thin risk is open (fixer's report)."
-      }
-    },
-    {
-      "id": "megaphone",
-      "from": "synthesis 7.1, 14.4 and fork 6",
-      "measure": "The Hype deck's bursts a fight and its fights won, at Act 2's size, beside its route reading (players/measures.ts `routeReading`: its work a turn over the late window against a plain deck of its size's, as the routes measure reads it), and the pot deck's bursts a fight beside it.",
-      "direction": "The arm that reads above the plain deck of its size with fewer bursts a fight than the pot deck's.",
-      "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value",
-      "population": "the Hype deck and the pot deck of seventeen x the simulation's eight fights (content/keys.ts FIGHT_KEYS: five plain, two hard, the boss), each from full health at Act 2's size x 20 dev seeds",
-      "arms": [
-        {
-          "name": "as-decided",
-          "sets": {}
-        },
-        {
-          "name": "nearest",
-          "sets": {
-            "tuning.mech.pen.megaphone": "nearest"
-          }
-        }
-      ],
-      "settled": {
-        "state": "closed",
-        "arm": "as-decided",
-        "by": "T5 r1 triage",
-        "why": "Neither arm reads above the plain deck, so the pick is the arm nearer the direction on both counts: as decided reads 0.77 of the plain deck [0.71, 0.83] with 0.05 bursts a fight against the pot deck's 0.075, and wins 100% of fights; nearest reads 0.18 [0.15, 0.24], bursts 1.2 a fight and wins 41% (160 fights an arm at Act 2's size). Seats: nearest takes away the exact landing every cage depends on in a room of two or three. The Hype route reading under the plain deck is a broken promise of the plan (the triage's report). Read again by the fixer of T5 r1 with the mended reference player (it holds the door, prices Everybody Back In and a thing frightened before the pen can take it; 20 dev seeds, the job's populations): the Hype deck reads 0.81 of the plain deck [0.74, 0.87] as decided (Found You!, Steel Bars and Take Cover given back at round 2's numbers, finding F10) with 0.0625 bursts a fight, level with the pot deck's 0.0625, and wins 99%; nearest reads 0.40, bursts 0.69 a fight and wins 67%. Unchanged: as decided."
-      }
-    },
-    {
-      "id": "hidden",
-      "from": "synthesis 8 and fork 7 (B5.23)",
-      "measure": "The share of a fight's intents shown hidden, and the share of hiders found (a card aimed at them) before they first act, for the reference player.",
-      "direction": "Hiders found before they act more often than not; if not, Found You! is made cheaper (its Loud number down) in the as-decided arm, and the fork is read again.",
-      "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value",
-      "population": "the map's fights that hold a hider (content/fights.ts: the pieces whose things carry `hides`) x the starter and the plain deck of seventeen x 20 dev seeds",
-      "arms": [
-        {
-          "name": "as-decided",
-          "sets": {}
-        },
-        {
-          "name": "none",
-          "sets": {
-            "tuning.mech.pen.hidden": "none"
-          }
-        }
-      ],
-      "settled": {
-        "state": "closed",
-        "arm": "as-decided",
-        "by": "T5 r1 triage",
-        "why": "Hiders are found before they act in 35.4% (starter 40.6%, plain 25%), under more than not, so by the direction Found You! was made cheaper (its Loud 2 to 1) and the fork read again (the triage's probe, the same population and 20 dev seeds): 31.4%, the starter's unchanged and the plain deck's 15.8%. The cut buys nothing, so it is given back. The measure cannot see the arm: the reference player plays the same whether an intent shows or not (both arms read 0.3542 to four places), and 32 of 80 hiders are caged before they act and not counted. Seats met eight hiders: three were found before they acted, one was caged unfound, four acted first; finding one costs Fright on a small thing that overshoots, and nothing a hider hides is worth finding at Act 1. As decided keeps the hide-and-seek; none takes it away. Read again by the fixer of T5 r1 with the mended reference player (it holds the door, prices Everybody Back In and a thing frightened before the pen can take it; 20 dev seeds, the job's populations): found before acting 0.488 (starter 0.56, plain 0.27), still under half, the same in both arms; Found You! at Loud 1 read again: 0.467. The cheaper card still buys nothing. Unchanged: as decided."
-      }
+     "name": "no-held-door",
+     "sets": {
+      "tuning.mech.cage.door": "none"
+     }
     }
-  ],
-  "job": {
-    "what": "beast's forks on the real modules, each arm on its population for its fork's players (players/forks.ts)",
-    "arms": 19,
-    "seeds": 20,
-    "interval": "about 7 points either way on a share near one half, read over 1,000 to 4,000 turns an arm (each fork's population)",
-    "chunks": [
-      {
-        "id": "hundred-days-as-given",
-        "cmd": [
-          "node",
-          "games/beast/players/forks.ts",
-          "--fork",
-          "hundred-days",
-          "--arm",
-          "as-given",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 0,
-        "to": 20
-      },
-      {
-        "id": "hundred-days-count-up",
-        "cmd": [
-          "node",
-          "games/beast/players/forks.ts",
-          "--fork",
-          "hundred-days",
-          "--arm",
-          "count-up",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 0,
-        "to": 20
-      },
-      {
-        "id": "burst-as-decided",
-        "cmd": [
-          "node",
-          "games/beast/players/forks.ts",
-          "--fork",
-          "burst",
-          "--arm",
-          "as-decided",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 0,
-        "to": 20
-      },
-      {
-        "id": "burst-stays",
-        "cmd": [
-          "node",
-          "games/beast/players/forks.ts",
-          "--fork",
-          "burst",
-          "--arm",
-          "stays",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 0,
-        "to": 20
-      },
-      {
-        "id": "burst-braver",
-        "cmd": [
-          "node",
-          "games/beast/players/forks.ts",
-          "--fork",
-          "burst",
-          "--arm",
-          "braver",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 0,
-        "to": 20
-      },
-      {
-        "id": "strain-as-decided",
-        "cmd": [
-          "node",
-          "games/beast/players/forks.ts",
-          "--fork",
-          "strain",
-          "--arm",
-          "as-decided",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 0,
-        "to": 20
-      },
-      {
-        "id": "strain-strain-lower",
-        "cmd": [
-          "node",
-          "games/beast/players/forks.ts",
-          "--fork",
-          "strain",
-          "--arm",
-          "strain-lower",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 0,
-        "to": 20
-      },
-      {
-        "id": "strain-strain-higher",
-        "cmd": [
-          "node",
-          "games/beast/players/forks.ts",
-          "--fork",
-          "strain",
-          "--arm",
-          "strain-higher",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 0,
-        "to": 20
-      },
-      {
-        "id": "strain-size-lower",
-        "cmd": [
-          "node",
-          "games/beast/players/forks.ts",
-          "--fork",
-          "strain",
-          "--arm",
-          "size-lower",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 0,
-        "to": 20
-      },
-      {
-        "id": "strain-size-higher",
-        "cmd": [
-          "node",
-          "games/beast/players/forks.ts",
-          "--fork",
-          "strain",
-          "--arm",
-          "size-higher",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 0,
-        "to": 20
-      },
-      {
-        "id": "rattle-as-decided",
-        "cmd": [
-          "node",
-          "games/beast/players/forks.ts",
-          "--fork",
-          "rattle",
-          "--arm",
-          "as-decided",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 0,
-        "to": 20
-      },
-      {
-        "id": "rattle-safe-free",
-        "cmd": [
-          "node",
-          "games/beast/players/forks.ts",
-          "--fork",
-          "rattle",
-          "--arm",
-          "safe-free",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 0,
-        "to": 20
-      },
-      {
-        "id": "rattle-flat",
-        "cmd": [
-          "node",
-          "games/beast/players/forks.ts",
-          "--fork",
-          "rattle",
-          "--arm",
-          "flat",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 0,
-        "to": 20
-      },
-      {
-        "id": "dare-as-decided",
-        "cmd": [
-          "node",
-          "games/beast/players/forks.ts",
-          "--fork",
-          "dare",
-          "--arm",
-          "as-decided",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 0,
-        "to": 20
-      },
-      {
-        "id": "dare-two-for-cards",
-        "cmd": [
-          "node",
-          "games/beast/players/forks.ts",
-          "--fork",
-          "dare",
-          "--arm",
-          "two-for-cards",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 0,
-        "to": 20
-      },
-      {
-        "id": "megaphone-as-decided",
-        "cmd": [
-          "node",
-          "games/beast/players/forks.ts",
-          "--fork",
-          "megaphone",
-          "--arm",
-          "as-decided",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 0,
-        "to": 20
-      },
-      {
-        "id": "megaphone-nearest",
-        "cmd": [
-          "node",
-          "games/beast/players/forks.ts",
-          "--fork",
-          "megaphone",
-          "--arm",
-          "nearest",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 0,
-        "to": 20
-      },
-      {
-        "id": "hidden-as-decided",
-        "cmd": [
-          "node",
-          "games/beast/players/forks.ts",
-          "--fork",
-          "hidden",
-          "--arm",
-          "as-decided",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 0,
-        "to": 20
-      },
-      {
-        "id": "hidden-none",
-        "cmd": [
-          "node",
-          "games/beast/players/forks.ts",
-          "--fork",
-          "hidden",
-          "--arm",
-          "none",
-          "--pool",
-          "dev",
-          "--from",
-          "{from}",
-          "--to",
-          "{to}",
-          "--workers",
-          "{workers}",
-          "--out",
-          "{out}"
-        ],
-        "from": 0,
-        "to": 20
-      }
-    ],
-    "chunkThreadSeconds": 130,
-    "workers": 4,
-    "wallBudget": 21600,
-    "cwd": "."
+   ]
+  },
+  {
+   "id": "cell-bars",
+   "from": "synthesis 2.5, 16.5 and fork 2; Scaffolding and The Old Padlock",
+   "measure": "The careless player's acts of Act 1 with the starter, of 40 dev seeds, as fork door-price reads them; beside it the reference player's health lost in a won fight over the eight fights from full health at Act 1's size.",
+   "direction": "Lower is better for the careless player's acts, so long as the reference player's health lost a won fight is not raised past the measure's noise.",
+   "player": "the careless player: plays every card in the order dealt, each aimed card at the loose thing nearest its nerve, and holds the door when it costs 7 or less (synthesis 16.1, what a first-time person does; LN156); and the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value",
+   "population": "the starter x an act of Act 1's size with health carried x 40 dev seeds (the careless player and the reference player), and the starter x the eight fights from full health x 40 dev seeds (the reference player)",
+   "arms": [
+    {
+     "name": "every",
+     "sets": {}
+    },
+    {
+     "name": "needed",
+     "sets": {
+      "tuning.mech.cage.cellBars": "needed"
+     }
+    }
+   ]
+  },
+  {
+   "id": "hype-rule",
+   "from": "synthesis 3.2, 16.5 and fork 3; 19, decision 3; LN139, LN175",
+   "measure": "Acts of Act 2 cleared with health carried by the Show's makers alone (players/decks.ts: Found You! and Steel Bars in its readers' places), over acts cleared by the Show's whole deck, each of 40 dev seeds, decks of seventeen.",
+   "direction": "Lower is better: the rule is taken only where the makers alone do not carry the deck (a rule that lifts the starter's own scares is a power-up that keeps no place, LN139).",
+   "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value",
+   "population": "the Show and the Show's makers alone, decks of seventeen x an act of Act 2's size (players/sizes.ts) with health carried x 40 dev seeds",
+   "arms": [
+    {
+     "name": "named",
+     "sets": {}
+    },
+    {
+     "name": "aimed",
+     "sets": {
+      "tuning.mech.cage.hypeRule": "aimed"
+     }
+    }
+   ]
+  },
+  {
+   "id": "push",
+   "from": "synthesis 2.1, 16.5 and fork 4; 18, draft-2's weights",
+   "measure": "Acts of Act 2 cleared with health carried by the Show and by the Volume, each over the acts of the best of the seven plain decks of seventeen (players/decks.ts), of 40 dev seeds.",
+   "direction": "Higher is better: each route's acts over the best plain deck's.",
+   "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value",
+   "population": "the Show, the Volume and the seven plain decks, decks of seventeen x an act of Act 2's size with health carried x 40 dev seeds",
+   "arms": [
+    {
+     "name": "third",
+     "sets": {}
+    },
+    {
+     "name": "half",
+     "sets": {
+      "tuning.mech.cage.pushBps": 15000
+     }
+    }
+   ]
+  },
+  {
+   "id": "left",
+   "from": "synthesis 9, 16.5 and fork 5; LN179, LN180; the T3 r5 referee's T5",
+   "measure": "The health the slow player loses a turn in an ordinary room (the five plain fights of content/keys.ts at Act 2's size) with the plain cover deck, by the turns the fight has taken (the slope of health lost a turn over turns 1 to 3 against turns 4 and later); beside it the reference player's acts of Act 1 cleared with the starter, of 40 dev seeds. The second and third arms are Cornered at a quarter again and at half again.",
+   "direction": "Higher with the turns is better (a wait costs more the longer it is held, LN180), so long as the reference player's Act 1 acts with the starter are not lowered by more than the measure's noise (five acts of 40).",
+   "player": "the slow player: every quiet card first (bars, Block, Hype), a loud or aimed card only while the bars would hold every thing in the room at once, never into a cage it can see is short (section 9, the owner's line on v0.5); and the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value",
+   "population": "the plain cover deck of seventeen x the five plain fights from full health at Act 2's size x 40 dev seeds (the slow player), and the starter x an act of Act 1's size with health carried x 40 dev seeds (the reference player)",
+   "arms": [
+    {
+     "name": "nothing",
+     "sets": {}
+    },
+    {
+     "name": "cornered-quarter",
+     "sets": {
+      "tuning.mech.cage.left": "cornered",
+      "tuning.mech.cage.cornerBps": 2500
+     }
+    },
+    {
+     "name": "cornered-half",
+     "sets": {
+      "tuning.mech.cage.left": "cornered"
+     }
+    },
+    {
+     "name": "bite",
+     "sets": {
+      "tuning.mech.cage.left": "bite"
+     }
+    }
+   ]
+  },
+  {
+   "id": "draw-back",
+   "from": "synthesis 2.2, 16.5, 16.6 and fork 6; L26",
+   "measure": "Acts of Act 2 cleared with health carried by the plain deck with three Read Me the Rules (players/decks.ts `draw3`: the starter, three Read Me the Rules, Found You!, Steel Bars, Take Cover, Jump Scare), over the acts cleared by the better of the two routes, of 40 dev seeds.",
+   "direction": "Lower is better: a plain draw that makes a turn bigger for nothing must not carry a plain deck past the routes.",
+   "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value",
+   "population": "draw3, the Show and the Volume x an act of Act 2's size with health carried x 40 dev seeds",
+   "arms": [
+    {
+     "name": "put-back",
+     "sets": {}
+    },
+    {
+     "name": "free",
+     "sets": {
+      "cards.beast_read_rules.base.effect": [
+       {
+        "op": "mech",
+        "id": "cage",
+        "ev": "draw",
+        "n": 2
+       },
+       {
+        "op": "mech",
+        "id": "cage",
+        "ev": "loud",
+        "n": 0
+       }
+      ],
+      "cards.beast_read_rules.upgraded.effect": [
+       {
+        "op": "mech",
+        "id": "cage",
+        "ev": "draw",
+        "n": 3
+       },
+       {
+        "op": "mech",
+        "id": "cage",
+        "ev": "loud",
+        "n": 0
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "gate",
+   "from": "synthesis 8.0, 12.5, 16.5 and fork 7; 24, round 5's first decision; LN74",
+   "measure": "Acts of Act 2 cleared with health carried by the best of the seven plain decks of seventeen, over the acts cleared by each route, of 40 dev seeds; beside it each route's acts.",
+   "direction": "Lower is better (an act's boss is a gate plain cards do not pass), with at least one route clearing three acts in ten.",
+   "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value",
+   "population": "the seven plain decks, the Show and the Volume, decks of seventeen x an act of Act 2's size with health carried x 40 dev seeds; an arm's `sizes` changes the act's boss (players/sizes.ts)",
+   "arms": [
+    {
+     "name": "as-decided",
+     "sets": {}
+    },
+    {
+     "name": "boss-as-rooms",
+     "sets": {},
+     "sizes": {
+      "bossAs": "rooms"
+     }
+    },
+    {
+     "name": "count-one",
+     "sets": {},
+     "sizes": {
+      "count": 1
+     }
+    }
+   ]
   }
+ ],
+ "job": {
+  "what": "beast's cage forks on the real modules, each arm on its population for its fork's players (players/forks.ts)",
+  "arms": 18,
+  "seeds": 40,
+  "interval": "acts of 40 with health carried: a difference under about five acts is noise (synthesis 16.8); fights and turns, read over hundreds a population, tighter",
+  "chunks": [
+   {
+    "id": "door-price-two-a-bar",
+    "cmd": [
+     "node",
+     "games/beast/players/forks.ts",
+     "--fork",
+     "door-price",
+     "--arm",
+     "two-a-bar",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "door-price-one-a-bar",
+    "cmd": [
+     "node",
+     "games/beast/players/forks.ts",
+     "--fork",
+     "door-price",
+     "--arm",
+     "one-a-bar",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "door-price-no-held-door",
+    "cmd": [
+     "node",
+     "games/beast/players/forks.ts",
+     "--fork",
+     "door-price",
+     "--arm",
+     "no-held-door",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "cell-bars-every",
+    "cmd": [
+     "node",
+     "games/beast/players/forks.ts",
+     "--fork",
+     "cell-bars",
+     "--arm",
+     "every",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "cell-bars-needed",
+    "cmd": [
+     "node",
+     "games/beast/players/forks.ts",
+     "--fork",
+     "cell-bars",
+     "--arm",
+     "needed",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "hype-rule-named",
+    "cmd": [
+     "node",
+     "games/beast/players/forks.ts",
+     "--fork",
+     "hype-rule",
+     "--arm",
+     "named",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "hype-rule-aimed",
+    "cmd": [
+     "node",
+     "games/beast/players/forks.ts",
+     "--fork",
+     "hype-rule",
+     "--arm",
+     "aimed",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "push-third",
+    "cmd": [
+     "node",
+     "games/beast/players/forks.ts",
+     "--fork",
+     "push",
+     "--arm",
+     "third",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "push-half",
+    "cmd": [
+     "node",
+     "games/beast/players/forks.ts",
+     "--fork",
+     "push",
+     "--arm",
+     "half",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "left-nothing",
+    "cmd": [
+     "node",
+     "games/beast/players/forks.ts",
+     "--fork",
+     "left",
+     "--arm",
+     "nothing",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "left-cornered-quarter",
+    "cmd": [
+     "node",
+     "games/beast/players/forks.ts",
+     "--fork",
+     "left",
+     "--arm",
+     "cornered-quarter",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "left-cornered-half",
+    "cmd": [
+     "node",
+     "games/beast/players/forks.ts",
+     "--fork",
+     "left",
+     "--arm",
+     "cornered-half",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "left-bite",
+    "cmd": [
+     "node",
+     "games/beast/players/forks.ts",
+     "--fork",
+     "left",
+     "--arm",
+     "bite",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "draw-back-put-back",
+    "cmd": [
+     "node",
+     "games/beast/players/forks.ts",
+     "--fork",
+     "draw-back",
+     "--arm",
+     "put-back",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "draw-back-free",
+    "cmd": [
+     "node",
+     "games/beast/players/forks.ts",
+     "--fork",
+     "draw-back",
+     "--arm",
+     "free",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "gate-as-decided",
+    "cmd": [
+     "node",
+     "games/beast/players/forks.ts",
+     "--fork",
+     "gate",
+     "--arm",
+     "as-decided",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "gate-boss-as-rooms",
+    "cmd": [
+     "node",
+     "games/beast/players/forks.ts",
+     "--fork",
+     "gate",
+     "--arm",
+     "boss-as-rooms",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
+    "id": "gate-count-one",
+    "cmd": [
+     "node",
+     "games/beast/players/forks.ts",
+     "--fork",
+     "gate",
+     "--arm",
+     "count-one",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   }
+  ],
+  "chunkThreadSeconds": 100,
+  "workers": 4,
+  "wallBudget": 21600,
+  "cwd": "."
+ }
 }

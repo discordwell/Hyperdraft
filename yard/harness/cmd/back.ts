@@ -10,6 +10,10 @@
 //   --why "<line>"   one line of what he said, for the rounds and the decision (default: the rows' rules)
 //   --dry            print what it would do, stage by stage, and write nothing
 //
+// With --keep and no --to, nothing is sent back: his words keep those stages' results from now on (LN192: the third
+// game's story, style and look stand, said after its send-back). A kept stage's end holds each file of its result it
+// changes until a checkpoint names the finding that made it false (run/guard.ts `keptFaults`).
+//
 // Every stage after a named one that has run goes round "following": its last result is its base; it changes what
 // follows from the change and keeps the rest. A panel that follows draws no drafts. A following stage waits for the
 // stages before it as the graph's needs say, the stops between are reached again, and no step-back bound binds the
@@ -171,6 +175,25 @@ export function back(o: BackOptions): BackOut {
   return { done: "sent back", plan, lines: [...lines, ...said, `Sent back. Next: pnpm yard advance --game ${run.game}`] };
 }
 
+/**
+ * `--keep` with no `--to`: the owner's words keep these stages' results from now on, and nothing is sent back. A journal
+ * row (`kept`) the stage ends read (guard.ts `keptBy`); run twice, it writes nothing more.
+ */
+export function keepParts(o: Pick<BackOptions, "dir" | "keep" | "notes" | "now">): readonly string[] {
+  const run = readRun(o.dir);
+  const rows = readLateNotes(o.dir);
+  if (o.notes.length === 0) throw new Error("name the late-note rows that hold the owner's words (--note <row id>): intake writes them (`pnpm yard note apply`)");
+  const missing = o.notes.filter((id) => !rows.some((r) => r.id === id));
+  if (missing.length) throw new Error(`no row ${missing.join(", ")} in late-notes.md: take his words in first (\`pnpm yard note apply\`)`);
+  if (!rows.some((r) => o.notes.includes(r.id) && r.by === "owner")) throw new Error(`${o.notes.join(", ")}: only the owner's words keep a stage's result`);
+  for (const id of o.keep) stageOf(id);
+  const key = `kept|${[...o.keep].sort().join(",")}|${[...o.notes].sort().join(",")}`;
+  const said = `${o.keep.join(", ")} kept on his words (${o.notes.join(", ")}): each file of ${o.keep.length === 1 ? "its" : "their"} result a later round changes names the finding that made it false, or its end holds it`;
+  if (readJournal(o.dir).some((r) => r.key === key)) return [`Already kept: ${said}.`];
+  appendJournal(o.dir, [{ at: o.now, key, event: "kept", by: "the owner", keep: [...o.keep], notes: [...o.notes] }]);
+  return [`${said}. Next: pnpm yard advance --game ${run.game}`];
+}
+
 export async function main(argv: readonly string[]): Promise<number> {
   const { values } = parseArgs({
     args: [...argv],
@@ -192,11 +215,19 @@ export async function main(argv: readonly string[]): Promise<number> {
   const game = values.game;
   if (game === undefined || !/^[a-z0-9][a-z0-9-]*$/.test(game)) return usage("--game <id> is needed");
   const to = list(values.to);
-  if (to.length === 0) return usage("--to names the stage or stages his words bear on");
+  if (to.length === 0 && list(values.keep).length === 0) return usage("--to names the stage or stages his words bear on (or --keep alone, the stages whose result his words keep)");
   const dir = join(resolve(values.runs ?? join(YARD, "runs")), game);
   if (!existsSync(join(dir, "run.json"))) return usage(`no run at ${dir}`);
   const now = new Date(values.now ?? new Date().toISOString());
   if (Number.isNaN(now.getTime())) return usage("--now is not a time");
+  if (to.length === 0)
+    try {
+      for (const l of keepParts({ dir, keep: list(values.keep) as StageId[], notes: list(values.note), now: now.toISOString() })) console.log(l);
+      return 0;
+    } catch (e) {
+      console.error(`yard back: ${e instanceof Error ? e.message : String(e)}`);
+      return 1;
+    }
   let repo: string | null = null;
   try {
     repo = topOf(resolve(values.repo ?? YARD));

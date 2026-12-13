@@ -1,0 +1,132 @@
+{
+ "switches": {
+  "R5": true,
+  "CORNER": "burst",
+  "LEFTOVER": "0",
+  "SHAKEN": false,
+  "PANIC": true,
+  "HAND": "5",
+  "HOLD": true,
+  "HOLDX": 2.0,
+  "HYPE_RULE": "none",
+  "WMUL": 0.6,
+  "GROW": {
+   "1": [
+    1.0,
+    1.0,
+    1.0,
+    1
+   ],
+   "2": [
+    1.5,
+    1.15,
+    2.0,
+    2
+   ],
+   "3": [
+    1.7,
+    1.3,
+    2.2,
+    2
+   ]
+  },
+  "BGROW": 1,
+  "KGROW": 0,
+  "HOLDK": 0.35,
+  "BEAM": 10,
+  "WALLX": 3,
+  "HORNX": 4,
+  "PRIZE": "used",
+  "COUNTS": 1,
+  "HUNDRED": "cage",
+  "MEGA": "turn",
+  "TIU": "draw",
+  "UNBOX_BASE": 6,
+  "BARRIER_BASE": 6,
+  "BIGLOUD": 1,
+  "HORN_BASE": 3,
+  "WALL_BASE": 6,
+  "LOOT": "rules",
+  "LOOTTO": "top",
+  "ENCORE": "one",
+  "LEFT": 0,
+  "DRAWFIRST": true,
+  "TOPW": 0.3,
+  "HYPE0": 0
+ },
+ "args": {
+  "cmd": "draws",
+  "pool": "dev",
+  "seeds": 20,
+  "players": "random,everything,greedy,search",
+  "player": "greedy",
+  "act": 1,
+  "size": 17,
+  "random_decks": 0,
+  "seed": 3,
+  "fight": "boss",
+  "out": "out-dev/draws.json",
+  "only": "",
+  "acts": 0,
+  "deck": "",
+  "decks": ""
+ },
+ "out": {
+  "starter + Blank": {
+   "fights": {
+    "n": 160,
+    "won": 100.0,
+    "lost_in_won": 13.3,
+    "turns_won": 3.39,
+    "bursts": 2,
+    "capped": 0,
+    "holds": 27,
+    "heldhp": 104,
+    "big_cells": 52
+   },
+   "acts": "12 of 20"
+  },
+  "starter + Read Me the Rules": {
+   "fights": {
+    "n": 160,
+    "won": 100.0,
+    "lost_in_won": 9.8,
+    "turns_won": 2.97,
+    "bursts": 2,
+    "capped": 0,
+    "holds": 35,
+    "heldhp": 148,
+    "big_cells": 72
+   },
+   "acts": "20 of 20"
+  },
+  "starter + 2 Blank": {
+   "fights": {
+    "n": 160,
+    "won": 100.0,
+    "lost_in_won": 15.6,
+    "turns_won": 3.66,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 40,
+    "heldhp": 150,
+    "big_cells": 51
+   },
+   "acts": "3 of 20"
+  },
+  "starter + 2 Read Me the Rules": {
+   "fights": {
+    "n": 160,
+    "won": 100.0,
+    "lost_in_won": 8.7,
+    "turns_won": 2.83,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 51,
+    "heldhp": 200,
+    "big_cells": 70
+   },
+   "acts": "20 of 20"
+  }
+ }
+}

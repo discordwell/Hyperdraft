@@ -19,6 +19,7 @@ import { madeRuns } from "../../checks/players/job-result.ts";
 import { checkpoint, endStage, laneLines, startStage, whereStage } from "../../run/stage.ts";
 import { writeVerdictFile } from "../../run/verdict.ts";
 import { drawnFrom, holdCones } from "../../run/game-lanes.ts";
+import { clientImports } from "../../run/play-copy.ts";
 import { type Scratch, run, scratch, write } from "./scratch.ts";
 
 const YARD = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
@@ -371,6 +372,27 @@ describe("the shared four of a machine set up before HM", () => {
     run(gameplay, ["sparse-checkout", "set", "--cone", "yard", "docs/yard", "art-runs/yard-hollow"]);
     expect(holdCones(gameplay, "hollow", "gameplay")).toBeNull();
     expect(run(gameplay, ["sparse-checkout", "list"]).trim().split("\n")).toEqual(["art-runs/yard-hollow", "docs/yard", "yard"]);
+  });
+
+  // Regression (the HU check's "Not held" 1, 2026-12-11): a client that imports a folder outside the yard and its
+  // documents (its planted palette and font) built nowhere: the graphics lane held only the lanes' paths and the art run,
+  // so the slice's end merged with no play copy and said so only then. Every lane holds what its game's client imports.
+  it("a lane holds the folders outside the yard that its game's client imports", () => {
+    const { s, shared } = sharedMachine();
+    const graphics = shared["graphics"]!;
+    write(s.repo, "yard/games/hollow/game.json", `${JSON.stringify({ id: "hollow", client: "yard/games/hollow/client/index.tsx" })}\n`);
+    write(s.repo, "yard/games/hollow/client/index.tsx", 'import { ink } from "../../../../tools/palette/ink.ts";\nimport font from "../../../../fonts/game/face.woff2?url";\nexport default { ink, font };\n');
+    write(s.repo, "tools/palette/ink.ts", "export const ink = '#f07b1f';\n");
+    write(s.repo, "fonts/game/face.woff2", "a font\n");
+    run(s.repo, ["add", "-A"]);
+    run(s.repo, ["commit", "-qm", "hollow's client imports a palette and a font"]);
+    run(graphics, ["sparse-checkout", "set", "--cone", "yard", "docs/yard", "art-runs/yard-hollow"]);
+    run(graphics, ["checkout", "-q", "--detach", run(s.repo, ["rev-parse", "HEAD"]).trim()]);
+    expect(existsSync(join(graphics, "tools/palette/ink.ts"))).toBe(false);
+    expect(clientImports(graphics, "hollow").missing).toEqual(["fonts/game", "tools/palette"]);
+    expect(holdCones(graphics, "hollow", "graphics")).toBeNull();
+    expect(clientImports(graphics, "hollow").missing).toEqual([]);
+    expect(run(graphics, ["sparse-checkout", "list"]).trim().split("\n")).toEqual(["art-runs/yard-hollow", "docs/yard", "fonts/game", "tools/palette", "yard"]);
   });
 
   it("with no hand step: a held shared lane's stage ends under this code, and that end adopts the four", async () => {

@@ -35,6 +35,8 @@ import { madeRuns } from "../players/job-result.ts";
 import type { Check, Ctx, Fault, Game, Verdict } from "../types.ts";
 
 const ROW = "B5.29-fights-end";
+/** No fight a play leaves the player in that he can neither win nor leave (BRIEF 5.32; ask beast T7-abandoned-run). */
+const SOFT = "LN154";
 
 /** Where a stage keeps the reading (the sim's FIGHT_ENDS_FILE under the run folder's lab). */
 export const fightEndsPath = (ctx: Ctx): string => join(madeRuns(ctx), ctx.gameId, "lab", "fight-ends.json");
@@ -51,8 +53,11 @@ export function endsScript(root: string): string | null {
   }
 }
 
-/** The reading's arguments: the ladder's strongest rung on Hard over the census's runs, written to `out`. */
-export const endsArgv = (gameId: string, flags: readonly string[], workers: string, out: string): string[] => ["--game", gameId, ...flags, "--hard", "--runs", String(LIMITS["census.runs"].value), "--workers", workers, "--out", out];
+/**
+ * The reading's arguments: the ladder's strongest rung on Hard over the census's runs, and the first-time player's runs
+ * (`fights.first-runs`), written to `out`.
+ */
+export const endsArgv = (gameId: string, flags: readonly string[], workers: string, out: string): string[] => ["--game", gameId, ...flags, "--hard", "--runs", String(LIMITS["census.runs"].value), "--workers", workers, "--first", String(LIMITS["fights.first-runs"].value), "--out", out];
 
 /** Every file under `dir`, depth first; none when it is missing. */
 function filesUnder(dir: string): string[] {
@@ -123,6 +128,8 @@ export async function readEnds(game: Game, ctx: Ctx, recorded: readonly Recorded
   try {
     const r = JSON.parse(readFileSync(file, "utf8")) as FightEnds;
     if (r.tool !== "fight-ends") return { ends: null, why: `${shownPath(ctx)} is not the reading of fights that cannot end` };
+    // A reading made before the first-time player's arm (ask beast T7-abandoned-run) is made again.
+    if (ctx.plant === null && r.first === undefined) return { ends: null, why: `${shownPath(ctx)} has no first-time player's runs` };
     const now = contentHash(game.content);
     if (r.contentHash !== undefined && r.contentHash !== now) return { ends: null, why: `${shownPath(ctx)} was read on content ${r.contentHash}, and the game's is ${now}` };
     // A reading made before the people's and the lookers' runs it should read, or before one of them was added.
@@ -150,6 +157,8 @@ export function whySaid(w: StallWhy): string {
       return `from turn ${w.since} the board at each turn's start comes back every ${w.period} turns: nothing either side does moves the fight on`;
     case "player-waits":
       return `the player played nothing over its last ${w.turns} turns`;
+    case "work-undone":
+      return `${w.count}, which the player raised every turn (to ${w.high}), was back where it started by the next turn, ${w.times} times: every turn undoes his work`;
   }
 }
 
@@ -201,17 +210,39 @@ export function judgeEnds(r: FightEnds): { readonly faults: Fault[]; readonly en
       lines.push(`${f.fault === "slow" ? "the game's, and it ends, slowly" : "the player's, not the game's"} (a run played by others): ${said}; ${why}`);
     }
   }
+  // A state a play drove a fight into that no player wins from: where a recorded run stops (a person who met a soft lock
+  // stopped playing), and from the second turn of every fight the first-time player did not win.
+  const traps = [...(r.recorded?.left ?? []), ...(r.first?.traps ?? [])];
+  for (const t of traps) {
+    const why = t.why.length === 0 ? "nothing in its log says why" : t.why.map(whySaid).join("; ");
+    if (t.fault === "soft-lock") {
+      // A fight already failed as one that cannot end is not failed twice.
+      if (told.has(t.case) || told.has(`soft ${t.case}`)) continue;
+      told.add(`soft ${t.case}`);
+      const more = traps.filter((x) => x.fault === "soft-lock" && x.case === t.case).length - 1;
+      faults.push({
+        code: "fights.soft-lock",
+        path: t.case,
+        message: `${t.says}${more > 0 ? ` (nor in ${more} more fights like it)` : ""}: ${why}. The board where it was left: ${t.board}`,
+        row: SOFT,
+        fix: "give the player an answer he always holds to the state a foe is driven into (a card every deck holds from the first fight, shown on the screen), or mend the rule so the state does not undo his work every turn",
+      });
+    } else if (t.fault === "lost") {
+      entries.push({ path: t.case });
+      lines.push(`a lost position, not a soft lock: ${t.says}; ${why}`);
+    }
+  }
   return { faults, entries, lines };
 }
 
 const check: Check = {
   id: "fights.every-fight-ends",
-  rows: [ROW],
+  rows: [ROW, SOFT],
   level: "lab",
   cls: "gate",
   stages: ["T5", "A1", "A3", "A4", "A6", "A7", "F1", "F3", "F4", "F6"],
   on: { player: "reference", difficulty: "hard", acts: [1, 3] },
-  plants: ["fights.both-block", "fights.only-wide-ends"],
+  plants: ["fights.both-block", "fights.only-wide-ends", "fights.taunt-lock"],
   least: () => 1,
   needs: "The reading of fights that cannot end for the content the gate reads (`pnpm sim:ends --game <game>`, the strongest player's whole runs on Hard, each long fight played again by a player five times as wide); the gate makes it when it is missing or of other content.",
   async run(game, ctx): Promise<Verdict> {
@@ -250,7 +281,8 @@ const check: Check = {
       evidence: [
         `the reading ${shownPath(ctx)}: ${e.arm}; ${e.fights} fights; a long fight is past ${e.fence.far} turns (the far fence over ${e.fence.fights} ${e.fence.from} fights: median ${e.fence.median}, quartiles ${e.fence.q1} and ${e.fence.q3}) or cut off at ${e.fence.cap}`,
         e.long.length === 0 ? "every fight ended" : `${e.long.filter((f) => f.fault === "game").length} the game's that cannot end, ${e.long.filter((f) => f.fault === "slow").length} the game's that end slowly, ${e.long.filter((f) => f.fault === "player").length} the player's`,
-        e.recorded === undefined ? "no run people or lookers played was read" : `${e.recorded.runs.length} runs people and lookers played (${e.recorded.runs.filter((x) => x.unread !== undefined).length} not read: ${e.recorded.runs.filter((x) => x.unread !== undefined).slice(0, 3).map((x) => `${x.run}, ${x.unread}`).join("; ") || "none"}), ${e.recorded.long.length} long fights in them, ${e.recorded.long.filter((f) => f.fault === "game").length} that cannot end`,
+        e.recorded === undefined ? "no run people or lookers played was read" : `${e.recorded.runs.length} runs people and lookers played (${e.recorded.runs.filter((x) => x.unread !== undefined).length} not read: ${e.recorded.runs.filter((x) => x.unread !== undefined).slice(0, 3).map((x) => `${x.run}, ${x.unread}`).join("; ") || "none"}), ${e.recorded.long.length} long fights in them, ${e.recorded.long.filter((f) => f.fault === "game").length} that cannot end; ${(e.recorded.left ?? []).length} stop inside a fight, ${(e.recorded.left ?? []).filter((t) => t.fault === "soft-lock").length} where no player wins from where it stops`,
+        e.first === undefined ? "the first-time player was not read" : `the first-time player: ${e.first.runs} runs, ${e.first.fights} fights, ${e.first.traps.length} not won, each played on from its second turn by the strongest player and a wider one: ${e.first.traps.filter((t) => t.fault === "soft-lock").length} soft locks, ${e.first.traps.filter((t) => t.fault === "lost").length} lost positions, ${e.first.traps.filter((t) => t.fault === "none").length} won from there`,
         ...j.lines,
       ].join("; "),
     };

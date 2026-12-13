@@ -12,6 +12,7 @@
 // hash it was read on (as `pnpm sim:cause` stamps its reading).
 
 import type { BotSpec } from "./task.ts";
+import type { Trap } from "./soft-lock.ts";
 
 /** How a player's play of one fight ended: as the fight's own end, or cut off at the cap (harness.ts `endAtCap`). */
 export type FightEnd = "won" | "lost" | "stalled" | "capped";
@@ -44,7 +45,12 @@ export type StallWhy =
    */
   | { readonly why: "state-kept"; readonly since: number; readonly period: number }
   /** The player played no card and laid nothing over the window's `turns` turns: it waits (the player's, when the wider player ends it). */
-  | { readonly why: "player-waits"; readonly turns: number };
+  | { readonly why: "player-waits"; readonly turns: number }
+  /**
+   * A count a module declares that the player raised in his turn was, by the next turn's start, no higher than at this
+   * turn's, every turn he raised it, `times` times (LN154: a state that undoes the player's work every turn).
+   */
+  | { readonly why: "work-undone"; readonly count: string; readonly times: number; readonly high: number };
 
 /**
  * Whose a long fight is:
@@ -116,6 +122,8 @@ export type FightEnds = {
   readonly reasons: readonly string[];
   /** The runs people and lookers played, read the same way (`RecordedRun`); absent when none was given. */
   readonly recorded?: RecordedEnds;
+  /** The first-time player's arm; absent when it was not read. */
+  readonly first?: FirstTimerEnds;
 };
 
 /**
@@ -131,11 +139,19 @@ export type RecordedRun =
 /** A long fight of a recorded run: the run's own play of it, and a wider player's from the same start, judged as above. */
 export type RecordedLong = LongFight & { readonly run: string };
 
-/** What the recorded runs gave: each run read and its fights, or why it was not read; and their long fights. */
+/**
+ * What the recorded runs gave: each run read and its fights, or why it was not read; their long fights; and, for each
+ * run that stops inside a fight, that fight played on from where it stops (soft-lock.ts; ask beast T7-abandoned-run).
+ */
 export type RecordedEnds = {
-  readonly runs: readonly { readonly run: string; readonly fights: number; readonly unread?: string }[];
+  /** `loose`: a log an older engine wrote, read on this one from its own actions (why it was refused, and how far it went). */
+  readonly runs: readonly { readonly run: string; readonly fights: number; readonly unread?: string; readonly loose?: string }[];
   readonly long: readonly RecordedLong[];
+  readonly left?: readonly Trap[];
 };
+
+/** The first-time player's runs (soft-lock.ts `firstTimerTraps`): the runs, the fights, and each fight it did not win played on from its second turn. */
+export type FirstTimerEnds = { readonly runs: number; readonly fights: number; readonly traps: readonly Trap[] };
 
 /** How many times as wide the wider player searches (player-cause.ts PLAYER_CAUSE_LIMITS.width). */
 export const FIGHT_ENDS_WIDTH = 5;

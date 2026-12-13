@@ -12,13 +12,16 @@ import { TipButton } from "../ui/Button.tsx";
 import { useTip } from "../ui/Tip.tsx";
 import { useSnap, useStore } from "./context.tsx";
 
-const DIFFICULTIES: readonly { readonly v: Difficulty; readonly label: string; readonly title: string; readonly line: string }[] = [
+/** What Hard does, where the game does not say (GameWords.hard). */
+export const HARD_LINE = "Harder fights and less healing.";
+
+const difficulties = (hard: string): readonly { readonly v: Difficulty; readonly label: string; readonly title: string; readonly line: string }[] => [
   { v: "regular", label: "REGULAR", title: "Regular", line: "Play at normal difficulty." },
-  { v: "hard", label: "HARD", title: "Hard", line: "Harder fights and less healing." },
+  { v: "hard", label: "HARD", title: "Hard", line: hard },
 ];
 
 /** A difficulty's button, its words a tooltip like every other control (ask T7-title-pages). */
-function DifficultyButton(props: { readonly d: (typeof DIFFICULTIES)[number]; readonly on: boolean; readonly onPick: () => void }) {
+function DifficultyButton(props: { readonly d: ReturnType<typeof difficulties>[number]; readonly on: boolean; readonly onPick: () => void }) {
   const d = props.d;
   const tip = useTip({ title: d.title, line: d.line });
   return (
@@ -38,7 +41,7 @@ export function NewRun() {
     <div data-region="new-run" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: 18, padding: 24 }}>
       <h2 style={{ fontSize: "var(--fs-xl)" }}>{store.game.words.title}</h2>
       <div className="row" role="radiogroup" aria-label="Difficulty" style={{ gap: 10 }}>
-        {DIFFICULTIES.map((d) => (
+        {difficulties(store.game.words.hard ?? HARD_LINE).map((d) => (
           <DifficultyButton key={d.v} d={d} on={difficulty === d.v} onPick={() => setDifficulty(d.v)} />
         ))}
       </div>
@@ -67,7 +70,7 @@ export function NewRun() {
         <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" onClick={() => store.send({ kind: "title" })}>
           BACK
         </TipButton>
-        <TipButton words={{ title: "Start", line: `Begin the run on ${DIFFICULTIES.find((d) => d.v === difficulty)!.title}.` }} data-control="start" data-move-on="start" onClick={() => store.send({ kind: "newRun", difficulty, variant })}>
+        <TipButton words={{ title: "Start", line: `Begin the run on ${difficulty === "hard" ? "Hard" : "Regular"}.` }} data-control="start" data-move-on="start" onClick={() => store.send({ kind: "newRun", difficulty, variant })}>
           START
         </TipButton>
       </div>
