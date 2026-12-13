@@ -113,3 +113,48 @@ def test_damage_without_deathtouch_is_not_lethal():
 
     assert giant.zone == ZoneType.BATTLEFIELD
     assert giant.state.damage == 1
+
+
+# --- Lifelink --------------------------------------------------------------
+
+async def test_unblocked_double_strike_lifelink_gains_each_time_it_deals_damage():
+    game, a, d = _game()
+    attacker = _creature(game, a.id, "Lifelinker", 5, 5, 'double_strike', 'lifelink')
+
+    await _fight(game, d, attacker, [])
+
+    assert (_life(game, a), _life(game, d)) == (30, 10)
+
+
+async def test_lifelink_damage_to_a_blocker_gains_that_much():
+    game, a, d = _game()
+    attacker = _creature(game, a.id, "Lifelinker", 3, 3, 'lifelink')
+    wall = _creature(game, d.id, "Wall", 0, 5)
+
+    await _fight(game, d, attacker, [wall])
+
+    assert wall.state.damage == 3
+    assert (_life(game, a), _life(game, d)) == (23, 20)
+
+
+def test_lifelink_damage_outside_combat_gains_that_much():
+    game, a, d = _game()
+    lifelinker = _creature(game, a.id, "Lifelinker", 2, 2, 'lifelink')
+    giant = _creature(game, d.id, "Giant", 5, 5)
+
+    _damage(game, lifelinker, giant, 2)
+
+    assert _life(game, a) == 22
+
+
+def test_damage_without_lifelink_gains_nothing():
+    game, a, d = _game()
+    bear = _creature(game, a.id, "Bear", 2, 2)
+
+    game.emit(Event(
+        type=EventType.DAMAGE,
+        payload={'target': d.id, 'amount': 2, 'source': bear.id},
+        source=bear.id,
+    ))
+
+    assert (_life(game, a), _life(game, d)) == (20, 18)
