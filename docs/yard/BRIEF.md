@@ -1965,6 +1965,42 @@ Rows LN192 to LN197. The maintainer's readings, which he may overrule:
   3.0, credited in the game) and not from the 2025 book edition. The fight
   is a real fight; its close is the Beast putting it on video.
 
+### 5.36 Sound for every game; the third game's fallen staff (2026-12-13)
+
+After the third game's new mechanic was reported to him, he said:
+
+> Okay on the Beast, we should have audio for all the games, by the way:
+> ambient soundtracks.
+>
+> On the floor in occasional Beast rooms, you can see fallen D-class
+> personnel, scientists, soldiers, mostly just at the beginning but
+> occasionally later on. The facility should look a little bit
+> battle-damaged because these monsters have been murdering their way
+> through everyone.
+>
+> Every time you hover over a body, it will tell you their status, their
+> viewer status: how many of your videos they liked and whether they were a
+> subscriber or not.
+
+And at once after:
+
+> This serves no gameplay purpose. It's simply an extra. Don't fucking say
+> it serves no gameplay purpose but the point is that it does not explicitly
+> serve a purpose as much as it is to sort of build out the lore.
+
+Rows LN202 to LN207. The maintainer's readings, which he may overrule:
+
+- **Sound** (LN202) is asked of every game: an ambient soundtrack under its
+  pages. Read as the games the harness builds; whether the ten card games
+  behind the Draft door are meant too is asked of him.
+- **The fallen** (LN203, LN204): D-class, scientists and soldiers on the
+  floor of some rooms, most in the run's first rooms; the Site a little
+  battle-damaged. Their pictures belong to the 3D redo (5.35); this run
+  builds where they lie, what a hover says, and how often.
+- **Viewer status** (LN205 to LN207): a hover names how many of his videos
+  the person liked and whether they subscribed. It changes nothing in play
+  and no rule, card or count reads it; no text says so.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section

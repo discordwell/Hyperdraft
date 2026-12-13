@@ -3,11 +3,11 @@
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-14T09:22:42.398Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 93 of 250 agent-hours planned; 107 model runs (not planned); most: T7 21.9 of 8.9, T3 17.5 of 8.9, T5 12.2 of 8.9, G2 11.3 of 8.9, T4 8.4 of 8.9
+Bill: 93.8 of 250 agent-hours planned; 107 model runs (not planned); most: T7 21.9 of 8.9, T3 17.5 of 8.9, T5 12.2 of 8.9, G2 11.3 of 8.9, T4 8.4 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
 Late notes: 146 rows; 143 taken, 3 placed, 0 open, 0 red.
-Lanes: gameplay held by A3, graphics held by G5, words not made yet, harness not made yet.
+Lanes: gameplay held by A3, graphics free, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
@@ -22,7 +22,7 @@ Lanes: gameplay held by A3, graphics held by G5, words not made yet, harness not
 | T8 | done, passed | 3 | following |  |  |  |
 | A1 | done, passed | 2 | fix |  |  | - Report written: results/A1/r2/p0/verifier.md. Late notes at last read: 140 rows, last LN162. |
 | A2 | done, passed | 1 | first |  |  | - 12:37 done. countsOne shared (forge.ts export, runs.ts import); delve suite 746 pass. Final late-n |
-| A3 | running | 1 | first | 10.7 h (over 3 h) |  | - 16:55 ends check stopped after 31 min unread; no process of mine left; lane clean at 8750004aa. Re |
+| A3 | running | 1 | first | 11.4 h (over 3 h) |  | - 16:55 ends check stopped after 31 min unread; no process of mine left; lane clean at 8750004aa. Re |
 | A4 | pending | 1 | first |  | needs A3 |  |
 | A5 | pending | 1 | first |  | needs A4 |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |
@@ -31,9 +31,9 @@ Lanes: gameplay held by A3, graphics held by G5, words not made yet, harness not
 | G2 | done, listed | 2 | look-fix |  |  |   none new since the start. |
 | G3 | pending | 1 | first |  | needs A4 |  |
 | G4 | pending | 1 | first |  | needs G3 |  |
-| G5 | running | 1 | first |  |  |  |
+| G5 | done, passed | 1 | first |  |  | - Report written: results/G5/r1/p0/solo.md. Late notes at last read: 146 rows (LN1..LN191), none pla |
 | W1 | pending | 1 | first |  | needs A4 |  |
-| J1 | pending | 1 | first |  | needs A7, G4, G5, W1 |  |
+| J1 | pending | 1 | first |  | needs A7, G4, W1 |  |
 | J2 | pending | 1 | first |  | needs J1 |  |
 | F1 | pending | 1 | first |  | needs J2 |  |
 | F2 | pending | 1 | first |  | needs F1 |  |
@@ -44,7 +44,7 @@ Lanes: gameplay held by A3, graphics held by G5, words not made yet, harness not
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 53 to the harness, 3 a stage must close, 11 with no stage named, 0 to the owner
+## Open asks: 57 to the harness, 3 a stage must close, 11 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - T3-routes-tier (to harness, about yard/packages/discover/src/routes.ts): pnpm discover:routes reads every card at the starter's tier (yard/notes/harness-HJ.md, 'The run's growth'; delve's LN58). Delve
@@ -100,6 +100,10 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - G2-tip-escape (to harness, about yard/packages/shell/src/ui/Tip.tsx): After Escape closes the settings drawer, focus goes back to the Settings button, its tooltip opens on that focus and stays after t
 - G2-fence-buy (to harness, about yard/packages/core/src/run/fence.ts): After a purchase that leaves the gold short of every other card she sells, with her removal used or out of reach, the trader's pag
 - A3-kept-verdict (to harness, about yard/harness/checks/bold/spike-proved.check.ts): bold.spike-proved (bold.self-starting) and bold.far-stronger (bold.does-the-work) fail Struck Lode: a growing spike 
+- G5-shell-plays (to harness, about yard/packages/shell/src/game.ts): The shell plays no sound. game.ts declares AudioTable and delve's client fills its `audio` member (games/delve/client/index.tsx: `so
+- G5-shell-audio-shape (to harness, about yard/packages/shell/src/game.ts): The shell's AudioTable cannot say what delve's sound needs. (1) `beds` is one bed per kind of page, so a run's pages cannot pl
+- G5-shell-credits (to harness, about yard/packages/shell/src/app/Title.tsx): No page of the shell draws credits, so delve's audio credits have nowhere a player reads them. They are made from its beds, 
+- G5-bed-build (to harness, about yard/harness/checks/audio/report.check.ts): audio.report measures a game's beds only in a checkout where a seat built them. Delve's are built by `node games/delve/audio
 
 A stage must close (each blocks that stage's end):
 - T5-king-idles (to gameplay, for A4): The King still idles (results/T5/r9/p0/looker-rules.md R4; LN74, LN45, LN54): in 100 Hard runs a road for the strong player, Wren loses no health at all in 96 of 9

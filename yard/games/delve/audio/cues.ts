@@ -1,0 +1,263 @@
+// Delve's cue table (DESIGN 7.6; L47): for every event kind of the engine, the sounds it plays, a silence chosen, or
+// "picked" where the code below picks one sound by the event's values. Then the two hooks the shell reads through the
+// client's `audio` member (packages/shell/src/game.ts `AudioTable`): a sound for each beat, and a bed for each page.
+//
+// The table is typed over the engine's own kinds and the course's and the noise's own events, so a kind or an event
+// added there fails the typecheck here until it has a sound or a silence. Every sound is a patch in patches.ts, typed
+// over `DelveSound`. This file is pure: the client imports it, and the report reads it through table.ts.
+
+import type { GameEvent } from "../../../packages/core/src/index.ts";
+import type { Beat, PageKind } from "../../../packages/shell/src/game.ts";
+import { game } from "../content/index.ts";
+import { RAVENOUS, RISE } from "../content/statuses.ts";
+import type { CourseEvent, NoiseEvent } from "../mechanics/types.ts";
+import { COURSE, NOISE } from "../mechanics/types.ts";
+import type { BedId } from "./beds.ts";
+
+/** Every sound the game plays, each a synthesized patch (patches.ts). `ui.` sounds are on the interface's bus. */
+export const SOUNDS = [
+  // Cards
+  "card.draw", "card.discard", "card.shuffle", "card.gain", "card.remove", "card.spent",
+  // The course: what the player lays and lifts, and what a Work does block by block
+  "row.lay", "row.lift", "fire.wood", "fire.stone", "fire.metal",
+  "course.built", "course.dug", "course.quiet", "course.loosed", "course.rang", "course.walled", "course.flat", "course.broke", "course.stood",
+  "course.mended", "course.toppled", "course.cleared", "course.widened", "course.rimed", "course.shied", "course.beside", "course.stoned", "course.nothing",
+  "ore.pay",
+  // The noise
+  "noise.mark", "noise.tell",
+  // Bodies
+  "hit.foe", "hit.wren", "hit.guarded", "guard.up", "heal", "status.rise", "status.ravenous", "status.other",
+  "foe.arrive", "foe.arrive.boss", "foe.fall", "foe.flee",
+  // The run
+  "fight.start", "fight.won", "forge.raise", "keepsake.take", "keepsake.wake", "kit.take", "day.dawn", "act.deeper", "run.won", "run.lost",
+  // The interface
+  "ui.full",
+] as const;
+export type DelveSound = (typeof SOUNDS)[number];
+
+export type Bus = "effects" | "ui";
+export const busOf = (id: DelveSound): Bus => (id.startsWith("ui.") ? "ui" : "effects");
+
+export type CueOf = readonly DelveSound[] | "silent" | "picked";
+
+/**
+ * The cue of every engine event kind. A list is what the kind always plays; "picked" is `soundOf` below; "silent" is a
+ * choice, with its reason beside it.
+ */
+export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
+  cardMoved: "picked",
+  shuffled: ["card.shuffle"],
+  cardGained: ["card.gain"],
+  cardRemoved: ["card.remove"],
+  // The forge raises a card a tier: the one card upgrade the game has.
+  cardUpgraded: ["forge.raise"],
+  handFull: ["ui.full"],
+  hit: "picked",
+  hp: "picked",
+  block: "picked",
+  status: "picked",
+  mech: "picked",
+  arrived: "picked",
+  defeated: "picked",
+  encounterStarted: ["fight.start"],
+  encounterEnded: "picked",
+  runEnded: "picked",
+  gold: ["ore.pay"],
+  relic: ["keepsake.take"],
+  triggered: ["keepsake.wake"],
+  piece: ["kit.take"],
+  day: ["day.dawn"],
+  actStarted: ["act.deeper"],
+  // The act's closing picture plays over its bed, and the next act's start is heard.
+  actEnded: "silent",
+  // The ending's own bed plays.
+  ending: "silent",
+  // Each arrival of a wave is heard as it comes.
+  waveIn: "silent",
+  // Shown every turn on every foe; the light that makes one hesitate is heard (course.shied).
+  intent: "silent",
+  // The turn's draws are heard.
+  turnStarted: "silent",
+  // A story flag: nothing a player sees happen.
+  flag: "silent",
+  // The course has no energy (a card's cost is its width), no drink and no spending limit.
+  energy: "silent",
+  drunk: "silent",
+  spendLimit: "silent",
+  // The first game's case and lead board: a map run of this game emits none of them.
+  paired: "silent",
+  marked: "silent",
+  spent: "silent",
+  hunch: "silent",
+  floor: "silent",
+  placed: "silent",
+  symbolsLost: "silent",
+  held: "silent",
+  stepFilled: "silent",
+  rewritten: "silent",
+  beatOpened: "silent",
+  stepWorked: "silent",
+  meter: "silent",
+  meterFull: "silent",
+  pieceRefused: "silent",
+  leadArrived: "silent",
+  leadGone: "silent",
+  told: "silent",
+};
+
+/** The course's own events. A null is heard through another event: the snap's hit, the fight's end, the narration. */
+const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
+  built: "course.built",
+  dug: "course.dug",
+  quiet: "course.quiet",
+  rang: "course.rang",
+  loosed: "course.loosed",
+  walled: "course.walled",
+  flat: "course.flat",
+  broke: "course.broke",
+  stood: "course.stood",
+  mended: "course.mended",
+  toppled: "course.toppled",
+  cleared: "course.cleared",
+  widened: "course.widened",
+  rimed: "course.rimed",
+  shied: "course.shied",
+  beside: "course.beside",
+  stoned: "course.stoned",
+  // A fire is heard by the tier it fired at: `fireSound`.
+  fired: null,
+  nothing: "course.nothing",
+  alone: "course.nothing",
+  unfired: null,
+  snapped: null,
+  harder: "ore.pay",
+};
+
+/** The noise's own events. An arrival it told is heard as the arrival itself (`arrived`). */
+const NOISE_SOUND: { readonly [K in NoiseEvent]: DelveSound | null } = {
+  marked: "noise.mark",
+  told: "noise.tell",
+  arrived: null,
+  neverCame: null,
+};
+
+/** A block fires in its card's material: wood (tier 0) knocks, stone (the starter's tier) clacks, metal rings. */
+export const fireSound = (tier: number): DelveSound => (tier <= 0 ? "fire.wood" : tier === 1 ? "fire.stone" : "fire.metal");
+
+const isBoss = (def: string): boolean => game.content.enemies[def as keyof typeof game.content.enemies]?.role === "boss";
+
+/** The sound an engine event plays, or null for none. */
+export function soundOf(e: GameEvent): DelveSound | null {
+  const cue = CUES[e.e];
+  if (cue === "silent") return null;
+  if (cue !== "picked") return cue[0] ?? null;
+  switch (e.e) {
+    case "cardMoved":
+      if (e.to === "hand" && e.from !== "hand") return "card.draw";
+      if (e.to === "exhausted") return "card.spent";
+      if (e.to === "discard" && e.from === "hand") return "card.discard";
+      return null;
+    case "hit": {
+      const through = e.amount - (e.taken ?? 0) - e.absorbed;
+      if (e.amount > 0 && through <= 0) return "hit.guarded";
+      return e.target.unit === "player" ? "hit.wren" : "hit.foe";
+    }
+    case "hp":
+      return e.cause === "heal" && e.delta > 0 ? "heal" : null;
+    case "block":
+      return e.delta > 0 ? "guard.up" : null;
+    case "status":
+      return e.delta > 0 ? statusSound(e.status) : null;
+    case "mech":
+      if (e.by === COURSE) return e.ev === "fired" ? fireSound(e.n) : (COURSE_SOUND[e.ev as CourseEvent] ?? null);
+      if (e.by === NOISE) return NOISE_SOUND[e.ev as NoiseEvent] ?? null;
+      return null;
+    case "arrived":
+      return isBoss(e.def) ? "foe.arrive.boss" : "foe.arrive";
+    case "defeated":
+      return e.how === "fled" ? "foe.flee" : "foe.fall";
+    case "encounterEnded":
+      // A lost fight ends the run, and the run's end is heard.
+      return e.result === "victory" ? "fight.won" : null;
+    case "runEnded":
+      return e.result === "won" ? "run.won" : "run.lost";
+    default:
+      return null;
+  }
+}
+
+/** A status put on: Rise and Ravenous each have their own; any other is a plain stamp. */
+function statusSound(status: string): DelveSound {
+  if (status === RISE) return "status.rise";
+  if (status === RAVENOUS) return "status.ravenous";
+  return "status.other";
+}
+
+// ---- the shell's hooks -------------------------------------------------------------------------------------------
+
+/** Where the client draws a card (client/shape.tsx `ZONE`): a block of the course is `block:<n>`. */
+const onBlock = (zone: string): boolean => zone.startsWith("block:");
+
+/**
+ * The sound of a beat (the shell's `AudioTable.sound`). A beat carries less than its event: a `hold` does not say
+ * whether a block fired, a seam was dug or a spike rang, so those moments are heard only through `soundOf` once the
+ * shell hands a sound its cue (ask G5-shell-audio-shape).
+ */
+export function beatSound(b: Beat): DelveSound | null {
+  switch (b.beat) {
+    case "hit":
+      return b.blocked ? "hit.guarded" : b.who === "hero" ? "hit.wren" : "hit.foe";
+    case "guard":
+      return "guard.up";
+    case "heal":
+      return "heal";
+    case "status":
+      if (b.delta <= 0) return null;
+      // The client's own stamps: a foe turned to stone, a foe shying from a light (client/beats.tsx).
+      if (b.glyph === "stone") return "course.stoned";
+      if (b.glyph === "lit") return "course.shied";
+      return statusSound(b.glyph);
+    case "arrive":
+      return "foe.arrive";
+    case "defeat":
+      return b.how === "flee" ? "foe.flee" : "foe.fall";
+    case "card":
+      if (b.from === "hand" && onBlock(b.to)) return "row.lay";
+      if (onBlock(b.from) && b.to === "hand") return "row.lift";
+      if (b.to === "beside") return "course.beside";
+      if (b.to === "hand") return "card.draw";
+      if (b.to === "exhausted") return "card.spent";
+      if (b.to === "discard") return "card.discard";
+      return null;
+    default:
+      return null;
+  }
+}
+
+/** Where the run stands, as a bed needs it: its act (null before a run) and whether the fight is a boss's. */
+export type BedAt = { readonly act: number | null; readonly boss: boolean };
+
+const ACT_BED: Readonly<Record<number, BedId>> = { 1: "meadow", 2: "stair", 3: "old-country" };
+
+/**
+ * The bed a page plays: home on the title, a new run and a rest; the boss's bed in a boss's fight; the ending's on the
+ * ending; and every other page of a run its act's place.
+ */
+export function bedFor(page: PageKind, at: BedAt): BedId {
+  if (page === "title" || page === "newRun" || page === "rest") return "home";
+  if (page === "ending") return "ending";
+  if (page === "fight" && at.boss) return "boss";
+  return (at.act === null ? undefined : ACT_BED[at.act]) ?? "home";
+}
+
+/**
+ * The beds the shell's table can say today: by the kind of page alone. A run's pages (its map, its fights, its rewards
+ * and services) play their act's bed, or the boss's, which the table's shape cannot say until the shell hands a bed
+ * the run's act (ask G5-shell-audio-shape): they are left out, not given one act's bed in every act.
+ */
+export const PAGE_BEDS: Readonly<Partial<Record<PageKind, BedId>>> = {
+  title: bedFor("title", { act: null, boss: false }),
+  newRun: bedFor("newRun", { act: null, boss: false }),
+  rest: bedFor("rest", { act: null, boss: false }),
+  ending: bedFor("ending", { act: null, boss: false }),
+};
