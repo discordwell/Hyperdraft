@@ -78,3 +78,34 @@ def test_burnout_bashtronaut_revs_to_max_speed_and_gains_double_strike():
     with play(t.game):
         t.resolve()
     assert get_power(bash, t.state) == 2
+
+
+@card_test(DFT, "Monument to Endurance", text_sha="8ba490d89d282a2092f5a6877b9953d1f86927b0991da37f2fb4fbf1d2c8c08d")
+@covers("Whenever you discard a card, choose one that hasn't been chosen this turn —",
+        "• Draw a card.", "• Create a Treasure token.", "• Each opponent loses 3 life.")
+def test_monument_to_endurance_gives_each_mode_once_a_turn_per_discard():
+    t = Table()
+    t.card(DFT, "Monument to Endurance")
+    t.any_card("Island", ZoneType.LIBRARY)
+    cards = [t.any_card("Mountain", ZoneType.HAND) for _ in range(4)]
+
+    def discard(card, answer):
+        offered = []
+        with play(t.game):
+            t.game.emit(Event(type=EventType.DISCARD, payload={"player": t.you.id, "object_id": card.id}))
+            if answer is not None:
+                t.answer(lambda c: offered.extend(o["index"] for o in c.options) or [answer])
+        return offered
+
+    assert discard(cards[0], 0) == [0, 1, 2]
+    assert [c.name for c in t.hand()].count("Island") == 1  # drew
+    assert discard(cards[1], 1) == [1, 2]
+    assert [o.name for o in t.battlefield(t.you)] == ["Monument to Endurance", "Treasure"]
+    assert discard(cards[2], 2) == [2]
+    assert t.life(t.opp) == 17
+    discard(cards[3], None)  # all three chosen this turn: nothing asked
+    assert t.state.pending_choice is None
+
+    t.state.turn_data.clear()  # a new turn
+    t.state.turn_number += 1
+    assert discard(t.hand()[0], 2) == [0, 1, 2]

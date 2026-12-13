@@ -5432,11 +5432,71 @@ MARSHALS_PATHCRUISER = make_artifact(
     setup_interceptors=marshals_pathcruiser_setup,
 )
 
+def _treasure(controller: str, source_id: str) -> Event:
+    return Event(type=EventType.CREATE_TOKEN, payload={
+        'controller': controller, 'name': 'Treasure',
+        'token_data': {'name': 'Treasure', 'types': {CardType.ARTIFACT}, 'subtypes': {'Treasure'},
+                       'colors': set(), 'mana_cost': '', 'is_token': True,
+                       'text': '{T}, Sacrifice this token: Add one mana of any color.'},
+    }, source=source_id, controller=controller)
+
+
+def monument_to_endurance_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Whenever you discard a card: a mode not yet chosen this turn — draw a
+    card, a Treasure, or each opponent loses 3 life."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    modes = ("Draw a card.", "Create a Treasure token.", "Each opponent loses 3 life.")
+
+    def mode_events(index: int, st: GameState) -> list[Event]:
+        me = obj.controller
+        if index == 0:
+            return [Event(type=EventType.DRAW, payload={'player': me, 'amount': 1}, source=obj.id)]
+        if index == 1:
+            return [_treasure(me, obj.id)]
+        return [Event(type=EventType.LIFE_CHANGE, payload={'player': pid, 'amount': -3}, source=obj.id)
+                for pid in st.players if pid != me]
+
+    def discarded(event: Event, st: GameState) -> bool:
+        if event.type != EventType.DISCARD or obj.zone != ZoneType.BATTLEFIELD:
+            return False
+        card = st.objects.get(event.payload.get('object_id'))
+        return card is not None and card.zone != ZoneType.HAND and card.owner == obj.controller
+
+    def choose(event: Event, st: GameState) -> InterceptorResult:
+        key = f"monument_to_endurance:{obj.id}"
+        used = st.turn_data.setdefault(key, set())
+        left = [i for i in range(len(modes)) if i not in used]
+        if not left:
+            return InterceptorResult(action=InterceptorAction.REACT)
+
+        def chosen(choice, selected, s2: GameState) -> list[Event]:
+            index = selected[0] if selected else None
+            if index not in left:
+                return []
+            used.add(index)
+            return mode_events(index, s2)
+
+        lowest = min(st.players[pid].life for pid in st.players if pid != obj.controller)
+        pick = 2 if 2 in left and lowest <= 3 else left[0]
+        events = create_choice_and_resolve(
+            st, choice_type="modal", player_id=obj.controller,
+            prompt="Monument to Endurance: choose one that hasn't been chosen this turn",
+            options=[{"index": i, "text": modes[i]} for i in left],
+            source_id=obj.id, handler=chosen, heuristic_pick=[pick],
+        )
+        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
+
+    return [Interceptor(id=new_id(), source=obj.id, controller=obj.controller, priority=InterceptorPriority.REACT,
+                        filter=discarded, handler=choose, duration='while_on_battlefield')]
+
+
 MONUMENT_TO_ENDURANCE = make_artifact(
     name="Monument to Endurance",
     mana_cost="{3}",
     text="Whenever you discard a card, choose one that hasn't been chosen this turn —\n• Draw a card.\n• Create a Treasure token.\n• Each opponent loses 3 life.",
     rarity="rare",
+    setup_interceptors=monument_to_endurance_setup,
 )
 
 PIT_AUTOMATON = make_artifact_creature(
