@@ -136,3 +136,30 @@ def test_firebending_lesson_targets_only_a_creature():
     lesson = t.card(TLA, "Firebending Lesson", ZoneType.HAND)
     t.lands("Mountain", 1)
     assert t.offered(lesson) == []  # no creature anywhere
+
+
+@card_test(TLA, "Boomerang Basics", text_sha="41ed3d2ed57fdbe5dc2d37c97cd567591a36e6b1991e85d82485f4dcaeea8375")
+@covers("Return target nonland permanent to its owner's hand.", "If you controlled that permanent, draw a card.")
+def test_boomerang_basics_bounces_and_draws_only_for_your_own_permanent():
+    t = Table()
+    t.any_card("Island", ZoneType.LIBRARY)
+    bear = t.card(*GROUND, owner=t.opp)
+    _burn(t, "Boomerang Basics", "Island", [bear.id])
+    with play(t.game):
+        t.resolve()
+    assert (bear.zone, len(t.hand(t.opp)), len(t.hand())) == (ZoneType.HAND, 1, 0)
+
+    t = Table()
+    t.any_card("Island", ZoneType.LIBRARY)
+    mine = t.card(*GROUND)
+    _burn(t, "Boomerang Basics", "Island", [mine.id])
+    with play(t.game):
+        t.resolve()
+    assert mine.zone == ZoneType.HAND and len(t.hand()) == 2  # the bear and the card drawn
+
+
+def test_boomerang_basics_cannot_target_a_land():
+    t = Table()
+    basics = t.card(TLA, "Boomerang Basics", ZoneType.HAND)
+    t.lands("Island", 1)
+    assert t.offered(basics) == []  # only lands on the battlefield

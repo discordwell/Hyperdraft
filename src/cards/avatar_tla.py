@@ -5098,6 +5098,40 @@ def combustion_technique_resolve(targets: list, state: GameState) -> list[Event]
     )]
 
 
+def _nonland_permanent(**kwargs) -> TargetFilter:
+    """A target filter for a nonland permanent."""
+    return TargetFilter(
+        types={CardType.CREATURE, CardType.ARTIFACT, CardType.ENCHANTMENT, CardType.PLANESWALKER},
+        custom_filter=lambda o, st: CardType.LAND not in o.characteristics.types,
+        **kwargs,
+    )
+
+
+def _bounce(obj_id: str, state: GameState, source_id: str) -> Event:
+    owner = state.objects[obj_id].owner
+    return Event(type=EventType.ZONE_CHANGE,
+                 payload={'object_id': obj_id, 'from_zone_type': ZoneType.BATTLEFIELD,
+                          'to_zone_type': ZoneType.HAND, 'to_zone': f'hand_{owner}'},
+                 source=source_id)
+
+
+def boomerang_basics_resolve(targets: list, state: GameState) -> list[Event]:
+    """Return the nonland permanent to its owner's hand; draw if you controlled it."""
+    caster_id, spell_id = _tla_caster_and_id(state, "Boomerang Basics")
+    events = []
+    for group in targets or []:
+        for target in group or []:
+            tid, is_player = normalize_target(target, state)
+            obj = state.objects.get(tid)
+            if is_player or obj is None or obj.zone != ZoneType.BATTLEFIELD or CardType.LAND in obj.characteristics.types:
+                continue
+            controlled = obj.controller == caster_id
+            events.append(_bounce(tid, state, spell_id))
+            if controlled:
+                events.append(Event(type=EventType.DRAW, payload={'player': caster_id, 'amount': 1}, source=spell_id))
+    return events
+
+
 def _optional_cost_on_cast(obj: GameObject, cost_text: str, prompt: str, mark: str) -> Interceptor:
     """An optional additional mana cost ("Kicker {4}") asked as the spell is
     cast. The cast path offers no optional cost, so the card hears its own
@@ -5913,6 +5947,8 @@ BOOMERANG_BASICS = make_sorcery(
     colors={Color.BLUE},
     text="Return target nonland permanent to its owner's hand. If you controlled that permanent, draw a card.",
     subtypes={"Lesson"},
+    resolve=boomerang_basics_resolve,
+    target_requirements=[TargetRequirement(filter=_nonland_permanent(), label="target nonland permanent")],
 )
 
 CRASHING_WAVE = make_sorcery(

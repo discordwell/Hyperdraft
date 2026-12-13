@@ -377,7 +377,6 @@ KNOWN_GAPS = {
     ('MTG::Zhao, the Moon Slayer', 'partial'): ('MTG-6', 'its setup\'s own comment names the gap; missing: "Nonbasic lands enter tapped." "As long as Zhao has a conqueror counter on him, nonbasic lands are Mountains."'),
     # text_fallback: 15
     ('MTG::Abandon Attachments', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
-    ('MTG::Boomerang Basics', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
     ('MTG::Consult the Star Charts', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
     ("MTG::It'll Quench Ya!", 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
     ('MTG::Jeskai Revelation', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
@@ -390,7 +389,6 @@ KNOWN_GAPS = {
     # untargeted: 17
     ('MTG::Abrade', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
     ("MTG::Archenemy's Charm", 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
-    ('MTG::Boomerang Basics', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
     ('MTG::Duress', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
     ('MTG::Get Out', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
     ('MTG::Insatiable Avarice', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
