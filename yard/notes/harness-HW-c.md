@@ -103,6 +103,25 @@ facing and the car pieces are tests on the rules: an art plant needs a game's ar
 - **The sixth game** (only-skating): its references' five blocks restamp with the same command (`--game
   only-skating`); its research's copy retires the same way; LN274 and LN270 are held by `research.names` at F6.
 
+### Suites at the final head
+
+At most two workers, on the machine shared with the live runs:
+
+- `pnpm typecheck`: clean but `games/delve/client` (its import of `art-runs/yard-delve/final/voxel/manifest.json`, not
+  checked out in this sparse worktree: the base fails the same).
+- The core, protocol, wiki and lint suites (`vitest run packages/core/test packages/protocol/test packages/wiki/test
+  packages/lint`): 957 of 957 (the determinism lint's one finding, a pattern it read as a division, mended).
+- The shell's 391; the client template's 17; the screen checks' 264; the art check's 82, 15 skipped, and
+  `methods.test.ts` failing on the 11 stale blocks it names (below), as it must until the restamps run.
+- `harness/test` 565 of 565 (the research, page, words, audio and credits checks' tests among them); `harness/brief/test`
+  93; `harness/test/stage` 81; `harness/test/lanes-run` 31; `harness/intake/test` 139 of 140, the one the LN294 pin
+  above; the research tools' Python tests 60, `test_refs.py` 38, `test_names.py` 5.
+- `pnpm gfx --game stub-frame` (port 6400): green, 43 frames, 26 of 26 plants shown; `pnpm gfx:input --game
+  stub-frame`: green, 54 of 54. The new gates on its facts: `screen.money-always-shown` pass (190 pages hold money,
+  each draws it), `screen.installed-card-seen` pass (no card stands on a board in the scaffold's pack).
+- `pnpm yard ledger check`: ok.
+- The first game's text digest: 2 of 2, equal.
+
 ### The restamp commands, from `yard/` of a checkout that holds the game's docs, with the expected output
 
 Each was run on a scratch copy of the game's `docs/yard/<game>/style/references.json` with the pictures of the main

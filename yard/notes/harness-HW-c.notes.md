@@ -21,3 +21,5 @@ G3, G4*. Plan: `yard-hw-a/yard/notes/harness-HW-plan.md`, builder C's table.
 - HW-7 done (d114328e7): names.py + test_names.py; research.tags runs names.py lint; research.names-searched (T2 gate,
   rows [], gameRows). Live probe of "Hellbound Train" in the five sources: 25 works found, MusicBrainz 21.
 - zero pay + parity marks (8173f0443).
+- Finish: suites green but the expected methods.test (11 stale blocks: delve 5, beast 2, last-train 2, only-skating 2)
+  and intake apply.test (LN294 pin, A's). gfx and gfx:input on stub-frame green. Report written.
