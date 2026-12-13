@@ -85,3 +85,26 @@ def test_duress_takes_a_noncreature_nonland_card_from_the_opponent():
         t.resolve(answers=[lambda c: offered.extend(o["id"] for o in c.options) or [strike.id]])
     assert offered == [strike.id]
     assert strike.zone == ZoneType.GRAVEYARD and len(t.hand(t.opp)) == 2
+
+
+@card_test(FDN, "Abrade", text_sha="ad1cf89df23f42a639a4bef3e6003cf7270eebc01cfb9742898df13429b01ec1")
+@covers("• Abrade deals 3 damage to target creature.", "• Destroy target artifact.")
+def test_abrade_burns_a_creature_or_destroys_an_artifact():
+    t = Table()
+    bear = t.card(*GROUND, owner=t.opp)
+    lantern = t.card(FDN, "Soul-Guide Lantern", owner=t.opp)
+    abrade = t.card(FDN, "Abrade", ZoneType.HAND)
+    t.lands("Mountain", 2)
+    t.cast(abrade)
+    offered = []
+    with play(t.game):
+        t.resolve(answers=[[0], lambda c: offered.extend(o["id"] for o in c.options) or [bear.id]])
+    assert offered == [bear.id] and bear.zone == ZoneType.GRAVEYARD
+
+    abrade = t.card(FDN, "Abrade", ZoneType.HAND)
+    t.lands("Mountain", 2)
+    t.cast(abrade)
+    offered.clear()
+    with play(t.game):
+        t.resolve(answers=[[1], lambda c: offered.extend(o["id"] for o in c.options) or [lantern.id]])
+    assert offered == [lantern.id] and lantern.zone == ZoneType.GRAVEYARD

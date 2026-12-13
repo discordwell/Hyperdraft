@@ -52,6 +52,10 @@ The gaps:
   nothing has proved for the card.
 - `untargeted`: an instant or sorcery whose text says "target" and that
   declares no `target_requirements`: it is cast with no target check (MTG-3).
+  A modal spell built with `make_modal_resolve` (src/cards/interceptor_helpers.py)
+  chooses its modes, then each chosen mode's targets, as it resolves: it is
+  targeted when each mode whose bullet says "target" declares that mode's
+  `target_requirement`, which the targeting system checks.
 - `mana_condition`: a text mana ability whose "Activate only if" clause is not
   one of the three forms the engine reads ("you control a(n) X [or a(n) Y]",
   "you control N or more [untapped] Xs", "there is a(n) X card in your
@@ -290,7 +294,8 @@ def card_gaps(key: str, card_def) -> dict:
     if is_spell(card_def):
         if card_def.resolve is None:
             gaps["text_fallback"] = "no resolve: the stack's text resolver runs its text"
-        if re.search(r"\btarget\b", plain_text(card_def), re.IGNORECASE) and not card_def.target_requirements:
+        if re.search(r"\btarget\b", plain_text(card_def), re.IGNORECASE) and not card_def.target_requirements \
+                and not modes_declare_their_targets(card_def):
             gaps["untargeted"] = 'says "target" and declares no target_requirements'
     elif not has_live_code(card_def):
         unread = [words for words, kind in units if kind in ("activated", "other")]
@@ -317,6 +322,21 @@ def card_gaps(key: str, card_def) -> dict:
     if card_set(key, card_def) == "OTJ" and card_def.name in otj_known_failures():
         gaps["otj_xfail"] = otj_known_failures()[card_def.name]
     return gaps
+
+
+def modes_declare_their_targets(card_def) -> bool:
+    """Whether a `make_modal_resolve` spell declares a target requirement for
+    each mode whose bullet says "target" (its modes are read from the
+    resolve's closure, in bullet order)."""
+    try:
+        modes = inspect.getclosurevars(card_def.resolve).nonlocals.get("mode_specs") if card_def.resolve else None
+    except TypeError:
+        return False
+    bullets = [line for line in (card_def.text or "").splitlines() if line.lstrip().startswith("•")]
+    if not modes or len(modes) != len(bullets):
+        return False
+    return all(mode.target_requirement is not None
+               for mode, bullet in zip(modes, bullets) if re.search(r"\btarget\b", bullet, re.IGNORECASE))
 
 
 @lru_cache(maxsize=None)
@@ -351,9 +371,6 @@ KNOWN_GAPS = {
     # text_fallback: 15
     ('MTG::Winternight Stories', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
     # untargeted: 17
-    ('MTG::Abrade', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
-    ("MTG::Archenemy's Charm", 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
-    ('MTG::Get Out', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
     ('MTG::Insatiable Avarice', 'untargeted'): ('MTG-6b', 'Spree takes each chosen mode\'s targets at resolve (src/engine/spree.py), so one card-wide target_requirements would make the {2} mode need a player to target too; MTG-6b (W4) owns Spree'),
     ("MTG::Iroh's Demonstration", 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
     ('MTG::Three Steps Ahead', 'untargeted'): ('MTG-6b', 'Spree takes each chosen mode\'s targets at resolve (src/engine/spree.py), so one card-wide target_requirements would make every mode need a creature; MTG-6b (W4) owns Spree. Its stored modes also differ from the printed card\'s (+{1} counter target spell, +{3} copy target artifact or creature you control, +{2} draw two then discard one)'),
