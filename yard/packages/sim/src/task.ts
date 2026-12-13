@@ -128,20 +128,15 @@ export function makeBot(game: Game, spec: BotSpec): Bot {
     const inner = spec.bot === "p4" ? new LookaheadBot(game, o, lookaheadParams(spec.lookahead)) : new SearchBot(game, o, spec.bot === "greedy");
     const watched = new WatchedBot(game, inner, spec.bot === "greedy" ? { ...wider, maxNodes: 1, chanceSamples: 0, beam: spec.watch.width } : wider, spec.watch.margin, spec.watch.every ?? 1);
     // The reference's boss fights stay C3's (its plays unchanged by the watch); the turns read are T2's.
-    if (spec.bot === "t2" && spec.bossC3 !== undefined) return new BossSearchBot(game, watched, new EncounterSearchBot(game, o, { ...C3_DEFAULTS(o.t2), ...spec.bossC3 }));
-    return watched;
+    return spec.bot === "t2" ? withBossSearch(game, o, spec, watched) : watched;
   }
   switch (spec.bot) {
     case "random":
       return new RandomBot();
     case "greedy":
       return new SearchBot(game, o, true);
-    case "t2": {
-      const t2 = new SearchBot(game, o);
-      if (spec.bossC3 === undefined) return t2;
-      const c3 = new EncounterSearchBot(game, o, { ...C3_DEFAULTS(o.t2), ...spec.bossC3 });
-      return new BossSearchBot(game, t2, c3);
-    }
+    case "t2":
+      return withBossSearch(game, o, spec, new SearchBot(game, o));
     case "c3": {
       const p = C3_DEFAULTS(o.t2);
       return new EncounterSearchBot(game, o, spec.rollouts === undefined ? p : { ...p, rollouts: spec.rollouts });
@@ -149,6 +144,11 @@ export function makeBot(game: Game, spec: BotSpec): Bot {
     case "p4":
       return new LookaheadBot(game, o, lookaheadParams(spec.lookahead));
   }
+}
+
+/** `t2`, with a boss's fight played by C3 when the spec says so (BotSpec.bossC3). */
+function withBossSearch(game: Game, o: BotOptions, spec: BotSpec, t2: Bot): Bot {
+  return spec.bossC3 === undefined ? t2 : new BossSearchBot(game, t2, new EncounterSearchBot(game, o, { ...C3_DEFAULTS(o.t2), ...spec.bossC3 }));
 }
 
 export function lookaheadParams(over: Partial<LookaheadParams> | undefined): LookaheadParams {

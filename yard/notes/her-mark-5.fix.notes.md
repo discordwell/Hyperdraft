@@ -131,3 +131,17 @@ The check's mechanism: the expert's leaf sees one enemy turn; Hale's threat is h
 - `pnpm typecheck` on the head: 38 projects clean (delve's client too, the trunk's fix).
 - The hot tip probe restarted on dev[400..416) with two workers beside the arms (B, Bad Temper never taken, dropped for
   time: its question is read from the boards instead).
+
+## The look's Bad Temper (read from the check's confirm boards)
+
+- **An always-pick, not shown to carry.** Of the check's arm A (the old reference, confirm[50..110)), decks holding Bad
+  Temper at a saved Act 2 or 3 elite or boss board: 48 of 56 runs; they won 54%, the 8 without it 50%. At the house 36
+  of 40 decks held it: 10 deaths in 36 against 0 in 4 (mean cost 17.8 HP against 29.8). At Hale 45 of 56: 9 deaths in 45
+  against 2 in 11. measured, observational, and the decks without it are few. The look's 4 boards won with it are the
+  reference's picks too.
+- What the rules say: BRIEF 5.10 asked for a Demon Form a deck can take without narrow conditions; 5.24 names a scaler
+  that reaches its height with any cards beside it a fault, and its fix is to make it need arranging or to raise its
+  rivals, never a cut; F3: an always-pick is answered by buffing its rivals. Bad Temper's Grit pays only through attacks,
+  most through multi-hits and Haymaker, so it is arranged with the bruiser's cards. No number moves on it. Its rivals'
+  lift, if the owner wants Grit to have a second road, is a design step, listed.
+- The causal arm (B: the reference never taking it, confirm[110..126)) was dropped for the machine's load.
