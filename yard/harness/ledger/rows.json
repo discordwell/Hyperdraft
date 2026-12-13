@@ -4919,10 +4919,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:gate:content.no-soft-lock",
-      "told": "No play leaves the player in a fight they can neither win nor get out of: any state an enemy can be driven into that undoes the player's work every turn has an answer the player always holds, and the harness finds such a state before a person does."
+      "kind": "check",
+      "id": "fights.every-fight-ends"
     },
     "proposed": []
   },

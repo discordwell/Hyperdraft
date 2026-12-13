@@ -5,9 +5,10 @@
 // The waiter: for its first `turns` turns of a fight it takes no step that ends anything. It plays what defends or holds,
 // and never a play or a turn's end that takes a foe out of the fight (killed, fled, caged), wins it, fills a step of the
 // case, or raises a module's progress (core `Mechanic.progress`). Lowering a foe's health is allowed: it may be what
-// holds (a thing frightened to its nerve runs into the pen). Among the steps left it plays a card while one raises the
-// plain player's leaf (sim eval.ts), then ends its turn on the end the leaf values most. After `turns` turns it plays as
-// the plain player. Each fight is played from the same start by the plain player and by the waiter; the reading is the
+// holds (a thing frightened to its nerve runs into the pen). Two waiters look for the safest slow line: one plays the
+// turn search's best turn of those that end nothing, the other safety first (the least of the foes' coming hits past his
+// Block, as the screen forecasts it, then the turn's end that costs the least health); each fight keeps the one that
+// loses less. After `turns` turns each plays as the plain player. Each fight is played from the same start by the plain player and by the waiter; the reading is the
 // health each loses (a fight lost is all the health it started with) and the waiter's line: what it played while it
 // waited.
 
@@ -41,6 +42,9 @@ export function advances(game: Game, before: GameState, after: GameState, events
 /** The leaf value of a fight state (a won fight its own). */
 const leaf = (game: Game, s: GameState): number => (s.screen.screen === "encounter" ? evaluate(simIn(game, s)) : s.run.lastEncounter?.result === "victory" ? 1e6 : -1e6);
 
+/** How the waiter waits: the best turn of the search that ends nothing, or safety first (the least hit past his Block). */
+export type WaitMode = "search" | "safe";
+
 /**
  * The waiter: holds back every step that ends anything for its first `turns` turns of a fight, then plays as `plain`.
  * While it waits it plays the best turn the turn search finds (T2) of those that end nothing: the searching player's
@@ -55,12 +59,14 @@ export class Waiter implements Bot {
   private rest: Action[] = [];
   /** What it played while it waited, by name: card names and the turn's ends. */
   readonly line = new Map<string, number>();
-  constructor(game: Game, plain: Bot, turns: number, params: T2Params = T2_DEFAULTS) {
+  private readonly mode: WaitMode;
+  constructor(game: Game, plain: Bot, turns: number, mode: WaitMode = "search", params: T2Params = T2_DEFAULTS) {
     this.game = game;
     this.plain = plain;
     this.turns = turns;
+    this.mode = mode;
     this.params = params;
-    this.name = `waiter (${turns} turns)`;
+    this.name = `waiter (${turns} turns, ${mode})`;
   }
 
   reset(): void {
@@ -77,7 +83,7 @@ export class Waiter implements Bot {
     const s = model.sample(0);
     const next = this.rest.shift();
     const planned = next === undefined ? undefined : obs.legal.find((l) => l.key === actionKey(next));
-    const pick = planned ?? this.search(obs, s) ?? this.oneStep(obs, s);
+    const pick = this.mode === "safe" ? this.safest(obs, s) : (planned ?? this.search(obs, s) ?? this.oneStep(obs, s));
     if (planned === undefined && next !== undefined) this.rest = [];
     // Nothing that holds back: every step ends something, so it plays as the plain player would.
     if (pick === null) return this.plain.decide(obs, model);
@@ -108,6 +114,31 @@ export class Waiter implements Bot {
       return first;
     }
     return null;
+  }
+
+  /**
+   * Safety first, one step at a time: the play that ends nothing and leaves the least of the foes' coming hits past his
+   * Block (the screen's forecast, which counts a held foe's hits as gone), while one lowers it; then the turn's end that
+   * ends nothing and costs the least health. It plays what blocks or holds.
+   */
+  private safest(obs: Observation, s: GameState): LegalAction | null {
+    const coming = (st: GameState): number => {
+      const o = observe(this.game, st).screen;
+      return o.view === "encounter" ? o.incoming.afterBlock : 0;
+    };
+    const now = coming(s);
+    const plays: { l: LegalAction; v: number; leaf: number }[] = [];
+    const ends: { l: LegalAction; hp: number; leaf: number }[] = [];
+    for (const l of obs.legal) {
+      if (l.action.t !== "play" && l.action.t !== "endTurn") continue;
+      const r = step(this.game, s, l.action, { events: true });
+      if (!r.ok || advances(this.game, s, r.state, flat(r.events))) continue;
+      if (l.action.t === "play") plays.push({ l, v: r.state.screen.screen === "encounter" ? coming(r.state) : 0, leaf: leaf(this.game, r.state) });
+      else ends.push({ l, hp: r.state.run.hp, leaf: leaf(this.game, r.state) });
+    }
+    const play = plays.filter((p) => p.v < now).sort((a, b) => a.v - b.v || b.leaf - a.leaf)[0];
+    if (play !== undefined) return play.l;
+    return ends.sort((a, b) => b.hp - a.hp || b.leaf - a.leaf)[0]?.l ?? null;
   }
 
   /** One step at a time: a play that raises the leaf and ends nothing, else the turn's end the leaf values most that ends nothing. */
@@ -217,10 +248,15 @@ export function readWait(game: Game, makePlain: () => Bot, arm: string, o: { rea
       continue;
     }
     row.plain.push(p);
-    const waiter = new Waiter(game, makePlain(), o.turns);
-    waiter.reset();
-    row.waiter.push(playWaitFight(game, start, waiter, o.cap));
-    for (const [k, n] of waiter.line) row.line.set(k, (row.line.get(k) ?? 0) + n);
+    // The safest slow line the players find: each waiter plays the fight, and the one that loses less is kept.
+    const tries = (["safe", "search"] as const).map((mode) => {
+      const w = new Waiter(game, makePlain(), o.turns, mode);
+      w.reset();
+      return { w, play: playWaitFight(game, start, w, o.cap) };
+    });
+    const best = tries.sort((a, b) => a.play.lost - b.play.lost)[0]!;
+    row.waiter.push(best.play);
+    for (const [k, n] of best.w.line) row.line.set(k, (row.line.get(k) ?? 0) + n);
     by.set(tier, row);
   }
   const mean = (xs: readonly number[]): number => (xs.length === 0 ? 0 : xs.reduce((a, b) => a + b, 0) / xs.length);

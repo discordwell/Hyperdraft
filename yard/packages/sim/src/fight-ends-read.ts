@@ -11,6 +11,7 @@ import { flat } from "./bot.ts";
 import type { FightEnd, FightEnds, FightEndsOptions, FightEndsVerdict, FightPlay, LongFight, LongFightFault, StallWhy, TurnFence } from "./fight-ends.ts";
 import { FIGHT_ENDS_WIDTH, STALL_WINDOW } from "./fight-ends.ts";
 import { STALL_QUIET, STALL_TURNS, endAtCap, playMeasuredRun } from "./harness.ts";
+import { countRefs, readCount } from "./counts.ts";
 import { newStats } from "./metrics.ts";
 import { publicModel } from "./model.ts";
 import type { Overrides } from "./overrides.ts";
@@ -20,6 +21,9 @@ import { widerSpec } from "./player-cause.ts";
 import { runJobs } from "./pool.ts";
 import type { BotSpec, GameRef } from "./task.ts";
 import { loadGame, makeBot } from "./task.ts";
+
+/** A count's value summed over its foes, 0 out of a fight. */
+const total = (v: ReturnType<typeof readCount>): number => (v === null ? 0 : typeof v === "number" ? v : Object.values(v).reduce((a, b) => a + b, 0));
 
 // ---------------------------------------------------------------------------
 // Pass 1: every fight of the strongest player's runs
@@ -97,6 +101,11 @@ export const isLong = (f: Pick<FightTurns, "turns" | "end">, fence: TurnFence): 
 /** One turn of a fight as the log shows it: health and counts at its start, what moved in it, what the player laid. */
 export type TurnLog = {
   readonly turn: number;
+  /**
+   * Each count a module declares (core `CountDef`, summed over foes): its value at the turn's start and as the player
+   * ends the turn, after his plays. Absent for a game whose modules declare none.
+   */
+  readonly work?: Readonly<Record<string, readonly [number, number]>>;
   /** Every count at the turn's start: "health of X", "block of X", "<status> on X". */
   readonly counts: Readonly<Record<string, number>>;
   /** Units whose health moved in the turn (by any hp event with a change). */
@@ -158,7 +167,10 @@ export function playFightBy(game: Game, start: GameState, cap: number, next: (s:
   let foeLost = 0;
   const log: TurnLog[] = [];
   const hpByTurn: number[] = [s.run.hp];
-  let cur: { turn: number; counts: Record<string, number>; board: string; moved: Set<string>; laid: number } = { turn: s.screen.enc.turn, ...countsOf(game, s), moved: new Set(), laid: 0 };
+  const refs = countRefs(game);
+  const declared = (st: GameState): Record<string, number> => Object.fromEntries(refs.map((c) => [c.def.name, total(readCount(game, st, c))]));
+  const open = (st: GameState, turn: number) => ({ turn, ...countsOf(game, st), moved: new Set<string>(), laid: 0, ...(refs.length === 0 ? {} : { started: declared(st), work: {} as Record<string, readonly [number, number]> }) });
+  let cur: { turn: number; counts: Record<string, number>; board: string; moved: Set<string>; laid: number; started?: Record<string, number>; work?: Record<string, readonly [number, number]> } = open(s, s.screen.enc.turn);
   let end: FightEnd | null = null;
   for (let i = 0; i < 40_000; i++) {
     if (s.screen.screen !== "encounter" || s.screen.enc.caseId !== caseId) break;
@@ -170,6 +182,10 @@ export function playFightBy(game: Game, start: GameState, cap: number, next: (s:
     if (action === null) break;
     if (action.t === "play") cur.laid++;
     if (action.t === "endTurn") cur.laid += payloadsOf(game).cards(action.payload).length;
+    if (action.t === "endTurn" && cur.started !== undefined) {
+      const now = declared(s);
+      cur.work = Object.fromEntries(Object.entries(cur.started).map(([k, v]) => [k, [v, now[k] ?? 0] as const]));
+    }
     const before = s;
     const r = step(game, s, action, { events: true });
     if (!r.ok) throw new Error(`fight-ends: ${action.t} was refused`);
@@ -181,7 +197,7 @@ export function playFightBy(game: Game, start: GameState, cap: number, next: (s:
       } else if (e.e === "turnStarted" && e.turn > cur.turn) {
         log.push(cur);
         hpByTurn.push(s.run.hp);
-        cur = { turn: e.turn, ...countsOf(game, s), moved: new Set(), laid: 0 };
+        cur = open(s, e.turn);
       } else if (e.e === "encounterEnded") end = e.result === "victory" ? "won" : "lost";
     }
     if (end !== null) break;
@@ -228,6 +244,24 @@ export function stallWhy(log: readonly TurnLog[], from: number): StallWhy[] {
     seenAt.set(t.board, t.turn);
   }
   if (w.every((t) => t.laid === 0)) why.push({ why: "player-waits", turns: w.length });
+  // The player's work undone (LN154): a count he raised in his turn stands, at the next turn's start, no higher than at
+  // this turn's, every turn he raised it, at least twice (the third game's bars: built each turn, burst each press).
+  let undone: { count: string; times: number; high: number } | null = null;
+  for (const name of new Set(w.flatMap((t) => Object.keys(t.work ?? {})))) {
+    let raised = 0;
+    let times = 0;
+    let high = 0;
+    for (let i = 0; i + 1 < w.length; i++) {
+      const at = w[i]!.work?.[name];
+      const next = w[i + 1]!.work?.[name];
+      if (at === undefined || next === undefined || at[1] <= at[0]) continue;
+      raised++;
+      high = Math.max(high, at[1]);
+      if (next[0] <= at[0]) times++;
+    }
+    if (times >= 2 && times === raised && (undone === null || times > undone.times)) undone = { count: name, times, high };
+  }
+  if (undone !== null) why.push({ why: "work-undone", ...undone });
   return why;
 }
 
@@ -314,6 +348,8 @@ function whyWords(w: StallWhy): string {
       return `the board at turn ${w.since + w.period} is the board at turn ${w.since}: a rule keeps it`;
     case "player-waits":
       return `the player laid nothing in its last ${w.turns} turns`;
+    case "work-undone":
+      return `${w.count} the player raised each turn (to ${w.high}) was back where it started by the next, ${w.times} times`;
   }
 }
 
