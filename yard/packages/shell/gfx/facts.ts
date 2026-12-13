@@ -450,10 +450,19 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
   const sidesPast = (e: Element): number => {
     const b = e.getBoundingClientRect();
     let past = 0;
-    // Its words alone, by their text: a picture or a mark placed past the box on purpose is no word cut.
+    // Its words alone, by their text: a picture or a mark placed past the box on purpose is no word cut, and nor are
+    // words kept for a screen reader in a box a pixel square, clipped to nothing (ui/Offer.tsx `UNSEEN`), whose line
+    // boxes still run on past it (the HV check, 2026-12-12: such words in a box that clips read as cut at its side).
+    const unseen = (t: Node): boolean => {
+      for (let p = t.parentElement; p !== null && p !== e.parentElement; p = p.parentElement) {
+        const r = p.getBoundingClientRect();
+        if (r.width <= 1 && r.height <= 1) return true;
+      }
+      return false;
+    };
     const texts = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
     for (let n = texts.nextNode(); n !== null; n = texts.nextNode()) {
-      if ((n.textContent ?? "").trim() === "") continue;
+      if ((n.textContent ?? "").trim() === "" || unseen(n)) continue;
       const range = document.createRange();
       range.selectNodeContents(n);
       for (const x of range.getClientRects()) if (x.width > 0.5 && x.height > 0.5) past = Math.max(past, x.right - b.right, b.left - x.left);
