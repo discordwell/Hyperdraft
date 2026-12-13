@@ -1,313 +1,487 @@
-// The pen's words (synthesis 3, 2.4 and 11.1; T4 unit "words"): every card's text rendered from its operations at both
-// tiers, the narration's line for each of the pen's events, the door's names on the play control (LN24), and what the
-// pen shows of itself (ask T3-pen-push): the bars over the push inside, the days, the pot, Hype, the powers down, and
-// each thing's push and whether it runs at the press. The cards are the probe pack's 32 kinds as `cardDefOf` makes
-// them, on the scaffold's chassis, with the real `pen` and a stand-in for the dare's words (the dare unit's).
+// The cage's words (synthesis 2, 2.9, 4 and 13.1; T4 unit "words"): every card's text read from its operations at both
+// tiers, the rules one an entry, the narration's line for each of the cage's events, the end-turn control's names
+// (LN17, LN24), and what the cage shows of itself (asks T3-cage-screen, T3-noise-count, T4-cage-marks). The cards are
+// the probe pack's 53 kinds as `cardDefOf` makes them, on the scaffold's chassis, with the real `cage` and a stand-in
+// for the dare's words (the dare words its own bet; its test is the dare unit's). The gate's own readers are used where
+// a gate reads the words: `cardWords` (content.card-words) and `wordsAlike` (page.look-alike).
 
 import { describe, expect, it } from "vitest";
-import type { CardDef, Game, Mechanic } from "../../../packages/core/src/index.ts";
-import { CHASSIS_WORDS, cardTextAt, newRun, observe, seed, step, topTier } from "../../../packages/core/src/index.ts";
-import { renderObservation } from "../../../packages/protocol/src/index.ts";
+import type { CardDef, Game, GameState, LogEntry, Mechanic, Op } from "../../../packages/core/src/index.ts";
+import { CHASSIS_WORDS, cardTextAt, createLog, encSim, legalActions, observe, step, topTier } from "../../../packages/core/src/index.ts";
+import { encounterState } from "../../../packages/sim/src/bot.ts";
+import { TARGETS } from "../../../harness/targets.ts";
+import { cardWords } from "../../../harness/checks/content/card-words.check.ts";
+import type { WordsSeen } from "../../../harness/checks/page/look-alike.check.ts";
+import { wordsAlike } from "../../../harness/checks/page/look-alike.check.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
-import type { KindKey, KindOp } from "../mechanics/pen/cards.ts";
 import { game as pack } from "../content/index.ts";
-import { KINDS, PREFIX, cardDefOf, kindId } from "../mechanics/pen/cards.ts";
-import { pen } from "../mechanics/pen/index.ts";
-import { press } from "../mechanics/pen/press.ts";
-import { PEN_TUNING } from "../mechanics/pen/tuning.ts";
-import type { PenView } from "../mechanics/pen/words.ts";
-import { doorName, numberWord, penCardOpText, penNarrate, penSay, penSayIn, penTell, penView } from "../mechanics/pen/words.ts";
-import type { PenState, ThingView } from "../mechanics/types.ts";
-import { DARE, NO_TROPHIES, PEN, PEN_EVENTS } from "../mechanics/types.ts";
-import { fakeRoom, penWith } from "./helpers/fake-room.ts";
+import { fightId } from "../content/keys.ts";
+import { cage } from "../mechanics/cage/index.ts";
+import type { KindKey } from "../mechanics/cage/cards.ts";
+import { KINDS, PREFIX, cardDefOf, kindId } from "../mechanics/cage/cards.ts";
+import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
+import type { CageView, DoorForecast } from "../mechanics/cage/words.ts";
+import { CAGE_RULES, REFUSED, cageCardText, cageLine, cageNarrate, cageOpText, cageTell, cageView, carriedText, doorForecast, doorName, enemyOpText, numberWord, payloadName } from "../mechanics/cage/words.ts";
+import type { CagePort, CageState, RuleCtx, ThingView, Trophies } from "../mechanics/types.ts";
+import { CAGE, CAGE_CARD_EVS, CAGE_EVENTS, DARE, TROPHY_KEYS } from "../mechanics/types.ts";
 
 const KEYS = Object.keys(KINDS) as KindKey[];
 
-/** The dare's bet in words of its own, so a dare card renders; nothing of the pen's. */
+/** The dare's bet in words of its own, so a dare card renders; nothing of the cage's. */
 const bet: Mechanic = {
   id: DARE, role: "risk", secondWay: false, writes: [DARE], tuning: {}, rules: [], check: () => [], hooks: {},
-  cardOp: { apply: () => {}, text: (_ev, _n, said) => `a dare on ${said(() => "")}` },
+  cardOp: { apply: () => {}, text: (_ev, _n, said) => `dare: the next door shuts on ${said(() => "")} or more` },
 };
 
-/** The 32 kinds on the scaffold's chassis, worded by the pen. */
-function wordsGame(): Game {
-  const cards = { ...scaffold.content.cards, ...Object.fromEntries(KEYS.map((k) => [kindId(k), cardDefOf(k)])) };
-  return { ...scaffold, content: { ...scaffold.content, cards }, rules: { ...scaffold.rules, mechanics: { defining: pen, risk: bet } } };
+/** The 53 kinds on the scaffold's chassis, worded by `defining`, at the pack's deals-less factor (Starstruck: a quarter softer). */
+function wordsGame(defining: Mechanic = cage, cards: Readonly<Record<string, CardDef>> = {}): Game {
+  const all = { ...scaffold.content.cards, ...Object.fromEntries(KEYS.map((k) => [kindId(k), cardDefOf(k)])), ...cards };
+  const tuning = { ...scaffold.content.tuning, shakenBps: 7500 };
+  return { ...scaffold, content: { ...scaffold.content, cards: all, tuning }, rules: { ...scaffold.rules, mechanics: { defining, risk: bet } } } as Game;
 }
 
 const game = wordsGame();
 const card = (k: KindKey): CardDef => game.content.cards[kindId(k)]!;
-const textAt = (k: KindKey, tier: number): string => cardTextAt({ game, combat: null }, card(k), tier);
+const textAt = (k: KindKey, tier: number, g: Game = game): string => cardTextAt({ game: g, combat: null }, g.content.cards[kindId(k)]!, tier);
+const faceOf = (k: KindKey, tier: number) => (tier > 0 ? KINDS[k].upgraded : KINDS[k].base);
+/** A face's Loud as its last sentence. */
+const loudSaid = (loud: number): string => (loud === 0 ? "Quiet." : `Loud ${loud}.`);
+/** A clause as a whole number's amount says it. */
+const clause = (ev: string, n: number): string => cageOpText(ev, n, (noun) => [String(n), noun(n)].filter((w) => w !== "").join(" "));
 
-/** A clause as the card prints it: one sentence. */
-const sentence = (clause: string): string => `${clause.charAt(0).toUpperCase()}${clause.slice(1)}.`;
-/** A pen operation's clause, its amount said as core says a whole number. */
-const clause = (ev: string, n: number): string => penCardOpText(ev, n, (noun) => [String(n), noun(n)].filter((w) => w !== "").join(" "));
+/** Every kind's words and where it is once played, as `page.look-alike` reads them: a used-up card exhausted, any other discarded. */
+function seen(g: Game, tier: number): WordsSeen[] {
+  return KEYS.map((k) => ({ id: kindId(k), name: KINDS[k].name, text: textAt(k, tier, g), fate: "usedUp" in KINDS[k] ? "exhausted" : "discard" }));
+}
 
-describe("a card's words, rendered from its operations", () => {
-  it("every kind has words at both tiers: whole sentences, none empty, nothing unbuilt", () => {
+describe("a card's words, read from its operations", () => {
+  it("every kind has words at both tiers: whole sentences, none empty, nothing unbuilt, its Loud or Quiet last", () => {
     expect(topTier(game)).toBe(1);
     for (const k of KEYS) {
       for (const tier of [0, 1]) {
         const text = textAt(k, tier);
         expect([k, tier, text]).toEqual([k, tier, expect.stringMatching(/^[A-Z].*\.$/)]);
-        // No sentence is empty: core makes an empty clause a stray "." of its own.
         expect([k, tier, text.split(/(?<=\.) /).filter((s) => s.replace(/[.\s]/g, "") === "")]).toEqual([k, tier, []]);
-        expect(text).not.toMatch(/not built|undefined|NaN|\[object/);
+        expect(text).not.toMatch(/not built|undefined|NaN|\[object|\b(aimed|dared|loud)\b/);
+        expect([k, tier, text.endsWith(` ${loudSaid(faceOf(k, tier).loud)}`) || text === loudSaid(faceOf(k, tier).loud)]).toEqual([k, tier, true]);
       }
     }
   });
 
-  it("the starter reads as section 3 says, at both tiers", () => {
-    const want: Readonly<Record<"surprise" | "put_up_bars" | "lean" | "duck" | "hello", readonly [string, string]>> = {
-      surprise: ["Pick a thing. Frighten it 5. Loud 1.", "Pick a thing. Frighten it 7. Loud 1."],
-      put_up_bars: ["Put up 6 bars. Loud 1.", "Put up 9 bars. Loud 1."],
-      lean: ["Gain 5 Block. Put up 2 bars.", "Gain 7 Block. Put up 3 bars."],
-      duck: ["Gain 6 Block.", "Gain 9 Block."],
+  it("the starter reads as section 4 says, at both tiers", () => {
+    const want: Readonly<Record<"surprise" | "put_up_bars" | "duck" | "hello", readonly [string, string]>> = {
+      surprise: ["Frighten a thing 5. Loud 1.", "Frighten a thing 8. Loud 1."],
+      put_up_bars: ["Put up 6 bars. Quiet.", "Put up 9 bars. Quiet."],
+      duck: ["Gain 5 Block. Calm the cage: everything in it falls back to its nerve. Quiet.", "Gain 8 Block. Calm the cage: everything in it falls back to its nerve. Quiet."],
       hello: ["Loud 4.", "Loud 6."],
     };
     for (const [k, [base, up]] of Object.entries(want)) expect([k, textAt(k as KindKey, 0), textAt(k as KindKey, 1)]).toEqual([k, base, up]);
   });
 
-  it("each kind's words are its operations' clauses in order, each a sentence: a pick first on an aimed card, its Loud number last", () => {
-    for (const k of KEYS) {
-      const kind = KINDS[k];
-      for (const [tier, face] of [[0, kind.base], [1, kind.upgraded]] as const) {
+  it("a card says its Loud once, last: a quiet card says Quiet. and never a Loud number", () => {
+    for (const k of KEYS)
+      for (const tier of [0, 1]) {
         const text = textAt(k, tier);
-        const pens = (face.ops as readonly KindOp[]).flatMap((o) => ("pen" in o ? [sentence(clause(o.pen, o.n))] : []));
-        const wanted = [...(kind.aimed ? [sentence(clause("aimed", 0))] : []), ...pens, ...(face.loud > 0 ? [`Loud ${face.loud}.`] : [])];
-        let from = 0;
-        for (const s of wanted) {
-          const at = text.indexOf(s, from);
-          expect([k, tier, s, at >= from]).toEqual([k, tier, s, true]);
-          from = at + s.length;
-        }
-        expect([k, tier, text.startsWith("Pick a thing.")]).toEqual([k, tier, kind.aimed]);
+        const loud = faceOf(k, tier).loud;
+        expect([k, tier, text.split(/\bLoud \d+\./).length - 1, text.split("Quiet.").length - 1]).toEqual([k, tier, loud > 0 ? 1 : 0, loud > 0 ? 0 : 1]);
       }
-    }
   });
 
-  it("a quiet card never says Loud; a loud card says its Loud number once, after everything it does", () => {
-    for (const k of KEYS) {
-      for (const [tier, face] of [[0, KINDS[k].base], [1, KINDS[k].upgraded]] as const) {
-        const text = textAt(k, tier).replace(/ Exhaust\.$/, "");
-        if (face.loud === 0) expect([k, tier, text]).toEqual([k, tier, expect.not.stringContaining("Loud")]);
-        else expect([k, tier, text.endsWith(`Loud ${face.loud}.`), text.split("Loud").length - 1]).toEqual([k, tier, true, 1]);
+  it("a used-up card says Used up. just before its Loud, at both tiers, and no other card says it", () => {
+    for (const k of KEYS)
+      for (const tier of [0, 1]) {
+        const text = textAt(k, tier);
+        if ("usedUp" in KINDS[k]) expect([k, tier, text.endsWith(`Used up. ${loudSaid(faceOf(k, tier).loud)}`)]).toEqual([k, tier, true]);
+        else expect([k, tier, text]).toEqual([k, tier, expect.not.stringContaining("Used up")]);
       }
-    }
-    expect(clause("loud", 0)).toBe("");
   });
 
-  it("the trophies read by the pen (Indoor Voice, the Biscuit Tin, the Bullhorn) are named on no card", () => {
-    for (const k of KEYS) for (const tier of [0, 1]) expect(textAt(k, tier)).not.toMatch(/Indoor Voice|Biscuit|Bullhorn/i);
+  it("an aimed card names its thing once: the first aimed word says a thing, the words after it say it", () => {
+    expect(textAt("selfie", 0)).toBe("Frighten a thing 4. It is Starstruck: its next hit is a quarter softer. Quiet.");
+    expect(textAt("creepy_mask", 1)).toBe("Frighten a thing 6. It is Spooked: every Loud number lands on it twice. Loud 1.");
+    expect(textAt("prize", 0)).toBe("Give a thing a prize: it loses its next move. Used up. Loud 1.");
+    expect(textAt("double_take", 0)).toBe("Pick a thing and double its Fright. Loud 1.");
+    for (const k of KEYS) if (KINDS[k].aimed) for (const tier of [0, 1]) expect([k, tier, textAt(k, tier).split(/\ba thing\b/).length - 1]).toEqual([k, tier, 1]);
   });
 
-  it("every event the pen's cards carry has words of its own, and an unknown one is said as its name", () => {
-    const evs = new Set(KEYS.flatMap((k) => [...KINDS[k].base.ops, ...KINDS[k].upgraded.ops].flatMap((o: KindOp) => ("pen" in o ? [o.pen] : []))));
-    for (const ev of evs) expect([ev, clause(ev, 3)]).toEqual([ev, expect.not.stringMatching(new RegExp(`^${ev}$`))]);
+  it("a reader with a floor reads as one clause: the floor, and so much more for each point of what it reads", () => {
+    expect(textAt("unboxing", 0)).toBe("Frighten a thing 6, and 3 more for each Hype. Loud 1.");
+    expect(textAt("crowd_barrier", 1)).toBe("Put up 9 bars, and 2 more for each Hype. Loud 1.");
+    expect(textAt("air_horn", 0)).toBe("Frighten every loose thing 3, and 4 more for each point of big noise this turn. Loud 2.");
+    expect(textAt("wall_of_sound", 0)).toBe("Put up 6 bars, and 3 more for each point of big noise this turn. Quiet.");
+  });
+
+  it("the cage's words follow the card's data: a number moved on a face moves in its words (engine.text-from-data)", () => {
+    const steel = cardDefOf("steel_bars");
+    const moved = { ...steel, base: { ...steel.base, effect: steel.base.effect.map((o) => (o.op === "mech" && o.ev === "bars" ? ({ ...o, n: 13 } as Op) : o.op === "mech" && o.ev === "loud" ? ({ ...o, n: 2 } as Op) : o)) } };
+    const g = wordsGame(cage, { [steel.id]: moved });
+    expect(textAt("steel_bars", 0, g)).toBe("Put up 13 bars. Loud 2.");
+    expect(textAt("steel_bars", 1, g)).toBe("Put up 15 bars. Quiet.");
+  });
+
+  it("core's operations on a card are said in core's words, and another module's word in that module's", () => {
+    expect(textAt("read_rules", 0)).toBe("Draw 2 cards. Put a card from your hand on top of your draw pile. Quiet.");
+    expect(textAt("take_cover", 1)).toBe("Gain 14 Block. Quiet.");
+    expect(textAt("last_to_leave", 0)).toBe("Dare: the next door shuts on 2 or more. Put up 10 bars. Used up. Quiet.");
+    expect(textAt("double_dare", 0)).toBe("Dare: the next door shuts on 3 or more. Gain 4 Hype. Used up. Loud 2.");
+  });
+
+  it("Starstruck says how much softer by the game's deals-less factor", () => {
+    const plain = { ...game, content: { ...game.content, tuning: scaffold.content.tuning } } as Game;
+    expect(textAt("selfie", 0, plain)).toBe("Frighten a thing 4. It is Starstruck: its next hit is a third softer. Quiet.");
+  });
+
+  it("A Hundred Days says the owner's hundred from the tuning (LN7), and that the bars stay up (LN249)", () => {
+    expect(textAt("hundred_days", 0)).toBe(`Shut the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with ${CAGE_TUNING.hundred} days on its door. The bars stay up. Used up. Quiet.`);
+  });
+
+  it("every word the cage's cards carry has words of its own; an unknown one is said as its name", () => {
+    for (const ev of CAGE_CARD_EVS) expect([ev, clause(ev, 3)]).toEqual([ev, expect.not.stringMatching(new RegExp(`^${ev}$`))]);
     expect(clause("teleport", 3)).toBe("teleport");
+    expect(clause("loud", 0)).toBe("quiet");
+    expect(clause("loud", 2)).toBe("Loud 2");
+    expect(clause("aimed", 0)).toBe("pick a thing");
   });
 
   it("an amount per a core count is said as core says it", () => {
-    const said = penCardOpText("bars", { base: 1, per: 2, of: { count: "handSize" } } as never, (noun) => `1 ${noun(1)}, plus 2 for each card in your hand`);
+    const said = cageOpText("bars", { base: 1, per: 2, of: { count: "handSize" } } as never, (noun) => `1 ${noun(1)}, plus 2 for each card in your hand`);
     expect(said).toBe("put up 1 bar, plus 2 for each card in your hand");
   });
 
-  it("the cards' keys and names keep their own: every kind is the pack's, under its prefix", () => {
-    for (const k of KEYS) expect(String(card(k).id)).toBe(`${PREFIX}${k}`);
+  it("junk and a card with no cage word are left to the chassis", () => {
+    for (const c of Object.values(game.content.cards).filter((c) => !String(c.id).startsWith(PREFIX))) expect([c.name, cageCardText(game, c, 0)]).toEqual([c.name, null]);
+  });
+
+  it("every card fits the words a card holds at every tier, read by content.card-words' own reader against cards.words", async () => {
+    const line = TARGETS["cards.words"].value;
+    const read = (await cardWords(game)).filter((r) => r.card.startsWith(PREFIX));
+    expect(read).toHaveLength(KEYS.length * 2);
+    expect(read.filter((r) => r.words > line)).toEqual([]);
   });
 });
 
-describe("the narration's lines and the door's names", () => {
-  it("the lines of 11.1: a thing runs in, the door shuts, the pen bursts, a day is chalked", () => {
-    const w = CHASSIS_WORDS;
-    expect(penTell({ by: PEN, ev: "ran", n: 9, about: { foe: 1 as never } }, w)).toBe("A thing runs into the pen, pushing 9.");
-    expect(penTell({ by: PEN, ev: "shut", n: 3 }, w)).toBe("The door shuts on three.");
-    expect(penTell({ by: PEN, ev: "burst", n: 2 }, w)).toBe("The pen bursts, and the two in it get out.");
-    // The door's days, never "Day forty." (T5 r2, S9 and L13: it read as the run's day beside "Act 1, day 1").
-    expect(penTell({ by: PEN, ev: "chalked", n: 40 }, w)).toBe("The door has 40 days on it.");
-    expect(penTell({ by: PEN, ev: "chalked", n: 1 }, w)).toBe("The door has 1 day on it.");
-    expect(penTell({ by: DARE, ev: "shut", n: 2 }, w)).toBeNull();
+describe("openings: no two cards read alike and differ in what stays or leaves (page.look-alike)", () => {
+  it("the dare cards open with their dare, Scaffolding with its rule, and each power with a sentence of its own", () => {
+    for (const k of ["last_to_leave", "bet_i_can", "double_dare"] as const) for (const tier of [0, 1]) expect([k, tier, textAt(k, tier)]).toEqual([k, tier, expect.stringMatching(/^Dare: /)]);
+    expect(textAt("scaffolding", 0)).toMatch(/^For the rest of the fight, a shut door takes only the bars it needs\. /);
+    const powers = KEYS.filter((k) => "power" in KINDS[k]);
+    expect(powers).toHaveLength(4);
+    const firsts = powers.map((k) => textAt(k, 0).split(". ")[0]);
+    expect(new Set(firsts).size).toBe(powers.length);
+    for (const f of firsts) expect(f).toMatch(/^For the rest of the fight, /);
   });
 
-  it("every event the press emits has a line, and with the things' names each says who", () => {
-    for (const ev of PEN_EVENTS) expect([ev, penSay(ev, 2)]).toEqual([ev, expect.stringMatching(/^[A-Z].*\.$/)]);
-    expect(penSay("ran", 9, ["Hall Moth 1"])).toBe("Hall Moth 1 runs into the pen, pushing 9.");
-    expect(penSay("lured", 4, ["Night Guard 3"])).toBe("Night Guard 3 comes in for the prize, and takes 4 of it.");
-    expect(penSay("shut", 3, ["Chair 1", "Chair 2", "Night Guard 3"])).toBe("The door shuts on three: Chair 1, Chair 2 and Night Guard 3.");
-    expect(penSay("held", 1, ["Chair 2"])).toBe("Chair 2 behind the door loses its next move.");
-    expect(penSay("rattled", 1, ["Hall Moth 1"])).toBe("Hall Moth 1 rattles 1 bar off the pen.");
-    expect(penSay("locked", 2)).toBe("The door locks by itself on two.");
-    expect(penSay("burst", 1)).toBe("The pen bursts, and the thing in it gets out.");
-    expect(penSay("teleported", 1)).toBeNull();
+  it("read by the gate's own reader, no pair opens alike and differs in staying or leaving, at either tier", () => {
+    expect(wordsAlike(seen(game, 0))).toEqual([]);
+    expect(wordsAlike(seen(game, 1))).toEqual([]);
   });
 
-  it("the port's words name the thing an event is about, and everything behind the door as it shuts", () => {
-    const es = {
-      game: { content: { enemies: { beast_chair: { name: "Chair" }, beast_guard: { name: "Night Guard" } } } },
-      enc: { enemies: [{ uid: 1, enemy: "beast_chair", cast: null }, { uid: 2, enemy: "beast_chair", cast: null }, { uid: 3, enemy: "beast_guard", cast: null }] },
-    } as never;
-    const p = penWith({ inside: [1, 3] });
-    // A lone thing is named as the Enemies list names it, under the game's "twins" (T5 r2, L17); twins keep their numbers.
-    const twins = { ...(es as { game: object }), game: { ...(es as { game: object }).game, rules: { mechanics: {} }, words: { foeNumbers: "twins" } } } as never;
-    expect(penSayIn(es, p, "ran", 8, 2)).toBe("Chair 2 runs into the pen, pushing 8.");
-    expect(penSayIn(es, p, "shut", 2)).toBe("The door shuts on two: Chair 1 and Night Guard 3.");
-    expect(penSayIn(twins, p, "shut", 2)).toBe("The door shuts on two: Chair 1 and Night Guard.");
-    expect(penSayIn(es, p, "locked", 2)).toBe("The door locks by itself on Chair 1 and Night Guard 3.");
-    expect(penSayIn(es, p, "chalked", 12)).toBe("The door has 12 days on it.");
-    // What a card puts into the pen is told with its new total (T5 r2, S4).
-    expect(penSayIn(es, penWith({ bars: 20 }), "barsUp", 6)).toBe("You put up 6 bars, to 20.");
-    expect(penSayIn(es, penWith({ days: 0 }), "daysUp", 0)).toBe("Nobody is behind the door, so no day is chalked.");
-    expect(penSayIn(es, p, "held", 1, 9)).toBe("thing 9 behind the door loses its next move.");
+  it("break: a dare card that opens \"Put up 10 bars.\", caught by the look-alike reading beside Steel Bars", () => {
+    const barsFirst: NonNullable<Mechanic["cardText"]> = (g, c, tier) => {
+      const text = cageCardText(g, c, tier);
+      return c.id === kindId("last_to_leave") && text !== null ? text.replace(/^(Dare: [^.]*\.) (Put up \d+ bars\.)/, "$2 $1") : text;
+    };
+    const planted = wordsGame({ ...cage, cardText: barsFirst });
+    expect(textAt("last_to_leave", 0, planted)).toMatch(/^Put up 10 bars\. Dare: /);
+    const pairs = wordsAlike(seen(planted, 0)).filter((p) => p.includes("Last to Leave"));
+    expect(pairs.some((p) => p.includes("Steel Bars"))).toBe(true);
+    for (const p of pairs) expect(p).toMatch(/open alike \("Put up # bars\."\).*Last to Leave (is )?at exhausted/);
+  });
+});
+
+describe("the rules, one an entry, as section 2 says them", () => {
+  it("each rule has its own id under the cage's name and says itself in whole sentences", () => {
+    expect(cage.rules).toBe(CAGE_RULES);
+    expect(new Set(CAGE_RULES.map((r) => r.id)).size).toBe(CAGE_RULES.length);
+    for (const r of CAGE_RULES) {
+      expect(r.id).toMatch(/^cage\.[a-z-]+$/);
+      expect([r.id, r.text]).toEqual([r.id, expect.stringMatching(/^[A-Z].*\.$/)]);
+    }
   });
 
-  it("the play control says what it does (LN24): hold the door, or shut it on a head count", () => {
-    expect(doorName("hold", 0)).toBe("End turn: hold the door");
-    expect(doorName("hold", 2)).toBe("End turn: hold the door");
-    expect(doorName("shut", 2)).toBe("End turn: shut the door on two");
-    expect(doorName("shut", 1)).toBe("End turn: shut the door on one");
-    expect(doorName("shut", 0)).toBe("End turn: shut the door");
+  it("the rules say the tuning's numbers and the kept cards: the door's price, the big noise's Loud, a burst's half and Cornered's half again", () => {
+    const text = (id: string): string => CAGE_RULES.find((r) => r.id === id)!.text;
+    expect(text("cage.short")).toContain(`lose ${CAGE_TUNING.doorPrice} health for each bar short`);
+    expect(text("cage.short")).toContain("at half its nerve");
+    expect(text("cage.big-noise")).toContain(`Loud ${CAGE_TUNING.bigLoud} or more`);
+    expect(text("cage.cornered")).toContain("half again as hard");
+    expect(text("cage.hand")).toContain("Put Up Bars, Duck and Hello, Everybody!");
+    expect(text("cage.door")).toContain("The cell takes every bar");
+  });
+});
+
+describe("the narration's lines and the end-turn control's names", () => {
+  it("every event the cage emits has a line; another module's event is not the cage's to tell", () => {
+    for (const ev of CAGE_EVENTS) expect([ev, cageTell({ by: CAGE, ev, n: 2 }, CHASSIS_WORDS)]).toEqual([ev, expect.stringMatching(/^[A-Z].*\.$/)]);
+    expect(cageTell({ by: DARE, ev: "shut", n: 2 }, CHASSIS_WORDS)).toBeNull();
+    expect(cageLine("teleport", 1)).toBeNull();
+  });
+
+  it("the lines of 13.1: a thing runs in, the door shuts, you hold the door, the cage bursts", () => {
+    expect(cageTell({ by: CAGE, ev: "ran", n: 7, about: { foe: 1 as never } }, CHASSIS_WORDS)).toBe("A thing runs into the cage.");
+    expect(cageTell({ by: CAGE, ev: "shut", n: 3 }, CHASSIS_WORDS)).toBe("The door shuts on three.");
+    expect(cageTell({ by: CAGE, ev: "held", n: 4 }, CHASSIS_WORDS)).toBe("You hold the door, and lose 4 health.");
+    expect(cageTell({ by: CAGE, ev: "burst", n: 2 }, CHASSIS_WORDS)).toBe("The cage bursts, and two get out.");
+    expect(cageTell({ by: CAGE, ev: "burst", n: 1 }, CHASSIS_WORDS)).toBe("The cage bursts, and one gets out.");
+  });
+
+  it("with the things' names each line says who", () => {
+    expect(cageLine("ran", 7, ["Hall Moth 1"])).toBe("Hall Moth 1 runs into the cage.");
+    expect(cageLine("shut", 3, ["Chair 1", "Chair 2", "Night Guard 3"])).toBe("The door shuts on three: Chair 1, Chair 2 and Night Guard 3.");
+    expect(cageLine("burst", 2, ["Hall Moth 1", "Chair 2"])).toBe("The cage bursts, and Hall Moth 1 and Chair 2 get out.");
+    expect(cageLine("cut", 2, ["Night Guard 2"])).toBe("Night Guard 2 cuts 2 bars off the cage.");
+    expect(cageLine("locked", 100, ["The Counting Man"])).toBe("The Counting Man is shut in a cell of its own, with 100 days on the door.");
+  });
+
+  it("the control says what the end of the turn does (LN17, LN24): off a fight, and on each forecast", () => {
+    const f = (o: Partial<DoorForecast>): DoorForecast => ({ heads: 0, short: 0, press: "none", hold: null, ...o });
+    expect(payloadName("press")).toBe("End turn");
+    expect(payloadName("hold")).toBe("End turn: hold the door");
+    expect(doorName("press", f({}))).toBe("End turn");
+    expect(doorName("press", f({ heads: 2, press: "shut" }))).toBe("End turn: shut the door on two");
+    expect(doorName("press", f({ heads: 2, short: 2, press: "burst", hold: 4 }))).toBe("End turn: the cage bursts (2 get out)");
+    expect(doorName("hold", f({ heads: 2, short: 2, press: "burst", hold: 4 }))).toBe("End turn: hold the door (take 4)");
+    expect(doorName("press", f({ heads: 1, short: 3, press: "burst" }))).toBe("End turn: the cage bursts (1 gets out)");
+  });
+
+  it("a refusal says why in a sentence", () => {
+    for (const why of ["not-short", "would-end-run", "no-held-door"] as const) expect(REFUSED.hold(why)).toMatch(/^[A-Z"].*\.$/);
+    expect(REFUSED.unknown("grow")).toContain('"grow"');
+    expect(REFUSED.lockEmpty()).toMatch(/^The cage is empty/);
+    expect(REFUSED.runNone()).toBe("No loose thing is at half its nerve or more.");
+  });
+
+  it("the run line says the block: how many cells, and the biggest", () => {
+    const cell = (heads: number) => ({ heads, kinds: [], classes: [], row: 1, hundred: false });
+    expect(carriedText(game, { cells: [] })).toBeNull();
+    expect(carriedText(game, { cells: [cell(2)] })).toBe("cells 1, of two");
+    expect(carriedText(game, { cells: [cell(1), cell(4), cell(2)] })).toBe("cells 3, the biggest of four");
+    expect(carriedText(game, { cells: [cell(1), cell(1)] })).toBe("cells 2, each of one");
+  });
+
+  it("an enemy's words in its intent: a guard cuts the bars, a boss calls one in; an unknown word is said as its name", () => {
+    expect(enemyOpText("cut", 2)).toBe("cuts 2 bars off the cage");
+    expect(enemyOpText("cut", 1)).toBe("cuts 1 bar off the cage");
+    expect(enemyOpText("call", 0)).toBe("calls one more in");
+    expect(enemyOpText("teleport", 1)).toBe("teleport");
   });
 
   it("numbers as a person says them", () => {
-    expect([0, 1, 12, 20, 21, 40, 99, 100, 103, 250, 1000].map(numberWord)).toEqual(["zero", "one", "twelve", "twenty", "twenty-one", "forty", "ninety-nine", "one hundred", "one hundred and three", "two hundred and fifty", "1000"]);
+    expect([numberWord(0), numberWord(2), numberWord(21), numberWord(100), numberWord(103), numberWord(1000)]).toEqual(["zero", "two", "twenty-one", "one hundred", "one hundred and three", "1000"]);
   });
 });
 
-/** A thing on the board as the press reads it. */
-const thing = (uid: number, nerve: number, strain: number, fright: number, cls: ThingView["cls"] = "safe"): ThingView => ({ uid, enemy: `beast_t${uid}`, nerve, fright, strain, cls, porter: false });
+// ---- what the cage shows: the view read through the rules on a board of our own ----------------------------------
 
-/**
- * A room at the press (2.4): a moth past its nerve (11 of 8: 3 of panic) runs in; a chair is behind the door; a night
- * guard 4 short of its nerve is covered by a pot of 5; a second chair 6 short is not.
- */
-function room(over: Partial<PenState> = {}): { readonly things: ThingView[]; readonly names: Map<number, string>; readonly pen: PenState } {
-  const things = [thing(1, 8, 6, 11), thing(2, 8, 5, 8), thing(3, 14, 8, 10, "euclid"), thing(4, 8, 5, 2)];
-  const names = new Map([[1, "Hall Moth 1"], [2, "Chair 2"], [3, "Night Guard 3"], [4, "Chair 4"]]);
-  return { things, names, pen: penWith({ bars: 12, inside: [2], past: { "1": 3 }, pot: 5, days: 30, ...over }) };
+const NO_TROPHIES = Object.fromEntries(TROPHY_KEYS.map((k) => [k, false])) as unknown as Trophies;
+const ctx = (r: Partial<Trophies> = {}): RuleCtx => ({ t: CAGE_TUNING, r: { ...NO_TROPHIES, ...r } });
+
+const thing = (o: Partial<ThingView> & Pick<ThingView, "uid">): ThingView => ({ enemy: "beast_moth", nerve: 8, left: 8, push: 4, cls: "safe", hides: false, counts: 0, hit: 4, times: 1, ...o });
+
+/** A board the view reads through the rules: its things, and a port that writes nothing. */
+function board(things: readonly ThingView[], health = 70): CagePort {
+  return {
+    things: () => things,
+    loseNerve: () => 0,
+    restoreNerve: () => {},
+    cage: () => {},
+    corner: () => {},
+    star: () => {},
+    hesitate: () => false,
+    draw: () => 0,
+    block: () => {},
+    hurt: () => {},
+    health: () => health,
+    row: () => 1,
+    emit: () => {},
+  };
 }
 
-describe("what the pen shows (ask T3-pen-push)", () => {
-  it("the bars over the push inside, each thing's push, and who runs at the press: frightened, or for the prize", () => {
-    const r = room();
-    const before = JSON.stringify(r.pen);
-    const v = penView(r.things, r.names, r.pen, PEN_TUNING, NO_TROPHIES);
-    expect(JSON.stringify(r.pen)).toBe(before);
-    expect(v.things.map((x) => [x.name, x.push, x.inside, x.runs, x.took, x.panic])).toEqual([
-      ["Hall Moth 1", 9, false, "frightened", 0, 3],
-      ["Chair 2", 5, true, null, 0, 0],
-      ["Night Guard 3", 4, false, "prize", 4, 0],
-      ["Chair 4", 5, false, null, 0, 0],
+function cageWith(o: Partial<CageState>): CageState {
+  return {
+    bars: 0, inCage: [], panic: {}, hype: 0, noise: 0, louder: false, megaphone: false,
+    powers: { scaffold: false, echo: 0, wild: 0, amp: false },
+    spooked: [], prized: [], cornered: {}, found: [], drawn: 0, loudPlayed: 0, marks: [], cells: [], dares: 0,
+    spent: { padlock: false, padded: false }, written: 1, arrived: {},
+    ...o,
+  };
+}
+
+describe("what a player sees of the cage, read through the rules (T3-cage-screen, T4-cage-marks)", () => {
+  // Section 9's fixture, as the owner met it: one hall moth (nerve 8, push 4) in the cage, 3 past its nerve.
+  const moth = thing({ uid: 1, left: 0 });
+  const names = new Map([[1, "Hall Moth 1"]]);
+
+  it("the owner's moth with 8 bars: push 7 against 8, the door shuts on one", () => {
+    const s = cageWith({ bars: 8, inCage: [1], panic: { "1": 3 } });
+    const v = cageView([moth], names, s, board([moth]), ctx(), new Set());
+    expect([v.bars, v.push, v.door]).toEqual([8, 7, { heads: 1, short: 0, press: "shut", hold: null }]);
+    expect(v.things[0]).toMatchObject({ name: "Hall Moth 1", fright: 11, panic: 3, push: 7, inCage: true, marks: [] });
+    expect(doorName("press", v.door)).toBe("End turn: shut the door on one");
+  });
+
+  it("the owner's moth with 4 bars: 3 short, hold the door (take 6) or the cage bursts (1 gets out)", () => {
+    const s = cageWith({ bars: 4, inCage: [1], panic: { "1": 3 } });
+    const port = board([moth]);
+    const f = doorForecast(s, port, ctx());
+    expect(f).toEqual({ heads: 1, short: 3, press: "burst", hold: 3 * CAGE_TUNING.doorPrice });
+    expect([doorName("hold", f), doorName("press", f)]).toEqual([`End turn: hold the door (take ${3 * CAGE_TUNING.doorPrice})`, "End turn: the cage bursts (1 gets out)"]);
+    // Spare Key: the door's price is the key's a bar; a price that would end the run is not offered (promise 6).
+    expect(doorForecast(s, port, ctx({ spare_key: true })).hold).toBe(3 * CAGE_TUNING.spareKey);
+    expect(doorForecast(s, board([moth], 6), ctx()).hold).toBeNull();
+  });
+
+  it("an empty cage: nothing happens at the turn's end and the control says plain End turn", () => {
+    const s = cageWith({ bars: 12 });
+    const v = cageView([moth].map((x) => ({ ...x, left: 3 })), names, s, board([{ ...moth, left: 3 }]), ctx(), new Set());
+    expect(v.door).toEqual({ heads: 0, short: 0, press: "none", hold: null });
+    expect(doorName("press", v.door)).toBe("End turn");
+    expect(v.things[0]).toMatchObject({ fright: 5, inCage: false, push: 4 });
+  });
+
+  it("each mark is drawn with its hover's words: Spooked, a prize, Hiding until a card is aimed at it", () => {
+    const hider = thing({ uid: 2, enemy: "beast_chair", hides: true, left: 8 });
+    const all = [thing({ uid: 1, left: 6 }), hider];
+    const s = cageWith({ spooked: [1], prized: [1] });
+    const v = cageView(all, new Map([[1, "Hall Moth 1"], [2, "Office Chair 2"]]), s, board(all), ctx(), new Set());
+    expect(v.things.map((x) => x.marks.map((m) => m.name))).toEqual([["Spooked", "Prize"], ["Hiding"]]);
+    expect(v.things[0]!.marks[0]!.tip).toBe("Every Loud number lands on it twice.");
+    const found = cageView(all, new Map(), cageWith({ found: [2] }), board(all), ctx(), new Set());
+    expect(found.things[1]!.marks).toEqual([]);
+  });
+
+  it("Hype is shown once a card in the deck names it, the big noise once one reads it (2.9; T3-noise-count)", () => {
+    const s = cageWith({ hype: 0, noise: 4 });
+    const none = cageView([], new Map(), s, board([]), ctx(), new Set(["scare", "bars"]));
+    expect([none.hype, none.noise]).toEqual([null, null]);
+    const both = cageView([], new Map(), s, board([]), ctx(), new Set(["hype", "barsByNoise"]));
+    expect([both.hype, both.noise]).toEqual([0, 4]);
+    expect(cageView([], new Map(), cageWith({ hype: 3 }), board([]), ctx(), new Set()).hype).toBe(3);
+  });
+
+  it("the powers down are said in their cards' words, and this turn's apart", () => {
+    const s = cageWith({ powers: { scaffold: true, echo: 25, wild: 1, amp: true }, louder: true, megaphone: true });
+    const v = cageView([], new Map(), s, board([]), ctx(), new Set());
+    expect(v.fight).toEqual([
+      "a shut door takes only the bars it needs",
+      "each thing that runs in frightens every loose thing by a quarter of its own nerve",
+      "gain 1 Hype for each thing a door shuts on",
+      `every Loud number of ${CAGE_TUNING.bigLoud} or more counts twice`,
     ]);
-    expect([v.bars, v.holds, v.push, v.pushAtPress, v.bursts, v.locks]).toEqual([12, 12, 5, 18, true, false]);
-    expect([v.days, v.lockAt, v.pot, v.hype]).toEqual([30, 100, 5, 0]);
-  });
-
-  it("what the pen shows is what the press does: the same runners and the same burst or hold", () => {
-    for (const bars of [12, 18, 30]) {
-      const r = room({ bars });
-      const v = penView(r.things, r.names, r.pen, PEN_TUNING, NO_TROPHIES);
-      const fake = fakeRoom(penWith({ bars, inside: [2], pot: 5, days: 30 }), [
-        { nerve: 8, strain: 6, fright: 11 }, { nerve: 8, strain: 5, fright: 8 }, { nerve: 14, strain: 8, fright: 10, cls: "euclid" }, { nerve: 8, strain: 5, fright: 2 },
-      ], [2]);
-      const done = press(fake.pen, "hold", fake.port, PEN_TUNING, NO_TROPHIES);
-      expect([bars, v.things.filter((x) => x.runs === "frightened").map((x) => x.uid), v.things.filter((x) => x.runs === "prize").map((x) => x.uid), v.bursts]).toEqual([
-        bars, [...done.ran], done.lured.map((l) => l.uid), done.burst.length > 0,
-      ]);
-    }
-  });
-
-  it("the hundred days: a door at a hundred with someone behind it locks; under the variant there is no lock and every ten days are a bar", () => {
-    const r = room({ days: 100 });
-    expect(penView(r.things, r.names, r.pen, PEN_TUNING, NO_TROPHIES).locks).toBe(true);
-    const countUp = penView(r.things, r.names, r.pen, { ...PEN_TUNING, hundredDays: "count-up" }, NO_TROPHIES);
-    expect([countUp.locks, countUp.lockAt, countUp.holds]).toEqual([false, null, 22]);
-  });
-
-  it("with the chain down, each thing that runs in frightens the rest, and the view follows the press as it does", () => {
-    // The moth runs in; the chain frightens the guard 4 for the two in the pen, to its nerve, so it runs and takes none
-    // of the pot; with three in, the last chair takes 6 and runs in 4 past its nerve, pushing 9.
-    const r = room({ chain: 2 });
-    const v = penView(r.things, r.names, r.pen, PEN_TUNING, NO_TROPHIES);
-    expect(v.things.map((x) => [x.name, x.runs, x.push])).toEqual([["Hall Moth 1", "frightened", 9], ["Chair 2", null, 5], ["Night Guard 3", "frightened", 8], ["Chair 4", "frightened", 9]]);
-    expect([v.pushAtPress, v.bursts, v.pot]).toEqual([31, true, 5]);
-  });
-
-  it("the text game's lines: the pen, the press, the door, the powers down and each thing", () => {
-    const r = room({ megaphone: true, still: true, cells: [{ heads: 2, kinds: ["beast_t9"], days: 12 }] });
-    const lines = penNarrate(penView(r.things, r.names, r.pen, PEN_TUNING, NO_TROPHIES) as never, { ...CHASSIS_WORDS, health: "nerve" });
-    expect(lines).toEqual([
-      "Pen: 12 bars; one in it, pushing 5.",
-      "  At the press: two run in; the push will be 18 against 12 bars: it bursts, so the door cannot be shut.",
-      "  Door: 30 days chalked; at 100 it locks by itself.",
-      "  Note: a burst lets out everything in the pen with its Fright kept, so it runs straight back in at the next press, against no bars.",
-      "  Pot: 5. At the press it pays what a loose thing is short of its nerve, nearest first, and that thing comes in.",
-      "  Note: hold keeps what is in the pen, each losing its next move and rattling the bars; shut catches all of it as one cell, which pays its head count squared.",
-      "  Note: Loud is a card's noise: as it is played every loose thing takes that much Fright, its own target too.",
-      "  For the rest of the fight: each card you aim at a thing also frightens it by your Hype.",
-      "  This turn: nothing rattles.",
-      "  Caught this fight: 2, in one cell.",
-      "  Hall Moth 1 (Safe, rattles 0): Fright 11 of nerve 8, 3 past it; runs in at the press, pushing 9.",
-      "  Chair 2 (Safe, rattles 0): Fright 8 of nerve 8; in the pen, pushing 5.",
-      "  Night Guard 3 (Euclid, rattles 0): Fright 10 of nerve 14; comes in at the press for 4 of the prize, pushing 4.",
-      "  Chair 4 (Safe, rattles 0): Fright 2 of nerve 8; loose; it would push 5 in the pen.",
-    ]);
-  });
-
-  it("a door a thing has shut for the press is shown with who it catches, and the text game says it shuts whatever he chooses", () => {
-    const forced = room({ bars: 30, forcedShut: true });
-    const v = penView(forced.things, forced.names, forced.pen, PEN_TUNING, NO_TROPHIES);
-    expect([v.forcedShut, v.caughtAtPress, v.bursts, v.locks]).toEqual([true, 3, false, false]);
-    expect(penNarrate(v as never, CHASSIS_WORDS)[1]).toBe("  At the press: two run in; the push will be 18 against 30 bars: it holds, and the door is shut on three whatever you choose.");
-    // Held by the player alone, nothing is caught; a pen that bursts catches nothing, forced or not.
-    const held = room({ bars: 30 });
-    expect(penView(held.things, held.names, held.pen, PEN_TUNING, NO_TROPHIES).caughtAtPress).toBe(0);
-    const short = room({ bars: 12, forcedShut: true });
-    const sv = penView(short.things, short.names, short.pen, PEN_TUNING, NO_TROPHIES);
-    expect([sv.caughtAtPress, penNarrate(sv as never, CHASSIS_WORDS)[1]]).toEqual([0, "  At the press: two run in; the push will be 18 against 12 bars: it bursts, so the door cannot be shut."]);
-  });
-
-  it("Indoor Voice's price is in the view: every loose thing takes one more Fright before the run, and the text game says so", () => {
-    const r = room();
-    const v = penView(r.things, r.names, r.pen, PEN_TUNING, { ...NO_TROPHIES, louder: 1 });
-    // The guard, one nearer its nerve, takes 3 of the pot where it took 4.
-    expect(v.things.find((x) => x.uid === 3)?.took).toBe(3);
-    expect(v.louder).toBe(1);
-    expect(penNarrate(v as never, CHASSIS_WORDS)).toContain("  This turn: Indoor Voice makes your last card one louder, so as the turn ends every loose thing takes 1 more Fright.");
-    expect(penNarrate(penView(r.things, r.names, r.pen, PEN_TUNING, NO_TROPHIES) as never, CHASSIS_WORDS).join("\n")).not.toContain("louder");
-  });
-
-  it("an empty pen with nothing to run says so, and the variant's bars are said", () => {
-    const empty: PenView = penView([thing(1, 8, 6, 0)], new Map([[1, "Hall Moth 1"]]), penWith({ days: 25 }), { ...PEN_TUNING, hundredDays: "count-up" }, NO_TROPHIES);
-    expect(penNarrate(empty as never, CHASSIS_WORDS)).toEqual([
-      "Pen: 0 bars, and 2 more the rattle cannot take; nothing in it.",
-      "  Door: 25 days chalked, which make 2 bars the rattle cannot take.",
-      "  Note: Loud is a card's noise: as it is played every loose thing takes that much Fright, its own target too.",
-      "  Hall Moth 1 (Safe, rattles 1): Fright 0 of nerve 8; loose; it would push 6 in the pen.",
-    ]);
+    expect(v.turn).toEqual(["every Loud number counts twice", "each card you aim at a thing frightens it by your Hype too"]);
   });
 });
 
+describe("the text game's lines for the view", () => {
+  const view = (o: Partial<CageView>): CageView => ({
+    bars: 0, push: 0, door: { heads: 0, short: 0, press: "none", hold: null }, hype: null, noise: null, fight: [], turn: [], padlock: false, padded: false,
+    picks: { runNow: null, lockOne: null }, cells: 0, caged: 0, things: [], ...o,
+  });
+  const moth = { uid: 1, name: "Hall Moth 1", cls: "safe" as const, nerve: 8, fright: 11, panic: 3, push: 7, inCage: true, out: 0, marks: [] };
 
-describe("in a fight of the probe pack", () => {
-  it("the observation carries the pen's view, and the text game prints its lines beside the board", () => {
-    let state = newRun(pack, { seed: seed(7), difficulty: "regular" });
-    for (let i = 0; i < 60 && state.screen.screen !== "encounter"; i++) {
-      const r = step(pack, state, observe(pack, state).legal[0]!.action);
-      if (!r.ok) throw new Error(`refused: ${JSON.stringify(r.rejected)}`);
-      state = r.state;
+  it("the cage, what the end of the turn does, and each thing", () => {
+    const lines = cageNarrate(view({ bars: 4, push: 7, door: { heads: 1, short: 3, press: "burst", hold: 6 }, things: [moth] }) as never, { ...CHASSIS_WORDS, health: "nerve" });
+    expect(lines).toEqual([
+      "Cage: Hall Moth 1, pushing 7 against 4 bars: 3 short.",
+      "  End of turn: hold the door (take 6), or the cage bursts (1 gets out).",
+      "  Hall Moth 1 (Safe): Fright 11 of nerve 8, 3 past it; in the cage, pushing 7.",
+    ]);
+  });
+
+  it("an empty cage, Hype and the big noise, the powers, the picks, the cells and a thing's marks", () => {
+    const loose = { ...moth, fright: 5, panic: 0, push: 4, inCage: false, out: 1, marks: [{ id: "spooked" as const, name: "Spooked", tip: "Every Loud number lands on it twice." }] };
+    const lines = cageNarrate(view({ bars: 6, hype: 3, noise: 0, fight: ["a shut door takes only the bars it needs"], turn: ["every Loud number counts twice"], picks: { runNow: 1, lockOne: null }, cells: 2, caged: 3, things: [loose] }) as never, CHASSIS_WORDS);
+    expect(lines).toEqual([
+      "Cage: empty, 6 bars up.",
+      "  End of turn: the cage is empty, and its bars stay up.",
+      "  Hype: 3.",
+      "  Big noise this turn: 0.",
+      "  For the rest of the fight: a shut door takes only the bars it needs.",
+      "  This turn: every Loud number counts twice.",
+      "  Last One In would run Hall Moth 1 into the cage.",
+      "  Shut in this fight: 3, in two cells.",
+      "  Hall Moth 1 (Safe): Fright 5 of nerve 8; loose; in the cage it would push 4. It got out once. Spooked: every Loud number lands on it twice.",
+    ]);
+  });
+
+  it("a door that shuts says so, and The Old Padlock's door says what it leaves", () => {
+    const shut = { heads: 2, short: 0, press: "shut" as const, hold: null };
+    expect(cageNarrate(view({ door: shut }) as never, CHASSIS_WORDS)[1]).toBe("  End of turn: the door shuts on two.");
+    expect(cageNarrate(view({ door: shut, padlock: true }) as never, CHASSIS_WORDS)[1]).toBe("  End of turn: the door shuts on two, and The Old Padlock leaves the bars it does not need.");
+  });
+});
+
+describe("the cage's words at the chassis's every face", () => {
+  it("the cage words every card it fires, so no card of the pack is left blank at any tier (mechanic.card-words)", () => {
+    for (const k of KEYS) for (const tier of [0, 1]) expect([k, tier, (cageCardText(game, card(k), tier) ?? "").trim() !== ""]).toEqual([k, tier, true]);
+  });
+});
+
+// ---- on the probe pack, through the engine (the reading every screen and the text game make) ---------------------
+
+/** A fight of the cold open (three hall moths) on the pack, with a deck of these kinds in this order. */
+function fightOn(deck: readonly KindKey[]): GameState {
+  return encounterState(pack, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp: pack.content.economy.maxHp }, 1);
+}
+
+/** Play the first card of this kind in hand, on the first loose thing where it is aimed. */
+function playKind(s: GameState, k: KindKey): GameState {
+  const o = observe(pack, s);
+  const hand = o.screen.view === "encounter" ? o.screen.hand : [];
+  const c = hand.find((h) => h.card === kindId(k));
+  if (c === undefined) throw new Error(`no ${k} in hand`);
+  const play = legalActions(pack, s).find((l) => l.action.t === "play" && l.action.card === c.uid);
+  if (play === undefined) throw new Error(`${k} cannot be played`);
+  const r = step(pack, s, play.action);
+  if (!r.ok) throw new Error(`${k}: ${JSON.stringify(r)}`);
+  return r.state;
+}
+
+describe("on the probe pack, through the engine", () => {
+  it("the pack words every card by the cage, and with the real dare a dare card opens with its stakes, in the budget", () => {
+    expect(pack.rules.mechanics.defining.cardText).toBe(cageCardText);
+    for (const k of ["last_to_leave", "bet_i_can", "double_dare"] as const) for (const tier of [0, 1]) expect([k, tier, textAt(k, tier, pack)]).toEqual([k, tier, expect.stringMatching(/^Dare: the next door shuts on \w+ or more, for \d+ prize money, or lose \d+ health/)]);
+    expect(wordsAlike(seen(pack, 0))).toEqual([]);
+    expect(wordsAlike(seen(pack, 1))).toEqual([]);
+  });
+
+  it("a moth frightened into an empty cage: the control's names are payloadName's, and say the burst and the held door's price", () => {
+    let s = fightOn(["surprise", "surprise", "surprise", "surprise", "surprise", "surprise", "surprise", "surprise", "surprise", "surprise"]);
+    s = playKind(s, "surprise");
+    s = playKind(s, "surprise");
+    const es = encSim({ game: pack, state: s, log: createLog(false) });
+    const screen = observe(pack, s).screen as { readonly mech?: Readonly<Record<string, unknown>>; readonly mechLines?: readonly string[] };
+    const v = screen.mech?.[CAGE] as unknown as CageView;
+    const inCage = v.things.filter((x) => x.inCage);
+    expect(inCage).toHaveLength(1);
+    expect(inCage[0]!.fright).toBeGreaterThanOrEqual(inCage[0]!.nerve);
+    expect(v.door).toMatchObject({ heads: 1, press: "burst", short: v.push - v.bars });
+    const names = observe(pack, s).endTurnNames ?? {};
+    const keys = legalActions(pack, s).filter((l) => l.action.t === "endTurn");
+    for (const l of keys) expect([l.key, names[l.key]]).toEqual([l.key, payloadName((l.action as { readonly payload: string }).payload, es)]);
+    expect(Object.values(names)).toContain("End turn: the cage bursts (1 gets out)");
+    if (v.door.hold !== null) expect(Object.values(names)).toContain(`End turn: hold the door (take ${v.door.hold})`);
+    expect(screen.mechLines?.[0]).toMatch(/^Cage: Hall Moth \d, pushing \d+ against 0 bars: \d+ short\.$/);
+  });
+
+  it("the cage's events reach the log in its own words, each a sentence and never a code", () => {
+    let s = fightOn(["surprise", "surprise", "surprise", "surprise", "surprise", "surprise", "surprise", "surprise", "surprise", "surprise"]);
+    const told: { readonly ev: string; readonly told: string | undefined }[] = [];
+    const walk = (x: LogEntry): void => {
+      if ("children" in x) x.children.forEach(walk);
+      else if (x.e === "mech" && x.by === CAGE) told.push({ ev: x.ev, told: x.told });
+    };
+    for (let i = 0; i < 2; i++) {
+      const o = observe(pack, s);
+      const c = (o.screen.view === "encounter" ? o.screen.hand : []).find((h) => h.card === kindId("surprise"))!;
+      const play = legalActions(pack, s).find((l) => l.action.t === "play" && l.action.card === c.uid)!;
+      const r = step(pack, s, play.action);
+      if (!r.ok) throw new Error(JSON.stringify(r));
+      r.events.forEach(walk);
+      s = r.state;
     }
-    expect(state.screen.screen).toBe("encounter");
-    const obs = observe(pack, state);
-    if (obs.screen.view !== "encounter") throw new Error(`not a fight: ${obs.screen.view}`);
-    const view = obs.screen.mech?.["pen"] as unknown as PenView;
-    expect([view.bars, view.days, view.pot, view.hype, view.things.length > 0]).toEqual([0, 0, 0, 0, true]);
-    const text = renderObservation(obs);
-    expect(text).toContain("Pen: 0 bars; nothing in it.");
-    expect(text).toContain("Door: 0 days chalked; at 100 it locks by itself.");
-    // A count at 0 is not shown, and the pen's terms carry their notes (T5 r2, S11 and L10).
-    expect(text).not.toContain("Pot: 0");
-    expect(text).toContain("Note: Loud is a card's noise");
-    for (const x of view.things) expect(text).toContain(`${x.name} (`);
+    expect(told.map((t) => t.ev)).toContain("ran");
+    for (const t of told) expect([t.ev, t.told]).toEqual([t.ev, expect.stringMatching(/^[A-Z].*\.$/)]);
+    expect(told.find((t) => t.ev === "ran")?.told).toBe("A thing runs into the cage.");
   });
 });
