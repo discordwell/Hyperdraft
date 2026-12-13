@@ -238,6 +238,27 @@ def test_skeleton_that_dies_offers_its_graveyard_ability(event_type):
     assert _offered(game, a, skeleton) == [RETURN_SKELETON]
 
 
+def test_skeleton_sacrificed_without_games_alias_offers_its_graveyard_ability():
+    """Game turns SACRIFICE into ZONE_CHANGE before it resolves, so the case
+    above never reaches the SACRIFICE handler. Without that alias the handler
+    moves the card itself and must run its graveyard setup too."""
+    game, a, _ = _game()
+    skeleton = _skeleton_with_two_swamps(game, a)
+    sacrifice = Event(type=EventType.SACRIFICE, payload={'object_id': skeleton.id}, controller=a.id)
+    aliases = [
+        iid for iid, i in game.state.interceptors.items()
+        if i.source == "SYSTEM" and i.filter(sacrifice, game.state)
+    ]
+    assert aliases
+    for iid in aliases:
+        del game.state.interceptors[iid]
+
+    game.emit(sacrifice)
+
+    assert _in_graveyard(game, skeleton)
+    assert _offered(game, a, skeleton) == [RETURN_SKELETON]
+
+
 def test_skeleton_killed_by_damage_offers_its_graveyard_ability():
     game, a, d = _game()
     skeleton = _skeleton_with_two_swamps(game, a)
