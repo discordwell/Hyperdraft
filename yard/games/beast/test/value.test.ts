@@ -105,6 +105,19 @@ describe("the cage's value: its state in health at a search's leaf", () => {
     expect(value(s)).toBeCloseTo(2 * (FOE_HP * THING.moth.nerve + FOE_STANDS) + FOE_STANDS + prizeWorth(read(s)), 9);
   });
 
+  // Regression (T4 r2 verifier, finding 12): the door's term below passed every test with each thing's standing price
+  // taken out of it, since the room the door brought in outweighed it in the test above.
+  it("LN38: a door whose bars hold is worth each thing it shuts in at its standing price, and its cell's prize money", () => {
+    const shut = (n: number) =>
+      emptyHand(edit(fightOf("moths", STARTER_DECK), (es, c) => {
+        for (const e of es.enc.enemies.slice(0, n)) putIn(es, c, e.uid);
+        c.bars = n * THING.moth.push;
+      }));
+    const prize = prizeWorth(read(shut(2)));
+    expect(value(shut(2))).toBeCloseTo(2 * FOE_STANDS + 4 * prize, 9);
+    expect(value(shut(2)) - value(shut(1))).toBeGreaterThan(FOE_STANDS);
+  });
+
   it("LN38: the searching player frightens the last thing into the cage with the cage's value, and leaves it loose without it", () => {
     const priced = turnOf(fixture, lastMoth(fixture));
     expect(priced.keys).toContain(kindId("hello"));

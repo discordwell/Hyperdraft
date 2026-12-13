@@ -158,6 +158,34 @@ function promise19(risk: Mechanic): void {
   }
 }
 
+/**
+ * 13.2, a dare carried into a later turn (T4 r2 verifier, finding 8): taken after a door slammed in the middle of a turn,
+ * then carried over a turn that ends with the cage empty, it reads the next turn's marks from the first, so that turn's
+ * door judges it.
+ */
+function carriedDare(risk: Mechanic): void {
+  const game = withRisk(risk);
+  const first = turn(herd(withHand(fight("five", { game }), [STEEL, SLAM, LAST_TO_LEAVE, DUCK], game), 2, game), [STEEL, SLAM, LAST_TO_LEAVE], "press", game);
+  expect(dareEvs(flat(first.events)), "the slam before it and an empty cage judge nothing").toEqual(["dare.taken:2"]);
+  const next = turn(herd(withHand(first.state, [STEEL, DUCK], game), 2, game), [STEEL], "press", game);
+  expect(dareEvs(endOf(next.events, 2)), "carried, met by the next turn's door").toEqual([`dare.won:${pays(2)}`]);
+}
+
+/**
+ * Promise 21 where the bars stand as a forfeit lands (T4 r2 verifier, finding 9): a dare lost to A Hundred Days, which
+ * leaves the bars, in a turn that ends with the cage empty, so the bars stand at the next turn's start as its forfeit
+ * lands. The engine's own L62 comparison runs on every member, and the bars are as they were.
+ */
+function promise21Standing(risk: Mechanic): void {
+  const game = withRisk(risk);
+  const lost = turn(herd(withHand(fight("five", { game }), [STEEL, LAST_TO_LEAVE, HUNDRED, DUCK], game), 1, game), [STEEL, LAST_TO_LEAVE, HUNDRED], "press", game);
+  expect(dareEvs(endOf(lost.events, 1))).toEqual([`dare.lost:${T.forfeit}`]);
+  const bars = cageIn(lost.state, game).bars;
+  expect(bars, "bars stand into the next turn").toBeGreaterThan(0);
+  expect(billOf(startOf(lost.events, 2)).slice(0, 2)).toEqual([`dare.forfeit:${T.forfeit}`, `hit:player:${T.forfeit}`]);
+  expect(cageIn(lost.state, game).bars).toBe(bars);
+}
+
 /** Whether a card of this kind in the hand is a legal play. */
 const playable = (s: GameState, card: string, game: Game): boolean => legalActions(game, s).some((l) => l.key === `play:${inHand(s, card, game)}`);
 
@@ -296,19 +324,12 @@ const deafEs = (es: EncSim): EncSim => {
 const deafToTheMiddle: Mechanic = {
   ...dare,
   hooks: { ...dare.hooks, turnEnd: (es, s, end) => dare.hooks.turnEnd!(deafEs(es), s, end) },
-  cleared: { most: 1, say: (es, s, heard) => dare.cleared!.say(deafEs(es), s, heard) },
   run: { ...dare.run!, close: (es, s, r) => dare.run!.close(deafEs(es), s, r) },
 };
 
-/** `m` with no say as a cleared room would end. */
-function withoutSay(m: Mechanic): Mechanic {
-  const { cleared: _say, ...rest } = m;
-  return rest;
-}
-
-/** G3 (LN248) as round 4 left it: no say as the room clears, and a close that owes every dare still open. */
+/** G3 (LN248) as round 4 left it: a close that owes every dare still open, judging none. */
 const missesTheClear: Mechanic = {
-  ...withoutSay(dare),
+  ...dare,
   run:{ ...dare.run!, close: (_es, s, r) => (s === null ? r : ({ owed: [...dareOf(s).due, ...dareOf(s).open.map((x) => x.forfeit)] } satisfies DareRun)) },
 };
 
@@ -341,6 +362,32 @@ const barTaker: Mechanic = {
     ...dare.hooks,
     turnStart: (es, s) => {
       if (dareOf(s).due.length > 0) (es.enc.mech![CAGE] as unknown as StubCage).bars -= 1;
+      dare.hooks.turnStart!(es, s);
+    },
+  },
+};
+
+/** A dare that keeps the place it noted in an earlier turn: a carried dare misses the next turn's first door. */
+const fromKept: Mechanic = {
+  ...dare,
+  hooks: {
+    ...dare.hooks,
+    turnStart: (es, s) => {
+      const places = dareOf(s).open.map((x) => x.from);
+      dare.hooks.turnStart!(es, s);
+      dareOf(s).open.forEach((x, i) => (x.from = places[i] ?? x.from));
+    },
+  },
+};
+
+/** A dare that takes one bar off the cage as it bills, only when one stands (the verifier's break `d-bill-bar`). */
+const standingBarTaker: Mechanic = {
+  ...dare,
+  hooks: {
+    ...dare.hooks,
+    turnStart: (es, s) => {
+      const c = es.enc.mech![CAGE] as unknown as StubCage;
+      if (dareOf(s).due.length > 0 && c.bars > 0) c.bars -= 1;
       dare.hooks.turnStart!(es, s);
     },
   },
@@ -388,16 +435,14 @@ describe("promise 19: a dare is judged at the next door after it, in the middle 
     promise19(dare);
   });
 
-  it("the clear's say judges a slammed door that clears the room in the card's own play, before the fight ends (G3, LN248)", () => {
+  it("the run's close judges a slammed door that clears the room as the fight closes, and pays it before the case pays (G3, LN248)", () => {
     const s = herd(withHand(fight("pair"), [LAST_TO_LEAVE, SLAM]), 2);
     const all = flat(play(play(s, LAST_TO_LEAVE).state, SLAM).events);
     const judged = all.findIndex((e) => e.e === "mech" && e.by === DARE && e.ev === "won");
-    expect(judged).toBeGreaterThan(-1);
-    expect(judged).toBeLessThan(all.findIndex((e) => e.e === "encounterEnded"));
-  });
-
-  it("promise 19 holds with the clear's say taken out (ask T4-cleared-stays): the run's close judges the same dares by the same marks before the case pays", () => {
-    promise19(withoutSay(dare));
+    expect(judged).toBeGreaterThan(all.findIndex((e) => e.e === "encounterEnded"));
+    const golds = all.flatMap((e, i) => (e.e === "gold" ? [i] : []));
+    expect(golds.length, "the dare's pay and the case's").toBe(2);
+    expect([judged < golds[0]!, goldOf(all)[0]]).toEqual([true, pays(2)]);
   });
 
   it("break: a forfeit forgiven at the win, caught by promise 19", () => {
@@ -415,6 +460,14 @@ describe("promise 19: a dare is judged at the next door after it, in the middle 
 
   it("break: a dare judged at the end of the next turn (v0.5's rule), caught by promise 19", () => {
     expect(() => promise19(nextTurn)).toThrow(/met by a shut door/);
+  });
+
+  it("13.2: a dare taken after a slammed door and carried over an empty cage is judged by the next turn's first door", () => {
+    carriedDare(dare);
+  });
+
+  it("break: a carried dare that keeps the place it noted in an earlier turn, caught by 13.2's carried dare", () => {
+    expect(() => carriedDare(fromKept)).toThrow(/carried, met by the next turn's door/);
   });
 
   it("a won dare pays twice under Double or Nothing, and the Stunt Mat takes the first forfeit of each fight", () => {
@@ -462,14 +515,22 @@ describe("promise 21: the dare writes none of the cage's state", () => {
     expect(() => turn(s, [BET_I_CAN], "press", game)).toThrow(riskWrote(DARE, CAGE, "turnStart", "", "").split(" (before")[0]!);
   });
 
+  it("promise 21: a forfeit that lands while the bars stand takes none of them, under the engine's own L62 comparison", () => {
+    promise21Standing(dare);
+  });
+
+  it("break: a dare that takes a bar as it bills only while one stands, caught by promise 21 where the bars stand", () => {
+    expect(() => promise21Standing(standingBarTaker)).toThrow(riskWrote(DARE, CAGE, "turnStart", "", "").split(" (before")[0]!);
+  });
+
   it("L62 by structure: the dare names nothing of the cage's among what it writes, and the contract finds no fault of the dare's", () => {
     expect(dare.writes).toEqual([DARE]);
     expect(contractFaults(fixture, plan).filter((f) => f.code.startsWith("mechanic.dare") || f.code === "mechanic.risk-writes")).toEqual([]);
   });
 
-  it("mechanic.contract, its probe's walks under the engine's L62 guard included, passes on the dare's fixture with the clear's say taken out (the say waits on ask T4-cleared-stays)", async () => {
+  it("mechanic.contract, its probe's walks under the engine's L62 guard included, passes on the dare's fixture", async () => {
     const ctx = { gameId: "dare-fixture", plan, root: fileURLToPath(new URL("../../../", import.meta.url)), stamp: {} as never, workers: 1, plant: null };
-    const v = await contractCheck.run(withRisk(withoutSay(dare)), ctx);
+    const v = await contractCheck.run(withRisk(dare), ctx);
     expect(v.faults ?? []).toEqual([]);
     expect(v.state).toBe("pass");
   }, 60_000);

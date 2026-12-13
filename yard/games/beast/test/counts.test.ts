@@ -204,6 +204,64 @@ describe("the cage's counts: one for each count a fight shows", () => {
     expect(count(play(quiet, inHand(quiet, "hello")[0]!).state, "noise")).toBe(0);
   });
 
+  // Regression (T4 r2 verifier, finding 13): the test above holds each named source to play one way only, so a claim
+  // that left out a source play shows (the turn lowering the bars), or named one play never shows (the turn lowering
+  // Hype), passed. Here each count's sources are read from play, and the claims must be exactly those.
+  it("LN232: each sentence claims exactly the sources play shows raising and lowering its count, no more and no fewer", () => {
+    type Seen = { readonly raisedBy: Set<string>; readonly loweredBy: Set<string> };
+    const seen = Object.fromEntries(CAGE_COUNT_IDS.map((id) => [id, { raisedBy: new Set<string>(), loweredBy: new Set<string>() }])) as Record<(typeof CAGE_COUNT_IDS)[number], Seen>;
+    /** One step's move of a count, on the fight or on one foe (by its place on the board, which the step keeps). */
+    const step1 = (id: (typeof CAGE_COUNT_IDS)[number], source: "card" | "turn", before: GameState, after: GameState, foe?: number): void => {
+      const v = (x: GameState) => (foe === undefined ? total(count(x, id)) : on(x, id, foe));
+      const d = v(after) - v(before);
+      if (d > 0) seen[id].raisedBy.add(source);
+      if (d < 0) seen[id].loweredBy.add(source);
+    };
+    const playOf = (s: GameState, k: KindKey, at?: number): GameState => play(s, inHand(s, k)[0]!, at === undefined ? null : thingAt(s, at)).state;
+    // A moth alone and a big thing beside two moths, each with the starter and every card a source needs.
+    const deck: readonly Entry[] = [...STARTER_DECK, "rattle", "turn_it_up", "big_reveal", "air_horn"];
+    const moth = handOf(fightOf("moth", deck), ["surprise", "duck"]);
+    step1("fright", "card", moth, playOf(moth, "surprise", 0), 0);
+    const panicky = edit(moth, (es, c) => putIn(es, c, es.enc.enemies[0]!.uid, 3));
+    for (const id of ["fright", "panic"] as const) {
+      step1(id, "card", panicky, playOf(panicky, "duck"), 0);
+      step1(id, "turn", panicky, endTurn(panicky, "press").state, 0);
+    }
+    step1("push", "card", panicky, playOf(panicky, "duck"));
+    step1("push", "turn", panicky, endTurn(panicky, "press").state);
+    const inside = handOf(edit(fightOf("eyes", deck), (es, c) => putIn(es, c, es.enc.enemies[1]!.uid)), ["hello"]);
+    for (const id of ["panic"] as const) step1(id, "card", inside, playOf(inside, "hello"), 1);
+    step1("push", "card", inside, playOf(inside, "hello"));
+    step1("noise", "card", inside, playOf(inside, "hello"));
+    const loud = playOf(inside, "hello");
+    step1("noise", "turn", loud, endTurn(loud, "press").state);
+    const bars = handOf(edit(fightOf("moths", deck), (_es, c) => void (c.bars = 10)), ["put_up_bars", "rattle"]);
+    step1("bars", "card", bars, playOf(bars, "put_up_bars"));
+    step1("bars", "card", bars, playOf(bars, "rattle"));
+    // A turn's end with the cage empty keeps the bars; a door takes them.
+    step1("bars", "turn", bars, endTurn(bars, "press").state);
+    const door = edit(bars, (es, c) => putIn(es, c, es.enc.enemies[0]!.uid));
+    step1("bars", "turn", door, endTurn(door, "press").state);
+    const hype = handOf(edit(fightOf("moths", deck), (_es, c) => void (c.hype = 4)), ["turn_it_up", "big_reveal"]);
+    step1("hype", "card", hype, playOf(hype, "turn_it_up"));
+    step1("hype", "card", hype, playOf(hype, "big_reveal"));
+    // Hype over a door, a burst and two turns' ends with no card played.
+    const held = edit(hype, (es, c) => (putIn(es, c, es.enc.enemies[0]!.uid), (c.bars = 10)));
+    step1("hype", "turn", held, endTurn(held, "press").state);
+    const bursting = edit(hype, (es, c) => putIn(es, c, es.enc.enemies[0]!.uid, 2));
+    step1("hype", "turn", bursting, endTurn(endTurn(bursting, "press").state, "press").state);
+    // Cornered: a burst raises it on the thing that got out; a later turn's end leaves it.
+    const corner = edit(fightOf("moths", []), (es, c) => putIn(es, c, es.enc.enemies[0]!.uid, 2));
+    const out = endTurn(corner, "press").state;
+    step1("cornered", "turn", corner, out, 0);
+    step1("cornered", "turn", out, endTurn(out, "press").state, 0);
+
+    for (const id of CAGE_COUNT_IDS) {
+      const { raisedBy, loweredBy } = def(id).claims;
+      expect({ raisedBy: [...seen[id].raisedBy].sort(), loweredBy: [...seen[id].loweredBy].sort() }, id).toEqual({ raisedBy: [...raisedBy].sort(), loweredBy: [...loweredBy].sort() });
+    }
+  });
+
   for (const id of CAGE_COUNT_IDS)
     it(`LN232: what the ${id} count's sentence says it does shows when it is taken away on a copy of the fight`, () => {
       const { s, action } = MOVES[id]();

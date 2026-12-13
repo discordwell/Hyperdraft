@@ -303,7 +303,7 @@ function cageWith(o: Partial<CageState>): CageState {
     bars: 0, inCage: [], panic: {}, hype: 0, noise: 0, louder: false, megaphone: false,
     powers: { scaffold: false, echo: 0, wild: 0, amp: false },
     spooked: [], prized: [], cornered: {}, found: [], drawn: 0, loudPlayed: 0, marks: [], cells: [], dares: 0,
-    spent: { padlock: false, padded: false }, written: 1, arrived: {},
+    spent: { padlock: false, padded: false }, written: 1, arrived: {}, called: [],
     ...o,
   };
 }

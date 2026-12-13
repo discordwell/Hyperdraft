@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActionCardDef, CardId, Difficulty, Game, GameState, LegalAction, Op, RelicId } from "../../../packages/core/src/index.ts";
-import { cardDef, defOf, legalAction, legalActions, newRun, observe, seed, statusTableFaults, step, unusedParts } from "../../../packages/core/src/index.ts";
+import { cardDef, cloneState, createLog, defOf, encSim, legalAction, legalActions, newRun, observe, restHealOf, seed, statusTableFaults, step, unusedParts } from "../../../packages/core/src/index.ts";
 import { actionNames, narrate, parseCommand, renderObservation } from "../../../packages/protocol/src/index.ts";
 import type { Bot } from "../../../packages/sim/src/index.ts";
 import { encounterState, greedyPolicy, makeBot, publicModel, rand, seedsOf } from "../../../packages/sim/src/index.ts";
@@ -18,6 +18,7 @@ import type { FightKey, ThingKey } from "../content/keys.ts";
 import { PLAN } from "../content/map.ts";
 import { NAN_THREE, TROPHIES } from "../content/relics.ts";
 import { KIND_KEYS, STARTER, cardDefOf, kindId } from "../mechanics/cage/cards.ts";
+import { cagePort } from "../mechanics/cage/port.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { DARE_TUNING } from "../mechanics/dare/tuning.ts";
@@ -191,6 +192,29 @@ describe("the probe pack", () => {
     expect(economy.handCap).toBeGreaterThanOrEqual(24);
     expect(economy.playsPerTurn.limit).toBeGreaterThanOrEqual(economy.handCap);
     expect(economy.gold).toEqual({ normal: 0, elite: 0, boss: 0 });
+  });
+
+  // Regression (T4 r2 verifier, finding 12): the Rest's heal fed only the forks' act runner and the leaf, and no test read it.
+  it("heals three tenths of his health at a Rest, as the simulation's rest before the boss (16.1)", () => {
+    const run = cloneState(newRun(game, { seed: seed(DEV[0]!), difficulty: "regular" })).run;
+    run.hp = 10;
+    expect(restHealOf(game, run)).toBe(Math.floor((game.content.economy.maxHp * 3) / 10));
+  });
+
+  // Regression (T4 r2 verifier, finding 12): a cell's row read off by one passed every test, since no fight played was
+  // entered from the plan.
+  it("a fight entered from the plan's second row writes its cells on row 2, the story's day (12.2, section 5)", () => {
+    const board = cloneState(newRun(game, { seed: seed(DEV[0]!), difficulty: "regular" }));
+    const map = board.run.map!;
+    map.at = map.stops.find((x) => x.row === 0)!.id;
+    board.screen = { screen: "board" };
+    board.run.day = 2;
+    const fights = legalActions(game, board)
+      .filter((l) => l.action.t === "travel")
+      .map((l) => step(game, board, l.action))
+      .flatMap((r) => (r.ok && r.state.screen.screen === "encounter" ? [r.state] : []));
+    expect(fights.length).toBeGreaterThan(0);
+    for (const s of fights) expect(cagePort(encSim({ game, state: s, log: createLog(false) }), null).row()).toBe(2);
   });
 
   it("states the chassis's fields off, the better face as tier 1, a played card kept out, Starstruck a quarter softer, and both modules' tunings", () => {

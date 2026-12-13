@@ -6,8 +6,14 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { EnemyDef, Game, GameEvent, LogEntry } from "../../../packages/core/src/index.ts";
-import { enemyId } from "../../../packages/core/src/index.ts";
+import type { EnemyDef, Game, GameEvent, GameState, LogEntry, StatusStacks } from "../../../packages/core/src/index.ts";
+import { cloneState, createLog, encSim, enemyId, legalAction, step } from "../../../packages/core/src/index.ts";
+import { encounterState } from "../../../packages/sim/src/index.ts";
+import { COUNTED } from "../content/keys.ts";
+import { cage } from "../mechanics/cage/index.ts";
+import { STARTER as STARTER_KINDS, kindId } from "../mechanics/cage/cards.ts";
+import type { CageState } from "../mechanics/types.ts";
+import { CAGE } from "../mechanics/types.ts";
 import { parseSpec } from "../../../harness/cmd/job.ts";
 import { forksJob } from "../../../harness/jobs/T5.job.ts";
 import { FIGHT_KEYS, FIGHT_TIERS, fightId, thingId } from "../content/keys.ts";
@@ -360,6 +366,64 @@ describe("an arm's sets, applied as content paths on the pack", () => {
     expect([of(g, "moth").hp, (of(g, "moth").mech!["cage"] as ThingData).push]).toEqual([roundBps(of(pack, "moth").hp, 15_000), roundBps((of(pack, "moth").mech!["cage"] as ThingData).push, 15_000)]);
     expect(of(g, "counting").hp).toBe(roundBps(of(pack, "counting").hp, 20_000));
     expect((of(g, "counting").mech!["cage"] as ThingData).counts).toBe(2 * ((of(pack, "counting").mech!["cage"] as ThingData).counts ?? 0));
+  });
+});
+
+// Regression (T4 r2 verifier, finding 6): the test above holds that each arm sets its path; these hold that the cage
+// reads it in play, through its port. With the port reading a thing's push without `pushBps`, or adding 1 to a count
+// whatever it is given, the push fork's second arm, Act 2's boss and fork left's bite each played as the first arm.
+describe("each arm reaches the cage in play, through its port", () => {
+  const fork = (id: string) => forks.find((f) => f.id === id)!;
+  const arm = (pack: Game, f: string, a: string) => armGame(fork(f), fork(f).arms.find((x) => x.name === a)!, withTunings(pack));
+  const DECK = STARTER_KINDS.map((k) => ({ card: kindId(k), upgraded: false }));
+  const start = (g: Game, f: Parameters<typeof fightId>[0]): GameState =>
+    encounterState(g, { caseId: fightId(f), difficulty: "regular", soured: false, deck: DECK, relics: [], flags: [], hp: 70 }, 1);
+  /** A copy of the state, changed, with the cage's state. */
+  const edit = (g: Game, s: GameState, change: (es: ReturnType<typeof encSim>, c: CageState) => void): GameState => {
+    const c = cloneState(s);
+    const es = encSim({ game: g, state: c, log: createLog(false) });
+    change(es, es.enc.mech![CAGE] as unknown as CageState);
+    return c;
+  };
+  const endTurn = (g: Game, s: GameState): GameState => {
+    const r = step(g, s, legalAction(g, s, "endTurn:press")!.action);
+    if (!r.ok) throw new Error(r.rejected.reason);
+    return r.state;
+  };
+  const counted = (g: Game, s: GameState, k: Parameters<typeof thingId>[0]): number => {
+    const e = encSim({ game: g, state: s, log: createLog(false) }).enc.enemies.find((x) => x.enemy === thingId(k))!;
+    return (e.statuses as unknown as StatusStacks)[COUNTED] ?? 0;
+  };
+
+  it("fork push: under its second arm a moth in the cage pushes half its nerve, 4 of 8 under the first", async () => {
+    const pack = await loadPack();
+    const push = (g: Game): number => {
+      const s = edit(g, start(g, "moths"), (es, c) => {
+        es.enc.enemies[0]!.hp = 0;
+        c.inCage.push(es.enc.enemies[0]!.uid);
+      });
+      const es = encSim({ game: g, state: s, log: createLog(false) });
+      return cage.counts!.find((x) => x.id === "push")!.read(es, es.enc.mech![CAGE]!) as number;
+    };
+    expect([push(arm(pack, "push", "third")), push(arm(pack, "push", "half"))]).toEqual([4, 6]);
+  });
+
+  it("fork gate: Act 2's boss counts 2 a move as decided and 1 under the count-one arm; Act 1's counts 1", async () => {
+    const pack = await loadPack();
+    const after = (g: Game) => counted(g, endTurn(g, start(g, "boss")), "counting");
+    const gate = fork("gate");
+    const sizes = (a: string) => gate.arms.find((x) => x.name === a)!.sizes ?? {};
+    expect([after(pack), after(sized(pack, { act: 2, boss: sizes("as-decided") })), after(sized(pack, { act: 2, boss: sizes("count-one") }))]).toEqual([1, 2, 1]);
+  });
+
+  it("fork left: under its bite arm a Keter left loose at half its nerve bites 2 harder by its class, and nothing under the first arm", async () => {
+    const pack = await loadPack();
+    const bite = (g: Game) =>
+      counted(g, endTurn(g, edit(g, start(g, "eyes"), (es) => {
+        const eyes = es.enc.enemies.find((e) => e.enemy === thingId("eyes"))!;
+        eyes.hp = Math.floor(eyes.maxHp / 2);
+      })), "eyes");
+    expect([bite(arm(pack, "left", "nothing")), bite(arm(pack, "left", "bite"))]).toEqual([0, CAGE_TUNING.bite.keter]);
   });
 });
 

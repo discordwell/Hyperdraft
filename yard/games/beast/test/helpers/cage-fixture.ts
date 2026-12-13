@@ -102,6 +102,10 @@ const FIGHTS: readonly CaseDef[] = [
   fight("boss", ["counting", "moth", "moth"]),
   fight("counting", ["counting"]),
   fight("caller", ["caller", "moth"], { calls: ["moth"] }),
+  // The caller alone, with two places on his list: he calls the first on his second move and on his fourth.
+  fight("callers", ["caller"], { calls: ["moth", "guard"] }),
+  // The caller alone, calling the Counting Man in on his second move.
+  fight("call_counting", ["caller"], { calls: ["counting"] }),
   // One of each class: a Keter, a Euclid and a Safe thing.
   fight("mixed", ["eyes", "guard", "moth"]),
   // A room that a wave of two moths walks into as it is cleared.

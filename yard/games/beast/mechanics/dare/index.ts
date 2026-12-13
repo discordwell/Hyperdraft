@@ -11,14 +11,18 @@
 // (the cage empties its marks at its own turn start, which runs after this one); `cardOp` `bet` opens a dare with `from`
 // the marks so far (`turnMarks`), its forfeit raised by the step for each dare open; `hooks.turnEnd` judges the open
 // dares by the turn's marks (`judge`): a won one pays prize money (`gainGold`; twice under Double or Nothing), a lost one
-// books its forfeit; `cleared` (most 1) judges them the same way as the room clears, so a door in the middle of a turn
-// that takes the room's last thing judges every dare it should before the fight closes (G3, LN248), and a dare judged
-// there is not judged again at the turn's end; `value` prices open dares and forfeits due; `counts` its one count, the
-// open dares; `scales` none; `cardText` null (the cage words the whole card); `observe`, `narrate`, `tell` and
-// `run.carried` ("owes a forfeit: 7"). It reads the cage's marks and writes none of the cage's state (promise 21; the
-// engine's L62 comparison).
+// books its forfeit; `run.close` judges every dare still open the same way as the fight closes, before the case pays, so
+// a door in the middle of a turn that takes the room's last thing, after which no turn end runs, judges every dare it
+// should (G3, LN248); `value` prices open dares and forfeits due; `counts` its one count, the open dares; `scales` none;
+// `cardText` null (the cage words the whole card); `observe`, `narrate`, `tell` and `run.carried` ("owes a forfeit: 7").
+// It reads the cage's marks and writes none of the cage's state (promise 21; the engine's L62 comparison).
 //
-// A dare a door judges in the middle of a turn is paid or billed at the turn's end (or as the room clears, if that
+// It states no `cleared` say: a say may only hold a room open by bringing someone in, and the dare brings no one, so
+// the close judges the same dares by the same marks (T3 r5 referee, G3: "its `cleared` say or `run.close`"; T4 r2's
+// verifier, finding 1: the outcome is the same either way, and mechanic.contract's probe cannot clear a room that
+// `atZero: "stays"` keeps, ask T4-cleared-stays).
+//
+// A dare a door judges in the middle of a turn is paid or billed at the turn's end (or as the fight closes, if that
 // comes first): the dare has no member that runs as the cage shuts a door. Until then the screen shows it met or lost,
 // and it no longer counts as open, for the count and for the step a new dare's forfeit takes.
 
@@ -317,10 +321,10 @@ export const dare: Mechanic = {
   init: (_es, run) => ({ open: [], due: run === null ? [] : [...dareRunOf(run).owed], mat: false }) satisfies DareState,
   run: {
     init: (): Json => ({ owed: [] }) satisfies DareRun,
-    // The forfeits booked and not yet landed (a dare lost as the room cleared among them) are owed, and so is any dare
-    // still open as a fight is lost. A won fight's dares were judged as its room cleared; any still open (a room cleared
-    // with no say heard) are judged here by the same marks, before the case pays. The run's earlier debt was booked into
-    // this fight as it started, so this replaces it.
+    // The forfeits booked and not yet landed are owed, and so is any dare still open as a fight is lost. A won fight's
+    // dares still open (a room cleared by a door in the middle of a turn, after which no turn end runs) are judged here
+    // by that turn's marks, before the case pays: met, paid; else lost and owed (G3, LN248). The run's earlier debt was
+    // booked into this fight as it started, so this replaces it.
     close: (es, s, r) => {
       if (s === null) return r;
       const d = dareOf(s);
@@ -355,7 +359,7 @@ export const dare: Mechanic = {
       }
     },
     // After the cage's turn end (the engine's order): each dare the turn's marks judge is paid or billed. A turn end that
-    // wins the fight has run the clear's say already, which judged every dare open.
+    // wins the fight judges every dare still open, as the close would.
     turnEnd: (es, s) => {
       if (es.enc.outcome === "loss") return;
       settle(es, dareOf(s), es.enc.outcome === "victory");
@@ -373,9 +377,6 @@ export const dare: Mechanic = {
     },
     text: betText,
   },
-  // A door in the middle of a turn that takes the room's last thing wins the fight with no turn end (G3, LN248): core
-  // runs this say first, and the cage's mark for that door is already in its list. It brings no one in.
-  cleared: { most: 1, say: (es, s) => settle(es, dareOf(s), true) },
   value: (es, s, runWorth) => dareValue(es, dareOf(s), runWorth),
   // What a dare's part of a card grows with (LN38: `scales` on both modules): nothing. A bet is its own head count and a
   // won dare pays by the bet alone; what a dare card's cage operations grow with is the cage's to state.

@@ -18,7 +18,7 @@ import { story } from "./story.ts";
  * Section 20.2's promises, in order: promise N is `PROMISES[N - 1]`. A test names each by its number ("promise 7").
  * Three are worded past 20.2 by this stage, each on a row placed here: promise 18 says A Hundred Days leaves the bars
  * standing, and promise 19 says which door judges a dare when two shut in one turn and that a door in the middle of a
- * turn that clears the room judges it before the fight closes (LN248, LN249; the T3 r5 referee's G3 and T7). Promise 6
+ * turn that clears the room judges it as the fight closes, before the case pays (LN248, LN249; the T3 r5 referee's G3 and T7). Promise 6
  * names the door's price as the tuning's (`doorPrice`), which fork door-price reads, in place of 20.2's draft 2.
  */
 export const PROMISES = [
@@ -40,7 +40,7 @@ export const PROMISES = [
   "Hype never falls but by a card that spends it. Megaphone lasts the turn it is played, works only through a card he aims at a thing, and is not used up.",
   "A converter spends what it reads, and a reader has a floor.",
   "A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with a hundred days on its door, and leaves the bars standing. With the cage empty it cannot be played. No card may be played on one loose thing and not on another.",
-  "A dare names its bet. It is judged at the next door that shuts after it is taken, held or not, in the middle of a turn or at its end: of two doors after it in one turn the first judges it, a door shut before it never does, and a door in the middle of a turn that clears the room judges it before the fight closes. A burst before its door loses it. Won, it pays prize money. Lost, its forfeit lands at the start of the next turn, or at the first turn of the next fight.",
+  "A dare names its bet. It is judged at the next door that shuts after it is taken, held or not, in the middle of a turn or at its end: of two doors after it in one turn the first judges it, a door shut before it never does, and a door in the middle of a turn that clears the room judges it as the fight closes, before the case pays. A burst before its door loses it. Won, it pays prize money. Lost, its forfeit lands at the start of the next turn, or at the first turn of the next fight.",
   "Each dare open when another is taken raises the new one's forfeit. Nothing refuses a dare. A dare card is used up.",
   "`dare` writes none of `cage`'s state.",
   "A cell pays prize money by the square of its head count as the fight closes, and nothing else: no pay reads the turns a fight took or the days on a door.",

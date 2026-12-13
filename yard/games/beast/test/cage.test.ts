@@ -11,14 +11,14 @@ import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { cageCheck } from "../mechanics/cage/data.ts";
 import { cage, cageOf, ruleCtx } from "../mechanics/cage/index.ts";
-import { cagePort } from "../mechanics/cage/port.ts";
+import { cagePort, shownHit } from "../mechanics/cage/port.ts";
 import { applyCardEv, endOfTurn } from "../mechanics/cage/rules.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { REFUSED } from "../mechanics/cage/words.ts";
 import type { CageState, Cell, ThingClass } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import type { Entry } from "./helpers/cage-fixture.ts";
-import { STARTER_DECK, act, cageEvents, cageIn, deckOf, edit, endTurn, fightOf, fixture, flat, frighten, frightOf, handKinds, inHand, play, putIn, read, stacksOn, thingAt, toHand, withCage, withContent, withRisk, withTuning, won, stubDare } from "./helpers/cage-fixture.ts";
+import { STARTER_DECK, THING, act, cageEvents, cageIn, deckOf, edit, endTurn, fightOf, fixture, flat, frighten, frightOf, handKinds, inHand, play, putIn, read, stacksOn, thingAt, thingIdOf, toHand, withCage, withContent, withRisk, withTuning, won, stubDare } from "./helpers/cage-fixture.ts";
 
 const DUCKS: readonly Entry[] = ["duck", "duck", "duck", "duck", "duck"];
 
@@ -793,5 +793,94 @@ describe("the cage over the engine: the end-turn control, the opening state, the
     expect(cage.canPlay!(es, mechState(es, cage), deckOf(s, "hundred_days")[0]!, face("hundred_days"))).toBe(REFUSED.lockEmpty());
     expect(cage.canPlay!(es, mechState(es, cage), deckOf(s, "last_one")[0]!, face("last_one"))).toBe(REFUSED.runNone());
     expect(cage.canPlay!(es, mechState(es, cage), deckOf(s, "duck")[0]!, face("duck"))).toBeNull();
+  });
+});
+
+// Regressions (T4 r2 verifier, findings 2 to 5, 7 and 12): what the rules prove on the fake room, read again through the
+// real port and the engine, where a break of the port or the module passed every earlier test.
+describe("the cage through the engine's own port", () => {
+  /** The cells the run's block holds. */
+  const block = (s: GameState): readonly Cell[] => (s.run.mech![CAGE] as unknown as { cells: readonly Cell[] }).cells;
+  /** Presses `n` turns, the hand played as nothing. */
+  const press = (s: GameState, n: number): GameState => Array.from({ length: n }).reduce<GameState>((x) => endTurn(x, "press").state, s);
+  /** The things on the board of an enemy kind. */
+  const ofKind = (s: GameState, k: Parameters<typeof thingIdOf>[0]) => read(s).enc.enemies.filter((e) => e.enemy === thingIdOf(k));
+
+  it("promise 7: a burst lets a moth out at half its nerve through core's heal, so a quiet Put Up Bars does not send it back in (LN152)", () => {
+    const s = edit(fightOf("moth", ["put_up_bars", ...DUCKS]), (es, c) => {
+      putIn(es, c, es.enc.enemies[0]!.uid, 2);
+      c.bars = 0;
+    });
+    const moth = thingAt(s, 0);
+    const out = endTurn(s, "press").state;
+    const half = THING.moth.nerve - Math.floor((THING.moth.nerve * cageTuning(fixture).burstBps) / 10000);
+    expect(read(out).enc.enemies[0]!.hp).toBe(half);
+    expect(frightOf(out, moth)).toBe(THING.moth.nerve - half);
+    const bars = play(edit(out, (es) => toHand(es, deckOf(out, "put_up_bars")[0]!)), deckOf(out, "put_up_bars")[0]!).state;
+    expect(cageIn(bars).inCage).toEqual([]);
+  });
+
+  it("Fright lowers a thing's nerve through core's loseHp with its card as the source (LN36, LN115)", () => {
+    const s = edit(fightOf("moth", ["surprise", ...DUCKS]), (es) => toHand(es, deckOf(fightOf("moth", ["surprise", ...DUCKS]), "surprise")[0]!));
+    const card = inHand(s, "surprise")[0]!;
+    const moth = thingAt(s, 0);
+    const lost = flat(play(s, card, moth).events).filter((e) => e.e === "hp" && e.unit.unit === "enemy" && e.unit.uid === moth);
+    expect(lost.map((e) => (e.e === "hp" ? [e.delta, e.by] : null))).toEqual([[-5, { src: "card", card, attack: false }], [-1, { src: "card", card, attack: false }]]);
+  });
+
+  it("Previously On through the engine draws one more for each card a card has drawn this turn (L26)", () => {
+    const deck: readonly Entry[] = ["encore", "previously_on", ...DUCKS, ...DUCKS];
+    const s = edit(fightOf("eyes_alone", deck), (es) => {
+      for (const k of ["encore", "previously_on"] as const) toHand(es, deckOf(fightOf("eyes_alone", deck), k)[0]!);
+    });
+    const hand = (x: GameState): number => read(x).enc.piles.hand.length;
+    const encored = play(s, inHand(s, "encore")[0]!).state;
+    expect([hand(encored) - hand(s), cageIn(encored).drawn]).toEqual([0, 1]);
+    const after = play(encored, inHand(encored, "previously_on")[0]!).state;
+    expect(hand(after) - hand(encored)).toBe(-1 + 1 + 1);
+  });
+
+  it("13.1: a boss's call brings each place on its list at most once: the moth he calls on his second and fourth moves comes once", () => {
+    const s = press(fightOf("callers", [...DUCKS, ...DUCKS]), 4);
+    expect(s.screen.screen).toBe("encounter");
+    expect([ofKind(s, "moth").length, ofKind(s, "guard").length]).toEqual([1, 0]);
+    expect(cageIn(s).called).toEqual([0]);
+  });
+
+  it("12.4: a thing a boss calls in counts from the turn after it came: the Counting Man called on turn 2 counts first at turn 4's start", () => {
+    const counted = (x: GameState): number => stacksOn(x, ofKind(x, "counting")[0]!.uid, COUNTED);
+    const in2 = press(fightOf("call_counting", [...DUCKS, ...DUCKS]), 2);
+    expect(ofKind(in2, "counting")).toHaveLength(1);
+    expect(counted(in2)).toBe(0);
+    expect(counted(press(in2, 1))).toBe(1);
+  });
+
+  it("12.2: a won fight's cells join the block after the cells of the run's earlier fights", () => {
+    const earlier: Cell = { heads: 2, kinds: ["fx_guard", "fx_guard"], classes: ["euclid", "euclid"], row: 1, hundred: false };
+    const s = edit(fightOf("moth", DUCKS), (es, c) => {
+      putIn(es, c, es.enc.enemies[0]!.uid);
+      c.bars = 10;
+      es.run.mech = { ...es.run.mech, [CAGE]: { cells: [earlier] } as unknown as Json };
+    });
+    expect(block(endTurn(s, "press").state)).toEqual([earlier, cell(1)]);
+  });
+
+  it("12.1: a guard's Cut the Bars takes the bars down to none and no lower, and says what it took", () => {
+    const s = press(edit(fightOf("guard", DUCKS), (_es, c) => void (c.bars = 1)), 1);
+    expect(cageIn(s).bars).toBe(1);
+    const { state, events } = endTurn(s, "press");
+    expect(cageIn(state).bars).toBe(0);
+    expect(cageEvents(events)).toContain("cut:1");
+  });
+
+  it("a thing's shown hit is its move's largest and how many times it lands, and nothing for a thing holding a prize", () => {
+    // The Counting Man's third move hits 4 twice.
+    const third = press(fightOf("counting", [...DUCKS, ...DUCKS]), 2);
+    const es = read(third);
+    expect(shownHit(es, es.enc.enemies[0]!)).toEqual({ hit: 4, times: 2 });
+    const prized = edit(fightOf("moth", ["prize", ...DUCKS]), (x) => toHand(x, deckOf(fightOf("moth", ["prize", ...DUCKS]), "prize")[0]!));
+    const after = play(prized, inHand(prized, "prize")[0]!, thingAt(prized, 0)).state;
+    const ex = read(after);
+    expect(shownHit(ex, ex.enc.enemies[0]!)).toEqual({ hit: 0, times: 0 });
   });
 });

@@ -247,6 +247,8 @@ export type CageState = {
   written: number;
   /** The turn each thing that came in after the fight's start came in, by uid: it has no move to count until a turn later (12.4). */
   arrived: Record<string, number>;
+  /** The places on the case's call list that have come in this fight (13.1 `call`): each comes at most once. */
+  called: number[];
 };
 
 /** The block (12.2, 12.3): every cell shut this run. Nothing the Beast shuts comes out of it. */

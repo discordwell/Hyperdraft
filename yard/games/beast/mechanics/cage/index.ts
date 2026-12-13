@@ -104,13 +104,13 @@ function holdRefusal(es: EncSim): string {
 
 /**
  * A boss calls a thing in (12.4; the arrival path of 13.4): the case's call list's `n`th thing comes in through core's
- * `addEnemy` and acts a turn later, noted with the turn it came in. Each of the list's things comes in at most once a
- * fight (they are `written` from the start), so a call past the list brings no one.
+ * `addEnemy` and acts a turn later, noted with the turn it came in. Each place on the list comes in at most once a
+ * fight (they are `written` from the start), so a place called again, or past the list, brings no one.
  */
 function call(es: EncSim, s: CageState, n: number): void {
-  const calls = caseDataOf(es.game, es.enc.caseId).calls ?? [];
-  const enemy = calls[n];
-  if (enemy === undefined || Object.keys(s.arrived).length >= calls.length) return;
+  const enemy = (caseDataOf(es.game, es.enc.caseId).calls ?? [])[n];
+  if (enemy === undefined || s.called.includes(n)) return;
+  s.called.push(n);
   const id = enemyId(enemy);
   const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null });
   s.arrived[key(uid)] = es.enc.turn;

@@ -389,7 +389,7 @@ describe("LN249's rules", () => {
 });
 
 describe("LN248: a door is marked before the chassis cages anyone", () => {
-  // The cage's state as the chassis's `cage` is called is what the dare's `cleared` say reads if that call closes the fight.
+  // The cage's state as the chassis's `cage` is called is what the dare's `run.close` reads if that call closes the fight.
   it("Slam the Door that takes the room's last things, A Hundred Days, and the turn's own door each mark first", () => {
     const slam = fakeRoom([at(MOTH), at(MOTH)], { inside: [1, 2], s: { bars: 8 } });
     playKind(slam, "slam", null);
@@ -668,5 +668,49 @@ describe("the state as a fight starts and as a turn starts", () => {
     turnStartRules(r.s, r.port, ctx, 5);
     expect([r.s.noise, r.s.louder, r.s.megaphone, r.s.drawn, r.s.loudPlayed, r.s.marks]).toEqual([0, false, false, 0, 0, []]);
     expect([r.s.bars, r.s.hype, r.s.powers.echo, r.s.spooked]).toEqual([9, 4, 25, [1]]);
+  });
+});
+
+// Regressions (T4 r2 verifier, findings 10 and 11): corners of a card's words, and roundings, no earlier test read.
+describe("corners the words leave to the rules", () => {
+  it("Everybody Back In frightens only what is still loose: a thing already in the cage hears its own Loud and none of the echo", () => {
+    const r = fakeRoom([at(MOTH), { ...GUARD, nerve: 16, fright: 15 }, BIG], { inside: [1] });
+    r.s.powers.echo = 25;
+    applyCardEv(r.s, r.port, "loud", 1, null, r.ctx);
+    // The guard runs in on the Loud 1: a quarter of its 16 nerve lands on the wall alone.
+    expect(r.s.inCage).toEqual([1, 2]);
+    expect([r.fright(1), r.fright(2), r.fright(3)]).toEqual([MOTH.nerve + 1, 16, 1 + 4]);
+  });
+
+  it("A Hundred Days picks the hardest pusher with its panic: a moth 3 past its nerve (4 and 3) before a guard at its nerve (5)", () => {
+    const r = fakeRoom([at(MOTH, 3), at(GUARD)], { inside: [1, 2] });
+    expect(pickLock(r.s, r.port, r.ctx)).toBe(1);
+    playKind(r, "hundred_days", null);
+    expect(r.caged).toEqual([[1]]);
+  });
+
+  it("Peer Pressure frightens by half the push in the cage, a half rounded up as sim.py plays it: a push of 9 frightens 5", () => {
+    const r = fakeRoom([at(MOTH), at(GUARD), BIG], { inside: [1, 2] });
+    expect(cagePush(r.s, r.port, r.ctx)).toBe(9);
+    playKind(r, "peer_pressure", 3);
+    expect(r.fright(3)).toBe(5);
+  });
+
+  it("Double Take doubles a thing's Fright with its panic: a moth Megaphone took 2 past its nerve goes from 10 to 20, and its Loud 1", () => {
+    const r = fakeRoom([MOTH], { s: { hype: 10, megaphone: true } });
+    playKind(r, "double_take", 1);
+    expect(r.fright(1)).toBe(2 * 10 + 1);
+    expect(r.s.inCage).toEqual([1]);
+  });
+
+  it("Cornered rounds half again down, as sim.py cuts a hit to a whole: a Cornered 9 hits 13 after one burst and 18 after two", () => {
+    const r = fakeRoom([at({ ...MOTH, hit: 9 })], { inside: [1] });
+    endOfTurn(r.s, r.port, "press", r.ctx);
+    expect(r.hits(1)).toBe(13);
+    r.thing(1).left = 0;
+    r.s.inCage.push(1);
+    endOfTurn(r.s, r.port, "press", r.ctx);
+    expect(r.hits(1)).toBe(18);
+    expect(corneredStacks({ ...(r.port.things()[0] as ThingView), hit: 3 }, 1, r.ctx)).toBe(1);
   });
 });

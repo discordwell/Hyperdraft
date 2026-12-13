@@ -437,8 +437,8 @@ that may still move on evidence are its rarity and whether it is used up.
 
 **As built (T4).** The dare hears no events. It reads the cage's turn marks, one for each door and each burst of the
 turn, in order (13.2). Of two doors after a dare in one turn, the first judges it. Slam the Door that shuts nothing
-leaves no mark and judges no dare (LN249). A door in the middle of a turn that takes the room's last thing judges every
-open dare before the fight closes (LN248). The cage counts the dares taken from each dare card's own `dared`
+leaves no mark and judges no dare (LN249). A door in the middle of a turn that takes the room's last thing is on the
+marks before the fight closes, and it judges every open dare as the fight closes, before the case pays (LN248). The cage counts the dares taken from each dare card's own `dared`
 operation.
 
 The challenge video's own bet, carried from v0.5, which the owner did not fault, with one change for L75.
@@ -641,7 +641,8 @@ tests, for T5: the crowd's deck with the push lighter, and with no panic. Neithe
 ### 8.5 Buffs and debuffs, each applied and read (L27)
 
 **As built (T4).** The pack's status table is Cornered (core's `hitBonus`), Starstruck (core's `dealsLess`, one move)
-and the Counting Man's count (core's `hitBonus`, 12.4). Spooked, a prize and Hiding are the cage's marks: kept in its
+and the Counting Man's count (core's `hitBonus`, 12.4). Cornered's half again of the shown hit rounds down, as
+`sim.py` cuts a hit to a whole: a Cornered 9 hits 13. Spooked, a prize and Hiding are the cage's marks: kept in its
 state and drawn as chips from its view (the ask `T4-cage-marks`, to graphics). A prize's lost move is core's
 `hesitate`. Never Seen Anything Like It counts Cornered, Spooked, Starstruck and a prize alike. Hype is the cage's
 count. Netted is A4's.
@@ -994,16 +995,18 @@ round 5 wrote it:
 
 **As built (T4).** LN248 (G3 of round 5's referee): a door in the middle of a turn that takes the room's last thing
 wins the fight at once in core. No turn end runs, and a later operation on the same card does not fire. So the dare
-hears no event. It reads the cage's turn marks, and judges at its turn end and in its `cleared` say, which core runs
-before the fight closes. It no longer reads the chassis's count of things caged. The module is
+hears no event. It reads the cage's turn marks, and judges at its turn end and in its `run.close`, which core runs as
+the fight closes, before the case pays. It states no `cleared` say: a say holds a room open only by bringing someone
+in, and the dare brings no one (T4 round 2; the gate's probe cannot clear a room that `atZero: "stays"` keeps, ask
+`T4-cleared-stays`). It no longer reads the chassis's count of things caged. The module is
 `mechanics/dare/index.ts`, and its judging is a pure function (`mechanics/dare/judge.ts`).
 
 v0.5's module, with two changes: it judges a dare at the next door, not at the end of the turn after it is taken
 (section 6), and a dare card is used up. Its own list. `{ op: "mech", id: "dare", ev: "bet", n }` opens a dare, its
 forfeit raised by the step for each dare open. `turnEnd` judges each open dare by the turn's marks: a won one pays prize
-money (twice under Double or Nothing), and a lost one books its forfeit. `cleared` (most 1) judges them the same way as
-the room clears. `turnStart` lands the forfeits due (`dealHit`, no attacker; The Stunt Mat takes the first each
-fight). `run.close`, on a win and on a loss (LN229), owes what was lost as the room cleared. `value` prices open dares
+money (twice under Double or Nothing), and a lost one books its forfeit. `turnStart` lands the forfeits due (`dealHit`, no attacker; The Stunt Mat takes the first each
+fight). `run.close`, on a win and on a loss (LN229), judges a won fight's dares still open by the turn's marks, as the
+room clears, and owes what was lost. `value` prices open dares
 and forfeits. `counts`: the open dares. `scales`: none. `writes`: `dare` only.
 
 **Which door judges which dare.** The cage keeps the turn's marks (`CageState.marks`; types.ts `TurnMark`): one for
@@ -1015,7 +1018,7 @@ that turn's first mark. The first mark at its place or after it judges it: a doo
 smaller door loses it, and a burst loses it. With no such mark it stays open. So of two doors after a dare in one
 turn, the first judges it, and a door shut before the dare never does. Slam the Door on an empty cage or on short bars
 shuts nothing and leaves no mark (LN249). The dare judges at its turn end, which core runs after the cage's, and in its
-`cleared` say, which core runs before the fight closes; a dare judged there is not judged again.
+`run.close` as a won fight closes, before the case pays; a dare judged at a turn's end is not judged again.
 
 ### 13.3 The gate's third part (L62), by structure and by test
 
@@ -1055,7 +1058,8 @@ reads the cage's marks, the same state core hands it (13.2). LN248 adds a fifth 
      end of the turn). The fight goes on while others stand.
   2. That door taking the room's last thing (LN248). The fight is won before any turn end. The risk module's
      `cleared` say runs before the fight closes, and it reads the defining module's state as `cardOp.apply` left it,
-     the door's mark on it. The risk module's `turnEnd` does not run. Both modules' `run.close` run.
+     the door's mark on it. The risk module's `turnEnd` does not run. Both modules' `run.close` run, and read the same
+     state. `dare` judges there, in its `run.close`, and states no say (13.2).
   3. An arrival from `enemyOp.apply` through `addEnemy`: it shows its intent and acts a turn later.
   4. The door's health through `loseHp` on the player, past Block, with Block unchanged.
   5. A card of the cage's `draw`, core's `topdeck` and the cage's `loud`: the last operation runs after the hand choice.
@@ -1079,11 +1083,11 @@ the cage's turn end, so a `shut` that Slam the Door or A Hundred Days emits from
 heard. When that door takes the room's last thing, core wins the fight at once: no turn end runs, and a later operation
 on the same card does not fire (G3, LN248). The mend is the cage's own and needs no core member. The cage keeps the
 turn's marks, one for each door and each burst in the order they happened, and puts each on the list before it cages
-anyone. `dare` reads them (`turnMarks`) at its turn end and in its `cleared` say, which core runs before the fight
-closes. `shut` stays what the log and the screen say as a door shuts. 13.2 says which door judges which dare. Promise
+anyone. `dare` reads them (`turnMarks`) at its turn end and in its `run.close`, which core runs as the fight closes,
+before the case pays. `shut` stays what the log and the screen say as a door shuts. 13.2 says which door judges which dare. Promise
 19's proof has the fights: a dare met by a door slammed in the middle of the turn; a dare taken after such a door and
 not judged by it; and a door in the middle of a turn that clears the room, one dare met by it and one lost to it, judged
-before the fight closes.
+as the fight closes, before the case pays.
 
 **G2. No card is refused by its target.** Round 4 had three cards that could be played on a thing at half its nerve
 and not on a thing under it. No member can say that: a module can refuse a card for the whole room, or a thing for
@@ -1762,7 +1766,8 @@ again with a third arm (fork `left`) and stands.
 proves two more paths (13.4).
 
 1. **Six tests on core's paths**, before the module (13.4): a cage in the middle of the turn from `cardOp.apply`; that
-   door taking the room's last thing, with `dare`'s `cleared` say run before the fight closes (13.5); an arrival from
+   door taking the room's last thing, with a risk module's `cleared` say run before the fight closes and both modules'
+   `run.close` as it closes (13.4, 13.5); an arrival from
    `enemyOp.apply`; health lost at the door past Block; a card's last operation run after core's `topdeck` choice; a
    prize's lost move, with the defining module's hit bonus added at the turn's start. Each that fails is an ask to the
    harness, named in T4's report.
@@ -1784,7 +1789,7 @@ v0.5 stays under its tag (LN186). The pen is replaced, not kept beside the cage.
 words three past this table, each on a row placed at T4. Promise 6 names the door's price as the tuning's
 (`doorPrice`, which fork `door-price` moves). Promise 18 says A Hundred Days leaves the bars standing (LN249). Promise
 19 says which door judges a dare when two shut in one turn, and that a door in the middle of a turn that clears the
-room judges it before the fight closes (LN248). Rows 18 and 19 below carry the plan's words, and promise 19's proof
+room judges it as the fight closes, before the case pays (LN248). Rows 18 and 19 below carry the plan's words, and promise 19's proof
 has a ninth fight.
 
 Each promise's example is a test whose title starts `promise N:`, written as a function of the thing it tests, so a
@@ -1810,7 +1815,7 @@ deliberate break's test runs the same example on a planted copy and expects it t
 | 16 | Hype never falls but by a card that spends it. Megaphone lasts the turn it is played, works only through a card he aims at a thing, and is not used up. | Ten turns with no Hype card: Hype as it was. Megaphone played at Hype 5: Surprise! frightens its target 5 more this turn and Put Up Bars frightens nothing; next turn Surprise! frightens 5, and Megaphone is in the discard pile |
 | 17 | A converter spends what it reads, and a reader has a floor. | Rattle the Bars on 20 bars: every loose thing takes 10, bars 0. Behind the Bars on 20: Block 10, bars 10. The Big Reveal and Cool Down at Hype 6: Hype 0. The Unboxing at Hype 0 frightens 6 and Crowd Barrier puts up 6 bars. Air Horn after four Surprise! reads no big noise: its own act is 3 on every loose thing; after Hello, Everybody! its act is 19 |
 | 18 | A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with a hundred days on its door, and leaves the bars standing. With the cage empty it cannot be played. No card may be played on one loose thing and not on another. | A Keter and a moth in the cage with no bars: the Keter is caged, the cell reads a hundred days, and the moth is still in the cage. With bars up, the bars stand as they were. With the cage empty: `cannotPlay`. Last One In with a moth at half its nerve and the boss under half: the moth runs in, and the card names no thing. `cage.check` on the pack |
-| 19 | A dare names its bet. It is judged at the next door that shuts after it is taken, held or not, in the middle of a turn or at its end: of two doors after it in one turn the first judges it, a door shut before it never does, and a door in the middle of a turn that clears the room judges it before the fight closes. A burst before its door loses it. Won, it pays prize money. Lost, its forfeit lands at the start of the next turn, or at the first turn of the next fight. | Nine fights: a dare met by a shut; one met by a held door; one lost to a burst; one met as the room clears at the turn's end; one missed as it clears, whose forfeit is the first thing the next fight does; one met by Slam the Door on three in the middle of the turn, where the end of turn's door then shuts on one; one taken after Slam the Door in the same turn, which that door does not judge; one lost to A Hundred Days' cell of one; and a door in the middle of a turn that clears the room, one dare met by it and one lost to it, judged before the fight closes. Slam the Door on an empty cage judges nothing. A dare open over three turns with an empty cage is still open |
+| 19 | A dare names its bet. It is judged at the next door that shuts after it is taken, held or not, in the middle of a turn or at its end: of two doors after it in one turn the first judges it, a door shut before it never does, and a door in the middle of a turn that clears the room judges it as the fight closes, before the case pays. A burst before its door loses it. Won, it pays prize money. Lost, its forfeit lands at the start of the next turn, or at the first turn of the next fight. | Nine fights: a dare met by a shut; one met by a held door; one lost to a burst; one met as the room clears at the turn's end; one missed as it clears, whose forfeit is the first thing the next fight does; one met by Slam the Door on three in the middle of the turn, where the end of turn's door then shuts on one; one taken after Slam the Door in the same turn, which that door does not judge; one lost to A Hundred Days' cell of one; and a door in the middle of a turn that clears the room, one dare met by it and one lost to it, judged as the fight closes, before the case pays. Slam the Door on an empty cage judges nothing. A dare open over three turns with an empty cage is still open |
 | 20 | Each dare open when another is taken raises the new one's forfeit. Nothing refuses a dare. A dare card is used up. | Three dares in one turn: their forfeits rise by the step, and all three are open. A deck with one Last to Leave, played ten turns behind a held room: one bet taken |
 | 21 | `dare` writes none of `cage`'s state. | 13.3's test, on the pair of modules |
 | 22 | A cell pays prize money by the square of its head count as the fight closes, and nothing else: no pay reads the turns a fight took or the days on a door. | Cells of 3, 1 and 1 pay 11. The same cells shut on turn 3 and on turn 30 pay 11, and the fight's reward is the same |
