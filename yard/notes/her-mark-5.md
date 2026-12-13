@@ -36,7 +36,7 @@ Every number below is on Hard, whole runs, and measured unless it says otherwise
   Ragman kills 3.7%: Act 1 is easy once known, as the owner ruled (BRIEF 5.23).
 - **A harder fight pays more; every optional step pays.** Met. Every elite pays a relic (a choice of two), five cards
   with a power, and 30 gold. Every optional step pays; the expert fills most it meets (a truck's glovebox in Act 3 is the least, 1 of 5). The receipt
-  now names the exhibit a fight gave. An exhibit is worth less to a run than an elite's pay. At Hale's fight, the three exhibits his steps read are worth about what the act's last elite's take is worth in deaths (+9.4 points of his kills taken away, each [-0.9, +19.6]), but a quarter of it in HP (+1.0 against +4.4). The take keeps paying in later fights; the exhibits pay only where they are read. At the Ball, every exhibit together is worth 0.6 turns and no HP.
+  now names the exhibit a fight gave. Whether an exhibit is worth less to a run than an elite's pay is not shown either way (inferred; corrected after the check): at Hale's fight, the three exhibits his steps read and the act's last elite's take each move his kills by +9.4 points [-0.9, +19.6], and the HP they save (+1.0 [-2.3, +4.2] against +4.4 [-0.5, +9.2]) both hold zero, unpaired with each other. The take keeps paying in later fights; the exhibits pay only where they are read. At the Ball, every exhibit together is worth 0.6 turns and no HP.
 - **A weak card is data; find the cause.** Head Start (The Float) is the weak boss relic on Hard. The shipped expert
   took it in 41 of 100 runs and won 14 of those. The cause, tested: it gives up 3 HP of heal after every case. Act 2's
   step measured that a run without it gains 6.8 points of Act 2 survival. Priced, it is taken in 4 of 100 runs. Kept
@@ -112,7 +112,7 @@ This step's rows of the table; the read's, Act 2's and Act 3's are above them.
 - **Hale's Gavel 24** works (19%), but puts his opening over lint 8's fast ceiling. Gavel 19 with Hold Him Under 14
   twice does the same work inside the lint.
 - **Act 3's elites alone harder** stay cheap for a built deck: +1.78 HP [+0.50, +3.05], still 5.7 HP a fight.
-- **An exhibit worth more to a run than an elite's pay**: disproved (the exhibit line above).
+- **An exhibit worth more to a run than an elite's pay**: not shown either way (corrected after the check: both takings' intervals hold zero, unpaired; the exhibit line above).
 
 ## Open, worst first
 
@@ -167,7 +167,7 @@ This step's rows of the table; the read's, Act 2's and Act 3's are above them.
 - **Head Start stays weak on Hard.** Story v3 keeps its effect, so it is not raised.
 - **Act 3's ordinary fights now kill.** The Reading Room killed 11 of 72 decks that met it. Every one came in at 8 to
   31 HP, the attrition before the house.
-- **The exhibits as pay.** They are worth less to a run than an elite's pay. The ruling "one of a kind, never less"
+- **The exhibits as pay.** Whether they are worth less to a run than an elite's pay is not shown (inferred). The ruling "one of a kind, never less"
   stands for the check.
 - **Regular.** Regular is Hard less Hard's eight marks, so it gives two elites an act where Hard gives three. Its decks reach Act 3 with fewer relics (4.8 against 5.5 on the same seeds), and it is still clearly easier: the reference wins 25 points more than on Hard [+5.5, +44.5] on 20 paired seeds. A first-timer (the newcomer rung) wins 10% [3, 30] on Regular, under the advisory 25%. If he wants a gentler Regular, the step to take is one of the marks (for example the Hangover or the forced elite), not a tuned number.
 

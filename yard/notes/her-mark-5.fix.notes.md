@@ -125,3 +125,9 @@ The check's mechanism: the expert's leaf sees one enemy turn; Hale's threat is h
   c3 (3, 3, 3) with it -2.53 [-5.15, +0.09] on 19. The house's threat holds against stronger play, as the check found.
 - Interim N against O (19 seeds paired): won +10.5 points [-3.7, +24.7] (6 -> 8); Hale's fight -6.71 HP [-13.40,
   -0.01], his kills 5 of 17 -> 4 of 18. Load fell to 10 at 23:33; the queue now runs 5 workers.
+- **Rule 182's first return, at the Mirrors** (19 boards paired with the check's replays, the old reference): no fight
+  moved. The fix changes only a deck that lets the last wave come back with nothing filled; `waves-182.test.ts` reads
+  such a deck meeting the growth from the first return. measured.
+- `pnpm typecheck` on the head: 38 projects clean (delve's client too, the trunk's fix).
+- The hot tip probe restarted on dev[400..416) with two workers beside the arms (B, Bad Temper never taken, dropped for
+  time: its question is read from the boards instead).
