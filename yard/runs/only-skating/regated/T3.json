@@ -16,5 +16,11 @@
     "why": "Round 2's stage end ran past its budget because three other games' measuring jobs held the cores (ask T3-jobs-starve-a-stage-end); those jobs now run at a lower priority, so the stage's own test run gets the machine. No test of the page failed in either earlier reading.",
     "at": "2026-12-13T23:12:35.185Z",
     "trunk": "df6dab1b06438f2e3f956672c8a74a290f616e77"
+  },
+  {
+    "round": 2,
+    "why": "The other games' measuring jobs that held the cores have ended (the fifth game's tuning job and the third game's gate job); no test of the page failed in any earlier reading.",
+    "at": "2026-12-13T23:52:30.342Z",
+    "trunk": "d953cb437b8707062ab82cb1b56ff334edcabbb3"
   }
 ]
