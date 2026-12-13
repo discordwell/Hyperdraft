@@ -817,10 +817,9 @@ export function ReplayView() {
         </div>
       </div>
 
-      {/* Lab Timeline — HD-CRIT 17. Same widget as the lobby ticker and
-          the live-game rail, here in scrubber-mode against the active
-          phase/action axis (whichever viewMode is selected). The legacy
-          <input type=range> + bottom caption row was replaced by this. */}
+      {/* Lab Timeline — HD-CRIT 17. The same widget as the in-board rail,
+          here as the scrubber over the selected axis (phases or actions,
+          whichever viewMode is selected). */}
       <div
         className="px-4 py-4 border-b"
         style={{
