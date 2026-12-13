@@ -1,0 +1,274 @@
+// The foes on the train (unit `foes`; synthesis 3.7, 3.9, 10; LN219, LN220, LN284). Pure over `TrainCtx`.
+//
+// - `enemyOpApply` (the module's `enemyOp.apply`), one case each of `TrainEnemyEv`, then `settleFoes`:
+//   - `drag`: `s.drag` += n. A foe Ahead takes its Drag with it when it falls (`settleFoes`).
+//   - `board:<car>`: the foe stands on the named car (`boarders`); with no car there, on the nearest coupled car; with
+//     none, it waits aboard. One boarder a car.
+//   - `hook`: the rearmost car's card goes onto the hook (`run.ts` `leave` to "hook"), and the Hangman's engine gains
+//     `hangmanStep` Strength (port `strength`) for each card held. Under `hook: "flatcar"` the flatcar goes too, for the
+//     fight (`s.flatcars` - 1).
+//   - `pull`: the car that dealt the most in the last whole run (`s.lastRun`; the front car on a tie or none) is pulled
+//     off, its card to the discard pile (`leave`).
+//   - `town`: fewer than `townModels` of the Town's models standing, it builds the next (port `addFoe` at the model's
+//     `hp` + `step` times `s.built`, then `s.built` + 1); else it hits Daisy for n and the rearmost car for n (a hit
+//     flagged `car:rear`, through core's `dealHit` as any hit, so `carHit` meets it).
+// - `enemyOpText`: each in a clause, the Town's naming both of its ways ("builds a model while fewer than 2 stand, or
+//   shells you and your rear car for 8"), so what the intent shows is what happens (promise 15).
+// - `carHit` (the module's `beforeBlock`): a hit flagged with a `CarFlag` lands on that car (`car:mine`: the car its
+//   source stands on). With no such car it lands on Daisy as any hit. Under `carHit: "loose"`, Block meets it: `pass`
+//   is what Block takes, Daisy takes none of it, and if the hit was more than her Block the car is knocked loose
+//   (`leave` to the discard pile; promise 12). Under `"hold"` the car takes what passes Block on its Hold (`s.holds`,
+//   `hold` as it couples) and is knocked loose at 0.
+// - `hitWords`: "on your rear car", "on your front car", "on your third car", "on the car it stands on".
+// - `smoked` (the module's `intentHidden`): a foe with `smoke` whose uid is not in `turn.hitFoes`, unless Headlamp is
+//   bolted on (promise 19).
+// - `settleFoes`, at every module call that can follow a foe's fall (the run, a played card, the whistle, an enemy op,
+//   a car knocked loose): a boarder gone frees his car; the hook car fallen drops every held card into the discard
+//   pile and takes the engine's Strength back (under `hook: "flatcar"` the flatcars come back with the cards); a
+//   felled Company Town sends its models off (port `sendOff`), which ends the fight (LN284); the Devil gone, nothing
+//   more; a played Semaphore's foe gone, `s.aim` null; no foe Ahead or Alongside standing, `s.drag` 0.
+//   Under the hook fork's other arms (`run`, `flatcar`) the engine fallen with its hook car standing sends the hook car
+//   off with what it holds, which stays on `s.hook` for the run's close (12.3 F6).
+//
+// As built (the foes unit, 2026-12-13): Drag goes when no foe Ahead or Alongside stands, not when no foe Ahead stands.
+// The Devil's hand on the brake (10.3) and the Drovers lay Drag from Alongside, and the header's rule would take their
+// Drag off at the settle that follows the word. In a fight with a foe Ahead and none Alongside the two rules agree.
+//
+// Two members this file reads are not in the contract yet (this unit's request to the integrator): `TrainCtx.foe`, a foe
+// kind's train data by its key, as `data` reads a card's (the Drovers' smoke, the Town's model); and `TrainPort.foeHit`,
+// a foe's hit on Daisy through core's `dealHit` (the Town's shell). `FoeReads` and `FoeHit` name them until then.
+
+import type { HitAnswer } from "../../../../packages/core/src/index.ts";
+import type { FittingKey } from "../../content/keys.ts";
+import type { BoardCar, CarFlag, FoeData, FoeRole, FoeView, TrainCtx, TrainEnemyEv, TrainPort, TrainState } from "../types.ts";
+import { CAR_FLAGS, at } from "../types.ts";
+import { leave } from "./run.ts";
+import { TRAIN_TUNING } from "./tuning.ts";
+
+/** A foe kind's train data, by its key: `TrainCtx.foe` once the contract has it. */
+export type FoeReads = { readonly foe: (key: string) => FoeData | null };
+
+/** A foe's hit on Daisy (core `dealHit`, the foe its source and attacker), with the attack's words; returns the health she lost: `TrainPort.foeHit` once the contract has it. */
+export type FoeHit = { readonly foeHit: (foe: number, n: number, flags: readonly string[]) => number };
+
+const HEADLAMP: FittingKey = "headlamp";
+
+const BOARD_WORDS: Readonly<Record<`board:${BoardCar}`, BoardCar>> = { "board:rear": "rear", "board:front": "front", "board:third": "third" };
+
+/** The car a boarding names, or null for a word that is no boarding. */
+const boardsCar = (word: string): BoardCar | null => (Object.hasOwn(BOARD_WORDS, word) ? BOARD_WORDS[word as `board:${BoardCar}`] : null);
+
+/** An enemy's word as the train reads it, or null for one it does not know. */
+function enemyWord(ev: string): TrainEnemyEv | null {
+  return ev === "drag" || ev === "hook" || ev === "pull" || ev === "town" || boardsCar(ev) !== null ? (ev as TrainEnemyEv) : null;
+}
+
+const isCarFlag = (flag: string): flag is CarFlag => (CAR_FLAGS as readonly string[]).includes(flag);
+
+/** An enemy's word to the train. `by`: the foe that said it, or null. */
+export function enemyOpApply(ctx: TrainCtx, ev: string, n: number, by: number | null): void {
+  const word = enemyWord(ev);
+  if (word === null) throw new Error(`the train takes no enemy word "${ev}"`);
+  switch (word) {
+    case "drag":
+      ctx.s.drag += Math.max(0, n);
+      break;
+    case "hook":
+      hook(ctx);
+      break;
+    case "pull":
+      pull(ctx);
+      break;
+    case "town":
+      town(ctx, n, by);
+      break;
+    default:
+      board(ctx, word, by);
+  }
+  settleFoes(ctx);
+}
+
+/** Its words in an intent, a clause. */
+export function enemyOpText(ev: string, n: number): string {
+  const word = enemyWord(ev);
+  if (word === null) throw new Error(`the train has no words for the enemy word "${ev}"`);
+  switch (word) {
+    case "drag":
+      return `lays ${n} Drag`;
+    case "hook":
+      return "hooks your rear car";
+    case "pull":
+      return "pulls off your car that hit hardest last run";
+    case "town":
+      // The Town's move is one word: the rule's number is read from the draft tuning, as an intent's words take no game.
+      return `builds a model while fewer than ${TRAIN_TUNING.townModels} stand, or shells you and your rear car for ${n}`;
+    default:
+      return `boards your ${BOARD_WORDS[word]} car`;
+  }
+}
+
+/** A hit on Daisy at the step before Block: what passes on, and whether Block meets it. `block`: her Block now. `source`: the foe that hit, or null. */
+export function carHit(ctx: TrainCtx, hit: { readonly amount: number; readonly flags: readonly string[]; readonly source: number | null }, block: number): HitAnswer {
+  const flag = hit.flags.find(isCarFlag);
+  const flatcar = flag === undefined ? null : flatcarNamed(ctx.s, flag, hit.source);
+  if (flatcar === null) return { pass: hit.amount, block: true };
+  // Block takes what it can and Daisy none of it: the rest falls on the car.
+  const pass = Math.min(hit.amount, Math.max(0, block));
+  const over = hit.amount - pass;
+  if (over > 0 && knocked(ctx, flatcar, over)) {
+    leave(ctx, flatcar, "discard");
+    settleFoes(ctx);
+  }
+  return { pass, block: true };
+}
+
+/** Whether a car hit for `over` past Block is knocked loose: at once under `loose`; under `hold`, once its Hold is spent. */
+function knocked(ctx: TrainCtx, flatcar: number, over: number): boolean {
+  if (ctx.t.carHit === "loose") return true;
+  const k = at(flatcar);
+  const left = (ctx.s.holds[k] ?? ctx.t.hold) - over;
+  if (left > 0) {
+    ctx.s.holds[k] = left;
+    return false;
+  }
+  delete ctx.s.holds[k];
+  return true;
+}
+
+/** The train's words for a car flag on an attack, or null for a word it does not read. */
+export function hitWords(flag: string): string | null {
+  switch (flag) {
+    case "car:rear":
+      return "on your rear car";
+    case "car:front":
+      return "on your front car";
+    case "car:third":
+      return "on your third car";
+    case "car:mine":
+      return "on the car it stands on";
+    default:
+      return null;
+  }
+}
+
+/** Whether this foe's intent is hidden now (the smoke). */
+export function smoked(ctx: TrainCtx, foe: number): boolean {
+  if (ctx.port.fittings().has(HEADLAMP) || ctx.s.turn.hitFoes.includes(foe)) return false;
+  return foeData(ctx, foe)?.smoke === true;
+}
+
+/** What follows the foes' falls and arrivals since the last call, as the header lists it. */
+export function settleFoes(ctx: TrainCtx): void {
+  const { s, port, t } = ctx;
+  const town = byRole(port.foes(), "town");
+  const models = byRole(port.foes(), "model");
+  if (town.length === 0 && models.length > 0) port.sendOff(models.map((f) => f.uid));
+  const engine = byRole(port.foes(), "hangman")[0];
+  const hookCar = byRole(port.foes(), "hook");
+  if (s.hook.length > 0 && hookCar.length === 0 && (t.hook === "fight" || engine !== undefined)) dropHook(ctx, engine);
+  if (t.hook !== "fight" && engine === undefined && hookCar.length > 0 && s.hook.length > 0) port.sendOff(hookCar.map((f) => f.uid));
+  const foes = port.foes();
+  const standing = new Set(foes.map((f) => f.uid));
+  for (const k of Object.keys(s.boarders)) if (!standing.has(s.boarders[k]!)) delete s.boarders[k];
+  if (s.aim !== null && !standing.has(s.aim)) s.aim = null;
+  if (!foes.some((f) => f.at === "ahead" || f.at === "alongside")) s.drag = 0;
+}
+
+/** The hook car is down: what it held drops into the discard pile, the engine's Strength for it goes, and under `flatcar` the flatcars come back. */
+function dropHook(ctx: TrainCtx, engine: FoeView | undefined): void {
+  const held = ctx.s.hook.length;
+  if (engine !== undefined) ctx.port.strength(engine.uid, -ctx.t.hangmanStep * held);
+  for (const uid of ctx.s.hook) ctx.port.toDiscard(uid);
+  if (ctx.t.hook === "flatcar") ctx.s.flatcars += held;
+  ctx.s.hook = [];
+}
+
+// ---- the words, one at a time --------------------------------------------------------------------------------------
+
+function board(ctx: TrainCtx, word: `board:${BoardCar}`, by: number | null): void {
+  if (by === null) return;
+  const flatcar = flatcarNamed(ctx.s, word, by);
+  for (const k of Object.keys(ctx.s.boarders)) if (ctx.s.boarders[k] === by) delete ctx.s.boarders[k];
+  if (flatcar !== null) ctx.s.boarders[at(flatcar)] = by;
+}
+
+function hook(ctx: TrainCtx): void {
+  const rear = coupled(ctx.s).at(-1);
+  if (rear === undefined) return;
+  leave(ctx, rear, "hook");
+  const engine = byRole(ctx.port.foes(), "hangman")[0];
+  if (engine !== undefined) ctx.port.strength(engine.uid, ctx.t.hangmanStep);
+  if (ctx.t.hook === "flatcar") ctx.s.flatcars -= 1;
+}
+
+function pull(ctx: TrainCtx): void {
+  const cars = coupled(ctx.s);
+  const dealt = (flatcar: number): number => ctx.s.lastRun[at(flatcar)] ?? 0;
+  const hardest = cars.reduce<number | null>((best, f) => (best === null || dealt(f) > dealt(best) ? f : best), null);
+  if (hardest !== null) leave(ctx, hardest, "discard");
+}
+
+function town(ctx: TrainCtx, n: number, by: number | null): void {
+  const own = by === null ? undefined : foeData(ctx, by)?.town;
+  if (by === null || own === undefined) throw new Error(`the Company Town's word from foe ${by}, which has no town data`);
+  if (byRole(ctx.port.foes(), "model").length < ctx.t.townModels) {
+    ctx.port.addFoe(own.model, own.hp + own.step * ctx.s.built);
+    ctx.s.built += 1;
+    return;
+  }
+  const shell = foeHitOf(ctx.port);
+  shell(by, n, []);
+  shell(by, n, ["car:rear"]);
+}
+
+// ---- reading the train and the foes --------------------------------------------------------------------------------
+
+/** The coupled cars' flatcars, from the locomotive. */
+function coupled(s: TrainState): number[] {
+  return Object.keys(s.cars)
+    .map(Number)
+    .filter((n) => s.cars[at(n)] !== undefined)
+    .sort((a, b) => a - b);
+}
+
+/**
+ * The flatcar a foe's word names now, or null when it names none. A car hit's flag: `car:rear`, `car:front`,
+ * `car:third` (the third car from the locomotive) or `car:mine` (the car `foe` stands on); with no such car the hit
+ * lands on Daisy. A boarding (`board:<car>`): the car so named, or, when there is none or another boarder stands
+ * there, the nearest coupled car with none (the one nearer the locomotive on a tie); with none, he waits aboard. What
+ * the port brackets for a foe's word is this car, so what is shown is what happens.
+ */
+export function flatcarNamed(s: TrainState, word: string, foe: number | null): number | null {
+  const cars = coupled(s);
+  const index = (car: BoardCar): number => (car === "front" ? 0 : car === "third" ? 2 : cars.length - 1);
+  if (word === "car:mine") return cars.find((n) => s.boarders[at(n)] === foe) ?? null;
+  if (word === "car:rear" || word === "car:front" || word === "car:third") return cars[index(word.slice("car:".length) as BoardCar)] ?? null;
+  const car = boardsCar(word);
+  if (car === null || cars.length === 0) return null;
+  const free = (i: number): boolean => {
+    const on = s.boarders[at(cars[i]!)];
+    return on === undefined || on === foe;
+  };
+  const from = Math.min(index(car), cars.length - 1);
+  for (let d = 0; d < cars.length; d++) {
+    if (from - d >= 0 && free(from - d)) return cars[from - d]!;
+    if (from + d < cars.length && free(from + d)) return cars[from + d]!;
+  }
+  return null;
+}
+
+const byRole = (foes: readonly FoeView[], role: FoeRole): FoeView[] => foes.filter((f) => f.role === role);
+
+/** A standing foe's train data; null for a foe gone, or while the context reads no foe's data (`FoeReads`). */
+function foeData(ctx: TrainCtx, foe: number): FoeData | null {
+  const view = ctx.port.foes().find((f) => f.uid === foe);
+  const read = (ctx as TrainCtx & Partial<FoeReads>).foe;
+  return view === undefined || read === undefined ? null : read(view.key);
+}
+
+/** The port's hit on Daisy (`FoeHit`); a port without it cannot shell. */
+function foeHitOf(port: TrainPort): FoeHit["foeHit"] {
+  const hit = (port as TrainPort & Partial<FoeHit>).foeHit;
+  if (hit === undefined) throw new Error("the train's port has no foe's hit on Daisy (TrainPort.foeHit, the foes unit's contract request)");
+  return hit;
+}
