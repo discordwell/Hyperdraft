@@ -266,32 +266,6 @@ def make_keyword_grant_interceptors(source_obj: GameObject, keywords: list[str],
 
 
 # =============================================================================
-# Slice-10 median-lift setups (2026-05-19): drives NRT depth_v2_median 0 -> 2+
-# (final gate flips NRT to 4/4 green). Each helper reads state.zones (state +
-# zone axes), iterates allies/threats by subtype (state coupling), and emits
-# SCRY or SURVEIL (info event = zone+asymmetry) plus a cross-controller event
-# via ih.all_opponents (asymmetry). Each setup scores depth >= 5 on the rubric.
-#
-# Flavor stays Naruto: scry/heal for Konoha medic-nin, surveil/mill for
-# Akatsuki + Orochimaru, fire damage for Uchiha / Red, drain for Black /
-# Curse Mark, draw for Blue genjutsu, life-gain for Senju / Green / Sage.
-#
-# 10 distinct helper shapes (axis + zone + payload variations) keep
-# code_diversity >= 0.40:
-#   1) etb scry + drain  (Konoha + Ninja drain)
-#   2) attack drain      (Konoha/Sand combat triggers)
-#   3) etb surveil + mill (Akatsuki + Sound + Orochimaru)
-#   4) etb scry + heal    (Medic-nin healing)
-#   5) etb surveil + discard (ANBU / interrogation)
-#   6) etb scry + damage  (Fire / Lightning / Uchiha jutsu)
-#   7) etb damage on death (Curse Mark / Reanimation)
-#   8) etb hand + reveal  (Sensor / Mind / Genjutsu intel)
-#   9) etb graveyard + draw + drain (Edo Tensei / Forbidden Jutsu)
-#  10) etb gain + scry + ally-scale (Sage / Wood Style / Toad summons)
-# =============================================================================
-
-
-# =============================================================================
 # JUTSU SPELL RESOLVE HELPERS (real, targeted effects)
 # =============================================================================
 # Damage jutsu target an opponent / any target; healing jutsu gain life for the

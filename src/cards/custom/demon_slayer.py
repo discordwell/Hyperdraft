@@ -421,12 +421,6 @@ def _dms_flame_tigers_setup(obj: GameObject, state: GameState) -> list[Intercept
     return [make_etb_trigger(obj, effect)]
 
 
-# --- SHAPE 4: ETB surveil + discard (Black Demon, Blood Art) ---
-
-
-# --- SHAPE 5: ETB scry + heal (Butterfly Estate, recovery) ---
-
-
 # --- SHAPE 6: ETB hand-reveal (Kasugai Crow / sensor / spy) ---
 
 
@@ -456,12 +450,6 @@ def _dms_demon_compass_setup(obj: GameObject, state: GameState) -> list[Intercep
                                 source=obj.id, controller=obj.controller))
         return events
     return [make_etb_trigger(obj, effect)]
-
-
-# --- SHAPE 7: Death trigger drain (Demon deaths echo) ---
-
-
-# --- SHAPE 8: ETB graveyard + draw conditional (Demon Mark, Hashira awakening) ---
 
 
 # --- SHAPE 9: ETB gain + ally scaling (Beast, forest, healing) ---

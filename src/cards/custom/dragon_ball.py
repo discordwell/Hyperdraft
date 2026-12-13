@@ -144,36 +144,6 @@ def all_opponents(obj: GameObject, state: GameState) -> list[str]:
 
 
 # =============================================================================
-# Slice-14 median-lift setups (2026-05-19): drives DBZ depth_v2_median 0 -> 2+
-# (final gate flips DBZ to 4/4 green). Mirrors the slice-10 NRT inline
-# multi-axis recipe (also the original DBZ slice-4 inline pattern from
-# 47a2c5cb). Each helper reads state.zones (state + zone axes), counts allies
-# by subtype/type (state coupling), and emits SCRY/SURVEIL (info event = zone
-# + asymmetry) plus a cross-controller event via ih.all_opponents (asymmetry).
-# Each setup scores depth >= 5 on the v2 rubric.
-#
-# Flavor stays Dragon Ball Z: scry/heal for Earth defenders, surveil/mill for
-# androids and Frieza Force intel, damage for Saiyan combat, drain for Buu /
-# Cell / villains, life-gain for Namekians.
-#
-# 12 distinct helper shapes (axis + zone + payload variations) keep
-# code_diversity >= 0.40:
-#   1)  etb scry + drain          (W Z-Fighter, Earth defenders)
-#   2)  attack drain              (W Warrior combat triggers)
-#   3)  etb surveil + mill        (U Android / Capsule Corp intel)
-#   4)  etb scry + heal           (W Cleric / Namekian healing)
-#   5)  etb surveil + discard     (B Demon / Majin interrogation)
-#   6)  etb scry + damage         (R Saiyan combat / Ki Blast)
-#   7)  death trigger + drain     (B villain / sacrifice payoff)
-#   8)  etb hand-reveal           (U Scout / Sensor intel)
-#   9)  etb graveyard + draw      (B reanimation, conditional draw)
-#  10)  etb gain + ally scaling   (G Namekian / Dragon Ball assembly)
-#  11)  attack scry + damage      (R / B combat aggro)
-#  12)  resolve scry + drain      (instants/sorceries; caster reads state)
-# =============================================================================
-
-
-# =============================================================================
 # WHITE CARDS - EARTH'S DEFENDERS, HOPE, REVIVAL
 # =============================================================================
 

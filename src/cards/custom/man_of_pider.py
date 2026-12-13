@@ -305,18 +305,6 @@ def _spmc_s13_count_in_hand(state: GameState, controller: str) -> int:
     return len(hd.objects)
 
 
-# --- SHAPE 1: ETB scry + drain (heroes / White; Spider count scales) ---
-
-
-# --- SHAPE 2: ETB surveil + mill (Mysterio / Madame Web / intel) ---
-
-
-# --- SHAPE 3: ETB surveil + discard (Goblin / villain interrogation) ---
-
-
-# --- SHAPE 4: ETB scry + damage (Electro / Shocker / lightning) ---
-
-
 # --- SHAPE 5: ETB scry + life-gain + ally scaling (Spider-Hulk / Kraven) ---
 
 
@@ -335,18 +323,6 @@ def _spmc_the_lizard_setup(obj: GameObject, state: GameState) -> list[Intercepto
                                 source=obj.id, controller=obj.controller))
         return events
     return [make_etb_trigger(obj, effect)]
-
-
-# --- SHAPE 6: Attack drain (Spider attackers) ---
-
-
-# --- SHAPE 7: Attack damage (Symbiote combat strikes) ---
-
-
-# --- SHAPE 8: ETB hand-reveal (Spider-Sense intel) ---
-
-
-# --- SHAPE 9: ETB graveyard read + drain (Vulture / Hammerhead grave-scaled) ---
 
 
 # --- SHAPE 10: Death drain (Symbiote / Sinister death pulses) ---
