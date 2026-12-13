@@ -1,7 +1,5 @@
 """Tests for the P1 punchlist items implemented in Phase 6:
-- make_pile_activated + activate_pile_card (knock-over abilities)
 - attach_trinket (Trinket play-to-pile mechanic)
-- _untap_all_piles at round start
 """
 
 from __future__ import annotations
@@ -11,11 +9,8 @@ import pytest
 from src.engine.cats import (
     _empty_trick,
     _make_object_from_def,
-    activate_pile_card,
     attach_trinket,
-    begin_round,
     make_cat_card,
-    make_pile_activated,
     make_trinket_card,
     score_cats_player,
     setup_cats_player,
@@ -43,76 +38,6 @@ def _state():
     setup_cats_player(state, "p1", list(deck))
     setup_cats_player(state, "p2", list(deck))
     return state
-
-
-def test_pile_activated_ability_fires_on_knock_over():
-    """activate_pile_card taps a card and triggers its registered effect."""
-    state = _state()
-
-    fired = {"count": 0, "payload": None}
-
-    def my_effect(event, state):
-        fired["count"] += 1
-        fired["payload"] = event.payload
-        return [Event(
-            type=EventType.DRAW,
-            payload={"player": event.payload["player"], "amount": 1},
-            source=event.source,
-        )]
-
-    def setup(obj, state):
-        return [make_pile_activated(obj, "pile_territory", my_effect)]
-
-    cat = make_cat_card(name="ActivatorCat", value=5, category="Sleek", setup_interceptors=setup)
-    obj = _make_object_from_def(state, cat, "p1", ZoneType.HAND)
-    # Pretend it entered Territory pile
-    state.cats_piles["p1"]["pile_territory"].append(obj.id)
-    obj.zone = ZoneType.CATS_PILE_TERRITORY
-    obj.state.tapped = False
-    interceptors = setup(obj, state)
-    for ic in interceptors:
-        state.interceptors[ic.id] = ic
-        obj.interceptor_ids.append(ic.id)
-
-    p1_hand_before = len(state.zones["HAND_p1"].objects)
-    events = activate_pile_card(state, "p1", obj.id)
-    assert obj.state.tapped, "card should be tapped after activation"
-    assert fired["count"] == 1, "effect should have fired exactly once"
-    assert fired["payload"]["pile"] == "pile_territory"
-    p1_hand_after = len(state.zones["HAND_p1"].objects)
-    assert p1_hand_after > p1_hand_before, "DRAW event should have drawn a card"
-
-
-def test_cannot_activate_tapped_card():
-    """Once tapped, the card can't be activated again until untap."""
-    state = _state()
-    fired = {"count": 0}
-
-    def my_effect(event, state):
-        fired["count"] += 1
-        return []
-
-    def setup(obj, state):
-        return [make_pile_activated(obj, "pile_nap", my_effect)]
-
-    cat = make_cat_card(name="OneShot", value=5, category="Fluffy", setup_interceptors=setup)
-    obj = _make_object_from_def(state, cat, "p1", ZoneType.HAND)
-    state.cats_piles["p1"]["pile_nap"].append(obj.id)
-    obj.zone = ZoneType.CATS_PILE_NAP
-    interceptors = setup(obj, state)
-    for ic in interceptors:
-        state.interceptors[ic.id] = ic
-
-    activate_pile_card(state, "p1", obj.id)
-    activate_pile_card(state, "p1", obj.id)
-    assert fired["count"] == 1, "tapped card should not re-activate"
-
-    # Now untap by running begin_round
-    state.cats_round_number = 2
-    begin_round(state)
-    assert not obj.state.tapped, "round start should have untapped"
-    activate_pile_card(state, "p1", obj.id)
-    assert fired["count"] == 2, "after untap, should activate again"
 
 
 def test_attach_trinket_to_territory_and_score_rewrites():

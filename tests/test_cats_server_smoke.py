@@ -11,6 +11,7 @@ Asserts:
 from __future__ import annotations
 
 import asyncio
+import random
 import sys
 from pathlib import Path
 
@@ -24,6 +25,7 @@ from src.server.models import CreateMatchRequest, PlayerActionRequest  # noqa: E
 from src.server.routes import match as match_routes  # noqa: E402
 from src.server.routes.match import create_match  # noqa: E402
 from src.server.session import session_manager  # noqa: E402
+from tests.test_cats_softlock import _human_action  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
@@ -244,5 +246,58 @@ def test_cats_choose_pile_action():
         # against easy AI (low probability but not zero), so we don't hard-
         # assert won_a_trick.
         await session_manager.remove_session(response.match_id)
+
+    asyncio.run(_run())
+
+
+def test_knock_over_request_is_refused_and_changes_nothing():
+    """No Cats card has a knock-over ability, so the server refuses the action."""
+
+    def _table(state):
+        return {
+            "hands": {pid: list(state.zones[f"HAND_{pid}"].objects) for pid in state.players},
+            "piles": {pid: {name: list(ids) for name, ids in piles.items()}
+                      for pid, piles in state.cats_piles.items()},
+            "trick": dict(state.cats_current_trick),
+            "round": state.cats_round_number,
+        }
+
+    async def _run():
+        random.seed(0)
+        response = await create_match(
+            request=CreateMatchRequest(
+                mode="human_vs_bot",
+                game_mode="cats",
+                ai_difficulty="easy",
+                player_name="TestHuman",
+            ),
+            background_tasks=BackgroundTasks(),
+        )
+        session = session_manager.get_session(response.match_id)
+        human = response.player_id
+        state = session.game.state
+        try:
+            await session.start_game()
+            await session.run_until_human_input()
+            # Play until the human has claimed a trick into one of its piles.
+            for _ in range(40):
+                pile_cards = [c for ids in state.cats_piles[human].values() for c in ids]
+                if pile_cards or session.is_finished:
+                    break
+                ok, msg = await session.handle_action(_human_action(state, human))
+                assert ok, msg
+            assert pile_cards, "the human never claimed a trick"
+
+            before = _table(state)
+            ok, reason = await session.handle_action(PlayerActionRequest(
+                action_type="CATS_KNOCK_OVER",
+                player_id=human,
+                card_id=pile_cards[0],
+            ))
+            assert not ok
+            assert reason
+            assert _table(state) == before
+        finally:
+            await session_manager.remove_session(response.match_id)
 
     asyncio.run(_run())

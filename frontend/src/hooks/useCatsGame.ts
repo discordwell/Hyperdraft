@@ -44,11 +44,6 @@ export interface CatsCard {
   card_type: CatsCardType;
   text?: string;
   tapped?: boolean; // "knocked over"
-  // Server-computed flag: this card lives in the viewer's own pile,
-  // is currently untapped, and has a registered CATS_KNOCK_OVER
-  // handler. Only set for cards in the viewer's piles — opponent
-  // cards and hand cards always have this undefined.
-  is_activatable?: boolean;
 }
 
 export interface CatsPiles {
@@ -96,7 +91,6 @@ export interface CatsState {
 export type CatsAction =
   | { type: 'CATS_PLAY_CARD'; cardId: string }
   | { type: 'CATS_CLAIM_PILE'; pile: Exclude<CatsPileName, 'attention'> }
-  | { type: 'CATS_KNOCK_OVER'; cardId: string }
   | { type: 'CATS_END_ROUND' };
 
 // ---------------------------------------------------------------------------
@@ -153,12 +147,6 @@ export function useCatsGame(): UseCatsGameResult {
           action_type: 'CATS_CHOOSE_PILE' as ActionType,
           player_id: playerId,
           pile_name: PILE_NAME_TO_SERVER[action.pile],
-        };
-      } else if (action.type === 'CATS_KNOCK_OVER') {
-        request = {
-          action_type: 'CATS_KNOCK_OVER' as ActionType,
-          player_id: playerId,
-          card_id: action.cardId,
         };
       } else {
         return; // CATS_END_ROUND unused for v1 — rounds auto-advance server-side.
