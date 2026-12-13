@@ -347,7 +347,6 @@ KNOWN_GAPS = {
     ('MTG::Harvester of Misery', 'unwired'): ('MTG-6', 'no live code: "When this creature enters, other creatures get -2/-2 until end of turn."'),
     ('MTG::Marang River Regent', 'unwired'): ('MTG-6', 'no live code: "When this creature enters, return up to two other target nonland permanents to their owners\' hands."'),
     ('MTG::Mistrise Village', 'unwired'): ('MTG-6', 'no live code: "This land enters tapped unless you control a Mountain or a Forest."'),
-    ('MTG::Mockingbird', 'unwired'): ('MTG-6', 'no live code: "You may have this creature enter as a copy of any creature on the battlefield with mana value less than or equal to the amount of mana spent to cast this creature, except it\'s a Bird in addition to its other types and it has flying."'),
     ('MTG::Promising Vein', 'unwired'): ('MTG-6', 'no live code: "{1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle."'),
     ('MTG::Qarsi Revenant', 'unwired'): ('MTG-6', 'no live code: "Renew — {2}{B}, Exile this card from your graveyard: Put a flying counter, a deathtouch counter, and a lifelink counter on target creature. Activate only as a sorcery."'),
     ('MTG::Soul-Guide Lantern', 'unwired'): ('MTG-6', 'no live code: "When this artifact enters, exile target card from a graveyard."'),

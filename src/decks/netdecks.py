@@ -450,6 +450,8 @@ _CUTS: dict[str, list[tuple[str, dict[str, int]]]] = {
     # the stack is no object a target can name (src/engine/targeting.py).
     "simic_ouroboroid_netdeck": [
         ("Spider-Sense", {"Negate": 3, "Disdainful Stroke": 1}),
+        # "Enter as a copy", as Superior Spider-Man above.
+        ("Mockingbird", {"Ouroboroid": 2}),
     ],
 }
 
