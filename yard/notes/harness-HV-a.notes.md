@@ -39,3 +39,5 @@ rows in A's files.
   (3 hubs, 12 Tales Edition); first rule (every page alike, any slug) dropped a real slug entry (scp-3-j) and missed
   the hubs (on 10 of 11 pages): narrowed to more than half and slugs beginning with a page's slug.
 - Left: all asks of the plan done. Next: suites, typecheck, ledger, merge trunk, report.
+- Suites green at the final head (typecheck 38 clean; harness 525, brief 93, intake 140, stage 81, lanes-run 31,
+  dryrun 43; lock 44, audio 15, play-server 31, research py 50; ledger ok). Trunk had not moved. Report written.
