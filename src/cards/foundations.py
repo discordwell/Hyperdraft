@@ -23,6 +23,7 @@ from src.engine import (
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
+import re
 from typing import Optional, Callable
 
 from src.cards.interceptor_helpers import (
@@ -12924,73 +12925,40 @@ DRIVER_OF_THE_DEAD = make_creature(
     setup_interceptors=driver_of_the_dead_setup,
 )
 
-def duress_resolve(event: Event, state: GameState) -> list[Event]:
-    """
-    Target opponent reveals their hand.
-    You choose a noncreature, nonland card from it.
-    That player discards that card.
-    """
-    caster = event.controller
-    if not caster:
+def duress_resolve(targets, state: GameState) -> list[Event]:
+    """Target opponent reveals their hand; the caster picks a noncreature,
+    nonland card from it, and that player discards it."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    spell = _resolving_spell_obj(state)
+    if spell is None or spell.name != "Duress":
         return []
-
-    # Find opponents
-    opponents = [pid for pid in state.players if pid != caster]
-    if not opponents:
+    caster = spell.controller
+    chosen = [getattr(t, 'id', t) for group in (targets or []) for t in (group or [])]
+    opponent = next((pid for pid in chosen if pid in state.players and pid != caster), None)
+    if opponent is None:
         return []
+    hand = state.zones.get(f"hand_{opponent}")
+    cards = [state.objects[oid] for oid in (hand.objects if hand else [])]
+    valid = [c for c in cards if not ({CardType.CREATURE, CardType.LAND} & c.characteristics.types)]
+    if not valid:
+        return []  # the hand is revealed and holds nothing to take
 
-    # Target first opponent (could add opponent targeting later)
-    target_opponent = opponents[0]
-
-    # Get valid cards from opponent's hand (noncreature, nonland)
-    hand_key = f"hand_{target_opponent}"
-    if hand_key not in state.zones:
-        return []
-
-    hand = state.zones[hand_key]
-    valid_choices = []
-
-    for card_id in hand.objects:
-        card = state.objects.get(card_id)
-        if card:
-            # Must be noncreature and nonland
-            types = card.characteristics.types
-            if CardType.CREATURE not in types and CardType.LAND not in types:
-                valid_choices.append(card_id)
-
-    if not valid_choices:
-        # Opponent reveals hand but has no valid targets - spell resolves with no effect
-        return []
-
-    def handle_discard_choice(choice, selected: list, game_state: GameState) -> list[Event]:
-        """Handle the choice callback for Duress's discard effect."""
-        if not selected:
+    def discard(choice, selected, st: GameState) -> list[Event]:
+        card = st.objects.get(selected[0]) if selected else None
+        if card is None or card.zone != ZoneType.HAND:
             return []
+        return [Event(type=EventType.DISCARD, payload={'player': opponent, 'object_id': card.id}, source=spell.id)]
 
-        card_id = selected[0]
+    def mana_value(c: GameObject) -> int:
+        return sum(int(x) if x.isdigit() else 1 for x in re.findall(r"\{([^}X]+)\}", c.characteristics.mana_cost or ""))
 
-        # Discard the selected card
-        return [Event(
-            type=EventType.DISCARD,
-            payload={'object_id': card_id},
-            source=choice.source_id
-        )]
-
-    # Create choice for caster to pick a card to discard
-    create_target_choice(
-        state,
-        caster,
-        event.source,
-        valid_choices,
-        prompt="Opponent reveals their hand. Choose a noncreature, nonland card to discard:",
-        min_targets=1,
-        max_targets=1,
-        callback_data={
-            'handler': handle_discard_choice,
-            'target_opponent': target_opponent
-        }
+    return create_choice_and_resolve(
+        state, choice_type="target", player_id=caster,
+        prompt="Duress: their hand is revealed. Choose a noncreature, nonland card for them to discard",
+        options=[{"id": c.id, "label": c.name, "name": c.name} for c in valid],
+        source_id=spell.id, handler=discard, heuristic_pick=[max(valid, key=mana_value).id],
     )
-    return []
 
 
 DURESS = make_sorcery(
@@ -12998,7 +12966,8 @@ DURESS = make_sorcery(
     mana_cost="{B}",
     colors={Color.BLACK},
     text="Target opponent reveals their hand. You choose a noncreature, nonland card from it. That player discards that card.",
-    resolve=duress_resolve
+    resolve=duress_resolve,
+    target_requirements=[target_player('opponent')],
 )
 
 KALASTRIA_HIGHBORN = make_creature(

@@ -353,7 +353,6 @@ KNOWN_GAPS = {
     # untargeted: 17
     ('MTG::Abrade', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
     ("MTG::Archenemy's Charm", 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
-    ('MTG::Duress', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
     ('MTG::Get Out', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
     ('MTG::Insatiable Avarice', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
     ("MTG::Iroh's Demonstration", 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),

@@ -67,3 +67,21 @@ def test_soul_guide_lantern_exiles_graveyard_cards_or_cycles():
         t.activate(lantern, "Draw a card")
         t.resolve()
     assert len(t.hand()) == 1 and lantern.zone == ZoneType.GRAVEYARD
+
+
+@card_test(FDN, "Duress", text_sha="f40eaa83b50ede4ae3e3350218cf3da991975363ef1d0336e2dc11a93b1d6c05")
+@covers("Target opponent reveals their hand.", "You choose a noncreature, nonland card from it.",
+        "That player discards that card.")
+def test_duress_takes_a_noncreature_nonland_card_from_the_opponent():
+    t = Table()
+    t.any_card("Mountain", ZoneType.HAND, owner=t.opp)
+    t.card(*GROUND, ZoneType.HAND, owner=t.opp)
+    strike = t.card(TLA, "Lightning Strike", ZoneType.HAND, owner=t.opp)
+    duress = t.card(FDN, "Duress", ZoneType.HAND)
+    t.lands("Swamp", 1)
+    t.cast(duress, [t.opp.id])
+    offered = []
+    with play(t.game):
+        t.resolve(answers=[lambda c: offered.extend(o["id"] for o in c.options) or [strike.id]])
+    assert offered == [strike.id]
+    assert strike.zone == ZoneType.GRAVEYARD and len(t.hand(t.opp)) == 2
