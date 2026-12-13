@@ -1,7 +1,6 @@
 """Clankers — multi-part robot assembly battler engine core.
 
-See ``docs/games/clankers.md`` for the design and
-``docs/games/clankers_contract.md`` for the Stage-1 interface contract.
+See ``docs/games/clankers.md`` for the design.
 
 State convention: this engine uses **flat attribute-attached state on GameState**
 (the same pattern Cats / Depths use):
@@ -24,8 +23,8 @@ on the standard CardDefinition (cats pattern). Factories do
 ``card_def.compute_cost = N`` etc., and readers use
 ``getattr(card_def, "compute_cost", 0)`` defensively.
 
-Public API: see §4 of the contract. Consumed by ``clankers_combat.py``,
-``clankers_turn.py``, ``clankers_adapter.py``, and Stage-4 card sets.
+Consumed by ``clankers_combat.py``, ``clankers_turn.py``,
+``clankers_adapter.py``, the server mode and the CLAN card set.
 """
 
 from __future__ import annotations
@@ -54,7 +53,7 @@ from src.engine.types import (
 
 
 # =============================================================================
-# Constants (see contract §4)
+# Constants
 # =============================================================================
 
 CLANKERS_HAND_FLOOR = 7
@@ -572,7 +571,7 @@ def detach_part(state: GameState, part_obj_id: str) -> list[Event]:
 def _base_power(chassis: GameObject) -> int:
     """Chassis printed power + sum of attached parts' power_bonus.
 
-    Per contract clarification: we read attached parts directly here rather
+    We read attached parts directly here rather
     than requiring each attached part to register a TRANSFORM interceptor.
     Equivalent semantics, simpler control flow, fewer cards needing extra
     boilerplate. Card-level static effects (e.g. Structure global "+1 power")
@@ -698,7 +697,7 @@ def emit_refill_query(
 ) -> list[Event]:
     """Allocate-phase refill. Emit CLANKERS_HAND_REFILL_QUERY + default-draws-to-7.
 
-    Per contract: the turn manager asks the AI ``choose_refill(state, player_id)``
+    The turn manager asks the AI ``choose_refill(state, player_id)``
     and passes the resulting bool in as ``take``. We honour the may-decision
     by either drawing to 7 or emitting the CLANKERS_REFILL_DECLINED marker.
 
@@ -775,18 +774,18 @@ def emit_refill_query(
 def activate_deathclock_if_needed(state: GameState) -> list[Event]:
     """Containment Failure (deathclock) check.
 
-    First call when both libraries are empty: set
+    First call once either library holds
+    ``CLANKERS_DEATHCLOCK_TRIGGER_LIBRARY_SIZE`` (5) cards or fewer: set
     ``state.clankers_containment_failure = True``, ``containment_turn = 0``,
     no damage yet (the tick fires on the NEXT trigger).
 
     Subsequent calls (containment_failure already set): increment turn,
-    compute damage = CLANKERS_DEATHCLOCK_BASE * (CLANKERS_DEATHCLOCK_MULTIPLIER ** turn),
-    emit CLANKERS_CONTAINMENT_FAILURE_TICK + a DAMAGE event on each player's
-    Core.
+    compute damage = CLANKERS_DEATHCLOCK_BASE * (CLANKERS_DEATHCLOCK_MULTIPLIER ** (turn - 1)),
+    so 2, 4, 8, ...; emit CLANKERS_CONTAINMENT_FAILURE_TICK and a
+    CLANKERS_WORKSHOP_DAMAGE event for each player with a Core.
 
-    Idempotent within a turn — the contract is "called at the end of each
-    turn"; calling twice in the same Cleanup will tick twice. The turn
-    manager must call exactly once per turn end.
+    Not idempotent within a turn: calling it twice ticks twice. The turn
+    manager calls it once per Allocate.
     """
     _init_clankers_state(state)
     pids = list(state.players.keys())
@@ -980,7 +979,7 @@ def death_cascade(state: GameState, chassis_obj_id: str) -> list[Event]:
 
         # OBJECT_DESTROYED so generic graveyard / leaves-battlefield observers
         # also fire. This is what the pipeline-level death-cascade hook keys
-        # on per the contract §10.
+        # on.
         events.append(Event(
             type=EventType.OBJECT_DESTROYED,
             payload={
@@ -1246,7 +1245,7 @@ def _play_structure(state: GameState, player_id: str, obj: GameObject) -> list[E
 
 
 # =============================================================================
-# Card factories (see contract §4)
+# Card factories
 # =============================================================================
 
 def make_chassis(
