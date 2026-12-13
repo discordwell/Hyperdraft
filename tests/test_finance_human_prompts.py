@@ -452,3 +452,104 @@ def test_the_bots_turn_waits_on_the_humans_dark_pool_target():
         assert scripted.calls[0] == ("choose_play_action", 2)
 
     _play(setup, body)
+
+
+# === Step 5: a targeted Order takes the target sent with it ================
+
+
+def test_quote_stuffing_burst_takes_the_target_sent_with_it():
+    async def body(session, human, bot, loop_task):
+        await _until(loop_task, lambda: _my_turn_prompt(session, human), "the human's turn")
+        state = session.game.state
+        state.players[human].mana_crystals_available = 5
+        big = _put(session, human, _trader("Big Desk", 4, 4))
+        small = _put(session, human, _trader("Small Desk", 1, 4))
+        burst = _put(session, human, FINA_CARDS["Quote Stuffing Burst"], ZoneType.HAND)
+        big_before, small_before = get_power(big, state), get_power(small, state)
+
+        ok, message = await _act(session, human, "FIN_PLAY_CARD", card_id=burst.id, targets=[[small.id]])
+
+        assert ok, message
+        assert state.pending_choice is None
+        assert not _choosing(session, human)
+        assert get_power(small, state) == small_before + 3
+        assert get_power(big, state) == big_before
+
+    _play(_idle_bot, body)
+
+
+def _engine_game():
+    game = Game(mode="finance")
+    p1 = game.add_player("Human")
+    p2 = game.add_player("Other")
+    for player in (p1, p2):
+        setup_finance_player(game, player)
+    p1.mana_crystals = p1.mana_crystals_available = 10
+    return game, p1.id, p2.id
+
+
+def _place(game, owner, card_def, zone=ZoneType.BATTLEFIELD):
+    obj = game.create_object(name=card_def.name, owner_id=owner, zone=zone,
+                             characteristics=card_def.characteristics, card_def=card_def)
+    obj.state.summoning_sickness = False
+    return obj
+
+
+def _power(game, obj):
+    return get_power(obj, game.state)
+
+
+def _leverage(game, obj):
+    return obj.state.counters.get("leverage", 0)
+
+
+def _destroyed(game, obj):
+    return obj.zone != ZoneType.BATTLEFIELD
+
+
+# card name, whose Traders it offers, (heuristic pick's power, the sent target's power),
+# whether they attack, and what the effect changes.
+TARGETED = [
+    ("Sub-Penny Intercept", "theirs", (3, 3), True, _power),
+    ("Pre-Market Raid", "theirs", (3, 3), False, lambda game, obj: obj.state.damage),
+    ("Cancel Order", "theirs", (3, 3), False, lambda game, obj: obj.state.tapped),
+    ("Quote Stuffing Burst", "mine", (4, 1), False, _power),
+    ("Circuit Breaker Trip", "theirs", (6, 4), False, _destroyed),
+    ("Pump-and-Dump", "mine", (4, 1), False, _leverage),
+    ("Forced Liquidation", "theirs", (4, 1), False, _destroyed),
+    ("Capital Structure Arb", "mine", (4, 1), False, _leverage),
+]
+
+
+@pytest.mark.parametrize("name,side,powers,attacking,effect", TARGETED, ids=[row[0] for row in TARGETED])
+def test_a_targeted_card_takes_the_target_sent_with_it(name, side, powers, attacking, effect):
+    game, me, them = _engine_game()
+    owner = me if side == "mine" else them
+    # Placed first, so it is the first candidate; it is also the stronger.
+    picked = _place(game, owner, _trader("Picked", powers[0], 5))
+    sent = _place(game, owner, _trader("Sent", powers[1], 5))
+    for obj in (picked, sent):
+        obj.state.attacking = attacking
+    card = _place(game, me, FINA_CARDS[name], ZoneType.HAND)
+    before = {obj.id: effect(game, obj) for obj in (picked, sent)}
+
+    # The board this card resolves on offers both, and the one it picks by itself is not ``sent``.
+    probe_game, probe = _engine_game_copy(game, card.id, me)
+    choice = probe.pending_choice
+    assert choice is not None and {o["id"] for o in choice.options} == {picked.id, sent.id}
+    assert choice.callback_data["heuristic_pick"] == [picked.id]
+
+    asyncio.run(game.turn_manager._play_card_action(me, card.id, [sent.id]))
+
+    assert game.state.pending_choice is None
+    assert effect(game, sent) != before[sent.id]
+    assert effect(game, picked) == before[picked.id]
+
+
+def _engine_game_copy(game, card_id, player_id):
+    """Play ``card_id`` with no target on a fork, and return the fork and its state."""
+    from src.ai.core.fork import fork
+
+    copy = fork(game)
+    asyncio.run(copy.turn_manager._play_card_action(player_id, card_id, []))
+    return copy, copy.state

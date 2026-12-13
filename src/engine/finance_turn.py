@@ -1263,16 +1263,16 @@ class FinanceTurnManager(TurnManager):
                 getattr(card_def, "resolve", None) if card_def else None
             )
             if callable(resolve_fn):
+                target_id = None
+                if targets:
+                    first = targets[0]
+                    if isinstance(first, list) and first:
+                        target_id = first[0]
+                    elif isinstance(first, str):
+                        target_id = first
                 try:
                     if (pl := self._emit_pipeline):
                         pl.sba_deferred = True
-                    target_id = None
-                    if targets:
-                        first = targets[0]
-                        if isinstance(first, list) and first:
-                            target_id = first[0]
-                        elif isinstance(first, str):
-                            target_id = first
                     resolve_event = Event(
                         type=EventType.FIN_PLAY_CARD,
                         payload={
@@ -1294,6 +1294,7 @@ class FinanceTurnManager(TurnManager):
                 finally:
                     if (pl := self._emit_pipeline):
                         pl.sba_deferred = False
+                events.extend(self._answer_sent_target(card_id, player_id, target_id))
 
             resolved_ev = Event(
                 type=EventType.FIN_CARD_RESOLVED,
@@ -1334,6 +1335,30 @@ class FinanceTurnManager(TurnManager):
 
         self._check_game_over()
         return events
+
+    def _answer_sent_target(self, card_id: str, player_id: str, target_id: Optional[str]) -> list[Event]:
+        """Answer the target choice ``card_id``'s resolve left for its
+        controller with the target sent with the play.
+
+        Only a one-target choice from this card, and only when the sent
+        target is one of its options; otherwise the choice stays for the
+        person to answer. ``submit_choice`` emits the events it returns.
+        """
+        choice = self.state.pending_choice
+        if (
+            target_id is None
+            or choice is None
+            or choice.choice_type != "target"
+            or choice.player != player_id
+            or choice.source_id != card_id
+            or choice.max_choices != 1
+        ):
+            return []
+        options = {o.get("id") if isinstance(o, dict) else o for o in choice.options}
+        if target_id not in options:
+            return []
+        _ok, _reason, answered = self.state._game.submit_choice(choice.id, player_id, [target_id])
+        return answered
 
     async def _await_human_choices(self) -> None:
         """Wait while a person owes ``state.pending_choice``.
