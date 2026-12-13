@@ -38,11 +38,13 @@ Key fields:
 - `hand` — your craftable cards. Each card has `mc_cost` (material map),
   `mc_keywords`, `mc_grid_x`/`mc_grid_y` if already placed.
 - `minecraft_day_phase` — `"day"` or `"night"`.
-- `minecraft_biomes` — biome slots per player (8 each).
+- `minecraft_biomes` — biome slots per player (3 each, levels 1 to 3).
 - `minecraft_grid` — your 3×3 board state per player (grid of placed cards).
 - `minecraft_combat` — combat sub-state (phase, defending_player, etc.).
-- `minecraft_mulligan_pending[$AI_PLAYER_ID]` — non-empty = mulligan decision
-  required. Submit `MC_MULLIGAN_DECISION` with `keep: true|false`.
+- `mode_state` — `oil` (oil counters per player), `oil_to_lose` (5: that many
+  loses the game), `attack` (what each mob on the battlefield hits for when it
+  attacks now, night, pack and lord bonuses included) and `avatar` (each
+  player's avatar `attack` and `armor`).
 
 ## Submitting actions
 
@@ -56,14 +58,13 @@ curl -s -X POST "$SERVER_BASE/api/match/$MATCH_ID/action" \
 
 | `action_type`              | Required fields                                       | Notes |
 |----------------------------|-------------------------------------------------------|-------|
-| `MC_PLAY_CARD`             | `card_id`, `cell:{x,y}`, optional `target_id`         | Pay materials; place a card on the 3×3 grid. |
+| `MC_PLAY_CARD`             | `card_id`; `cell:{x,y}` for a structure or block; optional `target_id` | Pay materials. A structure or block takes an empty cell of your 3×3; a mob, tool or action takes no cell. |
 | `MC_ASSIGN_WORKER`         | `source_id` (worker), `biome_index`                   | Send a worker to mine a biome slot. |
-| `MC_AVATAR_ACTION`         | `action_kind`, `biome_index`, optional `target_id`/`target_column` | Once per turn: `mine`, `attack`, etc. |
-| `MC_EXPLORE_BIOME`         | `biome_index`                                         | Pay 1W to upgrade a biome slot (compounding ramp — usually high-EV). |
+| `MC_AVATAR_ACTION`         | `action_kind`: `mine` or `explore` with `biome_index`; `attack` with `target_column` (0-2), no `target_id` | Once per turn. An attack hits the frontmost card in that column of the opponent's 3×3, or their avatar if the column is empty. |
+| `MC_EXPLORE_BIOME`         | `biome_index`                                         | Spends the avatar action and costs no material; upgrades a biome slot one level, up to level 3. |
 | `MC_DECLARE_ATTACKERS`     | `attackers:[{attacker_id, target_id, target_column}]` | Combat. |
 | `MC_DECLARE_BLOCKERS`      | `blockers:[{attacker_id, blocker_id}]`                | When you're the defender. |
 | `MC_END_TURN`              | none                                                  | End your turn. |
-| `MC_MULLIGAN_DECISION`     | `keep: true\|false`                                   | Pre-game only. |
 
 ## Pending choice flow
 
@@ -76,8 +77,8 @@ curl -s -X POST "$SERVER_BASE/api/match/$MATCH_ID/choice" \
 
 ## Turn loop
 
-1. Fetch state. If `minecraft_mulligan_pending[$AI_PLAYER_ID]`, decide keep
-   vs mulligan based on hand quality, submit `MC_MULLIGAN_DECISION`, exit.
+1. Fetch state. Your opening hand is already kept: the server never asks an
+   Ultra seat to mulligan.
 2. If not your turn and no pending choice for you, exit.
 3. If game over, exit.
 4. Use the day-craft discount: if it's Day phase, sequence your first
@@ -91,8 +92,8 @@ curl -s -X POST "$SERVER_BASE/api/match/$MATCH_ID/choice" \
 
 ## Move-quality reminders
 
-- `MC_EXPLORE_BIOME` (1W) is almost always correct if any biome can still
-  upgrade — it compounds.
+- `MC_EXPLORE_BIOME` (spends the avatar action, no material) is almost always
+  correct if any biome can still upgrade — it compounds.
 - Day-craft discount applies to the FIRST structure or block per Day phase
   (your side). Sequence accordingly. It does NOT apply on Night turns.
 - Don't overspend diamond on mid-game cards; top-end demands diamond.
