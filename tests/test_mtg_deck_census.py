@@ -362,7 +362,7 @@ KNOWN_GAPS = {
     # partial: 17 (listed by hand; read from each card's code, not run)
     ("MTG::Aang's Iceberg", 'partial'): ('MTG-6', 'its setup\'s own comment names the gap; missing: "until this enchantment leaves the battlefield" "Waterbend {3}: Sacrifice this enchantment. If you do, scry 2."'),
     ("MTG::Artist's Talent", 'partial'): ('MTG-6', 'only level 1 is wired (setup comment); missing: "{2}{R}: Level 2" "Noncreature spells you cast cost {1} less to cast." "{2}{R}: Level 3" "If a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, it deals that much damage plus 2 instead."'),
-    ('MTG::Badgermole Cub', 'partial'): ('MTG-6', 'its setup\'s own comment names the gap; missing: "Whenever you tap a creature for mana, add an additional {G}."'),
+    ('MTG::Badgermole Cub', 'partial'): ('engine', 'src/engine/mana.py: ManaSystem.pay_cost taps a creature for mana with no event (and a mana ability activated by hand emits none either), so no card code can hear it; missing: "Whenever you tap a creature for mana, add an additional {G}."'),
     ('MTG::Combustion Technique', 'partial'): ('MTG-6', 'its resolve\'s docstring names the gap; missing: "If that creature would die this turn, exile it instead."'),
     ('MTG::Earthbender Ascension', 'partial'): ('MTG-6', 'only the landfall quest counter is wired; missing: "When this enchantment enters, earthbend 2." "Then search your library for a basic land card, put it onto the battlefield tapped, then shuffle." "When you do, if it has four or more quest counters on it, put a +1/+1 counter on target creature you control."'),
     ('MTG::Fabled Passage', 'partial'): ('MTG-6', 'its setup\'s own comment names the gap; missing: "Then if you control four or more lands, untap that land."'),
@@ -614,11 +614,22 @@ def test_no_served_real_card_registers_an_inert_setup():
 # 5. Every gap is named
 # ---------------------------------------------------------------------------
 
+# Owners a real-set gap may have once MTG-6 has wired what card code can carry:
+# "engine" (only an engine change carries the card; its reason names the
+# engine file) and "MTG-6b" (Spree, wave 4).
+REAL_SET_OWNERS = {"engine", "MTG-6b", "MTG-6"}  # MTG-6 leaves when its last card is wired
+
+
 def test_known_gaps_is_well_formed():
     for (key, gap), (owner, reason) in KNOWN_GAPS.items():
         assert gap in GAP_KINDS, (key, gap)
-        assert owner == ("ask 4" if is_custom(key) else "MTG-6"), (key, gap, owner)
         assert reason and "\n" not in reason, (key, gap)
+        if is_custom(key):
+            assert owner == "ask 4", (key, gap, owner)
+            continue
+        assert owner in REAL_SET_OWNERS, (key, gap, owner)
+        if owner == "engine":
+            assert re.search(r"\bsrc/engine/\w+\.py\b", reason), (key, gap, "name the engine file")
 
 
 def test_every_gap_of_a_served_card_is_named():
