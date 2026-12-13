@@ -216,6 +216,7 @@ def can_intercept(
 
     Rules:
         * attacker must be currently detected
+        * the Flagship never intercepts
         * interceptor must be untapped, not summoning sick (haste exempt)
         * interceptor depth must be within max-range of the attacker's TARGET
           depth (not firing depth — interceptors guard the target's location).
@@ -225,6 +226,8 @@ def can_intercept(
     if interceptor is None:
         return False
     if interceptor.zone != ZoneType.BATTLEFIELD:
+        return False
+    if "Flagship" in interceptor.characteristics.subtypes:
         return False
     if interceptor.state.tapped:
         return False
@@ -516,6 +519,8 @@ class DepthsCombatManager:
             return False, "vessel not on battlefield"
         if not is_vessel(attacker):
             return False, "not a vessel"
+        if "Flagship" in attacker.characteristics.subtypes:
+            return False, "The Flagship does not attack"
         if attacker.state.tapped:
             return False, "vessel is tapped"
         if attacker.state.summoning_sickness and not has_ability(
