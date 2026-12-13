@@ -43,7 +43,7 @@
       }
     },
     "T1": {
-      "status": "running",
+      "status": "done",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -53,9 +53,9 @@
       ],
       "run": "wf_72164b76-c3d",
       "started": "2026-12-13T06:24:21.437Z",
-      "progress": "2026-12-13T06:24:21.437Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-13T09:21:00.634Z",
+      "merged": "0d41c518ee94436feedb44dd2827ab024723f609",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -70,7 +70,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-13T06:24:21.437Z",
         "cost": null
       },
       "listed": {
@@ -81,7 +81,7 @@
       }
     },
     "T2": {
-      "status": "pending",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -89,15 +89,15 @@
       "work": [
         "several"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_e0221dc2-449",
+      "started": "2026-12-13T09:26:39.103Z",
+      "progress": "2026-12-13T09:26:39.103Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T1",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,

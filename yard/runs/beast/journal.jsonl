@@ -1085,3 +1085,30 @@
 {"at":"2026-12-13T06:30:36.573Z","key":"merge|T3|r5|regate4","event":"merge","stage":"T3","round":5,"commit":"85a3810346c739b1c30eabfd6fcee41f31d4cd06","outcome":"passed"}
 {"at":"2026-12-13T06:30:36.573Z","key":"ready|T4|r2|p0","event":"ready","stage":"T4","round":2,"part":0,"work":"build","role":"following"}
 {"at":"2026-12-13T06:33:37.579Z","key":"started|T4|r2|p0|wf_c75b9945-896","event":"started","stage":"T4","round":2,"part":0,"work":"build","run":"wf_c75b9945-896"}
+{"at":"2026-12-13T07:54:23.971Z","key":"ask|T7-post-word|closed","event":"ask","ask":"T7-post-word","to":"gameplay","status":"closed","by":"beast T4 r2","how":"unit 8 (checkpoint 0c712c4b6): content/map.ts PLAN.kinds.post is worded 'Fight', the parked T7 hunk copied verbatim with its dated comment; map.test.ts holds the kind words","stage":"A1"}
+{"at":"2026-12-13T07:54:24.323Z","key":"ask|T7-call-twice|closed","event":"ask","ask":"T7-call-twice","to":"gameplay","status":"closed","by":"beast T4 r2","how":"unit 8 (checkpoint 0c712c4b6): content/map.ts SCENE_SOURCES takes the home scenes only, so no row scene plays act 1's call, which the intro tells once (LN119); map.test.ts 'no row scene says the call's lines'","stage":"A1"}
+{"at":"2026-12-13T07:54:24.677Z","key":"ask|T5-nan-take|closed","event":"ask","ask":"T5-nan-take","to":"gameplay","status":"closed","by":"beast T4 r2","how":"unit 7 (checkpoint 62b0183ef): content.firstChoice { at: firstFight, relics: The Biscuit Tin, Party Popper, The Old Padlock } under Words.opening (LN125); pack.test.ts plays Nan's offer in a run","stage":"A4"}
+{"at":"2026-12-13T07:54:25.012Z","key":"ask|T7-burst-half|closed","event":"ask","ask":"T7-burst-half","to":"gameplay","status":"closed","by":"beast T4 r2","how":"the cage replaces the pen (LN187): bible/plan.ts PROMISES 4 (Duck calms the cage to the nerve), 7 (a burst lets everything out at half its nerve with no panic) and 24 (no fight he can neither win nor lose) say the rule as built; the pen's fork burst is gone with the pen, and bible/forks.json holds the cage's seven forks"}
+{"at":"2026-12-13T08:54:25.947Z","key":"result|T4|r2|p0","event":"result","stage":"T4","round":2,"part":0,"work":"build","result":"results/T4/r2/p0.json"}
+{"at":"2026-12-13T08:54:25.947Z","key":"hours|T4|r2|p0","event":"agent-hours","stage":"T4","round":2,"hours":2.3439383333333335,"from":"the workflow's wall time"}
+{"at":"2026-12-13T08:54:25.947Z","key":"load|T4|r2","event":"load","stage":"T4","round":2,"load":14.36}
+{"at":"2026-12-13T08:54:25.947Z","key":"cell|T4|r2|content.board-ways","event":"cell","stage":"T4","round":2,"check":"content.board-ways","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-13T08:54:25.947Z","key":"cell|T4|r2|content.card-words","event":"cell","stage":"T4","round":2,"check":"content.card-words","cls":"band","state":"pass","then":"Recorded."}
+{"at":"2026-12-13T08:54:25.947Z","key":"cell|T4|r2|content.map-made","event":"cell","stage":"T4","round":2,"check":"content.map-made","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-13T08:54:25.947Z","key":"cell|T4|r2|engine.promise-examples","event":"cell","stage":"T4","round":2,"check":"engine.promise-examples","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-13T08:54:25.947Z","key":"cell|T4|r2|mechanic.contract","event":"cell","stage":"T4","round":2,"check":"mechanic.contract","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-13T08:54:25.947Z","key":"cell|T4|r2|mechanic.scales","event":"cell","stage":"T4","round":2,"check":"mechanic.scales","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-13T08:54:25.947Z","key":"cell|T4|r2|mechanic.scales-said","event":"cell","stage":"T4","round":2,"check":"mechanic.scales-said","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-13T08:54:25.947Z","key":"cell|T4|r2|page.look-alike","event":"cell","stage":"T4","round":2,"check":"page.look-alike","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-13T08:54:25.947Z","key":"cell|T4|r2|research.entries-list","event":"cell","stage":"T4","round":2,"check":"research.entries-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-13T08:54:25.947Z","key":"cell|T4|r2|research.names-list","event":"cell","stage":"T4","round":2,"check":"research.names-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-13T08:54:25.947Z","key":"gate|T4|r2","event":"gate","stage":"T4","round":2,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T4.json"}
+{"at":"2026-12-13T08:54:25.947Z","key":"merge|T4|r2","event":"merge","stage":"T4","round":2,"commit":"5d0c38e2b1a647001808ba5565b67a85bf2ee470","outcome":"passed"}
+{"at":"2026-12-13T08:54:25.947Z","key":"note-taken|LN161","event":"note","row":"LN161","state":"taken","by":["T4 r2 p0"]}
+{"at":"2026-12-13T08:54:25.947Z","key":"note-taken|LN229","event":"note","row":"LN229","state":"taken","by":["T4 r2 p0"]}
+{"at":"2026-12-13T08:54:25.947Z","key":"note-taken|LN232","event":"note","row":"LN232","state":"taken","by":["T4 r2 p0"]}
+{"at":"2026-12-13T08:54:25.947Z","key":"note-taken|LN246","event":"note","row":"LN246","state":"taken","by":["T4 r2 p0"]}
+{"at":"2026-12-13T08:54:25.947Z","key":"note-taken|LN248","event":"note","row":"LN248","state":"taken","by":["T4 r2 p0"]}
+{"at":"2026-12-13T08:54:25.947Z","key":"note-taken|LN249","event":"note","row":"LN249","state":"taken","by":["T4 r2 p0"]}
+{"at":"2026-12-13T08:54:25.947Z","key":"ready|T5|r5|p0","event":"ready","stage":"T5","round":5,"part":0,"work":"job","role":"following"}
+{"at":"2026-12-13T08:58:09.447Z","key":"started|T5|r5|p0|job","event":"started","stage":"T5","round":5,"part":0,"work":"job","run":"job"}
