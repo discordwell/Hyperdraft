@@ -28,3 +28,13 @@ Scratch: /private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAF
   2 HP whatever the deck holds). Revised in the prototype: Flask 0 cost, Moonrise 1 cost (draw 2, +2 next turn), Fuse
   6x3, Pour 10 an energy, Heron 24, Bonfire 0 cost with Exhaust. Loops: 0.
 - Wave 2 queued (26 pairs, pairs/out/queue2.log).
+- Wave 2 so far (40 a cell): Flask (0 cost) x Moon Jar -7.9 se 2.2 elite, -4.0 se 1.4 boss (Moon Jar alone +4.0, a
+  trap; Flask alone -9.8, strong); Bonfire (0 cost, Exhaust) x Live Ember -7.2 se 2.4 elite; Kindle x Gull Flock -9.4
+  se 3.6 on the Act 3 boss in the core deck (Flock alone +10.0); Moth Rain x Flask -4.3 se 2.4; Sea Glass x Spark -4.2
+  se 2.2; Ebb x Daybreak -4.0 se 2.6 (elite only). No pair: Relight x Fan (+3.5), Relight x Kindle, Ebb x Heron (Heron
+  weak at 24 too), Pour (10 an energy) x energy, Moonrise x Lens, Fuse x Kindle, Ash Flurry x Pyre (core, n.s.).
+  Grit-aware probe (--eval playerStatus.grit=5): the base deck banks 7.7 Grit but loses 6 HP more on the elite; Spark
+  alone goes from +5.4 to -2.0. Banking pays only in a deck built for it: a real fork, which the shipped search does
+  not see (it values a Grit at 2 HP whatever the deck).
+- Queued: deck kinds (core against five decks built from the proposals, same relics, Act 3 and Act 2 bosses and Act 3
+  elite; and a Grit-aware pass), then 120-a-cell confirmations of the eight pairs that held.
