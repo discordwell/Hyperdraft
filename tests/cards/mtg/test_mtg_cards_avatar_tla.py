@@ -305,3 +305,29 @@ def test_aangs_iceberg_resolving_asks_for_no_scry():
     t.cast(iceberg)
     t.resolve()  # nothing to exile and nothing to scry: no choice is asked
     assert iceberg.zone == ZoneType.BATTLEFIELD and t.asked == []
+
+
+def _play_land(t, module, name):
+    land = t.card(module, name, ZoneType.HAND)
+    t.play_land(land)
+    t.resolve()
+    return land
+
+
+@card_test(TLA, "Ba Sing Se", text_sha="f98a8356a791e2a1331f85acde7843552ae7bd61e55f7641773cbc67841cc626")
+@covers("This land enters tapped unless you control a basic land.", "{T}: Add {G}.", "{2}{G}, {T}: Earthbend 2.",
+        "Activate only as a sorcery. (Target land you control becomes a 0/0 creature with haste that's still a land. Put two +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)")
+def test_ba_sing_se_enters_tapped_without_a_basic_and_earthbends_2():
+    from src.engine.queries import get_power, is_creature
+    t = Table()
+    assert _play_land(t, TLA, "Ba Sing Se").state.tapped
+
+    t = Table()
+    forests = t.lands("Forest", 3)
+    city = _play_land(t, TLA, "Ba Sing Se")
+    assert not city.state.tapped
+    assert "Activate Ba Sing Se: {T}: Add {G}." in [la.description for la in t.offered(city)]
+    with play(t.game):
+        t.activate(city, "Earthbend 2")
+        t.resolve(answers=[[forests[0].id]])
+    assert is_creature(forests[0], t.state) and get_power(forests[0], t.state) == 2

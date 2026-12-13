@@ -8632,6 +8632,22 @@ ABANDONED_AIR_TEMPLE = make_land(
     text="This land enters tapped unless you control a basic land.\n{T}: Add {W}.\n{3}{W}, {T}: Put a +1/+1 counter on each creature you control.",
 )
 
+def _enters_tapped_unless(obj: GameObject, condition: Callable[[GameState], bool]) -> Interceptor:
+    """"This land enters tapped unless <condition>": the play-land handler taps
+    only an unconditional "enters tapped", so the land decides as it enters."""
+    def enters(event: Event, st: GameState) -> list[Event]:
+        if condition(st):
+            return []
+        return [Event(type=EventType.TAP, payload={'object_id': obj.id}, source=obj.id)]
+    return make_etb_trigger(obj, enters)
+
+
+def _you_control_a_basic_land(obj: GameObject) -> Callable[[GameState], bool]:
+    return lambda st: any(o.zone == ZoneType.BATTLEFIELD and o.controller == obj.controller and o.id != obj.id
+                          and CardType.LAND in o.characteristics.types and 'Basic' in o.characteristics.supertypes
+                          for o in st.objects.values())
+
+
 AGNA_QELA = make_land(
     name="Agna Qel'a",
     text="This land enters tapped unless you control a basic land.\n{T}: Add {U}.\n{2}{U}, {T}: Draw a card, then discard a card.",
@@ -8643,9 +8659,19 @@ AIRSHIP_ENGINE_ROOM = make_land(
     setup_interceptors=airship_engine_room_setup,
 )
 
+def ba_sing_se_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Enters tapped unless you control a basic land; {2}{G}, {T}: earthbend 2, as a sorcery."""
+    from src.engine.activated import register_activated_ability
+
+    register_activated_ability(obj, cost="{2}{G}, {T}", effect_fn=lambda o, st, targets: _earthbend(o, st, 2),
+                               sorcery_speed=True, description="{2}{G}, {T}: Earthbend 2.")
+    return [_enters_tapped_unless(obj, _you_control_a_basic_land(obj))]
+
+
 BA_SING_SE = make_land(
     name="Ba Sing Se",
     text="This land enters tapped unless you control a basic land.\n{T}: Add {G}.\n{2}{G}, {T}: Earthbend 2. Activate only as a sorcery. (Target land you control becomes a 0/0 creature with haste that's still a land. Put two +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)",
+    setup_interceptors=ba_sing_se_setup,
 )
 
 BOILING_ROCK_PRISON = make_land(
