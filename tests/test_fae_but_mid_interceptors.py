@@ -2480,6 +2480,19 @@ def _target_player(pid):
     return _T()
 
 
+def _assert_refused(game, player, source, targets=None):
+    """The source's activated ability is not offered, and activating it anyway
+    pays nothing and does nothing. The engine refuses a cost holding a part it
+    cannot read or ask for (MTG-16 step 7); the choices are MTG-5's."""
+    offered = [a.ability_id for a in game.priority_system.get_legal_actions(player.id)
+               if a.source_id == source.id and (a.ability_id or '').startswith('activated:')]
+    assert offered == [], f"{source.name}: expected no activated ability offered, got {offered}"
+    cost, resolve = _activate(game, player, source, targets=targets)
+    assert cost == [] and resolve == [], (
+        f"{source.name}: expected nothing paid or done, got {[e.type.name for e in cost + resolve]}")
+    assert not source.state.tapped, f"{source.name}: should stay untapped"
+
+
 def _attach(game, equip, host):
     game.emit(Event(
         type=EventType.ATTACH,
@@ -2696,26 +2709,35 @@ def _spawn_land(game, player, land_name):
 
 
 def _assert_land_produces(game, player, land_name, expected_colors):
-    """Activate the land's mana ability and assert it produces ``expected_colors``.
+    """Tap the land for each mana action it is offered, one at a time, and assert
+    that each adds one mana and that together they add ``expected_colors``.
 
     Mana abilities are engine-native (text-parsed, surfaced as ``mana:N``); they
     emit MANA_PRODUCED rather than a card-effect event, so this verifies the
     actual produced colors instead of scanning the (plumbing-filtered) log.
+    A land that taps for one of two colours ("{T}: Add {B} or {R}.") is offered
+    one action per colour, each adding its one colour (MTG-8, wave 2).
     """
     land = _spawn_land(game, player, land_name)
     mana_actions = [a for a in game.priority_system.get_legal_actions(player.id)
                     if a.source_id == land.id and a.ability_id and a.ability_id.startswith("mana:")]
     assert mana_actions, f"{land_name}: expected a mana ability in legal actions"
 
-    async def _run():
+    async def _run(ability_id):
         action = _PlayerAction(
             type=_ActionType.ACTIVATE_ABILITY,
             player_id=player.id, source_id=land.id,
-            ability_id=mana_actions[0].ability_id,
+            ability_id=ability_id,
         )
         return await game.priority_system._handle_activate_ability(action)
-    events = _asyncio.get_event_loop().run_until_complete(_run())
-    produced = {e.payload.get('color') for e in events if e.type == EventType.MANA_PRODUCED}
+
+    produced = set()
+    for offered in mana_actions:
+        land.state.tapped = False
+        events = _asyncio.get_event_loop().run_until_complete(_run(offered.ability_id))
+        colors = [e.payload.get('color') for e in events if e.type == EventType.MANA_PRODUCED]
+        assert len(colors) == 1, f"{land_name} {offered.ability_id}: expected one mana, got {colors}"
+        produced.update(colors)
     for c in expected_colors:
         assert c in produced, f"{land_name}: expected to produce {c}, got {sorted(produced)}"
 
@@ -3008,15 +3030,13 @@ def test_card_bre_of_clan_stoutarm():
 
 
 def test_card_gristle_glutton():
-    """Gristle Glutton: {T}, Blight 1: Discard a card. If you do, draw a card."""
+    """Gristle Glutton: {T}, Blight 1: Discard a card. If you do, draw a card.
+
+    Blight 1 needs a choice of creature the engine cannot ask for, so the
+    ability is refused rather than paid without it (MTG-16, wave 2)."""
     game, p1, p2 = _new_game()
     obj = _setup_activated(game, p1, "Gristle Glutton")
-    cost, resolve = _activate(game, p1, obj)
-    assert EventType.TAP in [e.type for e in cost], "ability should tap the source"
-    assert any(e.type == EventType.DISCARD for e in resolve), (
-        f"should discard a card, got {[e.type.name for e in resolve]}")
-    assert any(e.type == EventType.DRAW for e in resolve), (
-        f"should then draw a card, got {[e.type.name for e in resolve]}")
+    _assert_refused(game, p1, obj)
 
 
 def test_card_glen_elendra_archmage():
@@ -3219,25 +3239,27 @@ def test_card_heap_doll():
 
 
 def test_card_scarblade_elite():
-    """Scarblade Elite: {T}, Exile an Assassin card from your graveyard: Destroy target creature."""
+    """Scarblade Elite: {T}, Exile an Assassin card from your graveyard: Destroy target creature.
+
+    The exile cost needs a choice of card the engine cannot ask for, so the
+    ability is refused rather than paid without it (MTG-16, wave 2)."""
     game, p1, p2 = _new_game()
     obj = _setup_activated(game, p1, "Scarblade Elite")
     victim = _spawn(game, p2, power=2, toughness=2, name='Victim')
-    cost, resolve = _activate(game, p1, obj, targets=[_target_obj(victim)])
-    assert EventType.TAP in [e.type for e in cost], "ability should tap the source"
-    assert any(e.type == EventType.DESTROY for e in resolve), (
-        f"should destroy the target creature, got {[e.type.name for e in resolve]}")
+    _assert_refused(game, p1, obj, targets=[_target_obj(victim)])
+    assert victim.zone == ZoneType.BATTLEFIELD
 
 
 def test_card_scarblade_scout():
-    """Scarblade Scout: {T}, Exile an Elf card from your graveyard: Destroy target creature that was dealt damage this turn."""
+    """Scarblade Scout: {T}, Exile an Elf card from your graveyard: Destroy target creature that was dealt damage this turn.
+
+    The exile cost needs a choice of card the engine cannot ask for, so the
+    ability is refused rather than paid without it (MTG-16, wave 2)."""
     game, p1, p2 = _new_game()
     obj = _setup_activated(game, p1, "Scarblade Scout")
     victim = _spawn(game, p2, power=2, toughness=2, name='Victim')
-    cost, resolve = _activate(game, p1, obj, targets=[_target_obj(victim)])
-    assert EventType.TAP in [e.type for e in cost], "ability should tap the source"
-    assert any(e.type == EventType.DESTROY for e in resolve), (
-        f"should destroy the target creature, got {[e.type.name for e in resolve]}")
+    _assert_refused(game, p1, obj, targets=[_target_obj(victim)])
+    assert victim.zone == ZoneType.BATTLEFIELD
 
 
 def test_card_rhys_the_redeemed():
@@ -3265,15 +3287,16 @@ def test_card_twilight_diviner():
 
 
 def test_card_brion_stoutarm():
-    """Brion Stoutarm: {R}, {T}, Sacrifice another creature: deals damage equal to the sacrificed creature's power to target player or planeswalker."""
+    """Brion Stoutarm: {R}, {T}, Sacrifice another creature: deals damage equal to the sacrificed creature's power to target player or planeswalker.
+
+    "Sacrifice another creature" needs a choice the engine cannot ask for, so
+    the ability is refused (MTG-16, wave 2). Before, it dealt 5 and the 5/5
+    stayed on the battlefield."""
     game, p1, p2 = _new_game()
     obj = _setup_activated(game, p1, "Brion Stoutarm", mana={'r': 1})
-    _spawn(game, p1, power=5, toughness=5, name='Thrown Body')
-    cost, resolve = _activate(game, p1, obj, targets=[_target_player(p2.id)])
-    assert EventType.TAP in [e.type for e in cost], "ability should tap the source"
-    dmg = [e for e in resolve if e.type == EventType.DAMAGE]
-    assert dmg and dmg[0].payload.get('amount') == 5, (
-        f"should deal 5 (the 5/5 body's power), got {[(e.type.name, e.payload.get('amount')) for e in resolve]}")
+    body = _spawn(game, p1, power=5, toughness=5, name='Thrown Body')
+    _assert_refused(game, p1, obj, targets=[_target_player(p2.id)])
+    assert body.zone == ZoneType.BATTLEFIELD and p2.life == 20
 
 
 def test_card_devoted_druid():
@@ -3402,10 +3425,15 @@ def test_card_pili_pala():
 
 # === Phase A Batch C tests ===
 def test_card_reaping_willow():
-    """Reaping Willow: {1}{W/B}, Remove two counters: Return target creature card with mana value 3 or less from your graveyard to the battlefield."""
+    """Reaping Willow: {1}{W/B}, Remove two counters: Return target creature card with mana value 3 or less from your graveyard to the battlefield.
+
+    The cost is read as two of the Willow's own -1/-1 counters (MTG-16, wave 2),
+    so the Willow gets them first and has none left after."""
     game, p1, p2 = _new_game()
     obj = _setup_activated(game, p1, "Reaping Willow", mana={'generic': 1, 'w': 1})
+    obj.state.counters['-1/-1'] = 2
     cost, resolve = _activate(game, p1, obj)
+    assert obj.state.counters.get('-1/-1', 0) == 0, "the two -1/-1 counters pay the cost"
     reanims = [e for e in resolve if e.type == EventType.RETURN_FROM_GRAVEYARD]
     assert reanims, f"should reanimate a creature, got {[e.type.name for e in resolve]}"
     # to the battlefield (no to:hand), filtered to creatures of MV<=3.
