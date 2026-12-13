@@ -1,4 +1,4 @@
-# last-train: launches printed
+# last-train: waiting
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-13T20:07:54.124Z.
@@ -13,7 +13,7 @@ Lanes: gameplay held by T2, graphics not made yet, words free, harness not made 
 |---|---|---|---|---|---|---|
 | T0 | done, passed | 1 | first |  |  |  |
 | T1 | done, passed | 1 | first |  |  | - Filed ask T1-sources-address (harness). Report written: results/T1/r1/p0/verifier.md. Late notes a |
-| T2 | ready | 1 | first |  |  |  |
+| T2 | running | 1 | first |  |  |  |
 | T6 | pending | 1 | first |  | needs T2 |  |
 | T3 | pending | 1 | first |  | needs T2, T6 |  |
 | T4 | pending | 1 | first |  | needs T3 |  |
