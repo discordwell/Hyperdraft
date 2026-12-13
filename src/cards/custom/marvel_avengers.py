@@ -99,16 +99,6 @@ def make_assemble_bonus(source_obj: GameObject, power_bonus: int, toughness_bonu
     from src.cards.interceptor_helpers import make_static_pt_boost
     return make_static_pt_boost(source_obj, power_bonus, toughness_bonus, assemble_filter)
 
-def make_assemble_keyword(source_obj: GameObject, keywords: list[str]) -> Interceptor:
-    """Assemble - Gains keywords as long as you control 2+ Avengers."""
-    def assemble_filter(target: GameObject, state: GameState) -> bool:
-        if target.id != source_obj.id:
-            return False
-        return count_avengers(source_obj.controller, state) >= 2
-
-    from src.cards.interceptor_helpers import make_keyword_grant
-    return make_keyword_grant(source_obj, keywords, assemble_filter)
-
 def make_super_strength(source_obj: GameObject, power_bonus: int = 2) -> list[Interceptor]:
     """Super Strength - Trample and +X/+0."""
     from src.cards.interceptor_helpers import make_static_pt_boost, make_keyword_grant
@@ -553,37 +543,6 @@ def _mvl_s15_count_subtype(state: GameState, controller: str, subtype: str) -> i
         if o.characteristics and subtype in (o.characteristics.subtypes or set()):
             n += 1
     return n
-
-
-def _mvl_s15_count_type(state: GameState, controller: str, cardtype: CardType) -> int:
-    """Count controller's battlefield permanents of `cardtype` (state-coupled)."""
-    bf = state.zones.get('battlefield')
-    if not bf:
-        return 0
-    n = 0
-    for oid in bf.objects:
-        o = state.objects.get(oid)
-        if not o or o.controller != controller:
-            continue
-        if o.characteristics and cardtype in (o.characteristics.types or set()):
-            n += 1
-    return n
-
-
-def _mvl_s15_count_in_graveyard(state: GameState, controller: str) -> int:
-    """Count cards in controller's graveyard (graveyard zone read)."""
-    gy = state.zones.get(f'graveyard_{controller}')
-    if gy is None:
-        return 0
-    return len(gy.objects)
-
-
-def _mvl_s15_count_in_hand(state: GameState, controller: str) -> int:
-    """Count cards in controller's hand (hand zone read)."""
-    hd = state.zones.get(f'hand_{controller}')
-    if hd is None:
-        return 0
-    return len(hd.objects)
 
 
 # =============================================================================
