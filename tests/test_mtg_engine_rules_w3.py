@@ -183,3 +183,154 @@ def test_cavern_of_souls_any_colour_ability_carries_the_restriction_of_its_chose
 
     assert colourless.restriction is None and not colourless.restricted
     assert any_colour.restricted and any_colour.restriction(elf) and not any_colour.restriction(goblin)
+
+
+# Step 3. Auto-pay spends what a source can make: restricted mana on a spell
+# its restriction admits, and a source whose cost asks for life or for
+# tapping another permanent, paying that part too.
+
+def _castable(game, player, card):
+    return any(
+        la.type == ActionType.CAST_SPELL and la.card_id == card.id
+        for la in game.priority_system.get_legal_actions(player.id)
+    )
+
+
+async def _cast(game, player, card):
+    await game.priority_system._execute_action(PlayerAction(
+        type=ActionType.CAST_SPELL, player_id=player.id, card_id=card.id,
+    ))
+    return card.zone
+
+
+def _cavern_board(chosen_type):
+    from src.engine.types import CardType
+    game, a, _ = _game()
+    cavern = _card(game, a, "Cavern of Souls")
+    if chosen_type:
+        cavern.state.chosen_type = chosen_type
+    spells = {
+        "Elf": _spell(game, a, "Green Elf", {CardType.CREATURE}, {"Elf"}),
+        "Goblin": _spell(game, a, "Green Goblin", {CardType.CREATURE}, {"Goblin"}),
+        "Instant": _spell(game, a, "Green Instant", {CardType.INSTANT}),
+    }
+    return game, a, cavern, spells
+
+
+async def test_cavern_of_souls_pays_for_a_creature_spell_of_its_chosen_type():
+    game, a, cavern, spells = _cavern_board("Elf")
+
+    assert {kind: _castable(game, a, card) for kind, card in spells.items()} == {
+        "Elf": True, "Goblin": False, "Instant": False,
+    }
+    assert await _cast(game, a, spells["Elf"]) == ZoneType.STACK
+    assert cavern.state.tapped
+
+
+def test_cavern_of_souls_with_no_chosen_type_pays_for_no_coloured_spell():
+    game, a, _, spells = _cavern_board(None)
+
+    assert [kind for kind, card in spells.items() if _castable(game, a, card)] == []
+
+
+def _pays(game, player, cost, for_card=None):
+    """Whether auto-pay can pay ``cost``, and whether it does."""
+    from src.engine.mana import ManaCost
+    parsed = ManaCost.parse(cost)
+    return (game.mana_system.can_cast(player.id, parsed, for_card=for_card),
+            game.mana_system.pay_cost(player.id, parsed, for_card=for_card))
+
+
+def test_starting_town_pays_a_green_spell_and_its_controller_pays_a_life():
+    game, a, _ = _game()
+    town = _card(game, a, "Starting Town")
+
+    assert _pays(game, a, "{G}") == (True, True)
+    assert town.state.tapped and a.life == 19
+
+
+def test_starting_town_pays_generic_mana_with_its_colourless_for_no_life():
+    game, a, _ = _game()
+    town = _card(game, a, "Starting Town")
+
+    assert _pays(game, a, "{1}") == (True, True)
+    assert town.state.tapped and a.life == 20
+
+
+def test_starting_town_at_zero_life_does_not_pay_for_coloured_mana():
+    game, a, _ = _game()
+    town = _card(game, a, "Starting Town")
+    a.life = 0
+
+    assert _pays(game, a, "{G}") == (False, False)
+    assert not town.state.tapped and a.life == 0
+
+
+def test_gene_pollinator_pays_blue_and_taps_another_permanent_for_its_cost():
+    game, a, _ = _game()
+    pollinator = _card(game, a, "Gene Pollinator")
+    other = _card(game, a, "Leonin Skyhunter")
+
+    assert _pays(game, a, "{U}") == (True, True)
+    assert pollinator.state.tapped and other.state.tapped
+
+
+def test_gene_pollinator_with_no_other_untapped_permanent_is_not_counted():
+    game, a, _ = _game()
+    pollinator = _card(game, a, "Gene Pollinator")
+    _card(game, a, "Leonin Skyhunter").state.tapped = True
+
+    assert _pays(game, a, "{U}") == (False, False)
+    assert not pollinator.state.tapped
+    assert not game.mana_system.taps_when_paying(pollinator)
+
+
+def test_a_permanent_tapped_for_mana_is_not_also_tapped_for_gene_pollinators_cost():
+    """Forest and Gene Pollinator cannot pay {G}{U}: the Pollinator must tap
+    the Forest for its cost."""
+    game, a, _ = _game()
+    pollinator, forest = _card(game, a, "Gene Pollinator"), _card(game, a, "Forest")
+
+    assert _pays(game, a, "{G}{U}") == (False, False)
+    assert not pollinator.state.tapped and not forest.state.tapped
+
+    island = _card(game, a, "Island")
+    assert _pays(game, a, "{U}{B}") == (True, True)
+    assert pollinator.state.tapped and forest.state.tapped and island.state.tapped
+
+
+def test_maelstrom_of_the_spirit_dragon_pays_for_a_dragon_and_not_a_goblin():
+    from src.engine.types import CardType
+    game, a, _ = _game()
+    maelstrom = _card(game, a, "Maelstrom of the Spirit Dragon")
+    dragon = _spell(game, a, "Red Dragon", {CardType.CREATURE}, {"Dragon"}, mana_cost="{R}")
+    goblin = _spell(game, a, "Red Goblin", {CardType.CREATURE}, {"Goblin"}, mana_cost="{R}")
+
+    assert (_castable(game, a, dragon), _castable(game, a, goblin)) == (True, False)
+    assert _pays(game, a, "{R}", for_card=goblin) == (False, False)
+    assert _pays(game, a, "{R}", for_card=dragon) == (True, True)
+    assert maelstrom.state.tapped
+
+
+def test_rockface_villages_red_pays_for_a_creature_and_its_colourless_for_an_instants_generic():
+    from src.engine.types import CardType
+    game, a, _ = _game()
+    village = _card(game, a, "Rockface Village")
+    creature = _spell(game, a, "Red Creature", {CardType.CREATURE}, mana_cost="{R}")
+    instant = _spell(game, a, "Red Instant", {CardType.INSTANT}, mana_cost="{R}")
+    generic = _spell(game, a, "Generic Instant", {CardType.INSTANT}, mana_cost="{1}")
+
+    assert [_castable(game, a, card) for card in (creature, instant, generic)] == [True, False, True]
+    assert _pays(game, a, "{1}", for_card=generic) == (True, True)
+    assert village.state.tapped
+
+
+def test_restricted_mana_pays_no_cost_of_a_permanent_on_the_battlefield():
+    """A restriction to casting spells admits no permanent: a creature's own
+    ability cost is not a spell's, though the creature is a creature."""
+    from src.engine.types import CardType
+    game, a, _ = _game()
+    _card(game, a, "Rockface Village")
+    creature = _spell(game, a, "Red Creature", {CardType.CREATURE}, mana_cost="{R}", zone=ZoneType.BATTLEFIELD)
+
+    assert _pays(game, a, "{R}", for_card=creature) == (False, False)
