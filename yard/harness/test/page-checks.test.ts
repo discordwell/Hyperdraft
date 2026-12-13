@@ -15,7 +15,7 @@ import { game as scaffold } from "../scaffold/content/index.ts";
 import { game as alike } from "../plants/page/alike-pack.ts";
 
 const HARNESS = join(import.meta.dirname, "..");
-const PAGE = ["page.every-card-renders", "page.look-alike", "page.says-true"];
+const PAGE = ["page.credits-shown", "page.every-card-renders", "page.look-alike", "page.says-true"];
 
 let registry: Registry;
 let root: string;
