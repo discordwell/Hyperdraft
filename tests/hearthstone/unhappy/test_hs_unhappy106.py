@@ -504,6 +504,7 @@ class TestAnimalCompanion:
         for seed in range(20):
             game, p1, p2 = new_hs_game()
             random.seed(seed)
+            game.state.rng_seed = seed  # the card draws from the state's RNG
             cast_spell(game, ANIMAL_COMPANION, p1)
 
             # Extract token name from CREATE_TOKEN event

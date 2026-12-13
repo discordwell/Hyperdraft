@@ -737,6 +737,7 @@ class TestAnimalCompanionAllThreeReachable:
         for seed in range(100):
             random.seed(seed)
             game, p1, p2 = new_hs_game()
+            game.state.rng_seed = seed  # the card draws from the state's RNG
 
             obj = game.create_object(
                 name=ANIMAL_COMPANION.name, owner_id=p1.id,
