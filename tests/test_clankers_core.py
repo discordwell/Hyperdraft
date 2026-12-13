@@ -921,3 +921,25 @@ def test_the_triggers_of_one_actions_steps_resolve_in_the_order_of_the_steps(mon
     result = do(pos.state, "play", pos[hook.name], placement=pos["Smelter Frame"])
     assert [(e["card"], e["do"]) for e in result.events if e["kind"] == "effect"] == [
         ("Test Hook", "gain_scrap"), ("Smelter Frame", "add_counter")]
+
+
+def test_to_json_is_json_values_and_digest_also_reads_the_rng():
+    s, _ = play_random(4, forge_deck(), forge_deck(), check=False)
+
+    def kinds(v):
+        if isinstance(v, dict):
+            assert all(isinstance(k, str) for k in v)
+            for x in v.values():
+                yield from kinds(x)
+        elif isinstance(v, list):
+            for x in v:
+                yield from kinds(x)
+        else:
+            yield type(v)
+
+    data = core.to_json(s)
+    assert set(kinds(data)) <= {str, int, bool, type(None)}
+    assert json.loads(json.dumps(data)) == data
+    copy = core.clone(s)
+    copy.rng.random()
+    assert core.to_json(copy) == data and core.digest(copy) != core.digest(s)
