@@ -2087,8 +2087,8 @@ class PrioritySystem:
 
         # Instants and flash spells are cast whenever the caster has priority;
         # everything else at sorcery speed.
-        if not (CardType.INSTANT in card.characteristics.types or self._has_flash(card)):
-            if not self._sorcery_timing(player_id):
+        if not self._sorcery_timing(player_id):
+            if not (CardType.INSTANT in card.characteristics.types or self._has_flash(card)):
                 return False
 
         # Check mana cost. If the caller didn't supply an override, apply any
