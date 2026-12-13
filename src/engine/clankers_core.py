@@ -471,7 +471,8 @@ def _stats(state: State, oid: str) -> _Stats:
                 stats.integrity += pc.integrity_bonus
         stats.integrity += obj.counters.get(COUNTER_INTEGRITY, 0)
     for seat_id in state.order:
-        for sid in state.seats[seat_id].floor:
+        seat = state.seats[seat_id]
+        for sid in [seat.core] + seat.floor:
             src = state.objects[sid]
             sc = _card(state, sid)
             for eff in all_effects(sc):
@@ -561,8 +562,8 @@ def outcome(state: State) -> Optional[Outcome]:
 def new_game(seed: int, seats: Sequence[SeatSpec | tuple]) -> State:
     """Deal a game: seat 1's 60 cards shuffled, then seat 2's; 7 each, seat 1 first; then turn 1."""
     specs = [s if isinstance(s, SeatSpec) else SeatSpec(s[0], s[1], tuple(s[2])) for s in seats]
-    if len(specs) != 2 or specs[0].id == specs[1].id:
-        raise ValueError("a Clankers game has two seats with different ids")
+    if len(specs) != 2 or specs[0].id == specs[1].id or not all(isinstance(s.id, str) for s in specs):
+        raise ValueError("a Clankers game has two seats with different string ids")
     cards = catalog()
     for spec in specs:
         if spec.core not in cards or cards[spec.core].kind != CORE:
