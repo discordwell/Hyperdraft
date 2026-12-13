@@ -23,6 +23,7 @@ from src.engine import (
     new_id,
 )
 from src.engine.cats import make_cat_card
+from src.engine.cats_core import Triggered, DRAW, ENTER, LOSE, NAP, WIN, with_effects
 
 from .sleek_cats import _on_win_trigger, _on_lose_trigger, _on_enter_pile_trigger
 
@@ -47,11 +48,11 @@ WHISPERTOES = make_cat_card(
     name="Whispertoes",
     value=2,
     category="Sneaky",
-    text="Looks like nothing. Bites like everything. Draw when wins a trick.",
     rarity="rare",
     setup_interceptors=whispertoes_setup,
     sneaky_value=9,
 )
+with_effects(WHISPERTOES, Triggered(WIN, DRAW), flavor="Looks like nothing. Bites like everything.")
 
 
 # ---------------------------------------------------------------------------
@@ -62,10 +63,10 @@ THE_SHADOW_LOAF = make_cat_card(
     name="The Shadow Loaf",
     value=1,
     category="Sneaky",
-    text="A loaf in the dark. Best not stepped on.",
     rarity="uncommon",
     sneaky_value=8,
 )
+with_effects(THE_SHADOW_LOAF, flavor="A loaf in the dark. Best not stepped on.")
 
 
 # ---------------------------------------------------------------------------
@@ -76,10 +77,10 @@ MIDNIGHT_PANCAKE = make_cat_card(
     name="Midnight Pancake",
     value=4,
     category="Sneaky",
-    text="The hours between 1am and 4am belong to Pancake. Bring offerings.",
     rarity="common",
     sneaky_value=5,
 )
+with_effects(MIDNIGHT_PANCAKE, flavor="The hours between 1am and 4am belong to Pancake. Bring offerings.")
 
 
 # ---------------------------------------------------------------------------
@@ -106,11 +107,11 @@ MADAM_INKBLOT = make_cat_card(
     name="Madam Inkblot",
     value=7,
     category="Sneaky",
-    text="Looks fearsome. Is not. When she loses a trick, draw a card. Sacrifices were made.",
     rarity="rare",
     setup_interceptors=madam_inkblot_setup,
     sneaky_value=2,
 )
+with_effects(MADAM_INKBLOT, Triggered(LOSE, DRAW), flavor="Looks fearsome. Is not. Sacrifices were made.")
 
 
 # ---------------------------------------------------------------------------
@@ -121,10 +122,10 @@ KNIVES = make_cat_card(
     name="Knives",
     value=5,
     category="Sneaky",
-    text="Yes, the name fits. No, do not pet her.",
     rarity="common",
     sneaky_value=6,
 )
+with_effects(KNIVES, flavor="Yes, the name fits. No, do not pet her.")
 
 
 # ---------------------------------------------------------------------------
@@ -147,11 +148,11 @@ THE_PENUMBRA_TWIN = make_cat_card(
     name="The Penumbra Twin",
     value=6,
     category="Sneaky",
-    text="When this enters your Nap pile, draw a card. She sleeps in both worlds.",
     rarity="uncommon",
     setup_interceptors=penumbra_setup,
     sneaky_value=7,
 )
+with_effects(THE_PENUMBRA_TWIN, Triggered(ENTER, DRAW, pile=NAP), flavor="She sleeps in both worlds.")
 
 
 # ---------------------------------------------------------------------------
@@ -162,10 +163,10 @@ THE_UNOBSERVED = make_cat_card(
     name="The Unobserved",
     value=9,
     category="Sneaky",
-    text="By the time you see this cat, this cat has already won.",
     rarity="mythic",
     sneaky_value=10,
 )
+with_effects(THE_UNOBSERVED, flavor="By the time you see this cat, this cat has already won.")
 
 
 # ---------------------------------------------------------------------------
