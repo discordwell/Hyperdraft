@@ -1,0 +1,243 @@
+{
+ "switches": {
+  "CORNER": "burst",
+  "LEFTOVER": "0",
+  "SHAKEN": false,
+  "PANIC": true,
+  "HAND": "5",
+  "HOLD": true,
+  "HOLDX": 2.0,
+  "HYPE_RULE": "none",
+  "WMUL": 0.6,
+  "GROW": {
+   "1": [
+    1.0,
+    1.0
+   ],
+   "2": [
+    2.2,
+    1.15
+   ],
+   "3": [
+    2.6,
+    1.3
+   ]
+  },
+  "BGROW": 1,
+  "KGROW": 0,
+  "HOLDK": 0.35,
+  "BEAM": 10,
+  "WALLX": 3,
+  "HORNX": 3
+ },
+ "args": {
+  "cmd": "slow",
+  "pool": "dev",
+  "seeds": 20,
+  "players": "random,everything,greedy,search",
+  "player": "greedy",
+  "act": 1,
+  "size": 17,
+  "random_decks": 0,
+  "seed": 3,
+  "fight": "boss",
+  "out": "out-dev/slow.json",
+  "only": "",
+  "acts": 0,
+  "deck": ""
+ },
+ "out": {
+  "starter / slow": {
+   "fights": {
+    "n": 160,
+    "won": 87.5,
+    "lost_in_won": 21.8,
+    "turns_won": 4.5,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 0,
+    "heldhp": 0,
+    "big_cells": 64
+   },
+   "boss": {
+    "n": 20,
+    "won": 0.0,
+    "lost_in_won": null,
+    "turns_won": null,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 0,
+    "heldhp": 0,
+    "big_cells": 8
+   }
+  },
+  "starter / search": {
+   "fights": {
+    "n": 160,
+    "won": 100.0,
+    "lost_in_won": 10.5,
+    "turns_won": 2.99,
+    "bursts": 2,
+    "capped": 0,
+    "holds": 50,
+    "heldhp": 192,
+    "big_cells": 65
+   },
+   "boss": {
+    "n": 20,
+    "won": 100.0,
+    "lost_in_won": 31.1,
+    "turns_won": 5.75,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 3,
+    "heldhp": 12,
+    "big_cells": 5
+   }
+  },
+  "plain mix 17 (Act 2) / slow": {
+   "fights": {
+    "n": 160,
+    "won": 70.6,
+    "lost_in_won": 38.4,
+    "turns_won": 8.19,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 0,
+    "heldhp": 0,
+    "big_cells": 19
+   },
+   "boss": {
+    "n": 20,
+    "won": 0.0,
+    "lost_in_won": null,
+    "turns_won": null,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 0,
+    "heldhp": 0,
+    "big_cells": 0
+   }
+  },
+  "plain mix 17 (Act 2) / search": {
+   "fights": {
+    "n": 160,
+    "won": 92.5,
+    "lost_in_won": 14.4,
+    "turns_won": 4.18,
+    "bursts": 1,
+    "capped": 0,
+    "holds": 56,
+    "heldhp": 210,
+    "big_cells": 55
+   },
+   "boss": {
+    "n": 20,
+    "won": 40.0,
+    "lost_in_won": 61.1,
+    "turns_won": 9,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 7,
+    "heldhp": 32,
+    "big_cells": 12
+   }
+  },
+  "hype 17 (Act 2) / slow": {
+   "fights": {
+    "n": 160,
+    "won": 59.4,
+    "lost_in_won": 47.9,
+    "turns_won": 8.75,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 0,
+    "heldhp": 0,
+    "big_cells": 22
+   },
+   "boss": {
+    "n": 20,
+    "won": 0.0,
+    "lost_in_won": null,
+    "turns_won": null,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 0,
+    "heldhp": 0,
+    "big_cells": 0
+   }
+  },
+  "hype 17 (Act 2) / search": {
+   "fights": {
+    "n": 160,
+    "won": 96.9,
+    "lost_in_won": 23.1,
+    "turns_won": 4.31,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 59,
+    "heldhp": 246,
+    "big_cells": 53
+   },
+   "boss": {
+    "n": 20,
+    "won": 75.0,
+    "lost_in_won": 49.8,
+    "turns_won": 6.73,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 6,
+    "heldhp": 32,
+    "big_cells": 6
+   }
+  },
+  "volume 17 (Act 2) / slow": {
+   "fights": {
+    "n": 160,
+    "won": 61.2,
+    "lost_in_won": 46.9,
+    "turns_won": 8.49,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 0,
+    "heldhp": 0,
+    "big_cells": 25
+   },
+   "boss": {
+    "n": 20,
+    "won": 0.0,
+    "lost_in_won": null,
+    "turns_won": null,
+    "bursts": 0,
+    "capped": 0,
+    "holds": 0,
+    "heldhp": 0,
+    "big_cells": 0
+   }
+  },
+  "volume 17 (Act 2) / search": {
+   "fights": {
+    "n": 160,
+    "won": 95.6,
+    "lost_in_won": 18.0,
+    "turns_won": 3.82,
+    "bursts": 2,
+    "capped": 0,
+    "holds": 38,
+    "heldhp": 182,
+    "big_cells": 72
+   },
+   "boss": {
+    "n": 20,
+    "won": 65.0,
+    "lost_in_won": 51.1,
+    "turns_won": 7.38,
+    "bursts": 2,
+    "capped": 0,
+    "holds": 5,
+    "heldhp": 28,
+    "big_cells": 9
+   }
+  }
+ }
+}

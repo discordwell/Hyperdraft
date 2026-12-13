@@ -1,0 +1,74 @@
+{
+ "switches": {
+  "CORNER": "burst",
+  "LEFTOVER": "0",
+  "SHAKEN": false,
+  "PANIC": true,
+  "HAND": "5",
+  "HOLD": true,
+  "HOLDX": 2.0,
+  "HYPE_RULE": "none",
+  "WMUL": 0.6,
+  "GROW": {
+   "1": [
+    1.0,
+    1.0
+   ],
+   "2": [
+    2.2,
+    1.15
+   ],
+   "3": [
+    2.6,
+    1.3
+   ]
+  },
+  "BGROW": 1,
+  "KGROW": 0,
+  "HOLDK": 0.35,
+  "BEAM": 10,
+  "WALLX": 3,
+  "HORNX": 3
+ },
+ "args": {
+  "cmd": "routes",
+  "pool": "dev",
+  "seeds": 20,
+  "players": "random,everything,greedy,search",
+  "player": "search",
+  "act": 1,
+  "size": 17,
+  "random_decks": 0,
+  "seed": 3,
+  "fight": "boss",
+  "out": "out-dev/routes-each.json",
+  "only": "",
+  "acts": 0,
+  "deck": ""
+ },
+ "out": {
+  "base_turns_1_3": 21.28,
+  "player": "search",
+  "population": "20 dev seeds, the long room (three things at Act 3's size, each one caged replaced from a queue of sixty; health without end), nine turns",
+  "rows": {
+   "starter": 0.96,
+   "plain 17": 1.03,
+   "crowd: scalers alone (partners swapped for plain cards)": 1.09,
+   "crowd: with partners": 1.18,
+   "crowd: partners, scalers swapped for plain cards": 1.05,
+   "crowd: among random cards": 1.18,
+   "volume: scalers alone (partners swapped for plain cards)": 1.07,
+   "volume: with partners": 1.61,
+   "volume: partners, scalers swapped for plain cards": 1.11,
+   "volume: among random cards": 1.15,
+   "hype: scalers alone (partners swapped for plain cards)": 0.85,
+   "hype: with partners": 1.54,
+   "hype: partners, scalers swapped for plain cards": 0.9,
+   "hype: among random cards": 1.11,
+   "build: scalers alone (partners swapped for plain cards)": 0.82,
+   "build: with partners": 0.83,
+   "build: partners, scalers swapped for plain cards": 0.84,
+   "build: among random cards": 0.93
+  }
+ }
+}

@@ -1,0 +1,35 @@
+Turn 1: hand Hello, Everybody!, Surprise!, Put Up Bars, Duck, Turn It Up; Hype 0, bars 0, health 70; shown: counting 6, moth 4, moth 4
+    Hello, Everybody!: counting 4/68, moth 4/8, moth 4/8; bars 0 / push 0; Block 0; Hype 0
+    Put Up Bars: counting 4/68, moth 4/8, moth 4/8; bars 6 / push 0; Block 0; Hype 0
+    Surprise! on the moth: counting 5/68, moth 10/8 (in), moth 5/8; bars 6 / push 6; Block 0; Hype 0; runs in: moth
+    Duck: counting 5/68, moth 8/8 (in), moth 5/8; bars 6 / push 4; Block 5; Hype 0
+    Turn It Up: counting 6/68, moth 9/8 (in), moth 6/8; bars 6 / push 5; Block 5; Hype 3
+    kept in hand: none
+  in the cage: moth (push 5); bars 6; Block 5
+  after the press and their turn: caged 1, bursts 0, health 65; loose: counting 6/68, moth 6/8
+Turn 2: hand Surprise!, The Unboxing, Put Up Bars, Found You!, Surprise!; Hype 3, bars 0, health 65; shown: counting 9, moth 6
+    Put Up Bars: counting 6/68, moth 6/8; bars 6 / push 0; Block 0; Hype 3
+    Found You! on the counting: counting 17/68, moth 8/8 (in); bars 6 / push 4; Block 0; Hype 3; runs in: moth
+    The Unboxing on the counting: counting 27/68, moth 9/8 (in); bars 6 / push 5; Block 0; Hype 3
+    Surprise! on the counting: counting 33/68, moth 10/8 (in); bars 6 / push 6; Block 0; Hype 3
+    Surprise! on the counting: counting 39/68, moth 11/8 (in); bars 6 / push 7; Block 0; Hype 3
+    kept in hand: none
+  in the cage: moth (push 7); bars 6; Block 0; holds the door
+  after the press and their turn: caged 2, bursts 0, health 54; loose: counting 39/68
+Turn 3: hand Put Up Bars, Steel Bars, Duck, Surprise!, Put Up Bars; Hype 3, bars 0, health 54; shown: counting 6x2
+    Steel Bars: counting 39/68; bars 10 / push 0; Block 0; Hype 3
+    Duck: counting 39/68; bars 10 / push 0; Block 5; Hype 3
+    Put Up Bars: counting 39/68; bars 16 / push 0; Block 5; Hype 3
+    Put Up Bars: counting 39/68; bars 22 / push 0; Block 5; Hype 3
+    Surprise! on the counting: counting 45/68; bars 22 / push 0; Block 5; Hype 3
+    kept in hand: none
+  in the cage: none; bars 22; Block 5
+  after the press and their turn: caged 2, bursts 0, health 47; loose: counting 45/68
+Turn 4: hand Duck, Surprise!, The Unboxing, Surprise!, Found You!; Hype 3, bars 22, health 47; shown: counting 17
+    Found You! on the counting: counting 56/68; bars 22 / push 0; Block 0; Hype 3
+    Surprise! on the counting: counting 62/68; bars 22 / push 0; Block 0; Hype 3
+    Surprise! on the counting: counting 68/68 (in); bars 22 / push 23; Block 0; Hype 3; runs in: counting
+    kept in hand: Duck, The Unboxing
+  in the cage: counting (push 23); bars 22; Block 0; holds the door
+  after the press and their turn: caged 3, bursts 0, health 45; loose: 
+{'won': True, 'hp': 45, 'turns': 4, 'bursts': 0, 'cells': [1, 1, 1], 'capped': False, 'holds': 2, 'heldhp': 4}

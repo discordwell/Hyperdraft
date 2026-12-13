@@ -1,0 +1,58 @@
+{
+ "switches": {
+  "CORNER": "burst",
+  "LEFTOVER": "0",
+  "SHAKEN": false,
+  "PANIC": true,
+  "HAND": "half",
+  "HOLD": true,
+  "HOLDX": 2.0,
+  "HYPE_RULE": "none",
+  "WMUL": 0.6,
+  "GROW": {
+   "1": [
+    1.0,
+    1.0
+   ],
+   "2": [
+    2.2,
+    1.15
+   ],
+   "3": [
+    2.6,
+    1.3
+   ]
+  },
+  "BGROW": 1,
+  "KGROW": 0,
+  "HOLDK": 0.35,
+  "BEAM": 10,
+  "WALLX": 3,
+  "HORNX": 3
+ },
+ "args": {
+  "cmd": "variants",
+  "pool": "confirm",
+  "seeds": 20,
+  "players": "random,everything,greedy,search",
+  "player": "greedy",
+  "act": 1,
+  "size": 17,
+  "random_decks": 0,
+  "seed": 3,
+  "fight": "boss",
+  "out": "out-confirm/arm-HAND=half.json",
+  "only": "",
+  "acts": 1,
+  "deck": ""
+ },
+ "out": {
+  "starter, Act 1": "search 100.0% lost 11.6 bosses 20/20 bursts 3 holds 42 cap 0; careless 93.8% lost 20.9 bursts 115 cap 0",
+  "plain mix 17, Act 2": "search 99.4% lost 4.7 bosses 19/20 bursts 13 holds 31 cap 0; careless 88.1% lost 11.8 bursts 192 cap 0",
+  "hype 17, Act 2": "search 100.0% lost 4.3 bosses 20/20 bursts 1 holds 14 cap 0; careless 93.8% lost 17.0 bursts 161 cap 0",
+  "volume 17, Act 2": "search 100.0% lost 3.7 bosses 20/20 bursts 6 holds 14 cap 0; careless 88.8% lost 10.8 bursts 156 cap 0",
+  "acts everything": "0 of 20",
+  "acts greedy": "2 of 20",
+  "acts search": "20 of 20"
+ }
+}

@@ -1,0 +1,7 @@
+starter, Act 1 | search 100.0% lost 9.8 bosses 20/20 bursts 0 holds 76 cap 0; careless 100.0% lost 16.3 bursts 46 cap 0
+plain mix 17, Act 2 | search 95.0% lost 15.5 bosses 12/20 bursts 1 holds 91 cap 0; careless 78.8% lost 22.9 bursts 166 cap 0
+hype 17, Act 2 | search 98.8% lost 23.2 bosses 18/20 bursts 0 holds 90 cap 0; careless 66.9% lost 34.6 bursts 238 cap 0
+volume 17, Act 2 | search 95.6% lost 16.7 bosses 13/20 bursts 1 holds 57 cap 0; careless 84.4% lost 30.1 bursts 108 cap 0
+acts everything 5 of 20
+acts greedy 14 of 20
+acts search 20 of 20

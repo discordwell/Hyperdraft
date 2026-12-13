@@ -1,0 +1,18 @@
+starter 0.96
+plain 17 1.03
+crowd: scalers alone (partners swapped for plain cards) 1.09
+crowd: with partners 1.18
+crowd: partners, scalers swapped for plain cards 1.05
+crowd: among random cards 1.18
+volume: scalers alone (partners swapped for plain cards) 1.07
+volume: with partners 1.61
+volume: partners, scalers swapped for plain cards 1.11
+volume: among random cards 1.15
+hype: scalers alone (partners swapped for plain cards) 0.85
+hype: with partners 1.54
+hype: partners, scalers swapped for plain cards 0.9
+hype: among random cards 1.11
+build: scalers alone (partners swapped for plain cards) 0.82
+build: with partners 0.83
+build: partners, scalers swapped for plain cards 0.84
+build: among random cards 0.93
