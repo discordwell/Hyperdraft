@@ -38,8 +38,7 @@ Every number here comes from the workspace's own players on seeds no earlier sea
 - **Hard got harder.** The strongest player wins 41.5% of Hard runs, against 53% on the old pool. The expert player wins
   35.5% against 41.5%. Regular is still won every time. The tuner had Hard back at the old level, but that held only on
   the seeds it tuned on.
-- **The fights end.** No fight in 600 runs went unfinished.
-- **No one card carries a deck.**
+- **The fights end.** Every fight in 1,000 runs was won or lost.
 
 ## What I fixed
 

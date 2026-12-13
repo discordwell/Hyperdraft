@@ -150,7 +150,8 @@ Each mend has a test that fails without it.
   The wall and full-stack rows reproduce the tuner's (28.2 over 9.3; 9.8 over 10.1). The safest deck measured is the
   Grit wall, and it is faster than the wall: it blocks while the wick banks, then cashes in. It needs Bellows and Plumb
   Line, which no drafting player takes.
-- **A fight that cannot end:** none. No fight in 600 whole runs went unfinished. The longest took 7 turns (old: 9).
+- **A fight that cannot end:** none. Every fight in 1,000 whole runs (500 on each pool) was won or lost. The longest
+  took 7 turns on the new pool and 9 on the old.
 - **A dominant card:** none by worth. By take rate over 500 runs: Daybreak 90%, Dawn Chorus 87%, Fan the Wick 85%,
   Arc Lamp 85% and Bell Buoy 83%. Those are the drafter's weights, which the map found misjudge Daybreak and Arc Lamp.
   The lantern is the drafter's: Slow Match in every run.
@@ -169,6 +170,8 @@ Each mend has a test that fails without it.
   client 7 of 7, harness 520 of 520, and fast tests 5703 passed with 2 failed. The two failures are the Beast and Delve
   story hooks, which the map found failing at the branch's base.
   - My slip: this ran on 8 workers for about two minutes, because the loop has no dry run.
+  - Rerun whole on 2 workers (`check/gate.txt`, 6 min): 37 of 38 steps pass; the one that fails is fast tests, on the
+    same two story hooks.
 - **Game tests:** 342 of 342 (two new, one changed). Client tests: 7 of 7.
 - **Fire census at this head** (`node packages/sim/bin/coverage.ts 3000 300 500 --game mothlight --workers 2`,
   `check/coverage.txt`, 8 min): every card played in whole runs, 0 stalemates, 0 problems. **Fog Lamp fired in no whole

@@ -121,3 +121,4 @@ more, so a wait in safety lives there; at the boss the tide stops it.
 - 09:20 Fire census at c0fe9701a: every card played in whole runs, 0 stalemates, 0 problems; Fog Lamp fired in no whole
   run (sampled fights only; the tuner's census had it fire). Reports written: moth-pool-check.md, moth-pool.md. Gate on
   2 workers running (`check/gate.txt`).
+- 09:35 Gate on 2 workers: 37 of 38 steps; fast tests fail only on the beast and delve story hooks (base). Play copy rebuilt at the final head.
