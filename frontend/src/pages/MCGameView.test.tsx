@@ -191,6 +191,19 @@ describe('MCGameView end screen', () => {
     expect(where()).toBe('/draft');
   });
 
+  it('keeps Tab on its two buttons', () => {
+    mockState = state({ is_game_over: true, winner: 'alice' });
+    renderView();
+    const rematch = screen.getByRole('button', { name: 'Rematch' });
+    const back = screen.getByRole('button', { name: 'Back to Draft' });
+
+    expect(rematch).toHaveFocus();
+    fireEvent.keyDown(rematch, { key: 'Tab' });
+    expect(back).toHaveFocus();
+    fireEvent.keyDown(back, { key: 'Tab' });
+    expect(rematch).toHaveFocus();
+  });
+
   it('starts a new Minecraft match on Rematch and opens it', async () => {
     mockState = state({ is_game_over: true, winner: 'alice' });
     api.create.mockResolvedValue({ match_id: 'm2', player_id: 'alice2' });

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { MCGameBoard } from '../components/game/MCGameBoard';
@@ -43,6 +43,7 @@ function MCEndScreen({
   onRematch: () => void;
   onLeave: () => void;
 }) {
+  const dialog = useRef<HTMLDivElement>(null);
   const firstButton = useRef<HTMLButtonElement>(null);
   const onLeaveRef = useRef(onLeave);
   onLeaveRef.current = onLeave;
@@ -58,6 +59,17 @@ function MCEndScreen({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  // Tab cycles between the box's buttons instead of reaching the board.
+  const keepFocusInside = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Tab' || !dialog.current) return;
+    const buttons = Array.from(dialog.current.querySelectorAll('button'));
+    if (!buttons.length) return;
+    const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const next = (at + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length;
+    e.preventDefault();
+    buttons[next].focus();
+  };
+
   const players = Object.values(gameState.players);
   const nameOf = (p: PlayerData) => (p.id === playerId ? 'You' : p.name);
   const winner = players.find((p) => p.id === gameState.winner);
@@ -68,9 +80,11 @@ function MCEndScreen({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
       <div
+        ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-labelledby="mc-end-title"
+        onKeyDown={keepFocusInside}
         className="min-w-[18rem] border-2 border-emerald-400 bg-slate-950 p-6 text-center text-slate-100"
       >
         <h2 id="mc-end-title" className="text-3xl font-black">{title}</h2>
