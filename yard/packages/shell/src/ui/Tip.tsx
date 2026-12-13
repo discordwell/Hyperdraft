@@ -365,6 +365,31 @@ const TIP_ID = "yard-tip";
 const GAP = 8;
 const WIDTH = 300;
 
+type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/**
+ * Where a tooltip `tip` big stands for its anchor in a box `room` big: above it, centred, when there is room, else below;
+ * held inside the box. Where that covers a part the game keeps clear (`clear`, `data-tip-clear`: the numbers a hovered
+ * card's own forecast changes), it leans to the anchor's left or right, above or below, at the first place that covers
+ * none (ask T7-tip-clear: the hand's end cards' tooltips stood over the pen's count and the draw pile they change).
+ */
+export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[] = []): { readonly x: number; readonly y: number } {
+  const inX = (x: number) => Math.max(GAP, Math.min(room.w - tip.w - GAP, x));
+  const inY = (y: number) => Math.max(GAP, Math.min(room.h - tip.h - GAP, y));
+  const above = anchor.y - GAP - tip.h;
+  const below = anchor.y + anchor.h + GAP;
+  const ys = above >= GAP ? [above, below] : [below, above];
+  const xs = [anchor.x + anchor.w / 2 - tip.w / 2, anchor.x + anchor.w - tip.w, anchor.x, anchor.x - tip.w - GAP, anchor.x + anchor.w + GAP];
+  const first = { x: inX(xs[0]!), y: inY(ys[0]!) };
+  if (clear.length === 0) return first;
+  for (const y of ys) for (const x of xs) {
+    const at = { x: inX(x), y: inY(y) };
+    if (!clear.some((c) => meets({ ...at, w: tip.w, h: tip.h }, c))) return at;
+  }
+  return first;
+}
+
 /**
  * Draws the open tooltip in its container's design pixels (the container is the screen's box, scaled as a whole):
  * above its anchor when there is room, else below, never past the box's edges.
@@ -401,9 +426,12 @@ export function TipLayer() {
     const ah = a.height / scale;
     const tw = tip.offsetWidth;
     const th = tip.offsetHeight;
-    const x = Math.max(GAP, Math.min(box.offsetWidth - tw - GAP, ax + aw / 2 - tw / 2));
-    const above = ay - GAP - th;
-    const y = above >= GAP ? above : Math.min(box.offsetHeight - th - GAP, ay + ah + GAP);
+    // The parts of the page a game keeps every tooltip clear of (`data-tip-clear`), in the box's px.
+    const clear = [...box.querySelectorAll("[data-tip-clear]")].map((el) => {
+      const r = el.getBoundingClientRect();
+      return { x: (r.left - b.left) / scale, y: (r.top - b.top) / scale, w: r.width / scale, h: r.height / scale };
+    });
+    const { x, y } = placeTip({ x: ax, y: ay, w: aw, h: ah }, { w: tw, h: th }, { w: box.offsetWidth, h: box.offsetHeight }, clear);
     if (at?.id !== open.id || Math.abs(at.x - x) > 0.5 || Math.abs(at.y - y) > 0.5) setAt({ id: open.id, x, y });
   });
   if (open === null) return null;
