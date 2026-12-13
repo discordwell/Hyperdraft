@@ -7,7 +7,8 @@
 # A fleet Vessel: band (its default band when unset), sick, tapped, detected, damage,
 # attached. phase is maneuver or regroup for main, engagement for the rest.
 # Kinds: deploy_vessel, dive, surface_vessel, lay_mine, attach, cast_spell,
-# activate_ability, end_turn (main); declare_attackers (attack), with fire_from
+# activate_ability, end_turn (main; it ends the main phase, as the turn manager's
+# loop treats DEPTHS_END_TURN); declare_attackers (attack), with fire_from
 # {attacker: band} and attack_targets {attacker: target}; detect (respond), with
 # sonar {attacker: charges}; declare_interceptors (block), with blocks.
 # The Flagships are @p1.flagship and @p2.flagship.
