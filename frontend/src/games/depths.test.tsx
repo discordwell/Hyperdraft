@@ -268,8 +268,13 @@ function makeFlagship(id: string, controller: string): CardData {
     depth_band: 'PERISCOPE',
     subtypes: ['Flagship'],
     is_flagship: true,
-    image_url: null,
+    image_url: undefined,
   });
+}
+
+// The server's combat context carries keys game.ts does not type yet (SRV-3).
+function context(fields: Record<string, unknown>): GameState['depths_combat'] {
+  return fields as GameState['depths_combat'];
 }
 
 interface BoardOptions {
@@ -376,7 +381,7 @@ describe('DepthsGameBoard defence prompts', () => {
       state: {
         active_player: 'p2',
         depths_phase: 'COMBAT',
-        depths_combat: {
+        depths_combat: context({
           phase: 'detection_resolution',
           attacking_player: 'p2',
           defending_player: 'p1',
@@ -386,7 +391,7 @@ describe('DepthsGameBoard defence prompts', () => {
             { attacker_id: 'stalker', target_id: 'my-flag', firing_band: 'PERISCOPE', power: 3, detected: false, cost: 3, interceptors: ['blocker'] },
           ],
           legal_interceptors: ['blocker'],
-        } as GameState['depths_combat'],
+        }),
       },
       onDetect,
     });
@@ -407,10 +412,10 @@ describe('DepthsGameBoard defence prompts', () => {
     renderFight({
       opp: [makeVessel({ id: 'raider', name: 'Coastal Raider', controller: 'p2', owner: 'p2' })],
       state: {
-        depths_combat: {
+        depths_combat: context({
           phase: 'detection_resolution', attacking_player: 'p2', defending_player: 'p1',
           attackers: [{ attacker_id: 'raider', cost: 2, detected: false, interceptors: [] }],
-        } as GameState['depths_combat'],
+        }),
       },
       onDetect,
     });
@@ -431,14 +436,14 @@ describe('DepthsGameBoard defence prompts', () => {
       mine: [near, far, idle],
       opp: [a1, a2],
       state: {
-        depths_combat: {
+        depths_combat: context({
           phase: 'declare_interceptors', attacking_player: 'p2', defending_player: 'p1',
           attackers: [
             { attacker_id: 'a1', target_id: 'my-flag', detected: true, cost: 0, interceptors: ['near'] },
             { attacker_id: 'a2', target_id: 'my-flag', detected: true, cost: 0, interceptors: ['far'] },
           ],
           legal_interceptors: ['near', 'far'],
-        } as GameState['depths_combat'],
+        }),
       },
       onDeclareInterceptors,
     });
