@@ -180,7 +180,7 @@ These are exactly the differences the brief allows. No direct-run exit code chan
 ## Breaks for others
 
 - `README.md:50` names the deleted `scripts/stress/stress_test_pokemon.py` (T2).
-- `.gitignore:39-48` keeps patterns for the deleted `codex-pokemon-strategy/` (T2).
+- `.gitignore:39-48` keeps patterns for the deleted `codex-pokemon-strategy/` (T2). Keep `:47` (`codex-pokemon-strategy/scratch/`) while any checkout holds that folder. Once this branch deletes the nested `.gitignore`, `:47` is the only rule that keeps the folder ignored (Round 3).
 - `.dockerignore:77` names `codex-pokemon-strategy/scratch` (no owner named).
 - `deploy.sh:142` excludes `codex-pokemon-strategy/scratch/` (no owner named). Keep it while any checkout holds that ignored folder (Round 2).
 - `CLAUDE.md:37` lists `codex-pokemon-strategy` in its sparse-checkout command (the coordinating session).
@@ -244,5 +244,55 @@ No action needed. `variant_tournament.py` is HS-3's. `scripts/beyond/wet_test/{m
 | 6 | `import src.server.main` exit 0; `diagnose_card_fire.py --help` exit 0 |
 | 7 | Two head recordings are byte-identical. Fixture 96 snapshots, head 64. First difference: `.snapshots[0].state.players.#3.hand_size: 6 != 7`. Counterfactual (four engine files reversed): 96 snapshots, `first_difference` None. Files restored |
 | 8 | `suite_diff.py` on the coordinator's `base.xml` and this unit's `after.xml` (made at `9fa51da74`; only this report changed since): the same 7 allowed differences; direct files equal. The differing ids rerun: base checkout `3 passed` twice; head: the recording test fails twice with `hand_size: 6 != 7`, and the four new tests pass twice. The recording test at the step-3 state (whole step-4 commit reversed): `1 passed` |
+| 4c | Only the codex caller line reversed: `FAILED test_pokemon_codex_fallback_match_is_deterministic`, `1 failed, 4 passed`. Restored: `5 passed` |
+| 4d | `tests/test_pokemon_rng.py` five times: `4 passed` each. `tests/test_card_fire_debug.py` twelve times: `3 passed` each |
+
+## Round 3
+
+The round-2 verifier passed every proof except one. That finding blocks the unit, and the verifier wrote that the branch needs no change. Two notes came with it. No code changed in this round. The only change is this report.
+
+### Finding 1 (blocks): proof 3b prints `deploy.sh:142`
+
+Reproduced at `80848b303`:
+
+```
+git grep -n -e pokemon_spice_loop -e brv_spice_smoke -e pokemon_deck_quality_report -e stress_test_pokemon -e fetch_pokemon_set -e codex-pokemon-strategy -e compare_pokemon_strategies -e pkm_brv_spice_v1_validation -- .claude .codex scripts prompts src frontend/src tests Makefile deploy.sh Dockerfile
+deploy.sh:142:  --exclude='codex-pokemon-strategy/scratch/' \
+(exit 0; the HEAD tree prints the same line)
+git grep -n codex-pokemon-strategy 8ced7db79 -- deploy.sh
+8ced7db79:deploy.sh:142:  --exclude='codex-pokemon-strategy/scratch/' \
+git diff --stat 8ced7db79..HEAD -- deploy.sh
+(no output)
+```
+
+The mismatch is real, but the fault is in the brief's expected output, not in the branch. It cannot be fixed inside this unit's files, so nothing was changed:
+
+- `deploy.sh` is not in "Files you own", and no wave-2 brief owns it. The only way to clear the grep is to edit `deploy.sh`. Deleting the line, or rewriting it so the string no longer matches, would be a change outside scope made only to quiet a check.
+- The line still does work. `DEPLOY_REF=""` rsyncs the live working tree (`deploy.sh:88-92`, `:121-123`), and rsync does not read `.gitignore`. The owner's main checkout still holds `codex-pokemon-strategy/scratch/`: `ls .../codex-pokemon-strategy/scratch | wc -l` prints `15`. There, `git check-ignore -v` names the nested `codex-pokemon-strategy/.gitignore:3`, which this branch deletes. After a merge, `.gitignore:47` still ignores the folder (`git check-ignore -v --no-index codex-pokemon-strategy/scratch/run.json` here prints `.gitignore:47`). So git leaves the files on disk, and only `deploy.sh:142` keeps them out of a working-tree deploy (the round-2 rsync dry run shows this).
+
+What has to happen: the coordinator adds `deploy.sh:142` to proof 3b's known pattern hits, beside `.gitignore:39-48`, `.dockerignore:77` and `CLAUDE.md:37`, and accepts the branch as it is. Delete `deploy.sh:142` and `.dockerignore:77` together, and only once no checkout holds the scratch folder.
+
+### Finding 2 (note): unused `FIRE_ENERGY` import in `tests/test_pokemon_deck_quality.py`
+
+Left alone, as in round 2. It was unused at the base. PKM-10 owns the deck tests.
+
+### Finding 3 (note): `.gitignore:39-48` and the scratch folder
+
+Added to "Breaks for others" below. If T2 drops `.gitignore:47` (`codex-pokemon-strategy/scratch/`), the scratch folder in a main checkout becomes untracked rather than ignored, because this branch deletes the nested `.gitignore` that also ignores it. Its files would then show in `git status` and could be committed by `git add -A`. `deploy.sh:142` and `.dockerignore:77` would still keep it out of a deploy.
+
+### Proofs rerun at the head (`80848b303`; code is the same as `9fa51da74`)
+
+`git diff --name-only 9fa51da74..HEAD` lists only this report, so the whole suite was not run again.
+
+| Proof | Result |
+|---|---|
+| 1 | Step-4 engine diff reversed: `4 failed in 1.83s` (seed 1 row 0 differs; seeds 1 and 2 dealt one game; burn; the import guard lists the four files). Files restored, `git status` clean. Head: `4 passed in 3.09s` |
+| 2 | Pokémon set: `167 passed, 7 xfailed` three times. The eleven other files: `174 passed, 7 xfailed` three times |
+| 3 | 3a: no output (exit 1). 3b: only `deploy.sh:142` (Finding 1); the `HEAD` grep of `.codex`: no output. 3c: `0` files |
+| 4 | `grep -n random src/engine/pokemon_*.py src/cards/pokemon/sv_starter.py`: no output (exit 1) |
+| 5 | `All checks passed!` |
+| 6 | `import src.server.main` exit 0; `diagnose_card_fire.py --help` exit 0 |
+| 7 | Two head recordings are byte-identical (`cmp`). Fixture 96 snapshots, head 64. First difference: `.snapshots[0].state.players.#3.hand_size: 6 != 7`. Counterfactual (four engine files reversed): 96 snapshots, `first_difference` None. Files restored, `git status` clean |
+| 8 | `suite_diff.py` on the coordinator's `base.xml` and this unit's `after.xml` (made at `9fa51da74`): the same 7 allowed differences, `13314 base ids, 13313 after`. The two direct files are equal. Reruns: base checkout (`hd-bots` at `8ced7db79`) `3 passed` twice; head: the recording test fails twice with `hand_size: 6 != 7`, and the four new tests pass twice. Recording test with the whole step-4 commit reversed: `1 passed in 3.86s` |
 | 4c | Only the codex caller line reversed: `FAILED test_pokemon_codex_fallback_match_is_deterministic`, `1 failed, 4 passed`. Restored: `5 passed` |
 | 4d | `tests/test_pokemon_rng.py` five times: `4 passed` each. `tests/test_card_fire_debug.py` twelve times: `3 passed` each |
