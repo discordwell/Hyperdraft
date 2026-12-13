@@ -90,7 +90,6 @@ class MinecraftModeAdapter(ModeAdapter):
                 "action_type": "MC_AVATAR_ACTION",
                 "kind": request.action_kind or "mine",
                 "biome_index": request.biome_index or 0,
-                "target_id": target_id,
                 "target_column": request.target_column,
             }
         elif request.action_type == "MC_EXPLORE_BIOME":
