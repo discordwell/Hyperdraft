@@ -319,7 +319,8 @@ def card_gaps(key: str, card_def) -> dict:
             gaps["custom_inert"] = "its setup's every effect returns []"
         if shape == "part":
             gaps["partial"] = "some of its setup's effects return []"
-    if card_set(key, card_def) == "OTJ" and card_def.name in otj_known_failures():
+    if card_set(key, card_def) == "OTJ" and card_def.name in otj_known_failures() \
+            and card_def.name not in OTJ_PROVED:
         gaps["otj_xfail"] = otj_known_failures()[card_def.name]
     return gaps
 
@@ -337,6 +338,16 @@ def modes_declare_their_targets(card_def) -> bool:
         return False
     return all(mode.target_requirement is not None
                for mode, bullet in zip(modes, bullets) if re.search(r"\btarget\b", bullet, re.IGNORECASE))
+
+
+# Served OTJ cards whose KNOWN_FAILURES entry in tests/test_otj_interceptors.py
+# is that check's own limit, each proved instead by a card behavior test that
+# covers every sentence of its text (checked below): card name -> test id.
+OTJ_PROVED = {
+    # KNOWN_FAILURES: "its trigger waits for another permanent entering, which this check does not stage".
+    "Bristly Bill, Spine Sower": "tests/cards/mtg/test_mtg_cards_outlaws_thunder_junction.py::"
+                                 "test_bristly_bill_grows_a_creature_you_choose_and_doubles_the_counters",
+}
 
 
 @lru_cache(maxsize=None)
@@ -368,7 +379,6 @@ KNOWN_GAPS = {
     ('MTG::Insatiable Avarice', 'untargeted'): ('MTG-6b', 'Spree takes each chosen mode\'s targets at resolve (src/engine/spree.py), so one card-wide target_requirements would make the {2} mode need a player to target too; MTG-6b (W4) owns Spree'),
     ('MTG::Three Steps Ahead', 'untargeted'): ('MTG-6b', 'Spree takes each chosen mode\'s targets at resolve (src/engine/spree.py), so one card-wide target_requirements would make every mode need a creature; MTG-6b (W4) owns Spree. Its stored modes also differ from the printed card\'s (+{1} counter target spell, +{3} copy target artifact or creature you control, +{2} draw two then discard one)'),
     # otj_xfail: 1
-    ('MTG::Bristly Bill, Spine Sower', 'otj_xfail'): ('MTG-6', 'checked by hand: its landfall trigger puts the +1/+1 counter on Bristly Bill, not on a target creature, and its {3}{G}{G} doubling ability is not registered'),
 }
 
 GAP_KINDS = {
@@ -574,6 +584,16 @@ def test_no_served_real_card_registers_an_inert_setup():
 # "engine" (only an engine change carries the card; its reason names the
 # engine file) and "MTG-6b" (Spree, wave 4).
 REAL_SET_OWNERS = {"engine", "MTG-6b", "MTG-6"}  # MTG-6 leaves when its last card is wired
+
+
+def test_each_otj_proof_is_a_card_test_covering_the_whole_text():
+    from src.wiki.checks import split_sentences
+    from src.wiki.testing import collect
+    tests = {reg.test_id: reg for reg in collect(REPO_ROOT / "tests" / "cards" / "mtg")}
+    for name, test_id in OTJ_PROVED.items():
+        reg = tests.get(test_id)
+        assert reg is not None and reg.key.name == name, (name, test_id)
+        assert set(split_sentences(ALL_CARDS[name].text)) <= set(reg.covers), (name, test_id)
 
 
 def test_known_gaps_is_well_formed():

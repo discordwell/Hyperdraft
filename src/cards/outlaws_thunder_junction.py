@@ -2985,13 +2985,35 @@ def bristly_bill_spine_sower_setup(obj: GameObject, state: GameState) -> list[In
         return target.controller == source.controller
 
     def land_etb_effect(event: Event, state: GameState) -> list[Event]:
-        # engine gap: target-selection on landfall; emit self-counter as fallback
-        return [Event(
-            type=EventType.COUNTER_ADDED,
-            payload={'object_id': obj.id, 'counter_type': '+1/+1', 'amount': 1},
-            source=obj.id,
-        )]
+        from src.engine.pending_choice_helpers import create_choice_and_resolve
+        from src.engine.targeting import TargetingSystem, target_creature
 
+        legal = TargetingSystem(state).get_legal_targets(target_creature(), obj, obj.controller)
+        if not legal:
+            return []
+        mine = [oid for oid in legal if state.objects[oid].controller == obj.controller]
+        return create_choice_and_resolve(
+            state, choice_type="target", player_id=obj.controller,
+            prompt="Bristly Bill: put a +1/+1 counter on target creature",
+            options=[{"id": oid, "label": state.objects[oid].name, "name": state.objects[oid].name} for oid in legal],
+            source_id=obj.id,
+            handler=lambda c, sel, st: [Event(type=EventType.COUNTER_ADDED,
+                                              payload={'object_id': sel[0], 'counter_type': '+1/+1', 'amount': 1},
+                                              source=obj.id)] if sel else [],
+            heuristic_pick=[(mine or legal)[0]],
+        )
+
+    def double(o: GameObject, st: GameState, targets) -> list[Event]:
+        return [Event(type=EventType.COUNTER_ADDED,
+                      payload={'object_id': c.id, 'counter_type': '+1/+1', 'amount': c.state.counters['+1/+1']},
+                      source=o.id)
+                for c in st.objects.values()
+                if c.zone == ZoneType.BATTLEFIELD and c.controller == o.controller
+                and CardType.CREATURE in c.characteristics.types and c.state.counters.get('+1/+1', 0) > 0]
+
+    from src.engine.activated import register_activated_ability
+    register_activated_ability(obj, cost="{3}{G}{G}", effect_fn=double,
+                               description="{3}{G}{G}: Double the number of +1/+1 counters on each creature you control.")
     return [make_etb_trigger(obj, land_etb_effect, land_etb_filter)]
 
 
@@ -8572,6 +8594,13 @@ BRISTLEPACK_SENTRY = make_creature(
     setup_interceptors=bristlepack_sentry_setup,
 )
 
+
+def _permanent_spell_resolves_by_entering(targets: list, state: GameState) -> list[Event]:
+    """A permanent spell does nothing as it resolves but enter. Without a
+    resolve, the stack runs the card's text through its spell text resolver
+    (src/engine/stack.py, SpellBuilder.cast_spell)."""
+    return []
+
 BRISTLY_BILL_SPINE_SOWER = make_creature(
     name="Bristly Bill, Spine Sower",
     power=2, toughness=2,
@@ -8582,6 +8611,7 @@ BRISTLY_BILL_SPINE_SOWER = make_creature(
     text="Landfall — Whenever a land you control enters, put a +1/+1 counter on target creature.\n{3}{G}{G}: Double the number of +1/+1 counters on each creature you control.",
     setup_interceptors=bristly_bill_spine_sower_setup,
 )
+BRISTLY_BILL_SPINE_SOWER.resolve = _permanent_spell_resolves_by_entering
 
 CACTARANTULA = make_creature(
     name="Cactarantula",
