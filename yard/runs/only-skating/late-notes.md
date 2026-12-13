@@ -297,3 +297,17 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Rows LN323 to LN325 finish the offer's question: the offer is kept as one that asks judgement (taking everything stays the worst way to play, and a searching player that takes every gift is a fault to mend, by the page's own rule for a measuring player until ask T3-hub-refuse is answered); and whatever in the run is mostly upside (a board part, a fix, a gift with a small price) is reached through a hard fight or picked from a couple shown, never handed over as take-or-leave, so the page says for each growth system which of the two it is. This adds to the round's work; every other finding of the round is still the round's.
 - placed: T3
+
+## LN329
+
+- at: 2026-12-13T20:03:40.987Z
+- by: maintainer
+- rule: A volumetric Three.js stage for this game's fight (moving figures with ground contact) is being built by another session in the design checkout and plugs in as the stage table's renderer, a Theatre under client/skin as block world's is: keep the stage moved by the beats alone, keep the painted poses as the fallback for no WebGL2, leave client/skin and the renderer line to that work, and list in the report any beat or pose the 3D stage needs that the plan lacks.
+- placed: T7
+
+## LN331
+
+- at: 2026-12-13T20:05:14.642Z
+- by: maintainer
+- rule: For the 3D stage named in LN329, the slice's beats and scene carry what its Theatre reads: before an attack beat, a pose beat on the acting figure's id whose pose is the played card's art slug (seven_twenty, kickflip and the like); every figure keeps one stable id through a fight; Scuff's figure has art player; and the report gives one real scene and one real beat list as JSON for that session to build against.
+- placed: T7

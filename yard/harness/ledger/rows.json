@@ -6344,5 +6344,70 @@
       "told": "A thing that is mostly upside is not handed over as take-or-leave: either a hard fight stands in front of it, or it is one of a couple the player picks between."
     },
     "proposed": []
+  },
+  {
+    "id": "LN332",
+    "date": "2026-12-13",
+    "quote": "a weakness of the games that are not her mark is that they simply don't have enough card variety. Therefore we're seeing the same cards throughout the course of a run.",
+    "rule": "A run does not show the player the same cards again and again: a game's pool is wide enough for the number of cards a run offers.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.run-does-not-repeat-its-cards-census",
+      "told": "A run does not show the player the same cards again and again: a game's pool is wide enough for the number of cards a run offers."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN333",
+    "date": "2026-12-13",
+    "quote": "how many of your cards of each type are you likely to see in the course of a given run? How many rares, how many of the rares, how many of the uncommons, and how many of the commons? Compare that proportionately to our games.",
+    "rule": "Each game's pool is measured by how many cards of each rarity a run shows and what share of that rarity's pool that is, and the shares are held beside the reference game's.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.pool-seen-per-run-census",
+      "told": "Each game's pool is measured by how many cards of each rarity a run shows and what share of that rarity's pool that is, and the shares are held beside the reference game's."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN334",
+    "date": "2026-12-13",
+    "quote": "The thing is you don't need a huge amount of variety. You just need enough variety where people feel like, \"Okay they can't count on a given card appearing.\"",
+    "rule": "A pool is wide enough when a player cannot count on a given card appearing in a run, and it need be no wider than that.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.cannot-count-on-a-card-census",
+      "told": "A pool is wide enough when a player cannot count on a given card appearing in a run, and it need be no wider than that."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN335",
+    "date": "2026-12-13",
+    "quote": "That is very much not true for Mothlight, kind of not true for the Beast, and I do think that one of the worst sufferers is the Minecraft game.",
+    "rule": "Block world's pool is widened until a player cannot count on a given card appearing in a run.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "He names this game as one of the worst; the other two named games have their own runs.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.block-world-pool-too-narrow-census",
+      "told": "Block world's pool is widened until a player cannot count on a given card appearing in a run."
+    },
+    "proposed": []
   }
 ]

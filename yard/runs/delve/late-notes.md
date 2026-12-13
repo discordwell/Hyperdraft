@@ -1404,3 +1404,67 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - quote: Yeah you should combo the Blockworld Codex's stuff. You should combine that work with your work. Take the best of both and make sure that it all plays together nicely.
 - mark: instruction, kept
 - placed: A3
+
+## LN332
+
+- at: 2026-12-13T20:06:15.642Z
+- by: owner
+- rule: A run does not show the player the same cards again and again: a game's pool is wide enough for the number of cards a run offers.
+- quote: a weakness of the games that are not her mark is that they simply don't have enough card variety. Therefore we're seeing the same cards throughout the course of a run.
+- mark: complaint, kept
+- placed: T3
+
+## LN336
+
+- at: 2026-12-13T20:06:15.642Z
+- by: maintainer
+- rule: Fix the instance the owner named: Mothlight (from LN332).
+- placed: T3
+
+## LN337
+
+- at: 2026-12-13T20:06:15.642Z
+- by: maintainer
+- rule: Fix the instance the owner named: the Beast (from LN332).
+- placed: T3
+
+## LN338
+
+- at: 2026-12-13T20:06:15.642Z
+- by: maintainer
+- rule: Fix the instance the owner named: block world (from LN332).
+- placed: T3
+
+## LN333
+
+- at: 2026-12-13T20:06:15.642Z
+- by: owner
+- rule: Each game's pool is measured by how many cards of each rarity a run shows and what share of that rarity's pool that is, and the shares are held beside the reference game's.
+- quote: how many of your cards of each type are you likely to see in the course of a given run? How many rares, how many of the rares, how many of the uncommons, and how many of the commons? Compare that proportionately to our games.
+- mark: instruction, kept
+- placed: T5
+
+## LN334
+
+- at: 2026-12-13T20:06:15.642Z
+- by: owner
+- rule: A pool is wide enough when a player cannot count on a given card appearing in a run, and it need be no wider than that.
+- quote: The thing is you don't need a huge amount of variety. You just need enough variety where people feel like, "Okay they can't count on a given card appearing."
+- mark: guideline, loose
+- placed: T3
+
+## LN335
+
+- at: 2026-12-13T20:06:15.642Z
+- by: owner
+- rule: Block world's pool is widened until a player cannot count on a given card appearing in a run.
+- quote: That is very much not true for Mothlight, kind of not true for the Beast, and I do think that one of the worst sufferers is the Minecraft game.
+- mark: complaint, kept
+- placed: A3
+
+## LN339
+
+- at: 2026-12-13T20:06:15.642Z
+- by: maintainer
+- rule: Fix the instance the owner named: block world: 'one of the worst sufferers' (from LN335).
+- placed: A3
