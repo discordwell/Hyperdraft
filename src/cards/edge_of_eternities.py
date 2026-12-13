@@ -4499,6 +4499,14 @@ def seam_rip_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     )
 
 
+
+def _permanent_spell_resolves_by_entering(targets: list, state: GameState) -> list[Event]:
+    """A permanent spell does nothing as it resolves but enter. Without a
+    resolve, the stack runs the card's text through its spell text resolver
+    (src/engine/stack.py, SpellBuilder.cast_spell): Aang's Iceberg asked for
+    a stray scry 2 as it resolved, and a Class made a stray token."""
+    return []
+
 SEAM_RIP = make_enchantment(
     name="Seam Rip",
     mana_cost="{W}",
@@ -4506,6 +4514,7 @@ SEAM_RIP = make_enchantment(
     text="When this enchantment enters, exile target nonland permanent an opponent controls with mana value 2 or less until this enchantment leaves the battlefield.",
     setup_interceptors=seam_rip_setup,
 )
+SEAM_RIP.resolve = _permanent_spell_resolves_by_entering
 
 THE_SERIEMA = make_artifact(
     name="The Seriema",

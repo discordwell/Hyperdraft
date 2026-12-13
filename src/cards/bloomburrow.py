@@ -7409,6 +7409,7 @@ ARTISTS_TALENT = make_enchantment(
     subtypes={"Class"},
     setup_interceptors=artists_talent_setup,
 )
+ARTISTS_TALENT.resolve = _permanent_spell_resolves_by_entering
 
 BLACKSMITHS_TALENT = make_enchantment(
     name="Blacksmith's Talent",
@@ -7583,6 +7584,7 @@ HIRED_CLAW = make_creature(
     text="Whenever you attack with one or more Lizards, this creature deals 1 damage to target opponent.\n{1}{R}: Put a +1/+1 counter on this creature. Activate only if an opponent lost life this turn and only once each turn.",
     setup_interceptors=hired_claw_setup,
 )
+HIRED_CLAW.resolve = _permanent_spell_resolves_by_entering
 
 HOARDERS_OVERFLOW = make_enchantment(
     name="Hoarder's Overflow",

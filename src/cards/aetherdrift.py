@@ -5491,6 +5491,14 @@ def monument_to_endurance_setup(obj: GameObject, state: GameState) -> list[Inter
                         filter=discarded, handler=choose, duration='while_on_battlefield')]
 
 
+
+def _permanent_spell_resolves_by_entering(targets: list, state: GameState) -> list[Event]:
+    """A permanent spell does nothing as it resolves but enter. Without a
+    resolve, the stack runs the card's text through its spell text resolver
+    (src/engine/stack.py, SpellBuilder.cast_spell): Aang's Iceberg asked for
+    a stray scry 2 as it resolved, and a Class made a stray token."""
+    return []
+
 MONUMENT_TO_ENDURANCE = make_artifact(
     name="Monument to Endurance",
     mana_cost="{3}",
@@ -5498,6 +5506,7 @@ MONUMENT_TO_ENDURANCE = make_artifact(
     rarity="rare",
     setup_interceptors=monument_to_endurance_setup,
 )
+MONUMENT_TO_ENDURANCE.resolve = _permanent_spell_resolves_by_entering
 
 PIT_AUTOMATON = make_artifact_creature(
     name="Pit Automaton",

@@ -5785,6 +5785,14 @@ SAFEWRIGHT_CAVALRY = make_creature(
     setup_interceptors=safewright_cavalry_setup
 )
 
+
+def _permanent_spell_resolves_by_entering(targets: list, state: GameState) -> list[Event]:
+    """A permanent spell does nothing as it resolves but enter. Without a
+    resolve, the stack runs the card's text through its spell text resolver
+    (src/engine/stack.py, SpellBuilder.cast_spell): Aang's Iceberg asked for
+    a stray scry 2 as it resolved, and a Class made a stray token."""
+    return []
+
 SAPLING_NURSERY = make_enchantment(
     name="Sapling Nursery",
     mana_cost="{6}{G}{G}",
@@ -5792,6 +5800,7 @@ SAPLING_NURSERY = make_enchantment(
     text="Affinity for Forests (This spell costs {1} less to cast for each Forest you control.)\nLandfall — Whenever a land you control enters, create a 3/4 green Treefolk creature token with reach.\n{1}{G}, Exile this enchantment: Treefolk and Forests you control gain indestructible until end of turn.",
     setup_interceptors=sapling_nursery_setup
 )
+SAPLING_NURSERY.resolve = _permanent_spell_resolves_by_entering
 
 SELFLESS_SAFEWRIGHT = make_creature(
     name="Selfless Safewright",

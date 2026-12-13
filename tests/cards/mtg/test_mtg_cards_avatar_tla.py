@@ -292,3 +292,16 @@ def test_gran_gran_loots_when_tapped_and_discounts_with_three_lessons():
     assert t.offered(strike) == []  # two Lessons
     t.card(TLA, "Firebending Lesson", ZoneType.GRAVEYARD)
     assert [la.description for la in t.offered(strike)] == ["Cast Lightning Strike"]  # three: {R}
+
+
+def test_aangs_iceberg_resolving_asks_for_no_scry():
+    # mtg.play.md break 4: the first prompt of a cast Iceberg was "Scry 2", which
+    # belongs to its Waterbend ability; the stack ran its text as a spell.
+    t = Table()
+    for _ in range(3):
+        t.any_card("Island", ZoneType.LIBRARY)
+    iceberg = t.card(TLA, "Aang's Iceberg", ZoneType.HAND)
+    t.lands("Plains", 3)
+    t.cast(iceberg)
+    t.resolve()  # nothing to exile and nothing to scry: no choice is asked
+    assert iceberg.zone == ZoneType.BATTLEFIELD and t.asked == []
