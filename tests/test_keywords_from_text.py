@@ -166,3 +166,65 @@ def test_each_table_keyword_is_answered_from_text(keyword, printed):
               'defender', 'first_strike', 'double_strike', 'hexproof', 'shroud', 'indestructible',
               'flash'} - {keyword}
     assert not any(has_ability(obj, other, game.state) for other in others)
+
+
+# --- Keywords inside a sentence, and abilities taken away -------------------
+
+def test_a_keyword_listed_in_a_sentence_gives_none():
+    """Sephiroth, Avatar of the Calamity: "Flying. Limit Break 10 — Sephiroth has
+    haste, double strike, and indestructible as long as you have 10 or less life."
+    At 20 life it has flying only."""
+    game, a, _ = _game()
+    sephiroth = _put(game, a.id, _card("Sephiroth, Avatar of the Calamity"))
+
+    assert has_ability(sephiroth, 'flying', game.state)
+    assert not has_ability(sephiroth, 'double_strike', game.state)
+    assert not has_ability(sephiroth, 'indestructible', game.state)
+    assert not has_ability(_with_text(game, a.id, "Demons you control have menace, lifelink, and haste."),
+                           'lifelink', game.state)
+
+
+def test_a_keyword_line_may_list_keywords_outside_the_table():
+    game, a, _ = _game()
+    kylox_line = _with_text(game, a.id, "Menace, ward {2}, haste")
+
+    assert has_ability(kylox_line, 'menace', game.state)
+    assert has_ability(kylox_line, 'haste', game.state)
+
+
+def _abilities_query(game, source, affects, handler):
+    from src.engine.types import Interceptor, InterceptorPriority, new_id
+    interceptor = Interceptor(
+        id=new_id(), source=source.id, controller=source.controller,
+        priority=InterceptorPriority.QUERY,
+        filter=lambda e, s: e.type == EventType.QUERY_ABILITIES and e.payload.get('object_id') == affects.id,
+        handler=handler, duration='while_on_battlefield',
+    )
+    game.register_interceptor(interceptor, source)
+
+
+def test_a_creature_that_loses_all_abilities_loses_its_printed_flying():
+    from src.engine.types import InterceptorAction, InterceptorResult
+
+    def lose_all(event, state):
+        new_event = event.copy()
+        new_event.payload['granted'] = []
+        return InterceptorResult(action=InterceptorAction.TRANSFORM, transformed_event=new_event)
+
+    game, a, d = _game()
+    aang = _put(game, a.id, _card("Aang, the Last Airbender"))
+    aura = _vanilla(game, d.id, 0, 1)
+    _abilities_query(game, aura, aang, lose_all)
+
+    assert not has_ability(aang, 'flying', game.state)
+
+
+def test_a_granted_keyword_keeps_the_printed_one():
+    from src.cards.interceptor_helpers import make_keyword_grant
+    game, a, _ = _game()
+    aang = _put(game, a.id, _card("Aang, the Last Airbender"))
+    lord = _vanilla(game, a.id, 1, 1)
+    game.register_interceptor(make_keyword_grant(lord, ['vigilance'], lambda t, s: t.id == aang.id), lord)
+
+    assert has_ability(aang, 'flying', game.state)
+    assert has_ability(aang, 'vigilance', game.state)

@@ -134,22 +134,32 @@ PRINTED_KEYWORDS = frozenset({
 })
 
 
+# Keywords outside the table that a keyword line may list among the table's
+# ("Menace, ward {2}, haste", "Prowess, haste", "Trample, firebending 4, haste").
+_OTHER_KEYWORD_PART = re.compile(r'(prowess|changeling|ward\b|firebending \d|protection from )')
+
+
 @lru_cache(maxsize=None)
 def printed_keywords(text: Optional[str]) -> frozenset[str]:
     """The keywords of ``PRINTED_KEYWORDS`` that rules text prints as keywords.
 
-    Real-set cards carry their keywords only in rules text. A keyword counts
-    when, with reminder text in parentheses removed and a line split on ``,``,
-    ``;`` and ``.``, one part is the keyword, ignoring case: "Flying",
-    "Vigilance, flying. Whenever ..." and "Haste. Temporal — ..." give their
-    keywords; "Equipped creature has flying." gives none.
+    Real-set cards carry their keywords only in rules text. With reminder text
+    in parentheses removed, each line is split on ``,``, ``;`` and ``.``; the
+    keywords are the parts at the start of the line that are keywords, ignoring
+    case. "Flying", "Vigilance, flying. Whenever ..." and "Haste. Temporal — ..."
+    give their keywords. A keyword inside a sentence gives none: "Equipped
+    creature has flying.", "Flying. Limit Break 10 — Sephiroth has haste,
+    double strike, and indestructible as long as ..." gives only flying.
     """
     found = set()
     for line in (text or "").splitlines():
         for part in re.split(r'[,;.]', re.sub(r'\(.*?\)', '', line)):
-            name = part.strip().lower().replace(' ', '_')
+            part = part.strip().lower()
+            name = part.replace(' ', '_')
             if name in PRINTED_KEYWORDS:
                 found.add(name)
+            elif part and not _OTHER_KEYWORD_PART.match(part):
+                break
     return frozenset(found)
 
 
@@ -178,9 +188,10 @@ def has_ability(obj: GameObject, ability_name: str, state: GameState) -> bool:
             return True
 
     card_def = getattr(obj, 'card_def', None)
-    if (card_def is not None and aliases & printed_keywords(getattr(card_def, 'text', None))
-            and not is_face_down(obj)):
-        return True
+    if card_def is not None and not is_face_down(obj):
+        printed = aliases & printed_keywords(getattr(card_def, 'text', None))
+        if printed and aliases & _granted_after_queries(obj, state, printed):
+            return True
 
     # Check Hearthstone state flags (keywords can be set directly on state)
     hs_state_keywords = {
@@ -267,6 +278,22 @@ def _apply_queries(query_type: str, obj: GameObject, state: GameState, value):
         if result.transformed_event:
             value = result.transformed_event.payload.get('value', value)
     return value
+
+
+def _granted_after_queries(obj: GameObject, state: GameState, printed) -> set[str]:
+    """``printed`` keywords run through the live abilities queries for ``obj``
+    as their starting ``granted`` list. A query that replaces the list ("loses
+    all abilities", ``make_type_overwrite_aura``) takes them away; one that adds
+    to it (``make_keyword_grant``) keeps them."""
+    granted = list(printed)
+    for interceptor in _live_queries('abilities', obj, state):
+        event = _make_query_event('abilities', obj, [])
+        event.payload['granted'] = list(granted)
+        result = interceptor.handler(event, state)
+        if result.transformed_event:
+            granted = result.transformed_event.payload.get('granted', granted)
+    names = {value.lower().replace("_", " ") for value in granted if isinstance(value, str)}
+    return names | {value.replace(" ", "_") for value in names}
 
 
 def _accepts(interceptor: Interceptor, event: Event, state: GameState) -> bool:
