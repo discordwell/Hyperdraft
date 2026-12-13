@@ -439,3 +439,102 @@ def test_a_land_animated_after_the_turn_it_entered_is_not_summoning_sick():
 
     assert not mana.summoning_sick(forest, game.state)
     assert [line for _, line in _offers(game, a, forest)] == ["{T}: Add {G}."]
+
+
+# Step 6. Lifelink damage to a planeswalker gains its controller life, and a
+# loyalty cost counts once without the old workaround.
+
+def _creature(game, player, name, power, toughness, *keywords):
+    from src.engine.types import CardType, Characteristics
+    obj = game.create_object(
+        name=name, owner_id=player.id, zone=ZoneType.BATTLEFIELD,
+        characteristics=Characteristics(
+            types={CardType.CREATURE}, power=power, toughness=toughness,
+            abilities=[{"keyword": keyword} for keyword in keywords],
+        ),
+    )
+    obj.entered_zone_at = -1
+    obj.state.summoning_sickness = False
+    return obj
+
+
+def _ral_against(game, player, loyalty=4):
+    ral = _card(game, player, "Ral, Crackling Wit")
+    ral.state.counters["loyalty"] = loyalty
+    return ral
+
+
+def _hit(game, source, target, amount):
+    from src.engine import Event
+    game.emit(Event(type=EventType.DAMAGE, payload={"target": target.id, "amount": amount, "source": source.id},
+                    source=source.id))
+
+
+def test_lifelink_damage_to_a_planeswalker_gains_its_controller_that_much():
+    game, a, d = _game()
+    ral = _ral_against(game, d)
+    linker = _creature(game, a, "Linker", 2, 2, "lifelink")
+
+    _hit(game, linker, ral, 2)
+
+    assert ral.state.counters["loyalty"] == 2
+    assert a.life == 22
+
+
+def test_damage_to_a_planeswalker_without_lifelink_gains_nothing():
+    """Guard."""
+    game, a, d = _game()
+    ral = _ral_against(game, d)
+    bear = _creature(game, a, "Bear", 2, 2)
+
+    _hit(game, bear, ral, 2)
+
+    assert ral.state.counters["loyalty"] == 2
+    assert a.life == 20
+
+
+def test_lifelink_from_a_source_in_the_graveyard_still_gains():
+    """CR 702.15b reads the source as it last existed: a spell or a creature
+    that has left the battlefield by the time its damage resolves still has
+    lifelink."""
+    game, a, d = _game()
+    ral = _ral_against(game, d)
+    linker = _creature(game, a, "Linker", 2, 2, "lifelink")
+    game.state.zones["battlefield"].objects.remove(linker.id)
+    linker.zone = ZoneType.GRAVEYARD
+
+    _hit(game, linker, ral, 3)
+
+    assert ral.state.counters["loyalty"] == 1
+    assert a.life == 23
+
+
+async def test_an_unblocked_lifelink_attacker_hitting_a_planeswalker_gains_in_combat():
+    from src.engine import AttackDeclaration
+    game, a, d = _game()
+    ral = _ral_against(game, d)
+    linker = _creature(game, a, "Linker", 2, 2, "lifelink")
+    game.set_attack_handler(lambda player_id, legal: [AttackDeclaration(linker.id, ral.id)])
+    game.set_block_handler(lambda player_id, attacks, legal: [])
+
+    await game.combat_manager.run_combat()
+
+    assert ral.state.counters["loyalty"] == 2
+    assert (a.life, d.life) == (22, 20)
+
+
+async def test_rals_registered_minus_three_takes_four_loyalty_to_one():
+    """Guard: MTG-16's paid_as_cost mark counts a registered loyalty cost
+    once with the double-decrement workaround deleted."""
+    game, a, _ = _game()
+    ral = _ral_against(game, a)
+    [minus_three] = [
+        la for la in game.priority_system.get_legal_actions(a.id)
+        if la.source_id == ral.id and la.ability_id == "activated:1"
+    ]
+
+    await game.priority_system._execute_action(PlayerAction(
+        type=minus_three.type, player_id=a.id, source_id=ral.id, ability_id=minus_three.ability_id,
+    ))
+
+    assert ral.state.counters["loyalty"] == 1
