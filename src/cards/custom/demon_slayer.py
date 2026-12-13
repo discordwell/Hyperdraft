@@ -290,14 +290,6 @@ def _dms_s12_count_type(state: GameState, controller: str, cardtype: CardType) -
     return n
 
 
-def _dms_s12_count_in_graveyard(state: GameState, controller: str) -> int:
-    """Count cards in controller's graveyard (graveyard zone read)."""
-    gy = state.zones.get(f'graveyard_{controller}')
-    if gy is None:
-        return 0
-    return len(gy.objects)
-
-
 def _dms_s12_count_in_hand(state: GameState, controller: str) -> int:
     """Count cards in controller's hand (hand zone read)."""
     hd = state.zones.get(f'hand_{controller}')
