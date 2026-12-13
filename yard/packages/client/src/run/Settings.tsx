@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 import { RECORD_NOTE } from "@yard/protocol";
 import type { Settings as SettingsT, Volumes } from "../shared/session/save.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
-import type { SkinId } from "../shared/theme/skin.ts";
 import { skin } from "../shared/theme/skin.ts";
 import { Drawer } from "../shared/ui/Drawer.tsx";
 import "./style.ts";
@@ -32,19 +31,6 @@ const MOTIONS: readonly { readonly v: SettingsT["motion"]; readonly label: strin
   { v: "full", label: "LIGHT" },
   { v: "lively", label: "LIVELY" },
 ];
-
-const SKIN_CHOICES: readonly { readonly v: SkinId; readonly label: string }[] = [
-  { v: "B", label: "B · PULP COVER" },
-  { v: "A", label: "A · INK AND PAPER" },
-];
-
-/** Saves the skin and reloads the page without a `?skin=` that would override it; the skin is chosen at start-up. */
-function switchSkin(save: () => void): void {
-  save();
-  const url = new URL(globalThis.location.href);
-  url.searchParams.delete("skin");
-  globalThis.location.replace(url.toString());
-}
 
 type AudioSessionNavigator = Navigator & { audioSession?: { type: string } };
 
@@ -72,16 +58,6 @@ function Choice<T extends string>(props: { readonly name: string; readonly optio
   );
 }
 
-export function Edition() {
-  const store = useStore();
-  const { settings } = useSnap();
-  return <Choice name="edition" options={[
-    { v: "classic", label: "Classic Noir" },
-    { v: "technicolor", label: "Technicolor" },
-    { v: "cinema", label: "3D" },
-  ] as const} value={settings.edition} onPick={(edition) => store.setSettings({ edition })} />;
-}
-
 export function Settings() {
   const store = useStore();
   const snap = useSnap();
@@ -91,7 +67,6 @@ export function Settings() {
   return (
     <Drawer title="SETTINGS" kind="settings">
       <div className="col" style={{ gap: 18, marginTop: 8 }}>
-        <Group title="ART EDITION"><Edition /></Group>
         <Group title="VOLUME">
           {BUSES.map((b) => (
             <label key={b.bus} className="row" style={{ justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 10 }}>
@@ -158,9 +133,6 @@ export function Settings() {
             value={s.record ? "on" : "off"}
             onPick={(v) => store.setSettings({ record: v === "on" })}
           />
-        </Group>
-        <Group title="LOOK" note="The pulp cover or the first ink-and-paper look. The page reloads; the run is kept.">
-          <Choice name="skin" options={SKIN_CHOICES} value={skin.id} onPick={(v) => v !== skin.id && switchSkin(() => store.setSettings({ skin: v }))} />
         </Group>
         {snap.obs !== null && (
           <Group title="THE STORY" note="The run's opening panels again, and the pencil notes that teach each new thing once.">

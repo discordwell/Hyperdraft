@@ -13,7 +13,7 @@
 // graphics loop's photographs) holds every idle and the rain at rest.
 
 import type { View } from "@yard/core";
-import { Application, ColorMatrixFilter, Container, Graphics, Sprite, Texture } from "pixi.js";
+import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
 import { catalogRow, occludersOf } from "../shared/assets/resolve.ts";
 import type { Clock } from "../shared/timeline/clock.ts";
 import type { Delivered } from "../shared/timeline/cue.ts";
@@ -38,7 +38,6 @@ import type { StageScene } from "./scene.ts";
 
 export type StageDeps = {
   readonly street?: HTMLCanvasElement | null;
-  readonly classic?: boolean;
   readonly clock: Clock;
   readonly timeline: Timeline;
   readonly env: Omit<DirectorEnv, "hasArt">;
@@ -231,11 +230,6 @@ export class StageApp {
     this.sceneArt.anchor.set(1, 0);
     // Figures further back are drawn first: a bystander upstage, Augie up the stairs behind the rats.
     this.figures.sortableChildren = true;
-    if (deps.classic) {
-      const keyLight = new ColorMatrixFilter();
-      keyLight.brightness(1.45, false);
-      this.figures.filters = [keyLight];
-    }
     this.dip.rect(0, 0, 1, 1).fill({ color: pixiColor(skin.stage.dip) });
     this.dip.visible = false;
     this.occluder.mask = this.occluderMask;
