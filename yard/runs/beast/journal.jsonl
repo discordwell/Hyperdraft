@@ -1198,3 +1198,4 @@
 {"at":"2026-12-13T22:37:54.795Z","key":"note|LN364","event":"note","row":"LN364","by":"maintainer","what":"appended to late-notes.md","placed":"A3"}
 {"at":"2026-12-13T23:44:14.950Z","key":"trunk|T5|r6|gate","event":"trunk","stage":"T5","round":6,"when":"gate","from":"1c11d5e5d80c1a60d3d6beb360fee9c411885aa6","to":"a56ded4aa3d53e98455433a0221f4d5feb9c4e91"}
 {"at":"2026-12-13T23:44:14.950Z","key":"settled|T5|r6","event":"listed","stage":"T5","round":6,"settled":[{"what":"balance.growth-pays is untrusted for the same measuring player.","band":"balance.growth-pays"},{"what":"content.boss-threatens is untrusted for the same measuring player.","band":"content.boss-threatens"}],"why":"its band, or the gate check it says is failing, passed at this gate"}
+{"at":"2026-12-13T23:46:29.815Z","key":"started|T5|r7|p0|wf_93da9157-ac2","event":"started","stage":"T5","round":7,"part":0,"work":"look-fix","run":"wf_93da9157-ac2"}
