@@ -145,3 +145,31 @@ The check's mechanism: the expert's leaf sees one enemy turn; Hale's threat is h
   most through multi-hits and Haymaker, so it is arranged with the bruiser's cards. No number moves on it. Its rivals'
   lift, if the owner wants Grit to have a second road, is a design step, listed.
 - The causal arm (B: the reference never taking it, confirm[110..126)) was dropped for the machine's load.
+
+## A slow fight on the fresh seeds
+
+- **The School on Cable Street, confirm 2000871, 32 turns** (both references, identical: an Act 1 elite is T2's fight
+  for each), 45 -> 17 HP. Replayed from its first turn (`fix3/out/boards/2000871-school.json`, `school-t2.txt`): a
+  day-9 deck of Jabs and Ducks blocks the Professor's every swing but cannot break his 99 HP behind 12 Block a cycle;
+  his own clock (+4 Grit a cycle) outgrows the Block, he lands 28 on turn 17 and 13 on turn 23, and he falls on turn 32.
+  The fight ends by the rule the owner asked for (what repeats costs more), slowly, on a deck that skipped its damage.
+  One fight in 480 of N's ordinary and elite fights; the check's 60 runs had none. Listed, not tuned (a pre-existing
+  Act 1 elite; the reference wins the run).
+
+## The hot tip (gate fault 8) and the records (00:00 to 00:15)
+
+- **Following the hot tip's elite when at 60% HP or more** (T1, the old reference's run policy with that one rule, dev
+  [400..416), paired with T0): won **+6.2 points [-6.0, +18.5]** (9 -> 10); the tip was there to follow in 4 of 16 runs
+  (elites 96 -> 97); the house's kills 3 -> 2, Hale's the same. Not shown to be better: the reference's skipping it is
+  not shown to be a defect, and the run policy stays. measured.
+- **The trace re-recorded** (5e0f1d2dc) on d58c3b373: 101 items, 1,451.6 s on two workers (CPU 2,699 s) at load 15 to
+  23. 18 lines moved: the expert's eight runs and three of its encounters (C3 at a boss), mid's four Regular runs and
+  one Hard, the newcomer's Regular 1063017 and the careless Regular 1063024 (the closing spend's lost symbols, rule
+  182's first return).
+- **The text digest's sample** re-recorded (18ff7d89f): its greedy Regular item's text grew 90 characters (the defeat
+  words); its play is the same.
+- **gfx:input** (pnpm gfx:input --workers 2, 613.7 s): the resize sweep ok (14 screens, 3 plants caught); the input specs
+  252 passed, 3 skipped, 1 failed: `cutscene.spec.ts:132` with a page error "Cannot read properties of null (reading
+  'clear')" on Esc out of the ending onto the account. Base, and flaky: 3 of 5 runs failed with the account's old tile
+  lookup put back. Cause, from the trace's stack: the look layer's texture callback drew an overlay's mask after the
+  stage had destroyed it. Fixed (88619148d): 10 passes in a row, 1 failure in 18 runs after.

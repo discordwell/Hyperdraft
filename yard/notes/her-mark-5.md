@@ -6,6 +6,10 @@ with a cause tested before it was made. This is the wave's report. Its steps: th
 (`her-mark-5.run.notes.md`). The changes table is `her-mark-5-changes.tsv`. Branch `yard-her-acts`. Scratch tools and
 every arm's rows are in `yard-hm-scratch/tune/`, outside the repository.
 
+An independent check (`her-mark-5-check.md`) and a look by play (`her-mark-5-look.md`) followed; the last step fixed
+what they found. Its section, "After the check and the look", is at the end, and where it gives a newer reading, that
+reading stands.
+
 ## First screen
 
 The reference is the sim's expert as it now stands. This wave fixed four of its defects, each with a behaviour test:
@@ -233,3 +237,104 @@ earlier (134); Hangover in the starting deck (135); the largest step of every Ac
 elites and bosses 10% more HP (137). `regular.step` (advisory, within 15%): the HP mark is 9.1% and the heal between
 acts 10%; the heal after a case (3 against 5), a lead's day, an elite lead and a step's symbol are larger in proportion.
 That is the game's one rule as the owner played it, unchanged.
+
+## After the check and the look
+
+The last step of the wave (2026-12-13): every finding of the independent check (`her-mark-5-check.md`) and the look by
+play (`her-mark-5-look.md`) fixed at its cause with a regression test, or shown not to be a defect. Working log:
+`her-mark-5.fix.notes.md`; the changes table's rows marked "after the check". Scratch: `yard-hm-scratch/tune/fix`,
+`fix2` (the whole runs) and `fix3` (the merged head). Every number is on Hard and measured unless it says otherwise.
+"The reference" is the expert as it now ships; "the old reference" is the expert before this step.
+
+<!-- FIRST SCREEN -->
+
+### The check's findings
+
+- **A stronger line at Hale: absorbed.** The reference's leaf sees one enemy turn, and Mayor Hale's threat is his
+  second: the expert spent its answer on turn 1 (Everybody Freeze on a room that already hesitated, the Block it needed
+  scried away, Hale's health hit while the Divers who hit back stood). The expert now plays a boss's fight by C3, the
+  turn search's best plans each played on over the next turns (4 candidates, 6 rollouts, 4 turns on; `--boss-c3`,
+  bots.ts BossSearchBot), and every other fight by T2 as before. On the check's 56 Hale boards (confirm, paired with the
+  old reference's replay of each): the check's rollout player -6.05 HP [-8.51, -3.60]; these numbers -5.32 [-8.75,
+  -1.89] on the first 25 (stopped there for the machine), deaths 4 -> 3; a lighter C3 (3, 3, 3) -3.04 [-5.81, -0.26];
+  a leaf term for the enemy turn after the leaf's -2.50 [-4.85, -0.15], which would change every fight of every rung
+  and every game's T2, so it is not kept. Behaviour test `boss-lookahead.soak.test.ts` (two of those boards as
+  fixtures): the reference lives through Hale's turn 2 on confirm 2000409 where T2 dies on it, and keeps 34 HP to T2's
+  26 on 2000367. The cost: the expert's runs take about 1.75 times as long (C3 at three bosses).
+- **Rule 182's text against the engine: the engine fixed.** The first return with no step filled since the wave first
+  came now grows (2 Grit, half again the health), as the sentence says; the streak had been counted from the first
+  return. The sentence, the bible, the wiki and the case pages stand. On the check's 40 house and 19 Mirrors boards the
+  old reference's fights did not move (one house fight ended a turn sooner): a player who works the case never meets
+  it. `waves-182.test.ts` reads the growth from the first return; `verify/waves.test.ts`'s boss return bites for 5.
+- **The Bleeding fix untested: held.** `leaf.test.ts`: 7 Bleeding in a case with four or more turns left costs the leaf
+  7 + 6 + 5 + 4 HP or more; with the flat 1.5 a stack put back (the check's plant P37) it fails.
+- **Thirteen tuned numbers no test held: held.** `act3-tuned.test.ts` pins Act 3's nine health and nine hit numbers.
+- **The soak test the wave made red: fixed.** `fight-log-runs.soak.test.ts`'s drinking test reads two runs, not three
+  (about 54 s of test time at load 18, against 70.7 s for three): the priced player's runs grew longer; the accounting it
+  reads holds in any run.
+- **The report's words not true of the final game: corrected,** each against the third reading below (questions 6 and
+  8, Open 6), and the exhibit against an elite's pay now reads "not shown either way", as its intervals say.
+
+### The look's findings
+
+1. **Bad Temper: an always-pick, not shown to carry; no number moves.** On the check's confirm runs the reference held
+   it at an Act 2 or 3 elite or boss in 48 of 56 runs; they won 54%, the 8 without it 50%. At the house 36 of 40 decks
+   held it (10 deaths; the 4 without it, none), at Hale 45 of 56 (9 deaths; 2 of the 11 without). Its Grit pays only
+   through attacks, most through the multi-hits and Haymaker, so it is arranged with the bruiser's cards: the Demon Form
+   BRIEF 5.10 asked for. F3 answers an always-pick by raising its rivals, never a cut; that is a design step, listed for
+   the owner. measured, observational (the causal arm was dropped for the machine's load).
+2. **The FIRST toggle and the dropped symbol: fixed.** A spend that closes the case now says "N spent symbols lost" when
+   the open optional step takes one, and the log adds that the optional step takes symbols only when it goes first
+   (rule 42). The toggle is ringed in the spot colour while FIRST is off and the staged spend holds a symbol the optional
+   step takes. Tests: `tier2-pilot-1.test.ts`, `optional-first-wanted.test.ts`.
+3. **Back Alley Rules on a flee: the words fixed.** Rule 58 makes a flee a defeat, and the three triggers that watch for
+   one fire on it; they now read "Whenever an enemy is defeated or flees on your turn" (Her Mark's `Words.defeated`;
+   other games keep the chassis's words). Firing as the turn ends is the rules' (rule 21's end is your turn: Lead Pipe's
+   Grit and Thermos's carried energy pay there), so the timing stays; the bible's V25 note no longer says the pay is never
+   wasted.
+4. **Smoked Glasses hides the hits: not a defect,** the look's own reading (BRIEF 5.23: the answer is not taking it).
+5. **The house asks little of Ashworth himself: not a defect** (BRIEF 5.29; the look's reading).
+6. **The Mirrors drag under a spend-limit relic: not a defect.** The fight ends: rule 182's growth outgrows a deck that
+   cannot fill (the look saw 31, 46, 69, 103 HP waves and a win on turn 11), and since this step from the first return.
+7. **Internal ids in the run log: not drawn.** The LOG drawer and the live region read every line through `plainLine`
+   (`flags.ts`: "Flag set: *x*: meaning" reads "In the casebook: meaning", a picture line its words alone; `flags.test.ts`).
+   `y.log()` is the text game's narration, which names them. One fault there: a picture with no words left an empty LOG
+   line; dropped.
+8. **Four black tiles in the lost run's account: fixed** (base). The journal names a case by its lead's title; the tile
+   looked for the case's name. `over-tiles.test.ts`: every lead title and case name finds its case.
+9. **Smaller, base:** Tip-Off's ON TOP buttons overlapped in a ten-card hand: fixed (each spans what the next card leaves
+   showing). The HARD tooltip names two of Hard's eight marks: not a defect; the "?" beside HARD opens the difficulty
+   page with all eight, and the tooltip is the words table's row, which only a rule change moves. The window: the fight
+   names it on its eye glyph ("Window, N"), and rule 85 sets it bold, so a card face marks it; a relic's text has no
+   tooltip inside its tooltip (a base gap, listed).
+
+### The gate faults
+
+Each is undone or justified in the changes table:
+
+1. **Numbers moved on an uncertified reference.** The challenger's line is absorbed (C3 at a boss), and every row it
+   could move is read again on it: the bands below, and Hale's numbers alone (third reading). The rows at Act 3's
+   elites and ordinary fights are T2's fights for the old reference and the new alike, so the check's fight readings
+   stand for them. F2's ablation was not run (the machine).
+2. **Lint 8's waiting list grew.** Justified, not undone (undoing would undo the hardening its rows measured): the list
+   now says it holds readings left over lint 8's idle band on purpose, each moved only by a tuning change entered in the
+   table; the two raises are the Hale and Act 3 rows.
+3. **A newcomer's band used to ease and set aside.** Struck: Down Number Nine's row stands on lint 25 (a last wave at
+   least the first), its other cause. The boss hazards the wave sized Hale and the house to (19%, 24%) are newcomer
+   targets too (bible part 1: "Turns, HP loss and hazards are newcomer targets"); the reference's band is the run's
+   (`hard.beatable`, `hard.band`), and the boss kill rates below are read, not tuned to.
+4. **Two rows with no interval of their own.** Each has one from the check's confirm boards: Act 3's health a fifth more
+   +3.36 HP [+0.88, +5.84] a fight (50 boards); the glass's 4 Bleeding +21.40 [+15.04, +27.76] at the house against
+   none (15 boards), 4 being 5 stepped down.
+5. **The hardening read as one.** Read apart: Act 3's hits +4.52 HP [+2.55, +6.49] (the check, 50 boards); Hale's
+   numbers +3.48 [+1.47, +5.49] on the new reference (below).
+6. **No "toward a carried centre" mark.** The four hardening rows are marked so (`hard.centre`, the owner's well-tuned
+   anchor read by today's reference, waits on its reading; not run here).
+7. **The run policy not refit.** Justified: a three-act fit costs about ten hours of four workers and cannot label a
+   boss relic; each hand-set weight holds a behaviour test. Open.
+8. **The hot tip never followed: not shown to be a defect.** The old reference's run policy with one rule added (follow
+   the hot tip's elite when at 60% HP or more), paired on 16 dev seeds: won +6.2 points [-6.0, +18.5] (9 -> 10); the tip
+   was there in 4 of 16 runs. The policy stays; the tip's day is a judgment, not a play the sim refuses for a fixed
+   reason it would lose by.
+
+<!-- THE REST -->
