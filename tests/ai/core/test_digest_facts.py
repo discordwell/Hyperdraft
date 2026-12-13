@@ -46,3 +46,15 @@ def test_a_facts_only_game_hashes_its_facts():
 def test_facts_that_are_not_json_values_raise(table):
     with pytest.raises(TypeError):
         state_digest(table.game, {"seen": object()})
+
+
+def test_two_duel_positions_that_differ_only_in_energy():
+    from tests.ai.core.duel import PORT, build
+
+    def position(energy: int):
+        return build(hands=[["Bolt", "Spark"], ["Grunt"]], libraries=[["Scout"], ["Ember"]], energy=(energy, 0), turn=3)
+
+    low, high = position(1), position(2)
+
+    assert state_digest(low) == state_digest(high)
+    assert state_digest(low, PORT.facts(low)) != state_digest(high, PORT.facts(high))
