@@ -104,8 +104,8 @@ def cost_aura(
     """Keep a cost modifier on the named seats while ``obj`` is on the battlefield.
 
     ``seats`` is "you" (``obj``'s controller), "enemies" (every other player)
-    or "all". Each seat's modifier has an id fixed by card, type and seat, so
-    it is never written twice.
+    or "all". Each seat's modifier has an id fixed by card, type and seat
+    (``mana_wraith_<object id>_MINION_<seat>``), so it is never written twice.
 
     Without ``first_each_turn`` the modifier is written when ``obj`` is on the
     battlefield at setup and whenever it enters the battlefield. With it ("the
@@ -128,8 +128,10 @@ def cost_aura(
             return [pid for pid in s.players if pid != obj.controller]
         return list(s.players)
 
+    card_name = re.sub(r"[^a-z0-9]+", "_", obj.name.lower()).strip("_")
+
     def modifier_id(pid: str) -> str:
-        return f"aura_{obj.id}_{card_type.name}_{pid}"
+        return f"{card_name}_{obj.id}_{card_type.name}_{pid}"
 
     def write(s: GameState, pid: str) -> None:
         player = s.players.get(pid)

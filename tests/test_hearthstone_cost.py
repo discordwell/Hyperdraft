@@ -13,9 +13,11 @@ Void Matrix wrote string card types that only the human path read; Void Matrix
 leaked after a return to the hand and doubled on a replay; Void Anchor, Mana
 Wraith and Pint-Sized Summoner changed costs from the hand or the library.
 """
+import ast
 import asyncio
 import copy
 import time
+from pathlib import Path
 
 import pytest
 
@@ -263,6 +265,111 @@ def test_preparation_makes_the_next_spell_cost_3_less_on_every_path(path):
     assert _play(path, game, FIREBALL, a) == 4
 
 
+@pytest.mark.parametrize("path", PATHS)
+def test_the_throne_discounts_each_turns_first_spell_only(path):
+    game, a, b = _game()
+    _make(game, riftclash.RIFTCLASH_THRONE, a.id, ZoneType.BATTLEFIELD)
+    _turn_start(game, a)
+
+    assert _play(path, game, YETI, a) == 4
+    assert _play(path, game, FIREBALL, a) == 2
+    assert _play(path, game, FIREBALL, a) == 4
+    assert _play(path, game, YETI, a) == 4
+
+    _end_turn(game, a)
+    _turn_start(game, b)
+    assert _play(path, game, YETI, b) == 4
+    assert _play(path, game, FIREBALL, b) == 2
+    assert _play(path, game, FIREBALL, b) == 4
+
+
+@pytest.mark.parametrize("path", PATHS)
+def test_void_matrix_discounts_its_owners_spells_while_in_play(path):
+    game, a, b = _game()
+    matrix = _play_on_battlefield(path, game, riftclash.VOID_MATRIX, a)
+
+    assert _play(path, game, FIREBALL, a) == 3
+    assert _play(path, game, YETI, a) == 4
+    assert _play(path, game, FIREBALL, b) == 4
+
+    _move(game, matrix, ZoneType.HAND)
+    assert _play(path, game, FIREBALL, a) == 4
+
+    assert _play(path, game, riftclash.VOID_MATRIX, a, card=matrix) == 5
+    assert matrix.zone == ZoneType.BATTLEFIELD
+    assert _play(path, game, FIREBALL, a) == 3
+
+    _destroy(game, matrix)
+    assert _play(path, game, FIREBALL, a) == 4
+
+
+@pytest.mark.parametrize("card_def", [stormrift.VOID_ANCHOR, classic.MANA_WRAITH, classic.PINT_SIZED_SUMMONER],
+                         ids=lambda c: c.name)
+@pytest.mark.parametrize("zone", [ZoneType.HAND, ZoneType.LIBRARY], ids=lambda z: z.name.lower())
+@pytest.mark.parametrize("owner", ["A", "B"])
+def test_a_cost_aura_in_a_hand_or_library_changes_no_cost(card_def, zone, owner):
+    for path in PATHS:
+        game, a, b = _game()
+        _make(game, card_def, (a if owner == "A" else b).id, zone)
+        _turn_start(game, a)
+        _turn_start(game, b)
+        assert a.cost_modifiers == b.cost_modifiers == []
+        assert _play(path, game, YETI, a) == 4, path
+        assert _play(path, game, YETI, b) == 4, path
+
+
+@pytest.mark.parametrize("path", PATHS)
+def test_cost_auras_on_the_battlefield(path):
+    # Void Anchor: enemy minions cost (1) more.
+    game, a, b = _game()
+    anchor = _make(game, stormrift.VOID_ANCHOR, a.id, ZoneType.BATTLEFIELD)
+    assert _play(path, game, YETI, b) == 5
+    assert _play(path, game, YETI, a) == 4
+    assert _play(path, game, FIREBALL, b) == 4
+    _move(game, anchor, ZoneType.HAND)
+    assert _play(path, game, YETI, b) == 4
+    _move(game, anchor, ZoneType.BATTLEFIELD)
+    assert _play(path, game, YETI, b) == 5
+    _destroy(game, anchor)
+    assert _play(path, game, YETI, b) == 4
+
+    # Mana Wraith: ALL minions cost (1) more.
+    game, a, b = _game()
+    wraith = _make(game, classic.MANA_WRAITH, b.id, ZoneType.BATTLEFIELD)
+    assert _play(path, game, YETI, a) == 5
+    assert _play(path, game, YETI, b) == 5
+    assert _play(path, game, FIREBALL, a) == 4
+    _move(game, wraith, ZoneType.HAND)
+    assert _play(path, game, YETI, a) == 4
+    _move(game, wraith, ZoneType.BATTLEFIELD)
+    assert _play(path, game, YETI, a) == 5
+    _destroy(game, wraith)
+    assert _play(path, game, YETI, a) == 4
+    assert _play(path, game, YETI, b) == 4
+
+    # Pint-Sized Summoner: the first minion you play each turn costs (1) less.
+    game, a, b = _game()
+    summoner = _make(game, classic.PINT_SIZED_SUMMONER, a.id, ZoneType.BATTLEFIELD)
+    _turn_start(game, a)
+    assert _play(path, game, FIREBALL, a) == 4
+    assert _play(path, game, YETI, a) == 3
+    assert _play(path, game, YETI, a) == 4
+    _end_turn(game, a)
+    _turn_start(game, b)
+    assert _play(path, game, YETI, b) == 4
+    _end_turn(game, b)
+    _turn_start(game, a)
+    assert _play(path, game, YETI, a) == 3
+    _end_turn(game, a)
+    _turn_start(game, a)
+    _move(game, summoner, ZoneType.HAND)
+    assert _play(path, game, YETI, a) == 4
+    _move(game, summoner, ZoneType.BATTLEFIELD)
+    _turn_start(game, a)
+    _destroy(game, summoner)
+    assert _play(path, game, YETI, a) == 4
+
+
 def test_a_human_mage_with_an_apprentice_in_play_casts_mana_wyrm_with_one_mana():
     game, mage_player, _ = _game()
     apprentice = _play_on_battlefield("human", game, mage.SORCERERS_APPRENTICE, mage_player)
@@ -291,6 +398,77 @@ def test_hero_powers_stay_at_their_printed_cost_on_every_path():
     _set_mana(a, 3)
     asyncio.run(BOT._use_hero_power(a.id, game.state, game))
     assert a.mana_crystals_available == 1
+
+
+# --- One convention for every writer ---------------------------------------------
+
+_HS_CARDS = Path(__file__).resolve().parent.parent / "src" / "cards" / "hearthstone"
+_AURA_CALLS = {"make_cost_reduction_aura": "card_type_filter", "add_one_shot_cost_reduction": "card_type_filter",
+               "cost_aura": "card_type"}
+
+
+def _is_card_type(node) -> bool:
+    return (isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name)
+            and node.value.id == "CardType" and node.attr in CardType.__members__)
+
+
+def _is_cost_modifiers(node) -> bool:
+    return isinstance(node, ast.Attribute) and node.attr == "cost_modifiers"
+
+
+def _written_dicts(tree):
+    """Each dict literal appended to, inserted in, extended into or assigned into
+    a ``cost_modifiers`` list, with a dict bound to a name followed to its literal."""
+    bound = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign) and isinstance(node.value, ast.Dict):
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    bound.setdefault(target.id, []).append(node.value)
+
+    def dicts(value):
+        if isinstance(value, ast.Dict):
+            return [value]
+        if isinstance(value, ast.Name):
+            return bound.get(value.id, [])
+        if isinstance(value, (ast.List, ast.Tuple)):
+            return [d for elt in value.elts for d in dicts(elt)]
+        return []
+
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and _is_cost_modifiers(node.func.value) and node.args):
+            if node.func.attr in ("append", "extend"):
+                yield from dicts(node.args[0])
+            elif node.func.attr == "insert" and len(node.args) == 2:
+                yield from dicts(node.args[1])
+        elif isinstance(node, ast.Assign) and any(_is_cost_modifiers(t) for t in node.targets):
+            yield from dicts(node.value)
+        elif isinstance(node, ast.AugAssign) and _is_cost_modifiers(node.target):
+            yield from dicts(node.value)
+
+
+def test_every_cost_modifier_writer_uses_the_one_convention():
+    wrong = []
+    writers = 0
+    for path in sorted(_HS_CARDS.glob("*.py")):
+        tree = ast.parse(path.read_text(), filename=str(path))
+        for literal in _written_dicts(tree):
+            writers += 1
+            fields = {k.value: v for k, v in zip(literal.keys, literal.values) if isinstance(k, ast.Constant)}
+            if not _is_card_type(fields.get("card_type")):
+                wrong.append(f"{path.name}:{literal.lineno} card_type {ast.unparse(fields.get('card_type', literal))}")
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and getattr(node.func, "id", getattr(node.func, "attr", None)) in _AURA_CALLS:
+                writers += 1
+                name = getattr(node.func, "id", getattr(node.func, "attr", None))
+                kw = {k.arg: k.value for k in node.keywords}
+                card_type = node.args[1] if len(node.args) > 1 else kw.get(_AURA_CALLS[name])
+                if not _is_card_type(card_type):
+                    shown = ast.unparse(card_type) if card_type else None
+                    wrong.append(f"{path.name}:{node.lineno} {name} type {shown}")
+    assert writers >= 10
+    assert wrong == []
 
 
 # --- The three paths agree on every served card ---------------------------------------

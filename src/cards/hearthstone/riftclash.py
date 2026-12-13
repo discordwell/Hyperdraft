@@ -12,6 +12,7 @@ ongoing engines, or bend the win condition.
 """
 
 from src.engine.game import make_minion, make_spell, make_hero, make_hero_power
+from src.engine.hearthstone_cost import cost_aura
 from src.engine.queries import get_power, get_toughness
 from src.engine.types import (
     Event,
@@ -1048,12 +1049,13 @@ def rift_conflagration_effect(obj: GameObject, state: GameState, _targets=None) 
             )
         )
 
-    # Hero power cost reduction
+    # "Your next Hero Power this turn costs (0)", written as Kirin Tor Mage writes
+    # "costs (0)". No path prices hero powers through effective_cost until HS-6.
     player = state.players.get(obj.controller)
     if player is not None:
         player.cost_modifiers.append({
-            "card_type": "hero_power",
-            "amount": -2,
+            "card_type": CardType.HERO_POWER,
+            "amount": 99,
             "duration": "this_turn",
             "floor": 0,
             "uses_remaining": 1,
@@ -1071,53 +1073,13 @@ RIFT_CONFLAGRATION = make_spell(
 )
 
 
-def void_matrix_setup(obj: GameObject, _state: GameState) -> list[Interceptor]:
+def void_matrix_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """
     Legendary enchantment-style minion. Can't attack.
-    While on the board: your spells cost {1} less (floor 0).
+    While on the board: your spells cost {1} less.
     When you cast a spell, summon a 1/3 Frost Wraith with Taunt.
     """
     obj.state.cant_attack = True
-
-    # Cost reduction is installed as a persistent, per-game-long cost_modifier.
-    # We guard via a one-shot setup (only once per ETB).
-    installed_flag = {"done": False}
-
-    def _etb_filter(event: Event, s: GameState) -> bool:
-        return (
-            event.type == EventType.ZONE_CHANGE
-            and event.payload.get("object_id") == obj.id
-            and event.payload.get("to_zone_type") == ZoneType.BATTLEFIELD
-        )
-
-    def _etb_handler(_event: Event, s: GameState) -> InterceptorResult:
-        if installed_flag["done"]:
-            return InterceptorResult(action=InterceptorAction.PASS)
-        installed_flag["done"] = True
-        player = s.players.get(obj.controller)
-        if player is not None:
-            player.cost_modifiers.append({
-                "card_type": "spell",
-                "amount": -1,
-                "duration": "while_source_alive",
-                "source_id": obj.id,
-                "floor": 0,
-            })
-        return InterceptorResult(action=InterceptorAction.PASS)
-
-    def _ltb_filter(event: Event, s: GameState) -> bool:
-        if event.type != EventType.OBJECT_DESTROYED:
-            return False
-        return event.payload.get("object_id") == obj.id
-
-    def _ltb_handler(_event: Event, s: GameState) -> InterceptorResult:
-        player = s.players.get(obj.controller)
-        if player is not None:
-            player.cost_modifiers = [
-                m for m in player.cost_modifiers
-                if m.get("source_id") != obj.id
-            ]
-        return InterceptorResult(action=InterceptorAction.PASS)
 
     def _spell_filter(event: Event, s: GameState) -> bool:
         if event.type not in (EventType.CAST, EventType.SPELL_CAST):
@@ -1151,25 +1113,7 @@ def void_matrix_setup(obj: GameObject, _state: GameState) -> list[Interceptor]:
             ],
         )
 
-    return [
-        Interceptor(
-            id=new_id(),
-            source=obj.id,
-            controller=obj.controller,
-            priority=InterceptorPriority.REACT,
-            filter=_etb_filter,
-            handler=_etb_handler,
-            duration="while_on_battlefield",
-        ),
-        Interceptor(
-            id=new_id(),
-            source=obj.id,
-            controller=obj.controller,
-            priority=InterceptorPriority.REACT,
-            filter=_ltb_filter,
-            handler=_ltb_handler,
-            duration="until_leaves",
-        ),
+    return cost_aura(obj, CardType.SPELL, 1, seats="you", state=state) + [
         Interceptor(
             id=new_id(),
             source=obj.id,
@@ -1253,16 +1197,15 @@ CRYSTAL_ARCHIVE = make_minion(
 # =============================================================================
 
 
-def riftclash_throne_setup(obj: GameObject, _state: GameState) -> list[Interceptor]:
+def riftclash_throne_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """
     The Riftclash Throne (mythic): persistent state modifier, SYMMETRIC.
     - At the end of each turn, both players draw a card.
-    - Each turn's first spell costs {2} less (floor 0).
+    - Each turn's first spell costs {2} less.
     - Minions that die return to their owner's hand instead of graveyard
       for the first 3 turns this is in play.
     """
     install_state = {
-        "installed_discount_turn": None,
         "turns_alive": 0,
         "bounce_horizon": None,  # turn_number at which bouncing stops
     }
@@ -1291,37 +1234,10 @@ def riftclash_throne_setup(obj: GameObject, _state: GameState) -> list[Intercept
             )
             for pid in s.players
         ]
-        # Clear the "first-spell discount" cost mod for all players this turn.
-        for player in s.players.values():
-            player.cost_modifiers = [
-                m for m in player.cost_modifiers if m.get("source_id") != obj.id
-            ]
-        install_state["installed_discount_turn"] = None
         return InterceptorResult(
             action=InterceptorAction.REACT,
             new_events=draws,
         )
-
-    def _turn_start_filter(event: Event, _s: GameState) -> bool:
-        return event.type == EventType.TURN_START
-
-    def _turn_start_handler(event: Event, s: GameState) -> InterceptorResult:
-        # Install a first-spell discount for the active player this turn.
-        active_pid = event.payload.get("player") if isinstance(event, Event) else None
-        if not active_pid:
-            tm = getattr(s, "turn_manager", None)
-            active_pid = getattr(tm, "active_player_id", None) if tm else None
-        if active_pid and active_pid in s.players:
-            player = s.players[active_pid]
-            player.cost_modifiers.append({
-                "card_type": "spell",
-                "amount": -2,
-                "duration": "this_turn",
-                "source_id": obj.id,
-                "floor": 0,
-                "uses_remaining": 1,
-            })
-        return InterceptorResult(action=InterceptorAction.PASS)
 
     def _death_filter(event: Event, s: GameState) -> bool:
         if event.type != EventType.OBJECT_DESTROYED:
@@ -1352,7 +1268,7 @@ def riftclash_throne_setup(obj: GameObject, _state: GameState) -> list[Intercept
             ],
         )
 
-    return [
+    return cost_aura(obj, CardType.SPELL, 2, seats="all", state=state, first_each_turn=True) + [
         Interceptor(
             id=new_id(),
             source=obj.id,
@@ -1369,15 +1285,6 @@ def riftclash_throne_setup(obj: GameObject, _state: GameState) -> list[Intercept
             priority=InterceptorPriority.REACT,
             filter=_end_turn_filter,
             handler=_end_turn_handler,
-            duration="while_on_battlefield",
-        ),
-        Interceptor(
-            id=new_id(),
-            source=obj.id,
-            controller=obj.controller,
-            priority=InterceptorPriority.REACT,
-            filter=_turn_start_filter,
-            handler=_turn_start_handler,
             duration="while_on_battlefield",
         ),
         Interceptor(
