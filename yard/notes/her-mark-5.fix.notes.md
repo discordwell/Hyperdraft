@@ -230,6 +230,6 @@ The check's mechanism: the expert's leaf sees one enemy turn; Hale's threat is h
   items, 0 differ, 960.5 s on three workers, 2,510 s of CPU, load 15 to 30.
 - **`pnpm full`** (03:00 to 03:12, `YARD_E2E_PORT=4921`, the frozen art): the client's slow tier green (6 files, 11
   tests); `client:e2e` 22 passed, 5 failed, 1 skipped, 3 did not run. The acceptance list's 22 lines outside its known
-  gaps (words, numbers and fixtures of earlier waves; S10's optional step with two pays), act1's spend band under the
-  next card in a crowded hand (greedy's run), audio's settings drawer still open after Escape, run-screens' `ending: []`
+  gaps (words, numbers and fixtures of earlier waves; S10's optional step with two pays), act1's spend band under another
+  card in a crowded hand (greedy's run), audio's settings drawer still open after Escape, run-screens' `ending: []`
   (since 0af778252), screens' Room 9 words: none reads anything this step changed; not run again.

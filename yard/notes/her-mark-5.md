@@ -419,7 +419,7 @@ playing (it differs from the old only at a boss):
     two pays, a story wave's), S13's board fixture (0 calendar cells, 0 of 5 leads), S2, S3 and S12's numbers and S21's
     tutorial words. The base's and the story waves': none reads anything this step changed.
   - `act1.spec.ts:158`, a won Act 1 run every action clicked (greedy's run, which this step's boss search does not
-    play): `locator.click` timed out on Duck's spend band at its left edge, under the next card's frame in a crowded hand.
+    play): `locator.click` timed out on Duck's spend band at its left edge, under another card's frame in a crowded hand.
     The base's layout; rule 182's first return may have changed which hand the run met. Its three later tests did not run.
   - `audio.spec.ts:48`: CREDITS could not be pressed, the settings drawer's outside layer still over the page after
     Escape. The base's.
