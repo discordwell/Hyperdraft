@@ -85,3 +85,16 @@
 {"at":"2026-12-13T13:17:07.774Z","key":"model-runs|T6|r1|p0","event":"model-runs","stage":"T6","round":1,"runs":115}
 {"at":"2026-12-13T13:17:07.774Z","key":"ready|T6|r1|p1","event":"ready","stage":"T6","round":1,"part":1,"work":"job","role":"first"}
 {"at":"2026-12-13T13:17:21.776Z","key":"started|T6|r1|p1|job","event":"started","stage":"T6","round":1,"part":1,"work":"job","run":"job"}
+{"at":"2026-12-13T13:17:30.514Z","key":"note|LN279","event":"note","row":"LN279","by":"maintainer","what":"appended to late-notes.md","placed":"T7"}
+{"at":"2026-12-13T13:17:50.263Z","key":"result|T6|r1|p1","event":"result","stage":"T6","round":1,"part":1,"work":"job","result":"results/T6/r1/p1.json"}
+{"at":"2026-12-13T13:17:50.263Z","key":"hours|T6|r1|p1","event":"agent-hours","stage":"T6","round":1,"hours":0,"from":"no agents"}
+{"at":"2026-12-13T13:17:50.263Z","key":"trunk|T6|r1|gate","event":"trunk","stage":"T6","round":1,"when":"gate","from":"41174f3da68ff2f7dab2a18ced043da3238e27f3","to":"2dc4d077a9d2bfc087dbc445ffc763f88d985ee6"}
+{"at":"2026-12-13T13:17:50.263Z","key":"load|T6|r1","event":"load","stage":"T6","round":1,"load":11.12}
+{"at":"2026-12-13T13:17:50.263Z","key":"cell|T6|r1|art.hue-spread","event":"cell","stage":"T6","round":1,"check":"art.hue-spread","cls":"band","state":"pass","then":"Recorded."}
+{"at":"2026-12-13T13:17:50.263Z","key":"cell|T6|r1|art.public-paths","event":"cell","stage":"T6","round":1,"check":"art.public-paths","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-13T13:17:50.263Z","key":"cell|T6|r1|art.vibrancy-and-busyness","event":"cell","stage":"T6","round":1,"check":"art.vibrancy-and-busyness","cls":"band","state":"pass","then":"Recorded."}
+{"at":"2026-12-13T13:17:50.263Z","key":"gate|T6|r1","event":"gate","stage":"T6","round":1,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T6.json"}
+{"at":"2026-12-13T13:17:50.263Z","key":"merge|T6|r1","event":"merge","stage":"T6","round":1,"commit":"2dc4d077a9d2bfc087dbc445ffc763f88d985ee6","outcome":"passed"}
+{"at":"2026-12-13T13:17:50.263Z","key":"ready|T3|r1|p0","event":"ready","stage":"T3","round":1,"part":0,"work":"several","role":"first"}
+{"at":"2026-12-13T13:18:21.924Z","key":"note|LN280","event":"note","row":"LN280","by":"maintainer","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-13T13:18:33.197Z","key":"started|T3|r1|p0|wf_fb33065d-e49","event":"started","stage":"T3","round":1,"part":0,"work":"several","run":"wf_fb33065d-e49"}
