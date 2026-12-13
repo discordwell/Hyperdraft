@@ -15,6 +15,13 @@ p0 --seat synthesis`): draft-2's `sim.mjs` and `modes.mjs`, patched with switche
 `SYN`, and the `out-*` files. "Joined" below means `SYN='{"starterRun":2,"mend":true,"coupleFires":true}'`. Its foes are
 draft-2's placeholders. Section 13 says what it does not play.
 
+**As built (T4, 2026-12-13).** T4 builds this page in the text game (`yard/games/last-train/`): the plan as data
+(`bible/plan.ts`), the forks (`bible/forks.json`), the shared shapes (`mechanics/types.ts`), both tunings, the probe's
+cards (`mechanics/train/cards.ts`), the ids (`content/keys.ts`), the two modules and the probe pack. It changed this
+page only where the build made a sentence untrue, and where rows LN284 to LN286 ask it to say more. Each changed section
+opens with an "As built (T4)" note. No number of a card, a foe or a rule changed. T4's own decisions are in its
+architect's report (`run/results/T4/r1/p0/architect.md`, "Decided in this seat").
+
 ## 1. On one page
 
 - **The turn.** Draw five. **The train runs**: the locomotive, each coupled car from flatcar 1 to the last, the
@@ -79,6 +86,12 @@ The base is **draft-2**. Two judges of three rank it first, and it sits on membe
   as the card says).
 
 ### 3.3 The run (LN215)
+
+**As built (T4).** The run is core's `hooks.afterDraw`, which T4 built for ask `T3-run-after-draw` (`runAfterDraw` in
+`yard/packages/core/src/engine/turn.ts`: after rule 13's energy and the turn's draw, before the turn-start triggers and
+the first play). Every card's acts are the train's, so the train counts the cards drawn this turn itself: the opening
+draw is the hand's size at `afterDraw`, and every other draw is a train act. Ask `T3-drawn-this-turn` is not needed.
+The rule under **Again** is fork `chain`'s built arm (12.3, LN285).
 
 - **When.** At the start of each turn, after the draw.
 - **What.** The locomotive, then each coupled car from flatcar 1 to the last, then the caboose. Each car fires its
@@ -200,17 +213,21 @@ lose 5 Block, deal 11: LN141, it spends the Block).
 
 ## 5. The risk module, apart from the train (L62)
 
+**As built (T4).** A module's `writes` names its own state and every chassis part it writes through core's verbs, so
+the row below lists them (the T3 referee's finding 13). `ash` hears two public events of the train at the whistle:
+`highball` (one for each highball this turn, a played Open Her Up's included) and `throw` (the Cinders a card threw).
+
 | | `train` (defining) | `ash` (risk) |
 |---|---|---|
 | Keeps | flatcars, the car on each, laid cards, Heat, Drag, boarders, hooked cards, this run's tallies | the Cinders it owes the draw pile, the burns it owes Daisy |
-| Writes | `["train"]` | `["ash"]` |
+| Writes | `["train", "hand", "piles", "energy", "block", "health", "statuses", "arrivals"]` | `["ash", "piles", "health"]` |
 | The upside | the highball's run is the train running | none |
 | The cost | none | Cinders on the draw pile (`addJunk`, top), a burn (`loseHp`), an exhaust |
 | When | after the draw; at the turn's end | hears at the turn's end; bills at the next turn's start |
 
-`ash` is given only its own state. It hears the train's public `highball` event with the cars that ran. It never
-writes a car, Heat, Drag, a flatcar or the order. Runaway Boiler's clause is that card's own text and is the train's.
-A Cinder laid as a dead car is a card coupled, which the train does.
+`ash` is given only its own state. It hears the train's public `highball` event with the cars that ran, and its
+`throw`. It never writes a car, Heat, Drag, a flatcar or the order. Runaway Boiler's clause is that card's own text and
+is the train's. A Cinder laid as a dead car is a card coupled, which the train does.
 
 Fittings lean into it (B1.4): Bigger Whistle (a highball costs 1), Spark Arrestor (2 fewer Cinders), Asbestos Gloves (a
 Cinder burns for 1), Ash Pan (a coupled Cinder makes 2 Heat a run).
@@ -221,55 +238,89 @@ Read against `docs/yard/harness/X4-contract.md`.
 
 ### 6.1 `train`
 
+**As built (T4).** The module is `mechanics/train/index.ts`. Its rules are pure functions of the train's state, its
+tuning, the card table and a port (`TrainPort`; `mechanics/train/port.ts` is the real one over core's verbs), and every
+shape is in `mechanics/types.ts`. What changed from this table as T3 wrote it:
+
+- The run is core's `afterDraw` (3.3, 6.3).
+- A Berth's card goes on top of the draw pile and couples free after the first draw, so its car runs on turn 1 (6.4,
+  LN284).
+- A felled Company Town's models are sent off (core `defeatEnemies`) at the train's next call, and the fight ends there
+  (LN284; promise 20).
+- Every card hands itself to the train: its chassis face is its cost and one `play` operation, and its Played and
+  Coupled faces are one act language (`Act`), done by one interpreter (`mechanics/train/acts.ts`).
+- `writes` names the chassis parts the train writes (section 5). The module also states `check`, `hub` and
+  `hooks.turnStart`. Its counts add LN286's three (12.4).
+
 | Member | Here |
 |---|---|
-| `id`, `role`, `secondWay`, `writes` | `"train"`, `"defining"`, `false`, `["train"]` |
-| `init(es, run)` | flatcars from the run state, Heat 0, Drag 0, no cars; reads the fittings; a Berth's card moves from the draw pile to its flatcar (it may order the pile, and the uids stay: see 6.4) |
-| `run` | `init`: 3 flatcars; `close`: carries the flatcars; `carried`: "train: 5 flatcars" |
-| after the draw (ask `T3-run-after-draw`) | the run of 3.3, through core's verbs (`dealHit`, `addBlock`, the draw) |
-| `hooks.turnEnd(es, s, { payload })` | couples the laid cards, fires each once, runs the highball if the payload names it and takes its 2 energy, applies Runaway Boiler's clause with `loseHp`, emits `highball` with the cars that ran and `about` each car |
-| `endTurn` | payload `"12@1,17@3"` or `"12@1,17@3:hb"` (card uid at flatcar). `menu`: the plain end and the highball end. `problem`: a full flatcar, a card not in hand, too little energy. `name`, `read`. `forecast`: the whistle's fires in order (coupling fires, then the highball's), which are a turn end's own. `search.seeds`: plain and highball. `search.grow`: each hand card on every free flatcar, so a payload grows in every order (HS-a) |
+| `id`, `role`, `secondWay`, `writes` | `"train"`, `"defining"`, `false`, `["train", "hand", "piles", "energy", "block", "health", "statuses", "arrivals"]` |
+| `check` | the train's data on every card, foe and case (`mech.train`), read at the boundary (`mechanics/train/data.ts`) |
+| `init(es, run)` | flatcars from the run state (less the back car while it is taken, plus Long Siding's), Heat 0, Drag 0, no cars; reads the fittings; each Berth's card moves to the top of the draw pile (it orders the pile and changes no card: core `initEncMech`; 6.4) |
+| `run` | `init`: 3 flatcars, the back car home, no Berth; `close`: carries the flatcars, and brings the back car home when the Hangman Express is beaten (LN286); `carried`: "train: 5 flatcars", "train: 4 flatcars, the back car taken" |
+| `hub` | while a Berth has no card, one offer for each card of the deck that is not junk: "Berth on flatcar 2: Steam Hammer" |
+| `hooks.turnStart` | the turn's tallies fresh; the cars the foes' shown intents name |
+| `hooks.afterDraw` (core's, built for `T3-run-after-draw`) | on the fight's first turn the Berths' cards in the hand couple free on their flatcars; the cars that hear the third draw hear it; the run of 3.3, through core's verbs (`dealHit`, `addBlock`, the draw); then the foes' state is settled |
+| `hooks.turnEnd(es, s, { payload })` | settles the foes' state (a felled Town ends the fight here); couples the laid cards, fires each once, runs the highball if the payload names it and takes its 2 energy, applies Runaway Boiler's clause with `loseHp`, emits `highball` with the cars that ran (one for each highball this turn) and `throw` with the Cinders cards threw |
+| `endTurn` | payload `"12@1,17@3"`, `"12@1,17@3:hb"`, `":hb"` or `""` (card uid at flatcar). `menu`: the plain end and the highball end. `problem`: a full flatcar, a card not in hand, too little energy. `name`, `read`. `forecast`: the whistle's fires in order (coupling fires, then the highball's), which are a turn end's own. `search.seeds`: plain, highball, and each hand card alone on each free flatcar. `search.grow`: each hand card on every free flatcar, so a payload grows in every order (HS-a) |
 | `canPlay` | refuses a Cinder |
 | `beforeBlock(es, s, hit)` | a hit flagged `car:rear`, `car:front`, `car:third`, `car:mine`: `pass` is what Block can take; if the hit was more, the car is knocked loose |
-| `enemyOp` | `drag`, `board`, `hook`, `uncouple`, `shuffle`, `charge`, each with its words; the Town's build is core's `addEnemy` |
-| `cardOp` | a hand card's word to the train: gain or spend Heat, fire a car, knock a car loose, aim the train |
-| `hitWords` | "on the rear car", "on the front car", "on the car he stands on" |
+| `enemyOp` | `drag`, `board:rear`, `board:front`, `board:third`, `hook`, `pull` (the Devil's Reach), `town` (the Company Town's one move, 10.2; a model is core's `addEnemy`), each with its words. The Auditor's charge and the Turntable's shuffle are not in the probe |
+| `cardOp` | every card's one operation, `{ op: "mech", id: "train", ev: "play", n: 0, target? }`: the train does the card's Played acts (Heat made or spent, a hit, Block, a draw, a car fired, knocked loose or uncoupled, the train's aim, a Cinder burned or thrown) |
+| `hitWords` | "on your rear car", "on your front car", "on your third car", "on the car it stands on" |
 | `intentHidden` | the Drovers until hit this turn, unless the Headlamp is bolted on |
-| `standing` | the coupled cards |
+| `standing` | the coupled cards, which stand in the exhausted pile while coupled |
 | `value(es, s)` | the next runs' worth at the leaf's prices over the runs the fight has left; Heat at what the spenders on the train make of it; Drag at the cars it stops. The run after the next draw is past the leaf, so the player sees the train only here |
-| `cardText` | both faces at every tier: "Play: ... / Couple: ..." |
+| `cardText` | both faces at every tier: "Play: ... Couple: ..." |
 | `scales` | only a card that grows with a count states it, in the plan's words (12.6). A flat car states nothing. No card states "turns" |
 | `progress` | not stated (a share of starting health falls when a model arrives) |
-| `counts` | Heat, Drag, flatcars, repeat fires, cards drawn past the hand (12.4) |
-| `observe`, `narrate`, `tell` | each flatcar with its card, paint, boarder and the chip of what it will do; Heat; Drag; "Car 3 fires: 12 to the Rail Gang" |
+| `counts` | Heat, Drag, free flatcars, repeat fires, cards drawn past the hand, the cards on the hook, the models built, the hardest car's damage last run (12.4) |
+| `observe`, `narrate`, `tell` | each flatcar with its card, paint, boarder and the chip of what it will do; Heat; Drag; the hook's cards; the Town's models built; "Car 3 fires: 12 to the Rail Gang" |
 
 ### 6.2 `ash`
 
+**As built (T4).** The module is `mechanics/ash/index.ts`. Its `writes` names the chassis parts it bills through
+(section 5), and it hears the train's `throw` as well as its `highball`. Every member the engine calls runs under the
+L62 comparison.
+
 | Member | Here |
 |---|---|
-| `id`, `role`, `writes` | `"ash"`, `"risk"`, `["ash"]` |
+| `id`, `role`, `writes` | `"ash"`, `"risk"`, `["ash", "piles", "health"]` |
 | `init` | owes nothing |
-| `hooks.turnEnd(es, s, { heard })` | records the cars a heard `highball` ran, less the Spark Arrestor's; records the Cinders in the hand |
+| `hooks.turnEnd(es, s, { heard })` | records the cars a heard `highball` ran, less the Spark Arrestor's, and the Cinders a heard `throw` names; records the Cinders in the hand |
 | `hooks.turnStart(es, s)` | exhausts the Cinders that burned and bills 2 each with `loseHp`; puts the owed Cinders on top of the draw pile |
 | `value` | minus the burns owed and what the owed Cinders will cost the next hand |
 | `counts` | Cinders (12.4) |
 
 ### 6.3 What core lacks
 
+**As built (T4).** T4 built the member after the draw in core: `Mechanic.hooks.afterDraw`, run by `runAfterDraw`,
+defining then risk, the risk module's under the L62 comparison (test
+`yard/packages/sim/test/contract/after-draw.test.ts`). Ask `T4-after-draw` (to the harness, open) asks for it on the
+contract page and in `mechanic.contract`, and for `T3-run-after-draw` to be closed as answered. The train counts its
+own draws (3.3), so `T3-drawn-this-turn` is not needed. Until the chart has the two stops' asks, a Pick-up is a pure
+rule (`mechanics/train/runstate.ts` `pickUp`) and the trouble mark is the case's data (`mech.train.trouble`).
+
 | Need | Ask | Size | Status |
 |---|---|---|---|
-| A member after the draw | `T3-run-after-draw` | S | filed, open |
-| A count of cards drawn this turn (Dining Car, Whistle Stop) | `T3-drawn-this-turn` | S | filed, open |
+| A member after the draw | `T3-run-after-draw` | S | built in core by T4 (`afterDraw`); the harness's page waits on `T4-after-draw` |
+| A count of cards drawn this turn (Dining Car, Whistle Stop) | `T3-drawn-this-turn` | S | not needed: the train counts its draws |
 | A stop that raises a run count (Pick-up) | `T2-herd-count` | S | filed, open |
 | The trouble mark on a fight stop | `T2-trouble-mark` | S | filed, open |
 
-No card aims at a car, the install rides the payload, and the hook lasts the fight: no M change in core. The verb
-`T3-lose-for-run` is needed only by fork F6's other arm.
+No card aims at a car, the install rides the payload, and the hook lasts the fight: no M change in core. T4's one
+change in core is `afterDraw` (S). The verb `T3-lose-for-run` is needed only by fork F6's other arms.
 
 Size: `train` M, `ash` S, client M. The search grows a payload over cards and free flatcars, doubled by the highball
 flag.
 
 ### 6.4 What T4 checks first in the contract
+
+**As built (T4).** Both are settled. Core's `initEncMech` refuses an `init` that moves a card out of the draw pile, so
+the Berth is built in the second form (LN284): `init` puts its card on top of the draw pile, the opening draw brings it
+to the hand, and `afterDraw` couples it free on its flatcar before the run, so its car runs on turn 1, as the Berth
+13.2 measured did (promise 21). `ash` hears only the whistle's events (`highball` and `throw`); `afterDraw`'s events are
+logged and heard by no one.
 
 - The contract says `init` "may order the draw pile, never change it". A Berth takes a card out of the draw pile at a
   fight's start. If the gate refuses it, the Berth's card is instead put on top of the draw pile and couples free on
@@ -325,6 +376,9 @@ and two are mild. In the harness's shape the joined sample still fails (section 
 
 ### 8.3 Fittings (L21, L28, B1.4)
 
+**As built (T4).** A Berth's card starts each fight on top of the draw pile and couples free on its flatcar after the
+first draw (6.4, LN284). The probe holds the 13 fittings below, the Berth in its three kinds, so 15 relics (12.5).
+
 | Fitting | Bolted on | What it does | Row |
 |---|---|---|---|
 | Brass Bell | locomotive | Your first car fires twice each run | the Works |
@@ -335,7 +389,7 @@ and two are mild. In the harness's shape the joined sample still fails (section 
 | Long Siding | caboose | Two more flatcars past the cap; draw 1 fewer card a turn | L21: lifts the cap |
 | Swing Coupling | caboose | You may lay a card on a coupled car; the old card goes to your hand | L21: lifts the permanence |
 | Flying Switch | caboose | The first card you lay each turn costs nothing | L21: lifts the price |
-| **Berth** (three kinds, rare: a boss's or a hard fight's) | a flatcar | When you take it, choose a card. It starts every fight coupled on flatcar 1, 2 or 3 | L21: lifts the wait; the train that plays itself is a run's work (LN223) |
+| **Berth** (three kinds, rare: a boss's or a hard fight's) | a flatcar | When you take it, choose a card. It starts every fight on top of the draw pile and couples free on flatcar 1, 2 or 3 after the first draw | L21: lifts the wait; the train that plays itself is a run's work (LN223) |
 | Bigger Whistle | locomotive | A highball costs 1 energy | B1.4: raises the upside |
 | Spark Arrestor | locomotive | A highball throws 2 fewer Cinders | B1.4: softens the cost |
 | Asbestos Gloves | cab | A Cinder burns for 1 | B1.4 |
@@ -344,6 +398,10 @@ and two are mild. In the harness's shape the joined sample still fails (section 
 A Berth keeps a flatcar in every fight and takes a fitting's place: that is its price (LN139).
 
 ### 8.4 Statuses, each applied and read (L27)
+
+**As built (T4).** Scalded is not in the probe: its Scalding Jet hits every foe and applies nothing, since the status
+needs a behaviour of its own that the probe does not build. A3 adds Scalded with its cards (L27). The probe's statuses
+are the other six.
 
 | Status | On | Applied by | Read by |
 |---|---|---|---|
@@ -382,14 +440,23 @@ Each threatens from its first turn and ramps. A strong train may fell one on the
 
 ### 10.1 The Hangman Express (Act 1)
 
+**As built (T4).** The hook takes the rearmost car, and the player picks the flatcar a card is laid on, so "what is
+coupled last" now reads "what stands at the back" (the T3 referee's finding 13). The engine gains Strength for each card
+the hook holds (`hangmanStep`), and gives it back when the hook car falls.
+
 Two foes on the next track: the engine and its hook car. The hook car alternates *Hook the rearmost car* and a swing at
 the cab. A hooked card hangs on the hook, out of the fight, and its flatcar is free again. The engine hits harder for
 each card it holds. Break the hook car and every card on it drops into the discard pile. The train's hits land on the
-engine first, so breaking the hook takes played attacks. What is coupled last is what the hook takes: a starter there
+engine first, so breaking the hook takes played attacks. What stands at the back is what the hook takes: a starter there
 is bait, a Dead Man's Switch there fires the whole train, and no card says either (LN238). All hooked cards come back
 when the fight ends.
 
 ### 10.2 The Company Town (Act 2)
+
+**As built (T4).** The Town's move is one intent whose words say both ways ("builds a model while fewer than 2 stand,
+or shells you and your rear car for N"), and it does the one that holds when it acts: core keeps no intent a module
+swaps, and its forecast plays the foes' turn on a copy, so the hit shown is the hit that comes. When the Town falls,
+the train sends its models off at its next call and the fight ends (LN284; promise 20).
 
 It rolls alongside. **Whenever fewer than two of its models stand, its intent is to build one**, each bigger than the
 last. Otherwise it shells Daisy and the rearmost car. Models ride where the train's hits land, so the hand, or a
@@ -411,6 +478,13 @@ stop.
 
 ## 11. Between fights (B5.14-office), in brief
 
+**As built (T4).** LN286's three rules, each a promise with its example (22 to 24) and a pure function in
+`mechanics/train/runstate.ts` that A1 wires into the chart's stops: at the cap of eight a Pick-up brings no flatcar,
+and its riders pay a plain fight's scrip instead (`pickUp`, `pickUpAtCap`); from the scene The Back Car until the
+Hangman Express is beaten, the train is a flatcar short (`takeBackCar`, `backCar: "short"`); The Offer pays the shop's
+price for the card's rarity, and the card is gone for the run (`offerPrice`). A Berth's card is chosen between fights
+in the cab, the plan's one hub (12.1).
+
 Services are stops on the chart, the same in every act, each at the cost of the stop not taken: Water (heal a third,
 or one card a tier), Shop (cards, fittings, a removal, for scrip), Find (a fitting, taken or left), Pick-up (one more
 flatcar for the run). The chart is draft-2's section 10.6: eleven rows before the boss, two to four wide, the cold open
@@ -420,54 +494,91 @@ on every line, Water before the boss, two Pick-ups and three hard fights an act,
 
 ### 12.1 Modules, growth, archetypes, hub
 
+**As built (T4).** The plan is `yard/games/last-train/bible/plan.ts`. Its `growth` gives each system a phrase. Its hub
+is the cab, where a Berth's card is chosen between fights (the module's `hub`); every service is still a stop. LN286's
+three counts belong to the train.
+
 - `mechanics`: `{ defining: "train", risk: "ash" }`.
-- `growth`: `["the deck", "tiers", "the train's length", "fittings"]`.
+- `growth`: the deck (cards taken, bought and removed, each a better car than a starter), tiers (Water raises a card a
+  tier, both faces), the train's length (one flatcar a Pick-up, three to eight), fittings (bolted on the locomotive, the
+  caboose or a flatcar).
 - `archetypes`: `["firebox", "works", "dining", "ash"]`.
-- `hub`: none. Every service is a stop.
+- `hub`: `["the cab"]`. Every service is a stop.
 - Core mechanics, by the counts they are made of (`CountDef.mechanic`): **the boiler** (Heat); **the train** (flatcars,
-  repeat fires, Drag); **the ash** (Cinders). Cards drawn past the hand belongs to no core mechanic.
+  repeat fires, Drag, the cards on the hook, the models built, the hardest car's damage last run); **the ash**
+  (Cinders). Cards drawn past the hand belongs to no core mechanic.
 - The risk resource: Cinders.
 - The routes and their scalers are section 8.1; the statuses, section 8.4.
 
 ### 12.2 The promises, each with the test that proves it
 
+**As built (T4).** The plan's `promises` (`PROMISES` in `bible/plan.ts`; promise N is `PROMISES[N - 1]`) hold 24: the
+19 below in the plan's words, and five the late notes placed at T4, LN284's two (20, 21) and LN286's three (22 to 24).
+Promise 2 is reworded: a lay rides the end of the turn's payload, so lifting a card off is the screen's and the engine
+holds no state for it (the T3 referee's finding 13). The owner's words of promise 14 are `OWNER_WORDS` in
+`mechanics/train/cards.ts`, not a file of their own. Each example is a test in `yard/games/last-train/test/` whose title
+names "promise N"; each deliberate break is named "break: ... caught by ...".
+
 | # | Promise | T4's test |
 |---|---|---|
-| 1 | Every card in hand can be played, or laid on any free flatcar, for the same cost and never less than 1 | lay each card of the pack on each free flatcar; a 0-cost card takes 1 |
-| 2 | A laid card can be lifted off until the whistle and the energy comes back | lay, lift, compare the state with the one before |
-| 3 | At the whistle the laid cards couple and each fires once, in flatcar order | the example fight's turn 1: Heat 2, then 12 |
-| 4 | A coupled card is out of the draw for the fight and back in the deck after it | section 9's deck of thirteen draws as ten; the next fight starts with thirteen |
-| 5 | At each turn's start, after the draw, every coupled car fires once from flatcar 1 to the last | a recorded order over a four-car train; a draw by a car lands in this turn's hand |
-| 6 | A car a boarder stands on does not fire. The rearmost cars, as many as the Drag, do not fire | plant a boarder; plant Drag 1 and 2 |
-| 7 | An activation fires a car at that moment; a card sets a given car firing at most once a run, and an activated fire activates nothing | two Coupling Rods side by side end; two Double Shifts fire the car before each once |
-| 8 | Heat stays between turns and costs nothing by itself | section 9's Heat by turn |
-| 9 | A highball costs 2 energy, runs the whole train at the whistle, ignores Drag and clears it | section 9's turn 3 |
-| 10 | A highball's Cinders, one for each car that ran in it, are on top of the next draw. One in hand at the whistle burns away and costs 2 at the turn after. Cinders are gone when the fight ends | section 9's turn 4; hold one and read the loss |
-| 11 | `ash` changes nothing of the train | a highball every turn for ten turns, the train's state hashed before and after each `ash` member; the engine's L62 comparison runs under it |
-| 12 | A hit on a car meets Block; if any passes the car is knocked loose, its card goes to the discard pile, and Daisy takes none of it | a hit of 8 on a car at Block 8, and at Block 7 |
-| 13 | Dead Man's Switch fires every other car when it is knocked loose, hooked or uncoupled | each of the three ways |
-| 14 | Each of the owner's eight does what its words say when coupled | one example a card, its text held to the owner's words by `bible/owner-words.json` |
-| 15 | No rule fires on an announced turn; no count on the screen counts down | the Town builds on its models standing; a scan of the pack for a turn number in an intent or a rule |
-| 16 | What the whistle will fire is shown before it is blown | `forecast` on every payload the probe takes, held to what `turnEnd` then fires |
-| 17 | Lingering earns nothing: nothing a fight builds is carried out of it | Heat, Cinders and cars after a won fight |
-| 18 | Every state a foe can drive the train into has an answer always held: Drag, a highball; a boarder, the train's own aim; a car lost, its card comes round | each planted, a searching player wins from it; no fight reaches the turn cap |
-| 19 | A hidden intent shows once its foe is hit this turn | the Drovers, before and after a hit |
+| 1 | Every card in hand can be played, or laid on any free flatcar, for the same cost and never less than 1. | lay each card of the pack on each free flatcar; a 0-cost card takes 1; Flying Switch's three arms |
+| 2 | A laid card is only marked until the whistle: naming it in the end of the turn changes nothing of the fight before the whistle, and an end of the turn without it couples nothing. | the fight before the whistle, with the lay named and without; an end without it couples nothing |
+| 3 | At the whistle the laid cards couple and each fires once, in flatcar order. | the example fight's turn 1: Heat 2, then 12 |
+| 4 | A coupled card is out of the draw for the fight and back in the deck after it. | section 9's deck of thirteen draws as ten; the next fight starts with thirteen |
+| 5 | At each turn's start, after the draw, every coupled car fires once, from flatcar 1 to the last, and a card a car draws lands in this turn's hand. | a recorded order over a four-car train; a draw by a car lands in this turn's hand |
+| 6 | A car a boarder stands on does not fire. The rearmost coupled cars, as many as the Drag, do not fire. | plant a boarder; plant Drag 1 and 2 |
+| 7 | An activation fires a car at that moment; a card sets a given car firing at most once a run, and a fire made by an activation activates nothing. | two Coupling Rods side by side end; two Double Shifts fire the car before each once; under fork `chain`'s other arm a Double Shift behind a Double Shift adds |
+| 8 | Heat stays between turns and costs nothing by itself; a spender with too little Heat spends none. | section 9's Heat by turn; a Steam Hammer with 1 Heat spends none |
+| 9 | A highball costs 2 energy, runs the whole train again at the whistle, ignores Drag and clears it. | section 9's turn 3; a highball through Drag 2 runs every car |
+| 10 | A highball's Cinders, one for each car that ran in it, are on top of the next draw. A Cinder in the hand at the whistle burns away and costs 2 health at the next turn's start. Cinders are gone when the fight ends. | section 9's turn 4; hold one and read the loss |
+| 11 | The ash changes nothing of the train: it bills only through the draw pile, an exhaust and a loss of health. | a highball every turn for ten turns, the train's state compared before and after each `ash` member; a planted `ash` that takes 1 Heat is stopped by the engine's L62 comparison |
+| 12 | A hit on a car meets Block; if any of it passes, the car is knocked loose, its card goes to the discard pile, and Daisy takes none of it. | a hit of 8 on a car at Block 8, and at Block 7; under fork `car-hit`'s other arm the car holds |
+| 13 | Dead Man's Switch fires every other car when it is knocked loose, hooked or uncoupled. | each of the three ways |
+| 14 | Each of the owner's eight does what his words say when coupled, and its Coupled face reads his words. | one example a card; its Coupled face at tier 0 held to `OWNER_WORDS` |
+| 15 | No rule fires on an announced turn, and no count on the screen counts down. | the Town's words say both ways; a scan of the pack for a turn number in an intent or a rule |
+| 16 | What the whistle will fire is shown before it is blown, and the whistle fires that. | `forecast` on every payload `menu` and `grow` give on section 9's turns, held to what the whistle then fires |
+| 17 | Lingering earns nothing: Heat, Cinders, Drag and the cars are gone when the fight ends, and nothing pays for its length. | Heat, Cinders, Drag and cars after a won fight |
+| 18 | Every state a foe can drive the train into has an answer the player always holds: Drag, a highball; a boarder, the train's hits; a car lost, its card comes round again; the hook, its car's fall; the Company Town's models, an attack played at the Town. | each planted, a searching player wins from it; no fight reaches the turn cap |
+| 19 | A hidden intent shows once its foe is hit this turn. | the Drovers, before and after a hit; the Headlamp shows it |
+| 20 | Felling the Company Town ends the fight: its models leave with it. | the Town felled while two models stand |
+| 21 | A Berth's card starts each fight on top of the draw pile and couples free on its flatcar after the first draw, so its car runs on turn 1. | a Berth's card on top at the start, coupled after the first draw, fired on turn 1 |
+| 22 | A Pick-up brings one flatcar, to the cap of eight; at the cap its riders pay scrip instead. | `pickUp` below the cap and at it |
+| 23 | From the scene The Back Car until the Hangman Express is beaten, the train is a flatcar short. | `takeBackCar`, and the Hangman Express's close |
+| 24 | The Offer pays the shop's price for the card left on the siding, and the card is gone for the run. | `offerPrice` |
 
 ### 12.3 The forks, each with its measure and direction
 
+**As built (T4).** The forks are `yard/games/last-train/bible/forks.json`: twelve, each with its measure, its direction,
+its player and its population, and the job T5 runs (`harness/jobs/T5.job.ts`). Each fork has an id; F1 to F7 are the
+first seven. LN285 adds six forks built with both arms; F4 is the first of them, so five rows are new. F2's other arm is
+two arms, and F3's other arm is the probe's Berth after each boss beaten, the form 13.2 measured. Each built arm is
+this table's "Built first" and the default of `mechanics/train/tuning.ts` or `mechanics/ash/tuning.ts`; an arm's `sets`
+are content paths, so a fork kept open becomes a variant. Every arm also reports LN280's four numbers on the same fights
+and seeds (LN287). The table gives each measure in short; `forks.json` has it in full.
+
 | Fork | Built first | The other arm | Measure, and the direction that keeps the built arm |
 |---|---|---|---|
-| F1 the first fire | at coupling, inside the whistle | from the next run only | growth of the starter alone in the harness's shape: stays under `routes.line` |
-| F2 the highball's price | 2 energy and a Cinder a car | 1 energy; Cinders that stay | highballs a fight between none and one a turn; a highball that does not end the fight is taken on some turns and not most |
-| F3 the train that plays itself | nothing starts coupled; Berths are rare fittings | Water fits a card out (draft-4) | the strict share of fights by act rises from Act 1 to Act 3 and reaches a hard fight or boss in some runs, while the share of later turns that differ from doing nothing stays above three in four |
-| F4 a hit on a car | knocked loose if any passes Block | Hold 10 on each car | cars lost and laid again a fight; the cars' share of damage in Alongside fights stays above a fifth |
-| F5 Dining Car's third card | as the owner worded it | draws past the hand | its pick rate and payback turn beside the other jade cars: not picked over every one of them |
-| F6 the hook | for the fight | cards still held when the engine falls are lost for the run; or the flatcar goes too | the share of hooked cards that are starters falls under half, or bait has a price |
-| F7 stacking | coupling and draw cars as built | a card that pays for the second manipulation | health saved by the second use against the first: the second saves more |
+| F1 `first-fire` | at coupling, inside the whistle | from the next run only | growth of the starter alone in the harness's shape: stays under `routes.line` |
+| F2 `highball` | 2 energy and a Cinder a car | 1 energy; or Cinders that stay | highballs a fight between none and one a turn; a highball that does not end the fight is taken on some turns and not most |
+| F3 `plays-itself` | nothing starts coupled; Berths are rare fittings | a Berth after each boss beaten | the strict share of fights by act rises from Act 1 to Act 3 and reaches a hard fight or boss in some runs, while the share of later turns that differ from doing nothing stays above three in four |
+| F4 `car-hit` (and LN285) | knocked loose if any passes Block | Hold 10 on each car | cars lost and laid again a fight; the cars' share of damage in Alongside fights stays above a fifth |
+| F5 `dining-car` | as the owner worded it | draws past the hand | its pick rate and payback turn beside the other jade cars: not picked over every one of them |
+| F6 `hook` | for the fight | cards still held when the engine falls are lost for the run; or the flatcar goes too | the share of hooked cards that are starters falls under half, or bait has a price |
+| F7 `stacking` | coupling and draw cars as built | a card that pays for the second manipulation (a Whistle Stop added) | health saved by the second use against the first: the second saves more |
+| `chain` (LN285) | a fire made by an activation activates nothing | a chain is capped only where it can loop: a car a Coupling Rod fired fires no Coupling Rod | the Works deck's late damage a turn: higher is better, while no fight reaches the turn cap and the strict share still rises by act |
+| `flying-switch` (LN285) | the first card laid each turn costs nothing | it takes a flatcar of its own; or it frees a lay only on a turn nothing was played | runs won and health lost with it from the run's start, against no fitting and against Brass Bell: its lift is no larger than Brass Bell's (LN139) |
+| `hopper` (LN285) | Ash Hopper burns one Cinder a run | it burns every Cinder in the hand | the Ash deck's late damage a turn against the same deck with two Rivet Guns for its Ash Hoppers: higher for the Ash deck |
+| `armour-plate` (LN285) | Armour Plate as section 4 words it | a Cowcatcher on its flatcar | its Block a fight by trouble mark: more than the Cowcatcher's Alongside and Aboard, and at least half of it Ahead |
+| `town` (LN285) | a car's hit stops at its foe's health | it carries on to the next foe in the aim | the Town's fight by a train-only deck with no Semaphore: no fight reaches the turn cap, and that deck can still lose |
 
-T5 closes all but two.
+Of the first seven, T5 closes all but two.
 
 ### 12.4 Every count the screen keeps
+
+**As built (T4).** The train declares eight counts (`mechanics/train/counts.ts`) and the ash one
+(`mechanics/ash/index.ts`). LN286's three are added below: the cards on the hook, the models built, and the hardest
+car's damage last run, each with its sentence and claims from `counts.ts`. Their last column is what 10.1 to 10.3 say
+each fight asks.
 
 Each is a `CountDef` of its module. `raisedBy`, `loweredBy` and `does` are its claims.
 
@@ -478,6 +589,9 @@ Each is a `CountDef` of its module. `raisedBy`, `loweredBy` and `does` are its c
 | **Free flatcars** (`train`) | the train | "Room on the train. Every Pick-up brings a flatcar." | turn (a foe knocks a car loose or hooks it), card (Cut Loose); between fights, a Pick-up | turn (the whistle couples what was laid) | `hurts` and `count` at turn-end: taken away, nothing laid couples or fires | which card is worth a flatcar for the whole fight |
 | **Repeat fires this run** (`train`) | the train | "How many times my cars went round again." | turn (act-again cars at the run), card | turn (a new run) | `hurts` at turn-start and at card, through Flywheel | where the Works cars go |
 | **Cards drawn past the hand** (`train`) | none | "The extra cards my train got me this turn." | turn (crews at the run), card | turn (a new turn) | `hurts` through Whistle Stop, `hand` through Dining Car, at turn-start | what to do with a big hand |
+| **Cards on the hook** (`train`, on the hook car) | the train | "The cars the Hangman's hook took: each one makes his engine hit harder." | foes | turn, card (the hook car falls) | `costs` at the foes' turn | what to leave at the back as bait, and when to break the hook |
+| **Models built** (`train`, on the Town) | the train | "How many models the Town has built: each one is bigger than the last." | foes | none | `costs` at the foes' turn | scrap this model and meet a worse one, or leave two standing and go for the Town |
+| **The hardest car's damage last run** (`train`) | the train | "What my hardest-hitting car did last run: the Devil reaches for that one." | turn (the run) | turn (the next run) | `spurs` at the foes' turn | which car to let hit hardest |
 | **Cinders** (`ash`) | the ash | "Ash from running flat out. It clogs my next hand and burns me." | turn (a highball's bill at the next start) | card (an ash card burns it; laying it), turn (it burns away at the whistle) | `hand` at turn-start; `costs` at turn-start, a turn after it is held | whether this run is worth my next hand |
 
 T4 reads each claim by play (`sim counts`) and corrects a claim play does not show; the claims above are this stage's reading of the rules. The two tallies are drawn on the cars that read them, not as standing gauges. Energy, Block and health are the
@@ -487,36 +601,52 @@ a far number: every spender pays at 2 Heat, Drag bites at 1, a Cinder bites the 
 
 ### 12.5 What a check counts
 
+**As built (T4).** The Devil Himself and his fight are in the probe, so it holds the owner's three bosses (LN220) and
+every act a foe does on the train, Reach included (LN219): 16 enemies and 14 encounters over three acts. The Berth
+counts as three fittings. Scalded is not in the probe (8.4). The promises are 24 (12.2) and the forks 12 (12.3). The
+ids are `yard/games/last-train/content/keys.ts`. The plan's `counts` (`bible/plan.ts`) hold these, with 9 scalers
+(12.6), and `test/plan.test.ts` holds them equal to the pack's.
+
 The probe pack T4 writes. The game's pool, fittings and encounters are A3's and A4's; the target is `content.counts` in
 `yard/harness/targets.ts`.
 
 | Count | In T4's pack |
 |---|---|
 | cards | 30 kinds (2 starters, the owner's 8, 20 of the sample) and the Cinder |
-| fittings | 13 (8.3) |
-| enemies | 15: three of each trouble mark, the Brand Inspector, the Drovers, the Hangman's engine and hook car, the Company Town and its model |
-| encounters | 13: three plain fights of each mark, two hard fights (the Brand Inspector, the Drovers), the Hangman Express, the Company Town |
-| statuses | 7 (8.4) |
+| fittings | 15: the 13 of 8.3, the Berth in its three kinds |
+| enemies | 16: three of each trouble mark (one of each in each act), the Brand Inspector, the Drovers, the Hangman's engine and hook car, the Company Town and its model, the Devil Himself |
+| encounters | 14: a plain fight of each mark in each act, two hard fights (the Brand Inspector in Act 1, the Drovers in Act 3), the Hangman Express, the Company Town, the Devil Himself |
+| statuses | 6 (8.4, but Scalded) |
 | growth systems | 4 |
 | routes | 4 |
-| promises | 19 |
-| forks | 7 |
+| promises | 24 |
+| forks | 12 |
 
 ### 12.6 `scalesSaid`: how a card's words say each count
 
+**As built (T4).** The keys are the words `scales` states (`SCALE_COUNTS` in `mechanics/types.ts`), with no module's
+name before them, and the train's `scales` states all seven. "Your Heat" covers Runaway Boiler's double: doubling grows
+with the Heat held, and a card whose words say a count states it (B5.24-scales-said). A card that burns one Cinder or
+loses a fixed 5 Block grows with nothing, so only "every Cinder" and "all your Block" are said. Nine cards state a
+count: Runaway Boiler, Firebox Blast, Bellows, Flywheel, Whistle Stop, Armour Plate, Ash Hopper, Spark Shower and Ram.
+
 | The count `scales` names | The words on a card |
 |---|---|
-| `train:Heat` | "spend all your Heat", "spend half your Heat", "for each Heat" |
-| `train:Heat the car ahead made this run` | "if the car ahead of it made Heat this run" |
-| `train:repeat fires this run` | "for each repeat fire" |
-| `train:cards drawn this turn past your hand` | "for each card drawn this turn past your hand" |
-| `train:cars a foe's intent names` | "for each car a foe's intent names" |
-| `ash:Cinders in your hand` | "for each Cinder in your hand", "burn a Cinder in your hand" |
-| core's `Block` | "lose all your Block", "lose 5 Block" |
+| `your Heat` | "spend all your Heat", "spend half your Heat", "double your Heat" |
+| `Heat the car ahead made this run` | "if the car ahead of it made Heat this run" |
+| `repeat fires` | "for each repeat fire" |
+| `cards drawn this turn past your hand` | "for each card drawn this turn past your hand" |
+| `cars a foe's intent names` | "for each car a foe's intent names" |
+| `Cinders in your hand` | "for each Cinder in your hand", "burn every Cinder in your hand" |
+| `your Block` | "lose all your Block" |
 
 A card that spends a fixed 2 Heat grows with nothing and states nothing.
 
 ### 12.7 What T4 builds first
+
+**As built (T4).** T4 wrote the plan, the forks, the shared shapes, both tunings and the probe's cards first, then built
+the rest in ten units over them (the architect's report). `T3-run-after-draw` was built in core, so nothing stood in for
+it.
 
 1. `train` with promises 1 to 8 and the starter: the payload, the run after the draw (behind `T3-run-after-draw`; until
    it lands, T4 says how it stood in for it and files what is missing), the first fire at coupling.
@@ -605,9 +735,16 @@ The share by act, under each rule set (40 runs each):
 
 ## 14. Decisions an owner could have been asked
 
+**As built (T4).** Decisions 9 and 10 stand as built. Coupling Rod's Coupled face swaps the cars either side of it and
+fires both, and its Played face swaps the front and rear cars; "destroyed" is a car leaving by any of the three ways;
+no card aims at a car. The train's aim is a rule a card changes: a played Semaphore aims the train's hits at its foe
+while that foe stands, and a coupled one at the weakest foe. Decision 1 has no tuning switch: the run is the train's
+`afterDraw`, and to overrule it the train runs in `hooks.turnStart` or `hooks.turnEnd`. Decisions 2 to 8 keep their
+switches; their forks have the ids of 12.3. T4's own decisions are in its architect's report.
+
 | # | Decided | The other way | Evidence | To overrule |
 |---|---|---|---|---|
-| 1 | The train runs at the turn's start, after the draw | at the whistle | 13.3: at the whistle the train plays 20.5% of fights against 6.6% | name the point; `train` tuning `runsAt` |
+| 1 | The train runs at the turn's start, after the draw | at the whistle | 13.3: at the whistle the train plays 20.5% of fights against 6.6% | name the point; the train's `afterDraw` |
 | 2 | A card fires once as it couples | from the next run only | 13.1: the starter alone 1.14 against 2.12 | `firesAtCoupling: false` |
 | 3 | A partnerless card runs for a third of its Play; the starter 2 and 2 | half (draft-2) | 13.2: Act 1's strict share 21.3% to 1.7% | the card's number |
 | 4 | The overload is the highball, 2 energy, a Cinder a car | Heat past a red line | the red line highballed by itself in 6% to 22% of fights of decks with no Heat card (draft-4) | fork F2 |
@@ -621,6 +758,9 @@ The share by act, under each rule set (40 runs each):
 
 ## 15. Open, worst first
 
+**As built (T4).** Item 7: `T3-run-after-draw` is built in core, and `T3-drawn-this-turn` is not needed (6.3). Item 8:
+the Berth is built in 6.4's second form (LN284).
+
 1. **Payoffs clear the growth line with no partner in the joined sample** (13.1), and three random cards clear it in
    11 of 24 hands. Section 4's rules are unmeasured. Waits on the harness's answer to `T1-train-growth-reading`.
 2. **The train that plays itself does not rise by act and never reaches an Act 3 hard fight or boss** (13.2). Fork F3.
@@ -628,6 +768,7 @@ The share by act, under each rule set (40 runs each):
 4. **Knocking a car loose past Block is unmeasured on these rules.** Fork F4.
 5. **Stacking deck manipulation is unmeasured on these rules** (L26). Fork F7.
 6. **Dining Car as worded is a plain energy car.** Fork F5.
-7. **Four asks of core are open**: `T3-run-after-draw`, `T3-drawn-this-turn`, `T2-herd-count`, `T2-trouble-mark`.
-8. **A Berth may not fit `init`** as the contract words it (6.4).
+7. **Two asks of core are open**: `T2-herd-count`, `T2-trouble-mark`. The harness's contract page and gate do not yet
+   name `afterDraw` (`T4-after-draw`).
+8. **A Berth is built in 6.4's second form**: its card on top of the draw pile, coupled free after the first draw.
 9. **Act 3's trouble marks** wait on `T3-act3-marks`.
