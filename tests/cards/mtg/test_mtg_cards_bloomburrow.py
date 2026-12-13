@@ -172,3 +172,33 @@ def test_fabled_passage_fetches_a_basic_that_untaps_with_four_lands():
             t.resolve(answers=[[basic.id]])
         assert passage.zone == ZoneType.GRAVEYARD
         assert (basic.zone, basic.state.tapped) == (ZoneType.BATTLEFIELD, not untapped), others
+
+
+@card_test(BLB, "Fecund Greenshell", text_sha="cb0f41f24477ec56330120bb4a173cf992b6aa2c4dddfeacc30632155075cff2")
+@covers("As long as you control ten or more lands, creatures you control get +2/+2.",
+        "Whenever this creature or another creature you control with toughness greater than its power enters, look at the top card of your library.",
+        "If it's a land card, you may put it onto the battlefield tapped.",
+        "Otherwise, put it into your hand.")
+def test_fecund_greenshell_ramps_off_high_toughness_creatures_and_anthems_at_ten_lands():
+    t = Table()
+    t.lands("Forest", 8)
+    top_land = t.any_card("Forest", ZoneType.LIBRARY)
+    shell = t.card(BLB, "Fecund Greenshell", ZoneType.HAND)
+    t.enter(shell)  # itself: the top card is a land
+    with play(t.game):
+        t.answer([True])
+    assert (top_land.zone, top_land.state.tapped) == (ZoneType.BATTLEFIELD, True)
+    assert (get_power(shell, t.state), get_toughness(shell, t.state)) == (4, 6)  # nine lands
+
+    spell = t.any_card("Shock", ZoneType.LIBRARY)
+    wall = t.any_card("Aegis Turtle", ZoneType.HAND)  # a 0/5: toughness greater than power
+    with play(t.game):
+        t.enter(wall)
+    assert spell.zone == ZoneType.HAND  # not a land: into the hand
+
+    bear = t.card(*GROUND)
+    t.lands("Forest", 1)  # ten lands
+    assert (get_power(shell, t.state), get_power(bear, t.state)) == (6, 4)
+    assert t.state.pending_choice is None
+    t.enter(t.card(*GROUND, ZoneType.HAND))  # a 2/2 enters: no look
+    assert t.state.pending_choice is None

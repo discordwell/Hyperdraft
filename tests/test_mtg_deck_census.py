@@ -357,7 +357,6 @@ KNOWN_GAPS = {
     ('MTG::Ugin, Eye of the Storms', 'unwired'): ('MTG-6', 'no live code: "When you cast this spell, exile up to one target permanent that\'s one or more colors."'),
     # partial: 17 (listed by hand; read from each card's code, not run)
     ('MTG::Badgermole Cub', 'partial'): ('engine', 'src/engine/mana.py: ManaSystem.pay_cost taps a creature for mana with no event (and a mana ability activated by hand emits none either), so no card code can hear it; missing: "Whenever you tap a creature for mana, add an additional {G}."'),
-    ('MTG::Fecund Greenshell', 'partial'): ('MTG-6', 'its setup\'s own comment names the gap; missing: "As long as you control ten or more lands, creatures you control get +2/+2." "If it\'s a land card, you may put it onto the battlefield tapped."'),
     ('MTG::Gran-Gran', 'partial'): ('MTG-6', 'its setup\'s own comment names the gap; missing: "Noncreature spells you cast cost {1} less to cast as long as there are three or more Lesson cards in your graveyard."'),
     ('MTG::Hexing Squelcher', 'partial'): ('MTG-6', 'its setup\'s own comment names the gap; missing: "Spells you control can\'t be countered." "Other creatures you control have"'),
     ('MTG::Hired Claw', 'partial'): ('MTG-6', 'its setup\'s own comment names the gap; missing: "{1}{R}: Put a +1/+1 counter on this creature."'),

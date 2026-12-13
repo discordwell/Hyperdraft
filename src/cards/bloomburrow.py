@@ -3809,7 +3809,12 @@ def druid_of_the_spade_setup(obj: GameObject, state: GameState) -> list[Intercep
 
 
 def fecund_greenshell_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """ETB or other-creature ETB with toughness>power: scry-like top-card check (simplified)."""
+    """With ten or more lands, your creatures get +2/+2. When it or another
+    creature of yours with toughness greater than its power enters: the top
+    card of your library goes onto the battlefield tapped if it is a land you
+    choose to put there, else into your hand."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
     def etb_filter(event: Event, state: GameState, source: GameObject) -> bool:
         if event.type != EventType.ZONE_CHANGE:
             return False
@@ -3824,18 +3829,44 @@ def fecund_greenshell_setup(obj: GameObject, state: GameState) -> list[Intercept
             return False
         if entering.id == source.id:
             return True
-        p = entering.characteristics.power or 0
-        t = entering.characteristics.toughness or 0
-        return t > p
+        return get_toughness(entering, state) > get_power(entering, state)
 
-    def reveal_effect(event: Event, state: GameState) -> list[Event]:
-        # engine gap: top-card type check + put-onto-battlefield branch
-        return [Event(type=EventType.SCRY,
-                      payload={'player': obj.controller, 'amount': 1},
-                      source=obj.id)]
+    def look(event: Event, st: GameState) -> list[Event]:
+        library = st.zones.get(f"library_{obj.controller}")
+        if not library or not library.objects:
+            return []
+        top = st.objects[library.objects[0]]
 
-    # engine gap: 10-land anthem (+2/+2)
-    return [make_etb_trigger(obj, reveal_effect, etb_filter)]
+        def move(to_zone: ZoneType, tapped: bool) -> list[Event]:
+            payload = {'object_id': top.id, 'from_zone_type': ZoneType.LIBRARY, 'to_zone_type': to_zone}
+            if tapped:
+                payload['tapped'] = True
+            return [Event(type=EventType.ZONE_CHANGE, payload=payload, source=obj.id)]
+
+        if CardType.LAND not in top.characteristics.types:
+            return move(ZoneType.HAND, False)
+
+        def chosen(choice, selected, s2: GameState) -> list[Event]:
+            if top.zone != ZoneType.LIBRARY:
+                return []
+            onto = bool(selected and selected[0] is True)
+            return move(ZoneType.BATTLEFIELD if onto else ZoneType.HAND, onto)
+
+        return create_choice_and_resolve(
+            st, choice_type="shockland", player_id=obj.controller,
+            prompt=f"Fecund Greenshell: put {top.name} onto the battlefield tapped? (No: into your hand)",
+            options=[True, False], source_id=obj.id, handler=chosen, heuristic_pick=[True],
+        )
+
+    def ten_lands(target: GameObject, st: GameState) -> bool:
+        if target.controller != obj.controller or target.zone != ZoneType.BATTLEFIELD:
+            return False
+        if CardType.CREATURE not in target.characteristics.types:
+            return False
+        return sum(1 for o in st.objects.values() if o.zone == ZoneType.BATTLEFIELD
+                   and o.controller == obj.controller and CardType.LAND in o.characteristics.types) >= 10
+
+    return [make_etb_trigger(obj, look, etb_filter)] + make_static_pt_boost(obj, 2, 2, ten_lands)
 
 
 def hazardroot_herbalist_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
