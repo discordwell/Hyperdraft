@@ -41,7 +41,7 @@ def test_every_hearthstone_card_name_has_one_definition():
     assert len(by_name) > 500, "the census found too few cards to be looking at the real modules"
 
     duplicates = {
-        name: sorted(min(places) for places in definitions.values())
+        name: sorted(sorted(set(places)) for places in definitions.values())
         for name, definitions in by_name.items()
         if len(definitions) > 1
     }
