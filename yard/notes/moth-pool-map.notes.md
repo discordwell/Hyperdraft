@@ -42,3 +42,4 @@
 - c3 Hard 200: 108/200 (54.0%, 47.1-60.8), paired vs expert 38/4; c3 Regular 100: 100/100. Picked expert Hard 200: 199/200 (3:43); picked c3 Hard 100: 100/100 (5:08). Block wall deck (Mist/Foam/Cinder + Bell/Fan/Wisp + Lens + Salt), boss fights 6.6 turns, banks Grit in 90% of boss fights. Map updated.
 - Demo (c3, 30 samples): Spark x2 +5-6 HP lost on bosses; with Coral Crown +1.5-3; interaction -2.3 (se 3.2) / -4.4 (se 3.8). 240 fights 1:14.
 - Strength full (27 s): starter: Lens carries +6.8; weakest Searchlight -2.5, Ember -2.4, Cocoon -2.1, Skim -1.9, Spark -1.8. Drafts: Bell +4.0 far ahead.
+- 2026-12-13 02:10 finished. Map final at c00af92ff. No game file changed. Ignored build outputs from pnpm game: yard/packages/shell/dist, tools/art/check/__pycache__.
