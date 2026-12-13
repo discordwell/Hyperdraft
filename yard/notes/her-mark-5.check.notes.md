@@ -311,3 +311,27 @@ confirm[50..66); G (`restLow` 240, a stronger line to try) confirm[50..66). Thre
   stronger line.
 - **The house, 30 boards** (the expert replayed on all 40 house boards, c3 on 30): -2.30 HP [-4.06, -0.54], deaths 8
   -> 6 (26.7% -> 20.0%). The house's threat holds against the rollout player; Hale's does not.
+
+## 3. c3, more boards (21:21)
+
+- The house, all 40 boards: -2.02 HP [-3.77, -0.28], deaths 10 -> 9 (25.0% -> 22.5%).
+- Hale, 37 of 56 boards: -7.14 HP [-10.45, -3.82], deaths 8 -> 4 (21.6% -> 10.8%), -10.8 points [-21.0, -0.7]. The
+  last 19 boards running.
+
+## 6. `pnpm game:soak --workers 5` (from 20:30; load 16 to 65)
+
+- Waited on the machine's worker lock (other worktrees' beast sims, a lab, another trace gate) for its slots.
+- ok: machine tests, stage tests, lanes-run tests, harness dry run.
+- FAIL slow tests (2,631 s): 1 of 88 failed. FAIL trace gate (3,002 s): both tests failed. Details at the end.
+- **Hale, all 56 boards of A (21:52):** c3 against the expert: HP lost 21.0 -> 14.9, **-6.05 [-8.51, -3.60]**; deaths
+  11 -> 7 (19.6% -> 12.5%), -7.1 points [-15.6, +1.3]. The first 31 boards read -12.9 [-24.9, -0.9]; the whole set
+  keeps the HP and loses the deaths' interval. measured.
+- **The slow tests' one red is the wave's.** `fight-log-runs.soak.test.ts` "counts the turns by the Drunk they read,
+  the cards with dead symbols and the misses the screen shows" timed out in the soak, again when the soak ran it alone
+  (266 s), and again alone in the plant copy at load 11 (65.3 s against its 60 s). Side by side at load 11, the copy at
+  HEAD and a copy with the 42 files the wave changed under `yard/packages` put back to 158c3b960: HEAD 64.5 s, red; the
+  base passes (the file's tests 35 s of 131 s against 64 s of 228 s). The wave roughly doubled it (its runs are longer:
+  the report's own trace notes say the priced expert wins more and plays longer runs). measured.
+- **The soak's end (22:25):** 2 of 8 steps red in 6,919 s. The trace gate's rerun alone (2,391 s): the behaviour digest
+  passed, `trace.soak.test.ts` timed out at 600 s again: red before the wave and after it.
+- The report: `her-mark-5-check.md`.
