@@ -7,6 +7,10 @@
  * unchanged. The strip carries the player from the lab into the
  * experiment and back; each match's interior keeps its own chrome.
  *
+ * During a live match the two exits (the mark and ← Lab) ask "Leave the
+ * match?" first, with the words of Minecraft's Menu: Leave goes, Stay
+ * (or Escape, or a click outside) keeps the match.
+ *
  * The strip itself is rendered with the lab tokens (paper / ink /
  * sodium, Geist Mono telemetry, hairline rule below) so it reads as a
  * lab surface; the body below is the game's domain — do not lab-ify it.
@@ -14,7 +18,7 @@
  * Phases C1 + D1 of docs/design/buildplan.md.
  */
 
-import { CSSProperties, ReactNode } from 'react';
+import { CSSProperties, KeyboardEvent, ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getMode, type GameModeId } from './modes';
 import { DOOR, DRAFT } from '../../routes';
@@ -32,8 +36,13 @@ export interface GameViewLayoutProps {
   showExit?: boolean;
   /** Render content edge-to-edge (default) vs in a centered max-width container. */
   contained?: boolean;
-  /** Optional callback fired when the exit chip is clicked (e.g. concede). */
+  /** Optional callback fired when the player leaves by the exit chip (e.g. concede). */
   onExit?: () => void;
+  /**
+   * Whether a match is in progress, so the exits ask "Leave the match?"
+   * before leaving. Defaults to true when `matchId` is given.
+   */
+  live?: boolean;
   /**
    * Whether the ⌥P PipelineView overlay is currently open. When true the
    * discoverability hint hides, since the overlay is doing its own
@@ -54,15 +63,22 @@ export function GameViewLayout({
   showExit = true,
   contained = false,
   onExit,
+  live = Boolean(matchId),
   pipelineOpen = false,
   children,
 }: GameViewLayoutProps) {
   const navigate = useNavigate();
   const meta = getMode(mode);
-  const handleExit = () => {
-    if (onExit) onExit();
-    navigate(DRAFT);
+  const [pendingExit, setPendingExit] = useState<Exit | null>(null);
+  const leave = (exit: Exit) => {
+    if (exit === 'lab') {
+      if (onExit) onExit();
+      navigate(DRAFT);
+    } else {
+      navigate(DOOR);
+    }
   };
+  const requestExit = (exit: Exit) => (live ? setPendingExit(exit) : leave(exit));
   const modeCode = meta?.code ?? mode.toUpperCase();
   const shortMatchId = matchId ? matchId.slice(0, 8).toUpperCase() : null;
   const turnStr =
@@ -84,7 +100,7 @@ export function GameViewLayout({
             {/* HYPERDRAFT mark — mono micro-caps, click → the front door. */}
             <button
               type="button"
-              onClick={() => navigate(DOOR)}
+              onClick={() => requestExit('door')}
               style={wordmarkBtn}
               aria-label="HYPERDRAFT home"
             >
@@ -129,7 +145,7 @@ export function GameViewLayout({
             {showExit && (
               <button
                 type="button"
-                onClick={handleExit}
+                onClick={() => requestExit('lab')}
                 style={exitBtn}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.background = 'var(--ink)';
@@ -146,6 +162,16 @@ export function GameViewLayout({
           </div>
         </div>
       </header>
+
+      {pendingExit && (
+        <LeaveMatchDialog
+          onLeave={() => {
+            setPendingExit(null);
+            leave(pendingExit);
+          }}
+          onStay={() => setPendingExit(null)}
+        />
+      )}
 
       {/* Main board + optional right rail — body is the per-engine chrome's
           domain. Do not apply lab tokens here. */}
@@ -168,6 +194,70 @@ export function GameViewLayout({
             {children}
           </main>
         )}
+      </div>
+    </div>
+  );
+}
+
+type Exit = 'lab' | 'door';
+
+/**
+ * "Leave the match?" — a modal at z-index 45: over the header (30) and the
+ * board's own prompts (40), under every end screen and game modal (50 and
+ * up, Minecraft's and Yu-Gi-Oh!'s end screens among them), so a game that
+ * ends while it is open still covers it.
+ */
+function LeaveMatchDialog({ onLeave, onStay }: { onLeave: () => void; onStay: () => void }) {
+  const titleId = useId();
+  const leaveRef = useRef<HTMLButtonElement>(null);
+  const stayRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    stayRef.current?.focus();
+    return () => opener?.focus?.();
+  }, []);
+
+  // Keys stay inside the dialog, so a board's own shortcuts do not fire
+  // behind it. Tab moves between its two buttons.
+  const onKeyDown = (e: KeyboardEvent) => {
+    e.stopPropagation();
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      onStay();
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      (document.activeElement === stayRef.current ? leaveRef : stayRef).current?.focus();
+    }
+  };
+
+  return (
+    <div
+      style={scrimStyle}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onStay();
+      }}
+      onKeyDown={onKeyDown}
+    >
+      {/* tabIndex -1: a click on the panel keeps focus, and so Escape, here. */}
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        style={dialogStyle}
+      >
+        <p id={titleId} style={dialogTitle}>
+          Leave the match?
+        </p>
+        <div style={dialogActions}>
+          <button ref={leaveRef} type="button" onClick={onLeave} style={leaveBtn}>
+            Leave
+          </button>
+          <button ref={stayRef} type="button" onClick={onStay} style={exitBtn}>
+            Stay
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -292,6 +382,46 @@ const exitBtn: CSSProperties = {
   border: '1px solid var(--ink)',
   cursor: 'pointer',
   transition: 'background 120ms, color 120ms',
+};
+
+const scrimStyle: CSSProperties = {
+  position: 'fixed',
+  inset: 0,
+  zIndex: 45,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  padding: 16,
+  background: 'rgba(0, 0, 0, 0.45)',
+};
+
+const dialogStyle: CSSProperties = {
+  width: 'min(340px, 100%)',
+  padding: '20px 22px',
+  background: 'var(--paper)',
+  color: 'var(--ink)',
+  border: '1px solid var(--ink)',
+  outline: 'none',
+};
+
+const dialogTitle: CSSProperties = {
+  margin: 0,
+  fontFamily: 'var(--font-sans)',
+  fontSize: 16,
+  fontWeight: 600,
+};
+
+const dialogActions: CSSProperties = {
+  marginTop: 16,
+  display: 'flex',
+  justifyContent: 'flex-end',
+  gap: 10,
+};
+
+const leaveBtn: CSSProperties = {
+  ...exitBtn,
+  background: 'var(--ink)',
+  color: 'var(--paper)',
 };
 
 export default GameViewLayout;
