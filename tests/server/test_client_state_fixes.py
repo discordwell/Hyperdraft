@@ -71,15 +71,23 @@ def test_a_human_can_pass_a_finance_response_window():
     tm.fin_turn_state.pending_response_player = human
 
     async def run():
-        # The engine waits on the non-active human, as _poll_response does.
+        # The engine waits on the non-active human, as _poll_response does,
+        # and reports the pass through human_action_result, as
+        # _response_window does (FIN-4).
         future = asyncio.get_running_loop().create_future()
         session._pending_action_future = future
         session._pending_player_id = human
+
+        async def engine():
+            action = await future
+            tm.human_action_result = (True, "")
+            return action
+        reader = asyncio.create_task(engine())
         result = await session.handle_action(PlayerActionRequest(action_type="FIN_PASS_RESPONSE", player_id=human))
-        return result, future.result()
+        return result, await reader
 
     (ok, message), received = asyncio.run(run())
-    assert ok, message
+    assert (ok, message) == (True, "")
     assert received == {"action_type": "FIN_PASS_RESPONSE"}
 
 
