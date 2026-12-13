@@ -289,22 +289,6 @@ def _spmc_s13_count_subtype(state: GameState, controller: str, subtype: str) -> 
     return n
 
 
-def _spmc_s13_count_in_graveyard(state: GameState, controller: str) -> int:
-    """Count cards in controller's graveyard (graveyard zone read)."""
-    gy = state.zones.get(f'graveyard_{controller}')
-    if gy is None:
-        return 0
-    return len(gy.objects)
-
-
-def _spmc_s13_count_in_hand(state: GameState, controller: str) -> int:
-    """Count cards in controller's hand (hand zone read)."""
-    hd = state.zones.get(f'hand_{controller}')
-    if hd is None:
-        return 0
-    return len(hd.objects)
-
-
 # --- SHAPE 5: ETB scry + life-gain + ally scaling (Spider-Hulk / Kraven) ---
 
 
