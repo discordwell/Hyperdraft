@@ -69,7 +69,8 @@ Scratch (called `pairs/` below):
 
 Effects are in the engine's own words (`packages/core/src/ops.ts`). The words on each face are the renderer's output,
 except for Relight and Ebb Tide, whose words come from the module. Ids would be `moth_<key>`. "Alone" is what two copies
-do to HP lost in the mid deck on the elite and on the boss. A negative number means the copies help.
+(one of Kindle) do to HP lost in the mid deck, on the elite and then the boss. A negative number means the copies
+help.
 
 Each pair line uses two tags:
 
