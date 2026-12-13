@@ -109,11 +109,13 @@ export function pickLock(s: CageState, port: CagePort, ctx: RuleCtx): number | n
 /**
  * The Cornered stacks a thing that got out `times` times carries on its shown hit (2.6: `cornerBps` of the hit for each
  * time). 2.6 says "half again as hard" and no rounding, so it rounds down as `sim.py` cuts the hit to a whole (`int`): a
- * Cornered 9 hits 13.
+ * Cornered 9 hits 13. A thing that got out keeps one stack at the least, whatever its next hit (a hit of 1, a move with
+ * no hit, a prize): the status is on it until it is caged (promise 8). T5 r5 triage F9: a hit of 1 carried 0 stacks, so
+ * the screen said "Cornered ends" while the thing was still Cornered.
  */
 export function corneredStacks(th: ThingView, times: number, ctx: RuleCtx): number {
-  if (times <= 0 || th.hit <= 0) return 0;
-  return Math.floor((th.hit * ctx.t.cornerBps * times) / BPS);
+  if (times <= 0) return 0;
+  return Math.max(1, Math.floor((Math.max(0, th.hit) * ctx.t.cornerBps * times) / BPS));
 }
 
 // ---- Fright, the noise and the run-in (2.1, 2.3, 2.4) --------------------------------------------------------------
@@ -160,21 +162,26 @@ function runIn(s: CageState, port: CagePort): void {
  * on the first loud card of the turn; twice for a card of the big noise's size under Make Some Noise!; twice under
  * Louder!, its own card's Loud among them (the words: "the rest of this turn"; `sim.py` left Louder!'s own out). It
  * lands on everything not shut in, twice on a Spooked thing wherever it stands (the card's words: "every Loud number
- * lands on it twice"; `sim.py` doubled it on a loose thing only), and not in the cage under Earplugs. A card whose own
- * Loud is the big noise's size adds what landed to the big noise. Party Popper draws at the first loud card.
+ * lands on it twice"; `sim.py` doubled it on a loose thing only), and not in the cage under Earplugs. A card whose Loud
+ * is the big noise's size adds what landed to the big noise. Party Popper draws at the first loud card.
+ *
+ * A card's Loud is the Loud it has as it lands: The Bullhorn's card is "Loud 3 more", so a Found You! (Loud 2) under it
+ * is a card of Loud 5, big under Make Some Noise! and counted in the big noise (T5 r5 triage F3: the big noise read the
+ * printed Loud, so Found You! at Loud 5 added nothing while Encore at 6 added 6).
  */
 function noise(s: CageState, port: CagePort, n: number, ctx: RuleCtx): void {
-  let landed = n === 1 && ctx.r.indoor ? 0 : n;
-  if (landed <= 0) return;
+  if (n <= 0 || (n === 1 && ctx.r.indoor)) return;
   const first = s.loudPlayed === 0;
-  if (first && ctx.r.bullhorn) landed += ctx.t.bullhorn;
-  if (n >= ctx.t.bigLoud && s.powers.amp) landed *= 2;
+  const loud = first && ctx.r.bullhorn ? n + ctx.t.bullhorn : n;
+  const big = loud >= ctx.t.bigLoud;
+  let landed = loud;
+  if (big && s.powers.amp) landed *= 2;
   if (s.louder) landed *= 2;
   for (const th of port.things()) {
     if (ctx.r.earplugs && inCage(s, th.uid)) continue;
     frighten(s, port, th.uid, s.spooked.includes(th.uid) ? landed * 2 : landed);
   }
-  if (n >= ctx.t.bigLoud) s.noise += landed;
+  if (big) s.noise += landed;
   s.loudPlayed += 1;
   if (first && ctx.r.popper) port.draw(1);
 }
@@ -285,16 +292,17 @@ function draw(s: CageState, port: CagePort, n: number): void {
 }
 
 /**
- * Spend his Hype (The Big Reveal, Cool Down): returns the Hype the card reads, all of it. Confetti Cannon spends half,
- * rounded down, and the card still reads all of it: the trophy is the Show's, and a trophy that halved the cash-in would
- * be no gift (3.2, 8.4).
+ * Spend his Hype (The Big Reveal, Cool Down): returns the Hype spent, which is what the card reads ("for each Hype
+ * spent"; promise 17, a converter spends what it reads). Confetti Cannon spends half, rounded down, and keeps the rest
+ * for the readers that do not spend it (The Unboxing, Crowd Barrier, Megaphone) and for Go Viral. T5 r5 triage F7: the
+ * card read all of it while spending half, so Cool Down under Confetti gave 33 Block for 5 Hype spent, a cash-in that
+ * kept half its fuel (LN139, LN141).
  */
 function spendHype(s: CageState, port: CagePort, ctx: RuleCtx): number {
-  const all = s.hype;
-  const spent = ctx.r.confetti ? Math.floor(all / 2) : all;
+  const spent = ctx.r.confetti ? Math.floor(s.hype / 2) : s.hype;
   s.hype -= spent;
   if (spent > 0) port.emit("hypeSpent", spent);
-  return all;
+  return spent;
 }
 
 function calm(s: CageState, port: CagePort): number {
@@ -551,7 +559,6 @@ export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn:
       const came = s.arrived[key(th.uid)];
       if (came !== undefined && came >= turn - 1) continue;
       port.count(th.uid, th.counts);
-      port.emit("counted", th.counts, th.uid);
     }
   }
   for (const th of port.things()) {

@@ -27,7 +27,7 @@
 // and it no longer counts as open, for the count and for the step a new dare's forfeit takes.
 
 import type { Amount, CardDef, CardUid, CountDef, EncSim, Game, Json, Mechanic, MechEvent, MechFault, MechRule, Words } from "../../../../packages/core/src/index.ts";
-import { dealHit, emitMech, gainGold, moneyWord } from "../../../../packages/core/src/index.ts";
+import { caseDef, dealHit, emitMech, gainGold, isLastAct, moneyWord } from "../../../../packages/core/src/index.ts";
 import { trophyId } from "../../content/keys.ts";
 import type { CardData, DareRun, DareState, DareTuning, OpenDare, TrophyKey, Verdict } from "../types.ts";
 import { CAGE, DARE, turnMarks } from "../types.ts";
@@ -40,7 +40,7 @@ export const dareOf = (s: Json): DareState => s as unknown as DareState;
 export const dareRunOf = (r: Json): DareRun => r as unknown as DareRun;
 
 /** The dare's public events (13.2 `tell`): what the narration says and a screen stamps. */
-export type DareEvent = "taken" | "won" | "lost" | "owed" | "forfeit" | "mat";
+export type DareEvent = "taken" | "won" | "lost" | "owed" | "last" | "forfeit" | "mat";
 
 /**
  * A dollar, in the leaf's unit (one point of the Beast's health): the leaf reads an optional step's gold so (sim
@@ -84,10 +84,16 @@ function pay(es: EncSim, x: OpenDare): void {
   gainGold(es, n);
 }
 
+/** Whether this fight is the run's last: the last act's boss, whose close wins the run, so no fight comes after it (core rule 102). */
+export function lastFight(es: EncSim): boolean {
+  return caseDef(es.game.content, es.enc.caseId).tier === "boss" && isLastAct(es.game, es.run);
+}
+
 /**
  * Every open dare the turn's marks judge, paid or billed: a lost one's forfeit lands at the next turn's start, or, lost
- * as the room clears, is owed at the next fight's first turn (`run.close` carries it). As the room clears every dare
- * still open is lost too: no door shuts again in this fight, and nothing forgives a forfeit.
+ * as the room clears, is owed at the next fight's first turn (`run.close` carries it), or lands as the run's last fight
+ * closes (`landLast`). As the room clears every dare still open is lost too: no door shuts again in this fight, and
+ * nothing forgives a forfeit.
  */
 function settle(es: EncSim, d: DareState, clearing: boolean): void {
   const marks = turnMarks(es);
@@ -96,11 +102,33 @@ function settle(es: EncSim, d: DareState, clearing: boolean): void {
     const v = judge(x, marks);
     if (v === "won") pay(es, x);
     else if (v === "lost" || clearing) {
-      emit(es, clearing ? "owed" : "lost", x.forfeit, x.card);
+      emit(es, clearing ? (lastFight(es) ? "last" : "owed") : "lost", x.forfeit, x.card);
       d.due.push(x.forfeit);
     } else left.push(x);
   }
   d.open = left;
+}
+
+/**
+ * The run's last fight is won with forfeits booked (lost as its room cleared, or at its last turn's end): each lands now,
+ * the Stunt Mat taking this fight's first, for no fight comes after it to land them in. A forfeit here never takes the
+ * last of his health: the run is won as this fight closes (core rule 102), and a won run ends with him standing. T5 r5
+ * triage F2: they were owed at a next fight that never came, so a dare card's bars and Loud were free at the boss.
+ */
+function landLast(es: EncSim, d: DareState, bills: readonly number[]): void {
+  for (const n of bills) {
+    if (has(es, "stunt_mat") && !d.mat) {
+      d.mat = true;
+      emit(es, "mat", n);
+      continue;
+    }
+    emit(es, "forfeit", n);
+    const lost = Math.min(n, Math.max(0, es.run.hp - 1));
+    if (lost <= 0) continue;
+    es.run.hp -= lost;
+    es.log.emit({ e: "hp", unit: { unit: "player" }, delta: -lost, after: es.run.hp, cause: "bleeding" });
+  }
+  d.due = [];
 }
 
 // ---- content data ------------------------------------------------------------------------------------------------
@@ -217,8 +245,10 @@ export const DARE_COUNTS: readonly CountDef[] = [
     set: (es, s, n) => {
       if (s !== null) setOpen(es, dareOf(s), n);
     },
-    says: "A dare card opens one. Money if my next door shuts on that many, and a forfeit of health next turn if it does not. The card is gone for the fight.",
-    claims: { raisedBy: ["card"], loweredBy: ["turn"], does: [{ move: "costs", when: "turn-start" }] },
+    // T5 r5 (triage O3): a dare acts where it is judged, as the turn ends, and the engine reads its cost there (sim
+    // counts.ts: where the two copies first part); the forfeit it books lands as the next turn starts, as the words say.
+    says: "A dare card opens one. As my turn ends, money if my door shut on that many, or a forfeit of health that lands next turn. The card is gone for the fight.",
+    claims: { raisedBy: ["card"], loweredBy: ["turn"], does: [{ move: "costs", when: "turn-end" }] },
   },
 ];
 
@@ -259,6 +289,7 @@ const TELLS: Readonly<Record<DareEvent, (n: number) => string>> = {
   // A forfeit names its unit, health, wherever it is said (T5 r2, L16).
   lost: (n) => `Dare lost: a forfeit of ${n} health lands at the start of next turn.`,
   owed: (n) => `Dare lost as the room clears: a forfeit of ${n} health is owed at the next fight.`,
+  last: (n) => `Dare lost as the last room clears: its forfeit of ${n} health lands now.`,
   // The chassis says the health it costs on the next line (T5 r3, S14).
   forfeit: () => "The forfeit lands.",
   mat: (n) => `The Stunt Mat takes the forfeit of ${n} health.`,
@@ -303,7 +334,7 @@ const RULES: readonly MechRule[] = [
   { id: "dare.won", text: `Won, a dare pays ${T.paysPerHead} ${MONEY} for each thing it bets on.` },
   { id: "dare.lost", text: `Lost, its forfeit of ${T.forfeit} health lands on him at the start of the next turn.` },
   { id: "dare.step", text: `Each dare still open when he takes another raises the new one's forfeit by ${T.step}. Nothing refuses a dare.` },
-  { id: "dare.cleared", text: "As the room clears, the door that cleared it judges every dare still open. Lost then, its forfeit is owed and lands at the start of his next fight's first turn. Nothing forgives a forfeit." },
+  { id: "dare.cleared", text: "As the room clears, the door that cleared it judges every dare still open. Lost then, its forfeit is owed and lands at the start of his next fight's first turn; in the run's last fight it lands at once, but never takes his last health. Nothing forgives a forfeit." },
   { id: "dare.cage", text: `A dare never touches the cage: it costs him health, or pays him ${MONEY}.` },
 ];
 
@@ -329,7 +360,12 @@ export const dare: Mechanic = {
       if (s === null) return r;
       const d = dareOf(s);
       if (es.enc.outcome === "victory") settle(es, d, true);
-      return { owed: [...d.due, ...d.open.map((x) => x.forfeit)] } satisfies DareRun;
+      const owed = [...d.due, ...d.open.map((x) => x.forfeit)];
+      if (es.enc.outcome === "victory" && lastFight(es)) {
+        landLast(es, d, owed);
+        return { owed: [] } satisfies DareRun;
+      }
+      return { owed } satisfies DareRun;
     },
     // In a fight the run's debt has moved into the fight (it lands at the first turn's start), so the run line says
     // nothing of it there (ask T4-owed-line); the fight's own lines say what is due.

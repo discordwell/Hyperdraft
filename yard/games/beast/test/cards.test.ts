@@ -199,7 +199,8 @@ const EXAMPLES: Readonly<Record<KindKey, (tier: number) => void>> = {
   // ---- the cage: bars ----
   double_up: (t) => {
     const { s, uid } = one("eyes", "double_up", t, (_es, c) => void (c.bars = 7));
-    expect(cageIn(play(s, uid).state).bars).toBe(14);
+    // The better face puts up 3 first (T5 r5 triage F4).
+    expect(cageIn(play(s, uid).state).bars).toBe(t === 0 ? 14 : 20);
   },
   rattle: (t) => {
     const { s, uid } = one("eyes", "rattle", t, (es, c) => {
@@ -462,10 +463,11 @@ describe("the trophies the cage reads as a card plays and a door shuts (synthesi
     expect(cageIn(play(s, uids[0]!).state).hype).toBe(cageTuning(fixture).pleaser);
   });
 
-  it("Confetti Cannon: The Big Reveal spends half his Hype and frightens by all of it", () => {
+  // T5 r5 triage F7: it frightened by all of it, a cash-in that kept half its fuel; a converter reads what it spends.
+  it("Confetti Cannon: The Big Reveal spends half his Hype and frightens by the half it spent", () => {
     const { s, uids } = opening("eyes", [["big_reveal", 0]], (_es, c) => void (c.hype = 4), { trophies: ["confetti"] });
     const after = play(s, uids[0]!).state;
-    expect([cageIn(after).hype, moved(s, after, thingAt(s, 0))]).toEqual([2, 4 * num("big_reveal", 0, "reveal")]);
+    expect([cageIn(after).hype, moved(s, after, thingAt(s, 0))]).toEqual([2, 2 * num("big_reveal", 0, "reveal")]);
   });
 
   it("Ring Light and The Stick of Chalk: a door slammed on two pays Hype and frightens every loose thing", () => {

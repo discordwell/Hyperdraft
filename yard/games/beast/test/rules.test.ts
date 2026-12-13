@@ -252,7 +252,6 @@ function promise9count(start: TurnStartFn, apply: ApplyFn): void {
   start(r.s, r.port, r.ctx, 3);
   expect(r.s.prized).toEqual([]);
   expect(r.hits(1) - last).toBe(2);
-  expect(r.said("counted").filter((e) => e.foe === 1).map((e) => e.n)).toEqual([1, 1]);
   // The thing called in on turn 2 had no move that turn: it counts first at turn 4.
   expect(r.thing(2).count).toBe(0);
   start(r.s, r.port, r.ctx, 4);
@@ -587,7 +586,7 @@ describe("Hype and the statuses (3.2, 8.5, 10)", () => {
     expect(r.fright(1)).toBe(b + 5 + 1);
   });
 
-  it("Go Viral doubles Hype, Reaction Shot cashes the panic in the cage and calms it, Crowd Pleaser pays a dare, and Confetti Cannon spends half", () => {
+  it("Go Viral doubles Hype, Reaction Shot cashes the panic in the cage and calms it, Crowd Pleaser pays a dare, and Confetti Cannon spends half and The Big Reveal reads what it spent", () => {
     const r = fakeRoom([at(MOTH, 3), at(MOTH, 2), BIG], { inside: [1, 2], s: { hype: 4 }, ctx: ctxOf({}, ["pleaser", "confetti"]) });
     playKind(r, "go_viral", null);
     expect(r.s.hype).toBe(8);
@@ -598,7 +597,7 @@ describe("Hype and the statuses (3.2, 8.5, 10)", () => {
     const h = r.s.hype;
     playKind(r, "big_reveal", null);
     expect(r.s.hype).toBe(h - Math.floor(h / 2));
-    expect(r.fright(3)).toBe(1 + 3 * h);
+    expect(r.fright(3)).toBe(1 + 3 * Math.floor(h / 2));
   });
 
   it("promise 15, the rules' half: an aimed card finds a hider and its Loud alone does not", () => {

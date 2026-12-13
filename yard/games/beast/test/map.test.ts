@@ -71,21 +71,24 @@ describe("Act 1's plan is made on every dev seed", () => {
 });
 
 describe("the plan as the bible writes it (story 6.1 to 6.3, synthesis 12.6)", () => {
-  it("is eleven rows of three or four rooms, the cold open, the middle room and the last guard post one room each, then the boss", () => {
+  it("is eleven rows of three or four rooms, the cold open, the middle room, the last guard post and the Rest row one room each, then the boss", () => {
     for (const [n, map] of MAPS) {
       expect(rowOf(map, 0).map((s) => s.kind), `seed ${n}`).toEqual(["open"]);
       expect(rowOf(map, 5).map((s) => s.kind), `seed ${n}`).toEqual(["middle"]);
       expect(rowOf(map, 9).map((s) => s.kind), `seed ${n}`).toEqual(["post"]);
+      expect(rowOf(map, 10).map((s) => s.kind), `seed ${n}`).toEqual(["rest"]);
       expect(rowOf(map, 11).map((s) => s.kind), `seed ${n}`).toEqual([LAST_STOP]);
-      for (const r of [1, 2, 3, 4, 6, 7, 8, 10]) expect(rowOf(map, r).length, `seed ${n} row ${r + 1}`).toBeGreaterThanOrEqual(3);
+      for (const r of [1, 2, 3, 4, 6, 7, 8]) expect(rowOf(map, r).length, `seed ${n} row ${r + 1}`).toBeGreaterThanOrEqual(3);
     }
   });
 
-  it("gives the Rest row under the stair bunk rooms only, each reached from the last guard post", () => {
+  // T5 r5 triage F5: three or four Rest rooms off the one guard post, each only the way on to the boss, were a chooser
+  // with one choice; the Rest row is now where every route meets (story 6.1's table), and its choice is sleep or a page.
+  it("gives the Rest row under the stair one bunk room, reached from the last guard post, leading only to the boss", () => {
     for (const [n, map] of MAPS) {
       const row = rowOf(map, 10);
-      expect(new Set(row.map((s) => s.kind)), `seed ${n}`).toEqual(new Set(["rest"]));
-      expect(rowOf(map, 9)[0]!.to.length, `seed ${n}`).toBe(row.length);
+      expect(rowOf(map, 9)[0]!.to, `seed ${n}`).toEqual(row.map((s) => s.id));
+      expect(row[0]!.to, `seed ${n}`).toEqual(rowOf(map, 11).map((s) => s.id));
     }
   });
 

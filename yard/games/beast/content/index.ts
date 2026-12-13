@@ -216,6 +216,10 @@ const words: Partial<Words> = {
   statusCounts: { [STARSTRUCK]: "none", [CORNERED]: "adds", [COUNTED]: "adds" },
   // LN229 (ask T7-health-forms): a thing loses nerve ("loses 5 nerve to Surprise!"), where its row's label is "nerve left".
   healthLost: "nerve",
+  // T5 r5 triage F10: a burst lets a thing out at half its nerve, which read "Hall Moth 1 mends 4, to 4." as healing.
+  foeRecovers: "gets back",
+  // Promise 14 (T5 r5, LN255): the shop keeps the last of each kept card, and her page says why.
+  keptWhy: "Nan keeps one of each in every deck, because every cage needs bars, a calm and a noise",
   // LN229 (ask T5-close-speaker): a room's closing line is the Beast's, named as his way-in line is.
   toldBy: "hero",
   // LN229 (ask T7-unknown-ahead): every Unknown room of the probe deals a fight (content/fights.ts, kind `odd`).

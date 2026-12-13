@@ -147,7 +147,12 @@ describe("the cage's counts: one for each count a fight shows", () => {
     expect(count(set("push", 5), "push")).toBe(5);
     expect(count(set("push", 0), "push")).toBe(THING.moth.push);
     expect(on(set("push", 0), "panic", 0)).toBe(0);
-    for (const id of ["bars", "hype"] as const) expect(count(set(id, 7), id)).toBe(7);
+    expect(count(set("bars", 7), "bars")).toBe(7);
+    // Hype is set as it stands, and read only in a deck that holds a card that reads it (T5 r5 triage F8).
+    expect(count(set("hype", 7), "hype")).toBe(0);
+    expect(cageIn(set("hype", 7)).hype).toBe(7);
+    const showDeck = edit(fightOf("moths", [...STARTER_DECK, "unboxing"]), (es, c) => def("hype").set(es, c as unknown as Json, 7));
+    expect(count(showDeck, "hype")).toBe(7);
     // Cornered's stacks are sized from the times it got out, as a burst sizes them.
     const cornered = set("cornered", 2, 1);
     expect(on(cornered, "cornered", 1)).toBe(2);

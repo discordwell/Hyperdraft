@@ -16,7 +16,8 @@
 // The better face (Ruth's page, the chassis's tier 1) raises a card's first number by about a half (`up`: half again,
 // at least one more). A card whose only number is its Loud is quieter by one at its better face, but a card that is
 // noise (Hello, Everybody!, Lights Out, Encore, You Won a House! aside) is louder by two. A power's better face, a
-// doubler's and the owner's example are A3's to write; here a power is quieter by one and the rest unchanged.
+// doubler's and the owner's example are A3's to write; here a power is quieter by one, Double Up puts up 3 bars before
+// it doubles, and A Hundred Days draws a card (T5 r5 triage F4: no better face is its base).
 //
 // Keys carry no word of the title (LN12): Hello, Everybody! is `hello`, Everybody Back In is `pile_in`, Behind the
 // Bars is `behind`.
@@ -41,7 +42,8 @@ export type KindFace = { readonly ops: readonly KindOp[]; readonly loud: number 
 
 /**
  * A card kind of section 4. `aimed`: the card is aimed at a thing (its first operation is `aimed`). `usedUp`: it leaves
- * the deck for the fight when played (core `exhaust`). `kept`: Nan never takes it out (core `kept`; 2.2, promise 14).
+ * the deck for the fight when played (core `exhaust`). `kept`: Nan never takes its last copy out (core `kept`; 2.2,
+ * promise 14; T5 r5, LN255).
  */
 export type Kind = {
   readonly name: string;
@@ -99,7 +101,8 @@ export const KINDS = {
   house: { name: "You Won a House!", group: "prize", aimed: false, usedUp: true, rarity: "rare", base: face(4, c("prizeAll")), upgraded: face(3, c("prizeAll")) },
 
   // ---- the cage: bars ----
-  double_up: { name: "Double Up", group: "cage", aimed: false, rarity: "uncommon", base: face(0, c("double")), upgraded: face(0, c("double")) },
+  // T5 r5 triage F4: its better face was its base, so Ruth's page sold nothing; a floor first, as a reader has (promise 17).
+  double_up: { name: "Double Up", group: "cage", aimed: false, rarity: "uncommon", base: face(0, c("double")), upgraded: face(0, c("bars", 3), c("double")) },
   rattle: { name: "Rattle the Bars", group: "cage", aimed: false, rarity: "uncommon", base: face(0, c("rattle", 50)), upgraded: face(0, c("rattle", up(50))) },
   behind: { name: "Behind the Bars", group: "cage", aimed: false, rarity: "uncommon", base: face(0, c("behind", 50)), upgraded: face(0, c("behind", up(50))) },
   check_locks: { name: "Check the Locks", group: "cage", aimed: false, rarity: "uncommon", base: face(0, c("drawByBars", 8)), upgraded: face(0, c("drawByBars", 6)) },
@@ -134,7 +137,8 @@ export const KINDS = {
   encore: { name: "Encore", group: "volume", route: "volume", role: "maker", aimed: false, rarity: "common", base: face(3, c("draw", 1)), upgraded: face(5, c("draw", 1)) },
 
   // ---- the owner's example (section 5) ----
-  hundred_days: { name: "A Hundred Days", group: "example", aimed: false, usedUp: true, rarity: "rare", base: face(0, c("lockOne")), upgraded: face(0, c("lockOne")) },
+  // T5 r5 triage F4: its better face was its base, so Ruth's page sold nothing; it now draws the card it takes the place of.
+  hundred_days: { name: "A Hundred Days", group: "example", aimed: false, usedUp: true, rarity: "rare", base: face(0, c("lockOne")), upgraded: face(0, c("lockOne"), c("draw", 1)) },
 
   // ---- dares (section 6): the cage fires the bars or the Hype and counts the dare, the dare fires the bet; each used up ----
   last_to_leave: { name: "Last to Leave", group: "dare", aimed: false, usedUp: true, rarity: "common", base: face(0, c("bars", 10), c("dared"), bet(2)), upgraded: face(0, c("bars", up(10)), c("dared"), bet(2)) },

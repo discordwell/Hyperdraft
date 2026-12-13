@@ -613,7 +613,9 @@ describe("the dare's count: the open dares (LN229, LN232)", () => {
     expect(dare.counts).toBe(DARE_COUNTS);
     expect(DARE_COUNTS.map((c) => [c.id, c.on, c.mechanic])).toEqual([["dares", "fight", undefined]]);
     expect(count.says).toMatch(/money/i);
-    expect(count.claims).toEqual({ raisedBy: ["card"], loweredBy: ["turn"], does: [{ move: "costs", when: "turn-start" }] });
+    // Judged as the turn ends, where the engine reads its cost (T5 r5: it claimed the next turn's start, and play showed
+    // it at the turn's end).
+    expect(count.claims).toEqual({ raisedBy: ["card"], loweredBy: ["turn"], does: [{ move: "costs", when: "turn-end" }] });
   });
 
   it("a dare card raises it, and the door that judges a dare lowers it at the turn's end", () => {

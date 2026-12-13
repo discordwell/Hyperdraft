@@ -732,7 +732,10 @@ describe("the cage over the engine: the end-turn control, the opening state, the
     const none = withTuning({ door: "none" });
     expect(ends(s, none)).toEqual(["endTurn:press"]);
     expect(cage.endTurn!.problem(read(s, none), "hold")).toBe(REFUSED.hold("no-held-door"));
-    expect(cage.endTurn!.problem(read(s), "shut")).toBe(REFUSED.unknown("shut"));
+    // A press typed as what it does is taken only where press does it (T5 r5 triage F1): the cage is short, so it bursts.
+    expect(cage.endTurn!.problem(read(s), "shut")).toBe(REFUSED.press("shut", "burst"));
+    expect(cage.endTurn!.problem(read(s), "burst")).toBeNull();
+    expect(cage.endTurn!.problem(read(s), "dance")).toBe(REFUSED.unknown("dance"));
     expect(cage.endTurn!.none(read(s))).toBe("press");
   });
 
@@ -748,10 +751,12 @@ describe("the cage over the engine: the end-turn control, the opening state, the
     expect(cageEvents(events)).toContain("held:6");
   });
 
+  // T5 r5 triage F1: a typed shut and a typed burst are their own payloads, which `problem` takes only where press does
+  // that (probes-r5.test.ts holds the refusal).
   it("a typed end of the turn is read in the control's words", () => {
     const r = cage.endTurn!.read!;
     const none = () => null;
-    expect([r("End turn: hold the door (take 4)", none), r("hold", none), r("End turn", none), r("End turn: shut the door on two", none), r("End turn: the cage bursts (2 get out)", none), r("dance", none)]).toEqual(["hold", "hold", "press", "press", "press", null]);
+    expect([r("End turn: hold the door (take 4)", none), r("hold", none), r("End turn", none), r("End turn: shut the door on two", none), r("End turn: the cage bursts (2 get out)", none), r("dance", none)]).toEqual(["hold", "hold", "press", "shut", "burst", null]);
   });
 
   it("a fight starts with an empty cage, every thing it writes counted, and The Biscuit Tin's Hype", () => {

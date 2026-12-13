@@ -292,7 +292,7 @@ export const CAGE_RULES: readonly MechRule[] = [
   { id: "cage.nerve", text: "A thing's nerve is how much Fright it takes before it runs. Nothing is killed, and Fright falls only when the cage is calmed or bursts." },
   { id: "cage.push", text: "Once in the cage, a thing pushes the bars with its push. Its class sets it: Safe things push least and Keter things most." },
   { id: "cage.panic", text: "Fright past a thing's nerve is panic. In the cage every point of it pushes the bars one harder. Calming the cage takes it off." },
-  { id: "cage.hand", text: "You draw five cards a turn. There is no energy: every card is free, and no card is played twice in a turn. Put Up Bars, Duck and Hello, Everybody! are never taken out of your deck." },
+  { id: "cage.hand", text: "You draw five cards a turn. There is no energy: every card is free, and no card is played twice in a turn. Nan never takes the last Put Up Bars, Duck or Hello, Everybody! out of your deck." },
   { id: "cage.loud", text: "When a card has done its act, everything not shut in takes its Loud number as Fright, in the cage or out, its own target too. A quiet card frightens nothing." },
   { id: "cage.run-in", text: "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it. No card can aim at a thing in the cage." },
   { id: "cage.door", text: "As your turn ends, if the bars cover the push in the cage, the door shuts on everything in it: one cell, out of the fight. The cell takes every bar, and a new cage stands. An empty cage keeps its bars." },
@@ -342,7 +342,9 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
     case "found":
       return `${it} ${verb("is", "are")} found, and ${verb("its", "their")} intent shows.`;
     case "prized":
-      return `${it} ${verb("takes", "take")} the prize, and ${verb("loses its", "lose their")} next move.`;
+      // The move it loses is the chassis's line (Words.hesitates: "loses its next move"), told as the prize lands; this
+      // line says only the prize (T5 r5 triage F10: one event was told twice a thing).
+      return `${it} ${verb("takes", "take")} the prize.`;
     case "panicked":
       return `${it} ${verb("takes", "take")} ${n} Fright past ${verb("its", "their")} nerve, and ${verb("pushes", "push")} ${n} harder in the cage.`;
     case "barsUp":
@@ -359,8 +361,6 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
       return "This turn, each card you aim at a thing frightens it by your Hype too.";
     case "louder":
       return "This turn, every Loud number counts twice.";
-    case "counted":
-      return `${it} ${verb("counts", "count")} on, and ${verb("hits", "hit")} harder for it.`;
     default:
       return null;
   }
@@ -447,6 +447,9 @@ export const REFUSED = {
   hold: (why: "not-short" | "would-end-run" | "no-held-door"): string =>
     why === "not-short" ? "There is nothing to hold: the bars hold, or the cage is empty." : why === "would-end-run" ? "Holding the door would cost the last of your health." : "The door cannot be held in this fight.",
   unknown: (payload: string): string => `"${payload}" does not end the turn: press, or hold the door.`,
+  /** A press typed as what it does (`shut`, `burst`) where press would do `does`: what the end of the turn does now. */
+  press: (typed: "shut" | "burst", does: DoorForecast["press"]): string =>
+    `${typed === "shut" ? "The door would not shut" : "The cage would not burst"}: ${does === "none" ? "the cage is empty, so ending the turn shuts nothing" : does === "shut" ? "the bars hold, so ending the turn shuts the door" : "the bars are short, so pressing on lets the cage burst"}.`,
   lockEmpty: (): string => "The cage is empty: there is nothing to shut in a cell of its own.",
   runNone: (): string => "No loose thing is at half its nerve or more.",
 };
@@ -485,7 +488,12 @@ export type CageView = {
   /** What everything in the cage pushes with, summed: the plate's "bars 6 / push 7". */
   readonly push: number;
   readonly door: DoorForecast;
-  /** Hype, shown once a card in the deck names it or he has some; null while not shown. */
+  /**
+   * Hype, shown in a fight whose deck holds a card that reads it (a reader, a converter, Megaphone or Go Viral); null
+   * while not shown. A maker's or a trophy's Hype in a deck with no reader does nothing, so it is not on the screen: T5 r5
+   * triage F8, the Biscuit Tin put Hype on the screen of a deck where nothing read it, and content.counts-explained read
+   * Hype in 137 fights, then in 40 where only makers named it, showing what it does in none (LN172).
+   */
   readonly hype: number | null;
   /** The big noise this turn, shown in a deck that holds a card that reads it; null while not shown. */
   readonly noise: number | null;
@@ -495,7 +503,11 @@ export type CageView = {
   /** The Old Padlock unspent: the next door takes only the bars it needs. The Padded Cage unspent: the next burst leaves nothing Cornered. */
   readonly padlock: boolean;
   readonly padded: boolean;
-  /** The thing Last One In and A Hundred Days would take now, where the deck holds that card (null: none fits, or no such card). */
+  /**
+   * The thing Last One In and A Hundred Days would take now, while that card is in his hand (null: none fits, or the card
+   * is not in his hand). T5 r5 triage F6: read from the whole deck, the line named a play of a card in the draw pile or
+   * used up, which a player read as a play he had now (promise 10).
+   */
   readonly picks: { readonly runNow: number | null; readonly lockOne: number | null };
   /** Cells shut this fight, and the things shut in them. */
   readonly cells: number;
@@ -504,14 +516,15 @@ export type CageView = {
   readonly things: readonly CageThing[];
 };
 
-/** The cage words that name Hype, and those that read the big noise: a count is shown in a deck that holds one (2.9). */
-const HYPE_EVS: ReadonlySet<string> = new Set(["hype", "doubleHype", "wild", "hypeByPanic", "scareByHype", "barsByHype", "reveal", "cooldown", "megaphone"]);
+/** The cage words that read Hype, and those that read the big noise: a count is shown in a deck that holds one (2.9). */
+const HYPE_EVS: ReadonlySet<string> = new Set(["doubleHype", "scareByHype", "barsByHype", "reveal", "cooldown", "megaphone"]);
 const NOISE_EVS: ReadonlySet<string> = new Set(["scareByNoise", "barsByNoise"]);
 
-/** The cage words the run's deck carries, at either face. */
-function deckWords(es: EncSim): ReadonlySet<string> {
+/** The cage words the cards carry, at either face: the run's whole deck, or the cards of his hand (`uids`). */
+function deckWords(es: EncSim, uids?: readonly number[]): ReadonlySet<string> {
   const evs = new Set<string>();
-  for (const inst of Object.values(es.run.deck)) {
+  const cards = uids === undefined ? Object.values(es.run.deck) : uids.flatMap((u) => es.run.deck[u as never] ?? []);
+  for (const inst of cards) {
     const def = es.game.content.cards[inst.card];
     if (def === undefined || def.type === "junk") continue;
     for (const f of [def.base, def.upgraded]) for (const o of f.effect) if (o.op === "mech" && o.id === CAGE) evs.add(o.ev);
@@ -519,8 +532,11 @@ function deckWords(es: EncSim): ReadonlySet<string> {
   return evs;
 }
 
-/** The view from the things on the board (their names by uid), the cage, its rules' context and the deck's cage words. */
-export function cageView(things: readonly ThingView[], names: ReadonlyMap<number, string>, s: CageState, port: CagePort, ctx: RuleCtx, deck: ReadonlySet<string>): CageView {
+/**
+ * The view from the things on the board (their names by uid), the cage, its rules' context, the deck's cage words (what
+ * counts it shows) and his hand's (what plays it names now; the deck's where none is given).
+ */
+export function cageView(things: readonly ThingView[], names: ReadonlyMap<number, string>, s: CageState, port: CagePort, ctx: RuleCtx, deck: ReadonlySet<string>, hand: ReadonlySet<string> = deck): CageView {
   const lines = things.map((th): CageThing => {
     const marks: ThingMark[] = [];
     if (s.spooked.includes(th.uid)) marks.push(MARKS.spooked);
@@ -553,13 +569,13 @@ export function cageView(things: readonly ThingView[], names: ReadonlyMap<number
     bars: s.bars,
     push: cagePush(s, port, ctx),
     door: doorForecast(s, port, ctx),
-    hype: s.hype > 0 || [...HYPE_EVS].some((e) => deck.has(e)) ? s.hype : null,
+    hype: [...HYPE_EVS].some((e) => deck.has(e)) ? s.hype : null,
     noise: [...NOISE_EVS].some((e) => deck.has(e)) ? s.noise : null,
     fight,
     turn,
     padlock: ctx.r.padlock && !s.spent.padlock,
     padded: ctx.r.padded && !s.spent.padded,
-    picks: { runNow: deck.has("runNow") ? pickRunner(s, port, ctx) : null, lockOne: deck.has("lockOne") ? pickLock(s, port, ctx) : null },
+    picks: { runNow: hand.has("runNow") ? pickRunner(s, port, ctx) : null, lockOne: hand.has("lockOne") ? pickLock(s, port, ctx) : null },
     cells: s.cells.length,
     caged: s.cells.reduce((a, c) => a + c.heads, 0),
     things: lines,
@@ -576,7 +592,7 @@ export function cageObserve(es: EncSim, s: CageState): Json {
   const port = cagePort(es, null);
   const things = port.things();
   const names = new Map(things.map((th) => [th.uid, thingName(es, th.uid)]));
-  return cageView(things, names, s, port, ctxOf(es), deckWords(es)) as unknown as Json;
+  return cageView(things, names, s, port, ctxOf(es), deckWords(es), deckWords(es, es.enc.piles.hand.map((h) => h.uid))) as unknown as Json;
 }
 
 const CLASS_NAMES: Readonly<Record<ThingClass, string>> = { safe: "Safe", euclid: "Euclid", keter: "Keter" };

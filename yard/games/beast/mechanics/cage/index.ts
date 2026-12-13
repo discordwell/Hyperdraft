@@ -33,7 +33,7 @@ import { applyCardEv, canHold, emptyCage, endOfTurn, pickLock, pickRunner, short
 import { cageScales } from "./scales.ts";
 import { CAGE_TUNING, cageTuning } from "./tuning.ts";
 import { cageValue } from "./value.ts";
-import { CAGE_RULES, REFUSED, cageCardText, cageNarrate, cageObserve, cageOpText, cageTell, carriedText, enemyOpText, payloadName } from "./words.ts";
+import { CAGE_RULES, REFUSED, cageCardText, cageNarrate, cageObserve, cageOpText, cageTell, carriedText, doorForecast, enemyOpText, payloadName } from "./words.ts";
 
 /** The cage's fight state, as the contract hands it over. */
 export const cageOf = (s: Json): CageState => s as unknown as CageState;
@@ -84,8 +84,24 @@ function openingBlock(es: EncSim, on: boolean): void {
   }
 }
 
-/** The payload a turn ends on: `hold`, or `press` for anything else the module took (`none` is `press`). */
+/**
+ * The payload a turn ends on: `hold`, or `press` for anything else the module took (`none` is `press`). `shut` and
+ * `burst` are `press` typed as what it does ("End turn: shut the door on two"), each taken only while press does that
+ * (`problem`).
+ */
 const payloadOf = (payload: string): DoorPayload => (payload === "hold" ? "hold" : "press");
+
+/**
+ * Why a press typed as what it does is refused now, or null where press does it (promise 10): `shut` while the bars hold
+ * a cage with something in it, `burst` while they are short of one. T5 r5 triage F1: a typed "End turn: shut the door on
+ * one" pressed a short cage, which burst (6 to 12 health and Cornered), or passed a turn on an empty one.
+ */
+function pressRefusal(es: EncSim, payload: "shut" | "burst"): string | null {
+  const s = stateIn(es);
+  const f = s === null ? null : doorForecast(s, cagePort(es, null), ruleCtx(es));
+  const does = f?.press ?? "none";
+  return does === payload ? null : REFUSED.press(payload, does);
+}
 
 /** What the end-turn control may end on now: `press`, and `hold` while the cage is short and holding leaves him alive (2.6). */
 function menuOf(es: EncSim): readonly string[] {
@@ -193,17 +209,21 @@ export const cage: Mechanic = {
     menu: menuOf,
     problem: (es: EncSim, payload: string): string | null => {
       if (payload === "press") return null;
+      if (payload === "shut" || payload === "burst") return pressRefusal(es, payload);
       if (payload !== "hold") return REFUSED.unknown(payload);
       return menuOf(es).includes("hold") ? null : holdRefusal(es);
     },
     name: (payload: string, _card, fight?: EncSim) => payloadName(payload, fight),
     cards: () => [],
-    // A turn's end typed in the control's words: "End turn: hold the door (take 4)" holds it; "End turn", "End turn:
-    // shut the door on two" and "End turn: the cage bursts (2 get out)" press.
+    // A turn's end typed in the control's words: "End turn: hold the door (take 4)" holds it; "End turn" presses; "End
+    // turn: shut the door on two" presses where it shuts and "End turn: the cage bursts (2 get out)" where it bursts,
+    // each refused where press would do otherwise (`problem`; T5 r5 triage F1).
     read: (typed: string): string | null => {
       const w = typed.trim().toLowerCase().replace(/^end turn\b:?\s*/, "");
       if (/^hold\b/.test(w)) return "hold";
-      if (w === "" || /^(press|shut|the door shuts|the cage bursts|let it burst|burst)\b/.test(w)) return "press";
+      if (w === "" || /^press\b/.test(w)) return "press";
+      if (/^(shut|the door shuts)\b/.test(w)) return "shut";
+      if (/^(the cage bursts|let it burst|burst)\b/.test(w)) return "burst";
       return null;
     },
     search: { seeds: (es: EncSim): readonly string[] => menuOf(es) },

@@ -468,7 +468,9 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       }
       case "hp":
         if (e.cause === "bleeding") lines.push(lossLine(e, n, overTime, w));
-        if (e.cause === "heal") lines.push(e.unit.unit === "player" ? `You heal ${e.delta}, to ${e.after}.` : `${n.unit(e.unit)} mends ${e.delta}, to ${e.after}.`);
+        // A foe's health coming back in the game's words for it (Words.foeRecovers): beast's "gets back 4 nerve".
+        if (e.cause === "heal")
+          lines.push(e.unit.unit === "player" ? `You heal ${e.delta}, to ${e.after}.` : w.foeRecovers === undefined ? `${n.unit(e.unit)} mends ${e.delta}, to ${e.after}.` : `${n.unit(e.unit)} ${w.foeRecovers} ${e.delta} ${lostWord(w, false)}, to ${e.after}.`);
         break;
       case "status":
         // "Goon 2: you have 2 Exposed." The line opens with a capital when no actor comes before it.

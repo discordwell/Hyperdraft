@@ -117,8 +117,10 @@ export const PLAN: MapRules = {
   rows: 11,
   width: [3, 4],
   spacing: {
-    through: { 0: "open", 5: "middle", 9: "post" },
-    // The Rest row under the stair: bunk rooms only, each reached from the last guard post.
+    // The Rest row under the stair is one bunk room every route runs through, after the last guard post: story 6.1's
+    // table names it among the places "where every route meets". T5 r5 triage F5: as a row of three or four Rest rooms,
+    // each only the way on to the boss and each reached from the one guard post, it was a chooser with one choice.
+    through: { 0: "open", 5: "middle", 9: "post", 10: "rest" },
     beforeLast: ["rest"],
     // 2026-12-10, beast LN33, the owner: "settle the hard rooms from row 7 (spacing.from, counted from 0 at row 1: 6)".
     // No Rest, Shop or Stores room on the bible's rows 2 and 3: he has no deck yet, and nothing is hurt.

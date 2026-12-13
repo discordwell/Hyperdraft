@@ -316,13 +316,16 @@ export type CagePort = {
   readonly emit: (ev: CageEvent, n: number, foe?: number) => void;
 };
 
-/** The cage's public events (13.1): what the narration tells, `endTurnPlan` carries and a screen draws. */
+/**
+ * The cage's public events (13.1): what the narration tells, `endTurnPlan` carries and a screen draws. The Counting Man's
+ * count is the chassis's status event alone (T5 r5 triage F10: a `counted` event of the cage's told it a second time).
+ */
 export type CageEvent =
   | "ran" | "shut" | "held" | "burst" | "locked" | "calmed" | "cut" | "arrived" | "found" | "prized" | "panicked"
-  | "barsUp" | "barsDown" | "hypeUp" | "hypeSpent" | "power" | "megaphone" | "louder" | "counted";
+  | "barsUp" | "barsDown" | "hypeUp" | "hypeSpent" | "power" | "megaphone" | "louder";
 export const CAGE_EVENTS: readonly CageEvent[] = [
   "ran", "shut", "held", "burst", "locked", "calmed", "cut", "arrived", "found", "prized", "panicked",
-  "barsUp", "barsDown", "hypeUp", "hypeSpent", "power", "megaphone", "louder", "counted",
+  "barsUp", "barsDown", "hypeUp", "hypeSpent", "power", "megaphone", "louder",
 ];
 
 /** What the end of a turn did (2.5, 2.6), for tests and the forecast: the door's mark (null for an empty cage), who it shut in or let out, and the health paid. */

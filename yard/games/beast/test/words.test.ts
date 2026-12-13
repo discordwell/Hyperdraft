@@ -205,7 +205,7 @@ describe("the rules, one an entry, as section 2 says them", () => {
     expect(text("cage.short")).toContain("at half its nerve");
     expect(text("cage.big-noise")).toContain(`Loud ${CAGE_TUNING.bigLoud} or more`);
     expect(text("cage.cornered")).toContain("half again as hard");
-    expect(text("cage.hand")).toContain("Put Up Bars, Duck and Hello, Everybody!");
+    expect(text("cage.hand")).toContain("the last Put Up Bars, Duck or Hello, Everybody!");
     expect(text("cage.door")).toContain("The cell takes every bar");
   });
 });
@@ -351,13 +351,15 @@ describe("what a player sees of the cage, read through the rules (T3-cage-screen
     expect(found.things[1]!.marks).toEqual([]);
   });
 
-  it("Hype is shown once a card in the deck names it, the big noise once one reads it (2.9; T3-noise-count)", () => {
+  // T5 r5 triage F8: Hype stood on the screen of decks where nothing read it (a maker's, a trophy's), doing nothing.
+  it("Hype is shown once a card in the deck reads it, the big noise once one reads it (2.9; T3-noise-count)", () => {
     const s = cageWith({ hype: 0, noise: 4 });
-    const none = cageView([], new Map(), s, board([]), ctx(), new Set(["scare", "bars"]));
+    const none = cageView([], new Map(), s, board([]), ctx(), new Set(["scare", "bars", "hype", "wild", "hypeByPanic"]));
     expect([none.hype, none.noise]).toEqual([null, null]);
-    const both = cageView([], new Map(), s, board([]), ctx(), new Set(["hype", "barsByNoise"]));
+    const both = cageView([], new Map(), s, board([]), ctx(), new Set(["scareByHype", "barsByNoise"]));
     expect([both.hype, both.noise]).toEqual([0, 4]);
-    expect(cageView([], new Map(), cageWith({ hype: 3 }), board([]), ctx(), new Set()).hype).toBe(3);
+    // T5 r5 triage F8: a trophy's Hype with no card that names it stays off the screen.
+    expect(cageView([], new Map(), cageWith({ hype: 3 }), board([]), ctx(), new Set()).hype).toBeNull();
   });
 
   it("the powers down are said in their cards' words, and this turn's apart", () => {
