@@ -43,7 +43,7 @@
       }
     },
     "T1": {
-      "status": "ready",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -51,9 +51,9 @@
       "work": [
         "build"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_72164b76-c3d",
+      "started": "2026-12-13T06:24:21.437Z",
+      "progress": "2026-12-13T06:24:21.437Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
