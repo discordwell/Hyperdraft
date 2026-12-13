@@ -325,9 +325,9 @@ export type Local = {
    */
   readonly peek?: number | null;
   /**
-   * G2: the first-time hints this save has been through (hints.tsx `HINTS`), each gone once the player has done what it
-   * says (hints.tsx `hintsAfter`, read on every step), and kept over a reload (`Slice.kept`). A hint never shows again on
-   * the device once the shell keeps a game's device-wide flags (ask G2-device-flags); until then a new run shows them again.
+   * G2: the first-time hints this device has been through (hints.tsx `HINTS`), each gone once the player has done what it
+   * says (hints.tsx `hintsAfter`, read on every step), and kept on the device across runs (`Slice.device`, ask
+   * G2-device-flags), so a hint done never shows again there.
    */
   readonly hintsDone?: readonly HintId[];
   /** G2: on a won run's ending, past its pictures and its summary: the credits, then the title. Absent: false. */

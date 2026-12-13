@@ -186,14 +186,24 @@ export const slice: Slice<Shape> = {
   // put in the run is kept, while its reward stands, so a reload there still says it
   // (G2 r2, looker-first-timer F10: after a reload on the reward page, "+15 gold +4 ore" was gone from beside "You won
   // the fight.").
+  // A save from before the hints were the device's keeps its hints done too, read beside the device's.
   kept: {
-    write: (local) => ({ hintsDone: local.hintsDone ?? [], healed: local.healed ?? 0, gained: local.gained ?? null }),
+    write: (local) => ({ healed: local.healed ?? 0, gained: local.gained ?? null }),
     read: (raw) => {
-      const hintsDone = hintsRead(raw);
-      if (hintsDone === null) return null;
+      if (typeof raw !== "object" || raw === null) return null;
       const r = raw as { readonly healed?: unknown; readonly gained?: unknown };
       const count = (n: unknown): number => (typeof n === "number" && Number.isInteger(n) && n > 0 ? n : 0);
-      return { ...NONE, hintsDone, healed: count(r.healed), gained: gainedRead(r.gained) };
+      return { ...NONE, hintsDone: hintsRead(raw) ?? [], healed: count(r.healed), gained: gainedRead(r.gained) };
+    },
+  },
+  // The hints done are the device's, across runs (`Slice.device`; ask G2-device-flags, answered by harness HV-c,
+  // dfadb46ca). Regression (the join of block world's two lines, 2026-12-13): they rode the save, which a new run
+  // replaces, so every new run showed every first-fight hint again.
+  device: {
+    write: (local) => ({ hintsDone: local.hintsDone ?? [] }),
+    read: (raw, local) => {
+      const kept = hintsRead(raw) ?? [];
+      return { ...local, hintsDone: HINT_IDS.filter((h) => kept.includes(h) || (local.hintsDone ?? []).includes(h)) };
     },
   },
   // A forge's raise is kept for its page, so the page shows the card raised and keeps the forge's place (T7 r1 p1 fixer,
