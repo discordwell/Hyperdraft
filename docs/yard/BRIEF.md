@@ -2299,6 +2299,16 @@ which he may overrule:
   where you can decide not to take it is a good game decision!" The offer
   stays one the player may refuse; the unasked gift is kept only where a
   measure shows it would always be taken.
+- **And what he meant by the first** (LN323 to LN325, every game): "If your
+  simulated players always take the Gods offer, this is not necessarily
+  good. I do think that taking everything as being the worst way to play is
+  like a player should use judgment. This is good game design. It's more
+  like, if there's something, usually the downside is that you have to fight
+  a hard enemy to get access to it. Or if it's relics that are largely
+  upside, you get the choice between a couple of options." The harness's
+  players weigh an offer they may leave; taking everything being the worst
+  play is right; a thing that is mostly upside sits behind a hard fight or
+  is one of a couple to pick between.
 - **This game** (LN317, LN318): several gifts may be taken at an offer; or
   the gods give unasked. The mechanic stage measures the three shapes of
   the offer on the same seeds and keeps what the measures say.

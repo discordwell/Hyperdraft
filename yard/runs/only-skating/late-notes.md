@@ -256,3 +256,44 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Row LN321 settles LN320's question of shape: the dark gods' offer stays an offer the player may refuse, since refusing is sometimes right, and by row LN317 more than one of the gifts shown may be taken; the arm in which gifts are given unasked is dropped unless the measure shows a searching player takes the gift nearly every time (row LN319), and the revision's work on the offer is to keep refusing a live choice across the run (the share of offers a searching player refuses stays well between never and always in each act) and to say how a measuring player weighs an offer it may leave. This adds to the round's work; every other finding of the round is still the round's.
 - placed: T3
+
+## LN323
+
+- at: 2026-12-13T19:33:25.298Z
+- by: owner
+- rule: The harness's players weigh an offer they may leave, and one that always takes it is read as a fault of the player or of the offer before any measure it made is trusted.
+- quote: If your simulated players always take the Gods offer, this is not necessarily good.
+- mark: complaint, kept
+- placed: T3
+
+## LN326
+
+- at: 2026-12-13T19:33:25.298Z
+- by: maintainer
+- rule: Fix the instance the owner named: the sixth game's dark gods' offer: every harness player takes every gift, because a module's act between fights is always taken (from LN323).
+- placed: T3
+
+## LN324
+
+- at: 2026-12-13T19:33:25.298Z
+- by: owner
+- rule: That taking everything offered is the worst way to play is right: an offer asks for the player's judgement.
+- quote: I do think that taking everything as being the worst way to play is like a player should use judgment. This is good game design.
+- mark: verdict, kept
+- placed: T3
+
+## LN325
+
+- at: 2026-12-13T19:33:25.298Z
+- by: owner
+- rule: A thing that is mostly upside is not handed over as take-or-leave: either a hard fight stands in front of it, or it is one of a couple the player picks between.
+- quote: It's more like, if there's something, usually the downside is that you have to fight a hard enemy to get access to it. Or if it's relics that are largely upside, you get the choice between a couple of options.
+- mark: guideline, loose
+- placed: T3
+
+## LN327
+
+- at: 2026-12-13T19:33:26.082Z
+- by: maintainer
+- rule: Rows LN323 to LN325 finish the offer's question: the offer is kept as one that asks judgement (taking everything stays the worst way to play, and a searching player that takes every gift is a fault to mend, by the page's own rule for a measuring player until ask T3-hub-refuse is answered); and whatever in the run is mostly upside (a board part, a fix, a gift with a small price) is reached through a hard fight or picked from a couple shown, never handed over as take-or-leave, so the page says for each growth system which of the two it is. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T3

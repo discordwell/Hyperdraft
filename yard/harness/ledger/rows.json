@@ -6296,5 +6296,53 @@
       "told": "An offer that a strong player sometimes refuses is a good decision for a game to hold, and it is kept as a choice."
     },
     "proposed": []
+  },
+  {
+    "id": "LN323",
+    "date": "2026-12-13",
+    "quote": "If your simulated players always take the Gods offer, this is not necessarily good.",
+    "rule": "The harness's players weigh an offer they may leave, and one that always takes it is read as a fault of the player or of the offer before any measure it made is trusted.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.players-weigh-an-offer-census",
+      "told": "The harness's players weigh an offer they may leave, and one that always takes it is read as a fault of the player or of the offer before any measure it made is trusted."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN324",
+    "date": "2026-12-13",
+    "quote": "I do think that taking everything as being the worst way to play is like a player should use judgment. This is good game design.",
+    "rule": "That taking everything offered is the worst way to play is right: an offer asks for the player's judgement.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:balance.taking-everything-loses",
+      "told": "That taking everything offered is the worst way to play is right: an offer asks for the player's judgement."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN325",
+    "date": "2026-12-13",
+    "quote": "It's more like, if there's something, usually the downside is that you have to fight a hard enemy to get access to it. Or if it's relics that are largely upside, you get the choice between a couple of options.",
+    "rule": "A thing that is mostly upside is not handed over as take-or-leave: either a hard fight stands in front of it, or it is one of a couple the player picks between.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.upside-behind-a-fight-or-a-pick-census",
+      "told": "A thing that is mostly upside is not handed over as take-or-leave: either a hard fight stands in front of it, or it is one of a couple the player picks between."
+    },
+    "proposed": []
   }
 ]
