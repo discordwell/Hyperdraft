@@ -31,7 +31,7 @@ from src.cards.interceptor_helpers import (
     make_upkeep_trigger, make_spell_cast_trigger, make_end_step_trigger,
     make_damage_trigger, make_life_gain_trigger,
     make_shockland_setup,
-    other_creatures_you_control, other_creatures_with_subtype,
+    other_creatures_with_subtype,
     creatures_you_control, creatures_with_subtype,
     create_modal_choice, create_target_choice,
     create_discard_choice,
