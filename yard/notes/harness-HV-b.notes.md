@@ -97,3 +97,32 @@ against the plain player from the same fight starts.
   is dug only by working), but its fights are long and the waiter cannot dig: maybe a pass.
 - beast (the trunk's T5 r4 pen, the code before T7's mends): no counts declared: (a) to (c) "declares none"; (d) likely
   fails elites and bosses as v0.5 does.
+
+## Readings and where my theories were wrong (2026-12-12)
+
+- (a) counts-explained, 24 runs (12 greedy, 12 first-timer, dev seeds):
+  - beast-v05: fails the days ("stood in 32 fights of 24 runs and showed what it does in 0", 306 steps taken away)
+    and Everybody Back In (12 of 45, read with its card in the deck); bars, the pot, Hype, Fright pass; bursts
+    seldom met. Theory right on the days; wrong that the chain would pass (it moves Fright only where a thing runs in).
+  - four-dollars (Drunk declared): fails, Drunk "stood in 101 fights and showed what it does in 11": a player who stays
+    under three drinks never sees a miss. Theory wrong: I expected a pass. Reported, not mended (the first game runs no
+    stage, and the first-timer drinks rarely past the free line).
+  - beast (trunk, T5 r4 pen) and delve: their modules declare no count: fail "declares none", as expected.
+- (b) count-twice: beast-v05 fails the pot ("does the job of bars and Fright: raising both together gives back what
+  taking the pot away takes on 38 of 61 steps"). Theory half wrong: I expected one stand-in (Fright or bars); neither
+  alone gives it back (Fright 14 of 61, bars 0), only both together: the pot is the bars' job and Fright's in one. My
+  first two versions passed it (deltas of a thing's nerve read as a move; a ladder that skipped the exact raise); both
+  mended, and Everybody Back In (a maker of Fright) is exempt as Fright's maker. four-dollars passes (one count).
+- (c) core-share: beast-v05 fails the days (4 of 32 card kinds, under 5) and the pot (3), and the trophy floor of the
+  pot, Hype and Fright; research 9.1 asked the same cards. four-dollars: Drink 10 of 109 strict (research 12), 2
+  trophies seen of the research's 9 (the probe sees a trophy only where the replayed fights reach its moment), and
+  the together floor fails because only Drink is declared. Theory wrong on the trophies.
+- (d) safe-wait: with the mean, beast-v05 passed normal fights (waiter loses 3 fights of 100 the plain player won).
+  The middle fight costs 0.0 in every tier: judged on the median now. A plain game's waiter struck as the plain
+  player does (lowering a foe's health was allowed): now, where no module states its progress, it is progress.
+- Soft lock (item 2): on the owner's build (scratch beast-df8 at 3c759ab2, content hash 667e830b012917bd, the log's),
+  the first-time player's first fight is lost in 6 of 8 runs, and from its second turn (hero at 61 to 70 of 70) the
+  turn search and one five times as wide lose it while the turn search wins it from its start: soft locks. On v0.5
+  (Duck calms, the burst mended) 0 of 8. The owner's log itself is not readable on today's engine: its start state
+  differs (a cold-open rule changed since), so the play-on reads 1 of 38 actions; reading a log on its own build is
+  HU-NH9b and stays builder A's (run/on-build.ts).
