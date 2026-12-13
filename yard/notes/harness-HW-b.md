@@ -60,6 +60,7 @@ linked; `probes/` the probes).
 | T5-relic-value | `Mechanic.relicWorth` prices a relic a module reads, weighed by the run policy as a passive's health a fight. | `457a4c9ee` |
 | T5-card-now (core half) | `Mechanic.amountNow`, the amount a card's number reads now. | `8e1863778` |
 | T2-trouble-mark, T2-party-mark (core half) | `CaseDef.marks`, carried on each map stop's view before it is chosen. | `f38a80776` |
+| T3-routes-tier, A3-scaler-as-run-plays | `discover:routes --tier N\|reached` reads every deck at a tier a run reaches and says which; `bold.routes` counts a route found only there (`routes-tier.json`). | `7be0b2012`, `db283f305` |
 | 2 (the stop) | The stop bound is no less than three times the slowest finished chunk (the stub's 20 chunks drew it at 1.1 s). | `dd9b862a8` |
 
 ### The readings, each with its theory (full in the notes)
@@ -107,7 +108,7 @@ The third game (`--game beast`), 15:
 - `pnpm yard ask --game beast --answer T5-relic-value --by "harness HW" --how "harness HW-b (457a4c9ee): Mechanic.relicWorth prices a relic the module reads by its id in health a fight, and the run policy weighs it as a passive that heals as much (feature misc); a module that states it has its trophies taken and bought"`
 - `pnpm yard ask --game beast --answer T5-trophy-leave --by "harness HW" --how "harness HW-b (95b9d7a5c): content.leaveRelics 'any' lets every relic choice be left; the text line and the shell's 'or none' are HW-c's to draw"`
 
-The second game (`--game delve`), 15:
+The second game (`--game delve`), 16:
 
 - `pnpm yard ask --game delve --answer A1-forecast-bounds --by "harness HW" --how "harness HW-b (20ee03a9b): EndTurnPayloads.before names a fire at place -1, and a fire's tier is any whole number from 0; mechanic.contract reads both"`
 - `pnpm yard ask --game delve --answer A1-fence-one-choice --by "harness HW" --how "harness HW-b (a31de7be7): a buy or a removal that leaves nothing to pay for leaves the Fence as leaving does, on a map and on the lead board where oneWay is 'on'; the first game is neither, so its records stay"`
@@ -118,6 +119,7 @@ The second game (`--game delve`), 15:
 - `pnpm yard ask --game delve --answer A3-block-strip --by "harness HW" --how "harness HW-b (606e24875): core loseBlock takes Block off the hero or a foe with its event"`
 - `pnpm yard ask --game delve --answer A3-move-foe --by "harness HW" --how "harness HW-b (606e24875): core moveEnemy moves a foe to a place in the line, the others keeping their order"`
 - `pnpm yard ask --game delve --answer A3-guard-stays --by "harness HW" --how "harness HW-b (606e24875): Mechanic.keepsBlock is read before rule 13 drops the hero's Block"`
+- `pnpm yard ask --game delve --answer T3-routes-tier --by "harness HW" --how "harness HW-b (7be0b2012, db283f305): discover:routes --tier reached reads every deck at the highest tier the strongest player's decks hold at the growth.act boss, every card added at it, and bold.routes counts a route found only there (runs/<g>/lab/routes-tier.json); A3-scaler-as-run-plays stays open for the census and far-stronger and for the gate to make the tier reading"`
 - `pnpm yard ask --game delve --answer A3-seeds --by "harness HW" --how "harness HW-b (34d565493): FirstChoice.draw offers that many of its cards, drawn by the run's key in their listed order"`
 - `pnpm yard ask --game delve --answer G2-keepsake-leave --by "harness HW" --how "harness HW-b (95b9d7a5c): content.leaveRelics 'any' lets an elite's and a boss's keepsake choice be left; the words are HW-c's"`
 - `pnpm yard ask --game delve --answer A1-text-intro --by "harness HW" --how "harness HW-b (dff54ca60): Content.intro holds the run's introduction as data the pack exports; printing it in the text game is the protocol's"`
@@ -146,6 +148,8 @@ Items that are no ask, answered by commit above: HW-2a, HW-4.
 - `yard/harness/jobs/ladder.ts` `RUN_SEARCH` (no builder's): add `"--distinct", "1"`, so the measuring rung's search
   keeps one node of each outcome (T5-search-order). Without it the switch is built and unused.
 - `yard/package.json` (shared): this branch adds `"discover:chunks"`.
+- `yard/harness/jobs/gate.ts` `GATE_MEASURES` (A's): at A3 and A6, `discover:routes --game <g> --tier reached --out
+  runs/<g>/lab/routes-tier.json`, which `bold.routes` reads beside the starter's reading.
 - The protocol (C's): name a module's own effect by `Mechanic.cause` ("loses 1 to the pen"); print `Content.intro`
   before the first screen; say "or none" on a relic choice `leaveRelics` "any" opens; a tick's `by` now names a card
   on a game that credits ticks, so its loss line may name the card.
@@ -159,9 +163,10 @@ TRACE_RESULT
 
 ### What is not built
 
-- T3-routes-tier, A3-scaler-as-run-plays: the routes measure reads scalers in the starter at its tier; reading them in
-  decks grown as a run grows them (the tiers a run reaches, as `discover:tiers` does for strength) and the bold checks
-  reading both are not built.
+- T3-routes-tier, A3-scaler-as-run-plays, in part: the gate does not make `routes-tier.json` itself (builder A's
+  `jobs/gate.ts GATE_MEASURES` would list `discover:routes --tier reached --out runs/<g>/lab/routes-tier.json` at A3
+  and A6); `bold.spike-proved` and `bold.one-route` read the starter's reading alone; a fixture scaler that counts
+  raises was not read whole through the measure.
 - A3-no-cruise, LN296; the advisory censuses LN136, LN137, LN138, LN139, LN140, LN141, LN146, LN147, LN233 to LN235,
   LN237, LN238, LN295, LN297, LN298; LN212, LN223, LN224; LN214, LN215, LN218, LN262, LN263.
 - A1-route-carry (the run policy's worth of what a fight carries, a module's pay at a stop: it needs the leaf's
