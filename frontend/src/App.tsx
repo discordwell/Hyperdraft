@@ -38,6 +38,7 @@ const RulesDiff = lazy(() => import('./pages/RulesDiff'));
 const CatsGameView = lazy(() => import('./pages/CatsGameView').then(m => ({ default: m.CatsGameView })));
 const Shelf = lazy(() => import('./pages/Shelf'));
 const ClankersGameView = lazy(() => import('./pages/ClankersGameView').then(m => ({ default: m.ClankersGameView })));
+const DraftWiki = lazy(() => import('./pages/DraftWiki'));
 
 function LoadingFallback() {
   return (
@@ -61,6 +62,7 @@ export function App() {
         <Routes>
           <Route path={DOOR} element={<FrontDoor />} />
           <Route path={DRAFT} element={<Home />} />
+          <Route path={`${DRAFT}/:game/wiki`} element={<DraftWiki />} />
           <Route path={ROGUELIKE} element={<Shelf />} />
           <Route path="/game/:matchId" element={<GameView />} />
           <Route path="/game/:matchId/hs" element={<HSGameView />} />
