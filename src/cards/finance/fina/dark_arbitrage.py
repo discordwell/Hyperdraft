@@ -14,7 +14,6 @@ from __future__ import annotations
 from src.engine.types import (
     CardDefinition,
     CardType,
-    Characteristics,
     Event,
     EventType,
     GameObject,
@@ -28,212 +27,15 @@ from src.engine.types import (
 )
 from src.cards.interceptor_helpers import make_etb_trigger, make_attack_trigger
 from src.engine.finance import get_dark_pool, set_dark_pool
-
-
-# =============================================================================
-# Finance card factory helpers
-# =============================================================================
-
-def _parse_cost(cost_str: str) -> int:
-    """Return integer Liquidity cost from '{N}' strings."""
-    if not cost_str:
-        return 0
-    s = cost_str.strip("{}")
-    try:
-        return int(s)
-    except ValueError:
-        return 0
-
-
-def make_trader(
-    name: str,
-    mana_cost: str,
-    power: int,
-    toughness: int,
-    *,
-    text: str = "",
-    rarity: str = "common",
-    setup_interceptors=None,
-) -> CardDefinition:
-    """Factory for FIN_TRADER cards."""
-    return CardDefinition(
-        name=name,
-        mana_cost=mana_cost,
-        domain="FINA",
-        text=text,
-        rarity=rarity,
-        characteristics=Characteristics(
-            types={CardType.FIN_TRADER},
-            power=power,
-            toughness=toughness,
-            mana_cost=mana_cost,
-        ),
-        setup_interceptors=setup_interceptors,
-    )
-
-
-def make_order(
-    name: str,
-    mana_cost: str,
-    *,
-    text: str = "",
-    rarity: str = "common",
-    dark_pool: bool = False,
-    dark_pool_consumer: bool = False,
-    setup_interceptors=None,
-    resolve=None,
-) -> CardDefinition:
-    """Factory for FIN_ORDER cards (instant-speed).
-
-    If dark_pool_consumer=True (bug #13), the card refuses to cast unless
-    the Dark Pool slot is already populated.
-    """
-    cd = CardDefinition(
-        name=name,
-        mana_cost=mana_cost,
-        domain="FINA",
-        text=text,
-        rarity=rarity,
-        characteristics=Characteristics(
-            types={CardType.FIN_ORDER},
-            mana_cost=mana_cost,
-        ),
-        setup_interceptors=setup_interceptors,
-        resolve=resolve,
-    )
-    # Tag dark pool status for the engine's dark pool handler
-    cd._dark_pool = dark_pool
-    cd._dark_pool_consumer = dark_pool_consumer
-    return cd
-
-
-def make_strategy(
-    name: str,
-    mana_cost: str,
-    *,
-    text: str = "",
-    rarity: str = "common",
-    setup_interceptors=None,
-    resolve=None,
-) -> CardDefinition:
-    """Factory for FIN_STRATEGY cards (sorcery-speed)."""
-    return CardDefinition(
-        name=name,
-        mana_cost=mana_cost,
-        domain="FINA",
-        text=text,
-        rarity=rarity,
-        characteristics=Characteristics(
-            types={CardType.FIN_STRATEGY},
-            mana_cost=mana_cost,
-        ),
-        setup_interceptors=setup_interceptors,
-        resolve=resolve,
-    )
-
-
-def make_asset(
-    name: str,
-    mana_cost: str,
-    *,
-    text: str = "",
-    rarity: str = "common",
-    setup_interceptors=None,
-) -> CardDefinition:
-    """Factory for FIN_ASSET cards (permanent, passive/activated)."""
-    return CardDefinition(
-        name=name,
-        mana_cost=mana_cost,
-        domain="FINA",
-        text=text,
-        rarity=rarity,
-        characteristics=Characteristics(
-            types={CardType.FIN_ASSET},
-            mana_cost=mana_cost,
-        ),
-        setup_interceptors=setup_interceptors,
-    )
-
-
-def make_structure(
-    name: str,
-    mana_cost: str,
-    *,
-    text: str = "",
-    rarity: str = "common",
-    setup_interceptors=None,
-) -> CardDefinition:
-    """Factory for FIN_STRUCTURE cards (building, max 3 per player)."""
-    return CardDefinition(
-        name=name,
-        mana_cost=mana_cost,
-        domain="FINA",
-        text=text,
-        rarity=rarity,
-        characteristics=Characteristics(
-            types={CardType.FIN_STRUCTURE},
-            mana_cost=mana_cost,
-        ),
-        setup_interceptors=setup_interceptors,
-    )
-
-
-def make_derivative(
-    name: str,
-    mana_cost: str,
-    *,
-    text: str = "",
-    rarity: str = "common",
-    setup_interceptors=None,
-) -> CardDefinition:
-    """Factory for FIN_DERIVATIVE cards (enchantment-on-Trader)."""
-    return CardDefinition(
-        name=name,
-        mana_cost=mana_cost,
-        domain="FINA",
-        text=text,
-        rarity=rarity,
-        characteristics=Characteristics(
-            types={CardType.FIN_DERIVATIVE},
-            mana_cost=mana_cost,
-        ),
-        setup_interceptors=setup_interceptors,
-    )
-
-
-# =============================================================================
-# Shared helper — Dark Pool trigger registration
-# =============================================================================
-
-def dark_pool_setup(obj: GameObject, state: GameState, dark_effect_fn) -> list[Interceptor]:
-    """Register the Dark Pool trigger interceptor for an Order.
-
-    The global system interceptor in finance.py fires FIN_MARKET_EVENT when
-    the Dark Pool Order's turn comes.  This card-level interceptor reacts to
-    that event and runs the actual effect.
-    """
-    def _filter(event: Event, state: GameState) -> bool:
-        try:
-            return (
-                event.type == EventType.FIN_MARKET_EVENT
-                and event.payload.get("obj_id") == obj.id
-            )
-        except Exception:
-            return False
-
-    def _effect(event: Event, state: GameState) -> InterceptorResult:
-        new_events = dark_effect_fn(event, state)
-        return InterceptorResult(action=InterceptorAction.REACT, new_events=new_events)
-
-    return [Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=_filter,
-        handler=_effect,
-        duration="until_leaves",
-    )]
+from src.cards.finance.fina.factories import (
+    dark_pool_setup,
+    make_asset,
+    make_derivative,
+    make_order,
+    make_strategy,
+    make_structure,
+    make_trader,
+)
 
 
 # =============================================================================
@@ -473,6 +275,7 @@ HIDDEN_ACCUMULATOR = make_trader(
     "Hidden Accumulator", "{2}", 2, 2,
     text="When you play a Dark Pool Order, this Trader gets +1/+1 until Market Close.",
     setup_interceptors=_hidden_accumulator_setup,
+    rarity="common",
 )
 
 
@@ -517,6 +320,7 @@ STEALTH_POSITION_BUILDER = make_trader(
     "Stealth Position Builder", "{3}", 2, 4,
     text="When a Dark Pool Order you staged triggers, draw a card.",
     setup_interceptors=_stealth_position_builder_setup,
+    rarity="common",
 )
 
 
@@ -532,6 +336,7 @@ OFF_EXCHANGE_OPERATIVE = make_trader(
     "Off-Exchange Operative", "{3}", 3, 4,  # rebalance: dead-card repair toughness 3 → 4 (Lev1+Arb1 self-tax punishes 3/3 too much)
     text="Leverage 1. Arbitrage 1.",
     setup_interceptors=_off_exchange_operative_setup,
+    rarity="common",
 )
 
 
@@ -577,6 +382,7 @@ DARK_FLOW_AGGREGATOR = make_trader(
     "Dark Flow Aggregator", "{3}", 3, 2,
     text="When this enters, place a Dark Pool Order from your hand into the Dark Pool zone (bypassing cost).",
     setup_interceptors=_dark_flow_aggregator_setup,
+    rarity="common",
 )
 
 
@@ -769,6 +575,7 @@ SHADOW_ACCUMULATION_DESK = make_trader(
     "Shadow Accumulation Desk", "{4}", 3, 4,
     text="Arbitrage 2. When this enters, look at opponent's hand.",
     setup_interceptors=_shadow_accumulation_desk_setup,
+    rarity="common",
 )
 
 
@@ -793,6 +600,7 @@ DARK_INVENTORY_POSITION = make_trader(
     "Dark Inventory Position", "{3}", 2, 3,
     text="When this enters, search your Book for a Dark Pool Order and put it into your hand.",
     setup_interceptors=_dark_inventory_position_setup,
+    rarity="common",
 )
 
 
@@ -1023,6 +831,7 @@ ICEBERG_ORDER = make_order(
     text="Dark Pool. When this triggers, deal 1 damage to target Trader and draw a card.",
     dark_pool=True,
     setup_interceptors=_iceberg_order_setup,
+    rarity="common",
 )
 
 
@@ -1096,6 +905,7 @@ OFF_EXCHANGE_POSITION = make_order(
     dark_pool=True,
     dark_pool_consumer=True,  # bug #13: refuse cast without DP slot already populated
     setup_interceptors=_off_exchange_position_setup,
+    rarity="common",
 )
 
 
@@ -1470,6 +1280,7 @@ CROSSED_MARKET = make_order(
     text="Dark Pool. When this triggers, target Trader cannot attack or block this turn.",
     dark_pool=True,
     setup_interceptors=_crossed_market_setup,
+    rarity="common",
 )
 
 
@@ -1541,6 +1352,7 @@ HIDDEN_AGGRESSION = make_order(
     text="Dark Pool. When this triggers, target Trader you control gets +2/+0 until Market Close.",  # bug #12: text was +4/+0 but code applies +2/+0 (cyc3 nerf)
     dark_pool=True,
     setup_interceptors=_hidden_aggression_setup,
+    rarity="common",
 )
 
 
@@ -1561,6 +1373,7 @@ LIT_MARKET_DECOY = make_order(
     "Lit-Market Decoy", "{1}",
     text="Draw a card. You may play a Dark Pool Order from your hand this turn without paying its cost.",
     resolve=_lit_market_decoy_resolve,
+    rarity="common",
 )
 
 
@@ -1685,6 +1498,7 @@ PAYMENT_FOR_ORDER_FLOW = make_order(
     text="Dark Pool. When this triggers, gain 3 Liquidity this turn.",
     dark_pool=True,
     setup_interceptors=_payment_for_order_flow_setup,
+    rarity="common",
 )
 
 
@@ -2004,8 +1818,7 @@ def _dark_flow_engine_setup(obj: GameObject, state: GameState) -> list[Intercept
         if not card_obj or card_obj.controller != obj.controller:
             return False
         cd = card_obj.card_def
-        # bug #28: attribute is `dark_pool`, not `_dark_pool`.
-        return cd is not None and getattr(cd, "dark_pool", False)
+        return cd is not None and getattr(cd, "_dark_pool", False)
 
     def _handler(event: Event, state: GameState) -> InterceptorResult:
         me = state.objects.get(obj.id)
@@ -2075,6 +1888,7 @@ ORDER_FLOW_ANALYTICS = make_asset(
     "Order Flow Analytics", "{3}",
     text="At the start of your Pre-Market, if the Dark Pool slot is occupied, gain 2 Liquidity this turn.",
     setup_interceptors=_order_flow_analytics_setup,
+    rarity="common",
 )
 
 
@@ -2242,8 +2056,7 @@ def _shadow_protocol_module_setup(obj: GameObject, state: GameState) -> list[Int
         if not card_obj or card_obj.controller != obj.controller:
             return False
         cd = card_obj.card_def
-        # priority class: attribute is `dark_pool`, not `_dark_pool`.
-        return cd is not None and getattr(cd, "dark_pool", False)
+        return cd is not None and getattr(cd, "_dark_pool", False)
 
     def _handler(event: Event, state: GameState) -> InterceptorResult:
         me = state.objects.get(obj.id)
@@ -2278,6 +2091,7 @@ SHADOW_PROTOCOL_MODULE = make_derivative(
     "Shadow Protocol Module", "{2}",
     text="Attach to a Trader: Dark Pool Orders you stage while this Trader is on the field cost {1} less.",
     setup_interceptors=_shadow_protocol_module_setup,
+    rarity="common",
 )
 
 
@@ -2350,6 +2164,7 @@ MARKET_MAKER = make_trader(
     "Market Maker", "{2}", 2, 2,
     text="When this enters, gain 1 Liquidity this turn.",
     setup_interceptors=_market_maker_setup,
+    rarity="common",
 )
 
 
@@ -2368,6 +2183,7 @@ CAPITAL_INJECTION = make_strategy(
     "Capital Injection", "{3}",
     text="Gain 5 Capital Reserve.",
     resolve=_capital_injection_resolve,
+    rarity="common",
 )
 
 
@@ -2385,6 +2201,7 @@ BOOK_BUILDING = make_order(
     "Book Building", "{2}",
     text="Draw 2 cards. Discard 1 card.",
     resolve=_book_building_resolve,
+    rarity="common",
 )
 
 
@@ -2422,8 +2239,7 @@ def _phantom_pool_operator_setup(obj: GameObject, state: GameState) -> list[Inte
         played = state.objects.get(played_id)
         if played is None or played.card_def is None:
             return False
-        return bool(getattr(played.card_def, "_dark_pool", False)
-                    or getattr(played.card_def, "dark_pool", False))
+        return bool(getattr(played.card_def, "_dark_pool", False))
 
     def dp_handler(event: Event, state: GameState) -> InterceptorResult:
         me = state.objects.get(obj.id)

@@ -15,7 +15,6 @@ from typing import Optional
 from src.engine.types import (
     CardDefinition,
     CardType,
-    Characteristics,
     Event,
     EventType,
     GameObject,
@@ -30,203 +29,17 @@ from src.engine.types import (
 from src.cards.interceptor_helpers import (
     make_etb_trigger,
     make_attack_trigger,
-    make_end_step_trigger,
     make_activated_ability,
 )
-
-try:
-    from src.engine.finance import (
-        get_dark_pool,
-        set_dark_pool,
-        ensure_finance_state,
-    )
-    _HAS_FINANCE = True
-except ImportError:
-    _HAS_FINANCE = False
-    get_dark_pool = None  # type: ignore[assignment]
-    set_dark_pool = None  # type: ignore[assignment]
-    ensure_finance_state = None  # type: ignore[assignment]
-
-# Resolve Finance-specific EventTypes at runtime (they're guaranteed in types.py
-# but importing EventType.FIN_MARKET_EVENT directly avoids AttributeError during
-# early import when finance.py might not yet have registered them).
-FIN_MARKET_EVENT: Optional[EventType] = getattr(EventType, "FIN_MARKET_EVENT", None)
-FIN_PLAY_CARD: Optional[EventType] = getattr(EventType, "FIN_PLAY_CARD", None)
-
-
-# =============================================================================
-# Card factory helpers
-# =============================================================================
-
-def _int_cost(mana_cost_str: str) -> int:
-    """Parse '{N}' to N."""
-    s = mana_cost_str.strip("{}")
-    try:
-        return int(s)
-    except ValueError:
-        return 0
-
-
-def make_trader(
-    name: str,
-    cost: str,
-    power: int,
-    toughness: int,
-    *,
-    subtypes: Optional[list[str]] = None,
-    text: str = "",
-    setup_interceptors=None,
-    keywords: Optional[list[str]] = None,
-    domain: str = "FINA",
-    rarity: Optional[str] = None,
-) -> CardDefinition:
-    chars = Characteristics(
-        types={CardType.FIN_TRADER},
-        subtypes=set(subtypes or ["Trader"]),
-        power=power,
-        toughness=toughness,
-        mana_cost=cost,
-    )
-    cd = CardDefinition(
-        name=name,
-        mana_cost=cost,
-        characteristics=chars,
-        domain=domain,
-        text=text,
-        rarity=rarity,
-        setup_interceptors=setup_interceptors,
-    )
-    return cd
-
-
-def make_order(
-    name: str,
-    cost: str,
-    *,
-    text: str = "",
-    resolve=None,
-    setup_interceptors=None,
-    dark_pool: bool = False,
-    domain: str = "FINA",
-    rarity: Optional[str] = None,
-) -> CardDefinition:
-    chars = Characteristics(
-        types={CardType.FIN_ORDER},
-        subtypes={"Dark Pool Order"} if dark_pool else {"Market Order"},
-        mana_cost=cost,
-    )
-    cd = CardDefinition(
-        name=name,
-        mana_cost=cost,
-        characteristics=chars,
-        domain=domain,
-        text=text,
-        rarity=rarity,
-        resolve=resolve,
-        setup_interceptors=setup_interceptors,
-    )
-    cd.dark_pool = dark_pool  # type: ignore[attr-defined]
-    return cd
-
-
-def make_strategy(
-    name: str,
-    cost: str,
-    *,
-    text: str = "",
-    resolve=None,
-    domain: str = "FINA",
-    rarity: Optional[str] = None,
-) -> CardDefinition:
-    chars = Characteristics(
-        types={CardType.FIN_STRATEGY},
-        subtypes={"Strategy"},
-        mana_cost=cost,
-    )
-    return CardDefinition(
-        name=name,
-        mana_cost=cost,
-        characteristics=chars,
-        domain=domain,
-        text=text,
-        rarity=rarity,
-        resolve=resolve,
-    )
-
-
-def make_asset(
-    name: str,
-    cost: str,
-    *,
-    text: str = "",
-    setup_interceptors=None,
-    domain: str = "FINA",
-    rarity: Optional[str] = None,
-) -> CardDefinition:
-    chars = Characteristics(
-        types={CardType.FIN_ASSET},
-        subtypes={"Asset"},
-        mana_cost=cost,
-    )
-    return CardDefinition(
-        name=name,
-        mana_cost=cost,
-        characteristics=chars,
-        domain=domain,
-        text=text,
-        rarity=rarity,
-        setup_interceptors=setup_interceptors,
-    )
-
-
-def make_structure(
-    name: str,
-    cost: str,
-    *,
-    text: str = "",
-    setup_interceptors=None,
-    domain: str = "FINA",
-    rarity: Optional[str] = None,
-) -> CardDefinition:
-    chars = Characteristics(
-        types={CardType.FIN_STRUCTURE},
-        subtypes={"Structure"},
-        mana_cost=cost,
-    )
-    return CardDefinition(
-        name=name,
-        mana_cost=cost,
-        characteristics=chars,
-        domain=domain,
-        text=text,
-        rarity=rarity,
-        setup_interceptors=setup_interceptors,
-    )
-
-
-def make_derivative(
-    name: str,
-    cost: str,
-    *,
-    text: str = "",
-    setup_interceptors=None,
-    domain: str = "FINA",
-    rarity: Optional[str] = None,
-) -> CardDefinition:
-    chars = Characteristics(
-        types={CardType.FIN_DERIVATIVE},
-        subtypes={"Derivative"},
-        mana_cost=cost,
-    )
-    return CardDefinition(
-        name=name,
-        mana_cost=cost,
-        characteristics=chars,
-        domain=domain,
-        text=text,
-        rarity=rarity,
-        setup_interceptors=setup_interceptors,
-    )
+from src.cards.finance.fina.factories import (
+    dark_pool_setup,
+    make_asset,
+    make_derivative,
+    make_order,
+    make_strategy,
+    make_structure,
+    make_trader,
+)
 
 
 # =============================================================================
@@ -294,40 +107,6 @@ def _make_alpha_strike_setup(power_mod: int = 3):
         def effect_fn(event: Event, state: GameState) -> list[Event]:
             return _alpha_strike_bonus(obj, state, power_mod=power_mod)
         return [make_attack_trigger(obj, effect_fn)]
-    return setup
-
-
-def _make_dark_pool_setup(effect_fn_inner):
-    """
-    Return a setup_interceptors function that registers a FIN_MARKET_EVENT
-    interceptor for a Dark Pool Order card.
-
-    `effect_fn_inner(event, state, obj) -> list[Event]` is the per-card effect.
-    """
-    def setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-        def _filter(event: Event, state: GameState) -> bool:
-            if FIN_MARKET_EVENT is None:
-                return False
-            return (event.type == FIN_MARKET_EVENT
-                    and event.payload.get("obj_id") == obj.id)
-
-        def _handler(event: Event, state: GameState) -> InterceptorResult:
-            new_events = effect_fn_inner(event, state, obj)
-            return InterceptorResult(
-                action=InterceptorAction.REACT,
-                new_events=new_events,
-            )
-
-        icp = Interceptor(
-            id=new_id(),
-            source=obj.id,
-            controller=obj.controller,
-            priority=InterceptorPriority.REACT,
-            filter=_filter,
-            handler=_handler,
-            duration="while_on_battlefield",
-        )
-        return [icp]
     return setup
 
 
@@ -1055,12 +834,16 @@ def _dark_pool_flash_order_effect(event: Event, state: GameState, obj: GameObjec
     )
 
 
+def _dark_pool_flash_order_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    return dark_pool_setup(obj, state, lambda event, state: _dark_pool_flash_order_effect(event, state, obj))
+
+
 DARK_POOL_FLASH_ORDER = make_order(
     "Dark Pool Flash Order",
     "{1}",
     text="Dark Pool. When this triggers, deal 2 damage to target Trader.",
     dark_pool=True,
-    setup_interceptors=_make_dark_pool_setup(_dark_pool_flash_order_effect),
+    setup_interceptors=_dark_pool_flash_order_setup,
     rarity="common",
 )
 
@@ -1303,12 +1086,16 @@ def _spoofed_bid_effect(event: Event, state: GameState, obj: GameObject) -> list
     )
 
 
+def _spoofed_bid_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    return dark_pool_setup(obj, state, lambda event, state: _spoofed_bid_effect(event, state, obj))
+
+
 SPOOFED_BID = make_order(
     "Spoofed Bid",
     "{2}",
     text="Dark Pool. When this triggers, target Trader gets -3/-0 until Market Close.",
     dark_pool=True,
-    setup_interceptors=_make_dark_pool_setup(_spoofed_bid_effect),
+    setup_interceptors=_spoofed_bid_setup,
     rarity="uncommon",
 )
 
@@ -1591,12 +1378,16 @@ def _regulatory_halt_effect(event: Event, state: GameState, obj: GameObject) -> 
     )
 
 
+def _regulatory_halt_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    return dark_pool_setup(obj, state, lambda event, state: _regulatory_halt_effect(event, state, obj))
+
+
 REGULATORY_HALT = make_order(
     "Regulatory Halt",
     "{2}",  # rebalance: removal cost-cut {3} → {2} (strictly worse than Cancel Order {2} at higher cost)
     text="Dark Pool. When this triggers, tap target Trader (it cannot attack this turn).",
     dark_pool=True,
-    setup_interceptors=_make_dark_pool_setup(_regulatory_halt_effect),
+    setup_interceptors=_regulatory_halt_setup,
     rarity="uncommon",
 )
 
@@ -1704,15 +1495,6 @@ VOLATILITY_BOMB = make_order(
 
 # --- Low-Latency Strike {2} Strategy ---
 # Each of your Traders with Alpha Strike may attack this turn even if they have summoning sickness.
-#
-# Bug #3 fix: the finance engine's one-shot effect dispatcher
-# (finance_turn._play_card_action) looks for ``cast_effect`` /
-# ``spell_effect`` / ``effect`` with signature ``(obj, state, targets)``,
-# NOT ``resolve(event, state)``. The original ``resolve=...`` path was
-# never invoked, so Low-Latency Strike was a 2-mana no-op. Provide both
-# a ``resolve`` function (for any caller that uses the legacy event-based
-# signature) and a ``cast_effect`` adapter that the finance engine
-# actually dispatches.
 def _low_latency_strike_resolve(event: Event, state: GameState) -> list[Event]:
     controller = event.payload.get("controller")
     return _low_latency_strike_apply(controller, state)
@@ -1732,11 +1514,6 @@ def _low_latency_strike_apply(controller: str, state: GameState) -> list[Event]:
     return []
 
 
-def _low_latency_strike_cast_effect(obj: GameObject, state: GameState, targets) -> list[Event]:
-    """Adapter for finance_turn one-shot dispatcher: signature (obj, state, targets)."""
-    return _low_latency_strike_apply(obj.controller, state)
-
-
 LOW_LATENCY_STRIKE = make_strategy(
     "Low-Latency Strike",
     "{2}",
@@ -1744,8 +1521,6 @@ LOW_LATENCY_STRIKE = make_strategy(
     resolve=_low_latency_strike_resolve,
     rarity="uncommon",
 )
-# Bug #3: wire the cast_effect attribute the finance engine actually invokes.
-LOW_LATENCY_STRIKE.cast_effect = _low_latency_strike_cast_effect  # type: ignore[attr-defined]
 
 
 # --- Momentum Ignition {3} Strategy ---
@@ -2511,7 +2286,7 @@ def _spoof_bot_flotilla_setup(obj: GameObject, state: GameState) -> list[Interce
         return _pump_alpha_strike_traders(state)
 
     def dp_filter(event: Event, state: GameState) -> bool:
-        if FIN_PLAY_CARD is None or event.type != FIN_PLAY_CARD:
+        if event.type != EventType.FIN_PLAY_CARD:
             return False
         if event.payload.get("controller") != obj.controller:
             return False
@@ -2521,8 +2296,7 @@ def _spoof_bot_flotilla_setup(obj: GameObject, state: GameState) -> list[Interce
         played = state.objects.get(played_id)
         if played is None or played.card_def is None:
             return False
-        return bool(getattr(played.card_def, "_dark_pool", False)
-                    or getattr(played.card_def, "dark_pool", False))
+        return bool(getattr(played.card_def, "_dark_pool", False))
 
     def dp_handler(event: Event, state: GameState) -> InterceptorResult:
         return InterceptorResult(
@@ -2569,7 +2343,7 @@ def _microsecond_sniper_setup(obj: GameObject, state: GameState) -> list[Interce
         return _alpha_strike_bonus(obj, state)
 
     def cast_filter(event: Event, state: GameState) -> bool:
-        if FIN_PLAY_CARD is None or event.type != FIN_PLAY_CARD:
+        if event.type != EventType.FIN_PLAY_CARD:
             return False
         if event.payload.get("controller") != obj.controller:
             return False
@@ -2646,7 +2420,7 @@ def _co_location_master_cycle_setup(obj: GameObject, state: GameState) -> list[I
         return _alpha_strike_bonus(obj, state)
 
     def cast_filter(event: Event, state: GameState) -> bool:
-        if FIN_PLAY_CARD is None or event.type != FIN_PLAY_CARD:
+        if event.type != EventType.FIN_PLAY_CARD:
             return False
         if event.payload.get("controller") != obj.controller:
             return False
