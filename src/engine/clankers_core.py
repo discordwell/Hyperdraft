@@ -1,0 +1,1449 @@
+"""Clankers as rules-as-data: plain state, card effects as data, one resolver.
+
+A game is a `State` of plain values. A card is a frozen `Card` record whose
+effects are frozen `Effect` records; no card is a function. One resolver
+(`_resolve`) runs every effect, and `rules_text` renders a card's text from the
+same records, so the text cannot drift from what the card does.
+
+The calls a caller uses:
+
+- `new_game(seed, seats)` deals a game and runs it to the first decision.
+- `pending(state)` is whose decision it is and of which kind (refill, main,
+  attack, block), or None once the game is over.
+- `legal_actions(state, seat)` lists every action that seat can take, and the
+  ones it cannot take with the reason. It changes nothing.
+- `apply(state, action)` takes one enabled action and runs the game on to the
+  next decision, or refuses with the reason and changes nothing.
+- `clone`, `to_json`, `digest`, `outcome`, `price`, `effective_power`,
+  `effective_integrity`, `rules_text`, `reminder_text`.
+
+Triggers resolve right after the step that caused them. A step's triggers are
+ordered by their source: the active seat's first, then by object id number,
+then by the effect's place on its card. What a trigger causes is settled (lethal
+damage checked, its own triggers resolved) before the next trigger resolves.
+
+Nothing here uses the global `random`, `uuid` or `hash()`: the deal comes from
+`state.rng`, and every collection the rules walk is a list or an
+insertion-ordered dict.
+"""
+from __future__ import annotations
+
+import hashlib
+import importlib
+import json
+from dataclasses import dataclass, field
+from random import Random
+from typing import Iterable, Optional, Sequence
+
+# ── Rules constants (CLK-11's manual reads its numbers from these names) ─────
+
+HAND_SIZE = 7  # the refill draws up to this many
+DECK_SIZE = 60
+COMPUTE_BASE = 3  # compute at Boot is COMPUTE_BASE + turn, capped
+COMPUTE_CAP = 10
+SCRAP_CAP = 10
+MAX_STRUCTURES = 3
+NO_COMBAT_TURNS = 2  # turns 1 and 2, each seat's first, have no Combat
+DEATHCLOCK_LIBRARY = 5  # the deathclock starts once a library holds this many cards or fewer
+DEATHCLOCK_FIRST_DAMAGE = 2
+DEATHCLOCK_GROWTH = 2  # each later tick deals this many times the last
+SOLO_POWER = 1
+SOLO_INTEGRITY = 1
+
+# Card kinds.
+CORE, CHASSIS, WEAPON, ADD_ON, TRANSIENT, STRUCTURE = "core", "chassis", "weapon", "add_on", "transient", "structure"
+PARTS = (WEAPON, ADD_ON)
+
+# Zones. A part attached to a chassis is on the floor, with `host` set. A card
+# being played is RESOLVING for the length of the play.
+LIBRARY, HAND, FLOOR, SCRAP_HEAP, CORE_ZONE, RESOLVING = "library", "hand", "floor", "scrap_heap", "core", "resolving"
+
+# Phases and steps. The ones a seat decides in are ALLOCATE (refill), ASSEMBLE
+# and REASSEMBLE (main), ATTACK and BLOCK; the rest run on their own.
+BOOT, ALLOCATE, DEATHCLOCK, ASSEMBLE = "boot", "allocate", "deathclock", "assemble"
+BEGIN_COMBAT, ATTACK, BLOCKERS, BLOCK, DAMAGE, END_COMBAT = (
+    "begin_combat", "attack", "blockers", "block", "damage", "end_combat")
+REASSEMBLE, CLEANUP, OVER = "reassemble", "cleanup", "over"
+
+# ── The effect vocabulary ────────────────────────────────────────────────────
+
+# When an effect happens.
+STATIC = "static"  # always, while its card is on the floor
+PRICE = "price"  # when a card's price is asked for (a discount)
+ENTERS = "enters"  # when this card enters your floor
+CHASSIS_ENTERS = "chassis_enters"  # whenever a chassis enters your floor, this one included
+ATTACHED_TO_THIS = "attached_to_this"  # whenever a part is attached to this chassis
+HOST_ATTACKS = "host_attacks"  # whenever this part's host attacks
+DESTROYED = "destroyed"  # when this is destroyed (lethal damage, or its host's cascade)
+HOST_DESTROYS = "host_destroys"  # whenever this part's host deals the damage that destroys a chassis
+ACTIVATED = "activated"  # a cost, then the effect
+RESOLVES = "resolves"  # a Transient, when played
+HOST_DAMAGED = "host_damaged"  # when damage would be dealt to this part's host (Armor)
+WHENS = (STATIC, PRICE, ENTERS, CHASSIS_ENTERS, ATTACHED_TO_THIS, HOST_ATTACKS, DESTROYED, HOST_DESTROYS,
+         ACTIVATED, RESOLVES, HOST_DAMAGED)
+
+# What an effect does.
+DISCOUNT = "discount"  # PRICE: the card costs n less (per scrap with per=PER_SCRAP), not below `floor`
+GAIN_SCRAP = "gain_scrap"
+DRAW = "draw"
+ADD_COUNTER = "add_counter"  # put a +n `counter` counter on this
+POWER = "power"  # +n power to whom `applies` names (for `duration`, or while static)
+INTEGRITY = "integrity"
+SCRAP_TOP = "scrap_top"  # the top card of your library to your scrap heap; with may: a chassis may come to the floor
+PUT_ONTO_FLOOR = "put_onto_floor"  # the target card onto your floor (exhausted if `exhausted`)
+MOVE_SELF = "move_self"  # this part from its host to the target chassis
+DEAL_DAMAGE = "deal_damage"  # n damage to the target, from this card
+DEAL_POWER_DAMAGE = "deal_power_damage"  # the first target deals its effective power to the second
+READY_SELF = "ready_self"
+COMBAT_DAMAGE = "combat_damage"  # the host deals +n combat damage this combat
+SHIELD = "shield"  # prevent the next n damage to the chassis that entered
+ARMOR = "armor"  # HOST_DAMAGED: prevent up to n of it and exhaust this
+DOS = (DISCOUNT, GAIN_SCRAP, DRAW, ADD_COUNTER, POWER, INTEGRITY, SCRAP_TOP, PUT_ONTO_FLOOR, MOVE_SELF,
+       DEAL_DAMAGE, DEAL_POWER_DAMAGE, READY_SELF, COMBAT_DAMAGE, SHIELD, ARMOR)
+
+# Whom a bonus or a discount applies to.
+SELF, HOST, YOURS, TARGET = "self", "host", "yours", "target"
+# What a number is counted per.
+PER_SCRAP, PER_ATTACHED_WEAPON = "scrap", "attached_weapon"
+# How long a bonus lasts.
+UNTIL_END_OF_TURN, UNTIL_END_OF_COMBAT = "end_of_turn", "end_of_combat"
+# What an activated ability needs of its source.
+NEEDS_ATTACHED, NEEDS_EXHAUSTED = "attached", "exhausted"
+
+# Keywords.
+RECLAIM, MODULAR, ARMOR_KEYWORD = "reclaim", "modular", "armor"
+
+COUNTER_INTEGRITY = "integrity"  # each adds 1 integrity
+COUNTER_SHIELD = "shield"  # each prevents the next 1 damage
+
+
+@dataclass(frozen=True)
+class Target:
+    """What one target of an effect may be."""
+
+    kinds: tuple[str, ...]  # card kinds: CHASSIS, CORE
+    whose: str = "yours"  # "yours" or "any"
+    zone: str = FLOOR  # FLOOR (a Core is in its own zone), HAND or SCRAP_HEAP
+    room_for_source: bool = False  # a chassis with room for the source part, other than its host
+
+
+@dataclass(frozen=True)
+class Condition:
+    """Which cards an effect looks at."""
+
+    kind: Optional[str] = None
+    min_printed_integrity: Optional[int] = None  # printed, so it reads the same for a card in hand
+    first_each_turn: bool = False  # the first card of `kind` the seat plays this turn
+
+
+@dataclass(frozen=True)
+class Cost:
+    """An activated ability's whole cost, checked before anything changes."""
+
+    compute: int = 0
+    scrap: int = 0
+    exhaust_self: bool = False
+    phase: Optional[str] = None  # offered only in this phase (REASSEMBLE)
+
+
+@dataclass(frozen=True)
+class Effect:
+    when: str
+    do: str
+    n: int = 0
+    applies: str = ""
+    per: str = ""
+    condition: Condition = Condition()
+    targets: tuple[Target, ...] = ()
+    cost: Cost = Cost()
+    duration: str = ""
+    floor: int = 0  # DISCOUNT: the lowest price it leaves
+    counter: str = ""  # ADD_COUNTER: which counter
+    exhausted: bool = False  # PUT_ONTO_FLOOR: the card enters exhausted
+    may: bool = False  # SCRAP_TOP: a chassis may come to the floor instead (a mode of the play)
+    needs: str = ""  # ACTIVATED: NEEDS_ATTACHED or NEEDS_EXHAUSTED
+
+
+@dataclass(frozen=True)
+class Keyword:
+    name: str
+    n: int = 0
+
+
+@dataclass(frozen=True)
+class Card:
+    """A card's printed numbers and its effects. Rules text is `rules_text(card)`, never a field."""
+
+    name: str
+    kind: str
+    archetype: str
+    cost: int = 0
+    power: int = 0  # chassis
+    integrity: int = 0  # chassis, printed
+    weapon_slots: int = 0
+    add_on_slots: int = 0
+    power_bonus: int = 0  # parts
+    integrity_bonus: int = 0  # add-ons
+    slot_cost: int = 0  # weapons: weapon slots it takes
+    core_integrity: int = 0  # a Core: the workshop's starting integrity
+    keywords: tuple[Keyword, ...] = ()
+    effects: tuple[Effect, ...] = ()
+
+
+def _keyword_effects(kw: Keyword) -> tuple[Effect, ...]:
+    """What a keyword does, as effects: the resolver runs these and its reminder text renders them."""
+    if kw.name == RECLAIM:
+        return (Effect(DESTROYED, GAIN_SCRAP, kw.n),)
+    if kw.name == MODULAR:
+        return (Effect(ACTIVATED, MOVE_SELF, cost=Cost(compute=1, phase=REASSEMBLE), needs=NEEDS_ATTACHED,
+                       targets=(Target((CHASSIS,), room_for_source=True),)),)
+    if kw.name == ARMOR_KEYWORD:
+        return (Effect(HOST_DAMAGED, ARMOR, kw.n),)
+    raise ValueError(f"unknown keyword {kw.name!r}")
+
+
+# ── The catalog ──────────────────────────────────────────────────────────────
+
+# Each module defines CARDS, a tuple of Card. CLK-4 to CLK-6 add theirs here.
+DATA_MODULES = ("src.cards.clankers.CLAN.data.common",)
+
+_CATALOG: dict[str, Card] = {}
+_MODULE_OF: dict[str, str] = {}
+
+
+def catalog() -> dict[str, Card]:
+    """Every card the core knows, by name. Names are unique across the data modules."""
+    if not _CATALOG:
+        for module in DATA_MODULES:
+            for c in importlib.import_module(module).CARDS:
+                if c.name in _CATALOG:
+                    raise ValueError(f"two cards are named {c.name!r} ({_MODULE_OF[c.name]}, {module})")
+                _CATALOG[c.name] = c
+                _MODULE_OF[c.name] = module
+    return _CATALOG
+
+
+def card_module(name: str) -> str:
+    catalog()
+    return _MODULE_OF[name]
+
+
+def card_named(name: str) -> Card:
+    return catalog()[name]
+
+
+_ALL_EFFECTS: dict[Card, tuple[Effect, ...]] = {}
+
+
+def all_effects(card: Card) -> tuple[Effect, ...]:
+    """The card's effects, then each keyword's."""
+    found = _ALL_EFFECTS.get(card)
+    if found is None:
+        found = card.effects + tuple(e for kw in card.keywords for e in _keyword_effects(kw))
+        _ALL_EFFECTS[card] = found
+    return found
+
+
+def activated(card: Card) -> list[Effect]:
+    return [e for e in all_effects(card) if e.when == ACTIVATED]
+
+
+# ── The state ────────────────────────────────────────────────────────────────
+
+
+@dataclass
+class Obj:
+    """A card in a game. Its id stays the same in every zone; what it had on the floor resets when it leaves."""
+
+    id: str
+    card: str
+    owner: str
+    zone: str
+    damage: int = 0
+    exhausted: bool = False
+    host: Optional[str] = None
+    parts: list[str] = field(default_factory=list)
+    counters: dict[str, int] = field(default_factory=dict)
+
+    def copy(self) -> Obj:
+        return Obj(self.id, self.card, self.owner, self.zone, self.damage, self.exhausted, self.host,
+                   list(self.parts), dict(self.counters))
+
+
+@dataclass
+class Seat:
+    id: str
+    core: str  # the Core's object id
+    integrity: int
+    compute: int = 0
+    scrap: int = 0
+    library: list[str] = field(default_factory=list)  # top first
+    hand: list[str] = field(default_factory=list)
+    floor: list[str] = field(default_factory=list)  # in the order cards entered
+    scrap_heap: list[str] = field(default_factory=list)
+    played: dict[str, int] = field(default_factory=dict)  # cards played this turn, by kind
+
+    def copy(self) -> Seat:
+        return Seat(self.id, self.core, self.integrity, self.compute, self.scrap, list(self.library),
+                    list(self.hand), list(self.floor), list(self.scrap_heap), dict(self.played))
+
+
+@dataclass(frozen=True)
+class Temp:
+    """A bonus until end of turn or of combat."""
+
+    obj: str
+    stat: str  # POWER or COMBAT_DAMAGE
+    n: int
+    until: str
+    source: str  # the card name that gave it
+
+
+@dataclass(frozen=True)
+class Outcome:
+    """How a finished game ended. `winner` is None for a draw."""
+
+    winner: Optional[str]
+    cause: str
+    turns: int
+
+
+@dataclass
+class State:
+    seats: dict[str, Seat]
+    order: list[str]  # seat 1, seat 2
+    objects: dict[str, Obj]
+    rng: Random
+    turn: int = 0
+    active: str = ""
+    phase: str = BOOT
+    attackers: list[str] = field(default_factory=list)
+    blocks: dict[str, str] = field(default_factory=dict)  # attacker -> blocker
+    temps: list[Temp] = field(default_factory=list)
+    deathclock: Optional[int] = None  # None until it starts; then the ticks dealt so far
+    next_id: int = 1
+    result: Optional[Outcome] = None
+
+
+@dataclass(frozen=True)
+class Pending:
+    seat: str
+    kind: str  # "refill", "main", "attack", "block"
+
+
+@dataclass(frozen=True)
+class Action:
+    """One complete action. Field for field `src.ai.core.port.Action`.
+
+    `modes` holds a play's choice for a "may" (Iron Spire: (1,) takes a
+    chassis, (0,) scraps it) and an activation's ability index.
+    """
+
+    id: str
+    label: str
+    kind: str
+    source: Optional[str] = None
+    targets: tuple[str, ...] = ()
+    modes: tuple[int, ...] = ()
+    placement: Optional[str] = None
+    x: Optional[int] = None
+    disabled_reason: Optional[str] = None
+
+
+@dataclass(frozen=True)
+class Result:
+    """What `apply` did. `notes` is what the player should be told about an accepted action."""
+
+    ok: bool
+    reason: str = ""
+    events: tuple[dict, ...] = ()
+    notes: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class SeatSpec:
+    id: str
+    core: str
+    cards: tuple[str, ...]
+
+
+# ── Small reads ──────────────────────────────────────────────────────────────
+
+
+def _card(state: State, oid: str) -> Card:
+    return catalog()[state.objects[oid].card]
+
+
+def _num(oid: str) -> int:
+    return int(oid[1:])
+
+
+def _other(state: State, seat: str) -> str:
+    return state.order[1] if seat == state.order[0] else state.order[0]
+
+
+def is_unit(state: State, oid: str) -> bool:
+    """A chassis, or a solo part, on a floor: what attacks, blocks and takes combat damage."""
+    obj = state.objects[oid]
+    if obj.zone != FLOOR:
+        return False
+    kind = _card(state, oid).kind
+    return kind == CHASSIS or (kind in PARTS and obj.host is None)
+
+
+def _chassis_on_floor(state: State, seat: str) -> list[str]:
+    return [o for o in state.seats[seat].floor if _card(state, o).kind == CHASSIS]
+
+
+def _structures(state: State, seat: str) -> list[str]:
+    return [o for o in state.seats[seat].floor if _card(state, o).kind == STRUCTURE]
+
+
+def _ready_units(state: State, seat: str) -> list[str]:
+    return [o for o in state.seats[seat].floor if is_unit(state, o) and not state.objects[o].exhausted]
+
+
+def _attached_weapons(state: State, oid: str) -> int:
+    return sum(1 for p in state.objects[oid].parts if _card(state, p).kind == WEAPON)
+
+
+def _free_slots(state: State, chassis: str, kind: str) -> int:
+    ch = _card(state, chassis)
+    parts = [_card(state, p) for p in state.objects[chassis].parts]
+    if kind == WEAPON:
+        return ch.weapon_slots - sum(p.slot_cost for p in parts if p.kind == WEAPON)
+    return ch.add_on_slots - sum(1 for p in parts if p.kind == ADD_ON)
+
+
+def _slots_needed(part: Card) -> int:
+    return part.slot_cost if part.kind == WEAPON else 1
+
+
+def _has_room(state: State, chassis: str, part: Card) -> bool:
+    return _free_slots(state, chassis, part.kind) >= _slots_needed(part)
+
+
+def _room_text(state: State, chassis: str, part: Card) -> str:
+    free = _free_slots(state, chassis, part.kind)
+    slot = "weapon" if part.kind == WEAPON else "add-on"
+    need = _slots_needed(part)
+    return (f"{_card(state, chassis).name} has {free} free {slot} slot{'' if free == 1 else 's'}, "
+            f"{part.name} needs {need}")
+
+
+def _matches(cond: Condition, card: Card, seat: Optional[Seat] = None) -> bool:
+    if cond.kind is not None and card.kind != cond.kind:
+        return False
+    if cond.min_printed_integrity is not None and card.integrity < cond.min_printed_integrity:
+        return False
+    if cond.first_each_turn and (seat is None or seat.played.get(card.kind, 0) > 0):
+        return False
+    return True
+
+
+# ── Numbers ──────────────────────────────────────────────────────────────────
+
+
+@dataclass
+class _Stats:
+    power: int
+    integrity: int
+    power_from: list[str]  # cards whose effects changed the power
+    integrity_from: list[str]
+
+
+def _stats(state: State, oid: str) -> _Stats:
+    obj = state.objects[oid]
+    card = _card(state, oid)
+    if not is_unit(state, oid):
+        return _Stats(card.power, card.integrity, [], [])
+    if card.kind != CHASSIS:
+        stats = _Stats(SOLO_POWER, SOLO_INTEGRITY, [], [])
+    else:
+        stats = _Stats(card.power, card.integrity, [], [])
+        for pid in obj.parts:
+            part = state.objects[pid]
+            pc = _card(state, pid)
+            if pc.kind == WEAPON:
+                stats.power += pc.power_bonus
+            elif not part.exhausted:
+                stats.power += pc.power_bonus
+                stats.integrity += pc.integrity_bonus
+        stats.integrity += obj.counters.get(COUNTER_INTEGRITY, 0)
+    for seat_id in state.order:
+        for sid in state.seats[seat_id].floor:
+            src = state.objects[sid]
+            sc = _card(state, sid)
+            for eff in all_effects(sc):
+                if eff.when != STATIC or eff.do not in (POWER, INTEGRITY):
+                    continue
+                if eff.applies == SELF:
+                    reaches = sid == oid
+                elif eff.applies == HOST:
+                    reaches = src.host == oid and not (sc.kind == ADD_ON and src.exhausted)
+                elif eff.applies == YOURS:
+                    reaches = src.owner == obj.owner and _matches(eff.condition, card)
+                else:
+                    reaches = False
+                if not reaches:
+                    continue
+                amount = eff.n * (_attached_weapons(state, oid) if eff.per == PER_ATTACHED_WEAPON else 1)
+                if amount == 0:
+                    continue
+                if eff.do == POWER:
+                    stats.power += amount
+                    stats.power_from.append(sc.name)
+                else:
+                    stats.integrity += amount
+                    stats.integrity_from.append(sc.name)
+    for t in state.temps:
+        if t.obj == oid and t.stat == POWER:
+            stats.power += t.n
+            stats.power_from.append(t.source)
+    return stats
+
+
+def effective_power(state: State, oid: str) -> int:
+    return _stats(state, oid).power
+
+
+def effective_integrity(state: State, oid: str) -> int:
+    return _stats(state, oid).integrity
+
+
+def _price(state: State, seat_id: str, oid: str) -> tuple[int, list[str]]:
+    """The price after every discount: its own, then its seat's Core's, then its seat's Structures'."""
+    seat = state.seats[seat_id]
+    card = _card(state, oid)
+    price = card.cost
+    used: list[str] = []
+    sources = [(card, SELF)] + [(_card(state, seat.core), YOURS)]
+    sources += [(_card(state, s), YOURS) for s in _structures(state, seat_id)]
+    for src, applies in sources:
+        for eff in all_effects(src):
+            if eff.when != PRICE or eff.do != DISCOUNT or eff.applies != applies:
+                continue
+            if not _matches(eff.condition, card, seat):
+                continue
+            amount = eff.n * (seat.scrap if eff.per == PER_SCRAP else 1)
+            if amount <= 0 or price <= eff.floor:
+                continue
+            price = max(eff.floor, price - amount)
+            used.append(src.name)
+    return price, used
+
+
+def price(state: State, seat: str, card_id: str) -> int:
+    return _price(state, seat, card_id)[0]
+
+
+# ── Calls ────────────────────────────────────────────────────────────────────
+
+
+def pending(state: State) -> Optional[Pending]:
+    if state.result is not None:
+        return None
+    if state.phase == ALLOCATE:
+        return Pending(state.active, "refill")
+    if state.phase in (ASSEMBLE, REASSEMBLE):
+        return Pending(state.active, "main")
+    if state.phase == ATTACK:
+        return Pending(state.active, "attack")
+    if state.phase == BLOCK:
+        return Pending(_other(state, state.active), "block")
+    return None
+
+
+def outcome(state: State) -> Optional[Outcome]:
+    return state.result
+
+
+def new_game(seed: int, seats: Sequence[SeatSpec | tuple]) -> State:
+    """Deal a game: seat 1's 60 cards shuffled, then seat 2's; 7 each, seat 1 first; then turn 1."""
+    specs = [s if isinstance(s, SeatSpec) else SeatSpec(s[0], s[1], tuple(s[2])) for s in seats]
+    if len(specs) != 2 or specs[0].id == specs[1].id:
+        raise ValueError("a Clankers game has two seats with different ids")
+    cards = catalog()
+    for spec in specs:
+        if spec.core not in cards or cards[spec.core].kind != CORE:
+            raise ValueError(f"{spec.core!r} is not a Core")
+        if len(spec.cards) != DECK_SIZE:
+            raise ValueError(f"a deck holds {DECK_SIZE} cards, not {len(spec.cards)}")
+        for name in spec.cards:
+            if name not in cards or cards[name].kind == CORE:
+                raise ValueError(f"{name!r} is not a card a deck can hold")
+    rng = Random(seed)
+    shuffled = []
+    for spec in specs:
+        names = list(spec.cards)
+        rng.shuffle(names)
+        shuffled.append(names)
+    state = State(seats={}, order=[s.id for s in specs], objects={}, rng=rng)
+    for spec, names in zip(specs, shuffled):
+        library = [_new_obj(state, name, spec.id, LIBRARY) for name in names]
+        core = _new_obj(state, spec.core, spec.id, CORE_ZONE)
+        state.seats[spec.id] = Seat(spec.id, core, cards[spec.core].core_integrity, library=library)
+    for seat_id in state.order:
+        _draw(state, seat_id, HAND_SIZE)
+    ctx = _Ctx()
+    _advance(state, ctx)
+    return state
+
+
+def _new_obj(state: State, name: str, owner: str, zone: str) -> str:
+    oid = f"o{state.next_id}"
+    state.next_id += 1
+    state.objects[oid] = Obj(oid, name, owner, zone)
+    return oid
+
+
+def clone(state: State) -> State:
+    """A full, independent copy: no list, dict or record is shared."""
+    rng = Random()
+    rng.setstate(state.rng.getstate())
+    return State(
+        seats={k: s.copy() for k, s in state.seats.items()},
+        order=list(state.order),
+        objects={k: o.copy() for k, o in state.objects.items()},
+        rng=rng, turn=state.turn, active=state.active, phase=state.phase,
+        attackers=list(state.attackers), blocks=dict(state.blocks), temps=list(state.temps),
+        deathclock=state.deathclock, next_id=state.next_id, result=state.result,
+    )
+
+
+def to_json(state: State) -> dict:
+    """The whole state but the RNG, as JSON values."""
+    return {
+        "order": list(state.order),
+        "turn": state.turn,
+        "active": state.active,
+        "phase": state.phase,
+        "deathclock": state.deathclock,
+        "next_id": state.next_id,
+        "attackers": list(state.attackers),
+        "blocks": dict(state.blocks),
+        "temps": [{"obj": t.obj, "stat": t.stat, "n": t.n, "until": t.until, "source": t.source}
+                  for t in state.temps],
+        "result": None if state.result is None else {
+            "winner": state.result.winner, "cause": state.result.cause, "turns": state.result.turns},
+        "seats": {k: {"id": s.id, "core": s.core, "integrity": s.integrity, "compute": s.compute,
+                      "scrap": s.scrap, "library": list(s.library), "hand": list(s.hand),
+                      "floor": list(s.floor), "scrap_heap": list(s.scrap_heap), "played": dict(s.played)}
+                  for k, s in state.seats.items()},
+        "objects": {k: {"id": o.id, "card": o.card, "owner": o.owner, "zone": o.zone, "damage": o.damage,
+                        "exhausted": o.exhausted, "host": o.host, "parts": list(o.parts),
+                        "counters": dict(o.counters)}
+                    for k, o in state.objects.items()},
+    }
+
+
+def digest(state: State) -> str:
+    """sha256 of the canonical JSON of `to_json(state)` and the RNG's state."""
+    version, internal, gauss = state.rng.getstate()
+    blob = json.dumps([to_json(state), [version, list(internal), gauss]], sort_keys=True,
+                      separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
+# ── Legal actions ────────────────────────────────────────────────────────────
+
+
+def _aid(kind: str, source: Optional[str] = None, modes: tuple[int, ...] = (), placement: Optional[str] = None,
+         targets: tuple[str, ...] = ()) -> str:
+    parts = [kind]
+    if source:
+        parts.append(source)
+    if modes:
+        parts.append("m" + ".".join(str(m) for m in modes))
+    if placement:
+        parts.append("@" + placement)
+    if targets:
+        parts.append(">" + ",".join(targets))
+    return " ".join(parts)
+
+
+def _act(kind: str, label: str, source: Optional[str] = None, *, targets: tuple[str, ...] = (),
+         modes: tuple[int, ...] = (), placement: Optional[str] = None, reason: Optional[str] = None) -> Action:
+    return Action(_aid(kind, source, modes, placement, targets), label, kind, source, targets, modes, placement,
+                  None, reason)
+
+
+def legal_actions(state: State, seat: str) -> list[Action]:
+    """Every action `seat` can take now, and the ones it cannot with the reason. Changes nothing."""
+    p = pending(state)
+    if p is None or p.seat != seat:
+        return []
+    if p.kind == "refill":
+        need = HAND_SIZE - len(state.seats[seat].hand)
+        n = min(need, len(state.seats[seat].library))
+        return [_act("take_refill", f"Take the refill (draw {n})"), _act("decline_refill", "Decline the refill")]
+    if p.kind == "main":
+        return _main_actions(state, seat)
+    if p.kind == "attack":
+        acts = [_act("declare_attacker", f"Attack with {_card(state, o).name}", o)
+                for o in _ready_units(state, seat) if o not in state.attackers]
+        n = len(state.attackers)
+        acts.append(_act("confirm_attack", f"Confirm the attack ({n})" if n else "No attack"))
+        return acts
+    blocking = set(state.blocks.values())
+    open_attackers = [a for a in state.attackers if a not in state.blocks]
+    acts = [_act("declare_blocker", f"Block {_card(state, a).name} with {_card(state, b).name}", b, targets=(a,))
+            for b in _ready_units(state, seat) if b not in blocking for a in open_attackers]
+    acts.append(_act("confirm_blocks", "Confirm the blocks" if state.blocks else "No blocks"))
+    return acts
+
+
+def _main_actions(state: State, seat_id: str) -> list[Action]:
+    seat = state.seats[seat_id]
+    acts: list[Action] = []
+    chassis = _chassis_on_floor(state, seat_id)
+    for oid in seat.hand:
+        card = _card(state, oid)
+        cost, _ = _price(state, seat_id, oid)
+        short = None if cost <= seat.compute else f"Costs {cost} compute, you have {seat.compute}"
+        head = f"Play {card.name} ({cost})"
+        if card.kind == CHASSIS:
+            if any(e.when == ENTERS and e.do == SCRAP_TOP and e.may for e in all_effects(card)):
+                acts.append(_act("play", f"{head}, keep a chassis from the top", oid, modes=(1,), reason=short))
+                acts.append(_act("play", f"{head}, scrap the top card", oid, modes=(0,), reason=short))
+            else:
+                acts.append(_act("play", head, oid, reason=short))
+        elif card.kind in PARTS:
+            acts.append(_act("play", f"{head} solo", oid, reason=short))
+            if short is None:
+                for ch in chassis:
+                    where = _card(state, ch).name
+                    label = (f"{head} on {where}" if _has_room(state, ch, card)
+                             else f"{head} on {where}: lands solo, no room")
+                    acts.append(_act("play", label, oid, placement=ch))
+        elif card.kind == TRANSIENT:
+            eff = next((e for e in all_effects(card) if e.when == RESOLVES), None)
+            options, none_reason = _target_options(state, seat_id, eff, oid) if eff else ([()], None)
+            if short is not None or none_reason is not None:
+                acts.append(_act("play", head, oid, reason=short or none_reason))
+            else:
+                for tgts in options:
+                    label = head if not tgts else f"{head}: " + ", ".join(_name(state, t) for t in tgts)
+                    acts.append(_act("play", label, oid, targets=tgts))
+        elif card.kind == STRUCTURE:
+            built = _structures(state, seat_id)
+            if short is not None or len(built) < MAX_STRUCTURES:
+                acts.append(_act("play", head, oid, reason=short))
+            else:
+                for s in built:
+                    acts.append(_act("play", f"{head}, replacing {_card(state, s).name}", oid, placement=s))
+    for oid in seat.floor:
+        obj = state.objects[oid]
+        card = _card(state, oid)
+        if card.kind in PARTS and obj.host is None:
+            for ch in chassis:
+                where = _card(state, ch).name
+                reason = None if _has_room(state, ch, card) else f"No room: {_room_text(state, ch, card)}"
+                acts.append(_act("attach", f"Attach {card.name} to {where}", oid, placement=ch, reason=reason))
+    for oid in [seat.core] + seat.floor:
+        card = _card(state, oid)
+        for i, eff in enumerate(activated(card)):
+            reason = _activation_refusal(state, seat_id, oid, eff)
+            options, none_reason = _target_options(state, seat_id, eff, oid)
+            head = f"Activate {card.name}"
+            if reason is not None or none_reason is not None:
+                acts.append(_act("activate", head, oid, modes=(i,), reason=reason or none_reason))
+            else:
+                for tgts in options:
+                    label = head if not tgts else f"{head}: " + ", ".join(_name(state, t) for t in tgts)
+                    acts.append(_act("activate", label, oid, modes=(i,), targets=tgts))
+    acts.append(_act("end_phase", "End Assemble" if state.phase == ASSEMBLE else "End the turn"))
+    return acts
+
+
+def _name(state: State, oid: str) -> str:
+    return _card(state, oid).name
+
+
+def _activation_refusal(state: State, seat_id: str, oid: str, eff: Effect) -> Optional[str]:
+    seat = state.seats[seat_id]
+    obj = state.objects[oid]
+    cost = eff.cost
+    if cost.phase is not None and state.phase != cost.phase:
+        return f"Only in {cost.phase.capitalize()}"
+    if eff.needs == NEEDS_ATTACHED and obj.host is None:
+        return "Not attached to a chassis"
+    if eff.needs == NEEDS_EXHAUSTED and not obj.exhausted:
+        return "Already ready"
+    if cost.exhaust_self and obj.exhausted:
+        return "Already exhausted"
+    if cost.compute > seat.compute:
+        return f"Costs {cost.compute} compute, you have {seat.compute}"
+    if cost.scrap > seat.scrap:
+        return f"Costs {cost.scrap} scrap, you have {seat.scrap}"
+    return None
+
+
+def _candidates(state: State, seat_id: str, t: Target, source: str) -> list[str]:
+    seats = [seat_id] if t.whose == "yours" else [seat_id, _other(state, seat_id)]
+    out: list[str] = []
+    for s in seats:
+        seat = state.seats[s]
+        pool = {FLOOR: seat.floor, HAND: seat.hand, SCRAP_HEAP: seat.scrap_heap}[t.zone]
+        for oid in pool:
+            if oid == source or _card(state, oid).kind not in t.kinds:
+                continue
+            if t.room_for_source and (oid == state.objects[source].host
+                                      or not _has_room(state, oid, _card(state, source))):
+                continue
+            out.append(oid)
+    if CORE in t.kinds and t.zone == FLOOR:
+        out += [state.seats[s].core for s in seats]
+    return out
+
+
+def _no_target_reason(t: Target) -> str:
+    noun = " or ".join("Core" if k == CORE else _NOUN[k] for k in t.kinds)
+    if t.room_for_source:
+        return "No other chassis of yours has room for it"
+    if t.zone == HAND:
+        return f"No {noun} card in your hand"
+    if t.zone == SCRAP_HEAP:
+        return f"No {noun} card in your scrap heap"
+    return f"No {noun} of yours on the floor" if t.whose == "yours" else f"No {noun} on the floor"
+
+
+def _target_options(state: State, seat_id: str, eff: Effect, source: str) -> tuple[list[tuple[str, ...]], Optional[str]]:
+    """Each legal target, or pair of different targets; or none, and why."""
+    if not eff.targets:
+        return [()], None
+    lists = [_candidates(state, seat_id, t, source) for t in eff.targets]
+    for t, found in zip(eff.targets, lists):
+        if not found:
+            return [], _no_target_reason(t)
+    options: list[tuple[str, ...]] = [()]
+    for found in lists:
+        options = [o + (c,) for o in options for c in found if c not in o]
+    if not options:
+        return [], _no_target_reason(eff.targets[-1])
+    return options, None
+
+
+# ── Apply ────────────────────────────────────────────────────────────────────
+
+
+@dataclass
+class _Trigger:
+    source: str
+    effect: Effect
+    index: int
+    info: dict
+
+
+class _Ctx:
+    """What one `apply` collects: its events, its notes, the triggers waiting and the damage of this step."""
+
+    def __init__(self) -> None:
+        self.events: list[dict] = []
+        self.notes: list[str] = []
+        self.queue: list[_Trigger] = []
+        self.hits: dict[str, str] = {}  # damaged object -> source of its last damage this step
+        self.core_cause: dict[str, str] = {}  # seat -> what last damaged its Core
+        self.modes: dict[str, tuple[int, ...]] = {}  # a played card -> the modes chosen for it
+
+
+def apply(state: State, action: Action) -> Result:
+    """Take `action` if it is an enabled action of `legal_actions`; otherwise refuse and change nothing."""
+    p = pending(state)
+    if p is None:
+        return Result(False, "The game is over")
+    match = next((a for a in legal_actions(state, p.seat) if a.id == action.id), None)
+    if match is None:
+        return Result(False, "Not a legal action now")
+    if match.disabled_reason:
+        return Result(False, match.disabled_reason)
+    ctx = _Ctx()
+    _perform(state, ctx, p.seat, match)
+    _advance(state, ctx)
+    return Result(True, "", tuple(ctx.events), tuple(ctx.notes))
+
+
+def _perform(state: State, ctx: _Ctx, seat_id: str, a: Action) -> None:
+    seat = state.seats[seat_id]
+    if a.kind == "take_refill":
+        drawn = _draw(state, seat_id, HAND_SIZE - len(seat.hand))
+        ctx.events.append({"kind": "refill", "seat": seat_id, "drew": len(drawn)})
+        state.phase = DEATHCLOCK
+    elif a.kind == "decline_refill":
+        ctx.events.append({"kind": "decline_refill", "seat": seat_id})
+        state.phase = DEATHCLOCK
+    elif a.kind == "play":
+        _play(state, ctx, seat_id, a)
+    elif a.kind == "attach":
+        ctx.events.append({"kind": "attach", "seat": seat_id, "obj": a.source, "card": _name(state, a.source),
+                           "host": a.placement})
+        _attach(state, ctx, a.source, a.placement)
+    elif a.kind == "activate":
+        _activate(state, ctx, seat_id, a)
+    elif a.kind == "end_phase":
+        ctx.events.append({"kind": "end_phase", "seat": seat_id, "phase": state.phase})
+        state.phase = BEGIN_COMBAT if state.phase == ASSEMBLE else CLEANUP
+    elif a.kind == "declare_attacker":
+        state.attackers.append(a.source)
+        ctx.events.append({"kind": "declare_attacker", "seat": seat_id, "obj": a.source,
+                           "card": _name(state, a.source)})
+    elif a.kind == "confirm_attack":
+        _confirm_attack(state, ctx, seat_id)
+    elif a.kind == "declare_blocker":
+        state.blocks[a.targets[0]] = a.source
+        ctx.events.append({"kind": "declare_blocker", "seat": seat_id, "obj": a.source,
+                           "card": _name(state, a.source), "attacker": a.targets[0]})
+    elif a.kind == "confirm_blocks":
+        ctx.events.append({"kind": "blocks", "seat": seat_id, "blocks": dict(state.blocks)})
+        state.phase = DAMAGE
+    else:  # pragma: no cover - legal_actions offers no other kind
+        raise ValueError(a.kind)
+
+
+def _play(state: State, ctx: _Ctx, seat_id: str, a: Action) -> None:
+    seat = state.seats[seat_id]
+    oid = a.source
+    card = _card(state, oid)
+    cost, discounts = _price(state, seat_id, oid)
+    seat.compute -= cost
+    seat.hand.remove(oid)
+    state.objects[oid].zone = RESOLVING
+    seat.played[card.kind] = seat.played.get(card.kind, 0) + 1
+    ctx.events.append({"kind": "play", "seat": seat_id, "obj": oid, "card": card.name, "paid": cost,
+                       "printed": card.cost, "discounts": discounts, "targets": list(a.targets),
+                       "placement": a.placement})
+    if a.modes:
+        ctx.modes[oid] = a.modes
+    if card.kind == TRANSIENT:
+        for i, eff in enumerate(all_effects(card)):
+            if eff.when == RESOLVES:
+                _resolve(state, ctx, _Trigger(oid, eff, i, {"targets": a.targets}))
+        state.objects[oid].zone = SCRAP_HEAP
+        seat.scrap_heap.append(oid)
+        return
+    if card.kind == STRUCTURE and a.placement is not None:
+        _leave_floor(state, a.placement)
+        ctx.events.append({"kind": "scrapped", "obj": a.placement, "card": _name(state, a.placement),
+                           "reason": "replaced"})
+    _enter_floor(state, ctx, oid, via="play")
+    if card.kind in PARTS and a.placement is not None:
+        if _has_room(state, a.placement, card):
+            ctx.events.append({"kind": "attach", "seat": seat_id, "obj": oid, "card": card.name,
+                               "host": a.placement})
+            _attach(state, ctx, oid, a.placement)
+        else:
+            note = f"{card.name} landed solo: {_room_text(state, a.placement, card)}"
+            ctx.notes.append(note)
+            ctx.events.append({"kind": "landed_solo", "seat": seat_id, "obj": oid, "card": card.name,
+                               "host": a.placement})
+
+
+def _activate(state: State, ctx: _Ctx, seat_id: str, a: Action) -> None:
+    seat = state.seats[seat_id]
+    oid = a.source
+    card = _card(state, oid)
+    index = a.modes[0]
+    eff = activated(card)[index]
+    seat.compute -= eff.cost.compute
+    seat.scrap -= eff.cost.scrap
+    if eff.cost.exhaust_self:
+        state.objects[oid].exhausted = True
+    ctx.events.append({"kind": "activate", "seat": seat_id, "obj": oid, "card": card.name, "index": index,
+                       "targets": list(a.targets), "compute": eff.cost.compute, "scrap": eff.cost.scrap})
+    _resolve(state, ctx, _Trigger(oid, eff, all_effects(card).index(eff), {"targets": a.targets}))
+
+
+def _confirm_attack(state: State, ctx: _Ctx, seat_id: str) -> None:
+    if not state.attackers:
+        ctx.events.append({"kind": "no_attack", "seat": seat_id})
+        state.phase = END_COMBAT
+        return
+    for oid in state.attackers:
+        state.objects[oid].exhausted = True
+    ctx.events.append({"kind": "attack", "seat": seat_id, "attackers": list(state.attackers)})
+    found = []
+    for oid in state.attackers:
+        for pid in state.objects[oid].parts:
+            for i, eff in enumerate(all_effects(_card(state, pid))):
+                if eff.when == HOST_ATTACKS:
+                    found.append(_Trigger(pid, eff, i, {"host": oid}))
+    _push(state, ctx, found)
+    state.phase = BLOCKERS
+
+
+# ── Moving cards ─────────────────────────────────────────────────────────────
+
+
+def _draw(state: State, seat_id: str, n: int) -> list[str]:
+    seat = state.seats[seat_id]
+    drawn = []
+    for _ in range(max(0, n)):
+        if not seat.library:
+            break
+        oid = seat.library.pop(0)
+        state.objects[oid].zone = HAND
+        seat.hand.append(oid)
+        drawn.append(oid)
+    return drawn
+
+
+def _remove_from_zone(state: State, oid: str) -> None:
+    obj = state.objects[oid]
+    seat = state.seats[obj.owner]
+    {LIBRARY: seat.library, HAND: seat.hand, FLOOR: seat.floor, SCRAP_HEAP: seat.scrap_heap}[obj.zone].remove(oid)
+
+
+def _leave_floor(state: State, oid: str) -> None:
+    """Move a card from the floor to its owner's scrap heap; what it had there resets.
+
+    A chassis leaves after its parts (the callers move parts first), so `parts` is empty by then.
+    """
+    obj = state.objects[oid]
+    if obj.host is not None:
+        state.objects[obj.host].parts.remove(oid)
+    _remove_from_zone(state, oid)
+    obj.zone = SCRAP_HEAP
+    obj.damage, obj.exhausted, obj.host, obj.parts, obj.counters = 0, False, None, [], {}
+    state.seats[obj.owner].scrap_heap.append(oid)
+    state.temps = [t for t in state.temps if t.obj != oid]
+
+
+def _enter_floor(state: State, ctx: _Ctx, oid: str, *, via: str, exhausted: bool = False) -> None:
+    """Put a card onto its owner's floor from wherever it is, fresh, and queue what its entering triggers."""
+    obj = state.objects[oid]
+    if obj.zone != RESOLVING:
+        _remove_from_zone(state, oid)
+    obj.zone = FLOOR
+    obj.damage, obj.exhausted, obj.host, obj.parts, obj.counters = 0, exhausted, None, [], {}
+    seat = state.seats[obj.owner]
+    seat.floor.append(oid)
+    card = _card(state, oid)
+    ctx.events.append({"kind": "enter", "seat": obj.owner, "obj": oid, "card": card.name, "via": via,
+                       "exhausted": exhausted})
+    found = [_Trigger(oid, eff, i, {}) for i, eff in enumerate(all_effects(card)) if eff.when == ENTERS]
+    if card.kind == CHASSIS:
+        for sid in seat.floor:
+            for i, eff in enumerate(all_effects(_card(state, sid))):
+                if eff.when == CHASSIS_ENTERS and _matches(eff.condition, card):
+                    found.append(_Trigger(sid, eff, i, {"chassis": oid}))
+    _push(state, ctx, found)
+
+
+def _attach(state: State, ctx: _Ctx, part: str, chassis: str) -> None:
+    state.objects[part].host = chassis
+    state.objects[chassis].parts.append(part)
+    pc = _card(state, part)
+    found = [_Trigger(chassis, eff, i, {"part": part}) for i, eff in enumerate(all_effects(_card(state, chassis)))
+             if eff.when == ATTACHED_TO_THIS and _matches(eff.condition, pc)]
+    _push(state, ctx, found)
+
+
+def _gain_scrap(state: State, ctx: _Ctx, seat_id: str, n: int, card: str, source: str) -> None:
+    seat = state.seats[seat_id]
+    before = seat.scrap
+    seat.scrap = min(SCRAP_CAP, seat.scrap + n)
+    ctx.events.append({"kind": "scrap", "seat": seat_id, "gained": seat.scrap - before, "card": card,
+                       "source": source})
+
+
+# ── Damage ───────────────────────────────────────────────────────────────────
+
+
+def _deal(state: State, ctx: _Ctx, source: str, target: str, amount: int, *, cause: str,
+          combat: bool = False, power_from: Iterable[str] = ()) -> None:
+    """Deal `amount` from `source` to `target` (a unit or a Core), after shields and armor."""
+    if amount <= 0:
+        return
+    tobj = state.objects[target]
+    tcard = _card(state, target)
+    event = {"kind": "damage", "source": source, "card": _name(state, source), "target": target,
+             "target_card": tcard.name, "amount": amount, "combat": combat, "cause": cause,
+             "power_from": list(power_from), "integrity_from": []}
+    if tcard.kind == CORE:
+        seat = state.seats[tobj.owner]
+        seat.integrity -= amount
+        ctx.core_cause[tobj.owner] = cause
+        ctx.events.append(event)
+        return
+    if not is_unit(state, target):
+        return
+    event["integrity_from"] = _stats(state, target).integrity_from
+    remaining = amount
+    shield = tobj.counters.get(COUNTER_SHIELD, 0)
+    if shield:
+        stop = min(shield, remaining)
+        remaining -= stop
+        if shield - stop:
+            tobj.counters[COUNTER_SHIELD] = shield - stop
+        else:
+            del tobj.counters[COUNTER_SHIELD]
+        ctx.events.append({"kind": "prevent", "target": target, "amount": stop, "by": COUNTER_SHIELD})
+    for pid in sorted(tobj.parts, key=_num):
+        if remaining <= 0:
+            break
+        part = state.objects[pid]
+        if part.exhausted:
+            continue
+        pc = _card(state, pid)
+        for eff in all_effects(pc):
+            if eff.when == HOST_DAMAGED and eff.do == ARMOR and remaining > 0 and not part.exhausted:
+                stop = min(eff.n, remaining)
+                remaining -= stop
+                part.exhausted = True
+                ctx.events.append({"kind": "prevent", "target": target, "amount": stop, "by": ARMOR,
+                                   "obj": pid, "card": pc.name})
+    event["amount"] = remaining
+    event["prevented"] = amount - remaining
+    if remaining > 0:
+        tobj.damage += remaining
+        ctx.hits[target] = source
+    ctx.events.append(event)
+
+
+def _combat_damage(state: State, ctx: _Ctx) -> None:
+    """Every blocked pair trades effective power, every unblocked attacker hits the Core; all of it lands."""
+    defender = _other(state, state.active)
+    hits = []
+    for a in state.attackers:
+        if not is_unit(state, a):
+            continue
+        st = _stats(state, a)
+        bonus = sum(t.n for t in state.temps if t.obj == a and t.stat == COMBAT_DAMAGE)
+        sources = st.power_from + [t.source for t in state.temps if t.obj == a and t.stat == COMBAT_DAMAGE]
+        b = state.blocks.get(a)
+        if b is None:
+            hits.append((a, state.seats[defender].core, st.power + bonus, sources))
+        elif is_unit(state, b):
+            bs = _stats(state, b)
+            hits.append((a, b, st.power + bonus, sources))
+            hits.append((b, a, bs.power, bs.power_from))
+    for src, tgt, amount, sources in hits:
+        _deal(state, ctx, src, tgt, amount, cause="combat", combat=True, power_from=sources)
+
+
+# ── The resolver ─────────────────────────────────────────────────────────────
+
+
+def _push(state: State, ctx: _Ctx, found: list[_Trigger]) -> None:
+    """Put a step's triggers ahead of those already waiting, in the documented order."""
+    active = state.active
+    found.sort(key=lambda t: (state.objects[t.source].owner != active, _num(t.source), t.index))
+    ctx.queue[0:0] = found
+
+
+def _resolve(state: State, ctx: _Ctx, trig: _Trigger) -> None:
+    """Run one effect. The only place card effects change the state."""
+    eff, src = trig.effect, trig.source
+    obj = state.objects[src]
+    owner = obj.owner
+    card = _card(state, src)
+    targets = tuple(trig.info.get("targets", ()))
+    event = {"kind": "effect", "card": card.name, "source": src, "do": eff.do, "when": eff.when, "seat": owner}
+    ctx.events.append(event)
+    if eff.do == GAIN_SCRAP:
+        _gain_scrap(state, ctx, owner, eff.n, card.name, src)
+    elif eff.do == DRAW:
+        drawn = _draw(state, owner, eff.n)
+        ctx.events.append({"kind": "draw", "seat": owner, "drew": len(drawn), "card": card.name})
+    elif eff.do == ADD_COUNTER:
+        obj.counters[eff.counter] = obj.counters.get(eff.counter, 0) + eff.n
+    elif eff.do in (POWER, INTEGRITY):
+        whom = {TARGET: targets[0] if targets else None, HOST: obj.host or trig.info.get("host"),
+                SELF: src}.get(eff.applies)
+        if whom is not None and eff.duration and is_unit(state, whom):
+            state.temps.append(Temp(whom, eff.do, eff.n, eff.duration, card.name))
+    elif eff.do == COMBAT_DAMAGE:
+        whom = obj.host or trig.info.get("host")
+        if whom is not None:
+            state.temps.append(Temp(whom, COMBAT_DAMAGE, eff.n, UNTIL_END_OF_COMBAT, card.name))
+    elif eff.do == SCRAP_TOP:
+        seat = state.seats[owner]
+        if seat.library:
+            top = seat.library[0]
+            take = ctx.modes.get(src, (1,))[0] == 1
+            if eff.may and take and _matches(eff.condition, _card(state, top)):
+                event["kept"] = _name(state, top)
+                _enter_floor(state, ctx, top, via=card.name)
+            else:
+                seat.library.pop(0)
+                state.objects[top].zone = SCRAP_HEAP
+                seat.scrap_heap.append(top)
+                event["scrapped"] = _name(state, top)
+    elif eff.do == PUT_ONTO_FLOOR:
+        _enter_floor(state, ctx, targets[0], via=card.name, exhausted=eff.exhausted)
+    elif eff.do == MOVE_SELF:
+        state.objects[obj.host].parts.remove(src)
+        obj.host = None
+        ctx.events.append({"kind": "attach", "seat": owner, "obj": src, "card": card.name, "host": targets[0]})
+        _attach(state, ctx, src, targets[0])
+    elif eff.do == DEAL_DAMAGE:
+        _deal(state, ctx, src, targets[0], eff.n, cause=card.name)
+    elif eff.do == DEAL_POWER_DAMAGE:
+        st = _stats(state, targets[0])
+        _deal(state, ctx, targets[0], targets[1], st.power, cause=card.name, power_from=st.power_from)
+    elif eff.do == READY_SELF:
+        obj.exhausted = False
+    elif eff.do == SHIELD:
+        whom = trig.info["chassis"]
+        if state.objects[whom].zone == FLOOR:
+            counters = state.objects[whom].counters
+            counters[COUNTER_SHIELD] = counters.get(COUNTER_SHIELD, 0) + eff.n
+    else:  # pragma: no cover - the data holds no other verb (proof 8)
+        raise ValueError(f"{card.name}: no resolver for {eff.do!r}")
+
+
+def _settle(state: State, ctx: _Ctx) -> None:
+    """Check lethal damage and the Cores, then resolve waiting triggers one at a time, until none wait."""
+    while True:
+        _state_check(state, ctx)
+        if state.result is not None or not ctx.queue:
+            return
+        _resolve(state, ctx, ctx.queue.pop(0))
+
+
+def _state_check(state: State, ctx: _Ctx) -> None:
+    while True:
+        lethal = [o for s in state.order for o in state.seats[s].floor
+                  if is_unit(state, o) and state.objects[o].damage >= effective_integrity(state, o)]
+        if not lethal:
+            break
+        found: list[_Trigger] = []
+        doomed: list[tuple[str, Optional[str]]] = []  # (object, the chassis whose cascade took it)
+        for oid in lethal:
+            doomed.append((oid, None))
+            doomed += [(p, oid) for p in state.objects[oid].parts]
+        for oid, cascade in doomed:
+            found += [_Trigger(oid, eff, i, {}) for i, eff in enumerate(all_effects(_card(state, oid)))
+                      if eff.when == DESTROYED]
+        for oid in lethal:
+            by = ctx.hits.get(oid)
+            if _card(state, oid).kind != CHASSIS or by is None or state.objects[by].zone != FLOOR:
+                continue
+            for pid in state.objects[by].parts:
+                found += [_Trigger(pid, eff, i, {"victim": oid})
+                          for i, eff in enumerate(all_effects(_card(state, pid))) if eff.when == HOST_DESTROYS]
+        for oid, cascade in doomed:
+            ctx.events.append({"kind": "destroyed", "seat": state.objects[oid].owner, "obj": oid,
+                               "card": _name(state, oid), "by": None if cascade else ctx.hits.get(oid),
+                               "cascade_from": cascade})
+        for oid, cascade in reversed(doomed):
+            if state.objects[oid].zone == FLOOR:
+                _leave_floor(state, oid)
+        _push(state, ctx, found)
+    ctx.hits.clear()
+    lost = [s for s in state.order if state.seats[s].integrity <= 0]
+    if lost:
+        winner = None if len(lost) == 2 else _other(state, lost[0])
+        cause = ctx.core_cause.get(lost[0], "damage")
+        state.result = Outcome(winner, cause, state.turn)
+        state.phase = OVER
+        ctx.events.append({"kind": "game_over", "winner": winner, "cause": cause, "turn": state.turn})
+
+
+# ── The turn ─────────────────────────────────────────────────────────────────
+
+
+def _advance(state: State, ctx: _Ctx) -> None:
+    """Run the automatic steps until a seat has a decision or the game is over."""
+    _settle(state, ctx)
+    while state.result is None and state.phase in _AUTOMATIC:
+        _AUTOMATIC[state.phase](state, ctx)
+        _settle(state, ctx)
+
+
+def _boot(state: State, ctx: _Ctx) -> None:
+    state.turn += 1
+    state.active = state.order[(state.turn - 1) % 2]
+    seat = state.seats[state.active]
+    for oid in seat.floor:
+        state.objects[oid].exhausted = False
+    seat.compute = min(COMPUTE_CAP, COMPUTE_BASE + state.turn)
+    ctx.events.append({"kind": "turn", "turn": state.turn, "seat": state.active, "compute": seat.compute})
+    if len(seat.hand) < HAND_SIZE and seat.library:
+        state.phase = ALLOCATE
+    else:
+        state.phase = DEATHCLOCK
+
+
+def _deathclock(state: State, ctx: _Ctx) -> None:
+    if state.deathclock is None:
+        if any(len(state.seats[s].library) <= DEATHCLOCK_LIBRARY for s in state.order):
+            state.deathclock = 0
+            ctx.events.append({"kind": "deathclock", "started": True, "damage": 0})
+    else:
+        amount = DEATHCLOCK_FIRST_DAMAGE * DEATHCLOCK_GROWTH ** state.deathclock
+        state.deathclock += 1
+        ctx.events.append({"kind": "deathclock", "started": False, "damage": amount})
+        for s in state.order:
+            core = state.seats[s].core
+            _deal(state, ctx, core, core, amount, cause="deathclock")
+    state.phase = ASSEMBLE
+
+
+def _begin_combat(state: State, ctx: _Ctx) -> None:
+    if state.turn <= NO_COMBAT_TURNS or not _ready_units(state, state.active):
+        ctx.events.append({"kind": "combat_skipped", "seat": state.active})
+        state.phase = REASSEMBLE
+    else:
+        state.phase = ATTACK
+
+
+def _blockers(state: State, ctx: _Ctx) -> None:
+    state.phase = BLOCK if _ready_units(state, _other(state, state.active)) else DAMAGE
+
+
+def _damage_step(state: State, ctx: _Ctx) -> None:
+    _combat_damage(state, ctx)
+    state.phase = END_COMBAT
+
+
+def _end_combat(state: State, ctx: _Ctx) -> None:
+    state.temps = [t for t in state.temps if t.until != UNTIL_END_OF_COMBAT]
+    state.attackers = []
+    state.blocks = {}
+    state.phase = REASSEMBLE
+
+
+def _cleanup(state: State, ctx: _Ctx) -> None:
+    state.temps = [t for t in state.temps if t.until != UNTIL_END_OF_TURN]
+    for s in state.order:
+        state.seats[s].played = {}
+    state.phase = BOOT
+
+
+_AUTOMATIC = {BOOT: _boot, DEATHCLOCK: _deathclock, BEGIN_COMBAT: _begin_combat, BLOCKERS: _blockers,
+              DAMAGE: _damage_step, END_COMBAT: _end_combat, CLEANUP: _cleanup}
+
+
+# ── Rules text, rendered from the effects ────────────────────────────────────
+
+_NOUN = {CHASSIS: "chassis", WEAPON: "weapon", ADD_ON: "add-on", TRANSIENT: "transient", STRUCTURE: "structure",
+         CORE: "Core"}
+_PLURAL = {CHASSIS: "chassis", WEAPON: "weapons", ADD_ON: "add-ons", TRANSIENT: "transients",
+           STRUCTURE: "structures", CORE: "Cores"}
+_DURATION = {UNTIL_END_OF_TURN: " until end of turn", UNTIL_END_OF_COMBAT: " until end of combat", "": ""}
+
+
+def _cap(text: str) -> str:
+    return text[:1].upper() + text[1:]
+
+
+def _cond_suffix(cond: Condition) -> str:
+    return "" if cond.min_printed_integrity is None else f" with printed integrity {cond.min_printed_integrity} or more"
+
+
+def _target_phrase(t: Target) -> str:
+    noun = " or ".join("Core" if k == CORE else _NOUN[k] for k in t.kinds)
+    if t.zone == HAND:
+        return f"a target {noun} card from your hand"
+    if t.zone == SCRAP_HEAP:
+        return f"a target {noun} card from your scrap heap"
+    if t.room_for_source:
+        return f"another target {noun} of yours with room for it"
+    return f"a target {noun} of yours" if t.whose == "yours" else f"a target {noun}"
+
+
+def _prefix(eff: Effect) -> str:
+    if eff.when == ENTERS:
+        return "When this enters your floor, "
+    if eff.when == CHASSIS_ENTERS:
+        return f"Whenever a {_NOUN[eff.condition.kind or CHASSIS]}{_cond_suffix(eff.condition)} enters your floor, "
+    if eff.when == ATTACHED_TO_THIS:
+        return f"Whenever a {_NOUN[eff.condition.kind or WEAPON]} is attached to this, "
+    if eff.when == HOST_ATTACKS:
+        return "Whenever its host attacks, "
+    if eff.when == DESTROYED:
+        return "When this is destroyed, "
+    if eff.when == HOST_DESTROYS:
+        return "Whenever its host destroys a chassis, "
+    if eff.when == ACTIVATED:
+        c = eff.cost
+        bits = ([c.phase.capitalize()] if c.phase else []) + ([f"pay {c.compute} compute"] if c.compute else [])
+        bits += ([f"pay {c.scrap} scrap"] if c.scrap else []) + (["exhaust this"] if c.exhaust_self else [])
+        return _cap(", ".join(bits)) + ": "
+    return ""
+
+
+def _bonus_phrase(eff: Effect) -> str:
+    static = eff.when == STATIC
+    if eff.applies == SELF:
+        subject, plural = "this", False
+    elif eff.applies == HOST:
+        subject, plural = "its host", False
+    elif eff.applies == TARGET:
+        subject, plural = _target_phrase(eff.targets[0]), False
+    else:
+        subject = f"your {_PLURAL[eff.condition.kind or CHASSIS]}{_cond_suffix(eff.condition)}"
+        plural = True
+    verb = ("have" if plural else "has") if static else ("get" if plural else "gets")
+    per = " for each weapon attached to it" if eff.per == PER_ATTACHED_WEAPON else ""
+    return f"{subject} {verb} +{eff.n} {eff.do}{per}{_DURATION[eff.duration]}"
+
+
+def _discount_sentence(eff: Effect) -> str:
+    per = " for each scrap in your pool" if eff.per == PER_SCRAP else ""
+    tail = f" {eff.n} less{per} (min {eff.floor})."
+    if eff.applies == SELF:
+        return "This costs" + tail
+    noun = eff.condition.kind or CHASSIS
+    if eff.condition.first_each_turn:
+        return f"The first {_NOUN[noun]} you play each turn costs" + tail
+    return f"Your {_PLURAL[noun]}{_cond_suffix(eff.condition)} cost" + tail
+
+
+def _effect_phrase(eff: Effect) -> str:
+    """The effect's own words, starting in lower case; the trigger's words go before it."""
+    if eff.do == GAIN_SCRAP:
+        return f"gain {eff.n} scrap"
+    if eff.do == DRAW:
+        return "draw a card" if eff.n == 1 else f"draw {eff.n} cards"
+    if eff.do == ADD_COUNTER:
+        return f"put a +{eff.n} {eff.counter} counter on this"
+    if eff.do in (POWER, INTEGRITY):
+        return _bonus_phrase(eff)
+    if eff.do == SCRAP_TOP:
+        text = "put the top card of your library into your scrap heap"
+        if eff.may:
+            text += f". If it is a {_NOUN[eff.condition.kind or CHASSIS]}, you may put it onto your floor instead"
+        return text
+    if eff.do == PUT_ONTO_FLOOR:
+        return f"put {_target_phrase(eff.targets[0])} onto your floor" + (", exhausted" if eff.exhausted else "")
+    if eff.do == MOVE_SELF:
+        return f"move this from its chassis to {_target_phrase(eff.targets[0])}"
+    if eff.do == DEAL_DAMAGE:
+        return f"deal {eff.n} damage to {_target_phrase(eff.targets[0])}"
+    if eff.do == DEAL_POWER_DAMAGE:
+        return (f"{_target_phrase(eff.targets[0])} deals damage equal to its effective power to "
+                f"{_target_phrase(eff.targets[1])}")
+    if eff.do == READY_SELF:
+        return "ready this"
+    if eff.do == COMBAT_DAMAGE:
+        return f"its host deals +{eff.n} combat damage this combat"
+    if eff.do == SHIELD:
+        return f"prevent the next {eff.n} damage that would be dealt to it"
+    raise ValueError(f"no words for {eff.do!r}")
+
+
+def effect_text(eff: Effect) -> str:
+    """One effect as rules text: one or more whole sentences."""
+    if eff.do == DISCOUNT:
+        return _discount_sentence(eff)
+    if eff.do == ARMOR:
+        return f"When damage would be dealt to its host while this is ready, prevent up to {eff.n} of it and exhaust this."
+    prefix = _prefix(eff)
+    phrase = _effect_phrase(eff)
+    return (prefix + phrase if prefix else _cap(phrase)) + "."
+
+
+def keyword_text(kw: Keyword) -> str:
+    return f"{kw.name.capitalize()}{f' {kw.n}' if kw.n else ''}."
+
+
+def rules_text(card: Card) -> str:
+    """The card's rules text: its keywords, then its effects, from the data the resolver runs."""
+    return " ".join([keyword_text(kw) for kw in card.keywords] + [effect_text(e) for e in card.effects])
+
+
+def reminder_text(card: Card) -> str:
+    """What each keyword does, rendered from the effects the keyword stands for."""
+    return " ".join(effect_text(e) for kw in card.keywords for e in _keyword_effects(kw))
