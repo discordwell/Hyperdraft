@@ -45,3 +45,16 @@ Scratch: `/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRA
 - Found: Salt Charm as "whenever a status is applied to you, gain 1 Grit" re-fires on its own Grit (Grit is a status)
   and runs the process out of memory. Fixed in the proposal by `by: "enemy"`. The engine has no guard against a
   trigger that re-fires itself; noted for implementers (no shipped content does this).
+- Round 2 rest: Undertow+Salt -10.5 (1.6), pair +13.6; Kaleidoscope+Fog Horn -0.2 (cut Kaleidoscope); wall deck Act 3
+  boss: Cinder Coat with Exhaust -8.6 (1.3), Ember Pot +3.7 and 1.3 fewer turns, Shell Burst 0.9 fewer turns, -1.2;
+  Slow Match for Twin Flint costs 1.3/2.4 HP in normal fights; Tide Clock -1 draw +5.8 (1.1), with heavy -4.0 (1.6);
+  Still Water pairs not readable; Into the Flame -7.1/-8.0 (cut); Salt Charm (enemy only) +1.0 (cut).
+- c3 cross-check (100 samples, Act 2 boss): Match+Spark -6.2 (1.4) against the expert's -6.9; Gutter +4.7, Fog Bank
+  +10.7, Last Drop -0.1: same verdicts.
+- Second numbers: Strike the Match at 0 +4.8 (was -5.5 at 1); Moth Swarm at 0 +9.3; Dawn Chorus at 0 +3.5; Match0+Plumb
+  -10.5, +Bellows -8.2, +Spark 4x3 -9.4, +Tern -5.9. Keep the Light played in 3% of fights: Habits unmeasurable.
+- Third round: Lamp Oil (2 energy) +3.9, Glass Float at 0 +5.0, Still Flame at 0 +1.0, Sea Fret +8.4, Fish Hook -6.2 but
+  +Undertow -10.9 (1.7), Lamp Oil+Dawn Chorus -4.2 (1.5) pair +11.6, Bell Rope looped (made Exhaust) then -5.7 (cut).
+- Final: 31 cards, 7 relics + Coral Crown change, 4 changes to the 23. Written to moth-pool-design-turns.md with the data
+  in moth-pool-design-turns.final.json. Loop finder on the whole pool: 0 loops in 20000 trials.
+- 2026-12-13 03:10 finished.
