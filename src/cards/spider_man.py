@@ -3041,12 +3041,6 @@ def spiderman_2099_setup(obj: GameObject, state: GameState) -> list[Interceptor]
     return [make_end_step_trigger(obj, end_step_effect)]
 
 
-# --- Superior Spider-Man ---
-# Enter as a copy of a graveyard creature (replacement).
-def superior_spiderman_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    return []  # engine gap: enter-as-copy-from-graveyard replacement
-
-
 # --- Symbiote Spider-Man ---
 # Combat damage to player: look at top X, hand 1, rest to GY. Activated graveyard counter+ability transfer.
 def symbiote_spiderman_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -3404,11 +3398,6 @@ def daily_bugle_building_setup(obj: GameObject, state: GameState) -> list[Interc
         target_kind="creature",
     )
     return []
-
-
-# --- Multiversal Passage ---
-def multiversal_passage_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    return []  # engine gap: choose-basic-land-type + pay-2-life-or-tapped
 
 
 # --- Ominous Asylum ---
@@ -5405,7 +5394,6 @@ SUPERIOR_SPIDERMAN = make_creature(
     subtypes={"Hero", "Human", "Spider"},
     supertypes={"Legendary"},
     text="Mind Swap — You may have Superior Spider-Man enter as a copy of any creature card in a graveyard, except his name is Superior Spider-Man and he's a 4/4 Spider Human Hero in addition to his other types. When you do, exile that card.",
-    setup_interceptors=superior_spiderman_setup,
 )
 
 SYMBIOTE_SPIDERMAN = make_creature(
@@ -5624,7 +5612,6 @@ DAILY_BUGLE_BUILDING = make_land(
 MULTIVERSAL_PASSAGE = make_land(
     name="Multiversal Passage",
     text="As this land enters, choose a basic land type. Then you may pay 2 life. If you don't, it enters tapped.\nThis land is the chosen type.",
-    setup_interceptors=multiversal_passage_setup,
 )
 
 OMINOUS_ASYLUM = make_land(

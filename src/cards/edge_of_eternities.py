@@ -2259,14 +2259,6 @@ def pinnacle_starcage_setup(obj: GameObject, state: GameState) -> list[Intercept
     return [make_etb_trigger(obj, etb_effect)]
 
 
-def seam_rip_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """When enters, exile target nonland permanent (MV<=2) an opponent controls until this leaves."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        # engine gap: target selection + temporary exile-until-LTB
-        return []
-    return [make_etb_trigger(obj, etb_effect)]
-
-
 def the_seriema_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """When enters, search for a legendary creature card. Station 7+ flying. Other tapped legendaries indestructible."""
     interceptors = []
@@ -4431,7 +4423,6 @@ SEAM_RIP = make_enchantment(
     mana_cost="{W}",
     colors={Color.WHITE},
     text="When this enchantment enters, exile target nonland permanent an opponent controls with mana value 2 or less until this enchantment leaves the battlefield.",
-    setup_interceptors=seam_rip_setup,
 )
 
 THE_SERIEMA = make_artifact(

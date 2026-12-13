@@ -1886,18 +1886,6 @@ def blacksnag_buzzard_setup(obj: GameObject, state: GameState) -> list[Intercept
     return [make_etb_trigger(obj, etb_effect)]
 
 
-def blood_hustler_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Whenever you commit a crime, put a +1/+1 counter on this creature.
-    (Once per turn.)"""
-    def crime_effect(event: Event, state: GameState) -> list[Event]:
-        return [Event(
-            type=EventType.COUNTER_ADDED,
-            payload={'object_id': obj.id, 'counter_type': '+1/+1', 'amount': 1},
-            source=obj.id,
-        )]
-    return [make_crime_committed_trigger(obj, crime_effect, once_per_turn=True)]
-
-
 def raven_of_fell_omens_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Whenever you commit a crime, each opponent loses 1 life and you gain 1 life.
     (Once per turn.)"""

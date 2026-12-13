@@ -57,7 +57,7 @@ from src.cards.interceptor_helpers import (
 from src.engine.targeting import (
     target_creature, target_any, target_player, target_spell,
     TargetRequirement, TargetFilter, creature_filter, permanent_filter,
-    spell_filter, card_in_graveyard_filter,
+    card_in_graveyard_filter,
     # Phase 5b cross-target builders (callable spec entries)
     target_creature_different_controller,
 )
@@ -1097,13 +1097,6 @@ def dundoolin_weaver_setup(obj: GameObject, state: GameState) -> list[Intercepto
     """ETB: If you control 3+ creatures, return a permanent from graveyard (placeholder)."""
     def etb_effect(event: Event, state: GameState) -> list[Event]:
         return []  # Needs creature count check and targeting
-    return [make_etb_trigger(obj, etb_effect)]
-
-
-def formidable_speaker_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """ETB: May discard to search for creature (placeholder)."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        return []  # Library search
     return [make_etb_trigger(obj, etb_effect)]
 
 
@@ -2716,13 +2709,6 @@ def catharsis_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
 def chitinous_graspling_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Static: reach (granted via baseline keyword); changeling already a keyword."""
     return []  # printed keywords are already part of the card
-
-
-def deceit_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Evoke: ETB conditional on color paid (engine gap)."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        return []  # engine gap: 'UU/BB spent' detection
-    return [make_etb_trigger(obj, etb_effect)]
 
 
 def doran_besieged_by_time_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -5489,7 +5475,6 @@ FORMIDABLE_SPEAKER = make_creature(
     colors={Color.GREEN},
     subtypes={"Druid", "Elf"},
     text="When this creature enters, you may discard a card. If you do, search your library for a creature card, reveal it, put it into your hand, then shuffle.\n{1}, {T}: Untap another target permanent.",
-    setup_interceptors=formidable_speaker_setup
 )
 
 GILTLEAFS_EMBRACE = make_enchantment(
@@ -6102,7 +6087,6 @@ DECEIT = make_creature(
     colors={Color.BLACK, Color.BLUE},
     subtypes={"Elemental", "Incarnation"},
     text="When this creature enters, if {U}{U} was spent to cast it, return up to one other target nonland permanent to its owner's hand.\nWhen this creature enters, if {B}{B} was spent to cast it, target opponent reveals their hand. You choose a nonland card from it. That player discards that card.\nEvoke {U/B}{U/B}",
-    setup_interceptors=deceit_setup
 )
 
 DEEPCHANNEL_DUELIST = make_creature(
