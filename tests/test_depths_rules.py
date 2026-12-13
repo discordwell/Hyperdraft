@@ -216,25 +216,23 @@ def test_shortfall_names_the_cost_and_the_pools_it_draws_on(cost, tc, sc, text):
 # The mode adapter's factories
 # ---------------------------------------------------------------------------
 
-def test_a_depths_game_keeps_the_base_combat_manager_without_a_failed_call(monkeypatch):
+def test_a_depths_game_holds_a_depths_combat_manager(monkeypatch):
     # The adapter called DepthsCombatManager(state), whose constructor takes no
-    # argument, and swallowed the TypeError. The turn manager runs combat on
-    # its own DepthsCombatManager; game.combat_manager stays the base one until
-    # the server's MTG combat read is guarded (SRV-2, then DEP-4).
-    from src.engine.combat import CombatManager
-
+    # argument, and swallowed the TypeError (DEP-2 deleted that override, so
+    # game.combat_manager was MTG's). The adapter now builds the Depths manager
+    # with no argument (DEP-4).
     calls = []
     real = depths_combat.DepthsCombatManager
 
     def spy(*args, **kwargs):
-        calls.append(args)
+        calls.append((args, kwargs))
         return real(*args, **kwargs)
 
     monkeypatch.setattr(depths_combat, "DepthsCombatManager", spy)
     game = Game(mode="depths")
 
-    assert type(game.combat_manager) is CombatManager
-    assert calls == []
+    assert type(game.combat_manager) is real
+    assert calls == [((), {})]
 
 
 def test_an_error_building_the_depths_turn_manager_surfaces(monkeypatch):

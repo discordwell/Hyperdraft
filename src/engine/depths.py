@@ -1322,15 +1322,16 @@ def _depths_mode_adapter_class():
         """
         Game-mode adapter for the Depths submarine card game.
 
-        The turn manager runs combat on its own ``DepthsCombatManager``;
-        ``game.combat_manager`` stays the base manager because the server
-        reads MTG combat state from it.
+        ``game.combat_manager`` is a ``DepthsCombatManager``. The turn manager
+        still runs combat on its own instance (``depths_turn``), so a game
+        holds two.
 
         Hooks overridden:
           - hand_size_limit -> 8 (Surface phase discard-to)
           - life_cap        -> FLAGSHIP_HULL (the Flagship is the life total)
           - default_max_hand_size -> HAND_SIZE_LIMIT
           - create_mana_system    -> DepthsChargeSystem
+          - create_combat_manager -> DepthsCombatManager
           - register_system_interceptors -> install mine + decay + resupply
           - post_creature_damage_destroy_check -> sink Vessels at hull == 0
           - apply_player_damage   -> route into Flagship hull damage
@@ -1363,7 +1364,11 @@ def _depths_mode_adapter_class():
         def create_mana_system(self, state):
             return DepthsChargeSystem(state)
 
-        # --- Turn factory --------------------------------------------
+        # --- Combat and turn factories --------------------------------
+
+        def create_combat_manager(self, state):
+            from .depths_combat import DepthsCombatManager
+            return DepthsCombatManager()
 
         def create_turn_manager(self, state):
             from .depths_turn import DepthsTurnManager
