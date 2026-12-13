@@ -649,7 +649,14 @@ export class StageApp {
 
   /** The plate as drawn: its bounds on the canvas, and whether it is flipped (read off the sprite, not intended). */
   private plateDrawn(): NonNullable<StageProbe["plate"]> {
+    // Where the plate stands, drawn by this canvas or, under the 3D street (cinema.ts), as the street's texture with this
+    // sprite hidden: Pixi measures no hidden sprite, so it is measured as shown. Regression (the join of block world's two
+    // lines, 2026-12-13): under the street the probe's plate read 0 wide, and Augie's spot read 547 px off his step's
+    // mark (gfx/input/stage-v2.spec.ts).
+    const shown = this.plate.visible;
+    this.plate.visible = true;
     const b = this.plate.getBounds();
+    this.plate.visible = shown;
     return { key: this.plateKey, mirror: this.plate.scale.x < 0, x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) };
   }
 
