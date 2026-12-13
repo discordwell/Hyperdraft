@@ -397,3 +397,41 @@ def test_legal_lists_the_persons_offered_actions_and_each_request_sends_its_acti
         await session_manager.remove_session(session.id)
 
     asyncio.run(run())
+
+
+def test_a_person_in_seat_one_plays_after_the_bot_foundations_first_turn_and_its_run_asks_the_foundation():
+    """No route seats a person as the Insurgency yet (SCP-8); the server already plays that seat."""
+    async def run():
+        session = await session_manager.create_session(mode="human_vs_bot", game_mode="scp")
+        bot = session.add_player("Bot", is_ai=True)
+        human = session.add_player("Person")
+        random.seed(3)
+        await session.mode_adapter.setup_game(session)
+        session.is_started = True
+        game = session.game
+        assert scp.faction_of(game.state, human) == scp.INSURGENCY
+        assert game.state.active_player == human and game.state.turn_number == 2, "the bot's turn 1 ran"
+
+        fr, ir = rec(session, bot), rec(session, human)
+        fr.update(ap=50, credits=50)
+        anomaly = give(game, bot, F.SENTIENT_LOCKBOX)
+        assert scp.play_card(game, bot, anomaly.id, target=("new",))[0]
+        door = give(game, bot, F.BLAST_DOOR)
+        assert scp.play_card(game, bot, door.id, cell_id=anomaly.state.scp_cell)[0]
+        ir.update(ap=50, credits=50)
+        assert scp.play_card(game, human, give(game, human, I.INFILTRATOR).id)[0]
+        fr["credits"], ir["credits"] = 10, 10
+        scp_mode.seat_bots(session)[bot] = _RezAll()
+        ok, msg = await session.handle_action(request(
+            action_type="SCP_INFILTRATE", player_id=human, scp_target=["cell", str(anomaly.state.scp_cell)]))
+        assert (ok, msg) == (True, "Action accepted")
+        assert door.state.scp_rezzed and fr["credits"] == 10 - F.BLAST_DOOR.scp_rez, "the Foundation's bot rezzed"
+        assert ir["credits"] == 8 and anomaly.zone == ZoneType.GRAVEYARD, "the person broke it and freed"
+        assert scp_mode.A.decision(game) == scp_mode.SCPDecision(human, "main")
+        session.get_client_state(human)
+        texts = [e.text for e in session._game_log]
+        assert texts[-4:-1] == [f"Insurgency ran cell {anomaly.state.scp_cell}", "Insurgency broke Blast Door",
+                                f"Insurgency freed {anomaly.name}: Value {anomaly.card_def.scp_value}"]
+        await session_manager.remove_session(session.id)
+
+    asyncio.run(run())
