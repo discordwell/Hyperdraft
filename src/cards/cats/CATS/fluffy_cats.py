@@ -23,6 +23,7 @@ from src.engine import (
     new_id,
 )
 from src.engine.cats import make_cat_card
+from src.engine.cats_core import Triggered, DRAW, ENTER, GAME_END, NAP, POINTS, ROUND_END, TERRITORY, WIN, with_effects
 
 from .sleek_cats import _on_win_trigger, _on_enter_pile_trigger, _on_lose_trigger
 
@@ -124,10 +125,10 @@ SIR_REGINALD_LOAFINGTON_II = make_cat_card(
     name="Sir Reginald Loafington II",
     value=5,
     category="Fluffy",
-    text="When your Nap pile fills, gain +3 score. The loaf legacy continues.",
     rarity="rare",
     setup_interceptors=reginald_ii_setup,
 )
+with_effects(SIR_REGINALD_LOAFINGTON_II, Triggered(GAME_END, POINTS, 3, if_full=NAP), flavor="The loaf legacy continues.")
 
 
 # ---------------------------------------------------------------------------
@@ -153,10 +154,10 @@ CINNAMON_BUN = make_cat_card(
     name="Cinnamon Bun",
     value=4,
     category="Fluffy",
-    text="Every 3 rounds, gain a card from somewhere warm. A bun, you understand.",
     rarity="uncommon",
     setup_interceptors=cinnamon_bun_setup,
 )
+with_effects(CINNAMON_BUN, Triggered(ROUND_END, DRAW, rounds=(3, 6)), flavor="A bun, you understand.")
 
 
 # ---------------------------------------------------------------------------
@@ -179,10 +180,10 @@ MARSHMALLOW = make_cat_card(
     name="Marshmallow",
     value=3,
     category="Fluffy",
-    text="When Marshmallow enters your Territory pile, draw a card. He squishes most pleasingly.",
     rarity="common",
     setup_interceptors=marshmallow_setup,
 )
+with_effects(MARSHMALLOW, Triggered(ENTER, DRAW, pile=TERRITORY), flavor="He squishes most pleasingly.")
 
 
 # ---------------------------------------------------------------------------
@@ -193,9 +194,9 @@ SERGEANT_SNUGGLES = make_cat_card(
     name="Sergeant Snuggles",
     value=8,
     category="Fluffy",
-    text="Reporting for duty. Duty is being snuggled.",
     rarity="uncommon",
 )
+with_effects(SERGEANT_SNUGGLES, flavor="Reporting for duty. Duty is being snuggled.")
 
 
 # ---------------------------------------------------------------------------
@@ -230,10 +231,10 @@ PILLOW_PRINCESS = make_cat_card(
     name="Pillow Princess",
     value=6,
     category="Fluffy",
-    text="At round end, if you're behind on pile cards, draw a card. She has been wronged.",
     rarity="rare",
     setup_interceptors=pillow_princess_setup,
 )
+with_effects(PILLOW_PRINCESS, Triggered(ROUND_END, DRAW, if_behind=True), flavor="She has been wronged.")
 
 
 # ---------------------------------------------------------------------------
@@ -244,9 +245,9 @@ BISCUIT = make_cat_card(
     name="Biscuit",
     value=7,
     category="Fluffy",
-    text="Biscuit kneads the air. Biscuit IS the bakery.",
     rarity="common",
 )
+with_effects(BISCUIT, flavor="Biscuit kneads the air. Biscuit IS the bakery.")
 
 
 # ---------------------------------------------------------------------------
@@ -257,9 +258,9 @@ TOBY_THE_TUBSTER = make_cat_card(
     name="Toby the Tubster",
     value=1,
     category="Fluffy",
-    text="Toby is large. Toby has feelings about this. Toby continues.",
     rarity="common",
 )
+with_effects(TOBY_THE_TUBSTER, flavor="Toby is large. Toby has feelings about this. Toby continues.")
 
 
 # ---------------------------------------------------------------------------
@@ -287,10 +288,10 @@ EMPRESS_POMF = make_cat_card(
     name="Empress Pomf",
     value=9,
     category="Fluffy",
-    text="When Empress Pomf wins a trick, draw a card and gain 2 score. The fluff has spoken.",
     rarity="rare",
     setup_interceptors=empress_pomf_setup,
 )
+with_effects(EMPRESS_POMF, Triggered(WIN, DRAW), Triggered(WIN, POINTS, 2), flavor="The fluff has spoken.")
 
 
 # ---------------------------------------------------------------------------
