@@ -443,3 +443,195 @@ NEW      tests.test_mtg_priority_rules::* (22 ids, all passed)
   (`r2/skeleton_gy.py`).
 - Owner of `tests/test_fae_but_mid_interceptors.py`: unchanged from round 1
   (`test_card_lys_alana_dignitary` needs an Elf card in the graveyard).
+
+## Round 3
+
+The round-2 verifier found one blocking fault, one should-fix fault and two
+notes (`scratchpad/hd/w1/MTG-3/verify-r2.md`). Both faults reproduced at
+`d8b602186`. The blocking change stays, for the reason below. The should-fix
+fault is fixed at its cause, and the fix also covers the first note. The
+probes and censuses for this round are in `scratchpad/hd/w1/MTG-3/r3/`.
+
+### Commits
+
+- `820ae1725` fix(engine): a text mana ability is offered only when its whole cost can be paid, and pays it
+- (this section) docs(draft-door): MTG-3 report, round 3
+
+### Files changed (base to head)
+
+- `src/engine/priority.py`: +479 −67
+- `src/engine/targeting.py`: +6 −4 (outside "Files you own"; see finding 1)
+- `tests/test_mtg_priority_rules.py`: +402 (new)
+- `docs/draft-door/wave-1/reports/MTG-3.md` (new)
+
+### Findings and what was done
+
+**1. Blocks: `src/engine/targeting.py` is outside "Files you own".** Left in
+place. The coordinator's round-3 rule keeps such a change when the brief
+cannot be met without it.
+
+- It reproduces. With the base `targeting.py` restored
+  (`git checkout 7fdc571e6 -- src/engine/targeting.py`) and the head
+  `priority.py`, `test_counterspell_is_offered_only_with_a_spell_to_target`
+  fails (`1 failed, 21 passed`). The file was then restored to the head.
+- The brief names this proof: "No More Lies is not offered on an empty
+  stack". `_required_targets_exist` asks `TargetingSystem.get_legal_targets`,
+  the call the cast prompt makes. At the base, that call returns both players
+  for "target spell". The cause is `_can_target_players`, and the fix there is
+  the 6-line change.
+- The only way to meet the proof inside `priority.py` is a second rule there
+  for which filters reach players. The offer and the cast prompt would then
+  disagree: at the base, the prompt lists
+  `['Hired Claw (spell)', 'player A', 'player B']` as No More Lies' targets
+  (`v2/nml_prompt.py`). That fixes the symptom, which the round-3 rules forbid.
+- No other `hd-w1/*` branch touches the file (verifier's loop). The
+  verifier's census found that only "target spell" and "card in a graveyard"
+  filters change. If the coordinator still wants it out, reverting `8631054da`
+  and turning the No More Lies test back into a strict xfail is the whole
+  change.
+
+**2. Should-fix: Water Pouch and Time Capsule tap for mana without removing
+a counter.** Fixed at its cause. The text mana path checked and paid only {T}.
+`activated.parse_activation_cost` silently drops a cost part it cannot read.
+It cannot read "Remove a water counter", which names no object.
+
+- The cost of a text mana ability is now read part by part
+  (`_read_text_mana_cost`). The path pays these parts: mana, a counter on the
+  source ("Remove a water counter" and "... from this"), sacrificing or
+  exiling the source, paying life, tapping another untapped creature or
+  permanent, and exiling a graveyard card. Any other part keeps the ability
+  off the list, as an unread "Activate only if" clause already does.
+- One check serves the offer and the executor (`_payable_text_mana_cost`). The
+  {T} is paid first, so the source pays none of the rest. It adds no mana
+  toward its own {1}, and it is not the creature that "Tap an untapped
+  creature you control" taps. A creature with summoning sickness can still
+  be tapped for that part (CR 302.6 restricts only the creature's own {T}
+  abilities).
+- The executor pays every part (`_pay_text_mana_cost`). Mana comes from the
+  pool and other untapped lands. The other parts are events: TAP,
+  COUNTER_REMOVED, SACRIFICE, EXILE and LIFE_CHANGE. A `mana:` action that
+  cannot be paid now does nothing, so a tapped land no longer adds mana again.
+- `v2/pouch.py` at the head: Water Pouch and Time Capsule with no counters
+  offer nothing. With a counter, the new test shows that activation adds the
+  mana and leaves 0 counters.
+- Census (`r3/census_unpayable.py`, all 879 text mana abilities in
+  `ALL_CARDS` and `CUSTOM_CARDS`): 824 cost only {T}. Of the rest, 25 add
+  mana, 16 add life, 5 tap another creature or permanent, 3 sacrifice the
+  source, 2 remove a counter, 1 exiles a graveyard card and 1 exiles the
+  source (Ether, which now goes to exile). Two are no longer offered: Cryptex
+  ("Collect evidence 3") and Thornvault Forager ("Forage"). Both are choice
+  costs that this path does not pay. Neither card is in a deck
+  (`grep` finds them only in their set files). Both were offered for free at
+  the base.
+
+**3. Note: "{1}, {T}: Add {R}{R}" adds R R without paying {1}.** Fixed by
+finding 2. `v2/paid.py` at the head: Tatooine alone offers only
+`{T}: Add {C}.`. With a Mountain, it also offers the {1} ability. Activating
+that ability taps the Mountain for the {1}
+(`test_a_mana_cost_is_paid_by_another_source`).
+
+**4. Note: the kickoff's base-run command imports the head.** Nothing to
+change in the unit. Every base run in this report pins
+`-c hd-bots/pytest.ini --rootdir=hd-bots`.
+
+**Round 2's station test changed.** `test_a_station_ability_needs_its_charge_counters`
+offered "12+ | {G}, {T}: Add {G} ..." with no other land in play, so the
+ability's {G} went unpaid. The test now adds a Forest before it expects that
+ability.
+
+### Proofs, rerun at `820ae1725`
+
+**1. The unit's tests pass at the head.**
+
+```
+$ cd hd-w1/MTG-3 && PYTHONPATH=. python3 -m pytest -q -p no:cacheprovider tests/test_mtg_priority_rules.py
+30 passed
+```
+
+**2. Every one of them fails at the base** (base ini and rootdir pinned):
+
+```
+$ cd hd-bots && PYTHONPATH=hd-bots python3 -m pytest -q -p no:cacheprovider -c hd-bots/pytest.ini --rootdir=hd-bots hd-w1/MTG-3/tests/test_mtg_priority_rules.py
+(the 22 round-2 ids, as listed above, plus:)
+FAILED ::test_a_counter_cost_needs_the_counter_and_removes_it[TLAC::Water Pouch-...]
+FAILED ::test_a_counter_cost_needs_the_counter_and_removes_it[TMH::Time Capsule-...]
+FAILED ::test_a_mana_cost_is_paid_by_another_source
+FAILED ::test_tapping_another_creature_is_part_of_the_cost
+FAILED ::test_paying_life_is_part_of_the_cost
+FAILED ::test_the_source_leaving_is_part_of_the_cost[Buried Treasure-...]
+FAILED ::test_the_source_leaving_is_part_of_the_cost[Ether-...]
+FAILED ::test_a_cost_the_mana_path_cannot_pay_is_not_offered
+30 failed
+```
+
+The round-2 head (`d8b602186`, from `git archive`, ini and rootdir pinned)
+fails the 8 new tests and the changed station test. It passes the other 21
+(`9 failed, 21 passed`).
+
+**3. Server path, rerun.** `proof_client_state.py`: position 4 still offers
+only the lands, and position 2 offers `Cast Aang's Iceberg`.
+`verify/server_drive.py`:
+`Iceberg offered outside own main phase at 13 decisions; cast_done: True`.
+The decision count varies between matches. `v2/nml_prompt.py`:
+`offered on empty stack: False`, and the prompt lists
+`target ['Hired Claw (spell)']`. `verify/combined_line.py`,
+`verify/unread_clause.py` and `verify/gy_real.py` print what they printed in
+round 2.
+
+**4. Related tests.** These are round 2's 40 files plus the 16 that read
+`mana:` actions or MANA_PRODUCED (49 files in all, `r3/related_tests.txt`):
+
+```
+37 failed, 1203 passed
+```
+
+36 of the failures are `tests/test_blb_interceptors.py`. They are the same 36
+ids that fail in the base suite (`base.xml`). The 37th is
+`test_card_lys_alana_dignitary`, as in round 1. `test_card_springleaf_drum`
+passes: it puts a creature in play for the Drum to tap.
+
+**5. suite_diff** at `820ae1725`:
+
+```
+$ python3 run_suite.py hd-w1/MTG-3 .../w1/MTG-3 after   (after.head = 820ae1725)
+254 failed, 12170 passed, 24 skipped   (base: 253 failed, 12141 passed, 24 skipped)
+$ python3 suite_diff.py base.xml after.xml --deleted --direct base_direct.txt after_direct.txt
+CHANGED  tests.test_fae_but_mid_interceptors::test_card_lys_alana_dignitary: passed -> failure
+NEW      tests.test_mtg_priority_rules::* (30 ids, all passed)
+12418 base ids, 12448 after, 31 differences
+```
+
+- The direct-run files match the base (`diff base_direct.txt after_direct.txt`:
+  no output).
+- `test_card_lys_alana_dignitary` reruns: two passes at the base and two
+  failures at the head, so it is not flaky. It is the test that relied on the
+  old offer (see "Outcomes changed").
+- The full output is in `scratchpad/hd/w1/MTG-3/r3/suite_diff.out`.
+
+**6. Speed.** `get_legal_actions` takes 0.79 ms per call (`bench_legal.py`).
+Round 2 measured 0.80 ms.
+
+### Not done (round 3)
+
+- Cryptex ("Collect evidence 3") and Thornvault Forager ("Forage") are not
+  offered. Paying them needs the player to choose cards, which the mana path
+  does not do. Neither card is in a deck.
+- "Tap an untapped creature you control" taps the first eligible creature,
+  and "Exile a card from your graveyard" exiles the first card. A human gets
+  no choice. This follows what `activated.pay_activation_cost` does for
+  graveyard exile.
+- `activated.parse_activation_cost` (not this unit's file) still drops a cost
+  part it cannot read: `parse_activation_cost('{T}, Remove a water counter')`
+  returns a cost of {T} alone. A registered ability whose cost has such a part
+  pays nothing for that part.
+
+### Breaks for others (round 3)
+
+- `src/engine/activated.py` (no unit named): `pay_activation_cost` both
+  lowers `obj.state.counters` and emits COUNTER_REMOVED. The COUNTER_REMOVED
+  handler (`pipeline/handlers/counters.py`) lowers the count again, so a
+  registered "Remove a charge counter from this" cost removes two counters.
+  `r3/registered_counter.py` gives `charge counters before 3, after 1` at the
+  base and at the head. The text mana path emits only the event.
+- Round 2's two breaks stand (`zone.py` OBJECT_DESTROYED without
+  `setup_in_graveyard`; `test_card_lys_alana_dignitary`).
