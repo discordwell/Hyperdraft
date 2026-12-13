@@ -17,7 +17,9 @@ export function Title() {
       <h1 style={{ fontSize: "var(--fs-title)", lineHeight: 1 }}>{words.title}</h1>
       {words.hook !== null && (
         <p data-words="story" style={{ margin: 0, maxWidth: 560, fontSize: "var(--fs-lg)" }}>
-          {words.hook}
+          {words.hook.split(/(\*[^*]+\*)/g).map((part, index) =>
+            index % 2 ? <em key={index}>{part.slice(1, -1)}</em> : part
+          )}
         </p>
       )}
       <div className="col" style={{ gap: 10, alignItems: "stretch", minWidth: 240, marginTop: 12 }}>

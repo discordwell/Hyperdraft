@@ -20,7 +20,7 @@ const HER_MARK = {
   note: 'Early access, still being tuned',
   wiki: true,
 };
-const SECOND = { ...HER_MARK, id: 'delve', title: 'The Buried Sun', hook: 'Somebody buried the sun.', cover: null, screen: null, note: null, saveKey: 'yard.delve.save', wiki: false };
+const SECOND = { ...HER_MARK, id: 'delve', title: 'The Buried Sun', hook: '*Somebody* buried the sun.', cover: null, screen: null, note: null, saveKey: 'yard.delve.save', wiki: false };
 const herMark = { href: '/roguelike/four-dollars/' };
 
 /** What the served build publishes as save-format.json (yard/packages/client/scripts/save-format.ts). */
@@ -212,6 +212,8 @@ describe('Shelf', () => {
     const second = screen.getByTestId('shelf-delve');
     expect(second.textContent).toContain('No. 02');
     expect(second.textContent).toContain('The Buried Sun');
+    expect(second.querySelector('em')?.textContent).toBe('Somebody');
+    expect(second.textContent).toContain('Somebody buried the sun.');
     expect(second.querySelector('img')).toBeNull();
     expect(screen.queryByTestId('shelf-delve-screen')).toBeNull();
     expect(screen.getByTestId('shelf-delve-play').getAttribute('href')).toBe('/roguelike/delve/');

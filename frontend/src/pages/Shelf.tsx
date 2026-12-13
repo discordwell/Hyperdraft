@@ -30,7 +30,13 @@ function ShelfRow({ game, num, inProgress }: { game: Roguelike; num: number; inP
           {game.note !== null && <span className="door-pill quiet">{game.note}</span>}
         </div>
         <h2>{game.title}</h2>
-        {game.hook !== null && <p className="door-line">{game.hook}</p>}
+        {game.hook !== null && (
+          <p className="door-line">
+            {game.hook.split(/(\*[^*]+\*)/g).map((part, index) =>
+              index % 2 ? <em key={index}>{part.slice(1, -1)}</em> : part
+            )}
+          </p>
+        )}
         <div className="shelf-actions">
           <a className="shelf-play" href={game.href} data-testid={`shelf-${game.id}-play`}>
             {inProgress ? 'Continue the run →' : 'Play →'}

@@ -4,12 +4,8 @@
 // so a palette is reset there and in no component. A lint
 // (test/shared/theme.test.ts) fails any colour literal in src/ outside this
 // folder, and any custom property a component reads that no skin defines.
-//
-// Which skin draws is one binding, `skin`, chosen at start-up: `?skin=A` or
-// `?skin=B` on the page, else the saved setting, else B.
 
 import type { ActNo } from "@yard/core";
-import { SETTINGS_KEY } from "../session/save.ts";
 import { skinA } from "./skin-a.ts";
 import { skinB } from "./skin-b.ts";
 
@@ -274,41 +270,8 @@ export type Skin = {
 
 export const SKINS = { A: skinA, B: skinB } as const satisfies Record<string, Skin>;
 export type SkinId = "A" | "B";
-/** The skin a page draws with when neither the URL nor the settings name one. */
 export const DEFAULT_SKIN: SkinId = "B";
-
-function isSkinId(v: unknown): v is SkinId {
-  return v === "A" || v === "B";
-}
-
-/** The skin a page starts with: `?skin=` on the page, else the saved setting's `skin`, else B. */
-export function chooseSkin(search: string | null, savedSettings: string | null): SkinId {
-  const fromUrl = search === null ? null : new URLSearchParams(search).get("skin");
-  if (isSkinId(fromUrl)) return fromUrl;
-  try {
-    const saved = savedSettings === null ? null : (JSON.parse(savedSettings) as { skin?: unknown }).skin;
-    if (isSkinId(saved)) return saved;
-  } catch {
-    // A broken settings record names no skin.
-  }
-  return DEFAULT_SKIN;
-}
-
-function startSkin(): SkinId {
-  // Node (the tests, the art and sound scripts) has no page: it draws the default.
-  if (typeof window === "undefined") return DEFAULT_SKIN;
-  const search = typeof location === "undefined" ? null : location.search;
-  let saved: string | null = null;
-  try {
-    saved = globalThis.localStorage?.getItem(SETTINGS_KEY) ?? null;
-  } catch {
-    // A blocked store names no skin.
-  }
-  return chooseSkin(search, saved);
-}
-
-/** The skin the client draws with: the one binding every component and the stage read. */
-export const skin: Skin = SKINS[startSkin()];
+export const skin: Skin = SKINS[DEFAULT_SKIN];
 
 /** SPEC §9.6 motion.hitStop: 40 ms plus 6 ms per point, at most 100 ms. */
 export function hitStop(amount: number): number {

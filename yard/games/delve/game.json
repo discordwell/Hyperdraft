@@ -2,7 +2,7 @@
   "id": "delve",
   "title": "The King Below",
   "cover": "yard/games/delve/cover.webp",
-  "hook": "The king sends monsters up to tear down your house. Dig down to his. Lay cards across a row of stone, then fire them off from left to right.",
+  "hook": "Night one: You built a house but *somebody* keeps sending monsters to blow it up. Dig deep in this mining and card positioning roguelike.",
   "pack": {
     "module": "yard/games/delve/content/index.ts",
     "export": "game"
