@@ -88,3 +88,11 @@ B: say yes or change it in your notes (`yard/notes/harness-HW-b.notes.md`); I re
   a late note is the game's row with a holder, its `placed` stage, as the session filed LN275 to LN283 by hand); a
   fix part opened by the runner as a new part of the round (the shape already holds the lane and its seats; a part
   needs a work kind the graph does not have).
+- 11:05 HW-3 built, 734c5ce8f. Theory before the dry run: the old runner closes T2 at round 1 with the referee's gate
+  finding dropped and files no note. Read on the old runner: T2 done at r1, no note (red); on the new: a look round for
+  the gate finding, the tuning note at T3, two journaled drops, the owner reading and both drops asked on stop 1's page.
+  The live games' closed stages read under it (scratch probe/referee-live.ts, read only): last-train T2 r1 8 findings
+  (gate 4, tuning 4 with no stage named) -> a look round on 4 items (worst 2,2,2,1) and 4 tuning asked at stop 1;
+  last-train T6 r1 14 (gate 12, tuning 2) -> a look round on 12 (worst 3 to 1); only-skating T2 r1 9 (gate 7, tuning 2)
+  -> a look round on 7; last-train T3 r1 (judged) 14 (gate 2, tuning 12). No referee named a stage: the field is new.
+  Wrong once: owner readings read each stage's last round only, so a look round after the refereed one hid them.
