@@ -105,6 +105,18 @@ _JUMP_START_RE = re.compile(r'\bjump-start\b', re.IGNORECASE)
 _RETRACE_RE = re.compile(r'\bretrace\b', re.IGNORECASE)
 _DELVE_RE = re.compile(r'\bdelve\b', re.IGNORECASE)
 
+# "Activate only if <clause>." on a text ability, and the clause forms
+# PrioritySystem._activation_condition_holds can check. X is a card type,
+# subtype or supertype.
+_ACTIVATE_ONLY_IF_RE = re.compile(r'\bactivate only if ([^.]+)', re.IGNORECASE)
+# "you control a Plains or an Island"
+_CONTROL_ANY_RE = re.compile(r'^you control an? (\w+)((?: or (?:an? )?\w+)*)$', re.IGNORECASE)
+# "you control three or more untapped Elves"
+_CONTROL_COUNT_RE = re.compile(r'^you control (\w+) or more (untapped )?(\w+)$', re.IGNORECASE)
+# "there is an Elf card in your graveyard"
+_GRAVEYARD_CARD_RE = re.compile(r'^there is an? (\w+) card in your graveyard$', re.IGNORECASE)
+_NUMBER_WORDS = {'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, 'seven': 7}
+
 
 @dataclass(frozen=True)
 class CastOption:
@@ -1284,6 +1296,9 @@ class PrioritySystem:
 
                 if CardType.CREATURE not in card.characteristics.types:
                     continue
+                # Each is activated only as a sorcery, even on a flash card.
+                if not self._sorcery_timing(player_id):
+                    continue
 
                 # Unearth
                 unearth_cost = self._get_unearth_cost(card)
@@ -1502,6 +1517,13 @@ class PrioritySystem:
             ))
         # === end W7 ===
 
+        # A spell whose required targets cannot be chosen is not offered.
+        actions = [
+            a for a in actions
+            if a.type != ActionType.CAST_SPELL
+            or self._required_targets_exist(self.state.objects[a.card_id], player_id)
+        ]
+
         # Check if player can play lands
         if self._can_play_land(player_id):
             if hand:
@@ -1553,8 +1575,9 @@ class PrioritySystem:
                     abilities = self._get_activatable_abilities(obj, player_id)
                     actions.extend(abilities)
 
-        # Hand-zone activated abilities (Cycling, Evoke, etc.). Registered by
-        # card_def.setup_in_hand. Only the card's owner can activate them.
+        # Hand-zone activated abilities (cycling, Adventure, Plot), registered
+        # by card_def.setup_in_hand; _get_activatable_abilities drops the
+        # card's battlefield abilities. Only the card's owner can activate them.
         hand_zone = self.state.zones.get(f'hand_{player_id}')
         if hand_zone:
             for obj_id in hand_zone.objects:
@@ -2062,23 +2085,10 @@ class PrioritySystem:
         if (cost_override is None) and (not mana_cost_str or mana_cost_str.strip() == ""):
             return False
 
-        # Check timing restrictions
-        is_instant = CardType.INSTANT in card.characteristics.types
-        has_flash = False  # Would check for flash ability
-
-        if not is_instant and not has_flash:
-            # Sorcery speed - can only cast during main phase with empty stack
-            if self.turn_manager:
-                from .turn import Phase
-                if self.turn_manager.phase not in [Phase.PRECOMBAT_MAIN, Phase.POSTCOMBAT_MAIN]:
-                    return False
-
-            # Check stack is empty
-            if self.stack and not self.stack.is_empty():
-                return False
-
-            # Must be active player
-            if self.turn_manager and self.turn_manager.active_player != player_id:
+        # Instants and flash spells are cast whenever the caster has priority;
+        # everything else at sorcery speed.
+        if not (CardType.INSTANT in card.characteristics.types or self._has_flash(card)):
+            if not self._sorcery_timing(player_id):
                 return False
 
         # Check mana cost. If the caller didn't supply an override, apply any
@@ -2095,6 +2105,58 @@ class PrioritySystem:
             if not self.mana_system.can_cast(player_id, cost, for_card=card):
                 return False
 
+        return True
+
+    def _sorcery_timing(self, player_id: str) -> bool:
+        """A main phase of the player's own turn, with an empty stack."""
+        if self.turn_manager:
+            from .turn import Phase
+            if self.turn_manager.phase not in (Phase.PRECOMBAT_MAIN, Phase.POSTCOMBAT_MAIN):
+                return False
+            if self.turn_manager.active_player != player_id:
+                return False
+        return not (self.stack and not self.stack.is_empty())
+
+    def _has_flash(self, card) -> bool:
+        """Flash as a printed keyword line, a keyword ability or a granted keyword.
+
+        Most cards carry their keywords only in rules text: "Flash" on its own
+        line, in a list such as "Flash, flying", or as "Flash. When ...".
+        """
+        text = (card.card_def.text if card.card_def else "") or ""
+        for line in text.splitlines():
+            keywords = re.split(r'[,;.]', re.sub(r'\(.*?\)', '', line))
+            if any(keyword.strip().lower() == 'flash' for keyword in keywords):
+                return True
+        from .queries import has_ability
+        return has_ability(card, 'flash', self.state)
+
+    def _required_targets_exist(self, card, player_id: str) -> bool:
+        """CR 601.2c: a spell is cast only if each required target can be chosen.
+
+        Walks the card's ``target_requirements`` the way the cast handler's
+        target prompt does (``_emit_cast_target_choice_step``): each needs
+        ``min_targets()`` legal targets (one for a divided amount), and a
+        requirement built from earlier picks sees the first legal ones.
+        """
+        reqs = getattr(card.card_def, 'target_requirements', None) if card.card_def else None
+        if not reqs:
+            return True
+        from .targeting import TargetingSystem, resolve_target_requirement_spec
+        targeting = TargetingSystem(self.state)
+        picks: list[list[str]] = []
+        for spec in reqs:
+            try:
+                req = resolve_target_requirement_spec(spec, self.state, player_id, picks)
+            except TypeError:
+                return False  # the cast handler aborts on a malformed spec too
+            needed = req.min_targets()
+            if getattr(req, 'divide_amount', None) is not None:
+                needed = max(needed, 1)
+            legal = targeting.get_legal_targets(req, card, player_id)
+            if len(legal) < needed:
+                return False
+            picks.append(legal[:max(needed, 1)])
         return True
 
     def _can_play_land(self, player_id: str) -> bool:
@@ -2177,14 +2239,17 @@ class PrioritySystem:
         player_id: str
     ) -> list[LegalAction]:
         """
-        Get activatable abilities on a permanent.
+        Get the activatable abilities of a permanent, or of a card in hand or
+        in the graveyard.
 
         Sources of abilities:
         - Phase 4: card-registered ``obj.state.activated_abilities`` (preferred path)
-        - Planeswalker loyalty abilities without explicit targets
-        - Tap-for-mana abilities from rules text
+        - On the battlefield only: mirrored abilities, planeswalker loyalty
+          abilities without explicit targets, and tap-for-mana abilities from
+          rules text
         """
         actions: list[LegalAction] = []
+        on_battlefield = obj.zone == ZoneType.BATTLEFIELD
 
         # Phase 4: registered activated abilities.
         from .activated import can_pay_activation, get_mirrored_abilities
@@ -2201,6 +2266,15 @@ class PrioritySystem:
             )
         stack_empty = (self.stack is None) or (len(self.stack.items) == 0)
         for idx, ability in enumerate(getattr(obj.state, "activated_abilities", []) or []):
+            # CR 113.6: a card in hand has only the abilities that work from
+            # the hand, the ones whose cost takes the card out of it (cycling's
+            # discard, Adventure's and Plot's exile) - what setup_in_hand
+            # registers. Game.create_object also runs setup_interceptors in
+            # hidden zones, so the card's battlefield abilities are listed too.
+            if obj.zone == ZoneType.HAND and not (
+                ability.discard_self or ability.is_adventure or ability.is_plot
+            ):
+                continue
             # Apply activated-cost reductions for the legality check. We use
             # x_value=0 here (we don't know the chosen X yet at the legal-
             # actions surface; the player will pick X when they activate).
@@ -2254,6 +2328,9 @@ class PrioritySystem:
                 mana_cost=effective_cost or ability.mana_cost,
                 x_value=x_for_action,
             ))
+
+        if not on_battlefield:
+            return actions
 
         # Marvin-style ability mirror: surface activated abilities copied
         # from other creatures (per a card-supplied predicate). The mirrored
@@ -2344,8 +2421,11 @@ class PrioritySystem:
                 ))
                 continue
 
-            # Basic mana abilities from text: "{T}: Add {R}" etc.
-            if '{t}' in lower and 'add' in lower:
+            # Mana abilities from text (CR 605.1a): "{T}: Add {R}." The effect
+            # must start with "Add": "{1}, {T}: Create a token ... in addition
+            # to ..." is not one.
+            cost_text, _, effect_text = lower.partition(':')
+            if '{t}' in cost_text and effect_text.strip().startswith('add'):
                 if obj.state.tapped:
                     continue
                 if CardType.CREATURE in obj.characteristics.types:
@@ -2354,6 +2434,8 @@ class PrioritySystem:
                     adapter = get_mode_adapter(self.state.game_mode)
                     if adapter.tap_ability_blocked_by_summoning_sickness(obj, self.state):
                         continue
+                if not self._activation_condition_holds(effect_text, player_id):
+                    continue
 
                 actions.append(LegalAction(
                     type=ActionType.ACTIVATE_ABILITY,
@@ -2383,6 +2465,64 @@ class PrioritySystem:
             ):
                 lines.append(line)
         return lines
+
+    def _activation_condition_holds(self, ability_text: str, player_id: str) -> bool:
+        """Whether a text ability's "Activate only if ..." clause holds now.
+
+        Checks three forms: "you control a(n) X [or a(n) Y]", "you control N
+        or more [untapped] Xs" and "there is a(n) X card in your graveyard".
+        Text without the clause holds. A clause in any other form cannot be
+        checked, so it does not hold and the ability is not offered.
+        """
+        clause_match = _ACTIVATE_ONLY_IF_RE.search(ability_text)
+        if not clause_match:
+            return True
+        clause = clause_match.group(1).strip()
+
+        battlefield = self.state.zones.get('battlefield')
+        yours = [
+            obj for obj_id in (battlefield.objects if battlefield else [])
+            if (obj := self.state.objects.get(obj_id)) and obj.controller == player_id
+        ]
+
+        any_match = _CONTROL_ANY_RE.match(clause)
+        if any_match:
+            words = [any_match.group(1)] + re.findall(r'or (?:an? )?(\w+)', any_match.group(2))
+            return any(self._is_a(obj, word) for obj in yours for word in words)
+
+        count_match = _CONTROL_COUNT_RE.match(clause)
+        if count_match:
+            number, untapped, plural = count_match.groups()
+            needed = int(number) if number.isdigit() else _NUMBER_WORDS.get(number.lower())
+            if needed is None:
+                return False
+            singular = {plural, plural[:-1], plural[:-3] + 'f'}  # Wizards -> Wizard, Elves -> Elf
+            count = sum(
+                1 for obj in yours
+                if not (untapped and obj.state.tapped)
+                and any(self._is_a(obj, word) for word in singular)
+            )
+            return count >= needed
+
+        graveyard_match = _GRAVEYARD_CARD_RE.match(clause)
+        if graveyard_match:
+            graveyard = self.state.zones.get(f'graveyard_{player_id}')
+            return any(
+                (obj := self.state.objects.get(obj_id)) and self._is_a(obj, graveyard_match.group(1))
+                for obj_id in (graveyard.objects if graveyard else [])
+            )
+
+        return False
+
+    def _is_a(self, obj, word: str) -> bool:
+        """Whether ``obj`` has the type, subtype or supertype ``word``."""
+        from .queries import get_subtypes, get_supertypes, get_types
+        word = word.lower()
+        return (
+            word in {t.name.lower() for t in get_types(obj, self.state)}
+            or word in {s.lower() for s in get_subtypes(obj, self.state)}
+            or word in {s.lower() for s in get_supertypes(obj, self.state)}
+        )
 
     def _get_current_loyalty(self, obj) -> int:
         """Get current loyalty for a planeswalker, with a text fallback."""
@@ -3800,6 +3940,9 @@ class PrioritySystem:
                     self.stack.push(item)
                     pushed_stack_item = True
 
+                # Each is activated only as a sorcery, even on a flash card.
+                if not self._sorcery_timing(action.player_id):
+                    return []
                 if kind == "unearth":
                     cost = self._get_unearth_cost(source)
                     if cost is None:
