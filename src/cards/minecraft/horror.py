@@ -42,6 +42,7 @@ from .alpha import (
     make_action,
     _attach,
     _cost,
+    _grant_keyword,
 )
 
 
@@ -245,18 +246,6 @@ def _possess_low_hp_mob(threshold: int):
     return effect
 
 
-def _grant_keyword_to_target(keyword: str):
-    def effect(obj, state, target_id=None):
-        target = state.objects.get(target_id) if target_id else None
-        if not target or not target.card_def:
-            return []
-        existing = set(getattr(target.card_def, "mc_keywords", None) or ())
-        existing.add(keyword)
-        target.card_def.mc_keywords = existing
-        return []
-    return effect
-
-
 def _mimic_target_play(obj, state, target_id=None):
     """The Mimicer: gain X/+X where X = power of the target enemy mob."""
     target = state.objects.get(target_id) if target_id else None
@@ -271,21 +260,25 @@ def _mimic_target_play(obj, state, target_id=None):
 
 
 def _skinwalker_play(obj, state, target_id=None):
-    """Skinwalker: copy mc_keywords from target enemy mob (aerial / climb /
-    ranged etc.) and steal one of its subtypes for the lord-pattern flavor."""
+    """Skinwalker: copy the target enemy mob's keywords (aerial / climb /
+    ranged etc.) onto this Skinwalker object and steal one of its subtypes
+    for the lord-pattern flavor."""
     target = state.objects.get(target_id) if target_id else None
     if not target or CardType.MC_MOB not in target.characteristics.types:
         return []
-    other_kw = set(getattr(target.card_def, "mc_keywords", None) or ())
-    if other_kw and obj.card_def is not None:
-        existing = set(getattr(obj.card_def, "mc_keywords", None) or ())
-        obj.card_def.mc_keywords = existing | other_kw
     # Borrow a non-base subtype so lords on the original tribe sees the copy.
     base = {"Hostile", "Horror", "Stalker", "Boss", "Mob", "Spirit"}
     extras = [s for s in target.characteristics.subtypes if s not in base]
     if extras:
         obj.characteristics.subtypes.add(extras[0])
-    return []
+    copied = sorted(mc.mc_keywords_of(target))
+    if not copied:
+        return []
+    return [Event(
+        type=EventType.GRANT_ABILITY,
+        payload={"object_id": obj.id, "abilities": copied, "duration": "permanent"},
+        source=obj.id,
+    )]
 
 
 # ---------- Hook builders ----------
@@ -604,7 +597,7 @@ _cards = [
                 _draw(2)),
     make_action("Fog Roll", _cost(wood=1, stone=1),
                 "Grant a target one of your mobs Climb permanently.",
-                _grant_keyword_to_target("climb")),
+                _grant_keyword("climb")),
     make_action("Skinwalker Trick", _cost(wood=1, redstone=1),
                 "Summon a 3/3 Horror token (Stalker).",
                 lambda obj, state, target_id=None: [
@@ -633,7 +626,7 @@ _cards = [
                 _opp_mill(3)),
     make_action("Bloodmoon Ritual", _cost(iron=1, redstone=1),
                 "Grant a target one of your mobs Aerial permanently.",
-                _grant_keyword_to_target("aerial")),
+                _grant_keyword("aerial")),
     make_action("Goatman's Hex", _cost(wood=1, redstone=1),
                 "Deal 1 damage to every opponent mob.",
                 _aoe_enemy_mobs(1)),

@@ -37,6 +37,7 @@ from .alpha import (
     make_action,
     _attach,
     _cost,
+    _grant_keyword,
     _on_death_column_blast,
 )
 
@@ -654,9 +655,7 @@ _cards = [
                 _aoe_all_mobs(4)),
     make_action("Inkmoth Surge", _cost(wood=1),
                 "Add Infect to one of your mobs (permanent).",
-                lambda obj, state, target_id=None: (
-                    _add_keyword_to(target_id, state, "infect") if target_id else []
-                )),
+                _grant_keyword("infect")),
     make_action("Putrefy", _cost(wood=1, iron=1),
                 "Destroy a target mob.",
                 _destroy_mob),
@@ -679,16 +678,6 @@ _cards = [
                 "Gain 5 of any material (caster picks redstone by default).",
                 _gain_material("redstone", 5)),
 ]
-
-
-def _add_keyword_to(target_id: str, state: GameState, keyword: str) -> list[Event]:
-    target = state.objects.get(target_id)
-    if not target or not target.card_def:
-        return []
-    existing = set(getattr(target.card_def, "mc_keywords", None) or ())
-    existing.add(keyword)
-    target.card_def.mc_keywords = existing
-    return []
 
 
 PHYREXIA_CARDS = {card.name: card for card in _cards}
