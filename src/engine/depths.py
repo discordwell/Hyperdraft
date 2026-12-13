@@ -17,7 +17,7 @@ depths_adapter.py):
   - is_vessel              — CardType.DEPTHS_VESSEL membership check
   - depth_difference       — abs(a.value - b.value)
   - parse_charge_cost      — parse '{2T, 1S}' / '{X(T/S)}' to a ChargeCost
-  - count_vessels          — board+hand+library Vessel count for scuttle-loss
+  - count_vessels          — board+hand+library Vessel count, Flagship left out, for the fleet-wipe loss
 
 Spelling notes / deviations from the design doc:
   - The "surface a vessel" event is named ``DEPTHS_SURFACE_VESSEL`` (not
@@ -449,10 +449,13 @@ def all_vessels(player_id: str, state: GameState, *, zones: Optional[set[ZoneTyp
 
 def count_vessels(player_id: str, state: GameState) -> int:
     """
-    Count Vessels in board + hand + library — used by the scuttle-loss
-    win-condition check.
+    Count the player's Vessels in play, in hand and in the library, the
+    Flagship left out. At 0 the player loses (the fleet-wipe loss).
     """
-    return len(all_vessels(player_id, state))
+    return sum(
+        1 for obj in all_vessels(player_id, state)
+        if "Flagship" not in obj.characteristics.subtypes
+    )
 
 
 def opposing_mines_at(
@@ -1298,7 +1301,7 @@ def _depths_mode_adapter_class():
           - register_system_interceptors -> install mine + decay + resupply
           - post_creature_damage_destroy_check -> sink Vessels at hull == 0
           - apply_player_damage   -> route into Flagship hull damage
-          - check_loss            -> custom (flagship sunk OR scuttle-loss)
+          - check_loss            -> Flagship sunk, or no Vessel but the Flagship left (fleet wipe)
 
         Hooks intentionally NOT overridden:
           - clear_damage_on_cleanup defaults — but Depths damage *persists*,
@@ -1398,8 +1401,9 @@ def _depths_mode_adapter_class():
             """
             A Depths player loses when:
               - Their Flagship's hull is 0 (Flagship sunk), OR
-              - They have no Vessels in board + hand + library
-                (scuttle-loss).
+              - They have no Vessel in play, in hand or in the library,
+                the Flagship not counted (fleet wipe).
+            Drawing from an empty library is the base adapter's loss.
             """
             flagship = get_flagship(player.id, state)
             if flagship is None:
