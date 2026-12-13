@@ -41,6 +41,7 @@ import { MB, fits, volumeAt } from "../run/disk.ts";
 import { lockText, tryLock, unlock } from "../run/lanes.ts";
 import { loadSplit, reapStage, runTracked } from "../run/reap.ts";
 import { keyFile, signerAt } from "../readers/sign.ts";
+import { type Progress, chunksOfOut, progressOf, writeProgress } from "../run/progress.ts";
 
 export const about = "<stage> --game <id> --round <n> --out <file>: a measuring stage's job, its bill, its chunks, continued after a kill";
 
@@ -349,6 +350,42 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
 
     const t0 = Date.now();
     let count = done.length;
+    // Where the job stands, while it runs (run/progress.ts): its chunks done of how many and the one running, and the
+    // progress files its chunks' tools write, so `yard status` and `yard wait` find them. A job's chunks are different
+    // measures, so no fence is drawn over their times: each tool draws its own over its own chunks.
+    const progressFile = join(o.chunks, "progress.json");
+    const startedAt = new Date().toISOString();
+    const parts = [...new Set(spec.chunks.flatMap((c) => {
+      const f = progressOf(c.cmd ?? spec.cmd ?? [], spec.cwd ? resolve(o.cwd, spec.cwd) : o.cwd);
+      return f === null ? [] : [f];
+    }))];
+    let current: { readonly c: JobChunk; readonly at: number } | null = null;
+    const put = (state: Progress["state"], error: string | null = null): void => {
+      const now = Date.now();
+      writeProgress(progressFile, {
+        version: 1,
+        tool: `job:${o.stage}`,
+        game: o.game,
+        pid: process.pid,
+        started: startedAt,
+        updated: new Date(now).toISOString(),
+        state,
+        total: n,
+        done: count,
+        cached: done.length,
+        running: current === null ? [] : [{ key: current.c.id, arm: current.c.id, seeds: [current.c.from ?? 0, Math.max(current.c.from ?? 0, (current.c.to ?? 1) - 1)], started: new Date(current.at).toISOString(), seconds: (now - current.at) / 1000 }],
+        fence: null,
+        fenceWhy: "a job's chunks are different measures: each tool draws its own fence over its own chunks",
+        stuck: [],
+        stopped: null,
+        error,
+        parts,
+      });
+    };
+    const beat = setInterval(() => put("running"), 30_000);
+    beat.unref();
+    put("running");
+    try {
     for (const c of todo) {
       if (stopReason !== null || !room()) break;
       const budgetLeft = spec.wallBudget * 1000 - (Date.now() - t0);
@@ -359,6 +396,8 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
       const file = join(o.chunks, `${c.id}.json`);
       const tmp = `${file}.out.${process.pid}.tmp`;
       const argv = c.cmd ?? spec.cmd!;
+      current = { c, at: Date.now() };
+      put("running");
       const r = await withSlots(
         spec.workers,
         async ({ slots, env }) => {
@@ -392,7 +431,14 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
       rmSync(tmp, { force: true });
       writeAtomic(file, signedResult(key, { id: c.id, ...(c.from === undefined ? {} : { from: c.from }), ...(c.to === undefined ? {} : { to: c.to }), ms: r.ms, slots: r.slots, at: new Date().toISOString(), cmd: argv, result } satisfies ChunkFile));
       count++;
+      current = null;
+      put("running");
       print(`  chunk ${c.id}: ${count} of ${n} in ${(r.ms / 1000).toFixed(1)} s on ${r.slots} worker${r.slots === 1 ? "" : "s"}`);
+    }
+    } finally {
+      clearInterval(beat);
+      current = null;
+      put(count === n ? "done" : "failed", count === n ? null : stopReason !== null ? (stopReason as { message: string }).message : `${count} of ${n} chunks done when this start ended`);
     }
     if (stopReason !== null) {
       const why = stopReason as { reason: "over-slots" | "disk-floor"; message: string };
@@ -445,10 +491,7 @@ export function runsOf(out: string): string | null {
 }
 
 /** The chunks' folder for a result file at runs/<game>/results/<stage>/r<n>/p<k>.json: runs/<game>/jobs/<stage>/r<n>/p<k>. */
-export function chunksFor(out: string): string {
-  const m = /^(.*)[/\\]results[/\\]([^/\\]+)[/\\](r\d+)[/\\](p\d+)\.json$/.exec(resolve(out));
-  return m === null ? `${resolve(out)}.chunks` : join(m[1]!, "jobs", m[2]!, m[3]!, m[4]!);
-}
+export const chunksFor = (out: string): string => chunksOfOut(out);
 
 export async function main(argv: readonly string[]): Promise<number> {
   const usage = "usage: pnpm yard job <stage> --game <id> --round <n> --out <file> [--spec <file.json>] [--chunks <folder>] [--bill]";

@@ -52,6 +52,7 @@
 // --workers N      threads a check may start (default 2)
 // --json           the outcome as one JSON object
 
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, writeFileSync } from "node:fs";
 import { homedir, loadavg } from "node:os";
 import { basename, join, relative, resolve } from "node:path";
@@ -61,7 +62,9 @@ import type { Verdict } from "../checks/types.ts";
 import { openHarness } from "../checks/registry.ts";
 import { PHASES, type Shape, STAGES, type StageId, type Work, stageOf } from "../graph.ts";
 import { LIMITS } from "../targets.ts";
-import { forgetJob, jobAlive, jobPlanFile, jobStanding, launchedJobs, planJob, readJobPlan, startJob, waitGone } from "../run/job-start.ts";
+import { forgetJob, gateJobFolder, gateJobPlanFile, gateJobs, jobAlive, jobPlanFile, jobStanding, launchedJobs, planJob, readJobPlan, startJob, waitGone } from "../run/job-start.ts";
+import { measuresFor } from "../jobs/gate.ts";
+import { measuresNow, progressLines, readProgress, watchedOf } from "../run/progress.ts";
 import { billLines, billOf, gameOverPlan, stagesOverPlan } from "../run/bill.ts";
 import { appendDecisions, readDecisions } from "../run/decisions.ts";
 import { appendJournal, type JournalRow, readJournal } from "../run/journal.ts";
@@ -74,8 +77,10 @@ import {
   ASKS_HOLD,
   HARNESS_HOLD,
   MACHINE_HOLD,
+  MEASURES_HOLD,
   PROCESS_HOLD,
   RECORDS_HOLD,
+  STUCK_HOLD,
   atGate,
   type RunConfig,
   type RunState,
@@ -765,6 +770,12 @@ function asksPart(dir: string): string[] {
   ];
 }
 
+/** The measures running for the game, each with where it stands (run/progress.ts); nothing when none runs. */
+function measuresPart(dir: string, s: RunState, now: string): string[] {
+  const lines = measuresNow(dir, watchedOf(dir, s.stages, MEASURES_HOLD), now);
+  return lines.length === 0 ? [] : ["## Measures running", "", ...lines, ""];
+}
+
 function writeStatus(dir: string, run: RunConfig, s: RunState, journal: readonly JournalRow[], now: string, standing: Standing, lanes: string): void {
   const grade = gradeOf(s);
   const flagAt = LIMITS["agent.stage-flagged"].value;
@@ -799,6 +810,7 @@ function writeStatus(dir: string, run: RunConfig, s: RunState, journal: readonly
     "|---|---|---|---|---|---|---|",
     ...rows,
     "",
+    ...measuresPart(dir, s, now),
     ...asksPart(dir),
   ].join("\n");
   writeFileSync(join(dir, "STATUS.md"), text);
@@ -1045,6 +1057,9 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
   // (a new one, or one that ran advance for something else) hears of its end. One just launched is named by its start.
   for (const j of launchedJobs(dir, s.stages))
     if (!o.launched.some(([id, r]) => id === j.stage && r === "job") && jobAlive(j.plan)) lines.push(`${j.stage}'s job runs (process ${j.plan.pid}, since ${j.plan.started ?? "its launch"}). ${waitLine(o.game)}`);
+  // A gate held for its measures says what it waits on, and the session hears of the job's end the same way.
+  for (const j of gateJobs(dir, s.stages, MEASURES_HOLD))
+    if (jobAlive(j.plan)) lines.push(`${j.stage}'s gate waits on its measures, made by a job in its lane (process ${j.plan.pid}, since ${j.plan.started ?? "its start"}); its checks run at the first advance after it ends. ${waitLine(o.game)}`);
   const index = STAGES.some((g) => s.stages[g.id]!.status === "ready") ? await briefIndex(o.harness) : null;
   const merges = tx();
   for (const g of STAGES) {
@@ -1201,6 +1216,13 @@ async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState,
   // Held for asks to the harness (state.ts ASKS_HOLD): nothing moves while one is open; once every one is answered the
   // gate is read again at the trunk, as a regate reads it, with no round spent.
   if (st.hold === ASKS_HOLD) return answeredAsks(o, dir, run, s, t, id, lineOf);
+  // Its gate's measures run as a job in its lane (MEASURES_HOLD): nothing moves, and nothing touches the lane, while the
+  // job's process lives; once it is gone the gate goes on, and finds the job's result below.
+  if (st.hold === MEASURES_HOLD) {
+    const plan = readJobPlan(gateJobPlanFile(dir, id, st.round));
+    if (plan !== null && jobAlive(plan)) return false;
+    st.hold = null;
+  }
   // Waiting for the session's judgment, with still no check registered: nothing to run again, so nothing changes.
   if (st.hold === JUDGE_HOLD && readJudged(dir, id, st.round) === null && ((await briefIndex(o.harness)).checks[id] ?? []).length === 0) return false;
   if (st.hold === STATED_HOLD) {
@@ -1236,6 +1258,9 @@ async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState,
       if (head !== null) writeFileSync(checkpointFile(dir, id, st.round), `${JSON.stringify({ commit: head }, null, 2)}\n`);
       // The round's work committed, the lane takes the trunk before its checks are read (`trunkAtGate`).
       const trunk = await trunkAtGate(a, t, st.round);
+      // The gate's long measures first, as a job in the lane: advance returns at once and says what it waits on.
+      const measured = await measuresFirst(o, dir, s, t, id, head);
+      if (measured !== "go") return measured !== "waiting";
       const g1 = await inLane(null);
       // The research's measured references, recorded for the art check by the harness (T1-refs): committed with the
       // gate's records below, so the stage's end merges them with the research, and the style stage reads the game's own.
@@ -1374,6 +1399,75 @@ function gatedResult(dir: string, id: StageId, round: number, part: number): Sta
   const res = parseResult(raw);
   const own = new Set(res.open.map((d) => d.what));
   return { ...res, open: [...res.open, ...unmendedGate(raw).filter((d) => !own.has(d.what)).map((d) => ({ ...d, asks: [...d.asks] }))] };
+}
+
+/**
+ * The gate's long measures (harness/jobs/gate.ts), made by a job in the stage's lane before its checks run, keyed by the
+ * round's own work (the lane's head once the round's work is committed, before the trunk is merged): "go" when the gate
+ * reads none, or this work's job has written its result, or its job ended with no result twice (the checks then make
+ * what they lack in line, as before); "started" when the job was started now; "waiting" while it runs; "stuck" when a
+ * measure stopped on a chunk far past its fellows, which halts the run with the chunk named and no round opened.
+ */
+async function measuresFirst(o: AdvanceOptions, dir: string, s: RunState, t: Tx, id: StageId, head: string | null): Promise<"go" | "started" | "waiting" | "stuck"> {
+  const st = s.stages[id]!;
+  if (head === null) return "go";
+  // Every check of the stage's gate, whatever its class: an advisory makes what it reads too (content.player-cause).
+  const checks = ((await briefIndex(o.harness)).checks[id] ?? []).map((c) => c.id);
+  if (measuresFor(checks).length === 0) return "go";
+  const key = head.slice(0, 12);
+  const folder = gateJobFolder(dir, id, st.round);
+  const out = join(folder, `${key}.json`);
+  const planFile = gateJobPlanFile(dir, id, st.round);
+  const plan = readJobPlan(planFile);
+  const mine = plan !== null && plan.out === out;
+  if (mine && existsSync(out)) return "go";
+  if (mine && jobAlive(plan)) {
+    st.hold = MEASURES_HOLD;
+    return "waiting";
+  }
+  if (mine && plan.pid !== undefined) {
+    // Ended with no result: a measure that stopped on a stuck chunk halts the run; anything else starts once more.
+    const stuck = stuckLines(join(folder, key));
+    if (stuck.length > 0) {
+      st.hold = STUCK_HOLD;
+      t.log("gate", `stuck|${id}|r${st.round}|${key}`, { stage: id, round: st.round, lines: stuck });
+      haltRun(s, t, "machine", id, `Its gate's measures stopped on a chunk far past its fellows, so no check reads them: ${stuck.join(" ")} No fix round is opened, since the work was not at fault.`, false, `Once the measure is mended, the session reads the gate again: \`${regateLine(o.game, id, "what mended the measure")}\`.`);
+      return "stuck";
+    }
+    const tries = readJournal(dir).filter((r) => String(r.key).startsWith(`measures|${id}|r${st.round}|${key}|`)).length;
+    if (tries >= 2) {
+      t.log("gate", `measures-gave-up|${id}|r${st.round}|${key}`, { stage: id, round: st.round, log: relative(dir, plan.log), what: "the gate's measures ended with no result twice: the checks make what they lack in line" });
+      return "go";
+    }
+  }
+  const lane = join(whereStage({ repo: o.repo, game: o.game, stage: id }), "yard");
+  const made = spawnSync(process.execPath, ["harness/jobs/gate.ts", "--game", o.game, "--runs", resolve(o.runs), "--stage", id, "--", ...checks], { cwd: lane, encoding: "utf8" });
+  let spec: unknown = null;
+  try {
+    spec = made.status === 0 ? JSON.parse(made.stdout.trim().split("\n").at(-1) ?? "null") : null;
+  } catch {
+    spec = null;
+  }
+  // A lane whose harness has no gate job (an older one), or a game with no measure to make: the checks make them.
+  if (spec === null) return "go";
+  mkdirSync(folder, { recursive: true });
+  const specFile = join(folder, `${key}.spec.json`);
+  writeFileSync(specFile, `${JSON.stringify(spec, null, 2)}
+`);
+  planJob(planFile, { stage: id, round: st.round, part: -1, cwd: lane, argv: [join(lane, "harness", "bin", "yard.ts"), "job", id, "--game", o.game, "--round", String(st.round), "--out", out, "--spec", specFile, "--chunks", join(folder, key)], out, log: join(folder, `${key}.log`) });
+  const started = startJob(planFile, o.now);
+  if (started === null || started.pid === undefined) return "go";
+  const n = readJournal(dir).filter((r) => String(r.key).startsWith(`measures|${id}|r${st.round}|${key}|`)).length + 1;
+  t.log("gate", `measures|${id}|r${st.round}|${key}|${n}`, { stage: id, round: st.round, pid: started.pid, measures: measuresFor(checks), then: "its checks run once the job's process is gone" });
+  st.hold = MEASURES_HOLD;
+  return "started";
+}
+
+/** The lines of a gate measures job's tools that stopped on a stuck chunk: its own progress file names their files. */
+function stuckLines(chunks: string): readonly string[] {
+  const own = readProgress(join(chunks, "progress.json"));
+  const parts = (own?.parts ?? []).map(readProgress).filter((p) => p !== null);
+  return parts.filter((p) => p!.stopped !== null).flatMap((p) => progressLines(p!, new Date().toISOString()));
 }
 
 /** Holds a stage at its gate for faults the session states in a line, and records them with the lane's head. */

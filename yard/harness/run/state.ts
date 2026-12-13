@@ -971,8 +971,21 @@ export const HARNESS_HOLD = "the harness: its gates examined nothing, for what t
  */
 export const ASKS_HOLD = "the harness's asks: its failing bands wait only on asks to the harness";
 
+/**
+ * The hold of a stage whose gate's long measures run as a job in its lane before its checks (harness/jobs/gate.ts):
+ * `advance` returns at once and says so; the first advance after the job's process is gone runs the checks.
+ */
+export const MEASURES_HOLD = "its gate's measures: a job makes them before its checks read them";
+
+/**
+ * The hold of a stage whose gate's measure stopped on a chunk far past its fellows (a progress file's `stopped`,
+ * lab.chunk-stuck): no check reads a measure that did not finish, and no round is opened, since the work was not at
+ * fault; the run halts naming the chunk and the command that plays it alone.
+ */
+export const STUCK_HOLD = "a stuck measure: its gate's measure stopped on a chunk far past its fellows";
+
 /** Whether a hold keeps its stage at its gate for the machine's or the harness's sake, with no round opened. */
-export const atGate = (hold: string | null): boolean => hold === MACHINE_HOLD || hold === RECORDS_HOLD || hold === PROCESS_HOLD || hold === HARNESS_HOLD;
+export const atGate = (hold: string | null): boolean => hold === MACHINE_HOLD || hold === RECORDS_HOLD || hold === PROCESS_HOLD || hold === HARNESS_HOLD || hold === STUCK_HOLD;
 
 // ---- after a gate ------------------------------------------------------------------------------------------------
 

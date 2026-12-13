@@ -25,7 +25,7 @@ import { whereStage } from "../../run/stage.ts";
 import { snapshot } from "../stage/scratch.ts";
 import { Worker } from "node:worker_threads";
 import { type LaneData, type LaneRepo, adoptLaneRepo, laneData, laneRepo, workInLane } from "../lanes-run/repo.ts";
-import { scriptedHarness } from "./registry.ts";
+import { type ExtraCheck, scriptedHarness } from "./registry.ts";
 
 /**
  * One scripted verdict. `needs`: a file the check reads in the folder it runs in (a lane's yard/), standing for the code
@@ -102,10 +102,10 @@ export class DryRun {
   /** Whether each step also holds that a second advance leaves the lanes, the refs and the remote as they were. */
   readonly laneTwice: boolean;
 
-  constructor(script: Script, without: readonly string[] = [], opts: { readonly laneTwice?: boolean } = {}) {
+  constructor(script: Script, without: readonly string[] = [], opts: { readonly laneTwice?: boolean; readonly checks?: readonly ExtraCheck[] } = {}) {
     this.script = script;
     this.laneTwice = opts.laneTwice ?? false;
-    this.harness = scriptedHarness(without);
+    this.harness = scriptedHarness(without, opts.checks ?? []);
     writeFileSync(this.scriptFile, JSON.stringify(script.verdicts));
     initRun(this.dir, { game: this.game, theme: `a dry run: ${script.name}`, stops: script.stops, created: this.now() });
   }
