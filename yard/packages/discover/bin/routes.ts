@@ -19,8 +19,9 @@ import { pathToFileURL } from "node:url";
 import type { CardDef, Difficulty, Game } from "@yard/core";
 import { contentHash } from "@yard/core";
 import { LIMITS, TARGETS } from "../../../harness/targets.ts";
+import { progressPath } from "@yard/sim";
 import type { Fight, Gauntlet, Guide, ModuleScales, Pilot, RoutesMeasured, RunRecord } from "../src/index.ts";
-import { DiskCache, Lab, Pool, ROUTE_SHAPE, add, bossesOf, describeCards, drawGrowsWithDeck, gameRefOf, judge, loadGame, measureScalers, moduleScalesOf, rewardPool, runsRead, scalersOf, startOf, touching, valuesIn } from "../src/index.ts";
+import { DiskCache, Lab, Pool, ROUTE_SHAPE, measureOn, add, bossesOf, describeCards, drawGrowsWithDeck, gameRefOf, judge, loadGame, measureScalers, moduleScalesOf, rewardPool, runsRead, scalersOf, startOf, touching, valuesIn } from "../src/index.ts";
 import { renderRoutes } from "../src/routes-report.ts";
 
 const argv = process.argv.slice(2);
@@ -70,7 +71,7 @@ const spread = (all: readonly Fight[], n: number): Fight[] => (n >= all.length ?
 const quick: Gauntlet = { fights: spread(fights(shape.late[1]), shape.quick), shuffles: shuffles(shape.quick), seedBase: 6_300_000 + 1000 * seed, death: 0 };
 const plainG: Gauntlet = { fights: fights(), shuffles: shuffles(shape.fights), seedBase: 6_500_000 + 1000 * seed, death: Math.round(start.hp * 0.4) };
 const pilot: Pilot = { bot: { bot: "t2" }, rules: [] };
-const runPool = new Pool(workers, has("--no-cache") ? null : new DiskCache(cacheDir), contentHash(game.content));
+const runPool = new Pool(workers, has("--no-cache") ? null : new DiskCache(cacheDir), contentHash(game.content), { file: progressPath(flag("--progress"), out), tool: "discover:routes", game: isId ? gameArg : ref.export });
 const stressed = new Lab(runPool, ref, full, pilot, shape.stress);
 const plain = new Lab(runPool, ref, plainG, pilot);
 const tier = (game.content.tuning.starterTier ?? 0) > 0;
@@ -80,7 +81,7 @@ log(`routes: ${ref.export} on ${difficulty}; ${census.scalers.length} scalers ($
 if (census.unread.length > 0) log(`routes: no module statement reaches ${census.unread.join(", ")}: their effects are the module's data, which the lab cannot read (the contract member \`scales\`)`);
 
 const drawGrows = drawGrowsWithDeck(game, difficulty);
-const measured = await measureScalers({
+const measured = await measureOn(runPool, measureScalers({
   game,
   gameId: gameArg,
   contentHash: contentHash(game.content),
@@ -102,7 +103,7 @@ const measured = await measureScalers({
   log,
   // Ask T3-routes-size: a game whose hand grows with its deck reads each deck against a base of its own size.
   drawGrows,
-});
+}));
 
 // Whole runs: the reference, and a line drafted by the lab's card values in the starter, on fresh seeds; the stronger reads.
 let runs: RoutesMeasured["runs"] = null;

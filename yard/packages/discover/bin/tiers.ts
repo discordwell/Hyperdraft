@@ -14,7 +14,8 @@ import { fileURLToPath } from "node:url";
 import type { CardDef, Difficulty, Game } from "@yard/core";
 import { contentHash, starterTier, topTier } from "@yard/core";
 import type { Fight, Gauntlet, Pilot } from "../src/index.ts";
-import { DiskCache, Lab, Pool, gameRefOf, loadGame, rewardPool, startOf } from "../src/index.ts";
+import { DiskCache, Lab, Pool, gameRefOf, loadGame, measureOn, rewardPool, startOf } from "../src/index.ts";
+import { progressPath } from "@yard/sim";
 import { STRENGTH_SHAPE, engineHash, strengthSalt, strengthSeedBase } from "../src/strength.ts";
 import type { StrengthTiers } from "../src/tiers.ts";
 import { judgeTiers, measureTiers, tiersReached } from "../src/tiers.ts";
@@ -61,9 +62,9 @@ const [strongest] = await censusPlayers(isId ? gameArg : null);
 // The player's whole runs, on this thread under one slot of the worker lock, before the pool takes its slots.
 const reached = await withSlots(1, () => tiersReached({ game, ref, spec: strongest!.spec, difficulty, overrides: { tuning: [], content: [] }, runs, act }), { what: "tiers harvest" });
 console.log(`tiers: ${ref.export}; the starter's tier ${starterTier(game)}, the top ${topTier(game)}; read at ${reached.tiers.length === 0 ? "no tier above the starter's" : reached.tiers.join(", ")} (${reached.from.from === "runs" ? `the decks at act ${act}'s boss, ${reached.from.boards} boards of ${runs} runs` : reached.from.from === "one-up" ? "the one tier above the starter's, which any upgrade reaches" : `every tier to the top: no run reached act ${act}'s boss`}); ${ids.length} cards; ${cases.length} cases x ${shuffles}`);
-const runPool = new Pool(workers, new DiskCache(join(dirname(out), "strength-tiers-cache")), strengthSalt(hash, engine));
+const runPool = new Pool(workers, new DiskCache(join(dirname(out), "strength-tiers-cache")), strengthSalt(hash, engine), { file: progressPath(flag("--progress"), out), tool: "discover:tiers", game: isId ? gameArg : ref.export });
 const lab = new Lab(runPool, ref, gauntlet, pilot);
-const tiers = await measureTiers({ game, lab, gauntlet, starter: { deck: start.build.deck, relics: [] }, dead: junk, cards: ids.map((c) => ({ card: c, name: defs[c]?.name ?? c, kind: defs[c]?.type ?? "?", rarity: defs[c]?.rarity ?? "?" })), tiers: reached.tiers, log: (l) => console.log(l) });
+const tiers = await measureOn(runPool, measureTiers({ game, lab, gauntlet, starter: { deck: start.build.deck, relics: [] }, dead: junk, cards: ids.map((c) => ({ card: c, name: defs[c]?.name ?? c, kind: defs[c]?.type ?? "?", rarity: defs[c]?.rarity ?? "?" })), tiers: reached.tiers, log: (l) => console.log(l) }));
 const result: StrengthTiers = {
   tool: "discover:strength-tiers",
   game: isId ? gameArg : `${ref.module}#${ref.export}`,

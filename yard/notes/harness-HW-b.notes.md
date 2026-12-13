@@ -95,3 +95,27 @@ Read (`probes/search-order2.log`, 30 runs, every turn start, 650 turns): plain T
 `T2Params.distinct` (`--distinct 1`), off when absent: the trace's skills do not set it, so the first game's trace
 cannot move. The measuring rung sets it once the checker adds `"--distinct", "1"` to `RUN_SEARCH`
 (harness/jobs/ladder.ts, not mine). T5-leaf-after-end answered in the contract (core `Mechanic.value`'s doc).
+
+### 11:30 item 2: the progress file, the fence and the stuck chunk
+
+Built: sim `progress.ts` (the file, `fenceOf`, `ChunkStuck`, the kept chunk), both pools write it (discover `Pool`'s
+fourth argument; sim `runJobs`' fifth), the discover tools growth, census, boss, strength, routes and tiers take
+`--progress` (default beside `--out`) and end with exit 3 on a stuck chunk (`measureOn`); `pnpm discover:chunks
+status|missing|one` (the session's three scripts as one tool: one tool, not a flag on each, since a kept chunk is the
+tool's own job input and the three readings are the same for every tool); sim `step-watch.ts` (`--watch N` prints a
+run's and a rollout's every Nth step and any decision over 3 s); the rollout cut's test hook `LookaheadParams.fightTurns`.
+The fence: Tukey's far-out fence Q3 + 3 IQR, floored at 3 Q3 so tight chunks (IQR near 0) do not call a slightly slow
+one stuck; the stop at Q3 + 10 IQR floored at 10 Q3. Under 3 finished chunks no fence; 3 to 9, twice as wide and no
+stop (too few to stop a measure on); cached chunks count at their recorded time, so a resumed measure has its fence at
+once. Set aside: a fence by arm (arms differ in length; with arm-major order the first chunks of a long arm would read
+stuck against a short arm's fence; the floors and the stop's width cover the factor I have seen, 3x).
+Theory for the plant (`discover/test/stuck-chunk.test.ts`, 12 plain chunks of about 1.5 s, one with the rollout cut
+raised to 1e9): the fence near Q3 1.6 s, IQR 0.2 s, so stuck at about 5 s and stopped at about 16 s after the planted
+chunk starts; the measure fails with ChunkStuck naming arm "planted" and seed 1000101.
+Read: the planted chunk named stuck 5.0 s after it started and stopped at 15.8 s (fence Q3 1.56 s, IQR 0.24 s, stuck
+4.68 s, stop 15.6 s); the theory held. Through the tool (`probes/stuck-run.ts`): exit 3, the fault line with the
+replay; `chunks status` and `missing` name it; `chunks one <kept> --watch 3000` prints the rollout at turn 5,802 of the
+boss fight against a Wall at 999,912,316: the second game's class, found in 20 s. The checks that read a lab measure
+(`lab-result.ts readLab`) fail with `lab.chunk-stuck`, the chunk and its replay, whether an older result is beside it
+or none (`harness/test/lab-stuck.test.ts`). sim:cause writes its progress too. Not done: the in-gate fight readings
+(`checks/fights/run.ts`, `fight-ends-read.ts`) pass no progress file; for A: also read `runs/<game>/lab/*.progress.json`.
