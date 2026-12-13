@@ -807,7 +807,7 @@
       }
     },
     "G5": {
-      "status": "running",
+      "status": "done",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -817,9 +817,9 @@
       ],
       "run": "wf_b3ccb26b-f5b",
       "started": "2026-12-13T00:15:53.236Z",
-      "progress": "2026-12-13T00:15:53.236Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-13T00:59:26.485Z",
+      "merged": "3e9808f68da834fe9f5b81a66efac0674d0284aa",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -834,7 +834,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-13T00:15:53.236Z",
         "cost": null
       },
       "listed": {
@@ -901,7 +901,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A7, G4, G5, W1",
+      "hold": "needs A7, G4, W1",
       "loop": {
         "fix": 0,
         "premise": false,
