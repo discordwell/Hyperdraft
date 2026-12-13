@@ -149,8 +149,12 @@ export function changesOf(repo: string, base: string, head: string): readonly Ch
 
 // ---- P11: a source file that shrank by more than half ---------------------------------------------------------------
 
-/** Files that hold source. A shim in place of one of these is what P11 is about. */
-export const SOURCE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|py|sh|rs|go|css|scss|html|vue|svelte)$/;
+/**
+ * Files that hold source, and the data tables a game's content and rules are written in. A shim in place of one of
+ * these is what P11 is about; a table cut to a stub is the same loss (the HU check's plant, 2026-12-11: a content table
+ * of 60 lines cut to 5 as `table.json` merged unsaid, and as `table.ts` was held; its "Not held" 2).
+ */
+export const SOURCE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|py|sh|rs|go|css|scss|html|vue|svelte|json|ya?ml|tsv|csv)$/;
 
 const lines = (text: string | null): number => (text === null || text === "" ? 0 : text.split("\n").length - (text.endsWith("\n") ? 1 : 0));
 
@@ -175,7 +179,7 @@ export function shrinkReasons(repo: string, base: string, head: string): Readonl
  * its branch or in a merge, and a process left in it (L83) are the stage's to clear, and a late note a round did not
  * list needs that round's agents to read it.
  */
-export const STATED_FAULTS: ReadonlySet<string> = new Set(["diff.shrink"]);
+export const STATED_FAULTS: ReadonlySet<string> = new Set(["diff.shrink", "kept.changed"]);
 
 /** The one command that states a shrink's reason in a stage's lane: a checkpoint that changes no file. */
 export const statesShrink = (stage: string, game: string, path: string): string => `pnpm yard stage checkpoint ${stage} --game ${game} --unit reasons --path ${path} --shrinks ${path}="<why it shrank>"`;
@@ -202,6 +206,61 @@ function shrinkFaults(repo: string, base: string, head: string, changes: readonl
     });
   }
   return out;
+}
+
+// ---- LN192: a part the owner said stands ----------------------------------------------------------------------------
+//
+// The owner sent the third game back to its research and its mechanic (2026-12-12) and said its story, style and look
+// stand (LN192). `yard back --keep` records which stages' results his words keep; such a stage only follows, and its
+// brief told it to name each change. Now its end holds that as P11 holds a shrink: each file of the kept result it
+// changes or removes names the finding that made it false, in a line its checkpoint writes (`--kept`), or the gate
+// holds with the one line that states it, and no round is opened (STATED_FAULTS).
+
+/** The rows of the owner's latest words that keep `stage`'s result (a send-back's `--keep`, or `yard back --keep` alone:
+ * a `kept` row), from the run folder's journal; null when none keeps it, or a later send-back sent the run back to it. */
+export function keptBy(runDir: string | null, stage: string): { readonly rows: readonly string[]; readonly at: string } | null {
+  if (runDir === null || !existsSync(join(runDir, "journal.jsonl"))) return null;
+  let out: { readonly rows: readonly string[]; readonly at: string } | null = null;
+  for (const l of readFileSync(join(runDir, "journal.jsonl"), "utf8").split("\n")) {
+    if (!l.includes('"step-back"') && !l.includes('"kept"')) continue;
+    let r: { event?: unknown; by?: unknown; to?: unknown; keep?: unknown; notes?: unknown; at?: unknown };
+    try {
+      r = JSON.parse(l) as typeof r;
+    } catch {
+      continue;
+    }
+    if ((r.event !== "step-back" && r.event !== "kept") || r.by !== "the owner") continue;
+    const list = (x: unknown): readonly string[] => (Array.isArray(x) ? x.filter((y): y is string => typeof y === "string") : []);
+    if (list(r.to).includes(stage)) out = null;
+    else if (list(r.keep).includes(stage)) out = { rows: list(r.notes), at: typeof r.at === "string" ? r.at : "" };
+  }
+  return out;
+}
+
+/** The findings a stage named for changing a kept part: lines `Kept: <path> <finding>` in its commits' messages. */
+export function keptReasons(repo: string, base: string, head: string): ReadonlyMap<string, string> {
+  const r = gitTry(repo, ["log", "--format=%B%x00", `${base}..${head}`]);
+  const out = new Map<string, string>();
+  for (const m of r.out.matchAll(/^Kept:\s+(\S+)\s+[:\-—]?\s*(\S.*)$/gm)) out.set(m[1]!.replace(/\/+$/, ""), m[2]!.trim());
+  return out;
+}
+
+/** The one command that names, in a stage's lane, the finding that made a kept part false. */
+export const statesKept = (stage: string, game: string, path: string): string => `pnpm yard stage checkpoint ${stage} --game ${game} --unit reasons --path ${path} --kept ${path}="<the finding that made it false>"`;
+
+/** Each file of a kept stage's result that its diff changes or removes with no finding named (a file it adds is new). */
+export function keptFaults(repo: string, base: string, head: string, stage: string, game: string, runDir: string | null): readonly Fault[] {
+  const kept = keptBy(runDir, stage);
+  if (kept === null) return [];
+  const reasons = keptReasons(repo, base, head);
+  const named = (p: string) => [...reasons.keys()].some((k) => p === k || p.startsWith(`${k}/`));
+  return changesOf(repo, base, head)
+    .filter((c) => c.old !== null && !named(c.old))
+    .map((c) => ({
+      code: "kept.changed",
+      path: c.old!,
+      message: `${c.status === "D" ? "is removed" : "is changed"} from ${stage}'s result, which the owner said stands (${kept.rows.join(", ") || "his send-back"}); \`${statesKept(stage, game, c.old!)}\` names the finding that made it false`,
+    }));
 }
 
 // ---- secrets: the repository is public --------------------------------------------------------------------------------

@@ -34,7 +34,7 @@ import { type Lane, stageOf } from "../graph.ts";
 import { LIMITS } from "../targets.ts";
 import { unlistedFaults } from "../brief/late-notes.ts";
 import { type Memory, type Reading, bench, memoryLine } from "./bench.ts";
-import { type Fault, STATED_FAULTS, declaredPaths, gameLanesIn, guard, matchesAny, unstatedShrinks } from "./guard.ts";
+import { type Fault, STATED_FAULTS, declaredPaths, gameLanesIn, guard, keptFaults, matchesAny, unstatedShrinks } from "./guard.ts";
 import { ensureLane, holdCones } from "./game-lanes.ts";
 import * as L from "./lanes.ts";
 import { PIN_STAGE, pinPath, writePin } from "./pin.ts";
@@ -337,7 +337,13 @@ function heldBy(a: StageArgs, lanes: readonly Lane[]): L.Held {
 
 // ---- checkpoints: each unit's result is a commit ----------------------------------------------------------------------
 
-export type CheckpointArgs = StageArgs & { readonly unit: string; readonly paths: readonly string[]; readonly shrinks?: readonly (readonly [string, string])[] };
+export type CheckpointArgs = StageArgs & {
+  readonly unit: string;
+  readonly paths: readonly string[];
+  readonly shrinks?: readonly (readonly [string, string])[];
+  /** Each part of a kept stage's result the unit changes, with the finding that made it false (guard.ts `keptFaults`). */
+  readonly kept?: readonly (readonly [string, string])[];
+};
 export type CheckpointOut = Out & { readonly commit: string | null; readonly files: readonly string[]; readonly unstated?: readonly Fault[] };
 
 /**
@@ -360,6 +366,7 @@ export function checkpoint(a: CheckpointArgs): CheckpointOut {
     else if (!matchesAny(p, declared) && !matchesAny(`${p}/x`, declared)) faults.push({ code: "path.outside", path: p, message: `is outside ${a.stage}'s declared paths` });
   }
   for (const [p] of a.shrinks ?? []) if (!paths.some((q) => p === q || p.startsWith(`${q}/`))) faults.push({ code: "path.outside", path: p, message: "a shrink's reason names a file outside this unit's paths" });
+  for (const [p] of a.kept ?? []) if (!paths.some((q) => p === q || p.startsWith(`${q}/`))) faults.push({ code: "path.outside", path: p, message: "a kept part's finding names a file outside this unit's paths" });
   if (faults.length > 0) return { ok: false, faults, lines: [`no checkpoint for ${a.unit}`], commit: null, files: [] };
 
   // A lane adopted where it stood may lack the cones its game's stage writes in (its art run).
@@ -371,8 +378,9 @@ export function checkpoint(a: CheckpointArgs): CheckpointOut {
   if (present.length > 0) L.git(wt, ["add", "-A", "--", ...present]);
   const staged = present.length === 0 ? [] : L.git(wt, ["diff", "--cached", "--name-only", "--", ...present]).split("\n").filter(Boolean);
   const shrinks = a.shrinks ?? [];
-  if (staged.length === 0 && shrinks.length === 0) return { ok: true, faults: [], lines: [`${a.unit}: nothing new to commit`], commit: null, files: [] };
-  const message = [`checkpoint(${a.game} ${a.stage}): ${a.unit}`, ...(shrinks.length ? ["", ...shrinks.map(([p, why]) => `Shrinks: ${p} ${why}`)] : [])].join("\n");
+  const kept = a.kept ?? [];
+  if (staged.length === 0 && shrinks.length === 0 && kept.length === 0) return { ok: true, faults: [], lines: [`${a.unit}: nothing new to commit`], commit: null, files: [] };
+  const message = [`checkpoint(${a.game} ${a.stage}): ${a.unit}`, ...(shrinks.length + kept.length ? ["", ...shrinks.map(([p, why]) => `Shrinks: ${p} ${why}`), ...kept.map(([p, why]) => `Kept: ${p} ${why}`)] : [])].join("\n");
   // A reason given after the shrink was committed goes in a commit of its own; `--only` keeps a neighbour's staged files out.
   // Only the paths with something staged are named to the commit: git refuses a path it knows no file of, and a
   // declared folder that holds nothing but ignored files is one (the third game's style stage, 2026-12-12: its lane
@@ -652,7 +660,7 @@ function refusals(a: StageArgs, c: GameConfig, held: L.Held, lanes: readonly Lan
     return { faults, checkFiles: [] };
   }
   const g = guard({ repo: a.repo, base: mergeBase(a.repo, c.trunk, head), head, stage: a.stage, game: a.game, lanes });
-  faults.push(...g.faults, ...unlistedFaults(runDir, a.stage));
+  faults.push(...g.faults, ...unlistedFaults(runDir, a.stage), ...keptFaults(a.repo, mergeBase(a.repo, c.trunk, head), head, a.stage, a.game, runDir));
   return { faults, checkFiles: g.checkFiles };
 }
 

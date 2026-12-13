@@ -13,17 +13,18 @@
 
 import { spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { bench } from "../../run/bench.ts";
-import { globRe, secretsIn } from "../../run/guard.ts";
+import { globRe, keptBy, secretsIn } from "../../run/guard.ts";
 import { appendJournal } from "../../run/journal.ts";
 import { commonDir, readRecord, refuseNever } from "../../run/lanes.ts";
 import { startedDir } from "../../run/reap.ts";
-import { checkpoint, dropStage, endStage, laneLines, loopFor, loopSaid, machineOnly, movePin, onlyRunFolders, processesUnder, stagePaths, startStage, trunkIntoHeld, withStageEnd } from "../../run/stage.ts";
+import { checkpoint, dropStage, endStage, laneLines, loopFor, loopSaid, machineOnly, movePin, onlyRunFolders, processesUnder, stagePaths, startStage, statedOnly, trunkIntoHeld, withStageEnd } from "../../run/stage.ts";
 import { readVerdicts } from "../../run/state.ts";
 import type { VerdictFile } from "../../run/verdict.ts";
 import { CONFIG_DIR, type Scratch, leave, run, scratch, snapshot, write } from "./scratch.ts";
@@ -171,6 +172,56 @@ describe("stage end refuses", () => {
     const why = unit(s, "A3", "shim", ["yard/packages/core/src/engine.ts"], [["yard/packages/core/src/engine.ts", "the rules moved to loader.ts, whole"]]);
     expect(why.commit).not.toBeNull();
     expect((await end(s, "A3")).state).toBe("merged");
+  });
+
+  // The HU check's "Not held" 2 (2026-12-11): its plant cut a content table of 60 lines to 5; as table.ts the end held
+  // it, and as table.json it merged unsaid. A data table is held as a source file is.
+  it("a data table shrunk by more than half with no stated reason, as a source file is (P11)", async () => {
+    const s = fresh();
+    write(s.repo, "yard/games/demo/content/table.json", `${JSON.stringify(Array.from({ length: 58 }, (_, i) => ({ id: i })), null, 0).replace(/},/g, "},\n")}\n`);
+    run(s.repo, ["add", "-A"]);
+    run(s.repo, ["commit", "-qm", "the demo's table"]);
+    startStage(at(s, "A3"));
+    write(s.lanes["gameplay"]!, "yard/games/demo/content/table.json", '[{"id":0}]\n');
+    expect(unit(s, "A3", "table", ["yard/games/demo/content/table.json"]).unstated?.map((f) => f.code)).toEqual(["diff.shrink"]);
+    const r = await end(s, "A3");
+    expect([r.state, r.faults.map((f) => [f.code, f.path])]).toEqual(["refused", [["diff.shrink", "yard/games/demo/content/table.json"]]]);
+    expect(statedOnly(r)).toBe(true);
+    unit(s, "A3", "reasons", ["yard/games/demo/content/table.json"], [["yard/games/demo/content/table.json", "the table moved into the pack's cards"]]);
+    expect((await end(s, "A3")).state).toBe("merged");
+  });
+
+  // LN192 (2026-12-12): the owner sent the third game back to its research and mechanic and said its story, style and
+  // look stand. A stage his send-back keeps names the finding that made each part of its result it changes false, as a
+  // shrink states its reason: its end holds the change that names none, and opens no round.
+  it("a stage whose result the owner said stands names the finding for each part it changes", async () => {
+    const s = fresh();
+    const runs = mkdtempSync(join(tmpdir(), "yard-kept-runs-"));
+    try {
+      write(s.repo, "yard/games/demo/content/story.ts", "export const story = 'the cellar';\n");
+      run(s.repo, ["add", "-A"]);
+      run(s.repo, ["commit", "-qm", "the demo's story"]);
+      const journal = (row: Record<string, unknown>) => appendFileSync(join(runs, "demo", "journal.jsonl"), `${JSON.stringify(row)}\n`);
+      mkdirSync(join(runs, "demo"), { recursive: true });
+      journal({ at: "2026-12-12T00:00:00.000Z", key: "step-back|1", event: "step-back", by: "the owner", to: ["T3"], keep: ["A3"], notes: ["LN192"] });
+      expect(keptBy(join(runs, "demo"), "A3")).toEqual({ rows: ["LN192"], at: "2026-12-12T00:00:00.000Z" });
+      expect(keptBy(join(runs, "demo"), "A4")).toBeNull();
+      startStage(at(s, "A3"));
+      write(s.lanes["gameplay"]!, "yard/games/demo/content/story.ts", "export const story = 'the cellar, and its pen';\n");
+      write(s.lanes["gameplay"]!, "yard/games/demo/content/pen.ts", "export const pen = 1;\n");
+      unit(s, "A3", "follows", ["yard/games/demo/content"]);
+      const r = await end(s, "A3", runs);
+      expect([r.state, r.faults.map((f) => [f.code, f.path])]).toEqual(["refused", [["kept.changed", "yard/games/demo/content/story.ts"]]]);
+      expect(r.faults[0]!.message).toContain('which the owner said stands (LN192); `pnpm yard stage checkpoint A3 --game demo --unit reasons --path yard/games/demo/content/story.ts --kept yard/games/demo/content/story.ts="<the finding that made it false>"`');
+      expect(statedOnly(r)).toBe(true);
+      checkpoint({ ...at(s, "A3"), unit: "reasons", paths: ["yard/games/demo/content/story.ts"], kept: [["yard/games/demo/content/story.ts", "the mechanic drafted fresh at T3 keeps its beasts in a pen"]] });
+      expect((await end(s, "A3", runs)).state).toBe("merged");
+      // A later send-back to the stage itself: its result no longer stands.
+      journal({ at: "2026-12-13T00:00:00.000Z", key: "step-back|2", event: "step-back", by: "the owner", to: ["A3"], keep: [], notes: ["LN300"] });
+      expect(keptBy(join(runs, "demo"), "A3")).toBeNull();
+    } finally {
+      rmSync(runs, { recursive: true, force: true });
+    }
   });
 
   it("a diff that adds a key or a token, and never repeats what it found", async () => {
