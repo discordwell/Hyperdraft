@@ -11,8 +11,17 @@ import src.engine.cats_core as C
 from src.cards.cats.CATS import ALL_CARDS
 from src.cards.cats.CATS.decks import CATS_DECKS
 
-CARDS = {c.name: c for c in ALL_CARDS}
+CARDS: dict = {c.name: c for c in ALL_CARDS}  # card definitions, and the sample CardSpecs below
 FILLER = "Toby the Tubster"  # Fluffy 1, no effect
+
+
+def sample(name: str, *effects, kind: str = C.CAT, value: int = 5, category: str | None = "Sleek",
+           sneaky: int | None = None, pile: str | None = None) -> C.CardSpec:
+    """A test-only card with the given effects, usable by name in `table`."""
+    if kind != C.CAT:
+        category = None
+    CARDS[name] = C.CardSpec(name, kind, value, category, sneaky, pile, tuple(effects))
+    return CARDS[name]
 
 
 # ── Building states by card name ────────────────────────────────────────────
@@ -388,3 +397,253 @@ def test_position_refuses_what_it_cannot_build(bad):
     decks = ((None, [CARDS["Tabitha"], CARDS["The Brigadier"]]), (None, []))
     with pytest.raises(ValueError):
         C.position(decks, seats=(bad, {}))
+
+
+# ── Step 3: each effect kind renders its words and does what they say ───────
+
+
+def hand_size(step: C.Step, seat: int) -> int:
+    return len(step.state.seats[seat].hand)
+
+
+def claim(step: C.Step, pile: str) -> C.Step:
+    after = C.apply(step.state, C.Action(C.CLAIM_PILE, step.state.trick.winner, pile=pile))
+    assert after.ok, after.reason
+    return after
+
+
+LIBRARY = {"library": [FILLER] * 6}
+
+
+def test_draw_n_on_win():
+    spec = sample("Sample Win Draw", C.Triggered(C.WIN, C.DRAW, 2), value=9)
+    assert C.render_text(spec) == "When this wins, draw 2 cards."
+    _, step = resolve("Tabitha", "Sample Win Draw", seats=(LIBRARY, {}))
+    assert hand_size(step, 0) == 1 + 2
+    assert first(step.events, C.Drew) == C.Drew(0, 2, "Sample Win Draw", step.state.trick.counter)
+    _, step = resolve("The Brigadier", "Sample Win Draw", seats=(LIBRARY, {}))  # 9 against 9: the Counter wins
+    assert hand_size(step, 0) == 3
+
+
+def test_draw_on_lose():
+    spec = sample("Sample Lose Draw", C.Triggered(C.LOSE, C.DRAW), value=1)
+    assert C.render_text(spec) == "When this loses, draw a card."
+    ev, step = resolve("Tabitha", "Sample Lose Draw", seats=(LIBRARY, {}))
+    assert ev.winner == 1 and hand_size(step, 0) == 1 + 1
+    ev, step = resolve("Gary Junior", "Sample Lose Draw", seats=(LIBRARY, {}))  # Scrappy 1 against 1: it wins
+    assert ev.winner == 0 and hand_size(step, 0) == 1
+
+
+def test_draw_n_on_entering_a_named_pile():
+    spec = sample("Sample Nap Draw", C.Triggered(C.ENTER, C.DRAW, 2, pile=C.NAP), value=9)
+    assert C.render_text(spec) == "When this enters your Nap, draw 2 cards."
+    _, step = resolve("Tabitha", "Sample Nap Draw", seats=(LIBRARY, {}))
+    assert hand_size(step, 0) == 1
+    assert hand_size(claim(step, C.NAP), 0) == 1 + 2
+    assert hand_size(claim(step, C.TERRITORY), 0) == 1
+
+
+def test_draw_at_round_start_if_behind():
+    spec = sample("Sample Behind Commander", C.Triggered(C.ROUND_START, C.DRAW, if_behind=True), kind=C.COMMANDER, value=0)
+    assert C.render_text(spec) == "Before each round, draw a card if behind."
+    seats = ({"hand": ["Mister Whiskers", FILLER]}, {"hand": [FILLER, FILLER], **LIBRARY})
+    state = table(seats, pounce="Tabitha", commanders=(None, "Sample Behind Commander"))
+    step = claim(play(state, 0, "Mister Whiskers"), C.NAP)  # seat 0 now holds 2 pile cards, seat 1 none
+    assert first(step.events, C.Drew) == C.Drew(1, 1, "Sample Behind Commander", None)
+    assert hand_size(step, 1) == 3
+    seats = ({"hand": [FILLER, FILLER]}, {"hand": ["Mister Whiskers", FILLER], **LIBRARY})
+    state = table(seats, round=2, pounce="Tabitha", commanders=(None, "Sample Behind Commander"))
+    step = claim(play(state, 1, "Mister Whiskers"), C.NAP)  # seat 1 leads and wins: not behind
+    assert not any(isinstance(e, C.Drew) for e in step.events)
+
+
+def test_draw_at_round_end_if_behind_counts_only_from_a_pile():
+    spec = sample("Sample Round End Behind", C.Triggered(C.ROUND_END, C.DRAW, if_behind=True))
+    assert C.render_text(spec) == "In your piles: after each round, draw a card if behind."
+    seats = ({"hand": ["Mister Whiskers", FILLER]},
+             {"hand": [FILLER, "Sample Round End Behind"], "territory": [("Sample Round End Behind", 0)], **LIBRARY})
+    state = table(seats, pounce="Tabitha")
+    step = claim(play(state, 0, "Mister Whiskers"), C.NAP)  # seat 1: 1 pile card against 2
+    drew = [e for e in step.events if isinstance(e, C.Drew)]
+    assert drew == [C.Drew(1, 1, "Sample Round End Behind", card(state, 1, "Sample Round End Behind", C.TERRITORY))]
+
+
+def test_draw_at_the_end_of_named_rounds():
+    spec = sample("Sample Rounds Three Six", C.Triggered(C.ROUND_END, C.DRAW, rounds=(3, 6)))
+    assert C.render_text(spec) == "In your piles: after rounds 3 and 6, draw a card."
+    for round_, draws in ((3, 1), (2, 0)):
+        lead = 0 if round_ % 2 else 1
+        seats = [{"hand": [FILLER, FILLER]}, {"hand": [FILLER, FILLER]}]
+        seats[lead] = {"hand": ["Mister Whiskers", FILLER], "nap": ["Sample Rounds Three Six"], **LIBRARY}
+        step = claim(play(table(tuple(seats), round=round_, pounce="Tabitha"), lead, "Mister Whiskers"), C.NAP)
+        assert sum(e.count for e in step.events if isinstance(e, C.Drew)) == draws
+
+
+def test_draw_on_a_pile_reaching_its_cap():
+    spec = sample("Sample Fill Perch", C.Triggered(C.FILLS, C.DRAW, 2, pile=C.TERRITORY), kind=C.TRINKET, value=0,
+                  pile=C.TERRITORY)
+    assert C.render_text(spec) == "Attaches to your Territory. When full, draw 2 cards."
+    commander = sample("Sample Fill Commander", C.Triggered(C.FILLS, C.DRAW, 2, pile=C.TERRITORY), kind=C.COMMANDER)
+    assert C.render_text(commander) == "When your Territory fills, draw 2 cards."
+    for held, draws in ((6, 2), (4, 0)):
+        seats = ({"hand": ["Mister Whiskers", FILLER], "territory": [FILLER] * held,
+                  "attached": {C.TERRITORY: ["Sample Fill Perch"]}, **LIBRARY}, {"hand": [FILLER]})
+        step = claim(play(table(seats, pounce="Tabitha"), 0, "Mister Whiskers"), C.TERRITORY)
+        assert sum(e.count for e in step.events if isinstance(e, C.Drew)) == draws
+
+
+def test_attention_mark_on_entering_a_pile():
+    spec = sample("Sample Territory Mark", C.Triggered(C.ENTER, C.MARK, pile=C.TERRITORY), value=9)
+    assert C.render_text(spec) == "When this enters your Territory, gain 1 Attention."
+    _, step = resolve("Tabitha", "Sample Territory Mark")
+    after = claim(step, C.TERRITORY)
+    assert after.state.seats[0].marks == 1 and C.score(after.state, 0).attention == 1
+    assert claim(step, C.NAP).state.seats[0].marks == 0
+
+
+def test_attention_mark_on_being_claimed_goes_to_the_claimer():
+    spec = sample("Sample Claimed Mark", C.Triggered(C.CLAIMED, C.MARK), value=1)
+    assert C.render_text(spec) == "When claimed, gain 1 Attention."
+    _, step = resolve("Sample Claimed Mark", "Mister Whiskers")  # seat 1 plays it and loses; seat 0 claims it
+    after = claim(step, C.NAP)
+    assert [s.marks for s in after.state.seats] == [1, 0]
+
+
+def test_attention_mark_on_each_claim():
+    spec = sample("Sample Each Claim", C.Triggered(C.EACH_CLAIM, C.MARK), kind=C.TRINKET, value=0, pile=C.ATTENTION)
+    assert C.render_text(spec) == "Attaches to your Attention. Whenever you claim a trick, gain 1 Attention."
+    seats = ({"hand": ["Catnip Mouse", FILLER], "attached": {C.ATTENTION: ["Sample Each Claim"]}}, {"hand": [FILLER]})
+    step = play(table(seats, pounce="Tabitha"), 0, "Catnip Mouse")  # a forced claim is a claim too
+    assert first(step.events, C.Claimed).forced and step.state.seats[0].marks == 1
+
+
+def test_score_bonus_on_win_shares_the_sentence_with_a_draw():
+    spec = sample("Sample Win Points", C.Triggered(C.WIN, C.DRAW), C.Triggered(C.WIN, C.POINTS, 2), value=9)
+    assert C.render_text(spec) == "When this wins, draw a card and gain 2 points."
+    _, step = resolve("Tabitha", "Sample Win Points", seats=(LIBRARY, {}))
+    assert step.state.seats[0].bonus == 2 and C.score(step.state, 0).total == 2
+    assert first(step.events, C.Scored) == C.Scored(0, 2, "Sample Win Points", step.state.trick.counter)
+
+
+def test_score_bonus_on_being_claimed():
+    spec = sample("Sample Claimed Points", C.Triggered(C.CLAIMED, C.POINTS, 2), kind=C.SNACK_CARD, value=3)
+    assert C.render_text(spec) == "When claimed, gain 2 points."
+    _, step = resolve("Tabitha", "Sample Claimed Points")  # its own Snack forces the claim
+    assert C.score(step.state, 0) == C.Score(territory=0, nap=0, snack=6, bonus=2, attention=0, total=8)
+
+
+def test_score_bonus_at_the_end_while_a_pile_is_full():
+    spec = sample("Sample Full Nap Bonus", C.Triggered(C.GAME_END, C.POINTS, 3, if_full=C.NAP))
+    assert C.render_text(spec) == "In your piles: at game end, gain 3 points if your Nap is full."
+    full = table(({"territory": ["Sample Full Nap Bonus"], "nap": [FILLER] * 6}, {}))
+    assert C.score(full, 0).bonus == 3
+    assert C.score(table(({"territory": ["Sample Full Nap Bonus"], "nap": [FILLER] * 4}, {})), 0).bonus == 0
+    assert C.score(table(({"hand": ["Sample Full Nap Bonus"], "nap": [FILLER] * 6}, {})), 0).bonus == 0
+
+
+@pytest.mark.parametrize("rule, words, pounce, seats, winner, tie", [
+    (C.CounterRule(C.LOWEST), "lowest Value wins", "The Brigadier", ({}, {}), 0, None),
+    (C.CounterRule(C.HIGHEST), "highest Value wins", "The Brigadier", ({}, {}), 1, None),
+    (C.CounterRule(C.HIGHEST), "highest Value wins", "The Quiet Interrogation", ({}, {}), 0, "the Counter"),
+    (C.CounterRule(C.FEWER_HAND), "fewer cards in hand wins", "The Brigadier", ({}, {"hand": [FILLER]}), 0, None),
+    (C.CounterRule(C.FEWER_HAND), "fewer cards in hand wins", "The Brigadier", ({"hand": [FILLER]}, {}), 1, None),
+    (C.CounterRule(C.FEWER_HAND), "fewer cards in hand wins", "The Brigadier", ({}, {}), 0, "the Counter"),
+    (C.CounterRule(C.MORE_PILES, C.HIGHEST), "more pile cards wins, then highest Value", "Tabitha",
+     ({"nap": [FILLER]}, {}), 0, None),
+    (C.CounterRule(C.MORE_PILES, C.HIGHEST), "more pile cards wins, then highest Value", "Tabitha",
+     ({}, {}), 1, "highest Value"),
+    (C.CounterRule(C.FEWER_PILES), "fewer pile cards wins", "The Brigadier", ({}, {"nap": [FILLER]}), 0, None),
+    (C.CounterRule(C.FEWER_PILES), "fewer pile cards wins", "The Brigadier", ({"nap": [FILLER]}, {}), 1, None),
+])
+def test_a_counter_mood_rewrites_the_tricks_rule(rule, words, pounce, seats, winner, tie):
+    spec = sample(f"Sample Mood {rule.test} {rule.then}", rule, kind=C.MOOD, value=0)
+    assert C.render_text(spec) == f"As Counter: {words}."
+    ev, _ = resolve(pounce, spec.name, seats=seats)
+    assert (ev.rule, ev.set_by, ev.winner, ev.tie) == (rule.test, spec.name, winner, tie)
+
+
+def test_a_mood_pounce_is_a_sleek_0_and_its_rule_does_nothing():
+    sample("Sample Pounce Mood", C.CounterRule(C.LOWEST), kind=C.MOOD, value=0)
+    ev, _ = resolve("Sample Pounce Mood", "Tabitha")
+    assert (ev.rule, ev.values, ev.winner) == ("Sleek", (0, 2), 0)
+
+
+def test_a_pile_cap():
+    spec = sample("Sample Nap Commander", C.PileCap(C.NAP, 8), kind=C.COMMANDER)
+    assert C.render_text(spec) == "Your Nap holds 8 cards."
+    seats = ({"hand": ["Mister Whiskers", FILLER], "nap": [FILLER] * 6}, {"hand": [FILLER]})
+    step = play(table(seats, pounce="Tabitha", commanders=("Sample Nap Commander", None)), 0, "Mister Whiskers")
+    assert C.NAP in C.claim_piles(step.state)[0]
+    assert C.score(claim(step, C.NAP).state, 0).nap == 16
+    step = play(table(seats, pounce="Tabitha"), 0, "Mister Whiskers")
+    assert C.NAP not in C.claim_piles(step.state)[0]
+    trinket = sample("Sample Nap Trinket", C.PileCap(C.NAP, 8), C.PileScore(C.NAP, 1), kind=C.TRINKET, pile=C.NAP)
+    assert C.render_text(trinket) == "Attaches to your Nap. It holds 8 cards. It scores +1."
+    with_trinket = table(({"nap": [FILLER] * 6, "attached": {C.NAP: ["Sample Nap Trinket"]}}, {}))
+    assert C.cap(with_trinket, 0, C.NAP) == 8 and C.score(with_trinket, 0).nap == 13
+
+
+@pytest.mark.parametrize("effect, words, held, gain", [
+    (C.PileScore(C.NAP, 1, per_card=True, most=3), "It scores +1 per card, at most +3.", 2, 2),
+    (C.PileScore(C.NAP, 1, per_card=True, most=3), "It scores +1 per card, at most +3.", 5, 3),
+    (C.PileScore(C.NAP, 1, at_least=4), "It scores +1 at 4+ cards.", 3, 0),
+    (C.PileScore(C.NAP, 1, at_least=4), "It scores +1 at 4+ cards.", 4, 1),
+    (C.PileScore(C.NAP, 1, below=5), "It scores +1 while under 5 cards.", 4, 1),
+    (C.PileScore(C.NAP, 1, below=5), "It scores +1 while under 5 cards.", 6, 0),
+])
+def test_a_pile_score_change_while_attached(effect, words, held, gain):
+    name = f"Sample Score {effect}"
+    sample(name, effect, kind=C.TRINKET, pile=C.NAP)
+    assert C.render_text(CARDS[name]) == f"Attaches to your Nap. {words}"
+    state = table(({"nap": [FILLER] * held, "attached": {C.NAP: [name]}}, {}))
+    assert C.score(state, 0).nap == 2 * held + gain
+    as_card = table(({"nap": [FILLER] * (held - 1) + [name]}, {}))  # a Trinket card in a pile: a plain card
+    assert C.score(as_card, 0).nap == 2 * held
+
+
+def test_a_pile_score_per_card_of_a_category_and_per_card_while_under_a_count():
+    yarn = sample("Sample Sleek Yarn", C.PileScore(C.TERRITORY, 1, category="Sleek"), kind=C.TRINKET, pile=C.TERRITORY)
+    assert C.render_text(yarn) == "Attaches to your Territory. It scores +1 per Sleek card."
+    state = table(({"territory": ["Tabitha", "Biscuit", "Crumpet"], "attached": {C.TERRITORY: [yarn.name]}}, {}))
+    assert C.score(state, 0).territory == 3 + 2
+    snack = sample("Sample Snack Commander", C.PileScore(C.SNACK, 1, per_card=True, below=5), kind=C.COMMANDER)
+    assert C.render_text(snack) == "Your Snack scores +1 per card while under 5 cards."
+    for held, points in ((4, 16), (6, 6)):
+        state = table(({"snack": ["Tuna Can"] * held}, {}), commanders=(snack.name, None))
+        assert C.score(state, 0).snack == points
+
+
+def test_a_trinket_cap():
+    spec = sample("Sample Trinket Commander", C.TrinketCap(3), kind=C.COMMANDER)
+    assert C.render_text(spec) == "Each of your piles holds 3 Trinkets."
+    seats = ({"hand": [FILLER, FILLER]},
+             {"hand": ["Yarn Ball", FILLER], "attached": {C.TERRITORY: ["Yarn Ball", "Window Perch"]}})
+    step = play(table(seats, commanders=(None, spec.name)), 1, "Yarn Ball")
+    assert first(step.events, C.TrinketPlayed).attached and len(step.state.seats[1].trinkets(C.TERRITORY)) == 3
+    step = play(table(seats), 1, "Yarn Ball")
+    assert not first(step.events, C.TrinketPlayed).attached
+
+
+def test_under_sneaky_a_seat_can_use_printed_values():
+    spec = sample("Sample Printed Commander", C.SneakyPrinted(), kind=C.COMMANDER)
+    assert C.render_text(spec) == "Under Sneaky, your cards use their printed Value."
+    ev, _ = resolve("Whispertoes", "Sergeant Snuggles", commanders=(None, spec.name))  # the Pounce's 2, not 9
+    assert (ev.values, ev.winner) == ((2, 8), 0)
+    ev, _ = resolve("Knives", "Madam Inkblot", commanders=(spec.name, None))  # the Counter's 7, not 2
+    assert (ev.values, ev.winner) == ((6, 7), 0)
+    ev, _ = resolve("Knives", "Madam Inkblot")
+    assert (ev.values, ev.winner) == ((6, 2), 1)
+
+
+def test_peek_on_win_knows_the_other_hand_while_those_cards_stay_there():
+    spec = sample("Sample Peek", C.Triggered(C.WIN, C.PEEK), value=9)
+    assert C.render_text(spec) == "When this wins, look at your opponent's hand."
+    seats = ({"hand": ["Sample Peek", FILLER]}, {"hand": ["Biscuit", "Crumpet"]})
+    state = table(seats, pounce="Tabitha")
+    won = play(state, 0, "Sample Peek")
+    other = state.seats[1].hand
+    assert won.state.seats[0].known == other and first(won.events, C.Peeked).cards == other
+    step = claim(won, C.NAP)
+    assert step.state.seats[0].known == other
+    after = play(play(step.state, 0, FILLER).state, 1, "Biscuit")  # round 2: seat 1 Counters with Biscuit
+    assert after.state.seats[0].known == (card(state, 1, "Crumpet"),)

@@ -2,7 +2,9 @@
 
 Nothing here touches `GameState`, interceptors, the global `random` or `uuid`.
 A state is plain frozen data, so a state is its own fork. Same seed and same
-actions give the same game in any process.
+actions give the same game in any process. Each card's effects are data
+(`CardSpec.effects`), and its printed rules text is rendered from that data
+(`render_text`), so the text and the rules cannot disagree.
 
     state = new_game(decks, seed)            # decks: the two (commander_def, card_defs) pairs
     seat, phase = to_move(state)             # None once the game is over
@@ -22,7 +24,7 @@ The rules as this core runs them
    decide; a card that is not Sneaky uses its printed Value. A Pounce with no
    Category (a Mood, a Snack) sets Sleek. A Mood's Value is 0. Every tie that
    is left goes to the Counter. "Pile cards" are the cards in Territory, Nap
-   and Snack.
+   and Snack; a seat is "behind" when it holds fewer pile cards than the other.
 4. Only the winner's own Snack forces the claim into Snack.
 5. Scores: Territory 1 a card, plus 5 at 6 or more cards; Nap 2 a card; Snack
    3 a card while it holds fewer than 5, else 1 a card; plus score bonuses.
@@ -42,22 +44,28 @@ The rules as this core runs them
 9. Every random step (the deal, a reshuffle) draws from `random.Random` seeded
    from the state's own `seed` and `rng` counter, never from the global
    `random` or a set's order.
-10. A Mood played as Counter rewrites the trick's rule with its own rule, then
-    its tie-break. A Mood played as Pounce is a Value-0 card with no Category.
+10. A Mood played as Counter rewrites the trick's rule with its own test, then
+    its second test if it has one; a tie left goes to the Counter, the Mood's
+    seat. A Mood played as Pounce is a Value-0 card with no Category.
 11. A Trinket played is its seat's card for the round. It attaches to the pile
     it names, at most 2 Trinkets to a pile; with no room it goes to its seat's
     discard. Either way its seat forfeits the trick: the other seat still plays
     its card, wins, and claims that card alone. If both seats play a Trinket,
-    no one wins and nothing is claimed. A Trinket card in a pile is a plain
-    card.
+    no one wins and nothing is claimed. A Trinket's effects count only while it
+    is attached; a Trinket card in a pile is a plain card.
+12. Each Commander has an effect this core runs (its `effects`), always on for
+    its seat.
 13. A seat's Attention is its Attention pile cards plus its Attention marks,
     read only to break a tie.
-15. Nap scores 2 a card with no separate maximum: the cap limits the pile.
+14. The Sneaky value is printed on each card (`CardSpec.sneaky`); it is a stat,
+    not rules text.
+15. Nap scores 2 a card with no separate maximum: the cap limits the pile, so a
+    Nap that holds 8 scores 16.
 16. "When this wins" and "when this loses" fire from the trick for the seat
     that played the card. "When this enters your <pile>" and "when claimed" fire
-    at the claim for the claimer. "In your piles" effects count for the pile's
-    owner. A card in a hand does nothing. On-win and on-lose effects come
-    before the claim.
+    at the claim for the claimer, whoever played the card. "In your piles"
+    effects count for the pile's owner. A card in a hand does nothing. On-win
+    and on-lose effects come before the claim; the winner's card's first.
 17. A claim with one legal pile is made in the same `apply`, and its `Claimed`
     event says why. The claim decision exists only when two or more piles are
     legal.
@@ -68,7 +76,7 @@ Card ids are the seat and the deck index: "s0c07" is seat 0's eighth deck card.
 from __future__ import annotations
 
 import random
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 ROUNDS = 9
 HAND_SIZE = 5
@@ -92,6 +100,92 @@ FORCED_NO_ROOM = "no pile but Attention has room"
 FORCED_ONE_PILE = "only one pile has room"
 
 
+# ── Effects: what a card does, as data ──────────────────────────────────────
+
+# When a Triggered effect fires.
+WIN = "win"                  # this card won its trick: for the seat that played it
+LOSE = "lose"                # this card lost its trick: for the seat that played it
+ENTER = "enter"              # this card was claimed into `pile`: for the claimer
+CLAIMED = "claimed"          # this card was claimed, into any pile: for the claimer
+ROUND_START = "round_start"  # each round's start
+ROUND_END = "round_end"      # each round's end, or only the `rounds` named
+FILLS = "fills"              # a claim makes the seat's `pile` reach its cap
+EACH_CLAIM = "each_claim"    # each claim the seat makes
+GAME_END = "game_end"        # counted in the score while its condition holds (piles only grow)
+_STANDING_WHEN = frozenset({ROUND_START, ROUND_END, FILLS, EACH_CLAIM, GAME_END})
+
+# What a Triggered effect does.
+DRAW, MARK, POINTS, PEEK = "draw", "mark", "points", "peek"
+
+# A Counter Mood's tests.
+LOWEST, HIGHEST, FEWER_HAND, MORE_PILES, FEWER_PILES = "lowest", "highest", "fewer_hand", "more_piles", "fewer_piles"
+_HIGH_WINS = {LOWEST: False, HIGHEST: True, FEWER_HAND: False, MORE_PILES: True, FEWER_PILES: False}
+
+
+@dataclass(frozen=True)
+class Triggered:
+    """When `when` happens, do `do` `n` times: draw cards, gain Attention marks or points, or peek."""
+
+    when: str
+    do: str
+    n: int = 1
+    pile: str | None = None          # ENTER and FILLS: the pile
+    rounds: tuple[int, ...] = ()     # ROUND_END: only these rounds
+    if_behind: bool = False          # only while the seat holds fewer pile cards than the other
+    if_full: str | None = None       # only while this pile of the seat's is full
+
+
+@dataclass(frozen=True)
+class PileCap:
+    """The seat's `pile` holds `cap` cards."""
+
+    pile: str
+    cap: int
+
+
+@dataclass(frozen=True)
+class TrinketCap:
+    """Each of the seat's piles holds `cap` Trinkets."""
+
+    cap: int
+
+
+@dataclass(frozen=True)
+class PileScore:
+    """The seat's `pile` scores `points` more: flat, per card, or per card of `category`."""
+
+    pile: str
+    points: int
+    per_card: bool = False
+    category: str | None = None      # per card of this Category
+    at_least: int | None = None      # only while the pile holds at least this many cards
+    below: int | None = None         # only while the pile holds fewer than this many cards
+    most: int | None = None          # the bonus is at most this
+
+
+@dataclass(frozen=True)
+class SneakyPrinted:
+    """Under Sneaky, the seat's cards use their printed Value."""
+
+
+@dataclass(frozen=True)
+class CounterRule:
+    """Played as Counter, this Mood decides the trick by `test`, then `then` on a tie."""
+
+    test: str
+    then: str | None = None
+
+
+_STATIC = (PileCap, TrinketCap, PileScore, SneakyPrinted)
+
+
+def _is_standing(effect) -> bool:
+    """An effect that counts while its card sits in a pile, is attached, or is a Commander."""
+    if type(effect) is Triggered:
+        return effect.when in _STANDING_WHEN
+    return type(effect) in _STATIC
+
+
 # ── Cards ────────────────────────────────────────────────────────────────────
 
 
@@ -106,6 +200,10 @@ class CardSpec:
     sneaky: int | None = None       # the hidden Sneaky value, printed per card
     pile: str | None = None         # the pile a Trinket attaches to
     effects: tuple = ()
+    standing: tuple = field(default=(), init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "standing", tuple(e for e in self.effects if _is_standing(e)))
 
 
 _KINDS = (("CATS_CAT", CAT), ("CATS_MOOD", MOOD), ("CATS_SNACK", SNACK_CARD),
@@ -113,7 +211,9 @@ _KINDS = (("CATS_CAT", CAT), ("CATS_MOOD", MOOD), ("CATS_SNACK", SNACK_CARD),
 
 
 def spec_of(card_def) -> CardSpec:
-    """Read a Cats card definition (src/cards/cats/CATS) into a CardSpec."""
+    """Read a Cats card definition (src/cards/cats/CATS) into a CardSpec; a CardSpec reads as itself."""
+    if isinstance(card_def, CardSpec):
+        return card_def
     types = {t.name for t in card_def.characteristics.types}
     kind = next(k for type_name, k in _KINDS if type_name in types)
     attaches = getattr(card_def, "cats_attaches_to", None)
@@ -128,8 +228,124 @@ def spec_of(card_def) -> CardSpec:
     )
 
 
+def with_effects(card_def, *effects, flavor: str = ""):
+    """Give a card definition its effects and flavor, and print its rules text from the effects."""
+    card_def.cats_effects = tuple(effects)
+    card_def.flavor = flavor
+    card_def.text = render_text(spec_of(card_def))
+    return card_def
+
+
 def card_id(seat: int, index: int) -> str:
     return f"s{seat}c{index:02d}"
+
+
+# ── Rules text, rendered from the effects ───────────────────────────────────
+
+_PILE_WORD = {TERRITORY: "Territory", NAP: "Nap", SNACK: "Snack", ATTENTION: "Attention"}
+_TEST_WORDS = {LOWEST: "lowest Value", HIGHEST: "highest Value", FEWER_HAND: "fewer cards in hand",
+               MORE_PILES: "more pile cards", FEWER_PILES: "fewer pile cards"}
+
+
+def _rounds_words(rounds: tuple[int, ...]) -> str:
+    if len(rounds) == 1:
+        return f"round {rounds[0]}"
+    return "rounds " + ", ".join(str(r) for r in rounds[:-1]) + f" and {rounds[-1]}"
+
+
+def _when_words(e: Triggered, spec: CardSpec) -> str:
+    if e.when == WIN:
+        return "when this wins"
+    if e.when == LOSE:
+        return "when this loses"
+    if e.when == ENTER:
+        return f"when this enters your {_PILE_WORD[e.pile]}"
+    if e.when == CLAIMED:
+        return "when claimed"
+    if e.when == ROUND_START:
+        return "before each round"
+    if e.when == ROUND_END:
+        return f"after {_rounds_words(e.rounds)}" if e.rounds else "after each round"
+    if e.when == FILLS:
+        return "when full" if spec.kind == TRINKET and e.pile == spec.pile else f"when your {_PILE_WORD[e.pile]} fills"
+    if e.when == EACH_CLAIM:
+        return "whenever you claim a trick"
+    return "at game end"
+
+
+def _do_words(e: Triggered) -> str:
+    if e.do == DRAW:
+        return "draw a card" if e.n == 1 else f"draw {e.n} cards"
+    if e.do == MARK:
+        return f"gain {e.n} Attention"
+    if e.do == POINTS:
+        return "gain 1 point" if e.n == 1 else f"gain {e.n} points"
+    return "look at your opponent's hand"
+
+
+def _subject(spec: CardSpec, pile: str) -> str:
+    return "It" if spec.kind == TRINKET and pile == spec.pile else f"Your {_PILE_WORD[pile]}"
+
+
+def _static_sentence(e, spec: CardSpec) -> str:
+    if type(e) is PileCap:
+        return f"{_subject(spec, e.pile)} holds {e.cap} cards."
+    if type(e) is TrinketCap:
+        return f"Each of your piles holds {e.cap} Trinkets."
+    if type(e) is SneakyPrinted:
+        return "Under Sneaky, your cards use their printed Value."
+    if type(e) is PileScore:
+        words = f"{_subject(spec, e.pile)} scores +{e.points}"
+        if e.category:
+            words += f" per {e.category} card"
+        elif e.per_card:
+            words += " per card"
+        if e.at_least is not None:
+            words += f" at {e.at_least}+ cards"
+        if e.below is not None:
+            words += f" while under {e.below} cards"
+        if e.most is not None:
+            words += f", at most +{e.most}"
+        return words + "."
+    if type(e) is CounterRule:
+        then = f", then {_TEST_WORDS[e.then]}" if e.then else ""
+        return f"As Counter: {_TEST_WORDS[e.test]} wins{then}."
+    raise ValueError(f"no rules text for {e!r}")
+
+
+def render_text(spec: CardSpec) -> str:
+    """The card's rules text, one sentence per effect; triggered effects that share a trigger share a sentence."""
+    in_piles = spec.kind in (CAT, MOOD, SNACK_CARD)
+    sentences: list = []
+    groups: dict = {}
+    if spec.kind == TRINKET:
+        sentences.append(f"Attaches to your {_PILE_WORD[spec.pile]}.")
+    for e in spec.effects:
+        if type(e) is not Triggered:
+            sentences.append((e,))
+            continue
+        key = (e.when, e.pile, e.rounds, e.if_behind, e.if_full)
+        if key not in groups:
+            groups[key] = []
+            sentences.append(groups[key])
+        groups[key].append(e)
+    out = []
+    for item in sentences:
+        if isinstance(item, str):
+            out.append(item)
+            continue
+        e = item[0]
+        prefix = "in your piles: " if in_piles and _is_standing(e) else ""
+        if type(e) is not Triggered:
+            text = _static_sentence(e, spec)
+            out.append(prefix.capitalize() + text[0].lower() + text[1:] if prefix else text)
+            continue
+        cond = " if behind" if e.if_behind else ""
+        if e.if_full:
+            cond += f" if your {_PILE_WORD[e.if_full]} is full"
+        text = f"{prefix}{_when_words(e, spec)}, {' and '.join(_do_words(x) for x in item)}{cond}."
+        out.append(text[0].upper() + text[1:])
+    return " ".join(out)
 
 
 # ── State ────────────────────────────────────────────────────────────────────
@@ -146,7 +362,7 @@ class SeatState:
     attached: tuple[tuple[str, ...], ...] = ((), (), (), ())  # Trinkets, in PILES order
     marks: int = 0                              # Attention marks
     bonus: int = 0                              # score bonuses gained in play
-    known: tuple[str, ...] = ()                 # opponent's hand cards this seat has seen
+    known: tuple[str, ...] = ()                 # the other seat's hand cards this seat has seen
 
     def pile(self, name: str) -> tuple[str, ...]:
         return self.piles[_PILE_INDEX[name]]
@@ -159,7 +375,7 @@ class SeatState:
 class Trick:
     pounce: str | None = None
     counter: str | None = None
-    rule: str | None = None         # what decides it so far: the Pounce's Category
+    rule: str | None = None         # what decides it: the Pounce's Category, or the Counter Mood's test
     winner: int | None = None       # set while the winner owes a claim
     claim: tuple[str, ...] = ()     # the cards that claim takes
 
@@ -242,7 +458,7 @@ class TrickResolved:
     counter: tuple[int, str] | None
     rule: str | None                # a Category, or a Counter Mood's test; None on a forfeit
     set_by: str | None              # the Category, or the Mood's name
-    values: tuple[int, int] | None  # (Pounce's, Counter's) as compared
+    values: tuple[int, int] | None  # (Pounce's, Counter's) as compared: hidden values under Sneaky
     tie: str | None                 # what settled equal values, else None
     winner: int | None              # None: no one wins
     forfeit: bool                   # a Trinket was played, or a seat had no card
@@ -262,13 +478,37 @@ class Drew:
     seat: int
     count: int
     cause: str                      # the card's name, or "refill"
-    card: str | None
+    card: str | None                # the card's id; None for a Commander or a refill
 
 
 @dataclass(frozen=True)
 class Shuffled:
     seat: int
     count: int
+
+
+@dataclass(frozen=True)
+class Marked:
+    seat: int
+    count: int
+    cause: str
+    card: str | None
+
+
+@dataclass(frozen=True)
+class Scored:
+    seat: int
+    points: int
+    cause: str
+    card: str | None
+
+
+@dataclass(frozen=True)
+class Peeked:
+    seat: int
+    cards: tuple[str, ...]          # the other seat's hand, now known to `seat`
+    cause: str
+    card: str | None
 
 
 @dataclass(frozen=True)
@@ -297,19 +537,66 @@ def to_move(state: CatsState) -> tuple[int, str] | None:
     return None
 
 
+def _active(state, seat: int) -> list:
+    """(effect, spec, card id) for each standing effect that counts for the seat:
+    its Commander's, its pile cards' (not a Trinket card's) and its attached Trinkets'."""
+    out = []
+    s = state.seats[seat]
+    if s.commander is not None:
+        out.extend((e, s.commander, None) for e in s.commander.standing)
+    for pile in s.piles:
+        for cid in pile:
+            spec = state.spec(cid)
+            if spec.standing and spec.kind != TRINKET:
+                out.extend((e, spec, cid) for e in spec.standing)
+    for pile in s.attached:
+        for cid in pile:
+            spec = state.spec(cid)
+            out.extend((e, spec, cid) for e in spec.standing)
+    return out
+
+
+def _cap(active: list, pile: str) -> int | None:
+    best = CAPS.get(pile)
+    if best is None:
+        return None
+    for e, _, _ in active:
+        if type(e) is PileCap and e.pile == pile and e.cap > best:
+            best = e.cap
+    return best
+
+
 def cap(state, seat: int, pile: str) -> int | None:
     """How many cards a pile of this seat holds; None for Attention, which has no cap."""
-    return CAPS.get(pile)
+    return _cap(_active(state, seat), pile)
 
 
 def trinket_cap(state, seat: int) -> int:
-    return TRINKETS_PER_PILE
+    """How many Trinkets each pile of this seat holds."""
+    return max([TRINKETS_PER_PILE] + [e.cap for e, _, _ in _active(state, seat) if type(e) is TrinketCap])
 
 
 def pile_cards(state, seat: int) -> int:
     """Cards in the seat's three scoring piles."""
     piles = state.seats[seat].piles
     return len(piles[0]) + len(piles[1]) + len(piles[2])
+
+
+def behind(state, seat: int) -> bool:
+    return pile_cards(state, seat) < pile_cards(state, 1 - seat)
+
+
+def _holds(state, seat: int, e: Triggered, active: list | None = None) -> bool:
+    """Whether a Triggered effect's conditions hold for the seat now."""
+    if e.rounds and state.round not in e.rounds:
+        return False
+    if e.if_behind and not behind(state, seat):
+        return False
+    if e.if_full is not None:
+        full = _cap(_active(state, seat) if active is None else active, e.if_full)
+        if len(state.seats[seat].piles[_PILE_INDEX[e.if_full]]) < full:
+            return False
+    return True
 
 
 def _played_by_winner(state) -> str:
@@ -320,11 +607,12 @@ def _played_by_winner(state) -> str:
 def _claim_piles(state, seat: int, played: str, n: int) -> tuple[tuple[str, ...], str | None]:
     """Rule 6: the piles a claim of `n` cards may go to, and why it is forced (None when free)."""
     piles = state.seats[seat].piles
+    active = _active(state, seat)
     if state.spec(played).kind == SNACK_CARD:
-        if len(piles[_PILE_INDEX[SNACK]]) < cap(state, seat, SNACK):
+        if len(piles[_PILE_INDEX[SNACK]]) < _cap(active, SNACK):
             return (SNACK,), FORCED_BY_SNACK
         return (ATTENTION,), FORCED_SNACK_FULL
-    room = tuple(p for p in SCORING_PILES if len(piles[_PILE_INDEX[p]]) + n <= cap(state, seat, p))
+    room = tuple(p for p in SCORING_PILES if len(piles[_PILE_INDEX[p]]) + n <= _cap(active, p))
     if not room:
         return (ATTENTION,), FORCED_NO_ROOM
     if len(room) == 1:
@@ -366,7 +654,7 @@ def check(state: CatsState, action: Action) -> str | None:
         if action.pile == ATTENTION:
             return "Attention takes a claim only when no other pile has room."
         n = len(state.trick.claim)
-        return f"Your {action.pile.capitalize()} has no room for {n} more card{'s' if n > 1 else ''}."
+        return f"Your {_PILE_WORD[action.pile]} has no room for {n} more card{'s' if n > 1 else ''}."
     return f"There is no action called {action.kind!r}."
 
 
@@ -383,24 +671,47 @@ def legal_actions(state: CatsState) -> tuple[Action, ...]:
     return tuple(a for a in candidates if check(state, a) is None)
 
 
-def _pile_points(state, seat: int, pile: str) -> int:
-    n = len(state.seats[seat].piles[_PILE_INDEX[pile]])
+def _pile_bonus(state, e: PileScore, cards) -> int:
+    n = len(cards)
+    if e.at_least is not None and n < e.at_least:
+        return 0
+    if e.below is not None and n >= e.below:
+        return 0
+    if e.category:
+        points = e.points * sum(1 for cid in cards if state.spec(cid).category == e.category)
+    elif e.per_card:
+        points = e.points * n
+    else:
+        points = e.points
+    return points if e.most is None else min(points, e.most)
+
+
+def _pile_points(state, seat: int, pile: str, active: list) -> int:
+    cards = state.seats[seat].piles[_PILE_INDEX[pile]]
+    n = len(cards)
     if pile == TERRITORY:
-        return n + (5 if n >= 6 else 0)
-    if pile == NAP:
-        return 2 * n
-    if pile == SNACK:
-        return 3 * n if n < 5 else n
-    return 0
+        points = n + (5 if n >= 6 else 0)
+    elif pile == NAP:
+        points = 2 * n
+    elif pile == SNACK:
+        points = 3 * n if n < 5 else n
+    else:
+        points = 0
+    for e, _, _ in active:
+        if type(e) is PileScore and e.pile == pile:
+            points += _pile_bonus(state, e, cards)
+    return points
 
 
 def score(state: CatsState, seat: int) -> Score:
     """The seat's score: each pile's points, bonuses, Attention (for ties only) and the total."""
     s = state.seats[seat]
-    territory = _pile_points(state, seat, TERRITORY)
-    nap = _pile_points(state, seat, NAP)
-    snack = _pile_points(state, seat, SNACK)
-    bonus = s.bonus
+    active = _active(state, seat)
+    territory, nap, snack = (_pile_points(state, seat, p, active) for p in SCORING_PILES)
+    bonus = s.bonus + sum(
+        e.n for e, _, _ in active
+        if type(e) is Triggered and e.when == GAME_END and e.do == POINTS and _holds(state, seat, e, active)
+    )
     attention = len(s.piles[_PILE_INDEX[ATTENTION]]) + s.marks
     return Score(territory, nap, snack, bonus, attention, territory + nap + snack + bonus)
 
@@ -442,7 +753,7 @@ class _Seat:
         self.bonus = s.bonus
         self.known = list(s.known)
 
-    def freeze(self, opponent_hand: list[str]) -> SeatState:
+    def freeze(self, other_hand: list[str]) -> SeatState:
         return SeatState(
             commander=self.commander,
             deck=self.deck,
@@ -453,7 +764,7 @@ class _Seat:
             attached=tuple(tuple(p) for p in self.attached),
             marks=self.marks,
             bonus=self.bonus,
-            known=tuple(c for c in self.known if c in opponent_hand),
+            known=tuple(c for c in self.known if c in other_hand),
         )
 
 
@@ -503,6 +814,40 @@ def apply(state: CatsState, action: Action) -> Step:
     return Step(True, None, w.freeze(), tuple(w.events))
 
 
+def _do(w: _Work, seat: int, e: Triggered, spec: CardSpec, cid: str | None) -> None:
+    """Run one Triggered effect for the seat, when its conditions hold."""
+    if not _holds(w, seat, e):
+        return
+    s = w.seats[seat]
+    if e.do == DRAW:
+        _draw(w, seat, e.n, spec.name, cid)
+    elif e.do == MARK:
+        s.marks += e.n
+        w.events.append(Marked(seat, e.n, spec.name, cid))
+    elif e.do == POINTS:
+        s.bonus += e.n
+        w.events.append(Scored(seat, e.n, spec.name, cid))
+    elif e.do == PEEK:
+        seen = w.seats[1 - seat].hand
+        s.known.extend(c for c in seen if c not in s.known)
+        w.events.append(Peeked(seat, tuple(seen), spec.name, cid))
+
+
+def _fire(w: _Work, cid: str, when: str, seat: int, pile: str | None = None) -> None:
+    """The card's own effects that `when` triggers (on its win, loss, entry or claim), for `seat`."""
+    spec = w.spec(cid)
+    for e in spec.effects:
+        if type(e) is Triggered and e.when == when and (pile is None or e.pile == pile):
+            _do(w, seat, e, spec, cid)
+
+
+def _fire_standing(w: _Work, seat: int, when: str, pile: str | None = None, active: list | None = None) -> None:
+    """The seat's standing effects that `when` triggers."""
+    for e, spec, cid in _active(w, seat) if active is None else active:
+        if type(e) is Triggered and e.when == when and (pile is None or e.pile == pile):
+            _do(w, seat, e, spec, cid)
+
+
 def _play(w: _Work, seat: int, cid: str) -> None:
     w.seats[seat].hand.remove(cid)
     spec = w.spec(cid)
@@ -529,23 +874,45 @@ def _attach(w: _Work, seat: int, cid: str, spec: CardSpec) -> None:
     w.events.append(TrinketPlayed(seat, cid, spec.pile, room))
 
 
-def _value(w, seat: int, spec: CardSpec, sneaky: bool) -> int:
-    if sneaky and spec.sneaky is not None:
-        return spec.sneaky
-    return spec.value
+def _higher(a: int, b: int, first: int, second: int) -> int | None:
+    """`first` when a > b, `second` when b > a, None on a tie."""
+    return first if a > b else second if b > a else None
 
 
-def _higher(a: int, b: int, pounce: int, counter: int) -> int | None:
-    return pounce if a > b else counter if b > a else None
+def _decide_mood(w: _Work, mood: CounterRule, ps: CardSpec, cs: CardSpec):
+    pounce, counter = 1 - w.lead, w.lead
+    if mood.test in (LOWEST, HIGHEST):
+        pv, cv = ps.value, cs.value
+    elif mood.test == FEWER_HAND:
+        pv, cv = len(w.seats[pounce].hand), len(w.seats[counter].hand)
+    else:
+        pv, cv = pile_cards(w, pounce), pile_cards(w, counter)
+    winner = _higher(pv, cv, pounce, counter) if _HIGH_WINS[mood.test] else _higher(cv, pv, pounce, counter)
+    tie = None
+    if winner is None and mood.then is not None:
+        a, b = ps.value, cs.value
+        winner = _higher(a, b, pounce, counter) if _HIGH_WINS[mood.then] else _higher(b, a, pounce, counter)
+        tie = _TEST_WORDS[mood.then] if winner is not None else None
+    if winner is None:
+        winner, tie = counter, "the Counter"
+    return winner, mood.test, cs.name, (pv, cv), tie
 
 
 def _decide(w: _Work, pounce_card: str, counter_card: str):
     """The trick's winner, the rule that decided, what set it, the values compared and the tie-break used."""
     pounce, counter = 1 - w.lead, w.lead
     ps, cs = w.spec(pounce_card), w.spec(counter_card)
+    if cs.kind == MOOD:
+        mood = next((e for e in cs.effects if type(e) is CounterRule), None)
+        if mood is not None:
+            return _decide_mood(w, mood, ps, cs)
     rule = w.trick.rule
-    sneaky = rule == "Sneaky"
-    pv, cv = _value(w, pounce, ps, sneaky), _value(w, counter, cs, sneaky)
+    pv, cv = ps.value, cs.value
+    if rule == "Sneaky":
+        if ps.sneaky is not None and not _printed(w, pounce):
+            pv = ps.sneaky
+        if cs.sneaky is not None and not _printed(w, counter):
+            cv = cs.sneaky
     if rule == "Scrappy":
         winner = _higher(cv, pv, pounce, counter)
     else:
@@ -559,6 +926,10 @@ def _decide(w: _Work, pounce_card: str, counter_card: str):
     return winner, rule, rule, (pv, cv), tie
 
 
+def _printed(w: _Work, seat: int) -> bool:
+    return any(type(e) is SneakyPrinted for e, _, _ in _active(w, seat))
+
+
 def _resolve(w: _Work) -> None:
     trick = w.trick
     pounce, counter = 1 - w.lead, w.lead
@@ -569,17 +940,21 @@ def _resolve(w: _Work) -> None:
         w.events.append(TrickResolved(w.round, *plays, None, None, None, None, None, True))
         _end_round(w)
         return
+    rule = None
     if p_trinket or c_trinket:
         winner = counter if p_trinket else pounce
         w.events.append(TrickResolved(w.round, *plays, None, None, None, None, winner, True))
-        won = cc if p_trinket else pc
+        won, lost = (cc, None) if p_trinket else (pc, None)
         claim = (won,)
     else:
         winner, rule, set_by, values, tie = _decide(w, pc, cc)
         w.events.append(TrickResolved(w.round, *plays, rule, set_by, values, tie, winner, False))
-        won = pc if winner == pounce else cc
+        won, lost = (pc, cc) if winner == pounce else (cc, pc)
         claim = (pc, cc)
-    w.trick = Trick(pounce=pc, counter=cc, rule=trick.rule, winner=winner, claim=claim)
+    _fire(w, won, WIN, winner)
+    if lost is not None:
+        _fire(w, lost, LOSE, 1 - winner)
+    w.trick = Trick(pounce=pc, counter=cc, rule=rule, winner=winner, claim=claim)
     piles, forced = _claim_piles(w, winner, won, len(claim))
     if len(piles) == 1:
         _claim(w, piles[0], forced)
@@ -588,10 +963,20 @@ def _resolve(w: _Work) -> None:
 
 
 def _claim(w: _Work, pile: str, forced: str | None) -> None:
+    """The claim, then its effects: each card's entry and claim effects, then the seat's each-claim and fill effects."""
     seat, cards = w.trick.winner, w.trick.claim
-    before = _pile_points(w, seat, pile)
-    w.seats[seat].piles[_PILE_INDEX[pile]].extend(cards)
-    w.events.append(Claimed(seat, pile, cards, _pile_points(w, seat, pile) - before, forced))
+    held = w.seats[seat].piles[_PILE_INDEX[pile]]
+    active = _active(w, seat)
+    full, count, before = _cap(active, pile), len(held), _pile_points(w, seat, pile, active)
+    held.extend(cards)
+    active = _active(w, seat)
+    w.events.append(Claimed(seat, pile, cards, _pile_points(w, seat, pile, active) - before, forced))
+    for cid in cards:
+        _fire(w, cid, ENTER, seat, pile)
+        _fire(w, cid, CLAIMED, seat)
+    _fire_standing(w, seat, EACH_CLAIM, active=active)
+    if full is not None and count < full <= len(held):
+        _fire_standing(w, seat, FILLS, pile, active=active)
     _end_round(w)
 
 
@@ -616,6 +1001,8 @@ def _draw(w: _Work, seat: int, n: int, cause: str, card: str | None) -> None:
 def _end_round(w: _Work) -> None:
     """Rule 7: round-end effects, refill each empty hand, then the next round or the end."""
     for seat in (0, 1):
+        _fire_standing(w, seat, ROUND_END)
+    for seat in (0, 1):
         if not w.seats[seat].hand:
             _draw(w, seat, HAND_SIZE, "refill", None)
     w.events.append(RoundEnded(w.round))
@@ -631,6 +1018,8 @@ def _end_round(w: _Work) -> None:
 
 def _start_round(w: _Work) -> None:
     """Round-start effects; then a seat with no card at all loses this trick and the round ends."""
+    for seat in (0, 1):
+        _fire_standing(w, seat, ROUND_START)
     holders = [seat for seat in (0, 1) if w.seats[seat].hand]
     if len(holders) == 2:
         w.phase = POUNCE
@@ -651,13 +1040,11 @@ def _specs(decks) -> tuple[list[CardSpec | None], list[tuple[CardSpec, ...]]]:
 def new_game(decks, seed: int) -> CatsState:
     """A dealt game: each deck shuffled from the seed, 5 cards to each hand, round 1."""
     commanders, specs = _specs(decks)
-    seats = []
+    w = _Work(CatsState(1, POUNCE, tuple(SeatState(commanders[s], specs[s]) for s in (0, 1)), Trick(), seed, 0))
     for seat in (0, 1):
         ids = [card_id(seat, i) for i in range(len(specs[seat]))]
-        random.Random((seed << 32) | seat).shuffle(ids)
-        seats.append(SeatState(commanders[seat], specs[seat], hand=tuple(ids[:HAND_SIZE]),
-                               library=tuple(ids[HAND_SIZE:])))
-    w = _Work(CatsState(1, POUNCE, tuple(seats), Trick(), seed, 2))
+        w.random().shuffle(ids)
+        w.seats[seat].hand, w.seats[seat].library = ids[:HAND_SIZE], ids[HAND_SIZE:]
     _start_round(w)
     return w.freeze()
 
@@ -668,12 +1055,13 @@ _SEAT_KEYS = {"hand", "library", "discard", *PILES, "attached", "marks", "bonus"
 def position(decks, *, round: int = 1, seats=({}, {}), pounce: str | None = None, seed: int = 0) -> CatsState:
     """A state from data, at a Pounce (or at the Counter when `pounce` names the Pounce card).
 
-    `decks` are the two (commander_def or None, card_defs) pairs; card ids follow each
-    list's order. Each `seats[i]` may hold `hand`, `library` (top first), `discard`, a
-    list per pile (`territory`, `nap`, `snack`, `attention`), `attached` ({pile: names})
-    and the counts `marks` and `bonus`. A card is named by its name, owned by that seat,
-    or by `(name, owner_seat)`. Each name takes the first unused copy from its owner's
-    deck; the deck's unnamed cards go below the named library cards, in deck order.
+    `decks` are the two (commander or None, cards) pairs, as card definitions or
+    CardSpecs; card ids follow each list's order. Each `seats[i]` may hold `hand`,
+    `library` (top first), `discard`, a list per pile (`territory`, `nap`, `snack`,
+    `attention`), `attached` ({pile: names}) and the counts `marks` and `bonus`. A
+    card is named by its name, owned by that seat, or by `(name, owner_seat)`. Each
+    name takes the first unused copy from its owner's deck; the deck's unnamed cards
+    go below the named library cards, in deck order. No effect fires while building.
     """
     if not 1 <= round <= ROUNDS:
         raise ValueError(f"round {round} is not 1 to {ROUNDS}")
@@ -701,26 +1089,26 @@ def position(decks, *, round: int = 1, seats=({}, {}), pounce: str | None = None
                 if specs[seat][int(cid[3:])].pile != pile:
                     raise ValueError(f"{name!r} does not attach to {pile}")
                 attached[_PILE_INDEX[pile]].append(cid)
-        built.append({
-            "hand": tuple(take(e, seat) for e in data.get("hand", ())),
-            "library": [take(e, seat) for e in data.get("library", ())],
-            "discard": tuple(take(e, seat) for e in data.get("discard", ())),
-            "piles": piles,
-            "attached": tuple(tuple(a) for a in attached),
-        })
+        built.append((
+            tuple(take(e, seat) for e in data.get("hand", ())),
+            [take(e, seat) for e in data.get("library", ())],
+            tuple(take(e, seat) for e in data.get("discard", ())),
+            piles,
+            tuple(tuple(a) for a in attached),
+        ))
     trick, phase = Trick(), POUNCE
     if pounce is not None:
-        seat = 1 - (0 if round % 2 else 1)
+        seat = 1 if round % 2 else 0
         cid = take(pounce, seat)
         spec = specs[seat][int(cid[3:])]
         if spec.kind == TRINKET:
             raise ValueError("a Trinket Pounce attaches at once: play it with apply")
         trick, phase = Trick(pounce=cid, rule=spec.category or "Sleek"), COUNTER
     out = []
-    for seat, (data, b) in enumerate(zip(seats, built)):
-        library = tuple(b["library"] + [card_id(seat, i) for i in unused[seat]])
-        out.append(SeatState(commanders[seat], specs[seat], b["hand"], library, b["discard"], b["piles"],
-                             b["attached"], data.get("marks", 0), data.get("bonus", 0)))
+    for seat, (data, (hand, library, discard, piles, attached)) in enumerate(zip(seats, built)):
+        library = tuple(library + [card_id(seat, i) for i in unused[seat]])
+        out.append(SeatState(commanders[seat], specs[seat], hand, library, discard, piles, attached,
+                             data.get("marks", 0), data.get("bonus", 0)))
     return CatsState(round, phase, tuple(out), trick, seed, 0)
 
 
