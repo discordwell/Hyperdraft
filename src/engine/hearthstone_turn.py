@@ -663,20 +663,6 @@ class HearthstoneTurnManager(TurnManager):
             if not changed:
                 break
 
-    # Override MTG-specific methods to no-op
-
-    async def _run_beginning_phase(self) -> list[Event]:
-        """MTG compatibility - no-op in Hearthstone."""
-        return []
-
-    async def _run_combat_phase(self) -> list[Event]:
-        """MTG compatibility - no-op in Hearthstone (combat in main phase)."""
-        return []
-
-    async def _run_ending_phase(self) -> list[Event]:
-        """MTG compatibility - handled by _run_end_phase."""
-        return []
-
     # AI Integration
 
     def set_ai_handler(self, handler):

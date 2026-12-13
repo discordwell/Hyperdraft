@@ -823,7 +823,7 @@ FIERY_WAR_AXE = make_weapon(
     name="Fiery War Axe",
     attack=3,
     durability=2,
-    mana_cost="{2}",
+    mana_cost="{3}",
     text="",
     rarity="Common"
 )
