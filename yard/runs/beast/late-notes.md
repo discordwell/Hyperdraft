@@ -691,3 +691,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Row LN193: the third game's pictures are to be redone fully 3D with another model, outside this run. This stage makes no new flat pictures and runs no art batch for the game: it builds the new mechanic into the screen with the pictures it has, and where a new thing needs a picture it files an ask naming it and uses the nearest existing one. This adds to the round's work; every other finding of the round is still the round's.
 - placed: T7
+
+## LN201
+
+- at: 2026-12-13T01:17:44.818Z
+- by: maintainer
+- rule: The referee of round 4 found two contract paths that do not fit (G1, G2) and ten findings it calls tuning (T1 to T10 in results/T3/r4/p0/referee.md). Three of the ten contradict rows placed at this stage and are mended in the document at their cause in this round, not carried: T2 (A Prize Nobody Asked For is a safe place to wait; LN179, LN180), T8 (a deck with nothing loud can neither cage nor lose; LN154), T7 (Loud played this turn is a count the fight keeps and the screen's list lacks; LN172). T1 is the round's main work beside them: a route deck that clears fewer acts than a plain deck of its size means building toward the core mechanic is punished, which rows LN170 and LN176 rule out; find the cause (the health a route deck loses in ordinary rooms is named in the document's own open list) and mend the rules or the cards until each route reads above the plain deck over an act with health carried, on dev and confirm seeds. T3, T4, T5 and T9 are each a card or rule that pays without a price (LN139, LN141, L76): price each by what holding it costs, or say with a reading why it stands. T6 and T10 are carried to T5 with their forks. The cage's rules that answer the tally, the pot and the held door stand (LN85). This adds to the round's work; every other finding of the round is still the round's.
+- placed: T3

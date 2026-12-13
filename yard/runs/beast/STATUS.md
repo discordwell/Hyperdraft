@@ -1,4 +1,4 @@
-# beast: waiting
+# beast: launches printed
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-10T17:01:07.844Z.
@@ -6,7 +6,7 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 57.1 of 250 agent-hours planned; 40 model runs (not planned); most: T7 25.6 of 8.9, T3 11.8 of 8.9, T5 6.3 of 8.9, T1 5.6 of 8.9, T2 4.1 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 86 rows; 82 taken, 4 placed, 0 open, 0 red.
+Late notes: 87 rows; 82 taken, 5 placed, 0 open, 0 red.
 Lanes: gameplay held by T3, graphics free, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -15,7 +15,7 @@ Lanes: gameplay held by T3, graphics free, words free, harness not made yet.
 | T1 | done, passed | 3 | again |  |  | - 2026-12-12T19:37:31Z report written at run/results/T1/r3/p0/verifier.md; late notes still 77 rows  |
 | T2 | done, passed | 5 | following |  |  | - Open for later: cold read of Acts 2 and 3; the last boss's fight (A4, T3); its pictures (LN193); t |
 | T6 | done, passed | 3 | following |  |  |   head's sentence about the tag then); nothing of the last boss is drawn (LN193). |
-| T3 | gating | 4 | again | 2.6 h | the session's judgment of its gate (no check is registered) | - not done: dares, hiders, guards, Porter, Director, SCP-3125, trophies not simulated; the owner's r |
+| T3 | ready | 5 | revise |  |  | - not done: dares, hiders, guards, Porter, Director, SCP-3125, trophies not simulated; the owner's r |
 | T4 | pending | 2 | following |  | needs T3 | - Final late-notes read: LN6..LN40, no new rows. Lane clean at bb63807ae. |
 | T5 | pending | 5 | following |  | needs T4 | - Final late-notes read: LN6..LN42, no new rows. Report written: run/results/T5/r4/p0/looker-screen. |
 | T7 | pending | 10 | following |  | needs T5 | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
