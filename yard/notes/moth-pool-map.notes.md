@@ -36,3 +36,4 @@
 - Probe2 verified enemyDefeated, caseClosed, differentStatusesOn, enemies, statusesOnEnemies, enemyStatusesStay.
 - Drafter view (map/drafter-view.txt): Spark scored last (9 flat dmg), block cards low.
 - queue4: full discover:strength behind queue3.
+- Arms done 01:42 (1h13m): forced in Bell +20, Mist +18, Cinder +18, Foam +14, Lens +14; forced out Daybreak +27, Arc +15, Skim +11, Sweep +10, Ember +8; Spark in -20, Sweep in -20, Skim in -19. Bell out -23, Wisp out -20, Fan out -15. Queue5 (combined corrected-picks arm, demo, strength) behind c3.

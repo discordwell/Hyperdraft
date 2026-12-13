@@ -475,7 +475,48 @@ Relics held at the end (Hard, of 200 runs):
 **Worth** is what forcing the card in or out does to the Hard win rate. Seeds: dev[0..100). Base: expert. Command:
 `node packages/sim/bin/card-arms.ts --game mothlight --skill expert --hard --cards <19 cards> --runs 100 --seeds dev --workers 2`.
 
-ARMS_TABLE
+The base won 43 of 100. Wall time: 1 h 13 min for 39 arms × 100 runs at 2 workers. The B-only/A-only columns count
+paired runs where only the forced arm won and where only the base won. "Base picks" includes Fence buys.
+
+| Card | Base picks/offers | Always take: win change [95%] | B-only/A-only runs | Boss-start HP | Never take: win change [95%] | B-only/A-only runs |
+|---|---|---|---|---|---|---|
+| Bell Buoy | 138/220 | +20 [+12, +28] | 21/1 | +0.0 | -23 [-32, -14] | 2/25 |
+| Mist Veil | 34/229 | +18 [+9, +27] | 21/3 | +0.7 | -3 [-6, +0] | 0/3 |
+| Cinder Coat | 25/181 | +18 [+9, +27] | 22/4 | +0.3 | -3 [-8, +2] | 2/5 |
+| Sea Foam | 23/203 | +14 [+4, +24] | 21/7 | +0.6 | +0 [-3, +3] | 1/1 |
+| Fresnel Lens | 70/213 | +14 [+4, +24] | 21/7 | +0.0 | -7 [-13, -1] | 2/9 |
+| Marsh Wisp | 158/234 | +6 [-2, +14] | 12/6 | -0.5 | -20 [-30, -10] | 4/24 |
+| Fan the Wick | 220/215 | +2 [-4, +8] | 5/3 | +0.0 | -15 [-25, -5] | 6/21 |
+| Prism | 21/206 | +2 [-8, +12] | 13/11 | +0.1 | -3 [-7, +1] | 1/4 |
+| Salt Spray | 131/200 | +1 [-5, +7] | 5/4 | +0.1 | -2 [-12, +8] | 11/13 |
+| Sun Fleck | 50/186 | -1 [-9, +7] | 8/9 | -0.3 | -1 [-5, +3] | 2/3 |
+| Arc Lamp | 162/179 | -4 [-9, +1] | 1/5 | -0.2 | +15 [+7, +23] | 17/2 |
+| Daybreak | 218/226 | -4 [-8, -0] | 0/4 | +0.0 | +27 [+17, +37] | 29/2 |
+| Fog Horn | 9/239 | -5 [-14, +4] | 9/14 | +0.3 | +2 [-1, +5] | 2/0 |
+| Flashbulb | 53/242 | -6 [-14, +2] | 6/12 | +0.2 | +3 [-2, +8] | 5/2 |
+| Live Ember | 81/157 | -12 [-20, -4] | 2/14 | -0.3 | +8 [+0, +16] | 12/4 |
+| Echo Chamber | 45/217 | -12 [-22, -2] | 8/20 | +0.0 | +0 [-5, +5] | 3/3 |
+| Skim | 73/224 | -19 [-28, -10] | 2/21 | -0.5 | +11 [+4, +18] | 13/2 |
+| Searchlight | 68/212 | -20 [-29, -11] | 2/22 | -1.3 | +10 [+4, +16] | 10/0 |
+| Spark Shower | 0/192 | -20 [-28, -12] | 0/20 | -0.9 | +0 [+0, +0] | 0/0 |
+
+How to read it:
+
+- **The drafter is wrong in both directions.**
+  - Taking these more often wins more: Bell Buoy +20, Mist Veil +18, Cinder Coat +18, Sea Foam +14 and Fresnel Lens
+    +14.
+  - Never taking these wins more: Daybreak +27, Arc Lamp +15, Skim +11, Searchlight +10 and Live Ember +8.
+  - Daybreak and Arc Lamp are the drafter's two most-taken cards, and each is a trap at its pick rate.
+  - The three Block cards the drafter leaves (Mist Veil, Cinder Coat, Sea Foam) are among the best to force in. Hard
+    deaths come at bosses, and the drafter undervalues Block.
+- **What holds the deck up.** Never taking Bell Buoy costs 23, Marsh Wisp 20 and Fan the Wick 15. These three cards
+  carry it.
+- **Spark Shower is the weakest card.** Forcing it in costs 20 (0 runs gained, 20 lost). It is weak as well as
+  never drafted: the expert has almost no Grit to give it.
+- **The intervals are about ±9 points**, so only effects of about 10 or more are readable. The arms do not add up, and
+  a combined arm is read in section 6.1.
+- **Observed rates mislead.** "Won when holding" in `map/expert-hard-dev200.analysis.txt` is confounded by how far a run
+  got. For example, it reads Daybreak 38.8% held against 8.3% not held. Use the arms, not those rates.
 
 ### 6.3 Sameness: the number to move
 
@@ -554,4 +595,5 @@ Beside it, three plainer numbers the later stages can move:
       137).
     - Every Mothlight step passes.
 
-ARMS_LIMIT
+12. **Card arms at 100 runs give a 95% interval of about ±9 points.** Smaller effects need 300 runs or more, which
+    takes about 3.5 h at 2 workers here.
