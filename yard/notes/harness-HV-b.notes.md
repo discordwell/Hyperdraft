@@ -126,3 +126,13 @@ against the plain player from the same fight starts.
   (Duck calms, the burst mended) 0 of 8. The owner's log itself is not readable on today's engine: its start state
   differs (a cold-open rule changed since), so the play-on reads 1 of 38 actions; reading a log on its own build is
   HU-NH9b and stays builder A's (run/on-build.ts).
+- After the median and the plain game's waiter (no blows held back before): beast-v05 (d) **fails** normal fights,
+  middle fight 3.0 over 4 turns (mean 9.5 ±4.3), the waiter's line "end the turn (hold), Lean on It, Surprise!, Duck,
+  Put Up Bars"; boss undecided (6 fights the plain player won). The fixture `growing` passes (98.0 in the middle fight);
+  Hide fails every tier; the scaffold's own dummy fails (its Guards cover it).
+- Asks built after the checks: A3-kept-verdict `985ce2ebc`, narration `e21cb2685`, T7-lost-cells `1ce2555e2` (red
+  before, green after), HU-NH9a for the boss reading `6201314e3`, G-probe-held `667ab7575` (the fixture plant is caught
+  by the older walks too: the new walk is there for beast's case, a held pen needs bars played first), T4-money-words
+  `233c76e6d`, rows B5.19-elite-pay and LN195 to briefs `16358e089`.
+- The first game's text digest sample at `233c76e6d`: passes against packages/sim/test/text/digest.txt (2 of 2).
+- Scratch links yard/games/beast-v05 and beast-df8 removed from the worktree; the copies stay in yard-hv-scratch/b/y.
