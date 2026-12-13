@@ -234,7 +234,14 @@ function LeaveMatchDialog({ onLeave, onStay }: { onLeave: () => void; onStay: ()
       }}
       onKeyDown={onKeyDown}
     >
-      <div role="alertdialog" aria-modal="true" aria-labelledby={titleId} style={dialogStyle}>
+      {/* tabIndex -1: a click on the panel keeps focus, and so Escape, here. */}
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        style={dialogStyle}
+      >
         <p id={titleId} style={dialogTitle}>
           Leave the match?
         </p>
@@ -389,6 +396,7 @@ const dialogStyle: CSSProperties = {
   background: 'var(--paper)',
   color: 'var(--ink)',
   border: '1px solid var(--ink)',
+  outline: 'none',
 };
 
 const dialogTitle: CSSProperties = {
