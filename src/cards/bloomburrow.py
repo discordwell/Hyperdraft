@@ -3403,6 +3403,11 @@ def hired_claw_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
                 'Lizard' in attacker.characteristics.subtypes)
 
     def damage_effect(event: Event, state: GameState) -> list[Event]:
+        # One trigger for one attack, however many Lizards attack.
+        key = f"hired_claw_attack:{obj.id}"
+        if state.turn_data.get(key) == state.turn_number:
+            return []
+        state.turn_data[key] = state.turn_number
         for pid in state.players:
             if pid != obj.controller:
                 return [Event(type=EventType.DAMAGE,
@@ -3410,8 +3415,38 @@ def hired_claw_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
                                        'source': obj.id, 'is_combat': False},
                               source=obj.id)]
         return []
-    # engine gap: activated +1/+1 counter ability (conditional on opponent life loss)
-    return [make_attack_trigger(obj, damage_effect, lizard_attack_filter)]
+
+    def opponent_loses(event: Event, st: GameState) -> bool:
+        if event.type == EventType.DAMAGE:
+            who, lost = event.payload.get('target'), event.payload.get('amount', 0) > 0
+        elif event.type == EventType.LIFE_CHANGE:
+            who, lost = event.payload.get('player'), event.payload.get('amount', 0) < 0
+        else:
+            return False
+        return lost and who in st.players and who != obj.controller
+
+    def remember(event: Event, st: GameState) -> InterceptorResult:
+        # Damage to a player is not counted by turn_state's life-lost tally.
+        st.turn_data[f"opponent_lost_life:{obj.controller}"] = st.turn_number
+        return InterceptorResult(action=InterceptorAction.REACT)
+
+    def an_opponent_lost_life(o: GameObject, st: GameState) -> bool:
+        return st.turn_data.get(f"opponent_lost_life:{o.controller}") == st.turn_number
+
+    def grow(o: GameObject, st: GameState, targets) -> list[Event]:
+        return [Event(type=EventType.COUNTER_ADDED,
+                      payload={'object_id': o.id, 'counter_type': '+1/+1', 'amount': 1}, source=o.id)]
+
+    make_activated_ability(
+        obj, cost="{1}{R}", effect_fn=grow, once_per_turn=True, precondition_fn=an_opponent_lost_life,
+        description="{1}{R}: Put a +1/+1 counter on this creature.",
+    )
+    return [
+        make_attack_trigger(obj, damage_effect, lizard_attack_filter),
+        # Heard from every zone, so a loss before Hired Claw entered counts.
+        Interceptor(id=new_id(), source=obj.id, controller=obj.controller, priority=InterceptorPriority.REACT,
+                    filter=opponent_loses, handler=remember, duration='forever'),
+    ]
 
 
 def hoarders_overflow_setup(obj: GameObject, state: GameState) -> list[Interceptor]:

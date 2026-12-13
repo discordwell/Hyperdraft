@@ -202,3 +202,28 @@ def test_fecund_greenshell_ramps_off_high_toughness_creatures_and_anthems_at_ten
     assert t.state.pending_choice is None
     t.enter(t.card(*GROUND, ZoneType.HAND))  # a 2/2 enters: no look
     assert t.state.pending_choice is None
+
+
+@card_test(BLB, "Hired Claw", text_sha="0f12170e4ff122271552b32a8122b4f5e1648631f60b67e9cb5900ce2c63869b")
+@covers("Whenever you attack with one or more Lizards, this creature deals 1 damage to target opponent.",
+        "{1}{R}: Put a +1/+1 counter on this creature.",
+        "Activate only if an opponent lost life this turn and only once each turn.")
+def test_hired_claw_pings_on_a_lizard_attack_and_grows_once_after_a_life_loss():
+    from src.engine import BlockDeclaration
+    t = Table()
+    claw = t.card(BLB, "Hired Claw")
+    wall = t.any_card("Aegis Turtle", owner=t.opp)  # a 0/5 blocks it: only the trigger hits the player
+    t.lands("Mountain", 4)
+    assert [la for la in t.offered(claw) if la.type.name == "ACTIVATE_ABILITY"] == []  # no life lost yet
+    t.game.set_attack_handler(lambda pid, legal: [AttackDeclaration(claw.id, t.opp.id)])
+    t.game.set_block_handler(lambda pid, attacks, legal: [BlockDeclaration(wall.id, claw.id)])
+    with play(t.game):
+        asyncio.run(t.game.combat_manager.run_combat())
+        t.resolve()
+    assert t.life(t.opp) == 19
+
+    with play(t.game):
+        t.activate(claw, "{1}{R}")
+        t.resolve()
+    assert _counters(claw) == 1
+    assert [la for la in t.offered(claw) if la.type.name == "ACTIVATE_ABILITY"] == []  # once each turn
