@@ -8,12 +8,12 @@ Also supports hybrid {W/U}, Phyrexian {W/P}, and snow {S}.
 
 import functools
 import re
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from itertools import islice, product
 from typing import Any, Callable, NamedTuple, Optional
-from enum import Enum, auto
+from enum import Enum
 
-from .types import CardType, Color, GameState
+from .types import CardType, Color, GameState, ZoneType
 
 # Type alias: a restriction is a predicate over a "card-like" object (typically
 # a CardDefinition or GameObject). It returns True if this card may be paid for
@@ -827,6 +827,11 @@ class ManaAbility:
     exact: bool  # tapped by hand it adds one of ``options``; otherwise the amount is not read
     restricted: bool  # "Spend this mana only ..."
     condition: Optional[str]  # its "Activate only if" clause
+    # The spells its restricted mana may pay for (``parse_spend_restriction``
+    # read with this permanent as the source); None when unrestricted, or when
+    # the restriction admits no spell this engine reads.
+    restriction: Optional[RestrictionFn] = None
+    restriction_text: str = ""
 
     @property
     def tap_only(self) -> bool:
@@ -901,8 +906,17 @@ def mana_abilities(obj, player_id: str, state: GameState) -> list[ManaAbility]:
     for each basic land type it has whose colour its text never adds alone
     (CR 305.6); those come after the text abilities, at a place fixed by the
     colour. An ability that would add no mana now is left out.
+
+    A restricted ability ("Spend this mana only to cast ...", in its own
+    text or printed apart from the card's only mana ability) carries the
+    restriction read with ``obj`` as its source.
     """
     written = text_abilities(obj, state)
+    card_text = (obj.card_def.text if obj.card_def else '') or ''
+    # A restriction printed apart from the card's only mana ability is its own.
+    card_restricted = 'spend this mana only' in card_text.lower() and sum(
+        _read_mana_text(ability.text, obj.name) is not None for ability in written
+    ) == 1
     abilities: list[ManaAbility] = []
     for index, ability in enumerate(written):
         if ability.while_counter and obj.state.counters.get(ability.while_counter, 0) <= 0:
@@ -922,16 +936,17 @@ def mana_abilities(obj, player_id: str, state: GameState) -> list[ManaAbility]:
         if exact and not any(options):
             continue
         clause = _ACTIVATE_ONLY_IF_RE.search(ability.text)
+        spend = None
+        if restricted:
+            spend = parse_spend_restriction(ability.text, source=obj)
+        elif card_restricted:
+            restricted = True
+            spend = parse_spend_restriction(card_text, source=obj)
         abilities.append(ManaAbility(
             index=index, text=ability.text, cost=cost, options=options, exact=exact,
             restricted=restricted, condition=clause.group(1).strip() if clause else None,
+            restriction=spend[0] if spend else None, restriction_text=spend[1] if spend else "",
         ))
-    card_text = ((obj.card_def.text if obj.card_def else '') or '').lower()
-    if 'spend this mana only' in card_text and sum(
-        _read_mana_text(ability.text, obj.name) is not None for ability in written
-    ) == 1:
-        # A restriction printed apart from the card's only mana ability is its own.
-        abilities = [replace(ability, restricted=True) for ability in abilities]
     if CardType.LAND in obj.characteristics.types:
         types = [_BASIC_LAND_MANA[t] for t in sorted(obj.characteristics.subtypes) if t in _BASIC_LAND_MANA]
         if not types and obj.name in _BASIC_LAND_MANA:
@@ -1498,15 +1513,55 @@ def restriction_and(*predicates: RestrictionFn) -> RestrictionFn:
     return _pred
 
 
-def parse_spend_restriction(text: str) -> Optional[tuple[RestrictionFn, str]]:
-    """Try to extract a "Spend this mana only to ..." restriction from rules text.
+def restriction_chosen_type(source: Any) -> RestrictionFn:
+    """A predicate that accepts a card whose subtypes hold the creature type
+    ``source`` chose as it entered (``source.state.chosen_type``, which a card
+    that makes the choice records). With no source or no choice recorded it
+    accepts nothing."""
+    chosen = getattr(getattr(source, "state", None), "chosen_type", None)
 
-    Returns ``(predicate, summary)`` on a hit, or ``None`` if no recognised
-    spell-cast restriction is found. Activated-ability-only restrictions
-    (``Spend this mana only to activate abilities``) intentionally return
-    ``None`` — the engine's restricted-mana support is currently scoped to
-    spell casting; cards that mix the two are wired with the spell portion
-    only and the activated-ability portion is treated as unrestricted.
+    def _pred(card: Any) -> bool:
+        return bool(chosen) and str(chosen).lower() in {s.lower() for s in _card_subtypes(card)}
+
+    return _pred
+
+
+def _cast_from_exile(card: Any) -> bool:
+    """A spell cast from exile: the card is in exile while its cost is paid
+    (``PrioritySystem`` pays a cast's cost before the card moves to the stack)."""
+    return getattr(card, "zone", None) == ZoneType.EXILE
+
+
+# "..., and that spell can't be countered" (Cavern of Souls): what the spell
+# gains, not a rule for spending the mana.
+_CANT_BE_COUNTERED_RE = re.compile(r",?\s*and that spell can['’]t be countered", re.IGNORECASE)
+_CHOSEN_TYPE_RE = re.compile(r"\s*\bof the chosen type\b", re.IGNORECASE)
+_FROM_EXILE_RE = re.compile(r"\s*\bfrom exile\b", re.IGNORECASE)
+
+
+def parse_spend_restriction(text: str, *, source: Any = None) -> Optional[tuple[RestrictionFn, str]]:
+    """Read a "Spend this mana only to cast ..." restriction from rules text.
+
+    Returns ``(predicate, summary)``, or ``None`` when the text has no
+    spell-cast restriction this reads. ``source`` is the permanent whose
+    ability makes the mana; a clause that depends on it reads it.
+
+    - "a creature spell" (Rockface Village), "Elemental spells"
+      (Flamebraider), "a Dragon spell or an Omen spell" (Maelstrom of the
+      Spirit Dragon): the card types and subtypes named.
+    - "spells with mana value N or greater", "spells with {X} in their mana
+      costs".
+    - "a creature spell of the chosen type" (Cavern of Souls, Secluded
+      Courtyard) and "a spell of the chosen type" (Eclipsed Realms): a spell
+      with the types named whose subtypes hold the type ``source`` chose
+      (``restriction_chosen_type``); with no source or no choice, no spell.
+    - "spells from exile" (Interdimensional Web Watch): a spell cast from
+      exile.
+
+    Left unread: "or activate an ability of ..." (no restricted mana pays an
+    activated ability, so that half admits nothing), and "..., and that
+    spell can't be countered" (what the spell gains, not a spending rule).
+    "Spend this mana only to activate abilities" alone returns ``None``.
     """
     if not text:
         return None
@@ -1538,11 +1593,9 @@ def parse_spend_restriction(text: str) -> Optional[tuple[RestrictionFn, str]]:
         "to", "cast", "card", "cards", "or",
     }
 
-    # Split the clause into "cast ..." segments. We only handle spell-cast
-    # restrictions; "or activate abilities of ..." trailers are ignored
-    # (treated as no extra restriction beyond the spell side).
-    # Strip a trailing "or activate abilities ..." disjunction since that
-    # broadens the restriction outside our scope and confuses the parser.
+    # Split the clause into "cast ..." segments. Only spell-cast restrictions
+    # are read: a trailing "or activate abilities of ..." half is dropped, so
+    # the mana pays no activated ability.
     clause_for_cast = re.sub(
         r"\s*or\s+activate\s+(?:an?\s+)?abilit(?:y|ies)\s+of\s+[^.,]*",
         "",
@@ -1563,9 +1616,22 @@ def parse_spend_restriction(text: str) -> Optional[tuple[RestrictionFn, str]]:
             cast_segments = [m2.group(1)]
 
     for seg in cast_segments:
-        descriptor = seg.strip()
+        descriptor = _CANT_BE_COUNTERED_RE.sub("", seg).strip()
         # Strip articles and a leading "an?".
         descriptor = re.sub(r"^\s*(?:a|an)\s+", "", descriptor)
+        # Clauses read off the spell's zone or the source's choice; each is
+        # required together with the types the rest of the segment names.
+        required: list[RestrictionFn] = []
+        qualities: list[str] = []
+        if _FROM_EXILE_RE.search(descriptor):
+            descriptor = _FROM_EXILE_RE.sub("", descriptor)
+            required.append(_cast_from_exile)
+            qualities.append("from exile")
+        if _CHOSEN_TYPE_RE.search(descriptor):
+            descriptor = _CHOSEN_TYPE_RE.sub("", descriptor)
+            required.append(restriction_chosen_type(source))
+            chosen = getattr(getattr(source, "state", None), "chosen_type", None)
+            qualities.append(f"of the chosen type ({chosen or 'none chosen'})")
         # Mana-value patterns first.
         mv_match = re.search(
             r"with\s+mana\s+value\s+(\d+)\s+or\s+greater",
@@ -1575,49 +1641,54 @@ def parse_spend_restriction(text: str) -> Optional[tuple[RestrictionFn, str]]:
             r"with\s+\{x\}\s+in\s+(?:its|their)\s+mana\s+cost",
             descriptor,
         )
+        seg_pred: Optional[RestrictionFn] = None
+        seg_summary = "spells"
         if mv_match:
             mv = int(mv_match.group(1))
-            preds.append(restriction_min_mana_value(mv, include_x=bool(x_in_cost)))
-            summary_parts.append(f"MV {mv}+")
-            continue
-        if x_in_cost and not mv_match:
+            seg_pred = restriction_min_mana_value(mv, include_x=bool(x_in_cost))
+            seg_summary = f"MV {mv}+"
+        elif x_in_cost:
             # "spells with {X} in their mana costs" — only X-cost spells qualify.
-            preds.append(restriction_min_mana_value(10**9, include_x=True))
-            summary_parts.append("{X} in cost")
-            continue
+            seg_pred = restriction_min_mana_value(10**9, include_x=True)
+            seg_summary = "{X} in cost"
+        else:
+            # Tokenise the descriptor and split on "or" / "and" disjunctions so
+            # alternatives like "Mount or Vehicle" become two subtype options.
+            # Replace conjunctions with a sentinel and split.
+            normalised = re.sub(r"\s+(or|and)\s+", " | ", descriptor)
+            parts = [p.strip() for p in normalised.split("|") if p.strip()]
 
-        # Tokenise the descriptor and split on "or" / "and" disjunctions so
-        # alternatives like "Mount or Vehicle" become two subtype options.
-        # Replace conjunctions with a sentinel and split.
-        normalised = re.sub(r"\s+(or|and)\s+", " | ", descriptor)
-        parts = [p.strip() for p in normalised.split("|") if p.strip()]
+            seg_subtypes: list[str] = []
+            seg_ctypes: list = []
+            for part in parts:
+                # Trim trailing "spell(s)" / leading articles.
+                part = re.sub(r"\b(spell|spells|cards?)\b", "", part)
+                part = re.sub(r"^\s*(?:a|an)\s+", "", part).strip()
+                tokens = [t for t in re.split(r"\s+", part) if t and t not in stop]
+                for tok in tokens:
+                    # Drop trailing punctuation.
+                    tok = tok.strip(".,;:")
+                    if not tok:
+                        continue
+                    if tok in ctype_map:
+                        seg_ctypes.append(ctype_map[tok])
+                        continue
+                    # Treat as a subtype name (title-case).
+                    seg_subtypes.append(tok.title())
 
-        seg_subtypes: list[str] = []
-        seg_ctypes: list = []
-        for part in parts:
-            # Trim trailing "spell(s)" / leading articles.
-            part = re.sub(r"\b(spell|spells|cards?)\b", "", part)
-            part = re.sub(r"^\s*(?:a|an)\s+", "", part).strip()
-            tokens = [t for t in re.split(r"\s+", part) if t and t not in stop]
-            for tok in tokens:
-                # Drop trailing punctuation.
-                tok = tok.strip(".,;:")
-                if not tok:
-                    continue
-                if tok in ctype_map:
-                    seg_ctypes.append(ctype_map[tok])
-                    continue
-                # Treat as a subtype name (title-case).
-                seg_subtypes.append(tok.title())
+            if seg_subtypes:
+                seg_pred = restriction_subtype(*seg_subtypes)
+                seg_summary = " or ".join(seg_subtypes) + " spells"
+            elif seg_ctypes:
+                seg_pred = restriction_card_type(*seg_ctypes)
+                seg_summary = " or ".join(t.name.lower() for t in seg_ctypes) + " spells"
 
-        if seg_subtypes:
-            preds.append(restriction_subtype(*seg_subtypes))
-            summary_parts.append(" or ".join(seg_subtypes) + " spells")
-        elif seg_ctypes:
-            preds.append(restriction_card_type(*seg_ctypes))
-            summary_parts.append(
-                " or ".join(t.name.lower() for t in seg_ctypes) + " spells"
-            )
+        if required:
+            seg_pred = restriction_and(seg_pred, *required)
+            seg_summary = " ".join([seg_summary, *qualities])
+        if seg_pred is not None:
+            preds.append(seg_pred)
+            summary_parts.append(seg_summary)
 
     if not preds:
         return None

@@ -110,3 +110,76 @@ async def test_a_plain_mana_action_on_an_any_colour_line_adds_nothing():
     added, _ = await _activate(game, a, town, f"mana:{index}")
 
     assert added == [] and not town.state.tapped and a.life == 20
+
+
+# Step 2. "Spend this mana only to cast ..." read as printed.
+
+def _spell(game, player, name, types, subtypes=(), mana_cost="{G}", zone=ZoneType.HAND):
+    """A card in ``zone`` (the hand by default) with the types it is cast as."""
+    from src.engine.types import CardDefinition, Characteristics
+    card_def = CardDefinition(
+        name=name, mana_cost=mana_cost, text="",
+        characteristics=Characteristics(types=set(types), subtypes=set(subtypes), mana_cost=mana_cost),
+    )
+    return _card(game, player, name, zone, card_def=card_def)
+
+
+def _reading(name, source=None):
+    from src.engine.mana import parse_spend_restriction
+    return parse_spend_restriction(ALL_CARDS[name].text, source=source)
+
+
+def test_each_restriction_reads_as_printed():
+    from src.engine.types import CardType
+    game, a, _ = _game()
+    elf = _spell(game, a, "Elf", {CardType.CREATURE}, {"Elf"})
+    goblin = _spell(game, a, "Goblin", {CardType.CREATURE}, {"Goblin"})
+    kindred = _spell(game, a, "Elf Kindred Instant", {CardType.INSTANT}, {"Elf"})
+    instant = _spell(game, a, "Instant", {CardType.INSTANT})
+    dragon = _spell(game, a, "Dragon", {CardType.CREATURE}, {"Dragon"})
+    elemental = _spell(game, a, "Elemental", {CardType.CREATURE}, {"Elemental"})
+    in_exile = _spell(game, a, "Exiled Instant", {CardType.INSTANT}, zone=ZoneType.EXILE)
+    cavern = _card(game, a, "Cavern of Souls")
+    cavern.state.chosen_type = "Elf"
+
+    def admits(name, *cards, source=None):
+        predicate, _ = _reading(name, source)
+        return [card.name for card in cards if predicate(card)]
+
+    everything = (elf, goblin, kindred, instant, dragon, elemental, in_exile)
+    assert admits("Cavern of Souls", *everything, source=cavern) == ["Elf"]
+    assert admits("Secluded Courtyard", *everything, source=cavern) == ["Elf"]
+    assert admits("Eclipsed Realms", *everything, source=cavern) == ["Elf", "Elf Kindred Instant"]
+    assert admits("Interdimensional Web Watch", *everything) == ["Exiled Instant"]
+    assert admits("Maelstrom of the Spirit Dragon", *everything) == ["Dragon"]
+    assert admits("Rockface Village", *everything) == ["Elf", "Goblin", "Dragon", "Elemental"]
+    assert admits("Flamebraider", *everything) == ["Elemental"]
+    assert [_reading(name, cavern)[1] for name in ("Cavern of Souls", "Eclipsed Realms")] == [
+        "creature spells of the chosen type (Elf)", "spells of the chosen type (Elf)",
+    ]
+
+
+def test_a_chosen_type_restriction_with_no_choice_admits_no_spell():
+    from src.engine.types import CardType
+    game, a, _ = _game()
+    elf = _spell(game, a, "Elf", {CardType.CREATURE}, {"Elf"})
+    cavern = _card(game, a, "Cavern of Souls")
+
+    for name in ("Cavern of Souls", "Eclipsed Realms", "Secluded Courtyard"):
+        assert not _reading(name)[0](elf), name
+        assert not _reading(name, source=cavern)[0](elf), name
+
+
+def test_cavern_of_souls_any_colour_ability_carries_the_restriction_of_its_chosen_type():
+    from src.engine import mana
+    from src.engine.types import CardType
+    game, a, _ = _game()
+    elf = _spell(game, a, "Elf", {CardType.CREATURE}, {"Elf"})
+    goblin = _spell(game, a, "Goblin", {CardType.CREATURE}, {"Goblin"})
+    cavern = _card(game, a, "Cavern of Souls")
+    cavern.state.chosen_type = "Elf"
+
+    colourless, any_colour = mana.mana_abilities(cavern, a.id, game.state)
+
+    assert colourless.restriction is None and not colourless.restricted
+    assert any_colour.restricted and any_colour.restriction(elf) and not any_colour.restriction(goblin)
