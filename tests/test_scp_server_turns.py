@@ -248,3 +248,88 @@ def test_bot_against_bot_pushes_to_both_seats_and_records_a_frame_per_turn():
         await session_manager.remove_session(session.id)
 
     asyncio.run(run())
+
+
+class _RezAll(SCPAIAdapter):
+    """A stand-in that rezzes every layer it can pay for."""
+
+    def __init__(self):
+        super().__init__("medium")
+
+    def rez_policy(self, game, runner):
+        return lambda frec, layer: frec["credits"] >= scp._rez_cost(layer)
+
+
+def test_the_bots_turn_is_logged_a_line_per_action_and_per_run_step(monkeypatch):
+    from src.engine.types import EventType
+    from src.server.modes.base import fits_log_line
+
+    acts = []
+    real_act = SCPAIAdapter.act
+
+    def spy(self, game, player_id, **kwargs):
+        acted, events = real_act(self, game, player_id, **kwargs)
+        acts.append((player_id, acted, [e.type for e in events]))
+        return acted, events
+
+    monkeypatch.setattr(SCPAIAdapter, "act", spy)
+
+    async def run():
+        session, human, bot = await new_session()
+        game, state = session.game, session.game.state
+        fr, ir = rec(session, human), rec(session, bot)
+        fr.update(ap=50, credits=50)
+        ir.update(ap=50, credits=50)
+        anomaly = give(game, human, F.SENTIENT_LOCKBOX)
+        assert scp.play_card(game, human, anomaly.id)[0]
+        # A Blast Door its Infiltrator breaks, then an MTF Response Team none of its breakers can:
+        # the sentry fires on a rig of three and trashes one; then the anomaly is freed.
+        for cd in (F.BLAST_DOOR, F.RESPONSE_TEAM):
+            assert scp.play_card(game, human, give(game, human, cd).id, cell_id=anomaly.state.scp_cell)[0]
+        anomaly.state.scp_advancement = 3
+        for cd in (I.INFILTRATOR, I.GHOST, I.GHOST):
+            assert scp.play_card(game, bot, give(game, bot, cd).id)[0]
+        fr["credits"], ir["credits"] = 10, 10
+        scp_mode.seat_bots(session)[human] = _RezAll()
+        session.get_client_state(human)  # the person's own turn is logged up to here
+        lines_before, events_before = len(session._game_log), len(state.event_log)
+        ok, msg = await session.handle_action(request(action_type="SCP_END_TURN", player_id=human))
+        assert ok, msg
+        await settle(session)
+        session.get_client_state(human)
+        bot_turn_no = state.turn_number - 1
+        lines = [e for e in session._game_log[lines_before:] if e.turn == bot_turn_no]
+        events = state.event_log[events_before:]
+        start = next(k for k, e in enumerate(events) if e.type == EventType.TURN_START)
+        end = next(k for k, e in enumerate(events) if e.type == EventType.TURN_START and k > start)
+        events = events[start:end]
+
+        actions = sum(1 for seat, acted, _ in acts if seat == bot and acted)
+        assert actions >= 1
+        assert len([e for e in lines if e.player == bot]) >= actions + 1  # its turn line too
+        for etype in (EventType.SCP_INFILTRATE, EventType.SCP_LAYER_ENCOUNTER, EventType.SCP_FREE):
+            assert len([e for e in lines if e.event_type == etype.name.lower()]) == \
+                len([e for e in events if e.type == etype]), etype
+        assert [e.text for e in lines if e.event_type == "scp_layer_encounter"][:2] == [
+            "Insurgency broke Blast Door", "MTF Response Team trashed Field Infiltrator"]
+        discarded = [e.payload["object_id"] for e in events
+                     if e.type == EventType.ZONE_CHANGE and e.payload["to_zone_type"] == ZoneType.GRAVEYARD]
+        assert anomaly.id in discarded
+        for oid in discarded:
+            assert len([e for e in lines if oid in e.card_ids]) == 1, state.objects[oid].name
+
+        hidden = {oid for oid, o in state.objects.items()
+                  if o.zone in (ZoneType.HAND, ZoneType.LIBRARY)
+                  or (o.zone == ZoneType.BATTLEFIELD and getattr(o.state, "scp_facedown", False))}
+        for entry in session._game_log[lines_before:]:
+            assert fits_log_line(entry.text), entry.text
+            assert entry.amount is None or not any(ch.isdigit() for ch in entry.text), entry.text
+            named = [cid for cid in entry.card_ids if state.objects[cid].name in entry.text]
+            assert not set(named) & hidden, entry.text
+            public_names = {state.objects[cid].name for cid in named}
+            for oid in hidden:
+                name = state.objects[oid].name
+                assert name not in entry.text or name in public_names, (entry.text, name)
+        await session_manager.remove_session(session.id)
+
+    asyncio.run(run())

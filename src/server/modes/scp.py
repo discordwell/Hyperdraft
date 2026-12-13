@@ -21,16 +21,15 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import time
 from typing import TYPE_CHECKING, Any, Optional, Union
 
 from src.engine import scp
 from src.engine import scp_actions as A
 from src.engine.scp_actions import SCPAction, SCPDecision
-from src.engine.types import CardType
+from src.engine.types import CardType, EventType, ZoneType
 from src.server.models import GameLogEntry
 
-from .base import ModeAdapter, broadcast_state
+from .base import ModeAdapter, broadcast_state, fits_log_line, log_entry
 
 if TYPE_CHECKING:
     from src.ai.scp_adapter import SCPAIAdapter
@@ -194,9 +193,11 @@ async def _bot_actions(session: "GameSession", seat: str) -> None:
         if session.is_finished or A.decision(game) != SCPDecision(seat, A.MAIN):
             return
         rez_policy = bots[foundation].rez_policy(game, seat) if seat != foundation else None
-        acted, _events = bots[seat].act(game, seat, rez_policy=rez_policy)
+        before = _purse(game.state, seat)
+        acted, events = bots[seat].act(game, seat, rez_policy=rez_policy)
         if not acted:
             return
+        _log_gain_or_draw(session, seat, before, events)
         await broadcast_state(session)
         await asyncio.sleep(0)
 
@@ -210,6 +211,183 @@ def _end_turn(session: "GameSession", seat: str) -> None:
         if not ok:
             raise RuntimeError(f"SCP end of turn refused: {reason}")
         _answer_pending(session)
+
+
+# ─── The log ───────────────────────────────────────────────────────────────
+# One line per action of either seat and per step of a run, from the engine's events (``log_line``),
+# plus Gain and Draw, which emit none (``_log_gain_or_draw``). A line names no face-down card and no
+# card in a hand. PLAN §3.2 rule 7: at most 8 words, its numbers in the text. Icon keys beyond the
+# kit's (SRV-2): advance, contain, run, layer, free, trap, expose, breach, gain, win.
+
+_FACTION = {scp.FOUNDATION: "Foundation", scp.INSURGENCY: "Insurgency"}
+_CENTRAL = {"hq": "HQ", "research": "Research", "archives": "Archives"}
+_WIN_CAUSE = {"containment": "Containment", "liberation": "Liberation", "total_breach": "Total Breach",
+              "burnout": "burnout", "foundation_collapse": "collapse"}
+_SABOTAGE = {"hand_trash": "HQ raid trashed a hand card", "mill": "Research raid milled the deck",
+             "draw": "Archives raid drew a card"}
+# The kinds the Foundation installs face-down: their install line says "a card".
+_FACE_DOWN = (CardType.SCP_ANOMALY, CardType.SCP_LAYER, CardType.SCP_ASSET)
+
+
+def _who(state, pid: Optional[str]) -> str:
+    return _FACTION.get(scp.faction_of(state, pid), "A player") if pid in state.players else "A player"
+
+
+def _names(obj) -> tuple[str, str]:
+    """A card's full name, and the short one a long line falls back to (an anomaly's designation)."""
+    first = obj.name.split()[0]
+    short = first if getattr(obj.card_def, "scp_kind", None) == CardType.SCP_ANOMALY and first.startswith("SCP-") else obj.name
+    return obj.name, short
+
+
+def _fit(template: str, *objs) -> str:
+    """``template`` with each card's full name, or its short name when the line would pass 8 words."""
+    full = template.format(*(_names(o)[0] for o in objs))
+    return full if fits_log_line(full) else template.format(*(_names(o)[1] for o in objs))
+
+
+def _place_words(place) -> str:
+    return f"cell {place[1]}" if place[0] == "cell" else _CENTRAL.get(place[1], str(place[1]))
+
+
+def _turn_at(log: list, index: int) -> tuple[int, Optional[str]]:
+    """The turn number and seat of the turn the event at ``index`` belongs to."""
+    for k in range(index, -1, -1):
+        if log[k].type == EventType.TURN_START:
+            return log[k].payload["turn_number"], log[k].payload["player"]
+    return 0, None
+
+
+def _line_names(state, event) -> Optional[str]:
+    """The card that ``event``'s line names and sends to a discard: a played operation or event, a
+    freed anomaly, a sprung trap, a breaker a layer trashed."""
+    p = event.payload or {}
+    if event.type == EventType.SCP_INSTALL:
+        kind = getattr(state.objects[p["object_id"]].card_def, "scp_kind", None)
+        return p["object_id"] if kind in (CardType.SCP_OPERATION, CardType.SCP_EVENT) else None
+    if event.type == EventType.SCP_FREE:
+        return p.get("object_id")
+    if event.type == EventType.SCP_ACCESS:
+        trap = state.objects.get(p.get("scp_anomaly") or "")
+        return trap.id if trap is not None and getattr(trap.card_def, "scp_trap", False) else None
+    if event.type == EventType.SCP_LAYER_ENCOUNTER:
+        return p.get("scp_trashed")
+    return None
+
+
+def _named_this_turn(state, log: list, index: int, oid: str) -> bool:
+    """True when the line of another event of the same turn names the card that reached a discard."""
+    start = index
+    while start > 0 and log[start].type != EventType.TURN_START:
+        start -= 1
+    end = index
+    while end + 1 < len(log) and log[end + 1].type != EventType.TURN_START:
+        end += 1
+    return any(_line_names(state, log[k]) == oid for k in range(start, end + 1) if k != index)
+
+
+def _event_line(state, log: list, index: int) -> Optional[tuple[str, str, list]]:
+    """(text, icon, card ids) of the line for the event at ``index``, or None."""
+    event = log[index]
+    p = event.payload or {}
+    obj = state.objects.get(p.get("object_id") or "")
+    t = event.type
+    if t == EventType.TURN_START:
+        return f"Turn {p['turn_number']}: {_who(state, p['player'])}", "turn", []
+    if t == EventType.SCP_INSTALL:
+        who, kind = _who(state, p["player"]), obj.card_def.scp_kind
+        if scp.faction_of(state, p["player"]) == scp.FOUNDATION and kind in _FACE_DOWN:
+            if kind == CardType.SCP_ANOMALY:
+                where = f"in cell {obj.state.scp_cell}"
+            elif kind == CardType.SCP_LAYER:
+                where = f"guarding {_place_words(obj.state.scp_guard)}"
+            else:
+                where = "as an asset"
+            return f"{who} installed a card {where}", "set", [obj.id]
+        verb = "played" if kind in (CardType.SCP_OPERATION, CardType.SCP_EVENT) else "installed"
+        return _fit(f"{who} {verb} {{}}", obj), "play", [obj.id]
+    if t == EventType.SCP_ADVANCE:
+        return f"{_who(state, p['player'])} advanced cell {obj.state.scp_cell} to heat {p['advancement']}", \
+            "advance", [obj.id]
+    if t == EventType.SCP_CONTAIN:
+        return _fit(f"{_who(state, p['player'])} contained {{}}: Value {p['value']}", obj), "contain", [obj.id]
+    if t == EventType.SCP_ACTIVATE:
+        who = _who(state, p["player"])
+        if getattr(obj.state, "scp_facedown", False):
+            return f"{who} activated a face-down card", "ability", [obj.id]
+        return _fit(f"{who} activated {{}}", obj), "ability", [obj.id]
+    if t == EventType.SCP_INFILTRATE:
+        return f"{_who(state, p['player'])} ran {_place_words(p['target'])}", "run", []
+    if t == EventType.SCP_LAYER_ENCOUNTER:
+        layer, who = state.objects[p["layer_id"]], _who(state, p["player"])
+        if not p["rezzed"]:
+            return f"{who} passed a face-down layer", "layer", [layer.id]
+        if p["broken"]:
+            return _fit(f"{who} broke {{}}", layer), "layer", [layer.id]
+        trashed = state.objects.get(p.get("scp_trashed") or "")
+        if trashed is not None:
+            return _fit("{} trashed {}", layer, trashed), "layer", [layer.id, trashed.id]
+        if getattr(layer.card_def, "scp_sub", None) == "end_run":
+            return _fit("{} ended the run", layer), "layer", [layer.id]
+        return _fit("{} fired", layer), "layer", [layer.id]
+    if t == EventType.SCP_FREE:
+        return _fit(f"{_who(state, p['player'])} freed {{}}: Value {p['value']}", obj), "free", [obj.id]
+    if t == EventType.SCP_ACCESS:
+        trap = state.objects.get(p.get("scp_anomaly") or "")
+        if trap is not None and getattr(trap.card_def, "scp_trap", False):
+            return _fit(f"{_who(state, p['player'])} sprang {{}}", trap), "trap", [trap.id]
+        return None
+    if t == EventType.SCP_SABOTAGE:
+        text = _SABOTAGE.get(p["effect"]) or f"{_CENTRAL.get(p['central'], p['central'])} raid found nothing"
+        return text, "run", []
+    if t == EventType.SCP_DAMAGE:
+        return f"{_who(state, p['player'])} took {p['amount']} damage", "damage", []
+    if t == EventType.SCP_EXPOSE:
+        n = int(p.get("amount") or 1)
+        who = _who(state, p["player"])
+        return (f"{who} was exposed" if n == 1 else f"{who} was exposed {n} times"), "expose", []
+    if t == EventType.SCP_BREACH:
+        amount = int(p.get("amount") or 0)
+        if amount == 0:
+            return None
+        return f"Total Breach {'rose' if amount > 0 else 'fell'} to {p['total_breach']}", "breach", []
+    if t == EventType.SCP_WIN:
+        return f"{_who(state, p['winner'])} won by {_WIN_CAUSE.get(p['reason'], p['reason'])}", "win", []
+    if t == EventType.ZONE_CHANGE and p.get("to_zone_type") == ZoneType.GRAVEYARD and obj is not None:
+        if _named_this_turn(state, log, index, obj.id):
+            return None
+        owner = _who(state, obj.owner)
+        left = p.get("scp_from")
+        if left == "hand":
+            return _fit(f"{owner} discarded {{}}", obj), "discard", [obj.id]
+        if left == "library":
+            return _fit(f"Milled {{}} from {owner}'s deck", obj), "discard", [obj.id]
+        if left == "battlefield":
+            return _fit(f"{owner}'s {{}} was trashed", obj), "discard", [obj.id]
+    return None
+
+
+def _purse(state, seat: str) -> tuple[int, int]:
+    """A seat's credits and hand size."""
+    return scp.ensure_scp_state(state, seat)["credits"], len(scp.hand_ids(state, seat))
+
+
+def _log_gain_or_draw(session: "GameSession", seat: str, before: tuple[int, int], events: list) -> None:
+    """The line for a Gain or a Draw, which emit no SCP event: told apart by the seat's credits and
+    hand around the action. Every other action emits an SCP event and gets its line from it."""
+    if any(e.type.name.startswith("SCP_") for e in events):
+        return
+    state = session.game.state
+    credits, hand = _purse(state, seat)
+    who = _who(state, seat)
+    session._drain_event_log()  # the lines of the events before this action come first
+    if credits == before[0] + scp.GAIN_AMOUNT:
+        money = "Funding" if scp.faction_of(state, seat) == scp.FOUNDATION else "Cells"
+        entry = log_entry(session, f"{who} gained {scp.GAIN_AMOUNT} {money}", "scp_gain", seat, icon="gain")
+    else:
+        text = f"{who} drew a card" if hand > before[1] else f"{who} drew nothing"
+        entry = log_entry(session, text, "scp_draw", seat, icon="draw")
+    session._game_log.append(entry)
 
 
 class SCPModeAdapter(ModeAdapter):
@@ -252,6 +430,8 @@ class SCPModeAdapter(ModeAdapter):
             if pid not in session.human_players:
                 tm.set_ai_player(pid)
 
+        # The setup (the opening hands) is not logged: the log starts at turn 1.
+        session._event_log_cursor = len(game.state.event_log)
         # A match with a person starts here; bot against bot starts in run_game_loop.
         if session.human_players:
             A.start(game)
@@ -292,13 +472,12 @@ class SCPModeAdapter(ModeAdapter):
         action = to_action(game.state, request)
         if isinstance(action, str):
             return False, action
-        ok, reason, _events = A.apply(game, action)
+        before = _purse(game.state, pid)
+        ok, reason, events = A.apply(game, action)
         if not ok:
             return False, reason
-        if action.kind == "end_turn":
-            self._log(session, pid, "ended turn")
-        else:
-            self._log(session, pid, self._describe(game.state, request.action_type, request))
+        if action.kind in ("gain", "draw"):
+            _log_gain_or_draw(session, pid, before, events)
         _answer_pending(session)
         if game.is_game_over():
             session.finish_match()
@@ -310,23 +489,22 @@ class SCPModeAdapter(ModeAdapter):
             _start_bot_turn(session)
         return True, "Turn ended"
 
-    # ─── Misc helpers ───────────────────────────────────────────────────
-    def _describe(self, state, atype: str, request) -> str:
-        verb = atype.replace("SCP_", "").lower()
-        if request.card_id and request.card_id in state.objects:
-            return f"{verb} {state.objects[request.card_id].name}"
-        if atype == "SCP_INFILTRATE" and request.scp_target:
-            return f"infiltrate {'/'.join(str(x) for x in request.scp_target)}"
-        return verb
-
-    def _log(self, session: "GameSession", player: Optional[str], text: str) -> None:
-        tm = session.game.turn_manager
-        turn = int(getattr(tm, "turn_number", 0) or getattr(getattr(tm, "turn_state", None), "turn_number", 0) or 0)
-        name = session.player_names.get(player, "AI") if player else ""
-        session._game_log.append(GameLogEntry(
-            turn=turn, text=(f"{name}: {text}" if name else text),
-            event_type="scp_action", player=player, timestamp=time.time(),
-        ))
+    # ─── Game log ───────────────────────────────────────────────────────
+    def log_line(self, session: "GameSession", event: Any) -> Optional[GameLogEntry]:
+        """The line for one engine event (``_event_line``), stamped with the turn and the seat of the
+        turn it happened in: the session reads the log after the event's turn may have ended."""
+        log = session.game.state.event_log
+        index = session._event_log_cursor - 1  # _drain_event_log has moved past this event
+        if not (0 <= index < len(log) and log[index] is event):
+            index = next(k for k in range(len(log) - 1, -1, -1) if log[k] is event)
+        line = _event_line(session.game.state, log, index)
+        if line is None:
+            return None
+        text, icon, card_ids = line
+        turn, seat = _turn_at(log, index)
+        entry = log_entry(session, text, event.type.name.lower(), seat, icon=icon, card_ids=card_ids)
+        entry.turn = turn
+        return entry
 
     # ─── Client state ───────────────────────────────────────────────────
     def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:

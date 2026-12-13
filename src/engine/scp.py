@@ -249,8 +249,10 @@ def discard_ids(state: GameState, player_id: str) -> list[str]:
 
 def _relocate(game, obj: GameObject, to_zone: ZoneType, *, source: Optional[str] = None) -> list[Event]:
     """Move an object between zones, keeping zone object-lists and obj.zone in sync, and
-    emit a ZONE_CHANGE so interceptors/replays observe it."""
+    emit a ZONE_CHANGE so interceptors/replays observe it. ``scp_from`` names the zone it left
+    (hand, library, battlefield, graveyard); the pipeline reads no key of that name."""
     state = game.state
+    left = obj.zone.name.lower()
     # remove from current zone list
     from_key = ("battlefield" if obj.zone in (ZoneType.BATTLEFIELD,)
                 else _zkey(obj.zone, obj.owner))
@@ -266,7 +268,7 @@ def _relocate(game, obj: GameObject, to_zone: ZoneType, *, source: Optional[str]
         tz.objects.append(obj.id)
     return game.emit(Event(
         type=EventType.ZONE_CHANGE,
-        payload={"object_id": obj.id, "to_zone_type": to_zone, "to_zone": to_key},
+        payload={"object_id": obj.id, "to_zone_type": to_zone, "to_zone": to_key, "scp_from": left},
         source=source or obj.id,
         controller=obj.controller,
     ))
@@ -543,7 +545,9 @@ def play_card(game, player_id: str, card_id: str, *, cell_id: Optional[int] = No
         return False, "Insufficient credits", []
     r["ap"] -= 1
     r["credits"] -= cost
-    events: list[Event] = []
+    # The play is logged before what the card does, so a log reads cause, then effect.
+    events = _emit(game, EventType.SCP_INSTALL, controller=player_id,
+                   player=player_id, object_id=card_id, kind=kind.name)
 
     if kind == CardType.SCP_ANOMALY:
         events.extend(_install_anomaly(game, player_id, obj, place[1] if place and place[0] == "cell" else None))
@@ -556,10 +560,6 @@ def play_card(game, player_id: str, card_id: str, *, cell_id: Optional[int] = No
         if callable(effect):
             events.extend(effect(game, player_id) or [])
         events.extend(_relocate(game, obj, ZoneType.GRAVEYARD))
-
-    events = _emit(game, EventType.SCP_INSTALL, controller=player_id,
-                   player=player_id, object_id=card_id,
-                   kind=(kind.name if kind else None)) + events
     events.extend(check_scp_win(game))
     return True, "", events
 
@@ -808,6 +808,7 @@ def _resolve_subroutine(game, insurgent_id: str, layer: GameObject, run: dict) -
         if len(operatives) >= 2:
             run["pending"] = NEUTRALIZE
         elif operatives:
+            run["trashed"] = operatives[0]
             events.extend(_trash_operative(game, ir, operatives[0]))
         else:
             events.extend(deal_damage(game, insurgent_id, 1))
@@ -929,9 +930,12 @@ def _meet_rezzed(game, runner: str, run: dict, layer: GameObject) -> list[Event]
 
 
 def _end_layer(game, runner: str, run: dict, layer: GameObject) -> list[Event]:
+    """The encounter is over: SCP_LAYER_ENCOUNTER, with ``scp_trashed`` when the layer trashed a breaker."""
     run["at"] += 1
+    trashed = run.pop("trashed", None)  # set and taken within one call: never there at a stop
+    extra = {"scp_trashed": trashed} if trashed else {}
     return _emit(game, EventType.SCP_LAYER_ENCOUNTER, controller=runner, player=runner,
-                 layer_id=layer.id, rezzed=run["rezzed"], broken=run["broken"])
+                 layer_id=layer.id, rezzed=run["rezzed"], broken=run["broken"], **extra)
 
 
 def run_decision(state: GameState) -> Optional[tuple[str, str, str]]:
@@ -975,6 +979,7 @@ def answer_run(game, choice) -> list[Event]:
             if not run["pending"]:
                 events.extend(_end_layer(game, runner, run, layer))
     else:
+        run["trashed"] = choice
         events = _trash_operative(game, ir, choice) + _end_layer(game, runner, run, layer)
     if not run["pending"]:
         events.extend(_advance_run(game))
@@ -1012,19 +1017,19 @@ def infiltrate(game, insurgent_id: str, target: tuple, *,
 
 
 def _access(game, insurgent_id: str, target: tuple) -> list[Event]:
+    """SCP_ACCESS, with ``scp_anomaly`` when the cell holds one; then the central's effect, the
+    sprung trap or the free."""
     state = game.state
-    fid = foundation_id(state)
+    fr = ensure_scp_state(state, foundation_id(state))
+    cell = _find_cell(fr, target[1]) if target[0] == "cell" else None
+    anomaly = state.objects.get(cell["anomaly"]) if cell and cell.get("anomaly") else None
+    extra = {"scp_anomaly": anomaly.id} if anomaly else {}
     events = _emit(game, EventType.SCP_ACCESS, controller=insurgent_id,
-                   player=insurgent_id, target=list(target))
+                   player=insurgent_id, target=list(target), **extra)
     if target[0] == "central":
         return events + _access_central(game, insurgent_id, target[1])
-    fr = ensure_scp_state(state, fid)
-    cell = _find_cell(fr, target[1])
-    if not cell or not cell.get("anomaly"):
+    if anomaly is None:
         return events  # empty cell — nothing to free
-    anomaly = state.objects.get(cell["anomaly"])
-    if not anomaly:
-        return events
     cd = anomaly.card_def
     if bool(getattr(cd, "scp_trap", False)):
         events.extend(_spring_trap(game, insurgent_id, anomaly))
