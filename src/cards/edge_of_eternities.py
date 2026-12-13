@@ -4418,11 +4418,93 @@ SCOUT_FOR_SURVIVORS = make_sorcery(
     text="Return up to three target creature cards with total mana value 3 or less from your graveyard to the battlefield. Put a +1/+1 counter on each of them.",
 )
 
+def _left_battlefield(event: Event, state: GameState, obj: GameObject) -> bool:
+    """Whether ``event`` took ``obj`` off the battlefield: a zone change from
+    it, or a destroy or sacrifice (which move the card with no zone change)."""
+    if event.payload.get('object_id') != obj.id:
+        return False
+    if event.type == EventType.ZONE_CHANGE:
+        return event.payload.get('from_zone_type') == ZoneType.BATTLEFIELD
+    return event.type in (EventType.OBJECT_DESTROYED, EventType.SACRIFICE) and obj.zone != ZoneType.BATTLEFIELD
+
+
+def _mana_value(obj: GameObject) -> int:
+    import re
+    total = 0
+    for symbol in re.findall(r"\{([^}]+)\}", obj.characteristics.mana_cost or ""):
+        total += int(symbol) if symbol.isdigit() else (0 if symbol == "X" else 1)
+    return total
+
+
+def _exile_until_this_leaves(obj: GameObject, prompt: str, requirement: TargetRequirement,
+                             *, optional: bool) -> list[Interceptor]:
+    """"When this enters, exile target <requirement> until this leaves the
+    battlefield": the enters trigger asks for a target the targeting rules
+    allow (hexproof and shroud included) and exiles it; the leaves trigger
+    returns it under its owner's control."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+    from src.engine.targeting import TargetingSystem
+
+    def exile_chosen(choice, selected, st: GameState) -> list[Event]:
+        target = st.objects.get(selected[0]) if selected else None
+        if target is None or target.zone != ZoneType.BATTLEFIELD or obj.zone != ZoneType.BATTLEFIELD:
+            return []
+        obj.state.exiled_with_source = [target.id]
+        return [Event(type=EventType.ZONE_CHANGE,
+                      payload={'object_id': target.id, 'from_zone_type': ZoneType.BATTLEFIELD,
+                               'to_zone_type': ZoneType.EXILE},
+                      source=obj.id)]
+
+    def enters(event: Event, st: GameState) -> list[Event]:
+        legal = [st.objects[oid] for oid in TargetingSystem(st).get_legal_targets(requirement, obj, obj.controller)
+                 if oid in st.objects]
+        if not legal:
+            return []
+        best = max(legal, key=_mana_value)
+        return create_choice_and_resolve(
+            st, choice_type="target", player_id=obj.controller, prompt=prompt,
+            options=[{"id": o.id, "label": o.name, "name": o.name} for o in legal],
+            source_id=obj.id, min_choices=0 if optional else 1, max_choices=1,
+            handler=exile_chosen, heuristic_pick=[best.id],
+        )
+
+    def leaves(event: Event, st: GameState) -> list[Event]:
+        held, obj.state.exiled_with_source = list(obj.state.exiled_with_source), []
+        events = []
+        for oid in held:
+            card = st.objects.get(oid)
+            if card is not None and card.zone == ZoneType.EXILE:
+                card.controller = card.owner
+                events.append(Event(type=EventType.ZONE_CHANGE,
+                                    payload={'object_id': oid, 'from_zone_type': ZoneType.EXILE,
+                                             'to_zone_type': ZoneType.BATTLEFIELD},
+                                    source=obj.id))
+        return events
+
+    return [make_etb_trigger(obj, enters), make_leaves_battlefield_trigger(obj, leaves, _left_battlefield)]
+
+
+def seam_rip_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    return _exile_until_this_leaves(
+        obj, "Seam Rip: exile target nonland permanent an opponent controls with mana value 2 or less",
+        TargetRequirement(
+            filter=TargetFilter(
+                types={CardType.CREATURE, CardType.ARTIFACT, CardType.ENCHANTMENT, CardType.PLANESWALKER},
+                controller='opponent', mana_value_max=2,
+                custom_filter=lambda o, st: CardType.LAND not in o.characteristics.types,
+            ),
+            label="target nonland permanent an opponent controls with mana value 2 or less",
+        ),
+        optional=False,
+    )
+
+
 SEAM_RIP = make_enchantment(
     name="Seam Rip",
     mana_cost="{W}",
     colors={Color.WHITE},
     text="When this enchantment enters, exile target nonland permanent an opponent controls with mana value 2 or less until this enchantment leaves the battlefield.",
+    setup_interceptors=seam_rip_setup,
 )
 
 THE_SERIEMA = make_artifact(

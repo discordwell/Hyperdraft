@@ -48,3 +48,27 @@ def test_consult_the_star_charts_digs_lands_deep_and_keeps_two_when_kicked():
     with play(t.game):
         t.resolve(answers=[[deck[0].id, deck[3].id]])
     assert sorted(c.name for c in t.hand()) == ["Forest", "Plains"]
+
+
+@card_test(EOE, "Seam Rip", text_sha="bfe1fc10fb3996013c2c9a6fd4562591cc250c846db2b5cf040a3bc82f0beec7")
+@covers("When this enchantment enters, exile target nonland permanent an opponent controls with mana value 2 or less until this enchantment leaves the battlefield.")
+def test_seam_rip_exiles_an_opposing_two_drop_until_it_leaves():
+    from src.engine import Event, EventType
+    t = Table()
+    claw = t.card("src.cards.bloomburrow", "Hired Claw", owner=t.opp)  # mana value 1
+    t.any_card("Fire Elemental", owner=t.opp)  # mana value 5
+    t.any_card("Mountain", owner=t.opp)  # a land
+    t.card(FDN, "Bear Cub")  # yours
+    rip = t.card(EOE, "Seam Rip", ZoneType.HAND)
+    t.lands("Plains", 1)
+    t.cast(rip)
+    offered = []
+    with play(t.game):
+        t.resolve(answers=[lambda c: offered.extend(o["id"] for o in c.options) or [claw.id]])
+    assert offered == [claw.id]
+    assert claw.zone == ZoneType.EXILE
+
+    t.game.emit(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": rip.id}))
+    t.resolve()
+    assert rip.zone == ZoneType.GRAVEYARD
+    assert (claw.zone, claw.controller) == (ZoneType.BATTLEFIELD, t.opp.id)
