@@ -1,0 +1,31 @@
+# moth-pool-map progress notes (mapper seat)
+
+- 2026-12-13: started. Install ok (pnpm install --frozen-lockfile --prefer-offline, 5.5s).
+- Tests: games/mothlight/test 12/12 pass (4 s); client tests 5/5 pass (10 s, `npx vitest run --config games/mothlight/client/vitest.config.ts`).
+- Vocab census tool: scratch map/tools/vocab-census.ts -> map/vocab-census.txt (moth vs noir usage). Card texts: map/card-texts.txt.
+- Client: card face from data (shell Card.tsx); picture = art.tsx badge(`card/<id>`) seeded SVG; glyph by type; keywords tooltip list in client/index.tsx words.keywords (no Exhaust entry today).
+- Tools: sim:runs ~3.0-3.3 s/run/thread expert Hard. sim:damage runs gives builds+plays+picks per run (use it for baseline). sim:damage fight --builds FILE --cases <ids> --hp 64 plays fixed builds vs fixed cases (tiers keyword only resolves act-1 cases).
+- Strongest player question: discover "strongest" for mothlight = ladder search rung (p4 --policy prior + RUN_SEARCH) since no fitted policy; --policy disables deck-engine drafting (task.ts:108). Expert (t2 default table) uses deck-policy. Must measure which is stronger.
+- Probe: normal fights end turn 1 (mean 1.2 turns, 0.3 HP lost) on Hard expert: sameness root.
+- Semantics probe (map/semantics-probe.txt, map/tools/semantics-probe.ts): pocket, delay, changeIntent hesitate, times=count, addCard ON A CARD (works though not in OPS_ALLOWED_IN.card), heal on card, exhaustFromHand, topdeck, self damage, gainGrit + statusStacks(grit), if targetDefeated / compare energy, scry (pauses scryPlace; client has no UI), self status, habits (statusApplied, cardDrawn, drawPerTurn), relic encounterStart, endOfTurnKeep: all WORK.
+- DEAD in Mothlight: `turnEnd` trigger (relic or habit) never fires: only caller is mechanics/src/case/spend.ts:103 (the noir case module); wick is the defining module. Also hunch/floor/cardSpent/playerStepFilled/anyStepFilled/meterFull (case-module only). Fix route without packages: wick.ts hooks.turnEnd could fire it.
+- Hard expert dev[0..200): 74/200 won (37.0%, Wilson 30.6-43.9); act2 cleared 163/200; deaths beacon2 35, beacon3 88, deep2 2, deep3 1. Normal fights won on turn 1: 83.6%. Wall 3:45 at 2 workers. Analysis: map/expert-hard-dev200.analysis.txt (tool map/tools/analyze.py).
+- Winning decks: Daybreak 99%, Fan 96%, Wisp 95%, Bell 85%, Salt 82%, Arc 81%. Spark 0/345 picked, Fog 2.5%.
+- Sameness (harness likeness of added cards, discover/src/routes.ts likeness): winning Hard decks mean 0.528, 55.2% of pairs over half alike.
+- Queue1 running (background): Regular baseline -> measuring rung (p4 prior) Hard dev100 -> card-arms Hard dev100 (19 cards).
+- Regular expert dev[0..200): 200/200 won (Wilson 98.1-100). Normal fights turn-1 wins 96.4%; elites 72.2% turn 1; bosses 13.7% turn 1. Wall 5:05. Sameness 0.524 / 54.1%.
+- Machine-wide worker lock (~/.cache/yard/workers, 8 slots) serializes sim tools; other sessions' fast tests hold slots, so walls stretch.
+- Smoke: random-runs OK (2 s), bench OK (18 us/action), loops OK (0 loops, 4 s), coverage OK (54 s at 1 worker; shoal street leads never offered in whole runs; stalemate greedy moth_2_deep seed 7000171).
+- Fixed deck vs fixed fight: map/tools/make-builds.py writes a builds file; `pnpm sim:damage fight --builds F --cases ids --hp 64 --day 1 --samples N`; map/tools/fight-by-build.py prints per build and the 2x2 interaction. Seeds differ per build id (not paired) -> use >=30 samples.
+- Drafter (policy.ts effectFeatures): linear features; topdeck/exhaustFromHand/addCard/mech -> "misc"; per-hit Grit synergy invisible (Spark 0.3% picked). Synergy proofs must force decks (--prefer/--card/fight builds), not trust take rates.
+- Measuring rung (harness "strongest" for mothlight: p4 --policy prior + RUN_SEARCH): 0/100 Hard dev[0..100) vs expert 43/100 same seeds. Expert (--skill expert = --bot t2, deck-policy drafting) is the strongest measured. discover:* tools play the weaker rung on mothlight (limit).
+- Deck clusters (map/expert-hard-dev200.decks.txt): one core (Daybreak, Fan, Wisp, Bell, Salt, Arc; relics Twin Flint+Star Chart+North Star 100% of winners, Hot Coals ~80%) with 3 flavours: +Lens/Ember/Sun 45%; trail stack (4-5 Fan, 3 Arc, Foam, Cinder) 24%; +Searchlight/Mist/Skim 31%.
+- Wick fires: Hard elite 16% of turns, boss 12%, normal 6%; any Grit in 46%/38%/7% of fights.
+- Smoke2 all rc=0 except sim:bench (no STAND-IN bench: first game's cases). route-gain: "not travelled on a map". growth: blind (no person runs). sim:spread writes packages/sim/out/spread-*.json in the worktree (remove before commit).
+- Leaf values only the classic four statuses by key (eval.ts statusValue): a game-stated 5th status is worth 0 at the leaf.
+- Smoke3 (discover tools) running in background.
+- Discover smoke (smoke3): discover --bill OK (pass 1.0-3.5 thread-h/seed estimate), routes OK (26 s tiny; 12 scalers found incl. Spark/Echo as statusStacks:grit), census OK, strength OK, boss OK. All use the weak search rung for whole runs.
+- play:session (model player driver) works on mothlight (new/act). pnpm play text game works.
+- Relic sameness: 100% of winning runs (Hard and Regular) hold Twin Flint + Star Chart + North Star; lantern Twin Flint 200/200 runs both settings. >=5 of 6 core cards in 88% winning Hard decks (84% Regular).
+- pnpm game --game mothlight running; 2 harness steps FAIL so far (story check tests; intake/stop page/restart job) - check whether pre-existing/unrelated.
+- Arms rate ~3.5 tasks/min -> ~90 min total (started 00:29:47).

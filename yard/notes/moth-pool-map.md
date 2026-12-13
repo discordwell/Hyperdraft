@@ -1,0 +1,478 @@
+# Mothlight card pool: the map (2026-12-13)
+
+The mapper's seat for the card-breadth run. No game file is changed here. Everything below was read from this
+branch (`yard-moth-pool`, cut at b7823f0ca) or measured on it. Raw outputs and the scripts that made them are in the
+scratch folder `/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/moth/map/`
+(called `map/` below; `map/tools/` holds the scripts).
+
+## 1. The checkout works
+
+- `pnpm install --frozen-lockfile --prefer-offline` in `yard/`: done in 6 s.
+- `pnpm exec vitest run games/mothlight/test`: 12 of 12 pass (4 s).
+- `pnpm exec vitest run --config games/mothlight/client/vitest.config.ts`: 5 of 5 pass (10 s). This is the page sweep
+  (every card in hand, laid and offered, on every page) and save/resume.
+- `pnpm game --game mothlight --workers 2` (the gameplay gate): see section 5, row "pnpm game".
+
+## 2. Vocabulary: what a card or relic can do now, with no engine change
+
+Types are in `yard/packages/core/src/ops.ts` (`Op`, `Amount`, `Count`, `Condition`, `Sel`, `Trigger`, `StaticMod`),
+`yard/packages/core/src/content.ts` (card and relic shapes) and `yard/packages/core/src/statuses.ts`. Each op runs in
+`yard/packages/core/src/ops/<op>.ts`. Card text is rendered from the data (`core/src/text/render.ts`), so a new card
+needs no words of its own. The example lines below are the renderer's own output. Every entry marked "verified" was
+played in a Mothlight fight by `map/tools/semantics-probe.ts` (output `map/semantics-probe.txt`).
+
+**Live** means it works in Mothlight today. **Dead** means it runs but does nothing here, because it needs a module
+Mothlight does not have.
+
+### 2.1 Card shapes (`content.ts`)
+
+- `ActionCardDef`, `type: "attack" | "skill"`, with a `base` and an `upgraded` `CardFace { cost, keywords, effect, spent? }`.
+  An upgrade may change anything: cost, keywords or effect. In `games/mothlight/content/cards.ts` the `card()` helper
+  sets the type to attack when the card deals damage or puts a status on the chosen enemy.
+- `HabitCardDef`, `type: "habit"`: a face plus `passives { triggers, statics }`. These are in force from the turn it is
+  played until the fight ends, like a Slay the Spire Power. Live, verified: "Whenever you apply a status to an enemy,
+  deal 3 damage to it." The first game has 20 Habits. Mothlight has none.
+- `JunkCardDef { leaves: "encounter" | "act" | "never", says? }`: cannot be played. Example: Soot, "Can never be removed."
+  Enemies can add junk with `addJunk`.
+- `Keyword` (`content.ts`):
+  - `exhaust`: the card goes to the exhausted pile, which is what the `exhausted` count reads. Live.
+  - `pocket`: the card stays in hand at the end of the turn (`engine/zones.ts discardHandAtEndOfTurn`). Live, verified:
+    "Pocket. Gain 3 Block."
+  - `both`: dead. It needs cards to be spent, and Mothlight's spend limit is 0.
+- `Rarity` is starter, common, uncommon, rare or special. Setting `kept: true` stops the shop from removing a card.
+
+### 2.2 Ops on a card (`ops.ts Op`; the allowed list is `OPS_ALLOWED_IN.card`)
+
+Live:
+
+- `damage { amount, times, target }`. The target is `chosen`, `allEnemies`, `player` (yourself) or `named`. Example:
+  "Deal 3 damage 3 times." `times` can grow with a count (verified), but its text reads badly: "Deal 3 damage once, plus
+  once for each card you played this turn." Self-damage is verified: "Deal 3 damage to yourself. Gain 2 energy."
+- `block { amount }`: "Gain 6 Block."
+- `draw { n }`: "Draw 2 cards."
+- `gainEnergy { n }`: "Gain 1 energy."
+- `applyStatus { status, stacks, target }`. The target is `chosen`, `allEnemies`, `player`/`self`, `subject` or `named`.
+  Examples: "Apply 2 Exposed." On yourself (verified): "Gain 1 Exposed."
+- `gainGrit { n }`: "Gain 2 Grit." Verified.
+- `changeIntent { target: chosen | allEnemies, to: "hesitate" }`: "Change an enemy's intent to Hesitate." Verified: the
+  enemy skips its move.
+- `delay { effect }`: "Next turn, draw 2 cards and gain 1 energy." Verified: it fires as the next turn starts.
+- `topdeck { n }`, which pauses for a choice: "Put a card from your hand on top of your draw pile." Verified. The client
+  already shows this choice ("ON TOP").
+- `exhaustFromHand { n }`, which pauses for a choice: "Exhaust up to 2 cards from your hand." Verified. The client
+  already shows this choice ("EXHAUST"). It feeds the `exhausted` count.
+- `if { cond, then, else }`. Verified examples: "Deal 30 damage. If this defeats the target, gain 1 energy." and "If you
+  have 1 or less energy, draw 2 cards. Otherwise, gain 4 Block."
+- `mech { id: "wick", ev, n, target? }`: an effect done by the game's own module, through `Mechanic.cardOp` in
+  `games/mothlight/mechanics/wick.ts`. This is the game-local way to add an effect the chassis lacks. `wick.ts` has no
+  `cardOp` today, so it would need code, a test and its own words.
+
+Works but needs client work:
+
+- `scry { n }`. The engine pauses with a `scryPlace` choice (verified), and the "window" part of the screen turns on.
+  The Mothlight client has no screen for placing scried cards: `client/fight.tsx` skips `scryPlace`, and
+  `client/facts.tsx` empties the window.
+
+Not on the card list, but they work when put on a card (verified; no lint on this game stops them):
+
+- `addCard { card, upgraded, temporary }`: "Add a temporary Flashbulb to your hand."
+- `heal { amount }`: "Heal 4."
+
+Dead on a card in Mothlight:
+
+- `drink` and `setDrunk`: there is no drunk module.
+- `fill` and `meter`: there are no case steps and no meter.
+- `spendLimit`, `giveBoth`, and the `spent:` slot: nothing is ever spent.
+- `setPaired`: pairs are off (`tuning.pairs: false`) and cards have no symbols.
+
+### 2.3 Amounts and counts (`ops.ts Amount = number | { base, per, of: Count }`)
+
+Live counts:
+
+- `energy`: "plus 3 for each energy you have". It is read when the op runs, after the card is paid for.
+- `playedThisTurn`: "plus 4 for each card you played this turn". It counts cards finished this turn, not the card
+  being played.
+- `exhausted`: "plus 5 for each card Exhausted this encounter".
+- `statusStacks { status, target: chosen | player | subject }`: "plus 3 for each Grit you have". Verified.
+- `enemies`: enemies on the board.
+- `differentStatusesOn { target }`: how many of the four statuses the unit has.
+- `enemiesNamed { enemy }`: enemies of one type. Mothlight's enemy ids differ by act.
+- `scriedThisEncounter` and `windowSize`: only with scry.
+
+Dead counts: `drunk`, `differentSymbols`, `pairedInHand`, `filledSteps`, `meterFilled`, `spendLimit`, and
+`playedThisTurn` with `only: "drink"`.
+
+### 2.4 Conditions (`ops.ts Condition`)
+
+Live:
+
+- `turnIs { turn }`: every "first turn" relic uses it.
+- `compare { of: <live count>, atLeast | atMost }`: "if 2 or more cards are Exhausted this encounter".
+- `targetDefeated`.
+- `statusesOnEnemies { statuses }`.
+
+Dead: `paired`, `flag` (Mothlight sets no flags), `hasMeter`, `passed` (read only when a case closes) and `piece`.
+
+### 2.5 Selectors (`ops.ts Sel`)
+
+`chosen`, `allEnemies`, `player`, `self`, `subject` (the unit or card that set off the trigger) and `named { enemy }`.
+`leftOfSelf` is for enemies.
+
+### 2.6 Triggers for relics and Habits (`ops.ts Trigger`)
+
+Fired by core, so live:
+
+- `encounterStart` (`engine/encounter.ts:156`): "At the start of each encounter, apply 1 Exposed to all enemies."
+  Verified.
+- `turnStart` (`engine/turn.ts:68`): ten of Mothlight's relics use it.
+- `cardDrawn`, whose subject is the drawn card: "Whenever you draw a card, gain 1 Block." Verified.
+- `statusApplied { to, status?, by? }` (`engine/statuses.ts:54`): "Whenever you apply a status to an enemy, deal 3
+  damage to it." Verified.
+- `enemyDefeated` (`encounter.ts:365`): "Whenever an enemy is defeated on your turn, gain 1 energy."
+- `caseClosed` (`run/rewards.ts:188`; it may only heal or give a reward): "When you win a fight, heal 2."
+- `scried`: only with scry.
+
+Dead in Mothlight:
+
+- **`turnEnd`.** Its only caller is `mechanics/src/case/spend.ts:103`, inside the first game's case module. A turnEnd
+  relic and a turnEnd Habit were both played here and neither fired (`map/tools/turnend-probe.ts`). Nothing in
+  Mothlight uses it today. Making it live is a change to `games/mothlight/mechanics/wick.ts` (its `hooks.turnEnd`
+  would fire the hook), not to the packages.
+- `hunch`, `floor`, `cardSpent`, `playerStepFilled`, `anyStepFilled` and `meterFull`: case module only.
+- `cardDrawnPaired`: pairs are off.
+- `drinkPlayed` and `cardMissed`: drunk module only.
+
+The ops a passive may run (slot `passive`): `damage`, `block`, `draw`, `gainEnergy`, `applyStatus`, `gainGrit`,
+`delay`, `changeIntent`, `heal` and `if`.
+
+### 2.7 Static modifiers (`ops.ts StaticMod`)
+
+Live:
+
+- `drawPerTurn { delta }`: "Draw 1 more card each turn." Verified on a Habit.
+- `energyPerTurn { delta }`: North Star.
+- `energyCarry { cap }`: Oil Jar.
+- `endOfTurnKeep { which: leftmost | rightmost | all, to: hand | drawTop }`: "the leftmost card left in your hand that
+  is not Junk stays in your hand". Verified.
+- `economy { field: offerSize | studyUpgrades | leadLifespan | offDutyPerAct | healAfterCase }`.
+- `enemyStatusesStay`: Exposed and Shaken on enemies stop dropping.
+- `hideIntents`: a downside.
+- `scryBonus`: only with scry.
+
+Dead: `symbolIsWild`, `hunchBonus`, `hunchThreshold`, `floorRule`, `spendLimitAlways`, `firstDrinkFree`,
+`deadSpendWild`, `missPaid`, `spendFromWindow`, and `endOfTurnKeep` with `which: "paired"`.
+
+### 2.8 Statuses (`statuses.ts`)
+
+Mothlight plays `CLASSIC_STATUSES`:
+
+| Status | Behaviour | How it drops | Notes |
+|---|---|---|---|
+| grit | `hitBonus`: +1 a hit per stack | never | |
+| exposed | `takesMore` | 1 at its side's end | spares a fresh application |
+| shaken | `dealsLess` | 1 at its side's end | |
+| bleeding | `overTime`: loses its stacks in HP as its turn starts | 1 after it hurts | |
+
+A game can state its own table (`Game.statuses`). Each entry takes one of the four behaviours and one way to drop:
+never, at the side's end, or after it hurts. A cap is optional. Example: a second `hitBonus` status that drops at the
+side's end would be "strength for this turn".
+
+Two catches with a new status:
+
+- The search's leaf scores only the classic four, by name (`packages/sim/src/eval.ts statusValue`), so a new status is
+  worth 0 there.
+- The client needs a glyph for its id (`client/glyphs.tsx`).
+
+Grit today comes only from the wick (+2 for ending the turn on exactly 1 energy) and from two relics, Blue Flame (2) and
+Coral Crown (4). No card gives Grit or reads it.
+
+### 2.9 Relic shape (`content.ts RelicDef`)
+
+`{ rarity: common | uncommon | rare | boss | fence, passives, says? }`. Lanterns are the relics of the first choice
+(`content/index.ts firstChoice.relics`).
+
+### 2.10 The module door (`core/src/mechanic.ts Mechanic`)
+
+All of these are game-local, in `games/mothlight/mechanics/wick.ts`, and need no package change:
+
+- `cardOp`: a new card effect.
+- `hooks.turnStart` and `hooks.turnEnd`: a second rule, or firing the turnEnd triggers.
+- `canPlay`, `draw` (changes the turn's draw) and `beforeBlock` (takes part of a hit).
+- `value`: the module state's worth at the search's leaf.
+- `observe`, `narrate` and `tell`: what screens show.
+- `cardText`.
+
+The drafter scores an unknown op as `misc`.
+
+### 2.11 Enemy ops (for foes)
+
+`attack { amount, times, flags }`, `damage`, `gainBlock`, `mend`, `applyStatus`, `summon`, `flee`, `addJunk`,
+`addCard`, `swapAction`, `mech` and `if`. Mothlight uses only `attack`, `gainBlock` and `applyStatus`.
+
+### 2.12 What the first game uses that Mothlight does not
+
+Counted by `map/tools/vocab-census.ts` and `map/tools/enemy-census.ts`. Output: `map/vocab-census.txt` and
+`map/enemy-census.txt`. Size: the first game has 112 cards, 56 relics and 43 enemies. Mothlight has 24 cards (23
+playable and Soot), 12 relics and 15 enemies.
+
+Usable in Mothlight as it stands (counts are the first game's):
+
+| Kind | What the first game uses |
+|---|---|
+| Card kinds and keywords | Habit cards (20), Pocket (3) |
+| Ops on cards | `if` (14 cards), `topdeck` (3), `exhaustFromHand` (3), `changeIntent` (2 cards and 1 relic), `delay` (1 card and 5 passives), `gainGrit` on a card (2) |
+| Counts | `statusStacks` on grit (4), bleeding (2) and shaken (1); `differentStatusesOn` (1); `enemies` (2) |
+| Conditions | `targetDefeated` (2); `compare` on energy, playedThisTurn and enemies; `statusesOnEnemies` (1) |
+| Triggers | `encounterStart` (8), `enemyDefeated` (3), `statusApplied` (3), `cardDrawn` (1), `caseClosed` (1) |
+| Statics | `drawPerTurn` (4), `endOfTurnKeep` (3), `economy` (6), `hideIntents` (1) |
+| Selector | `subject` (2) |
+| Enemy ops | `summon` (10), `addJunk` (4), `addCard` (2), `flee` (1), enemy `if` (1) |
+
+Not usable without work:
+
+- Scry (11 cards) and the window counts: the client needs a screen for it.
+- `turnEnd` (4): needs a change to `wick.ts`.
+- `spent:` text (6), Both, `fill`, `meter`, `spendLimit`, drink and Drunk (10), pairs and symbols: other modules.
+
+## 3. The game as it plays
+
+**The pool.** 23 playable cards (4 starter, 8 common, 7 uncommon, 4 rare) plus Soot, the junk card Hard deals.
+12 relics: 3 lanterns, 3 common, 2 uncommon and 4 boss. Text of each card and relic: `map/card-texts.txt`.
+
+**What the cards read.**
+
+- Energy left: First Light, Mist Veil, Sun Fleck, Fresnel Lens.
+- Cards played this turn: Afterglow, Sea Foam, Arc Lamp, Echo Chamber.
+- Cards exhausted this fight: Live Ember, Cinder Coat, Daybreak, and the relic Hot Coals.
+- Status cards: Fog Horn (Shaken), Prism (Exposed), Salt Spray (Bleeding).
+- Six cards exhaust. Three of them, Marsh Wisp, Fan the Wick and Bell Buoy, cost 0 or 1 and give energy back.
+- Draw comes from Wing Dust, Skim, Fan the Wick and Bell Buoy.
+- 7 of the 12 relics fire only on turn 1.
+- No card reads Block, Grit or a status. No card pays out over more than one turn: there are no Habits, Pocket cards or
+  delayed effects.
+
+**Why the runs feel alike.** All three counts pay for the same turn. Chaining 0-cost draw and energy cards that exhaust
+raises the played count and the exhausted count at once. Those cards also leave energy for First Light and Fresnel Lens.
+No count pulls against another, so every strong deck is the same long first turn.
+
+**The wick rule is mostly unused.** On Hard the wick fires on 16% of elite turns, 12% of boss turns and 6% of normal
+turns. 54% of elite fights and 62% of boss fights end with no Grit banked.
+
+**The foes.** Five shapes (crab, jelly, gull, ray, boss), re-skinned for each act with the same moves and bigger
+numbers. Per-fight health and moves: `map/foes.txt`. The Act 3 boss on Hard has 567 health.
+
+**Measured:** expert, Hard, dev[0..200).
+
+- Normal fights are won on turn 1 in 83.6% of cases on Hard and 96.4% on Regular.
+- Elite fights last 3.6 turns and boss fights 4.2 on average.
+- 123 of Hard's 126 deaths come at a boss: 88 at the Act 3 boss and 35 at the Act 2 boss.
+
+**The decks a strong player ends on.** Measured on the 74 winning Hard runs and clustered by `map/tools/decks.py`
+(output `map/expert-hard-dev200.decks.txt`).
+
+The core:
+
+- Every winning run on Hard, and every run on Regular, holds Twin Flint, Star Chart and North Star.
+- All 200 runs on each difficulty took Twin Flint as the lantern.
+- 88% of winning Hard decks hold at least 5 of these 6 cards: Daybreak, Fan the Wick, Marsh Wisp, Bell Buoy, Salt
+  Spray, Arc Lamp.
+- A winning deck holds about 27 cards. The drafter almost never skips: 11 skips in 2,609 card rewards.
+
+Three flavours of the same deck:
+
+| Flavour | Share of winning decks | What it adds to the core |
+|---|---|---|
+| Energy | 45% | Fresnel Lens, Live Ember, Sun Fleck |
+| Trail | 24% | 4 or 5 Fan the Wick, 3 Arc Lamp, Sea Foam, Cinder Coat |
+| Spread | 31% | Searchlight, Mist Veil, Skim |
+
+Cards almost never taken:
+
+| Card | Picked when offered |
+|---|---|
+| Spark Shower | 0 of 345 |
+| Fog Horn | 3% |
+| Sea Foam | 7% |
+| Mist Veil | 8% |
+| Prism | 9% |
+| Cinder Coat | 10% |
+
+The pool the expert actually uses is about ten cards. Blue Flame, Coral Crown and Storm Glass are never held.
+
+## 4. The client: what a new card needs
+
+The card face is drawn from data by the shell (`packages/shell/src/ui/card/Card.tsx`), using `faceOf` in
+`games/mothlight/client/table.tsx`:
+
+- title: the name, plus "+" when upgraded
+- text: from core
+- kind word: the card's `type`
+- rarity colour
+- cost mark
+- picture: `card/<id>`
+- glyph: the hit glyph for attacks, the junk glyph for junk, and the guard glyph for everything else
+
+The picture is `badge(key)` in `client/art.tsx`, a seeded SVG made from a hash of the key:
+
+- the hue is one of 4
+- there are 5 to 13 rays
+- the mark is a shield when the key contains `fold`, `mist`, `coat` or `foam`, and a flame otherwise
+
+So a new card of the existing kinds needs **no client change and no picture**. The page sweep in
+`client/test/pages.test.tsx` covers every card automatically.
+
+What other kinds of card need:
+
+- **Keyword tooltips.** These live in `client/index.tsx` under `words.keywords`, which today lists only Block, Exposed,
+  Grit, Shaken and Bleeding. "Exhaust" has no tooltip today. A Pocket card needs a "Pocket" entry.
+- **A Habit:**
+  - Its face shows the raw word "habit", because the kind word is the type. Rename it in `faceOf`.
+  - It gets the guard glyph.
+  - The fight screen has no row for Habits in play: `Held` in `client/fight.tsx` shows relics only, and
+    `client/beats.tsx` `ZONE` has no `habits` entry for the card's flight.
+- **Scry:** a placement screen in `client/fight.tsx`, and the window in `client/facts.tsx`.
+- **topdeck and exhaustFromHand:** already handled by `ChoicePrompt` in `client/fight.tsx`, and covered by the
+  `fight-choice` frame.
+- **A new status:** a glyph under its id in `client/glyphs.tsx`, and a keyword line. `statusChips` reads the game's
+  table.
+- **A `mech` op:** its words come from `cardOp.text`. Any module state the player must see needs `observe` plus a place
+  on the screen.
+- **A neater shield mark** for a Block card whose key lacks those four substrings: a one-line change in `badge()`. This
+  is cosmetic.
+
+Sprites (`client/sprites.ts`, `client/skin/*`) are for figures only. Cards never use them.
+
+## 5. The tools that play the game without a person
+
+All commands run from `yard/`.
+
+- **Timings.** "Wall" is measured at 2 workers on this machine during the run. The load average was 40 to 85 on 16
+  cores, and a machine-wide worker lock (`~/.cache/yard/workers`, 8 slots) was shared with other sessions. Expect up
+  to twice as fast on a quiet machine.
+- **Smoke tests.** Each was run on Mothlight at a tiny size. Outputs are in `map/tools-smoke/`.
+- **`--skill expert`.** This is `--bot t2` with the shipped run policy and the deck-engine drafter
+  (`packages/sim/src/deck-policy.ts`). It is the strongest player measured (section 6.1).
+
+| Tool and command | What it measures | Time | Works on Mothlight |
+|---|---|---|---|
+| `pnpm sim:damage runs --game mothlight --skill expert --hard --runs 200 --seeds dev --workers 2 --out F.json` | Whole runs. Per run: result, act, every fight (turns, HP, cards played), every card offer and pick, Fence visits, the final deck and relics. **The baseline tool.** Read it with `map/tools/analyze.py F.json` (wins by act, take rates, sameness) and `map/tools/decks.py F.json 3` (deck kinds). | 200 runs: 3:45 Hard, 5:05 Regular | yes |
+| `pnpm sim:runs --game mothlight --skill expert --hard --runs N --seeds dev --workers 2 --out F.json` | The same runs as summary tables: per card offered, picked, drawn and played; per relic offered and taken; leads. Rows hold no decks. Without `--out` it writes into `packages/sim/out/`. | about 1.1 s a run | yes |
+| `node packages/sim/bin/card-arms.ts --game mothlight --skill expert --hard --cards a,b --runs 100 --seeds dev --workers 2 --out F.json` | Per card, a forced-in arm (always take it) and a forced-out arm (never take it) against the base, on paired seeds: the change in win rate with a 95% interval, and HP as the boss starts. | 39 arms × 100 runs: about 90 min | yes (section 6.2) |
+| `pnpm sim:ab --game mothlight --hard --a "--skill expert" --b "--skill expert --card moth_spark --content cards.moth_spark.base.cost=0" --runs 200 --workers 2` | Two configurations on paired seeds: win difference and interval, HP, and a sequential test (SPRT) that stops early. `--card` adds a card to the starting deck, `--prefer` and `--omit` force picks, `--content path=value` overrides content. | about the same as runs, times 2 | yes |
+| `pnpm sim:damage fight --game mothlight --skill expert --hard --builds B.json --cases moth_2_deep,moth_3_beacon --samples 40 --hp 64 --day 1 --workers 2 --out F.json` | **A fixed deck against a fixed fight.** Each build in B.json is played into each case from full health. Elite and boss fights stop at the kill. Write B.json with `map/tools/make-builds.py B.json "base=" "A=moth_spark,moth_spark" "B=moth_echo" "A+B=moth_spark,moth_spark,moth_echo"`, then read it with `map/tools/fight-by-build.py F.json B.json`, which prints each build × case and the 2×2 interaction (AB − B) − (A − base). Shuffle seeds differ per build, so use 30 or more samples. `--cases elite,boss` resolves only act-1 cases, so name the act 2 and 3 ids. | 4 builds × 2 cases × 4: 21 s at 1 worker | yes |
+| `pnpm sim:fights --game mothlight --skill expert --hard --runs N` (with `--a`/`--b` for paired arms) | HP lost by fight and case kind, one-turn share, deaths. | 4 runs: 35 s at 1 worker | yes |
+| `pnpm sim:cases --game mothlight --skill expert --hard --runs N --harvest boards.json`, then `--boards boards.json --shuffles 4 [--a "" --b "<override>"]` | Normal fights replayed from the boards the expert met, paired over a change. Its "rulings" line is the first game's. | 13 s and 8 s, tiny | yes |
+| `pnpm sim:spread --game mothlight --skill expert --hard --runs N --samples 8` | How far one deck in one fight moves with the shuffle alone. Writes `packages/sim/out/spread-*.json`. | 29 s, tiny | yes |
+| `pnpm sim:asks --game mothlight --skill expert --runs N --seeds confirm` | Pay by fight and quiet foe turns. | 14 s, tiny | yes |
+| `pnpm sim:cause --game mothlight --skill expert --hard --runs N` | Whether a wider search beats the player's turns. A good check before trusting a "card is weak" reading. | 32 s for 2 runs | yes |
+| `pnpm sim:ends --game mothlight --skill expert --hard --runs N` | Whether every fight ends. | 6 s, tiny | yes |
+| `node packages/sim/bin/dial.ts --game mothlight --hard --eps 0,3,10 --runs N` | The skill dial: weaker versions of the expert on the same seeds. | 12 s, tiny | yes |
+| `node packages/sim/bin/coverage.ts 3000 300 500 --game mothlight --workers 2` | Fire census: cards never played, relics never fired, crashes and stalemates under deep checks. Run it after adding cards. | 300/40/10 at 1 worker: 54 s | yes |
+| `node packages/sim/bin/loops.ts 20000 1 --game mothlight` | Infinite-loop finder: fails on a loop of 3 or fewer cards that pays back more energy and cards than it costs. Run it after any new 0-cost draw or energy card. | 2,000 trials: 4 s | yes (0 loops today) |
+| `node packages/sim/bin/random-runs.ts 2000 200 1 --game mothlight` and `node packages/sim/bin/bench.ts 3000 --game mothlight` | Crash volume with random play; engine speed (18 µs an action). | 2 s and 1 s | yes |
+| `pnpm discover:routes --game mothlight --workers 2` | Scalers and routes: each scaler alone, with partners and among filler, on every elite and boss. Also its own deck likeness. It found 12 scalers, and reads Spark Shower and Echo Chamber as Grit scalers. | tiny: 26 s; full size not run | yes, but its whole runs use the weak "strongest" (see section 7) |
+| `pnpm discover:strength --game mothlight --workers 2` | Each card's worth in fights with nothing arranged: one more copy against the deck without it, paired by fight, over 27 cases, by the search pilot. The drafter is not involved. | tiny: 11 s; full (100 fights an arm) not run | yes |
+| `pnpm discover:census`, `discover:boss`, `discover:growth`, `discover:tiers`, `discover --game mothlight --hard` (the full lab pass; `--bill` prints its cost: 1.0 to 3.5 thread-hours) | Dud census; boss turns; growth; strength at tiers; the whole lab. | census 9 s and boss 7 s, tiny | yes, with the weak "strongest" |
+| `pnpm play --game mothlight --seed N [--hard]` and `pnpm play:session new/act --dir D --game mothlight` | The text game, and the driver a model player uses to play a whole run. | instant | yes |
+| `pnpm game --game mothlight --workers 2` | The gameplay gate: typechecks, every package's fast tests, harness checks, and the game's client tests. | see section 7 | see section 7 |
+| `pnpm full --game mothlight`, `pnpm pilot --game mothlight` | A whole run in a real browser kept in step with a headless copy; a model pilot in the browser. | not run (a browser, and a model call for the pilot) | listed by `docs/yard/mothlight/README.md` as passing earlier |
+| `pnpm sim:bench`, `sim:route-gain`, `sim:growth`, `yard balance` | The first game's STAND-IN bench; map routes; comparison with people's runs. | — | **no**: no bench cases, "not travelled on a map", and no person's Mothlight run is recorded |
+| `sim:forks`, `forks-search`, `sim:calibrate`, `players-record`, `record-hand-run`, `build-value` | The first game's forks, model players and bench. | — | not for Mothlight (read, not run) |
+
+## 6. The baseline
+
+Saved in `map/`:
+
+- Hard runs: `expert-hard-dev200.json`, read in `*.analysis.txt` and `*.decks.txt`
+- Regular runs: `expert-regular-dev200.json`
+- card arms: `arms-hard-dev100.json`
+
+### 6.1 Wins by act. Player: `--skill expert`. Seeds: dev[0..200) (`pnpm sim:damage runs ... --seeds dev --from 0 --runs 200`)
+
+| | Reached act 2 | Cleared act 2 | Won (cleared act 3) | 95% Wilson interval |
+|---|---|---|---|---|
+| Hard | 200/200 | 163/200 (81.5%) | **74/200 (37.0%)** | 30.6 to 43.9% |
+| Regular | 200/200 | 200/200 | **200/200 (100%)** | 98.1 to 100% |
+
+On Hard, every death but 3 comes at a boss: Act 2 boss 35, Act 3 boss 88, Act 2 elite 2, Act 3 elite 1. HP as each boss
+fight starts: 60.6 on average.
+
+**The strongest player.** The harness's measuring player for this game (`harness/jobs/ladder.ts measuringRung`) is
+`--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1`, because Mothlight has no
+fitted run policy. On dev[0..100) it won **0 of 100** on Hard. The expert won 43 of 100 on the same seeds. `--policy`
+turns the deck-engine drafter off (`packages/sim/src/task.ts:108`), and that drafter is what finds Fan the Wick and
+Daybreak. So the expert is the player to tune against.
+
+### 6.2 Each card: how often it is taken, and what taking it does
+
+**Take rate** (expert, dev[0..200)) is the share of 3-card reward offers holding the card in which it was picked. Pure
+chance would be about 33%.
+
+| Card | Hard picked/offered | Hard pick % | Fence bought/stocked (Hard) | Regular pick % | Hard runs holding an added copy |
+|---|---|---|---|---|---|
+| Daybreak | 390/435 | 90% | 12/12 | 91% | 188/200 |
+| Fan the Wick | 346/410 | 84% | 65/68 | 89% | 177/200 |
+| Arc Lamp | 296/372 | 80% | 40/41 | 77% | 169/200 |
+| Bell Buoy | 250/406 | 62% | 8/8 | 58% | 152/200 |
+| Salt Spray | 210/378 | 56% | 43/50 | 54% | 156/200 |
+| Marsh Wisp | 249/465 | 54% | 56/60 | 54% | 163/200 |
+| Live Ember | 124/341 | 36% | 30/41 | 39% | 110/200 |
+| Fresnel Lens | 114/404 | 28% | 10/10 | 24% | 91/200 |
+| Sun Fleck | 96/369 | 26% | 20/36 | 27% | 92/200 |
+| Searchlight | 116/454 | 26% | 48/58 | 28% | 118/200 |
+| Skim | 112/466 | 24% | 37/58 | 26% | 113/200 |
+| Echo Chamber | 74/421 | 18% | 10/10 | 16% | 68/200 |
+| Flashbulb | 76/459 | 17% | 30/56 | 15% | 79/200 |
+| Cinder Coat | 36/376 | 10% | 16/42 | 13% | 41/200 |
+| Prism | 33/386 | 9% | 4/35 | 8% | 33/200 |
+| Mist Veil | 34/430 | 8% | 25/59 | 9% | 51/200 |
+| Sea Foam | 30/435 | 7% | 17/47 | 5% | 39/200 |
+| Fog Horn | 12/475 | 3% | 0/69 | 3% | 12/200 |
+| Spark Shower | 0/345 | 0% | 0/35 | 0% | 0/200 |
+
+Relics held at the end (Hard, of 200 runs):
+
+| Relic | Held | Of those, won |
+|---|---|---|
+| Twin Flint | 200 | 37% |
+| Star Chart | 192 | 39% |
+| North Star | 171 | 43% |
+| Hot Coals | 125 | 47% |
+| Rip Tide | 113 | 36% |
+| Oil Jar | 111 | 36% |
+| Paper Kite | 111 | 34% |
+| Dry Wick | 57 | 47% |
+| Limpet | 43 | 40% |
+| Blue Flame, Coral Crown, Storm Glass | 0 | — |
+
+**Worth** is what forcing the card in or out does to the Hard win rate. Seeds: dev[0..100). Base: expert. Command:
+`node packages/sim/bin/card-arms.ts --game mothlight --skill expert --hard --cards <19 cards> --runs 100 --seeds dev --workers 2`.
+
+ARMS_TABLE
+
+### 6.3 Sameness: the number to move
+
+**Deck likeness.** For every pair of winning Hard runs on dev[0..200), take the cards each final deck added to the
+starter (copies counted, Soot left out). Divide the number of added cards the two decks share by the larger deck's
+number of added cards, and average over all pairs. This is the harness's own `likeness`
+(`packages/discover/src/routes.ts`).
+
+| Difficulty | Mean likeness | Pairs more than half alike | Winning decks | Pairs |
+|---|---|---|---|---|
+| Hard | **0.528** | 55.2% | 74 | 2,701 |
+| Regular | 0.524 | 54.1% | 200 | — |
+
+Lower likeness means more varied decks.
+
+Beside it, three plainer numbers the later stages can move:
+
+- **Relic trio.** Winning runs holding Twin Flint, Star Chart and North Star: **100%** (Hard 74/74, Regular 200/200).
+  Lantern Twin Flint: 200/200 on each difficulty.
+- **Core share.** Winning Hard decks holding at least 5 of Daybreak, Fan the Wick, Marsh Wisp, Bell Buoy, Salt Spray and
+  Arc Lamp: **88%** (Regular 84%).
+- **Turn-one fights.** Normal fights won on turn 1: **83.6%** on Hard, 96.4% on Regular. Elites: 2.3% on Hard, 72.2% on
+  Regular.
+
+## 7. Limits
+
+LIMITS
