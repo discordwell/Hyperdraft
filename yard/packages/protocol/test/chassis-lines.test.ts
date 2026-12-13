@@ -220,7 +220,7 @@ describe("the narration's words a game states (asks beast T7-relic-word, T7-heal
 // Regression (ask beast T4-row-counts, 2026-12-13): the enemy row printed "Counted 1" where the game's words say the
 // count adds ("Counted +1"), and would print "Starstruck 1" for a state that is on or off.
 describe("a status on the text game's rows, as the game counts it", () => {
-  const rowsOf = (words: Partial<Words>) => {
+  const rowsOf = (words: Partial<Words>): [string, string] => {
     const o = fight(words) as Observation & { screen: EncounterView };
     const e = o.screen.enemies[0]!;
     (o.screen as { enemies: EncounterView["enemies"] }).enemies = [{ ...e, statuses: { ...e.statuses, [shaken]: 2 } }, ...o.screen.enemies.slice(1)];
