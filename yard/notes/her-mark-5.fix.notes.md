@@ -195,3 +195,31 @@ The check's mechanism: the expert's leaf sees one enemy turn; Hale's threat is h
   seven that reaches him and costs 15 HP; the house one in three.
 - One N job (confirm 2001088) threw inside C3 (a candidate's play met a rollout sample without its card); fixed
   (874b95172) and the job run again with the guard.
+
+## The loops (00:51 to 02:10)
+
+- **`pnpm game --workers 2`** (00:00 to 00:15, load 15 to 125): ok in 907.4 s; fast tests 5,353 passed; two timeouts
+  under load run again alone and passed (the art tool's `catalog.test.ts`, the harness's `intake/test/bind.test.ts`; not
+  this step's).
+- **`pnpm game:soak --workers 6`** (from 00:51, load 9 to 53; the trace gate waited on the machine's worker lock for
+  other sessions' lab and sims): machine, stage, lanes-run, the harness dry run, the fire census and the sweeps ok. Red:
+  (1) slow tests, `fight-log-runs.soak.test.ts`'s drinking test over its 60 s, again alone in the soak's rerun (two whole
+  runs take 49 to 59 s under load; a capped run breaks the log's accounting): its budget is now two minutes (97aed8d62);
+  the file passes alone, 24 of 24. (2) the trace gate (3,001.6 s): both tests timed out, the trace at 600 s and the
+  behaviour digest at 2,400 s on two workers; the soak runs them again alone.
+- **`pnpm typecheck`:** 38 projects clean.
+- **`pnpm gfx --workers 2`** (1,314.9 s, frozen art from `tune/look/art`): typecheck, build, unit tests, facts (409 frames
+  at 5 sizes, 0 mismatches, 22 of 22 plants) and drawn ok; frames red: 409 frames, 853 pictures, 35 failing. The frames
+  were recorded again (the bots moved, so their hash), so the base's red classes stand at new ids: chips over a face
+  (9), the room's chips over an enemy's (9), rows (5: a line's tail off its face, chips touching), words at rest or on
+  the file (9, five of them the file's 130 words), contrast (2), a 10.9 px status (1). None is a tuned number's or
+  this step's: no number moved, and the ring, the tiles and the ON TOP band are in no recorded frame. Looked at
+  `run/greedy/regular/1056437/421` (the house at its start: the Ushers' Show You Out 11, the glass's 7 and 4, the hand's
+  nine names): right as drawn.
+- **`pnpm gfx:input --workers 2`** (613.7 s): the resize sweep ok; 252 passed, 3 skipped, 1 failed (`cutscene.spec.ts`,
+  the look layer's page error, base and flaky; fixed, 88619148d).
+- **`pnpm wiki:build`:** 375 pages, 380 files; nothing tracked moved.
+- **The build:** `YARD_ART_OUT=…/tune/look/art pnpm client:build` (773 keys, 676 real, 97 drawn; content
+  20155c758bc85603); `dist/` copied to `play-build-her-mark-tuned.new-40476797f`, its BUILT-FROM.txt written, and swapped
+  in as `art-runs/yard-noir/review/play-build-her-mark-tuned` (it did not exist: an empty one was made and renamed aside,
+  then removed).
