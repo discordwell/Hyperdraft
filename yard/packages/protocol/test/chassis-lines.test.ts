@@ -199,10 +199,54 @@ describe("the narration's words a game states (asks beast T7-relic-word, T7-heal
     expect(told([loss], fight({ health: "nerve left" }, { 1: "Surprise!" }))).toEqual(["Sewer Rat 1 loses 5 nerve left to Surprise!."]);
   });
 
+  // Regression (ask beast T4-hero-lost, 2026-12-13): a game stating what a thing loses ("nerve") and the hero's health
+  // ("health") said a held door's price as "You lose 6 nerve."
+  it("says the hero's loss in the hero's health word and a foe's in the game's noun for what a thing loses", () => {
+    const by = { src: "card", card: uid(1), attack: false };
+    const words = { health: "nerve left", healthLost: "nerve", heroHealth: "health" };
+    const both = [{ e: "hp", unit: player, delta: -6, after: 60, cause: "bleeding", by }, { e: "hp", unit: rat(1), delta: -5, after: 0, cause: "bleeding", by }];
+    expect(told(both, fight(words, { 1: "Hold the Door" }))).toEqual(["You lose 6 health to Hold the Door.", "Sewer Rat 1 loses 5 nerve to Hold the Door."]);
+    // A game that states only what a thing loses says it of the hero too, as before.
+    expect(told(both.slice(0, 1), fight({ healthLost: "nerve" }, { 1: "Hold the Door" }))).toEqual(["You lose 6 nerve to Hold the Door."]);
+  });
+
   it("names the hero as the speaker of a case's closing line where the game says the close is the hero's", () => {
     const close = { e: "told", case: "c1", says: "I've shut his door for him, and he waved." } as never;
     expect(told([close], fight({ hero: "The Beast", toldBy: "hero" }))).toEqual(["The Beast: “I've shut his door for him, and he waved.”"]);
     expect(told([close], fight())).toEqual(["I've shut his door for him, and he waved."]);
+  });
+});
+
+// Regression (ask beast T4-row-counts, 2026-12-13): the enemy row printed "Counted 1" where the game's words say the
+// count adds ("Counted +1"), and would print "Starstruck 1" for a state that is on or off.
+describe("a status on the text game's rows, as the game counts it", () => {
+  const rowsOf = (words: Partial<Words>) => {
+    const o = fight(words) as Observation & { screen: EncounterView };
+    const e = o.screen.enemies[0]!;
+    (o.screen as { enemies: EncounterView["enemies"] }).enemies = [{ ...e, statuses: { ...e.statuses, [shaken]: 2 } }, ...o.screen.enemies.slice(1)];
+    (o.screen as { statuses: EncounterView["statuses"] }).statuses = { ...o.screen.statuses, [shaken]: 3 };
+    const text = renderObservation(o).split("\n");
+    return [text.find((l) => l.startsWith("You:"))!, text.find((l) => l.startsWith("  Sewer Rat 1"))!];
+  };
+  it("says a status with no count by its name, one that adds as +N, and every other as the first game does", () => {
+    const [you, rat1] = rowsOf({ statusCounts: { shaken: "adds" } });
+    expect([you.includes("Shaken +3"), rat1.includes("Shaken +2")]).toEqual([true, true]);
+    const [you0, rat0] = rowsOf({ statusCounts: { shaken: "none" } });
+    expect([/Shaken(?! \d)/.test(you0), /Shaken(?! \d)/.test(rat0), rat0.includes("Shaken 2")]).toEqual([true, true, false]);
+    const [youN, ratN] = rowsOf({});
+    expect([youN.includes("Shaken 3"), ratN.includes("Shaken 2")]).toEqual([true, true]);
+  });
+});
+
+// Regression (ask delve A1-scene-narration, 2026-12-13): a map scene's narrated line read as the hero's speech.
+describe("a map scene's line on the text game", () => {
+  it("prints a narrator's line plain and a speaker's with the name, as an ending's", () => {
+    const map = { stops: [], paths: [], kinds: {}, at: null, next: [], rows: 0, hidden: 0, scenes: [{ id: "s", panels: [{ panel: "p", lines: [{ who: "hero", name: "Wren", says: "Your pick breaks into an old tunnel.", narrated: true }, { who: "x", name: "the old man", says: "Mind the lamp." }] }] }] };
+    const o = fight({ hero: "Wren" });
+    const text = renderObservation({ ...o, run: { ...o.run, map } } as never);
+    expect(text).toContain("Your pick breaks into an old tunnel.");
+    expect(text).not.toContain("Wren: “Your pick");
+    expect(text).toContain("The old man: “Mind the lamp.”");
   });
 });
 

@@ -249,8 +249,11 @@ export function statusSaid(w: Pick<Words, "statusCounts">, id: string, name: str
   return how === "none" ? name : how === "adds" ? `${name} +${n}` : `${n} ${name}`;
 }
 
-/** The noun a thing loses in the narration's sentences (Words.healthLost), the hero's or a foe's. */
-export const lostWord = (w: Pick<Words, "health" | "heroHealth" | "healthLost">, hero: boolean): string => w.healthLost ?? (hero ? (w.heroHealth ?? w.health ?? "HP") : (w.health ?? "HP"));
+/**
+ * The noun a thing loses in the narration's sentences: a foe's Words.healthLost, else its health word; the hero's own
+ * health word (ask beast T4-hero-lost: a held door's price read "You lose 6 nerve." where the hero loses health).
+ */
+export const lostWord = (w: Pick<Words, "health" | "heroHealth" | "healthLost">, hero: boolean): string => (hero ? (w.heroHealth ?? w.healthLost ?? w.health ?? "HP") : (w.healthLost ?? w.health ?? "HP"));
 
 /** More than one of a noun ("relic" "relics", "trophy" "trophies"), as a list names them. */
 export function pluralOf(noun: string): string {

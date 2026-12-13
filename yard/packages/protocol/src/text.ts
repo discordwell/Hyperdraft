@@ -2,7 +2,7 @@
 // Tier 2). Unit: protocol (U7).
 
 import type { BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
-import { UNKNOWN_STOP, beatWord, blockWord, cagedWord, cardLabel, healthWord, heroHealthWord, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, statusNameIn } from "@yard/core";
+import { UNKNOWN_STOP, beatWord, blockWord, cagedWord, cardLabel, healthWord, heroHealthWord, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, statusNameIn, statusSaid } from "@yard/core";
 import { actionNames, foeName, hubName, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
 import type { NamedAction } from "./names.ts";
@@ -109,10 +109,13 @@ function capital(s: string): string {
 }
 
 /** "Exposed 2, Shaken 1"; an enemy's Exposed you put on this turn says it keeps it through the enemy turn (rule 76). */
-function statusText(s: object, table: StatusTable, exposedFresh = false, ruleNumbers = true): string {
+function statusText(s: object, table: StatusTable, exposedFresh = false, ruleNumbers = true, w: Pick<Words, "statusCounts"> = {}): string {
+  // A status the game says has no count, or adds to a hit, is said as the narration says it (ask beast T4-row-counts:
+  // "Counted 1" where the game's words say "Counted +1"); every other keeps the row's own "Name N".
+  const said = (d: StatusTable[number], n: number) => (w.statusCounts?.[d.id] === undefined ? `${d.name} ${n}` : statusSaid(w, d.id, d.name, n));
   return table
     .filter((d) => stacks(s, d.id) > 0)
-    .map((d) => `${d.name} ${stacks(s, d.id)}${d.sparesFresh === true && exposedFresh ? ` (none lost this enemy turn${ruleNumbers ? ", rule 76" : ""})` : ""}`)
+    .map((d) => `${said(d, stacks(s, d.id))}${d.sparesFresh === true && exposedFresh ? ` (none lost this enemy turn${ruleNumbers ? ", rule 76" : ""})` : ""}`)
     .join(", ");
 }
 
@@ -278,7 +281,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     ...(uses("drunk") ? [`${drunk}${v.drinking.refuses ? ` (you refuse another drink${w.ruleNumbers ? ", rule 81" : ""})` : ""}`] : []),
     ...(uses("spendLimit") ? [`Spend limit ${v.spendLimit}`] : []),
   ];
-  const st = statusText(v.statuses, names.statuses);
+  const st = statusText(v.statuses, names.statuses, false, true, w);
   if (st !== "") you.push(st);
   // A case with no step (X4b) has no track to show.
   const track = v.beats.length > 0 || v.optional !== null || v.meter !== null;
@@ -299,7 +302,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   if (v.enemies.length === 0) lines.push("  none");
   for (const e of v.enemies) {
     // Rule 188: its traits beside its statuses, each with what it means, no count.
-    const st = [statusText(e.statuses, names.statuses, e.exposedFresh, w.ruleNumbers), ...(e.traits ?? []).map((t) => `${t.name} (${t.says.replace(/\.$/, "")})`)].filter((x) => x !== "").join(", ");
+    const st = [statusText(e.statuses, names.statuses, e.exposedFresh, w.ruleNumbers, w), ...(e.traits ?? []).map((t) => `${t.name} (${t.says.replace(/\.$/, "")})`)].filter((x) => x !== "").join(", ");
     // Told apart from the caged too, so a foe keeps its name through the fight (ask beast T5-foe-names).
     const who = foeName(e, [...v.enemies, ...(v.caged ?? [])], w, e.cast === null ? e.name : `${e.cast} (${e.name})`);
     // Rule 54 (2026-12-06, BRIEF 5.8): one just in sits out this enemy turn, and its intent is its move in the one after.
@@ -581,7 +584,7 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
   // shows until the next action (core MapView.scenes), so it is said once, and again on a save resumed on it. No
   // picture's key is printed, and the hero's lines are named as his lines in a room are (beast T5 r2, S8 and L14: a
   // panel's key and its two lines ran on as one, so the Beast's line read as the Director's).
-  for (const x of r.map?.scenes ?? []) for (const p of x.panels) for (const l of p.lines) lines.push(sceneLine(l, w));
+  for (const x of r.map?.scenes ?? []) for (const p of x.panels) for (const l of p.lines) lines.push(sceneLine(l));
   switch (s.view) {
     case "encounter":
       lines.push(...encounter(s, r.flagMeanings, opts.known, names));
@@ -668,9 +671,10 @@ function compactActions(named: readonly NamedAction[]): string[] {
 }
 
 /** One spoken line of a map row's scene: "Nan: “...”", the hero's by his name too ("The Beast: “...”"). */
-function sceneLine(l: EndingPanel["lines"][number], w: Words): string {
-  const name = l.narrated === true ? w.hero : l.name;
-  return name === undefined || name === "" ? l.says : `${capital(name)}: “${l.says}”`;
+function sceneLine(l: EndingPanel["lines"][number]): string {
+  // A narrated line is printed plain, as an ending's is (endingLine; ask delve A1-scene-narration: a map scene's
+  // second-person narration read as the hero's speech, "Wren: “Your pick breaks into an old tunnel.”").
+  return l.narrated === true || l.name === undefined || l.name === "" ? l.says : `${capital(l.name)}: “${l.says}”`;
 }
 
 /** One line of an ending picture: a speaker's quoted with the name, the hero's narration plain (core EndingPanel). */
