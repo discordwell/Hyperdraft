@@ -60,8 +60,15 @@ describe("whose a failing test is", () => {
     const exists = (p: string) => p === "yard/harness/intake/test/apply.test.ts" || p === "yard/packages/sim/test/a.test.ts";
     expect(failingTests(out("intake", "harness/intake/test/vitest.config.ts", " FAIL  apply.test.ts > a > b"), exists)).toEqual([{ step: "intake", file: "yard/harness/intake/test/apply.test.ts", test: "a > b" }]);
     expect(failingTests(out("fast tests", null, " FAIL  |game| packages/sim/test/a.test.ts > c"), exists)).toEqual([{ step: "fast tests", file: "yard/packages/sim/test/a.test.ts", test: "c" }]);
-    // A failed step that names no test (a compile step) cannot be told by its file.
+    // A failed step that names no test and no file cannot be told by its file.
     expect(failingTests("FAIL tsc games/x (3.0 s): error\n\n---- tsc games/x failed: node_modules/.bin/tsc -p games/x\nerror TS2304\n", exists)).toBeNull();
+    // A compile step is told by the files its errors name (the HW check, 2026-12-13: the harness's own typecheck red at a
+    // merged head read as the game's, and opened a fix round no lane could mend).
+    const tsc = failingTests("FAIL tsc packages/core (3.0 s): error\n\n---- tsc packages/core failed: node_modules/.bin/tsc -p packages/core\npackages/core/src/mechanic.ts(372,3): error TS2304: Cannot find name 'CountMov'.\npackages/core/src/mechanic.ts(373,9): error TS2304: Cannot find name 'CountMov'.\n", exists);
+    expect(tsc).toEqual([{ step: "tsc packages/core", file: "yard/packages/core/src/mechanic.ts", test: "" }]);
+    expect(testIsGames(tsc![0]!, "probe", ["yard/games/probe/**"])).toBe(false);
+    const own = failingTests("---- tsc games/probe failed: node_modules/.bin/tsc -p games/probe\ngames/probe/content/cards.ts(12,5): error TS2322: Type 'string' is not assignable to type 'number'.\n", exists);
+    expect(testIsGames(own![0]!, "probe", [])).toBe(true);
   });
 
   it("is the game's under its folders, its lanes' paths, or where its failure names the game's folder", () => {

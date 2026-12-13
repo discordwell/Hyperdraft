@@ -661,8 +661,8 @@ export type FailingTest = { readonly step: string; readonly file: string; readon
 /**
  * The tests a failed loop names, read from the sections `pnpm game` prints for each failed step (`---- <step> failed:
  * <command>`, loops/steps.ts finish) and vitest's ` FAIL  <file> > <test>` lines in each; a file is read against the
- * step's `--config` folder, then `yard/`, whichever holds it. Null when a failed step names no test file (a compile
- * step, an error outside a test): the failure cannot be told by its file.
+ * step's `--config` folder, then `yard/`, whichever holds it; a compile step's by the files its errors name. Null when a
+ * failed step names neither (an error outside a test): the failure cannot be told by its file.
  */
 export function failingTests(out: string, exists: (path: string) => boolean): readonly FailingTest[] | null {
   const text = out.replace(/\x1b\[[0-9;]*m/g, "");
@@ -675,7 +675,14 @@ export function failingTests(out: string, exists: (path: string) => boolean): re
     const config = /--config\s+(\S+)/.exec(head)?.[1] ?? null;
     const base = config === null ? "" : config.slice(0, config.lastIndexOf("/") + 1);
     const tests = [...sec.matchAll(/^ FAIL\s+(?:\|[^|]+\|\s+)?(\S+\.test\.[cm]?[jt]sx?)(?:\s+>\s+(.*))?$/gm)];
-    if (tests.length === 0) return null;
+    if (tests.length === 0) {
+      // A compile step names no test, but each error names its file, from yard/ (the HW check: the harness's own
+      // typecheck red at a merged head opened a fix round of the game, as gap 5's test did).
+      const errors = [...new Set([...sec.matchAll(/^(\S+?\.[cm]?[jt]sx?)\(\d+,\d+\): error TS\d+/gm)].map((m) => m[1]!.replace(/^\.\//, "")))];
+      if (errors.length === 0) return null;
+      for (const file of errors) found.push({ step, file: `yard/${file}`, test: "" });
+      continue;
+    }
     for (const m of tests) {
       const at = [`${base}${m[1]!}`, m[1]!].map((x) => x.replace(/^\.\//, "")).find((x) => exists(`yard/${x}`)) ?? `${base}${m[1]!}`;
       found.push({ step, file: `yard/${at}`, test: (m[2] ?? "").trim() });
