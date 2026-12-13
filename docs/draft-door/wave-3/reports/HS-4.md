@@ -107,7 +107,7 @@ All run from the worktree root with `PYTHONPATH=.`.
 5. **The puzzles.** `python3 -m pytest -q -p no:cacheprovider tests/ai/hearthstone/test_puzzles.py`: `82 passed, 3 xfailed` at the head, the same as at the base. No position moved.
 6. **Imports.** `python3 -c "import src.cards.hearthstone"` exit 0; `python3 -c "import src.server.main"` exit 0.
 7. **The recording.** `python3 -m tests.server.snapshot_recorder hearthstone --out <scratch>/hearthstone.head.json` (exit 0, `[recorder] end point 24`), then `first_difference(load_fixture('hearthstone'), <that file>)`: `None`. Unchanged.
-8. **suite_diff**: see the last section.
+8. **suite_diff**: only the 37 new ids differ, all passed (last section).
 
 ## Test 9
 
@@ -157,4 +157,14 @@ Unchanged (`first_difference` is `None`). The recorded game is a human Warlock a
 
 ## suite_diff
 
-(Filled in by the next commit.)
+Run at `62877218af141939fb20c27633eabe771b132127` (the report commit; the commit after it adds only this section):
+
+```
+python3 <scratch root>/hd/base3/run_suite.py <worktree> <scratch> after   # pytest exit 1, direct files 17
+python3 <scratch root>/hd/base3/suite_diff.py <base3>/base.xml <scratch>/after.xml --deleted --direct <base3>/base_direct.txt <scratch>/after_direct.txt
+```
+
+- Base: `249 failed, 14457 passed, 205 skipped, 163 xfailed in 258.64s`. Head: `249 failed, 14494 passed, 205 skipped, 163 xfailed in 583.12s` (the machine was loaded).
+- suite_diff: `15074 base ids, 15111 after, 37 differences`, exit 1. The 37 are the new ids of `tests/test_hearthstone_cost.py`, each `NEW ...: passed`. No id present at the base changed its outcome, so no rerun at the base was needed; the 249 failures are the base's own.
+- The 17 direct-run files exit with the same codes as at the base (`diff base_direct.txt after_direct.txt`: identical).
+- Flaky: `test_hs_unhappy96.py::TestNatPagle::test_nat_pagle_50_percent_draw` passed in this run (it failed once in step 5; see above).
