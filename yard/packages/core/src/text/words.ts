@@ -173,6 +173,12 @@ export type Words = {
    * "name" (4d item 3: its players read "Rewrite step 2 to 4 of book" in the Ball's tip as a note from the workshop).
    */
   readonly rewriteBy?: "number" | "name";
+  /**
+   * What a foe's defeat is, as a trigger that watches for it says it after "an enemy" (rule 58: a foe that flees is
+   * defeated too): absent, "is defeated". Her Mark says "is defeated or flees": the look (2026-12-12) found Back Alley
+   * Rules firing as a step's fill sent the Debtors running, and its words did not say a flee counts.
+   */
+  readonly defeated?: string;
 };
 
 /** A relic by the game's word for one (Words.relic). */
@@ -192,6 +198,9 @@ export const heroHealthWord = (w: Pick<Words, "health" | "heroHealth">): string 
 
 /** What the player does to the last standing, as a verb (Words.beat). */
 export const beatWord = (w: Pick<Words, "beat">): string => w.beat ?? "beat";
+
+/** What a foe's defeat is, after "an enemy" (Words.defeated). */
+export const defeatedWord = (w: Pick<Words, "defeated">): string => w.defeated ?? "is defeated";
 
 /** What a caged foe does, after its name (Words.caged). */
 export const cagedWord = (w: Pick<Words, "caged">): string => w.caged ?? "is caught";

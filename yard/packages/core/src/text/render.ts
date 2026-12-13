@@ -30,7 +30,7 @@ import type { StatusKey } from "../statuses.ts";
 import { hitBonusStatus, statusKit, statusTableOf } from "../statuses.ts";
 import type { Words } from "./words.ts";
 import { mechCardText } from "../mechanic.ts";
-import { wordsOf } from "./words.ts";
+import { defeatedWord, wordsOf } from "./words.ts";
 
 /** Whether a status lasts the encounter (ticks never). */
 function lasts(tc: TextCtx, id: StatusKey): boolean {
@@ -310,7 +310,7 @@ export function triggerText(tc: TextCtx, trigger: Trigger): string {
     case "scried":
       return `Whenever you scry, ${cond}${body}.`;
     case "enemyDefeated":
-      return `Whenever an enemy is defeated on your turn, ${cond}${body}.`;
+      return `Whenever an enemy ${defeatedWord(wordsOf(tc.game))} on your turn, ${cond}${body}.`;
     case "playerStepFilled":
       return `Whenever ${trigger.optional ? "the optional step" : "a step"} fills, ${cond}${body}.`;
     case "caseClosed":
