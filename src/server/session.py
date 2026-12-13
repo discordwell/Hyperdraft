@@ -88,7 +88,7 @@ _DEPTHS_ACTION_TYPES = frozenset({
 })
 
 _CATS_ACTION_TYPES = frozenset({
-    "CATS_PLAY_CARD", "CATS_CHOOSE_PILE", "CATS_KNOCK_OVER",
+    "CATS_PLAY_CARD", "CATS_CHOOSE_PILE",
 })
 
 _CLANKERS_ACTION_TYPES = frozenset({
@@ -908,10 +908,6 @@ class GameSession:
             return True, "Action accepted"
 
         return False, "No pending action expected"
-
-    async def handle_hs_action(self, request: PlayerActionRequest) -> tuple[bool, str]:
-        """Pass-through to the Hearthstone mode, kept for one test caller."""
-        return await get_server_mode_adapter("hearthstone").handle_action(self, request)
 
     def _build_action(self, request: PlayerActionRequest) -> PlayerAction:
         """Convert API request to engine PlayerAction."""
@@ -2254,10 +2250,6 @@ class GameSession:
             requires_targets=action.requires_targets,
             requires_mana=action.requires_mana
         )
-
-    def _serialize_cats_state(self, game_state, viewer_id: Optional[str]) -> dict:
-        """The ``cats`` payload. Tests read it here; it is built by ``CatsModeAdapter.client_fields``."""
-        return get_server_mode_adapter("cats").client_fields(self, game_state, viewer_id)["cats"]
 
     def _record_frame(self, action: Optional[dict]) -> None:
         """Record a replay frame."""
