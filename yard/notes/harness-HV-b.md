@@ -53,9 +53,9 @@ Plants: `content.count-idle`, `content.count-twice`, `content.share-thin` (on th
 |---|---|---|---|---|---|
 | beast v0.5 (tag, counts declared in a scratch copy) | **fail**: days 0 of 32 fights; Everybody Back In 12 of 45 | **fail**: pot = bars + Fright, 38 of 61 | **fail**: days 4, pot 3 cards; pot, Hype, Fright trophies | **fail**: normal, middle fight 3.0 over 4 turns; boss undecided | 0 of 8 |
 | beast, the owner's 11 Dec build (3c759ab2) | not read | not read | not read | not read | **6 of 8 soft locks** |
-| beast (trunk, T5 r4 pen) | fail: declares no count | fail: declares none | fail: no core named | normal pass (26.3), boss undecided (search waiter only) | not read |
-| delve (trunk) | fail: declares no count | fail: declares none | fail: no core named | normal pass (73.0); elite, boss unread (the plain player loses them) | not read |
-| four-dollars (Drunk declared) | fail: Drunk shows in 11 of 101 fights (a player under three drinks never sees a miss) | pass | fail: Drink 10 of 109 strict passes; 2 trophies seen of the research's 9; together fails (only Drink declared) | normal 55.1, elite 56.5, boss 35.4 (mean, search waiter): passes | not read |
+| beast (trunk, T5 r4 pen) | fail: declares no count | fail: declares none | fail: no core named | **fail**: normal, middle fight 3.0; boss undecided | not read |
+| delve (trunk) | fail: declares no count | fail: declares none | fail: no core named | pass: normal 45.0 in the middle fight; elite, boss unread (the plain player loses them) | not read |
+| four-dollars (Drunk declared) | fail: Drunk shows in 11 of 101 fights (a player under three drinks never sees a miss) | pass | fail: Drink 10 of 109 strict passes; 2 trophies seen of the research's 9; together fails (only Drink declared) | pass: middle fight 27.0 normal, 92.0 elite, 17.0 boss | not read |
 
 Where I was wrong: the pot is given back by neither the bars nor Fright alone, only both; Drunk reads as unexplained;
 the probes see 2 of the first game's 9 Drink trophies; with the mean, v0.5 passed (d): its waiter loses a few fights
@@ -109,4 +109,14 @@ the plain player wins while its middle fight costs nothing, so (d) reads the mid
 
 ### Suites at the final head
 
-(Filled at the end; see the notes file.)
+At most two workers, on a machine whose eight worker slots the live runs held throughout:
+
+- **The first game's trace gate** (`node packages/sim/bin/trace.ts --workers 2`, at `233c76e6d`, the last change to
+  the engine, the sim or the mechanics): **101 items, 0 differ, identical** (3,535 s). Its text digest sample
+  (`packages/sim/test/text-digest.test.ts`): 2 of 2, equal to the record. The first game's records did not move.
+- `pnpm game --game four-dollars --workers 2`: every step ok; fast tests 5,337 passed, 4 expected fail; harness tests
+  538 of 538; the ledger ok; every typecheck. Three files timed out under load: two the loop ran again alone (pass),
+  and `checks/screen/test/registry.test.ts` (a hook's 10 s), which passes alone (2 of 2).
+- `pnpm game` on the fixtures: stub (a runner test timed out under load, passes alone), stub-map and stub-frame: exit 0.
+- `pnpm typecheck`: clean. `pnpm yard ledger check`: ok; the registry refuses no check.
+- The dry run (`harness/test/dryrun`, one worker): 43 of 43.
