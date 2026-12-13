@@ -3425,12 +3425,6 @@ def the_darkness_crystal_ff_setup(obj: GameObject, state: GameState) -> list[Int
     return [make_dies_to_exile_replacer(obj, target_filter=opponent_nontoken_creature)]
 
 
-def demon_wall_ff_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Demon Wall: defender + can attack if has counter (stub)."""
-    # engine gap: 'can attack as though without defender' conditional not modular
-    return []
-
-
 def fang_fearless_lcie_ff_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Fang: cards leave graveyard -> draw + lose 1 (once per turn)."""
     triggered_turn = {'turn': -1}
@@ -6216,7 +6210,6 @@ DEMON_WALL = make_artifact_creature(
     colors={Color.BLACK},
     subtypes={"Demon", "Wall"},
     text="Defender\nMenace (This creature can't be blocked except by two or more creatures.)\nAs long as this creature has a counter on it, it can attack as though it didn't have defender.\n{5}{B}: Put two +1/+1 counters on this creature.",
-    setup_interceptors=demon_wall_ff_setup,
 )
 
 EVIL_REAWAKENED = make_sorcery(
