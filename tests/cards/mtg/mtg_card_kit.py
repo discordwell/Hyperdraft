@@ -187,6 +187,9 @@ class Table:
         while self.state.pending_choice is not None:
             self._answer(self.state.pending_choice)
             self._run(self.game.priority_system.run_priority_loop())
+        # A choice answered as the last player passed leaves its effect before
+        # the next state-based check; a game makes that check at its next priority.
+        self._run(self.game.priority_system._check_state_based_actions())
         assert not self._answers, f"answers left unused: {self._answers}"
 
     def answer(self, *answers: Answer) -> None:

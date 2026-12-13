@@ -5152,11 +5152,12 @@ def _archenemy_charm_mode_return(state, caster_id, spell_id, targets=None):
         return []
     return [
         Event(
-            type=EventType.RETURN_FROM_GRAVEYARD,
-            payload={'card_id': t.id, 'destination': 'hand'},
+            type=EventType.ZONE_CHANGE,
+            payload={'object_id': t.id, 'from_zone_type': ZoneType.GRAVEYARD, 'to_zone_type': ZoneType.HAND},
             source=spell_id, controller=caster_id,
         )
-        for t in targets
+        for t in {t.id: t for t in targets if t is not None}.values()  # one card picked twice counts once
+        if t.id in state.objects and state.objects[t.id].zone == ZoneType.GRAVEYARD
     ]
 
 
@@ -5198,15 +5199,21 @@ ARCHENEMYS_CHARM = make_instant(
             ModeSpec(
                 "Return one or two cards from your graveyard to your hand",
                 _archenemy_charm_mode_return,
-                target_requirement=TargetRequirement(
-                    filter=TargetFilter(
-                        types={CardType.CREATURE, CardType.PLANESWALKER},
-                        zones=[ZoneType.GRAVEYARD],
-                        controller='you',
+                # Two requirements, the second optional: make_modal_resolve keeps
+                # only the first pick of one requirement that takes two.
+                target_requirement=[
+                    TargetRequirement(
+                        filter=TargetFilter(types={CardType.CREATURE, CardType.PLANESWALKER},
+                                            zones=[ZoneType.GRAVEYARD], controller='you'),
+                        count=1, label="target creature or planeswalker card in your graveyard",
                     ),
-                    count=2, count_type='up_to', optional=False,
-                    label="one or two creature/planeswalker cards in your graveyard",
-                ),
+                    TargetRequirement(
+                        filter=TargetFilter(types={CardType.CREATURE, CardType.PLANESWALKER},
+                                            zones=[ZoneType.GRAVEYARD], controller='you'),
+                        count=1, count_type='up_to', optional=True,
+                        label="up to one more creature or planeswalker card in your graveyard",
+                    ),
+                ],
             ),
             ModeSpec(
                 "Two +1/+1 counters and lifelink on target creature",

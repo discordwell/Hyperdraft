@@ -102,3 +102,28 @@ def test_icetill_explorer_plays_two_lands_a_turn_from_the_graveyard_and_mills():
     t.state.lands_played_this_turn = 0
     t.resolve()
     assert not any(la.card_id in {c.id for c in t.graveyard()} and la.type.name == "PLAY_LAND" for la in t.legal())
+
+
+@card_test(EOE, "Archenemy's Charm", text_sha="20ca31dcbd4e07f4fa82a08505b380c11df18953b19e5f249b68dd881cec3133")
+@covers("• Exile target creature or planeswalker.",
+        "• Return one or two target creature and/or planeswalker cards from your graveyard to your hand.",
+        "• Put two +1/+1 counters on target creature you control.", "It gains lifelink until end of turn.")
+def test_archenemys_charm_exiles_regrows_or_pumps():
+    from src.engine.queries import has_ability
+    t = Table()
+    theirs = t.card(FDN, "Bear Cub", owner=t.opp)
+    mine = t.card(FDN, "Bear Cub")
+    fallen = [t.card(FDN, "Bear Cub", ZoneType.GRAVEYARD) for _ in range(2)]
+    t.lands("Swamp", 9)
+
+    def charm(mode, *answers):
+        t.cast(t.card(EOE, "Archenemy's Charm", ZoneType.HAND))
+        with play(t.game):
+            t.resolve(answers=[[mode], *answers])
+
+    charm(0, [theirs.id])
+    assert theirs.zone == ZoneType.EXILE
+    charm(1, [fallen[0].id], [fallen[1].id])
+    assert all(c.zone == ZoneType.HAND for c in fallen)
+    charm(2, [mine.id])
+    assert mine.state.counters.get("+1/+1") == 2 and has_ability(mine, "lifelink", t.state)
