@@ -532,6 +532,11 @@ def _new_cell(r: dict) -> dict:
     return cell
 
 
+def open_cell(state: GameState, player_id: str) -> int:
+    """Open a new, empty cell for ``player_id`` and return its id."""
+    return _new_cell(ensure_scp_state(state, player_id))["id"]
+
+
 def _find_cell(r: dict, cell_id: Optional[int]) -> Optional[dict]:
     if cell_id is None:
         return None
