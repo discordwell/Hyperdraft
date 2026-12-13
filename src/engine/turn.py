@@ -165,6 +165,7 @@ class TurnManager:
         # later this turn reads as summoning sick (entered_zone_at >= baseline).
         # combat._can_attack / evaluator._can_attack_now consume this.
         self.state.turn_start_timestamp = self.state.next_timestamp()
+        self._clear_summoning_sickness(self.turn_state.active_player_id)
         self._reset_turn_state()
 
         # Sweep "until your next turn" effects whose owner is the player
@@ -203,6 +204,17 @@ class TurnManager:
         self.current_player_index = (self.current_player_index + 1) % len(self.turn_order)
 
         return events
+
+    def _clear_summoning_sickness(self, player_id: str) -> None:
+        """Every permanent ``player_id`` controls as their turn begins has
+        been under their control since it began (CR 302.6), so its own {T}
+        abilities work: ``activated.can_pay_activation`` reads this flag,
+        which a battlefield entry or a change of control sets."""
+        battlefield = self.state.zones.get('battlefield')
+        for obj_id in battlefield.objects if battlefield else []:
+            obj = self.state.objects.get(obj_id)
+            if obj is not None and obj.controller == player_id:
+                obj.state.summoning_sickness = False
 
     def _reset_turn_state(self) -> None:
         """Reset per-turn tracking."""

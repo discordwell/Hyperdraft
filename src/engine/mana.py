@@ -514,6 +514,22 @@ class ManaPool:
         return f"ManaPool({counts})"
 
 
+def summoning_sick(obj, state: GameState) -> bool:
+    """Whether a creature's own {T} abilities are off now: it entered the
+    battlefield at or after the current turn began and has no haste, the rule
+    ``CombatManager._can_attack`` applies to attackers. With no turn begun
+    (a harness that runs no turn), it is sick only at the timestamp it
+    entered."""
+    if CardType.CREATURE not in obj.characteristics.types:
+        return False
+    from .queries import has_ability
+
+    turn_start = getattr(state, 'turn_start_timestamp', 0) or 0
+    entered = obj.entered_zone_at
+    sick = entered >= turn_start if turn_start else entered == state.timestamp
+    return sick and not has_ability(obj, 'haste', state)
+
+
 @dataclass
 class LandManaSource:
     """An untapped permanent auto-pay can tap for one mana: a land, or another
@@ -617,7 +633,7 @@ class ManaSystem:
                 or obj.controller != player_id
                 or obj.state.tapped
                 or CardType.LAND in obj.characteristics.types
-                or self._summoning_sick(obj)
+                or summoning_sick(obj, self.state)
             ):
                 continue
             produces = self._tap_for_one_mana(obj)
@@ -662,18 +678,6 @@ class ManaSystem:
                 )
                 produces += [colour for colour in colours if colour not in produces]
         return produces
-
-    def _summoning_sick(self, obj) -> bool:
-        """A creature that entered the battlefield this turn and lacks haste,
-        by the rule ``CombatManager._can_attack`` applies to attackers."""
-        if CardType.CREATURE not in obj.characteristics.types:
-            return False
-        from .queries import has_ability
-
-        turn_start = getattr(self.state, 'turn_start_timestamp', 0) or 0
-        entered = obj.entered_zone_at
-        sick = entered >= turn_start if turn_start else entered == self.state.timestamp
-        return sick and not has_ability(obj, 'haste', self.state)
 
     def _get_land_mana_production(self, land_obj) -> list[ManaType]:
         """Determine what mana a land can produce."""

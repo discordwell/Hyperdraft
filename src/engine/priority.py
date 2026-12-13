@@ -26,7 +26,7 @@ from .types import (
     new_id,
 )
 from .stack import StackManager, StackItem, StackItemType, build_target_chosen_events
-from .mana import ManaSystem, ManaCost, ManaType
+from .mana import ManaSystem, ManaCost, ManaType, summoning_sick
 from .pipeline import EventPipeline
 from .cost_query import get_effective_mana_cost
 from .cast_permission import (
@@ -2635,13 +2635,8 @@ class PrioritySystem:
         if '{t}' not in cost_text.lower() or not effect_text.strip().lower().startswith('add'):
             return None
         cost = _read_text_mana_cost(_ABILITY_PREFIX_RE.sub('', cost_text.strip()), obj.name)
-        if cost is None or obj.state.tapped:
+        if cost is None or obj.state.tapped or summoning_sick(obj, self.state):
             return None
-        if CardType.CREATURE in obj.characteristics.types:
-            from .mode_adapter import get_mode_adapter
-            adapter = get_mode_adapter(self.state.game_mode)
-            if adapter.tap_ability_blocked_by_summoning_sickness(obj, self.state):
-                return None
         if cost.counter and obj.state.counters.get(cost.counter[0], 0) < cost.counter[1]:
             return None
         if not self._activation_condition_holds(effect_text, player_id):

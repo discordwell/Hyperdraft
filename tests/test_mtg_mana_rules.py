@@ -7,7 +7,9 @@ sends the client and the bot picks from), the action's execution, and
 """
 from src.cards import ALL_CARDS
 from src.cards.custom import CUSTOM_CARDS
-from src.engine import ActionType, EventType, Game, PlayerAction
+from src.cards.set_registry import get_cards_in_set
+from src.engine import ActionType, Event, EventType, Game, PlayerAction, make_creature
+from src.engine.activated import register_activated_ability
 from src.engine.turn import Phase, Step
 from src.engine.types import ZoneType
 
@@ -20,8 +22,8 @@ def _game():
     return game, a, b
 
 
-def _card(game, player, name, zone=ZoneType.BATTLEFIELD):
-    card_def = ALL_CARDS.get(name) or CUSTOM_CARDS[name]
+def _card(game, player, name, zone=ZoneType.BATTLEFIELD, domain=None):
+    card_def = get_cards_in_set(domain)[name] if domain else (ALL_CARDS.get(name) or CUSTOM_CARDS[name])
     obj = game.create_object(
         name=card_def.name, owner_id=player.id, zone=zone,
         characteristics=card_def.characteristics, card_def=card_def,
@@ -92,3 +94,91 @@ async def test_a_line_with_one_choice_keeps_its_action():
 
     assert _offers(game, a, mountain) == [("mana:0", "{T}: Add {R}.")]
     assert await _activate(game, a, mountain, "mana:0") == (["R"], ["R"])
+
+
+# A creature's own {T} abilities work from its controller's next turn, and
+# not on the turn it entered (CR 302.6).
+
+def _two_player_game():
+    game = Game()
+    a, b = game.add_player("A"), game.add_player("B")
+    game.turn_manager.set_turn_order([a.id, b.id])
+    for player in (a, b):
+        for _ in range(10):
+            _card(game, player, "Island", ZoneType.LIBRARY)
+    return game, a, b
+
+
+async def _offered_on_entry_turn_and_next(game, a, b, creature, prefix):
+    """``creature`` enters from A's hand by ZONE_CHANGE in A's first main
+    phase. Returns its abilities with ``prefix`` that A is offered in the
+    second main phase of that turn and of A's next turn, through
+    ``TurnManager.run_turn``."""
+    offered = {}
+
+    async def enter_then_watch(player_id, legal_actions):
+        turn = game.turn_manager.turn_state
+        if player_id == a.id and turn.active_player_id == a.id:
+            if creature.zone == ZoneType.HAND:
+                game.emit(Event(type=EventType.ZONE_CHANGE, payload={
+                    "object_id": creature.id, "from_zone_type": ZoneType.HAND,
+                    "to_zone_type": ZoneType.BATTLEFIELD,
+                }))
+            elif turn.phase == Phase.POSTCOMBAT_MAIN:
+                offered.setdefault(turn.turn_number, sorted(
+                    la.ability_id for la in legal_actions
+                    if la.source_id == creature.id and (la.ability_id or "").startswith(prefix)
+                ))
+        return PlayerAction(type=ActionType.PASS, player_id=player_id)
+
+    game.set_human_action_handler(enter_then_watch)
+    for player in (a, b, a):
+        await game.turn_manager.run_turn(player.id)
+    return offered[1], offered[3]
+
+
+async def test_a_mana_creature_taps_for_mana_from_its_controllers_next_turn():
+    game, a, b = _two_player_game()
+    elves = _card(game, a, "Llanowar Elves", ZoneType.HAND)
+
+    entry_turn, next_turn = await _offered_on_entry_turn_and_next(game, a, b, elves, "mana:")
+
+    assert entry_turn == []
+    assert next_turn == ["mana:0"]
+
+
+def _draw_tapper_setup(obj, state):
+    register_activated_ability(
+        obj, "{T}", lambda o, s, t: [Event(type=EventType.DRAW, payload={"player": o.controller, "count": 1})],
+        description="{T}: Draw a card.",
+    )
+    return []
+
+
+async def test_a_registered_tap_ability_works_from_its_controllers_next_turn():
+    tapper = make_creature(
+        name="Tapper", power=1, toughness=1, mana_cost="{1}", text="{T}: Draw a card.",
+        setup_interceptors=_draw_tapper_setup,
+    )
+    game, a, b = _two_player_game()
+    creature = game.create_object(
+        name=tapper.name, owner_id=a.id, zone=ZoneType.HAND,
+        characteristics=tapper.characteristics, card_def=tapper,
+    )
+
+    entry_turn, next_turn = await _offered_on_entry_turn_and_next(game, a, b, creature, "activated:")
+
+    assert entry_turn == []
+    assert next_turn == ["activated:0"]
+
+
+async def test_rhys_the_redeemed_makes_a_token_from_its_controllers_next_turn():
+    game, a, b = _two_player_game()
+    for _ in range(3):
+        _card(game, a, "Forest")
+    rhys = _card(game, a, "Rhys the Redeemed", ZoneType.HAND, domain="FBM")
+
+    entry_turn, next_turn = await _offered_on_entry_turn_and_next(game, a, b, rhys, "activated:")
+
+    assert entry_turn == []
+    assert next_turn == ["activated:0"]
