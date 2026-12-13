@@ -162,6 +162,7 @@ async def initialize_referee(
 ) -> CodexHearthstoneRefereeState:
     random.seed(seed)
     game = Game(mode="hearthstone")
+    game.state.rng_seed = seed
     game.codex_seed = seed
     game.codex_match_id = match_id
 
