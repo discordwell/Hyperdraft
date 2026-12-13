@@ -152,7 +152,7 @@ def test_a_refused_lethal_line_adds_one_replay_per_other_world(monkeypatch):
 def tie_position(seed: int, new_id=None):
     """Spark and Ember tie; the libraries are shuffled by ``seed``."""
     rng = random.Random(seed)
-    libraries = [list(LISTS["burn"]), list(LISTS["swarm"])]
+    libraries = [list(LISTS["duel"]), list(LISTS["duel"])]
     for library in libraries:
         rng.shuffle(library)
     extra = {} if new_id is None else {"new_id": new_id}

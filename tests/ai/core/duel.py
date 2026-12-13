@@ -8,7 +8,7 @@ It keeps the shared engine's state shape, so ``game_ids``, ``state_digest`` and
 Energy lives outside objects and zones (``game.energy``), so only the port's
 ``facts`` shows it to the digest: the Pokémon and SCP case in miniature.
 
-Rules. Each seat starts at 10 life with a 12-card library from its list and 3
+Rules. Each seat starts at 20 life with a 12-card library from its list and 3
 cards in hand. At the start of its turn a seat's Grunts each deal 1 to the
 opponent, its energy refills to min(its own turn count, 3), and it draws 1
 (nothing from an empty library). On its turn it plays cards from hand:
@@ -44,13 +44,14 @@ from src.ai.core.seeds import bot_rng
 
 COST = {"Bolt": 1, "Spark": 0, "Ember": 0, "Scout": 1, "Grunt": 2}
 DAMAGE = {"Bolt": 3, "Spark": 1, "Ember": 1}
-LIFE = 10
+LIFE = 20
 START_HAND = 3
 HAND_LIMIT = 5
 MAX_ENERGY = 3
+# One list on both seats. Two lists, a Bolt-heavy one against a Grunt-heavy one, were tried first: the
+# Bolt list won 59 of 60 games with Regular on both seats, so a pair scored 0.5 whoever piloted it.
 LISTS = {
-    "burn": ["Bolt", "Bolt", "Bolt", "Bolt", "Spark", "Spark", "Ember", "Ember", "Scout", "Scout", "Grunt", "Grunt"],
-    "swarm": ["Grunt", "Grunt", "Grunt", "Grunt", "Grunt", "Bolt", "Bolt", "Spark", "Ember", "Scout", "Scout", "Scout"],
+    "duel": ["Bolt", "Bolt", "Bolt", "Spark", "Spark", "Ember", "Ember", "Scout", "Scout", "Grunt", "Grunt", "Grunt"],
 }
 WEIGHTS = Path(__file__).with_name("duel_weights.json")
 
@@ -330,8 +331,10 @@ class Match:
 
 
 class DuelRegistry:
+    """Caps: 1.5 times the longest of 600 random-legal games (20 half-turns, 41 bot calls), measured 2026-12-13."""
+
     GAME = "duel"
-    CAPS = Caps(turns=40, decisions=600)
+    CAPS = Caps(turns=30, decisions=300)
     BOTS: dict[str, bench.Factory] = {
         "random": lambda seed, deck: lambda seat: RandomLegal(seat, bot_rng(seed)),
         "regular": planner(REGULAR),
@@ -340,7 +343,7 @@ class DuelRegistry:
 
     @staticmethod
     def pairings() -> list[tuple[str, str]]:
-        return [("burn", "swarm"), ("swarm", "burn")]
+        return [("duel", "duel")]
 
     @staticmethod
     def deck_list(deck: str) -> list[str]:
