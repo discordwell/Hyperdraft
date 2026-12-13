@@ -12,16 +12,16 @@ afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 const NOW = "2026-12-13T15:00:00.000Z";
 const at = (minutesAgo: number) => new Date(Date.parse(NOW) - minutesAgo * 60_000).toISOString();
-const base: Progress = { version: 1, tool: "discover:growth", game: "delve", pid: process.pid, started: at(300), updated: at(0), state: "running", total: 200, done: 199, cached: 12, running: [{ key: "growth:temper:1990-1999", arm: "with Temper", seeds: [1990, 1999], started: at(310), seconds: 18_600 }], fence: { basis: 199, q1: 80, q3: 100, iqr: 20, stuck: 300, stop: 1000 }, fenceWhy: null, stuck: [], stopped: null, error: null };
+const base: Progress = { version: 1, tool: "discover:growth", game: "probe", pid: process.pid, started: at(300), updated: at(0), state: "running", total: 200, done: 199, cached: 12, running: [{ key: "growth:temper:1990-1999", arm: "with Temper", seeds: [1990, 1999], started: at(310), seconds: 18_600 }], fence: { basis: 199, q1: 80, q3: 100, iqr: 20, stuck: 300, stop: 1000 }, fenceWhy: null, stuck: [], stopped: null, error: null };
 
 describe("a progress file's path", () => {
   it("is the command's --progress, else its --out with .progress.json, else none", () => {
-    expect(progressOf(["growth.ts", "--out", "runs/delve/lab/growth.json"], "/y")).toBe("/y/runs/delve/lab/growth.progress.json");
+    expect(progressOf(["growth.ts", "--out", "runs/probe/lab/growth.json"], "/y")).toBe("/y/runs/probe/lab/growth.progress.json");
     expect(progressOf(["growth.ts", "--out", "x.json", "--progress", "p.json"], "/y")).toBe("/y/p.json");
     expect(progressOf(["step.ts", "--out", "{out}"], "/y")).toBeNull();
     expect(progressOf(["growth.ts"], "/y")).toBeNull();
-    expect(chunksOfOut("/r/delve/results/T5/r2/p0.json")).toBe("/r/delve/jobs/T5/r2/p0");
-    expect(chunksOfOut("/r/delve/jobs/A3/r1/gate/abc123.json")).toBe("/r/delve/jobs/A3/r1/gate/abc123");
+    expect(chunksOfOut("/r/probe/results/T5/r2/p0.json")).toBe("/r/probe/jobs/T5/r2/p0");
+    expect(chunksOfOut("/r/probe/jobs/A3/r1/gate/abc123.json")).toBe("/r/probe/jobs/A3/r1/gate/abc123");
   });
 });
 
@@ -34,7 +34,7 @@ describe("where a measure stands, in lines", () => {
   });
 
   it("names a stuck chunk with the command that plays it alone; a stopped measure with its fault", () => {
-    const replay = "pnpm discover:chunks one --game delve --key growth:temper:1990-1999";
+    const replay = "pnpm discover:chunks one --game probe --key growth:temper:1990-1999";
     const stuck = progressLines({ ...base, stuck: [{ key: "growth:temper:1990-1999", arm: "with Temper", seeds: [1990, 1999], seconds: 400, replay }] }, NOW);
     expect(stuck.at(-1)).toBe(`  STUCK: chunk growth:temper:1990-1999 (with Temper, seeds 1990 to 1999) running 5.2 h; it plays alone with: ${replay}`);
     const stopped = progressLines({ ...base, state: "stopped", stopped: { fault: "lab.chunk-stuck", key: "growth:temper:1990-1999", arm: "with Temper", seeds: [1990, 1999], seconds: 1100, replay } }, NOW);
@@ -49,7 +49,7 @@ describe("where a measure stands, in lines", () => {
   });
 
   it("lists a lab tool still writing in the run's lab folder, and none that is done", () => {
-    const dir = join(root, "runs", "delve");
+    const dir = join(root, "runs", "probe");
     mkdirSync(join(dir, "lab"), { recursive: true });
     writeFileSync(join(dir, "lab", "growth.progress.json"), JSON.stringify(base));
     writeFileSync(join(dir, "lab", "census.progress.json"), JSON.stringify({ ...base, tool: "discover:census", state: "done", done: 200 }));

@@ -66,11 +66,11 @@ describe("whose a failing test is", () => {
 
   it("is the game's under its folders, its lanes' paths, or where its failure names the game's folder", () => {
     const t = (file: string, test = "x") => ({ step: "s", file, test });
-    expect(testIsGames(t("yard/games/beast/test/a.test.ts"), "beast", [])).toBe(true);
-    expect(testIsGames(t("docs/yard/beast/x.test.ts"), "beast", [])).toBe(true);
-    expect(testIsGames(t("yard/games/beast-client/a.test.ts"), "beast", ["yard/games/beast-client/**"])).toBe(true);
-    expect(testIsGames(t("yard/harness/intake/test/apply.test.ts"), "beast", ["yard/games/beast/**"])).toBe(false);
-    expect(testIsGames(t("yard/games/delve/test/a.test.ts"), "beast", ["yard/games/beast/**"])).toBe(false);
-    expect(testIsGames(t("yard/packages/shell/test/every-game.test.ts", "draws games/beast/client"), "beast", [])).toBe(true);
+    expect(testIsGames(t("yard/games/probe/test/a.test.ts"), "probe", [])).toBe(true);
+    expect(testIsGames(t("docs/yard/probe/x.test.ts"), "probe", [])).toBe(true);
+    expect(testIsGames(t("yard/games/probe-client/a.test.ts"), "probe", ["yard/games/probe-client/**"])).toBe(true);
+    expect(testIsGames(t("yard/harness/intake/test/apply.test.ts"), "probe", ["yard/games/probe/**"])).toBe(false);
+    expect(testIsGames(t("yard/games/stub/test/a.test.ts"), "probe", ["yard/games/probe/**"])).toBe(false);
+    expect(testIsGames(t("yard/packages/shell/test/every-game.test.ts", "draws games/probe/client"), "probe", [])).toBe(true);
   });
 });
