@@ -161,15 +161,6 @@ class TrackingAI:
                     break
         return action
 
-    def choose_attackers(self, state, player_id):
-        return self.inner.choose_attackers(state, player_id)
-
-    def choose_blockers(self, state, attacker_ids, player_id):
-        return self.inner.choose_blockers(state, attacker_ids, player_id)
-
-    def choose_discard(self, state, player_id, hand):
-        return self.inner.choose_discard(state, player_id, hand)
-
     def mulligan_decision(self, state, player_id, hand=None):
         return self.inner.mulligan_decision(state, player_id, hand or [])
 

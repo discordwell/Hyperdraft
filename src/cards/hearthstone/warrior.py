@@ -6,7 +6,7 @@ from src.cards.interceptor_helpers import (
     get_enemy_targets, get_enemy_minions, get_friendly_minions, get_enemy_hero_id,
     make_enrage_trigger, make_whenever_takes_damage_trigger, get_all_minions
 )
-from src.cards.hearthstone.basic import FIERY_WAR_AXE, ARCANITE_REAPER
+from src.cards.hearthstone.classic import FIERY_WAR_AXE, ARCANITE_REAPER
 
 
 # ============================================================================

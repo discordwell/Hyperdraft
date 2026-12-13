@@ -1275,13 +1275,6 @@ def sabotender_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     return [make_etb_trigger(obj, landfall_effect, landfall_filter)]
 
 
-def sandworm_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Sandworm: ETB -> destroy target land (placeholder)."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        return []  # Would need targeting system
-    return [make_etb_trigger(obj, etb_effect)]
-
-
 # --- GREEN CARDS ---
 
 def balamb_trexaur_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -1348,13 +1341,6 @@ def loporrit_scout_setup(obj: GameObject, state: GameState) -> list[Interceptor]
         )]
 
     return [make_etb_trigger(obj, creature_etb_effect, creature_etb_filter)]
-
-
-def sazh_katzroy_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Sazh: ETB -> search for Bird/land (placeholder)."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        return []  # Library search not implemented
-    return [make_etb_trigger(obj, etb_effect)]
 
 
 def sazhs_chocobo_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -1532,21 +1518,6 @@ def golbez_crystal_collector_setup(obj: GameObject, state: GameState) -> list[In
         )]
 
     return [make_etb_trigger(obj, artifact_etb_effect, artifact_etb_filter)]
-
-
-def hope_estheim_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Hope: End step -> opponents mill X (X = life gained this turn)."""
-    # Would need life gained tracking per turn
-    def end_step_effect(event: Event, state: GameState) -> list[Event]:
-        return []  # Life tracking not implemented
-    return [make_end_step_trigger(obj, end_step_effect)]
-
-
-def ignis_scientia_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Ignis: ETB -> look at top 6, may put land onto battlefield tapped."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        return []  # Library manipulation not implemented
-    return [make_etb_trigger(obj, etb_effect)]
 
 
 def jenova_ancient_calamity_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -1872,20 +1843,6 @@ def vivi_ornitier_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     return [make_spell_cast_trigger(obj, spell_effect, filter_fn=spell_filter)]
 
 
-def yuna_hope_of_spira_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Yuna: End step -> return enchantment from graveyard (placeholder)."""
-    def end_step_effect(event: Event, state: GameState) -> list[Event]:
-        return []  # Graveyard return would need targeting
-    return [make_end_step_trigger(obj, end_step_effect)]
-
-
-def zidane_tantalus_thief_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Zidane: ETB -> gain control of creature until EOT (placeholder)."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        return []  # Control change would need targeting
-    return [make_etb_trigger(obj, etb_effect)]
-
-
 # --- ARTIFACT CARDS ---
 
 def instant_ramen_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -1896,13 +1853,6 @@ def instant_ramen_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
             payload={'player': obj.controller, 'amount': 1},
             source=obj.id
         )]
-    return [make_etb_trigger(obj, etb_effect)]
-
-
-def lion_heart_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Lion Heart: ETB -> deal 2 damage to any target (placeholder)."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        return []  # Targeting not implemented
     return [make_etb_trigger(obj, etb_effect)]
 
 
@@ -2244,14 +2194,6 @@ def vaan_street_thief_setup(obj: GameObject, state: GameState) -> list[Intercept
     return [make_damage_trigger(obj, damage_effect, combat_only=True, filter_fn=damage_filter)]
 
 
-def zell_dincht_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Zell: End step -> return a land to hand."""
-    def end_step_effect(event: Event, state: GameState) -> list[Event]:
-        # Would need targeting for land bounce
-        return []
-    return [make_end_step_trigger(obj, end_step_effect)]
-
-
 def chocobo_racetrack_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Chocobo Racetrack: Landfall -> create 2/2 Bird token."""
     def landfall_filter(event: Event, state: GameState, source: GameObject) -> bool:
@@ -2445,19 +2387,6 @@ def omega_heartless_evolution_setup(obj: GameObject, state: GameState) -> list[I
             ))
         return events
     return [make_etb_trigger(obj, etb_effect)]
-
-
-def sin_spiras_punishment_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Sin: ETB/Attack -> exile permanent from graveyard, create copy token."""
-    interceptors = []
-
-    def trigger_effect(event: Event, state: GameState) -> list[Event]:
-        # Would need graveyard targeting - placeholder
-        return []
-
-    interceptors.append(make_etb_trigger(obj, trigger_effect))
-    interceptors.append(make_attack_trigger(obj, trigger_effect))
-    return interceptors
 
 
 def squall_seed_mercenary_setup(obj: GameObject, state: GameState) -> list[Interceptor]:

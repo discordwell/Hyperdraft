@@ -16,6 +16,32 @@ from .._shared import (
 )
 
 
+def _keyword_abilities(keywords) -> list[dict]:
+    """One keyword ability per name in ``keywords`` (a list, or a set, sorted)."""
+    if isinstance(keywords, (set, frozenset)):
+        keywords = sorted(keywords, key=str)
+    return [{'keyword': str(kw).lower()} for kw in keywords or []]
+
+
+def _apply_keyword_states(obj_state, abilities: list) -> None:
+    """Set the HS state flags a created object's keyword abilities imply."""
+    keywords = {
+        a.get('keyword', '').lower()
+        for a in abilities
+        if isinstance(a, dict) and a.get('keyword')
+    }
+    if 'divine_shield' in keywords:
+        obj_state.divine_shield = True
+    if 'stealth' in keywords:
+        obj_state.stealth = True
+    if 'windfury' in keywords:
+        obj_state.windfury = True
+    if 'frozen' in keywords:
+        obj_state.frozen = True
+    if 'charge' in keywords:
+        obj_state.summoning_sickness = False
+
+
 def _handle_object_created(event: Event, state: GameState):
     """
     Handle OBJECT_CREATED event.
@@ -121,10 +147,7 @@ def _handle_object_created(event: Event, state: GameState):
             et = event.payload['except_types']
             characteristics.types = set(et) if et is not None else set()
         if 'except_keywords' in event.payload:
-            new_keywords = event.payload['except_keywords'] or []
-            characteristics.abilities = [
-                {'keyword': str(k).lower()} for k in new_keywords
-            ]
+            characteristics.abilities = _keyword_abilities(event.payload['except_keywords'])
 
         name = (
             event.payload.get('except_name')
@@ -168,9 +191,8 @@ def _handle_object_created(event: Event, state: GameState):
         if isinstance(abilities, list) and abilities and not isinstance(abilities[0], dict):
             abilities = []
 
-        keywords = event.payload.get('keywords', [])
-        if keywords and not abilities:
-            abilities = [{'keyword': str(kw).lower()} for kw in keywords]
+        if not abilities:
+            abilities = _keyword_abilities(event.payload.get('keywords'))
 
         characteristics = Characteristics(
             types=types,
@@ -212,22 +234,7 @@ def _handle_object_created(event: Event, state: GameState):
         if _default_depth is not None:
             obj_state.depth_band = _default_depth
 
-    # Apply keyword states from abilities (mirror make_minion behavior)
-    obj_keywords = {
-        a.get('keyword', '').lower()
-        for a in characteristics.abilities
-        if isinstance(a, dict) and a.get('keyword')
-    }
-    if 'divine_shield' in obj_keywords:
-        obj_state.divine_shield = True
-    if 'stealth' in obj_keywords:
-        obj_state.stealth = True
-    if 'windfury' in obj_keywords:
-        obj_state.windfury = True
-    if 'frozen' in obj_keywords:
-        obj_state.frozen = True
-    if 'charge' in obj_keywords:
-        obj_state.summoning_sickness = False
+    _apply_keyword_states(obj_state, characteristics.abilities)
 
     created = GameObject(
         id=obj_id,
@@ -633,6 +640,8 @@ def _handle_create_token(event: Event, state: GameState):
             - colors: set[Color] (optional)
             - text: str (optional)
             - abilities: list[dict] (optional, for keywords like flying, haste)
+            - keywords: list[str] | set[str] (optional; used when abilities
+              is absent, converted into abilities=[{'keyword': ...}])
         count: int (optional, defaults to 1)
         tapped: bool (optional, whether token enters tapped)
     """
@@ -685,7 +694,10 @@ def _handle_create_token(event: Event, state: GameState):
             colors=colors,
             power=token_data.get('power'),
             toughness=token_data.get('toughness'),
-            abilities=token_data.get('abilities', [])
+            abilities=(
+                list(token_data.get('abilities') or [])
+                or _keyword_abilities(token_data.get('keywords'))
+            ),
         )
 
         # Create the token object
@@ -696,22 +708,7 @@ def _handle_create_token(event: Event, state: GameState):
             summoning_sickness=True  # Tokens can't attack the turn they're created
         )
 
-        # Apply keyword states from abilities (mirror make_minion behavior)
-        token_keywords = {
-            a.get('keyword', '').lower()
-            for a in characteristics.abilities
-            if isinstance(a, dict) and a.get('keyword')
-        }
-        if 'divine_shield' in token_keywords:
-            token_state.divine_shield = True
-        if 'stealth' in token_keywords:
-            token_state.stealth = True
-        if 'windfury' in token_keywords:
-            token_state.windfury = True
-        if 'frozen' in token_keywords:
-            token_state.frozen = True
-        if 'charge' in token_keywords:
-            token_state.summoning_sickness = False
+        _apply_keyword_states(token_state, characteristics.abilities)
 
         token = GameObject(
             id=obj_id,

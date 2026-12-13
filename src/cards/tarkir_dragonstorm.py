@@ -922,41 +922,6 @@ def perennation_resolve(targets: list, state: GameState) -> list[Event]:
 # -----------------------------------------------------------------------------
 
 # COORDINATED MANEUVER - Choose one: damage or destroy enchantment
-def _coordinated_maneuver_mode_0_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Coordinated Maneuver mode 0 - deal damage to creature/planeswalker."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-    # Count creatures controlled by caster
-    creature_count = len([o for o in state.objects.values()
-                          if o.zone == ZoneType.BATTLEFIELD and
-                          o.controller == choice.player and
-                          CardType.CREATURE in o.characteristics.types])
-    return [Event(
-        type=EventType.DAMAGE,
-        payload={'target': target_id, 'amount': creature_count, 'source': choice.source_id, 'is_combat': False},
-        source=choice.source_id
-    )]
-
-
-def _coordinated_maneuver_mode_1_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Coordinated Maneuver mode 1 - destroy enchantment."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-    return [Event(
-        type=EventType.OBJECT_DESTROYED,
-        payload={'object_id': target_id},
-        source=choice.source_id
-    )]
-
-
 def _coordinated_maneuver_mode_damage(state, caster_id, spell_id, targets=None):
     """Mode 1: deal damage equal to your creature count."""
     if not targets:
@@ -982,12 +947,6 @@ def _coordinated_maneuver_mode_destroy(state, caster_id, spell_id, targets=None)
         payload={'object_id': targets[0].id},
         source=spell_id, controller=caster_id,
     )]
-
-
-def coordinated_maneuver_resolve(targets: list, state: GameState) -> list[Event]:
-    """Wrapper to ensure the function name is still bound (engine introspection
-    may look it up by name). The real resolver is make_modal_resolve below."""
-    return []
 
 
 # SARKHAN'S RESOLVE - Choose one: +3/+3 or destroy creature with flying

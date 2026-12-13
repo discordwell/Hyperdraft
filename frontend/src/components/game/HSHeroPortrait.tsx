@@ -137,7 +137,10 @@ export const HSHeroPortrait = memo(function HSHeroPortrait({
       {/* Hero Power button (only for own hero, not opponent) */}
       {!isOpponent && player.hero_power_name && (
         <button
-          onClick={onHeroPowerClick}
+          type="button"
+          // Call with no arguments: the click event must not reach
+          // useHeroPower(targetId) as a target.
+          onClick={() => onHeroPowerClick?.()}
           disabled={!canUseHeroPower || !isMyTurn}
           className={`
             ml-auto w-14 h-14 rounded-full

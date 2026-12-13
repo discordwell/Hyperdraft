@@ -20,7 +20,6 @@ import PKMCardDetailPanel from './PKMCardDetailPanel';
 import PKMTurnBanner from './PKMTurnBanner';
 import { PKMPrizeCards } from './PKMPrizeCards';
 import { PKMActionBar } from './PKMActionBar';
-import { PKMSetupOverlay } from './PKMSetupOverlay';
 import { PKMChoiceModal } from './PKMChoiceModal';
 import { PKMDiscardModal } from './PKMDiscardModal';
 import { typeToGlowColor } from '../../utils/pkmAnimations';
@@ -352,16 +351,17 @@ export function PKMGameBoard({
     ...myBench.map((b) => b.id),
   ];
 
-  // Turn banner state
+  // Turn banner state. The last turn's end is not a turn change: once the
+  // game is over no banner shows.
   const [showTurnBanner, setShowTurnBanner] = useState(false);
   const prevTurnRef = useRef(isMyTurn);
 
   useEffect(() => {
     if (prevTurnRef.current !== isMyTurn) {
-      setShowTurnBanner(true);
+      setShowTurnBanner(!gameState.is_game_over);
       prevTurnRef.current = isMyTurn;
     }
-  }, [isMyTurn]);
+  }, [isMyTurn, gameState.is_game_over]);
 
   // Cancel current interaction
   const handleCancel = useCallback(() => {
@@ -604,13 +604,9 @@ export function PKMGameBoard({
   const myPrizes = myPlayer.prizes_remaining ?? 0;
   const oppPrizes = opponentPlayer.prizes_remaining ?? 0;
 
-  // Check for pending choices (setup phase or trainer targeting)
+  // A Trainer's or an attack's choice waiting on this player.
   const pendingChoice = gameState.pending_choice as PendingChoice | null;
-  const isSetupChoice = pendingChoice && (
-    pendingChoice.choice_type === 'pkm_select_active' ||
-    pendingChoice.choice_type === 'pkm_select_bench'
-  );
-  const isTargetChoice = pendingChoice && !isSetupChoice && pendingChoice.player === playerId;
+  const isTargetChoice = pendingChoice && pendingChoice.player === playerId;
 
   // Active Pokemon glow style
   const activeGlowStyle = myActivePokemon?.pokemon_type ? {
@@ -730,7 +726,7 @@ export function PKMGameBoard({
         )}
 
         <div className={`text-sm font-bold ${isMyTurn ? 'text-yellow-400' : 'text-gray-500'}`}>
-          {isMyTurn ? 'Your Turn' : "Opponent's Turn"}
+          {gameState.is_game_over ? 'Game over' : isMyTurn ? 'Your Turn' : "Opponent's Turn"}
         </div>
 
         <div className="text-gray-500 text-xs">Turn {gameState.turn_number}</div>
@@ -884,15 +880,6 @@ export function PKMGameBoard({
         onCancel={handleCancel}
       />
 
-      {/* Setup phase overlay */}
-      {isSetupChoice && pendingChoice && onSubmitChoice && (
-        <PKMSetupOverlay
-          choice={pendingChoice}
-          hand={hand}
-          onSubmit={onSubmitChoice}
-        />
-      )}
-
       {/* Trainer targeting / choice modal */}
       {isTargetChoice && pendingChoice && onSubmitChoice && (
         <PKMChoiceModal
@@ -919,31 +906,6 @@ export function PKMGameBoard({
         opponentName={opponentPlayer.name}
         onCardHover={handleCardHover}
       />
-
-      {/* Game Over overlay */}
-      {gameState.is_game_over && (
-        <motion.div
-          className="fixed inset-0 bg-black/70 flex items-center justify-center z-50"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-        >
-          <motion.div
-            className="bg-gray-800 border border-gray-600 rounded-xl p-8 text-center"
-            initial={{ scale: 0.7, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 300, damping: 25 }}
-          >
-            <h2 className="text-3xl font-bold mb-4 text-white">
-              {gameState.winner === playerId ? 'Victory!' : gameState.winner ? 'Defeat' : 'Game Over'}
-            </h2>
-            <p className="text-gray-400 mb-4">
-              {gameState.winner === playerId
-                ? 'You collected all your prize cards!'
-                : gameState.winner ? 'Your opponent wins!' : 'The game has ended.'}
-            </p>
-          </motion.div>
-        </motion.div>
-      )}
     </div>
   );
 }

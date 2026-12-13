@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Optional
 
 from src.server.models import GameLogEntry
 
@@ -224,3 +224,36 @@ class MinecraftModeAdapter(ModeAdapter):
             player=request.player_id,
             timestamp=time.time(),
         ))
+
+    def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
+        """Day phase, biomes, each seat's 3x3 grid and exposed targets, combat,
+        and the mulligan prompt."""
+        from src.engine import minecraft as mc
+
+        mc.cleanup_references(game_state)
+        biomes = {
+            pid: [dict(slot) for slot in game_state.minecraft_biomes.get(pid, [])]
+            for pid in game_state.players
+        }
+        grid: dict = {}
+        exposed_targets: dict = {}
+        for pid in game_state.players:
+            raw_grid = game_state.minecraft_grid.get(pid) or mc.empty_grid()
+            rows = []
+            for row in raw_grid:
+                cells = []
+                for oid in row:
+                    obj = game_state.objects.get(oid) if oid else None
+                    cells.append(session._serialize_permanent(obj) if obj else None)
+                rows.append(cells)
+            grid[pid] = rows
+            exposed_targets[pid] = mc.exposed_grid_targets(game_state, pid)
+
+        return {
+            "minecraft_day_phase": game_state.minecraft_day_phase,
+            "minecraft_biomes": biomes,
+            "minecraft_grid": grid,
+            "minecraft_combat": dict(game_state.minecraft_combat or {}),
+            "minecraft_exposed_targets": exposed_targets,
+            "minecraft_mulligan_pending": dict(session._mulligan_state),
+        }

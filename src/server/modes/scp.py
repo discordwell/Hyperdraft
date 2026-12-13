@@ -8,7 +8,7 @@ via the turn manager's ``execute_action`` — while the bot seat's full turn is 
 
 Faction by seat: ``player_ids[0]`` is the Foundation (goes first), ``player_ids[1]`` the
 Insurgency. Decks/identities are resolved from the scp deck registry (deterministic
-fallback). Fog of war is enforced by the per-viewer serializer (``_serialize_scp_state``).
+fallback). Fog of war is enforced by the per-viewer serializer (``client_fields``).
 """
 
 from __future__ import annotations
@@ -320,3 +320,114 @@ class SCPModeAdapter(ModeAdapter):
         for pid in session.player_ids:
             state = session.get_client_state(pid)
             await session.on_state_change(pid, state.model_dump())
+
+    # ─── Client state ───────────────────────────────────────────────────
+    def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
+        """The ``scp`` payload: the viewer-redacted shape consumed by useSCPGame.ts.
+
+        Fog of war: the cell board comes from ``scp.public_board`` (Phase-1-tested redaction —
+        face-down anomaly/layer identities are ``[FACE-DOWN]`` to the non-owner, but advancement
+        'heat' stays public). Hands reveal only the viewer's own cards; the opponent exposes a
+        count. The Insurgency rig is public (breakers install face-up); Foundation assets install
+        face-down, so they're redacted to the opponent.
+        """
+        from src.engine import scp
+        from src.engine.types import CardType
+
+        fid = scp.foundation_id(game_state)
+        iid = scp.insurgency_id(game_state)
+        # Spectators / replay frames serialize with no viewer; show the Foundation's
+        # perspective (its own board revealed, the Insurgency redacted) rather than a
+        # blank board. Live play passes the real viewer, so this is a no-op there.
+        eff_viewer = viewer_id or fid
+        board = scp.public_board(game_state, eff_viewer)
+        active = getattr(game_state, "active_player", None)
+
+        def _card_dto(obj_id: str, reveal: bool) -> dict:
+            obj = game_state.objects.get(obj_id)
+            if obj is None:
+                return {"id": obj_id, "name": "?", "kind": None, "hidden": True}
+            cd = obj.card_def
+            kind = getattr(cd, "scp_kind", None)
+            if not reveal:
+                return {"id": obj_id, "name": "[REDACTED]", "kind": None, "hidden": True}
+            dto = {
+                "id": obj_id, "name": obj.name, "hidden": False,
+                "kind": kind.name if kind else None,
+                "text": (cd.text or "") if cd else "",
+                "cost": int(getattr(cd, "scp_cost", 0) or 0),
+            }
+            if kind == CardType.SCP_ANOMALY:
+                dto.update(threshold=int(getattr(cd, "scp_threshold", 0) or 0),
+                           value=int(getattr(cd, "scp_value", 0) or 0),
+                           trap=bool(getattr(cd, "scp_trap", False)))
+            elif kind == CardType.SCP_LAYER:
+                dto.update(ltype=getattr(cd, "scp_ltype", None),
+                           strength=scp._effective_strength(game_state, obj),
+                           rez=int(getattr(cd, "scp_rez", 0) or 0),
+                           rezzed=bool(getattr(obj.state, "scp_rezzed", False)))
+            elif kind == CardType.SCP_OPERATIVE:
+                dto.update(breaks=getattr(cd, "scp_breaks", None),
+                           power=int(getattr(cd, "scp_power", 0) or 0),
+                           boost=int(getattr(cd, "scp_boost", 1) or 1))
+            return dto
+
+        def _seat(pid):
+            if pid is None:
+                return None
+            rec = dict(board["players"].get(pid, {}))  # faction, credits, ap, counters, cells (redacted)
+            r = scp.ensure_scp_state(game_state, pid)
+            is_me = (pid == eff_viewer)
+            hand = scp.hand_ids(game_state, pid)
+            rec["hand"] = [_card_dto(h, reveal=True) for h in hand] if is_me else None
+            rec["hand_count"] = len(hand)
+            rec["deck_count"] = len(scp.deck_ids(game_state, pid))
+            rec["discard_count"] = len(scp.discard_ids(game_state, pid))
+            rec["rig"] = [_card_dto(o, reveal=True) for o in r.get("rig", []) if o in game_state.objects]
+            rec["assets"] = [
+                _card_dto(o, reveal=not scp.card_hidden_from(game_state, game_state.objects[o], eff_viewer))
+                for o in r.get("assets", []) if o in game_state.objects
+            ]
+            ident_id = r.get("identity")
+            rec["identity"] = game_state.objects[ident_id].name if (ident_id and ident_id in game_state.objects) else None
+            return rec
+
+        losers = [pid for pid, p in game_state.players.items() if getattr(p, "has_lost", False)]
+        game_over = bool(losers)
+        winner = reason = None
+        if game_over and fid and iid:
+            winner = fid if losers[0] == iid else iid
+            f = scp.ensure_scp_state(game_state, fid)
+            i = scp.ensure_scp_state(game_state, iid)
+            if f["containment_points"] >= scp.CONTAINMENT_TARGET:
+                reason = "containment"
+            elif i.get("burned_out"):
+                reason = "burnout"
+            elif i["liberation_points"] >= scp.LIBERATION_TARGET:
+                reason = "liberation"
+            elif f["total_breach"] >= scp.BREACH_CATASTROPHE:
+                reason = "total_breach"
+            elif scp._foundation_reachable_containment(game_state, fid) < scp.CONTAINMENT_TARGET:
+                # The Foundation can no longer reach Containment (anomaly supply spent) → it lost by
+                # collapse; mirrors the engine's check_scp_win so the client shows the real reason.
+                reason = "foundation_collapse"
+
+        return {"scp": {
+            "foundation_id": fid, "insurgency_id": iid,
+            "viewer_faction": (scp.faction_of(game_state, eff_viewer) if eff_viewer else None),
+            "active_player": active,
+            "your_turn": bool(viewer_id is not None and viewer_id == active),
+            "game_over": game_over, "winner": winner, "win_reason": reason,
+            "targets": {"containment": scp.CONTAINMENT_TARGET,
+                        "liberation": scp.LIBERATION_TARGET,
+                        "breach": scp.BREACH_CATASTROPHE},
+            # Collapse telegraph: the most Containment the Foundation could still reach (current
+            # points + every anomaly it can still contain). When this nears the target the
+            # Foundation is being denied toward a *collapse* loss — surfaced so it's a visible
+            # clock, not a sudden anticlimax. Foundation-only: it counts the Foundation's hidden
+            # hand/deck, so exposing it to the Insurgency would leak fog (None for that viewer).
+            "foundation_reachable": (scp._foundation_reachable_containment(game_state, fid)
+                                     if (fid and eff_viewer == fid) else None),
+            "me": _seat(eff_viewer) if eff_viewer else None,
+            "opponent": _seat(scp.opponent_of(game_state, eff_viewer)) if eff_viewer else None,
+        }}

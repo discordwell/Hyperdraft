@@ -38,7 +38,7 @@ Several test scripts are designed to be run directly instead (e.g. the Pokemon a
 ```bash
 python tests/test_pokemon.py
 python tests/test_yugioh.py
-python tests/test_lorwyn.py
+python tests/test_fae_but_mid.py
 ```
 
 There is also a wet-test harness that exercises all four game modes through the live API:

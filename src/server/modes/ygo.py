@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any, Optional
 from src.engine import ZoneType
 from src.server.models import GameLogEntry
 
-from .base import ModeAdapter
+from .base import ModeAdapter, zone_entry
 
 if TYPE_CHECKING:
     from src.server.session import GameSession
@@ -427,3 +427,85 @@ class YugiohModeAdapter(ModeAdapter):
             card_data.overlay_units = len(overlay_units)
 
         return card_data
+
+    # --- Client state -----------------------------------------------------
+
+    def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
+        """Monster and Spell/Trap slots, field spells, banished cards, Extra Deck
+        sizes and the phase; the hand and graveyards with YGO fields; LP and
+        the Normal Summon flag per seat."""
+        monster_zones: dict = {}
+        spell_trap_zones: dict = {}
+        field_spells: dict = {}
+        banished: dict = {}
+        extra_deck_sizes: dict = {}
+        for pid in game_state.players:
+            reveal = pid == viewer_id
+            monster_zones[pid] = self._slots(session, game_state, f"monster_zone_{pid}", reveal)
+            spell_trap_zones[pid] = self._slots(session, game_state, f"spell_trap_zone_{pid}", reveal)
+
+            fsz = game_state.zones.get(f"field_spell_zone_{pid}")
+            if fsz and fsz.objects:
+                obj = zone_entry(game_state, fsz.objects[0])
+                field_spells[pid] = self.serialize_card(session, obj, reveal=True) if obj else None
+            else:
+                field_spells[pid] = None
+
+            banished[pid] = []
+            bz = game_state.zones.get(f"banished_{pid}")
+            if bz:
+                for oid in bz.objects:
+                    obj = zone_entry(game_state, oid)
+                    if obj:
+                        banished[pid].append(self.serialize_card(session, obj, reveal=True))
+
+            edz = game_state.zones.get(f"extra_deck_{pid}")
+            extra_deck_sizes[pid] = len(edz.objects) if edz else 0
+
+        ygo_phase = None
+        turn_mgr = session.game.turn_manager
+        if hasattr(turn_mgr, "ygo_turn_state"):
+            ygo_phase = turn_mgr.ygo_turn_state.phase.name
+
+        hand = []
+        if viewer_id:
+            hand = [self.serialize_card(session, obj, reveal=True) for obj in session.game.get_hand(viewer_id)]
+
+        graveyard: dict = {}
+        for pid in game_state.players:
+            graveyard[pid] = []
+            gy = game_state.zones.get(f"graveyard_{pid}")
+            if gy:
+                for oid in gy.objects:
+                    obj = zone_entry(game_state, oid)
+                    if obj:
+                        graveyard[pid].append(self.serialize_card(session, obj, reveal=True))
+
+        return {
+            "monster_zones": monster_zones,
+            "spell_trap_zones": spell_trap_zones,
+            "field_spells": field_spells,
+            "banished": banished,
+            "extra_deck_sizes": extra_deck_sizes,
+            "ygo_phase": ygo_phase,
+            "hand": hand,
+            "graveyard": graveyard,
+            "player_fields": {
+                pid: {"lp": player.lp, "normal_summon_used": player.normal_summon_used}
+                for pid, player in game_state.players.items()
+            },
+        }
+
+    def _slots(self, session: "GameSession", game_state: Any, zone_key: str, reveal: bool) -> list:
+        """A slotted zone (5 slots, ``None`` for an empty one) as client cards."""
+        zone = game_state.zones.get(zone_key)
+        if not zone:
+            return []
+        slots = []
+        for oid in zone.objects:
+            if oid is None:
+                slots.append(None)
+            else:
+                obj = zone_entry(game_state, oid)
+                slots.append(self.serialize_card(session, obj, reveal=reveal) if obj else None)
+        return slots

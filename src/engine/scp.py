@@ -56,11 +56,6 @@ BREACH_CATASTROPHE = 24     # Insurgency secondary win, "unleash" (10→14→16�
                             # real engine + Foundation counterplay (Containment Sweep) the bar must be
                             # higher: 24 restores ~50/50 (mean Found 52% / 480 games) with breach a
                             # live-but-fair ~1/4 of wins. Re-tune this whenever the breach engine changes.
-# How much of a freed anomaly's value (or its breach_on_free override) flows into the shared
-# Total Breach clock. 1.0 = full (a freed anomaly's Value is also its Breach). A balance knob
-# (Phase 4): freeing already banks Liberation, so the Breach contribution can be < 1.0 to keep
-# the Foundation's advance-in-the-open from feeding its own loss-con too hard.
-BREACH_FREE_MULTIPLIER = 1.0
 
 LAYER_TYPES = ("barrier", "sentry", "sensor")
 CENTRALS = ("hq", "research", "archives")
@@ -115,10 +110,6 @@ def setup_scp_player(game, player: Player, faction: str) -> None:
     # (per-player library/hand/graveyard are made by Game.add_player).
     if "battlefield" not in game.state.zones:
         game.state.zones["battlefield"] = Zone(type=ZoneType.BATTLEFIELD, owner=None)
-
-
-def rec(state: GameState, player_id: str) -> dict:
-    return ensure_scp_state(state, player_id)
 
 
 def faction_of(state: GameState, player_id: str) -> str:
@@ -334,16 +325,6 @@ def _spend_credits(r: dict, n: int) -> bool:
 # ---------------------------------------------------------------------------
 def add_credits(state: GameState, player_id: str, n: int) -> list[Event]:
     ensure_scp_state(state, player_id)["credits"] = max(0, ensure_scp_state(state, player_id)["credits"] + n)
-    return []
-
-
-def add_liberation(state: GameState, player_id: str, n: int) -> list[Event]:
-    ensure_scp_state(state, player_id)["liberation_points"] += n
-    return []
-
-
-def add_containment(state: GameState, player_id: str, n: int) -> list[Event]:
-    ensure_scp_state(state, player_id)["containment_points"] += n
     return []
 
 
@@ -899,7 +880,6 @@ def _free_anomaly(game, insurgent_id: str, anomaly: GameObject, cell: dict) -> l
     ir["liberation_points"] += value + int(ir.get("free_bonus_lib", 0))
     breach = getattr(cd, "scp_breach_on_free", None)
     breach = value if breach is None else int(breach)
-    breach = int(round(breach * BREACH_FREE_MULTIPLIER))
     fr["total_breach"] += breach
     cell["anomaly"] = None
     events = _emit(game, EventType.SCP_FREE, controller=insurgent_id,

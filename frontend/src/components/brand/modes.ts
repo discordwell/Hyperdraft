@@ -26,7 +26,7 @@ export interface GameModeMeta {
   name: string;
   /** Long ceremonial title for the hero / detail header. */
   title: string;
-  /** One-line blurb for marketing copy. */
+  /** One-line blurb for GameModeTile. The Draft page's line is `blurb` in `draft/<game>.ts`. */
   blurb: string;
   /** Per-mode hue tag, biased toward the foil-stamped palette. */
   accent: 'gold' | 'sheen' | 'ember' | 'spore' | 'violet';
@@ -53,7 +53,7 @@ export const GAME_MODES: GameModeMeta[] = [
     code: 'MTG',
     name: 'Magic',
     title: 'Magic: The Gathering',
-    blurb: 'Twelve real Standard sets, full priority + stack.',
+    blurb: 'Magic with the stack and priority.',
     accent: 'gold',
     gameViewSuffix: '',
   },
@@ -80,7 +80,7 @@ export const GAME_MODES: GameModeMeta[] = [
     code: 'YGO',
     name: 'Yu-Gi-Oh!',
     title: 'Yu-Gi-Oh!',
-    blurb: 'Chain links, set traps, normal & special summons.',
+    blurb: 'Summon monsters, set spells and traps.',
     accent: 'gold',
     gameViewSuffix: '/ygo',
   },
@@ -89,7 +89,7 @@ export const GAME_MODES: GameModeMeta[] = [
     code: 'MNR',
     name: 'Minecraft',
     title: 'Minecraft Card Game',
-    blurb: 'Build the 3×3, mine the biomes, raid the End.',
+    blurb: 'Build the 3×3, mine the biomes, break the Beds.',
     accent: 'spore',
     gameViewSuffix: '/mc',
   },

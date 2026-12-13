@@ -92,9 +92,10 @@ export function useHSGame() {
     sendHSAction('HS_END_TURN');
   }, [sendHSAction]);
 
-  // Check if it's my turn
+  // Check if it's my turn. Nobody's turn once the game is over, so nothing
+  // behind the end overlay stays live.
   const isMyTurn = useCallback((): boolean => {
-    if (!gameState || !playerId) return false;
+    if (!gameState || !playerId || gameState.is_game_over) return false;
     return gameState.active_player === playerId;
   }, [gameState, playerId]);
 

@@ -22,7 +22,7 @@ from src.engine import (
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
-from typing import Optional, Callable
+from typing import Callable
 from src.cards.interceptor_helpers import (
     make_etb_trigger, make_death_trigger, make_attack_trigger,
     make_static_pt_boost, make_keyword_grant, make_tap_trigger,
@@ -1577,18 +1577,6 @@ def _colors_among_perms(state: GameState, controller_id: str) -> int:
     return len(seen)
 
 
-def _count_subtype_you_control(state: GameState, controller_id: str, subtype: str,
-                               include_self: Optional[str] = None) -> int:
-    count = 0
-    for perm in state.objects.values():
-        if (perm.controller == controller_id and
-                perm.zone == ZoneType.BATTLEFIELD and
-                subtype in perm.characteristics.subtypes):
-            if include_self is None or perm.id != include_self:
-                count += 1
-    return count
-
-
 def _make_combat_begin_trigger(source_obj: GameObject,
                                effect_fn: Callable[[Event, GameState], list[Event]]) -> Interceptor:
     """Trigger at the beginning of combat on controller's turn."""
@@ -1678,33 +1666,6 @@ def _treasure_token_event(source: GameObject) -> Event:
         payload={
             'name': 'Treasure Token', 'controller': source.controller,
             'types': [CardType.ARTIFACT], 'subtypes': ['Treasure'], 'colors': [],
-        },
-        source=source.id,
-    )
-
-
-def _faerie_token_event(source: GameObject) -> Event:
-    return Event(
-        type=EventType.OBJECT_CREATED,
-        payload={
-            'name': 'Faerie Token', 'controller': source.controller,
-            'power': 1, 'toughness': 1,
-            'types': [CardType.CREATURE], 'subtypes': ['Faerie'],
-            'colors': [Color.BLUE, Color.BLACK],
-            'keywords': ['flying'],
-        },
-        source=source.id,
-    )
-
-
-def _elf_token_event(source: GameObject) -> Event:
-    return Event(
-        type=EventType.OBJECT_CREATED,
-        payload={
-            'name': 'Elf Token', 'controller': source.controller,
-            'power': 2, 'toughness': 2,
-            'types': [CardType.CREATURE], 'subtypes': ['Elf'],
-            'colors': [Color.BLACK, Color.GREEN],
         },
         source=source.id,
     )

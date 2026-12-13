@@ -1,0 +1,12 @@
+# Paths that a tool names but that did not exist at c86569bdf, one per line:
+# "<missing path> <file that names it>". tests/test_tool_paths.py fails on any
+# other missing path. Delete a line when its tool is fixed; never add one.
+scripts/art/scp_art_manifest.py .codex/skills/card-art-director/SKILL.md
+scripts/new_set/_adapters/scp_tournament_adapter.py .claude/commands/new-set.md
+scripts/split_manifest.py .codex/skills/card-art-director/SKILL.md
+src/engine/events.py scripts/ci_quick.sh
+src/engine/interceptor_helpers.py scripts/ci_quick.sh
+src/engine/interceptors.py scripts/ci_quick.sh
+src/engine/state.py scripts/ci_quick.sh
+tests/test_lorwyn.py .codex/skills/implement-mtg-cards/SKILL.md
+tests/test_star_wars_spice.py .claude/skills/spice-pass.md

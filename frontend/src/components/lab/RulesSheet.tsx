@@ -1,18 +1,25 @@
 /**
  * RulesSheet — Phase A2 rules-at-a-glance slide-over.
  *
- * Hit `?` anywhere in the app and the current engine's one-page rules
- * reference slides in from the right. Esc or click-outside to close. The
- * engine is derived from the React Router params (`mode`, `game`,
- * `matchId`-suffix), falling back to a `lastEngine` localStorage hint,
- * and finally to MTG.
+ * Hit `?` anywhere in the app, or a page's Rules button, and the current
+ * game's one-page rules reference slides in from the right. Esc or
+ * click-outside to close. The game is the one the page names with
+ * `usePageRulesSheet` (the Draft page names its selected game), else the
+ * one in the route (`:game` param, `/game/:id/<suffix>`), else MTG.
  *
  * The panel is paper / ink / sodium per HD-PAL-01. The body renders a
  * tiny subset of markdown (h2, h3, p, strong, em, inline code) — that's
  * all the per-engine `.md` files use. No `react-markdown` dependency.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { useQuestionMark } from '../../hooks/useQuestionMark';
 import { LAB_ENGINES, getLabEngine, type LabEngineMeta } from './engineMeta';
@@ -33,7 +40,7 @@ import scpMd from '../../data/rulesSheets/scp.md?raw';
 import catsMd from '../../data/rulesSheets/cats.md?raw';
 import clankersMd from '../../data/rulesSheets/clankers.md?raw';
 
-const SHEETS: Record<string, string> = {
+const SHEETS: Record<GameModeId, string> = {
   mtg: mtgMd,
   hearthstone: hearthstoneMd,
   pokemon: pokemonMd,
@@ -46,20 +53,55 @@ const SHEETS: Record<string, string> = {
   clankers: clankersMd,
 };
 
-const LAST_ENGINE_STORAGE_KEY = 'hd.lastEngine';
+// ────────────────────────────────────────────────────────────────────────
+// Shared state: whether the sheet is open, and which game's sheet the page
+// on screen asks for. App mounts one RulesSheet; pages reach it through
+// `usePageRulesSheet` and `openRulesSheet`.
+// ────────────────────────────────────────────────────────────────────────
+
+interface SheetState {
+  open: boolean;
+  pageSheet: GameModeId | null;
+}
+
+let sheetState: SheetState = { open: false, pageSheet: null };
+const sheetListeners = new Set<() => void>();
+
+function setSheetState(patch: Partial<SheetState>) {
+  sheetState = { ...sheetState, ...patch };
+  for (const listener of sheetListeners) listener();
+}
+
+function subscribeSheet(listener: () => void) {
+  sheetListeners.add(listener);
+  return () => {
+    sheetListeners.delete(listener);
+  };
+}
+
+function readSheetState() {
+  return sheetState;
+}
+
+/** Opens the rules sheet: what a page's visible Rules button calls. */
+export function openRulesSheet() {
+  setSheetState({ open: true });
+}
+
+/** While the calling page is mounted, `?` and `openRulesSheet()` show `sheet`. */
+export function usePageRulesSheet(sheet: GameModeId) {
+  useEffect(() => {
+    setSheetState({ pageSheet: sheet });
+    return () => setSheetState({ pageSheet: null });
+  }, [sheet]);
+}
 
 interface RulesSheetProps {
   /**
-   * Explicit engine override. When provided, takes precedence over route
-   * detection. Mainly used by tests + by power-user views that want to
-   * peek at a non-current engine's rules.
+   * Explicit engine override. When provided, takes precedence over the
+   * page's sheet and route detection. Used by tests.
    */
   engineId?: string;
-  /**
-   * Force-open the panel from a parent (testing + future header button).
-   * When undefined, the panel manages its own open state via `?`.
-   */
-  initialOpen?: boolean;
 }
 
 // Order matches the URL→engine map below; checked in priority order.
@@ -91,15 +133,21 @@ function engineFromPath(pathname: string): GameModeId | undefined {
 
 function resolveEngine(
   override: string | undefined,
+  pageSheet: GameModeId | null,
   params: Record<string, string | undefined>,
   pathname: string,
 ): LabEngineMeta {
-  // 1. Explicit override (tests, future deep-link cases)
+  // 1. Explicit override (tests)
   if (override) {
     const hit = getLabEngine(override);
     if (hit) return hit;
   }
-  // 2. Route params — `:game` from /deckbuilder/:game, `:mode` if any view
+  // 2. The sheet the page on screen names (the Draft page's selected game)
+  if (pageSheet) {
+    const hit = getLabEngine(pageSheet);
+    if (hit) return hit;
+  }
+  // 3. Route params — `:game` from /deckbuilder/:game, `:mode` if any view
   //    adopts it later.
   for (const key of ['game', 'mode', 'engine']) {
     const v = params[key];
@@ -107,21 +155,11 @@ function resolveEngine(
     const hit = getLabEngine(v);
     if (hit) return hit;
   }
-  // 3. URL suffix patterns (/game/:id/hs, /cats, …)
+  // 4. URL suffix patterns (/game/:id/hs, /cats, …)
   const fromPath = engineFromPath(pathname);
   if (fromPath) {
     const hit = getLabEngine(fromPath);
     if (hit) return hit;
-  }
-  // 4. localStorage hint from the user's last picked engine
-  try {
-    const last = window.localStorage.getItem(LAST_ENGINE_STORAGE_KEY);
-    if (last) {
-      const hit = getLabEngine(last);
-      if (hit) return hit;
-    }
-  } catch {
-    // SSR / sandboxed environments — just fall through
   }
   // 5. Default
   return LAB_ENGINES[0]; // MTG
@@ -310,22 +348,26 @@ function MarkdownView({ md }: { md: string }) {
 // RulesSheet panel
 // ────────────────────────────────────────────────────────────────────────
 
-export function RulesSheet({ engineId, initialOpen = false }: RulesSheetProps = {}) {
+export function RulesSheet({ engineId }: RulesSheetProps = {}) {
   const params = useParams();
   const location = useLocation();
-  const [open, setOpen] = useState(initialOpen);
+  const { open, pageSheet } = useSyncExternalStore(subscribeSheet, readSheetState);
   const scrimRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
 
   const engine = useMemo(
-    () => resolveEngine(engineId, params, location.pathname),
-    [engineId, params, location.pathname],
+    () => resolveEngine(engineId, pageSheet, params, location.pathname),
+    [engineId, pageSheet, params, location.pathname],
   );
 
-  const md = SHEETS[engine.id] ?? SHEETS.mtg;
+  const md = SHEETS[engine.id];
 
-  const toggle = useCallback(() => setOpen((v) => !v), []);
+  const setOpen = useCallback((next: boolean) => setSheetState({ open: next }), []);
+  const toggle = useCallback(() => setSheetState({ open: !sheetState.open }), []);
   useQuestionMark(toggle);
+
+  // The open flag outlives this component; close it when the sheet unmounts.
+  useEffect(() => () => setSheetState({ open: false }), []);
 
   // Esc to close while open.
   useEffect(() => {
