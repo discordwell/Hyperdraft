@@ -285,3 +285,25 @@ def test_sunspine_lynx_punishes_nonbasics_and_stops_life_gain():
     t.game.emit(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": lynx.id}))
     t.game.emit(Event(type=EventType.LIFE_CHANGE, payload={"player": t.opp.id, "amount": 3}))
     assert t.life(t.opp) == 21  # gone: life can be gained again
+
+
+@card_test(BLB, "Keen-Eyed Curator", text_sha="efbf6f06acab8cbde8c842208547ff6940cfd741840e675eac44b3cb34497d1c")
+@covers("As long as there are four or more card types among cards exiled with this creature, it gets +4/+4 and has trample.",
+        "{1}: Exile target card from a graveyard.")
+def test_keen_eyed_curator_grows_once_four_card_types_are_exiled_with_it():
+    from src.engine.queries import has_ability
+    t = Table()
+    curator = t.card(BLB, "Keen-Eyed Curator")
+    t.lands("Forest", 4)
+    grave = [t.any_card("Mountain", ZoneType.GRAVEYARD, owner=t.opp),          # land
+             t.card(*GROUND, ZoneType.GRAVEYARD, owner=t.opp),                  # creature
+             t.card(TLA, "Lightning Strike", ZoneType.GRAVEYARD, owner=t.opp),  # instant
+             t.card(FDN, "Soul-Guide Lantern", ZoneType.GRAVEYARD, owner=t.opp)]  # artifact
+    for i, card in enumerate(grave):
+        assert get_power(curator, t.state) == 3 and not has_ability(curator, "trample", t.state)
+        with play(t.game):
+            t.activate(curator, "Exile target card", [card.id])
+            t.resolve()
+        assert card.zone == ZoneType.EXILE
+    assert (get_power(curator, t.state), get_toughness(curator, t.state)) == (7, 7)
+    assert has_ability(curator, "trample", t.state)

@@ -4039,32 +4039,43 @@ def innkeepers_talent_setup(obj: GameObject, state: GameState) -> list[Intercept
 
 
 def keeneyed_curator_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """{1}: Exile target card from a graveyard.
+    """{1}: exile target card from a graveyard, kept as exiled with it. With
+    four or more card types among those cards it gets +4/+4 and trample."""
+    from src.engine.targeting import TargetRequirement, TargetFilter
 
-    The "exiled with this creature" provenance + 4-card-types static +4/+4
-    trample buff is still an engine gap; only the activated ability is wired.
-    """
     def _exile_grave_card(o: GameObject, st: GameState, targets) -> list[Event]:
-        if not targets:
-            return []
-        t = targets[0]
-        target_id = getattr(t, "object_id", None) or t
-        return [Event(
-            type=EventType.EXILE,
-            payload={'object_id': target_id},
-            source=o.id,
-            controller=o.controller,
-        )]
+        ids = [getattr(t, 'id', t) for t in targets if t is not None]
+        events = []
+        for oid in ids[:1]:
+            card = st.objects.get(oid)
+            if card is None or card.zone != ZoneType.GRAVEYARD:
+                continue
+            o.state.exiled_with_source = list(o.state.exiled_with_source) + [oid]
+            events.append(Event(type=EventType.ZONE_CHANGE,
+                                payload={'object_id': oid, 'from_zone_type': ZoneType.GRAVEYARD,
+                                         'to_zone_type': ZoneType.EXILE},
+                                source=o.id, controller=o.controller))
+        return events
+
+    def four_types(target: GameObject, st: GameState) -> bool:
+        if target.id != obj.id:
+            return False
+        kinds = set()
+        for oid in obj.state.exiled_with_source:
+            card = st.objects.get(oid)
+            if card is not None and card.zone == ZoneType.EXILE:
+                kinds |= set(card.characteristics.types)
+        return len(kinds) >= 4
 
     make_activated_ability(
         obj,
         cost="{1}",
         effect_fn=_exile_grave_card,
         description="Exile target card from a graveyard",
-        targets_required=1,
-        target_kind="card_in_graveyard",
+        target_requirements=[TargetRequirement(filter=TargetFilter(zones=[ZoneType.GRAVEYARD], types=set(CardType)),
+                                               label="target card from a graveyard")],
     )
-    return []
+    return make_static_pt_boost(obj, 4, 4, four_types) + [make_keyword_grant(obj, ['trample'], four_types)]
 
 
 def lumra_bellow_of_the_woods_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -7985,6 +7996,7 @@ KEENEYED_CURATOR = make_creature(
     text="As long as there are four or more card types among cards exiled with this creature, it gets +4/+4 and has trample.\n{1}: Exile target card from a graveyard.",
     setup_interceptors=keeneyed_curator_setup,
 )
+KEENEYED_CURATOR.resolve = _permanent_spell_resolves_by_entering
 
 LONGSTALK_BRAWL = make_sorcery(
     name="Longstalk Brawl",
