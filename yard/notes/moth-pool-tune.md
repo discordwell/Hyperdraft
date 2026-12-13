@@ -19,7 +19,8 @@ X/Y" counts the seeds only the first side won and only the second side won.
   100 against 100. The cause is the breadth itself: each card is offered a third as often in a pool three times as
   wide, so a deck's partners and the old engine are hard to find. Rewards now offer four cards (`content/index.ts`):
   c3 wins 49.5% (inside the map's interval, 47.1 to 60.8), 50.5% on fresh seeds against the old pool's 47.0% there
-  (paired 46/53), and the expert 36.5% (74 of 200 before, 73 now). Sections 2 and 3.
+  (paired 46/53), and the expert 36.5% (74 of 200 before, 73 now). The strongest play found, the map's corrected picks,
+  wins 68 of 100 against 100: Hard is no longer a walk for it. Sections 2 and 3.
 - **c3 cannot see a third of the new cards.** It takes 28 of the 69 reward cards on fewer than 10% of offers. I built
   two drafter mends where the branch allows (`deck-policy.ts`, which only Mothlight uses) and both made c3 lose more
   (25% and 37% against 42%), so neither was kept, and no card was tuned to the drafter's blind spots. Section 3.
@@ -57,7 +58,8 @@ this pool won.
 | c3, Regular | dev[0..100) | three cards and now | 100 | 100 (100%) | 96.3–100 | 0/0 |
 | c3 + the map's corrected picks | dev[0..100) | old (the map) | 100 | 100 | 96.3–100 | — |
 | c3 + the map's corrected picks | dev[0..100) | three cards | 89 | 54 | | |
-| c3 + the map's corrected picks | dev[0..100) | now | TBD | TBD | | |
+| c3 + the map's corrected picks | dev[0..100) | now | 95 | **68** | | +19 [+8.3, +29.7] over c3 (49) |
+| c3 + the seven blind-strong cards forced | dev[0..100) | now | 91 | 66 | | +17 [+5.8, +28.2] |
 
 Where the runs end (c3, dev[0..200); now, three cards, the map): every run clears Act 1; the Act 2 boss kills 28, 31
 and 29; the Act 3 boss 62, 64 and 61; the Act 3 elite 5, 10 and 1; the Act 3 Broken Pier (crab and jelly) 6, 10 and 1.
@@ -81,7 +83,10 @@ against 34.6 over 4.0); normal fights cost more (Act 3: 3.6 HP over 1.5 turns ag
 3. **The levers measured.** Hard's heal after a case 3 → 4: 87 against 84 of 200 (paired 9/6), too small. Buffing the
    weak cards c3 drafts made it lose more (Brine, section 4.5), and so did making it draft better (below). **Four cards
    a reward:** 99 against 84 (paired 22/37), inside the map's interval, with the expert at 73 of 200 against the map's
-   74. It answers the cause: a deck's partners can be found again. I took it (`ebb19e211`).
+   74. It answers the cause: a deck's partners can be found again. I took it (`ebb19e211`). The strongest play found
+   still sits below the old one: the corrected picks win 68 of 100 (the old pool: 100), the seven blind-strong cards
+   forced 66 (`tune/final4/strong-c3-dev100.txt`). The old Hard fell to the strongest play every time; this one does
+   not, while the unforced players win as often as before.
 4. **The owner's older target.** `docs/yard/mothlight/README.md` holds "the owner's roughly 20% Hard win target" for
    the expert and says the old pool's rate "remains above" it. With three cards a reward this pool sat at 29.5%; with
    four it sits where the old pool sat. Lowering Hard toward that target is the owner's call; the brief for this seat

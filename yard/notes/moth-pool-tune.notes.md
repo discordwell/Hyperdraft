@@ -157,3 +157,6 @@ Branch yard-moth-pool. Start head a73f80068 (the build's last commit).
   expert dev200 73/200 (36.5%) vs map 74 (paired 42/41). Likeness 0.316-0.318; trio 7 of 73-101; core six 9-11%;
   turn-1 normal fights 37-38%. Star Chart is in 94-98% of winning runs (100% before): a free lift, flagged, unchanged.
   Wick kinds fall to 2-7% of wins with four cards (16% with three): with more choice c3 takes its favourites.
+- 07:44 Strongest play with four cards (tune/final4/strong-c3-dev100.txt; c3, dev[0..100), base 49): Ship's Bell forced
+  53 (+4), the seven blind-strong 66 (+17 [+5.8, +28.2]), the map's corrected picks 68 (+19 [+8.3, +29.7]; 100 of 100
+  on the old pool). Queued the gameplay gate (q29).
