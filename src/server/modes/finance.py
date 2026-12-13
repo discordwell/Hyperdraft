@@ -212,8 +212,12 @@ class FinanceModeAdapter(ModeAdapter):
         """
         player_name = session.player_names.get(player_id, "AI Opponent")
         card_name = getattr(obj, "name", None) or "a card"
+        card_ids = [getattr(obj, "id", None)]
         icon = "cast"
-        if action_type == "play_card":
+        if action_type == "play_card" and _is_dark_pool_order(obj):
+            # Staged face down: neither the name nor the id is shown.
+            text, icon, card_ids = f"{player_name} staged a Dark Pool Order.", "play", []
+        elif action_type == "play_card":
             text, icon = f"{player_name} played {card_name}.", "play"
         elif action_type == "fin_card_cast":
             text = f"{player_name} cast {card_name}."
@@ -226,7 +230,7 @@ class FinanceModeAdapter(ModeAdapter):
         else:
             text, icon = f"{player_name} acted.", ""
         session._game_log.append(log_entry(session, text, action_type, player_id, icon=icon,
-                                           card_ids=[getattr(obj, "id", None)]))
+                                           card_ids=card_ids))
 
     def _move_log(self, session: "GameSession", request: "PlayerActionRequest") -> list[GameLogEntry]:
         """The log line for a Finance move, read from the board before it is made."""
@@ -234,7 +238,10 @@ class FinanceModeAdapter(ModeAdapter):
         text, icon, card_ids = f"{player_name} acted.", "", []
         if request.action_type == "FIN_PLAY_CARD":
             card = session.game.state.objects.get(request.card_id or "")
-            text, icon, card_ids = f"{player_name} played {card.name if card else 'a card'}.", "play", [request.card_id]
+            if _is_dark_pool_order(card):
+                text, icon = f"{player_name} staged a Dark Pool Order.", "play"
+            else:
+                text, icon, card_ids = f"{player_name} played {card.name if card else 'a card'}.", "play", [request.card_id]
         elif request.action_type == "FIN_DECLARE_ATTACKERS":
             attackers = [a.get("attacker_id") for a in (request.attackers or [])] or [request.source_id]
             text, icon, card_ids = f"{player_name} declared attackers.", "attack", attackers
@@ -291,7 +298,7 @@ class FinanceModeAdapter(ModeAdapter):
 
         fields = {
             "finance_phase": finance_phase,
-            "finance_dark_pool": game_state.turn_data.get("finance_dark_pool"),
+            "finance_dark_pool": _dark_pool_for(game_state, viewer_id),
             "finance_turn_data": turn_data,
             "finance_stack": stack,
             "finance_pending_response": pending_response,
@@ -300,6 +307,22 @@ class FinanceModeAdapter(ModeAdapter):
         if combat is not None:
             fields["mode_state"] = {"finance_combat": combat}
         return fields
+
+
+def _is_dark_pool_order(obj: Any) -> bool:
+    return bool(getattr(getattr(obj, "card_def", None), "_dark_pool", False))
+
+
+def _dark_pool_for(game_state: Any, viewer_id: Optional[str]) -> Optional[str]:
+    """The staged Dark Pool Order's id for the seat that staged it, "staged"
+    for anyone else, None while the slot is empty."""
+    staged = game_state.turn_data.get("finance_dark_pool")
+    if staged is None:
+        return None
+    card = game_state.objects.get(staged)
+    if card is not None and viewer_id is not None and card.controller == viewer_id:
+        return staged
+    return "staged"
 
 
 def _timeout_answer(choice: Any) -> list[Any]:

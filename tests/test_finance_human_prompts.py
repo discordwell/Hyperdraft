@@ -608,3 +608,51 @@ def test_the_human_chooses_the_discards_at_market_close():
         assert len(hand_zone.objects) == 8  # the 7 kept and this turn's draw
 
     _play(setup, body)
+
+
+# === Step 7: the staged card stays hidden ===================================
+
+
+def test_the_card_the_bot_stages_is_hidden_from_the_human():
+    board: dict = {}
+
+    def setup(session, human, bot):
+        flash = _put(session, bot, FINA_CARDS["Dark Pool Flash Order"], ZoneType.HAND)
+        raider = _put(session, bot, _trader("Raider", 1, 5))
+        session.game.state.players[bot].mana_crystals = 5
+        board["flash"] = flash
+        session.game.turn_manager.set_ai_handler(bot, Scripted(plays=[flash.id], attack=[raider.id]))
+
+    async def body(session, human, bot, loop_task):
+        flash = board["flash"]
+        await _end_my_turn(session, human, loop_task)
+        # The bot staged, then attacked; the block prompt comes before the Dark Pool fires.
+        await _until(loop_task, lambda: _asked(session, human), "the human was asked to block")
+        assert get_dark_pool(session.game.state) == flash.id
+
+        seen = session.get_client_state(human)
+        assert seen.finance_dark_pool == "staged"
+        dump = seen.model_dump_json()
+        assert flash.id not in dump
+        assert "Dark Pool Flash Order" not in dump
+        bot_name = session.player_names[bot]
+        assert f"{bot_name} staged a Dark Pool Order." in [e.text for e in seen.game_log]
+        assert session.get_client_state(bot).finance_dark_pool == flash.id
+
+    _play(setup, body)
+
+
+def test_the_card_the_human_stages_is_hidden_from_the_bot_seat():
+    async def body(session, human, bot, loop_task):
+        await _until(loop_task, lambda: _my_turn_prompt(session, human), "the human's turn")
+        session.game.state.players[human].mana_crystals_available = 5
+        flash = _put(session, human, FINA_CARDS["Dark Pool Flash Order"], ZoneType.HAND)
+        ok, message = await _act(session, human, "FIN_PLAY_CARD", card_id=flash.id)
+        assert ok, message
+
+        line = session._game_log[-1]
+        assert (line.text, line.card_ids) == ("Human staged a Dark Pool Order.", [])
+        assert session.get_client_state(bot).finance_dark_pool == "staged"
+        assert session.get_client_state(human).finance_dark_pool == flash.id
+
+    _play(_idle_bot, body)
