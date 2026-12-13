@@ -4,8 +4,8 @@
 // React reads it through useSyncExternalStore; the stage subscribes to the replayer's cues. No state library (SPEC §12).
 
 import type { ClientInfo } from "@yard/protocol";
-import type { Clock, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, ObsOf, ProfileOf, Replayer, ReplayerDeps, Settings, Settled, ShellState, Skin, Slice, StageApi, ViewOf } from "../game.ts";
-import { DEFAULT_SETTINGS, introScreens } from "../game.ts";
+import type { Clock, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, Settings, Settled, ShellState, Skin, Slice, StageApi, ViewOf } from "../game.ts";
+import { DEFAULT_SETTINGS, KEY, introScreens, storageKey } from "../game.ts";
 import type { RunLogBox } from "../session/runlog.ts";
 import type { KeyValueStore } from "../session/save.ts";
 import { parseSettings, readSettings, readSlot, writeSettings } from "../session/save.ts";
@@ -60,6 +60,16 @@ export type StoreDeps<G extends GameShape> = {
   /** The build's commit (app/build.ts), for the page's title and a variant's mark; null when unknown. */
   readonly commit?: string | null;
 };
+
+/** What this device keeps across runs (Slice.device), as stored under `yard.<ns>.device`, or null. */
+function readDevice(storage: KeyValueStore | null, ns: Namespace): { raw: unknown; text: string | null } {
+  try {
+    const text = storage?.getItem(storageKey(ns, KEY.device)) ?? null;
+    return text === null ? { raw: null, text: null } : { raw: JSON.parse(text) as unknown, text };
+  } catch {
+    return { raw: null, text: null };
+  }
+}
 
 /** The slot as the title reads it, the profile stored in it, and its envelope when this page may continue it. */
 type SaveRead<G extends GameShape> = { readonly view: ShellState["save"]; readonly profile: unknown; readonly env: Envelope<G> | null };
@@ -122,7 +132,8 @@ export class Store<G extends GameShape> {
     this.pageVariant = this.knownVariant(deps.variant ?? null);
     this.slot = this.readSave();
     this.variantChoice = this.firstChoice();
-    this.local = deps.game.slice.init();
+    this.device = readDevice(deps.storage, deps.game.ns);
+    this.local = this.withDevice(deps.game.slice.init());
     this.replayer = deps.replayer({
       clock: deps.clock,
       engine: deps.game.engine,
@@ -173,8 +184,34 @@ export class Store<G extends GameShape> {
   }
 
   private emit(): void {
+    this.writeDevice();
     this.snap = this.build();
     for (const fn of [...this.listeners]) fn();
+  }
+
+  /** What this device keeps across runs, as stored (Slice.device), and its text as last written. */
+  private device: { raw: unknown; text: string | null } = { raw: null, text: null };
+
+  /** The local state with what this device keeps read into it. */
+  private withDevice(local: LocalOf<G>): LocalOf<G> {
+    const d = this.game.slice.device;
+    return d === undefined || this.device.raw === null ? local : d.read(this.device.raw, local);
+  }
+
+  /** Writes what this device keeps once it changes in a run (never from a frame or a test's fixture). */
+  private writeDevice(): void {
+    const d = this.game.slice.device;
+    if (d === undefined || this.deps.storage === null || this.session?.mode !== "run") return;
+    const raw = d.write(this.local);
+    const text = JSON.stringify(raw);
+    if (text === this.device.text) return;
+    try {
+      this.deps.storage.setItem(storageKey(this.game.ns, KEY.device), text);
+      this.device = { raw, text };
+    } catch {
+      // A store that refuses keeps the flags for this page only.
+      this.device = { raw, text };
+    }
   }
 
   private shellState(): ShellState {
@@ -602,8 +639,9 @@ export class Store<G extends GameShape> {
     this.clearUi();
     this.shownObs = session.obs();
     this.replayer.reset(session.view());
-    // The player can act on the session's first observation.
-    this.local = this.game.slice.onSettle?.(session.obs(), local) ?? local;
+    // The player can act on the session's first observation, with what this device keeps read in.
+    const fresh = this.withDevice(local);
+    this.local = this.game.slice.onSettle?.(session.obs(), fresh) ?? fresh;
     this.saveKept();
     this.emit();
   }
@@ -613,7 +651,7 @@ export class Store<G extends GameShape> {
     this.screen = "title";
     this.session = null;
     this.shownObs = null;
-    this.local = this.game.slice.init();
+    this.local = this.withDevice(this.game.slice.init());
     this.slot = this.readSave();
     this.clearUi();
     this.emit();
