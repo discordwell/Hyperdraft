@@ -67,6 +67,14 @@ describe("content.boss-threatens", () => {
     expect(v.state).toBe("pass");
   });
 
+  // The HU check's "Not held" 9: a boss read only against a player it beats reads busy whatever it does.
+  it("reads a boss the measuring player beats almost never as untrusted, and says so", async () => {
+    const r = bossReading(game, "stub", Array.from({ length: 30 }, (_, i) => fightOf("HHHHHHHH", { result: i < 2 ? "won" : "lost" })));
+    const v = await bossCheck.run(game, plantLab(ctx, "losing", "boss", r));
+    expect(v.state).toBe("untrusted");
+    expect(v.evidence).toMatch(/untrusted: the measuring player wins 2 of 30 runs against the acts' bosses/);
+  });
+
   it("reads a booking of another kind as stale, never as passed", async () => {
     const r = { ...bossReading(game, "stub", Array.from({ length: 30 }, () => fightOf("HHHH"))), reading: 1 };
     const v = await bossCheck.run(game, plantLab(ctx, "old", "boss", r));
