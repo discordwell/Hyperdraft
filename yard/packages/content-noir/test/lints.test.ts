@@ -42,8 +42,12 @@ const incoming = (c: CaseDef, runSeed: number, flags: readonly FlagId[]) => inco
 
 /**
  * The pieces story v2 builds or rebuilds with first-pass numbers that lint 8 reads over their band's top, by case
- * version, with the reading. The task forbids moving a number to make a story unit pass: each waits on the tuning wave
- * (story v2 BUILD section 5), whose question it answers, and must read exactly this until then, so the list only shrinks.
+ * version, with the reading. A story unit may not move a number to make itself pass: each waited on the tuning wave
+ * (story v2 BUILD section 5), whose question it answers. The tuning wave (Her Mark 5) answered each on the reference's
+ * Hard runs and left these over lint 8's idle reading (a starting deck that kills nothing) on purpose, each for the
+ * measured cause its why names (yard/notes/her-mark-5-changes.tsv). Each must read exactly this: a change that moves
+ * one is a tuning change with a measured cause of its own, entered in that table. The independent check (2026-12-12)
+ * found two raised in the commit that raised their hits with no such entry; the table now carries them.
  */
 const OVER_THE_BAND_UNTIL_TUNED: Readonly<Record<string, { readonly top: number; readonly why: string; readonly average?: number }>> = {
   // Her Mark 5 answered questions 6 and 7 on the reference's Hard runs (notes/her-mark-5.act2.notes.md): each stays over

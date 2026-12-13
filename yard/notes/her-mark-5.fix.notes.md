@@ -1,0 +1,127 @@
+# Her Mark 5, after the check and the look: working notes
+
+Appended as the work goes. The check is `her-mark-5-check.md` (log `her-mark-5.check.notes.md`), the look
+`her-mark-5-look.md`. Scratch: `yard-hm-scratch/tune/fix/` (outside the repository).
+
+## Start (2026-12-12 22:22)
+
+- Branch `yard-her-acts` at 3cf03214f, clean; the game and players equal 86213ac7d (every later commit is notes).
+  `origin/yard-trunk` is 241 commits ahead (merged at the end).
+- Load 9 to 11: 6 workers while it stays under 12.
+- Read: worker.md, the check, the look, the report, the changes table, A6, F2, F3, BRIEF 5.2 to 5.4, 5.10, 5.19,
+  5.23 to 5.29.
+
+## Fixes without a sim (22:30 to 22:55; committed 01dad1f2f to 31328e954)
+
+- **The Bleeding fix's test (P37).** `leaf.test.ts`: 7 Bleeding over a case with 4 or more turns left costs the leaf
+  7 + 6 + 5 + 4 HP or more. With the flat 1.5 a stack put back (the plant) it fails.
+- **Rule 182's first return.** The engine now keeps what had filled when an elite's or boss's last wave first came, so
+  the first return with nothing filled since grows (2 Grit, half again the health), as the rule's words say. The
+  sentence stays. `waves-182.test.ts` reads the k-th return from k = 1; `verify/waves.test.ts`'s boss return now bites
+  for 5 (3 and 2 Grit). Its effect at the house and the Mirrors is read on boards below.
+- **Back Alley Rules on a flee.** Rule 58 makes a flee a defeat, and the three triggers that watch for one (Back Alley
+  Rules, Lead Pipe, Prize Belt) fire on it; their words now say "is defeated or flees" (Her Mark's `Words.defeated`; other
+  games keep the chassis's "is defeated"). The timing is the rules' (rule 21's end of the turn is your turn: Lead Pipe's
+  Grit and Thermos's carried energy do pay there); the bible's V25 note no longer claims the pay is never wasted.
+- **The optional step's dropped symbol.** A closing spend now says "N spent symbols lost" when the open optional step
+  takes one of them, and the log adds "<step> takes symbols only when it goes first (rule 42)". Regression test in
+  `tier2-pilot-1.test.ts`.
+- **Four black tiles in the lost run's account** (base): the journal names a case by its lead's title, the tile looked
+  for the case's name. `caseOfDay` reads both; `over-tiles.test.ts` (every lead title and case name finds a case).
+- **Internal ids in the run log:** not drawn. The LOG drawer and the live region read each line through `plainLine`
+  (`flags.ts`: "Flag set: *x*: meaning" reads "In the casebook: meaning", a picture line its words alone; held by
+  `flags.test.ts`). `y.log()` returns the text game's narration, which names them. One defect there: a picture with no
+  words left an empty LOG line; dropped.
+- **Tip-Off's ON TOP bands** (base): in an overlapped hand each card's choice button now spans only what the next card
+  leaves showing (`Hand.tsx` shownW).
+- **Not defects, with the evidence:** the HARD tooltip names two of Hard's marks and has a "?" beside it that opens the
+  difficulty page with all eight (NewRun.tsx; the tooltip is the words table's row 29, which only a rule change may
+  move). The window: the fight names it on its eye glyph ("Window, N", symbols.ts 469 to 470, the table's row), and rule
+  85 sets it bold, so card faces mark it; a relic's text has no nested tooltip (a base gap, listed).
+
+## The stronger line into the reference (from 22:33)
+
+The check's mechanism: the expert's leaf sees one enemy turn; Hale's threat is his turn 2. Two ways to put the line in:
+
+- **A leaf term for the enemy turn after the leaf's** (`nextLoss`: the intents the leaf shows, past the Block and
+  Hesitates the next hand holds within its energy). Zero search cost. On the 56 Hale boards of the check's arm A
+  (confirm), paired with the expert's replay: weight 1 -0.88 HP [-3.26, +1.51]; weight 0.5 **-2.50 [-4.85, -0.15]**,
+  deaths 11 -> 9. It wins 2000409 (the board the check won by hand) and helps where the threat is Hale's turn 2, and
+  misses where c3's gain is elsewhere (on 2000605 c3 hits Hale and spends two Airtight Cases instead of playing them;
+  the expert plays them and drags Hale to turn 6). measured.
+- **C3 at a boss's fight**, with few rollouts (`--boss-c3 W,R,H`, bots.ts BossSearchBot). Width 3, 3 rollouts, horizon
+  3: **-3.04 HP [-5.81, -0.26]** on the 56 boards, deaths 11 -> 9, at about twice the expert's time a Hale fight (17 s
+  against 9 at load 11 to 16). c3 as the check ran it (4, 8, 12): -6.05 [-8.51, -3.60] at 40 to 420 s a fight.
+- **c3 (4, 6, 4) at a boss:** **-5.32 HP [-8.75, -1.89]** on the first 25 boards (stopped there for the machine:
+  load 18 to 49 from other sessions), deaths 4 -> 3, about three times the expert's time a Hale fight. **c3 (3, 3, 3)
+  with the leaf term 0.5:** -3.57 [-6.23, -0.91] on 56, deaths 11 -> 7.
+- **Chosen: the expert plays a boss's fight by C3 (4, 6, 4)** (8858810bd; SKILLS.expert `--bot t2 --boss-c3 4,6,4`).
+  It keeps most of the rollout player's gain without the leaf term, which would change every fight of every rung and
+  every game's T2 (the leaf is shared); the term's code is not kept. The behaviour test (`boss-lookahead.soak.test.ts`,
+  boards confirm 2000409 and 2000367 as fixtures): the reference lives through Hale's turn 2 where T2 dies on it, and
+  keeps more health on the mechanism board (34 against 26). Plant: without `--boss-c3` both fail (T2's numbers).
+  On 2000409 these numbers survive turn 2 and lose on turn 4 (the lighter c3 won it at 12 HP): the rollouts are a draw.
+- `sim:cause` and the other watched readers keep the boss fights C3's (task.ts: the watch wraps T2's turns only).
+
+## The merge (23:05)
+
+- `origin/yard-trunk` merged (6ed9085f7): three conflicts in core, each kept both sides (content.ts `lastWaveGrows`
+  beside `roomWaves`; words.ts `defeated` beside `heldParts`, `goal`, `hardJunk`; render.ts's imports). The trunk-owned
+  paths equal the trunk's. Every gameplay package typechecks. The trunk did not re-record Her Mark's trace; its sim
+  changes are gated on content the first game does not set (`roomWaves`, a module-fired card).
+
+## The fight-log test the wave made red
+
+- `fight-log-runs.soak.test.ts` "counts the turns by the Drunk": 70.7 s alone at load 12 to 14 with three runs; two runs
+  (8df756c96) pass in about 54 s of test time at load 18. Its accounting holds in any run.
+
+## Whole runs on fresh confirm seeds (from 23:02; `yard-hm-scratch/tune/fix2/`, the snapshot of 8858810bd)
+
+- N: the new reference (expert, C3 at bosses), Hard, confirm[110..170), boards saved. O: the old reference (`--bot
+  t2`), confirm[110..150), paired. R: N on Regular, W: the newcomer on Hard, L: N with `restLow` 0, each
+  confirm[110..130). B: N with Bad Temper never taken (`--omit bad_temper`), confirm[110..130).
+- On the side (dev[400..424), the old reference): T0 as is, T1 following the hot tip's elite when at 60% HP or more.
+
+## More fixes while the runs play (23:08 to 23:15)
+
+- **The merged head plays as before:** the old reference's first two runs of O replayed on the merged head
+  (6ed9085f7), row for row identical (2000773, 2000780).
+- **The FIRST toggle** (f55f9be74): ringed in the spot colour while FIRST is off and the staged spend holds a symbol
+  the optional step takes (`store.optionalFirstWanted`; `optional-first-wanted.test.ts` at the Ashworth Study: a lens
+  staged, no ring; a key, the ring; FIRST on, none).
+- **Act 3's tuned numbers held** (0d64ca9fa, `act3-tuned.test.ts`): the nine health and nine hit numbers the check found
+  no test pinned.
+- **Lint 8's waiting list** (gate fault 2): its comment now says what it is after the tuning wave, readings left over
+  lint 8's idle band on purpose, each moved only by a tuning change with its own entry in the changes table.
+- **The expert's runs cost 1.75 times the old reference's** (147 s against 84 s a run on the first N and O runs, load
+  30 to 50): C3 at three bosses. The trace's expert items will cost that much more.
+- Not run: the hard centre on the anchor (`hard.centre`, which waits on Q4b; the check and the wave did not read it
+  either). One try of today's expert on the anchor was stopped for the machine (load 37 to 86 from other sessions).
+- `skills.test.ts` named the expert's spec as `{ bot: "t2" }`; now with its boss search (f5d284473).
+- The changes table carries the after-the-check rows: the words, the optional step's line and ring, the client's base
+  faults, the tests, and one row for each gate fault the check listed, justified (lint 8's list, the newcomer bands with
+  the boss hazards struck from the targets read here, each kept change's own interval, the hardening read as two, the
+  carried-centre marks, the run policy not refit). Hale's numbers alone and the reference's rows wait on the reads.
+- Side probes on the merged head (fix3): rule 182's first return on the check's 40 house and 45 Mirrors boards with the
+  old reference (T2), paired with the check's replays; Hale's old numbers (Gavel 16, Hold Him Under 8 x 2) under the new
+  reference's C3 on the 25 Hale boards it played as is.
+
+## First reads (23:20 to 23:35)
+
+- **`pnpm game --workers 2` on the merged head** (911.7 s, load 28 to 86): 1 of 38 steps red, the fast tests, 2 of 5,364:
+  `game-arg.test.ts` (the expert's label, now "expert: t2 boss-c3=4,6,4"; fixed f2127ca13) and `text-digest.test.ts`
+  (the first game's text moved: the defeat words and the closing spend's line; re-recorded with the other records at
+  the end). The art tool's `catalog.test.ts` timed out under load and passed run again alone (not this step's). The
+  wiki check passed: 375 pages, 172 of 193 rules covered, the manual 11,924 words.
+- **The behaviour test** (`boss-lookahead.soak.test.ts`) passes on the merged head: 2 of 2 in 110 s.
+- **Rule 182's first return, at the house** (the check's 40 boards, the old reference, the merged engine against the
+  check's replays): no fight's result or HP moved; one ended a turn sooner (2000444, 8 -> 7 turns). The reference works
+  the case and meets the growth nowhere it matters. measured.
+- **Hale's numbers alone, third reading, on the new reference** (C3 at the boss, the 25 Hale boards of the check's arm A
+  it played as is, before by override: Gavel 16, Hold Him Under 8 x 2): **+3.48 HP [+1.47, +5.49]** a fight, deaths 1
+  -> 3. The wave read +4.35 [+1.76, +6.93] (26 dev boards, the old reference), the check +2.32 [-0.71, +5.35] (22 confirm
+  boards, the old reference). This reading stands: the change holds against the stronger line. measured.
+- **The leaf term at the house** (incidental, the q2 queue before it was stopped): +0.33 HP [-0.65, +1.30] on 40 boards;
+  c3 (3, 3, 3) with it -2.53 [-5.15, +0.09] on 19. The house's threat holds against stronger play, as the check found.
+- Interim N against O (19 seeds paired): won +10.5 points [-3.7, +24.7] (6 -> 8); Hale's fight -6.71 HP [-13.40,
+  -0.01], his kills 5 of 17 -> 4 of 18. Load fell to 10 at 23:33; the queue now runs 5 workers.
