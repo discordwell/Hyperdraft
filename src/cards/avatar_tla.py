@@ -61,7 +61,7 @@ from src.cards.interceptor_helpers import (
     # Cycling.
     make_cycling_setup,
     # Modal resolve.
-    make_modal_resolve,
+    make_modal_resolve, ModeSpec,
     # Vehicle animation (Round 9).
     make_animate_via_exhaust,
     # Phase 5b: normalize Target object / raw ID inputs from resolve fns.
@@ -7325,31 +7325,13 @@ def _irohs_demo_mode_sweep(state: GameState, caster_id: str, spell_id: str) -> l
     ]
 
 
-def _irohs_demo_mode_burn(state: GameState, caster_id: str, spell_id: str) -> list[Event]:
-    """4 damage to target creature."""
-    legal = [
-        oid for oid, o in state.objects.items()
-        if (o.zone == ZoneType.BATTLEFIELD
-            and CardType.CREATURE in o.characteristics.types)
-    ]
-    if not legal:
-        return []
-    def _on_target(ch, selected, st):
-        if not selected:
-            return []
-        return [Event(
-            type=EventType.DAMAGE,
-            payload={'target': selected[0], 'amount': 4, 'source': spell_id},
-            source=spell_id, controller=caster_id,
-        )]
-    tc = create_target_choice(
-        state=state, player_id=caster_id, source_id=spell_id,
-        legal_targets=legal,
-        prompt="Iroh's Demonstration: deal 4 damage to target creature",
-    )
-    tc.choice_type = "target_with_callback"
-    tc.callback_data['handler'] = _on_target
-    return []
+def _irohs_demo_mode_burn(state: GameState, caster_id: str, spell_id: str, targets=()) -> list[Event]:
+    """4 damage to target creature (the mode's target, chosen by make_modal_resolve)."""
+    return [Event(type=EventType.DAMAGE,
+                  payload={'target': t.id, 'amount': 4, 'source': spell_id, 'is_combat': False},
+                  source=spell_id, controller=caster_id)
+            for t in targets if t is not None and t.id in state.objects
+            and state.objects[t.id].zone == ZoneType.BATTLEFIELD]
 
 
 IROHS_DEMONSTRATION = make_sorcery(
@@ -7362,7 +7344,8 @@ IROHS_DEMONSTRATION = make_sorcery(
         "Iroh's Demonstration",
         modes=[
             ("Deal 1 damage to each creature your opponents control", _irohs_demo_mode_sweep),
-            ("Deal 4 damage to target creature", _irohs_demo_mode_burn),
+            ModeSpec("Deal 4 damage to target creature", _irohs_demo_mode_burn,
+                     target_requirement=target_creature()),
         ],
         min_modes=1, max_modes=1,
     ),

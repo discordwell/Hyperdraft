@@ -352,3 +352,23 @@ def test_agna_qela_enters_tapped_without_a_basic_and_loots():
         t.activate(water, "Draw a card")
         t.resolve(answers=[[spare.id]])
     assert [c.name for c in t.hand()] == ["Plains"] and spare.zone == ZoneType.GRAVEYARD
+
+
+@card_test(TLA, "Iroh's Demonstration", text_sha="5a5a70c16e88a27ddd7105f1c8f896a043189ab1a947f21b5ab2169491ef2517")
+@covers("• Iroh's Demonstration deals 1 damage to each creature your opponents control.",
+        "• Iroh's Demonstration deals 4 damage to target creature.")
+def test_irohs_demonstration_pings_their_board_or_burns_one_creature():
+    t = Table()
+    theirs = [t.card(*GROUND, owner=t.opp) for _ in range(2)]
+    mine = t.card(*GROUND)
+    t.lands("Mountain", 4)
+    t.cast(t.card(TLA, "Iroh's Demonstration", ZoneType.HAND))
+    with play(t.game):
+        t.resolve(answers=[[0]])
+    assert [b.state.damage for b in theirs] == [1, 1] and mine.state.damage == 0
+
+    giant = t.any_card("Fire Elemental", owner=t.opp)
+    t.cast(t.card(TLA, "Iroh's Demonstration", ZoneType.HAND))
+    with play(t.game):
+        t.resolve(answers=[[1], [giant.id]])
+    assert giant.zone == ZoneType.GRAVEYARD
