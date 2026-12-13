@@ -71,6 +71,7 @@ import {
   type GateInput,
   HALTS,
   type Line,
+  HARNESS_HOLD,
   MACHINE_HOLD,
   PROCESS_HOLD,
   RECORDS_HOLD,
@@ -1108,7 +1109,7 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
     if (stop.reached !== null && stop.left === null) lines.push(`at stop ${n}: the owner plays first and reads ${stop.page ?? "the page"}; \`pnpm yard go\` leaves it`);
   }
   if (s.halt !== null)
-    lines.push(`halted: ${HALTS[s.halt.reason]}${s.halt.stage ? ` at ${s.halt.stage}` : ""}. ${s.halt.reason !== "machine" || !s.halt.stage ? "The owner's answer goes in with --resume." : s.stages[s.halt.stage]!.hold === RECORDS_HOLD ? `Once the records can be made: ${regateLine(o.game, s.halt.stage, "what mended the records")}` : s.stages[s.halt.stage]!.hold === PROCESS_HOLD ? `Once that process is stopped: ${regateLine(o.game, s.halt.stage, PROCESS_FREED)}` : `Once the machine is free: ${regateLine(o.game, s.halt.stage)}`}`);
+    lines.push(`halted: ${HALTS[s.halt.reason]}${s.halt.stage ? ` at ${s.halt.stage}` : ""}. ${s.halt.reason !== "machine" || !s.halt.stage ? "The owner's answer goes in with --resume." : s.stages[s.halt.stage]!.hold === RECORDS_HOLD ? `Once the records can be made: ${regateLine(o.game, s.halt.stage, "what mended the records")}` : s.stages[s.halt.stage]!.hold === PROCESS_HOLD ? `Once that process is stopped: ${regateLine(o.game, s.halt.stage, PROCESS_FREED)}` : s.stages[s.halt.stage]!.hold === HARNESS_HOLD ? `Once the harness reads it: ${regateLine(o.game, s.halt.stage, "what mended the harness")}` : `Once the machine is free: ${regateLine(o.game, s.halt.stage)}`}`);
   const revive = STAGES.flatMap((g) => {
     const r = s.stages[g.id]!.revive;
     return r === null ? [] : [{ stage: g.id, run: r.run, line: reviveLine(o.game, g.id, r.run, r.stopped, r.failed) }];
