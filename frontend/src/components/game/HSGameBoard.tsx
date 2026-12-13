@@ -2,17 +2,18 @@
  * HSGameBoard - Main Hearthstone-style game board layout.
  *
  * Layout (top to bottom):
- * - Opponent hero portrait + stats
+ * - Opponent hero portrait: weapon, secrets, class, hero power
  * - Opponent hand (face-down card backs)
- * - Opponent battlefield (minions)
+ * - Opponent battlefield (minions only)
  * - Center divider (turn indicator, mana)
- * - Player battlefield (minions)
+ * - Player battlefield (minions only)
  * - Player hand (face-up cards)
- * - Player hero portrait + hero power + end turn
+ * - Player hero portrait: weapon, secrets, class, hero power
  */
 
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { HSHeroPortrait } from './HSHeroPortrait';
+import { isHSMinion, isHSSecret, readHSSeat } from './HSModeState';
 import { HSMinionCard } from './HSMinionCard';
 import { HSHandCard } from './HSHandCard';
 import HSCardDetailPanel from './HSCardDetailPanel';
@@ -39,7 +40,7 @@ function hsManaLabel(manaCost: string | null | undefined): string | undefined {
 // Stat line for HS hand cards: minions show power/toughness, weapons show
 // attack/durability, spells / hero powers show nothing.
 function hsStatsLabel(card: CardData): string | undefined {
-  const isMinion = card.types.includes('MINION') || card.types.includes('CREATURE');
+  const isMinion = isHSMinion(card);
   const isWeapon = card.types.includes('WEAPON');
   if (isMinion && card.power != null && card.toughness != null) {
     return `${card.power}/${card.toughness}`;
@@ -52,7 +53,7 @@ function hsStatsLabel(card: CardData): string | undefined {
 
 // Subtitle: "Minion · Beast", "Weapon", "Spell", etc.
 function hsSubtitle(card: CardData): string | undefined {
-  const isMinion = card.types.includes('MINION') || card.types.includes('CREATURE');
+  const isMinion = isHSMinion(card);
   const isWeapon = card.types.includes('WEAPON');
   let label = 'Spell';
   if (isMinion) label = 'Minion';
@@ -201,14 +202,27 @@ export function HSGameBoard({
   const variantResources = myPlayer?.variant_resources || {};
 
   const myMinions = useMemo(() =>
-    gameState.battlefield.filter(c => c.controller === playerId),
+    gameState.battlefield.filter(c => c.controller === playerId && isHSMinion(c)),
     [gameState.battlefield, playerId]
   );
 
   const opponentMinions = useMemo(() =>
-    gameState.battlefield.filter(c => c.controller !== playerId),
+    gameState.battlefield.filter(c => c.controller !== playerId && isHSMinion(c)),
     [gameState.battlefield, playerId]
   );
+
+  // What each portrait draws beside its hero: the seat's class, weapon card and secrets. The
+  // battlefield holds only the viewer's own secrets; anyone else's are a count in mode_state.
+  const heroSide = useCallback((seatId: string | null) => {
+    const seat = readHSSeat(gameState, seatId);
+    return {
+      heroName: seat.heroName,
+      heroClass: seat.heroClass,
+      weaponCard: gameState.battlefield.find(c => seat.weaponId != null && c.id === seat.weaponId) ?? null,
+      secretCards: gameState.battlefield.filter(c => c.controller === seatId && isHSSecret(c)),
+      secretCount: seat.secrets,
+    };
+  }, [gameState]);
 
   // Handle clicking own minion
   const handleMyMinionClick = useCallback((card: CardData) => {
@@ -398,6 +412,7 @@ export function HSGameBoard({
       {/* Opponent section */}
       <div className="px-4 py-2">
         <HSHeroPortrait
+          {...heroSide(opponentId)}
           player={opponentPlayer}
           isOpponent={true}
           isMyTurn={isMyTurn}
@@ -417,7 +432,7 @@ export function HSGameBoard({
       </div>
 
       {/* Opponent battlefield */}
-      <div className="flex-1 flex items-center justify-center gap-2 px-4 py-2 min-h-[120px]">
+      <div role="region" aria-label="Opponent's minions" className="flex-1 flex items-center justify-center gap-2 px-4 py-2 min-h-[120px]">
         {opponentMinions.length === 0 ? (
           <div className="text-gray-600 text-sm">No minions</div>
         ) : (
@@ -500,6 +515,8 @@ export function HSGameBoard({
 
       {/* Player battlefield */}
       <div
+        role="region"
+        aria-label="Your minions"
         className={`relative flex-1 flex items-center justify-center gap-2 px-4 py-2 min-h-[120px] transition-all duration-200 rounded-lg`}
         {...battlefieldDropProps}
       >
@@ -553,6 +570,7 @@ export function HSGameBoard({
       {/* Player hero section */}
       <div className="px-4 py-2 border-t border-gray-700">
         <HSHeroPortrait
+          {...heroSide(playerId)}
           player={myPlayer}
           isOpponent={false}
           isMyTurn={isMyTurn}
