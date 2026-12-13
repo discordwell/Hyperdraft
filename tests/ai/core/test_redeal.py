@@ -65,6 +65,22 @@ def test_two_games_with_one_view_deal_the_same_world(table, port):
         assert state_digest(dealt_a) == state_digest(dealt_b)
 
 
+def test_two_orders_of_same_named_hidden_cards_deal_identical_worlds(table, port):
+    seat = table.seats[0]
+    a = table.game
+    b = fork(a)
+    library = b.state.zones[f"library_{seat}"].objects
+    names = [b.state.objects[oid].name for oid in library]
+    i, j = next((i, j) for i in range(len(library)) for j in range(i + 1, len(library)) if names[i] == names[j])
+    library[i], library[j] = library[j], library[i]
+    assert library != a.state.zones[f"library_{seat}"].objects and state_digest(b) == state_digest(a)
+
+    for s in range(5):
+        dealt_a = fork_for_seat(a, seat, port, bot_rng(s))
+        dealt_b = fork_for_seat(b, seat, port, bot_rng(s))
+        assert {k: z.objects for k, z in dealt_a.state.zones.items()} == {k: z.objects for k, z in dealt_b.state.zones.items()}
+
+
 def test_redeal_keeps_zone_sizes_pinned_cards_and_zone_fields(table):
     seat, opponent = table.seats
     world = fork(table.game)

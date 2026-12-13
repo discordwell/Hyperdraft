@@ -12,7 +12,8 @@ from pathlib import Path
 import cloudpickle
 import pytest
 
-from src.ai.core.fork import closure_census, fork, state_digest
+from src.ai.core.fork import closure_census, fork, fork_for_seat, fork_world, game_ids, state_digest
+from src.ai.core.seeds import bot_rng
 
 REPO = Path(__file__).resolve().parents[3]
 
@@ -56,6 +57,18 @@ async def test_stepping_a_fork_two_turns_leaves_the_original(table):
 
     assert state_digest(copy) != before
     assert state_digest(table.game) == before
+
+
+def test_fork_world_copies_only_a_world(table, port):
+    seat = table.seats[0]
+    world = fork_for_seat(table.game, seat, port, bot_rng(3))
+    inner = fork_world(world)
+
+    assert state_digest(inner) == state_digest(world) and game_ids(inner) == game_ids(world)
+    assert fork_world(inner) is not inner
+    for not_a_world in (table.game, fork(table.game)):
+        with pytest.raises(ValueError, match="world"):
+            fork_world(not_a_world)
 
 
 def test_digest_is_blind_to_ids(table, replayed_table):
