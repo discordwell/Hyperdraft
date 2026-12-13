@@ -406,7 +406,7 @@ All commands run from `yard/`.
 | `pnpm sim:damage runs --game mothlight --bot c3 --hard --runs 200 --seeds dev --workers 2 --out F.json` | The same run census as the baseline tool, played by the rollout player (`--bot c3`: T2 with rollouts in its fights, the shipped table and the deck drafter). It is the strongest unforced player measured. | 200 runs: about 6 min Hard; 100 runs: 2:31 Regular | yes |
 | `node packages/sim/bin/card-arms.ts --game mothlight --skill expert --hard --cards a,b --runs 100 --seeds dev --workers 2 --out F.json` | Per card, a forced-in arm (always take it) and a forced-out arm (never take it) against the base, on paired seeds: the change in win rate with a 95% interval, and HP as the boss starts. Read it with `map/tools/arms-table.py F.json map/card-texts.txt`. | 39 arms × 100 runs: 1 h 13 min | yes (section 6.2) |
 | `pnpm sim:ab --game mothlight --hard --a "--skill expert" --b "--skill expert --card moth_spark --content cards.moth_spark.base.cost=0" --runs 200 --workers 2` | Two configurations on paired seeds: win difference and interval, HP, and a sequential test (SPRT) that stops early. `--card` adds a card to the starting deck, `--prefer` and `--omit` force picks, `--content path=value` overrides content. | about the same as runs, times 2 | yes |
-| `pnpm sim:damage fight --game mothlight --skill expert --hard --builds B.json --cases moth_2_deep,moth_3_beacon --samples 40 --hp 64 --day 1 --workers 2 --out F.json` | **A fixed deck against a fixed fight.** Each build in B.json is played into each case from full health. Elite and boss fights stop at the kill. Write B.json with `map/tools/make-builds.py B.json "base=" "A=moth_spark,moth_spark" "B=moth_echo" "A+B=moth_spark,moth_spark,moth_echo"`, then read it with `map/tools/fight-by-build.py F.json B.json`, which prints each build × case and the 2×2 interaction (AB − B) − (A − base). Shuffle seeds differ per build, so use 30 or more samples. `--cases elite,boss` resolves only act-1 cases, so name the act 2 and 3 ids. | 4 builds × 2 cases × 4: 21 s at 1 worker | yes |
+| `pnpm sim:damage fight --game mothlight --skill expert --hard --builds B.json --cases moth_2_deep,moth_3_beacon --samples 40 --hp 64 --day 1 --workers 2 --out F.json` | **A fixed deck against a fixed fight.** Each build in B.json is played into each case from full health. Elite and boss fights stop at the kill. Write B.json with `map/tools/make-builds.py B.json "base=" "A=moth_spark,moth_spark" "B=moth_echo" "A+B=moth_spark,moth_spark,moth_echo"`, then read it with `map/tools/fight-by-build.py F.json B.json`, which prints each build × case and the 2×2 interaction (AB − B) − (A − base). Shuffle seeds differ per build. `--cases elite,boss` resolves only act-1 cases, so name the act 2 and 3 ids. A worked example is in `map/demo-spark-crown.*`: a winning core deck against the act 2 and 3 bosses, alone, with 2 Spark Shower, with Coral Crown, and with both. Spark alone costs 5 to 6 HP. With Crown its cost falls to 1.5 to 3. The interaction is −2.3 and −4.4 HP, each with a standard error of 3 to 4 at 30 samples a cell, so it is in the expected direction but not significant. To read a 4 HP interaction, use about 120 samples a cell. | 4 builds × 2 cases × 30, with c3: 1:14 | yes |
 | `pnpm sim:fights --game mothlight --skill expert --hard --runs N` (with `--a`/`--b` for paired arms) | HP lost by fight and case kind, one-turn share, deaths. | 4 runs: 35 s at 1 worker | yes |
 | `pnpm sim:cases --game mothlight --skill expert --hard --runs N --harvest boards.json`, then `--boards boards.json --shuffles 4 [--a "" --b "<override>"]` | Normal fights replayed from the boards the expert met, paired over a change. Its "rulings" line is the first game's. | 13 s and 8 s, tiny | yes |
 | `pnpm sim:spread --game mothlight --skill expert --hard --runs N --samples 8` | How far one deck in one fight moves with the shuffle alone. Writes `packages/sim/out/spread-*.json`. | 29 s, tiny | yes |
@@ -418,7 +418,7 @@ All commands run from `yard/`.
 | `node packages/sim/bin/loops.ts 20000 1 --game mothlight` | Infinite-loop finder: fails on a loop of 3 or fewer cards that pays back more energy and cards than it costs. Run it after any new 0-cost draw or energy card. | 2,000 trials: 4 s | yes (0 loops today) |
 | `node packages/sim/bin/random-runs.ts 2000 200 1 --game mothlight` and `node packages/sim/bin/bench.ts 3000 --game mothlight` | Crash volume with random play; engine speed (18 µs an action). | 2 s and 1 s | yes |
 | `pnpm discover:routes --game mothlight --workers 2` | Scalers and routes: each scaler alone, with partners and among filler, on every elite and boss. Also its own deck likeness. It found 12 scalers, and reads Spark Shower and Echo Chamber as Grit scalers. | tiny: 26 s; full size not run | yes, but its whole runs use the weak "strongest" (see section 7) |
-| `pnpm discover:strength --game mothlight --workers 2` | Each card's worth in fights with nothing arranged: one more copy against the deck without it, paired by fight, over 27 cases, by the search pilot. The drafter is not involved. | tiny: 11 s; full (100 fights an arm) not run | yes |
+| `pnpm discover:strength --game mothlight --workers 2` | Each card's worth in fights with nothing arranged: one more copy against the deck without it, paired by fight, over 27 cases, by the search pilot. The drafter is not involved. | full: 27 s (4,050 fights; section 6.2) | yes |
 | `pnpm discover:census`, `discover:boss`, `discover:growth`, `discover:tiers`, `discover --game mothlight --hard` (the full lab pass; `--bill` prints its cost: 1.0 to 3.5 thread-hours) | Dud census; boss turns; growth; strength at tiers; the whole lab. | census 9 s and boss 7 s, tiny | yes, with the weak "strongest" |
 | `pnpm play --game mothlight --seed N [--hard]` and `pnpm play:session new/act --dir D --game mothlight` | The text game, and the driver a model player uses to play a whole run. | instant | yes |
 | `pnpm game --game mothlight --workers 2` | The gameplay gate: typechecks, every package's fast tests, harness checks, and the game's client tests. | 8 min 49 s | runs. 1 of 38 steps fails, on the Beast and Delve hooks, not on Mothlight (section 7, item 11) |
@@ -430,9 +430,14 @@ All commands run from `yard/`.
 
 Saved in `map/`:
 
-- Hard runs: `expert-hard-dev200.json`, read in `*.analysis.txt` and `*.decks.txt`
-- Regular runs: `expert-regular-dev200.json`
-- card arms: `arms-hard-dev100.json`
+- expert, Hard and Regular: `expert-hard-dev200.json` and `expert-regular-dev200.json`, each read in its
+  `*.analysis.txt`, with deck kinds in `*.decks.txt`
+- c3: `c3-hard-dev200.json`, `c3-regular-dev100.json` and `c3-hard-dev40.json`
+- corrected picks: `picked-hard-dev200.json` and `picked-c3-hard-dev100.json`; the paired A/B is
+  `combined-ab-dev100.json`
+- card arms: `arms-hard-dev100.json`, with the table in `arms-hard-dev100.table.md`
+- the strength measure: `strength/strength.md`
+- the measuring rung: `rung-hard-dev100.json`
 
 ### 6.1 Wins by act. Seeds: dev[0..200) unless shown (`pnpm sim:damage runs ... --seeds dev --from 0`)
 
@@ -561,6 +566,22 @@ How to read it:
 - **Observed rates mislead.** "Won when holding" in `map/expert-hard-dev200.analysis.txt` is confounded by how far a run
   got. For example, it reads Daybreak 38.8% held against 8.3% not held. Use the arms, not those rates.
 
+**Worth in a fight, with nothing arranged.** From `pnpm discover:strength --game mothlight --workers 2
+--no-reward-work`, output `map/strength/strength.md`. One more copy of a card is set against the deck without it,
+paired over 81 fights on every case at full health on Hard. A loss counts as −40% of starting health. The drafter is not
+involved.
+
+- **In the starter as dealt.** The median card adds 2.8 health a fight.
+  - Above the median: Fresnel Lens +6.8, which "carries" the deck at 2.4 times the next card; Echo Chamber +2.9; Salt
+    Spray +2.9; Prism +2.7; Bell Buoy +2.4.
+  - Below the median: Searchlight −2.5, Live Ember −2.4, Cocoon −2.1, Skim −1.9, Spark Shower −1.8, Sun Fleck −1.3.
+- **In random drafts.** Bell Buoy is far ahead at +4.0. At the bottom are First Light, Searchlight, Spark Shower and
+  Live Ember.
+- **The Block cards read about the median alone.** Their worth in the arms comes from the engine they ride with, which
+  this measure does not arrange.
+- **Where the two measures agree:** Searchlight, Skim, Live Ember and Spark Shower are weak, and Bell Buoy and Fresnel
+  Lens are strong.
+
 ### 6.3 Sameness: the number to move
 
 **Deck likeness.** For every pair of winning Hard runs on dev[0..200), take the cards each final deck added to the
@@ -568,10 +589,10 @@ starter (copies counted, Soot left out). Divide the number of added cards the tw
 number of added cards, and average over all pairs. This is the harness's own `likeness`
 (`packages/discover/src/routes.ts`).
 
-| Difficulty | Mean likeness | Pairs more than half alike | Winning decks | Pairs |
+| Player and difficulty | Mean likeness | Pairs more than half alike | Winning decks | Pairs |
 |---|---|---|---|---|
-| Hard | **0.528** | 55.2% | 74 | 2,701 |
-| Regular | 0.524 | 54.1% | 200 | — |
+| expert, Hard (the baseline) | **0.528** | 55.2% | 74 | 2,701 |
+| expert, Regular | 0.524 | 54.1% | 200 | 19,900 |
 
 Lower likeness means more varied decks.
 
@@ -605,7 +626,7 @@ Beside it, three plainer numbers the later stages can move:
 2. **The harness's "strongest" player is the weak one for this game.** Mothlight has no fitted run policy
    (`games/mothlight/players/run-policy.json`), so `harness/jobs/ladder.ts measuringRung` falls back to the search on
    the prior policy. That player won 0 of 100 on Hard. `discover:census`, `discover:boss`, `discover:growth`, the
-   discover pass and the ladder all play it. Use `--skill expert` for whole runs. Fitting a policy
+   discover pass and the ladder all play it. For whole runs, use `--bot c3` (the strongest) or `--skill expert`. Fitting a policy
    (`pnpm sim:fit --game mothlight`) would add the reference rung. It was not done here: it is large, and it would
    change what the discover tools play.
 3. **Take rates measure the drafter's judgement, not what a card is worth.** The drafter cannot see unstated synergies
