@@ -5728,5 +5728,140 @@
       "told": "The card selection of block world, the Beast and the Moth game is looked at and improved now."
     },
     "proposed": []
+  },
+  {
+    "id": "LN257",
+    "date": "2026-12-13",
+    "quote": "All right we got the sixth game",
+    "rule": "A sixth game is built.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "The task that starts this game.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.sixth-game-census",
+      "told": "A sixth game is built."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN258",
+    "date": "2026-12-13",
+    "quote": "in the grim darkness of the far future there is only Skating.",
+    "rule": "The game is set in the grim dark far future, and what the player does there is skate.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "This game's theme and world.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:words.only-skating-census",
+      "told": "The game is set in the grim dark far future, and what the player does there is skate."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN259",
+    "date": "2026-12-13",
+    "quote": "The Imperial Guard wants your booty.",
+    "rule": "The Imperial Guard is after the skater, and what it wants is the skater's loot.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "This game's cast.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:words.guard-wants-loot-census",
+      "told": "The Imperial Guard is after the skater, and what it wants is the skater's loot."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN260",
+    "date": "2026-12-13",
+    "quote": "The Orks want to eat you.",
+    "rule": "The Orks are after the skater, and what they want is to eat the skater.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "This game's cast.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:words.orks-want-to-eat-census",
+      "told": "The Orks are after the skater, and what they want is to eat the skater."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN261",
+    "date": "2026-12-13",
+    "quote": "Trazyn wants you to get off his lawn, metaphorically speaking.",
+    "rule": "Trazyn is against the skater, and what he wants is the skater off ground he counts as his; it is not a literal lawn.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "This game's cast.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:words.trazyn-off-his-lawn-census",
+      "told": "Trazyn is against the skater, and what he wants is the skater off ground he counts as his; it is not a literal lawn."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN262",
+    "date": "2026-12-13",
+    "quote": "You can absolutely choose the power of chaos, which will of course never end well",
+    "rule": "The player may choose the power of Chaos, and choosing it always costs the player later.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "This game's own power and its cost.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.chaos-by-choice-census",
+      "told": "The player may choose the power of Chaos, and choosing it always costs the player later."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN263",
+    "date": "2026-12-13",
+    "quote": "but look if you can do a 720 even the dark gods will be like \"yeah, consequences are for other people.\"",
+    "rule": "A big enough trick lets the player skip what Chaos's power would cost.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "This game's own rule.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.big-trick-skips-the-cost-census",
+      "told": "A big enough trick lets the player skip what Chaos's power would cost."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN264",
+    "date": "2026-12-13",
+    "quote": "if you can do a 720 even the dark gods will be like \"yeah, consequences are for other people.\"",
+    "rule": "A 720 is such a trick, and the dark gods shrug it off in a line like 'consequences are for other people'.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:only-skating",
+    "alone": "This game's own illustration.",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
   }
 ]
