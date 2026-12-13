@@ -195,3 +195,10 @@ the loop probe lays a turn that begins with nothing to play through the module's
 11:19 on `adda9e0cf` (core and sim frozen for it but for optional members no game states and the loop probe, which
 the trace does not play). The live games' suites on this branch: delve's forecast pin (`probes-r3`, "After it: HP")
 and beast's `it.fails` on T4-held-falls-masked now pass the probe; last-train and only-skating pass. Load 46 to 77.
+
+### 11:32 to 11:46: the stop bound, routes at a run's tier, map marks; the trace
+
+The stub's growth (20 chunks, Q3 0.11 s) drew a stop at 1.1 s: the stop is now no less than three times the slowest
+finished chunk. `discover:routes --tier N|reached` and `bold.routes` counting a route found only there
+(`routes-tier.json`). `CaseDef.marks` on `MapStopView`. The trace gate at `adda9e0cf`: 101 items, 0 differ, identical
+(1,657 s). Then `pnpm game --game four-dollars --workers 2` at the final head.

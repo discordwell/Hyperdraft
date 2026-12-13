@@ -159,7 +159,15 @@ Items that are no ask, answered by commit above: HW-2a, HW-4.
 
 ### Whether anything of the first game moved
 
-TRACE_RESULT
+Nothing moved. The trace gate (`node packages/sim/bin/trace.ts --workers 2`) at `adda9e0cf`: **101 items, 0 differ,
+identical** (1,657 s, load 17 to 77). The commits after it that touch core or sim change nothing the first game plays:
+`8e1863778` and `457a4c9ee` add module members the first game states none of (its relic features are the same
+numbers: no module prices a relic), `3c7afcdc8` is the loop probe (not played by the trace), `dd9b862a8` the lab's
+progress file, `f38a80776` map stop marks (the first game is not on a map), `187929446` a comment. Every switch this
+unit added is off where the game states nothing: `T2Params.distinct`, `Tuning.tickCredit`, `Content.oneWay` for the
+Fence and the board (the first game is on the lead board and states none), `Content.leaveRelics`, `FirstChoice.draw`,
+`CountDef.empties`. Its text digest (`packages/sim/test/text-digest.test.ts`) is 2 of 2 equal at the final head (in
+`pnpm game` below). No file under `games/four-dollars` or `packages/content-noir` changed.
 
 ### What is not built
 
