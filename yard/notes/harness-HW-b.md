@@ -38,7 +38,7 @@ linked; `probes/` the probes).
 | Item | What | Commit |
 |---|---|---|
 | 1a, T5-count-money | Core `CountMove` gains `pays` and `charges` (the run's money, read only where both steps end the fight alike, so a fight's own pay is "ends"); `MOVE_SAID` says them. | `e33ac7886` |
-| 1b, T5-noise-order, T4-gated-makers | The counts reading's plain player is `MakersFirst` (sim `makers-first.ts`): a card that reads a count waits for the cards in hand that make it while the energy covers both. Share probes each card again with the count's reader in hand, so a count shown only beside its reader has makers (18 for beast's noise, 4 more for Hype). | `e33ac7886` |
+| 1b, T5-noise-order, T4-gated-makers | The counts reading's plain player is `MakersFirst` (sim `makers-first.ts`): a card that reads a count waits for the cards in hand that make it while the energy covers both. Share probes each card again with the count's reader in hand, so a count shown only beside its reader has makers (18 for beast's noise, 4 more for Hype). | `e33ac7886`, `83af9ea86` |
 | 1c, T5-search-order, T5-end-turn-full-hand | `T2Params.distinct` (`--distinct 1`): a depth's beam keeps one node of each outcomeKey. Off when absent. | `27452b443` |
 | T5-leaf-after-end | `Mechanic.value`'s contract says the leaf reads it after the turn's end and the foes' turn: price that state. | `27452b443` |
 | 2, HW-2a | Sim `progress.ts` (the file agreed with builder A, `fenceOf`, `ChunkStuck`, kept chunks); both pools write it; discover's growth, census, boss, strength, routes, tiers and sim's `sim:cause` take `--progress` (default beside `--out`) and exit 3 on a stuck chunk; `pnpm discover:chunks status\|missing\|one [--watch N]`; sim `step-watch.ts`; `LookaheadParams.fightTurns` (the test hook); the lab checks fail `lab.chunk-stuck` with the chunk and its replay. | `45f16ebf9` |
@@ -48,7 +48,7 @@ linked; `probes/` the probes).
 | T4-count-same-step | Core `StepOptions.betweenTurns`; the counts reading takes a count raised at the turn's end back off there and reads the rest of the step. | `919246fe9` |
 | A1-forecast-bounds | `EndTurnPayloads.before` names a fire at -1; a fire's tier has no top. | `20ee03a9b` |
 | T1-threat-loot | The sim's book of a foe turn counts money taken (`FoeTurn.gold`); the boss reading reads it as a threat. | `5411bc53f`, `510d5ba1e` |
-| A1-fence-one-choice, G2-fence-one-way, G2-fence-buy, G2-after-raise | A buy or a removal that leaves nothing to pay for leaves the Fence; a module's act on the board that leaves one way travels on: on a map always, on the lead board where `oneWay` is "on". | `a31de7be7` |
+| A1-fence-one-choice, G2-fence-one-way, G2-fence-buy, G2-after-raise | A buy or a removal that leaves nothing to pay for leaves the Fence (on a map always, on the lead board where `oneWay` is "on"); a module's act on a map's board that leaves one way travels on (the lead board keeps its page: X4b). | `a31de7be7`, `83af9ea86` |
 | A3-tick-credit, T7-pen-source (core halves) | `Tuning.tickCredit: "stacks"` shares each damage-over-time tick across the sources that put its stacks on; EffectSource `{ src: "module", id }` and `Mechanic.cause`. | `e116d0262`, `606e24875` |
 | A1-text-intro, T5-text-intro (core half) | `Content.intro` (`IntroData`), the pack's to export. | `dff54ca60` |
 | A3-block-strip, A3-move-foe, A3-guard-stays, T3-lose-for-run | Core `loseBlock`, `moveEnemy`, `loseForRun`; `Mechanic.keepsBlock`. | `606e24875` |
@@ -114,7 +114,7 @@ The second game (`--game delve`), 16:
 - `pnpm yard ask --game delve --answer A1-fence-one-choice --by "harness HW" --how "harness HW-b (a31de7be7): a buy or a removal that leaves nothing to pay for leaves the Fence as leaving does, on a map and on the lead board where oneWay is 'on'; the first game is neither, so its records stay"`
 - `pnpm yard ask --game delve --answer G2-fence-one-way --by "harness HW" --how "harness HW-b (a31de7be7): as A1-fence-one-choice, the removal's step leaves the Fence and its log names the card taken out"`
 - `pnpm yard ask --game delve --answer G2-fence-buy --by "harness HW" --how "harness HW-b (a31de7be7): one rule for a buy and a removal: either leaves the Fence when nothing is left to pay for"`
-- `pnpm yard ask --game delve --answer G2-after-raise --by "harness HW" --how "harness HW-b (a31de7be7): a module's act on the board that leaves one way travels on, as startDay does on arriving"`
+- `pnpm yard ask --game delve --answer G2-after-raise --by "harness HW" --how "harness HW-b (a31de7be7, 83af9ea86): a module's act on a map's board that leaves one way travels on, as startDay does on arriving; the lead board keeps its page (X4b)"`
 - `pnpm yard ask --game delve --answer A3-tick-credit --by "harness HW" --how "harness HW-b (e116d0262, 606e24875): Tuning.tickCredit 'stacks' shares each damage-over-time tick across the sources that put its stacks on, each share's hp event naming its source, so the routes and strength measures credit it"`
 - `pnpm yard ask --game delve --answer A3-block-strip --by "harness HW" --how "harness HW-b (606e24875): core loseBlock takes Block off the hero or a foe with its event"`
 - `pnpm yard ask --game delve --answer A3-move-foe --by "harness HW" --how "harness HW-b (606e24875): core moveEnemy moves a foe to a place in the line, the others keeping their order"`
