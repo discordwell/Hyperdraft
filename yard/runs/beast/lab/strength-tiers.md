@@ -1,6 +1,6 @@
 # Each card at the tiers a run reaches: beast
 
-hard; the starter's tier 0, the top 1; the one tier above the starter's, which any upgrade reaches. Each card is read in the starter raised to the tier, itself at the tier, against the game's dead card in its place, over 100 fights at full health; content b62200f860b0cd3b, engine 5d5d20e5b0f1313d.
+hard; the starter's tier 0, the top 1; the one tier above the starter's, which any upgrade reaches. Each card is read in the starter raised to the tier, itself at the tier, against the game's dead card in its place, over 100 fights at full health; content cb937b5951474a8e, engine 0e9c184f5df8fb0d.
 
 ## Tier 1
 

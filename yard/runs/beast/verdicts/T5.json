@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T5"
   },
-  "at": "2026-12-13T14:21:46.713Z",
+  "at": "2026-12-13T15:50:40.277Z",
   "machine": {
     "mechanicsHash": "350634ec7df67397",
-    "contentHash": "b62200f860b0cd3b",
-    "commit": "33ed5335760a",
-    "load": 9.24
+    "contentHash": "cb937b5951474a8e",
+    "commit": "6fa991940997",
+    "load": 3.18
   },
   "plan": {
     "source": "yard/games/beast/bible/plan.ts",
@@ -114,12 +114,12 @@
         "acts": "whole runs",
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "350634ec7df67397",
-        "contentHash": "b62200f860b0cd3b",
-        "commit": "33ed5335760a",
-        "load": 9.24
+        "contentHash": "cb937b5951474a8e",
+        "commit": "6fa991940997",
+        "load": 3.18
       },
       "faults": [],
-      "evidence": "the growth measure runs/beast/lab/growth.json (2000 runs, 0.081 thread-hours; the table: none: the census at ../../../yard-trunk/yard/runs/beast/lab/census.json read other content); untrusted: the measuring player is the cause (a search 5 times as wide, scored by the same leaf, beat the play made by more than 1 HP in 274 of 3149 turns (8.7%, over the line of 2.0%), by 19.58 HP on average; runs won moves from 0.315 to 0.390 with the wider player, +0.075 [+0.029, +0.121] (19 pairs gained, 4 lost); runs/beast/lab/player-cause.json); read by act 1's boss (growth.act); first against none +0.05 [-0.16, +0.26]; random against none +0.26 [+0.05, +0.47], beats it; table against none +0.00 [+0.00, +0.00]; one dead card added costs +0.67 [+0.50, +0.84] fights a run (+6.5 points of runs won); one live card added costs +0.49 [+0.32, +0.67] fights a run (+4.0 points of runs won); five dead cards cost +3.00 [+2.77, +3.23]"
+      "evidence": "the growth measure runs/beast/lab/growth.json (2000 runs, 0.079 thread-hours; the table: none: the census at ../../../yard-trunk/yard/runs/beast/lab/census.json read other content); untrusted: the measuring player is the cause (a search 5 times as wide, scored by the same leaf, beat the play made by more than 1 HP in 274 of 3149 turns (8.7%, over the line of 2.0%), by 19.58 HP on average; runs won moves from 0.315 to 0.390 with the wider player, +0.075 [+0.029, +0.121] (19 pairs gained, 4 lost); runs/beast/lab/player-cause.json); read by act 1's boss (growth.act); first against none +0.05 [-0.16, +0.26]; random against none +0.26 [+0.05, +0.47], beats it; table against none +0.00 [+0.00, +0.00]; one dead card added costs +0.67 [+0.50, +0.84] fights a run (+6.5 points of runs won); one live card added costs +0.49 [+0.32, +0.67] fights a run (+4.0 points of runs won); five dead cards cost +3.00 [+2.77, +3.23]"
     },
     {
       "check": "bold.far-stronger",
@@ -132,12 +132,12 @@
         "acts": "25 cases at full health",
         "seeds": "seed 1: 100 fights a card in the starter, 4 drafts",
         "mechanicsHash": "350634ec7df67397",
-        "contentHash": "b62200f860b0cd3b",
-        "commit": "33ed5335760a",
-        "load": 9.24
+        "contentHash": "cb937b5951474a8e",
+        "commit": "6fa991940997",
+        "load": 3.18
       },
       "faults": [],
-      "evidence": "the strength measure runs/beast/lab/strength.json (seed 1, 0.063 thread-hours); the line: 1.6 times the next strongest (strength.times†), bound 1.2 (strength.bound†), 5% of the starting health a fight (strength.share†), one card at a time (strength.group†); a starter card's damage share over its effort share by 18 points (strength.work†); the starter's work over 100 fights: Hello, Everybody! 20% of the damage for 19% of the effort, Surprise! 80% of the damage for 81% of the effort; in the starter: Lean on It +2.5 [+1.8, +3.6], You Won a House! +2.4 [+1.4, +3.7], Encore +2.2 [+1.2, +3.7], Duck +2.1 [+1.1, +3.7]; the strongest 1.0 times the next (bound 0.6); the median card +3.4; 100 fights a card; at tier 1: Previously On +3.0, Lean on It +2.5, Lean In Hard +2.4; the strongest 1.2 times the next; in random drafts (printed; they decide nothing): I Bet I Can +2.2 [+1.1, +3.4], You Won a House! +2.1 [+0.7, +3.6], Lean on It +2.0 [+0.9, +3.1], Scaffolding +1.5 [+0.7, +2.4]; the strongest 1.0 times the next (bound 0.5); the median card +2.9; 100 fights a card; no card carries a deck"
+      "evidence": "the strength measure runs/beast/lab/strength.json (seed 1, 0.054 thread-hours); the line: 1.6 times the next strongest (strength.times†), bound 1.2 (strength.bound†), 5% of the starting health a fight (strength.share†), one card at a time (strength.group†); a starter card's damage share over its effort share by 18 points (strength.work†); the starter's work over 100 fights: Hello, Everybody! 20% of the damage for 19% of the effort, Surprise! 80% of the damage for 81% of the effort; in the starter: Lean on It +2.5 [+1.8, +3.6], You Won a House! +2.4 [+1.4, +3.7], Encore +2.2 [+1.2, +3.7], Duck +2.1 [+1.1, +3.7]; the strongest 1.0 times the next (bound 0.6); the median card +3.4; 100 fights a card; at tier 1: Previously On +3.0, Lean on It +2.5, Lean In Hard +2.4; the strongest 1.2 times the next; in random drafts (printed; they decide nothing): I Bet I Can +2.2 [+1.1, +3.4], You Won a House! +2.1 [+0.7, +3.6], Lean on It +2.0 [+0.9, +3.1], Scaffolding +1.5 [+0.7, +2.4]; the strongest 1.0 times the next (bound 0.5); the median card +2.9; 100 fights a card; no card carries a deck"
     },
     {
       "check": "content.act-seams",
@@ -149,9 +149,9 @@
         "acts": "all",
         "seeds": "none",
         "mechanicsHash": "350634ec7df67397",
-        "contentHash": "b62200f860b0cd3b",
-        "commit": "33ed5335760a",
-        "load": 9.24
+        "contentHash": "cb937b5951474a8e",
+        "commit": "6fa991940997",
+        "load": 3.18
       },
       "faults": [],
       "evidence": "one act: no seam between acts yet"
@@ -166,9 +166,9 @@
         "acts": "all",
         "seeds": "10 a difficulty",
         "mechanicsHash": "350634ec7df67397",
-        "contentHash": "b62200f860b0cd3b",
-        "commit": "33ed5335760a",
-        "load": 9.24
+        "contentHash": "cb937b5951474a8e",
+        "commit": "6fa991940997",
+        "load": 3.18
       },
       "faults": [],
       "evidence": "the act maps of 10 runs, 290 boards: 0 with one way and nothing else; 28 offer a harder way beside a plain one (34 offer one)"
@@ -183,13 +183,13 @@
         "acts": "whole runs",
         "seeds": "confirm from 0, 24 runs an arm",
         "mechanicsHash": "350634ec7df67397",
-        "contentHash": "b62200f860b0cd3b",
-        "commit": "33ed5335760a",
-        "load": 9.24
+        "contentHash": "cb937b5951474a8e",
+        "commit": "6fa991940997",
+        "load": 3.18
       },
       "faults": [],
       "entries": [],
-      "evidence": "the boss reading runs/beast/lab/boss.json (45 fights); untrusted: the measuring player is the cause (a search 5 times as wide, scored by the same leaf, beat the play made by more than 1 HP in 274 of 3149 turns (8.7%, over the line of 2.0%), by 19.58 HP on average; runs won moves from 0.315 to 0.390 with the wider player, +0.075 [+0.029, +0.121] (19 pairs gained, 4 lost); runs/beast/lab/player-cause.json); the line: after 2 turns of set-up (boss.setup†), at most 25% of a boss's turns do nothing to the player (boss.idle-line†), a set-up counting when a turn within 2 after it threatens (boss.due-within†); felled on the first turn in over 10% of a route's fights is listed as common (boss.first-turn-line†), never failed; A Thousand Eyes (elite, read in the lab: no run reached it): 0% of 2 turns after set-up do nothing; waits 0; felled on the first turn 0 of 12 (the starter in the lab), 0 of 12 (the starter in the lab, holding every flag a run keeps); The Hall Monitor (elite, read in the lab: no run reached it): 0% of 26 turns after set-up do nothing; waits 0; felled on the first turn 0 of 12 (the starter in the lab), 0 of 12 (the starter in the lab, holding every flag a run keeps); Side by Side (elite, read in the lab: no run reached it): 0% of 2 turns after set-up do nothing; waits 0; felled on the first turn 0 of 12 (the starter in the lab), 0 of 12 (the starter in the lab, holding every flag a run keeps); The Counting Man (boss): 0% of 151 turns after set-up do nothing; waits 0; felled on the first turn 0 of 3 (Crowd Barrier), 0 of 3 (Crowd Barrier + Wall of Sound), 0 of 6 (Double Take), 0 of 3 (Never Seen Anything Like It + Peer Pressure), 0 of 3 (Never Seen Anything Like It + Wall of Sound), 0 of 9 (The Unboxing), 0 of 6 (Wall of Sound), 0 of 12 (no scaler); no route fells a boss on the first turn often"
+      "evidence": "the boss reading runs/beast/lab/boss.json (48 fights); untrusted: the measuring player is the cause (a search 5 times as wide, scored by the same leaf, beat the play made by more than 1 HP in 274 of 3149 turns (8.7%, over the line of 2.0%), by 19.58 HP on average; runs won moves from 0.315 to 0.390 with the wider player, +0.075 [+0.029, +0.121] (19 pairs gained, 4 lost); runs/beast/lab/player-cause.json); the line: after 2 turns of set-up (boss.setup†), at most 25% of a boss's turns do nothing to the player (boss.idle-line†), a set-up counting when a turn within 2 after it threatens (boss.due-within†); felled on the first turn in over 10% of a route's fights is listed as common (boss.first-turn-line†), never failed; A Thousand Eyes (elite, read in the lab: no run reached it): 0% of 2 turns after set-up do nothing; waits 0; felled on the first turn 0 of 12 (the starter in the lab), 0 of 12 (the starter in the lab, holding every flag a run keeps); The Hall Monitor (elite, read in the lab: no run reached it): 0% of 26 turns after set-up do nothing; waits 0; felled on the first turn 0 of 12 (the starter in the lab), 0 of 12 (the starter in the lab, holding every flag a run keeps); Side by Side (elite, read in the lab: no run reached it): 0% of 2 turns after set-up do nothing; waits 0; felled on the first turn 0 of 12 (the starter in the lab), 0 of 12 (the starter in the lab, holding every flag a run keeps); The Counting Man (boss): 0% of 155 turns after set-up do nothing; waits 0; felled on the first turn 0 of 3 (Crowd Barrier), 0 of 3 (Crowd Barrier + Wall of Sound), 0 of 6 (Double Take), 0 of 6 (Never Seen Anything Like It + Peer Pressure), 0 of 3 (Never Seen Anything Like It + Wall of Sound), 0 of 9 (The Unboxing), 0 of 6 (Wall of Sound), 0 of 12 (no scaler); no route fells a boss on the first turn often"
     },
     {
       "check": "content.card-words",
@@ -202,9 +202,9 @@
         "acts": "1-3",
         "seeds": "none",
         "mechanicsHash": "350634ec7df67397",
-        "contentHash": "b62200f860b0cd3b",
-        "commit": "33ed5335760a",
-        "load": 9.24
+        "contentHash": "cb937b5951474a8e",
+        "commit": "6fa991940997",
+        "load": 3.18
       },
       "faults": [],
       "evidence": "108 card faces read (every card at tiers 0 to 1); the longest 34 words; 0 over 40"
@@ -220,9 +220,9 @@
         "acts": "all",
         "seeds": "dev 0 to 23",
         "mechanicsHash": "350634ec7df67397",
-        "contentHash": "b62200f860b0cd3b",
-        "commit": "33ed5335760a",
-        "load": 9.24
+        "contentHash": "cb937b5951474a8e",
+        "commit": "6fa991940997",
+        "load": 3.18
       },
       "faults": [],
       "evidence": "24 Hard runs (greedy (G1), the expert's draft; the first-time player (every card it can play)), 156 fights; 8 counts, 5 read for stand-ins: Fright (cage.fright) given back by cage.panic on 0 of 38, cage.push on 0 of 38, cage.bars on 0 of 38, dare.dares on 0 of 38, cage.panic+cage.push+cage.bars+dare.dares on 0 of 38; panic (cage.panic) given back by cage.fright on 6 of 9, cage.push on 9 of 9, cage.bars on 0 of 9, dare.dares on 0 of 9, cage.fright+cage.push+cage.bars+dare.dares on 6 of 9; push (cage.push) given back by cage.fright on 2 of 7, cage.panic on 2 of 7, cage.bars on 0 of 7, dare.dares on 0 of 7, cage.fright+cage.panic+cage.bars+dare.dares on 3 of 7; bars (cage.bars) given back by cage.fright on 0 of 34, cage.panic on 0 of 34, cage.push on 0 of 34, dare.dares on 0 of 34, cage.fright+cage.panic+cage.push+dare.dares on 0 of 34; open dares (dare.dares) given back by cage.fright on 0 of 5, cage.panic on 0 of 5, cage.push on 0 of 5, cage.bars on 0 of 5, cage.fright+cage.panic+cage.push+cage.bars on 0 of 5"
@@ -237,29 +237,15 @@
         "acts": "all",
         "seeds": "dev 0 to 11, each arm",
         "mechanicsHash": "350634ec7df67397",
-        "contentHash": "b62200f860b0cd3b",
-        "commit": "33ed5335760a",
-        "load": 9.24
+        "contentHash": "cb937b5951474a8e",
+        "commit": "6fa991940997",
+        "load": 3.18
       },
       "faults": [
         {
-          "code": "content.count-says-otherwise",
-          "path": "mechanic cage.fright",
-          "message": "Fright (cage.fright): \"My scares and my noise fill it. Full, it runs into my cage, and the door shuts it in at the end of my turn.\" the turn raised it in 1 fights, and its sentence does not say so",
-          "row": "LN172",
-          "fix": "say what play shows, or make it do what it says"
-        },
-        {
-          "code": "content.count-says-otherwise",
-          "path": "mechanic cage.panic",
-          "message": "panic (cage.panic): \"Noise after it is in my cage fills it past its nerve. It pushes harder for it, so the door costs me health or the cage bursts. Duck takes it off.\" the turn raised it in 1 fights, and its sentence does not say so",
-          "row": "LN172",
-          "fix": "say what play shows, or make it do what it says"
-        },
-        {
           "code": "content.count-shows-nothing",
           "path": "mechanic cage.noise",
-          "message": "big noise (cage.noise) (read on runs whose deck holds beast_air_horn, beast_wall_of_sound): it stood in 59 fights of 24 runs and showed what it does in 14 (taken away on 169 steps, the step went otherwise in 14 fights): a person plays a run and does not see what it is for. It says: \"The Loud of my big cards this turn, the ones of 3 or more, added up. Air Horn and Wall of Sound read it. It is gone when the turn ends.\"",
+          "message": "big noise (cage.noise) (read on runs whose deck holds beast_air_horn, beast_wall_of_sound): it stood in 24 fights of 24 runs and showed what it does in 14 (taken away on 39 steps, the step went otherwise in 14 fights): a person plays a run and does not see what it is for. It says: \"The Loud of my big cards this turn, the ones of 3 or more, added up. Air Horn and Wall of Sound read it. It is gone when the turn ends.\"",
           "row": "LN172",
           "fix": "make it do something a fight shows while it stands, every step it rises if it can (a reading at every point, as Shaken reads half a thing's nerve), or take it off the screen"
         },
@@ -276,7 +262,7 @@
           "path": "mechanic cage.cornered"
         }
       ],
-      "evidence": "24 Hard runs (greedy (G1), the expert's draft; the first-time player (every card it can play)), 156 fights; 8 counts declared; Fright (cage.fright): stood in 152 fights, raised by 152 fights' cards and 1 fights' turns, showed what it does in 144, most takes a foe out at the turn's end; panic (cage.panic): stood in 135 fights, raised by 135 fights' cards and 1 fights' turns, showed what it does in 114, most costs the hero health at the turn's end; push (cage.push): stood in 144 fights, raised by 144 fights' cards and 0 fights' turns, showed what it does in 114, most costs the hero health at the turn's end; bars (cage.bars): stood in 147 fights, raised by 147 fights' cards and 0 fights' turns, showed what it does in 140, most takes a foe out at the turn's end; Hype (cage.hype): stood in 59 fights, raised by 24 fights' cards and 0 fights' turns, showed what it does in 46 (with beast_go_viral, beast_unboxing, beast_crowd_barrier, beast_big_reveal in the deck), most takes a foe's health as a card is played; Cornered (cage.cornered): stood in 3 fights, raised by 0 fights' cards and 3 fights' turns, showed what it does in 1 (with beast_never_seen in the deck), most costs the hero health in the foes' turn; big noise (cage.noise): stood in 59 fights, raised by 59 fights' cards and 0 fights' turns, showed what it does in 14 (with beast_air_horn, beast_wall_of_sound in the deck), most takes a foe's health as a card is played; open dares (dare.dares): stood in 53 fights, raised by 53 fights' cards and 0 fights' turns, showed what it does in 13 (with beast_last_to_leave, beast_bet_i_can, beast_double_dare in the deck), most costs the hero health at the turn's end; Cornered (cage.cornered): seldom met, in 3 fights of 24 runs"
+      "evidence": "24 Hard runs (greedy (G1), the expert's draft; the first-time player (every card it can play)), 156 fights; 8 counts declared; Fright (cage.fright): stood in 152 fights, raised by 152 fights' cards and 0 fights' turns, showed what it does in 144, most takes a foe out at the turn's end; panic (cage.panic): stood in 135 fights, raised by 135 fights' cards and 0 fights' turns, showed what it does in 114, most costs the hero health at the turn's end; push (cage.push): stood in 144 fights, raised by 144 fights' cards and 0 fights' turns, showed what it does in 114, most costs the hero health at the turn's end; bars (cage.bars): stood in 147 fights, raised by 147 fights' cards and 0 fights' turns, showed what it does in 140, most takes a foe out at the turn's end; Hype (cage.hype): stood in 59 fights, raised by 24 fights' cards and 0 fights' turns, showed what it does in 46 (with beast_go_viral, beast_unboxing, beast_crowd_barrier, beast_big_reveal in the deck), most takes a foe's health as a card is played; Cornered (cage.cornered): stood in 3 fights, raised by 0 fights' cards and 3 fights' turns, showed what it does in 1 (with beast_never_seen in the deck), most costs the hero health in the foes' turn; big noise (cage.noise): stood in 24 fights, raised by 24 fights' cards and 0 fights' turns, showed what it does in 14 (with beast_air_horn, beast_wall_of_sound in the deck), most takes a foe's health as a card is played; open dares (dare.dares): stood in 53 fights, raised by 53 fights' cards and 0 fights' turns, showed what it does in 13 (with beast_last_to_leave, beast_bet_i_can, beast_double_dare in the deck), most costs the hero health at the turn's end; Cornered (cage.cornered): seldom met, in 3 fights of 24 runs"
     },
     {
       "check": "content.dud-census",
@@ -289,9 +275,9 @@
         "acts": "whole runs",
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "350634ec7df67397",
-        "contentHash": "b62200f860b0cd3b",
-        "commit": "33ed5335760a",
-        "load": 9.24
+        "contentHash": "cb937b5951474a8e",
+        "commit": "6fa991940997",
+        "load": 3.18
       },
       "faults": [
         {
@@ -310,7 +296,7 @@
         }
       ],
       "entries": [],
-      "evidence": "the dud census runs/beast/lab/census.json (21000 runs, 0.914 thread-hours); untrusted: the measuring player is the cause (a search 5 times as wide, scored by the same leaf, beat the play made by more than 1 HP in 274 of 3149 turns (8.7%, over the line of 2.0%), by 19.58 HP on average; runs won moves from 0.315 to 0.390 with the wider player, +0.075 [+0.029, +0.121] (19 pairs gained, 4 lost); runs/beast/lab/player-cause.json); the line: pay above 0.1 fights a run (census.pay-line†); strongest (the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1)): the starter wins 18 of 200; a place costs +0.67 [+0.50, +0.84] fights a run (+6.5 points of runs won); expert (the shipped expert: the search at its own beam on the sim's run policy): the starter wins 26 of 200; a place costs +0.49 [+0.37, +0.60] fights a run (+10.0 points of runs won); 47 cards pay, 2 fail, 0 feed the run, 0 pay only beside their partners, 0 only in a grown deck; no card's pay changes sign between the players; no rule deals cards first"
+      "evidence": "the dud census runs/beast/lab/census.json (21000 runs, 0.89 thread-hours); untrusted: the measuring player is the cause (a search 5 times as wide, scored by the same leaf, beat the play made by more than 1 HP in 274 of 3149 turns (8.7%, over the line of 2.0%), by 19.58 HP on average; runs won moves from 0.315 to 0.390 with the wider player, +0.075 [+0.029, +0.121] (19 pairs gained, 4 lost); runs/beast/lab/player-cause.json); the line: pay above 0.1 fights a run (census.pay-line†); strongest (the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1)): the starter wins 18 of 200; a place costs +0.67 [+0.50, +0.84] fights a run (+6.5 points of runs won); expert (the shipped expert: the search at its own beam on the sim's run policy): the starter wins 26 of 200; a place costs +0.49 [+0.37, +0.60] fights a run (+10.0 points of runs won); 47 cards pay, 2 fail, 0 feed the run, 0 pay only beside their partners, 0 only in a grown deck; no card's pay changes sign between the players; no rule deals cards first"
     },
     {
       "check": "content.player-cause",
@@ -322,9 +308,9 @@
         "acts": "none",
         "seeds": "none",
         "mechanicsHash": "350634ec7df67397",
-        "contentHash": "b62200f860b0cd3b",
-        "commit": "33ed5335760a",
-        "load": 9.24
+        "contentHash": "cb937b5951474a8e",
+        "commit": "6fa991940997",
+        "load": 3.18
       },
       "entries": [
         {
@@ -343,9 +329,9 @@
         "acts": "whole runs",
         "seeds": "1364 fights",
         "mechanicsHash": "350634ec7df67397",
-        "contentHash": "b62200f860b0cd3b",
-        "commit": "33ed5335760a",
-        "load": 9.24
+        "contentHash": "cb937b5951474a8e",
+        "commit": "6fa991940997",
+        "load": 3.18
       },
       "faults": [],
       "entries": [
@@ -533,9 +519,9 @@
         "acts": "1-3",
         "seeds": "none",
         "mechanicsHash": "350634ec7df67397",
-        "contentHash": "b62200f860b0cd3b",
-        "commit": "33ed5335760a",
-        "load": 9.24
+        "contentHash": "cb937b5951474a8e",
+        "commit": "6fa991940997",
+        "load": 3.18
       },
       "faults": [],
       "evidence": "A Thousand Eyes (act 1): relic choices 1, card choices 1; rares expected 0.45; out-pays 21 of 21 plain fights\nThe Hall Monitor (act 1): relic choices 1, card choices 1; rares expected 0.45; out-pays 21 of 21 plain fights\nSide by Side (act 1): relic choices 1, card choices 1; rares expected 0.45; out-pays 21 of 21 plain fights"
@@ -551,9 +537,9 @@
         "acts": "all",
         "seeds": "dev 0 to 19",
         "mechanicsHash": "350634ec7df67397",
-        "contentHash": "b62200f860b0cd3b",
-        "commit": "33ed5335760a",
-        "load": 9.24
+        "contentHash": "cb937b5951474a8e",
+        "commit": "6fa991940997",
+        "load": 3.18
       },
       "faults": [],
       "evidence": "20 Hard runs; the waiter holds back 4 turns; normal fights (89 the plain player won, 13 it lost left out): the plain player loses 8.5 a fight and wins 89; the waiter loses 47.5 and wins 56; waiting 4 turns costs 18.0 in the middle fight (39.0 ±8.8 on average): waiting costs; boss fights (0 the plain player won, 7 it lost left out): the plain player loses 0.0 a fight and wins 0; the waiter loses 0.0 and wins 0; waiting 4 turns costs 0.0 in the middle fight (0.0 ±0.0 on average): unread, under 5 fights"
@@ -567,9 +553,9 @@
         "acts": "none",
         "seeds": "none",
         "mechanicsHash": "350634ec7df67397",
-        "contentHash": "b62200f860b0cd3b",
-        "commit": "33ed5335760a",
-        "load": 9.24
+        "contentHash": "cb937b5951474a8e",
+        "commit": "6fa991940997",
+        "load": 3.18
       },
       "examined": 0,
       "evidence": "no reading at runs/beast/lab/growth-use.json: pnpm sim:growth --game beast --hard --out runs/beast/lab/growth-use.json (with the measuring player's flags)"
@@ -585,9 +571,9 @@
         "acts": "whole runs",
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "350634ec7df67397",
-        "contentHash": "b62200f860b0cd3b",
-        "commit": "33ed5335760a",
-        "load": 9.24
+        "contentHash": "cb937b5951474a8e",
+        "commit": "6fa991940997",
+        "load": 3.18
       },
       "faults": [],
       "evidence": "the census runs/beast/lab/census.json: the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1) wins 18 of 200 runs with the starter; a measure is read on 5 or more (measure.least-wins)"
