@@ -1,4 +1,4 @@
-# delve: launches printed
+# delve: waiting
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-14T09:22:42.398Z.
@@ -7,7 +7,7 @@ Bill: 93 of 250 agent-hours planned; 107 model runs (not planned); most: T7 21.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
 Late notes: 146 rows; 143 taken, 3 placed, 0 open, 0 red.
-Lanes: gameplay held by A3, graphics held by G2, words not made yet, harness not made yet.
+Lanes: gameplay held by A3, graphics held by G5, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
@@ -22,16 +22,16 @@ Lanes: gameplay held by A3, graphics held by G2, words not made yet, harness not
 | T8 | done, passed | 3 | following |  |  |  |
 | A1 | done, passed | 2 | fix |  |  | - Report written: results/A1/r2/p0/verifier.md. Late notes at last read: 140 rows, last LN162. |
 | A2 | done, passed | 1 | first |  |  | - 12:37 done. countsOne shared (forge.ts export, runs.ts import); delve suite 746 pass. Final late-n |
-| A3 | running | 1 | first | 10.1 h (over 3 h) |  | - 16:55 ends check stopped after 31 min unread; no process of mine left; lane clean at 8750004aa. Re |
+| A3 | running | 1 | first | 10.7 h (over 3 h) |  | - 16:55 ends check stopped after 31 min unread; no process of mine left; lane clean at 8750004aa. Re |
 | A4 | pending | 1 | first |  | needs A3 |  |
 | A5 | pending | 1 | first |  | needs A4 |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |
 | A7 | pending | 1 | first |  | needs A6 |  |
 | G1 | done, passed | 1 | first |  |  | - Report: run/results/G1/r1/p0/pilot.md. Left: the 20 fights' plates (G3). Asks: G1-story-pictures,  |
-| G2 | ready | 3 | look-fix |  |  |   none new since the start. |
+| G2 | done, listed | 2 | look-fix |  |  |   none new since the start. |
 | G3 | pending | 1 | first |  | needs A4 |  |
-| G4 | pending | 1 | first |  | needs G2, G3 |  |
-| G5 | pending | 1 | first |  | lane graphics (G2) |  |
+| G4 | pending | 1 | first |  | needs G3 |  |
+| G5 | running | 1 | first |  |  |  |
 | W1 | pending | 1 | first |  | needs A4 |  |
 | J1 | pending | 1 | first |  | needs A7, G4, G5, W1 |  |
 | J2 | pending | 1 | first |  | needs J1 |  |
@@ -44,7 +44,7 @@ Lanes: gameplay held by A3, graphics held by G2, words not made yet, harness not
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 54 to the harness, 3 a stage must close, 11 with no stage named, 0 to the owner
+## Open asks: 53 to the harness, 3 a stage must close, 11 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - T3-routes-tier (to harness, about yard/packages/discover/src/routes.ts): pnpm discover:routes reads every card at the starter's tier (yard/notes/harness-HJ.md, 'The run's growth'; delve's LN58). Delve
@@ -96,7 +96,6 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - G2-after-raise (to harness, about yard/packages/core/src/run/days.ts): A run page or the rest's page can become a page with one choice (WORDS.md rule 8; B5.24-harder-shown): arriving at a rest or a ru
 - G2-names-art (to harness, about yard/packages/shell/src/ui/card/Card.tsx): With Names on at 1024 by 768 and 1280 by 720 the shell's Card fit squeezes a card's picture to a strip a few pixels high to m
 - G2-fence-one-way (to harness, about yard/packages/core/src/run/fence.ts): After the trader's removal, with too little gold for any card she sells, her page offers Leave alone (core run/fence.ts keeps 
-- G2-fit-rest (to harness, about yard/packages/shell/src/ui/card/Card.tsx): The card fit never comes to rest on a face whose words need between its third picture step's room and 6 px more, and the page 
 - G2-won-reload (to harness, about yard/packages/shell/src/app/store.ts): A reload during a won run's ending loses the ending (G2 r2 looker-first-timer F2): the title then offers New run and Settings an
 - G2-tip-escape (to harness, about yard/packages/shell/src/ui/Tip.tsx): After Escape closes the settings drawer, focus goes back to the Settings button, its tooltip opens on that focus and stays after t
 - G2-fence-buy (to harness, about yard/packages/core/src/run/fence.ts): After a purchase that leaves the gold short of every other card she sells, with her removal used or out of reach, the trader's pag

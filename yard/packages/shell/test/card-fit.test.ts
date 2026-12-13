@@ -6,7 +6,7 @@
 // browser: gfx/input/fill.spec.ts and gfx/input/names.spec.ts.
 
 import { describe, expect, it } from "vitest";
-import { WORDS_PAST_FIT, wordsFit, wordsPast } from "../src/ui/card/Card.tsx";
+import { WORDS_PAST_FIT, fitText, windowGap, wordsFit, wordsPast } from "../src/ui/card/Card.tsx";
 
 type Rect = { left: number; right: number; top: number; bottom: number; width: number; height: number };
 const rect = (left: number, top: number, width: number, height: number): Rect => ({ left, top, width, height, right: left + width, bottom: top + height });
@@ -51,5 +51,52 @@ describe("a card face's words against their box", () => {
     const t = { ...WHOLE, getBoundingClientRect: () => rect(0, 0, 0, 0), ownerDocument: { createRange: () => ({ selectNodeContents: () => undefined }) } } as unknown as HTMLElement;
     expect(wordsPast(t)).toBe(0);
     expect(wordsFit(t)).toBe(true);
+  });
+});
+
+// Regression (ask G2-fit-rest, the second game's G2 round 2, 2026-12-12): the fit set the picture window's height for
+// each step it tried and left the gap under the window as the face was drawn. The gap is 6 px under a window of any
+// height and none under a window cut to nothing, so a face drawn at step 3 measured step 4 with 6 px too few and a face
+// drawn at step 4 measured step 3 with 6 px too many: words that need between the two went 3, 4, 3, 4 until React
+// stopped, and the page went blank. The fit's answer must not depend on the step the face is drawn at now.
+describe("the fit of a face's words, from whichever step the face is drawn at", () => {
+  const FACE = 100;
+  const WINDOW = [40, 30, 20, 10, 0];
+  /** A face 100 px tall whose words need `need` px, drawn now at picture step `drawn`. */
+  function face(need: number, drawn: number): { text: HTMLElement; pic: HTMLElement } {
+    const pic = { style: { height: `${WINDOW[drawn]}px`, marginBottom: `${windowGap(WINDOW[drawn]!)}px` } };
+    const text = {
+      style: { fontSize: "", lineHeight: "" },
+      scrollHeight: need,
+      get clientHeight() {
+        return FACE - parseFloat(pic.style.height) - parseFloat(pic.style.marginBottom);
+      },
+      scrollWidth: 10,
+      clientWidth: 10,
+      offsetHeight: 10,
+      ownerDocument: { createRange: () => ({}) },
+    };
+    return { text: text as unknown as HTMLElement, pic: pic as unknown as HTMLElement };
+  }
+  const fitFrom = (need: number, drawn: number) => {
+    const f = face(need, drawn);
+    const before = { ...f.pic.style };
+    const got = fitText(f.text, f.pic, (step) => WINDOW[step]!);
+    expect({ ...f.pic.style }, "the window is put back as it was drawn").toEqual(before);
+    return got.art;
+  };
+
+  it("words that need 3 px more than step 3's box rest at step 4, from step 3 and from step 4", () => {
+    // Step 3's box: 100 - 10 - 6 = 84. Step 4's: 100.
+    expect([fitFrom(87, 3), fitFrom(87, 4)]).toEqual([4, 4]);
+  });
+  it("words that need 3 px less than step 3's box rest at step 3, from either", () => {
+    expect([fitFrom(81, 3), fitFrom(81, 4)]).toEqual([3, 3]);
+  });
+  it("every need gives one answer from every step it could be drawn at", () => {
+    for (let need = 40; need <= 104; need++) {
+      const answers = new Set(WINDOW.map((_, drawn) => fitFrom(need, drawn)));
+      expect([...answers], `words that need ${need} px`).toHaveLength(1);
+    }
   });
 });
