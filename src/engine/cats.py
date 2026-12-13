@@ -13,7 +13,8 @@ State convention: this engine uses **flat attribute-attached state on GameState*
     state.cats_piles: dict[str, dict[str, list[str]]] — {player_id: {pile_name: [obj_id, ...]}}
     state.cats_pile_trinkets: dict[str, dict[str, list[str]]] — {player_id: {pile_name: [trinket_obj_id, ...]}}
 
-Public API (consumed by cats_combat.py, cats_turn.py, cats_adapter.py):
+Public API (the server drives every round with these, in human and bot games:
+src/server/modes/cats.py; the bots in src/ai/cats_adapter.py read the state):
     setup_cats_player(state, player_id, deck, commander=None)
     begin_round(state) -> list[Event]
     play_card_to_trick(state, player_id, card_obj_id, role=None) -> list[Event]

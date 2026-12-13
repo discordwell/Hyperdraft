@@ -1,21 +1,20 @@
 """
 Server-side Cats mode adapter.
 
-Cats is round-based: both players act every round. This adapter implements a
-transactional per-action model rather than the priority/turn future pattern
-used by MTG-style engines:
+Cats is round-based: both players act every round. The server drives every
+round of every game, human or bot, through the round helpers below
+(``_maybe_play_ai_pounce``, ``_drive_until_human``,
+``_advance_to_next_decision``), which call the engine's
+``play_card_to_trick``, ``resolve_trick``, ``claim_pile`` and ``end_round``.
+No turn manager runs.
 
 - ``CATS_PLAY_CARD``  : human plays a card into the current trick. If both
                        sides have committed, the round auto-resolves
                        (resolve_trick + claim by AI if AI won + end_round).
 - ``CATS_CHOOSE_PILE``: trick winner (human side) picks a pile. After the
                        pile is claimed we run end_round and begin the next.
-
-Because the cats engine's ``run_turn`` advances by one full round (and the
-human's two decisions span pounce/counter + claim phases), we drive the
-round manually here rather than relying on the CatsTurnManager's future
-infrastructure. Bot-vs-bot still uses ``turn_manager.run_turn`` for the
-spectator demo.
+- bot vs bot          : ``run_game_loop`` plays one round per pass with the
+                       same helpers until round 9 is over.
 """
 
 from __future__ import annotations
@@ -54,11 +53,8 @@ class CatsModeAdapter(ModeAdapter):
         from src.ai.cats_adapter import CatsAIAdapter
         from src.engine.cats import begin_round
 
-        tm = session.game.turn_manager
-
-        # Register cats AI adapters on the turn manager — primarily for the
-        # bot_vs_bot path that calls run_turn(). The per-action human path
-        # below uses the same adapters via session._cats_ai_adapters.
+        # One bot adapter per AI seat; the round helpers read them from
+        # session._cats_ai_adapters.
         cats_ai_adapters: dict[str, Any] = {}
         for pid in session.player_ids:
             if pid in session.human_players:
@@ -68,11 +64,6 @@ class CatsModeAdapter(ModeAdapter):
             adapter = CatsAIAdapter(difficulty=_bot_logic(level))
             adapter.player_id = pid
             cats_ai_adapters[pid] = adapter
-            if hasattr(tm, "set_ai_handler"):
-                tm.set_ai_handler(pid, adapter)
-            if hasattr(tm, "set_ai_player"):
-                tm.set_ai_player(pid)
-        # Stash adapters on the session for the transactional human-action path.
         session._cats_ai_adapters = cats_ai_adapters  # type: ignore[attr-defined]
 
         # Set the initial lead player. Cats begins round 1 with players[0] as
@@ -83,11 +74,8 @@ class CatsModeAdapter(ModeAdapter):
             session.game.state.cats_round_number = 1
             session.game.state.active_player = player_ids[0]
 
-        # Open round 1: untaps pile cards (none yet) and fires CATS_ROUND_START.
-        try:
-            begin_round(session.game.state)
-        except Exception as e:
-            print(f"[cats] begin_round failed during setup: {e}")
+        # Open round 1.
+        begin_round(session.game.state)
 
         # Pre-play the AI's Pounce if AI is the round-1 follower (i.e. human leads).
         # Cats §3: the *follower* (non-lead) plays first in the Pounce phase.
@@ -140,12 +128,6 @@ class CatsModeAdapter(ModeAdapter):
                 if socket:
                     state = session.get_client_state(pid)
                     await session.on_state_change(pid, state.model_dump())
-
-    async def get_human_action(
-        self, session: "GameSession", player_id: str, game_state: Any
-    ) -> dict:
-        """Not used — cats uses a transactional per-action path, not futures."""
-        return {"action_type": "CATS_PLAY_CARD"}
 
     async def handle_action(
         self,
