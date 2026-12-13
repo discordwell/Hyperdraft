@@ -568,22 +568,6 @@ export function HSGameBoard({
           Select a target to attack — press <kbd className="bg-red-800 px-1 rounded text-xs font-mono">Esc</kbd> or click empty space to cancel
         </div>
       )}
-
-      {/* Game Over overlay */}
-      {gameState.is_game_over && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
-          <div className="bg-gray-800 border border-gray-600 rounded-xl p-8 text-center">
-            <h2 className="text-3xl font-bold mb-4 text-white">
-              {gameState.winner === playerId ? 'Victory!' : 'Defeat'}
-            </h2>
-            <p className="text-gray-400 mb-4">
-              {gameState.winner === playerId
-                ? 'You have defeated your opponent!'
-                : 'Your hero has been destroyed.'}
-            </p>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
