@@ -118,7 +118,7 @@ export const HALTS: Readonly<Record<HaltReason, string>> = {
   "over-slots": "the harness's own process tree holding the machine above its slots for 20 minutes†",
   "api-gone": "an API that does not come back after the prefix's probes",
   "confirmed-action": "a deploy or other confirmed action",
-  machine: "a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install; or a stage's gates that examined nothing, for records the gate could not make for its tree",
+  machine: "a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree",
 };
 
 export type Halt = { reason: HaltReason; stage: StageId | null; round: number; message: string; at: string };
@@ -916,8 +916,12 @@ export const MACHINE_HOLD = "the machine: its end was refused by the machine, no
 /** The hold of a stage whose gates examined nothing for records the gate could not make for its tree (run/records.ts). */
 export const RECORDS_HOLD = "the records: its gates examined nothing, for records the gate could not make for its tree";
 
+/** The hold of a stage whose end was refused only for a process in its lane that no stage started (stage.ts
+ * `previewOutside`): it stays at its gate, with no fix round opened, until the process is stopped. */
+export const PROCESS_HOLD = "a process: its end was refused for a process in its lane that no stage started";
+
 /** Whether a hold keeps its stage at its gate for the machine's or the harness's sake, with no round opened. */
-export const atGate = (hold: string | null): boolean => hold === MACHINE_HOLD || hold === RECORDS_HOLD;
+export const atGate = (hold: string | null): boolean => hold === MACHINE_HOLD || hold === RECORDS_HOLD || hold === PROCESS_HOLD;
 
 // ---- after a gate ------------------------------------------------------------------------------------------------
 
