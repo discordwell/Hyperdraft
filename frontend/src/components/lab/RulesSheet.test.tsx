@@ -1,14 +1,16 @@
 /**
  * RulesSheet unit tests — verify the panel mounts closed, opens on `?`,
  * closes on Esc, and renders engine-correct content when an engine
- * override is supplied.
+ * override is supplied; each game's `?` shows its sheet while the sheet
+ * exists, and the game's wiki, without leaving the page, once it is gone.
  */
 
 import { fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { MemoryRouter, useLocation } from 'react-router-dom';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { RulesSheet } from './RulesSheet';
+import { RulesSheet, type RulesSheets } from './RulesSheet';
+import { GAME_MODES } from '../brand/modes';
 
 function renderAt(path: string, engineId?: string) {
   return render(
@@ -76,5 +78,71 @@ describe('RulesSheet', () => {
     input.focus();
     fireEvent.keyDown(input, { key: '?' });
     expect(screen.queryByTestId('lab-rules-sheet')).not.toBeInTheDocument();
+  });
+});
+
+// The sheet files as the component reads them, to compare each game's panel with its own file.
+const SHEET_FILES = import.meta.glob<string>('../../data/rulesSheets/*.md', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+const SHEETS = Object.fromEntries(
+  Object.entries(SHEET_FILES).map(([path, md]) => [path.replace(/^.*\/([^/]+)\.md$/, '$1'), md]),
+) as Record<string, string>;
+
+function firstHeading(md: string): string {
+  return (md.match(/^#{2,3} (.+)$/m)?.[1] ?? md.trim().split('\n')[0]).trim();
+}
+
+function Where() {
+  return <span data-testid="where">{useLocation().pathname}</span>;
+}
+
+const CATS_WIKI = {
+  game: 'cats',
+  title: 'Cats',
+  rules_version: 'abc123def456',
+  manual: [{ id: 'round', heading: 'A round', paragraphs: ['The leader plays first.'], proof: 'a::b' }],
+  glossary: [],
+  cards: [],
+  decks: [],
+};
+
+describe('RulesSheet by game', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each(GAME_MODES.map((m) => m.id))('shows the %s sheet on `?` while its file exists', (id) => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    expect(SHEETS[id], `data/rulesSheets/${id}.md`).toBeDefined();
+    renderAt('/', id);
+    fireEvent.keyDown(document, { key: '?' });
+    const panel = screen.getByTestId('lab-rules-sheet');
+    expect(panel).toHaveTextContent('rules sheet');
+    expect(panel).toHaveTextContent(firstHeading(SHEETS[id]));
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('shows the Cats wiki in the same slide-over once the Cats sheet is gone, without leaving the match', async () => {
+    const fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => CATS_WIKI }));
+    vi.stubGlobal('fetch', fetchMock);
+    const { cats: _gone, ...withoutCats } = SHEETS as RulesSheets;
+    render(
+      <MemoryRouter initialEntries={['/game/m1/cats']}>
+        <RulesSheet sheets={withoutCats} />
+        <Where />
+      </MemoryRouter>,
+    );
+    fireEvent.keyDown(document, { key: '?' });
+
+    expect(await screen.findByRole('heading', { name: 'A round' })).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith('/api/wiki/cats');
+    const panel = screen.getByRole('dialog', { name: 'Cats rules sheet' });
+    expect(panel).toHaveTextContent('· wiki');
+    const full = screen.getByRole('link', { name: /Full wiki/ });
+    expect(full).toHaveAttribute('href', '/draft/cats/wiki');
+    expect(full).toHaveAttribute('target', '_blank');
+    expect(screen.getByTestId('where')).toHaveTextContent('/game/m1/cats');
   });
 });
