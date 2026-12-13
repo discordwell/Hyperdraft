@@ -35,6 +35,17 @@ if TYPE_CHECKING:
 
 _PILE_NAMES = ("pile_territory", "pile_nap", "pile_snack", "pile_attention")
 
+# The bot logic each requested level plays. Ultra seats no external agent in
+# Cats: it plays the Hard logic in-process.
+_BOT_LOGIC_FOR_LEVEL = {"easy": "easy", "medium": "medium", "hard": "hard", "ultra": "hard"}
+
+
+def _bot_logic(level: Any) -> str:
+    name = str(getattr(level, "value", level)).strip().lower()
+    if name not in _BOT_LOGIC_FOR_LEVEL:
+        raise ValueError(f"Unknown Cats difficulty: {level!r}")
+    return _BOT_LOGIC_FOR_LEVEL[name]
+
 
 class CatsModeAdapter(ModeAdapter):
     """Cats server adapter — round-based, transactional."""
@@ -42,16 +53,6 @@ class CatsModeAdapter(ModeAdapter):
     async def setup_game(self, session: "GameSession") -> None:
         from src.ai.cats_adapter import CatsAIAdapter
         from src.engine.cats import begin_round
-
-        # Resolve difficulty
-        if session.ai_profiles_by_player:
-            first_profile = next(iter(session.ai_profiles_by_player.values()))
-            difficulty = first_profile.get("difficulty", session.ai_difficulty or "medium")
-        else:
-            difficulty = session.ai_difficulty or "medium"
-        if hasattr(difficulty, "value"):
-            difficulty = difficulty.value
-        difficulty = str(difficulty).strip().lower()
 
         tm = session.game.turn_manager
 
@@ -63,10 +64,8 @@ class CatsModeAdapter(ModeAdapter):
             if pid in session.human_players:
                 continue
             profile = session.ai_profiles_by_player.get(pid) or {}
-            player_diff = profile.get("difficulty", difficulty)
-            if hasattr(player_diff, "value"):
-                player_diff = player_diff.value
-            adapter = CatsAIAdapter(difficulty=str(player_diff).strip().lower())
+            level = profile.get("difficulty") or session.ai_difficulty or "medium"
+            adapter = CatsAIAdapter(difficulty=_bot_logic(level))
             adapter.player_id = pid
             cats_ai_adapters[pid] = adapter
             if hasattr(tm, "set_ai_handler"):

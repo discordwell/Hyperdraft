@@ -601,13 +601,15 @@ async def start_bot_game(
     # Spawn one `claude -p` subprocess per seat with brain=claude_code.
     # The subprocess polls the REST API and posts actions for its seat;
     # the engine reaches it through the human-action-handler path because
-    # the profile normalization above set difficulty=ultra.
+    # the profile normalization above set difficulty=ultra. Cats spawns
+    # none: its Ultra seats play the Hard logic in-process.
     from .match import _spawn_ultra_subprocess
     claude_seats: list[tuple[str, str, Optional[str]]] = []
-    if request.bot1_brain.value == "claude_code":
-        claude_seats.append((bot1_id, bot2_id, request.bot1_model))
-    if request.bot2_brain.value == "claude_code":
-        claude_seats.append((bot2_id, bot1_id, request.bot2_model))
+    if request.mode != "cats":
+        if request.bot1_brain.value == "claude_code":
+            claude_seats.append((bot1_id, bot2_id, request.bot1_model))
+        if request.bot2_brain.value == "claude_code":
+            claude_seats.append((bot2_id, bot1_id, request.bot2_model))
     for seat_id, opponent_id, model in claude_seats:
         await _spawn_ultra_subprocess(
             match_id=session.id,

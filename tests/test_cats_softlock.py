@@ -86,27 +86,28 @@ def _waiting_on(state, human: str) -> str:
     return f"waiting on the {who}'s card, hands {hands}"
 
 
-async def _play_game(seed: int, *, empty_bot_library: bool = False) -> dict:
+async def _play_game(seed: int, *, empty_bot_library: bool = False, difficulty: str | None = None) -> dict:
     """One human-vs-bot game on the server path: create, start, then handle_action until done.
 
     The seed fixes the shuffles and the easy bot's picks; card ids (random by
     default) are numbered so the medium and hard bots, which break ties by id,
     replay the same game too. A few games still vary run to run: the engine
     marks handled draw events by id(), which CPython reuses, so a draw can be
-    skipped. Every game must reach round 9 either way.
+    skipped. Every game must reach round 9 either way. ``difficulty``
+    overrides the level the seed picks.
     """
     random.seed(seed)
     ids = (f"c{n:04d}" for n in itertools.count())
     with mock.patch.object(cats_engine, "new_id", lambda: next(ids)):
-        return await _play_seeded_game(seed, empty_bot_library)
+        return await _play_seeded_game(seed, empty_bot_library, difficulty)
 
 
-async def _play_seeded_game(seed: int, empty_bot_library: bool) -> dict:
+async def _play_seeded_game(seed: int, empty_bot_library: bool, difficulty: str | None) -> dict:
     response = await create_match(
         request=CreateMatchRequest(
             mode="human_vs_bot",
             game_mode="cats",
-            ai_difficulty=DIFFICULTIES[(seed // (len(DECKS) ** 2)) % len(DIFFICULTIES)],
+            ai_difficulty=difficulty or DIFFICULTIES[(seed // (len(DECKS) ** 2)) % len(DIFFICULTIES)],
             player_name="Scripted",
             player_deck_id=DECKS[seed % len(DECKS)],
             ai_deck_id=DECKS[(seed // len(DECKS)) % len(DECKS)],
@@ -136,6 +137,7 @@ async def _play_seeded_game(seed: int, empty_bot_library: bool) -> dict:
             "rounds_played": state.cats_round_number - 1,
             "cards_claimed": sum(len(cards) for piles in state.cats_piles.values() for cards in piles.values()),
             "waiting": "" if session.is_finished else _waiting_on(state, human),
+            "bot_logic": {pid: ai.difficulty for pid, ai in session._cats_ai_adapters.items()},
         }
     finally:
         await session_manager.remove_session(response.match_id)
