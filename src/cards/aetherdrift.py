@@ -1065,33 +1065,6 @@ def _aetherdrift_spell_id(state: GameState, spell_name: str) -> str:
     return f"{spell_name.lower().replace(' ', '_').replace(chr(39), '')}_spell"
 
 
-def _lightning_strike_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Lightning Strike after target selection - deal 3 damage."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    # Check if target is a player or permanent
-    if target_id in state.players:
-        # Target is a player
-        return [Event(
-            type=EventType.DAMAGE,
-            payload={'target': target_id, 'amount': 3, 'source': choice.source_id, 'is_combat': False},
-            source=choice.source_id
-        )]
-    else:
-        # Target is a permanent (creature or planeswalker)
-        target = state.objects.get(target_id)
-        if not target or target.zone != ZoneType.BATTLEFIELD:
-            return []  # Target no longer valid
-
-        return [Event(
-            type=EventType.DAMAGE,
-            payload={'target': target_id, 'amount': 3, 'source': choice.source_id, 'is_combat': False},
-            source=choice.source_id
-        )]
-
-
 def lightning_strike_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Lightning Strike: Deal 3 damage to any target.
 
@@ -1119,28 +1092,6 @@ def lightning_strike_resolve(targets: list, state: GameState) -> list[Event]:
 # -----------------------------------------------------------------------------
 # BOUNCE OFF - Return target creature or Vehicle to its owner's hand
 # -----------------------------------------------------------------------------
-
-def _bounce_off_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Bounce Off - return target to hand."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    return [Event(
-        type=EventType.ZONE_CHANGE,
-        payload={
-            'object_id': target_id,
-            'from_zone_type': ZoneType.BATTLEFIELD,
-            'to_zone_type': ZoneType.HAND,
-            'to_zone_owner': target.owner
-        },
-        source=choice.source_id
-    )]
-
 
 def bounce_off_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Bounce Off: Return target creature or Vehicle to owner's hand.
@@ -1174,23 +1125,6 @@ def bounce_off_resolve(targets: list, state: GameState) -> list[Event]:
 # -----------------------------------------------------------------------------
 # GALLANT STRIKE - Destroy target creature with toughness 4 or greater
 # -----------------------------------------------------------------------------
-
-def _gallant_strike_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Gallant Strike - destroy target creature."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    return [Event(
-        type=EventType.OBJECT_DESTROYED,
-        payload={'object_id': target_id},
-        source=choice.source_id
-    )]
-
 
 def gallant_strike_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Gallant Strike: Destroy target creature with toughness 4 or greater.

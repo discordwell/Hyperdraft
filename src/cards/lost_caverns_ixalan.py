@@ -6985,11 +6985,6 @@ def _glimpse_the_core_mode_return(state: GameState, caster_id: str, spell_id: st
     )]
 
 
-# Custom filter: a Cave card in YOUR graveyard.
-def _cave_in_your_graveyard(_obj: GameObject, _state: GameState) -> bool:
-    return True  # subtype + zone already enforced by the requirement below
-
-
 GLIMPSE_THE_CORE = make_sorcery(
     name="Glimpse the Core",
     mana_cost="{1}{G}",

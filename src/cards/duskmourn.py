@@ -84,7 +84,6 @@ from src.engine.spell_resolve import (
     resolve_counter,
     resolve_life_change,
     _flatten_targets,
-    _first_target,
 )
 
 # Phase 5b: declare ``target_requirements`` on spells so the priority system
@@ -126,18 +125,6 @@ def _dsk_spell_caster_id(state: GameState) -> Optional[str]:
     if obj is not None and obj.controller:
         return obj.controller
     return getattr(state, 'priority_player', None) or getattr(state, 'active_player', None)
-
-
-def _dsk_first_target_id(targets) -> Optional[str]:
-    t = _first_target(targets)
-    return t.id if t is not None else None
-
-
-def _dsk_first_target_obj(targets, state: GameState) -> Optional[GameObject]:
-    tid = _dsk_first_target_id(targets)
-    if tid is None:
-        return None
-    return state.objects.get(tid)
 
 
 def _dsk_damage_to_targets(amount: int):
@@ -1521,11 +1508,6 @@ def victor_valgavoths_seneschal_setup(obj: GameObject, state: GameState) -> list
 # Impending is now wired via ``make_impending_setup`` (see the 5 Overlord
 # cards in this module; framework lives in ``src/engine/impending.py`` and
 # ``src/cards/interceptor_helpers.py``).
-
-def _make_simple_etb_react(obj: GameObject, effect_fn) -> list[Interceptor]:
-    """Helper: register an ETB trigger that fires effect_fn when present."""
-    return [make_etb_trigger(obj, effect_fn)]
-
 
 def acrobatic_cheerleader_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Survival — At the beginning of your second main phase, if this creature
@@ -5850,38 +5832,6 @@ ETHEREAL_ARMOR = make_enchantment(
     setup_interceptors=_ethereal_armor_setup,
 )
 
-def _exorcise_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Exorcise after target selection."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    target_types = target.characteristics.types
-    is_artifact = CardType.ARTIFACT in target_types
-    is_enchantment = CardType.ENCHANTMENT in target_types
-    is_big_creature = (CardType.CREATURE in target_types and
-                       get_power(target, state) >= 4)
-
-    if not (is_artifact or is_enchantment or is_big_creature):
-        return []
-
-    return [Event(
-        type=EventType.ZONE_CHANGE,
-        payload={
-            'object_id': target_id,
-            'from_zone': 'battlefield',
-            'to_zone': f'exile_{target.owner}',
-            'from_zone_type': ZoneType.BATTLEFIELD,
-            'to_zone_type': ZoneType.EXILE
-        },
-        source=choice.source_id
-    )]
-
-
 def exorcise_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Exorcise: Exile target artifact, enchantment, or creature with power 4+ (Phase 5b)."""
     return _dsk_exile_targets()(targets, state)
@@ -5993,32 +5943,6 @@ HARDENED_ESCORT = make_creature(
     text="Whenever this creature attacks, another target creature you control gets +1/+0 and gains indestructible until end of turn. (Damage and effects that say \"destroy\" don't destroy it.)",
     setup_interceptors=hardened_escort_setup,
 )
-
-def _jump_scare_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Jump Scare after target selection."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-    if CardType.CREATURE not in target.characteristics.types:
-        return []
-
-    return [
-        Event(
-            type=EventType.PUMP,
-            payload={'object_id': target_id, 'power': 2, 'toughness': 2, 'duration': 'end_of_turn'},
-            source=choice.source_id
-        ),
-        Event(
-            type=EventType.GRANT_KEYWORD,
-            payload={'object_id': target_id, 'keyword': 'flying', 'duration': 'end_of_turn'},
-            source=choice.source_id
-        )
-    ]
-
 
 def jump_scare_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Jump Scare: Target creature gets +2/+2, gains flying until EOT (Phase 5b).
@@ -6993,37 +6917,6 @@ UNDERWATER_TUNNEL = make_enchantment(
     setup_interceptors=underwater_tunnel_setup,
 )
 
-def _unnerving_grasp_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Unnerving Grasp after target selection."""
-    events = []
-
-    # Bounce target if one was selected
-    if selected:
-        target_id = selected[0]
-        target = state.objects.get(target_id)
-        if target and target.zone == ZoneType.BATTLEFIELD:
-            events.append(Event(
-                type=EventType.ZONE_CHANGE,
-                payload={
-                    'object_id': target_id,
-                    'from_zone': 'battlefield',
-                    'to_zone': f'hand_{target.owner}',
-                    'from_zone_type': ZoneType.BATTLEFIELD,
-                    'to_zone_type': ZoneType.HAND
-                },
-                source=choice.source_id
-            ))
-
-    # Always manifest dread
-    events.append(Event(
-        type=EventType.MANIFEST_DREAD,
-        payload={'player': choice.player},
-        source=choice.source_id
-    ))
-
-    return events
-
-
 def unnerving_grasp_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Unnerving Grasp (Phase 5b): Return up to one nonland permanent + manifest dread."""
     spell = _dsk_resolving_spell_obj(state)
@@ -7091,39 +6984,6 @@ UNWILLING_VESSEL = make_creature(
     text="Vigilance\nEerie — Whenever an enchantment you control enters and whenever you fully unlock a Room, put a possession counter on this creature.\nWhen this creature dies, create an X/X blue Spirit creature token with flying, where X is the number of counters on this creature.",
     setup_interceptors=unwilling_vessel_setup
 )
-
-def _vanish_from_sight_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Vanish from Sight after target selection."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    events = [
-        Event(
-            type=EventType.ZONE_CHANGE,
-            payload={
-                'object_id': target_id,
-                'from_zone': 'battlefield',
-                'to_zone': f'library_{target.owner}',
-                'from_zone_type': ZoneType.BATTLEFIELD,
-                'to_zone_type': ZoneType.LIBRARY,
-                'library_position': 'top_or_bottom'  # Owner chooses
-            },
-            source=choice.source_id
-        ),
-        Event(
-            type=EventType.SURVEIL,
-            payload={'player': choice.player, 'amount': 1},
-            source=choice.source_id
-        )
-    ]
-
-    return events
-
 
 def vanish_from_sight_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Vanish from Sight (Phase 5b): Library-top/bottom + surveil 1."""
@@ -7205,30 +7065,6 @@ CACKLING_SLASHER = make_creature(
     text="Deathtouch\nThis creature enters with a +1/+1 counter on it if a creature died this turn.",
     setup_interceptors=cackling_slasher_setup,
 )
-
-def _come_back_wrong_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Come Back Wrong after target selection."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-    if CardType.CREATURE not in target.characteristics.types:
-        return []
-
-    # Destroy target creature, then return it under caster's control
-    return [Event(
-        type=EventType.OBJECT_DESTROYED,
-        payload={
-            'object_id': target_id,
-            'return_under_control': choice.player,
-            'sacrifice_at_end_step': True
-        },
-        source=choice.source_id
-    )]
-
 
 def come_back_wrong_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Come Back Wrong (Phase 5b): Destroy + reanimate to your side."""
@@ -7452,31 +7288,6 @@ FEAR_OF_THE_DARK = make_enchantment_creature(
     setup_interceptors=fear_of_the_dark_setup,
 )
 
-def _final_vengeance_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Final Vengeance after target selection."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-    if CardType.CREATURE not in target.characteristics.types:
-        return []
-
-    return [Event(
-        type=EventType.ZONE_CHANGE,
-        payload={
-            'object_id': target_id,
-            'from_zone': 'battlefield',
-            'to_zone': f'exile_{target.owner}',
-            'from_zone_type': ZoneType.BATTLEFIELD,
-            'to_zone_type': ZoneType.EXILE
-        },
-        source=choice.source_id
-    )]
-
-
 def final_vengeance_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Final Vengeance (Phase 5b): Exile target creature."""
     return _dsk_exile_targets()(targets, state)
@@ -7499,32 +7310,6 @@ FUNERAL_ROOM = make_enchantment(
     subtypes={"Room"},
     setup_interceptors=funeral_room_setup,
 )
-
-def _give_in_to_violence_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Give In to Violence after target selection."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-    if CardType.CREATURE not in target.characteristics.types:
-        return []
-
-    return [
-        Event(
-            type=EventType.PUMP,
-            payload={'object_id': target_id, 'power': 2, 'toughness': 2, 'duration': 'end_of_turn'},
-            source=choice.source_id
-        ),
-        Event(
-            type=EventType.GRANT_KEYWORD,
-            payload={'object_id': target_id, 'keyword': 'lifelink', 'duration': 'end_of_turn'},
-            source=choice.source_id
-        )
-    ]
-
 
 def give_in_to_violence_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Give In to Violence (Phase 5b): +2/+2 + lifelink until EOT."""
@@ -7733,26 +7518,6 @@ MIASMA_DEMON = make_creature(
 # SPELL RESOLVE FUNCTIONS (Removal and Damage)
 # =============================================================================
 
-def _murder_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Murder after target selection."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    # Verify target is still valid
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-    if CardType.CREATURE not in target.characteristics.types:
-        return []
-
-    return [Event(
-        type=EventType.OBJECT_DESTROYED,
-        payload={'object_id': target_id},
-        source=choice.source_id
-    )]
-
-
 def murder_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Murder: Destroy target creature (Phase 5b).
 
@@ -7887,32 +7652,6 @@ VILE_MUTILATOR = make_creature(
     setup_interceptors=vile_mutilator_setup
 )
 
-def _winters_intervention_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Winter's Intervention after target selection."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-    if CardType.CREATURE not in target.characteristics.types:
-        return []
-
-    return [
-        Event(
-            type=EventType.DAMAGE,
-            payload={'target': target_id, 'amount': 2, 'source': choice.source_id, 'is_combat': False},
-            source=choice.source_id
-        ),
-        Event(
-            type=EventType.LIFE_CHANGE,
-            payload={'player': choice.player, 'amount': 2},
-            source=choice.source_id
-        )
-    ]
-
-
 def winters_intervention_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Winter's Intervention (Phase 5b): 2 dmg + 2 life."""
     return resolve_chain(
@@ -7929,34 +7668,6 @@ WINTERS_INTERVENTION = make_instant(
     resolve=winters_intervention_resolve,
     target_requirements=[target_creature(count=1)],
 )
-
-
-def _withering_torment_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Withering Torment after target selection."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    target_types = target.characteristics.types
-    if CardType.CREATURE not in target_types and CardType.ENCHANTMENT not in target_types:
-        return []
-
-    return [
-        Event(
-            type=EventType.OBJECT_DESTROYED,
-            payload={'object_id': target_id},
-            source=choice.source_id
-        ),
-        Event(
-            type=EventType.LIFE_CHANGE,
-            payload={'player': choice.player, 'amount': -2},
-            source=choice.source_id
-        )
-    ]
 
 
 def withering_torment_resolve(targets: list, state: GameState) -> list[Event]:
@@ -7992,31 +7703,6 @@ BEDHEAD_BEASTIE = make_creature(
     setup_interceptors=bedhead_beastie_setup,
 )
 BEDHEAD_BEASTIE.setup_in_hand = make_cycling_setup("{2}", typecycling="Mountain")
-
-def _betrayers_bargain_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Betrayer's Bargain after target selection."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-    if CardType.CREATURE not in target.characteristics.types:
-        return []
-
-    return [Event(
-        type=EventType.DAMAGE,
-        payload={
-            'target': target_id,
-            'amount': 5,
-            'source': choice.source_id,
-            'is_combat': False,
-            'exile_on_death': True
-        },
-        source=choice.source_id
-    )]
-
 
 def betrayers_bargain_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Betrayer's Bargain (Phase 5b): 5 damage to creature (exile-on-die is engine gap).
@@ -8318,31 +8004,6 @@ HAND_THAT_FEEDS = make_creature(
     setup_interceptors=hand_that_feeds_setup,
 )
 
-def _impossible_inferno_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Impossible Inferno after target selection."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-    if CardType.CREATURE not in target.characteristics.types:
-        return []
-
-    events = [Event(
-        type=EventType.DAMAGE,
-        payload={'target': target_id, 'amount': 6, 'source': choice.source_id, 'is_combat': False},
-        source=choice.source_id
-    )]
-
-    # Delirium check - if 4+ card types in graveyard, exile top card and can play it
-    # Note: Full delirium implementation would require checking graveyard card types
-    # For now, the damage is the core functionality
-
-    return events
-
-
 def impossible_inferno_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Impossible Inferno (Phase 5b): 6 damage to creature.
 
@@ -8542,33 +8203,6 @@ THE_ROLLERCRUSHER_RIDE = make_enchantment(
     setup_interceptors=the_rollercrusher_ride_setup,
 )
 
-def _scorching_dragonfire_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Scorching Dragonfire after target selection."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    target_types = target.characteristics.types
-    if CardType.CREATURE not in target_types and CardType.PLANESWALKER not in target_types:
-        return []
-
-    return [Event(
-        type=EventType.DAMAGE,
-        payload={
-            'target': target_id,
-            'amount': 3,
-            'source': choice.source_id,
-            'is_combat': False,
-            'exile_on_death': True
-        },
-        source=choice.source_id
-    )]
-
-
 def scorching_dragonfire_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Scorching Dragonfire (Phase 5b): 3 damage (exile-on-die is engine gap)."""
     spell = _dsk_resolving_spell_obj(state)
@@ -8741,25 +8375,6 @@ TRIAL_OF_AGONY = make_sorcery(
         ),
     ],
 )
-
-def _turn_inside_out_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Turn Inside Out after target selection."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-    if CardType.CREATURE not in target.characteristics.types:
-        return []
-
-    return [Event(
-        type=EventType.PUMP,
-        payload={'object_id': target_id, 'power': 3, 'toughness': 0, 'duration': 'end_of_turn'},
-        source=choice.source_id
-    )]
-
 
 def turn_inside_out_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Turn Inside Out (Phase 5b): +3/+0 EOT (death-trigger manifest-dread is engine gap)."""
@@ -8976,33 +8591,6 @@ VICIOUS_CLOWN = make_creature(
     text="Whenever another creature you control with power 2 or less enters, this creature gets +2/+0 until end of turn.",
     setup_interceptors=vicious_clown_setup
 )
-
-def _violent_urge_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Violent Urge after target selection."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-    if CardType.CREATURE not in target.characteristics.types:
-        return []
-
-    return [
-        Event(
-            type=EventType.PUMP,
-            payload={'object_id': target_id, 'power': 1, 'toughness': 0, 'duration': 'end_of_turn'},
-            source=choice.source_id
-        ),
-        Event(
-            type=EventType.GRANT_KEYWORD,
-            payload={'object_id': target_id, 'keyword': 'first_strike', 'duration': 'end_of_turn'},
-            source=choice.source_id
-        )
-        # Note: Delirium would grant double strike instead - would need graveyard check
-    ]
-
 
 def violent_urge_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Violent Urge (Phase 5b): +1/+0 + first strike (delirium double strike is engine gap)."""
@@ -9561,32 +9149,6 @@ HEDGE_SHREDDER = make_artifact(
     subtypes={"Vehicle"},
     setup_interceptors=hedge_shredder_setup,
 )
-
-def _horrid_vigor_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Horrid Vigor after target selection."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-    if CardType.CREATURE not in target.characteristics.types:
-        return []
-
-    return [
-        Event(
-            type=EventType.GRANT_KEYWORD,
-            payload={'object_id': target_id, 'keyword': 'deathtouch', 'duration': 'end_of_turn'},
-            source=choice.source_id
-        ),
-        Event(
-            type=EventType.GRANT_KEYWORD,
-            payload={'object_id': target_id, 'keyword': 'indestructible', 'duration': 'end_of_turn'},
-            source=choice.source_id
-        )
-    ]
-
 
 def horrid_vigor_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Horrid Vigor (Phase 5b): deathtouch + indestructible EOT."""

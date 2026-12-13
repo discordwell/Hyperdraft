@@ -1023,41 +1023,6 @@ def wispdrinker_vampire_setup(obj: GameObject, state: GameState) -> list[Interce
     )]
 
 
-def yarus_roar_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Other creatures you control have haste"""
-    def haste_filter(event: Event, state: GameState) -> bool:
-        if event.type != EventType.QUERY_ABILITIES:
-            return False
-        target_id = event.payload.get('object_id')
-        target = state.objects.get(target_id)
-        if not target or target.id == obj.id:
-            return False
-        return (target.controller == obj.controller and
-                CardType.CREATURE in target.characteristics.types and
-                target.zone == ZoneType.BATTLEFIELD)
-
-    def haste_handler(event: Event, state: GameState) -> InterceptorResult:
-        new_event = event.copy()
-        granted = list(new_event.payload.get('granted', []))
-        if 'haste' not in granted:
-            granted.append('haste')
-        new_event.payload['granted'] = granted
-        return InterceptorResult(
-            action=InterceptorAction.TRANSFORM,
-            transformed_event=new_event
-        )
-
-    return [Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.QUERY,
-        filter=haste_filter,
-        handler=haste_handler,
-        duration='while_on_battlefield'
-    )]
-
-
 # --- ARTIFACT CREATURES ---
 
 def magnetic_snuffler_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -1664,13 +1629,6 @@ def lamplight_phoenix_setup(obj: GameObject, state: GameState) -> list[Intercept
         # Complex effect - placeholder
         return []
     return [make_death_trigger(obj, death_effect)]
-
-
-def incinerator_of_guilty_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Whenever deals combat damage to player: may collect evidence X to deal X damage"""
-    def combat_damage_effect(event: Event, state: GameState) -> list[Event]:
-        return []  # Would need collect evidence system
-    return [make_damage_trigger(obj, combat_damage_effect, combat_only=True)]
 
 
 # --- ADDITIONAL GREEN CREATURES ---
@@ -4684,22 +4642,6 @@ def urgent_necropsy_resolve(targets: list, state: GameState) -> list[Event]:
 # ADDITIONAL SETUP FUNCTIONS (auto-generated wrap-up batch)
 # =============================================================================
 
-# --- Token-creation helpers used by the batch ---
-
-def _clue_event(controller: str, source_id: str) -> Event:
-    return Event(
-        type=EventType.OBJECT_CREATED,
-        payload={
-            'name': 'Clue',
-            'controller': controller,
-            'types': [CardType.ARTIFACT],
-            'subtypes': ['Clue'],
-            'colors': []
-        },
-        source=source_id
-    )
-
-
 # --- WHITE: Cases / Auras / Disguise creatures ---
 
 def case_of_the_shattered_pact_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -6223,41 +6165,6 @@ def anzrag_the_quakemole_setup(obj: GameObject, state: GameState) -> list[Interc
     )]
 
 
-def aurelia_the_law_above_full_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Whenever a player attacks with 3+: draw. With 5+: deal 3 to each opp + gain 3."""
-    def combat_filter(event: Event, state: GameState) -> bool:
-        return event.type == EventType.COMBAT_DECLARED
-
-    def combat_effect(event: Event, state: GameState) -> list[Event]:
-        attackers = event.payload.get('attackers', [])
-        n = len(attackers)
-        events = []
-        if n >= 3:
-            events.append(Event(type=EventType.DRAW, payload={'player': obj.controller, 'amount': 1}, source=obj.id))
-        if n >= 5:
-            for p_id in state.players.keys():
-                if p_id != obj.controller:
-                    events.append(Event(
-                        type=EventType.DAMAGE,
-                        payload={'source': obj.id, 'target': p_id, 'amount': 3, 'is_combat': False},
-                        source=obj.id
-                    ))
-            events.append(Event(type=EventType.LIFE_CHANGE, payload={'player': obj.controller, 'amount': 3}, source=obj.id))
-        return events
-
-    return [Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=combat_filter,
-        handler=lambda e, s: InterceptorResult(action=InterceptorAction.REACT, new_events=combat_effect(e, s)),
-        duration='while_on_battlefield',
-        is_triggered_ability=True,
-        effect_fn=combat_effect,
-    )]
-
-
 def buried_in_the_garden_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Aura land: ETB exile target nonland opp permanent until leaves; tap-for-mana extra."""
     def etb_effect(event: Event, state: GameState) -> list[Event]:
@@ -6711,18 +6618,6 @@ def lumbering_laundry_setup(obj: GameObject, state: GameState) -> list[Intercept
 
 
 # --- LANDS ---
-
-def _surveil_land_setup_factory(amount: int = 1):
-    def setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-        def etb_effect(event: Event, state: GameState) -> list[Event]:
-            return [Event(
-                type=EventType.SURVEIL,
-                payload={'player': obj.controller, 'amount': amount},
-                source=obj.id
-            )]
-        return [make_etb_trigger(obj, etb_effect)]
-    return setup
-
 
 def branch_of_vituughazi_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Disguise land: turn face up adds two of one color, persistent until EOT."""

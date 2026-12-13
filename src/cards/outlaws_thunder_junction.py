@@ -32,7 +32,7 @@ from src.cards.interceptor_helpers import (
     make_static_pt_boost, make_keyword_grant, make_spell_cast_trigger,
     make_damage_trigger, make_upkeep_trigger, make_end_step_trigger,
     other_creatures_you_control, other_creatures_with_subtype,
-    creatures_you_control, create_target_choice, create_modal_choice,
+    creatures_you_control, create_target_choice,
     make_crime_committed_trigger, is_crime_committed,
     open_library_search,
     # Phase 4: activated abilities
@@ -4293,57 +4293,6 @@ def _spell_caster_and_id(state: GameState, name: str) -> tuple[Optional[str], Op
     return state.active_player, None
 
 
-# --- RUSTLER_RAMPAGE: Spree (untap creatures / double strike) ----------------
-
-def rustler_rampage_resolve(targets: list, state: GameState) -> list[Event]:
-    """Spree modal: untap all creatures target player controls, and/or grant double strike to target creature."""
-    caster_id, spell_id = _spell_caster_and_id(state, "Rustler Rampage")
-    spell_id = spell_id or "rustler_rampage_spell"
-
-    # Always at least surface a target choice for "target creature gains double strike"
-    valid_creatures = [
-        obj.id for obj in state.objects.values()
-        if obj.zone == ZoneType.BATTLEFIELD and CardType.CREATURE in obj.characteristics.types
-    ]
-    if not valid_creatures:
-        return []
-
-    choice = create_target_choice(
-        state=state,
-        player_id=caster_id,
-        source_id=spell_id,
-        legal_targets=valid_creatures,
-        prompt="Rustler Rampage: target creature gains double strike",
-        min_targets=0,
-        max_targets=1,
-    )
-    choice.choice_type = "target_with_callback"
-    def _execute(choice, selected, state: GameState) -> list[Event]:
-        events: list[Event] = []
-        # Untap-all opponent creatures portion (auto-applied for active opponents).
-        spell = state.objects.get(choice.source_id)
-        ctrl = spell.controller if spell else state.active_player
-        for obj in state.objects.values():
-            if (obj.zone == ZoneType.BATTLEFIELD
-                    and CardType.CREATURE in obj.characteristics.types
-                    and obj.controller != ctrl):
-                events.append(Event(
-                    type=EventType.UNTAP,
-                    payload={'object_id': obj.id},
-                    source=choice.source_id,
-                ))
-        # Double strike grant
-        if selected:
-            events.append(Event(
-                type=EventType.GRANT_KEYWORD,
-                payload={'object_id': selected[0], 'keyword': 'double_strike', 'duration': 'end_of_turn'},
-                source=choice.source_id,
-            ))
-        return events
-    choice.callback_data['handler'] = _execute
-    return []
-
-
 # --- SEIZE_THE_SECRETS: Draw two cards (with crime cost reduction = engine gap)
 
 def seize_the_secrets_resolve(targets: list, state: GameState) -> list[Event]:
@@ -5899,45 +5848,6 @@ BOUNDING_FELIDAR = make_creature(
 # BOVINE INTERVENTION - Targeted removal with token compensation
 # =============================================================================
 
-def _bovine_intervention_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Bovine Intervention after target selection."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    # Verify target is still an artifact or creature
-    types = target.characteristics.types
-    if CardType.ARTIFACT not in types and CardType.CREATURE not in types:
-        return []
-
-    controller = target.controller
-    return [
-        Event(
-            type=EventType.OBJECT_DESTROYED,
-            payload={'object_id': target_id},
-            source=choice.source_id
-        ),
-        Event(
-            type=EventType.CREATE_TOKEN,
-            payload={
-                'controller': controller,
-                'name': 'Ox',
-                'power': 2,
-                'toughness': 2,
-                'types': {CardType.CREATURE},
-                'subtypes': {'Ox'},
-                'colors': {Color.WHITE},
-                'is_token': True
-            },
-            source=choice.source_id
-        )
-    ]
-
-
 def bovine_intervention_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Bovine Intervention (Phase 5b): Destroy artifact/creature + create Ox token for owner."""
     spell = _otj_resolving_spell_obj(state)
@@ -6021,40 +5931,6 @@ DUST_ANIMUS.setup_in_hand = make_plot_setup(plot_cost="{1}{W}")
 # =============================================================================
 # ERIETTE'S LULLABY - Destroy tapped creature + life gain
 # =============================================================================
-
-def _eriettes_lullaby_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Eriette's Lullaby after target selection."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    if CardType.CREATURE not in target.characteristics.types:
-        return []
-
-    # Verify still tapped
-    if not target.state.tapped:
-        return []
-
-    spell = state.objects.get(choice.source_id)
-    controller = spell.controller if spell else state.active_player
-
-    return [
-        Event(
-            type=EventType.OBJECT_DESTROYED,
-            payload={'object_id': target_id},
-            source=choice.source_id
-        ),
-        Event(
-            type=EventType.LIFE_CHANGE,
-            payload={'player': controller, 'amount': 2},
-            source=choice.source_id
-        )
-    ]
-
 
 def eriettes_lullaby_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Eriette's Lullaby (Phase 5b): Destroy tapped creature + 2 life."""
@@ -6285,186 +6161,6 @@ PROSPERITY_TYCOON = make_creature(
 )
 
 # =============================================================================
-# REQUISITION RAID - Spree artifact/enchantment destruction + counters
-# =============================================================================
-
-def _requisition_raid_artifact_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Requisition Raid artifact destruction mode."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    if CardType.ARTIFACT not in target.characteristics.types:
-        return []
-
-    return [Event(
-        type=EventType.OBJECT_DESTROYED,
-        payload={'object_id': target_id},
-        source=choice.source_id
-    )]
-
-
-def _requisition_raid_enchantment_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Requisition Raid enchantment destruction mode."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    if CardType.ENCHANTMENT not in target.characteristics.types:
-        return []
-
-    return [Event(
-        type=EventType.OBJECT_DESTROYED,
-        payload={'object_id': target_id},
-        source=choice.source_id
-    )]
-
-
-def _requisition_raid_counters_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Requisition Raid counters mode."""
-    target_player = selected[0] if selected else None
-    if not target_player:
-        return []
-
-    events = []
-    for obj in state.objects.values():
-        if obj.controller == target_player and obj.zone == ZoneType.BATTLEFIELD:
-            if CardType.CREATURE in obj.characteristics.types:
-                events.append(Event(
-                    type=EventType.COUNTER_ADDED,
-                    payload={'object_id': obj.id, 'counter_type': '+1/+1', 'amount': 1},
-                    source=choice.source_id
-                ))
-
-    return events
-
-
-def _requisition_raid_mode_execute(choice, selected_modes, state: GameState) -> list[Event]:
-    """Execute Requisition Raid modes after mode selection."""
-    events = []
-    spell_id = choice.source_id
-    spell = state.objects.get(spell_id)
-    controller_id = spell.controller if spell else state.active_player
-
-    # Mode 0: Destroy target artifact
-    if 0 in selected_modes:
-        valid_targets = []
-        for obj in state.objects.values():
-            if obj.zone == ZoneType.BATTLEFIELD:
-                if CardType.ARTIFACT in obj.characteristics.types:
-                    valid_targets.append(obj.id)
-
-        if valid_targets:
-            target_choice = create_target_choice(
-                state=state,
-                player_id=controller_id,
-                source_id=spell_id,
-                legal_targets=valid_targets,
-                prompt="Choose an artifact to destroy",
-                min_targets=1,
-                max_targets=1
-            )
-            target_choice.choice_type = "target_with_callback"
-            target_choice.callback_data['handler'] = _requisition_raid_artifact_execute
-            return events
-
-    # Mode 1: Destroy target enchantment
-    if 1 in selected_modes:
-        valid_targets = []
-        for obj in state.objects.values():
-            if obj.zone == ZoneType.BATTLEFIELD:
-                if CardType.ENCHANTMENT in obj.characteristics.types:
-                    valid_targets.append(obj.id)
-
-        if valid_targets:
-            target_choice = create_target_choice(
-                state=state,
-                player_id=controller_id,
-                source_id=spell_id,
-                legal_targets=valid_targets,
-                prompt="Choose an enchantment to destroy",
-                min_targets=1,
-                max_targets=1
-            )
-            target_choice.choice_type = "target_with_callback"
-            target_choice.callback_data['handler'] = _requisition_raid_enchantment_execute
-            return events
-
-    # Mode 2: Put a +1/+1 counter on each creature target player controls
-    if 2 in selected_modes:
-        valid_targets = list(state.players.keys())
-
-        if valid_targets:
-            target_choice = create_target_choice(
-                state=state,
-                player_id=controller_id,
-                source_id=spell_id,
-                legal_targets=valid_targets,
-                prompt="Choose a player to give +1/+1 counters to their creatures",
-                min_targets=1,
-                max_targets=1
-            )
-            target_choice.choice_type = "target_with_callback"
-            target_choice.callback_data['handler'] = _requisition_raid_counters_execute
-
-    return events
-
-
-def requisition_raid_resolve(targets: list, state: GameState) -> list[Event]:
-    """
-    Resolve Requisition Raid - Spree modal spell.
-
-    Spree (Choose one or more additional costs.):
-    + {1} — Destroy target artifact.
-    + {1} — Destroy target enchantment.
-    + {1} — Put a +1/+1 counter on each creature target player controls.
-    """
-    stack_zone = state.zones.get('stack')
-    caster_id = None
-    spell_id = None
-    if stack_zone:
-        for obj_id in stack_zone.objects:
-            obj = state.objects.get(obj_id)
-            if obj and obj.name == "Requisition Raid":
-                caster_id = obj.controller
-                spell_id = obj.id
-                break
-
-    if caster_id is None:
-        caster_id = state.active_player
-    if spell_id is None:
-        spell_id = "requisition_raid_spell"
-
-    modes = [
-        {"index": 0, "text": "Destroy target artifact."},
-        {"index": 1, "text": "Destroy target enchantment."},
-        {"index": 2, "text": "Put a +1/+1 counter on each creature target player controls."}
-    ]
-
-    choice = create_modal_choice(
-        state=state,
-        player_id=caster_id,
-        source_id=spell_id,
-        modes=modes,
-        min_modes=1,
-        max_modes=3,
-        prompt="Requisition Raid - Choose one or more:"
-    )
-    choice.choice_type = "modal_with_callback"
-    choice.callback_data['handler'] = _requisition_raid_mode_execute
-
-    return []
-
-
-# =============================================================================
 # REQUISITION RAID - Spree (W12 cost-per-mode wired)
 # =============================================================================
 # Spree (Choose one or more additional costs.)
@@ -6633,35 +6329,6 @@ STAGECOACH_SECURITY.setup_in_hand = make_plot_setup(plot_cost="{3}{W}")
 # STEER CLEAR - Conditional damage to attacker/blocker
 # =============================================================================
 
-def _steer_clear_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Steer Clear after target selection."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    if CardType.CREATURE not in target.characteristics.types:
-        return []
-
-    # Check if controller has a Mount (stored at cast time in callback_data)
-    has_mount = choice.callback_data.get('has_mount', False)
-    damage = 4 if has_mount else 2
-
-    return [Event(
-        type=EventType.DAMAGE,
-        payload={
-            'target': target_id,
-            'amount': damage,
-            'source': choice.source_id,
-            'is_combat': False
-        },
-        source=choice.source_id
-    )]
-
-
 def steer_clear_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Steer Clear (Phase 5b): 2 dmg (4 if Mount controller) to atk/blk creature."""
     caster = _otj_spell_caster_id(state)
@@ -6719,38 +6386,6 @@ STERLING_SUPPLIER = make_creature(
 # =============================================================================
 # TAKE UP THE SHIELD - Combat trick with counter + abilities
 # =============================================================================
-
-def _take_up_the_shield_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Take Up the Shield after target selection."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    if CardType.CREATURE not in target.characteristics.types:
-        return []
-
-    return [
-        Event(
-            type=EventType.COUNTER_ADDED,
-            payload={'object_id': target_id, 'counter_type': '+1/+1', 'amount': 1},
-            source=choice.source_id
-        ),
-        Event(
-            type=EventType.TEMPORARY_EFFECT,
-            payload={
-                'effect': 'grant_keywords',
-                'target_id': target_id,
-                'keywords': ['lifelink', 'indestructible'],
-                'duration': 'end_of_turn'
-            },
-            source=choice.source_id
-        )
-    ]
-
 
 def take_up_the_shield_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Take Up the Shield (Phase 5b): +1/+1 counter + lifelink/indestructible EOT."""
@@ -6887,52 +6522,6 @@ EMERGENT_HAUNTING = make_enchantment(
 # =============================================================================
 # FAILED FORDING - Bounce + surveil if Desert
 # =============================================================================
-
-def _failed_fording_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Failed Fording after target selection."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    if CardType.LAND in target.characteristics.types:
-        return []
-
-    events = [Event(
-        type=EventType.ZONE_CHANGE,
-        payload={
-            'object_id': target_id,
-            'from_zone': f'battlefield_{target.controller}',
-            'to_zone': f'hand_{target.owner}',
-            'to_zone_type': ZoneType.HAND,
-            'reason': 'bounced'
-        },
-        source=choice.source_id
-    )]
-
-    # Check if controller controls a Desert
-    spell = state.objects.get(choice.source_id)
-    controller = spell.controller if spell else state.active_player
-    has_desert = False
-    for obj in state.objects.values():
-        if obj.controller == controller and obj.zone == ZoneType.BATTLEFIELD:
-            if CardType.LAND in obj.characteristics.types:
-                if 'Desert' in obj.characteristics.subtypes:
-                    has_desert = True
-                    break
-
-    if has_desert:
-        events.append(Event(
-            type=EventType.SURVEIL,
-            payload={'player': controller, 'amount': 1},
-            source=choice.source_id
-        ))
-
-    return events
-
 
 def failed_fording_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Failed Fording (Phase 5b): Bounce nonland permanent + Desert surveil 1."""
@@ -7310,138 +6899,6 @@ MARAUDING_SPHINX = make_creature(
 # METAMORPHIC BLAST - Spree transform/draw
 # =============================================================================
 
-def _metamorphic_blast_rabbit_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Metamorphic Blast rabbit mode."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    return [Event(
-        type=EventType.TEMPORARY_EFFECT,
-        payload={
-            'effect': 'become_creature',
-            'target_id': target_id,
-            'name': 'Rabbit',
-            'power': 0,
-            'toughness': 1,
-            'colors': {Color.WHITE},
-            'subtypes': {'Rabbit'},
-            'duration': 'end_of_turn'
-        },
-        source=choice.source_id
-    )]
-
-
-def _metamorphic_blast_draw_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Metamorphic Blast draw mode."""
-    target_player = selected[0] if selected else None
-    if not target_player:
-        return []
-
-    return [Event(
-        type=EventType.DRAW,
-        payload={'player': target_player, 'amount': 2},
-        source=choice.source_id
-    )]
-
-
-def _metamorphic_blast_mode_execute(choice, selected_modes, state: GameState) -> list[Event]:
-    """Execute Metamorphic Blast modes after mode selection."""
-    events = []
-    spell_id = choice.source_id
-    spell = state.objects.get(spell_id)
-    controller_id = spell.controller if spell else state.active_player
-
-    # Mode 0: Turn target creature into a 0/1 white Rabbit
-    if 0 in selected_modes:
-        valid_targets = []
-        for obj in state.objects.values():
-            if obj.zone == ZoneType.BATTLEFIELD:
-                if CardType.CREATURE in obj.characteristics.types:
-                    valid_targets.append(obj.id)
-
-        if valid_targets:
-            target_choice = create_target_choice(
-                state=state,
-                player_id=controller_id,
-                source_id=spell_id,
-                legal_targets=valid_targets,
-                prompt="Choose a creature to become a 0/1 white Rabbit",
-                min_targets=1,
-                max_targets=1
-            )
-            target_choice.choice_type = "target_with_callback"
-            target_choice.callback_data['handler'] = _metamorphic_blast_rabbit_execute
-            return events
-
-    # Mode 1: Target player draws two cards
-    if 1 in selected_modes:
-        valid_targets = list(state.players.keys())
-
-        if valid_targets:
-            target_choice = create_target_choice(
-                state=state,
-                player_id=controller_id,
-                source_id=spell_id,
-                legal_targets=valid_targets,
-                prompt="Choose a player to draw two cards",
-                min_targets=1,
-                max_targets=1
-            )
-            target_choice.choice_type = "target_with_callback"
-            target_choice.callback_data['handler'] = _metamorphic_blast_draw_execute
-
-    return events
-
-
-def metamorphic_blast_resolve(targets: list, state: GameState) -> list[Event]:
-    """
-    Resolve Metamorphic Blast - Spree modal spell.
-
-    Spree (Choose one or more additional costs.):
-    + {1} — Target creature becomes a white Rabbit with base power and toughness 0/1.
-    + {3} — Target player draws two cards.
-    """
-    stack_zone = state.zones.get('stack')
-    caster_id = None
-    spell_id = None
-    if stack_zone:
-        for obj_id in stack_zone.objects:
-            obj = state.objects.get(obj_id)
-            if obj and obj.name == "Metamorphic Blast":
-                caster_id = obj.controller
-                spell_id = obj.id
-                break
-
-    if caster_id is None:
-        caster_id = state.active_player
-    if spell_id is None:
-        spell_id = "metamorphic_blast_spell"
-
-    modes = [
-        {"index": 0, "text": "Target creature becomes a white Rabbit with base P/T 0/1."},
-        {"index": 1, "text": "Target player draws two cards."}
-    ]
-
-    choice = create_modal_choice(
-        state=state,
-        player_id=caster_id,
-        source_id=spell_id,
-        modes=modes,
-        min_modes=1,
-        max_modes=2,
-        prompt="Metamorphic Blast - Choose one or more:"
-    )
-    choice.choice_type = "modal_with_callback"
-    choice.callback_data['handler'] = _metamorphic_blast_mode_execute
-
-    return []
-
-
 # Phase 5b: migrate Metamorphic Blast to SpreeMode pattern.
 def _metamorphic_blast_rabbit(spell, state, targets):
     """Mode 0: target creature becomes a white 0/1 Rabbit until EOT."""
@@ -7652,45 +7109,6 @@ STOP_COLD = make_enchantment(
 # TAKE THE FALL - Conditional debuff + cantrip
 # =============================================================================
 
-def _take_the_fall_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Take the Fall after target selection."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    if CardType.CREATURE not in target.characteristics.types:
-        return []
-
-    has_outlaw = choice.callback_data.get('has_outlaw', False)
-    power_mod = -4 if has_outlaw else -1
-
-    spell = state.objects.get(choice.source_id)
-    controller = spell.controller if spell else state.active_player
-
-    return [
-        Event(
-            type=EventType.TEMPORARY_EFFECT,
-            payload={
-                'effect': 'pump',
-                'target_id': target_id,
-                'power_mod': power_mod,
-                'toughness_mod': 0,
-                'duration': 'end_of_turn'
-            },
-            source=choice.source_id
-        ),
-        Event(
-            type=EventType.DRAW,
-            payload={'player': controller, 'amount': 1},
-            source=choice.source_id
-        )
-    ]
-
-
 def take_the_fall_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Take the Fall (Phase 5b): -1/-0 (or -4/-0 with outlaw) + draw."""
     caster = _otj_spell_caster_id(state)
@@ -7722,32 +7140,6 @@ TAKE_THE_FALL = make_instant(
 # =============================================================================
 # THIS TOWN AIN'T BIG ENOUGH - Bounce up to 2 permanents
 # =============================================================================
-
-def _this_town_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute This Town Ain't Big Enough after target selection."""
-    events = []
-    for target_id in selected:
-        target = state.objects.get(target_id)
-        if not target or target.zone != ZoneType.BATTLEFIELD:
-            continue
-
-        if CardType.LAND in target.characteristics.types:
-            continue
-
-        events.append(Event(
-            type=EventType.ZONE_CHANGE,
-            payload={
-                'object_id': target_id,
-                'from_zone': f'battlefield_{target.controller}',
-                'to_zone': f'hand_{target.owner}',
-                'to_zone_type': ZoneType.HAND,
-                'reason': 'bounced'
-            },
-            source=choice.source_id
-        ))
-
-    return events
-
 
 def this_town_aint_big_enough_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve This Town Ain't Big Enough (Phase 5b): Bounce up to 2 nonland permanents."""
@@ -7886,54 +7278,6 @@ CAUSTIC_BRONCO = make_creature(
 # CONSUMING ASHES - Exile creature + conditional surveil
 # =============================================================================
 
-def _consuming_ashes_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Consuming Ashes after target selection."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    if CardType.CREATURE not in target.characteristics.types:
-        return []
-
-    # Calculate mana value
-    mana_value = 0
-    mana_cost = target.characteristics.mana_cost or ""
-    for char in mana_cost:
-        if char.isdigit():
-            mana_value += int(char)
-        elif char in 'WUBRGC':
-            mana_value += 1
-
-    spell = state.objects.get(choice.source_id)
-    controller = spell.controller if spell else state.active_player
-
-    events = [Event(
-        type=EventType.ZONE_CHANGE,
-        payload={
-            'object_id': target_id,
-            'from_zone': f'battlefield_{target.controller}',
-            'to_zone': 'exile',
-            'to_zone_type': ZoneType.EXILE,
-            'reason': 'exiled'
-        },
-        source=choice.source_id
-    )]
-
-    # Surveil 2 if mana value 3 or less
-    if mana_value <= 3:
-        events.append(Event(
-            type=EventType.SURVEIL,
-            payload={'player': controller, 'amount': 2},
-            source=choice.source_id
-        ))
-
-    return events
-
-
 def consuming_ashes_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Consuming Ashes (Phase 5b): Exile creature + conditional surveil-2."""
     spell = _otj_resolving_spell_obj(state)
@@ -7995,46 +7339,6 @@ CORRUPTED_CONVICTION = make_instant(
 # =============================================================================
 # DESERT'S DUE - Scaled debuff based on Deserts
 # =============================================================================
-
-def _deserts_due_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Desert's Due after target selection."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    if CardType.CREATURE not in target.characteristics.types:
-        return []
-
-    spell = state.objects.get(choice.source_id)
-    controller = spell.controller if spell else state.active_player
-
-    # Count Deserts
-    desert_count = 0
-    for obj in state.objects.values():
-        if obj.controller == controller and obj.zone == ZoneType.BATTLEFIELD:
-            if CardType.LAND in obj.characteristics.types:
-                if 'Desert' in obj.characteristics.subtypes:
-                    desert_count += 1
-
-    # Base -2/-2 plus -1/-1 per Desert
-    total_mod = -2 - desert_count
-
-    return [Event(
-        type=EventType.TEMPORARY_EFFECT,
-        payload={
-            'effect': 'pump',
-            'target_id': target_id,
-            'power_mod': total_mod,
-            'toughness_mod': total_mod,
-            'duration': 'end_of_turn'
-        },
-        source=choice.source_id
-    )]
-
 
 def deserts_due_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Desert's Due (Phase 5b): -2/-2 (+ extra -1/-1 per Desert) EOT."""
@@ -8348,33 +7652,6 @@ SERVANT_OF_THE_STINGER = make_creature(
     setup_interceptors=servant_of_the_stinger_setup,
 )
 
-def _shoot_the_sheriff_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Shoot the Sheriff after target selection."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    # Verify target is still valid (on battlefield and not an outlaw)
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []  # Target no longer valid
-
-    if CardType.CREATURE not in target.characteristics.types:
-        return []  # Not a creature
-
-    # Check if target is now an outlaw (subtypes may have changed)
-    outlaw_types = {'Assassin', 'Mercenary', 'Pirate', 'Rogue', 'Warlock'}
-    subtypes = target.characteristics.subtypes or set()
-    if subtypes & outlaw_types:
-        return []  # Target is now an outlaw, spell fizzles
-
-    return [Event(
-        type=EventType.OBJECT_DESTROYED,
-        payload={'object_id': target_id},
-        source=choice.source_id
-    )]
-
-
 def shoot_the_sheriff_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Shoot the Sheriff (Phase 5b): Destroy target non-outlaw creature."""
     return _otj_destroy_targets()(targets, state)
@@ -8405,49 +7682,6 @@ SHOOT_THE_SHERIFF = make_instant(
 # =============================================================================
 # SKULDUGGERY - Two-target pump/debuff
 # =============================================================================
-
-def _skulduggery_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Skulduggery after target selection."""
-    if len(selected) < 2:
-        return []
-
-    your_creature = selected[0]
-    opponent_creature = selected[1]
-
-    events = []
-
-    # Your creature gets +1/+1
-    your_obj = state.objects.get(your_creature)
-    if your_obj and your_obj.zone == ZoneType.BATTLEFIELD:
-        events.append(Event(
-            type=EventType.TEMPORARY_EFFECT,
-            payload={
-                'effect': 'pump',
-                'target_id': your_creature,
-                'power_mod': 1,
-                'toughness_mod': 1,
-                'duration': 'end_of_turn'
-            },
-            source=choice.source_id
-        ))
-
-    # Opponent's creature gets -1/-1
-    opp_obj = state.objects.get(opponent_creature)
-    if opp_obj and opp_obj.zone == ZoneType.BATTLEFIELD:
-        events.append(Event(
-            type=EventType.TEMPORARY_EFFECT,
-            payload={
-                'effect': 'pump',
-                'target_id': opponent_creature,
-                'power_mod': -1,
-                'toughness_mod': -1,
-                'duration': 'end_of_turn'
-            },
-            source=choice.source_id
-        ))
-
-    return events
-
 
 def skulduggery_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Skulduggery (Phase 5b): +1/+1 to your creature, -1/-1 to theirs.
@@ -8520,119 +7754,6 @@ TREASURE_DREDGER = make_creature(
 # =============================================================================
 # UNFORTUNATE ACCIDENT - Spree removal/token creation
 # =============================================================================
-
-def _unfortunate_accident_destroy_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Unfortunate Accident destroy mode."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    if CardType.CREATURE not in target.characteristics.types:
-        return []
-
-    return [Event(
-        type=EventType.OBJECT_DESTROYED,
-        payload={'object_id': target_id},
-        source=choice.source_id
-    )]
-
-
-def _unfortunate_accident_mode_execute(choice, selected_modes, state: GameState) -> list[Event]:
-    """Execute Unfortunate Accident modes after mode selection."""
-    events = []
-    spell_id = choice.source_id
-    spell = state.objects.get(spell_id)
-    controller_id = spell.controller if spell else state.active_player
-
-    # Mode 1: Create a Mercenary token (process this first as it doesn't need targeting)
-    if 1 in selected_modes:
-        events.append(Event(
-            type=EventType.CREATE_TOKEN,
-            payload={
-                'controller': controller_id,
-                'name': 'Mercenary',
-                'power': 1,
-                'toughness': 1,
-                'types': {CardType.CREATURE},
-                'subtypes': {'Mercenary'},
-                'colors': {Color.RED},
-                'is_token': True
-            },
-            source=spell_id
-        ))
-
-    # Mode 0: Destroy target creature
-    if 0 in selected_modes:
-        valid_targets = []
-        for obj in state.objects.values():
-            if obj.zone == ZoneType.BATTLEFIELD:
-                if CardType.CREATURE in obj.characteristics.types:
-                    valid_targets.append(obj.id)
-
-        if valid_targets:
-            target_choice = create_target_choice(
-                state=state,
-                player_id=controller_id,
-                source_id=spell_id,
-                legal_targets=valid_targets,
-                prompt="Choose a creature to destroy",
-                min_targets=1,
-                max_targets=1
-            )
-            target_choice.choice_type = "target_with_callback"
-            target_choice.callback_data['handler'] = _unfortunate_accident_destroy_execute
-            return events  # Process token creation then wait for target
-
-    return events
-
-
-def unfortunate_accident_resolve(targets: list, state: GameState) -> list[Event]:
-    """
-    Resolve Unfortunate Accident - Spree modal spell.
-
-    Spree (Choose one or more additional costs.):
-    + {2}{B} — Destroy target creature.
-    + {1} — Create a 1/1 red Mercenary creature token.
-    """
-    stack_zone = state.zones.get('stack')
-    caster_id = None
-    spell_id = None
-    if stack_zone:
-        for obj_id in stack_zone.objects:
-            obj = state.objects.get(obj_id)
-            if obj and obj.name == "Unfortunate Accident":
-                caster_id = obj.controller
-                spell_id = obj.id
-                break
-
-    if caster_id is None:
-        caster_id = state.active_player
-    if spell_id is None:
-        spell_id = "unfortunate_accident_spell"
-
-    modes = [
-        {"index": 0, "text": "Destroy target creature."},
-        {"index": 1, "text": "Create a 1/1 red Mercenary creature token."}
-    ]
-
-    choice = create_modal_choice(
-        state=state,
-        player_id=caster_id,
-        source_id=spell_id,
-        modes=modes,
-        min_modes=1,
-        max_modes=2,
-        prompt="Unfortunate Accident - Choose one or more:"
-    )
-    choice.choice_type = "modal_with_callback"
-    choice.callback_data['handler'] = _unfortunate_accident_mode_execute
-
-    return []
-
 
 # Phase 5b: migrate Unfortunate Accident to SpreeMode pattern (cost-per-mode).
 def _unfortunate_accident_destroy(spell, state, targets):
@@ -8866,152 +7987,6 @@ DISCERNING_PEDDLER = make_creature(
 )
 
 # =============================================================================
-# EXPLOSIVE DERAILMENT - Spree damage/artifact destruction
-# =============================================================================
-
-def _explosive_derailment_damage_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Explosive Derailment damage mode."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    if CardType.CREATURE not in target.characteristics.types:
-        return []
-
-    return [Event(
-        type=EventType.DAMAGE,
-        payload={
-            'target': target_id,
-            'amount': 4,
-            'source': choice.source_id,
-            'is_combat': False
-        },
-        source=choice.source_id
-    )]
-
-
-def _explosive_derailment_artifact_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Explosive Derailment artifact destruction mode."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    if CardType.ARTIFACT not in target.characteristics.types:
-        return []
-
-    return [Event(
-        type=EventType.OBJECT_DESTROYED,
-        payload={'object_id': target_id},
-        source=choice.source_id
-    )]
-
-
-def _explosive_derailment_mode_execute(choice, selected_modes, state: GameState) -> list[Event]:
-    """Execute Explosive Derailment modes after mode selection."""
-    events = []
-    spell_id = choice.source_id
-    spell = state.objects.get(spell_id)
-    controller_id = spell.controller if spell else state.active_player
-
-    # Mode 0: Deal 4 damage to target creature
-    if 0 in selected_modes:
-        valid_targets = []
-        for obj in state.objects.values():
-            if obj.zone == ZoneType.BATTLEFIELD:
-                if CardType.CREATURE in obj.characteristics.types:
-                    valid_targets.append(obj.id)
-
-        if valid_targets:
-            target_choice = create_target_choice(
-                state=state,
-                player_id=controller_id,
-                source_id=spell_id,
-                legal_targets=valid_targets,
-                prompt="Choose a creature to deal 4 damage to",
-                min_targets=1,
-                max_targets=1
-            )
-            target_choice.choice_type = "target_with_callback"
-            target_choice.callback_data['handler'] = _explosive_derailment_damage_execute
-            return events
-
-    # Mode 1: Destroy target artifact
-    if 1 in selected_modes:
-        valid_targets = []
-        for obj in state.objects.values():
-            if obj.zone == ZoneType.BATTLEFIELD:
-                if CardType.ARTIFACT in obj.characteristics.types:
-                    valid_targets.append(obj.id)
-
-        if valid_targets:
-            target_choice = create_target_choice(
-                state=state,
-                player_id=controller_id,
-                source_id=spell_id,
-                legal_targets=valid_targets,
-                prompt="Choose an artifact to destroy",
-                min_targets=1,
-                max_targets=1
-            )
-            target_choice.choice_type = "target_with_callback"
-            target_choice.callback_data['handler'] = _explosive_derailment_artifact_execute
-
-    return events
-
-
-def explosive_derailment_resolve(targets: list, state: GameState) -> list[Event]:
-    """
-    Resolve Explosive Derailment - Spree modal spell.
-
-    Spree (Choose one or more additional costs.):
-    + {2} — Explosive Derailment deals 4 damage to target creature.
-    + {2} — Destroy target artifact.
-    """
-    stack_zone = state.zones.get('stack')
-    caster_id = None
-    spell_id = None
-    if stack_zone:
-        for obj_id in stack_zone.objects:
-            obj = state.objects.get(obj_id)
-            if obj and obj.name == "Explosive Derailment":
-                caster_id = obj.controller
-                spell_id = obj.id
-                break
-
-    if caster_id is None:
-        caster_id = state.active_player
-    if spell_id is None:
-        spell_id = "explosive_derailment_spell"
-
-    modes = [
-        {"index": 0, "text": "Deal 4 damage to target creature."},
-        {"index": 1, "text": "Destroy target artifact."}
-    ]
-
-    choice = create_modal_choice(
-        state=state,
-        player_id=caster_id,
-        source_id=spell_id,
-        modes=modes,
-        min_modes=1,
-        max_modes=2,
-        prompt="Explosive Derailment - Choose one or more:"
-    )
-    choice.choice_type = "modal_with_callback"
-    choice.callback_data['handler'] = _explosive_derailment_mode_execute
-
-    return []
-
-
-# =============================================================================
 # EXPLOSIVE DERAILMENT - Spree (W12 cost-per-mode wired)
 # =============================================================================
 # Spree (Choose one or more additional costs.)
@@ -9090,58 +8065,6 @@ GREAT_TRAIN_HEIST = make_instant(
 # =============================================================================
 # HELL TO PAY - X damage with treasure creation
 # =============================================================================
-
-def _hell_to_pay_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Hell to Pay after target selection."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    if CardType.CREATURE not in target.characteristics.types:
-        return []
-
-    x_value = choice.callback_data.get('x_value', 0)
-    spell = state.objects.get(choice.source_id)
-    controller = spell.controller if spell else state.active_player
-
-    # Calculate toughness to determine excess damage
-    from src.engine import get_toughness
-    toughness = get_toughness(target, state)
-
-    events = [Event(
-        type=EventType.DAMAGE,
-        payload={
-            'target': target_id,
-            'amount': x_value,
-            'source': choice.source_id,
-            'is_combat': False
-        },
-        source=choice.source_id
-    )]
-
-    # Calculate excess damage (damage beyond toughness)
-    excess = max(0, x_value - toughness)
-    if excess > 0:
-        for _ in range(excess):
-            events.append(Event(
-                type=EventType.CREATE_TOKEN,
-                payload={
-                    'controller': controller,
-                    'name': 'Treasure',
-                    'types': {CardType.ARTIFACT},
-                    'subtypes': {'Treasure'},
-                    'is_token': True,
-                    'enters_tapped': True
-                },
-                source=choice.source_id
-            ))
-
-    return events
-
 
 def hell_to_pay_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Hell to Pay (Phase 5b): X damage to creature (treasure-on-excess is engine gap)."""
@@ -9293,60 +8216,6 @@ PRICKLY_PAIR = make_creature(
 # QUICK DRAW - Combat trick with ability manipulation
 # =============================================================================
 
-def _quick_draw_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Quick Draw after target selection."""
-    if len(selected) < 2:
-        return []
-
-    creature_target = selected[0]
-    opponent_target = selected[1]
-
-    creature = state.objects.get(creature_target)
-    if not creature or creature.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    events = [
-        Event(
-            type=EventType.TEMPORARY_EFFECT,
-            payload={
-                'effect': 'pump',
-                'target_id': creature_target,
-                'power_mod': 1,
-                'toughness_mod': 1,
-                'duration': 'end_of_turn'
-            },
-            source=choice.source_id
-        ),
-        Event(
-            type=EventType.TEMPORARY_EFFECT,
-            payload={
-                'effect': 'grant_keywords',
-                'target_id': creature_target,
-                'keywords': ['first_strike'],
-                'duration': 'end_of_turn'
-            },
-            source=choice.source_id
-        )
-    ]
-
-    # Remove first strike and double strike from opponent's creatures
-    for obj in state.objects.values():
-        if obj.controller == opponent_target and obj.zone == ZoneType.BATTLEFIELD:
-            if CardType.CREATURE in obj.characteristics.types:
-                events.append(Event(
-                    type=EventType.TEMPORARY_EFFECT,
-                    payload={
-                        'effect': 'remove_keywords',
-                        'target_id': obj.id,
-                        'keywords': ['first_strike', 'double_strike'],
-                        'duration': 'end_of_turn'
-                    },
-                    source=choice.source_id
-                ))
-
-    return events
-
-
 def quick_draw_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Quick Draw (Phase 5b): +1/+1 first-strike to creature you control + remove FS/DS from opponent creatures.
 
@@ -9478,31 +8347,6 @@ SCALESTORM_SUMMONER = make_creature(
 # SCORCHING SHOT - Simple damage spell
 # =============================================================================
 
-def _scorching_shot_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Scorching Shot after target selection."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    if CardType.CREATURE not in target.characteristics.types:
-        return []
-
-    return [Event(
-        type=EventType.DAMAGE,
-        payload={
-            'target': target_id,
-            'amount': 5,
-            'source': choice.source_id,
-            'is_combat': False
-        },
-        source=choice.source_id
-    )]
-
-
 def scorching_shot_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Scorching Shot (Phase 5b): 5 damage to creature."""
     return _otj_damage_to_targets(5)(targets, state)
@@ -9618,33 +8462,6 @@ TERROR_OF_THE_PEAKS = make_creature(
 # =============================================================================
 # THUNDER SALVO - Scaled damage based on spells cast
 # =============================================================================
-
-def _thunder_salvo_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Thunder Salvo after target selection."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    if CardType.CREATURE not in target.characteristics.types:
-        return []
-
-    damage = choice.callback_data.get('damage', 2)
-
-    return [Event(
-        type=EventType.DAMAGE,
-        payload={
-            'target': target_id,
-            'amount': damage,
-            'source': choice.source_id,
-            'is_combat': False
-        },
-        source=choice.source_id
-    )]
-
 
 def thunder_salvo_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Thunder Salvo (Phase 5b): 2 + other-spells damage to creature."""
@@ -9861,53 +8678,6 @@ GIANT_BEAVER = make_creature(
 # =============================================================================
 # GOLD RUSH - Treasure creation + optional pump
 # =============================================================================
-
-def _gold_rush_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Gold Rush after target selection."""
-    spell = state.objects.get(choice.source_id)
-    controller = spell.controller if spell else state.active_player
-
-    events = [
-        Event(
-            type=EventType.CREATE_TOKEN,
-            payload={
-                'controller': controller,
-                'name': 'Treasure',
-                'types': {CardType.ARTIFACT},
-                'subtypes': {'Treasure'},
-                'is_token': True
-            },
-            source=choice.source_id
-        )
-    ]
-
-    # If a target was selected, pump it
-    if selected:
-        target_id = selected[0]
-        target = state.objects.get(target_id)
-        if target and target.zone == ZoneType.BATTLEFIELD:
-            # Count treasures (including the one we just created)
-            treasure_count = 1  # The one we're creating
-            for obj in state.objects.values():
-                if obj.controller == controller and obj.zone == ZoneType.BATTLEFIELD:
-                    if CardType.ARTIFACT in obj.characteristics.types:
-                        if 'Treasure' in obj.characteristics.subtypes:
-                            treasure_count += 1
-
-            pump = treasure_count * 2
-            events.append(Event(
-                type=EventType.PT_MODIFICATION,
-                payload={
-                    'object_id': target_id,
-                    'power_mod': pump,
-                    'toughness_mod': pump,
-                    'duration': 'end_of_turn',
-                },
-                source=choice.source_id,
-            ))
-
-    return events
-
 
 def gold_rush_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Gold Rush (Phase 5b): Treasure token + up-to-1 creature gets +2/+2 per Treasure."""
@@ -10797,38 +9567,6 @@ SERAPHIC_STEED = make_creature(
 # =============================================================================
 # SLICK SEQUENCE - Damage + conditional draw
 # =============================================================================
-
-def _slick_sequence_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Slick Sequence after target selection."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-
-    spell = state.objects.get(choice.source_id)
-    controller = spell.controller if spell else state.active_player
-
-    events = [Event(
-        type=EventType.DAMAGE,
-        payload={
-            'target': target_id,
-            'amount': 2,
-            'source': choice.source_id,
-            'is_combat': False
-        },
-        source=choice.source_id
-    )]
-
-    # Check if we've cast another spell this turn
-    cast_another = choice.callback_data.get('cast_another_spell', False)
-    if cast_another:
-        events.append(Event(
-            type=EventType.DRAW,
-            payload={'player': controller, 'amount': 1},
-            source=choice.source_id
-        ))
-
-    return events
-
 
 def slick_sequence_resolve(targets: list, state: GameState) -> list[Event]:
     """Resolve Slick Sequence (Phase 5b): 2 dmg + conditional draw (if cast another)."""
