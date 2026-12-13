@@ -28,7 +28,7 @@ from src.engine import (
 from src.engine.types import CardDefinition
 
 from .models import (
-    GameStateResponse, PlayerData, CardData, StackItemData,
+    CreateMatchRequest, GameStateResponse, PlayerData, CardData, StackItemData,
     LegalActionData, CombatData, PlayerActionRequest, ReplayFrame,
     PendingChoiceData, PendingChoiceWaitingData, GameLogEntry,
     PendingTriggerData,
@@ -155,6 +155,9 @@ class GameSession:
     is_finished: bool = False
     winner_id: Optional[str] = None
     display_variant: Optional[str] = None  # Game variant (e.g. "stormrift") sent to clients
+    # The create request the match route made this session from (Rematch
+    # posts it back); None for sessions made elsewhere.
+    match_config: Optional[CreateMatchRequest] = None
 
     # Replay recording
     replay_frames: list[ReplayFrame] = field(default_factory=list)
@@ -707,6 +710,7 @@ class GameSession:
             "variant": self.display_variant,
             "max_hand_size": game_state.max_hand_size,
             "game_log": game_log,
+            "match_config": self.match_config,
             **mode_fields,
         })
 

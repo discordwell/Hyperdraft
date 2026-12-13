@@ -486,6 +486,10 @@ export interface GameState {
   mode_state?: Record<string, unknown>;
   // Game log
   game_log?: GameLogEntry[];
+  // The create request the match was made from; posting it back to
+  // /api/match/create (then /start) makes the same match. Null when the
+  // session was made another way.
+  match_config?: CreateMatchRequest | null;
 }
 
 export interface SCPSiteState {

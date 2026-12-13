@@ -605,6 +605,10 @@ class GameStateResponse(BaseModel):
     mode_state: dict = Field(default_factory=dict, description="Per-game fields set by the active server mode")
     # Game log
     game_log: list[GameLogEntry] = Field(default_factory=list)
+    # The create request this match was made from, as received: posted back
+    # to /api/match/create (then /start) it makes the same match. None for a
+    # session made another way.
+    match_config: Optional[CreateMatchRequest] = None
 
 
 class ChoiceResultResponse(BaseModel):
