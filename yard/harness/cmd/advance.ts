@@ -81,6 +81,7 @@ import {
   PROCESS_HOLD,
   RECORDS_HOLD,
   STUCK_HOLD,
+  TEST_HOLD,
   atGate,
   type RunConfig,
   type RunState,
@@ -1109,7 +1110,7 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
     if (stop.reached !== null && stop.left === null) lines.push(`at stop ${n}: the owner plays first and reads ${stop.page ?? "the page"}; \`pnpm yard go\` leaves it`);
   }
   if (s.halt !== null)
-    lines.push(`halted: ${HALTS[s.halt.reason]}${s.halt.stage ? ` at ${s.halt.stage}` : ""}. ${s.halt.reason !== "machine" || !s.halt.stage ? "The owner's answer goes in with --resume." : s.stages[s.halt.stage]!.hold === RECORDS_HOLD ? `Once the records can be made: ${regateLine(o.game, s.halt.stage, "what mended the records")}` : s.stages[s.halt.stage]!.hold === PROCESS_HOLD ? `Once that process is stopped: ${regateLine(o.game, s.halt.stage, PROCESS_FREED)}` : s.stages[s.halt.stage]!.hold === HARNESS_HOLD ? `Once the harness reads it: ${regateLine(o.game, s.halt.stage, "what mended the harness")}` : `Once the machine is free: ${regateLine(o.game, s.halt.stage)}`}`);
+    lines.push(`halted: ${HALTS[s.halt.reason]}${s.halt.stage ? ` at ${s.halt.stage}` : ""}. ${s.halt.reason !== "machine" || !s.halt.stage ? "The owner's answer goes in with --resume." : s.stages[s.halt.stage]!.hold === RECORDS_HOLD ? `Once the records can be made: ${regateLine(o.game, s.halt.stage, "what mended the records")}` : s.stages[s.halt.stage]!.hold === PROCESS_HOLD ? `Once that process is stopped: ${regateLine(o.game, s.halt.stage, PROCESS_FREED)}` : s.stages[s.halt.stage]!.hold === HARNESS_HOLD ? `Once the harness reads it: ${regateLine(o.game, s.halt.stage, "what mended the harness")}` : s.stages[s.halt.stage]!.hold === TEST_HOLD ? `Once the trunk mends the test: ${regateLine(o.game, s.halt.stage, "what mended the test")}` : s.stages[s.halt.stage]!.hold === STUCK_HOLD ? `Once the measure is mended: ${regateLine(o.game, s.halt.stage, "what mended the measure")}` : `Once the machine is free: ${regateLine(o.game, s.halt.stage)}`}`);
   const revive = STAGES.flatMap((g) => {
     const r = s.stages[g.id]!.revive;
     return r === null ? [] : [{ stage: g.id, run: r.run, line: reviveLine(o.game, g.id, r.run, r.stopped, r.failed) }];
@@ -1336,9 +1337,12 @@ async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState,
     const why = e.faults.map((f) => `${f.code}: ${scrub(f.message)}`).join("; ");
     // A process no stage started (a preview) is stopped by the command its fault names, not by waiting for the machine.
     const process = e.faults.every((f) => f.code === "process.foreign");
-    st.hold = process ? PROCESS_HOLD : MACHINE_HOLD;
+    // A test that is not the game's is mended on the trunk (stage.ts `harness.test-failing`), not by the machine.
+    const tests = e.faults.every((f) => f.code === "harness.test-failing");
+    st.hold = process ? PROCESS_HOLD : tests ? TEST_HOLD : MACHINE_HOLD;
     t.log("gate", `machine|${id}|r${st.round}|${t.at}`, { stage: id, round: st.round, faults: e.faults.map((f) => f.code), evidence: relative(dir, join(roundDir, "stage-end.log")) });
     if (process) haltRun(s, t, "machine", id, `Its checks passed and its end was refused for a process in its lane that no stage started: ${why}. No fix round is opened, since the work was not at fault.`, false, `Once it is stopped, the session reads the gate again: \`${regateLine(o.game, id, PROCESS_FREED)}\`.`);
+    else if (tests) haltRun(s, t, "machine", id, `Its checks passed and its end was refused for a failing test that is not ${o.game}'s: ${why}. No fix round is opened, since no round of this game mends it.`, false, `Once the trunk mends it, the session reads the gate again: \`${regateLine(o.game, id, "what mended the test")}\`.`);
     else haltRun(s, t, "machine", id, `Its checks passed and its end was refused by the machine: ${why}. No fix round is opened, since the work was not at fault.`, false, `Once the machine is free, the session reads the gate again: \`${regateLine(o.game, id)}\`.`);
     return true;
   }

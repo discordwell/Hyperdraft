@@ -984,8 +984,15 @@ export const MEASURES_HOLD = "its gate's measures: a job makes them before its c
  */
 export const STUCK_HOLD = "a stuck measure: its gate's measure stopped on a chunk far past its fellows";
 
+/**
+ * The hold of a stage whose end was refused only for tests that are not the game's (stage.ts `harness.test-failing`: a
+ * test of the harness or of another game, failing at the merged head): no round of the game mends them, so none is
+ * opened; the run halts naming each test, and is read again once the trunk mends them.
+ */
+export const TEST_HOLD = "a test that is not the game's: its end was refused for a failing test of the harness or of another game";
+
 /** Whether a hold keeps its stage at its gate for the machine's or the harness's sake, with no round opened. */
-export const atGate = (hold: string | null): boolean => hold === MACHINE_HOLD || hold === RECORDS_HOLD || hold === PROCESS_HOLD || hold === HARNESS_HOLD || hold === STUCK_HOLD;
+export const atGate = (hold: string | null): boolean => hold === MACHINE_HOLD || hold === RECORDS_HOLD || hold === PROCESS_HOLD || hold === HARNESS_HOLD || hold === STUCK_HOLD || hold === TEST_HOLD;
 
 // ---- after a gate ------------------------------------------------------------------------------------------------
 

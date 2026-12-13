@@ -651,6 +651,45 @@ export function loopSaid(r: { readonly out: string; readonly err: string }, log?
   return `${said}${log !== undefined ? ` (its whole output: ${log})` : ""}`;
 }
 
+/** A test a failed loop named: the loop's step, the test file from the repository's root, and the test. */
+export type FailingTest = { readonly step: string; readonly file: string; readonly test: string };
+
+/**
+ * The tests a failed loop names, read from the sections `pnpm game` prints for each failed step (`---- <step> failed:
+ * <command>`, loops/steps.ts finish) and vitest's ` FAIL  <file> > <test>` lines in each; a file is read against the
+ * step's `--config` folder, then `yard/`, whichever holds it. Null when a failed step names no test file (a compile
+ * step, an error outside a test): the failure cannot be told by its file.
+ */
+export function failingTests(out: string, exists: (path: string) => boolean): readonly FailingTest[] | null {
+  const text = out.replace(/\x1b\[[0-9;]*m/g, "");
+  const sections = text.split(/^---- /m).slice(1).filter((x) => / failed: /.test(x.split("\n")[0]!));
+  if (sections.length === 0) return null;
+  const found: FailingTest[] = [];
+  for (const sec of sections) {
+    const head = sec.split("\n")[0]!;
+    const step = head.slice(0, head.indexOf(" failed: "));
+    const config = /--config\s+(\S+)/.exec(head)?.[1] ?? null;
+    const base = config === null ? "" : config.slice(0, config.lastIndexOf("/") + 1);
+    const tests = [...sec.matchAll(/^ FAIL\s+(?:\|[^|]+\|\s+)?(\S+\.test\.[cm]?[jt]sx?)(?:\s+>\s+(.*))?$/gm)];
+    if (tests.length === 0) return null;
+    for (const m of tests) {
+      const at = [`${base}${m[1]!}`, m[1]!].map((x) => x.replace(/^\.\//, "")).find((x) => exists(`yard/${x}`)) ?? `${base}${m[1]!}`;
+      found.push({ step, file: `yard/${at}`, test: (m[2] ?? "").trim() });
+    }
+  }
+  return found;
+}
+
+/**
+ * Whether a failing test is the game's own: its file under the game's folders or the lane's declared paths, or its
+ * failure naming the game's folder (a test of every game that fails on this one). Any other is a test of the harness
+ * or of another game, which no round of this game mends (harness unit HW, gap 5: the third game's T3 end, 2026-12-13,
+ * failed `harness/intake/test/apply.test.ts`, a list pinned by hand that another game's row broke, and round 6 opened).
+ */
+export function testIsGames(t: FailingTest, game: string, declared: readonly string[]): boolean {
+  return t.file.startsWith(`${L.gameDir(game)}/`) || t.file.startsWith(`${L.gameDocsDir(game)}/`) || matchesAny(t.file, declared) || t.test.includes(`games/${game}/`);
+}
+
 /** Step 1: what refuses the merge. Writes nothing. */
 function refusals(a: StageArgs, c: GameConfig, held: L.Held, lanes: readonly Lane[], runDir: string | null): { faults: Fault[]; checkFiles: readonly string[] } {
   const faults: Fault[] = [];
@@ -795,7 +834,18 @@ async function runLoops(a: StageArgs, c: GameConfig, lanes: readonly Lane[], wt:
       if (r.waitedAll > capMs) return { code: "machine.lock-wait", path: loop.what, message: `${over}, after waiting ${duration(r.waitedAll)} for the machine's worker lock, past the ${duration(capMs)} a budget forgives: the machine's fault, not the stage's` };
       return { code: "loop.over-budget", path: loop.what, message: `${over} (L86)` };
     }
-    if (r.code !== 0) return { code: "loop.failed", path: loop.what, message: `${loop.what} failed at the merged head (exit ${r.code}): ${loopSaid(r, `${leftFile(a, "ending").replace(/\.pid$/, "")}.${loop.what.replace(/[^a-z0-9]+/gi, "-")}.log`)}` };
+    if (r.code !== 0) {
+      const said = loopSaid(r, `${leftFile(a, "ending").replace(/\.pid$/, "")}.${loop.what.replace(/[^a-z0-9]+/gi, "-")}.log`);
+      // A failing test that is not this game's (the harness's, another game's) is no round's work: the end holds with the
+      // test named (advance: TEST_HOLD), and spends no round. One of the game's own among them is a fix round's, as before.
+      const failing = failingTests(r.out, (p) => existsSync(join(wt, p)));
+      if (failing !== null && failing.length > 0 && !L.isHarnessStage(a.stage)) {
+        const declared = declaredPaths(a.repo, head, a.stage, a.game, lanes);
+        if (failing.every((t) => !testIsGames(t, a.game, declared)))
+          return { code: "harness.test-failing", path: failing[0]!.file, message: `${loop.what} failed at the merged head on ${failing.length === 1 ? "a test" : `${failing.length} tests`} that ${failing.length === 1 ? "is" : "are"} not ${a.game}'s, outside its folders and its lanes' paths: ${failing.slice(0, 4).map((t) => `${t.file}${t.test ? ` > ${t.test}` : ""} (${t.step})`).join("; ")}${failing.length > 4 ? `; and ${failing.length - 4} more` : ""}. It is mended on the trunk, not in this stage (${said})` };
+      }
+      return { code: "loop.failed", path: loop.what, message: `${loop.what} failed at the merged head (exit ${r.code}): ${said}` };
+    }
     lines.push(`${loop.what}: green in ${Math.round((r.ms - r.waited) / 100) / 10} s at ${head.slice(0, 12)}, within ${budgetText(loop.budget, budget)}${waited}`);
   }
   // The game's client, when the merge changes the game's rules and no loop of the stage's lanes ran it (client-suite.ts).
@@ -1200,7 +1250,7 @@ function renewLine(repo: string, c: L.LaneConfig): string {
  * Not `statedOnly`: a stated line changes no file but moves the lane's head, and a stage held for one waits until it
  * does; stopping a process moves nothing in the lane, so the gate is read again by the regate the halt prints.
  */
-export const MACHINE_FAULTS: ReadonlySet<string> = new Set(["machine.loaded", "machine.memory", "machine.lock-wait", "lane.install", "process.foreign"]);
+export const MACHINE_FAULTS: ReadonlySet<string> = new Set(["machine.loaded", "machine.memory", "machine.lock-wait", "lane.install", "process.foreign", "harness.test-failing"]);
 
 /** Whether a stage end said no only for what the session states in a line, changing no file (guard.ts STATED_FAULTS). */
 export const statedOnly = (e: Pick<EndOut, "state" | "faults">): boolean => e.state === "refused" && e.faults.length > 0 && e.faults.every((f) => STATED_FAULTS.has(f.code));

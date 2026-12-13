@@ -14,7 +14,7 @@ import { parseRows } from "../../ledger/schema.ts";
 import { readJournal } from "../../run/journal.ts";
 import { type FixtureRun, hoursLater, runAtStop } from "../../stop/test/fixture.ts";
 import { applyIntake, applyWord, inboxOf, readIntakeLog, record } from "../apply.ts";
-import { briefHeld, carriedAt, readCarry } from "../carry.ts";
+import { briefHeld, carriedAt, lineOf, readCarry } from "../carry.ts";
 import { CAREFUL, FIXTURES } from "../fixtures.ts";
 import { EDITS, applyEdits, carriesEdits, mirrorHarness, withoutEdits } from "../integrate.ts";
 import { intake } from "../intake.ts";
@@ -203,7 +203,7 @@ describe("N5's edits to other units' files, applied in a mirror", () => {
     }
   });
 
-  it("a G4 brief carries only the brief lines bound to G4", async () => {
+  it("a G4 or W1 brief carries the brief lines the ledger and carry.json bind to it, and no other", async () => {
     const gen = (await import(join(mirror.dir, "brief", "generate.ts"))) as typeof import("../../brief/generate.ts");
     const cast = (await import("../../brief/cast.ts")) as typeof import("../../brief/cast.ts");
     const worker = join(scratch, "worker");
@@ -219,16 +219,37 @@ describe("N5's edits to other units' files, applied in a mirror", () => {
       const a = text.indexOf("## Lines this stage carries");
       return text.slice(a, text.indexOf("\n## ", a + 3));
     };
-    const g4 = [...brief("G4").matchAll(/^- `([^`]+)`/gm)].map((m) => m[1]);
-    // P7 is head.md's Defects line, in every brief, and no longer carried twice (HN, 2026-12-10); LN23, the third game's
-    // map of the Site, is in no brief of the first game's. L143 waits on its input check and is told meanwhile (HO).
-    // LN294 (2026-12-13, the owner on the second game: "I can't see my money anywhere"): the run's money on screen at every
-    // point of a run, every game's, told to G4 until its gate screen.money-always-shown is built.
-    expect(g4.sort()).toEqual(["B5.23-act1", "B5.23-undo", "B5.27-run-page", "L143", "L61", "LN294", "P17"]);
-    const w1 = [...brief("W1").matchAll(/^- `([^`]+)`/gm)].map((m) => m[1]);
-    // B5.26-licence is held by the gate page.credits-shown since harness unit HV (2026-12-12), said in W1's gate section.
-    // LN238 (2026-12-13): many of a pool's synergies are named on no card, so the wiki does not spell them out either.
-    expect(w1.sort()).toEqual(["B5.14-tone", "L112", "L84", "LN238", "P17"]);
+    // What each stage's brief carries is read from the ledger and carry.json, never a list pinned by hand: the third
+    // game's T3 end (2026-12-13) failed on this test's pinned W1 list when a new every-game row (LN238) was bound to W1,
+    // and the runner opened a round of the game for it (harness unit HW, gap 5). A row is carried to a stage when
+    // carry.json binds it there (or binds it nowhere and it is a brief line), it is in the game's scope, it has a line to
+    // say, and the stage's own checks do not print it already.
+    const carried = (id: string): string[] => {
+      const checks = index.checks[id] ?? [];
+      const byCheck = new Set(checks.map((c) => c.id));
+      const read = new Set(checks.flatMap((c) => c.rows));
+      return index.rows
+        .filter((r) => {
+          const h = r.holder;
+          if (!(r.scope === "every-game" || r.scope === "game:four-dollars")) return false;
+          if ((h.kind === "check" && byCheck.has(h.id)) || (h.kind === "edge" && (h.to === id || h.from === id)) || read.has(r.id)) return false;
+          return carriedAt(index.carry, r, id) && (lineOf(r) !== null || h.kind === "check");
+        })
+        .map((r) => r.id)
+        .sort();
+    };
+    for (const id of ["G4", "W1"]) {
+      const listed = [...brief(id).matchAll(/^- `([^`]+)`/gm)].map((m) => m[1]!).sort();
+      expect(listed, id).toEqual(carried(id));
+      // Only lines bound to the stage: a row carry.json binds elsewhere is not in it.
+      for (const r of listed) expect(index.carry[r] === undefined || index.carry[r] === "every" || index.carry[r]!.includes(id), `${id}: ${r}`).toBe(true);
+    }
+    // P7 is head.md's Defects line, in every brief, and not carried twice (HN, 2026-12-10); a row bound to W1 alone is in
+    // no G4 brief.
+    expect(carried("G4")).not.toContain("P7");
+    const w1Only = Object.entries(index.carry).filter(([, e]) => e !== "every" && e.includes("W1") && !e.includes("G4")).map(([r]) => r);
+    expect(w1Only.length).toBeGreaterThan(0);
+    expect(carried("G4").filter((r) => w1Only.includes(r))).toEqual([]);
   });
 
   it("a game's row may wait on a stage of the graph; without the edit the ledger check refuses it", async () => {
