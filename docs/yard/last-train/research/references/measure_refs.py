@@ -11,7 +11,9 @@ seven families, "paintings" as a medium, the user agent, and a cache that must b
   measure_refs.py hues    REFERENCES
   measure_refs.py pictures REFERENCES --only ID,ID
 
-sources.json is written by hand; references.json is written by `measure` and never by hand. Pictures are not kept in
+sources.json is written by hand; references.json is written by `measure` and never by hand. Its "seal" is a digest of
+everything `measure` wrote but the date, so a value edited by hand no longer matches it and the tests fail; with the
+pictures in the cache, the tests also measure one reference of each family again. Pictures are not kept in
 the repository: they live in the cache, --cache DIR or $LAST_TRAIN_REF_CACHE, and a second run fetches nothing the cache
 already holds. There is no default: fetch and measure refuse to run with neither, so no picture lands in a temp folder.
 `measure` fetches whatever is missing, so it regenerates references.json from the list alone.
@@ -483,7 +485,7 @@ def measure_sources(sources, cache: Path, workers=2, only=None, fetcher=None, to
         out = {k: v for k, v in ref.items() if k != "pictures"}
         out.update(n=len(pics), pictures=pics, mean=ref_mean(pics))
         refs.append(out)
-    return {
+    res = {
         "game": "last-train",
         "method": method(),
         "measured": today or datetime.now(timezone.utc).date().isoformat(),
@@ -491,6 +493,14 @@ def measure_sources(sources, cache: Path, workers=2, only=None, fetcher=None, to
         "summary": summarise(refs),
         "failed": failed,
     }
+    res["seal"] = seal(res)
+    return res
+
+
+def seal(data) -> str:
+    """A digest of what `measure` wrote, the date and the seal left out: a value edited by hand no longer matches it."""
+    body = {k: v for k, v in data.items() if k not in ("measured", "seal")}
+    return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
 
 
 def write_json(path: Path, data):

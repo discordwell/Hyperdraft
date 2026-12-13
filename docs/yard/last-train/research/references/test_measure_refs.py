@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Tests for measure_refs.py: python3 test_measure_refs.py (stdlib unittest; numpy, scipy and Pillow as measure.py
 needs them; node for the checks against pixels.ts and rules.ts). beast's tests, kept, with last-train's families, and
-two more: a family outside the seven is refused, and fetch and measure refuse to run with no cache named."""
+more: a family outside the seven is refused; fetch and measure refuse to run with no cache named; references.json
+carries measure's seal and no address; and, with $LAST_TRAIN_REF_CACHE set, one reference of each family measured
+again gives the recorded values."""
 import functools
 import hashlib
 import http.server
+import importlib.util
 import io
 import json
 import math
@@ -594,6 +597,60 @@ class TheRecord(unittest.TestCase):
         failed = {(f["id"], json.dumps(f["source"], sort_keys=True)) for f in data["failed"]}
         every = {(r["id"], json.dumps(p, sort_keys=True)) for r in s["refs"] for p in r["pictures"]}
         self.assertEqual(measured | failed, every)
+
+    def test_references_json_is_as_measure_wrote_it(self):
+        # Regression (2026-12-13, T1 r1 verifier's finding 5): 0.2 added by hand to one picture's near-black share
+        # passed every test and the gate; only a fresh measure found it.
+        data = json.loads((mr.HERE / "references.json").read_text())
+        self.assertTrue("seal" in data, "references.json has no seal: write it with measure_refs.py measure")
+        self.assertEqual(data["seal"], mr.seal(data), "references.json is not what measure wrote: measure it again, never edit it by hand")
+
+    def test_a_value_edited_by_hand_breaks_the_seal_and_the_date_does_not(self):
+        data = json.loads((mr.HERE / "references.json").read_text())
+        sealed = mr.seal(data)
+        self.assertEqual(mr.seal({**data, "measured": "2000-01-01"}), sealed)
+        data["refs"][0]["pictures"][0]["colour"]["black"] += 0.2
+        self.assertNotEqual(mr.seal(data), sealed)
+
+    def test_no_address_in_the_json_files(self):
+        # The gate and tags.py read only the folder's Markdown (ask T1-sources-address), so this folder's own test
+        # holds its JSON to the same rule: a source is named by its kind and title or file, never by an address.
+        spec = importlib.util.spec_from_file_location("readers", next(d / "yard" / "tools" / "research" / "readers.py" for d in mr.HERE.parents
+                                                                      if (d / "yard" / "tools" / "research" / "readers.py").exists()))
+        readers = importlib.util.module_from_spec(spec)
+        sys.modules.setdefault("readers", readers)  # its dataclasses look their module up by name
+        spec.loader.exec_module(readers)
+
+        def strings(v):
+            if isinstance(v, str):
+                yield v
+            elif isinstance(v, dict):
+                for k, x in v.items():
+                    yield k
+                    yield from strings(x)
+            elif isinstance(v, list):
+                for x in v:
+                    yield from strings(x)
+
+        for name in ("sources.json", "references.json"):
+            found = [a for s in strings(json.loads((mr.HERE / name).read_text())) for a in readers.addresses(s)]
+            self.assertEqual(found, [], name)
+        self.assertEqual(readers.addresses('{"population": "fetched from commons.wikimedia.org"}'), ["commons.wikimedia.org"])
+
+    @unittest.skipUnless(os.environ.get(mr.CACHE_ENV), f"${mr.CACHE_ENV} names no picture cache")
+    def test_a_fresh_measure_from_the_cache_gives_the_recorded_values(self):
+        # One reference of each family, measured again from the cache; nothing is fetched.
+        cache = Path(os.environ[mr.CACHE_ENV])
+        s = json.loads((mr.HERE / "sources.json").read_text())
+        data = json.loads((mr.HERE / "references.json").read_text())
+        recorded = {r["id"]: r for r in data["refs"]}
+        sample = [next(r for r in s["refs"] if r["family"] == f and r["id"] in recorded) for f in mr.FAMILIES]
+        if not all(mr.picture_path(cache, p).exists() for r in sample for p in r["pictures"]):
+            self.skipTest(f"the cache at ${mr.CACHE_ENV} lacks a picture of the sample")
+        got = mr.measure_sources({**s, "refs": sample}, cache, workers=2, fetcher=mr.Fetcher(cache, tries=1))
+        self.assertEqual(got["failed"], [])
+        for r in got["refs"]:
+            self.assertEqual(r, recorded[r["id"]], r["id"])
 
 
 if __name__ == "__main__":

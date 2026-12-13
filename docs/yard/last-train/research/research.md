@@ -35,14 +35,16 @@ The owner's rows are cited as LN209 to LN225 of this run's `late-notes.md`. A si
 The T1 gate is the registered check `research.tags` (gate), which `pnpm yard check --stage T1 --game last-train` runs:
 every claim tagged read, counted, inferred or judged, every citation resolved and no address, over this file and every
 reader its table names, and at least the limit `research.references` of measured references, none failed. Last-train's
-run has stops (1, 2 and 3). At the join it passes, examined 1,622: 1,573 blocks over 10 files and 49 references
-[counted: `pnpm yard check --stage T1 --game last-train` in the lane's `yard/`, 2026-12-13, at the join]. Part by part:
+run has stops (1, 2 and 3). At the fixer's round it passes, examined 1,640: 1,591 blocks over 10 files and 49
+references [counted: `pnpm yard check --stage T1 --game last-train` in the lane's `yard/`, 2026-12-13, at the fixer's
+round]. Part by part:
 
 1. **Every claim tagged read, counted, inferred or judged. Met.** `yard/tools/research/tags.py` lists nothing on this
-   file and the nine readers: 1,573 blocks and 1,881 citations, all resolved [counted: `tags.py --dir
-   docs/yard/last-train/research`, exit 0, and `tags.py --json` file by file]. By file, blocks and citations: this file
-   395 and 136; genre 98 and 181; order 97 and 208; growth 131 and 120; rails 117 and 219; underworld 116 and 229; cows
-   136 and 223; look 279 and 291; engine-costs 93 and 199; what-binds 111 and 75 [counted: the same]. Two readers held
+   file and the nine readers: 1,591 blocks and 1,897 citations, all resolved [counted: `tags.py --dir
+   docs/yard/last-train/research`, exit 0, and `tags.py --json` file by file, at the fixer's round]. By file, blocks
+   and citations: this file 411 and 143; genre 98 and 181; order 97 and 208; growth 131 and 120; rails 117 and 219;
+   underworld 118 and 238; cows 136 and 223; look 279 and 291; engine-costs 93 and 199; what-binds 111 and 75 [counted:
+   the same]. Two readers held
    five citations that resolved only while no reader table existed ("`wc -l` of R19", "`grep` of R8, R9, R10, R11"),
    read as a reader named "of" once this file named its readers; the join reworded them (ask `T1-tags-no-map`)
    [counted: `tags.py` at the join, before and after].
@@ -57,11 +59,17 @@ run has stops (1, 2 and 3). At the join it passes, examined 1,622: 1,573 blocks 
    `measure.py`, unchanged (`references/references.json`, method `6fb7d8d6992a`). Measured again from an empty cache in
    the integrator's scratch, the list gave the same file: 49 references, 216 pictures, 0 failed, every value equal but
    the time it was measured [counted: `measure_refs.py measure` with `--cache` a new empty folder and `-j 2`, compared
-   key by key with `references/references.json`]. The script's tests pass: 35 [counted: `python3 -B -m unittest
-   discover -s references -p test_measure_refs.py`, exit 0]. The research tools' own tests pass: 50 [counted: `pytest
+   key by key with `references/references.json`]. At the fixer's round `measure` ran again from a copy of that cache and
+   wrote the file's seal, a digest of every value but the date; no value changed [counted: `git diff` of
+   `references/references.json`, one line added]. A value edited by hand no longer matches the seal, and the script's
+   tests fail on it; with `$LAST_TRAIN_REF_CACHE` naming the cache, they also measure one reference of each family
+   again [counted: a planted +0.2 on one picture's near-black share, on the lane's file and restored]. The script's
+   tests pass: 39, one skipped without the cache [counted: `python3 -B -m unittest discover -s references -p
+   test_measure_refs.py`, exit 0, with and without the cache]. The research tools' own tests pass: 50 [counted: `pytest
    yard/tools/research/test_tools.py`, exit 0].
-3. **The names.** `belongs.py lint` reads 8 files and 343 rows and refuses none; the check of section 4.4 finds no hit
-   [counted: `belongs.py lint --dir docs/yard/last-train/research`, exit 0; section 4.4].
+3. **The names.** `belongs.py lint` reads 8 files and 345 rows and refuses none; the check of section 4.4 finds no hit;
+   every name 4.4 proposes was also searched for works of its title (4.5) [counted: `belongs.py lint --dir
+   docs/yard/last-train/research`, exit 0; section 4.4; `test_research.py`, 5 tests, exit 0].
 4. **The questions.** 91 question ids in this file and 91 in the readers, the same set both ways [counted: the two
    `grep` lines of section 8, compared with `comm`].
 5. **The rest of the T1 row.** Every figure carries its population, in the reader that counted it. No parity table is
@@ -191,11 +199,14 @@ meets the no-clock row.**
   5]. A train that plays itself is no fault when it ends the fight fast; a train built in safety while nothing ends is
   [judged: binds section 5, item 3]. This is where LN212's extra care starts (Q-house-5) [inferred: engine section 6].
 
-**11. Public-domain folk already holds the Devil's railroad, the cattle afterlife, the rival-train chase and the rider
-who keeps pace.**
+**11. Public-domain folk already holds a railroad the Devil runs, the cattle afterlife, the rival-train chase and the
+rider who keeps pace.**
 - "The Hell-Bound Train" (printed 1910) has "the devil himself was the engineer", an imp shovelling bones into the
   furnace and passengers "all chained together"; Hawthorne's "The Celestial Railroad" (1843) makes Apollyon chief
   engineer and Hell's mouth a forge for railroad iron [read: underworld R16, underworld R15].
+- The song's matter is free and its title is not: Robert Bloch's "That Hell-Bound Train" (1958, Hugo for best short
+  story in 1959) is a deal with the conductor of a black train bound for Hell, and holds the title with it (4.5,
+  underworld-66) [read: underworld R79, underworld R83; inferred: underworld section 1].
 - "The Cowboy's Dream" makes Judgment a round-up and the end "the great, final sale"; "Hell in Texas" keeps "the
   devil's own brand" [read: underworld R16].
 - Irving's Headless Horseman rides a black horse beside Ichabod and matches his pace in silence; Tom Walker's Devil
@@ -449,7 +460,7 @@ Three frames joined from the seven seeds (F-rails-1, F-rails-2, F-underworld-1 t
 as the owner said it and reads the pitch's thief, Devil and damned through it [judged: the integrator, from the seeds
 named in each].
 
-- **The Devil's Railroad** (F-underworld-1, F-rails-1, F-cows-1). She was a dairy cow who went the way cattle go, into
+- **The Stockyard Line** (F-underworld-1, F-rails-1, F-cows-1). She was a dairy cow who went the way cattle go, into
   the slaughterhouse, and then, for no fault of her own, to Cow Hell. There the Devil runs the railroad that hauls every
   slaughtered head down the line to his works, as the 1910 song and Hawthorne's forge have it. She stole the engine at
   the stockyard and drives it the wrong way, out, picking up the herd from his stock cars; to its keeper she is
@@ -517,23 +528,51 @@ Caption: every name a reader or the join proposes for the game, checked by `pyth
 --dir docs/yard/last-train/research docs/yard/last-train/research/research.md --section 4.4`; none is final [judged:
 the readers' proposals, listed by the integrator].
 
-- **Frames (4.1):** The Devil's Railroad; The Final Sale; The Company Line.
+- **Frames (4.1):** The Stockyard Line; The Final Sale; The Company Line.
 - **Look directions (look section 6):** Sodium Violet, the night line; Moonlit Lime, Remington's range; Steam Yellow,
   rain, steam and speed; Blue-Fire Azure, the works at dusk; the Engraved Underworld with one hand-laid rose.
 - **Public-domain figures and works the readers offer as free to take:** Apollyon; Mammon and Pandemonium, as Milton
   has them; Mephistopheles; Old Scratch; the Headless Horseman; Death on a pale horse; the Wild Hunt; the kine of Hades
-  and Menoetes; Geryon's cattle; the Cattle of Helios; Gugalanna; the Devil's Bridge; "The Hell-Bound Train"; "The
-  Celestial Railroad"; "The Cowboy's Dream"; "Hell in Texas"; The General (1926); the Great Locomotive Chase (1862);
-  The Great Train Robbery (1903); the cow that jumped over the moon [read: underworld sections 4 and 6; read: rails
-  section 5; read: cows section 6].
+  and Menoetes; Geryon's cattle; the Cattle of Helios; Gugalanna; the Devil's Bridge; the 1910 song of the Devil's
+  train to Hell, its matter and not its title (4.5); "The Celestial Railroad"; "The Cowboy's Dream"; "Hell in Texas";
+  The General (1926); the Great Locomotive Chase (1862); The Great Train Robbery (1903); the cow that jumped over the
+  moon [read: underworld sections 4 and 6; read: rails section 5; read: cows section 6].
 - **Cow words the readers mark free:** cowcatcher; heifer; steer; ox; kine; cattle as chattel; Bessie, Daisy and Clara
   as stock cow names, Elsie apart [read: cows section 6].
 - **The owner's own words**, never match strings: the lines of `belongs/own.txt` [read: belongs/own.txt].
 
-The names check finds no hit in this section over the 343 rows of `belongs/`; on a scratch copy with "Moophisto" planted
-in the frames' line it lists cows-11 and exits 1 [counted: `python3 yard/tools/research/belongs.py check --dir
-docs/yard/last-train/research docs/yard/last-train/research/research.md --section 4.4`, exit 0, at the join,
-2026-12-13].
+The names check finds no hit in this section over the 345 rows of `belongs/`; on a scratch copy with a held name planted
+in the frames' line it lists that name's row and exits 1 [counted: `python3 yard/tools/research/belongs.py check --dir
+docs/yard/last-train/research docs/yard/last-train/research/research.md --section 4.4`, exit 0, at the fixer's round,
+2026-12-13]. The check reads only the list's match strings, so each name was also searched for works of its title (4.5)
+[read: yard/tools/research/belongs.py, its docstring]. `test_research.py` in this folder runs the check, the planted
+copy and the held titles [counted: `python3 -B -m unittest discover -s docs/yard/last-train/research -p
+test_research.py`, exit 0].
+
+### 4.5 The proposed names, searched
+
+Caption: each name 4.4 proposes or offers as free, and the near titles the search turned up, searched on 2026-12-13 by
+the T1 fixer in five sources through each one's API: English Wikipedia's search for the phrase, Wikidata, Open Library's
+title search, MusicBrainz (release groups and recordings of that title) and Steam's store search, one request at a time
+(MusicBrainz's release-group search answered 503 for "Hellbound Train" and "Devil's Railroad"; its recording search
+answered); "What exists" lists works whose title holds the name [counted: the five searches over 19 names, two of them
+frame names not taken; read: underworld R79, underworld R80, underworld R81, underworld R82, underworld R83; judged: the
+column "Taken as"].
+
+| Name | What exists | Taken as |
+|---|---|---|
+| The Stockyard Line | nothing in the five | the first frame's working name |
+| The Final Sale | no work of the title; Open Library holds 1891 sale catalogues of Washington relics | as proposed |
+| The Company Line | no work of the title; Wikipedia holds the phrase only | as proposed |
+| Sodium Violet; Moonlit Lime; Steam Yellow; Blue-Fire Azure; Engraved Underworld | no work of any of the five titles | as proposed |
+| The Devil's Railroad | a 2000 AD serial by Peter Milligan and Rufus Dayglo (2023 to 2024); a Longarm novel (1981); the Madeira-Mamoré Railroad's name, for the thousands of workers who died building it | held (underworld-67); the first frame renamed The Stockyard Line |
+| Hell-Bound Train; Hellbound Train | the 1910 song; Robert Bloch's "That Hell-Bound Train" (1958) and its 2011 comic; a 1930 film by Eloyce and James Gist; Glenn Ohrlin's book of that title (1973); Savoy Brown's album; 31 recordings of the two spellings | held (underworld-66); the song's matter is free, its title is not offered |
+| Downbound Train | Chuck Berry's song of a similar train (1955) and Bruce Springsteen's song (1984) | not offered; near the 1910 song |
+| The Celestial Railroad | Hawthorne's story (1843) and its collections; Charles Ives's piano piece of that name | free, as Hawthorne's |
+| The Cowboy's Dream | the traditional song, recorded by at least 8 artists; a 2002 book of that title | free, as the song's |
+| Hell in Texas | the traditional song, recorded by Sam Hinton; a recording by Night Beats; a 2011 book of that title | free, as the song's |
+| The Great Locomotive Chase | the 1862 raid; William Pittenger's book (1889); Disney's film (1956) | free, as the raid's and the 1889 book's, never as Disney's film |
+| The Great Train Robbery | the 1903 film; Michael Crichton's novel (1975) and his film of it (1978); a 1941 film; a 2013 television series | free, as the 1903 film's |
 
 ## 5. The look
 
@@ -678,6 +717,8 @@ section 9; read: look section 9; read: binds section 4; judged: the line].
 | Final Fantasy VI | A talking train of the dead fought at its locomotive | A train that carries the dead | The train is her own machine, built carriage by carriage, never the foe | underworld-28 |
 | Spiritfarer | A vessel of the dead that grows by building on its deck, picking up spirits | A vehicle that grows and picks up the dead | Carriages along a line, each one card; the damned ride to escape, not to be sent through a door | underworld-13, look-26 |
 | Ghost Riders in the Sky | The Devil's red-eyed, steel-hooved herd across the sky | Cattle damned in a Western Hell | Cow Hell's cattle are on the ground and on the train; no sky stampede | underworld-52 |
+| That Hell-Bound Train (Robert Bloch, 1958) | A hobo's deal with the conductor of a black train bound for Hell: the power to stop time, paid with a ride when he dies | A train bound for Hell with the damned aboard, and the 1910 song's title | She is already dead and drives the train out; no conductor's bargain, no stopped time; the train's name is the game's own | underworld-66 |
+| The Devil's Railroad (2000 AD, 2023 to 2024) | Peter Milligan and Rufus Dayglo's serial; also a 1981 Longarm novel's title and the Madeira-Mamoré Railroad's name, for its thousands of dead | The name the first frame had at the join | The first frame is The Stockyard Line; the Devil's line is described, never given that name | underworld-67 |
 | Diablo II's secret cow level | Upright, halberd-armed Hell Bovines and their Cow King | Cows in Hell | The damned cattle are picked up, not farmed; no upright armed cows, no Cow King, no "Moophisto" | cows-10 |
 | Home on the Range | Three dairy cows hunt a rustler's bounty and ride a steam train | Cows, the Western, a train | One dead cow fleeing Hell; no rustler, bounty or yodel | cows-6 |
 | Chicken Run | A prison-camp escape from a farm's pie machine | An animal escaping the industry that kills it | The slaughter is behind her; the escape is from the afterlife | cows-28 |
@@ -962,6 +1003,7 @@ yard/tools/research/belongs.py check --dir docs/yard/last-train/research FILE...
 | a book (The Railway Series, Wilbert Awdry) | name | The Railway Series and its Island of Sodor | `the railway series`, `island of sodor` | nothing | The books' title and their island. [read: docs/yard/last-train/research/rails.md R47, R62] | rails-38 |
 | a book (The Story of Ferdinand, Munro Leaf) | name | The Story of Ferdinand and Ferdinand the Fierce | `story of ferdinand`, `ferdinand the fierce` | nothing | [read: cows R56] the title and the bull's ring name | cows-35 |
 | a book (Where's My Cow?, Terry Pratchett) | name | Where's My Cow?, Discworld's picture book | `where s my cow` | nothing | [read: cows R40] the title, a search for a cow among animals known by their noises | cows-55 |
+| a comic (The Devil's Railroad, 2000 AD) | name | The Devil's Railroad, a 2000 AD serial | `devil s railroad`, `devils railroad` | the first frame's own name, The Stockyard Line; the Devil's line described, never titled so | Peter Milligan and Rufus Dayglo's serial in 2000 AD's progs 2352 to 2366 (2023 to 2024); the name is also a 1981 Longarm novel's, and the Madeira-Mamoré Railroad's, for the thousands of workers who died building it [read R80, R81, R82] | underworld-67 |
 | a company (Aardman Animations) | brand | Wallace & Gromit, Anti-Pesto, the Knit-o-Matic and Dogwarts University | `wallace gromit`, `anti pesto`, `knit o matic`, `dogwarts` | nothing | [read: cows R77; read: cows R80; read: cows R55] the franchise and its named firms, machines and props | cows-59 |
 | a company (Ben & Jerry's Homemade Holdings) | look | Ben & Jerry's carton cows and Cowmobile | `cowmobile` | nothing | [read: cows R66] the carton cows and the touring van | cows-47 |
 | a company (Borden Dairy Company) | brand | Elsie the Cow and Elmer the Bull | `elsie the cow`, `elmer the bull` | no cow named Elsie | [read: cows R24] Borden's mascots; the mark is used by its successors | cows-43 |
@@ -1008,6 +1050,7 @@ yard/tools/research/belongs.py check --dir docs/yard/last-train/research FILE...
 | a film (Von Ryan's Express, 1965) | name | Von Ryan's Express, the 1965 film of prisoners who hijack a freight train | `von ryan's express` | nothing | The film's title; a stolen train run to freedom is its plot. [read: docs/yard/last-train/research/rails.md R62] | rails-44 |
 | a person (Gordon Ramsay) | person | Gordon Ramsay, the host of Hell's Kitchen | `gordon ramsay` | no shouting chef standing in for him | a real person who hosts the show [read R69] | underworld-62 |
 | a person (Robert Johnson) | person | Robert Johnson, the bluesman of the crossroads legend | `robert johnson` | the crossroads bargain as a folk motif, with an invented figure; first told of Tommy Johnson | a real person; the legend says he sold his soul at a crossroads [read R56] | underworld-55 |
+| a short story (That Hell-Bound Train, Robert Bloch) | name | That Hell-Bound Train, Robert Bloch's story of a deal with the conductor of a black train bound for Hell | `hell bound train`, `hellbound train` | the 1910 song's matter (the Devil at the throttle, an imp at the firebox, the damned aboard) under a name of the game's own; no conductor's bargain, no watch that stops time | Bloch's 1958 story, Hugo for best short story in 1959, shares the 1910 song's title and its train to Hell; its 2011 comic spells it 'That Hellbound Train', and many songs since hold the title [read R79, R83] | underworld-66 |
 | a song (Bat Out of Hell, Meat Loaf) | name | Bat Out of Hell | `bat out of hell` | the idiom may appear in talk; never as a title or a card's name | the album's and song's title [read R68] | underworld-60 |
 | a song (Chattanooga Choo Choo, Glenn Miller and His Orchestra) | name | Chattanooga Choo Choo, Glenn Miller and His Orchestra's 1941 recording | `chattanooga choo choo` | nothing | A train song title a pun would echo. [read: docs/yard/last-train/research/rails.md R52] | rails-54 |
 | a song (Crazy Train, Ozzy Osbourne) | name | Crazy Train, Ozzy Osbourne's 1980 single | `crazy train` | nothing | A train song title a pun would echo. [read: docs/yard/last-train/research/rails.md R52] | rails-49 |
@@ -1046,7 +1089,7 @@ yard/tools/research/belongs.py check --dir docs/yard/last-train/research FILE...
 | a television series (The Simpsons) | phrase | Don't have a cow, man! | `don t have a cow man` | the idiom "have a cow" is free; the catchphrase is not | [read: cows R70; read: cows R71] Bart Simpson's catchphrase | cows-50 |
 | a television series (Thomas & Friends) | name | Thomas & Friends and Thomas the Tank Engine | `thomas the tank engine`, `thomas & friends` | nothing | The series' title and its hero. [read: docs/yard/last-train/research/rails.md R47] | rails-36 |
 | a television series (Thomas & Friends) | look | A steam engine with a human face on the front of its smokebox | eye: a locomotive whose front is a moulded human face | a locomotive whose front is a locomotive's, or a face of the game's own design | The anthropomorphic engines are the series' and its books' defining image; Choo-Choo Charles was built on it. Checked by eye. [read: docs/yard/last-train/research/rails.md R47, R6] | rails-37 |
-| a video game (Abattoir: Cow Escape) | name | Abattoir: Cow Escape and its Cowmen | `abattoir cow escape`, `cowmen` | nothing | [read: cows R3] the title and its foes | cows-21 |
+| a video game (Abattoir: Cow Escape) | name | Abattoir: Cow Escape and its Cowmen | `abattoir cow escape`, `cowmen thugs` | foes of the game's own, never named Cowmen; 'cowman' keeps its plain sense, a cattleman, and is not matched | [read: cows R3] the title and its foes, the 'Cowmen thugs'; 'cowmen' alone is the plural of a common word, so only the game's phrase is a match string | cows-21 |
 | a video game (Abattoir: Cow Escape) | mechanic | A cow, or a bovine hybrid, fighting its way out of a slaughterhouse | a copy check | a cow who died there and escapes the afterlife | [read: cows R3; read: cows R1] Abattoir: Cow Escape (2026) and Slaughterhouse (2021) both; copy check in cows.md section 9 | cows-20 |
 | a video game (Afterparty) | mechanic | Leave Hell by out-drinking and out-partying Satan at his own party; demons torture the damned by day and party with them by night | a copy check | a Cow Hell whose staff and whose way out are the game's own; no drinking match with the Devil | Afterparty's premise and its way out [read R21, R22] | underworld-4 |
 | a video game (Backpack Battles) | name | Backpack Battles | `backpack battles` | nothing | The game's title [read: docs/yard/last-train/research/order.md R37]. | order-13 |

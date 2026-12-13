@@ -4,7 +4,7 @@
 seven families were measured for hue, chroma and edges with the art check's own `measure.py`, and looked at for light,
 line, figures and interface: 21 games from 126 store screenshots, 19 sets of paintings, prints and engravings and 9
 sets of photographs from 90 Wikimedia Commons files [counted]. The list is `references/sources.json`; the measures are
-`references/references.json`, written by `references/measure_refs.py` from the list alone [read: the script]. It serves
+`references/references.json`, written by `references/measure_refs.py` from the list alone [read: docs/yard/last-train/research/references/measure_refs.py]. It serves
 LN221 (supernatural Western meets industrial Gothic, a side-on locomotive through the underworld) and LN222 (each
 installed card seen on the drawn train) [read R63]. Research informs and does not decide: the style is T6's [read R57].
 
@@ -75,8 +75,8 @@ from the claims it names. `[judged]`: my opinion. These are the architect's four
   are beast's, kept so the two games read alike [read R58] [judged]. A reference with under 1% of its pixels
   saturated reads "grey" in the tables, where `rules.ts` would name red by its tie rule [counted: the test].
 - **Looking.** Each family was laid out as contact sheets, six thumbnails 220 to 240 px wide a reference, and the
-  vehicles of the drawn-train table at 720 px; each was looked at for light, line, figures and interface [read, words
-  mine].
+  vehicles of the drawn-train table at 720 px; each was looked at for light, line, figures and interface [judged: the
+  reader's own look at the sheets].
 - **Fetching.** The store's and Commons' public APIs, pausing between requests [read: the script]. Commons answered
   per-file requests with HTTP 429 and waits of 45 to 600 seconds; the script asks it for 50 titles a request and
   honours its waits [read: the script]. Nothing needed a browser. Pictures stay in a cache outside the repository,

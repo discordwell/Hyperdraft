@@ -6,7 +6,7 @@ Stage T1 (research), unit `cows`, for the YARD game `last-train`, read on 2026-1
 
 ## 1. Findings
 
-- **The slaughterhouse escape is taken; the dead cow's escape is not.** Three games on Steam already have a bovine fight its way out of a slaughterhouse (2021, 2023, 2026), and in Ferdinand (2017) bulls flee the chop house and board a train. [read R1, R2, R3, R4] No work read has a cow who already died and escapes the afterlife. [counted: every work in sections 2 to 4] What is this game's own is the death behind her and Cow Hell ahead. [inferred: from the two counts above and LN210]
+- **The slaughterhouse escape is taken; the dead cow's escape is not.** Two games on Steam already have a bovine fight its way out of a slaughterhouse (2021, 2026). [read R1, R3] In a third, the hero is a steer rescued from one (2023). [read R2] In Ferdinand (2017) bulls flee the chop house and board a train. [read R4] No work read has a cow who already died and escapes the afterlife. [counted: every work in sections 2 to 4] What is this game's own is the death behind her and Cow Hell ahead. [inferred: from the two counts above and LN210]
 - **Cows already have a Hell in games.** Diablo II's secret cow level fills a hidden field with Hell Bovines, bipedal cattle with halberds given sentience by Diablo, led by the Cow King. [read R5, R6] References to it have appeared in every Blizzard game since the late 1990s, and its makers pun on it ("Moophisto", "MOOvelous"). [read R5, R7] It is the nearest work, and a copy check holds it (section 9). [judged]
 - **A cow and the Devil already share a cartoon, and cows already ride a Western train.** Cow and Chicken's foe, the Red Guy, is the Devil himself, who once took Chicken to Hell. [read R8] Disney's Home on the Range began as a supernatural Western after "Ghost Riders in the Sky", with an undead rustler and ghost herds, and its finished cows ride a steam train in the chase. [read R9, R10]
 - **A cow, strictly, is a she, and nearly every cow lead is one.** "Cow" strictly means an adult female, especially one that has calved; loosely, any cattle. [read R11] Of 14 named bovine leads read, 10 are female; the 4 males are two bulls, a steer and a Cow King. [counted: the leads in sections 2 to 4, listed in section 6] The one film that drew bulls with udders was mocked for it. [read R12]
@@ -37,7 +37,7 @@ A row a work, in D6's columns. [read: each row's cited source; judged: the last 
 | Cow Clicker | Facebook game, 2010 | a sprite cow the player may click once every six hours | a satire of social games; a premium currency called Mooney | the clickable cow; Mooney | [R47] |
 | Abattoir: Cow Escape | video game, 2026 | "a cow in the resistance against the meat industry", freeing calves from the slaughterhouse | an action game against "Cowmen thugs" | the title; Cowmen | [R3] |
 | Slaughterhouse | video game, 2021 | a bovine hybrid made by a slaughterhouse, escaping it with weapons and a bulletproof vest | "Your fellow bovines need you!" | the hybrid's armed escape | [R1] |
-| Steer Madness | video game, 2023 | Bryce the Steer, on missions that save animals | "make the world a better place for all its inhabitants" | Bryce the Steer; the title | [R2] |
+| Steer Madness | video game, 2023 | Bryce the Steer, "recently rescued from the slaughterhouse", on missions that save animals | "make the world a better place for all its inhabitants" | Bryce the Steer; the title | [R2] |
 | Cowpocalypse - Episode 0 | video game, 2019 | cows that disappear, in a point-and-click mystery | "Is the end of the world, the cowpocalypse really here?" | the title | [R48] |
 | Cowboy Hell | video game, 2022 | a recently dead cowboy and his horse in a bullet-hell shooter, who "shoot cows" | the dead in a Western world, ending on a real businessman as the last foe | the title | [R33] |
 
@@ -237,7 +237,7 @@ Two seeds from the cow's side. Each holds LN210 and reads the pitch's thief, Dev
 | Id | Site | Title | Read | Used for |
 |---|---|---|---|---|
 | R1 | Steam store, app 1570700 | Slaughterhouse, the store's short description and release date | 2026-12-13, API (appdetails) | a bovine hybrid escaping the slaughterhouse, 2021 |
-| R2 | Steam store, app 2277740 | Steer Madness, the store's short description and release date | 2026-12-13, API (appdetails) | Bryce the Steer saving animals, 2023 |
+| R2 | Steam store, app 2277740 | Steer Madness, the store's short and long descriptions and release date | 2026-12-13, API (appdetails); the long description read by the T1 fixer | Bryce the Steer saving animals, "recently rescued from the slaughterhouse", 2023 |
 | R3 | Steam store, app 4180590 | Abattoir: Cow Escape, the store's short description and release date | 2026-12-13, API (appdetails) | a cow escaping the slaughterhouse, 2026 |
 | R4 | English Wikipedia | Ferdinand (film) (revision 1384969665) | 2026-12-13, API (MediaWiki) | bulls fleeing the chop house onto a train |
 | R5 | English Wikipedia | Cow level (revision 1384899485) | 2026-12-13, API (MediaWiki) | Diablo II's secret cow level, its hoax origin, its repeats; There is no cow level |

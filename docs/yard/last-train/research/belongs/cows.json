@@ -229,10 +229,10 @@
       "owner": "a video game (Abattoir: Cow Escape)",
       "match": [
         "abattoir cow escape",
-        "cowmen"
+        "cowmen thugs"
       ],
-      "instead": "",
-      "why": "[read: cows R3] the title and its foes"
+      "instead": "foes of the game's own, never named Cowmen; 'cowman' keeps its plain sense, a cattleman, and is not matched",
+      "why": "[read: cows R3] the title and its foes, the 'Cowmen thugs'; 'cowmen' alone is the plural of a common word, so only the game's phrase is a match string"
     },
     {
       "id": "cows-22",

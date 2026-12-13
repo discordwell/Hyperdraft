@@ -589,6 +589,24 @@
       "match": ["the red guy"],
       "instead": "the game's own Devil, not a red trickster in disguises",
       "why": "a cow cartoon's Devil [read R74]"
+    },
+    {
+      "id": "underworld-66",
+      "name": "That Hell-Bound Train, Robert Bloch's story of a deal with the conductor of a black train bound for Hell",
+      "kind": "name",
+      "owner": "a short story (That Hell-Bound Train, Robert Bloch)",
+      "match": ["hell bound train", "hellbound train"],
+      "instead": "the 1910 song's matter (the Devil at the throttle, an imp at the firebox, the damned aboard) under a name of the game's own; no conductor's bargain, no watch that stops time",
+      "why": "Bloch's 1958 story, Hugo for best short story in 1959, shares the 1910 song's title and its train to Hell; its 2011 comic spells it 'That Hellbound Train', and many songs since hold the title [read R79, R83]"
+    },
+    {
+      "id": "underworld-67",
+      "name": "The Devil's Railroad, a 2000 AD serial",
+      "kind": "name",
+      "owner": "a comic (The Devil's Railroad, 2000 AD)",
+      "match": ["devil s railroad", "devils railroad"],
+      "instead": "the first frame's own name, The Stockyard Line; the Devil's line described, never titled so",
+      "why": "Peter Milligan and Rufus Dayglo's serial in 2000 AD's progs 2352 to 2366 (2023 to 2024); the name is also a 1981 Longarm novel's, and the Madeira-Mamoré Railroad's, for the thousands of workers who died building it [read R80, R81, R82]"
     }
   ]
 }
