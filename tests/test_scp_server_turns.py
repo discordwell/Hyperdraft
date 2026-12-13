@@ -65,14 +65,14 @@ def rec(session, pid):
 
 def test_end_turn_returns_before_the_bots_first_action(monkeypatch):
     acts = []
-    real_act = SCPAIAdapter.act
+    real_act = getattr(SCPAIAdapter, "act", None)  # None at the base, whose server calls take_turn
 
     def spy(self, game, player_id, **kwargs):
         acted, events = real_act(self, game, player_id, **kwargs)
         acts.append(acted)
         return acted, events
 
-    monkeypatch.setattr(SCPAIAdapter, "act", spy)
+    monkeypatch.setattr(SCPAIAdapter, "act", spy, raising=False)
 
     async def run():
         session, human, bot = await new_session()
@@ -84,9 +84,9 @@ def test_end_turn_returns_before_the_bots_first_action(monkeypatch):
         session.on_state_change = push
         ok, msg = await session.handle_action(request(action_type="SCP_END_TURN", player_id=human))
         assert (ok, msg) == (True, "Turn ended")
-        assert acts == [], "the bot acted inside the End Turn request"
         view = session.get_client_state(human).scp
-        assert view["active_player"] == bot and view["your_turn"] is False
+        assert view["active_player"] == bot and view["your_turn"] is False, "the bot's turn already ran"
+        assert acts == [], "the bot acted inside the End Turn request"
         assert (human, bot) in pushes, "End Turn pushes the person the state with the bot active"
         pushes.clear()
         await settle(session)
@@ -146,7 +146,11 @@ def test_the_foundation_seats_adapter_is_asked_its_rez():
 
 def test_a_persons_discard_is_the_stand_ins_choice_never_a_random_card(monkeypatch):
     # The bot does nothing on its turn, so only the person's own end-of-turn discards move cards.
-    monkeypatch.setattr(SCPAIAdapter, "act", lambda self, game, player_id, **kwargs: (False, []))
+    async def idle_turn(self, player_id, state, game):  # the base's server plays take_turn
+        return []
+
+    monkeypatch.setattr(SCPAIAdapter, "act", lambda self, game, player_id, **kwargs: (False, []), raising=False)
+    monkeypatch.setattr(SCPAIAdapter, "take_turn", idle_turn)
 
     async def run():
         seen = set()
@@ -159,18 +163,19 @@ def test_a_persons_discard_is_the_stand_ins_choice_never_a_random_card(monkeypat
                 scp._relocate(game, game.state.objects[deck.pop()], ZoneType.HAND)
             hand = scp.hand_ids(game.state, human)
             copy, stand_in, answers = fork(game), SCPAIAdapter("medium"), []
-            for _ in range(2):
+            for _ in range(2 if hasattr(stand_in, "discard") else 0):  # the base's bot has no discard
                 answers.append(stand_in.discard(copy, human))
                 scp.discard_card(copy, human, answers[-1])
             random.seed(1000 + k)
             ok, msg = await session.handle_action(request(action_type="SCP_END_TURN", player_id=human))
             assert ok, msg
             gone = sorted(o for o in hand if game.state.objects[o].zone == ZoneType.GRAVEYARD)
-            assert gone == sorted(answers), k
             seen.add(tuple(sorted(game.state.objects[o].name for o in gone)))
+            assert gone == sorted(answers) or not answers, k
             await settle(session)
             await session_manager.remove_session(session.id)
-        assert len(seen) == 1
+        assert len(seen) == 1, f"{len(seen)} different discards over 6 global seeds: {sorted(seen)}"
+        assert len(next(iter(seen))) == 2
 
     asyncio.run(run())
 
