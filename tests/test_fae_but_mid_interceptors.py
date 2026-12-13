@@ -36,6 +36,8 @@ os.environ.setdefault("HYPERDRAFT_STRICT_STACK", "1")
 
 import asyncio
 
+import pytest
+
 from src.engine import (
     Game, Event, EventType, ZoneType, CardType, Color, Characteristics,
 )
@@ -2480,6 +2482,21 @@ def _target_player(pid):
     return _T()
 
 
+def _xfail_until_cost_choice(cost):
+    """Strict xfail for a card whose board can pay its printed cost, though the
+    engine refuses the ability: ``cost`` needs a choice it cannot ask for
+    (MTG-16, wave 2). MTG-5 (wave 3, ``activated.py``) adds the choice."""
+    return pytest.mark.xfail(
+        strict=True, raises=AssertionError,
+        reason=f"MTG-5 (wave 3): {cost} needs a cost choice; MTG-16 refuses the ability until then")
+
+
+def _assert_offered(game, player, source):
+    offered = [a.ability_id for a in game.priority_system.get_legal_actions(player.id)
+               if a.source_id == source.id and (a.ability_id or '').startswith('activated:')]
+    assert offered == ['activated:0'], f"{source.name}: expected its ability offered, got {offered}"
+
+
 def _assert_refused(game, player, source, targets=None):
     """The source's activated ability is not offered, and activating it anyway
     pays nothing and does nothing. The engine refuses a cost holding a part it
@@ -3029,14 +3046,24 @@ def test_card_bre_of_clan_stoutarm():
         f"should grant flying + lifelink, got {sorted(k for k in kws if k)}")
 
 
+@_xfail_until_cost_choice("Blight 1")
 def test_card_gristle_glutton():
     """Gristle Glutton: {T}, Blight 1: Discard a card. If you do, draw a card.
 
-    Blight 1 needs a choice of creature the engine cannot ask for, so the
-    ability is refused rather than paid without it (MTG-16, wave 2)."""
+    The board can pay the cost: the Glutton (1/3) is the one creature to take
+    the -1/-1 counter."""
     game, p1, p2 = _new_game()
     obj = _setup_activated(game, p1, "Gristle Glutton")
-    _assert_refused(game, p1, obj)
+    _assert_offered(game, p1, obj)
+    cost, resolve = _activate(game, p1, obj)
+    assert EventType.TAP in [e.type for e in cost], "ability should tap the source"
+    assert any(e.type == EventType.COUNTER_ADDED and e.payload.get('object_id') == obj.id
+               and e.payload.get('counter_type') == '-1/-1' for e in cost), (
+        f"Blight 1 should put a -1/-1 counter on the Glutton, got {[e.type.name for e in cost]}")
+    assert any(e.type == EventType.DISCARD for e in resolve), (
+        f"should discard a card, got {[e.type.name for e in resolve]}")
+    assert any(e.type == EventType.DRAW for e in resolve), (
+        f"should then draw a card, got {[e.type.name for e in resolve]}")
 
 
 def test_card_glen_elendra_archmage():
@@ -3286,17 +3313,23 @@ def test_card_twilight_diviner():
         f"target loses 1, you gain 1; got {[(e.type.name, e.payload.get('amount'), e.payload.get('player')) for e in resolve]}")
 
 
+@_xfail_until_cost_choice("Sacrifice another creature")
 def test_card_brion_stoutarm():
     """Brion Stoutarm: {R}, {T}, Sacrifice another creature: deals damage equal to the sacrificed creature's power to target player or planeswalker.
 
-    "Sacrifice another creature" needs a choice the engine cannot ask for, so
-    the ability is refused (MTG-16, wave 2). Before, it dealt 5 and the 5/5
-    stayed on the battlefield."""
+    The board can pay the cost: the 5/5 is the one other creature. At the
+    base the ability dealt 5 and sacrificed nothing."""
     game, p1, p2 = _new_game()
     obj = _setup_activated(game, p1, "Brion Stoutarm", mana={'r': 1})
     body = _spawn(game, p1, power=5, toughness=5, name='Thrown Body')
-    _assert_refused(game, p1, obj, targets=[_target_player(p2.id)])
-    assert body.zone == ZoneType.BATTLEFIELD and p2.life == 20
+    _assert_offered(game, p1, obj)
+    cost, resolve = _activate(game, p1, obj, targets=[_target_player(p2.id)])
+    assert EventType.TAP in [e.type for e in cost], "ability should tap the source"
+    assert any(e.type == EventType.SACRIFICE and e.payload.get('object_id') == body.id for e in cost), (
+        f"should sacrifice the 5/5, got {[e.type.name for e in cost]}")
+    dmg = [e for e in resolve if e.type == EventType.DAMAGE]
+    assert dmg and dmg[0].payload.get('amount') == 5, (
+        f"should deal 5 (the 5/5 body's power), got {[(e.type.name, e.payload.get('amount')) for e in resolve]}")
 
 
 def test_card_devoted_druid():
@@ -4694,13 +4727,20 @@ _ALL_TESTS = [test_card_changeling_wayfinder, test_card_rooftop_percher, test_ca
 
 def _run():
     strict = bool(os.environ.get("HYPERDRAFT_STRICT"))
-    passed, failed, errored = [], [], []
+    passed, failed, errored, xfailed = [], [], [], []
     for fn in _ALL_TESTS:
         name = fn.__name__
+        expect_fail = any(m.name == "xfail" for m in getattr(fn, "pytestmark", []))
         try:
             fn()
+            if expect_fail:
+                failed.append((name, "passed, but is marked xfail(strict=True)"))
+                continue
             passed.append(name)
         except AssertionError as e:
+            if expect_fail:
+                xfailed.append(name)
+                continue
             failed.append((name, str(e)))
             if strict:
                 print(f"FAIL  {name}")
@@ -4719,6 +4759,7 @@ def _run():
     print(f"  passed          : {len(passed)}")
     print(f"  failed          : {len(failed)}")
     print(f"  errored         : {len(errored)}")
+    print(f"  xfailed         : {len(xfailed)}")
     print(f"  skipped (struct): {skipped}")
     print("=" * 72)
     if failed:
