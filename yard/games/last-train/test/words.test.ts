@@ -234,6 +234,15 @@ describe("the narration's lines", () => {
     expect(trainTell(ev("hook", 0, 4), CHASSIS_WORDS)).toBe("The Hangman's hook takes car 4.");
     expect(train.tell?.(ev("fire", 12, 3), CHASSIS_WORDS)).toBe("Car 3 fires: 12 damage.");
   });
+
+  it("names the card a line is about where the port gives its name", () => {
+    expect(trainTell(ev("couple", 0, 1), CHASSIS_WORDS, "Coal Shovel")).toBe("Coal Shovel couples on flatcar 1.");
+    expect(trainTell(ev("loose", 0, 2), CHASSIS_WORDS, "Brace")).toBe("Brace is knocked loose from flatcar 2.");
+    expect(trainTell(ev("uncouple", 0, 3), CHASSIS_WORDS, "Brace")).toBe("Brace is uncoupled from flatcar 3.");
+    expect(trainTell(ev("hook", 0, 4), CHASSIS_WORDS, "Brace")).toBe("The Hangman's hook takes Brace from flatcar 4.");
+    expect(trainTell(ev("pull", 0, 1), CHASSIS_WORDS, "Steam Hammer")).toBe("The Devil pulls Steam Hammer off flatcar 1.");
+    expect(trainTell(ev("fire", 6, 1), CHASSIS_WORDS, "Steam Hammer")).toBe("Car 1 fires: 6 damage.");
+  });
 });
 
 describe("what the player sees of the train", () => {

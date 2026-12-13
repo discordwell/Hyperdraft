@@ -46,7 +46,7 @@ The base is **draft-2**. Two judges of three rank it first, and it sits on membe
 |---|---|---|
 | draft-2 | The turn (draw, run, hand, whistle). A card laid on a picked flatcar for its own cost, in the end-turn payload. The highball as a flag of that payload. `ash`: record at the turn's end, bill at the next start. Heat that stays. The owner's eight as worded. Cut Loose ahead of Dead Man's Switch. Long Siding, Swing Coupling. Each rule tried the other way. The strict reading of the train that plays itself. | Hold on each car (a count nothing raises; a hit car is knocked loose instead). Bellows, Armour Plate and Flywheel's played face as written: each paid for the train filling (all three judges). A starter's coupled face at half its Play: it made Act 1's trains play their fights (section 13). The hook's loss for the run: what it takes is bait, so the loss is a free removal (kept as fork F6). `scales` saying "turns". `progress` as a share of starting health (it can fall). |
 | draft-1 | Foes' acts as states: the Company Town builds whenever fewer than two models stand; trouble ahead lets go when beaten. The Auditor and the Turntable. The one-send rule. Coupling costs at least 1. The three measures draft-2 lacked (stacking, the waiter, every carriage against half at the bosses), read again on the joined rules. The two filed asks. | The nearest free carriage (the order is then the draw's). A Coal Shovel in the starter (LN77). Ten counts. Flag Stop's free coupling. Soot read from the train's state. Dining Car re-read without a measure. |
-| draft-4 | **A card fires once as it couples**, moved into the whistle. A card with no partner runs for a third of its Play; a big Run reads a partner. Firebox's reading of the car ahead (now Bellows). Ram spends the Block it converts. `scales` never "turns". | Fitted cars as Water's rule: with them only 43% of turns after the train carries a fight differ from doing nothing (LN224). Its idea survives as one rare fitting family (Berths, 8.3). The red line: it highballs by itself in decks with no Heat card. The locomotive's free Heat and the caboose's free kick. Two bills for one Heat. `couple` as a mid-turn action (one M change in core). |
+| draft-4 | **A card fires once as it couples**, moved into the whistle. A card with no partner runs for a third of its Play; a big Run reads a partner. Firebox's reading of the car ahead (now Bellows). Ram (now Steer Into It) spends the Block it converts. `scales` never "turns". | Fitted cars as Water's rule: with them only 43% of turns after the train carries a fight differ from doing nothing (LN224). Its idea survives as one rare fitting family (Berths, 8.3). The red line: it highballs by itself in decks with no Heat card. The locomotive's free Heat and the caboose's free kick. Two bills for one Heat. `couple` as a mid-turn action (one M change in core). |
 | draft-3 | A hit on a car meets Block like any hit, and the car is knocked loose if any passes: no count of a car's health. The `scales` statement. The reading that a train whose cars cost nothing grows by itself. | One boiler for the train and the hand (the owner's engine never paid back). The run in `turnStart`. Scald (off, nothing changed). The mark in the payload (the aim is a card, Semaphore). |
 | draft-codex | A replay never issues a replay. The Town builds on a state. Cash-ins that spend the whole stock. All intent public but one. | The mid-turn install, the cab Whistle, a carriage as a target, Bearing Wear, fifteen counts, nine asks. Scalers on a stock that rises by itself (the waiter cashed 918). |
 
@@ -135,6 +135,11 @@ What the whistle will fire is shown before it is blown: each laid card's chip, a
 
 ### 3.7 Foes on the train (LN219)
 
+**As built (T4 fixer).** A foe's word that names a car by its place (a hit on the rear, front or third car, the hook,
+the Devil's reach) takes the car so named as the foes' turn begins. A second hit on "your rear car" after the first
+knocked it loose finds no car there and lands on Daisy, so the car bracketed is the car hit. The hook's car and the
+reach's car are bracketed too, and the reach says it takes the front car when no car hit last run.
+
 Every intent is shown before the player acts. An intent that names a car brackets that car.
 
 | Where from | Its act on the train | The answer always held (LN154) |
@@ -208,7 +213,7 @@ The rest of the sample is draft-2's section 4 with the four rules applied. T4 wr
 examples need beside these: Rivet Gun (Played 3 damage three times; Coupled 3 damage), Mail Car, Firebox Blast (Played
 spend all Heat, 3 each; Coupled spend half, 3 each), Whistle Stop (both faces: 6 for each card drawn this turn past the
 hand), Cut Loose, Open Her Up, Ash Hopper, Clinker's Rake, Cowcatcher, Semaphore (0: Played the train's hits go to
-this foe; Coupled they go to the weakest foe), Ram (2: Played lose all your Block, deal half again as much; Coupled
+this foe; Coupled they go to the weakest foe), Steer Into It (2: Played lose all your Block, deal half again as much; Coupled
 lose 5 Block, deal 11: LN141, it spends the Block).
 
 ## 5. The risk module, apart from the train (L62)
@@ -373,7 +378,7 @@ and two are mild. In the harness's shape the joined sample still fails (section 
 - **A compounding payoff keeps its upside and its own steep cost** (P1): the Boiler, the highball, Dead Man's Switch.
 - **A power-up is priced by what holding it costs** (LN139). Every car holds a flatcar for the fight. No fitting lifts
   every car for nothing.
-- **Defense into offense** (LN141): Ram spends the Block it converts.
+- **Defense into offense** (LN141): Steer Into It spends the Block it converts.
 
 ### 8.3 Fittings (L21, L28, B1.4)
 
@@ -382,7 +387,7 @@ first draw (6.4, LN284). The probe holds the 13 fittings below, the Berth in its
 
 | Fitting | Bolted on | What it does | Row |
 |---|---|---|---|
-| Brass Bell | locomotive | Your first car fires twice each run | the Works |
+| Cowbell | locomotive | Your first car fires twice each run | the Works |
 | Big Stack | locomotive | Each run, the first car that makes Heat makes 1 more | Firebox |
 | Brass Boiler | locomotive | Runaway Boiler's clause counts every 10 Heat | softens a cost |
 | Pressure Gauge | locomotive | Each run, if your train holds cars of three paints, gain 1 energy | L28: pays for variety |
@@ -407,7 +412,7 @@ are the other six.
 | Status | On | Applied by | Read by |
 |---|---|---|---|
 | Heat | the boiler | lemon cards | azure cards, Pressure Valve, Runaway Boiler |
-| Block | Daisy and the train | brace cards, guard cars | foes' hits on Daisy and on cars; Ram |
+| Block | Daisy and the train | brace cards, guard cars | foes' hits on Daisy and on cars; Steer Into It |
 | Drag | the line | foes Ahead, the Devil | the run; a highball clears it |
 | Boarded | a car | foes Aboard | the run; the train's aim; Brakeman |
 | Cinders | the deck | the highball, Open Her Up | Ash Hopper, Clinker's Rake, Ash Pan |
@@ -567,7 +572,7 @@ and seeds (LN287). The table gives each measure in short; `forks.json` has it in
 | F6 `hook` | for the fight | cards still held when the engine falls are lost for the run; or the flatcar goes too | the share of hooked cards that are starters falls under half, or bait has a price |
 | F7 `stacking` | coupling and draw cars as built | a card that pays for the second manipulation (a Whistle Stop added) | health saved by the second use against the first: the second saves more |
 | `chain` (LN285) | a fire made by an activation activates nothing | a chain is capped only where it can loop: a car a Coupling Rod fired fires no Coupling Rod | the Works deck's late damage a turn: higher is better, while no fight reaches the turn cap and the strict share still rises by act |
-| `flying-switch` (LN285) | the first card laid each turn costs nothing | it takes a flatcar of its own; or it frees a lay only on a turn nothing was played | runs won and health lost with it from the run's start, against no fitting and against Brass Bell: its lift is no larger than Brass Bell's (LN139) |
+| `flying-switch` (LN285) | the first card laid each turn costs nothing | it takes a flatcar of its own; or it frees a lay only on a turn nothing was played | runs won and health lost with it from the run's start, against no fitting and against Cowbell: its lift is no larger than Cowbell's (LN139) |
 | `hopper` (LN285) | Ash Hopper burns one Cinder a run | it burns every Cinder in the hand | the Ash deck's late damage a turn against the same deck with two Rivet Guns for its Ash Hoppers: higher for the Ash deck |
 | `armour-plate` (LN285) | Armour Plate as section 4 words it | a Cowcatcher on its flatcar | its Block a fight by trouble mark: more than the Cowcatcher's Alongside and Aboard, and at least half of it Ahead |
 | `town` (LN285) | a car's hit stops at its foe's health | it carries on to the next foe in the aim | the Town's fight by a train-only deck with no Semaphore: no fight reaches the turn cap, and that deck can still lose |
@@ -629,7 +634,7 @@ The probe pack T4 writes. The game's pool, fittings and encounters are A3's and 
 name before them, and the train's `scales` states all seven. "Your Heat" covers Runaway Boiler's double: doubling grows
 with the Heat held, and a card whose words say a count states it (B5.24-scales-said). A card that burns one Cinder or
 loses a fixed 5 Block grows with nothing, so only "every Cinder" and "all your Block" are said. Nine cards state a
-count: Runaway Boiler, Firebox Blast, Bellows, Flywheel, Whistle Stop, Armour Plate, Ash Hopper, Spark Shower and Ram.
+count: Runaway Boiler, Firebox Blast, Bellows, Flywheel, Whistle Stop, Armour Plate, Ash Hopper, Spark Shower and Steer Into It.
 
 | The count `scales` names | The words on a card |
 |---|---|
@@ -726,7 +731,7 @@ The share by act, under each rule set (40 runs each):
 
 ### 13.4 What it does not play
 
-- Section 4's rules on the whole sample, Dead Man's Switch's new Played face, Semaphore, Ram, the Berth as a choice
+- Section 4's rules on the whole sample, Dead Man's Switch's new Played face, Semaphore, Steer Into It, the Berth as a choice
   (the probe couples the run's best card), Flying Switch, Swing Coupling.
 - A car knocked loose past Block (it plays Hold 10), coupling at a cost of at least 1 for a 0-cost card, the Town
   building on a state, trouble letting go when beaten, the Auditor and the Turntable.

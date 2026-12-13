@@ -150,7 +150,8 @@ function tuningFaults(t: AshTuning): MechFault[] {
   const path = "tuning.mech.ash";
   for (const k of ["burn", "gloves", "arrestor"] as const)
     if (!Number.isInteger(t[k]) || t[k] < 0) out.push({ code: "tuning", path: `${path}.${k}`, message: `${k} is ${t[k]}: a whole number of 0 or more` });
-  if (t.gloves > t.burn) out.push({ code: "tuning", path: `${path}.gloves`, message: `Asbestos Gloves burn a Cinder for ${t.gloves}, more than ${t.burn} without them: the fitting softens the burn` });
+  // Gloves at the burn soften nothing, and passed every test (T4 r1 verifier, finding 8).
+  if (t.gloves >= t.burn) out.push({ code: "tuning", path: `${path}.gloves`, message: `Asbestos Gloves burn a Cinder for ${t.gloves}, not less than ${t.burn} without them: the fitting softens the burn` });
   if (t.cinders !== "burn" && t.cinders !== "stay") out.push({ code: "tuning", path: `${path}.cinders`, message: `cinders is ${JSON.stringify(t.cinders)}: "burn" or "stay" (fork F2)` });
   return out;
 }

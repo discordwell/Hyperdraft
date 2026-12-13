@@ -242,7 +242,7 @@ export const POPULATIONS: Readonly<Record<string, Population>> = {
     measure: (r, c) => M.chain(r, c.windows),
   },
   "flying-switch": {
-    about: "whole runs, three acts, with Flying Switch from the start, with Brass Bell, and with neither",
+    about: "whole runs, three acts, with Flying Switch from the start, with Cowbell, and with neither",
     units: (_arm, seeds) => runs(seeds, "run", "plain", [["flying_switch"], ["brass_bell"], []]),
     measure: (r) => M.flyingSwitch(r),
   },

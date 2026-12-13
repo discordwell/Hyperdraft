@@ -7,10 +7,10 @@ import type { CardUid, GameState, RunState } from "../../../packages/core/src/in
 import { applyHub, cardDef, createLog, hubOffers, relicId } from "../../../packages/core/src/index.ts";
 import { card } from "../content/keys.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
-import { berthHub, fightFlatcars, offerPrice, pickUp, takeBackCar, trainCarried, trainRunClose, trainRunInit } from "../mechanics/train/runstate.ts";
+import { berthHub, fightFlatcars, offerPrice, pickUp, takeBackCar, takeOffer, trainCarried, trainRunClose, trainRunInit } from "../mechanics/train/runstate.ts";
 import { train } from "../mechanics/train/index.ts";
 import type { TrainRun, TrainState } from "../mechanics/types.ts";
-import { SECTION_9, edit, fightOf, fixture, play, read, trainIn, trainRunOf, uidsOf, withTuning } from "./helpers/train-fixture.ts";
+import { SECTION_9, edit, fightOf, fixture, flat, nextFight, play, read, trainIn, trainRunOf, uidsOf, withTuning } from "./helpers/train-fixture.ts";
 
 const t = TRAIN_TUNING;
 const fresh: TrainRun = { flatcars: t.startFlatcars, backCar: "home", berths: {} };
@@ -85,7 +85,7 @@ describe("the train in the run", () => {
     expect(fightFlatcars({ ...t, backCar: "none" }, { ...fresh, backCar: "taken" }, new Set())).toBe(fresh.flatcars);
   });
 
-  it("promise 24: The Offer pays the shop's price for the card left on the siding, by its rarity", () => {
+  it("promise 24: The Offer pays the shop's price for the card left on the siding, and the card is gone for the run", () => {
     const prices = fixture.content.economy.cardPrice;
     for (const key of ["coal_shovel", "salvage_crew", "dead_mans_switch"] as const) {
       const rarity = cardDef(fixture.content, card(key)).rarity as "common" | "uncommon" | "rare";
@@ -94,6 +94,23 @@ describe("the train in the run", () => {
     expect(new Set(["coal_shovel", "salvage_crew", "dead_mans_switch"].map((k) => offerPrice(fixture, card(k as "coal_shovel")))).size).toBe(3);
     // A starter is priced as the shop's cheapest card.
     expect(offerPrice(fixture, card("headbutt"))).toBe(prices.common);
+
+    // T4 r1 verifier, finding 5: no code took the card, and this example checked the price only.
+    const s = win(fightOf("first", SECTION_9));
+    const board: GameState = { ...s, screen: { screen: "board" } };
+    const shovel = uidsOf(board.run, "coal_shovel")[0]!;
+    const gold = board.run.gold;
+    const log = createLog(true);
+    log.open("day", "The Offer");
+    expect(takeOffer({ game: fixture, state: board, log }, shovel)).toBe(prices.common);
+    log.close();
+    expect(board.run.deck[shovel]).toBeUndefined();
+    expect(board.run.gold).toBe(gold + prices.common);
+    expect(flat(log.take()).flatMap((e) => (e.e === "cardRemoved" ? [e.card] : []))).toEqual([shovel]);
+    // The next fight deals from a deck without it.
+    const next = nextFight(board, "first");
+    expect(Object.keys(next.run.deck).map(Number)).not.toContain(shovel);
+    expect(() => takeOffer({ game: fixture, state: board, log: createLog(false) }, shovel)).toThrow(/takes no card/);
   });
 
   it("carries the flatcars out of a fight as they were, and nothing the fight built", () => {

@@ -194,6 +194,47 @@ describe("the foes' words on the train", () => {
     expect(ctx.s.cars["1"]).toBeUndefined();
   });
 
+  // The integrator's finding 5: the lines for drag, board, pull, drop, build and sendOff were written (words.ts
+  // TRAIN_TELLS) and nothing emitted them, so the text game told a foe's move by its intent words alone.
+  it("tells each foe's word to the train as it lands: Drag laid, a car boarded or pulled off, a model built, the hook car's drop, the Town's fall", () => {
+    const told = (f: FakeFight) => f.log.flatMap((e) => (e.e === "mech" ? [[e.ev, e.n, e.about?.flatcar ?? null]] : []));
+    const f = fakeFight([
+      { key: "rail_gang", hp: 75, at: "ahead" },
+      { key: "rustler", hp: 28, at: "aboard" },
+      { key: "devil", hp: 170, at: "alongside", role: "devil" },
+    ]);
+    const ctx = ctxOn(f, { flatcars: 3 });
+    couple(ctx, f, [1, 2]);
+    ctx.s.lastRun = { "1": 9 };
+    f.log = [];
+    enemyOpApply(ctx, "drag", 2, 100);
+    enemyOpApply(ctx, "board:rear", 0, 101);
+    enemyOpApply(ctx, "pull", 0, 102);
+    expect(told(f)).toEqual([["drag", 2, null], ["board", 0, 2], ["pull", 0, 1]]);
+
+    const town = fakeFight([{ key: "company_town", hp: 120, at: "alongside", role: "town" }]);
+    const tctx = ctxOn(town);
+    town.log = [];
+    enemyOpApply(tctx, "town", 8, 100);
+    expect(told(town)).toEqual([["build", 1, null]]);
+    town.foes[0]!.hp = 0;
+    town.log = [];
+    settleFoes(tctx);
+    expect(told(town)).toEqual([["sendOff", 1, null]]);
+
+    const hang = fakeFight([
+      { key: "hangman", hp: 90, at: "alongside", role: "hangman" },
+      { key: "hook_car", hp: 30, at: "alongside", role: "hook" },
+    ]);
+    const hctx = ctxOn(hang, { flatcars: 3 });
+    couple(hctx, hang, [1, 2]);
+    enemyOpApply(hctx, "hook", 0, 101);
+    hang.foes[1]!.hp = 0;
+    hang.log = [];
+    settleFoes(hctx);
+    expect(told(hang).filter(([ev]) => ev === "drop")).toEqual([["drop", 1, null]]);
+  });
+
   it("a word the train does not know is refused", () => {
     const ctx = ctxOn(fakeFight());
     expect(() => enemyOpApply(ctx, "toString", 1, 100)).toThrow(/no enemy word/);

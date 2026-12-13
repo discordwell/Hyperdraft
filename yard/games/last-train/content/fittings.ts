@@ -14,7 +14,8 @@ import { FITTING_KEYS, fitting } from "./keys.ts";
 
 /** Each fitting's name and rarity. A Berth's name says which flatcar it holds (keys.ts `BERTHS`), and a cow's first calf. */
 export const FITTINGS: Readonly<Record<FittingKey, { readonly name: string; readonly rarity: RelicRarity }>> = {
-  brass_bell: { name: "Brass Bell", rarity: "uncommon" },
+  // LN211 (2026-12-13, the T4 fixer): a cow pun for a name, "Brass Bell" before.
+  brass_bell: { name: "Cowbell", rarity: "uncommon" },
   big_stack: { name: "Big Stack", rarity: "common" },
   brass_boiler: { name: "Brass Boiler", rarity: "common" },
   pressure_gauge: { name: "Pressure Gauge", rarity: "common" },

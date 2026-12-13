@@ -302,7 +302,7 @@ describe("promise 13: Dead Man's Switch fires every other car when it is knocked
 // ---- the rest of the run -------------------------------------------------------------------------------------------
 
 describe("the run's locomotive, its last run and the car names", () => {
-  it("Brass Bell fires the first car to fire twice; Pressure Gauge pays for three paints; Ash Pan burns coupled Cinders", () => {
+  it("Cowbell fires the first car to fire twice; Pressure Gauge pays for three paints; Ash Pan burns coupled Cinders", () => {
     const { f, ctx } = train([
       [1, "coal_shovel"],
       [2, "headbutt"],
@@ -313,6 +313,17 @@ describe("the run's locomotive, its last run and the car names", () => {
     for (const fit of ["brass_bell", "pressure_gauge", "ash_pan"]) f.fittings.add(fit);
     expect(runTrain(ctx, "run")).toBe(3);
     expect([fired(f), ctx.s.heat, f.energy, ctx.s.run.repeats]).toEqual([[1, 1, 2, 3], 2 + 2 + 2, 4, 1]);
+  });
+  // T4 r1 verifier, finding 8: paying at two paints passed every test.
+  it("Pressure Gauge pays nothing for two paints", () => {
+    const { f, ctx } = train([
+      [1, "coal_shovel"],
+      [2, "headbutt"],
+    ]);
+    f.fittings.add("pressure_gauge");
+    const energy = f.energy;
+    runTrain(ctx, "run");
+    expect(f.energy).toBe(energy);
   });
   it("keeps the last whole run's damage by flatcar, and a highball clears the Drag", () => {
     const { ctx } = train([

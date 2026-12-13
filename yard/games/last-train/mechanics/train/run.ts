@@ -2,7 +2,7 @@
 // and what takes a car off the train (3.2). Pure over `TrainCtx`.
 //
 // - `runTrain`: a new run (`run` reset, the last whole run's `run.damage` kept as `s.lastRun` once it ends). The
-//   locomotive fires first and does only what its fittings say: Brass Bell (the first car to fire fires twice, the
+//   locomotive fires first and does only what its fittings say: Cowbell (the first car to fire fires twice, the
 //   second an activation), Big Stack (the first car that makes Heat makes `bigStack` more), Pressure Gauge (`gauge`
 //   energy if the train holds cars of three paints), Ash Pan (each coupled Cinder makes `ashPan` Heat). Then each car in
 //   flatcar order has its turn and fires its Coupled face once, but a car that sits out (`sitsOut`). A car a swap moved
@@ -30,8 +30,8 @@
 //
 // Events (port `emit`, `about` the card and its flatcar from 1; `words.ts` `TRAIN_TELLS` tells each): `fire` once a car's
 // fire is done (n: the health it took), `run` once the turn's run is done (n: the cars that fired), `loose`, `uncouple`
-// and `hook` (a car left to the discard pile, the hand, the hook; n 0). `whistle.ts` emits `couple`, `boiler`,
-// `highball` and `throw`.
+// and `hook` (a car left to the discard pile, the hand, the hook; n 0), or `pull` for the Devil's. `whistle.ts` emits
+// `couple`, `boiler`, `highball` and `throw`; `foes.ts` emits `drag`, `board`, `drop`, `build` and `sendOff`.
 
 import type { CardData, RunTally, TrainCtx, TurnTally } from "../types.ts";
 import { at } from "../types.ts";
@@ -49,7 +49,7 @@ export type Pace = "run" | "highball" | "hand";
  */
 export type Chain = { readonly pairs: Set<string>; readonly cars: Set<number>; readonly how: Pace; bigStack: boolean };
 
-/** The locomotive's id where a fire names the card that set it off (Brass Bell's second fire). */
+/** The locomotive's id where a fire names the card that set it off (Cowbell's second fire). */
 export const LOCOMOTIVE = -1;
 
 export function newChain(ctx: TrainCtx, how: Pace): Chain {
@@ -61,7 +61,7 @@ export function freshRun(): RunTally {
 }
 
 export function freshTurn(): TurnTally {
-  return { drawn: 0, drawnPast: 0, repeats: 0, boilers: 0, highballs: [], thrown: 0, third: [], played: 0, named: [], hitFoes: [] };
+  return { drawn: 0, drawnPast: 0, repeats: 0, boilers: 0, highballs: [], thrown: 0, third: [], played: 0, named: [], hitFoes: [], lineup: null };
 }
 
 /** The flatcars with a car on them, front to back. */
@@ -169,8 +169,12 @@ export function fireCar(
   return true;
 }
 
-/** A car leaves its flatcar, its card to `to`; its `on lost` acts run. Returns its card's uid, or null for a free flatcar. `chain`: the run it leaves in, if any. */
-export function leave(ctx: TrainCtx, flatcar: number, to: "discard" | "hand" | "hook", chain?: Chain): number | null {
+/**
+ * A car leaves its flatcar, its card to `to`; its `on lost` acts run. Returns its card's uid, or null for a free
+ * flatcar. `chain`: the run it leaves in, if any. `told`: the event it is told by, where a foe's word took it (the
+ * Devil's `pull`); else by where it went.
+ */
+export function leave(ctx: TrainCtx, flatcar: number, to: "discard" | "hand" | "hook", chain?: Chain, told?: string): number | null {
   const { s, port } = ctx;
   const k = at(flatcar);
   const uid = s.cars[k];
@@ -181,7 +185,7 @@ export function leave(ctx: TrainCtx, flatcar: number, to: "discard" | "hand" | "
   if (to === "discard") port.toDiscard(uid);
   else if (to === "hand") port.toHand(uid);
   else s.hook.push(uid);
-  port.emit(to === "discard" ? "loose" : to === "hand" ? "uncouple" : "hook", 0, { card: uid, flatcar });
+  port.emit(told ?? (to === "discard" ? "loose" : to === "hand" ? "uncouple" : "hook"), 0, { card: uid, flatcar });
   if (s.weakest && !coupledFlatcars(ctx).some((f) => aimsWeakest(ctx, s.cars[at(f)]!))) s.weakest = false;
   const card = dataOfCard(ctx, uid);
   if (card !== null) {

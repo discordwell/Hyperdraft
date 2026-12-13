@@ -73,7 +73,7 @@ export const plan: Plan = {
     archetypes: 4,
     routes: 4,
     // Every card the train's `scales` gives a count: Runaway Boiler, Firebox Blast, Bellows, Flywheel, Whistle Stop,
-    // Armour Plate, Ash Hopper, Spark Shower and Ram.
+    // Armour Plate, Ash Hopper, Spark Shower and Steer Into It.
     scalers: 9,
     growth: 4,
     promises: PROMISES.length,

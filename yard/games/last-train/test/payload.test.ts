@@ -6,7 +6,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EventBlock, GameEvent, GameState, Mechanic, PayloadFire } from "../../../packages/core/src/index.ts";
-import { createLog, encSim, payloadForecast, payloadsOf, step } from "../../../packages/core/src/index.ts";
+import { createLog, encSim, newRun, observe, payloadForecast, payloadsOf, seed, step } from "../../../packages/core/src/index.ts";
+import { actionNames, parseCommand, renderObservation } from "../../../packages/protocol/src/index.ts";
 import type { EncounterSetup } from "../../../packages/sim/src/index.ts";
 import { encounterState, growthOrderFaults, growthProbeStates, seedsOf } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
@@ -14,7 +15,7 @@ import type { CardKey } from "../content/keys.ts";
 import { CARD_KEYS, EXAMPLE, card, fight } from "../content/keys.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import type { Namer } from "../mechanics/train/payload.ts";
-import { firesOf, forecastOn, layCost, parsePayload, payloadOf, whistleGrow, whistleMenu, whistleName, whistleProblem, whistleRead, whistleSeeds } from "../mechanics/train/payload.ts";
+import { firesOf, forecastOn, layCost, parsePayload, payloadOf, whistleEnds, whistleGrow, whistleMenu, whistleName, whistleProblem, whistleRead, whistleSeeds } from "../mechanics/train/payload.ts";
 import { whistle } from "../mechanics/train/whistle.ts";
 import type { TrainCtx, Whistle } from "../mechanics/types.ts";
 import type { FakeFight } from "./helpers/fake-port.ts";
@@ -264,7 +265,7 @@ describe("what the train takes, in its words", () => {
     x.f.fittings.add("bigger_whistle");
     x.f.energy = 1;
     expect(whistleProblem(x.ctx, ":hb", named(x.f))).toBeNull();
-    expect(whistleMenu(x.ctx)).toEqual(["", ":hb"]);
+    expect(whistleEnds(x.ctx)).toEqual(["", ":hb"]);
   });
 });
 
@@ -272,12 +273,27 @@ describe("what the train takes, in its words", () => {
 
 describe("the menu, the search's seeds and growth in every order", () => {
   it("lists the highball end only where it is paid for and runs a car or clears Drag", () => {
-    expect(whistleMenu(section9(1).ctx)).toEqual([""]);
-    expect(whistleMenu(section9(3).ctx)).toEqual(["", ":hb"]);
-    expect(whistleMenu(section9(2).ctx)).toEqual([""]);
+    expect(whistleEnds(section9(1).ctx)).toEqual([""]);
+    expect(whistleEnds(section9(3).ctx)).toEqual(["", ":hb"]);
+    expect(whistleEnds(section9(2).ctx)).toEqual([""]);
     const dragged = section9(1);
     dragged.ctx.s.drag = 1;
-    expect(whistleMenu(dragged.ctx)).toEqual(["", ":hb"]);
+    expect(whistleEnds(dragged.ctx)).toEqual(["", ":hb"]);
+  });
+
+  // T4 r1 verifier, finding 1: the action list held the plays and the two plain ends, and no lay, so the text game never
+  // offered the defining mechanic. The menu lists each kind in the hand alone on each open flatcar, after the ends.
+  it("lists each kind in the hand alone on each open flatcar after the ends, where it can be paid", () => {
+    const x = section9(1);
+    expect(whistleMenu(x.ctx)).toEqual(["", ...[CS, SH, HB[0]!, BR[1]!].flatMap((u) => [1, 2, 3, 4].map((fc) => `${u}@${fc}`))]);
+    const two = section9(2);
+    expect(whistleMenu(two.ctx)).toEqual(["", ...[SC, HB[2]!, BR[2]!].flatMap((u) => [3, 4].map((fc) => `${u}@${fc}`))]);
+    two.f.energy = 0;
+    expect(whistleMenu(two.ctx)).toEqual([""]);
+    const copies = fakeFight();
+    deal(copies);
+    copies.hand = [HB[0]!, HB[1]!];
+    expect(whistleMenu(fakeCtx(copies, { flatcars: 2 }))).toEqual(["", `${HB[0]}@1`, `${HB[0]}@2`]);
   });
 
   it("seeds the menu, then each kind in the hand alone on each open flatcar, the highball's after", () => {
@@ -455,6 +471,23 @@ describe("the member through the engine, on the pack", () => {
   it("is the defining module's end of the turn on the pack", () => {
     expect(game.rules.mechanics.defining.id).toBe("train");
     expect(game.rules.mechanics.defining.endTurn?.search.grow).toBeDefined();
+  });
+
+  // T4 r1 verifier, finding 1: the action list, on the screen and in --json, held the plays and "End turn" only.
+  it("offers a lay on the text game's action list, and takes two lays typed in its words", () => {
+    const s = newRun(game, { seed: seed(seedsOf("dev", 1)[0]!), difficulty: "regular" });
+    expect(s.screen.screen).toBe("encounter");
+    const obs = observe(game, s);
+    const named = actionNames(obs);
+    const lays = named.filter((n) => /^End turn: lay .+ on flatcar \d+$/.test(n.name));
+    expect(lays.length).toBeGreaterThan(0);
+    const first = lays[0]!;
+    expect(renderObservation(obs)).toContain(first.name);
+    expect(first.legal.key).toMatch(/^endTurn:\d+@1$/);
+    const hand = s.screen.screen === "encounter" ? s.screen.enc.piles.hand.map((h) => h.uid) : [];
+    const typed = `End turn: lay #${hand[0]} on flatcar 1 and #${hand[1]} on flatcar 2`;
+    const parsed = parseCommand(typed, named, obs, game);
+    expect(parsed, typed).toMatchObject({ ok: true, legal: { action: { t: "endTurn", payload: `${hand[0]}@1,${hand[1]}@2` } } });
   });
 
   it("promise 16: through the engine, the forecast core draws for each seed is what the step's whistle then fires", () => {

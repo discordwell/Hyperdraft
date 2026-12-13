@@ -5,8 +5,9 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, GameState } from "../../../packages/core/src/index.ts";
-import { toExhausted } from "../../../packages/core/src/index.ts";
+import { enemyDef, observe, toExhausted } from "../../../packages/core/src/index.ts";
 import { encounterState, seedsOf } from "../../../packages/sim/src/index.ts";
+import { renderObservation } from "../../../packages/protocol/src/index.ts";
 import { game } from "../content/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { card, fight, foe } from "../content/keys.ts";
@@ -58,5 +59,68 @@ describe("the train's view reads each car at its tier", () => {
     expect(es.run.deck[trainIn(s, game).cars["1"] as CardUid]!.tier).toBe(1);
     const view = train.observe!(es, es.enc.mech![TRAIN]!) as unknown as TrainView;
     expect(view.flatcars[0]!.chip).toBe("Generate 3 Heat.");
+  });
+});
+
+/** The flatcars every foe's shown intent names now, in order. */
+const bracketed = (s: GameState): number[] => [...new Set(portOf(read(s, game)).foes().flatMap((f) => f.names))].sort((a, b) => a - b);
+
+// T4 r1 verifier, finding 9: the hook's "hooks your rear car" and the Devil's reach named no car, so Armour Plate ("for
+// each car a foe's intent names") left them out.
+describe("the port names the car the hook and the Devil's reach will take", () => {
+  it("the Hook Car's first move brackets the rear car, and the hook takes it", () => {
+    const s = coupled(start("a1_hangman", [["brace", 0], ["brace", 0], ["headbutt", 0], ["headbutt", 0], ["headbutt", 0]]), ["brace", "headbutt"]);
+    expect(bracketed(s)).toEqual([2]);
+    const rear = trainIn(s, game).cars["2"];
+    expect(trainIn(endTurn(s, "", game).state, game).hook).toEqual([rear]);
+  });
+
+  it("the Devil's Reach brackets the car that hit hardest last run, and the front car when none hit", () => {
+    const base = coupled(start("a3_devil", [["brace", 0], ["brace", 0], ["headbutt", 0], ["headbutt", 0], ["headbutt", 0]]), ["brace", "headbutt", "brace"]);
+    const reach = (lastRun: Record<string, number>) =>
+      edit(
+        base,
+        (es, t) => {
+          const devil = es.enc.enemies[0]!;
+          const move = enemyDef(es.game.content, devil.enemy).pattern.actions.find((a) => a.name === "Reach")!;
+          devil.intent = { ...devil.intent!, action: move.id };
+          t.lastRun = lastRun;
+        },
+        game,
+      );
+    expect(bracketed(reach({ "2": 2 }))).toEqual([2]);
+    expect(bracketed(reach({}))).toEqual([1]);
+  });
+});
+
+// T4 r1 verifier, finding 7: two Heelers' Nip the Heels ("on your rear car") took two cars while the intents bracketed
+// one: the second hit landed on the car ahead once the first knocked the rear one loose.
+describe("a hit on a named car lands on the car the intent bracketed", () => {
+  it("two Heelers nipping at the rear car take only the car bracketed; the second nip finds it gone and lands on Daisy", () => {
+    const turn2 = endTurn(start("a1_heelers", [["brace", 0], ["brace", 0], ["brace", 0], ["brace", 0], ["brace", 0]]), "", game).state;
+    const s = coupled(turn2, ["brace", "brace"]);
+    const es = read(s, game);
+    const moveOf = (e: (typeof es.enc.enemies)[number]) => enemyDef(es.game.content, e.enemy).pattern.actions.find((a) => a.id === e.intent?.action)?.name;
+    expect(es.enc.enemies.map(moveOf)).toEqual(["Nip the Heels", "Nip the Heels"]);
+    expect(bracketed(s)).toEqual([2]);
+    const front = trainIn(s, game).cars["1"];
+    const hp = s.run.hp;
+    const after = endTurn(s, "", game).state;
+    expect(trainIn(after, game).cars["1"]).toBe(front);
+    expect(trainIn(after, game).cars["2"]).toBeUndefined();
+    expect(after.run.hp).toBeLessThan(hp);
+  });
+});
+
+// T4 r1 verifier, finding 6: with two models standing the screen said "Beat the 3 standing to win the fight.", while
+// felling the Town alone wins it, and that choice is the fight's whole question (10.2).
+describe("the Company Town's goal line", () => {
+  it("names the Town, not a count of those standing, while its models stand", () => {
+    let s = start("a2_town", [["brace", 0], ["brace", 0], ["brace", 0], ["brace", 0], ["brace", 0]]);
+    for (let i = 0; i < 4 && read(s, game).enc.enemies.length < 3; i++) s = endTurn(s, "", game).state;
+    expect(read(s, game).enc.enemies).toHaveLength(3);
+    const screen = renderObservation(observe(game, s));
+    expect(screen).toContain("Beat the Company Town to win the fight.");
+    expect(screen).not.toMatch(/Beat the \d+ standing/);
   });
 });

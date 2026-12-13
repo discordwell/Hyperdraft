@@ -12,6 +12,9 @@
 //   - `town`: fewer than `townModels` of the Town's models standing, it builds the next (port `addFoe` at the model's
 //     `hp` + `step` times `s.built`, then `s.built` + 1); else it hits Daisy for n and the rearmost car for n (a hit
 //     flagged `car:rear`, through core's `dealHit` as any hit, so `carHit` meets it).
+// - Each word is told (port `emit`, words.ts `TRAIN_TELLS`): `drag` with the Drag laid, `board` with the car boarded,
+//   `pull` with the car pulled off, `build` with the models built, `drop` as the hook car falls, `sendOff` as the Town
+//   does (the integrator's finding 5: the lines were written and nothing emitted them).
 // - `enemyOpText`: each in a clause, the Town's naming both of its ways ("builds a model while fewer than 2 stand, or
 //   shells you and your rear car for 8"), so what the intent shows is what happens (promise 15).
 // - `carHit` (the module's `beforeBlock`): a hit flagged with a `CarFlag` lands on that car (`car:mine`: the car its
@@ -63,6 +66,7 @@ export function enemyOpApply(ctx: TrainCtx, ev: string, n: number, by: number | 
   switch (word) {
     case "drag":
       ctx.s.drag += Math.max(0, n);
+      if (n > 0) ctx.port.emit("drag", n);
       break;
     case "hook":
       hook(ctx);
@@ -89,7 +93,8 @@ export function enemyOpText(ev: string, n: number): string {
     case "hook":
       return "hooks your rear car";
     case "pull":
-      return "pulls off your car that hit hardest last run";
+      // With no car's hit last run the reach takes the front car, and says so (T4 r1 verifier, finding 9).
+      return "pulls off your car that hit hardest last run, or your front car if none hit";
     case "town":
       // The Town's move is one word: the rule's number is read from the draft tuning, as an intent's words take no game.
       return `builds a model while fewer than ${TRAIN_TUNING.townModels} stand, or shells you and your rear car for ${n}`;
@@ -153,7 +158,10 @@ export function settleFoes(ctx: TrainCtx): void {
   const { s, port, t } = ctx;
   const town = byRole(port.foes(), "town");
   const models = byRole(port.foes(), "model");
-  if (town.length === 0 && models.length > 0) port.sendOff(models.map((f) => f.uid));
+  if (town.length === 0 && models.length > 0) {
+    port.emit("sendOff", models.length);
+    port.sendOff(models.map((f) => f.uid));
+  }
   const engine = byRole(port.foes(), "hangman")[0];
   const hookCar = byRole(port.foes(), "hook");
   if (s.hook.length > 0 && hookCar.length === 0 && (t.hook === "fight" || engine !== undefined)) dropHook(ctx, engine);
@@ -172,6 +180,7 @@ function dropHook(ctx: TrainCtx, engine: FoeView | undefined): void {
   for (const uid of ctx.s.hook) ctx.port.toDiscard(uid);
   if (ctx.t.hook === "flatcar") ctx.s.flatcars += held;
   ctx.s.hook = [];
+  ctx.port.emit("drop", held);
 }
 
 // ---- the words, one at a time --------------------------------------------------------------------------------------
@@ -180,12 +189,14 @@ function board(ctx: TrainCtx, word: `board:${BoardCar}`, by: number | null): voi
   if (by === null) return;
   const flatcar = flatcarNamed(ctx.s, word, by);
   for (const k of Object.keys(ctx.s.boarders)) if (ctx.s.boarders[k] === by) delete ctx.s.boarders[k];
-  if (flatcar !== null) ctx.s.boarders[at(flatcar)] = by;
+  if (flatcar === null) return;
+  ctx.s.boarders[at(flatcar)] = by;
+  ctx.port.emit("board", 0, { flatcar, foe: by });
 }
 
 function hook(ctx: TrainCtx): void {
-  const rear = coupled(ctx.s).at(-1);
-  if (rear === undefined) return;
+  const rear = flatcarNamed(ctx.s, "hook", null);
+  if (rear === null) return;
   leave(ctx, rear, "hook");
   const engine = byRole(ctx.port.foes(), "hangman")[0];
   if (engine !== undefined) ctx.port.strength(engine.uid, ctx.t.hangmanStep);
@@ -193,10 +204,8 @@ function hook(ctx: TrainCtx): void {
 }
 
 function pull(ctx: TrainCtx): void {
-  const cars = coupled(ctx.s);
-  const dealt = (flatcar: number): number => ctx.s.lastRun[at(flatcar)] ?? 0;
-  const hardest = cars.reduce<number | null>((best, f) => (best === null || dealt(f) > dealt(best) ? f : best), null);
-  if (hardest !== null) leave(ctx, hardest, "discard");
+  const hardest = flatcarNamed(ctx.s, "pull", null);
+  if (hardest !== null) leave(ctx, hardest, "discard", undefined, "pull");
 }
 
 function town(ctx: TrainCtx, n: number, by: number | null): void {
@@ -205,6 +214,7 @@ function town(ctx: TrainCtx, n: number, by: number | null): void {
   if (byRole(ctx.port.foes(), "model").length < ctx.t.townModels) {
     ctx.port.addFoe(own.model, own.hp + own.step * ctx.s.built);
     ctx.s.built += 1;
+    ctx.port.emit("build", ctx.s.built);
     return;
   }
   ctx.port.foeHit(by, n, []);
@@ -224,22 +234,36 @@ function coupled(s: TrainState): number[] {
 /**
  * The flatcar a foe's word names now, or null when it names none. A car hit's flag: `car:rear`, `car:front`,
  * `car:third` (the third car from the locomotive) or `car:mine` (the car `foe` stands on); with no such car the hit
- * lands on Daisy. A boarding (`board:<car>`): the car so named, or, when there is none or another boarder stands
- * there, the nearest coupled car with none (the one nearer the locomotive on a tie); with none, he waits aboard. What
- * the port brackets for a foe's word is this car, so what is shown is what happens.
+ * lands on Daisy. `hook`: the rear car. `pull`: the car that dealt the most in the last whole run (`s.lastRun`), the
+ * front one of those tied, so the front car when none dealt any. A boarding (`board:<car>`): the car so named, or, when
+ * there is none or another boarder stands there, the nearest coupled car with none (the one nearer the locomotive on a
+ * tie); with none, he waits aboard. What the port brackets for a foe's word is this car, so what is shown is what
+ * happens.
+ *
+ * In the foes' turn a word that names a car by its place (every one but `car:mine` and a boarding) reads the train as
+ * the turn began (`turn.lineup`): the car so named then, while it is still coupled, else none. Read on the train now,
+ * a second hit on "your rear car" landed on the car ahead once the first knocked the rear one loose, a car no intent
+ * had bracketed (T4 r1 verifier, finding 7).
  */
 export function flatcarNamed(s: TrainState, word: string, foe: number | null): number | null {
   const cars = coupled(s);
-  const index = (car: BoardCar): number => (car === "front" ? 0 : car === "third" ? 2 : cars.length - 1);
+  const index = (car: BoardCar, n: number): number => (car === "front" ? 0 : car === "third" ? 2 : n - 1);
+  const placed = s.turn.lineup ?? cars;
+  const still = (f: number | undefined): number | null => (f !== undefined && s.cars[at(f)] !== undefined ? f : null);
   if (word === "car:mine") return cars.find((n) => s.boarders[at(n)] === foe) ?? null;
-  if (word === "car:rear" || word === "car:front" || word === "car:third") return cars[index(word.slice("car:".length) as BoardCar)] ?? null;
+  if (word === "car:rear" || word === "car:front" || word === "car:third") return still(placed[index(word.slice("car:".length) as BoardCar, placed.length)]);
+  if (word === "hook") return still(placed.at(-1));
+  if (word === "pull") {
+    const dealt = (f: number): number => s.lastRun[at(f)] ?? 0;
+    return still(placed.reduce<number | undefined>((best, f) => (best === undefined || dealt(f) > dealt(best) ? f : best), undefined));
+  }
   const car = boardsCar(word);
   if (car === null || cars.length === 0) return null;
   const free = (i: number): boolean => {
     const on = s.boarders[at(cars[i]!)];
     return on === undefined || on === foe;
   };
-  const from = Math.min(index(car), cars.length - 1);
+  const from = Math.min(index(car, cars.length), cars.length - 1);
   for (let d = 0; d < cars.length; d++) {
     if (from - d >= 0 && free(from - d)) return cars[from - d]!;
     if (from + d < cars.length && free(from + d)) return cars[from + d]!;

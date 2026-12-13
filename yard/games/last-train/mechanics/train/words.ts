@@ -166,8 +166,10 @@ function partOf(a: Act, face: Face, t: TrainTuning, prev: Act | null): Part {
     }
     case "loose":
       return clause(`knock ${CAR[face][a.car]} loose`);
-    case "uncouple":
-      return clause(`uncouple ${CAR[face][a.car]} to your ${a.to === "hand" ? "hand" : "discard pile"}`);
+    case "uncouple": {
+      const off = `uncouple ${CAR[face][a.car]} to your ${a.to === "hand" ? "hand" : "discard pile"}`;
+      return a.then === undefined ? clause(off) : alone(off, `if you do, ${inner(a.then, face, t)}`);
+    }
     case "highball":
       return alone("highball now: the whole train runs again and clears the Drag");
     case "aim":
@@ -290,30 +292,37 @@ const carOf = (ev: MechEvent): string => {
  * - `loose`, `uncouple`, `hook`, `pull`, `board`: a car taken off or boarded (`about` its card and flatcar; run.ts
  *   `leave` emits the first three).
  * - `drag`: Drag laid (`n`); `drop`: the hook car falls (`n` the cards it dropped); `build`: the Company Town's next
- *   model; `sendOff`: the Town falls and its models go (`n` how many).
+ *   model; `sendOff`: the Town falls and its models go (`n` how many). foes.ts emits these and `board`.
+ *
+ * `card`: the name of the card the event is about, where the port gives it (port.ts `emit`, which names the card as the
+ * screen does); a line about a car taken off or coupled says it (T4 r1 verifier, finding 13: "A card couples on flatcar
+ * 1." named no card). Core's `tell`, which sees no card, says the line without it.
  */
-export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words) => string>> = {
-  couple: (ev) => `A card couples on ${flatcarOf(ev) === null ? "the train" : `flatcar ${flatcarOf(ev)}`}.`,
+export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, card?: string) => string>> = {
+  couple: (ev, _w, card) => `${card ?? "A card"} couples on ${flatcarOf(ev) === null ? "the train" : `flatcar ${flatcarOf(ev)}`}.`,
   fire: (ev) => `${carOf(ev)} fires${ev.n > 0 ? `: ${ev.n} damage` : ""}.`,
   run: (ev) => (ev.n === 0 ? "The train runs, and no car fires." : `The train runs: ${ev.n === 1 ? "1 car fires" : `${ev.n} cars fire`}.`),
   highball: (ev) => `Highball: the whole train runs again, ${ev.n === 1 ? "1 car" : `${ev.n} cars`}, and the Drag is gone.`,
   throw: (ev) => `${cinders(ev.n)} thrown onto your next draw.`,
   boiler: (ev, w) => `The Runaway Boiler burns ${w.hero} for ${ev.n}.`,
-  loose: (ev) => `${carOf(ev)} is knocked loose.`,
-  uncouple: (ev) => `${carOf(ev)} is uncoupled.`,
-  hook: (ev) => `The Hangman's hook takes ${flatcarOf(ev) === null ? "your rearmost car" : `car ${flatcarOf(ev)}`}.`,
+  loose: (ev, _w, card) => (named(ev, card) ? `${card} is knocked loose from flatcar ${flatcarOf(ev)}.` : `${carOf(ev)} is knocked loose.`),
+  uncouple: (ev, _w, card) => (named(ev, card) ? `${card} is uncoupled from flatcar ${flatcarOf(ev)}.` : `${carOf(ev)} is uncoupled.`),
+  hook: (ev, _w, card) => (named(ev, card) ? `The Hangman's hook takes ${card} from flatcar ${flatcarOf(ev)}.` : `The Hangman's hook takes ${flatcarOf(ev) === null ? "your rearmost car" : `car ${flatcarOf(ev)}`}.`),
   drop: (ev) => `The hook car falls, and ${ev.n === 1 ? "its card drops" : `its ${ev.n} cards drop`} into your discard pile.`,
-  pull: (ev) => `The Devil pulls ${flatcarOf(ev) === null ? "a car" : `car ${flatcarOf(ev)}`} off the train.`,
+  pull: (ev, _w, card) => (named(ev, card) ? `The Devil pulls ${card} off flatcar ${flatcarOf(ev)}.` : `The Devil pulls ${flatcarOf(ev) === null ? "a car" : `car ${flatcarOf(ev)}`} off the train.`),
   board: (ev) => `A foe boards ${flatcarOf(ev) === null ? "the train" : `car ${flatcarOf(ev)}`}.`,
   drag: (ev) => `${ev.n} more Drag on the line.`,
   build: () => "The Company Town builds another model.",
-  sendOff: () => "The Company Town falls, and its models go with it.",
+  sendOff: (ev) => `The Company Town falls, and ${ev.n === 1 ? "its model goes" : "its models go"} with it.`,
 };
 
-/** The narration's words for one of the train's events, or null for the chassis's plain line. */
-export function trainTell(ev: MechEvent, words: Words): string | null {
+/** Whether a line can name the card: the port gave its name and the event says its flatcar. */
+const named = (ev: MechEvent, card: string | undefined): card is string => card !== undefined && flatcarOf(ev) !== null;
+
+/** The narration's words for one of the train's events, or null for the chassis's plain line. `card`: the name of the card it is about, where known. */
+export function trainTell(ev: MechEvent, words: Words, card?: string): string | null {
   const tell = Object.hasOwn(TRAIN_TELLS, ev.ev) ? TRAIN_TELLS[ev.ev] : undefined;
-  return tell === undefined ? null : tell(ev, words);
+  return tell === undefined ? null : tell(ev, words, card);
 }
 
 // ---- what the player sees of the train -----------------------------------------------------------------------------

@@ -14,6 +14,8 @@
 // - `canPlay`: a Cinder cannot be played (the chassis already refuses junk; this says it in the train's words).
 // - `cardOp`: `play` does `acts.ts` `playCard` with the card's target, then `settleFoes`; `turn.played` + 1.
 // - `enemyOp`, `beforeBlock`, `hitWords`, `intentHidden`: `foes.ts`. `endTurn`: `payload.ts` `trainPayloads`.
+// - `fellToWin`: the Company Town while it stands, whose fall alone wins the fight (LN284), so the goal line names it
+//   and not a count of its models (core's member, ask T4-fell-to-win; T4 r1 verifier, finding 6).
 // - `standing`: the coupled cards (they stand in the exhausted pile). `value`: `value.ts`. `counts`: `counts.ts`.
 // - `cardText`, `rules`, `tell`, `observe`, `narrate`: `words.ts`. `scales`: `scales.ts`. `check`: `data.ts`.
 // - `run`: `runstate.ts`. `hub`: `runstate.ts` `berthHub`.
@@ -31,7 +33,7 @@
 // `train` is exported as core's `Mechanic`, the type `Rules.mechanics` holds (a module typed by its own state is not
 // assignable to it); the members are written against the train's own types and cast once, here.
 
-import type { CardUid, EncSim, EndTurnPayloads, Game, Json, Mechanic } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EndTurnPayloads, EnemyUid, Game, Json, Mechanic } from "../../../../packages/core/src/index.ts";
 import { defOf } from "../../../../packages/core/src/index.ts";
 import type { TrainRun, TrainState } from "../types.ts";
 import { TRAIN, at } from "../types.ts";
@@ -170,6 +172,10 @@ const typed: Mechanic<TrainState, TrainRun> = {
   hitWords: (_game, flag) => hitWords(flag),
   beforeBlock: (es, s, hit) => carHit(ctxOf(es, s), { amount: hit.amount, flags: hit.flags, source: hit.source.src === "enemy" ? hit.source.enemy : null }, es.enc.player.block),
   intentHidden: (es, s, enemy) => smoked(ctxOf(es, s), enemy),
+  fellToWin: (es) => portOf(es)
+    .foes()
+    .filter((f) => f.role === "town")
+    .map((f) => f.uid as EnemyUid),
   draw: (es, _s, chassis) => (portOf(es).fittings().has("long_siding") ? Math.max(0, chassis - LONG_SIDING_DRAW) : chassis),
   endTurn: {
     none: (es) => payloadsIn(es.game).none(es),

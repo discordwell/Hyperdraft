@@ -84,7 +84,8 @@ export type Hears = "carHit" | "thirdDraw" | "thirdPast" | "carHeat" | "lost";
  * - `swap`: swap the train's front and rear cars (`ends`), or the cars either side of this one (`sides`); `fire`: each
  *   fires after, an activation.
  * - `loose`: knock the named car loose (its card to the discard pile). `uncouple`: take it off to the hand or the
- *   discard pile. Either sets off what hears `lost`.
+ *   discard pile, and only then do `then` (Cut Loose's energy: none comes with no car to take off). Either sets off
+ *   what hears `lost`.
  * - `highball`: the whole train runs now, as at the whistle (Open Her Up's Played face; its Cinders are billed as a
  *   whistle's).
  * - `aim`: the train's hits go to the card's target while it stands (`target`), or to the weakest foe (`weakest`).
@@ -114,7 +115,7 @@ export type Act =
   | { readonly do: "fireAll" }
   | { readonly do: "swap"; readonly which: "ends" | "sides"; readonly fire: boolean }
   | { readonly do: "loose"; readonly car: CarName }
-  | { readonly do: "uncouple"; readonly car: CarName; readonly to: "hand" | "discard" }
+  | { readonly do: "uncouple"; readonly car: CarName; readonly to: "hand" | "discard"; readonly then?: readonly Act[] }
   | { readonly do: "highball" }
   | { readonly do: "aim"; readonly at: "target" | "weakest" }
   | { readonly do: "burn"; readonly n: 1 | "all"; readonly each: readonly Act[]; readonly else?: readonly Act[] }
@@ -239,6 +240,10 @@ export type RunTally = {
  * - `played`: cards played this turn (Flying Switch's arm `idle` reads it).
  * - `named`: the cars a foe's intent names this turn, by flatcar (Armour Plate).
  * - `hitFoes`: the foes something hit this turn (the smoke lifts, 3.9).
+ * - `lineup`: the coupled cars as the foes' turn began, by flatcar front to back (set as the whistle ends), or null
+ *   before it. A foe's word that names a car by its place (a hit on the rear, front or third car, the hook, the
+ *   Devil's reach) reads the car so named here, so it lands on the car its intent bracketed: a second hit on "your rear
+ *   car" after the first knocked it loose finds no car and lands on Daisy (3.7; T4 r1 verifier, finding 7).
  */
 export type TurnTally = {
   drawn: number;
@@ -251,6 +256,7 @@ export type TurnTally = {
   played: number;
   named: string[];
   hitFoes: number[];
+  lineup: number[] | null;
 };
 
 /**

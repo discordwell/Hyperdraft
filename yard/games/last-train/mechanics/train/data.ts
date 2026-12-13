@@ -84,7 +84,8 @@ function actProblem(a: unknown, where: ActAt): string | null {
     case "loose":
       return has(CAR_NAME, a["car"]) ? null : `its ${k} names ${String(a["car"])}, no car the train names`;
     case "uncouple":
-      return has(CAR_NAME, a["car"]) ? (a["to"] === "hand" || a["to"] === "discard" ? null : "its uncouple sends the card neither to the hand nor to the discard pile") : `its uncouple names ${String(a["car"])}, no car the train names`;
+      if (!has(CAR_NAME, a["car"])) return `its uncouple names ${String(a["car"])}, no car the train names`;
+      return a["to"] === "hand" || a["to"] === "discard" ? sub("then", true) : "its uncouple sends the card neither to the hand nor to the discard pile";
     case "swap":
       return (a["which"] === "ends" || a["which"] === "sides") && typeof a["fire"] === "boolean" ? null : "its swap names neither the ends nor the sides, or says no fire";
     case "aim":
@@ -193,7 +194,7 @@ export function dataOf(game: Game): (key: string) => CardData | null {
 
 const fault = (code: string, path: string, message: string): MechFault => ({ code: `train.${code}`, path, message });
 
-/** Every act of a list, nested ones included (a spend's, a burn's, an on's). */
+/** Every act of a list, nested ones included (a spend's, a burn's, an on's, an uncouple's). */
 function flatActs(acts: readonly Act[]): Act[] {
   return acts.flatMap((a): Act[] => {
     switch (a.do) {
@@ -203,6 +204,8 @@ function flatActs(acts: readonly Act[]): Act[] {
         return [a, ...flatActs(a.each), ...flatActs(a.else ?? [])];
       case "on":
         return [a, ...flatActs(a.then)];
+      case "uncouple":
+        return [a, ...flatActs(a.then ?? [])];
       default:
         return [a];
     }

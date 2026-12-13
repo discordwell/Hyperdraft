@@ -17,12 +17,15 @@
 // - `pickUp` (promise 22): one more flatcar, to `cap`; at the cap, `pickUpAtCap` scrip instead.
 // - `takeBackCar` (promise 23): the scene The Back Car takes it, under `backCar: "short"`.
 // - `offerPrice` (promise 24): The Offer pays the shop's price for the card's rarity (`economy.cardPrice`); a starter
-//   is priced as a common, the shop's cheapest; the card is gone for the run (A1 removes it).
+//   is priced as a common, the shop's cheapest. `takeOffer`: the card left on the siding is gone for the run (out of
+//   the deck, logged `cardRemoved` as the Fence's removal is) and its price is paid (logged `gold`); a junk card or one
+//   its definition keeps is not offered (`offerable`). A1's stop calls it. Before, nothing took the card (T4 r1
+//   verifier, finding 5).
 // - `berthHub` (the module's `hub`): while a Berth fitting has no card, one offer for each card of the deck that is not
 //   junk, "Berth on flatcar 2: Steam Hammer", best first by rarity then name; `apply` sets it. Nothing once each Berth
 //   has its card. A Berth's card that has left the deck (removed, sold, lost) leaves the Berth with no card again.
 
-import type { CardId, CardUid, EncSim, Game, HubActs, HubOffer, Rarity, RunState } from "../../../../packages/core/src/index.ts";
+import type { CardId, CardUid, EncSim, Game, HubActs, HubOffer, Rarity, RunState, Sim } from "../../../../packages/core/src/index.ts";
 import { cardDef, cardLabel, deckCards, tierMark } from "../../../../packages/core/src/index.ts";
 import type { TrainRun, TrainState, TrainTuning } from "../types.ts";
 import type { FittingKey } from "../../content/keys.ts";
@@ -115,6 +118,28 @@ export function offerPrice(game: Game, card: CardId): number {
     case "special":
       return 0;
   }
+}
+
+/** Whether The Offer may take this card: one of the run's deck that is not junk and that its definition does not keep. */
+export function offerable(game: Game, run: RunState, uid: CardUid): boolean {
+  const c = run.deck[uid];
+  if (c === undefined) return false;
+  const def = cardDef(game.content, c.card);
+  return def.type !== "junk" && def.kept !== true;
+}
+
+/** The Offer taken: the card is gone for the run and its price paid in the run's money. Returns the price. */
+export function takeOffer(sim: Sim, uid: CardUid): number {
+  const run = sim.state.run;
+  if (!offerable(sim.game, run, uid)) throw new Error(`The Offer takes no card ${uid}: it is not a card of the deck the siding takes`);
+  const price = offerPrice(sim.game, run.deck[uid]!.card);
+  delete run.deck[uid];
+  sim.log.emit({ e: "cardRemoved", card: uid });
+  if (price > 0) {
+    run.gold += price;
+    sim.log.emit({ e: "gold", delta: price, after: run.gold });
+  }
+  return price;
 }
 
 /** Best first: rare, uncommon, common, starter. */

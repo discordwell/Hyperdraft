@@ -24,7 +24,7 @@
 //   a given car firing at most once (`run.ts`). A hearing's `then` fires nothing; a loss's (`on lost`) does.
 // - `swap`: `ends` swaps the front and rear cars; `sides` the next car ahead of this one and the next behind. A boarder
 //   and a Hold ride with their car. With one car of the two, nothing swaps and `fire` fires that one.
-// - `loose` and `uncouple` take a car off through `run.ts` `leave`. `highball` (a Played face only): `whistle.ts`
+// - `loose` and `uncouple` take a car off through `run.ts` `leave`; an `uncouple`'s `then` is done only when a car came off. `highball` (a Played face only): `whistle.ts`
 //   `highball`, the hand's; a Coupled face's does nothing (a run starts no run).
 // - `aim`: a Played `target` sets `s.aim` to the card's target; a Coupled `weakest` sets `s.weakest` (`leave` clears it
 //   once no car with it stands).
@@ -197,7 +197,9 @@ function doOne(ctx: TrainCtx, act: Act, d: Doing): void {
     }
     case "uncouple": {
       const f = carAt(ctx, act.car, fromOf(d));
-      if (f !== null) leave(ctx, f, act.to, d.chain);
+      if (f === null) return;
+      leave(ctx, f, act.to, d.chain);
+      if (act.then !== undefined) doAll(ctx, act.then, d);
       return;
     }
     case "highball":

@@ -173,10 +173,10 @@
   {
    "id": "flying-switch",
    "from": "synthesis 8.3; LN285, LN139; the T3 referee's finding 5",
-   "measure": "Runs won and health lost a fight with Flying Switch bolted on from the run's start, against the same runs with no fitting and with Brass Bell from the start, 40 dev seeds.",
-   "direction": "Better where its lift over no fitting is no larger than Brass Bell's: a power-up that keeps no place lifts every card (LN139).",
+   "measure": "Runs won and health lost a fight with Flying Switch bolted on from the run's start, against the same runs with no fitting and with Cowbell from the start, 40 dev seeds.",
+   "direction": "Better where its lift over no fitting is no larger than Cowbell's: a power-up that keeps no place lifts every card (LN139).",
    "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value, drafting by the harness's selective drafter (packages/sim/src/drafter.ts)",
-   "population": "whole runs x 40 dev seeds, with Flying Switch, with Brass Bell, and with neither",
+   "population": "whole runs x 40 dev seeds, with Flying Switch, with Cowbell, and with neither",
    "arms": [
     {
      "name": "free",

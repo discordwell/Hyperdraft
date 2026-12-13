@@ -12,11 +12,12 @@
 // - `problem`: a card not in the hand; a flatcar past the train's, or one a car holds (a coupled one is open under
 //   Swing Coupling); a card twice, two cards on one flatcar, flatcar 0; the lays' cost and the highball's more than the
 //   energy left. In the train's words, each card by its name.
-// - `menu`: the plain end, and the highball end where it can be paid and would run a car or clear Drag. `name`: "End
+// - `menu`: the plain end, the highball end where it can be paid and would run a car or clear Drag, then each hand card
+//   alone on each open flatcar (the first copy of a kind at a tier) where it can be paid. `name`: "End
 //   turn", "End turn and highball", "End turn: lay Coal Shovel #12 on flatcar 1 and Steam Hammer #13 on flatcar 2, and
 //   highball", each card as the screen names it. `read`: `name`'s words back to the payload, case and spacing loose, or
 //   `{ refused }` for a card not in the hand, flatcar 0, a card twice or two cards on one flatcar.
-// - `search.seeds`: the menu, then each hand card alone on each open flatcar, without and then with the highball.
+// - `search.seeds`: the ends that lay nothing, then each hand card alone on each open flatcar, without and then with the highball.
 //   `search.grow`: each hand card not yet laid on every open flatcar the payload leaves, before, between and after the
 //   cards laid (HS-a; `search.one-order` in `mechanic.contract` fails one that grows one way). Of two copies of a kind at
 //   a tier the first in the hand not yet laid is the one laid, and a kind's copies take its flatcars in hand order, so
@@ -167,9 +168,19 @@ function highballRuns(ctx: TrainCtx): boolean {
   return ctx.s.drag > 0 || Object.values(ctx.s.cars).some((uid) => typeof uid === "number");
 }
 
-/** The ends of the turn the action list names: the plain end, and the highball end where it is paid for and runs something. */
-export function whistleMenu(ctx: TrainCtx): string[] {
+/** The ends of the turn that lay nothing: the plain end, and the highball end where it is paid for and runs something. */
+export function whistleEnds(ctx: TrainCtx): string[] {
   return highballRuns(ctx) && highballCost(ctx) <= ctx.port.energy() ? ["", HIGHBALL] : [""];
+}
+
+/**
+ * The ends of the turn the action list names: those that lay nothing, then each card in the hand alone on each open
+ * flatcar (the first copy of a kind at a tier), where the train takes it. A lay is the defining mechanic, so the list
+ * offers it as it offers a play (T4 r1 verifier, finding 1: the text game listed no lay, and none was ever found); two
+ * lays or a lay and a highball are typed in the same words ("End turn: lay A on flatcar 1 and B on flatcar 2").
+ */
+export function whistleMenu(ctx: TrainCtx): string[] {
+  return [...whistleEnds(ctx), ...singleLays(ctx, false).plain];
 }
 
 /** A card's kind and tier: copies of one are one card to the search. */
@@ -178,8 +189,8 @@ function kindOf(ctx: TrainCtx, uid: number): string {
   return `${c.key}:${c.tier}`;
 }
 
-/** The search's seeds: the menu, then each hand card alone on each open flatcar, without and then with the highball (`all`: every copy, not the first of each kind). */
-export function whistleSeeds(ctx: TrainCtx, all: boolean): string[] {
+/** Each hand card alone on each open flatcar the train takes, without and with the highball (`all`: every copy, not the first of each kind). */
+function singleLays(ctx: TrainCtx, all: boolean): { readonly plain: string[]; readonly highballs: string[] } {
   const plain: string[] = [];
   const highballs: string[] = [];
   const kinds = new Set<string>();
@@ -194,7 +205,13 @@ export function whistleSeeds(ctx: TrainCtx, all: boolean): string[] {
         if (takes(ctx, p)) (highball ? highballs : plain).push(p);
       }
   }
-  return [...whistleMenu(ctx), ...plain, ...highballs];
+  return { plain, highballs };
+}
+
+/** The search's seeds: the ends that lay nothing, then each hand card alone on each open flatcar, without and then with the highball (`all`: every copy, not the first of each kind). */
+export function whistleSeeds(ctx: TrainCtx, all: boolean): string[] {
+  const { plain, highballs } = singleLays(ctx, all);
+  return [...whistleEnds(ctx), ...plain, ...highballs];
 }
 
 /** A kind's copies on its flatcars in hand order: two orders of one kind's copies are one payload. */

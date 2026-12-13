@@ -2,9 +2,11 @@
 // log, Block, settle and the L62 guard see it.
 //
 // - `foes`: the board's enemies in board order, each with its train data's `at` and `role`, and `names`: the flatcars
-//   its shown intent names (an attack flagged `car:rear`, `car:front`, `car:third` or `car:mine`, a `board:<car>` move),
-//   read against the train's cars now by foes.ts `flatcarNamed`, the reading the foe's word lands by, so a boarder is
-//   shown on the car he will board; empty while its intent is hidden (core `intentHidden`).
+//   its shown intent names (an attack flagged `car:rear`, `car:front`, `car:third` or `car:mine`, a `board:<car>` move,
+//   the hook, the Devil's reach, the Company Town's shell once its models stand at their most), read against the
+//   train's cars by foes.ts `flatcarNamed`, the reading the foe's word lands by, so a boarder is shown on the car he
+//   will board; empty while its intent is hidden (core `intentHidden`). The hook and the reach named no car before
+//   (T4 r1 verifier, finding 9), so Armour Plate's count left them out.
 // - `hand`: the hand in order; `card`: a uid's kind (its `CardData.key`, or "cinder") and tier (`run.deck[uid].tier`).
 // - `fittings`: the run's relics that are fittings (content/keys.ts `FITTING_KEYS`), by key.
 // - `hit`: core `dealHit` on the enemy, its source `{ src: "card", card, attack }`, the player the attacker, so Strength
@@ -16,7 +18,8 @@
 //   module's `standing`); `toHand`: core `toHandOrDiscard`; `toDiscard`, `burn` (a Cinder from the hand, exhausted).
 // - `strength`: core `changeStacks` of the game's Strength on the enemy. `addFoe`: core `addEnemy` with
 //   `arrivalOrigin`, at the health given. `sendOff`: core `defeatEnemies(es, uids, "fled")`.
-// - `emit`: core `emitMech(es, "train", ev, n, undefined, about)`, `about.flatcar` given as core's `block` (from 0).
+// - `emit`: core `emitMech(es, "train", ev, n, say, about)`, `about.flatcar` given as core's `block` (from 0); `say`, for
+//   an event about a card, is words.ts `trainTell` with the card's name, so a line names the card (core's `tell` sees none).
 // - `foeHit`: a foe's hit on Daisy through core `dealHit`, the foe its source and its attacker, with the attack's words,
 //   so its Strength, the train's `beforeBlock` and Block meet it as any foe's hit; it returns the health she lost.
 //
@@ -48,6 +51,7 @@ import {
   toDiscard,
   toExhausted,
   toHandOrDiscard,
+  wordsOf,
 } from "../../../../packages/core/src/index.ts";
 import type { CarFlag, FoeView, HandCard, TrainCtx, TrainPort, TrainState } from "../types.ts";
 import { CAR_FLAGS, TRAIN } from "../types.ts";
@@ -55,6 +59,7 @@ import { CINDER, FITTING_KEYS } from "../../content/keys.ts";
 import { cardData, dataOf, foeDataOf } from "./data.ts";
 import { flatcarNamed } from "./foes.ts";
 import { trainTuning } from "./tuning.ts";
+import { trainTell } from "./words.ts";
 
 const FITTINGS: ReadonlySet<string> = new Set(FITTING_KEYS);
 
@@ -96,14 +101,19 @@ function namesOf(es: EncSim, e: EnemyState, s: TrainState | null): number[] {
         walk(op.else);
       } else if (op.op === "attack") {
         for (const flag of op.flags ?? []) if (CAR_FLAGS.includes(flag as CarFlag)) add(flatcarNamed(s, flag, e.uid));
-      } else if (op.op === "mech" && op.id === TRAIN && op.ev.startsWith("board:")) {
-        add(flatcarNamed(s, op.ev, e.uid));
+      } else if (op.op === "mech" && op.id === TRAIN) {
+        if (op.ev.startsWith("board:") || op.ev === "hook" || op.ev === "pull") add(flatcarNamed(s, op.ev, e.uid));
+        // The Company Town shells the rear car once its models stand at their most (foes.ts `town`).
+        else if (op.ev === "town" && modelsStanding(es) >= trainTuning(es.game).townModels) add(flatcarNamed(s, "car:rear", e.uid));
       }
     }
   };
   walk(action.effect);
   return out.sort((a, b) => a - b);
 }
+
+/** The Company Town's models on the board. */
+const modelsStanding = (es: EncSim): number => es.enc.enemies.filter((x) => x.hp > 0 && foeDataOf(es.game, x.enemy)?.role === "model").length;
 
 /** `about` as core's: the flatcar from 1 becomes the place from 0. */
 function aboutOf(about: { readonly card?: number; readonly flatcar?: number; readonly foe?: number } | undefined): MechAbout | undefined {
@@ -183,7 +193,12 @@ export function portOf(es: EncSim): TrainPort {
       return addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, hp });
     },
     sendOff: (foes) => void defeatEnemies(es, foes as readonly EnemyUid[], "fled"),
-    emit: (ev, n, about) => emitMech(es, TRAIN, ev, n, undefined, aboutOf(about)),
+    emit: (ev, n, about) => {
+      const a = aboutOf(about);
+      const card = about?.card;
+      const say = card === undefined || es.run.deck[card as CardUid] === undefined ? undefined : () => trainTell(a === undefined ? { by: TRAIN, ev, n } : { by: TRAIN, ev, n, about: a }, wordsOf(es.game), defOf(es.game, es.run, card as CardUid).name);
+      emitMech(es, TRAIN, ev, n, say, a);
+    },
     foeHit: (foe, n, flags) => dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, enemy(foe), player, n, true, flags),
   };
 }

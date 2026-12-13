@@ -43,6 +43,8 @@ function actScales(a: Act): readonly ScaleCount[] {
       return [...(a.n === "all" ? [SCALE_COUNTS.cinders] : []), ...[...a.each, ...(a.else ?? [])].flatMap(actScales)];
     case "on":
       return a.then.flatMap(actScales);
+    case "uncouple":
+      return (a.then ?? []).flatMap(actScales);
     default:
       return [];
   }

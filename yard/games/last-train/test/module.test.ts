@@ -5,8 +5,8 @@
 // game it plays, so a break runs the same example on a planted copy of the train and sees it fail.
 
 import { describe, expect, it } from "vitest";
-import type { CardUid, EncSim, Game, GameEvent, GameState, Json, Mechanic, RunState } from "../../../packages/core/src/index.ts";
-import { cardOf, createLog, mechStanding, toDiscard, toExhausted } from "../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EventBlock, Game, GameEvent, GameState, Json, Mechanic, RunState } from "../../../packages/core/src/index.ts";
+import { cardOf, createLog, defOf, mechStanding, toDiscard, toExhausted } from "../../../packages/core/src/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { CINDER, card } from "../content/keys.ts";
 import { train, trainOf } from "../mechanics/train/index.ts";
@@ -208,6 +208,20 @@ describe("the train over the fight", () => {
     expect(r.hand).toBe(fixture.content.tuning.draw - 1);
   });
 
+  // T4 r1 verifier, finding 2: promise 14's Dining Car example drew its third card through a Mail Car from a planted
+  // count of 2, and the hearing after the turn's opening draw (index.ts afterDraw) was never played: taken out, every
+  // test passed. A hand of five is three cards drawn, so a coupled Dining Car pays every turn.
+  it("promise 14: a coupled Dining Car gains 1 energy from the turn's opening draw, through the engine, every turn", () => {
+    const deck: readonly CardKey[] = [...SECTION_9, "dining_car"];
+    const s = fightOf("first", deck, { fittings: ["berth_1"], run: (r, run) => ({ ...r, berths: { berth_1: uidsOf(run, "dining_car")[0]! } }) });
+    const energy = fixture.content.economy.energy;
+    expect(trainIn(s).cars["1"]).toBe(uidsOf(s.run, "dining_car")[0]);
+    expect(read(s).enc.player.energy).toBe(energy + 1);
+    const two = endTurn(s).state;
+    expect(read(two).enc.turn).toBe(2);
+    expect(read(two).enc.player.energy).toBe(energy + 1);
+  });
+
   it("break: an init that moves a card out of the draw pile, caught by core's initEncMech", () => {
     const init = train.init!;
     const straightOn: Mechanic = {
@@ -263,6 +277,20 @@ describe("the train's port and its moments", () => {
     expect(read(after).enc.enemies[0]!.hp).toBe(foe.hp - 6);
     expect(trainIn(after).turn.played).toBe(1);
     expect(read(after).enc.piles.discard).toContain(headbutt.uid);
+  });
+
+  // T4 r1 verifier, finding 13: the coupling's line said "A card couples on flatcar 1." and named no card.
+  it("tells a coupling by the card's name, and Drag laid by the gang", () => {
+    const s = fightOf("first", SECTION_9, { log: createLog(true) });
+    const es = read(s);
+    const first = es.enc.piles.hand[0]!.uid;
+    const name = defOf(fixture, s.run, first).name;
+    const told = (events: readonly EventBlock[]) => flat(events).flatMap((e: GameEvent) => (e.e === "mech" && e.by === TRAIN && "told" in e ? [e.told] : []));
+    const one = endTurn(s, `${first}@1`);
+    expect(told(one.events)).toContain(`${name} couples on flatcar 1.`);
+    // The gang's second move lays 1 Drag.
+    const two = endTurn(one.state);
+    expect(told(two.events)).toContain("1 more Drag on the line.");
   });
 
   it("refuses a Cinder in the train's words", () => {

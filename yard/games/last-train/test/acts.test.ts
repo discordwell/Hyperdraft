@@ -8,6 +8,7 @@ import { OWNER_WORDS } from "../mechanics/train/cards.ts";
 import { doActs, hear, playCard } from "../mechanics/train/acts.ts";
 import { leave, runTrain } from "../mechanics/train/run.ts";
 import { whistle } from "../mechanics/train/whistle.ts";
+import { faceWords } from "../mechanics/train/words.ts";
 import type { CardData, TrainCtx, TrainTuning, Trouble } from "../mechanics/types.ts";
 import type { FakeFight } from "./helpers/fake-port.ts";
 import { DATA, addCard, fakeCtx, fakeFight, onFlatcar } from "./helpers/fake-port.ts";
@@ -256,6 +257,21 @@ describe("the acts of a Played face", () => {
     playCard(ctx, held(f, 6, "dead_mans_switch"), null);
     expect([ctx.s.cars, f.discard]).toEqual([{}, [2]]);
   });
+
+  // T4 r1 verifier, finding 12: Cut Loose cost 0 and gave its energy with no car to uncouple, free energy on an empty
+  // train. Its energy comes with the car it takes off, at both tiers, and its words say so.
+  it("gives Cut Loose's energy only when a car comes off", () => {
+    for (const tier of [0, 1] as const) {
+      const { f, ctx } = fight();
+      const energy = f.energy;
+      playCard(ctx, held(f, 9, "cut_loose", tier), null);
+      expect(f.energy, `tier ${tier}, an empty train`).toBe(energy);
+      car(ctx, f, 1, 1, "brace");
+      playCard(ctx, held(f, 10, "cut_loose", tier), null);
+      expect([ctx.s.cars, f.hand.includes(1), f.energy - energy]).toEqual([{}, true, tier + 1]);
+    }
+    expect(faceWords(DATA.get("cut_loose")!.played[0], "played")).toBe("Uncouple your rearmost car to your hand. If you do, gain 1 energy.");
+  });
 });
 
 describe("the acts of a Coupled face", () => {
@@ -301,6 +317,31 @@ describe("the acts of a Coupled face", () => {
     runTrain(ctx, "run");
     // Shovel 2 and Big Stack 1, Stoker's 1; Bellows 1 and 3 for the shovel's, Stoker's 1.
     expect([ctx.s.heat, ctx.s.run.heatBy]).toEqual([9, { 1: 3, 2: 4, 3: 2 }]);
+  });
+
+  // T4 r1 verifier, finding 3: reading the car behind passed the test above, where Stoker's Pride behind had made Heat
+  // too. Here only the car behind has made Heat when Bellows fires, so only the car ahead's reading gives 1.
+  it("Bellows reads the car ahead of it, not the car behind", () => {
+    const { f, ctx } = fight();
+    car(ctx, f, 1, 1, "coal_shovel");
+    car(ctx, f, 2, 2, "brace");
+    car(ctx, f, 3, 3, "bellows");
+    car(ctx, f, 4, 4, "stokers_pride");
+    runTrain(ctx, "run");
+    // Shovel 2, Stoker's 1 hearing it; Bellows 1 (the brace ahead made none), Stoker's 1 hearing it.
+    expect([ctx.s.heat, ctx.s.run.heatBy]).toEqual([5, { 1: 2, 3: 1, 4: 2 }]);
+  });
+
+  // T4 r1 verifier, finding 4: reading this turn's repeat fires passed every test. A highball is a second run in the
+  // turn: its Flywheel counts the repeats of its own run, "this run", not the turn's.
+  it("a coupled Flywheel counts the repeat fires of its own run: a highball's starts again", () => {
+    const { f, ctx } = fight();
+    car(ctx, f, 1, 1, "brace");
+    car(ctx, f, 2, 2, "double_shift");
+    const fly = car(ctx, f, 3, 3, "flywheel");
+    runTrain(ctx, "run");
+    runTrain(ctx, "highball");
+    expect([hitsBy(f, fly), ctx.s.turn.repeats]).toEqual([[4, 4], 2]);
   });
 
   it("sets the weakest foe as the train's aim while a Semaphore stands", () => {

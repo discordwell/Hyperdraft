@@ -136,6 +136,8 @@ describe("promise 10: a highball's Cinders land on top of the next draw, one hel
     const one = whistle(fight({ relics: [GLOVES] }), "hb:1");
     const two = whistle(one.state, "");
     expect(startOf(two.events, 3).filter((e) => e.e === "hp")).toEqual([expect.objectContaining({ delta: -T.gloves })]);
+    // The gloves soften the burn: less than a Cinder burns without them.
+    expect(T.gloves).toBeLessThan(T.burn);
   });
 
   it("fork F2's other arm, stay: a Cinder held goes to the discard pile with the hand and stays, costing nothing", () => {
@@ -450,6 +452,8 @@ describe("ash.check: the Cinder it bills and its numbers", () => {
     expect(codes(withCinder({ ...fixture.content.cards["scaffold_strike" as never]!, id: CINDER }))).toEqual([`cinder cards.${CINDER}`]);
     expect(codes(withAshTuning({ burn: -1 }))).toEqual(["tuning tuning.mech.ash.burn", "tuning tuning.mech.ash.gloves"]);
     expect(codes(withAshTuning({ gloves: 3 }))).toEqual(["tuning tuning.mech.ash.gloves"]);
+    // T4 r1 verifier, finding 8: gloves at the burn soften nothing.
+    expect(codes(withAshTuning({ gloves: T.burn }))).toEqual(["tuning tuning.mech.ash.gloves"]);
     expect(codes(withAshTuning({ cinders: "keep" as never }))).toEqual(["tuning tuning.mech.ash.cinders"]);
   });
 

@@ -15,6 +15,8 @@
 //    Brass Boiler), through port `loseHp`, told as a `boiler` event.
 // 5. The ash hears: one `highball` event for each highball this turn, the hand's included (`turn.highballs`, n the cars
 //    that ran), and one `throw` event of `turn.thrown` when above 0. It hears these on a turn that ends the fight too.
+// 6. The train as the foes' turn begins is kept (`turn.lineup`): a foe's word that names a car by its place reads it
+//    (foes.ts `flatcarNamed`).
 //
 // Steps 2 to 4 stop once the fight is over. What a turn's end will do is this function on a copy (`payload.ts`
 // `forecast`), so what is shown is what happens.
@@ -23,7 +25,7 @@ import type { Lay, TrainCtx, Whistle } from "../types.ts";
 import { at } from "../types.ts";
 import { settleFoes } from "./foes.ts";
 import { layCost } from "./payload.ts";
-import { fireCar, flatcarOf, freshRun, leave, newChain, runTrain } from "./run.ts";
+import { coupledFlatcars, fireCar, flatcarOf, freshRun, leave, newChain, runTrain } from "./run.ts";
 
 /** The end of the turn on a payload, steps 1 to 5. */
 export function whistle(ctx: TrainCtx, w: Whistle): void {
@@ -62,6 +64,7 @@ export function whistle(ctx: TrainCtx, w: Whistle): void {
   }
   for (const n of s.turn.highballs) port.emit("highball", n);
   if (s.turn.thrown > 0) port.emit("throw", s.turn.thrown);
+  s.turn.lineup = coupledFlatcars(ctx);
 }
 
 /** One laid card couples on its flatcar (step 2, without its first fire): a car already there goes to the hand. It pays nothing here. */
