@@ -4,7 +4,7 @@
 // yard/tools/research/test_tools.py, run here too, so `pnpm game` runs them.
 
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -173,6 +173,20 @@ describe("the names and entries checks, over a game's words", () => {
     const comment = readFileSync(join(YARD, "harness/scaffold/content/index.ts"), "utf8").split("\n")[0]!.replace(/^\/\/\s*/, "").slice(0, 40);
     expect(comment.length).toBeGreaterThan(20);
     expect(items.some((i) => i.text.includes(comment))).toBe(false);
+  });
+
+  // Regression (asks T2-names-parity-row, the fourth and sixth games, 2026-12-13): a parity table's name for a line,
+  // which bible/screens.json's mark must spell as the table does ("Neow (run start)", "Create-A-Skater"), was listed
+  // against the research's rows as if the game had chosen it.
+  it("read a screen list's marks for their why and never their table's name for the line", async () => {
+    const root = join(mkdtempSync(join(tmpdir(), "yard-research-marks-")), "repo");
+    made.push(resolve(root, ".."));
+    cpSync(join(YARD, "harness/scaffold"), join(root, "yard/harness/scaffold"), { recursive: true });
+    mkdirSync(join(root, "yard/games/stub/bible"), { recursive: true });
+    const marks = { marks: [{ table: "yard/harness/reference/parity.json", screen: "Neow (run start)", mark: "changed", why: "a keeper greets the run" }] };
+    writeFileSync(join(root, "yard/games/stub/bible/screens.json"), JSON.stringify(marks));
+    const { items } = await gameWords({ ...base, root: join(root, "yard") });
+    expect(items.filter((i) => i.where.startsWith("yard/games/stub/bible/screens.json"))).toEqual([{ where: "yard/games/stub/bible/screens.json marks[0].why", text: "a keeper greets the run" }]);
   });
 
   it("pass the stub's own words against the fixture's list and entries file", async () => {

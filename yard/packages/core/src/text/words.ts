@@ -261,6 +261,17 @@ export const relicWord = (w: Pick<Words, "relic">): string => w.relic ?? "relic"
 /** The run's money by the game's word for it (Words.money). */
 export const moneyWord = (w: Pick<Words, "money">): string => w.money ?? "gold";
 
+/**
+ * A stop's pay said with no money where it pays none (ask beast T4-zero-pay, 2026-12-13): a fight's pay lists its money
+ * first ("0 prize money, a trophy and a card"), and a stop that pays no money says none in any money word ("a trophy
+ * and a card"). A stop that pays money, or whose pay says no money first, is said as it is.
+ */
+export function payWithoutZero(says: string, gold: number): string {
+  if (gold !== 0) return says;
+  const m = /^0 [^,]*?(?:, | and |$)/.exec(says);
+  return m === null ? says : says.slice(m[0].length);
+}
+
 /** The player's Block by the game's word for it. */
 export const blockWord = (w: Words): string => w.block ?? "Block";
 

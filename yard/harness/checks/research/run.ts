@@ -278,7 +278,11 @@ export async function gameWords(ctx: Ctx): Promise<{ readonly items: readonly It
       } catch {
         continue;
       }
-      for (const s of strings) if (letter(s.text)) items.push({ where: `${rel} ${s.at}`, text: s.text });
+      // A screen list's marks spell a parity table's own line, its table's path and the mark as the table and the check
+      // do: no word the game chose (asks T2-names-parity-row, the fourth and sixth games, 2026-12-13). A mark's `why`
+      // is the game's, and read.
+      const parityName = (at: string) => rel.endsWith("/bible/screens.json") && /^marks\[\d+\]\.(screen|table|mark)$/.test(at);
+      for (const s of strings) if (letter(s.text) && !parityName(s.at)) items.push({ where: `${rel} ${s.at}`, text: s.text });
     } else if (file.endsWith(".md")) {
       let line = 1;
       for (const para of src.split(/\n\s*\n/)) {

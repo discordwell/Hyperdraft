@@ -212,6 +212,20 @@ describe("the text game's map and board in the game's words (asks beast T7-unkno
     expect(mapLines(MAP, { unknownHolds: "a fight, a find or a person" }).at(-1)).toBe("  1 stop is unknown until reached: it may be a fight, a find or a person.");
     expect(mapLines(MAP).at(-1)).toBe("  1 stop is unknown until reached.");
   });
+
+  // Regression (ask beast T4-zero-pay, 2026-12-13): the core words a fight's money in the game's own word, and the line
+  // read "Fight, 0 prize money and a card" of a fight that pays no money.
+  it("says no money of a stop whose tier pays none, in any money word, and money where it pays", () => {
+    const pays = (gold: number) => ({ gold, relic: false, card: true, takes: [] });
+    const map = (says: string, gold: number) => ({ ...MAP, stops: [{ id: "1a", kind: "fight", row: 0, col: 0, says, pays: pays(gold) }], hidden: 0 }) as never;
+    const ahead = (m: MapView, w = {}) => mapLines(m, w).find((l) => l.includes("Ahead"));
+    expect(ahead(map("0 prize money and a card", 0), { money: "prize money" })).toBe("  Ahead: Fight, a card.");
+    expect(ahead(map("0 prize money, a trophy and a card", 0), { money: "prize money", relic: "trophy" })).toBe("  Ahead: Fight, a trophy and a card.");
+    expect(ahead(map("40 prize money and a card", 40), { money: "prize money" })).toBe("  Ahead: Fight, 40 prize money and a card.");
+    // The first game's words, as before: "0 gold" dropped, a lone "0 gold" kept, "40 gold" said.
+    expect(ahead(map("0 gold and a card", 0))).toBe("  Ahead: Fight, a card.");
+    expect(ahead(map("40 gold and a card", 40))).toBe("  Ahead: Fight, 40 gold and a card.");
+  });
 });
 
 describe("the lead board's days ahead and its harder lead, in the game's words (HU check, not held 4)", () => {

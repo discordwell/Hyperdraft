@@ -2,7 +2,7 @@
 // Tier 2). Unit: protocol (U7).
 
 import type { BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
-import { UNKNOWN_STOP, beatWord, blockWord, cagedWord, cardLabel, healthWord, heroHealthWord, midSentence, moneyWord, pluralOf, relicWord, ruleCited, statusNameIn } from "@yard/core";
+import { UNKNOWN_STOP, beatWord, blockWord, cagedWord, cardLabel, healthWord, heroHealthWord, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, statusNameIn } from "@yard/core";
 import { actionNames, foeName, hubName, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
 import type { NamedAction } from "./names.ts";
@@ -447,11 +447,16 @@ function hiddenAhead(m: MapView): number {
  */
 function paySays(s: MapView["stops"][number], w: Pick<Words, "money" | "relic">): string {
   const p = s.pays;
-  const money = p === undefined ? "" : p.gold > 0 || s.says.startsWith("0 gold") ? `${p.gold} gold` : "";
-  if (p === undefined || p.takes.length > 0 || !s.says.startsWith(money)) return s.says;
-  const rest = s.says.slice(money.length);
-  const said = p.gold > 0 ? `${p.gold} ${moneyWord(w)}${rest}` : rest.replace(/^(, | and )/, "");
-  return said === "" ? s.says : said.replace(/\ba relic\b/, `a ${relicWord(w)}`);
+  if (p === undefined || p.takes.length > 0) return s.says;
+  // A stop that pays no money says none, in any money word (ask beast T4-zero-pay): the core words a fight's money in
+  // the game's own word, so "0 gold" was no longer the only zero.
+  if (p.gold === 0) {
+    const said = payWithoutZero(s.says, 0);
+    return said === "" ? s.says : said.replace(/\ba relic\b/, `a ${relicWord(w)}`);
+  }
+  const money = [`${p.gold} gold`, `${p.gold} ${moneyWord(w)}`].find((x) => s.says.startsWith(x));
+  if (money === undefined) return s.says;
+  return `${p.gold} ${moneyWord(w)}${s.says.slice(money.length)}`.replace(/\ba relic\b/, `a ${relicWord(w)}`);
 }
 
 export function mapLines(m: MapView, w: Pick<Words, "money" | "relic" | "unknownHolds"> = {}): string[] {
