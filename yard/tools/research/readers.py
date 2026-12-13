@@ -470,8 +470,8 @@ def _tokens(words: tuple[str, ...]) -> re.Pattern:
     )
 
 
-# Words a citation says before an id that are not a reader's name ("[inferred: from R4]").
-_CONNECTORS = frozenset({"read", "counted", "inferred", "judged", "from", "also", "and", "see", "in", "per", "cf", "as", "after", "via", "under"})
+# Words a citation says before an id that are not a reader's name ("[inferred: from R4]", "[counted: lines of R19]").
+_CONNECTORS = frozenset({"read", "counted", "inferred", "judged", "from", "also", "and", "see", "in", "per", "cf", "as", "after", "via", "under", "of", "on", "by", "at", "with", "the"})
 
 
 def citations(block: Block, m: Map, default: str | None = None) -> list[Citation]:
@@ -479,7 +479,9 @@ def citations(block: Block, m: Map, default: str | None = None) -> list[Citation
 
     The source starts as `default` in each bracket (None: the citing file's own table) and changes where a reader's
     name or a file's path opens a segment or comes just before an id; it carries across ";", so "[read: format R2;
-    R5]" cites format R5.
+    R5]" cites format R5, but not into a segment that opens a new tag: "[read: format R2; read R5]" cites the citing
+    file's own R5 (ask T1-cite-carry, 2026-12-13: such ids were read against the other file, and passed where it
+    held them too).
     """
     out = []
     text = block.cited
@@ -494,9 +496,14 @@ def citations(block: Block, m: Map, default: str | None = None) -> list[Citation
             continue
         source = default
         files: dict[str, Citation] = {}  # repository paths cited whole, until an id cites from one
+        segment = 0
         for t in tokens.finditer(body):
             at = block.line + text[: br.start(1) + t.start()].count("\n")
             seg = body[: t.start()].rsplit(";", 1)[-1]
+            if body[: t.start()].count(";") != segment:
+                segment = body[: t.start()].count(";")
+                if _TAG_START.match(body[body.rfind(";", 0, t.start()) + 1 :].lstrip()):
+                    source, unknown = default, False
             if t.group("word"):
                 # Only in a reader's place, opening a segment: a word there no table row holds is a misnamed reader,
                 # which before fell back silently to the citing file's own table (ask T1-cite-resolve).

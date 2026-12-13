@@ -18,7 +18,9 @@ last tag is an untagged tail, since the tag covers the claims before it and not 
 A citation is an R<n> id in a tag bracket or a bare id bracket ("[R13]"). It resolves when the first table under
 "## References" in the file it names holds that id: the reader's file for a reader's short name ("format R3"), the
 file at a repository path ("docs/yard/<game>/research/deckbuilders.md R3"), or the citing file itself when it names
-neither.
+neither; a segment after ";" that opens a new tag names its own source. A folder with no research.md yet (a unit's
+own run, before the join) reads each of its Markdown files as a reader by its stem, so a name before an id that is no
+file's is listed.
 
 An address is anything holding "://" or starting "www.", or a dotted name ending in a common top-level domain. Every
 line is searched, References rows, code spans and fenced code included: a source is named by what it is, never by
@@ -50,6 +52,13 @@ import sys
 from pathlib import Path
 
 from readers import RESEARCH, Folder, Map, addresses, bare_tags, blocks, citations, data_files, defined_bare, map_of, scope_reader, scope_research, untagged_tail
+
+
+def units_map(folder: Path) -> Map:
+    """A folder with no reader table yet (a unit's own run, before the join): each Markdown file a reader by its stem,
+    so a citation of a reader the folder has resolves, and a name before an id that is no file's is listed (ask
+    T1-tags-no-map, 2026-12-13: "[read: nosuch R1]" passed every unit's own run and failed only at the join)."""
+    return Map({p.stem: p.name for p in sorted(folder.glob("*.md")) if p.name != RESEARCH})
 
 
 def findings(path: Path, m: Map, counts: dict[str, int] | None = None, repo: Path | None = None) -> list[tuple[int, str, str]]:
@@ -107,7 +116,10 @@ def main(argv: list[str]) -> int:
         if not path.is_file():
             print(f"tags.py: no such file: {path}", file=sys.stderr)
             return 2
-        m = map_of(args.dir if args.dir is not None else path.parent)
+        folder = args.dir if args.dir is not None else path.parent
+        m = map_of(folder)
+        if not m.readers and not (folder / RESEARCH).is_file():
+            m = units_map(folder)
         for line, kind, what in findings(path, m, counts, args.repo):
             listed.append({"file": str(path), "line": line, "kind": kind, "what": what})
     listed += [{"file": f, "line": 0, "kind": "missing", "what": "a reader file research.md names"} for f in missing]

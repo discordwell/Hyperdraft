@@ -32,6 +32,7 @@ import addressInData from "../plants/research/address-in-data.plant.ts";
 import bareTag from "../plants/research/bare-tag.plant.ts";
 import commonWordMatch from "../plants/research/common-word-match.plant.ts";
 import ownerOffForm from "../plants/research/owner-off-form.plant.ts";
+import carriedCitation from "../plants/research/carried-citation.plant.ts";
 
 const YARD = resolve(import.meta.dirname, "..", "..");
 const stamp = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "x", contentHash: "x", commit: "x", load: 0 };
@@ -79,6 +80,7 @@ describe("research.tags, T1's gate", () => {
       [bareTag, ["research.bare-tag"]],
       [commonWordMatch, ["research.belongs-lint"]],
       [ownerOffForm, ["research.belongs-lint"]],
+      [carriedCitation, ["research.unresolved"]],
     ] as const) {
       const v = await tags.run(NO_GAME, await planted(p));
       expect(v.state, p.id).toBe("fail");

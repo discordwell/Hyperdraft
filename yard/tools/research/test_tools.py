@@ -400,6 +400,20 @@ class Tags(unittest.TestCase):
         (self.f.root / "genre.md").write_text("\n".join(lines) + "\n")
         self.assertEqual(self.f.tags("genre.md").stdout, "")
 
+    def test_a_segment_that_opens_a_new_tag_cites_the_citing_file_s_own_table(self) -> None:
+        # Ask T1-cite-carry (2026-12-13): "[read: <another file>, section 2; read R25, R28]" read R25 and R28 against
+        # the other file, and passed where it held them too. look.md holds R1 alone; genre.md holds R2.
+        self.f.edit("look.md", "Measured [counted: 40 references, 2026-12-10].", "Measured [counted: 40 references, 2026-12-10].\n\nTwo readings [read: genre R1; read R2].\n\nOne reading [read: genre R1; R2].")
+        self.assertEqual(kinds(self.f.tags("look.md")), ["unresolved: R2"])
+        self.assertEqual(self.f.line_of("look.md", "Two readings"), int(self.f.tags("look.md").stdout.split(":")[1]))
+
+    def test_a_unit_s_own_run_before_the_join_lists_a_reader_no_file_of_the_folder_is(self) -> None:
+        # Ask T1-tags-no-map (2026-12-13): with no research.md, "[read: nosuch R1]" passed each unit's own run and
+        # failed only at the join; the folder's own files are its readers until research.md's table names them.
+        (self.f.root / "research.md").unlink()
+        self.f.edit("look.md", "Measured [counted: 40 references, 2026-12-10].", "Measured [counted: 40 references, 2026-12-10].\n\nA reading [read: nosuch R1].\n\nAnother [read: genre R2].\n\nA count [counted: lines of R1].")
+        self.assertEqual(kinds(self.f.tags("look.md")), ["unresolved: nosuch R1 (no reader 'nosuch' in research.md's table)"])
+
     def test_section_nine_is_read_and_not_reached_is_not(self) -> None:
         self.f.edit("research.md", "- Section 9 is read [judged].", "- Section 9 is read.")
         self.assertEqual(kinds(self.f.tags("research.md")), ["untagged: - Section 9 is read."])
@@ -938,6 +952,62 @@ class Fill(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         data = json.loads((self.f.root / "titles/fixture-entries.json").read_text())
         self.assertEqual(data["titles"], [{"title": "The Doorman", "of": "XQ-303"}, {"title": "Bring Your Kid to Work Day!", "of": "xq-3-j"}, {"title": "Not Found", "of": "XQ-404"}])
+
+
+    def catalogue(self, name: str, *args: str) -> list[dict]:
+        r = self.f.titles("fill", "--list", name, "--site", "the fixture wiki", "--read", "2026-12-13", *args)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads((self.f.root / f"titles/{name}.json").read_text())["titles"]
+
+    def test_a_catalogue_kept_as_a_table_gives_its_column_as_titles_of_the_work_named(self) -> None:
+        # Ask T1-titles-table (2026-12-13): a wiki's list of chapters kept as a table, its names in the first cell of
+        # each row, gave fill none of them and 28 lines of its sources list instead.
+        (self.pages / "chapters.html").write_text(CHAPTERS, encoding="utf-8")
+        got = self.catalogue("chapters", "--of", "a planted setting", "--take", "table", str(self.pages / "chapters.html"))
+        self.assertEqual(got, [{"title": t, "of": "a planted setting"} for t in ("Absolvers", "Adulators", "Widowmakers", "Yellow Jackets")])
+        # Its second column, by number.
+        self.assertEqual([t["title"] for t in self.catalogue("foundings", "--of", "a planted setting", "--take", "table", "--column", "2", str(self.pages / "chapters.html"))], ["Second Founding", "Thirteenth Founding"])
+        # The mode as before reads its pairs, and none of the table.
+        r = self.f.titles("fill", "--list", "old", "--site", "the fixture wiki", "--read", "2026-12-13", str(self.pages / "chapters.html"))
+        self.assertNotIn("Absolvers", (self.f.root / "titles/old.json").read_text())
+        bad = self.f.titles("fill", "--list", "x", "--site", "s", "--read", "2026-12-13", "--of", "w", "--take", "rows", str(self.pages / "chapters.html"))
+        self.assertEqual(bad.returncode, 2)
+
+    def test_a_catalogue_of_names_with_their_description_takes_the_left_side_and_leaves_out_dates_and_sources(self) -> None:
+        # Ask T1-titles-name-left (2026-12-13): a wiki's catalogues list a name on the left and its description on the
+        # right, with timeline rows and source lines mixed in; fill wrote 473 rows on nine pages and none was clean.
+        (self.pages / "fleets.html").write_text(FLEETS, encoding="utf-8")
+        got = self.catalogue("fleets", "--of", "a planted setting", "--take", "items", str(self.pages / "fleets.html"))
+        self.assertEqual([t["title"] for t in got], ["Hive Fleet Behemoth", "Hive Fleet Kraken", "Leviathan"])
+
+
+CHAPTERS = """<html><head><title>List of Chapters - Fixture Wiki</title></head><body>
+<div id="toc" class="toc"><h2>Contents</h2><ul><li>1 Chapters</li><li>2 Sources</li></ul></div>
+<h2><span class="mw-headline" id="Chapters">Chapters</span></h2>
+<table class="wikitable"><tr><th>Chapter</th><th>Founding</th><th>Notes</th></tr>
+<tr><td><a href="/wiki/Absolvers">Absolvers</a><sup class="reference">[1]</sup></td><td>Second Founding</td><td>A note - with a dash</td></tr>
+<tr><td>Adulators</td><td></td><td></td></tr>
+<tr><td><b>Widowmakers</b></td><td>Thirteenth Founding</td><td></td></tr>
+<tr><td>Yellow Jackets</td><td></td><td></td></tr>
+<tr><td>Absolvers</td><td></td><td>listed twice</td></tr></table>
+<h2><span class="mw-headline" id="Sources">Sources</span></h2>
+<ul><li>Creating a Space Chapter - The Sons of a Planted Primarch</li><li>Index Astartes - Widowmakers</li></ul>
+<table class="navbox"><tr><td>Chapters</td><td><a href="/a">Absolvers</a> - <a href="/n">Navigation Only</a></td></tr></table>
+</body></html>
+"""
+
+FLEETS = """<html><head><title>Hive Fleets - Fixture Wiki</title></head><body>
+<h2>Notable Hive Fleets</h2>
+<ul><li><b>Hive Fleet Behemoth</b> - Hive Fleet Behemoth was the first major fleet to reach the galaxy.</li>
+<li>Hive Fleet Kraken &#8211; It came from below the plane.</li>
+<li>Leviathan</li></ul>
+<h3>Timeline</h3>
+<ul><li>793.M41 Raid on Solemnace - The fleet strikes.</li><li>998 First Sighting - A ship sees it.</li></ul>
+<h2>Sources</h2>
+<h3>Codices</h3>
+<ul><li>White Dwarf 271 - Hive Fleet Behemoth</li><li>Codex: Planted (8th Edition) - pp. 2-9</li></ul>
+</body></html>
+"""
 
 
 if __name__ == "__main__":
