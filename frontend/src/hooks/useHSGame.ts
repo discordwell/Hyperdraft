@@ -9,6 +9,7 @@ import { useGameStore } from '../stores/gameStore';
 import { useSocket } from './useSocket';
 import { matchAPI } from '../services/api';
 import type { CardData, PlayerData, ActionType } from '../types';
+import { isHSMinion } from '../components/game/HSModeState';
 
 export function useHSGame() {
   const store = useGameStore();
@@ -149,19 +150,18 @@ export function useHSGame() {
     return (myPlayer.hero_power_cost || 2) <= (myPlayer.mana_crystals_available || 0);
   }, [isMyTurn, myPlayer]);
 
-  // Get my battlefield minions
+  // Each seat's minions: the battlefield also holds weapons and the viewer's own secrets.
   const myMinions = useMemo((): CardData[] => {
     if (!gameState || !playerId) return [];
-    return gameState.battlefield.filter(c => c.controller === playerId);
+    return gameState.battlefield.filter(c => c.controller === playerId && isHSMinion(c));
   }, [gameState, playerId]);
 
-  // Get opponent battlefield minions
   const opponentMinions = useMemo((): CardData[] => {
     if (!gameState || !playerId) return [];
-    return gameState.battlefield.filter(c => c.controller !== playerId);
+    return gameState.battlefield.filter(c => c.controller !== playerId && isHSMinion(c));
   }, [gameState, playerId]);
 
-  // Get attackable targets (respecting taunt)
+  // Attackable targets: the opponent's minions and hero, or only its Taunt minions.
   const getAttackableTargets = useCallback((_attackerId: string): string[] => {
     if (!opponentId || !opponentPlayer) return [];
 

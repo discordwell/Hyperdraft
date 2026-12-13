@@ -27,8 +27,9 @@ class MinecraftModeAdapter(ModeAdapter):
         ai_adapter = MinecraftAIAdapter(difficulty=str(difficulty).strip().lower())
         if hasattr(session.game.turn_manager, "set_ai_handler"):
             session.game.turn_manager.set_ai_handler(ai_adapter)
-        # Treat ultra AIs as humans for mc_human_players (used by mulligan
-        # routing) so the engine asks them for keep/mulligan via the human path.
+        # mc_human_players tells the legacy bot which defenders block through
+        # the prompt; an Ultra seat does. The mulligan is asked only of
+        # session.human_players, so an Ultra seat keeps its opening hand.
         ultra_ai = set(session.ultra_ai_player_ids)
         session.game.state.turn_data["mc_human_players"] = list(session.human_players | ultra_ai)
 
@@ -90,7 +91,6 @@ class MinecraftModeAdapter(ModeAdapter):
                 "action_type": "MC_AVATAR_ACTION",
                 "kind": request.action_kind or "mine",
                 "biome_index": request.biome_index or 0,
-                "target_id": target_id,
                 "target_column": request.target_column,
             }
         elif request.action_type == "MC_EXPLORE_BIOME":
@@ -139,9 +139,12 @@ class MinecraftModeAdapter(ModeAdapter):
                           icon=icon, card_ids=card_ids)]
 
     def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
-        """Day phase, biomes, each seat's 3x3 grid and exposed targets, combat,
-        and the mulligan prompt."""
+        """Day phase, biomes, each seat's 3x3 grid, combat, the mulligan
+        prompt, and in ``mode_state`` the numbers a player loses to: oil
+        counters, what each mob hits for when it attacks, and each avatar's
+        hit and armor."""
         from src.engine import minecraft as mc
+        from src.engine.types import CardType
 
         mc.cleanup_references(game_state)
         biomes = {
@@ -149,7 +152,6 @@ class MinecraftModeAdapter(ModeAdapter):
             for pid in game_state.players
         }
         grid: dict = {}
-        exposed_targets: dict = {}
         for pid in game_state.players:
             raw_grid = game_state.minecraft_grid.get(pid) or mc.empty_grid()
             rows = []
@@ -160,13 +162,25 @@ class MinecraftModeAdapter(ModeAdapter):
                     cells.append(session._serialize_permanent(obj) if obj else None)
                 rows.append(cells)
             grid[pid] = rows
-            exposed_targets[pid] = mc.exposed_grid_targets(game_state, pid)
 
+        battlefield = game_state.zones.get("battlefield")
+        mobs = [
+            obj for obj in (game_state.objects.get(oid) for oid in (battlefield.objects if battlefield else []))
+            if obj and CardType.MC_MOB in obj.characteristics.types
+        ]
         return {
             "minecraft_day_phase": game_state.minecraft_day_phase,
             "minecraft_biomes": biomes,
             "minecraft_grid": grid,
             "minecraft_combat": dict(game_state.minecraft_combat or {}),
-            "minecraft_exposed_targets": exposed_targets,
             "minecraft_mulligan_pending": dict(session._mulligan_state),
+            "mode_state": {
+                "oil": {pid: player.mc_oil_counters for pid, player in game_state.players.items()},
+                "oil_to_lose": mc.OIL_COUNTERS_TO_LOSE,
+                "attack": {obj.id: mc._mob_attack_power(obj, game_state) for obj in mobs},
+                "avatar": {
+                    pid: {"attack": mc.avatar_hit(game_state, pid), "armor": mc.avatar_armor(game_state, pid)}
+                    for pid in game_state.players
+                },
+            },
         }

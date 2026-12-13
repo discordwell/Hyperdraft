@@ -1,13 +1,13 @@
-"""CATS — first card set for the Cats engine (60 cards).
+"""CATS — first card set for the Cats engine (56 cards).
 
 Set composition:
-- 6 Commander Cats
+- 5 Commander Cats
 - 30 Cat cards (8 Sleek, 8 Fluffy, 7 Scrappy, 7 Sneaky)
-- 10 Mood cards
-- 8 Snack cards
+- 8 Mood cards
+- 7 Snack cards
 - 6 Trinket cards
 
-The 60-card pool is designed for tournament starter deck construction:
+The 56-card pool is designed for tournament starter deck construction:
 draft any 30 cards (with replacement allowed for the smoke harness) plus
 one Commander to build a deck.
 

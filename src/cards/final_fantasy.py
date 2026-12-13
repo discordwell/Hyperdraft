@@ -6203,6 +6203,31 @@ THE_DARKNESS_CRYSTAL = make_artifact(
     setup_interceptors=the_darkness_crystal_ff_setup,
 )
 
+def demon_wall_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """With a counter on it, defender no longer stops it attacking; {5}{B}:
+    two +1/+1 counters on it."""
+    from src.engine.activated import register_activated_ability
+
+    def own_abilities(event: Event, st: GameState) -> bool:
+        return (event.type == EventType.QUERY_ABILITIES and event.payload.get('object_id') == obj.id
+                and any(n > 0 for n in obj.state.counters.values()))
+
+    def without_defender(event: Event, st: GameState) -> InterceptorResult:
+        new_event = event.copy()
+        new_event.payload['granted'] = [k for k in new_event.payload.get('granted', [])
+                                        if str(k).lower() != 'defender']
+        return InterceptorResult(action=InterceptorAction.TRANSFORM, transformed_event=new_event)
+
+    def grow(o: GameObject, st: GameState, targets) -> list[Event]:
+        return [Event(type=EventType.COUNTER_ADDED,
+                      payload={'object_id': o.id, 'counter_type': '+1/+1', 'amount': 2}, source=o.id)]
+
+    register_activated_ability(obj, cost="{5}{B}", effect_fn=grow,
+                               description="{5}{B}: Put two +1/+1 counters on this creature.")
+    return [Interceptor(id=new_id(), source=obj.id, controller=obj.controller, priority=InterceptorPriority.QUERY,
+                        filter=own_abilities, handler=without_defender, duration='while_on_battlefield')]
+
+
 DEMON_WALL = make_artifact_creature(
     name="Demon Wall",
     power=3, toughness=3,
@@ -6210,6 +6235,7 @@ DEMON_WALL = make_artifact_creature(
     colors={Color.BLACK},
     subtypes={"Demon", "Wall"},
     text="Defender\nMenace (This creature can't be blocked except by two or more creatures.)\nAs long as this creature has a counter on it, it can attack as though it didn't have defender.\n{5}{B}: Put two +1/+1 counters on this creature.",
+    setup_interceptors=demon_wall_setup,
 )
 
 EVIL_REAWAKENED = make_sorcery(
@@ -8762,5 +8788,3 @@ FINAL_FANTASY_CARDS = {
     "Magitek Scythe": MAGITEK_SCYTHE,
     "Ultima Weapon": ULTIMA_WEAPON,
 }
-
-print(f"Loaded {len(FINAL_FANTASY_CARDS)} Final_Fantasy cards")

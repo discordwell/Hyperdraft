@@ -18,11 +18,18 @@
  * src/cards/depths/submarine_fleet/__init__.py::_wire_image_urls).
  */
 
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CardData, GameState, PlayerData } from '../types';
 
 import { DepthsGameBoard } from './depths';
+import { matchAPI } from '../services/api';
+import { useGameStore } from '../stores/gameStore';
+
+vi.mock('../services/api', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../services/api')>();
+  return { ...real, matchAPI: { ...real.matchAPI, submitChoice: vi.fn() } };
+});
 
 // ── Test fixtures ──────────────────────────────────────────────────────
 
@@ -243,5 +250,272 @@ describe('DepthsGameBoard depth-ladder art slot', () => {
       .getAllByRole('img', { hidden: true })
       .filter((el) => el.getAttribute('src')?.includes('coelacanth_class.png'));
     expect(imgs.length).toBeGreaterThanOrEqual(1);
+  });
+});
+
+
+// ── A person fights, discards and reads true numbers (DEP-5) ─────────────
+
+function makeFlagship(id: string, controller: string): CardData {
+  return makeVessel({
+    id,
+    name: `${controller} Flagship`,
+    controller,
+    owner: controller,
+    power: 0,
+    toughness: 25,
+    hull: 25,
+    depth_band: 'PERISCOPE',
+    subtypes: ['Flagship'],
+    is_flagship: true,
+    image_url: undefined,
+  });
+}
+
+// The server's combat context carries keys game.ts does not type yet (SRV-3).
+function context(fields: Record<string, unknown>): GameState['depths_combat'] {
+  return fields as GameState['depths_combat'];
+}
+
+interface BoardOptions {
+  mine?: CardData[];
+  opp?: CardData[];
+  myFlagship?: CardData | null;
+  oppFlagship?: CardData | null;
+  state?: Partial<GameState>;
+  me?: Partial<PlayerData>;
+  them?: Partial<PlayerData>;
+  isMyTurn?: boolean;
+  onDeclareAttackers?: (a: { attacker_id: string; target_id?: string; firing_band?: string }[]) => void;
+  onDetect?: (ids: string[]) => void;
+  onDeclareInterceptors?: (pairs: { attacker_id: string; interceptor_id: string }[]) => void;
+}
+
+function renderFight(options: BoardOptions = {}) {
+  const mine = options.mine ?? [];
+  const opp = options.opp ?? [];
+  const myFlagship = options.myFlagship ?? null;
+  const oppFlagship = options.oppFlagship ?? null;
+  const me = { ...makePlayer('p1', 'You'), ...options.me };
+  const them = { ...makePlayer('p2', 'Opponent'), ...options.them };
+  const battlefield = [...mine, ...opp, ...[myFlagship, oppFlagship].filter((c): c is CardData => !!c)];
+  return render(
+    <DepthsGameBoard
+      gameState={makeGameState({ battlefield, players: { p1: me, p2: them }, ...options.state })}
+      playerId="p1"
+      opponentId="p2"
+      myPlayer={me}
+      opponentPlayer={them}
+      myFlagship={myFlagship}
+      opponentFlagship={oppFlagship}
+      myVessels={mine}
+      opponentVessels={opp}
+      myMines={[]}
+      opponentMines={[]}
+      isMyTurn={options.isMyTurn ?? false}
+      canPlayCard={noopFalse}
+      canUseVessel={(c) => c.controller === 'p1' && !c.tapped}
+      canIntercept={noopFalse}
+      onPlayCard={noop}
+      onDive={noop}
+      onSurface={noop}
+      onLayMine={noop}
+      onDeclareAttackers={options.onDeclareAttackers ?? noop}
+      onDetect={options.onDetect ?? noop}
+      onDeclareInterceptors={options.onDeclareInterceptors ?? noop}
+      onActivateAbility={noop}
+      onEndTurn={noop}
+    />,
+  );
+}
+
+describe('DepthsGameBoard volley', () => {
+  it('stages each attack with its firing band and fires the whole volley once', () => {
+    const deep = makeVessel({ id: 'deep', name: 'Black Smoker', depth_band: 'DEEP' });
+    const shallow = makeVessel({ id: 'shallow', name: 'Coastal Raider', depth_band: 'SURFACE' });
+    const flagship = makeFlagship('their-flag', 'p2');
+    const onDeclareAttackers = vi.fn();
+    renderFight({
+      mine: [deep, shallow],
+      oppFlagship: flagship,
+      isMyTurn: true,
+      state: { depths_phase: 'PRECOMBAT_MAIN' },
+      onDeclareAttackers,
+    });
+
+    fireEvent.click(screen.getByTitle('Black Smoker — DEEP'));
+    fireEvent.click(screen.getByTitle('p2 Flagship — PERISCOPE'));
+    fireEvent.click(screen.getByTitle('Coastal Raider — SURFACE'));
+    fireEvent.click(screen.getByTitle('p2 Flagship — PERISCOPE'));
+    expect(onDeclareAttackers).not.toHaveBeenCalled();
+
+    // The Smoker defaults to the Flagship's band; the Raider can fire only from its own.
+    const smokerBand = screen.getByLabelText('Firing band for Black Smoker') as HTMLSelectElement;
+    expect(smokerBand.value).toBe('PERISCOPE');
+    expect(Array.from(smokerBand.options).map((o) => o.value)).toEqual(['SURFACE', 'PERISCOPE', 'MID', 'DEEP']);
+    expect((screen.getByLabelText('Firing band for Coastal Raider') as HTMLSelectElement).value).toBe('SURFACE');
+    fireEvent.change(smokerBand, { target: { value: 'MID' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fire (2)' }));
+
+    expect(onDeclareAttackers).toHaveBeenCalledTimes(1);
+    expect(onDeclareAttackers).toHaveBeenCalledWith([
+      { attacker_id: 'deep', target_id: 'their-flag', firing_band: 'MID' },
+      { attacker_id: 'shallow', target_id: 'their-flag', firing_band: 'SURFACE' },
+    ]);
+  });
+});
+
+describe('DepthsGameBoard defence prompts', () => {
+  it('prices each detection from the context and sends the chosen attackers', () => {
+    const raider = makeVessel({ id: 'raider', name: 'Coastal Raider', controller: 'p2', owner: 'p2' });
+    const stalker = makeVessel({
+      id: 'stalker', name: 'Snorkel Stalker', controller: 'p2', owner: 'p2', keywords: ['silent_running'],
+    });
+    const blocker = makeVessel({ id: 'blocker', name: 'Mine Tender' });
+    const onDetect = vi.fn();
+    renderFight({
+      mine: [blocker],
+      opp: [raider, stalker],
+      me: { sc: 5 },
+      state: {
+        active_player: 'p2',
+        depths_phase: 'COMBAT',
+        depths_combat: context({
+          phase: 'detection_resolution',
+          attacking_player: 'p2',
+          defending_player: 'p1',
+          attackers: [
+            { attacker_id: 'raider', target_id: 'my-flag', firing_band: 'PERISCOPE', power: 3, detected: false, cost: 2, interceptors: ['blocker'] },
+            // Silent Running: 2 at PERISCOPE, +1.
+            { attacker_id: 'stalker', target_id: 'my-flag', firing_band: 'PERISCOPE', power: 3, detected: false, cost: 3, interceptors: ['blocker'] },
+          ],
+          legal_interceptors: ['blocker'],
+        }),
+      },
+      onDetect,
+    });
+
+    const window = screen.getByText('Detection Window').closest('section')!;
+    expect(within(window).getByLabelText('Detect Coastal Raider').parentElement!.textContent).toBe('2S');
+    expect(within(window).getByLabelText('Detect Snorkel Stalker').parentElement!.textContent).toBe('3S');
+
+    fireEvent.click(within(window).getByLabelText('Detect Coastal Raider'));
+    fireEvent.click(within(window).getByLabelText('Detect Snorkel Stalker'));
+    fireEvent.click(within(window).getByRole('button', { name: 'Detect (5S)' }));
+
+    expect(onDetect).toHaveBeenCalledWith(['raider', 'stalker']);
+  });
+
+  it('sends no detection from Detect none', () => {
+    const onDetect = vi.fn();
+    renderFight({
+      opp: [makeVessel({ id: 'raider', name: 'Coastal Raider', controller: 'p2', owner: 'p2' })],
+      state: {
+        depths_combat: context({
+          phase: 'detection_resolution', attacking_player: 'p2', defending_player: 'p1',
+          attackers: [{ attacker_id: 'raider', cost: 2, detected: false, interceptors: [] }],
+        }),
+      },
+      onDetect,
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Detect none' }));
+
+    expect(onDetect).toHaveBeenCalledWith([]);
+  });
+
+  it('offers each detected attacker only its own interceptors', () => {
+    const a1 = makeVessel({ id: 'a1', name: 'Coastal Raider', controller: 'p2', owner: 'p2', detected: true });
+    const a2 = makeVessel({ id: 'a2', name: 'Pack Runner', controller: 'p2', owner: 'p2', detected: true });
+    const near = makeVessel({ id: 'near', name: 'Mine Tender' });
+    const far = makeVessel({ id: 'far', name: 'Listening Post', depth_band: 'DEEP' });
+    const idle = makeVessel({ id: 'idle', name: 'Pilot Cadet' });
+    const onDeclareInterceptors = vi.fn();
+    renderFight({
+      mine: [near, far, idle],
+      opp: [a1, a2],
+      state: {
+        depths_combat: context({
+          phase: 'declare_interceptors', attacking_player: 'p2', defending_player: 'p1',
+          attackers: [
+            { attacker_id: 'a1', target_id: 'my-flag', detected: true, cost: 0, interceptors: ['near'] },
+            { attacker_id: 'a2', target_id: 'my-flag', detected: true, cost: 0, interceptors: ['far'] },
+          ],
+          legal_interceptors: ['near', 'far'],
+        }),
+      },
+      onDeclareInterceptors,
+    });
+
+    const options = (label: string) =>
+      Array.from((screen.getByLabelText(label) as HTMLSelectElement).options).map((o) => o.value);
+    expect(options('Interceptor for Coastal Raider')).toEqual(['', 'near']);
+    expect(options('Interceptor for Pack Runner')).toEqual(['', 'far']);
+
+    fireEvent.change(screen.getByLabelText('Interceptor for Coastal Raider'), { target: { value: 'near' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm Intercept' }));
+
+    expect(onDeclareInterceptors).toHaveBeenCalledWith([{ attacker_id: 'a1', interceptor_id: 'near' }]);
+  });
+});
+
+describe('DepthsGameBoard discards', () => {
+  afterEach(() => {
+    act(() => {
+      useGameStore.setState({ gameState: null, matchId: null, playerId: null });
+    });
+    vi.mocked(matchAPI.submitChoice).mockReset();
+  });
+
+  it('opens the choice for your discard and posts the cards you pick', async () => {
+    const choice = {
+      id: 'choice-1',
+      choice_type: 'discard',
+      player: 'p1',
+      prompt: 'Discard 2 (hand limit 8)',
+      options: [
+        { id: 'h3', label: 'Pack Runner' },
+        { id: 'h2', label: 'Coastal Raider' },
+        { id: 'h1', label: 'U-Boat Wolf-cub' },
+      ],
+      source_id: 'p1',
+      min_choices: 2,
+      max_choices: 2,
+    };
+    const state = makeGameState({ pending_choice: choice } as Partial<GameState>);
+    vi.mocked(matchAPI.submitChoice).mockResolvedValue({ success: true, message: '', new_state: undefined } as never);
+    act(() => {
+      useGameStore.setState({ gameState: state, matchId: 'depths-test', playerId: 'p1' });
+    });
+    renderFight({ state: { pending_choice: choice } as Partial<GameState> });
+
+    expect(screen.getByText('Discard 2 (hand limit 8)')).toBeTruthy();
+    fireEvent.click(screen.getByText('Coastal Raider'));
+    fireEvent.click(screen.getByText('U-Boat Wolf-cub'));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^Confirm/ }));
+    });
+
+    expect(matchAPI.submitChoice).toHaveBeenCalledWith('depths-test', 'choice-1', 'p1', ['h2', 'h1']);
+  });
+});
+
+describe('DepthsGameBoard numbers', () => {
+  it("reads both seats' charge caps from the state and drops the false lines", () => {
+    renderFight({
+      me: { tc: 2, sc: 1, tc_max: 3, sc_max: 3 },
+      them: { tc: 3, sc: 0, tc_max: 3, sc_max: 3 },
+      oppFlagship: makeFlagship('their-flag', 'p2'),
+      opp: [makeVessel({ id: 'o1', controller: 'p2', owner: 'p2' })],
+      state: { turn_number: 51 },
+    });
+
+    expect(screen.getAllByText('/ 3')).toHaveLength(4);
+    expect(screen.getAllByTitle('Dive refills to 3')).toHaveLength(4);
+    expect(screen.queryByText('/ 51')).toBeNull();
+    expect(screen.queryByText(/untargetable/i)).toBeNull();
+    expect(screen.queryByText(/\+ flag/i)).toBeNull();
+    expect(screen.queryByText(/fleet \d/i)).toBeNull();
   });
 });

@@ -112,7 +112,7 @@ Brief:
 
 #### Agent 2 — `src/engine/<engine>_combat.py`
 Brief:
-> Implement combat for the `<engine>` engine following `docs/games/<engine>.md`. Patterns to mirror from `src/engine/minecraft_combat.py` (column-based) and `src/engine/combat.py` (MTG attacker/blocker). Provide a `<Engine>CombatManager` class with at minimum: `declare_attackers`, `declare_blockers`, `assign_damage`, `resolve_combat`. Export the manager + any helper enums/dataclasses.
+> Implement combat for the `<engine>` engine following `docs/games/<engine>.md`. Patterns to mirror from `src/engine/minecraft.py` (column-based: `declare_attackers`, `declare_blockers`, `resolve_combat`, `column_target`) and `src/engine/combat.py` (MTG attacker/blocker). Provide a `<Engine>CombatManager` class with at minimum: `declare_attackers`, `declare_blockers`, `assign_damage`, `resolve_combat`. Export the manager + any helper enums/dataclasses.
 >
 > Do not edit `<engine>.py` or `<engine>_turn.py`.
 
@@ -198,7 +198,7 @@ Stage 2 may have wired `frontend/src/games/registry.ts` and a route in `App.tsx`
 
 #### 10a — Append the brand registry entry
 
-Add a `GameModeMeta` entry to `GAME_MODES` in `frontend/src/components/brand/modes.ts`. First extend the `GameModeId` union with the new engine id; then append to the `GAME_MODES` array; then add a new branch to the `gameViewSuffix` union if the engine has a per-mode route suffix. If the engine reuses an existing accent, that's fine; do not invent a new accent without a UI reason.
+Add a `GameModeMeta` entry to `GAME_MODES` in `frontend/src/components/brand/modes.ts`. First extend the `GameModeId` union with the new engine id; then append to the `GAME_MODES` array; then add a new branch to the `gameViewSuffix` union if the engine has a per-mode route suffix.
 
 Exact pattern (using `submarine fleet` → `depths` as the worked example — already in the file, but it shows the shape):
 
@@ -219,8 +219,6 @@ gameViewSuffix: '' | '/hs' | '/pkm' | '/ygo' | '/mc' | '/fin' | '/depths' | '/sc
   code: '<CODE>',                              // 3-4 char uppercase, matches the set code prefix
   name: '<Display Name>',                     // short tile label
   title: '<Long ceremonial title>',           // hero header
-  blurb: '<one-line marketing copy>',         // ~6-10 words, smart-kid-adult voice
-  accent: 'sheen',                            // pick one of: gold | sheen | ember | spore | violet
   gameViewSuffix: '/<suffix>',                // matches the route added in Stage 2
 },
 ```

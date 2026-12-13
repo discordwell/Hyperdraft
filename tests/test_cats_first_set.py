@@ -1,6 +1,6 @@
 """Cats first set (CATS) — end-to-end test.
 
-Verifies the 60-card CATS set integrates with the engine:
+Verifies the 56-card CATS set integrates with the engine:
 
 1. Imports ALL_CARDS, builds two 30-card decks (sampled with replacement
    from the pool plus 1 unique Commander each).
@@ -206,11 +206,11 @@ def test_cats_first_set_full_game():
 def test_cats_first_set_card_structure():
     """Sanity: every card in the set has valid structure (name, value, etc.)."""
     from src.engine.types import CardType
-    assert len(ALL_CARDS) == 60
+    assert len(ALL_CARDS) == 56
 
     # Names unique
     names = [c.name for c in ALL_CARDS]
-    assert len(set(names)) == 60, "card names must be unique"
+    assert len(set(names)) == 56, "card names must be unique"
 
     # Each Cat has a valid category and value 1..10
     for cat in CATS_LIST:
@@ -250,7 +250,7 @@ def test_cats_first_set_card_structure():
 
 
 def test_cats_first_set_effect_coverage():
-    """At least 40 of 60 cards have a real setup_interceptors function."""
+    """At least 40 of 56 cards have a real setup_interceptors function."""
     with_effects = [c for c in ALL_CARDS if c.setup_interceptors is not None]
     assert len(with_effects) >= 40, (
         f"expected >=40 cards with real effects, got {len(with_effects)} "

@@ -15,6 +15,7 @@ from src.cards.card_factories import (
 )
 
 from src.engine import (
+    has_ability,
     Event, EventType,
     Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
     GameObject, GameState, ZoneType, CardType, Color,
@@ -430,7 +431,7 @@ def pileated_provisioner_setup(obj: GameObject, state: GameState) -> list[Interc
                 perm.zone == ZoneType.BATTLEFIELD and
                 CardType.CREATURE in perm.characteristics.types and
                 perm.id != obj.id and
-                'flying' not in perm.characteristics.keywords)
+                not has_ability(perm, 'flying', state))
         ]
 
         if not valid_targets:
@@ -975,7 +976,7 @@ def plumecreed_mentor_setup(obj: GameObject, state: GameState) -> list[Intercept
             return True
         return (entering.controller == source.controller and
                 CardType.CREATURE in entering.characteristics.types and
-                'flying' in entering.characteristics.keywords)
+                has_ability(entering, 'flying', state))
 
     def counter_effect(event: Event, state: GameState) -> list[Event]:
         # Find creature without flying
@@ -983,7 +984,7 @@ def plumecreed_mentor_setup(obj: GameObject, state: GameState) -> list[Intercept
             if (target.controller == obj.controller and
                 target.zone == ZoneType.BATTLEFIELD and
                 CardType.CREATURE in target.characteristics.types and
-                'flying' not in target.characteristics.keywords):
+                not has_ability(target, 'flying', state)):
                 return [Event(
                     type=EventType.COUNTER_ADDED,
                     payload={'object_id': target.id, 'counter_type': '+1/+1', 'amount': 1},
@@ -1619,7 +1620,7 @@ def jackdaw_savior_setup(obj: GameObject, state: GameState) -> list[Interceptor]
             return True
         return (dying.controller == source.controller and
                 CardType.CREATURE in dying.characteristics.types and
-                'flying' in dying.characteristics.keywords)
+                has_ability(dying, 'flying', state))
 
     def return_effect(event: Event, state: GameState) -> list[Event]:
         # Simplified - return a creature from graveyard (needs targeting system)
@@ -1677,7 +1678,7 @@ def salvation_swan_setup(obj: GameObject, state: GameState) -> list[Interceptor]
                 perm.zone == ZoneType.BATTLEFIELD and
                 CardType.CREATURE in perm.characteristics.types and
                 perm.id != obj.id and
-                'flying' not in perm.characteristics.keywords)
+                not has_ability(perm, 'flying', state))
         ]
 
         if not valid_targets:
@@ -1768,7 +1769,7 @@ def seedpod_squire_setup(obj: GameObject, state: GameState) -> list[Interceptor]
             if (target.controller == obj.controller and
                 target.zone == ZoneType.BATTLEFIELD and
                 CardType.CREATURE in target.characteristics.types and
-                'flying' not in target.characteristics.keywords):
+                not has_ability(target, 'flying', state)):
                 return [Event(
                     type=EventType.PUMP,
                     payload={'object_id': target.id, 'power': 1, 'toughness': 1, 'duration': 'end_of_turn'},
@@ -2488,9 +2489,21 @@ def shoreline_looter_setup(obj: GameObject, state: GameState) -> list[Intercepto
     return [make_damage_trigger(obj, damage_effect, filter_fn=opponent_combat_dmg_filter)]
 
 
+def _permanent_spell_resolves_by_entering(targets: list, state: GameState) -> list[Event]:
+    """A permanent spell does nothing as it resolves but enter. Without a
+    resolve, the stack runs the card's text through its spell text resolver
+    (src/engine/stack.py, SpellBuilder.cast_spell), which reads "create a
+    1/1 ... token" and makes a stray token beside the enters trigger's."""
+    return []
+
+
 def stormchasers_talent_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Class enters: create 1/1 blue/red Otter token with prowess."""
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
+    """Level 1: enters with a 1/1 Otter with prowess. Level 2 ({3}{U}): an
+    instant or sorcery card back from your graveyard. Level 3 ({5}{U}): an
+    Otter for each instant or sorcery spell you cast."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    def otter(event: Event = None, st: GameState = None) -> list[Event]:
         return [Event(
             type=EventType.CREATE_TOKEN,
             payload={'controller': obj.controller, 'token_type': 'Creature',
@@ -2498,8 +2511,41 @@ def stormchasers_talent_setup(obj: GameObject, state: GameState) -> list[Interce
                      'colors': {Color.BLUE, Color.RED}, 'subtypes': {'Otter'},
                      'keywords': ['prowess']},
             source=obj.id)]
-    # engine gap: Class level-up and L2/L3 effects
-    return [make_etb_trigger(obj, etb_effect)]
+
+    def on_level(o: GameObject, st: GameState, level: int) -> list[Event]:
+        if level != 2:
+            return []
+        grave = st.zones.get(f"graveyard_{o.controller}")
+        spells = [st.objects[oid] for oid in (grave.objects if grave else [])
+                  if {CardType.INSTANT, CardType.SORCERY} & st.objects[oid].characteristics.types]
+        if not spells:
+            return []
+
+        def back(choice, selected, s2: GameState) -> list[Event]:
+            card = s2.objects.get(selected[0]) if selected else None
+            if card is None or card.zone != ZoneType.GRAVEYARD:
+                return []
+            return [Event(type=EventType.ZONE_CHANGE,
+                          payload={'object_id': card.id, 'from_zone_type': ZoneType.GRAVEYARD,
+                                   'to_zone_type': ZoneType.HAND}, source=o.id)]
+
+        return create_choice_and_resolve(
+            st, choice_type="target", player_id=o.controller,
+            prompt="Stormchaser's Talent: return an instant or sorcery card from your graveyard to your hand",
+            options=[{"id": c.id, "label": c.name, "name": c.name} for c in spells],
+            source_id=o.id, handler=back,
+            heuristic_pick=[max(spells, key=lambda c: len(c.characteristics.mana_cost or "")).id],
+        )
+
+    def spell_cast(event: Event, st: GameState, source: GameObject) -> bool:
+        if event.type not in (EventType.CAST, EventType.SPELL_CAST) or class_level(obj) < 3:
+            return False
+        caster = event.payload.get('caster') or event.controller
+        types = set(event.payload.get('types', []))
+        return caster == obj.controller and bool({CardType.INSTANT, CardType.SORCERY} & types)
+
+    _register_class_levels(obj, "{3}{U}", "{5}{U}", on_level)
+    return [make_etb_trigger(obj, otter), make_spell_cast_trigger(obj, otter, filter_fn=spell_cast)]
 
 
 def sugar_coat_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -3040,8 +3086,79 @@ def wicks_patrol_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
 # RED CARDS
 # -----------------------------------------------------------------------------
 
+# --- Class levels (MTG-6) ----------------------------------------------------
+# The engine has no Class: a Class card keeps its level on its own state and
+# registers one sorcery-speed "<cost>: Level N" ability per level, offered
+# only at the level below.
+
+def class_level(obj: GameObject) -> int:
+    return getattr(obj.state, 'class_level', 1)
+
+
+def _register_class_levels(obj: GameObject, level2_cost: str, level3_cost: str,
+                           on_level: Optional[Callable] = None) -> None:
+    """Register "<cost>: Level 2" and "<cost>: Level 3". ``on_level(obj,
+    state, level)`` returns the events of "When this Class becomes level N".
+    Two defs, not one in a loop: the engine merges registrations whose cost
+    text and effect code are the same."""
+    from src.engine.activated import register_activated_ability
+
+    def gain(o: GameObject, st: GameState, level: int) -> list[Event]:
+        if class_level(o) != level - 1 or o.zone != ZoneType.BATTLEFIELD:
+            return []
+        o.state.class_level = level
+        return list(on_level(o, st, level) or []) if on_level else []
+
+    def level_2(o: GameObject, st: GameState, targets) -> list[Event]:
+        return gain(o, st, 2)
+
+    def level_3(o: GameObject, st: GameState, targets) -> list[Event]:
+        return gain(o, st, 3)
+
+    for level, cost, effect in ((2, level2_cost, level_2), (3, level3_cost, level_3)):
+        register_activated_ability(
+            obj, cost=cost, effect_fn=effect, description=f"{cost}: Level {level}",
+            sorcery_speed=True,
+            precondition_fn=lambda o, st, level=level: class_level(o) == level - 1,
+        )
+
+
+def _may_discard_then(player_id: str, state: GameState, source_id: str, prompt: str,
+                      then: Callable[[GameState], list[Event]]) -> list[Event]:
+    """"You may discard a card. If you do, <then>": the player picks a card
+    from their hand or none (the bot discards a land when it has one)."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    hand = state.zones.get(f"hand_{player_id}")
+    cards = [state.objects[oid] for oid in (hand.objects if hand else [])]
+    if not cards:
+        return []
+
+    def discarded(choice, selected, st: GameState) -> list[Event]:
+        card = st.objects.get(selected[0]) if selected and selected[0] != "none" else None
+        if card is None or card.zone != ZoneType.HAND:
+            return []
+        return [Event(type=EventType.DISCARD, payload={'player': player_id, 'object_id': card.id},
+                      source=source_id)] + then(st)
+
+    land = next((c for c in cards if CardType.LAND in c.characteristics.types), None)
+    return create_choice_and_resolve(
+        state, choice_type="target", player_id=player_id, prompt=prompt,
+        options=[{"id": "none", "label": "Don't discard", "name": "Don't discard"}]
+                + [{"id": c.id, "label": c.name, "name": c.name} for c in cards],
+        source_id=source_id, handler=discarded, heuristic_pick=[land.id if land else "none"],
+    )
+
+
+def _controller_of(source_id: Optional[str], state: GameState) -> Optional[str]:
+    source = state.objects.get(source_id) if source_id else None
+    return source.controller if source is not None else None
+
+
 def artists_talent_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Class L1: cast noncreature spell -> may discard, then draw."""
+    """Level 1: a noncreature spell cast loots (may discard, then draw).
+    Level 2 ({2}{R}): your noncreature spells cost {1} less. Level 3 ({2}{R}):
+    your sources' noncombat damage to an opponent or their permanents is +2."""
     def noncreature_filter(event: Event, state: GameState, source: GameObject) -> bool:
         if event.type not in (EventType.CAST, EventType.SPELL_CAST):
             return False
@@ -3052,16 +3169,41 @@ def artists_talent_setup(obj: GameObject, state: GameState) -> list[Interceptor]
         return CardType.CREATURE not in types
 
     def loot_effect(event: Event, state: GameState) -> list[Event]:
-        return [
-            Event(type=EventType.DISCARD,
-                  payload={'player': obj.controller, 'amount': 1, 'optional': True},
-                  source=obj.id),
-            Event(type=EventType.DRAW,
-                  payload={'player': obj.controller, 'amount': 1},
-                  source=obj.id),
-        ]
-    # engine gap: Class L2 (cost reduction) and L3 (damage replacement)
-    return [make_spell_cast_trigger(obj, loot_effect, filter_fn=noncreature_filter)]
+        return _may_discard_then(
+            obj.controller, state, obj.id, "Artist's Talent: discard a card to draw a card?",
+            lambda st: [Event(type=EventType.DRAW, payload={'player': obj.controller, 'amount': 1}, source=obj.id)],
+        )
+
+    def cheaper(card: GameObject, player_id: str, st: GameState) -> bool:
+        return (class_level(obj) >= 2 and player_id == obj.controller
+                and CardType.CREATURE not in card.characteristics.types)
+
+    def damage_filter(event: Event, st: GameState) -> bool:
+        if event.type != EventType.DAMAGE or class_level(obj) < 3 or obj.zone != ZoneType.BATTLEFIELD:
+            return False
+        if event.payload.get('is_combat'):
+            return False
+        if _controller_of(event.payload.get('source') or event.source, st) != obj.controller:
+            return False
+        target = event.payload.get('target')
+        if target in st.players:
+            return target != obj.controller
+        victim = st.objects.get(target)
+        return victim is not None and victim.zone == ZoneType.BATTLEFIELD and victim.controller != obj.controller
+
+    def plus_two(event: Event, st: GameState) -> InterceptorResult:
+        boosted = event.copy()
+        boosted.payload['amount'] = event.payload.get('amount', 0) + 2
+        return InterceptorResult(action=InterceptorAction.TRANSFORM, transformed_event=boosted)
+
+    _register_class_levels(obj, "{2}{R}", "{2}{R}")
+    return [
+        make_spell_cast_trigger(obj, loot_effect, filter_fn=noncreature_filter),
+        make_cost_reduction(obj, applies_to=cheaper, amount=1),
+        Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
+                    priority=InterceptorPriority.TRANSFORM, filter=damage_filter, handler=plus_two,
+                    duration='while_on_battlefield'),
+    ]
 
 
 def blacksmiths_talent_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -3306,6 +3448,11 @@ def hired_claw_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
                 'Lizard' in attacker.characteristics.subtypes)
 
     def damage_effect(event: Event, state: GameState) -> list[Event]:
+        # One trigger for one attack, however many Lizards attack.
+        key = f"hired_claw_attack:{obj.id}"
+        if state.turn_data.get(key) == state.turn_number:
+            return []
+        state.turn_data[key] = state.turn_number
         for pid in state.players:
             if pid != obj.controller:
                 return [Event(type=EventType.DAMAGE,
@@ -3313,8 +3460,38 @@ def hired_claw_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
                                        'source': obj.id, 'is_combat': False},
                               source=obj.id)]
         return []
-    # engine gap: activated +1/+1 counter ability (conditional on opponent life loss)
-    return [make_attack_trigger(obj, damage_effect, lizard_attack_filter)]
+
+    def opponent_loses(event: Event, st: GameState) -> bool:
+        if event.type == EventType.DAMAGE:
+            who, lost = event.payload.get('target'), event.payload.get('amount', 0) > 0
+        elif event.type == EventType.LIFE_CHANGE:
+            who, lost = event.payload.get('player'), event.payload.get('amount', 0) < 0
+        else:
+            return False
+        return lost and who in st.players and who != obj.controller
+
+    def remember(event: Event, st: GameState) -> InterceptorResult:
+        # Damage to a player is not counted by turn_state's life-lost tally.
+        st.turn_data[f"opponent_lost_life:{obj.controller}"] = st.turn_number
+        return InterceptorResult(action=InterceptorAction.REACT)
+
+    def an_opponent_lost_life(o: GameObject, st: GameState) -> bool:
+        return st.turn_data.get(f"opponent_lost_life:{o.controller}") == st.turn_number
+
+    def grow(o: GameObject, st: GameState, targets) -> list[Event]:
+        return [Event(type=EventType.COUNTER_ADDED,
+                      payload={'object_id': o.id, 'counter_type': '+1/+1', 'amount': 1}, source=o.id)]
+
+    make_activated_ability(
+        obj, cost="{1}{R}", effect_fn=grow, once_per_turn=True, precondition_fn=an_opponent_lost_life,
+        description="{1}{R}: Put a +1/+1 counter on this creature.",
+    )
+    return [
+        make_attack_trigger(obj, damage_effect, lizard_attack_filter),
+        # Heard from every zone, so a loss before Hired Claw entered counts.
+        Interceptor(id=new_id(), source=obj.id, controller=obj.controller, priority=InterceptorPriority.REACT,
+                    filter=opponent_loses, handler=remember, duration='forever'),
+    ]
 
 
 def hoarders_overflow_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -3510,8 +3687,21 @@ def sunspine_lynx_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
                              'source': obj.id, 'is_combat': False},
                     source=obj.id))
         return events
-    # engine gap: "players can't gain life", "damage can't be prevented"
-    return [make_etb_trigger(obj, etb_effect)]
+
+    def life_gain(event: Event, st: GameState) -> bool:
+        return (event.type == EventType.LIFE_CHANGE and event.payload.get('amount', 0) > 0
+                and obj.zone == ZoneType.BATTLEFIELD)
+
+    def no_gain(event: Event, st: GameState) -> InterceptorResult:
+        return InterceptorResult(action=InterceptorAction.PREVENT)
+
+    # "Damage can't be prevented" needs the engine: src/engine/pipeline/core.py
+    # runs every PREVENT interceptor on a DAMAGE event, and no card code can
+    # stop another's (tests/test_mtg_deck_census.py, KNOWN_GAPS).
+    return [make_etb_trigger(obj, etb_effect),
+            Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
+                        priority=InterceptorPriority.PREVENT, filter=life_gain, handler=no_gain,
+                        duration='while_on_battlefield')]
 
 
 def teapot_slinger_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -3712,7 +3902,12 @@ def druid_of_the_spade_setup(obj: GameObject, state: GameState) -> list[Intercep
 
 
 def fecund_greenshell_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """ETB or other-creature ETB with toughness>power: scry-like top-card check (simplified)."""
+    """With ten or more lands, your creatures get +2/+2. When it or another
+    creature of yours with toughness greater than its power enters: the top
+    card of your library goes onto the battlefield tapped if it is a land you
+    choose to put there, else into your hand."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
     def etb_filter(event: Event, state: GameState, source: GameObject) -> bool:
         if event.type != EventType.ZONE_CHANGE:
             return False
@@ -3727,18 +3922,44 @@ def fecund_greenshell_setup(obj: GameObject, state: GameState) -> list[Intercept
             return False
         if entering.id == source.id:
             return True
-        p = entering.characteristics.power or 0
-        t = entering.characteristics.toughness or 0
-        return t > p
+        return get_toughness(entering, state) > get_power(entering, state)
 
-    def reveal_effect(event: Event, state: GameState) -> list[Event]:
-        # engine gap: top-card type check + put-onto-battlefield branch
-        return [Event(type=EventType.SCRY,
-                      payload={'player': obj.controller, 'amount': 1},
-                      source=obj.id)]
+    def look(event: Event, st: GameState) -> list[Event]:
+        library = st.zones.get(f"library_{obj.controller}")
+        if not library or not library.objects:
+            return []
+        top = st.objects[library.objects[0]]
 
-    # engine gap: 10-land anthem (+2/+2)
-    return [make_etb_trigger(obj, reveal_effect, etb_filter)]
+        def move(to_zone: ZoneType, tapped: bool) -> list[Event]:
+            payload = {'object_id': top.id, 'from_zone_type': ZoneType.LIBRARY, 'to_zone_type': to_zone}
+            if tapped:
+                payload['tapped'] = True
+            return [Event(type=EventType.ZONE_CHANGE, payload=payload, source=obj.id)]
+
+        if CardType.LAND not in top.characteristics.types:
+            return move(ZoneType.HAND, False)
+
+        def chosen(choice, selected, s2: GameState) -> list[Event]:
+            if top.zone != ZoneType.LIBRARY:
+                return []
+            onto = bool(selected and selected[0] is True)
+            return move(ZoneType.BATTLEFIELD if onto else ZoneType.HAND, onto)
+
+        return create_choice_and_resolve(
+            st, choice_type="shockland", player_id=obj.controller,
+            prompt=f"Fecund Greenshell: put {top.name} onto the battlefield tapped? (No: into your hand)",
+            options=[True, False], source_id=obj.id, handler=chosen, heuristic_pick=[True],
+        )
+
+    def ten_lands(target: GameObject, st: GameState) -> bool:
+        if target.controller != obj.controller or target.zone != ZoneType.BATTLEFIELD:
+            return False
+        if CardType.CREATURE not in target.characteristics.types:
+            return False
+        return sum(1 for o in st.objects.values() if o.zone == ZoneType.BATTLEFIELD
+                   and o.controller == obj.controller and CardType.LAND in o.characteristics.types) >= 10
+
+    return [make_etb_trigger(obj, look, etb_filter)] + make_static_pt_boost(obj, 2, 2, ten_lands)
 
 
 def hazardroot_herbalist_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -3818,32 +4039,43 @@ def innkeepers_talent_setup(obj: GameObject, state: GameState) -> list[Intercept
 
 
 def keeneyed_curator_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """{1}: Exile target card from a graveyard.
+    """{1}: exile target card from a graveyard, kept as exiled with it. With
+    four or more card types among those cards it gets +4/+4 and trample."""
+    from src.engine.targeting import TargetRequirement, TargetFilter
 
-    The "exiled with this creature" provenance + 4-card-types static +4/+4
-    trample buff is still an engine gap; only the activated ability is wired.
-    """
     def _exile_grave_card(o: GameObject, st: GameState, targets) -> list[Event]:
-        if not targets:
-            return []
-        t = targets[0]
-        target_id = getattr(t, "object_id", None) or t
-        return [Event(
-            type=EventType.EXILE,
-            payload={'object_id': target_id},
-            source=o.id,
-            controller=o.controller,
-        )]
+        ids = [getattr(t, 'id', t) for t in targets if t is not None]
+        events = []
+        for oid in ids[:1]:
+            card = st.objects.get(oid)
+            if card is None or card.zone != ZoneType.GRAVEYARD:
+                continue
+            o.state.exiled_with_source = list(o.state.exiled_with_source) + [oid]
+            events.append(Event(type=EventType.ZONE_CHANGE,
+                                payload={'object_id': oid, 'from_zone_type': ZoneType.GRAVEYARD,
+                                         'to_zone_type': ZoneType.EXILE},
+                                source=o.id, controller=o.controller))
+        return events
+
+    def four_types(target: GameObject, st: GameState) -> bool:
+        if target.id != obj.id:
+            return False
+        kinds = set()
+        for oid in obj.state.exiled_with_source:
+            card = st.objects.get(oid)
+            if card is not None and card.zone == ZoneType.EXILE:
+                kinds |= set(card.characteristics.types)
+        return len(kinds) >= 4
 
     make_activated_ability(
         obj,
         cost="{1}",
         effect_fn=_exile_grave_card,
         description="Exile target card from a graveyard",
-        targets_required=1,
-        target_kind="card_in_graveyard",
+        target_requirements=[TargetRequirement(filter=TargetFilter(zones=[ZoneType.GRAVEYARD], types=set(CardType)),
+                                               label="target card from a graveyard")],
     )
-    return []
+    return make_static_pt_boost(obj, 4, 4, four_types) + [make_keyword_grant(obj, ['trample'], four_types)]
 
 
 def lumra_bellow_of_the_woods_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -4847,24 +5079,24 @@ def tangle_tumbler_setup(obj: GameObject, state: GameState) -> list[Interceptor]
 # -----------------------------------------------------------------------------
 
 def fabled_passage_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """{T}, Sacrifice this land: Search your library for a basic land card, put it
-    onto the battlefield tapped, then shuffle.
+    """{T}, Sacrifice this land: a basic land onto the battlefield tapped, then
+    shuffle; then, with four or more lands, that land untaps."""
+    from src.cards.interceptor_helpers import open_library_search, basic_land_filter
 
-    The "if you control four or more lands, untap that land" rider is still an
-    engine gap.
-    """
     def _fetch_basic(o: GameObject, st: GameState, targets) -> list[Event]:
-        return [Event(
-            type=EventType.SEARCH_LIBRARY,
-            payload={
-                'player': o.controller,
-                'card_type': CardType.LAND,
-                'basic_only': True,
-                'destination': 'battlefield_tapped',
-            },
-            source=o.id,
-            controller=o.controller,
-        )]
+        def untap_if_four(choice, moved, s2: GameState) -> list[Event]:
+            # Runs before the found land's zone change is emitted: count it too.
+            lands = sum(1 for x in s2.objects.values() if x.zone == ZoneType.BATTLEFIELD
+                        and x.controller == o.controller and CardType.LAND in x.characteristics.types)
+            if lands + len(moved) < 4:
+                return []
+            return [Event(type=EventType.UNTAP, payload={'object_id': oid}, source=o.id) for oid in moved]
+
+        return open_library_search(
+            st, o.controller, o.id, filter_fn=basic_land_filter(), destination="battlefield_tapped",
+            shuffle_after=True, optional=True, max_count=1, on_chosen=untap_if_four,
+            prompt="Search your library for a basic land card.",
+        )
 
     make_activated_ability(
         obj,
@@ -6708,6 +6940,7 @@ STORMCHASERS_TALENT = make_enchantment(
     subtypes={"Class"},
     setup_interceptors=stormchasers_talent_setup,
 )
+STORMCHASERS_TALENT.resolve = _permanent_spell_resolves_by_entering
 
 SUGAR_COAT = make_enchantment(
     name="Sugar Coat",
@@ -7200,6 +7433,7 @@ ARTISTS_TALENT = make_enchantment(
     subtypes={"Class"},
     setup_interceptors=artists_talent_setup,
 )
+ARTISTS_TALENT.resolve = _permanent_spell_resolves_by_entering
 
 BLACKSMITHS_TALENT = make_enchantment(
     name="Blacksmith's Talent",
@@ -7374,6 +7608,7 @@ HIRED_CLAW = make_creature(
     text="Whenever you attack with one or more Lizards, this creature deals 1 damage to target opponent.\n{1}{R}: Put a +1/+1 counter on this creature. Activate only if an opponent lost life this turn and only once each turn.",
     setup_interceptors=hired_claw_setup,
 )
+HIRED_CLAW.resolve = _permanent_spell_resolves_by_entering
 
 HOARDERS_OVERFLOW = make_enchantment(
     name="Hoarder's Overflow",
@@ -7761,6 +7996,7 @@ KEENEYED_CURATOR = make_creature(
     text="As long as there are four or more card types among cards exiled with this creature, it gets +4/+4 and has trample.\n{1}: Exile target card from a graveyard.",
     setup_interceptors=keeneyed_curator_setup,
 )
+KEENEYED_CURATOR.resolve = _permanent_spell_resolves_by_entering
 
 LONGSTALK_BRAWL = make_sorcery(
     name="Longstalk Brawl",
@@ -8959,5 +9195,3 @@ BLOOMBURROW_CARDS = {
     "Blossoming Sands": BLOSSOMING_SANDS,
     "Swiftwater Cliffs": SWIFTWATER_CLIFFS,
 }
-
-print(f"Loaded {len(BLOOMBURROW_CARDS)} Bloomburrow cards")

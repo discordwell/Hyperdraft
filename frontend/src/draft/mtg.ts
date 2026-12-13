@@ -5,18 +5,16 @@ import type { DraftGame } from '.';
 // tests/test_mtg_deck_census.py computes them and fails when these lines differ.
 const DECKS = 8;
 const MAGIC_SETS = 15;
-const FAN_SETS = 0;
 
 export const MTG: DraftGame = {
   id: 'mtg',
-  blurb: `Magic with the stack and priority. ${DECKS} decks from ${MAGIC_SETS} Magic sets and ${FAN_SETS} fan-made ones.`,
+  blurb: `Magic with the stack and priority. ${DECKS} decks from ${MAGIC_SETS} Magic sets.`,
   rack: {
-    subtitle: `${MAGIC_SETS} Magic sets · ${FAN_SETS} fan-made sets`,
+    subtitle: `${MAGIC_SETS} Magic sets`,
     stat: `${DECKS} decks`,
     pickerStats: [
       { k: String(DECKS), v: 'decks' },
       { k: String(MAGIC_SETS), v: 'Magic sets' },
-      { k: String(FAN_SETS), v: 'fan-made sets' },
       { k: '20', v: 'life' },
     ],
   },

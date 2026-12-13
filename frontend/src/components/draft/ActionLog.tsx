@@ -1,10 +1,19 @@
 /**
  * The log of both seats, visible by default, that replays the other seat's actions one at a time
- * (PLAN §3.3 item 2). Entries that arrive after mount and belong to the other seat are revealed every
- * `stepMs`, and `onStep` is called for each so the board can highlight the acting cards and float a
- * number. The viewer's own entries show at once, with everything before them. Skip reveals the rest
- * at once and steps none of them. The first render shows the existing entries with no replay, so a
- * board mounts the log with its first state's entries, not with an empty list before the state loads.
+ * (PLAN §3.3 item 2).
+ *
+ * The first entries are history: until the log has received a non-empty list, every list it
+ * receives shows at once, with no step and no Skip. So a board may mount the log with `[]` before
+ * its state loads or with its first state's entries, and both show the same. (A game whose first
+ * loaded log is empty shows its first entries at once too: the log cannot tell which `[]` it got.)
+ *
+ * After that, entries new to the list (found by overlap, `appendedCount`) that belong to the other
+ * seat are revealed every `stepMs`, and `onStep` is called for each so the board can highlight the
+ * acting cards and float a number. The viewer's own entries show at once, with everything before
+ * them. Skip reveals the rest at once and steps none of them.
+ *
+ * At rest the log shows at most its last `LOG_LINES_AT_REST` revealed lines (PLAN §3.2 rule 7);
+ * older lines are not in the DOM.
  */
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -63,6 +72,9 @@ export interface ActionLogProps {
   className?: string;
 }
 
+/** The most lines the log shows: the last ones revealed. */
+export const LOG_LINES_AT_REST = 6;
+
 const entryKey = (e: LogEntry): string =>
   JSON.stringify([e.turn, e.text, e.event_type, e.player ?? null, e.icon ?? null, e.card_ids ?? null, e.amount ?? null, e.timestamp ?? null]);
 
@@ -86,8 +98,9 @@ const isOtherSeat = (e: LogEntry, viewer: string | null): boolean => !!e.player 
 const iconName = (key: string): string => key.charAt(0).toUpperCase() + key.slice(1);
 
 export function ActionLog({ entries, viewer, stepMs = 400, onStep, icons, className = '' }: ActionLogProps) {
-  // `hidden` is how many entries at the end of the list are not yet revealed.
-  const [log, setLog] = useState({ entries, hidden: 0 });
+  // `hidden` is how many entries at the end of the list are not yet revealed; `started` is whether a
+  // non-empty list has arrived (before then, every list is history).
+  const [log, setLog] = useState({ entries, hidden: 0, started: entries.length > 0 });
   const [cooling, setCooling] = useState(false);
   const [open, setOpen] = useState(true);
   const onStepRef = useRef(onStep);
@@ -96,15 +109,17 @@ export function ActionLog({ entries, viewer, stepMs = 400, onStep, icons, classN
 
   let hidden = log.hidden;
   if (log.entries !== entries) {
-    const added = appendedCount(log.entries, entries);
-    hidden = Math.min(log.hidden + added, entries.length);
-    for (let i = entries.length - 1; i >= entries.length - added; i--) {
-      if (viewer !== null && entries[i].player === viewer) {
-        hidden = entries.length - 1 - i;
-        break;
+    if (log.started) {
+      const added = appendedCount(log.entries, entries);
+      hidden = Math.min(log.hidden + added, entries.length);
+      for (let i = entries.length - 1; i >= entries.length - added; i--) {
+        if (viewer !== null && entries[i].player === viewer) {
+          hidden = entries.length - 1 - i;
+          break;
+        }
       }
     }
-    setLog({ entries, hidden });
+    setLog({ entries, hidden, started: log.started || entries.length > 0 });
   }
 
   // One step: entries that are not the other seat's show with no step of their own, up to and
@@ -118,7 +133,7 @@ export function ActionLog({ entries, viewer, stepMs = 400, onStep, icons, classN
       left -= 1;
       if (isOtherSeat(entry, viewer)) acted = entry;
     }
-    setLog({ entries: log.entries, hidden: left });
+    setLog({ ...log, hidden: left });
     if (acted) {
       onStepRef.current?.(acted);
       setCooling(true);
@@ -131,7 +146,9 @@ export function ActionLog({ entries, viewer, stepMs = 400, onStep, icons, classN
     return () => clearTimeout(timer);
   }, [cooling, stepMs]);
 
-  const visible = entries.slice(0, entries.length - hidden);
+  const revealed = entries.length - hidden;
+  const first = Math.max(0, revealed - LOG_LINES_AT_REST);
+  const visible = entries.slice(first, revealed);
 
   useEffect(() => {
     const list = listRef.current;
@@ -154,7 +171,7 @@ export function ActionLog({ entries, viewer, stepMs = 400, onStep, icons, classN
         {hidden > 0 && (
           <button
             type="button"
-            onClick={() => setLog({ entries, hidden: 0 })}
+            onClick={() => setLog((l) => ({ ...l, hidden: 0 }))}
             className="rounded px-2 py-0.5 text-xs text-gray-300 ring-1 ring-gray-600 hover:bg-gray-700"
           >
             Skip
@@ -168,7 +185,7 @@ export function ActionLog({ entries, viewer, stepMs = 400, onStep, icons, classN
             const seat = !entry.player ? 'none' : entry.player === viewer ? 'you' : 'other';
             return (
               <li
-                key={i}
+                key={first + i}
                 data-log-line=""
                 data-seat={seat}
                 data-card-ids={entry.card_ids?.length ? entry.card_ids.join(' ') : undefined}

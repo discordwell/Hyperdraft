@@ -1,51 +1,421 @@
 """Server-side SCP mode adapter (asymmetric Foundation vs Chaos Insurgency).
 
-scp is a strict-alternation two-player game: each seat gets AP per turn and spends it on
-verbs (gain / draw / play / advance / contain / infiltrate / activate). Like cats and
-clankers, the human seat is driven *transactionally* — each ``SCP_*`` action mutates state
-via the turn manager's ``execute_action`` — while the bot seat's full turn is driven by
-``turn_manager.run_turn`` when the human ends their turn.
+The server drives SCP through its rules API, ``src.engine.scp_actions``: ``decision`` names the
+seat that decides and the kind of decision, ``legal_actions`` lists what that seat may do, and
+``apply`` takes one choice or refuses it with a reason. A person's request becomes one action
+(``to_action``) applied in ``handle_action``. Every other decision is asked of the seat that owns
+it (``_answer_pending``): the Foundation's rez during a run, the runner's break, the breaker a
+firing sentry trashes and the end-of-turn discard. Each seat has its own bot (``seat_bots``); a
+person's seat has a stand-in at the session's difficulty that answers for it until the client asks
+the person (SCP-5, SCP-8).
 
-Faction by seat: ``player_ids[0]`` is the Foundation (goes first), ``player_ids[1]`` the
-Insurgency. Decks/identities are resolved from the scp deck registry (deterministic
-fallback). Fog of war is enforced by the per-viewer serializer (``client_fields``).
+End Turn answers at once. The bot's turn then runs as a task kept on the session (``bot_turn``),
+one action at a time, and every seat is sent the state after each action.
+
+Faction by seat: ``player_ids[0]`` is the Foundation (moves first), ``player_ids[1]`` the
+Insurgency. Decks and identities come from the SCP deck registry. Fog of war is enforced by the
+per-viewer serializer (``client_fields``).
 """
 
 from __future__ import annotations
 
 import asyncio
-import time
-from typing import TYPE_CHECKING, Any, Optional
+import logging
+from typing import TYPE_CHECKING, Any, Optional, Union
 
+from src.engine import scp
+from src.engine import scp_actions as A
+from src.engine.scp_actions import SCPAction, SCPDecision
+from src.engine.types import CardType, EventType, ZoneType
 from src.server.models import GameLogEntry
 
-from .base import ModeAdapter
+from .base import ModeAdapter, broadcast_state, fits_log_line, log_entry
 
 if TYPE_CHECKING:
-    from src.server.session import GameSession
+    from src.ai.scp_adapter import SCPAIAdapter
     from src.server.models import PlayerActionRequest
+    from src.server.session import GameSession
+
+logger = logging.getLogger(__name__)
+
+# A bot's turn stops after this many actions even with AP left (the legacy bot's own cap).
+MAX_BOT_ACTIONS = 24
+# Bot against bot, a match stops after this many turns.
+MAX_TURNS = 200
+# Where a person is sent the states, the server waits this long before each bot action, so the bot's
+# turn shows one action at a time and End Turn's own answer reaches the client before the first push.
+BOT_ACTION_PAUSE_S = 0.4
+
+_SIMPLE_REQUESTS = {"SCP_GAIN": "gain", "SCP_DRAW": "draw", "SCP_END_TURN": "end_turn"}
+_REQUEST_TYPES = {"gain": "SCP_GAIN", "draw": "SCP_DRAW", "end_turn": "SCP_END_TURN", "play": "SCP_PLAY",
+                  "advance": "SCP_ADVANCE", "contain": "SCP_CONTAIN", "activate": "SCP_ACTIVATE",
+                  "infiltrate": "SCP_INFILTRATE"}
 
 
-def _coerce_target(t) -> Optional[tuple]:
-    """['cell','3'] -> ('cell', 3); ['central','research'] -> ('central','research')."""
-    if not t:
+# ─── Seats ─────────────────────────────────────────────────────────────────
+def seat_bots(session: "GameSession") -> dict[str, "SCPAIAdapter"]:
+    """Each seat's bot, by player id: the adapters the turn manager's handler dispatches to."""
+    return session.game.turn_manager.scp_ai_handler.adapters
+
+
+def bot_turn(session: "GameSession") -> Optional[asyncio.Task]:
+    """The task of the bot turn the server started last, or None before the first."""
+    return getattr(session, "_scp_bot_turn", None)
+
+
+def _difficulty(session: "GameSession", pid: str) -> str:
+    """The seat's difficulty for the in-process bot: easy, medium or hard; ultra plays hard."""
+    difficulty = session._player_difficulty(pid)
+    if difficulty in ("easy", "medium", "hard"):
+        return difficulty
+    return "hard" if difficulty == "ultra" else "medium"
+
+
+# ─── Requests and actions ──────────────────────────────────────────────────
+def _place(parts) -> Optional[tuple]:
+    """``["new"]`` → ("new",); ``["cell", "3"]`` → ("cell", 3); ``["central", name]`` → ("central", name)."""
+    if not parts:
         return None
-    parts = list(t)
-    if len(parts) >= 2 and parts[0] == "cell":
+    place = tuple(parts)
+    if place[0] == "cell" and len(place) > 1:
         try:
-            return ("cell", int(parts[1]))
+            return ("cell", int(place[1]))
         except (TypeError, ValueError):
-            return tuple(parts)
-    return tuple(parts)
+            return place
+    return place
+
+
+def _default_place(state, seat: str, card_id: str) -> Optional[tuple]:
+    """Where a played card goes when the request names no place."""
+    obj = state.objects.get(card_id)
+    kind = getattr(obj.card_def, "scp_kind", None) if obj is not None else None
+    if kind == CardType.SCP_ANOMALY:
+        return ("new",)  # the request field's documented meaning (models.py, cell_id)
+    if kind == CardType.SCP_LAYER:
+        # 2026-12-13 stopgap (SCP-4): the client sends no placement until SCP-5, so a layer with no
+        # place guards the newest cell, or a new one when there is none, as before. SCP-5 deletes it.
+        cells = scp.ensure_scp_state(state, seat)["cells"]
+        return ("cell", cells[-1]["id"]) if cells else ("new",)
+    return None
+
+
+def to_action(state, request: "PlayerActionRequest") -> Union[SCPAction, str]:
+    """The action a request names, or why it names none."""
+    seat, atype = request.player_id, getattr(request.action_type, "value", request.action_type)
+    if atype in _SIMPLE_REQUESTS:
+        return SCPAction(seat, _SIMPLE_REQUESTS[atype])
+    if atype in ("SCP_ADVANCE", "SCP_CONTAIN"):
+        card = request.anomaly_id or request.card_id
+        return SCPAction(seat, atype[len("SCP_"):].lower(), card) if card else "Choose an anomaly"
+    if atype == "SCP_ACTIVATE":
+        return SCPAction(seat, "activate", request.card_id) if request.card_id else "Choose a card"
+    if atype == "SCP_INFILTRATE":
+        place = _place(request.scp_target)
+        return SCPAction(seat, "infiltrate", place=place) if place else "Choose what to run"
+    if atype == "SCP_PLAY":
+        if not request.card_id:
+            return "Choose a card"
+        place = _place(request.scp_target)
+        if place is None and request.cell_id is not None:
+            place = ("cell", request.cell_id)
+        if place is None:
+            place = _default_place(state, seat, request.card_id)
+        return SCPAction(seat, "play", request.card_id, place)
+    return "Unknown action"
+
+
+def to_request(action: SCPAction) -> dict:
+    """The request fields that send an offered ``main`` action; ``to_action`` reads them back."""
+    fields: dict[str, Any] = {"action_type": _REQUEST_TYPES[action.kind]}
+    if action.kind in ("advance", "contain"):
+        fields["anomaly_id"] = action.card
+    elif action.card is not None:
+        fields["card_id"] = action.card
+    if action.place is not None:
+        fields["scp_target"] = [str(part) for part in action.place]
+    return fields
+
+
+def _legal(game, viewer_id: Optional[str]) -> list[dict]:
+    """What the viewer may do, when it decides: each offered action with its label, its reason when
+    it is disabled, and the request that sends it. Empty for anyone else and for a spectator. The
+    server answers every decision that is not a ``main`` one itself, so a viewer only ever sees these."""
+    d = A.decision(game)
+    if viewer_id is None or d is None or d.seat != viewer_id or d.kind != A.MAIN:
+        return []
+    return [{"id": a.id, "kind": a.kind, "label": a.label, "disabled_reason": a.disabled_reason,
+             "request": to_request(a)} for a in A.legal_actions(game, viewer_id)]
+
+
+# ─── Decisions the server answers ──────────────────────────────────────────
+def _answer(game, bot: "SCPAIAdapter", d: SCPDecision) -> SCPAction:
+    """The action ``bot`` takes at a decision that is not a ``main`` one."""
+    state = game.state
+    if d.kind == A.DISCARD:
+        return SCPAction(d.seat, "discard", bot.discard(game, d.seat))
+    _seat, _kind, layer_id = scp.run_decision(state)
+    runner = scp._runner_of_run(state)
+    if d.kind == scp.REZ:
+        rez = bot.rez_policy(game, runner)(scp.ensure_scp_state(state, d.seat), state.objects[layer_id])
+        return SCPAction(d.seat, "rez" if rez else "decline", layer_id)
+    if d.kind == scp.BREAK:
+        # Only a person's run stops here; it breaks whenever it can, as the engine always has. SCP-8 asks.
+        return SCPAction(d.seat, "break", layer_id)
+    return SCPAction(d.seat, "neutralize", bot.neutralize(game, runner))
+
+
+def _answer_pending(session: "GameSession") -> None:
+    """Answer every pending decision that is not a ``main`` one, each asked of the seat it names."""
+    game = session.game
+    bots = seat_bots(session)
+    while (d := A.decision(game)) is not None and d.kind != A.MAIN:
+        ok, reason, _events = A.apply(game, _answer(game, bots[d.seat], d))
+        if not ok:
+            raise RuntimeError(f"SCP {d.kind} answer refused: {reason}")
+
+
+# ─── The bot's turn ────────────────────────────────────────────────────────
+def _start_bot_turn(session: "GameSession") -> None:
+    """Start the active seat's bot turn as a task kept on the session."""
+    session._scp_bot_turn = asyncio.ensure_future(_play_bot_turn(session, session.game.state.active_player))
+
+
+async def _pause(session: "GameSession") -> None:
+    """Before a bot action: ``BOT_ACTION_PAUSE_S`` when a person is sent the states, else one yield.
+    Either way the End Turn request answers before the bot's first action."""
+    watched = session.human_players and session.on_state_change is not None
+    await asyncio.sleep(BOT_ACTION_PAUSE_S if watched else 0)
+
+
+async def _play_bot_turn(session: "GameSession", seat: str) -> None:
+    """One whole bot turn: each action through the bot's ``act``, the state pushed after each; then
+    End Turn and the bot's own discards. An exception is logged and the turn passes on, as before."""
+    game = session.game
+    try:
+        await _bot_actions(session, seat)
+    except Exception:  # noqa: BLE001 - a bot fault must not strand the person's turn
+        logger.exception("SCP bot turn failed (match %s, seat %s)", session.id, seat)
+    if not session.is_finished:
+        try:
+            _end_turn(session, seat)
+        except Exception:  # noqa: BLE001
+            logger.exception("SCP bot turn could not end (match %s, seat %s)", session.id, seat)
+    if game.is_game_over():
+        session.finish_match()
+    await broadcast_state(session)
+
+
+async def _bot_actions(session: "GameSession", seat: str) -> None:
+    game = session.game
+    bots = seat_bots(session)
+    foundation = scp.foundation_id(game.state)
+    for _ in range(MAX_BOT_ACTIONS):
+        await _pause(session)
+        if session.is_finished or A.decision(game) != SCPDecision(seat, A.MAIN):
+            return
+        rez_policy = bots[foundation].rez_policy(game, seat) if seat != foundation else None
+        before = _purse(game.state, seat)
+        acted, events = bots[seat].act(game, seat, rez_policy=rez_policy)
+        if not acted:
+            return
+        _log_gain_or_draw(session, seat, before, events)
+        await broadcast_state(session)
+
+
+def _end_turn(session: "GameSession", seat: str) -> None:
+    """End ``seat``'s turn, every pending decision answered by the seat it names."""
+    game = session.game
+    _answer_pending(session)
+    if A.decision(game) == SCPDecision(seat, A.MAIN):
+        ok, reason, _events = A.apply(game, SCPAction(seat, "end_turn"))
+        if not ok:
+            raise RuntimeError(f"SCP end of turn refused: {reason}")
+        _answer_pending(session)
+
+
+# ─── The log ───────────────────────────────────────────────────────────────
+# One line per action of either seat and per step of a run, from the engine's events (``log_line``),
+# plus Gain and Draw, which emit none (``_log_gain_or_draw``). A line names no face-down card and no
+# card in a hand. PLAN §3.2 rule 7: at most 8 words, its numbers in the text. Icon keys beyond the
+# kit's (SRV-2): advance, contain, run, layer, free, trap, expose, breach, gain, win.
+
+_FACTION = {scp.FOUNDATION: "Foundation", scp.INSURGENCY: "Insurgency"}
+_CENTRAL = {"hq": "HQ", "research": "Research", "archives": "Archives"}
+_WIN_CAUSE = {"containment": "Containment", "liberation": "Liberation", "total_breach": "Total Breach",
+              "burnout": "burnout", "foundation_collapse": "collapse"}
+_SABOTAGE = {"hand_trash": "HQ raid trashed a hand card", "mill": "Research raid milled the deck",
+             "draw": "Archives raid drew a card"}
+# The kinds the Foundation installs face-down: their install line says "a card".
+_FACE_DOWN = (CardType.SCP_ANOMALY, CardType.SCP_LAYER, CardType.SCP_ASSET)
+
+
+def _who(state, pid: Optional[str]) -> str:
+    return _FACTION.get(scp.faction_of(state, pid), "A player") if pid in state.players else "A player"
+
+
+def _names(obj) -> tuple[str, str]:
+    """A card's full name, and the short one a long line falls back to (an anomaly's designation)."""
+    first = obj.name.split()[0]
+    short = first if getattr(obj.card_def, "scp_kind", None) == CardType.SCP_ANOMALY and first.startswith("SCP-") else obj.name
+    return obj.name, short
+
+
+def _fit(template: str, *objs) -> str:
+    """``template`` with each card's full name, or its short name when the line would pass 8 words."""
+    full = template.format(*(_names(o)[0] for o in objs))
+    return full if fits_log_line(full) else template.format(*(_names(o)[1] for o in objs))
+
+
+def _place_words(place) -> str:
+    return f"cell {place[1]}" if place[0] == "cell" else _CENTRAL.get(place[1], str(place[1]))
+
+
+def _turn_at(log: list, index: int) -> tuple[int, Optional[str]]:
+    """The turn number and seat of the turn the event at ``index`` belongs to."""
+    for k in range(index, -1, -1):
+        if log[k].type == EventType.TURN_START:
+            return log[k].payload["turn_number"], log[k].payload["player"]
+    return 0, None
+
+
+def _line_names(state, event) -> Optional[str]:
+    """The card that ``event``'s line names and sends to a discard: a played operation or event, a
+    freed anomaly, a sprung trap, a breaker a layer trashed."""
+    p = event.payload or {}
+    if event.type == EventType.SCP_INSTALL:
+        kind = getattr(state.objects[p["object_id"]].card_def, "scp_kind", None)
+        return p["object_id"] if kind in (CardType.SCP_OPERATION, CardType.SCP_EVENT) else None
+    if event.type == EventType.SCP_FREE:
+        return p.get("object_id")
+    if event.type == EventType.SCP_ACCESS:
+        trap = state.objects.get(p.get("scp_anomaly") or "")
+        return trap.id if trap is not None and getattr(trap.card_def, "scp_trap", False) else None
+    if event.type == EventType.SCP_LAYER_ENCOUNTER:
+        return p.get("scp_trashed")
+    return None
+
+
+def _named_this_turn(state, log: list, index: int, oid: str) -> bool:
+    """True when the line of another event of the same turn names the card that reached a discard."""
+    start = index
+    while start > 0 and log[start].type != EventType.TURN_START:
+        start -= 1
+    end = index
+    while end + 1 < len(log) and log[end + 1].type != EventType.TURN_START:
+        end += 1
+    return any(_line_names(state, log[k]) == oid for k in range(start, end + 1) if k != index)
+
+
+def _event_line(state, log: list, index: int) -> Optional[tuple[str, str, list]]:
+    """(text, icon, card ids) of the line for the event at ``index``, or None."""
+    event = log[index]
+    p = event.payload or {}
+    obj = state.objects.get(p.get("object_id") or "")
+    t = event.type
+    if t == EventType.TURN_START:
+        return f"Turn {p['turn_number']}: {_who(state, p['player'])}", "turn", []
+    if t == EventType.SCP_INSTALL:
+        who, kind = _who(state, p["player"]), obj.card_def.scp_kind
+        if scp.faction_of(state, p["player"]) == scp.FOUNDATION and kind in _FACE_DOWN:
+            if kind == CardType.SCP_ANOMALY:
+                where = f"in cell {obj.state.scp_cell}"
+            elif kind == CardType.SCP_LAYER:
+                where = f"guarding {_place_words(obj.state.scp_guard)}"
+            else:
+                where = "as an asset"
+            return f"{who} installed a card {where}", "set", [obj.id]
+        verb = "played" if kind in (CardType.SCP_OPERATION, CardType.SCP_EVENT) else "installed"
+        return _fit(f"{who} {verb} {{}}", obj), "play", [obj.id]
+    if t == EventType.SCP_ADVANCE:
+        return f"{_who(state, p['player'])} advanced cell {obj.state.scp_cell} to heat {p['advancement']}", \
+            "advance", [obj.id]
+    if t == EventType.SCP_CONTAIN:
+        return _fit(f"{_who(state, p['player'])} contained {{}}: Value {p['value']}", obj), "contain", [obj.id]
+    if t == EventType.SCP_ACTIVATE:
+        who = _who(state, p["player"])
+        if getattr(obj.state, "scp_facedown", False):
+            return f"{who} activated a face-down card", "ability", [obj.id]
+        return _fit(f"{who} activated {{}}", obj), "ability", [obj.id]
+    if t == EventType.SCP_INFILTRATE:
+        return f"{_who(state, p['player'])} ran {_place_words(p['target'])}", "run", []
+    if t == EventType.SCP_LAYER_ENCOUNTER:
+        layer, who = state.objects[p["layer_id"]], _who(state, p["player"])
+        if not p["rezzed"]:
+            return f"{who} passed a face-down layer", "layer", [layer.id]
+        if p["broken"]:
+            return _fit(f"{who} broke {{}}", layer), "layer", [layer.id]
+        trashed = state.objects.get(p.get("scp_trashed") or "")
+        if trashed is not None:
+            return _fit("{} trashed {}", layer, trashed), "layer", [layer.id, trashed.id]
+        if getattr(layer.card_def, "scp_sub", None) == "end_run":
+            return _fit("{} ended the run", layer), "layer", [layer.id]
+        return _fit("{} fired", layer), "layer", [layer.id]
+    if t == EventType.SCP_FREE:
+        return _fit(f"{_who(state, p['player'])} freed {{}}: Value {p['value']}", obj), "free", [obj.id]
+    if t == EventType.SCP_ACCESS:
+        trap = state.objects.get(p.get("scp_anomaly") or "")
+        if trap is not None and getattr(trap.card_def, "scp_trap", False):
+            return _fit(f"{_who(state, p['player'])} sprang {{}}", trap), "trap", [trap.id]
+        return None
+    if t == EventType.SCP_SABOTAGE:
+        text = _SABOTAGE.get(p["effect"]) or f"{_CENTRAL.get(p['central'], p['central'])} raid found nothing"
+        return text, "run", []
+    if t == EventType.SCP_DAMAGE:
+        return f"{_who(state, p['player'])} took {p['amount']} damage", "damage", []
+    if t == EventType.SCP_EXPOSE:
+        n = int(p.get("amount") or 1)
+        who = _who(state, p["player"])
+        return (f"{who} was exposed" if n == 1 else f"{who} was exposed {n} times"), "expose", []
+    if t == EventType.SCP_BREACH:
+        amount = int(p.get("amount") or 0)
+        if amount == 0:
+            return None
+        return f"Total Breach {'rose' if amount > 0 else 'fell'} to {p['total_breach']}", "breach", []
+    if t == EventType.SCP_WIN:
+        return f"{_who(state, p['winner'])} won by {_WIN_CAUSE.get(p['reason'], p['reason'])}", "win", []
+    if t == EventType.ZONE_CHANGE and p.get("to_zone_type") == ZoneType.GRAVEYARD and obj is not None:
+        if _named_this_turn(state, log, index, obj.id):
+            return None
+        owner = _who(state, obj.owner)
+        left = p.get("scp_from")
+        if left == "hand":
+            return _fit(f"{owner} discarded {{}}", obj), "discard", [obj.id]
+        if left == "library":
+            return _fit(f"Milled {{}} from {owner}'s deck", obj), "discard", [obj.id]
+        if left == "battlefield":
+            return _fit(f"{owner}'s {{}} was trashed", obj), "discard", [obj.id]
+    return None
+
+
+def _purse(state, seat: str) -> tuple[int, int]:
+    """A seat's credits and hand size."""
+    return scp.ensure_scp_state(state, seat)["credits"], len(scp.hand_ids(state, seat))
+
+
+def _log_gain_or_draw(session: "GameSession", seat: str, before: tuple[int, int], events: list) -> None:
+    """The line for a Gain or a Draw, which emit no SCP event: told apart by the seat's credits and
+    hand around the action. Every other action emits an SCP event and gets its line from it."""
+    if any(e.type.name.startswith("SCP_") for e in events):
+        return
+    state = session.game.state
+    credits, hand = _purse(state, seat)
+    who = _who(state, seat)
+    session._drain_event_log()  # the lines of the events before this action come first
+    if credits == before[0] + scp.GAIN_AMOUNT:
+        money = "Funding" if scp.faction_of(state, seat) == scp.FOUNDATION else "Cells"
+        entry = log_entry(session, f"{who} gained {scp.GAIN_AMOUNT} {money}", "scp_gain", seat, icon="gain")
+    else:
+        text = f"{who} drew a card" if hand > before[1] else f"{who} drew nothing"
+        entry = log_entry(session, text, "scp_draw", seat, icon="draw")
+    session._game_log.append(entry)
 
 
 class SCPModeAdapter(ModeAdapter):
-    """SCP server adapter — per-action transactional, strict alternation, AI opponent."""
+    """SCP server adapter: a person's requests through ``apply``; the bot's turns as tasks."""
 
     # ─── Setup ──────────────────────────────────────────────────────────
     async def setup_game(self, session: "GameSession") -> None:
-        from src.engine import scp
-        from src.ai.scp_adapter import SCPAIAdapter
+        from src.ai.scp_adapter import DispatchSCPAIAdapter, SCPAIAdapter
         from src.cards.scp.decks import SCP_FOUNDATION_DECKS, SCP_INSURGENCY_DECKS
 
         game = session.game
@@ -71,255 +441,90 @@ class SCPModeAdapter(ModeAdapter):
         )
         game.state.game_mode = "scp"
 
-        # Resolve difficulty (ultra → hard for the in-process heuristic).
-        difficulty = session.ai_difficulty or "medium"
-        if hasattr(difficulty, "value"):
-            difficulty = difficulty.value
-        difficulty = str(difficulty).strip().lower()
-        if difficulty not in ("easy", "medium", "hard"):
-            difficulty = "hard" if difficulty == "ultra" else "medium"
-
+        # One bot per seat at that seat's difficulty. A person's seat gets a stand-in that answers
+        # only that seat's rez and discard (SCP-5 asks the person). run_turn (/bot-game) plays the
+        # seats marked as AI through the same adapters.
         tm = game.turn_manager
-        if hasattr(tm, "set_ai_handler"):
-            tm.set_ai_handler(SCPAIAdapter(difficulty))
+        tm.set_ai_handler(DispatchSCPAIAdapter({pid: SCPAIAdapter(_difficulty(session, pid)) for pid in pids}))
         for pid in pids:
-            if pid not in session.human_players and hasattr(tm, "set_ai_player"):
+            if pid not in session.human_players:
                 tm.set_ai_player(pid)
 
-        # Open the opening turn for human_vs_bot so the human sees a ready board.
-        if session.mode == "human_vs_bot" and session.human_players:
-            if foundation_seat in session.human_players:
-                self._open_turn(session, foundation_seat)
-            else:
-                # Human is the Insurgency (seat 1): let the Foundation bot take turn 1 first.
-                await self._run_ai_turn(session, foundation_seat)
-                if not self._finish_if_over(session):
-                    self._open_turn(session, insurgency_seat)
+        # The setup (the opening hands) is not logged: the log starts at turn 1.
+        session._event_log_cursor = len(game.state.event_log)
+        # A match with a person starts here; bot against bot starts in run_game_loop.
+        if session.human_players:
+            A.start(game)
+            if foundation_seat not in session.human_players:
+                await _play_bot_turn(session, foundation_seat)
 
     # ─── Game loop ──────────────────────────────────────────────────────
     async def run_game_loop(self, session: "GameSession") -> None:
-        tm = session.game.turn_manager
-        if session.mode == "bot_vs_bot":
-            cap = 200
-            turns = 0
-            while not session.is_finished and turns < cap:
-                try:
-                    await tm.run_turn()
-                except Exception as e:  # noqa: BLE001
-                    print(f"[scp] run_turn failed: {e}")
-                    break
-                turns += 1
-                if session.record_actions_for_replay:
-                    active = session.game.get_active_player()
-                    session._record_frame(action={
-                        "kind": "turn_complete",
-                        "player_id": active,
-                        "player_name": session.player_names.get(active, active or ""),
-                        "action_type": "SCP_TURN_COMPLETE",
-                        "turn": getattr(tm, "turn_number", 0),
-                    })
-                if self._finish_if_over(session):
-                    await self._broadcast(session)
-                    break
-                await self._broadcast(session)
+        if session.mode != "bot_vs_bot":
+            # A person's match is driven by its requests: send the opening board.
+            await broadcast_state(session)
             return
-        # human_vs_bot / human_vs_human: broadcast the opening board and wait for actions.
-        await self._broadcast(session)
-
-    async def get_human_action(self, session: "GameSession", player_id, game_state) -> dict:
-        """Block until the client submits an action.
-
-        scp normally drives the human seat transactionally (handle_action), so this
-        blocking path is only hit for LLM-pilot waits. Mirrors the other adapters'
-        dead-LLM short-circuit: three consecutive timeouts finish the match rather
-        than hanging, and each timeout falls back to SCP_END_TURN.
-        """
-        if session._action_processed_event:
-            session._action_processed_event.set()
-            session._action_processed_event = None
-
-        loop = asyncio.get_event_loop()
-        session._pending_action_future = loop.create_future()
-        session._pending_player_id = player_id
-        session._action_processed_event = asyncio.Event()
-
-        if session.on_state_change:
-            for pid in session.player_ids:
-                state = session.get_client_state(pid)
-                await session.on_state_change(pid, state.model_dump())
-
-        try:
-            action = await asyncio.wait_for(session._pending_action_future, timeout=300.0)
-            session._scp_consecutive_timeouts = 0
-            return action
-        except asyncio.TimeoutError:
-            session._scp_consecutive_timeouts = (
-                getattr(session, "_scp_consecutive_timeouts", 0) + 1
-            )
-            if session._scp_consecutive_timeouts >= 3:
-                session.is_finished = True
-            return {"action_type": "SCP_END_TURN"}
+        game = session.game
+        tm = game.turn_manager
+        A.start(game)
+        while not session.is_finished and not game.is_game_over() and tm.turn_number <= MAX_TURNS:
+            seat, turn = game.state.active_player, tm.turn_number
+            await _play_bot_turn(session, seat)
+            if session.record_actions_for_replay:
+                session._record_frame(action={
+                    "kind": "turn_complete",
+                    "player_id": seat,
+                    "player_name": session.player_names.get(seat, seat or ""),
+                    "action_type": "SCP_TURN_COMPLETE",
+                    "turn": turn,
+                })
 
     # ─── Action dispatch ────────────────────────────────────────────────
     async def handle_action(
         self, session: "GameSession", request: "PlayerActionRequest",
     ) -> tuple[bool, str]:
-        from src.engine import scp
-
         game = session.game
-        tm = game.turn_manager
-        state = game.state
-        atype = request.action_type
         pid = request.player_id
-        active = getattr(state, "active_player", None)
-
-        if pid != active:
+        if pid != game.state.active_player:
             return False, "Not your turn to act"
         if game.is_game_over():
             return False, "Game is over"
+        action = to_action(game.state, request)
+        if isinstance(action, str):
+            return False, action
+        before = _purse(game.state, pid)
+        ok, reason, events = A.apply(game, action)
+        if not ok:
+            return False, reason
+        if action.kind in ("gain", "draw"):
+            _log_gain_or_draw(session, pid, before, events)
+        _answer_pending(session)
+        if game.is_game_over():
+            session.finish_match()
+        session._record_frame(action=request.model_dump())
+        await broadcast_state(session)
+        if action.kind != "end_turn":
+            return True, "Action accepted"
+        if not game.is_game_over() and game.state.active_player not in session.human_players:
+            _start_bot_turn(session)
+        return True, "Turn ended"
 
-        if atype == "SCP_END_TURN":
-            scp.discard_to_max(game, pid)
-            scp.check_scp_win(game)
-            if self._finish_if_over(session):
-                self._log(session, pid, "ended turn")
-                await self._broadcast(session)
-                return True, "Game over"
-            opp = self._other_player(session, pid)
-            if opp is None:
-                await self._broadcast(session)
-                return True, "Turn ended"
-            if opp in session.human_players:
-                self._open_turn(session, opp)
-            else:
-                await self._run_ai_turn(session, opp)
-                if self._finish_if_over(session):
-                    await self._broadcast(session)
-                    return True, "Game over"
-                self._open_turn(session, pid)
-            self._log(session, pid, "ended turn")
-            session._record_frame(action=request.model_dump())
-            await self._broadcast(session)
-            return True, "Turn ended"
-
-        # State-mutating verbs → turn manager's execute_action.
-        action: dict[str, Any] = {"action_type": atype}
-        if atype == "SCP_PLAY":
-            if not request.card_id:
-                return False, "SCP_PLAY requires card_id"
-            action["card_id"] = request.card_id
-            action["cell_id"] = request.cell_id
-            tgt = _coerce_target(request.scp_target)
-            if tgt:
-                action["target"] = tgt
-        elif atype in ("SCP_ADVANCE", "SCP_CONTAIN"):
-            action["anomaly_id"] = request.anomaly_id or request.card_id
-        elif atype == "SCP_INFILTRATE":
-            tgt = _coerce_target(request.scp_target)
-            if tgt:
-                action["target"] = tgt
-            # A human Insurgency run still resolves synchronously, but let a bot Foundation defend
-            # reactively (rez to stop, not decorate) rather than the engine's greedy auto-rez.
-            # (Fully interactive per-layer human rez is deferred — see docs/design/scp_rules.md.)
-            # Derive the Foundation by faction (authoritative), and only attach when the actor is
-            # genuinely the Insurgency and the Foundation is a bot.
-            from src.ai.scp_adapter import foundation_rez_policy
-            foundation_seat = scp.foundation_id(state)
-            if (foundation_seat and foundation_seat not in session.human_players
-                    and scp.faction_of(state, pid) == scp.INSURGENCY):
-                action["rez_policy"] = foundation_rez_policy(game, pid)
-        elif atype == "SCP_ACTIVATE":
-            if not request.card_id:
-                return False, "SCP_ACTIVATE requires card_id"
-            action["card_id"] = request.card_id
-            tgt = _coerce_target(request.scp_target)
-            if tgt:
-                action["target"] = tgt
-
-        try:
-            ok, msg, _events = tm.execute_action(pid, action)
-        except Exception as e:  # noqa: BLE001
-            return False, f"scp action failed: {e}"
-        if ok:
-            self._log(session, pid, self._describe(state, atype, request))
-            if self._finish_if_over(session):
-                await self._broadcast(session)
-                return True, "Game over"
-            session._record_frame(action=request.model_dump())
-            await self._broadcast(session)
-        return ok, msg or ("Action accepted" if ok else "Rejected")
-
-    # ─── Turn helpers ───────────────────────────────────────────────────
-    def _open_turn(self, session: "GameSession", pid: str) -> None:
-        """Start ``pid``'s turn: refresh AP, fire start-of-turn assets, draw 1. Mirrors the
-        opening of SCPTurnManager.run_turn without the AI/human dispatch + end-of-turn."""
-        from src.engine import scp
-
-        game = session.game
-        tm = game.turn_manager
-        state = game.state
-        state.active_player = pid
-        if getattr(tm, "turn_state", None) is not None:
-            tm.turn_state.active_player_id = pid
-            tm.turn_state.turn_number = int(tm.turn_state.turn_number or 0) + 1
-            state.turn_number = tm.turn_state.turn_number
-        if tm.turn_order and pid in tm.turn_order:
-            tm.current_player_index = tm.turn_order.index(pid)
-        scp.ensure_scp_state(state, pid)
-        scp.reset_turn_resources(state, pid)
-        scp.fire_turn_start_assets(game, pid)
-        scp.draw_cards(game, pid, scp.DRAW_PER_TURN)
-
-    async def _run_ai_turn(self, session: "GameSession", pid: str) -> None:
-        tm = session.game.turn_manager
-        try:
-            await tm.run_turn(pid)
-        except Exception as e:  # noqa: BLE001
-            print(f"[scp] AI run_turn failed: {e}")
-
-    def _finish_if_over(self, session: "GameSession") -> bool:
-        state = session.game.state
-        players = getattr(state, "players", None) or {}
-        losers = [pid for pid, p in players.items() if getattr(p, "has_lost", False)]
-        if losers or session.game.is_game_over():
-            session.is_finished = True
-            for pid in session.player_ids:
-                if pid not in losers:
-                    session.winner_id = pid
-                    break
-            return True
-        return False
-
-    # ─── Misc helpers ───────────────────────────────────────────────────
-    def _other_player(self, session: "GameSession", pid: Optional[str]) -> Optional[str]:
-        for other in session.player_ids:
-            if other != pid:
-                return other
-        return None
-
-    def _describe(self, state, atype: str, request) -> str:
-        verb = atype.replace("SCP_", "").lower()
-        if request.card_id and request.card_id in state.objects:
-            return f"{verb} {state.objects[request.card_id].name}"
-        if atype == "SCP_INFILTRATE" and request.scp_target:
-            return f"infiltrate {'/'.join(str(x) for x in request.scp_target)}"
-        return verb
-
-    def _log(self, session: "GameSession", player: Optional[str], text: str) -> None:
-        tm = session.game.turn_manager
-        turn = int(getattr(tm, "turn_number", 0) or getattr(getattr(tm, "turn_state", None), "turn_number", 0) or 0)
-        name = session.player_names.get(player, "AI") if player else ""
-        session._game_log.append(GameLogEntry(
-            turn=turn, text=(f"{name}: {text}" if name else text),
-            event_type="scp_action", player=player, timestamp=time.time(),
-        ))
-
-    async def _broadcast(self, session: "GameSession") -> None:
-        if not session.on_state_change:
-            return
-        for pid in session.player_ids:
-            state = session.get_client_state(pid)
-            await session.on_state_change(pid, state.model_dump())
+    # ─── Game log ───────────────────────────────────────────────────────
+    def log_line(self, session: "GameSession", event: Any) -> Optional[GameLogEntry]:
+        """The line for one engine event (``_event_line``), stamped with the turn and the seat of the
+        turn it happened in: the session reads the log after the event's turn may have ended."""
+        log = session.game.state.event_log
+        index = session._event_log_cursor - 1  # _drain_event_log has moved past this event
+        if not (0 <= index < len(log) and log[index] is event):
+            index = next(k for k in range(len(log) - 1, -1, -1) if log[k] is event)
+        line = _event_line(session.game.state, log, index)
+        if line is None:
+            return None
+        text, icon, card_ids = line
+        turn, seat = _turn_at(log, index)
+        entry = log_entry(session, text, event.type.name.lower(), seat, icon=icon, card_ids=card_ids)
+        entry.turn = turn
+        return entry
 
     # ─── Client state ───────────────────────────────────────────────────
     def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
@@ -331,9 +536,6 @@ class SCPModeAdapter(ModeAdapter):
         count. The Insurgency rig is public (breakers install face-up); Foundation assets install
         face-down, so they're redacted to the opponent.
         """
-        from src.engine import scp
-        from src.engine.types import CardType
-
         fid = scp.foundation_id(game_state)
         iid = scp.insurgency_id(game_state)
         # Spectators / replay frames serialize with no viewer; show the Foundation's
@@ -421,6 +623,7 @@ class SCPModeAdapter(ModeAdapter):
 
         return {"scp": {
             "foundation_id": fid, "insurgency_id": iid,
+            "legal": _legal(session.game, viewer_id),
             "viewer_faction": (scp.faction_of(game_state, eff_viewer) if eff_viewer else None),
             "active_player": active,
             "your_turn": bool(viewer_id is not None and viewer_id == active),

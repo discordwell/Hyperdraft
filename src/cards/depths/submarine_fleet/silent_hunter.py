@@ -44,6 +44,7 @@ from src.cards.interceptor_helpers import (
 )
 from src.engine.depths import (
     DepthBand,
+    charge_event,
     is_vessel,
 )
 from src.engine.types import (
@@ -153,35 +154,6 @@ def _flip_undetected(state: GameState, target_id: str) -> None:
             obj.state.detected_durations = []
         except Exception:
             pass
-
-
-def _grant_charges(state: GameState, player_id: str, *, tc: int = 0, sc: int = 0) -> None:
-    """Best-effort charge grant. Mutates the player object directly. Caps
-    at MAX_CHARGE_CAP via the charge system if available."""
-    player = state.players.get(player_id)
-    if player is None:
-        return
-    try:
-        from src.engine.depths import DepthsChargeSystem, MAX_CHARGE_CAP
-        cs = DepthsChargeSystem(state)
-        cs.add_charges(player_id, tc=tc, sc=sc)
-    except Exception:
-        # Direct fallback if the charge system can't be constructed.
-        if tc:
-            player.tc = min(10, getattr(player, "tc", 0) + int(tc))
-        if sc:
-            player.sc = min(10, getattr(player, "sc", 0) + int(sc))
-
-
-def _drain_opponent_charges(state: GameState, controller_id: str, *, tc: int = 0, sc: int = 0) -> None:
-    """Drain charges from the opposing player(s)."""
-    for pid, player in state.players.items():
-        if pid == controller_id:
-            continue
-        if tc:
-            player.tc = max(0, getattr(player, "tc", 0) - int(tc))
-        if sc:
-            player.sc = max(0, getattr(player, "sc", 0) - int(sc))
 
 
 # ---------------------------------------------------------------------------
@@ -341,9 +313,8 @@ def _stalker_sub_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
         return event.payload.get("object_id") == src_id
 
     def _handler(event: Event, st: GameState) -> InterceptorResult:
-        # Crush-dive triggers grant 1 Sonar Charge to controller.
-        _grant_charges(st, controller, sc=1)
-        return InterceptorResult(action=InterceptorAction.PASS)
+        return InterceptorResult(action=InterceptorAction.REACT,
+                                 new_events=[charge_event(controller, src_id, sc=1)])
 
     return [Interceptor(
         id=new_id(),
@@ -403,8 +374,7 @@ def _sonar_jammer_cast(obj: GameObject, state: GameState) -> list[Event]:
     # TODO: detection-cost mod requires QUERY_DETECTION_COST event in engine.
     #       Until then, drain 1 Sonar Charge from each opponent as a proxy
     #       so the card has *some* tempo impact.
-    _drain_opponent_charges(state, obj.controller, sc=1)
-    return []
+    return [charge_event(pid, obj.id, sc=-1) for pid in state.players if pid != obj.controller]
 
 
 SONAR_JAMMER = make_action(
@@ -423,8 +393,7 @@ def _failed_ping_cast(obj: GameObject, state: GameState) -> list[Event]:
     # TODO: counter-detection requires the engine to surface a stackable
     #       DEPTHS_DETECT pending check. For now apply the Sonar-drain
     #       portion of the effect — the counter portion is a no-op.
-    _drain_opponent_charges(state, obj.controller, sc=2)
-    return []
+    return [charge_event(pid, obj.id, sc=-2) for pid in state.players if pid != obj.controller]
 
 
 FAILED_PING = make_action(
@@ -603,8 +572,9 @@ def _sonar_decoy_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
         return event.payload.get("attacker_id") == attached_to
 
     def _handler(event: Event, st: GameState) -> InterceptorResult:
-        _drain_opponent_charges(st, controller, sc=1)
-        return InterceptorResult(action=InterceptorAction.PASS)
+        return InterceptorResult(action=InterceptorAction.REACT, new_events=[
+            charge_event(pid, src_id, sc=-1) for pid in st.players if pid != controller
+        ])
 
     return [Interceptor(
         id=new_id(),
@@ -802,31 +772,22 @@ WHISPER_BELOW = make_action(
 # ---------------------------------------------------------------------------
 
 def _silent_service_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Whenever a Vessel you control becomes undetected, gain 1 SC.
-
-    We watch the marker event ``PRIORITY_PASS`` with reason
-    ``depths_become_undetected`` (emitted by all of our
-    'become-undetected' helpers in this module), filtered to our own
-    vessels. Once the engine grows a real ``DEPTHS_BECOME_UNDETECTED``
-    type, swap the watcher.
-    """
+    """Whenever a Vessel you control becomes undetected, gain 1 SC."""
     src_id = obj.id
     controller = obj.controller
 
     def _filter(event: Event, st: GameState) -> bool:
-        if event.type != EventType.PRIORITY_PASS:
+        if event.type != EventType.DEPTHS_BECOME_UNDETECTED:
             return False
-        if event.payload.get("reason") != "depths_become_undetected":
-            return False
-        target_id = event.payload.get("target_id")
+        target_id = event.payload.get("object_id")
         target = st.objects.get(target_id) if target_id else None
         if target is None or not is_vessel(target):
             return False
         return target.controller == controller
 
     def _handler(event: Event, st: GameState) -> InterceptorResult:
-        _grant_charges(st, controller, sc=1)
-        return InterceptorResult(action=InterceptorAction.PASS)
+        return InterceptorResult(action=InterceptorAction.REACT,
+                                 new_events=[charge_event(controller, src_id, sc=1)])
 
     return [Interceptor(
         id=new_id(),
@@ -1078,7 +1039,7 @@ def _quiet_reload_cast(obj: GameObject, state: GameState) -> list[Event]:
         # REACT interceptor in depths.py — emit the event and let the
         # engine flip ``state.detected``.
         events.append(_make_become_undetected_event(target_id, obj.id, obj.controller))
-    _grant_charges(state, obj.controller, tc=2)
+    events.append(charge_event(obj.controller, obj.id, tc=2))
     return events
 
 

@@ -18,6 +18,7 @@ from enum import Enum, auto
 from .types import (
     GameState, Event, EventType, ZoneType, CardType
 )
+from .pokemon_legal_actions import apply_pokemon_action
 from .turn import TurnManager, Phase, Step
 from .turn_state import _get_rng
 
@@ -42,6 +43,14 @@ class PokemonTurnState:
     # Extra turns
     extra_turns: list[str] = field(default_factory=list)
 
+    def is_first_players_first_turn(self, player_id: Optional[str]) -> bool:
+        """The player going first skips the draw and may not attack or play a Supporter."""
+        return self.game_turn_count == 1 and player_id == self.first_player_id
+
+    def in_opening_turns(self) -> bool:
+        """No Pokemon evolves and Rare Candy cannot be played."""
+        return self.game_turn_count <= 2
+
 
 class PokemonTurnManager(TurnManager):
     """
@@ -61,6 +70,9 @@ class PokemonTurnManager(TurnManager):
         self.pokemon_ai_handler = None
         self.ai_players: set[str] = set()
         self.human_action_handler = None  # async fn(player_id, game_state) -> action_dict
+        # The engine's answer to the human's last action, (ok, reason), stored
+        # before the handler is asked again (ModeAdapter.submit_human_action).
+        self.human_action_result: Optional[tuple[bool, str]] = None
 
     async def setup_game(self) -> list[Event]:
         """
@@ -191,9 +203,7 @@ class PokemonTurnManager(TurnManager):
         if not player:
             return events
 
-        # First turn of the game: going-first player doesn't draw
-        if (self.pkm_turn_state.game_turn_count == 1 and
-                active_pid == self.pkm_turn_state.first_player_id):
+        if self.pkm_turn_state.is_first_players_first_turn(active_pid):
             return events
 
         library_key = f"library_{active_pid}"
@@ -220,7 +230,10 @@ class PokemonTurnManager(TurnManager):
         return events
 
     async def _run_human_turn(self) -> list[Event]:
-        """Handle human player's main phase via action handler callback."""
+        """The human's main phase. Each action the handler returns goes through
+        ``apply_pokemon_action``, whose ``(ok, reason)`` is stored as
+        ``human_action_result`` before the handler is asked again. End turn, or
+        an accepted attack, ends the phase; a refused action asks again."""
         events = []
         player_id = self.pkm_turn_state.active_player_id
 
@@ -232,90 +245,11 @@ class PokemonTurnManager(TurnManager):
             if action is None:
                 break
 
-            action_type = action.get('action_type', '')
-
-            if action_type == 'PKM_END_TURN':
+            ok, reason, action_events = apply_pokemon_action(self.state._game, player_id, action)
+            self.human_action_result = (ok, reason)
+            events.extend(action_events)
+            if ok and action.get('action_type') in ('PKM_END_TURN', 'PKM_ATTACK'):
                 break
-
-            elif action_type == 'PKM_ATTACK':
-                attack_index = action.get('attack_index', 0)
-                targets = action.get('targets', [])
-                attack_events = await self._execute_attack(player_id, attack_index, targets)
-                events.extend(attack_events)
-                break  # Attack ends the turn
-
-            elif action_type == 'PKM_PLAY_BASIC':
-                card_id = action.get('card_id')
-                if card_id:
-                    events.extend(self._play_basic(player_id, card_id))
-
-            elif action_type == 'PKM_EVOLVE':
-                card_id = action.get('card_id')
-                target_id = action.get('target_id')
-                if card_id and target_id:
-                    events.extend(self.evolve_pokemon(target_id, card_id))
-
-            elif action_type == 'PKM_ATTACH_ENERGY':
-                energy_id = action.get('energy_id')
-                target_id = action.get('target_id')
-                if energy_id and target_id:
-                    events.extend(self._attach_energy(player_id, energy_id, target_id))
-
-            elif action_type == 'PKM_PLAY_ITEM':
-                card_id = action.get('card_id')
-                if card_id:
-                    events.extend(self._play_trainer(player_id, card_id, 'item'))
-
-            elif action_type == 'PKM_PLAY_SUPPORTER':
-                card_id = action.get('card_id')
-                if card_id:
-                    events.extend(self._play_trainer(player_id, card_id, 'supporter'))
-
-            elif action_type == 'PKM_PLAY_STADIUM':
-                card_id = action.get('card_id')
-                if card_id:
-                    events.extend(self._play_trainer(player_id, card_id, 'stadium'))
-
-            elif action_type == 'PKM_RETREAT':
-                bench_id = action.get('bench_pokemon_id')
-                if bench_id:
-                    events.extend(self._retreat(player_id, bench_id))
-
-            elif action_type == 'PKM_USE_ABILITY':
-                pokemon_id = action.get('pokemon_id')
-                if pokemon_id:
-                    events.extend(self._use_ability(player_id, pokemon_id))
-
-            # Check for KOs after each action
-            events.extend(self._check_pokemon_knockouts())
-
-        return events
-
-    async def _execute_attack(self, player_id: str, attack_index: int,
-                               targets: list[str] = None) -> list[Event]:
-        """Execute an attack with the active Pokemon."""
-        events = []
-
-        # First-turn restriction: going-first player can't attack turn 1
-        if (self.pkm_turn_state.game_turn_count == 1 and
-                player_id == self.pkm_turn_state.first_player_id):
-            return events
-
-        # Get active Pokemon
-        active_key = f"active_spot_{player_id}"
-        active_zone = self.state.zones.get(active_key)
-        if not active_zone or not active_zone.objects:
-            return events
-
-        attacker_id = active_zone.objects[0]
-
-        # Use combat manager
-        game = getattr(self.state, '_game', None)
-        if game and hasattr(game, 'combat_manager'):
-            attack_events = game.combat_manager.declare_attack(
-                attacker_id, attack_index, targets
-            )
-            events.extend(attack_events)
 
         return events
 
@@ -365,27 +299,27 @@ class PokemonTurnManager(TurnManager):
         pokemon = self.state.objects.get(pokemon_id)
         evolution = self.state.objects.get(evolution_card_id)
 
-        if not pokemon or not evolution:
-            return False, "Invalid Pokemon or evolution card"
+        if not pokemon or not evolution or not evolution.card_def:
+            return False, "Choose an evolution card and a Pokémon in play."
 
-        if not evolution.card_def:
-            return False, "No card definition"
+        hand = self.state.zones.get(f"hand_{pokemon.controller}")
+        if evolution.zone != ZoneType.HAND or not hand or evolution_card_id not in hand.objects:
+            return False, "The evolution card must be in your hand."
 
-        # Check evolves_from matches
+        if pokemon.zone not in (ZoneType.ACTIVE_SPOT, ZoneType.BENCH):
+            return False, "Only a Pokémon in play can evolve."
+
         if evolution.card_def.evolves_from != pokemon.name:
-            return False, f"{evolution.name} doesn't evolve from {pokemon.name}"
+            return False, f"{evolution.name} evolves from {evolution.card_def.evolves_from or 'no Pokémon'}."
 
-        # Check not played this turn
+        if self.pkm_turn_state.in_opening_turns():
+            return False, "No Pokémon can evolve on a player's first turn."
+
         if pokemon.state.turns_in_play < 1:
-            return False, "Pokemon was just played this turn"
+            return False, f"{pokemon.name} came into play this turn."
 
-        # Check not already evolved this turn
         if pokemon.state.evolved_this_turn:
-            return False, "Pokemon already evolved this turn"
-
-        # First turn of the game: no evolving
-        if self.pkm_turn_state.game_turn_count <= 2:  # Neither player's first turn
-            return False, "Cannot evolve on the first turn"
+            return False, f"{pokemon.name} already evolved this turn."
 
         return True, ""
 
@@ -479,9 +413,7 @@ class PokemonTurnManager(TurnManager):
         if trainer_type == 'supporter':
             if player.supporter_played_this_turn:
                 return []
-            # First turn going first: no supporters
-            if (self.pkm_turn_state.game_turn_count == 1 and
-                    player_id == self.pkm_turn_state.first_player_id):
+            if self.pkm_turn_state.is_first_players_first_turn(player_id):
                 return []
             player.supporter_played_this_turn = True
 
@@ -612,6 +544,13 @@ class PokemonTurnManager(TurnManager):
         if not ok:
             return []
 
+        # The Pokemon to promote is on this player's Bench, before any cost is paid
+        bench_key = f"bench_{player_id}"
+        bench = self.state.zones.get(bench_key)
+        bench_pokemon = self.state.objects.get(bench_pokemon_id)
+        if not bench or bench_pokemon_id not in bench.objects or not bench_pokemon:
+            return []
+
         # Check retreat cost
         retreat_cost = 0
         if active.card_def:
@@ -629,13 +568,6 @@ class PokemonTurnManager(TurnManager):
             if not to_discard:
                 return []
             energy_system.discard_energy(active_id, to_discard)
-
-        # Check bench Pokemon exists
-        bench_key = f"bench_{player_id}"
-        bench = self.state.zones.get(bench_key)
-        bench_pokemon = self.state.objects.get(bench_pokemon_id)
-        if not bench or bench_pokemon_id not in bench.objects or not bench_pokemon:
-            return []
 
         # Swap: active -> bench, bench -> active
         active_zone.objects.remove(active_id)
@@ -666,9 +598,12 @@ class PokemonTurnManager(TurnManager):
         )]
 
     def _use_ability(self, player_id: str, pokemon_id: str) -> list[Event]:
-        """Use a Pokemon's Ability."""
+        """Use a Pokemon's Ability, once a turn."""
         pokemon = self.state.objects.get(pokemon_id)
         if not pokemon or not pokemon.card_def or not pokemon.card_def.ability:
+            return []
+        # ObjectState gains the flag at the first _reset_turn_flags.
+        if getattr(pokemon.state, 'ability_used_this_turn', False):
             return []
 
         ability = pokemon.card_def.ability
@@ -691,6 +626,7 @@ class PokemonTurnManager(TurnManager):
         events.append(ability_event)
 
         effect_events = effect_fn(pokemon, self.state)
+        pokemon.state.ability_used_this_turn = True
         for ev in (effect_events or []):
             if self.pipeline:
                 self.pipeline.emit(ev)

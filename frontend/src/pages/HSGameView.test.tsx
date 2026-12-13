@@ -177,4 +177,19 @@ describe('HSGameView', () => {
     expect(screen.queryByText('Draft page')).not.toBeInTheDocument();
     expect(screen.getByText(/MATCH M-2/)).toBeInTheDocument();
   });
+
+  it('Rematch replays the match that was made: its variant, hero class and difficulty', async () => {
+    const made = {
+      mode: 'human_vs_bot', game_mode: 'hearthstone', variant: 'riftclash', hero_class: 'Cryomancer',
+      ultra_agent: null, ultra_model: null, player_deck: [], player_deck_id: null, player_name: 'Ada',
+      ai_difficulty: 'hard', ai_deck: [], ai_deck_id: null,
+    } as unknown as GameState['match_config'];
+    useGameStore.setState({ gameState: hsState({ is_game_over: true, winner: BOT, match_config: made }) });
+    renderView();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rematch' }));
+
+    await waitFor(() => expect(useGameStore.getState().matchId).toBe('m-2'));
+    expect(bodyOf('/match/create')).toEqual(made);
+  });
 });

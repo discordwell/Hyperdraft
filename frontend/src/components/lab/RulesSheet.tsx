@@ -4,8 +4,10 @@
  * Hit `?` anywhere in the app, or a page's Rules button, and the current
  * game's one-page rules reference slides in from the right. Esc or
  * click-outside to close. The game is the one the page names with
- * `usePageRulesSheet` (the Draft page names its selected game), else the
- * one in the route (`:game` param, `/game/:id/<suffix>`), else MTG.
+ * `usePageRulesSheet` (the Draft page, its wiki and the SCP board do), else
+ * the one in the path (`/deckbuilder/<game>`, `/game/:id/<suffix>`, `/cats`,
+ * `/clankers`), else MTG. App mounts the sheet outside `<Routes>`, so it
+ * reads the path itself: route params are always empty here.
  *
  * A game's rules are its sheet, `data/rulesSheets/<game>.md`, while that
  * file exists. A game's wiki unit deletes its sheet; from then on the same
@@ -28,7 +30,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import { useLocation, useParams } from 'react-router-dom';
+import { matchPath, useLocation } from 'react-router-dom';
 import { useQuestionMark } from '../../hooks/useQuestionMark';
 import { LAB_ENGINES, getLabEngine, type LabEngineMeta } from './engineMeta';
 import { type GameModeId } from '../brand/modes';
@@ -118,9 +120,7 @@ const ROUTE_SUFFIX_TO_ENGINE: Array<[RegExp, GameModeId]> = [
   // Clankers lives on /clankers and /game/:matchId/clankers.
   [/\/game\/[^/]+\/clankers(?:\/|$)/, 'clankers'],
   [/^\/clankers(?:\/|$)/, 'clankers'],
-  // Deckbuilder and per-engine card viewers carry the engine in :game.
-  // We surface that below via useParams; keep this list focused on game
-  // routes where the suffix is the only signal.
+  // /deckbuilder/<game> names its game in a segment, read by resolveEngine.
 ];
 
 function engineFromPath(pathname: string): GameModeId | undefined {
@@ -130,12 +130,7 @@ function engineFromPath(pathname: string): GameModeId | undefined {
   return undefined;
 }
 
-function resolveEngine(
-  override: string | undefined,
-  pageSheet: GameModeId | null,
-  params: Record<string, string | undefined>,
-  pathname: string,
-): LabEngineMeta {
+function resolveEngine(override: string | undefined, pageSheet: GameModeId | null, pathname: string): LabEngineMeta {
   // 1. Explicit override (tests)
   if (override) {
     const hit = getLabEngine(override);
@@ -146,12 +141,10 @@ function resolveEngine(
     const hit = getLabEngine(pageSheet);
     if (hit) return hit;
   }
-  // 3. Route params — `:game` from /deckbuilder/:game, `:mode` if any view
-  //    adopts it later.
-  for (const key of ['game', 'mode', 'engine']) {
-    const v = params[key];
-    if (!v) continue;
-    const hit = getLabEngine(v);
+  // 3. The deckbuilder's game, `/deckbuilder/:game`; an unknown game falls through
+  const deckbuilderGame = matchPath('/deckbuilder/:game', pathname)?.params.game;
+  if (deckbuilderGame) {
+    const hit = getLabEngine(deckbuilderGame);
     if (hit) return hit;
   }
   // 4. URL suffix patterns (/game/:id/hs, /cats, …)
@@ -348,15 +341,14 @@ function MarkdownView({ md }: { md: string }) {
 // ────────────────────────────────────────────────────────────────────────
 
 export function RulesSheet({ engineId, sheets = SHEETS }: RulesSheetProps = {}) {
-  const params = useParams();
   const location = useLocation();
   const { open, pageSheet } = useSyncExternalStore(subscribeSheet, readSheetState);
   const scrimRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
 
   const engine = useMemo(
-    () => resolveEngine(engineId, pageSheet, params, location.pathname),
-    [engineId, pageSheet, params, location.pathname],
+    () => resolveEngine(engineId, pageSheet, location.pathname),
+    [engineId, pageSheet, location.pathname],
   );
 
   const md = sheets[engine.id];

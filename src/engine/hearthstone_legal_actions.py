@@ -5,9 +5,9 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
-import re
 from typing import Any
 
+from src.engine.hearthstone_cost import effective_cost, pricing_modifiers, printed_cost, spend_modifiers
 from src.engine.queries import get_power, get_toughness, has_ability
 from src.engine.types import CardType, Event, EventType, EventStatus, ZoneType
 
@@ -184,7 +184,7 @@ def _legal_play_card_actions(game, player_id: str) -> list[dict]:
             continue
         if board_full and CardType.MINION in card.characteristics.types:
             continue
-        cost = _mana_cost(card, state, player_id)
+        cost = effective_cost(card, player_id, state)
         if cost > player.mana_crystals_available:
             continue
 
@@ -242,7 +242,7 @@ def _legal_attune_actions(game, player_id: str) -> list[dict]:
                 "payload": {"action_type": "HS_ATTUNE_CARD", "card_id": card_id},
                 "label": f"Attune {card.name}",
                 "tags": ["resource"],
-                "score_hint": max(20, _mana_cost(card, state, player_id) * 4),
+                "score_hint": max(20, effective_cost(card, player_id, state) * 4),
             }
         )
     return actions
@@ -256,7 +256,7 @@ def _legal_hero_power_actions(game, player_id: str) -> list[dict]:
     hp_obj = state.objects.get(player.hero_power_id)
     if not hp_obj:
         return []
-    cost = _mana_cost(hp_obj, state, player_id) or 2
+    cost = printed_cost(hp_obj) or 2
     if player.mana_crystals_available < cost:
         return []
     if "summon" in _card_text(hp_obj) and _minion_count(state, player_id) >= 7:
@@ -350,12 +350,13 @@ async def _execute_card_play(game, player_id: str, card_id: str | None, targets:
     hand = state.zones.get(f"hand_{player_id}")
     if not card or not player or not hand or card_id not in hand.objects:
         return events
-    cost = _mana_cost(card, state, player_id)
+    cost = effective_cost(card, player_id, state)
     if player.mana_crystals_available < cost:
         return events
     if CardType.MINION in card.characteristics.types and _minion_count(state, player_id) >= 7:
         return events
 
+    priced = pricing_modifiers(card, player_id, state)
     player.mana_crystals_available -= cost
     if (
         CardType.MINION in card.characteristics.types
@@ -425,7 +426,7 @@ async def _execute_card_play(game, player_id: str, card_id: str | None, targets:
         events.append(zone_event)
 
     player.cards_played_this_turn += 1
-    _consume_cost_modifiers(player, card)
+    spend_modifiers(player, priced)
     if hasattr(game.turn_manager, "_check_state_based_actions"):
         await game.turn_manager._check_state_based_actions()
     return events
@@ -441,43 +442,6 @@ def _chosen_spell_targets(card, state, player_id: str) -> list[str]:
     adapter = HearthstoneAIAdapter(difficulty="hard")
     nested = adapter._choose_spell_targets(card, state, player_id)
     return [target for group in nested for target in group]
-
-
-def _mana_cost(card, state, player_id: str) -> int:
-    cost = 0
-    cost_str = getattr(card.characteristics, "mana_cost", None) or ""
-    for number in re.findall(r"\{(\d+)\}", cost_str):
-        cost += int(number)
-
-    if card.card_def and getattr(card.card_def, "dynamic_cost", None):
-        try:
-            cost = max(0, int(card.card_def.dynamic_cost(card, state)))
-        except Exception:
-            pass
-
-    player = state.players.get(player_id)
-    if player:
-        floor = 0
-        for modifier in list(getattr(player, "cost_modifiers", [])):
-            mod_type = modifier.get("card_type")
-            if mod_type and mod_type in card.characteristics.types:
-                cost -= int(modifier.get("amount", 0) or 0)
-                floor = max(floor, int(modifier.get("floor", 0) or 0))
-        cost = max(floor, cost)
-    return max(0, cost)
-
-
-def _consume_cost_modifiers(player, card) -> None:
-    kept = []
-    for modifier in list(getattr(player, "cost_modifiers", [])):
-        if modifier.get("uses_remaining") is not None:
-            mod_type = modifier.get("card_type")
-            if mod_type and mod_type in card.characteristics.types:
-                modifier["uses_remaining"] -= 1
-                if modifier["uses_remaining"] <= 0:
-                    continue
-        kept.append(modifier)
-    player.cost_modifiers = kept
 
 
 def _play_score(card, state, player_id: str, cost: int) -> int:
@@ -576,7 +540,7 @@ def _private_hand_card_view(game, object_id: str) -> dict:
     return {
         "id": obj.id,
         "name": obj.name,
-        "cost": _mana_cost(obj, game.state, obj.controller),
+        "cost": effective_cost(obj, obj.controller, game.state),
         "types": sorted(t.name for t in obj.characteristics.types),
         "attack": obj.characteristics.power,
         "health": obj.characteristics.toughness,

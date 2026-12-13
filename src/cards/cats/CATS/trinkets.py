@@ -24,6 +24,7 @@ from src.engine import (
     new_id,
 )
 from src.engine.cats import make_trinket_card
+from src.engine.cats_core import PileCap, PileScore, Triggered, DRAW, EACH_CLAIM, FILLS, MARK, NAP, SNACK, TERRITORY, with_effects
 
 
 # ---------------------------------------------------------------------------
@@ -116,11 +117,11 @@ def yarn_ball_setup(obj: GameObject, state: GameState):
 
 YARN_BALL = make_trinket_card(
     name="Yarn Ball",
-    text="Territory pile: +1 score per Sleek cat in this pile. The yarn is now territory.",
     rarity="uncommon",
     attaches_to="pile_territory",
     setup_interceptors=yarn_ball_setup,
 )
+with_effects(YARN_BALL, PileScore(TERRITORY, 1, category="Sleek"), flavor="The yarn is now territory.")
 
 
 # ---------------------------------------------------------------------------
@@ -144,11 +145,11 @@ def sunbeam_setup(obj: GameObject, state: GameState):
 
 SUNBEAM = make_trinket_card(
     name="Sunbeam",
-    text="Nap pile: cap is 8 (instead of 6); +1 score. The sunbeam moves; the cat follows. This is law.",
     rarity="rare",
     attaches_to="pile_nap",
     setup_interceptors=sunbeam_setup,
 )
+with_effects(SUNBEAM, PileCap(NAP, 8), PileScore(NAP, 1), flavor="The sunbeam moves; the cat follows. This is law.")
 
 
 # ---------------------------------------------------------------------------
@@ -182,11 +183,11 @@ def window_perch_setup(obj: GameObject, state: GameState):
 
 WINDOW_PERCH = make_trinket_card(
     name="Window Perch",
-    text="Territory pile: when capped, draw 2 cards. +1 score at 4+ cards. The view is mine.",
     rarity="rare",
     attaches_to="pile_territory",
     setup_interceptors=window_perch_setup,
 )
+with_effects(WINDOW_PERCH, Triggered(FILLS, DRAW, 2, pile=TERRITORY), PileScore(TERRITORY, 1, at_least=4), flavor="The view is mine.")
 
 
 # ---------------------------------------------------------------------------
@@ -204,11 +205,11 @@ def cardboard_box_setup(obj: GameObject, state: GameState):
 
 THE_CARDBOARD_BOX = make_trinket_card(
     name="The Cardboard Box",
-    text="Snack pile: +1 score while under 5 cards. The box came with the snacks. THE BOX IS THE POINT.",
     rarity="common",
     attaches_to="pile_snack",
     setup_interceptors=cardboard_box_setup,
 )
+with_effects(THE_CARDBOARD_BOX, PileScore(SNACK, 1, below=5), flavor="The box came with the snacks. THE BOX IS THE POINT.")
 
 
 # ---------------------------------------------------------------------------
@@ -258,11 +259,11 @@ def hair_tie_setup(obj: GameObject, state: GameState):
 
 THE_STOLEN_HAIR_TIE = make_trinket_card(
     name="The Stolen Hair Tie",
-    text="Attention pile: whenever you claim a trick, mark Attention. Where did the tie go. (You know where.)",
     rarity="uncommon",
     attaches_to="pile_attention",
     setup_interceptors=hair_tie_setup,
 )
+with_effects(THE_STOLEN_HAIR_TIE, Triggered(EACH_CLAIM, MARK), flavor="Where did the tie go. (You know where.)")
 
 
 # ---------------------------------------------------------------------------
@@ -281,11 +282,11 @@ def heated_blanket_setup(obj: GameObject, state: GameState):
 
 THE_HEATED_BLANKET = make_trinket_card(
     name="The Heated Blanket",
-    text="Nap pile: +1 score per card (up to +3). It got warm. He REMAINS.",
     rarity="mythic",
     attaches_to="pile_nap",
     setup_interceptors=heated_blanket_setup,
 )
+with_effects(THE_HEATED_BLANKET, PileScore(NAP, 1, per_card=True, most=3), flavor="It got warm. He REMAINS.")
 
 
 # ---------------------------------------------------------------------------

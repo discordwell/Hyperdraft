@@ -9,7 +9,9 @@ its port's ``apply``, never through a turn manager's handlers.
 
 A plain fork still holds the true hidden future (both libraries' order and the
 state RNG). ``fork_for_seat`` re-deals it from the seat's view first, and is the
-only fork the planner may call.
+only fork of a true game the planner may call. Its copy is a world, marked by an
+attribute on the game object that the pickle round trip carries; ``fork_world``
+copies a position inside a world and refuses any game that is not one.
 """
 from __future__ import annotations
 
@@ -41,6 +43,8 @@ _CALLABLE_TYPES = (types.FunctionType, types.MethodType, types.BuiltinMethodType
                    types.MethodWrapperType, functools.partial)
 _JUDGE_EACH = object()
 _type_verdicts: dict[type, Any] = {}
+# The attribute a world carries: the seat it was dealt for.
+_WORLD_MARK = "_core_world_seat"
 
 
 def _in_modules(name: str | None, prefixes: Iterable[str]) -> bool:
@@ -89,9 +93,22 @@ def fork(game: Game) -> Game:
 
 
 def fork_for_seat(game: Game, seat: str, port: GamePort, rng: random.Random) -> Game:
+    """A fork with everything hidden from ``seat`` dealt again from ``rng``: a world."""
     copy = fork(game)
     port.redeal(copy, seat, rng)
+    object.__setattr__(copy, _WORLD_MARK, seat)
     return copy
+
+
+def fork_world(world: Game) -> Game:
+    """A copy of a position inside one world, which carries the world's mark.
+
+    Raises ``ValueError`` on a game that neither ``fork_for_seat`` nor
+    ``fork_world`` made: a true game still holds the true hidden future.
+    """
+    if getattr(world, _WORLD_MARK, None) is None:
+        raise ValueError("fork_world copies only a world that fork_for_seat dealt; this game is not one")
+    return fork(world)
 
 
 def redeal_pools(
@@ -104,10 +121,12 @@ def redeal_pools(
     """Re-deal, in place, the cards hidden from ``seat``, then reseed the state RNG.
 
     Each pool is a list of zone keys whose unpinned cards are pooled, sorted by
-    name, shuffled with ``rng`` and dealt back: every zone keeps its size and
-    every pinned card its place. Sorting first makes the deal depend only on
-    which cards are hidden, never on their true order. Hidden zones on the
-    shared engine are owned by one player, so a pool never changes a card's owner.
+    name and then by id, shuffled with ``rng`` and dealt back: every zone keeps
+    its size and every pinned card its place. Sorting first makes the deal
+    depend only on which cards are hidden, never on their true order; the id in
+    the key settles same-named cards, whose ids are the same set in every true
+    state of one game. Hidden zones on the shared engine are owned by one
+    player, so a pool never changes a card's owner.
     """
     own_hand = f"hand_{seat}"
     if any(own_hand in pool for pool in pools):
@@ -116,7 +135,7 @@ def redeal_pools(
     for pool in pools:
         zones = [state.zones[key] for key in pool]
         slots = [(zone, i) for zone in zones for i, oid in enumerate(zone.objects) if oid not in pinned]
-        cards = sorted((zone.objects[i] for zone, i in slots), key=lambda oid: state.objects[oid].name)
+        cards = sorted((zone.objects[i] for zone, i in slots), key=lambda oid: (state.objects[oid].name, oid))
         rng.shuffle(cards)
         for (zone, i), oid in zip(slots, cards):
             zone.objects[i] = oid
@@ -206,14 +225,28 @@ def _canonical_json(value: Any) -> str:
     return json.dumps(value, separators=(",", ":"), ensure_ascii=False)
 
 
-def state_digest(game: Game) -> str:
+def state_digest(game: Game, facts: dict[str, Any] | None = None) -> str:
     """sha256 of the game's state with every id renumbered, so equal positions hash equal.
 
     In order: life, armor and counters per player in seat order; every zone, by
     key with each player id replaced by its seat index, as its cards in order
     (name, damage, counters, tapped); the interceptor and event-log counts.
+
+    ``facts`` is the port's ``facts(game)``: the game's own state that objects
+    and zones do not hold. With none (None or ``{}``) the digest is the one
+    above. With facts it hashes one value, renumbered in one walk: the players'
+    ids in seat order, the value above, then the facts. A player id inside the
+    facts so becomes its seat's number (``#1``, ``#2``), and an object id the
+    number of its first appearance after the players. A game with no
+    ``state.zones`` (one not on the shared engine) is hashed from its facts
+    alone, as canonical JSON with no renumbering. Facts that are not JSON
+    values raise ``TypeError``.
     """
-    state = game.state
+    state = getattr(game, "state", None)
+    if getattr(state, "zones", None) is None:
+        if facts is None:
+            raise ValueError("a game with no state.zones is digested from its facts: pass port.facts(game)")
+        return _sha256(json.dumps(facts, sort_keys=True, separators=(",", ":"), ensure_ascii=False))
     seat_index = {pid: str(i) for i, pid in enumerate(state.players)}
     players = [[p.life, p.armor, _sorted_counters(getattr(p, "counters", None))] for p in state.players.values()]
     zones = []
@@ -223,7 +256,14 @@ def state_digest(game: Game) -> str:
         zones.append([key, [_card(state, oid) for oid in zone.objects]])
     zones.sort(key=lambda entry: entry[0])
     value = [players, zones, len(state.interceptors), len(state.event_log)]
-    return hashlib.sha256(_canonical_json(renumber(value, game_ids(game))).encode()).hexdigest()
+    if not facts:
+        return _sha256(_canonical_json(renumber(value, game_ids(game))))
+    whole = renumber([list(state.players), value, facts], game_ids(game))
+    return _sha256(json.dumps(whole, sort_keys=True, separators=(",", ":"), ensure_ascii=False))
+
+
+def _sha256(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
 
 
 def _card(state: Any, oid: str) -> list[Any]:

@@ -11,7 +11,7 @@ from typing import Any
 
 from src.engine.mana import ManaCost
 from src.engine.priority import ActionType, LegalAction
-from src.engine.queries import get_power, get_toughness, has_ability, is_creature
+from src.engine.queries import PRINTED_KEYWORDS, get_power, get_toughness, has_ability, is_creature
 from src.engine.types import CardType, GameObject, ZoneType
 
 
@@ -48,6 +48,16 @@ def _mana_value(obj: GameObject) -> int:
         return 0
 
 
+def _keywords(game, obj: GameObject) -> list[str]:
+    """Every keyword the engine applies to ``obj``: its keyword abilities and
+    each keyword of ``PRINTED_KEYWORDS`` that ``has_ability`` answers (one
+    printed only in its rules text too), lowercase with spaces, sorted. The
+    server sends the client's ``keywords`` the same way."""
+    found = {keyword.replace("_", " ") for keyword in obj.characteristics.keywords}
+    found |= {keyword.replace("_", " ") for keyword in PRINTED_KEYWORDS if has_ability(obj, keyword, game.state)}
+    return sorted(found)
+
+
 def _public_card(game, obj: GameObject) -> dict[str, Any]:
     data: dict[str, Any] = {
         "id": obj.id,
@@ -65,7 +75,7 @@ def _public_card(game, obj: GameObject) -> dict[str, Any]:
             "toughness": get_toughness(obj, game.state),
             "damage": int(obj.state.damage or 0),
             "summoning_sickness": bool(obj.state.summoning_sickness),
-            "abilities": sorted(obj.characteristics.keywords),
+            "abilities": _keywords(game, obj),
         })
     if obj.card_def and obj.zone in {ZoneType.BATTLEFIELD, ZoneType.GRAVEYARD, ZoneType.EXILE, ZoneType.STACK}:
         data["text"] = obj.card_def.text or ""

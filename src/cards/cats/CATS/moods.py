@@ -1,4 +1,4 @@
-"""CATS — Mood cards (10 cards).
+"""CATS — Mood cards (8 cards).
 
 Moods are Value 0; they distort the trick comparison rule. When played as
 Pounce, a Mood replaces the Category Rule for the round. When played as
@@ -22,6 +22,7 @@ from src.engine import (
     new_id,
 )
 from src.engine.cats import make_mood_card
+from src.engine.cats_core import CounterRule, Triggered, CLAIMED, FEWER_HAND, FEWER_PILES, HIGHEST, LOWEST, MARK, MORE_PILES, with_effects
 
 from .sleek_cats import _on_enter_pile_trigger
 
@@ -200,97 +201,79 @@ def _mood_setup_factory(rule_fn):
 
 
 # ---------------------------------------------------------------------------
-# The 10 Moods
+# The 8 Moods
 # ---------------------------------------------------------------------------
 
 THE_3AM_ZOOMIES = make_mood_card(
     name="The 3 a.m. Zoomies",
-    text="Tonight, everyone is unhinged. Lowest Value wins this trick. Also demands attention.",
     rarity="rare",
     setup_interceptors=_mood_setup_factory(lowest_wins),
     rule_fn=lowest_wins,
 )
+with_effects(THE_3AM_ZOOMIES, CounterRule(LOWEST), Triggered(CLAIMED, MARK), flavor="Tonight, everyone is unhinged.")
 
 
 SITTING_IN_THE_BOX = make_mood_card(
     name="Sitting In The Box",
-    text="The box is small. The cat is also small, now. Whoever has fewer cards in hand wins this trick.",
     rarity="uncommon",
     setup_interceptors=_mood_setup_factory(fewer_hand_wins),
     rule_fn=fewer_hand_wins,
 )
+with_effects(SITTING_IN_THE_BOX, CounterRule(FEWER_HAND), flavor="The box is small. The cat is also small, now.")
 
 
 AGGRESSIVE_LOAFING = make_mood_card(
     name="Aggressive Loafing",
-    text="The loaf is HOSTILE. Whoever has more pile cards wins this trick (smug supremacy).",
     rarity="rare",
     setup_interceptors=_mood_setup_factory(more_pile_cards_wins),
     rule_fn=more_pile_cards_wins,
 )
+with_effects(AGGRESSIVE_LOAFING, CounterRule(MORE_PILES, HIGHEST), flavor="The loaf is HOSTILE. Smug supremacy.")
 
 
 KNOCKING_THINGS_OFF_TABLES = make_mood_card(
     name="Knocking Things Off Tables",
-    text="Items will fall. Lowest Value wins (the small ones are doing the most damage).",
     rarity="common",
     setup_interceptors=_mood_setup_factory(lowest_wins),
     rule_fn=lowest_wins,
 )
+with_effects(KNOCKING_THINGS_OFF_TABLES, CounterRule(LOWEST), flavor="Items will fall. The small ones are doing the most damage.")
 
 
 THE_QUIET_INTERROGATION = make_mood_card(
     name="The Quiet Interrogation",
-    text="The stare. Highest Value wins this trick (presence matters in court).",
     rarity="common",
     setup_interceptors=_mood_setup_factory(loudest_wins),
     rule_fn=loudest_wins,
 )
-
-
-WET_FOOD_O_CLOCK = make_mood_card(
-    name="Wet Food O'Clock",
-    text="Everything stops. The lowest Value wins (the loudest yowling is from the cat already on the counter).",
-    rarity="uncommon",
-    setup_interceptors=_mood_setup_factory(lowest_wins),
-    rule_fn=lowest_wins,
-)
+with_effects(THE_QUIET_INTERROGATION, CounterRule(HIGHEST), flavor="The stare. Presence matters in court.")
 
 
 THE_DIGNIFIED_SULK = make_mood_card(
     name="The Dignified Sulk",
-    text="No one is happy. Fewer-pile-cards wins (the wronged shall be vindicated).",
     rarity="rare",
     setup_interceptors=_mood_setup_factory(fewer_pile_cards_wins),
     rule_fn=fewer_pile_cards_wins,
 )
+with_effects(THE_DIGNIFIED_SULK, CounterRule(FEWER_PILES), flavor="No one is happy. The wronged shall be vindicated.")
 
 
 SUDDEN_SUSPICION = make_mood_card(
     name="Sudden Suspicion",
-    text="Something is wrong. (Nothing is wrong.) Highest Value wins.",
     rarity="common",
     setup_interceptors=_mood_setup_factory(loudest_wins),
     rule_fn=loudest_wins,
 )
-
-
-THE_DRAMATIC_RECOVERY = make_mood_card(
-    name="The Dramatic Recovery",
-    text="A miraculous bounce-back. Lowest Value wins (small cat, big drama).",
-    rarity="uncommon",
-    setup_interceptors=_mood_setup_factory(lowest_wins),
-    rule_fn=lowest_wins,
-)
+with_effects(SUDDEN_SUSPICION, CounterRule(HIGHEST), flavor="Something is wrong. (Nothing is wrong.)")
 
 
 THE_INSCRUTABLE_STARE = make_mood_card(
     name="The Inscrutable Stare",
-    text="What does it want. Equal Values win (ties become wins).",
     rarity="mythic",
     setup_interceptors=_mood_setup_factory(equal_wins_pounce),
     rule_fn=equal_wins_pounce,
 )
+with_effects(THE_INSCRUTABLE_STARE, CounterRule(HIGHEST), flavor="What does it want.")
 
 
 # ---------------------------------------------------------------------------
@@ -303,9 +286,7 @@ MOODS = [
     AGGRESSIVE_LOAFING,
     KNOCKING_THINGS_OFF_TABLES,
     THE_QUIET_INTERROGATION,
-    WET_FOOD_O_CLOCK,
     THE_DIGNIFIED_SULK,
     SUDDEN_SUSPICION,
-    THE_DRAMATIC_RECOVERY,
     THE_INSCRUTABLE_STARE,
 ]

@@ -221,7 +221,9 @@ def make_planeswalker_setup(
 
     - ETB: place ``starting_loyalty`` loyalty counters on this planeswalker.
     - Damage redirection: install a TRANSFORM interceptor on EventType.DAMAGE
-      so that damage to this planeswalker becomes loyalty-counter removal.
+      so that damage to this planeswalker becomes loyalty-counter removal,
+      and a REACT interceptor that marks the hit (PLANESWALKER_DAMAGED) and
+      applies the source's lifelink.
     - Once-per-turn lockout: REACT to LOYALTY_ABILITY_ACTIVATED and bump
       ``last_activation_turn`` on every loyalty ability registered on this
       planeswalker.
@@ -287,47 +289,6 @@ def make_planeswalker_setup(
     )
 
     # ------------------------------------------------------------------
-    # Loyalty-cost double-decrement workaround: pay_activation_cost
-    # eagerly decrements obj.state.counters[ctype] AND emits a
-    # COUNTER_REMOVED event whose handler decrements again. For loyalty
-    # costs (source = this PW), we TRANSFORM amount -> 0 so the handler
-    # is a no-op while preserving the event for REACT triggers (including
-    # our zero-loyalty SBA check). The damage-redirection path emits
-    # COUNTER_REMOVED with source = damager (not this PW), so it is left
-    # untouched.
-    # ------------------------------------------------------------------
-    def _suppress_double_decrement_filter(event: Event, state: GameState) -> bool:
-        if event.type != EventType.COUNTER_REMOVED:
-            return False
-        if event.payload.get("object_id") != obj_id:
-            return False
-        if event.payload.get("counter_type") != "loyalty":
-            return False
-        # Only suppress for self-sourced COUNTER_REMOVED (loyalty-cost payment).
-        return getattr(event, "source", None) == obj_id
-
-    def _suppress_double_decrement_handler(event: Event, state: GameState) -> InterceptorResult:
-        new_event = event.copy()
-        new_event.payload["amount"] = 0
-        # Mark the event so REACT interceptors know the eager decrement
-        # has already paid the cost and don't repeat work.
-        new_event.payload["_loyalty_eager_paid"] = True
-        return InterceptorResult(
-            action=InterceptorAction.TRANSFORM,
-            transformed_event=new_event,
-        )
-
-    suppress_interceptor = Interceptor(
-        id=new_id(),
-        source=obj_id,
-        controller=obj_controller,
-        priority=InterceptorPriority.TRANSFORM,
-        filter=_suppress_double_decrement_filter,
-        handler=_suppress_double_decrement_handler,
-        duration="while_on_battlefield",
-    )
-
-    # ------------------------------------------------------------------
     # Damage redirection: TRANSFORM DAMAGE → COUNTER_REMOVED for this PW.
     # ------------------------------------------------------------------
     def _damage_filter(event: Event, state: GameState) -> bool:
@@ -349,18 +310,15 @@ def make_planeswalker_setup(
         if current is not None and damager:
             current.state.last_damage_source = damager
         # Replace DAMAGE with a COUNTER_REMOVED so the standard handler
-        # decrements obj.state.counters['loyalty']. Note we do NOT mark
-        # ``_loyalty_eager_paid`` here — this is a damage hit, not an
-        # activated-ability cost, so the suppress_interceptor (which only
-        # filters on source == obj_id) won't fire and the handler will run
-        # normally. The PLANESWALKER_DAMAGED marker fires from the REACT
-        # interceptor below.
+        # decrements obj.state.counters['loyalty'], marked as damage so the
+        # REACT interceptor below fires PLANESWALKER_DAMAGED and lifelink.
         replacement = Event(
             type=EventType.COUNTER_REMOVED,
             payload={
                 "object_id": obj_id,
                 "counter_type": "loyalty",
                 "amount": amount,
+                "from_damage": True,
             },
             source=damager,
             controller=event.controller,
@@ -381,27 +339,23 @@ def make_planeswalker_setup(
     )
 
     # ------------------------------------------------------------------
-    # PLANESWALKER_DAMAGED marker. We fire this in REACT-after-DAMAGE
-    # using a separate trigger that *also* matches the original DAMAGE
-    # event (before the TRANSFORM rewrites it). Since TRANSFORM phase
-    # mutates the event in place, REACT actually sees the post-TRANSFORM
-    # COUNTER_REMOVED. We instead piggyback on the COUNTER_REMOVED event:
-    # any damage-sourced (source != obj_id) COUNTER_REMOVED targeting
-    # this PW signifies a damage hit. The marker is informational; it
-    # does not drive the SBA (the SBA hook listens on COUNTER_REMOVED
-    # directly).
+    # Damage dealt: the redirected hit (a COUNTER_REMOVED marked
+    # ``from_damage``) fires PLANESWALKER_DAMAGED and, from a source with
+    # lifelink, gains its controller the damage dealt (CR 702.15b). The
+    # damage handler's lifelink never sees this damage: the TRANSFORM above
+    # replaced the DAMAGE event before it resolved.
     # ------------------------------------------------------------------
     def _damage_marker_filter(event: Event, state: GameState) -> bool:
-        if event.type != EventType.COUNTER_REMOVED:
-            return False
-        if event.payload.get("object_id") != obj_id:
-            return False
-        if event.payload.get("counter_type") != "loyalty":
-            return False
-        # Skip activated-ability cost paths.
-        return getattr(event, "source", None) != obj_id
+        return (
+            event.type == EventType.COUNTER_REMOVED
+            and event.payload.get("object_id") == obj_id
+            and event.payload.get("counter_type") == "loyalty"
+            and bool(event.payload.get("from_damage"))
+        )
 
     def _damage_marker_handler(event: Event, state: GameState) -> InterceptorResult:
+        from .pipeline.handlers.damage import _lifelink
+
         damager = getattr(event, "source", None)
         amount = int(event.payload.get("amount", 0) or 0)
         if amount <= 0:
@@ -417,7 +371,7 @@ def make_planeswalker_setup(
                 },
                 source=damager,
                 controller=event.controller,
-            )],
+            )] + _lifelink(state.objects.get(damager), amount, state),
         )
 
     damage_marker_interceptor = Interceptor(
@@ -526,7 +480,7 @@ def make_planeswalker_setup(
         duration="while_on_battlefield",
     )
 
-    return [etb_interceptor, suppress_interceptor, damage_interceptor,
+    return [etb_interceptor, damage_interceptor,
             damage_marker_interceptor, lockout_interceptor,
             turn_start_interceptor, sba_interceptor]
 

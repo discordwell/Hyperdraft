@@ -6516,8 +6516,9 @@ def _get_out_mode_counter(state, caster_id, spell_id, targets=None):
     """Get Out mode 1: counter target creature/enchantment spell."""
     if not targets:
         return []
+    # SPELL_COUNTERED is only a marker; COUNTER is what counters a spell.
     return [Event(
-        type=EventType.SPELL_COUNTERED,
+        type=EventType.COUNTER,
         payload={'spell_id': targets[0].id},
         source=spell_id, controller=caster_id,
     )]
@@ -6528,7 +6529,7 @@ def _get_out_mode_return(state, caster_id, spell_id, targets=None):
     if not targets:
         return []
     events: list[Event] = []
-    for t in targets:
+    for t in {t.id: t for t in targets if t is not None}.values():  # one card picked twice counts once
         target = state.objects.get(t.id)
         if target and target.zone == ZoneType.BATTLEFIELD:
             events.append(Event(
@@ -6568,14 +6569,19 @@ GET_OUT = make_instant(
             ModeSpec(
                 "Return one or two target creatures and/or enchantments you own to your hand",
                 _get_out_mode_return,
-                target_requirement=TargetRequirement(
-                    filter=TargetFilter(
-                        types={CardType.CREATURE, CardType.ENCHANTMENT},
-                        controller='you',
+                # Two requirements, the second optional: make_modal_resolve keeps
+                # only the first pick of one requirement that takes two.
+                target_requirement=[
+                    TargetRequirement(
+                        filter=TargetFilter(types={CardType.CREATURE, CardType.ENCHANTMENT}, controller='you'),
+                        count=1, label="target creature or enchantment you own",
                     ),
-                    count=2, count_type='up_to', optional=False,
-                    label="one or two target creatures and/or enchantments you own",
-                ),
+                    TargetRequirement(
+                        filter=TargetFilter(types={CardType.CREATURE, CardType.ENCHANTMENT}, controller='you'),
+                        count=1, count_type='up_to', optional=True,
+                        label="up to one more target creature or enchantment you own",
+                    ),
+                ],
             ),
         ],
         min_modes=1, max_modes=1,
@@ -10313,5 +10319,3 @@ DUSKMOURN_CARDS = {
     "Mountain": MOUNTAIN,
     "Forest": FOREST,
 }
-
-print(f"Loaded {len(DUSKMOURN_CARDS)} Duskmourn cards")

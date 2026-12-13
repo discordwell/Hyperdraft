@@ -32,7 +32,6 @@ Destinations
 
 from __future__ import annotations
 
-import random
 from typing import Callable, Optional, Any
 
 from .types import (
@@ -43,6 +42,7 @@ from .types import (
     PendingChoice,
     ZoneType,
 )
+from .turn_state import _get_rng
 
 
 # =============================================================================
@@ -606,7 +606,7 @@ def _shuffle_library(state: GameState, player_id: str) -> None:
     library = state.zones.get(f"library_{player_id}")
     if library is None:
         return
-    random.shuffle(library.objects)
+    _get_rng(state).shuffle(library.objects)
 
 
 # =============================================================================

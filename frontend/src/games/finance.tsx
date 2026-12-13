@@ -977,8 +977,8 @@ export function FinanceGameBoard({
   // existing right-click detail modal, audio cues, and selection state).
   const inspector = useCardInspector();
 
-  // Combat prompt if server sends it (same shape as Depths)
-  const combatPrompt = (gameState as unknown as Record<string, unknown>)['finance_combat'] as {
+  // The block prompt, sent in mode_state while the engine waits on your blocks.
+  const combatPrompt = gameState.mode_state?.finance_combat as {
     phase?: string;
     attacking_player?: string;
     defending_player?: string;
@@ -1491,7 +1491,7 @@ export function FinanceGameBoard({
             <div className="text-[9px] uppercase tracking-wide text-slate-600">
               {isMyTurn
                 ? 'YOUR TURN — CLICK A CARD TO INSPECT, THEN PLAY'
-                : 'AWAITING OPPONENT'}
+                : isCombatBlockStep ? 'CHOOSE YOUR BLOCKS' : 'AWAITING OPPONENT'}
             </div>
           </div>
 

@@ -19,7 +19,6 @@ class SCPTurnManager(TurnManager):
         super().__init__(state)
         self.ai_players: set[str] = set()
         self.scp_ai_handler = None
-        self.human_action_handler = None
 
     def set_ai_handler(self, handler) -> None:
         self.scp_ai_handler = handler
@@ -37,8 +36,6 @@ class SCPTurnManager(TurnManager):
             ai_events = await self.scp_ai_handler.take_turn(active, self.state,
                                                             getattr(self.state, "_game", None))
             events.extend(ai_events or [])
-        elif self.human_action_handler:
-            events.extend(await self._run_human_turn(active))
         events.extend(self.finish_turn(active))
         return events
 
@@ -108,52 +105,3 @@ class SCPTurnManager(TurnManager):
         if self.turn_order:
             self.current_player_index = (self.current_player_index + 1) % len(self.turn_order)
         return events
-
-    async def _run_human_turn(self, player_id: str) -> list[Event]:
-        events: list[Event] = []
-        game = getattr(self.state, "_game", None)
-        if not game:
-            return events
-        for _ in range(100):
-            action = await self.human_action_handler(player_id, self.state)
-            if not action:
-                break
-            if action.get("action_type") == "SCP_END_TURN":
-                break
-            ok, _message, action_events = self.execute_action(player_id, action)
-            if ok:
-                events.extend(action_events)
-            if game.is_game_over():
-                break
-        return events
-
-    def execute_action(self, player_id: str, action: dict) -> tuple[bool, str, list[Event]]:
-        game = getattr(self.state, "_game", None)
-        if not game:
-            return False, "Game not attached", []
-        at = action.get("action_type")
-        if at == "SCP_NOOP":
-            return True, "", []
-        if at == "SCP_GAIN":
-            return scp.gain_credits(game, player_id)
-        if at == "SCP_DRAW":
-            return scp.draw_action(game, player_id)
-        if at == "SCP_PLAY":
-            return scp.play_card(game, player_id, action.get("card_id"),
-                                  cell_id=action.get("cell_id"), target=action.get("target"))
-        if at == "SCP_ADVANCE":
-            return scp.advance(game, player_id, action.get("anomaly_id"))
-        if at == "SCP_CONTAIN":
-            return scp.contain(game, player_id, action.get("anomaly_id"))
-        if at == "SCP_INFILTRATE":
-            tgt = action.get("target")
-            # Optional reactive policies (default None → engine's greedy rez/break). The server
-            # supplies the bot Foundation's rez policy on a human-Insurgency run.
-            return scp.infiltrate(game, player_id, tuple(tgt) if tgt else ("central", "hq"),
-                                  rez_policy=action.get("rez_policy"),
-                                  break_policy=action.get("break_policy"))
-        if at == "SCP_ACTIVATE":
-            tgt = action.get("target")
-            return scp.activate_ability(game, player_id, action.get("card_id"),
-                                         target=tuple(tgt) if tgt else None)
-        return False, "Unknown scp action", []

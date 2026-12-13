@@ -36,9 +36,6 @@ ACTION_KINDS = {
 
 MAX_LABEL_WORDS = 6
 _CENTRAL_NAMES = {"hq": "HQ", "research": "Research", "archives": "Archives"}
-_PLACED_KINDS = (CardType.SCP_ANOMALY, CardType.SCP_LAYER)
-_PLAYABLE_KINDS = _PLACED_KINDS + (CardType.SCP_ASSET, CardType.SCP_TOOL, CardType.SCP_OPERATIVE,
-                                   CardType.SCP_OPERATION, CardType.SCP_EVENT)
 
 
 @dataclass(frozen=True)
@@ -149,7 +146,7 @@ def _main_actions(game, seat: str) -> list[SCPAction]:
     for oid in scp.hand_ids(state, seat):
         obj = state.objects[oid]
         kind = _kind(obj)
-        if kind not in _PLAYABLE_KINDS:
+        if kind not in scp.PLAYABLE_KINDS:
             continue
         reason = no_ap or ("Insufficient credits" if credits < _int(obj, "scp_cost") else None)
         if kind == CardType.SCP_ANOMALY:
@@ -257,13 +254,7 @@ def _take(game, a: SCPAction) -> tuple[bool, str, list[Event]]:
     if kind == "draw":
         return scp.draw_action(game, seat)
     if kind == "play":
-        if a.place is None or (a.place[0] == "new" and _kind(state.objects[a.card]) == CardType.SCP_ANOMALY):
-            return scp.play_card(game, seat, a.card)
-        if a.place[0] == "new":
-            return scp.play_card(game, seat, a.card, cell_id=scp.open_cell(state, seat))
-        if a.place[0] == "cell":
-            return scp.play_card(game, seat, a.card, cell_id=a.place[1])
-        return scp.play_card(game, seat, a.card, target=tuple(a.place))
+        return scp.play_card(game, seat, a.card, target=a.place)
     if kind == "advance":
         return scp.advance(game, seat, a.card)
     if kind == "contain":
@@ -318,9 +309,9 @@ def _why_not(game, d: SCPDecision, a: SCPAction) -> str:
     if d.kind == DISCARD or a.kind == "play":
         if a.card not in scp.hand_ids(state, seat):
             return "Card not in hand"
-    r = _rec(state, seat)
     if a.kind == "play":
-        return _why_not_placed(state, r, a)
+        return (scp.placement_refusal(state, seat, _kind(state.objects[a.card]), a.place)
+                or "Not a legal placement")
     if a.kind in ("advance", "contain"):
         obj = state.objects.get(a.card or "")
         if obj is None or obj.controller != seat or getattr(obj.state, "scp_role", None) != "anomaly":
@@ -332,39 +323,8 @@ def _why_not(game, d: SCPDecision, a: SCPAction) -> str:
             return "Not your installed card"
         return "No activated ability"
     if a.kind == "infiltrate":
-        if r["faction"] != scp.INSURGENCY:
-            return "Only the Insurgency runs"
-        return _why_not_target(state, a.place)
+        return scp.run_refusal(state, seat, a.place) or "Not a legal action"
     return "Not a legal action"
-
-
-def _why_not_placed(state, r: dict, a: SCPAction) -> str:
-    kind = _kind(state.objects[a.card])
-    place = a.place
-    if kind not in _PLACED_KINDS:
-        return "This card takes no place" if place is not None else "Cannot play this card"
-    if not place:
-        return "Choose where it goes"
-    if place[0] == "cell":
-        cell = next((c for c in r["cells"] if c["id"] == place[1]), None)
-        if cell is None:
-            return "No such cell"
-        if kind == CardType.SCP_ANOMALY and cell["anomaly"] is not None:
-            return "Cell already holds an anomaly"
-    if place[0] == "central":
-        if kind == CardType.SCP_ANOMALY:
-            return "Anomalies go in cells"
-        if len(place) < 2 or place[1] not in scp.CENTRALS:
-            return "No such central"
-    return "Not a legal placement"
-
-
-def _why_not_target(state, place) -> str:
-    if not place or place[0] not in ("cell", "central"):
-        return "Bad target"
-    if place[0] == "central":
-        return "No such central"
-    return "No such cell"
 
 
 # --------------------------------------------------------------------------- facts for a digest

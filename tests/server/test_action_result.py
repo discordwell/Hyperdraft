@@ -36,6 +36,9 @@ async def _reporting_session(stored):
     tm.pkm_turn_state.active_player_id = human
     if stored is not ABSENT:
         tm.human_action_result = None
+    else:
+        # The Pokemon turn manager reports; this case models one that does not.
+        del tm.human_action_result
 
     async def run_turn():
         # Ask for a move, "apply" it by storing the set answer, ask again.

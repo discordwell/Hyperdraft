@@ -36,7 +36,6 @@ class GameModeAdapter:
       - draw-from-empty-library loses the game
       - no armor / no max-life cap
       - ZONE_CHANGE from battlefield does not reset card state
-      - summoning sickness uses timestamp + haste
       - no card is "MINION" — the 7-minion board cap is a no-op
     """
 
@@ -320,23 +319,6 @@ class GameModeAdapter:
         """PKM and YGO surface a game log in the client state. Default: False."""
         return False
 
-    def tap_ability_blocked_by_summoning_sickness(
-        self,
-        obj: "GameObject",
-        state: "GameState",
-    ) -> bool:
-        """
-        Should this creature be prevented from activating a `{T}: Add` ability
-        due to summoning sickness?
-        MTG: same-timestamp entry blocks tap unless the creature has haste.
-        HS: uses the explicit `obj.state.summoning_sickness` flag directly.
-        """
-        if obj.entered_zone_at == state.timestamp:
-            from .queries import has_ability
-            if not has_ability(obj, 'haste', state):
-                return True
-        return False
-
 
 # =============================================================================
 # MTG — the default; all hooks inherited unchanged
@@ -501,9 +483,6 @@ class HearthstoneModeAdapter(GameModeAdapter):
             hero = state.objects[hero_id]
             hero.state.weapon_attack = 0
             hero.state.weapon_durability = 0
-
-    def tap_ability_blocked_by_summoning_sickness(self, obj, state):
-        return bool(obj.state.summoning_sickness)
 
     def shuffle_turn_order(self, player_ids):
         import random
@@ -728,10 +707,6 @@ class MinecraftModeAdapter(GameModeAdapter):
         # heals from exceeding the starting cap.
         return int(getattr(player, "max_life", None) or 20)
 
-    def create_combat_manager(self, state):
-        from .minecraft_combat import MinecraftCombatManager
-        return MinecraftCombatManager(state)
-
     def create_turn_manager(self, state):
         from .minecraft_turn import MinecraftTurnManager
         return MinecraftTurnManager(state)
@@ -807,12 +782,8 @@ class MinecraftModeAdapter(GameModeAdapter):
 
     def apply_player_damage(self, player, amount, state):
         # Avatar armor reduces incoming player damage while equipped.
-        armor_id = getattr(player, "mc_avatar_gear", {}).get("armor")
-        armor_obj = state.objects.get(armor_id) if armor_id else None
-        reduction = 0
-        if armor_obj and armor_obj.card_def:
-            reduction = int(getattr(armor_obj.card_def, "mc_armor", 0) or 0)
-        player.life -= max(0, amount - reduction)
+        from .minecraft import avatar_armor
+        player.life -= max(0, amount - avatar_armor(state, player.id))
         return 0
 
     def post_creature_damage_destroy_check(self, obj, event, state):

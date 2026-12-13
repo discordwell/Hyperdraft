@@ -317,20 +317,14 @@ def _ultra_ball_effect(event, state):
     return []
 
 
-def _rare_candy_effect(event, state):
-    """Evolve a Basic Pokemon directly into a matching Stage 2 from hand."""
-    player_id = event.payload.get('player')
-    if not player_id:
-        return []
+def rare_candy_pairs(state, player_id) -> list[tuple[str, str]]:
+    """The (Basic id, Stage 2 id) pairs Rare Candy can evolve for ``player_id``.
 
-    game = getattr(state, '_game', None)
-    turn_mgr = getattr(game, 'turn_manager', None)
-    pkm_turn_state = getattr(turn_mgr, 'pkm_turn_state', None)
-    if pkm_turn_state and pkm_turn_state.game_turn_count <= 2:
-        return []
-
-    hand_key = f"hand_{player_id}"
-    hand = state.zones.get(hand_key)
+    A Basic of the seat's in play that has been in play a turn and has not
+    evolved this turn, with a Stage 2 in the seat's hand whose Stage 1, found
+    as an object in the game by name, evolves from that Basic.
+    """
+    hand = state.zones.get(f"hand_{player_id}")
     if not hand:
         return []
 
@@ -350,17 +344,6 @@ def _rare_candy_effect(event, state):
                 continue
             basics.append(pokemon)
 
-    def _no_target_event():
-        # Card is still consumed (Pokemon TCG rule: playing commits it),
-        # but emit a public marker so pilots see the whiff.
-        return [Event(
-            type=EventType.PKM_REVEAL,
-            payload={'result': 'rare_candy_no_target', 'player': player_id},
-        )]
-
-    if not basics:
-        return _no_target_event()
-
     stage2_cards = []
     for card_id in list(hand.objects):
         obj = state.objects.get(card_id)
@@ -371,11 +354,7 @@ def _rare_candy_effect(event, state):
         if obj.card_def.evolution_stage == "Stage 2":
             stage2_cards.append(obj)
 
-    if not stage2_cards:
-        return _no_target_event()
-
-    best_pair = None
-    best_score = -1
+    pairs = []
     for basic in basics:
         for stage2 in stage2_cards:
             stage1_name = stage2.card_def.evolves_from
@@ -387,21 +366,63 @@ def _rare_candy_effect(event, state):
                 and obj.card_def.evolves_from == basic.name
                 for obj in state.objects.values()
             )
-            if not stage1_matches_basic:
-                continue
-            attack_damage = max(
-                (attack.get('damage', 0) for attack in (stage2.card_def.attacks or [])),
-                default=0,
-            )
-            score = (stage2.card_def.hp or 0) + attack_damage
-            if stage2.card_def.is_ex:
-                score += 100
-            if score > best_score:
-                best_score = score
-                best_pair = (basic, stage2)
+            if stage1_matches_basic:
+                pairs.append((basic.id, stage2.id))
+    return pairs
 
-    if not best_pair:
-        return _no_target_event()
+
+def _rare_candy_condition(state, player_id):
+    """Rare Candy is played only after the first two turns and with a pair to evolve."""
+    game = getattr(state, '_game', None)
+    turn_mgr = getattr(game, 'turn_manager', None)
+    pkm_turn_state = getattr(turn_mgr, 'pkm_turn_state', None)
+    if pkm_turn_state and pkm_turn_state.in_opening_turns():
+        return "Rare Candy can't be played on a player's first turn."
+    if not rare_candy_pairs(state, player_id):
+        return "Rare Candy needs a Basic Pokémon that has been in play a turn and its Stage 2 in your hand."
+    return None
+
+
+def _rare_candy_effect(event, state):
+    """Evolve a Basic Pokemon directly into a matching Stage 2 from hand."""
+    player_id = event.payload.get('player')
+    if not player_id:
+        return []
+
+    game = getattr(state, '_game', None)
+    turn_mgr = getattr(game, 'turn_manager', None)
+    pkm_turn_state = getattr(turn_mgr, 'pkm_turn_state', None)
+    if pkm_turn_state and pkm_turn_state.in_opening_turns():
+        return []
+
+    hand_key = f"hand_{player_id}"
+    hand = state.zones.get(hand_key)
+    if not hand:
+        return []
+
+    pairs = rare_candy_pairs(state, player_id)
+    if not pairs:
+        # Card is still consumed (Pokemon TCG rule: playing commits it),
+        # but emit a public marker so pilots see the whiff.
+        return [Event(
+            type=EventType.PKM_REVEAL,
+            payload={'result': 'rare_candy_no_target', 'player': player_id},
+        )]
+
+    best_pair = None
+    best_score = -1
+    for basic_id, stage2_id in pairs:
+        basic, stage2 = state.objects[basic_id], state.objects[stage2_id]
+        attack_damage = max(
+            (attack.get('damage', 0) for attack in (stage2.card_def.attacks or [])),
+            default=0,
+        )
+        score = (stage2.card_def.hp or 0) + attack_damage
+        if stage2.card_def.is_ex:
+            score += 100
+        if score > best_score:
+            best_score = score
+            best_pair = (basic, stage2)
 
     basic, stage2 = best_pair
     if stage2.id in hand.objects:
@@ -1149,12 +1170,24 @@ ULTRA_BALL = make_trainer_item(
     resolve=_ultra_ball_effect,
 )
 
+
+def _ultra_ball_condition(state, player_id):
+    """Ultra Ball discards 2 other cards from the hand as its cost."""
+    hand = state.zones.get(f"hand_{player_id}")
+    if not hand or len(hand.objects) - 1 < 2:
+        return "Ultra Ball needs 2 other cards in your hand."
+    return None
+
+
+ULTRA_BALL.play_condition = _ultra_ball_condition
+
 RARE_CANDY = make_trainer_item(
     name="Rare Candy",
     text="Choose 1 of your Basic Pokemon in play. If you have a Stage 2 card in your hand that evolves from that Pokemon, put that card onto the Basic Pokemon to evolve it, skipping the Stage 1.",
     rarity="uncommon",
     resolve=_rare_candy_effect,
 )
+RARE_CANDY.play_condition = _rare_candy_condition
 
 SWITCH = make_trainer_item(
     name="Switch",

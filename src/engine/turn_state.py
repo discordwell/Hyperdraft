@@ -18,8 +18,8 @@ State storage (per turn, cleared in TurnManager._emit_turn_end):
   * ``cards_drawn_<player_id>``      -> int (DRAW events × amount)
   * ``combat_damage_to_<player_id>`` -> int (sum of combat DAMAGE event amounts to player)
 
-Plus a coin-flip primitive (``COIN_FLIP`` EventType + ``flip_coin``) which
-uses ``state.rng_seed`` for determinism in tests.
+Plus the game's own RNG (``_get_rng``), which every shared-engine shuffle and
+the coin-flip primitive (``COIN_FLIP`` EventType + ``flip_coin``) draw from.
 
 Wired from ``Game._setup_system_interceptors`` via ``register_turn_state_tracker``.
 """
@@ -123,23 +123,23 @@ def card_was_exiled_this_turn(state: GameState) -> bool:
 # =============================================================================
 
 def _get_rng(state: GameState) -> random.Random:
-    """Return the per-state RNG, lazily constructed from ``state.rng_seed``."""
+    """The game's own RNG, built at first use and kept on ``state._rng``.
+
+    It is ``random.Random(state.rng_seed)`` when the seed is set. Otherwise it is
+    seeded by one draw from the global ``random``, so a caller that seeds only the
+    global stream still replays its game. Later global draws do not move it, and a
+    seed set after the first use is ignored. ``fork.redeal_pools`` replaces it.
+    """
     rng = getattr(state, "_rng", None)
     if rng is None:
         seed = getattr(state, "rng_seed", None)
-        rng = random.Random(seed) if seed is not None else random.Random()
+        rng = random.Random(seed if seed is not None else random.getrandbits(64))
         state._rng = rng
     return rng
 
 
 def flip_coin(state: GameState) -> bool:
-    """Flip a fair coin. Returns True (heads) or False (tails).
-
-    Uses ``state.rng_seed`` if set, otherwise a fresh ``random.Random()``. The
-    same RNG instance is reused across calls within a single game state so the
-    sequence is reproducible. To start a new sequence, set ``state.rng_seed``
-    and either delete ``state._rng`` or reuse the state instance.
-    """
+    """Flip a fair coin from the game's RNG (``_get_rng``). True is heads."""
     return _get_rng(state).choice([True, False])
 
 

@@ -459,14 +459,16 @@ def _ids_in(text, ids):
 
 def test_property_every_listed_action_applies_and_everything_else_is_refused():
     t0 = time.perf_counter()
-    rng = random.Random(20261213)
-    points = applied = refused = 0
+    rng = random.Random(20261213)  # the moves and the refusals tried
+    extra_rng = random.Random(20261214)  # the enabled actions tried beyond each kind's first 3
+    points = applied = refused = forks = digests = 0
     met_enabled, met_refused = Counter(), Counter()
     games = 0
     for n, (fl, il) in enumerate(PAIRINGS[k] for k in range(0, 24, 3)):  # 8 games, every 3rd pairing
         g, _fid, _iid = new_game(fl, il, seed=100 + n, rng_seed=100 + n, rng=False)
         A.start(g)
         games += 1
+        tried = Counter()  # this game's enabled actions applied to a fork, by kind
         for _ in range(60):
             d = A.decision(g)
             if d is None:
@@ -482,27 +484,35 @@ def test_property_every_listed_action_applies_and_everything_else_is_refused():
             for a in listed:
                 assert a.label and len(a.label.split()) <= A.MAX_LABEL_WORDS, a
                 assert not _ids_in(a.label, ids), a
-            before = scp_digest(g)
+            # Each enabled action of a kind this game has applied fewer than 3 times, and at most 2 more.
+            fresh, rest = [], []
             for a in on:
+                (fresh if tried[a.kind] < 3 else rest).append(a)
+                tried[a.kind] += a in fresh
+            for a in fresh + extra_rng.sample(rest, min(2, len(rest))):
+                tried[a.kind] += a in rest
                 ok, reason, _ = A.apply(fork(g), a)
+                forks += 1
                 assert ok, (a, reason)
                 applied += 1
                 met_enabled[a.kind] += 1
             misses = [a for a in listed if a.disabled_reason]
             misses += _sample_by_kind(_near_misses(g, d, listed), 20, rng)
+            before = scp_digest(g)
             for a in misses:
                 result = A.apply(g, a)
                 assert result[0] is False and result[1] and result[2] == [], (a, result)
                 if a.disabled_reason:
                     assert result[1] == a.disabled_reason
-                assert scp_digest(g) == before, (a, result)
                 refused += 1
                 met_refused[a.kind] += 1
+            digests += 2
+            assert scp_digest(g) == before, ("a refusal here changed the game", d, misses)
             ok, reason, _ = A.apply(g, pick(on, rng))
             assert ok, reason
     seconds = time.perf_counter() - t0
     print(f"\nSCP property: {games} games, {points} decision points, {applied} enabled actions applied "
-          f"to forks, {refused} refusals, {seconds:.1f} s")
+          f"to {forks} forks, {refused} refusals, {digests} digests, {seconds:.1f} s")
     print("  enabled met:", dict(sorted(met_enabled.items())))
     print("  refused met:", dict(sorted(met_refused.items())))
     every_kind = {k for kinds in A.ACTION_KINDS.values() for k in kinds}

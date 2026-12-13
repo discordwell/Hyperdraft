@@ -15,6 +15,7 @@ from src.cards.card_factories import (
 )
 
 from src.engine import (
+    has_ability,
     Event, EventType,
     Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
     GameObject, GameState, ZoneType, CardType, Color,
@@ -22,6 +23,7 @@ from src.engine import (
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
+import re
 from typing import Callable
 from src.cards.interceptor_helpers import (
     make_etb_trigger, make_death_trigger, make_attack_trigger,
@@ -29,7 +31,7 @@ from src.cards.interceptor_helpers import (
     make_upkeep_trigger, make_spell_cast_trigger, make_end_step_trigger,
     make_damage_trigger, make_life_gain_trigger,
     make_shockland_setup,
-    other_creatures_you_control, other_creatures_with_subtype,
+    other_creatures_with_subtype,
     creatures_you_control, creatures_with_subtype,
     create_modal_choice, create_target_choice,
     create_discard_choice,
@@ -61,6 +63,33 @@ from src.engine.targeting import (
     # Phase 5b cross-target builders (callable spec entries)
     target_creature_different_controller,
 )
+
+
+# --- Spell helpers (MTG-6) ----------------------------------------------------
+
+def _target_ids(targets) -> list[str]:
+    """The ids chosen for a spell's targets (one list per requirement) or an
+    activated ability's (already one flat list), in order, as one flat list."""
+    flat = []
+    for entry in targets or []:
+        flat.extend(entry if isinstance(entry, (list, tuple)) else [entry])
+    return [getattr(t, 'id', t) for t in flat if t is not None]
+
+
+def _resolving(state: GameState, name: str):
+    """The spell named ``name`` on the stack, topmost first."""
+    stack = state.zones.get('stack')
+    for oid in reversed(list(stack.objects if stack else [])):
+        obj = state.objects.get(oid)
+        if obj is not None and obj.name == name:
+            return obj
+    return None
+
+
+def _on_battlefield(state: GameState, oid: str, card_type=None) -> bool:
+    obj = state.objects.get(oid)
+    return bool(obj and obj.zone == ZoneType.BATTLEFIELD
+                and (card_type is None or card_type in obj.characteristics.types))
 
 
 def _make_typecycling_setup(mana_cost: str, land_subtype):
@@ -2230,13 +2259,68 @@ def gristle_glutton_setup(obj: GameObject, state: GameState) -> list[Interceptor
     return []
 
 
-def hexing_squelcher_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Static: spells you control can't be countered; ward grant.
+def _ward_pay_life(obj: GameObject, life: int, protects: Callable[[GameObject, GameState], bool]) -> Interceptor:
+    """"Ward—Pay N life" for each permanent ``protects`` names: when one becomes
+    the target of a spell or ability an opponent controls, that player pays N
+    life or it is countered. The engine's own ward counters with no chance to
+    pay (its counter glue reads no cost), so the payment is asked here."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
 
-    engine gap: counter-prevention static; ward grant requires keyword.
-    """
-    return [make_keyword_grant(obj, ['ward_2_life'], other_creatures_you_control(obj))]
-    # engine gap: spells-can't-be-countered static effect
+    def targeted(event: Event, st: GameState) -> bool:
+        if event.type != EventType.TARGET_CHOSEN or obj.zone != ZoneType.BATTLEFIELD:
+            return False
+        target = st.objects.get(event.payload.get('target_id'))
+        chooser = event.payload.get('controller')
+        return (target is not None and target.zone == ZoneType.BATTLEFIELD and chooser
+                and chooser != target.controller and protects(target, st))
+
+    def ward(event: Event, st: GameState) -> InterceptorResult:
+        spell_id, payer = event.payload.get('spell_id'), event.payload.get('controller')
+        counter = [Event(type=EventType.COUNTER, payload={'spell_id': spell_id, 'reason': 'ward'}, source=obj.id)]
+
+        def answered(choice, selected, s2: GameState) -> list[Event]:
+            if selected and selected[0] is True:
+                return [Event(type=EventType.LIFE_CHANGE, payload={'player': payer, 'amount': -life}, source=obj.id)]
+            return counter
+
+        events = create_choice_and_resolve(
+            st, choice_type="shockland", player_id=payer,
+            prompt=f"Ward: pay {life} life, or your spell or ability is countered?",
+            options=[True, False], source_id=obj.id, handler=answered,
+            heuristic_pick=[st.players[payer].life > life + 2],
+        )
+        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
+
+    return Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
+                       priority=InterceptorPriority.REACT, filter=targeted, handler=ward,
+                       duration='while_on_battlefield')
+
+
+def hexing_squelcher_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Ward—Pay 2 life, for itself and the other creatures you control;
+    spells you control can't be countered while it is on the battlefield.
+    "This spell can't be countered" is the definition's can_be_countered."""
+    def my_spell_cast(event: Event, st: GameState) -> bool:
+        return (event.type == EventType.CAST and obj.zone == ZoneType.BATTLEFIELD
+                and (event.payload.get('caster') or event.controller) == obj.controller)
+
+    def uncounterable(event: Event, st: GameState) -> InterceptorResult:
+        spell_id = event.payload.get('spell_id')
+        for item in st._game.stack.items:
+            if spell_id in (item.card_id, item.source_id):
+                item.can_be_countered = False
+        return InterceptorResult(action=InterceptorAction.REACT)
+
+    def mine(target: GameObject, st: GameState) -> bool:
+        return target.controller == obj.controller and (
+            target.id == obj.id or CardType.CREATURE in target.characteristics.types)
+
+    return [
+        _ward_pay_life(obj, 2, mine),
+        Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
+                    priority=InterceptorPriority.REACT, filter=my_spell_cast, handler=uncounterable,
+                    duration='while_on_battlefield'),
+    ]
 
 
 def lasting_tarfire_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -2578,7 +2662,8 @@ def safewright_cavalry_setup(obj: GameObject, state: GameState) -> list[Intercep
 
 
 def sapling_nursery_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Landfall: create a 3/4 Treefolk token; activated indestructible (engine gap)."""
+    """Landfall: a 3/4 Treefolk token. {1}{G}, exile it: Treefolk and Forests
+    you control gain indestructible until end of turn."""
     def landfall_filter(event: Event, state: GameState, source: GameObject) -> bool:
         if event.type != EventType.ZONE_CHANGE:
             return False
@@ -2592,8 +2677,28 @@ def sapling_nursery_setup(obj: GameObject, state: GameState) -> list[Interceptor
 
     def effect_fn(event: Event, state: GameState) -> list[Event]:
         return [_treefolk_token_event(obj)]
-    # engine gap: activated mass-indestructible-EOT not wired
-    return [make_etb_trigger(obj, effect_fn, landfall_filter)]
+
+    def harden(o: GameObject, st: GameState, targets) -> list[Event]:
+        return [Event(type=EventType.GRANT_KEYWORD,
+                      payload={'object_id': p.id, 'keyword': 'indestructible', 'duration': 'end_of_turn'},
+                      source=o.id)
+                for p in st.objects.values()
+                if p.zone == ZoneType.BATTLEFIELD and p.controller == o.controller
+                and ({'Treefolk', 'Forest'} & set(p.characteristics.subtypes))]
+
+    from src.engine.activated import register_activated_ability
+    register_activated_ability(
+        # The cost parser reads "Exile this card", not "Exile this enchantment".
+        obj, cost="{1}{G}, Exile this card", effect_fn=harden,
+        description="{1}{G}, Exile this enchantment: Treefolk and Forests you control gain indestructible until end of turn.",
+    )
+    def forests(card: GameObject, st: GameState) -> int:
+        return sum(1 for o in st.objects.values() if o.zone == ZoneType.BATTLEFIELD
+                   and o.controller == card.owner and 'Forest' in o.characteristics.subtypes)
+
+    from src.cards.interceptor_helpers import make_cost_reduction
+    return [make_etb_trigger(obj, effect_fn, landfall_filter),
+            make_cost_reduction(obj, applies_to=None, amount=forests, self_only=True)]
 
 
 def selfless_safewright_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -4238,11 +4343,22 @@ SILVERGILL_PEDDLER = make_creature(
     setup_interceptors=silvergill_peddler_setup
 )
 
+def spell_snare_resolve(targets, state: GameState) -> list[Event]:
+    """Counter the spell if it is still on the stack with mana value 2."""
+    spell = _resolving(state, "Spell Snare")
+    return [Event(type=EventType.COUNTER, payload={'spell_id': oid}, source=spell.id if spell else None)
+            for oid in _target_ids(targets)
+            if oid in state.objects and state.objects[oid].zone == ZoneType.STACK
+            and _mana_value_of(state.objects[oid]) == 2]
+
+
 SPELL_SNARE = make_instant(
     name="Spell Snare",
     mana_cost="{U}",
     colors={Color.BLUE},
     text="Counter target spell with mana value 2.",
+    resolve=spell_snare_resolve,
+    target_requirements=[target_spell(mana_value_min=2, mana_value_max=2)],
 )
 
 STRATOSOARER = make_creature(
@@ -4719,11 +4835,77 @@ PERFECT_INTIMIDATION = make_sorcery(
     resolve=perfect_intimidation_resolve,
 )
 
+def requiting_hex_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """The optional blight 1, asked as the spell is cast: the cast path reads
+    no optional additional cost, so the card asks on its own CAST event,
+    before any player gets priority, and marks the spell when it is paid."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    def cast_filter(event: Event, st: GameState) -> bool:
+        return event.type == EventType.CAST and event.payload.get('spell_id') == obj.id
+
+    def blighted(choice, selected, st: GameState) -> list[Event]:
+        if not selected or selected[0] == "none":
+            return []
+        obj.state.requiting_hex_blighted = True
+        return [Event(type=EventType.COUNTER_ADDED,
+                      payload={'object_id': selected[0], 'counter_type': '-1/-1', 'amount': 1},
+                      source=obj.id)]
+
+    def ask(event: Event, st: GameState) -> InterceptorResult:
+        obj.state.requiting_hex_blighted = False
+        caster = event.payload.get('caster') or obj.controller
+        mine = [o for o in st.objects.values()
+                if o.zone == ZoneType.BATTLEFIELD and o.controller == caster
+                and CardType.CREATURE in o.characteristics.types]
+        if not mine:
+            return InterceptorResult(action=InterceptorAction.REACT)
+        sturdiest = max(mine, key=lambda o: get_toughness(o, st))
+        events = create_choice_and_resolve(
+            st, choice_type="target", player_id=caster,
+            prompt="Requiting Hex: blight 1 (a -1/-1 counter on a creature you control) to gain 2 life?",
+            options=[{"id": "none", "label": "Don't blight", "name": "Don't blight"}]
+                    + [{"id": o.id, "label": o.name, "name": o.name} for o in mine],
+            source_id=obj.id, handler=blighted,
+            heuristic_pick=[sturdiest.id if get_toughness(sturdiest, st) >= 3 else "none"],
+        )
+        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
+
+    return [Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
+                        priority=InterceptorPriority.REACT, filter=cast_filter, handler=ask,
+                        duration='forever')]
+
+
+def requiting_hex_resolve(targets, state: GameState) -> list[Event]:
+    """Destroy the creature if it is still a legal target; gain 2 life if blighted."""
+    spell = _resolving(state, "Requiting Hex")
+    events = []
+    for oid in _target_ids(targets):
+        target = state.objects.get(oid)
+        if _on_battlefield(state, oid, CardType.CREATURE) and _mana_value_of(target) <= 2:
+            events.append(Event(type=EventType.OBJECT_DESTROYED, payload={'object_id': oid},
+                                source=spell.id if spell else None))
+    if spell is not None and getattr(spell.state, 'requiting_hex_blighted', False):
+        events.append(Event(type=EventType.LIFE_CHANGE,
+                            payload={'player': spell.controller, 'amount': 2}, source=spell.id))
+    return events
+
+
+def _mana_value_of(obj) -> int:
+    total = 0
+    for symbol in re.findall(r"\{([^}]+)\}", obj.characteristics.mana_cost or ""):
+        total += int(symbol) if symbol.isdigit() else (0 if symbol == "X" else 1)
+    return total
+
+
 REQUITING_HEX = make_instant(
     name="Requiting Hex",
     mana_cost="{B}",
     colors={Color.BLACK},
     text="As an additional cost to cast this spell, you may blight 1. (You may put a -1/-1 counter on a creature you control.)\nDestroy target creature with mana value 2 or less. If this spell's additional cost was paid, you gain 2 life.",
+    setup_interceptors=requiting_hex_setup,
+    resolve=requiting_hex_resolve,
+    target_requirements=[target_creature(mana_value_max=2)],
 )
 
 RETCHED_WRETCH = make_creature(
@@ -5159,6 +5341,7 @@ HEXING_SQUELCHER = make_creature(
     text="This spell can't be countered.\nWard—Pay 2 life.\nSpells you control can't be countered.\nOther creatures you control have \"Ward—Pay 2 life.\"",
     setup_interceptors=hexing_squelcher_setup
 )
+HEXING_SQUELCHER.can_be_countered = False  # "This spell can't be countered."
 
 IMPOLITE_ENTRANCE = make_sorcery(
     name="Impolite Entrance",
@@ -5265,11 +5448,26 @@ SCUZZBACK_SCROUNGER = make_creature(
     setup_interceptors=scuzzback_scrounger_setup
 )
 
+def sear_resolve(targets, state: GameState) -> list[Event]:
+    """4 damage to the creature or planeswalker, if it is still on the battlefield."""
+    spell = _resolving(state, "Sear")
+    if spell is None:
+        return []
+    return [Event(type=EventType.DAMAGE,
+                  payload={'target': oid, 'amount': 4, 'is_combat': False, 'source': spell.id},
+                  source=spell.id, controller=spell.controller)
+            for oid in _target_ids(targets) if _on_battlefield(state, oid)]
+
+
 SEAR = make_instant(
     name="Sear",
     mana_cost="{1}{R}",
     colors={Color.RED},
     text="Sear deals 4 damage to target creature or planeswalker.",
+    resolve=sear_resolve,
+    target_requirements=[TargetRequirement(
+        filter=TargetFilter(types={CardType.CREATURE, CardType.PLANESWALKER}),
+        label="target creature or planeswalker")],
 )
 
 SIZZLING_CHANGELING = make_creature(
@@ -5468,6 +5666,54 @@ DUNDOOLIN_WEAVER = make_creature(
     setup_interceptors=dundoolin_weaver_setup
 )
 
+def formidable_speaker_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Enters: you may discard a card; if you do, tutor a creature card.
+    {1}, {T}: untap another target permanent."""
+    from src.cards.interceptor_helpers import open_library_search
+    from src.engine.activated import register_activated_ability
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    def enters(event: Event, st: GameState) -> list[Event]:
+        hand = st.zones.get(f"hand_{obj.controller}")
+        cards = [st.objects[oid] for oid in (hand.objects if hand else [])]
+        if not cards:
+            return []
+
+        def discarded(choice, selected, s2: GameState) -> list[Event]:
+            card = s2.objects.get(selected[0]) if selected and selected[0] != "none" else None
+            if card is None or card.zone != ZoneType.HAND:
+                return []
+            s2._game.emit(Event(type=EventType.DISCARD, payload={'player': obj.controller, 'object_id': card.id},
+                                source=obj.id))
+            return open_library_search(
+                s2, obj.controller, obj.id,
+                filter_fn=lambda o, s3: CardType.CREATURE in o.characteristics.types,
+                destination="hand", reveal=True, shuffle_after=True, optional=True, max_count=1,
+                prompt="Formidable Speaker: search for a creature card")
+
+        land = next((c for c in cards if CardType.LAND in c.characteristics.types), None)
+        return create_choice_and_resolve(
+            st, choice_type="target", player_id=obj.controller,
+            prompt="Formidable Speaker: discard a card to search for a creature card?",
+            options=[{"id": "none", "label": "Don't discard", "name": "Don't discard"}]
+                    + [{"id": c.id, "label": c.name, "name": c.name} for c in cards],
+            source_id=obj.id, handler=discarded, heuristic_pick=[land.id if land else "none"],
+        )
+
+    def untap(o: GameObject, st: GameState, targets) -> list[Event]:
+        return [Event(type=EventType.UNTAP, payload={'object_id': oid}, source=o.id)
+                for oid in _target_ids(targets) if _on_battlefield(st, oid) and oid != o.id]
+
+    register_activated_ability(
+        obj, cost="{1}, {T}", effect_fn=untap, description="{1}, {T}: Untap another target permanent.",
+        target_requirements=[TargetRequirement(
+            filter=TargetFilter(types={CardType.CREATURE, CardType.ARTIFACT, CardType.ENCHANTMENT,
+                                       CardType.LAND, CardType.PLANESWALKER}, exclude_self=True),
+            label="another target permanent")],
+    )
+    return [make_etb_trigger(obj, enters)]
+
+
 FORMIDABLE_SPEAKER = make_creature(
     name="Formidable Speaker",
     power=2, toughness=4,
@@ -5475,6 +5721,7 @@ FORMIDABLE_SPEAKER = make_creature(
     colors={Color.GREEN},
     subtypes={"Druid", "Elf"},
     text="When this creature enters, you may discard a card. If you do, search your library for a creature card, reveal it, put it into your hand, then shuffle.\n{1}, {T}: Untap another target permanent.",
+    setup_interceptors=formidable_speaker_setup,
 )
 
 GILTLEAFS_EMBRACE = make_enchantment(
@@ -5617,6 +5864,14 @@ SAFEWRIGHT_CAVALRY = make_creature(
     setup_interceptors=safewright_cavalry_setup
 )
 
+
+def _permanent_spell_resolves_by_entering(targets: list, state: GameState) -> list[Event]:
+    """A permanent spell does nothing as it resolves but enter. Without a
+    resolve, the stack runs the card's text through its spell text resolver
+    (src/engine/stack.py, SpellBuilder.cast_spell): Aang's Iceberg asked for
+    a stray scry 2 as it resolved, and a Class made a stray token."""
+    return []
+
 SAPLING_NURSERY = make_enchantment(
     name="Sapling Nursery",
     mana_cost="{6}{G}{G}",
@@ -5624,6 +5879,7 @@ SAPLING_NURSERY = make_enchantment(
     text="Affinity for Forests (This spell costs {1} less to cast for each Forest you control.)\nLandfall — Whenever a land you control enters, create a 3/4 green Treefolk creature token with reach.\n{1}{G}, Exile this enchantment: Treefolk and Forests you control gain indestructible until end of turn.",
     setup_interceptors=sapling_nursery_setup
 )
+SAPLING_NURSERY.resolve = _permanent_spell_resolves_by_entering
 
 SELFLESS_SAFEWRIGHT = make_creature(
     name="Selfless Safewright",
@@ -5692,7 +5948,7 @@ def _unforgiving_aim_mode_destroy_flier(state: GameState, caster_id: str, spell_
         oid for oid, o in state.objects.items()
         if (o.zone == ZoneType.BATTLEFIELD
             and CardType.CREATURE in o.characteristics.types
-            and 'flying' in (o.characteristics.keywords or set()))
+            and has_ability(o, 'flying', state))
     ]
     if not legal:
         return []
@@ -7172,5 +7428,3 @@ LORWYN_ECLIPSED_CARDS = {
     "Mountain": MOUNTAIN,
     "Forest": FOREST,
 }
-
-print(f"Loaded {len(LORWYN_ECLIPSED_CARDS)} Lorwyn_Eclipsed cards")

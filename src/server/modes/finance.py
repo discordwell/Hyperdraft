@@ -8,11 +8,12 @@ SETTLEMENT → MARKET_CLOSE).
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Any, Optional
 
 from src.server.models import GameLogEntry
 
-from .base import ModeAdapter, log_entry
+from .base import HUMAN_ACTION_TIMEOUT_S, ModeAdapter, broadcast_state, log_entry
 
 if TYPE_CHECKING:
     from src.server.session import GameSession
@@ -68,12 +69,49 @@ class FinanceModeAdapter(ModeAdapter):
             tm.human_action_handler = (
                 lambda pid, gs: self.get_human_action(session, pid, gs)
             )
+            tm.human_choice_handler = (
+                lambda pid, gs: self.get_human_choice(session, pid, gs)
+            )
 
         # Wire AI action logger so the market feed shows opponent plays.
         if hasattr(tm, "action_log_handler"):
             tm.action_log_handler = (
                 lambda pid, atype, obj: self._log_ai_action(session, pid, atype, obj)
             )
+
+    async def get_human_choice(self, session: "GameSession", player_id: str, game_state: Any) -> None:
+        """Wait until ``player_id`` answers the pending choice through /choice.
+
+        Registered as the turn manager's ``human_choice_handler``. It releases
+        the request that led here (a person's End Turn returns while the
+        engine waits on their Dark Pool target), and sets the session's choice
+        future as the MTG path does, so ``session.handle_choice`` answers it.
+        After ``HUMAN_ACTION_TIMEOUT_S`` it answers with the choice's
+        ``heuristic_pick``, else its first ``min_choices`` options. A future
+        that ``finish_match`` cancelled (the game is over) returns quietly; a
+        cancellation of the game loop's own task propagates.
+        """
+        choice = session.game.state.pending_choice
+        if choice is None or choice.player != player_id:
+            return
+        if session._action_processed_event:
+            session._action_processed_event.set()
+            session._action_processed_event = None
+
+        future = asyncio.get_event_loop().create_future()
+        session._pending_choice_future = future
+        session._pending_choice_player_id = player_id
+        session._pending_choice_id = choice.id
+        try:
+            await broadcast_state(session)
+            done, _ = await asyncio.wait({future}, timeout=HUMAN_ACTION_TIMEOUT_S)
+            if not done:
+                session.game.submit_choice(choice.id, player_id, _timeout_answer(choice))
+        finally:
+            if session._pending_choice_future is future:
+                session._pending_choice_future = None
+                session._pending_choice_player_id = None
+                session._pending_choice_id = None
 
     async def handle_action(
         self,
@@ -123,6 +161,13 @@ class FinanceModeAdapter(ModeAdapter):
             pairs = [(b.get("attacker_id"), b.get("blocker_id")) for b in request.blockers]
             if not all(attacker and blocker for attacker, blocker in pairs):
                 return False, "Each block needs attacker_id and blocker_id"
+            # The engine takes one blocker per attacker; a dict would keep only
+            # the last of two pairs that name one attacker.
+            named = [attacker for attacker, _ in pairs]
+            twice = next((attacker for attacker in named if named.count(attacker) > 1), None)
+            if twice is not None:
+                card = session.game.state.objects.get(twice)
+                return False, f"{card.name if card else 'An attacker'} can be blocked by one Trader"
             blocks = dict(pairs)
             if not blocks and request.source_id and target_id:
                 # source_id = blocker, target_id = attacker it's blocking
@@ -167,8 +212,12 @@ class FinanceModeAdapter(ModeAdapter):
         """
         player_name = session.player_names.get(player_id, "AI Opponent")
         card_name = getattr(obj, "name", None) or "a card"
+        card_ids = [getattr(obj, "id", None)]
         icon = "cast"
-        if action_type == "play_card":
+        if action_type == "play_card" and _is_dark_pool_order(obj):
+            # Staged face down: neither the name nor the id is shown.
+            text, icon, card_ids = f"{player_name} staged a Dark Pool Order.", "play", []
+        elif action_type == "play_card":
             text, icon = f"{player_name} played {card_name}.", "play"
         elif action_type == "fin_card_cast":
             text = f"{player_name} cast {card_name}."
@@ -181,7 +230,7 @@ class FinanceModeAdapter(ModeAdapter):
         else:
             text, icon = f"{player_name} acted.", ""
         session._game_log.append(log_entry(session, text, action_type, player_id, icon=icon,
-                                           card_ids=[getattr(obj, "id", None)]))
+                                           card_ids=card_ids))
 
     def _move_log(self, session: "GameSession", request: "PlayerActionRequest") -> list[GameLogEntry]:
         """The log line for a Finance move, read from the board before it is made."""
@@ -189,7 +238,10 @@ class FinanceModeAdapter(ModeAdapter):
         text, icon, card_ids = f"{player_name} acted.", "", []
         if request.action_type == "FIN_PLAY_CARD":
             card = session.game.state.objects.get(request.card_id or "")
-            text, icon, card_ids = f"{player_name} played {card.name if card else 'a card'}.", "play", [request.card_id]
+            if _is_dark_pool_order(card):
+                text, icon = f"{player_name} staged a Dark Pool Order.", "play"
+            else:
+                text, icon, card_ids = f"{player_name} played {card.name if card else 'a card'}.", "play", [request.card_id]
         elif request.action_type == "FIN_DECLARE_ATTACKERS":
             attackers = [a.get("attacker_id") for a in (request.attackers or [])] or [request.source_id]
             text, icon, card_ids = f"{player_name} declared attackers.", "attack", attackers
@@ -210,8 +262,8 @@ class FinanceModeAdapter(ModeAdapter):
                           icon=icon, card_ids=card_ids)]
 
     def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
-        """Phase, dark pool, derivative desks, the priority stack and an open
-        response window."""
+        """Phase, dark pool, derivative desks, the priority stack, an open
+        response window, and in ``mode_state`` an open block prompt."""
         tm = session.game.turn_manager
         finance_phase = tm.fin_turn_state.phase.name if hasattr(tm, "fin_turn_state") else None
         turn_data: dict = {}
@@ -244,10 +296,60 @@ class FinanceModeAdapter(ModeAdapter):
                 "top_controller": top["controller"],
             }
 
-        return {
+        fields = {
             "finance_phase": finance_phase,
-            "finance_dark_pool": game_state.turn_data.get("finance_dark_pool"),
+            "finance_dark_pool": _dark_pool_for(game_state, viewer_id),
             "finance_turn_data": turn_data,
             "finance_stack": stack,
             "finance_pending_response": pending_response,
         }
+        combat = _block_prompt(tm)
+        if combat is not None:
+            fields["mode_state"] = {"finance_combat": combat}
+        return fields
+
+
+def _is_dark_pool_order(obj: Any) -> bool:
+    return bool(getattr(getattr(obj, "card_def", None), "_dark_pool", False))
+
+
+def _dark_pool_for(game_state: Any, viewer_id: Optional[str]) -> Optional[str]:
+    """The staged Dark Pool Order's id for the seat that staged it, "staged"
+    for anyone else, None while the slot is empty."""
+    staged = game_state.turn_data.get("finance_dark_pool")
+    if staged is None:
+        return None
+    card = game_state.objects.get(staged)
+    if card is not None and viewer_id is not None and card.controller == viewer_id:
+        return staged
+    return "staged"
+
+
+def _timeout_answer(choice: Any) -> list[Any]:
+    """The selection a choice gets when the person does not answer in time."""
+    pick = (choice.callback_data or {}).get("heuristic_pick")
+    if pick is not None:
+        return list(pick) if isinstance(pick, list) else [pick]
+    answer = []
+    for option in choice.options[: choice.min_choices]:
+        if isinstance(option, dict):
+            answer.append(option["id"] if option.get("id") is not None else option.get("index", option))
+        else:
+            answer.append(option)
+    return answer
+
+
+def _block_prompt(tm: Any) -> Optional[dict[str, Any]]:
+    """The block prompt the board draws while the engine waits on a person's
+    blocks: the attacking and defending seats and each declared attacker that
+    is on the battlefield and attacking. None while no block is asked."""
+    turn_state = tm.fin_turn_state
+    defender = turn_state.awaiting_blocks_from
+    if defender is None:
+        return None
+    return {
+        "phase": "declare_blockers",
+        "attacking_player": turn_state.active_player_id,
+        "defending_player": defender,
+        "attackers": [{"attacker_id": aid} for aid in tm.attacking_now(turn_state.attackers_declared)],
+    }

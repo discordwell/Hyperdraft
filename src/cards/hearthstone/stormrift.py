@@ -26,6 +26,7 @@ surviving them, exploiting them, or amplifying them.
 
 from src.engine.turn_state import _get_rng
 from src.engine.game import make_minion, make_spell, make_hero, make_hero_power
+from src.engine.hearthstone_cost import cost_aura
 from src.engine.turn_state import spells_cast_this_turn
 from src.engine.types import (
     Event, EventType, GameObject, GameState, CardType, ZoneType,
@@ -1657,29 +1658,6 @@ def void_anchor_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
 
     Interacts with Rift Storm: 8 health is four Rift Storm ticks of head-room.
     """
-    modifier_id = f"void_anchor_{obj.id}"
-
-    for pid, player in state.players.items():
-        if pid == obj.controller:
-            continue
-        if any(m.get('id') == modifier_id for m in player.cost_modifiers):
-            continue
-        player.cost_modifiers.append({
-            'id': modifier_id,
-            'player': pid,
-            'card_type': CardType.MINION,
-            'amount': -1,   # Convention: -N = +N cost
-            'duration': 'while_on_battlefield',
-            'source': obj.id,
-            'floor': 0,
-        })
-
-    def cleanup(s: GameState):
-        for p in s.players.values():
-            p.cost_modifiers = [m for m in p.cost_modifiers if m.get('id') != modifier_id]
-
-    _register_leave_cleanup(obj, cleanup, state)
-
     def storm_filter(event: Event, _s: GameState) -> bool:
         return (
             event.type == EventType.DAMAGE
@@ -1697,7 +1675,7 @@ def void_anchor_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
             )],
         )
 
-    return [Interceptor(
+    return cost_aura(obj, CardType.MINION, -1, seats="enemies", state=state) + [Interceptor(
         id=new_id(), source=obj.id, controller=obj.controller,
         priority=InterceptorPriority.REACT,
         filter=storm_filter, handler=storm_handler,

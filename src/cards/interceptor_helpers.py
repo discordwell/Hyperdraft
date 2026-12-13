@@ -6095,7 +6095,6 @@ from src.engine.eoe_mechanics import (  # noqa: E402  (re-exports)
     make_void_trigger,
     CHARGE_COUNTER,
     add_station_charge,
-    get_station_charge,
     is_stationed,
 )
 
@@ -9863,6 +9862,7 @@ def becomes_copy_of(
     from src.engine.queries import (
         get_power, get_toughness, get_types, get_subtypes,
         get_supertypes, get_colors, _make_query_event, _is_abilities_query,
+        interceptor_is_live,
     )
 
     target_id = target.id
@@ -10091,12 +10091,13 @@ def becomes_copy_of(
                     for ab in (live.characteristics.abilities or []):
                         if isinstance(ab, dict) and ab.get('keyword'):
                             source_keywords.add(str(ab['keyword']).lower())
-                    # AND chain through any QUERY_ABILITIES interceptors on
-                    # the source (so copy-of-copy granted keywords flow up).
+                    # AND chain through the live QUERY_ABILITIES interceptors
+                    # on the source (so copy-of-copy granted keywords flow up).
                     sub_event = _make_query_event('abilities', live, [])
                     for ic in sorted(
                         [i for i in st.interceptors.values()
                          if i.priority == InterceptorPriority.QUERY
+                         and interceptor_is_live(i, st, live.id)
                          and _is_abilities_query(i, live, st)],
                         key=lambda i: i.timestamp,
                     ):

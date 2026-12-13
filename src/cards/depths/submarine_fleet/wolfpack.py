@@ -14,10 +14,7 @@ Mechanic notes
 * "+X power EOT" / "+X/+Y EOT": emit ``EventType.PT_MODIFICATION`` with
   ``duration='end_of_turn'`` so the engine's existing temp-mod track fires
   on cleanup. Hull damage persists across turns in the depths engine.
-* Charge gain (Torpedo / Sonar): emit ``EventType.DEPTHS_RESUPPLY`` with
-  the explicit ``tc_gained``/``sc_gained`` keys so the resupply system
-  interceptor leaves them intact (the system handler skips when those
-  keys are pre-populated).
+* Charge gain or drain (Torpedo / Sonar): return ``depths.charge_event``.
 * Untap: emit ``EventType.UNTAP`` with ``object_id``.
 * Card draw: ``EventType.DRAW`` with ``player`` + ``count``.
 * Damage to Flagship: ``EventType.DAMAGE`` against the opposing flagship
@@ -33,6 +30,7 @@ from src.cards.depths.submarine_fleet._factories import (
     make_doctrine,
     make_vessel,
     make_weapon,
+    spend_weapon_charge,
 )
 from src.cards.interceptor_helpers import (
     make_attack_trigger,
@@ -50,6 +48,7 @@ from src.engine import (
     ZoneType,
 )
 from src.engine.depths import (
+    charge_event,
     get_flagship,
     is_vessel,
 )
@@ -157,21 +156,6 @@ def _pt_mod_event(target_id: str, source_id: str, *, power: int = 0, toughness: 
             "duration": "end_of_turn",
         },
         source=source_id,
-    )
-
-
-def _gain_charges_event(player_id: str, source_id: str, *, tc: int = 0, sc: int = 0) -> Event:
-    """Pre-fill tc_gained/sc_gained so the system resupply interceptor skips."""
-    return Event(
-        type=EventType.DEPTHS_RESUPPLY,
-        payload={
-            "player": player_id,
-            "tc_gained": tc,
-            "sc_gained": sc,
-            "reason": "card_effect",
-        },
-        source=source_id,
-        controller=player_id,
     )
 
 
@@ -314,7 +298,7 @@ PACK_LEADER_U99 = make_vessel(
 
 def type_vii_veteran_setup(obj: GameObject, state: GameState) -> list:
     def effect(event: Event, st: GameState) -> list[Event]:
-        return [_gain_charges_event(obj.controller, obj.id, tc=1)]
+        return [charge_event(obj.controller, obj.id, tc=1)]
     return [make_attack_trigger(obj, effect)]
 
 
@@ -373,27 +357,8 @@ def kretschmer_setup(obj: GameObject, state: GameState) -> list:
     def effect(event: Event, st: GameState) -> list[Event]:
         if len(_attacking_allied_submarines(obj, st)) < 1:
             return []
-        events: list[Event] = []
-        for pid, player in st.players.items():
-            if pid == obj.controller:
-                continue
-            # Drain via a negative-resupply marker; the resupply handler
-            # respects pre-set tc_gained/sc_gained and we mutate the pool
-            # directly here for fidelity.
-            old = int(getattr(player, "sc", 0) or 0)
-            player.sc = max(0, old - 1)
-            events.append(Event(
-                type=EventType.DEPTHS_RESUPPLY,
-                payload={
-                    "player": pid,
-                    "tc_gained": 0,
-                    "sc_gained": -(old - player.sc),
-                    "reason": "kretschmer_drain",
-                },
-                source=obj.id,
-                controller=obj.controller,
-            ))
-        return events
+        return [charge_event(pid, obj.id, sc=-1, reason="kretschmer_drain")
+                for pid in st.players if pid != obj.controller]
     return [make_attack_trigger(obj, effect)]
 
 
@@ -501,7 +466,7 @@ def type_ix_long_hunter_setup(obj: GameObject, state: GameState) -> list:
     def effect(event: Event, st: GameState) -> list[Event]:
         if len(_attacking_allied_submarines(obj, st)) < 2:
             return []
-        return [_gain_charges_event(obj.controller, obj.id, tc=2)]
+        return [charge_event(obj.controller, obj.id, tc=2)]
     return [make_attack_trigger(obj, effect)]
 
 
@@ -603,7 +568,7 @@ def iron_bow_crew_setup(obj: GameObject, state: GameState) -> list:
         def trig_handler(ev: Event, _st: GameState):
             return InterceptorResult(
                 action=InterceptorAction.REACT,
-                new_events=[_gain_charges_event(host.controller, obj.id, tc=1)],
+                new_events=[charge_event(host.controller, obj.id, tc=1)],
             )
 
         rider = Interceptor(
@@ -716,36 +681,11 @@ GUNNERY_OFFICER = make_crew(
 # ===========================================================================
 
 # Forward Torpedo Tube: equipped {1T}: 1 dmg to target Vessel. 3 charges.
-def _weapon_damage_effect(amount: int):
+# A granted ability runs with the host as its source (``o``), not the Weapon.
+def _weapon_damage_effect(weapon_name: str, amount: int):
     def _effect(o: GameObject, state: GameState, targets) -> list[Event]:
-        if not targets:
-            return []
-        t = targets[0]
-        target_id = getattr(t, "object_id", None) or t
-        events = [_damage_event(target_id, o.id, amount)]
-        # Decrement weapon charges; when 0, sink the weapon. The weapon is
-        # the *attached* card, but since granted_activated_abilities live
-        # on the host, we look up the weapon via host's attachments.
-        host = o
-        equipment_id = None
-        for attach_id in getattr(host.state, "attachments", []) or []:
-            attach = state.objects.get(attach_id)
-            if attach is None or attach.card_def is None:
-                continue
-            charges_left = getattr(attach.card_def, "depths_weapon_charges", None)
-            if charges_left is None:
-                continue
-            equipment_id = attach.id
-            new_charges = max(0, int(charges_left) - 1)
-            attach.card_def.depths_weapon_charges = new_charges
-            if new_charges == 0:
-                events.append(Event(
-                    type=EventType.OBJECT_DESTROYED,
-                    payload={"object_id": equipment_id, "reason": "weapon_depleted"},
-                    source=o.id,
-                ))
-            break
-        return events
+        target_id = getattr(targets[0], "object_id", targets[0])
+        return [_damage_event(target_id, o.id, amount)] + spend_weapon_charge(o, state, weapon_name)
     return _effect
 
 
@@ -755,7 +695,7 @@ FORWARD_TORPEDO_TUBE = make_weapon(
     charges=3,
     granted_activated_abilities=[{
         "cost": "{1T}",
-        "effect_fn": _weapon_damage_effect(1),
+        "effect_fn": _weapon_damage_effect("Forward Torpedo Tube", 1),
         "description": "{1T}: deal 1 damage to a target Vessel",
         "targets_required": 1,
         "target_kind": "vessel",
@@ -766,39 +706,15 @@ FORWARD_TORPEDO_TUBE = make_weapon(
 
 # Wire-Guided Spread: {1T}: deal 2 to target within 2 bands. 3 charges.
 def _wire_guided_effect(o: GameObject, state: GameState, targets) -> list[Event]:
-    if not targets:
-        return []
-    t = targets[0]
-    target_id = getattr(t, "object_id", None) or t
-    target_obj = state.objects.get(target_id) if isinstance(target_id, str) else None
-    # Range gate: 2 bands. If we can't compute, pass-through (engine target
-    # filter already constrained the legal pick).
+    target_id = getattr(targets[0], "object_id", targets[0])
+    target_obj = state.objects.get(target_id)
     if target_obj is not None:
         from src.engine.depths import depth_difference
-        own_band = getattr(o.state, "depth_band", None)
-        tgt_band = getattr(target_obj.state, "depth_band", None)
-        if own_band is not None and tgt_band is not None:
-            if depth_difference(own_band, tgt_band) > 2:
-                return []
-    events = [_damage_event(target_id, o.id, 2)]
-    # Decrement weapon charges (mirrors _weapon_damage_effect logic).
-    for attach_id in getattr(o.state, "attachments", []) or []:
-        attach = state.objects.get(attach_id)
-        if attach is None or attach.card_def is None:
-            continue
-        charges_left = getattr(attach.card_def, "depths_weapon_charges", None)
-        if charges_left is None:
-            continue
-        new_charges = max(0, int(charges_left) - 1)
-        attach.card_def.depths_weapon_charges = new_charges
-        if new_charges == 0:
-            events.append(Event(
-                type=EventType.OBJECT_DESTROYED,
-                payload={"object_id": attach.id, "reason": "weapon_depleted"},
-                source=o.id,
-            ))
-        break
-    return events
+        own_band = o.state.depth_band
+        tgt_band = target_obj.state.depth_band
+        if own_band is not None and tgt_band is not None and depth_difference(own_band, tgt_band) > 2:
+            return []
+    return [_damage_event(target_id, o.id, 2)] + spend_weapon_charge(o, state, "Wire-Guided Spread")
 
 
 WIRE_GUIDED_SPREAD = make_weapon(

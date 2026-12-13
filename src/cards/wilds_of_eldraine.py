@@ -9833,5 +9833,3 @@ WILDS_OF_ELDRAINE_CARDS = {
     "Provisions Merchant": PROVISIONS_MERCHANT,
     "Wildwood Mentor": WILDWOOD_MENTOR,
 }
-
-print(f"Loaded {len(WILDS_OF_ELDRAINE_CARDS)} Wilds_of_Eldraine cards")

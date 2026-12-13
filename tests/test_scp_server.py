@@ -6,7 +6,8 @@ SCPModeAdapter.setup_game → get_client_state → handle_action. Asserts:
   2. get_client_state serializes a `scp` payload with me/opponent + the viewer's own hand.
   3. FOG OF WAR: the Insurgency viewer's payload redacts the Foundation's face-down cards —
      the real card name never appears in that JSON blob, but advancement 'heat' does.
-  4. A human SCP_PLAY action succeeds, and SCP_END_TURN drives the AI's turn without error.
+  4. A human SCP_PLAY action succeeds, and SCP_END_TURN answers at once; the AI's turn then runs
+     as a task (``bot_turn``) without error and passes the turn back.
 
 Run: HYPERDRAFT_STRICT=1 PYTHONPATH=. python3 -m pytest tests/test_scp_server.py -q
 """
@@ -26,6 +27,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
 from src.server.models import CreateMatchRequest, PlayerActionRequest  # noqa: E402
+from src.server.modes.scp import bot_turn  # noqa: E402
 from src.server.routes import match as match_routes  # noqa: E402
 from src.server.routes.match import create_match  # noqa: E402
 from src.server.session import session_manager  # noqa: E402
@@ -105,6 +107,7 @@ def test_scp_match_setup_and_fog_of_war():
             action_type="SCP_END_TURN", player_id=human_id,
         ))
         assert ok, f"SCP_END_TURN failed: {msg}"
+        await bot_turn(session)
         # Control returns to the human (Foundation) for their next turn, unless the
         # game ended (it won't this early).
         st2 = session.get_client_state(human_id)

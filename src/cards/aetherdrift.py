@@ -35,6 +35,7 @@ from src.cards.interceptor_helpers import (
     normalize_target,
     # Modal helper + ModeSpec
     make_modal_resolve, ModeSpec,
+    make_keyword_grant, make_pump_self_ability,
 )
 import re
 
@@ -3582,12 +3583,85 @@ STALL_OUT = make_sorcery(
 )
 STALL_OUT.setup_in_hand = make_cycling_setup("{2}")
 
+def _resolving_spell(state: GameState, name: str) -> Optional[GameObject]:
+    """The spell named ``name`` on the stack, topmost first."""
+    stack = state.zones.get('stack')
+    for oid in reversed(list(stack.objects if stack else [])):
+        obj = state.objects.get(oid)
+        if obj is not None and obj.name == name:
+            return obj
+    return None
+
+
+def _card_options(state: GameState, ids: list[str]) -> list[dict]:
+    return [{"id": oid, "label": state.objects[oid].name, "name": state.objects[oid].name} for oid in ids]
+
+
+def _best_two_to_keep(state: GameState, player_id: str, ids: list[str]) -> list[str]:
+    """The bot's pick from Stock Up's five: one land while it has fewer than
+    four lands in play, then its costliest other cards."""
+    def is_land(oid):
+        return CardType.LAND in state.objects[oid].characteristics.types
+    lands_in_play = sum(1 for o in state.objects.values()
+                        if o.zone == ZoneType.BATTLEFIELD and o.controller == player_id
+                        and CardType.LAND in o.characteristics.types)
+    lands = [oid for oid in ids if is_land(oid)]
+    spells = sorted((oid for oid in ids if not is_land(oid)),
+                    key=lambda oid: -_mana_value(state.objects[oid].characteristics.mana_cost))
+    picks = lands[:1] if lands_in_play < 4 else []
+    picks += [oid for oid in spells + lands if oid not in picks]
+    return picks[:2]
+
+
+def _mana_value(cost: Optional[str]) -> int:
+    total = 0
+    for symbol in re.findall(r"\{([^}]+)\}", cost or ""):
+        total += int(symbol) if symbol.isdigit() else (0 if symbol == "X" else 1)
+    return total
+
+
+def stock_up_resolve(targets: list, state: GameState) -> list[Event]:
+    """Look at the top five; two go to the hand, the rest to the bottom."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    spell = _resolving_spell(state, "Stock Up")
+    if spell is None:
+        return []
+    caster = spell.controller
+    library = state.zones[f"library_{caster}"]
+    top = list(library.objects[:5])
+    if not top:
+        return []
+
+    def keep(choice, selected, st: GameState) -> list[Event]:
+        lib = st.zones[f"library_{caster}"]
+        kept = [oid for oid in selected if oid in top]
+        rest = [oid for oid in top if oid not in kept and oid in lib.objects]
+        for oid in rest:
+            lib.objects.remove(oid)
+        lib.objects.extend(rest)
+        return [Event(type=EventType.ZONE_CHANGE,
+                      payload={'object_id': oid, 'from_zone_type': ZoneType.LIBRARY,
+                               'to_zone_type': ZoneType.HAND},
+                      source=spell.id) for oid in kept]
+
+    count = min(2, len(top))
+    return create_choice_and_resolve(
+        state, choice_type="target", player_id=caster,
+        prompt="Stock Up: put two of these into your hand (the rest go to the bottom)",
+        options=_card_options(state, top), source_id=spell.id,
+        min_choices=count, max_choices=count, handler=keep,
+        heuristic_pick=_best_two_to_keep(state, caster, top),
+    )
+
+
 STOCK_UP = make_sorcery(
     name="Stock Up",
     mana_cost="{2}{U}",
     colors={Color.BLUE},
     text="Look at the top five cards of your library. Put two of them into your hand and the rest on the bottom of your library in any order.",
     rarity="uncommon",
+    resolve=stock_up_resolve,
 )
 
 THOPTER_FABRICATOR = make_artifact(
@@ -4064,6 +4138,67 @@ BURNER_ROCKET = make_artifact(
     subtypes={"Vehicle"},
 )
 
+# --- Speed (MTG-6) -------------------------------------------------------------
+# The engine has no speed. A player's speed is kept on the player; each
+# "Start your engines!" card gives its controller speed 1 if they have none,
+# and raises it once on each of their turns when an opponent loses life, up
+# to 4. A player who has speed keeps it, so the raise is heard from every zone.
+
+MAX_SPEED = 4
+
+
+def player_speed(state: GameState, player_id: str) -> int:
+    player = state.players.get(player_id)
+    return getattr(player, 'speed', 0) if player is not None else 0
+
+
+def start_your_engines(obj: GameObject) -> list[Interceptor]:
+    def start(event: Event, st: GameState) -> list[Event]:
+        player = st.players.get(obj.controller)
+        if player is not None and not getattr(player, 'speed', 0):
+            player.speed = 1
+        return []
+
+    def opponent_lost_life(event: Event, st: GameState) -> bool:
+        me = obj.controller
+        if st.active_player != me or not 0 < player_speed(st, me) < MAX_SPEED:
+            return False
+        if getattr(st.players[me], 'speed_raised_turn', None) == st.turn_number:
+            return False
+        if event.type == EventType.LIFE_CHANGE:
+            who, lost = event.payload.get('player'), event.payload.get('amount', 0) < 0
+        elif event.type == EventType.DAMAGE:
+            who, lost = event.payload.get('target'), event.payload.get('amount', 0) > 0
+        else:
+            return False
+        return lost and who in st.players and who != me
+
+    def raise_speed(event: Event, st: GameState) -> InterceptorResult:
+        # Several "Start your engines!" cards hear one loss: the turn mark lets one raise it.
+        player = st.players[obj.controller]
+        if getattr(player, 'speed_raised_turn', None) != st.turn_number:
+            player.speed = min(MAX_SPEED, player_speed(st, obj.controller) + 1)
+            player.speed_raised_turn = st.turn_number
+        return InterceptorResult(action=InterceptorAction.REACT)
+
+    return [
+        make_etb_trigger(obj, start),
+        Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
+                    priority=InterceptorPriority.REACT, filter=opponent_lost_life, handler=raise_speed,
+                    duration='forever'),
+    ]
+
+
+def burnout_bashtronaut_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Start your engines!; {2}: +1/+0 until end of turn; max speed: double strike."""
+    make_pump_self_ability(obj, "{2}", power_mod=1, toughness_mod=0,
+                           description="{2}: This creature gets +1/+0 until end of turn.")
+    return start_your_engines(obj) + [make_keyword_grant(
+        obj, ['double_strike'],
+        lambda target, st: target.id == obj.id and player_speed(st, obj.controller) >= MAX_SPEED,
+    )]
+
+
 BURNOUT_BASHTRONAUT = make_creature(
     name="Burnout Bashtronaut",
     power=1, toughness=1,
@@ -4072,6 +4207,7 @@ BURNOUT_BASHTRONAUT = make_creature(
     subtypes={"Goblin", "Warrior"},
     text="Menace\nStart your engines! (If you have no speed, it starts at 1. It increases once on each of your turns when an opponent loses life. Max speed is 4.)\n{2}: This creature gets +1/+0 until end of turn.\nMax speed — This creature has double strike.",
     rarity="rare",
+    setup_interceptors=burnout_bashtronaut_setup,
 )
 
 CHANDRA_SPARK_HUNTER = make_planeswalker(
@@ -5296,12 +5432,81 @@ MARSHALS_PATHCRUISER = make_artifact(
     setup_interceptors=marshals_pathcruiser_setup,
 )
 
+def _treasure(controller: str, source_id: str) -> Event:
+    return Event(type=EventType.CREATE_TOKEN, payload={
+        'controller': controller, 'name': 'Treasure',
+        'token_data': {'name': 'Treasure', 'types': {CardType.ARTIFACT}, 'subtypes': {'Treasure'},
+                       'colors': set(), 'mana_cost': '', 'is_token': True,
+                       'text': '{T}, Sacrifice this token: Add one mana of any color.'},
+    }, source=source_id, controller=controller)
+
+
+def monument_to_endurance_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Whenever you discard a card: a mode not yet chosen this turn — draw a
+    card, a Treasure, or each opponent loses 3 life."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    modes = ("Draw a card.", "Create a Treasure token.", "Each opponent loses 3 life.")
+
+    def mode_events(index: int, st: GameState) -> list[Event]:
+        me = obj.controller
+        if index == 0:
+            return [Event(type=EventType.DRAW, payload={'player': me, 'amount': 1}, source=obj.id)]
+        if index == 1:
+            return [_treasure(me, obj.id)]
+        return [Event(type=EventType.LIFE_CHANGE, payload={'player': pid, 'amount': -3}, source=obj.id)
+                for pid in st.players if pid != me]
+
+    def discarded(event: Event, st: GameState) -> bool:
+        if event.type != EventType.DISCARD or obj.zone != ZoneType.BATTLEFIELD:
+            return False
+        card = st.objects.get(event.payload.get('object_id'))
+        return card is not None and card.zone != ZoneType.HAND and card.owner == obj.controller
+
+    def choose(event: Event, st: GameState) -> InterceptorResult:
+        key = f"monument_to_endurance:{obj.id}"
+        used = st.turn_data.setdefault(key, set())
+        left = [i for i in range(len(modes)) if i not in used]
+        if not left:
+            return InterceptorResult(action=InterceptorAction.REACT)
+
+        def chosen(choice, selected, s2: GameState) -> list[Event]:
+            index = selected[0] if selected else None
+            if index not in left:
+                return []
+            used.add(index)
+            return mode_events(index, s2)
+
+        lowest = min(st.players[pid].life for pid in st.players if pid != obj.controller)
+        pick = 2 if 2 in left and lowest <= 3 else left[0]
+        events = create_choice_and_resolve(
+            st, choice_type="modal", player_id=obj.controller,
+            prompt="Monument to Endurance: choose one that hasn't been chosen this turn",
+            options=[{"index": i, "text": modes[i]} for i in left],
+            source_id=obj.id, handler=chosen, heuristic_pick=[pick],
+        )
+        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
+
+    return [Interceptor(id=new_id(), source=obj.id, controller=obj.controller, priority=InterceptorPriority.REACT,
+                        filter=discarded, handler=choose, duration='while_on_battlefield')]
+
+
+
+def _permanent_spell_resolves_by_entering(targets: list, state: GameState) -> list[Event]:
+    """A permanent spell does nothing as it resolves but enter. Without a
+    resolve, the stack runs the card's text through its spell text resolver
+    (src/engine/stack.py, SpellBuilder.cast_spell): Aang's Iceberg asked for
+    a stray scry 2 as it resolved, and a Class made a stray token."""
+    return []
+
 MONUMENT_TO_ENDURANCE = make_artifact(
     name="Monument to Endurance",
     mana_cost="{3}",
     text="Whenever you discard a card, choose one that hasn't been chosen this turn —\n• Draw a card.\n• Create a Treasure token.\n• Each opponent loses 3 life.",
     rarity="rare",
+    setup_interceptors=monument_to_endurance_setup,
 )
+MONUMENT_TO_ENDURANCE.resolve = _permanent_spell_resolves_by_entering
 
 PIT_AUTOMATON = make_artifact_creature(
     name="Pit Automaton",
@@ -5856,5 +6061,3 @@ AETHERDRIFT_CARDS = {
     "Mountain": MOUNTAIN,
     "Forest": FOREST,
 }
-
-print(f"Loaded {len(AETHERDRIFT_CARDS)} Aetherdrift cards")

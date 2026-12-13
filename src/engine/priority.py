@@ -216,6 +216,12 @@ class PrioritySystem:
         # Accepts (action) or () for back-compat; may return an awaitable.
         self.on_action_processed: Optional[Callable[..., Any]] = None
 
+        # The answer to the last action a seat outside ``ai_players`` took:
+        # ``(True, "")`` when the loop carried it out, ``(False, reason)``
+        # when it refused it. The session clears it before it hands the loop
+        # a person's action and reads it after (SRV-2's answer contract).
+        self.human_action_result: tuple[bool, str] | None = None
+
         # Player type tracking
         self.ai_players: set[str] = set()
         # Track loyalty activations by permanent per turn.
@@ -304,6 +310,10 @@ class PrioritySystem:
 
             # Get player action
             action = await self._get_player_action(self.priority_player, legal_actions)
+            if action is None and not self.is_ai_player(self.priority_player):
+                # The player answered a pending choice instead of acting. They
+                # keep priority (CR 117.3c): ask again with fresh legal actions.
+                continue
             # Track for diagnostic on iter-cap fires
             _atype = action.type.name if hasattr(action.type, 'name') else str(action.type)
             _src_id = getattr(action, 'source_id', None) or getattr(action, 'card_id', None) or '_'
@@ -323,6 +333,7 @@ class PrioritySystem:
                 action = PlayerAction(type=ActionType.PASS, player_id=self.priority_player)
 
             if action.type == ActionType.PASS:
+                self._answer(action, True, "")
                 self.passed_players.add(self.priority_player)
                 await self._notify_action_processed(action)
 
@@ -344,8 +355,11 @@ class PrioritySystem:
                     self.priority_player = self._get_next_player()
                     continue
             else:
-                # Player took an action - reset passes
-                self.passed_players.clear()
+                # An action the player was not offered is refused; the same
+                # player keeps priority. One gate for every seat and handler.
+                if not self._was_offered(action, legal_actions):
+                    await self._refuse(action, self._not_offered_reason(action))
+                    continue
                 # Snapshot the card's zone before execution so we can detect
                 # "no-op casts" — actions that returned events but didn't
                 # actually move the card (a downstream silent failure).
@@ -355,8 +369,7 @@ class PrioritySystem:
                     if pre_card:
                         pre_zone = pre_card.zone
                 executed_events = await self._execute_action(action)
-                await self._notify_action_processed(action)
-                # Detect silent-fail or no-op:
+                # An action that changed nothing is refused, not passed:
                 # 1. No events emitted AND no pending choice → silent fail
                 # 2. CAST_SPELL but card didn't leave its source zone → no-op
                 no_op = False
@@ -370,28 +383,61 @@ class PrioritySystem:
                     if post_card and post_card.zone == pre_zone:
                         no_op = True
                 if no_op:
-                    self.passed_players.add(self.priority_player)
-                    if self._all_players_passed():
-                        if self.stack and self.stack.is_empty():
-                            return
-                        if self.stack:
-                            stack_events = self.stack.resolve_top()
-                            for ev in stack_events:
-                                self._emit_event(ev)
-                        self.passed_players.clear()
-                        self.priority_player = self.turn_manager.active_player if self.turn_manager else None
-                        continue
-                    self.priority_player = self._get_next_player()
+                    await self._refuse(action, f"{self._action_card_name(action)}: nothing happened")
                     continue
+                # Player took an action - reset passes
+                self.passed_players.clear()
+                self._answer(action, True, "")
+                await self._notify_action_processed(action)
                 # Player retains priority after acting (rule 116.3c)
                 continue
+
+    def _answer(self, action: PlayerAction, ok: bool, reason: str) -> None:
+        """Store the answer to a person's action (``human_action_result``)."""
+        if not self.is_ai_player(action.player_id):
+            self.human_action_result = (ok, reason)
+
+    async def _refuse(self, action: PlayerAction, reason: str) -> None:
+        """Refuse ``action``: answer it with ``reason`` and wake a request
+        waiting on it. The same player keeps priority."""
+        self._answer(action, False, reason)
+        await self._notify_action_processed(action)
+
+    def _was_offered(self, action: PlayerAction, legal_actions: list[LegalAction]) -> bool:
+        """Whether ``action`` is one of ``legal_actions``, by type and by the
+        card, source and ability it names. Targets, X and modes are the
+        player's to supply."""
+        named = (action.type, action.card_id or None, action.source_id or None, action.ability_id or None)
+        return any(
+            (la.type, la.card_id or None, la.source_id or None, la.ability_id or None) == named
+            for la in legal_actions
+        )
+
+    def _action_card_name(self, action: PlayerAction) -> str:
+        obj = self.state.objects.get(action.card_id or action.source_id or "")
+        return obj.name if obj is not None else "That card"
+
+    def _not_offered_reason(self, action: PlayerAction) -> str:
+        name = self._action_card_name(action)
+        if action.type == ActionType.PLAY_LAND:
+            return "You can't play a land now"
+        if action.type == ActionType.CAST_SPELL:
+            return f"{name} can't be cast now"
+        if action.type == ActionType.CREW:
+            return f"{name} can't be crewed now"
+        if action.type in (ActionType.ACTIVATE_ABILITY, ActionType.CYCLE_CARD):
+            return f"{name}'s ability can't be activated now"
+        return "You can't do that now"
 
     async def _get_player_action(
         self,
         player_id: str,
         legal_actions: list[LegalAction]
-    ) -> PlayerAction:
-        """Get action from a player (human or AI)."""
+    ) -> Optional[PlayerAction]:
+        """Get action from a player (human or AI).
+
+        A person's handler returns None when the person answered a pending
+        choice instead of acting; the loop then asks again."""
         if self.is_ai_player(player_id):
             # AI player
             if self.get_ai_action:
@@ -952,6 +998,7 @@ class PrioritySystem:
         """
         from .activated import (
             can_pay_activation,
+            chosen_cost_steps,
             pay_activation_cost,
             record_activation,
         )
@@ -1023,12 +1070,19 @@ class PrioritySystem:
             effective_mana_cost=_effective_cost,
         ):
             return []
+        # CR 602.2b: what pays a chosen cost part is picked now, after the
+        # targets and before any cost is paid. Each pick re-enters here.
+        picks = list(action.data.get("cost_picks") or [])
+        steps = chosen_cost_steps(ability)
+        if len(picks) < len(steps):
+            return self._ask_activation_cost(action, ability, source, steps[len(picks)], picks, _x)
         # Pay costs (mana paid via mana_system; tap/sac/etc emit events).
         events.extend(pay_activation_cost(
             ability, source, self.state, action.player_id,
             mana_system=self.mana_system,
             x_value=_x,
             effective_mana_cost=_effective_cost,
+            chosen=picks,
         ))
         _src_id = source.id
         _effect_fn = ability.effect_fn
@@ -1098,6 +1152,76 @@ class PrioritySystem:
                 action.source_id, action.player_id, action.targets,
             ))
         return events
+
+    def _ask_activation_cost(self, action: PlayerAction, ability, source, step, picks: list, x_value: int) -> list[Event]:
+        """Ask the controller what pays the chosen cost ``step``, then re-enter
+        the activation with the picks. A step with exactly as many candidates
+        as it needs is paid without asking. A bot seat is answered at once
+        (``create_choice_and_resolve`` with ``heuristic_pick``)."""
+        import dataclasses
+        from .activated import cost_candidates
+        from .pending_choice_helpers import create_choice_and_resolve
+
+        candidates, needed = cost_candidates(step, ability, source, self.state, action.player_id, x_value)
+
+        def go_on(picked: list[str]) -> list[Event]:
+            data = {**action.data, "cost_picks": picks + [picked]}
+            return self._handle_activate_registered_ability_sync(dataclasses.replace(action, data=data), source)
+
+        if needed == 0 or len(candidates) == needed:
+            return go_on(candidates[:needed])
+
+        def handler(choice, selected, st):
+            st.pending_choice = None
+            return go_on(self._coerce_selected_ids(selected))
+
+        name = source.name
+        if step.kind == "remove_counter":
+            options = [{"id": kind, "label": f"{kind} counter"} for kind in candidates]
+            prompt = f"{name}: choose the counter to remove"
+        else:
+            options = [{"id": oid, "label": self.state.objects[oid].name} for oid in candidates]
+            prompt = {
+                "sacrifice": f"{name}: choose what to sacrifice",
+                "tap": f"{name}: choose what to tap",
+                "blight": f"{name}: choose a creature to get {step.amount} -1/-1 counter"
+                          + ("s" if step.amount != 1 else ""),
+                "exile_from_graveyard": f"{name}: choose the graveyard card" + ("s" if needed != 1 else "")
+                                        + " to exile",
+            }[step.kind]
+        return create_choice_and_resolve(
+            self.state,
+            choice_type=step.kind,
+            player_id=action.player_id,
+            prompt=prompt,
+            options=options,
+            source_id=source.id,
+            min_choices=needed,
+            max_choices=needed,
+            handler=handler,
+            heuristic_pick=self._bot_cost_pick(step, candidates, needed, source.id),
+        )
+
+    def _bot_cost_pick(self, step, candidates: list[str], needed: int, source_id: str) -> list[str]:
+        """A bot's picks for a chosen cost: its least valuable permanents for a
+        sacrifice or a tap (the ability's own permanent last), its toughest
+        creature for a Blight, a -1/-1 counter first for a counter to remove,
+        else the first cards."""
+        from .queries import get_power, get_toughness
+
+        def value(oid):
+            obj = self.state.objects[oid]
+            return (oid == source_id, not obj.state.is_token,
+                    ManaCost.parse(obj.characteristics.mana_cost or "").mana_value,
+                    get_power(obj, self.state) or 0)
+
+        if step.kind in ("sacrifice", "tap"):
+            return sorted(candidates, key=value)[:needed]
+        if step.kind == "blight":
+            return sorted(candidates, key=lambda oid: -(get_toughness(self.state.objects[oid], self.state) or 0))[:needed]
+        if step.kind == "remove_counter":
+            return sorted(candidates, key=lambda kind: kind != "-1/-1")[:needed]
+        return candidates[:needed]
 
     async def _notify_action_processed(self, action: PlayerAction) -> None:
         """
@@ -2387,6 +2511,8 @@ class PrioritySystem:
             ))
 
         ability_lines = self._get_text_abilities(obj)
+        from .planeswalker import _iter_loyalty_abilities
+        registers_loyalty = any(_iter_loyalty_abilities(obj))
 
         for idx, line in enumerate(ability_lines):
             normalized = line.replace('−', '-').strip()
@@ -2398,9 +2524,12 @@ class PrioritySystem:
             if station and obj.state.counters.get('charge', 0) < int(station.group(1)):
                 continue
 
-            # Planeswalker loyalty abilities: +N: ... / -N: ...
+            # Planeswalker loyalty abilities: +N: ... / -N: ..., unless the
+            # card registers its loyalty abilities (offered as activated:N).
             loyalty_match = re.match(r'^([+-]\d+)\s*:\s*(.+)$', normalized)
             if loyalty_match and CardType.PLANESWALKER in obj.characteristics.types:
+                if registers_loyalty:
+                    continue
                 current_turn = self.state.turn_number
                 if self._loyalty_activation_turn.get(obj.id) == current_turn:
                     # Planeswalkers can activate loyalty abilities only once each turn.
@@ -4173,6 +4302,10 @@ class PrioritySystem:
 
             # Loyalty ability path.
             if action.ability_id.startswith("loyalty:"):
+                from .planeswalker import _iter_loyalty_abilities
+                if any(_iter_loyalty_abilities(source)):
+                    # Its registered loyalty abilities are the ones it has.
+                    return []
                 parts = action.ability_id.split(":")
                 if len(parts) >= 3:
                     try:
@@ -4187,10 +4320,12 @@ class PrioritySystem:
                         ability_line = lines[line_idx] if 0 <= line_idx < len(lines) else ""
                         effect_text = ability_line.split(":", 1)[1].strip() if ":" in ability_line else ""
 
+                        # The loyalty is counted once: a +N is the COUNTER_ADDED
+                        # its handler applies; a -N cost comes off here and its
+                        # COUNTER_REMOVED is marked paid (MTG-16's mark).
                         current = self._get_current_loyalty(source)
-                        source.state.counters['loyalty'] = current + loyalty_delta
-
-                        if loyalty_delta >= 0:
+                        source.state.counters['loyalty'] = current
+                        if loyalty_delta > 0:
                             events.append(Event(
                                 type=EventType.COUNTER_ADDED,
                                 payload={
@@ -4200,13 +4335,15 @@ class PrioritySystem:
                                 },
                                 source=source.id
                             ))
-                        else:
+                        elif loyalty_delta < 0:
+                            source.state.counters['loyalty'] = current + loyalty_delta
                             events.append(Event(
                                 type=EventType.COUNTER_REMOVED,
                                 payload={
                                     'object_id': source.id,
                                     'counter_type': 'loyalty',
-                                    'amount': abs(loyalty_delta)
+                                    'amount': abs(loyalty_delta),
+                                    'paid_as_cost': True,
                                 },
                                 source=source.id
                             ))
@@ -4531,7 +4668,7 @@ class PrioritySystem:
 
     async def _check_state_based_actions(self) -> None:
         """Check and process state-based actions."""
-        from .queries import get_toughness, is_creature
+        from .queries import get_toughness, has_ability, is_creature
 
         # Loop until no more SBAs (with safety cap to prevent infinite loops).
         # 500 is generous: even a chained-deaths board state shouldn't need
@@ -4581,8 +4718,9 @@ class PrioritySystem:
                         found_sba = True
                         continue
 
-                    # Lethal damage
-                    if obj.state.damage >= toughness:
+                    # Lethal damage destroys it, unless it is indestructible
+                    # (CR 702.12b); zero toughness above is not destruction.
+                    if obj.state.damage >= toughness and not has_ability(obj, 'indestructible', self.state):
                         event = Event(
                             type=EventType.OBJECT_DESTROYED,
                             payload={'object_id': obj_id, 'reason': 'lethal_damage'},

@@ -1,7 +1,8 @@
 """Pokemon shuffles and coin flips draw from the game state's RNG.
 
 Every shuffle and flip of the Pokemon rules comes from ``_get_rng(state)``,
-which is built once from ``state.rng_seed`` (unseeded when that is ``None``).
+which is built once from ``state.rng_seed`` (seeded from one draw of the global
+``random`` when that is ``None``).
 So one seed deals one game, whatever else draws from Python's global ``random``
 and whatever ``PYTHONHASHSEED`` is. The ladder's paired seeds and
 ``fork_for_seat``'s reseed of ``state._rng`` rely on that.

@@ -52,7 +52,25 @@ but ``choose_discards``; a handler without a method is skipped):
 
     choose_discards(state, player_id, count)
         Returns ``count`` card ids to discard during the SURFACE cleanup
-        step. May return fewer if the hand is below the limit.
+        step. May return fewer if the hand is below the limit; the newest
+        cards make up the rest.
+
+A seat that is not a bot (a person, or an Ultra agent through the server) is
+asked through ``human_action_handler(player_id, state)``, which returns one
+action dict per call; the engine's ``(ok, reason)`` for it goes in
+``human_action_result`` before the next call. It is asked:
+
+    in MANEUVER and REGROUP, for one move at a time, as above;
+        ``DEPTHS_DECLARE_ATTACKERS`` in Maneuver is the turn's attack and
+        ends Maneuver (``_volley``); End ends the turn's main phases.
+    when the other seat attacks, if its id is in ``defence_prompt_seats``:
+        which attackers to detect (``DEPTHS_DETECT``), only when one it could
+        then intercept is affordable; then which Vessel intercepts which
+        (``DEPTHS_DECLARE_INTERCEPTORS``), only when a detected attacker has
+        a legal interceptor. End passes either. ``state.depths_combat_context``
+        describes the open prompt.
+    at SURFACE over the hand limit, through ``human_choice_handler``, which
+        the server wires: one ``discard`` PendingChoice of exactly the excess.
 """
 
 from __future__ import annotations
@@ -62,13 +80,22 @@ import random
 from typing import Any, Optional
 
 from . import depths
-from .depths_combat import DepthsCombatManager
+from .depths_combat import (
+    AttackerSpec,
+    BlockerSpec,
+    DepthsCombatManager,
+    can_intercept,
+    detection_cost,
+    is_detected,
+)
 from .mode_adapter import get_mode_adapter
+from .queries import get_power
 from .turn import TurnManager, Phase, Step
 from .types import (
     Event,
     EventType,
     GameState,
+    PendingChoice,
     ZoneType,
 )
 
@@ -98,6 +125,23 @@ ACTION_DIVE               = "DEPTHS_DIVE"              # depth band -1
 ACTION_SURFACE_VESSEL     = "DEPTHS_SURFACE_VESSEL"    # depth band +1
 ACTION_LAY_MINE           = "DEPTHS_LAY_MINE"
 ACTION_ACTIVATE_ABILITY   = "DEPTHS_ACTIVATE_ABILITY"
+# A person's attack, sent from Maneuver: ``attackers`` holds
+# ``{attacker_id, target_id, firing_band}`` entries (see ``_volley``).
+ACTION_DECLARE_ATTACKERS  = "DEPTHS_DECLARE_ATTACKERS"
+# A person's defence answers, sent while the other seat attacks (see
+# ``_ask_defender``): ``detect_targets`` holds attacker ids; ``interceptors``
+# holds ``{attacker_id, interceptor_id}`` pairs.
+ACTION_DETECT             = "DEPTHS_DETECT"
+ACTION_DECLARE_INTERCEPTORS = "DEPTHS_DECLARE_INTERCEPTORS"
+
+# The two defence prompts: the context phase the board reads, the answer
+# each takes, the reason any other move is refused, and the answer to a pass.
+_DETECTION = "detection_resolution"
+_INTERCEPTION = "declare_interceptors"
+_DEFENCE_PROMPTS = {
+    _DETECTION: (ACTION_DETECT, "Choose which attackers to detect first", "No detection"),
+    _INTERCEPTION: (ACTION_DECLARE_INTERCEPTORS, "Choose your interceptors first", "No interception"),
+}
 
 
 # =============================================================================
@@ -128,6 +172,14 @@ class DepthsTurnManager(TurnManager):
         # while keeping single-handler usage backwards compatible.
         self.depths_ai_handlers: dict[str, Any] = {}
         self.human_action_handler = None  # async fn(player_id, state) -> action_dict
+        # Seats asked to detect and intercept when attacked (the server puts
+        # its people here). Any other seat defends through its AI handler,
+        # if it has one, else not at all.
+        self.defence_prompt_seats: set[str] = set()
+        # async fn(player_id, state) -> None: waits until the seat answers
+        # ``state.pending_choice`` (the server wires it). Without it a person
+        # over the hand limit loses their newest cards.
+        self.human_choice_handler = None
         # ``(ok, message)`` of the last move taken from ``human_action_handler``,
         # stored before the next prompt; the server mode returns it.
         self.human_action_result: tuple[bool, str] | None = None
@@ -135,6 +187,9 @@ class DepthsTurnManager(TurnManager):
         # Set by an End in a main phase; the rest of this turn's main phases
         # then end without asking anyone. ``run_turn`` clears it.
         self._turn_end_requested = False
+        # A person's attack declared in Maneuver, for this turn's ENGAGEMENT.
+        # ``run_turn`` clears it.
+        self._declared_attack: list[AttackerSpec] = []
 
     @property
     def _emit_pipeline(self):
@@ -179,6 +234,11 @@ class DepthsTurnManager(TurnManager):
 
     def _is_ai_player(self, player_id: Optional[str]) -> bool:
         return bool(player_id and player_id in self.ai_players)
+
+    def _is_bot(self, game, player_id: Optional[str]) -> bool:
+        """A bot seat: marked as an AI player and holding a handler. Every
+        other seat is asked through ``human_action_handler``."""
+        return self._is_ai_player(player_id) and self._ai_handler(game, player_id) is not None
 
     def _ai_handler(self, game, player_id: Optional[str] = None) -> Any:
         """Resolve the AI handler for ``player_id`` (or the shared fallback).
@@ -298,6 +358,7 @@ class DepthsTurnManager(TurnManager):
         self.state.active_player = active
         self.state.priority_player = active
         self._turn_end_requested = False
+        self._declared_attack = []
         self.turn_state.turn_number += 1
         self.state.turn_number = self.turn_state.turn_number
         self.turn_state.phase = Phase.BEGINNING
@@ -454,50 +515,66 @@ class DepthsTurnManager(TurnManager):
         """Combat: Declare → Detect → Intercept → Damage."""
         events: list[Event] = []
         events.extend(self._emit_phase("engagement", "start", player_id))
+        try:
+            events.extend(await self._engage(game, player_id))
+        finally:
+            # The defence prompts' context lives only while they can open.
+            self.state.depths_combat_context = {}
+        events.extend(self._emit_phase("engagement", "end", player_id))
+        return events
 
+    async def _engage(self, game, player_id: str) -> list[Event]:
+        events: list[Event] = []
         defender_id = self._other_player(player_id)
         if defender_id is None:
-            events.extend(self._emit_phase("engagement", "end", player_id))
             return events
 
         combat_mgr = self._combat_mgr
         attacker_ai = self._ai_handler(game, player_id)
         defender_ai = self._ai_handler(game, defender_id)
+        asks_defender = self._asks_defence(game, defender_id)
 
         # Mirror the active player onto state so the combat manager can
         # derive defender / attacker correctly via state.active_player.
         self.state.active_player = player_id
 
-        # 1. Declare attackers (active player).
-        attackers = await self._maybe_await(
-            self._call_ai(attacker_ai, "choose_attackers", self.state, player_id)
-        ) or []
+        # 1. Declare attackers (active player). A person declared theirs in
+        # Maneuver; an End there means no attack.
+        if self._is_bot(game, player_id):
+            attackers = await self._maybe_await(
+                self._call_ai(attacker_ai, "choose_attackers", self.state, player_id)
+            ) or []
+        else:
+            attackers = list(self._declared_attack)
         combat_mgr.declare_attackers(self.state, attackers)
         self._check_sba(game)
         if self._game_over(game):
-            events.extend(self._emit_phase("engagement", "end", player_id))
             return events
 
         # 2. Detection resolution (defender).
-        detect_choices = await self._maybe_await(
-            self._call_ai(defender_ai, "choose_detections", self.state, defender_id, attackers)
-        )
+        if asks_defender:
+            detect_choices = await self._ask_detection(player_id, defender_id)
+        else:
+            detect_choices = await self._maybe_await(
+                self._call_ai(defender_ai, "choose_detections", self.state, defender_id, attackers)
+            )
         if detect_choices is None:
             detect_choices = {}
         combat_mgr.resolve_detection(self.state, defender_id, detect_choices)
         self._check_sba(game)
         if self._game_over(game):
-            events.extend(self._emit_phase("engagement", "end", player_id))
             return events
 
         # 3. Declare interceptors (defender).
-        interceptors = await self._maybe_await(
-            self._call_ai(defender_ai, "choose_interceptors", self.state, defender_id, attackers)
-        ) or []
+        if asks_defender:
+            interceptors = await self._ask_interception(player_id, defender_id)
+        else:
+            interceptors = await self._maybe_await(
+                self._call_ai(defender_ai, "choose_interceptors", self.state, defender_id, attackers)
+            ) or []
         combat_mgr.declare_interceptors(self.state, interceptors)
         self._check_sba(game)
         if self._game_over(game):
-            events.extend(self._emit_phase("engagement", "end", player_id))
             return events
 
         # 4. Damage.
@@ -505,8 +582,170 @@ class DepthsTurnManager(TurnManager):
         combat_mgr.reset()
 
         self._check_sba(game)
-        events.extend(self._emit_phase("engagement", "end", player_id))
         return events
+
+    # ---------------------------------------------------------------------
+    # A person's defence
+    # ---------------------------------------------------------------------
+    def _asks_defence(self, game, defender_id: str) -> bool:
+        return (
+            defender_id in self.defence_prompt_seats
+            and not self._is_bot(game, defender_id)
+            and self.human_action_handler is not None
+        )
+
+    async def _ask_detection(self, attacker_id: str, defender_id: str) -> dict[str, int]:
+        """The ``{attacker_id: sonar}`` a person spends on detection.
+
+        Asked only when some undetected attacker could then be intercepted
+        by one of their Vessels and they have the Sonar to detect it: Sonar
+        spent on an attacker they cannot block is wasted.
+        """
+        sonar = self.state.players[defender_id].sc
+        worth_asking = any(
+            not is_detected(attacker)
+            and detection_cost(attacker, self.state) <= sonar
+            and self._interceptors_for(spec, defender_id, as_detected=True)
+            for spec, attacker in self._attacking()
+        )
+        if not worth_asking:
+            return {}
+        return await self._ask_defender(_DETECTION, attacker_id, defender_id) or {}
+
+    async def _ask_interception(self, attacker_id: str, defender_id: str) -> list[BlockerSpec]:
+        """The blocks a person declares; asked only when some detected
+        attacker has a legal interceptor."""
+        if not any(self._interceptors_for(spec, defender_id) for spec, _ in self._attacking()):
+            return []
+        return await self._ask_defender(_INTERCEPTION, attacker_id, defender_id) or []
+
+    async def _ask_defender(self, phase: str, attacker_id: str, defender_id: str) -> Any:
+        """Ask the defender until they answer this prompt or pass it.
+
+        The answer's ``(ok, reason)`` goes in ``human_action_result``, as for
+        a main-phase move. End (the server prompt's timeout answer) passes.
+        """
+        expected, wrong_prompt, passed = _DEFENCE_PROMPTS[phase]
+        read = self._read_detection if phase == _DETECTION else self._read_interception
+        for _ in range(_ACTION_LOOP_CAP):
+            self.state.depths_combat_context = self._combat_context(phase, attacker_id, defender_id)
+            action = self._normalise_action(await self.human_action_handler(defender_id, self.state))
+            action_type = action.get("action_type") if action else None
+            if action_type in (None, ACTION_END_TURN):
+                self.human_action_result = (True, passed)
+                return None
+            if action_type != expected:
+                self.human_action_result = (False, wrong_prompt)
+                continue
+            ok, message, answer = read(defender_id, action)
+            self.human_action_result = (ok, message)
+            if ok:
+                return answer
+        return None
+
+    def _read_detection(self, defender_id: str, action: dict) -> tuple[bool, str, Optional[dict[str, int]]]:
+        """``detect_targets`` priced at ``detection_cost``, or why it is refused."""
+        attacking = {spec.vessel_id: attacker for spec, attacker in self._attacking()}
+        spends: dict[str, int] = {}
+        for attacker_id in action.get("detect_targets") or []:
+            attacker = attacking.get(attacker_id)
+            if attacker is None:
+                return False, f"{self._name(attacker_id)}: not attacking", None
+            spends[attacker_id] = detection_cost(attacker, self.state)
+        needed, sonar = sum(spends.values()), self.state.players[defender_id].sc
+        if needed > sonar:
+            return False, f"Needs {needed}S, you have {sonar}S", None
+        return True, (f"{len(spends)} detected" if spends else "No detection"), spends
+
+    def _read_interception(self, defender_id: str, action: dict) -> tuple[bool, str, Optional[list[BlockerSpec]]]:
+        """``interceptors`` as blocks, or why they are refused."""
+        attacking = {spec.vessel_id: spec for spec, _ in self._attacking()}
+        blocks: list[BlockerSpec] = []
+        for pair in action.get("interceptors") or []:
+            pair = pair if isinstance(pair, dict) else {}
+            attacker_id, interceptor_id = pair.get("attacker_id"), pair.get("interceptor_id")
+            interceptor = self.state.objects.get(interceptor_id) if interceptor_id else None
+            spec = attacking.get(attacker_id)
+            if spec is None:
+                return False, f"{self._name(attacker_id)}: not attacking", None
+            if interceptor is None or interceptor.controller != defender_id:
+                return False, f"{self._name(interceptor_id)}: not your Vessel", None
+            if any(block.interceptor_id == interceptor_id for block in blocks):
+                return False, f"{interceptor.name}: named twice", None
+            if any(block.attacker_id == attacker_id for block in blocks):
+                return False, f"{self._name(attacker_id)}: intercepted twice", None
+            if not is_detected(self.state.objects.get(attacker_id)):
+                return False, f"{self._name(attacker_id)}: not detected", None
+            if not can_intercept(interceptor, spec, self.state):
+                return False, f"{interceptor.name}: cannot intercept {self._name(attacker_id)}", None
+            blocks.append(BlockerSpec(interceptor_id=interceptor_id, attacker_id=attacker_id))
+        return True, (f"{len(blocks)} intercepting" if blocks else "No interception"), blocks
+
+    def _attacking(self) -> list[tuple[AttackerSpec, Any]]:
+        """This combat's accepted attackers with their objects."""
+        pairs = []
+        for spec in self._combat_mgr.combat.attackers:
+            attacker = self.state.objects.get(spec.vessel_id)
+            if attacker is not None:
+                pairs.append((spec, attacker))
+        return pairs
+
+    def _interceptors_for(self, spec: AttackerSpec, defender_id: str, *, as_detected: bool = False) -> list[str]:
+        """The defender's Vessels that can intercept ``spec``'s attacker now;
+        with ``as_detected``, as if it were detected (every check of
+        ``can_intercept`` but detection)."""
+        attacker = self.state.objects.get(spec.vessel_id)
+        battlefield = self.state.zones.get("battlefield")
+        if attacker is None or battlefield is None:
+            return []
+        was_detected = attacker.state.detected
+        if as_detected:
+            attacker.state.detected = True
+        try:
+            return [
+                oid for oid in battlefield.objects
+                if (obj := self.state.objects.get(oid)) is not None
+                and obj.controller == defender_id
+                and depths.is_vessel(obj)
+                and can_intercept(obj, spec, self.state)
+            ]
+        finally:
+            attacker.state.detected = was_detected
+
+    def _combat_context(self, phase: str, attacker_id: str, defender_id: str) -> dict:
+        """What the board shows at a defence prompt (``depths_combat``).
+
+        Per attacker: its target and firing band, its power, whether it is
+        detected, the Sonar to detect it now (0 once detected) and the
+        defender's Vessels that can intercept it (at the detection prompt,
+        once it is detected).
+        """
+        rows: list[dict] = []
+        legal: list[str] = []
+        for spec, attacker in self._attacking():
+            interceptors = self._interceptors_for(spec, defender_id, as_detected=phase == _DETECTION)
+            band = spec.firing_depth_band
+            rows.append({
+                "attacker_id": spec.vessel_id,
+                "target_id": spec.target_id,
+                "firing_band": getattr(band, "name", None if band is None else str(band)),
+                "power": int(get_power(attacker, self.state) or 0),
+                "detected": is_detected(attacker),
+                "cost": detection_cost(attacker, self.state),
+                "interceptors": interceptors,
+            })
+            legal.extend(oid for oid in interceptors if oid not in legal)
+        return {
+            "phase": phase,
+            "attacking_player": attacker_id,
+            "defending_player": defender_id,
+            "attackers": rows,
+            "legal_interceptors": legal,
+        }
+
+    def _name(self, object_id: Any) -> str:
+        obj = self.state.objects.get(object_id) if isinstance(object_id, str) else None
+        return obj.name if obj is not None else str(object_id or "A Vessel")
 
     # ---------------------------------------------------------------------
     # Phase 4: REGROUP
@@ -617,7 +856,7 @@ class DepthsTurnManager(TurnManager):
             return events
 
         ai = self._ai_handler(game, player_id)
-        from_human = not (self._is_ai_player(player_id) and ai is not None)
+        from_human = not self._is_bot(game, player_id)
         method_name = (
             "choose_maneuver_action" if phase_label == "maneuver"
             else "choose_regroup_action"
@@ -657,6 +896,18 @@ class DepthsTurnManager(TurnManager):
                 if from_human:
                     self.human_action_result = (True, "Phase ended")
                 break
+            if from_human and action_type == ACTION_DECLARE_ATTACKERS:
+                # The attack is this turn's and ends Maneuver; a refused
+                # declaration taps nothing and the person is asked again.
+                if phase_label != "maneuver":
+                    self.human_action_result = (False, "This turn's attack is over")
+                    continue
+                ok, message, specs = self._volley(player_id, action.get("attackers") or [])
+                self.human_action_result = (ok, message)
+                if ok:
+                    self._declared_attack = specs
+                    break
+                continue
 
             ok, message, action_events = await self.execute_action(player_id, action)
             if from_human:
@@ -667,6 +918,56 @@ class DepthsTurnManager(TurnManager):
                 break
 
         return events
+
+    def _volley(self, player_id: str, entries: list) -> tuple[bool, str, list[AttackerSpec]]:
+        """A person's attack declaration as specs, or why it is refused.
+
+        Each entry is ``{attacker_id, target_id, firing_band}``. A
+        ``target_id`` that is a player id means that player's Flagship.
+        ``firing_band`` is a band name; with none, the Vessel fires from the
+        target's band when that is at or above its own, else from its own.
+        One bad entry refuses the whole declaration: ``(False, "<Vessel>:
+        <reason>", [])``.
+        """
+        specs: list[AttackerSpec] = []
+        named: set[str] = set()
+        for entry in entries:
+            entry = entry if isinstance(entry, dict) else {}
+            vessel_id = entry.get("attacker_id")
+            vessel = self.state.objects.get(vessel_id) if vessel_id else None
+            name = self._name(vessel_id)
+            if vessel is None:
+                return False, f"{name}: no such Vessel", []
+            if vessel.controller != player_id:
+                return False, f"{name}: not your Vessel", []
+            if vessel_id in named:
+                return False, f"{name}: named twice", []
+            named.add(vessel_id)
+
+            target_id = entry.get("target_id")
+            if target_id in self.state.players:
+                flagship = depths.get_flagship(target_id, self.state)
+                target_id = flagship.id if flagship is not None else target_id
+            target = self.state.objects.get(target_id) if target_id else None
+
+            raw_band = entry.get("firing_band")
+            own_band = vessel.state.depth_band
+            target_band = target.state.depth_band if target is not None else None
+            if raw_band:
+                band = depths.DepthBand.__members__.get(str(raw_band).upper())
+                if band is None:
+                    return False, f"{name}: {raw_band} is not a band", []
+            elif own_band is not None and target_band is not None and target_band.value <= own_band.value:
+                band = target_band
+            else:
+                band = own_band
+
+            spec = AttackerSpec(vessel_id=vessel_id, target_id=target_id, firing_depth_band=band)
+            ok, reason = self._combat_mgr._validate_attacker(self.state, spec)
+            if not ok:
+                return False, f"{name}: {reason}", []
+            specs.append(spec)
+        return True, (f"{len(specs)} attacking" if specs else "No attack"), specs
 
     # =====================================================================
     # Action normalisation (dataclass → dict)
@@ -870,16 +1171,19 @@ class DepthsTurnManager(TurnManager):
         if excess <= 0:
             return events
 
-        # A bot seat may choose its discards. A human seat is not asked (no
-        # request carries a discard choice), so it loses its newest cards.
+        # A bot seat may choose its discards; a person is asked through
+        # ``human_choice_handler`` when the server wired one.
         ai = self._ai_handler(game, player_id)
         chosen: list[str] = []
-        if self._is_ai_player(player_id) and ai is not None:
+        if self._is_bot(game, player_id):
             chosen = await self._maybe_await(
                 self._call_ai(ai, "choose_discards", self.state, player_id, excess)
             ) or []
+        elif self.human_choice_handler is not None:
+            chosen = await self._ask_discards(player_id, hand.objects, excess)
 
-        # If the AI under-supplied, top up by discarding the rightmost cards.
+        # If the chooser under-supplied (or timed out), top up by discarding
+        # the rightmost (newest) cards.
         if len(chosen) < excess:
             for oid in reversed(hand.objects):
                 if oid not in chosen:
@@ -905,6 +1209,41 @@ class DepthsTurnManager(TurnManager):
             events.append(zc)
 
         return events
+
+    async def _ask_discards(self, player_id: str, hand: list[str], excess: int) -> list[str]:
+        """The ``excess`` cards a person picks from ``hand``, through one
+        ``discard`` PendingChoice; none if it goes unanswered.
+
+        The options list the newest card first, so a choice answered with its
+        first options (the server's timeout answer) discards what the engine
+        discarded before people were asked.
+        """
+        picked: list[str] = []
+
+        def record(choice, selected, state) -> list[Event]:
+            picked.extend(s.get("id") if isinstance(s, dict) else s for s in selected)
+            return []
+
+        choice = PendingChoice(
+            choice_type="discard",
+            player=player_id,
+            prompt=f"Discard {excess} (hand limit {depths.HAND_SIZE_LIMIT})",
+            options=[
+                {"id": oid, "label": self.state.objects[oid].name}
+                for oid in reversed(hand) if oid in self.state.objects
+            ],
+            source_id=player_id,
+            min_choices=excess,
+            max_choices=excess,
+            callback_data={"handler": record},
+        )
+        self.state.push_pending_choice(choice)
+        try:
+            await self.human_choice_handler(player_id, self.state)
+        finally:
+            if self.state.pending_choice is choice:
+                self.state.pop_pending_choice()
+        return [oid for oid in picked if oid in hand]
 
     # =====================================================================
     # Helpers

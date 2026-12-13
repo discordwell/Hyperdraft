@@ -130,12 +130,12 @@ def test_human_mage_casts_mana_wyrm_with_one_mana_while_apprentices_are_in_the_l
 
 
 def test_bot_fireball_cost_follows_an_apprentice_in_and_out_of_play():
-    from src.engine.hearthstone_legal_actions import _mana_cost
+    from src.engine.hearthstone_cost import effective_cost
     game, mage = _mage_game()
     fireball = _make(game, _mage_card("Fireball"), mage.id, ZoneType.HAND)
 
     def cost():
-        return _mana_cost(fireball, game.state, mage.id)
+        return effective_cost(fireball, mage.id, game.state)
 
     assert cost() == 4  # two Apprentices in the library
 

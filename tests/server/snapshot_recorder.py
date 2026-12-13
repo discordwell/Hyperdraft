@@ -528,6 +528,15 @@ async def _play_future_mode(mode, session, human, recorder) -> None:
                 await loop_task
 
 
+async def _scp_bot_turn(session) -> None:
+    """Wait for the SCP bot turn that End Turn leaves running, so the next decision is the human's."""
+    from src.server.modes.scp import bot_turn
+
+    task = bot_turn(session)
+    if task is not None and not task.done():
+        await task
+
+
 async def _play_transactional_mode(mode, session, human, recorder) -> None:
     """Cats, Clankers and SCP apply each human action inside ``handle_action``."""
     await _run_session(session)
@@ -543,6 +552,8 @@ async def _play_transactional_mode(mode, session, human, recorder) -> None:
             if not tried.fresh(turn_key, request.model_dump_json()):
                 continue
             ok, message = await session.handle_action(request)
+            if mode == "scp":
+                await _scp_bot_turn(session)
             if not ok:
                 print(f"[recorder] refused {request.action_type}: {message}", file=sys.stderr, flush=True)
             if ok:
