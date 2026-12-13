@@ -372,6 +372,13 @@ class PokemonTurnManager(TurnManager):
         if not pokemon or not evolution or not evolution.card_def:
             return False, "Choose an evolution card and a Pokémon in play."
 
+        hand = self.state.zones.get(f"hand_{pokemon.controller}")
+        if evolution.zone != ZoneType.HAND or not hand or evolution_card_id not in hand.objects:
+            return False, "The evolution card must be in your hand."
+
+        if pokemon.zone not in (ZoneType.ACTIVE_SPOT, ZoneType.BENCH):
+            return False, "Only a Pokémon in play can evolve."
+
         if evolution.card_def.evolves_from != pokemon.name:
             return False, f"{evolution.name} evolves from {evolution.card_def.evolves_from or 'no Pokémon'}."
 
@@ -607,6 +614,13 @@ class PokemonTurnManager(TurnManager):
         if not ok:
             return []
 
+        # The Pokemon to promote is on this player's Bench, before any cost is paid
+        bench_key = f"bench_{player_id}"
+        bench = self.state.zones.get(bench_key)
+        bench_pokemon = self.state.objects.get(bench_pokemon_id)
+        if not bench or bench_pokemon_id not in bench.objects or not bench_pokemon:
+            return []
+
         # Check retreat cost
         retreat_cost = 0
         if active.card_def:
@@ -624,13 +638,6 @@ class PokemonTurnManager(TurnManager):
             if not to_discard:
                 return []
             energy_system.discard_energy(active_id, to_discard)
-
-        # Check bench Pokemon exists
-        bench_key = f"bench_{player_id}"
-        bench = self.state.zones.get(bench_key)
-        bench_pokemon = self.state.objects.get(bench_pokemon_id)
-        if not bench or bench_pokemon_id not in bench.objects or not bench_pokemon:
-            return []
 
         # Swap: active -> bench, bench -> active
         active_zone.objects.remove(active_id)
@@ -661,9 +668,12 @@ class PokemonTurnManager(TurnManager):
         )]
 
     def _use_ability(self, player_id: str, pokemon_id: str) -> list[Event]:
-        """Use a Pokemon's Ability."""
+        """Use a Pokemon's Ability, once a turn."""
         pokemon = self.state.objects.get(pokemon_id)
         if not pokemon or not pokemon.card_def or not pokemon.card_def.ability:
+            return []
+        # ObjectState gains the flag at the first _reset_turn_flags.
+        if getattr(pokemon.state, 'ability_used_this_turn', False):
             return []
 
         ability = pokemon.card_def.ability
@@ -686,6 +696,7 @@ class PokemonTurnManager(TurnManager):
         events.append(ability_event)
 
         effect_events = effect_fn(pokemon, self.state)
+        pokemon.state.ability_used_this_turn = True
         for ev in (effect_events or []):
             if self.pipeline:
                 self.pipeline.emit(ev)
