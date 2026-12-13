@@ -6,8 +6,8 @@ Goal: play real Standard netdecks (downloaded from MTGGoldfish) against each oth
 with the AI engine, and ensure the game loop + zone bookkeeping stay consistent.
 
 Usage:
-  python tests/test_stress_netdecks_random.py --games 25
-  python tests/test_stress_netdecks_random.py --games 100 --seed 123
+  python scripts/stress/stress_netdecks_random.py --games 25
+  python scripts/stress/stress_netdecks_random.py --games 100 --seed 123
 """
 
 from __future__ import annotations

@@ -6,9 +6,9 @@ Goal: exercise a broad slice of Standard card text/interceptors and ensure the
 game loop doesn't crash or corrupt zone bookkeeping.
 
 Usage:
-  python tests/test_stress_standard_random.py --games 50
-  python tests/test_stress_standard_random.py --games 200 --seed 123
-  python tests/test_stress_standard_random.py --per-set 5
+  python scripts/stress/stress_standard_random.py --games 50
+  python scripts/stress/stress_standard_random.py --games 200 --seed 123
+  python scripts/stress/stress_standard_random.py --per-set 5
 """
 
 from __future__ import annotations
@@ -77,8 +77,8 @@ _EXCLUDED_NETDECK_NAMES: set[str] = set()
 
 
 def _repo_root() -> Path:
-    # tests/test_stress_standard_random.py -> tests -> repo root
-    return Path(__file__).resolve().parents[1]
+    # scripts/stress/stress_standard_random.py -> scripts/stress -> scripts -> repo root
+    return Path(__file__).resolve().parents[2]
 
 
 def _load_netdeck_card_names() -> set[str]:
