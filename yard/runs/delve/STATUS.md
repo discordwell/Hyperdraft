@@ -7,7 +7,7 @@ Bill: 93 of 250 agent-hours planned; 107 model runs (not planned); most: T7 21.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
 Late notes: 146 rows; 143 taken, 3 placed, 0 open, 0 red.
-Lanes: gameplay held by A3, graphics held by G2, words not made yet, harness not made yet.
+Lanes: gameplay held by A3, graphics held by G5, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
@@ -22,16 +22,16 @@ Lanes: gameplay held by A3, graphics held by G2, words not made yet, harness not
 | T8 | done, passed | 3 | following |  |  |  |
 | A1 | done, passed | 2 | fix |  |  | - Report written: results/A1/r2/p0/verifier.md. Late notes at last read: 140 rows, last LN162. |
 | A2 | done, passed | 1 | first |  |  | - 12:37 done. countsOne shared (forge.ts export, runs.ts import); delve suite 746 pass. Final late-n |
-| A3 | running | 1 | first | 10.1 h (over 3 h) |  | - 16:55 ends check stopped after 31 min unread; no process of mine left; lane clean at 8750004aa. Re |
+| A3 | running | 1 | first | 10.4 h (over 3 h) |  | - 16:55 ends check stopped after 31 min unread; no process of mine left; lane clean at 8750004aa. Re |
 | A4 | pending | 1 | first |  | needs A3 |  |
 | A5 | pending | 1 | first |  | needs A4 |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |
 | A7 | pending | 1 | first |  | needs A6 |  |
 | G1 | done, passed | 1 | first |  |  | - Report: run/results/G1/r1/p0/pilot.md. Left: the 20 fights' plates (G3). Asks: G1-story-pictures,  |
-| G2 | ready | 3 | look-fix |  |  |   none new since the start. |
+| G2 | done, listed | 2 | look-fix |  |  |   none new since the start. |
 | G3 | pending | 1 | first |  | needs A4 |  |
-| G4 | pending | 1 | first |  | needs G2, G3 |  |
-| G5 | pending | 1 | first |  | lane graphics (G2) |  |
+| G4 | pending | 1 | first |  | needs G3 |  |
+| G5 | ready | 1 | first |  |  |  |
 | W1 | pending | 1 | first |  | needs A4 |  |
 | J1 | pending | 1 | first |  | needs A7, G4, G5, W1 |  |
 | J2 | pending | 1 | first |  | needs J1 |  |
