@@ -331,3 +331,24 @@ def test_ba_sing_se_enters_tapped_without_a_basic_and_earthbends_2():
         t.activate(city, "Earthbend 2")
         t.resolve(answers=[[forests[0].id]])
     assert is_creature(forests[0], t.state) and get_power(forests[0], t.state) == 2
+
+
+@card_test(TLA, "Agna Qel'a", text_sha="088e87e7cbb624622f7bd99a35f33aed53a19a4a26a3b8c2f7f39204304fffbe")
+@covers("This land enters tapped unless you control a basic land.", "{T}: Add {U}.",
+        "{2}{U}, {T}: Draw a card, then discard a card.")
+def test_agna_qela_enters_tapped_without_a_basic_and_loots():
+    t = Table()
+    assert _play_land(t, TLA, "Agna Qel'a").state.tapped
+
+    t = Table()
+    t.lands("Island", 2)
+    t.any_card("Plains", ZoneType.LIBRARY)
+    spare = t.any_card("Mountain", ZoneType.HAND)
+    water = _play_land(t, TLA, "Agna Qel'a")
+    assert not water.state.tapped
+    assert "Activate Agna Qel'a: {T}: Add {U}." in [la.description for la in t.offered(water)]
+    t.lands("Island", 1)
+    with play(t.game):
+        t.activate(water, "Draw a card")
+        t.resolve(answers=[[spare.id]])
+    assert [c.name for c in t.hand()] == ["Plains"] and spare.zone == ZoneType.GRAVEYARD

@@ -338,7 +338,6 @@ def computed_gaps() -> set:
 
 KNOWN_GAPS = {
     # unwired: 21
-    ("MTG::Agna Qel'a", 'unwired'): ('MTG-6', 'no live code: "This land enters tapped unless you control a basic land."'),
     ('MTG::Cori Mountain Monastery', 'unwired'): ('MTG-6', 'no live code: "This land enters tapped unless you control a Plains or an Island."'),
     ('MTG::Craterhoof Behemoth', 'unwired'): ('MTG-6', 'no live code: "When this creature enters, creatures you control gain trample and get +X/+X until end of turn, where X is the number of creatures you control."'),
     ('MTG::Demon Wall', 'unwired'): ('MTG-6', 'no live code: "As long as this creature has a counter on it, it can attack as though it didn\'t have defender."'),

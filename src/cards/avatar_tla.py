@@ -8648,9 +8648,23 @@ def _you_control_a_basic_land(obj: GameObject) -> Callable[[GameState], bool]:
                           for o in st.objects.values())
 
 
+def agna_qela_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Enters tapped unless you control a basic land; {2}{U}, {T}: loot."""
+    from src.engine.activated import register_activated_ability
+
+    def loot(o: GameObject, st: GameState, targets) -> list[Event]:
+        st._game.emit(Event(type=EventType.DRAW, payload={'player': o.controller, 'amount': 1}, source=o.id))
+        return _discard_a_card(o.controller, st, o.id, "Agna Qel'a: discard a card")
+
+    register_activated_ability(obj, cost="{2}{U}, {T}", effect_fn=loot,
+                               description="{2}{U}, {T}: Draw a card, then discard a card.")
+    return [_enters_tapped_unless(obj, _you_control_a_basic_land(obj))]
+
+
 AGNA_QELA = make_land(
     name="Agna Qel'a",
     text="This land enters tapped unless you control a basic land.\n{T}: Add {U}.\n{2}{U}, {T}: Draw a card, then discard a card.",
+    setup_interceptors=agna_qela_setup,
 )
 
 AIRSHIP_ENGINE_ROOM = make_land(
