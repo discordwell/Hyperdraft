@@ -862,9 +862,14 @@ class GameSession:
         if request.action_type in _SCP_ACTION_TYPES:
             return await get_server_mode_adapter("scp").handle_action(self, request)
 
-        # Combat declarations are not wired through the priority action loop yet.
+        # Attackers and blockers are a pending choice the engine opens at the
+        # declare steps (``_declare_attackers``, ``_declare_blockers``).
         if request.action_type in ("DECLARE_ATTACKERS", "DECLARE_BLOCKERS"):
-            return False, "Manual combat declarations are not supported via /action yet"
+            return False, "Choose attackers and blockers when the game asks for them"
+
+        action = self._build_action(request)
+        if action is None:
+            return False, "Unknown action"
 
         # Validate it's this player's turn to act
         priority_player = self.game.get_priority_player()
@@ -875,10 +880,7 @@ class GameSession:
         # rather than attempting to take an action (PASS, CAST_SPELL, etc.).
         pending_choice = self.game.get_pending_choice_for_player(request.player_id)
         if pending_choice:
-            return False, "Waiting for pending choice; use /choice"
-
-        # Build PlayerAction from request
-        action = self._build_action(request)
+            return False, f"Choose first: {pending_choice.prompt}"
 
         # If we're waiting for this player's input, resolve the future
         if (self._pending_action_future and
@@ -886,6 +888,10 @@ class GameSession:
             # Save reference to the processed event before clearing
             processed_event = self._action_processed_event
 
+            # The loop stores its answer here once it has taken or refused
+            # the action (SRV-2's answer contract).
+            priority_system = self.game.priority_system
+            priority_system.human_action_result = None
             self._pending_action_future.set_result(action)
             self._pending_action_future = None
             self._pending_player_id = None
@@ -905,12 +911,13 @@ class GameSession:
             # by yielding control briefly
             await asyncio.sleep(0.05)
 
-            return True, "Action accepted"
+            return priority_system.human_action_result or (False, "The game did not take the move")
 
         return False, "No pending action expected"
 
-    def _build_action(self, request: PlayerActionRequest) -> PlayerAction:
-        """Convert API request to engine PlayerAction."""
+    def _build_action(self, request: PlayerActionRequest) -> Optional[PlayerAction]:
+        """Convert API request to engine PlayerAction; None for a type the
+        priority loop does not take."""
         action_type_map = {
             "PASS": ActionType.PASS,
             "CAST_SPELL": ActionType.CAST_SPELL,
@@ -919,10 +926,14 @@ class GameSession:
             "SPECIAL_ACTION": ActionType.SPECIAL_ACTION,
         }
 
+        action_type = action_type_map.get(request.action_type)
+        if action_type is None:
+            return None
+
         targets = self._coerce_action_targets(request.targets)
 
         return PlayerAction(
-            type=action_type_map.get(request.action_type, ActionType.PASS),
+            type=action_type,
             player_id=request.player_id,
             card_id=request.card_id,
             targets=targets,
@@ -981,8 +992,12 @@ class GameSession:
         self,
         player_id: str,
         legal_actions: list[LegalAction]
-    ) -> PlayerAction:
-        """Handler for getting human player actions."""
+    ) -> Optional[PlayerAction]:
+        """Handler for getting human player actions.
+
+        While a pending choice waits on the player, this waits for /choice and
+        returns None: the player answered the choice instead of acting, and
+        the priority loop asks them again with fresh legal actions."""
         pending_choice = self.game.get_pending_choice_for_player(player_id)
         if pending_choice:
             # The engine is waiting on a PendingChoice, not an action.
@@ -1014,9 +1029,7 @@ class GameSession:
                             fallback.append(opt)
                 self.game.submit_choice(pending_choice.id, player_id, fallback)
 
-            # The choice submission already advanced the game. Return a no-op
-            # action so the priority loop continues without counting as a pass.
-            return PlayerAction(type=ActionType.SPECIAL_ACTION, player_id=player_id)
+            return None
 
         # Create a future to wait for the action
         loop = asyncio.get_event_loop()

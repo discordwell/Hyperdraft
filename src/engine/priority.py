@@ -216,6 +216,12 @@ class PrioritySystem:
         # Accepts (action) or () for back-compat; may return an awaitable.
         self.on_action_processed: Optional[Callable[..., Any]] = None
 
+        # The answer to the last action a seat outside ``ai_players`` took:
+        # ``(True, "")`` when the loop carried it out, ``(False, reason)``
+        # when it refused it. The session clears it before it hands the loop
+        # a person's action and reads it after (SRV-2's answer contract).
+        self.human_action_result: tuple[bool, str] | None = None
+
         # Player type tracking
         self.ai_players: set[str] = set()
         # Track loyalty activations by permanent per turn.
@@ -304,6 +310,10 @@ class PrioritySystem:
 
             # Get player action
             action = await self._get_player_action(self.priority_player, legal_actions)
+            if action is None and not self.is_ai_player(self.priority_player):
+                # The player answered a pending choice instead of acting. They
+                # keep priority (CR 117.3c): ask again with fresh legal actions.
+                continue
             # Track for diagnostic on iter-cap fires
             _atype = action.type.name if hasattr(action.type, 'name') else str(action.type)
             _src_id = getattr(action, 'source_id', None) or getattr(action, 'card_id', None) or '_'
@@ -323,6 +333,7 @@ class PrioritySystem:
                 action = PlayerAction(type=ActionType.PASS, player_id=self.priority_player)
 
             if action.type == ActionType.PASS:
+                self._answer(action, True, "")
                 self.passed_players.add(self.priority_player)
                 await self._notify_action_processed(action)
 
@@ -344,8 +355,11 @@ class PrioritySystem:
                     self.priority_player = self._get_next_player()
                     continue
             else:
-                # Player took an action - reset passes
-                self.passed_players.clear()
+                # An action the player was not offered is refused; the same
+                # player keeps priority. One gate for every seat and handler.
+                if not self._was_offered(action, legal_actions):
+                    await self._refuse(action, self._not_offered_reason(action))
+                    continue
                 # Snapshot the card's zone before execution so we can detect
                 # "no-op casts" — actions that returned events but didn't
                 # actually move the card (a downstream silent failure).
@@ -355,8 +369,7 @@ class PrioritySystem:
                     if pre_card:
                         pre_zone = pre_card.zone
                 executed_events = await self._execute_action(action)
-                await self._notify_action_processed(action)
-                # Detect silent-fail or no-op:
+                # An action that changed nothing is refused, not passed:
                 # 1. No events emitted AND no pending choice → silent fail
                 # 2. CAST_SPELL but card didn't leave its source zone → no-op
                 no_op = False
@@ -370,28 +383,61 @@ class PrioritySystem:
                     if post_card and post_card.zone == pre_zone:
                         no_op = True
                 if no_op:
-                    self.passed_players.add(self.priority_player)
-                    if self._all_players_passed():
-                        if self.stack and self.stack.is_empty():
-                            return
-                        if self.stack:
-                            stack_events = self.stack.resolve_top()
-                            for ev in stack_events:
-                                self._emit_event(ev)
-                        self.passed_players.clear()
-                        self.priority_player = self.turn_manager.active_player if self.turn_manager else None
-                        continue
-                    self.priority_player = self._get_next_player()
+                    await self._refuse(action, f"{self._action_card_name(action)}: nothing happened")
                     continue
+                # Player took an action - reset passes
+                self.passed_players.clear()
+                self._answer(action, True, "")
+                await self._notify_action_processed(action)
                 # Player retains priority after acting (rule 116.3c)
                 continue
+
+    def _answer(self, action: PlayerAction, ok: bool, reason: str) -> None:
+        """Store the answer to a person's action (``human_action_result``)."""
+        if not self.is_ai_player(action.player_id):
+            self.human_action_result = (ok, reason)
+
+    async def _refuse(self, action: PlayerAction, reason: str) -> None:
+        """Refuse ``action``: answer it with ``reason`` and wake a request
+        waiting on it. The same player keeps priority."""
+        self._answer(action, False, reason)
+        await self._notify_action_processed(action)
+
+    def _was_offered(self, action: PlayerAction, legal_actions: list[LegalAction]) -> bool:
+        """Whether ``action`` is one of ``legal_actions``, by type and by the
+        card, source and ability it names. Targets, X and modes are the
+        player's to supply."""
+        named = (action.type, action.card_id or None, action.source_id or None, action.ability_id or None)
+        return any(
+            (la.type, la.card_id or None, la.source_id or None, la.ability_id or None) == named
+            for la in legal_actions
+        )
+
+    def _action_card_name(self, action: PlayerAction) -> str:
+        obj = self.state.objects.get(action.card_id or action.source_id or "")
+        return obj.name if obj is not None else "That card"
+
+    def _not_offered_reason(self, action: PlayerAction) -> str:
+        name = self._action_card_name(action)
+        if action.type == ActionType.PLAY_LAND:
+            return "You can't play a land now"
+        if action.type == ActionType.CAST_SPELL:
+            return f"{name} can't be cast now"
+        if action.type == ActionType.CREW:
+            return f"{name} can't be crewed now"
+        if action.type in (ActionType.ACTIVATE_ABILITY, ActionType.CYCLE_CARD):
+            return f"{name}'s ability can't be activated now"
+        return "You can't do that now"
 
     async def _get_player_action(
         self,
         player_id: str,
         legal_actions: list[LegalAction]
-    ) -> PlayerAction:
-        """Get action from a player (human or AI)."""
+    ) -> Optional[PlayerAction]:
+        """Get action from a player (human or AI).
+
+        A person's handler returns None when the person answered a pending
+        choice instead of acting; the loop then asks again."""
         if self.is_ai_player(player_id):
             # AI player
             if self.get_ai_action:
