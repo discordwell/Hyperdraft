@@ -7,10 +7,12 @@ import pytest
 
 from src.cards import ALL_CARDS
 from src.cards.custom import CUSTOM_CARDS
-from src.engine import ActionType, Event, EventType, Game, PlayerAction, make_land
+from src.engine import (
+    ActionType, Event, EventType, Game, PlayerAction, make_artifact, make_creature, make_land,
+)
 from src.engine.targeting import TargetingSystem
 from src.engine.turn import Phase, Step
-from src.engine.types import ZoneType
+from src.engine.types import CardType, ZoneType
 
 
 def _game():
@@ -47,6 +49,18 @@ def _mana_lines(game, player, source):
         for la in game.priority_system.get_legal_actions(player.id)
         if la.source_id == source.id and (la.ability_id or "").startswith("mana:")
     ]
+
+
+async def _produce(game, player, source, line):
+    """Activate the text mana ability ``line`` of ``source``; the colors it adds."""
+    action = next(
+        la for la in game.priority_system.get_legal_actions(player.id)
+        if la.source_id == source.id and la.description == f"Activate {source.name}: {line}"
+    )
+    events = await game.priority_system._execute_action(PlayerAction(
+        type=action.type, player_id=player.id, source_id=source.id, ability_id=action.ability_id,
+    ))
+    return [e.payload["color"] for e in events if e.type == EventType.MANA_PRODUCED]
 
 
 def _to_graveyard(game, obj):
@@ -198,7 +212,10 @@ def test_mana_condition_the_engine_cannot_read_is_not_offered():
     game, a, _ = _game()
     grove = make_land(
         name="Unread Grove",
-        text="{T}: Add {G}.\n{T}: Add {U}. Activate only if you control a creature with flying.",
+        text=(
+            "{T}: Add {G}.\n{T}: Add {U}. Activate only if a source you controlled "
+            "dealt damage to an opponent this turn."
+        ),
     )
     land = _card(game, a, grove.name, ZoneType.BATTLEFIELD, card_def=grove)
 
@@ -210,3 +227,94 @@ def test_tap_ability_that_adds_no_mana_is_not_a_mana_ability():
     roads = _card(game, a, "Country Roads", ZoneType.BATTLEFIELD)
 
     assert _mana_lines(game, a, roads) == ["{T}: Add {W}."]
+
+
+def _creature(name, power=2, *, types=(), subtypes=(), supertypes=(), keyword=None):
+    card_def = make_creature(
+        name=name, power=power, toughness=2,
+        types=set(types), subtypes=set(subtypes), supertypes=set(supertypes),
+    )
+    if keyword:
+        card_def.characteristics.abilities = [{"keyword": keyword}]
+    return card_def
+
+
+@pytest.mark.parametrize("clause, fits, misses, counters", [
+    ("a legendary creature", _creature("Hero", supertypes={"Legendary"}), _creature("Bear"), {}),
+    ("an artifact creature", _creature("Golem", types={CardType.ARTIFACT}), _creature("Bear"), {}),
+    ("a Z-Fighter", _creature("Krillin", subtypes={"Z-Fighter"}), _creature("Raditz", subtypes={"Saiyan"}), {}),
+    ("a creature with power 4 or greater", _creature("Giant", power=4), _creature("Ogre", power=3), {}),
+    ("a creature with flying", _creature("Roc", keyword="flying"), _creature("Bear"), {}),
+    ("a creature with a +1/+1 counter on it", _creature("Hydra"), _creature("Bear"), {"+1/+1": 1}),
+], ids=["legendary", "artifact-creature", "hyphenated-subtype", "power", "keyword", "counter"])
+def test_mana_condition_reads_the_noun_phrase(clause, fits, misses, counters):
+    game, a, _ = _game()
+    grove = make_land(name="Clause Grove", text=f"{{T}}: Add {{C}}.\n{{T}}: Add {{G}}. Activate only if you control {clause}.")
+    land = _card(game, a, grove.name, ZoneType.BATTLEFIELD, card_def=grove)
+    _card(game, a, misses.name, ZoneType.BATTLEFIELD, card_def=misses)
+
+    assert _mana_lines(game, a, land) == ["{T}: Add {C}."]
+
+    _card(game, a, fits.name, ZoneType.BATTLEFIELD, card_def=fits).state.counters.update(counters)
+    assert _mana_lines(game, a, land) == [
+        "{T}: Add {C}.", f"{{T}}: Add {{G}}. Activate only if you control {clause}."
+    ]
+
+
+async def test_each_ability_on_a_shared_line_is_offered_on_its_own():
+    game, a, _ = _game()
+    island = make_land(
+        name="Crowded Island",
+        text="{T}: Add {C}. {T}: Add {G} or {W}. Activate only if you control a Warrior.",
+    )
+    land = _card(game, a, island.name, ZoneType.BATTLEFIELD, card_def=island)
+
+    assert _mana_lines(game, a, land) == ["{T}: Add {C}."]
+    assert await _produce(game, a, land, "{T}: Add {C}.") == ["C"]
+
+
+async def test_a_clause_on_a_later_ability_leaves_the_mana_alone():
+    game, a, _ = _game()
+    lab = make_land(
+        name="Busy Lab",
+        text="{T}: Add {C}{C}. {2}, {T}: Draw a card. Activate only if you control a Scientist.",
+    )
+    land = _card(game, a, lab.name, ZoneType.BATTLEFIELD, card_def=lab)
+
+    assert _mana_lines(game, a, land) == ["{T}: Add {C}{C}."]
+    assert await _produce(game, a, land, "{T}: Add {C}{C}.") == ["C", "C"]
+
+
+def test_a_quoted_ability_is_the_cards_own_only_when_it_is_a_grantee():
+    game, a, _ = _game()
+    shrine = make_artifact(name="Food Shrine", text='Foods you control have "{T}: Add {G}."')
+    artifact = _card(game, a, shrine.name, ZoneType.BATTLEFIELD, card_def=shrine)
+    druid_def = make_creature(
+        name="Grove Druid", power=1, toughness=1,
+        text='Creatures you control have "{T}: Add one mana of any color."',
+    )
+    druid = _card(game, a, druid_def.name, ZoneType.BATTLEFIELD, card_def=druid_def)
+
+    assert _mana_lines(game, a, artifact) == []
+    assert _mana_lines(game, a, druid) == ["{T}: Add one mana of any color."]
+
+
+def test_a_station_ability_needs_its_charge_counters():
+    game, a, _ = _game()
+    planet = make_land(
+        name="Charged Planet",
+        text=(
+            "{T}: Add {G}.\nStation (Tap another creature you control: Put charge counters "
+            "equal to its power on this Planet. Station only as a sorcery.)\n"
+            "12+ | {G}, {T}: Add {G} for each creature you control."
+        ),
+    )
+    land = _card(game, a, planet.name, ZoneType.BATTLEFIELD, card_def=planet)
+    land.state.counters["charge"] = 11
+
+    assert _mana_lines(game, a, land) == ["{T}: Add {G}."]
+
+    land.state.counters["charge"] = 12
+    assert _mana_lines(game, a, land) == [
+        "{T}: Add {G}.", "12+ | {G}, {T}: Add {G} for each creature you control."
+    ]
