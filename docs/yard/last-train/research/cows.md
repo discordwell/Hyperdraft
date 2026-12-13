@@ -228,7 +228,8 @@ Two seeds from the cow's side. Each holds LN210 and reads the pitch's thief, Dev
 
 ## Not reached
 
-- BoardGameGeek, a search for "cow hell": tried the search page (403), the site's own XML API (401) and its JSON search route (403), then a headless browser through the machine's browser slot, which stopped at the site's bot check (403). [judged]- Gary Larson on why he drew cows: his English Wikipedia page and The Far Side's give no reason in his words. [judged]
+- BoardGameGeek, a search for "cow hell": tried the search page (403), the site's own XML API (401) and its JSON search route (403), then a headless browser through the machine's browser slot, which stopped at the site's bot check (403). [judged]
+- Gary Larson on why he drew cows: his English Wikipedia page and The Far Side's give no reason in his words. [judged]
 - The words of "Cows with Guns" (Dana Lyons, 1996): the singer's English Wikipedia page names the song and its charts only. [judged]
 
 ## References

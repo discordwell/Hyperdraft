@@ -37,7 +37,7 @@ never checked out [read R11].
    spend limit by 2 for the turn and exhausts; "Dead Man" is an Act 3 foe there [read R8]. No other of the owner's
    names (Coal Shovel, Steam Hammer, Salvage Crew, Dead Man's Switch, Runaway Boiler, Dining Car, Coupling Rod, The
    Hangman Express, The Company Town, The Devil Himself, the title, Cow Hell) is in the content of the four games
-   [counted: `grep` of R8, R9, R10, R11 content for each name]. They are the owner's words: reported, not renamed [read
+   [counted: R8, R9, R10, R11, each game's content searched by `grep` for each name]. They are the owner's words: reported, not renamed [read
    R1, D9].
 6. **The yard has spent cattle words as names.** The King Below's starter card is Drive Home, a card is Raise the Fold
    and its first act is the Long Meadow; Everybody Back In's title is a card too, and it has Head Count and Room for One
