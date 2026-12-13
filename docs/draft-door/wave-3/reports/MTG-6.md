@@ -2,12 +2,34 @@
 
 Branch `hd-w3/MTG-6`, base `7851c1f6f986837a3fc74d52d7ca87354c597205` (hd-bots, wave 3). Code head: see "Commits"; this report is the commit after it. Brief: `docs/draft-door/wave-3/MTG-6.md`. `<scratch>` below is the unit's scratch folder outside the repository.
 
+## Round 2
+
+An independent verifier checked head `8fc7fbcd4` and found one blocking fault and five notes (`<scratch>/verify-r1.md`). Each one below shows what was found and what was done. The rest of this report has been updated to match the code head `0cbcb66345bb67abe0ddb25ec07780017fefcf34`.
+
+1. **Blocks: the census stopped seeing modal spells that are cast with nothing to target.** Confirmed. `<scratch>/verify/modal_probe.py` at `8fc7fbcd4`, with only basic lands on the battlefield, printed `Abrade offered: ['Cast Abrade']` and `Get Out offered: ['Cast Get Out']`. Archenemy's Charm has the same fault. The verifier's probe showed it as `[]` only because it gave two Swamps for a `{B}{B}{B}` cost. With three of each basic (`<scratch>/r2/modal_probe.py`), the probe printed `Archenemy's Charm offered: ["Cast Archenemy's Charm"]`. The cause is in the engine. `_required_targets_exist` (`src/engine/priority.py`) reads only a card's own `target_requirements`, and a `make_modal_resolve` spell takes its modes and their targets as it resolves. No card-side hook can fix this. `CardDefinition` has no cast condition, and a card-wide `target_requirements` would ask for a target at cast, before the mode is chosen. Under the brief's Scope item 2, a card that only an engine change can fix and that has fewer than 8 copies is cut. So the three were cut, each in its own commit, with replacements that have no gap:
+   - Get Out ×2 → Get Lost (Azorius, `2b27bd5dd`)
+   - Abrade ×1 → Day of Judgment (Jeskai, `ed90007f2`)
+   - Archenemy's Charm ×1 → Requiting Hex (UB, `4a714871e`)
+
+   The verifier suggested keeping them with owner `engine`. That would have added three more entries below the 8-copy line. The census now counts a modal spell as targeted only when every "target" bullet declares its mode's requirement and at least one mode needs no target (`4f1bc132f`). The new `test_a_modal_spell_whose_every_mode_targets_is_untargeted` gives `3 failed, 1 passed` under the round-1 rule and `4 passed` now. With the three cuts put back (`git diff a9705c492..HEAD -- src/decks/netdecks.py | git apply -R`), the census fails: `Left contains 3 more items, first extra item: ('MTG::Abrade', 'untargeted')`. The engine change is listed under "Breaks for others". After the cuts, the puzzles pass (`200 passed, 2 xfailed`) and all eight decks keep 60 cards.
+2. **Note: proof 7 was worded wrong for the Sear position.** Corrected in proof 7 and in "Puzzle positions changed": Sear is not offered with no creature or planeswalker on the battlefield, and `mtg-sear-needs-a-target` stays unguarded because p1's own Squelcher is a legal target.
+3. **Note: three entries are kept outside the brief's literal rule** (Sunspine Lynx, Tersa Lightshatter, Insatiable Avarice). Nothing was changed. Each one is listed with its reason under "What the brief asked that I did not do", and the coordinator decides.
+4. **Note: one new F401.** The `other_creatures_you_control` import is removed from `lorwyn_eclipsed.py` (`db1b7777a`). F401 is now 238 against 253 at the base, and none is new.
+5. **Note: helpers that two set files need were not named.** They are now listed in a table under "Breaks for others": 9 helpers, from `_permanent_spell_resolves_by_entering` (in 9 files) down to six helpers that each appear in 2 files.
+6. **Small notes.**
+   - The Spider-Sense comment now sits with the Simic cut (`a9705c492`).
+   - `mtg-seam-rip-takes-squelcher` now has `after: [MTG-11]`, so it xfails with "needs MTG-11" (`0cbcb6634`).
+   - Tersa: her card test covers "You may play that card this turn." for a nonland card, which works. A land exiled this way still cannot be played, so her kept `partial` entry quotes the same sentence for the land case. Both statements are true.
+   - Ugin's `+2` is offered twice, once as `activated:0` and once on the text path's `loyalty:0:2`. That path belongs to MTG-5 and was not changed here.
+
+Every proof of the brief was rerun at `0cbcb6634` (see "Proofs").
+
 ## What a player or a caller sees now
 
-- **Every card MTG-4 named works, or left its deck.** Of the 61 cards in `KNOWN_GAPS` (71 entries), 52 are wired, each with a behavior test (two of them, Sunspine Lynx and Tersa Lightshatter, keep one clause for an engine change), 6 are cut from their decks (Deceit, Spider-Sense, Superior Spider-Man, Mockingbird, Zhao, Cori Mountain Monastery), and 3 keep their entry unwired: Badgermole Cub for an engine change, Three Steps Ahead and Insatiable Avarice for MTG-6b (Spree).
+- **Every card MTG-4 named works, or left its deck.** Of the 61 cards in `KNOWN_GAPS` (71 entries), 52 are wired, each with a behavior test (two of them, Sunspine Lynx and Tersa Lightshatter, keep one clause for an engine change). 49 of those are served. Three, Abrade, Archenemy's Charm and Get Out, were cut in round 2: every mode of each needs a target, and the engine offers them with nothing to target. 6 more are cut unwired (Deceit, Spider-Sense, Superior Spider-Man, Mockingbird, Zhao, Cori Mountain Monastery). 3 keep their entry unwired: Badgermole Cub for an engine change, Three Steps Ahead and Insatiable Avarice for MTG-6b (Spree).
 - **Seam Rip, Soul-Guide Lantern, Marang River Regent, Tersa, Burnout Bashtronaut and Ugin** (mtg.md 6.9) do what they print. Seam Rip exiles an opposing two-drop until it leaves; the Lantern exiles from graveyards or cycles; the Regent bounces two and its Coil and Catch draws three; Tersa rummages and casts from the graveyard; Bashtronaut has speed, a pump and double strike at max speed; Ugin has cast triggers and registered loyalty abilities (+2 takes 7 to 9, not 6 to 10).
 - **Aang's Iceberg** (mtg.play.md break 4) exiles until it leaves, its Waterbend {3} sacrifices it and scries 2, and casting it no longer asks for a stray "Scry 2": that prompt came from the stack running the permanent's text as a spell.
-- **A spell that targets asks for a legal target.** Sear (break 9) is not offered with no creature or planeswalker on the battlefield, and offers no player. Shock, Lightning Strike, Firebending Lesson, Boomerang Basics, It'll Quench Ya!, Jeskai Revelation, Requiting Hex, Spell Snare and Duress declare their targets; the modal spells (Abrade, Archenemy's Charm, Get Out, Iroh's Demonstration) declare each targeting mode's.
+- **A spell that targets asks for a legal target.** Sear (break 9) is not offered with no creature or planeswalker on the battlefield, and offers no player. Shock, Lightning Strike, Firebending Lesson, Boomerang Basics, It'll Quench Ya!, Jeskai Revelation, Requiting Hex, Spell Snare and Duress declare their targets. Iroh's Demonstration, the one served modal spell, declares its burn mode's target; its other mode targets nothing, so it is legal to cast at any time. The engine's cast check reads no mode of a modal spell, so the three modal spells whose every mode targets were offered with nothing to target. Round 2 cut them from their decks.
 - **No served spell runs on the stack's text resolver**: 14 of the 15 have their own `resolve`, and Spider-Sense left its deck.
 - **Printed keywords count in card code**: the twelve `characteristics.keywords` readers ask `has_ability` (Plumecreed Mentor now sees a flyer whose Flying is only printed).
 - **Quieter, honest page**: importing `src.cards` prints no real-set line; the Draft page reads "8 decks from 15 Magic sets." with no fan-made clause. `get_decks_by_archetype` and `get_decks_by_color` are gone.
@@ -87,10 +109,18 @@ Branch `hd-w3/MTG-6`, base `7851c1f6f986837a3fc74d52d7ca87354c597205` (hd-bots, 
 | `2927a0f9bde12f8c5d6593f65fb0b0c520cb4e74` | 3 puzzles | test(mtg): the Iceberg position needs MTG-6 no more; Seam Rip's stays for MTG-11 |
 | `75579eded9fcc1cbf487d01df0b2f43b404321f7` | 2 census | test(mtg): Iroh's Demonstration's burn mode does not offer a hexproof creature |
 | `612921d86173d8e13511b87ce377487812ab52d9` | 2 census | test(mtg): drop an unused import from the Tarkir card tests |
+| `8fc7fbcd49169e680e4777606afc5552d35eb6f2` | report | docs(draft-door): MTG-6 report |
+| `a9705c4922bf69525a4c45c19a6cd049933b3628` | round 2 | docs(decks): the Spider-Sense cut's reason sits with the Simic deck |
+| `2b27bd5dd80037bbacd165ec08ff7528dd87eb96` | round 2 cut | fix(decks): cut Get Out from Azorius Control for two more Get Lost |
+| `ed90007f2dc4fa9ca30a7abfdee568015b67138e` | round 2 cut | fix(decks): cut Abrade from Jeskai Control for a third Day of Judgment |
+| `4a714871e25c0f2e67327ca546b2aa81b315f580` | round 2 cut | fix(decks): cut Archenemy's Charm from UB Midrange for a fourth Requiting Hex |
+| `4f1bc132fade505228cbcf9e35f416542380644d` | round 2 census | test(mtg): the census counts a modal spell as targeted only when a mode needs no target |
+| `db1b7777a1a17fbf482f14aa64a844cee322f01d` | round 2 | chore(cards): drop the import Hexing Squelcher's old setup used |
+| `0cbcb66345bb67abe0ddb25ec07780017fefcf34` | round 2 puzzles | test(mtg): the Seam Rip position waits for MTG-11, not MTG-6 |
 
-The report is the commit after the last one.
+The round-2 report update is the commit after the last one. The code head is `0cbcb66345bb67abe0ddb25ec07780017fefcf34`.
 
-## Files changed (base to code head)
+## Files changed (base to code head, round 2)
 
 | file | + | − |
 |---|---:|---:|
@@ -102,7 +132,7 @@ The report is the commit after the last one.
 | `src/cards/edge_of_eternities.py` | 226 | 15 |
 | `src/cards/final_fantasy.py` | 26 | 2 |
 | `src/cards/foundations.py` | 81 | 68 |
-| `src/cards/lorwyn_eclipsed.py` | 265 | 11 |
+| `src/cards/lorwyn_eclipsed.py` | 266 | 12 |
 | `src/cards/lost_caverns_ixalan.py` | 17 | 2 |
 | `src/cards/murders_karlov_manor.py` | 0 | 2 |
 | `src/cards/outlaws_thunder_junction.py` | 36 | 8 |
@@ -110,9 +140,9 @@ The report is the commit after the last one.
 | `src/cards/tarkir_dragonstorm.py` | 446 | 2 |
 | `src/cards/the_big_score.py` | 40 | 2 |
 | `src/cards/wilds_of_eldraine.py` | 0 | 2 |
-| `src/decks/netdecks.py` | 51 | 0 |
+| `src/decks/netdecks.py` | 62 | 0 |
 | `src/decks/standard_decks.py` | 0 | 10 |
-| `tests/ai/mtg/puzzles.yaml` | 12 | 10 |
+| `tests/ai/mtg/puzzles.yaml` | 13 | 11 |
 | `tests/ai/mtg/test_puzzles.py` | 0 | 9 |
 | `tests/cards/mtg/mtg_card_kit.py` | 217 | 0 |
 | `tests/cards/mtg/test_mtg_card_tests_match_their_text.py` | 24 | 0 |
@@ -129,12 +159,12 @@ The report is the commit after the last one.
 | `tests/cards/mtg/test_mtg_cards_spider_man.py` | 98 | 0 |
 | `tests/cards/mtg/test_mtg_cards_tarkir_dragonstorm.py` | 317 | 0 |
 | `tests/cards/mtg/test_mtg_cards_the_big_score.py` | 36 | 0 |
-| `tests/test_mtg_deck_census.py` | 70 | 86 |
-| **total, 36 files** | **4529** | **427** |
+| `tests/test_mtg_deck_census.py` | 94 | 86 |
+| **total, 36 files** | **4566** | **429** |
 
 ## Per card: wired, kept or cut
 
-Wired (each with a behavior test in `tests/cards/mtg/test_mtg_cards_<set file>.py`; the sentences covered are the test's `@covers`):
+Wired (each with a behavior test in `tests/cards/mtg/test_mtg_cards_<set file>.py`; the sentences covered are the test's `@covers`). The three marked "cut in round 2" carry out their text and keep their tests, but left their decks (see "Cut"):
 
 | card | set file | what was missing | test |
 |---|---|---|---|
@@ -173,7 +203,7 @@ Wired (each with a behavior test in `tests/cards/mtg/test_mtg_cards_<set file>.p
 | Soul-Guide Lantern | foundations | no code | `test_soul_guide_lantern_exiles_graveyard_cards_or_cycles` |
 | Bristly Bill, Spine Sower | outlaws_thunder_junction | counter on itself; no doubling | `test_bristly_bill_grows_a_creature_you_choose_and_doubles_the_counters` |
 | Duress | foundations | no target; resolve took the wrong arguments | `test_duress_takes_a_noncreature_nonland_card_from_the_opponent` |
-| Get Out | duskmourn | counter mode emitted a marker; return took one | `test_get_out_counters_a_creature_spell_or_saves_two_of_yours` |
+| Get Out (cut in round 2) | duskmourn | counter mode emitted a marker; return took one | `test_get_out_counters_a_creature_spell_or_saves_two_of_yours` |
 | Harvester of Misery | the_big_score | no code | `test_harvester_of_misery_shrinks_every_other_creature_or_one_from_the_hand` |
 | Lightning Strike | avatar_tla | no target, text resolver | `test_lightning_strike_deals_3_to_a_creature_or_a_player`, `..._offers_every_target_and_asks_for_one` |
 | Mistrise Village | tarkir_dragonstorm | no code | `test_mistrise_village_enters_tapped_without_mountain_or_forest_and_protects_the_next_spell` |
@@ -181,9 +211,9 @@ Wired (each with a behavior test in `tests/cards/mtg/test_mtg_cards_<set file>.p
 | Spell Snare | lorwyn_eclipsed | no target, text resolver | `test_spell_snare_counters_only_a_two_mana_spell` |
 | Tersa Lightshatter | tarkir_dragonstorm | no code (land-from-exile clause kept, below) | `test_tersa_lightshatter_rummages_two_and_attacks_to_cast_from_the_graveyard` |
 | Ugin, Eye of the Storms | tarkir_dragonstorm | no code | `test_ugin_exiles_on_casts_and_runs_its_registered_loyalty_abilities` |
-| Abrade | foundations | census only: its modes declared targets | `test_abrade_burns_a_creature_or_destroys_an_artifact` |
+| Abrade (cut in round 2) | foundations | nothing in its code: round 1 changed only the census | `test_abrade_burns_a_creature_or_destroys_an_artifact` |
 | Agna Qel'a | avatar_tla | no code | `test_agna_qela_enters_tapped_without_a_basic_and_loots` |
-| Archenemy's Charm | edge_of_eternities | return mode returned nothing | `test_archenemys_charm_exiles_regrows_or_pumps` |
+| Archenemy's Charm (cut in round 2) | edge_of_eternities | return mode returned nothing | `test_archenemys_charm_exiles_regrows_or_pumps` |
 | Craterhoof Behemoth | tarkir_dragonstorm | no code | `test_craterhoof_behemoth_pumps_your_team_by_its_size_and_gives_trample` |
 | Iroh's Demonstration | avatar_tla | burn mode unchecked | `test_irohs_demonstration_pings_their_board_or_burns_one_creature` |
 | It'll Quench Ya! | avatar_tla | no target, no chance to pay | `test_itll_quench_ya_counters_unless_its_controller_pays_2` |
@@ -211,6 +241,9 @@ Cut (each in its own commit, `src/decks/netdecks.py` `_CUTS`; every deck keeps 6
 | Spider-Sense ×4 | Simic Ouroboroid | +3 Negate, +1 Disdainful Stroke | "or triggered ability": a triggered ability on the stack is no object `src/engine/targeting.py` can name |
 | Zhao, the Moon Slayer ×3 | Mono-Red Aggro | +2 Lightning Strike (4), +1 Sear (3) | "nonbasic lands are Mountains (They lose ... abilities)": `mana.mana_abilities` (`src/engine/mana.py`) asks no abilities query |
 | Cori Mountain Monastery ×1 | Jeskai Control | +1 Mountain | "you may play that card" includes a land; no land play from exile (`src/engine/priority.py`) |
+| Get Out ×2 (round 2) | Azorius Control | +2 Get Lost (4) | every mode needs a target, and the cast check reads no mode of a modal spell (`src/engine/priority.py`, `_required_targets_exist`), so it is offered with nothing to target. Get Lost is the deck's other two-mana instant answer |
+| Abrade ×1 (round 2) | Jeskai Control | +1 Day of Judgment (3) | as Get Out. The deck's own sideboard holds a third Day of Judgment |
+| Archenemy's Charm ×1 (round 2) | UB · Midrange | +1 Requiting Hex (4) | as Get Out. Requiting Hex is the deck's other instant removal; its sideboard holds a fourth |
 
 No real set lost its last served card: the page's 15 Magic sets still hold.
 
@@ -231,13 +264,13 @@ No `text_fallback` entry is left, so none needed the "proved text resolver" reas
 - **"Exile until this leaves"** (Seam Rip, Aang's Iceberg) and **earthbend** (Earthbender Ascension, Ba Sing Se: a land becomes a 0/0 haste creature with the counters and returns tapped when it dies or is exiled) are written in their set files; the engine's earthbend only puts counters on a land.
 - **Speed** (Aetherdrift) and **Class levels** (Bloomburrow) are written in their set files: speed on the player, a level on the Class, "{cost}: Level N" as sorcery-speed abilities offered at the level below.
 - **A permanent spell resolves by entering.** A permanent with no `resolve` is given the stack's spell text resolver as it is cast (`src/engine/stack.py`, `SpellBuilder.cast_spell`), which runs as the spell resolves: the Iceberg's stray "Scry 2", a Class's stray "Token Token". Each wired permanent the resolver reads now carries a resolve that does nothing. 20 served permanents are hit; the 6 outside this unit's table are listed under "Breaks for others".
-- **Census** (`tests/test_mtg_deck_census.py`): owners are `engine` (the reason must name a `src/engine/...py` file) or `MTG-6b`; a `make_modal_resolve` spell whose every "target" bullet declares its mode's target requirement is not `untargeted`; a served OTJ card named in `OTJ_PROVED` with a card test covering every sentence of its text is not `otj_xfail` (Bristly Bill; `KNOWN_FAILURES` is untouched, for T3); the page-count test fails when a served card is custom; `FAN_SETS` is gone.
+- **Census** (`tests/test_mtg_deck_census.py`): owners are `engine` (the reason must name a `src/engine/...py` file) or `MTG-6b`; a `make_modal_resolve` spell has no `untargeted` gap only when every "target" bullet declares its mode's target requirement and some mode needs no target (round 2: the cast check reads no mode, so a modal spell whose every mode targets is offered with nothing to target; `test_a_modal_spell_whose_every_mode_targets_is_untargeted` holds Abrade, Archenemy's Charm and Get Out to the gap and Iroh's Demonstration clear of it); a served OTJ card named in `OTJ_PROVED` with a card test covering every sentence of its text is not `otj_xfail` (Bristly Bill; `KNOWN_FAILURES` is untouched, for T3); the page-count test fails when a served card is custom; `FAN_SETS` is gone.
 
 ## Proofs
 
-Run from the worktree root with `PYTHONPATH=.`.
+Run from the worktree root with `PYTHONPATH=.`. Every proof was rerun in round 2 at the code head `0cbcb6634`; where a number moved, the round-2 number is the one given.
 
-1. **Behavior tests fail at the base and pass at head.** For each set file, `git diff 7851c1f6f..HEAD -- src/cards/<file>.py | git apply -R`, its card tests run, then `git checkout -- src/cards/<file>.py` (`git status` clean after each; `<scratch>/proof1.sh`). Summary: `aetherdrift: base 3 failed / head 3 passed; avatar_tla: 19 failed / 19 passed; bloomburrow: 12 failed / 12 passed; duskmourn: 1/1; edge_of_eternities: 4/4; final_fantasy: 1/1; foundations: 4 failed, 1 passed / 5 passed; lorwyn_eclipsed: 8/8; lost_caverns_ixalan: 1/1; outlaws_thunder_junction: 1/1; spider_man: 4/4; tarkir_dragonstorm: 10 failed, 1 passed / 11 passed; the_big_score: 1/1`; `status after: []`. **Passed**, with two tests that pass at the base by design: Abrade's (no source change; its census gap was the census misreading per-mode targets) and `test_qarsi_revenant_renews_only_as_a_sorcery` (a guard: at the base there was no renew to offer). The step-1.1 keyword tests ran the same way over the five keyword files: `12 failed` at the base, `12 passed` at head. The table (base message cut at 95 characters):
+1. **Behavior tests fail at the base and pass at head.** For each set file, `git diff 7851c1f6f..HEAD -- src/cards/<file>.py | git apply -R`, its card tests run, then `git checkout -- src/cards/<file>.py` (`git status` clean after each; `<scratch>/r2/proof1.sh`, round 2: the same results line for line). Summary: `aetherdrift: base 3 failed / head 3 passed; avatar_tla: 19 failed / 19 passed; bloomburrow: 12 failed / 12 passed; duskmourn: 1/1; edge_of_eternities: 4/4; final_fantasy: 1/1; foundations: 4 failed, 1 passed / 5 passed; lorwyn_eclipsed: 8/8; lost_caverns_ixalan: 1/1; outlaws_thunder_junction: 1/1; spider_man: 4/4; tarkir_dragonstorm: 10 failed, 1 passed / 11 passed; the_big_score: 1/1`; `status after: []`. **Passed**, with two tests that pass at the base by design: Abrade's (no source change: round 1 changed only the census, which round 2 put right, and Abrade is cut) and `test_qarsi_revenant_renews_only_as_a_sorcery` (a guard: at the base there was no renew to offer). The step-1.1 keyword tests ran the same way over the five keyword files: `12 failed` at the base, `12 passed` at head. The table (base message cut at 95 characters):
 
 | test | base | head |
 |---|---|---|
@@ -313,34 +346,32 @@ Run from the worktree root with `PYTHONPATH=.`.
 | `tarkir_dragonstorm::test_ugin_exiles_on_casts_and_runs_its_registered_loyalty_abilities` | failed: AssertionError: answers left unused: [['99689ef4']] | passed |
 | `the_big_score::test_harvester_of_misery_shrinks_every_other_creature_or_one_from_the_hand` | failed: assert False + where False = all(<generator object test_harvester_of_misery_shrinks_every_other | passed |
 
-2. **The census**: `python3 -m pytest -q -p no:cacheprovider tests/test_mtg_deck_census.py` → `13 passed`. `KNOWN_GAPS` holds no `unwired`, `text_fallback` or `otj_xfail` entry; its `partial` and `untargeted` entries are the five kept ones listed above (owner `engine` with the engine file, or `MTG-6b`). **Passed.**
-3. **Fire check**: see "The fire check". 48 of 48 games ran in 81 s. **Passed** (four cards at 0, each explained or named for MTG-11).
-4. **No print at import**: `python3 -c "import src.cards" | wc -l` → `0` (base `15`), and nothing on stderr. **Passed.**
-5. **Ruff** over the 15 set files: `ruff check --isolated --select F811` → `All checks passed!`; F401 `Found 239 errors.` against the base's 253, no new finding (diff with line numbers dropped). F821/F841: 16 findings at base and head, the same ones. `tests/cards/mtg` and the census: F401/F811/F821/F841 `All checks passed!`. **Passed.**
+2. **The census**: `python3 -m pytest -q -p no:cacheprovider tests/test_mtg_deck_census.py` → `17 passed` (13, and the 4 cases of round 2's modal test). `KNOWN_GAPS` holds no `unwired`, `text_fallback` or `otj_xfail` entry; its `partial` and `untargeted` entries are the five kept ones listed above (owner `engine` with the engine file, or `MTG-6b`). **Passed.**
+3. **Fire check**: see "The fire check". Round 2: 48 of 48 games ran in 81 s. **Passed** (the same four cards at 0, each explained or named for MTG-11).
+4. **No print at import**: `python3 -c "import src.cards" | wc -l` → `0` (base `15`), and `0` lines on stderr. **Passed.**
+5. **Ruff** over the 15 set files: `ruff check --isolated --select F811` → `All checks passed!`; F401 238 findings against the base's 253, none new (`comm -13` of base and head findings with line numbers dropped prints nothing; round 1 had one new, fixed in `db1b7777a`). F821/F841: `Found 14 errors.` at base and head, the same 14. `tests/cards/mtg` and the census: F401/F811/F821/F841 `All checks passed!`. **Passed.**
 6. **Nothing deleted has a caller**: `git grep -n "get_decks_by_archetype\|get_decks_by_color\|test_sear_is_offered_with_nothing_to_target" HEAD -- .claude .codex scripts prompts Makefile deploy.sh Dockerfile src frontend/src tests` → no output (exit 1). **Passed.**
-7. **The puzzles**: `python3 -m pytest -q -p no:cacheprovider tests/ai/mtg` → `200 passed, 2 xfailed` (the two xfails are `mtg-seam-rip-takes-squelcher`, left for MTG-11). `mtg-sear-needs-a-target` is **not** guarded: see "Puzzle positions changed". **Passed in part** (the brief's guard premise does not hold).
-8. **The client** (from `frontend/`, `node_modules` linked to hd-bots', not committed): `npx tsc --noEmit` → exit 0; `npx vitest run src/draft --config <scratch>/vite/vitest.config.mts --minWorkers 1 --maxWorkers 2` → `Test Files 2 passed (2)`, `Tests 45 passed (45)`; `npx tsc && npx vite build --config <scratch>/vite/vite.config.mts --outDir <scratch>/vite/dist --emptyOutDir` → `✓ built in 1.45s`, exit 0. Both configs import the frontend's own and set a scratch `cacheDir`; `hd-bots/frontend/node_modules/.vite` kept its dates (`stat` before and after: no difference). **Passed.**
-9. `python3 -c "import src.server.main"` → exit 0 (prints the 12 custom-set "Loaded" lines, which wait for ask 4). `scripts/ci_quick.sh --base 7851c1f6f986837a3fc74d52d7ca87354c597205 mtg` → `249 failed, 6082 passed, 161 skipped, 139 xfailed in 94.33s`, exit 1; **all 249 failures fail at the base too** (checked id by id against `base3/base.xml`: `0 not failing at base`). The script stops at pytest's exit, so its frontend step did not run; proof 8 ran it.
-10. **suite_diff**: `python3 <run>/hd/base3/run_suite.py <worktree> <scratch> after` at `612921d86173d8e13511b87ce377487812ab52d9` (`after.head`): `250 failed, 14528 passed, 205 skipped, 163 xfailed in 294.69s`, `direct files` written. `python3 <run>/hd/base3/suite_diff.py base.xml after.xml --deleted --direct base_direct.txt after_direct.txt` → `15074 base ids, 15146 after, 75 differences`; the direct-run files are identical. The 75: 72 new ids in `tests/cards/mtg/` and 1 new census id (`test_each_otj_proof_is_a_card_test_covering_the_whole_text`), all passed; `tests.ai.mtg.test_puzzles::test_sear_is_offered_with_nothing_to_target` missing (deleted, step 3.2); `test_client_state_matches_recording[mtg]` passed → failure (changed on purpose). The other nine recordings pass. Each differing id was rerun twice at the base checkout (`hd-bots`, `7851c1f6f`: `2 passed` both times, the recording and the Sear test) and twice at head (`1 failed, 73 passed` both times: the recording fails, the 73 new pass). Nothing is flaky. **Passed.**
+7. **The puzzles**: `python3 -m pytest -q -p no:cacheprovider -rx tests/ai/mtg` → `200 passed, 2 xfailed`; the two xfails are `mtg-seam-rip-takes-squelcher`, "needs MTG-11". Sear is not offered with no creature or planeswalker on the battlefield (`test_sear_deals_4_to_a_creature_and_is_not_offered_without_one`); the `mtg-sear-needs-a-target` position stays unguarded because p1's own Hexing Squelcher is a legal target for Sear. **Passed in part** (the brief's guard premise does not hold for that position).
+8. **The client** (from `frontend/`, `node_modules` linked to hd-bots', not committed): `npx tsc --noEmit` → exit 0; `npx vitest run src/draft --config <scratch>/vite/vitest.config.mts --minWorkers 1 --maxWorkers 2` → `Test Files 2 passed (2)`, `Tests 45 passed (45)`; `npx tsc && npx vite build --config <scratch>/vite/vite.config.mts --outDir <scratch>/r2/dist --emptyOutDir` → `✓ built in 1.44s`, exit 0. Both configs import the frontend's own and set a scratch `cacheDir`; `hd-bots/frontend/node_modules/.vite` kept its dates (`stat` before and after: no difference). **Passed.**
+9. `python3 -c "import src.server.main"` → exit 0 (prints the 12 custom-set "Loaded" lines, which wait for ask 4). `scripts/ci_quick.sh --base 7851c1f6f986837a3fc74d52d7ca87354c597205 mtg` (round 2) → `249 failed, 6086 passed, 161 skipped, 139 xfailed in 77.97s`, exit 1; **all 249 failures fail at the base too** (checked id by id against `base3/base.xml`: `0 not failing at base`). The script stops at pytest's exit, so its frontend step did not run; proof 8 ran it.
+10. **suite_diff** (round 2): `python3 <run>/hd/base3/run_suite.py <worktree> <scratch> after` at `0cbcb66345bb67abe0ddb25ec07780017fefcf34` (`after.head`; the commits after it change only this report): `250 failed, 14532 passed, 205 skipped, 163 xfailed in 314.80s`, `direct files 17`. `python3 <run>/hd/base3/suite_diff.py base.xml after.xml --deleted --direct base_direct.txt after_direct.txt` → `15074 base ids, 15150 after, 79 differences`; the direct-run files are identical. The 79: 72 new ids in `tests/cards/mtg/` and 5 new census ids (`test_each_otj_proof_is_a_card_test_covering_the_whole_text` and the four cases of `test_a_modal_spell_whose_every_mode_targets_is_untargeted`), all passed; `tests.ai.mtg.test_puzzles::test_sear_is_offered_with_nothing_to_target` missing (deleted, step 3.2); `test_client_state_matches_recording[mtg]` passed → failure (changed on purpose). The other nine recordings pass (`tests/server/test_client_state_snapshots.py`: `1 failed, 13 passed`, the failure `[mtg]`). Each differing id was rerun twice at the base checkout (`hd-bots`, `7851c1f6f`: `2 passed` both times, the recording and the Sear test) and twice at head (`1 failed, 77 passed` both times: the recording fails, the 77 new pass). Nothing is flaky. **Passed.**
 
 ## The fire check
 
-A scratch script (`<scratch>/fire/fire_check.py`, not committed) played 48 seeded games through `Game.run_turn` with a medium `AIEngine(MidrangeStrategy())` on both seats, set up as `tests/ai/core/conftest.py:73-102` sets one (sync attack and block handlers, mulligan keep): each served deck against Mono-Red Aggro and against Azorius Control, seeds 1 to 3, 30-turn cap. **48 games ran, in 81 seconds.** Per wired, still-served card: the games where it was cast, played (a land) or had an ability activated, and the games where an event it was the source of occurred (every event the pipeline processed, nested ones included; for Multiversal Passage, whose effect is a subtype, a Passage on the battlefield with a basic land type at the end).
+A scratch script (`<scratch>/fire/fire_check.py`, not committed) played 48 seeded games through `Game.run_turn` with a medium `AIEngine(MidrangeStrategy())` on both seats, set up as `tests/ai/core/conftest.py:73-102` sets one (sync attack and block handlers, mulligan keep): each served deck against Mono-Red Aggro and against Azorius Control, seeds 1 to 3, 30-turn cap. Round 2 reran it at the code head `0cbcb6634` (`<scratch>/r2/fire3.json`): **48 games ran, in 81 seconds.** Per wired, still-served card: the games where it was cast, played (a land) or had an ability activated, and the games where an event it was the source of occurred (every event the pipeline processed, nested ones included; for Multiversal Passage, whose effect is a subtype, a Passage on the battlefield with a basic land type at the end).
 
 | card | games cast, played or activated | games with its effect's events |
 |---|---:|---:|
 | Aang's Iceberg | 10 | 10 |
 | Abandon Attachments | 5 | 4 |
-| Abrade | 3 | 1 |
 | Agna Qel'a | 0 | 0 |
-| Archenemy's Charm | 1 | 1 |
-| Artist's Talent | 6 | 3 |
+| Artist's Talent | 6 | 2 |
 | Ba Sing Se | 4 | 4 |
 | Boomerang Basics | 0 | 0 |
 | Bristly Bill, Spine Sower | 2 | 2 |
-| Burnout Bashtronaut | 19 | 16 |
+| Burnout Bashtronaut | 19 | 15 |
 | Combustion Technique | 4 | 4 |
-| Consult the Star Charts | 6 | 5 |
+| Consult the Star Charts | 5 | 5 |
 | Craterhoof Behemoth | 0 | 0 |
 | Demon Wall | 2 | 2 |
 | Duress | 4 | 4 |
@@ -349,12 +380,11 @@ A scratch script (`<scratch>/fire/fire_check.py`, not committed) played 48 seede
 | Fecund Greenshell | 3 | 3 |
 | Firebending Lesson | 4 | 4 |
 | Formidable Speaker | 2 | 1 |
-| Get Out | 9 | 4 |
 | Gran-Gran | 4 | 3 |
-| Harvester of Misery | 4 | 4 |
+| Harvester of Misery | 3 | 3 |
 | Hexing Squelcher | 14 | 12 |
 | Hired Claw | 11 | 11 |
-| Icetill Explorer | 4 | 4 |
+| Icetill Explorer | 5 | 5 |
 | Iroh's Demonstration | 3 | 2 |
 | It'll Quench Ya! | 2 | 2 |
 | Jeskai Revelation | 3 | 3 |
@@ -369,31 +399,31 @@ A scratch script (`<scratch>/fire/fire_check.py`, not committed) played 48 seede
 | Qarsi Revenant | 6 | 5 |
 | Requiting Hex | 3 | 3 |
 | Sapling Nursery | 4 | 4 |
-| Seam Rip | 9 | 4 |
-| Sear | 9 | 9 |
+| Seam Rip | 10 | 6 |
+| Sear | 11 | 11 |
 | Shock | 27 | 27 |
-| Soul-Guide Lantern | 9 | 8 |
-| Spell Snare | 3 | 3 |
-| Stock Up | 10 | 10 |
+| Soul-Guide Lantern | 9 | 7 |
+| Spell Snare | 2 | 2 |
+| Stock Up | 10 | 9 |
 | Stormchaser's Talent | 2 | 2 |
-| Sunspine Lynx | 5 | 5 |
-| Tersa Lightshatter | 3 | 3 |
-| The Unagi of Kyoshi Island | 1 | 1 |
-| Ugin, Eye of the Storms | 2 | 2 |
+| Sunspine Lynx | 7 | 7 |
+| Tersa Lightshatter | 4 | 4 |
+| The Unagi of Kyoshi Island | 2 | 2 |
+| Ugin, Eye of the Storms | 3 | 3 |
 | Winternight Stories | 1 | 1 |
 
 Four cards never fired:
-- **Craterhoof Behemoth** (Simic ×1, eight mana): no seed reached eight lands with it in hand; the games end by turn 11 to 15.
+- **Craterhoof Behemoth** (Simic ×1, eight mana): no seed reached eight lands with it in hand; the six Simic games ended at turns 11 to 16 (round 2).
 - **Keen-Eyed Curator** and **Agna Qel'a** (one copy each, Simic and Izzet, 6 games each): not drawn or not played in those seeds; not shown to be an AI gap.
 - **Boomerang Basics** (Izzet ×3, 6 games): never cast. Named as an AI gap for MTG-11 (the medium bot does not value a one-mana bounce Lesson).
 
-Seam Rip (cast in 9 games, exiled in 4) and Get Out (9, 4) fire less than they are cast: Seam Rip has no legal target unless the opponent has a nonland permanent of mana value 2 or less, and Get Out's counter mode needs a creature or enchantment spell on the stack.
+Seam Rip (cast in 10 games, exiled in 6) fires less than it is cast: it has no legal target unless the opponent has a nonland permanent of mana value 2 or less. In round 1, Get Out was cast in 9 games and did something in 4; it is cut now. Abrade and Archenemy's Charm are cut too, so the three are not in the table. Counts moved for cards in decks that did not change, because every deck plays Azorius Control and its library changed.
 
 ## Test ids deleted, and outcomes changed
 
 - **Deleted**: `tests/ai/mtg/test_puzzles.py::test_sear_is_offered_with_nothing_to_target` (brief step 3.2; its premise, Sear with no target requirement, is gone). No test file was deleted.
-- **Changed on purpose**: `tests/server/test_client_state_snapshots.py::test_client_state_matches_recording[mtg]`, passed → failed: the UB deck dealt to both seats changed (two cuts), Duress declares its target and Multiversal Passage has its trigger (see "The Magic recording"). Expectation: the integration re-records Magic on the merged head (`python3 -m tests.server.snapshot_recorder mtg --write`); MTG-5 and MTG-17 change it too.
-- **New, all passed**: 72 ids in `tests/cards/mtg/` and `tests/test_mtg_deck_census.py::test_each_otj_proof_is_a_card_test_covering_the_whole_text`.
+- **Changed on purpose**: `tests/server/test_client_state_snapshots.py::test_client_state_matches_recording[mtg]`, passed → failed: the UB deck dealt to both seats changed (three cuts), Duress declares its target and Multiversal Passage has its trigger (see "The Magic recording"). Expectation: the integration re-records Magic on the merged head (`python3 -m tests.server.snapshot_recorder mtg --write`); MTG-5 and MTG-17 change it too.
+- **New, all passed**: 72 ids in `tests/cards/mtg/`, `tests/test_mtg_deck_census.py::test_each_otj_proof_is_a_card_test_covering_the_whole_text` and, in round 2, the four cases of `tests/test_mtg_deck_census.py::test_a_modal_spell_whose_every_mode_targets_is_untargeted` (under the round-1 census rule: `3 failed, 1 passed`).
 - No existing test in a file this unit does not own changed outcome. `tests/test_blb_interceptors.py` keeps its 33 base failures, the same ids (no Bloomburrow card gained or lost a setup); `tests/test_otj_interceptors.py`'s Bristly Bill strict xfail still xfails (its check does not stage the landfall).
 
 ## The Magic recording
@@ -404,19 +434,21 @@ Seam Rip (cast in 9 games, exiled in 4) and Get Out (9, 4) fire less than they a
 2. With only the UB cuts put back, the first difference is snapshot 8: **Duress** (`e631d2b4c`). At the base the bot cast Duress, which did nothing; at head it holds it (Duress now declares a target opponent).
 3. With the UB cuts and Duress put back, the first difference is snapshot 94: **Multiversal Passage** (`e9318f901`), whose enters trigger is on the stack.
 4. With the UB cuts, Duress and Multiversal Passage put back, the recording is **identical to the base's** over all 160 snapshots.
+5. **Round 2, the Archenemy's Charm cut** (`4a714871e`): the recording at `0cbcb6634` (`<scratch>/r2/mtg.head.json`) differs from round 1's from snapshot 0 (`.state.hand[2].name`: Quantum Riddler in round 1, Requiting Hex now). With only that cut put back, the recording is byte-identical to round 1's `mtg.after.json` (`cmp` silent), so items 1 to 4 still account for the rest.
 
 No recording is committed; `test_client_state_matches_recording[mtg]` is changed on purpose. The other nine recording tests: see proof 10 (unchanged).
 
 ## Puzzle positions changed
 
-- `mtg-sear-needs-a-target`: no `guarded`. The brief expected Sear to stop being offered; it is still offered here because p1's own Hexing Squelcher is a legal target, so the avoided cast stays legal (and throws away a card and your own creature). A YAML comment says so. `test_sear_is_offered_with_nothing_to_target` is deleted (step 3.2): its premise was the missing target requirement. Sear on an empty board is covered by `test_sear_deals_4_to_a_creature_and_is_not_offered_without_one`.
+- `mtg-sear-needs-a-target`: no `guarded`. Sear is not offered with no creature or planeswalker on the battlefield (`test_sear_deals_4_to_a_creature_and_is_not_offered_without_one`); the position stays unguarded because p1's own Hexing Squelcher is a legal target for Sear, so the avoided cast stays legal (and throws away a card and your own creature). A YAML comment says so. `test_sear_is_offered_with_nothing_to_target` is deleted (step 3.2): its premise was the missing target requirement. Sear on an empty board is covered by `test_sear_deals_4_to_a_creature_and_is_not_offered_without_one`.
 - `mtg-iceberg-in-their-end-step`: `after: [MTG-6]` dropped; its expected cast is legal and applies.
-- `mtg-seam-rip-takes-squelcher`: left as it is for MTG-11. Seam Rip's target is asked as its enters trigger resolves (a pending choice), not as a cast target, so the expected `cast_spell` with `targets: [squelcher]` matches nothing (still xfail, "needs MTG-6").
+- `mtg-seam-rip-takes-squelcher`: left as it is for MTG-11. Seam Rip's target is asked as its enters trigger resolves (a pending choice), not as a cast target, so the expected `cast_spell` with `targets: [squelcher]` matches nothing. Round 2 changed its `after` to `[MTG-11]`, so it xfails with "needs MTG-11".
 - The Zhao cut moved four positions that place Zhao from `mono_red_netdeck`: `mtg-blocks-the-lynx-at-four-life` (a 2-power Hexing Squelcher attacks in Zhao's place; the arithmetic in `why` holds), `mtg-leads-with-squelcher` (a Burnout Bashtronaut in hand), `mtg-no-overextend-into-wrath` (a second Squelcher on board), `mtg-creature-after-combat` (Sunspine Lynx, no haste, waits for main 2). `tests/ai/mtg`: 200 passed, 2 xfailed.
 
 ## What the brief asked that I did not do, or did differently
 
 - **Two kept cards under 8 copies** (Sunspine Lynx, Tersa Lightshatter): the brief's rule cuts them. I kept each with owner `engine` because cutting removes a deck's plan and puzzle positions (MTG-11's Lynx position casts the hasty Tersa); both carry out every other sentence. The coordinator decides.
+- **Insatiable Avarice kept with owner `MTG-6b`**: the brief allows that owner only for Three Steps Ahead. Avarice is a Spree card with the same per-mode target problem. The coordinator decides whether to keep it or cut it (2 copies, UB).
 - **Sear's `guarded`** (step 3.1): not added; see "Puzzle positions changed".
 - **Step 3's Sear changes went into Sear's commit**, so every commit stays green.
 - **Waterbend's tap-to-help** (Aang's Iceberg's Waterbend {3}, the Unagi's ward): paid in mana only; the tap-helper is the engine's (`src/engine/bending.py`) for every waterbend card. The Unagi's entry, which named it, is removed with the rest of its fix.
@@ -437,7 +469,8 @@ Engine or helper changes a card needed (card, then file):
 - Zhao, the Moon Slayer: `mana.mana_abilities` asking the abilities query, so "loses all abilities" takes a land's text mana abilities (`src/engine/mana.py`; MTG-17). Cut.
 - Kicker and optional additional costs are never offered by the cast path (`src/engine/priority.py`, `casting_costs.py`), and nothing sets `spell.state.kicked`. Firebending Lesson, Consult the Star Charts and Requiting Hex ask on their own CAST instead. **Burst Lightning, served ×4 in Mono-Red and outside this unit's table, reads `kicked` and so never deals 4**; the census does not see it.
 - Ward: `make_ward` emits COUNTER_SPELL_UNLESS_PAY, which the counter glue in `src/engine/game.py` counters with no chance to pay. Hexing Squelcher and the Unagi ask for the payment themselves; every other ward card counters outright.
-- `make_modal_resolve` keeps only the first pick of a mode requirement that takes two (`src/cards/interceptor_helpers.py`, `_target_handler`). Archenemy's Charm and Get Out now ask twice.
+- **A modal spell is offered with nothing to target** (round 2): the cast check (`src/engine/priority.py`, `_required_targets_exist`) reads only a card's own `target_requirements`, and a `make_modal_resolve` spell takes its modes and their targets as it resolves. The fix: offer a modal spell only when at least `min_modes` of its modes have their required targets. Abrade (Jeskai ×1), Archenemy's Charm (UB ×1) and Get Out (Azorius ×2) were cut for it; each is wired and tested and can come back once the check reads modes. MTG-5 owns `priority.py` this wave, and its brief does not name this.
+- `make_modal_resolve` keeps only the first pick of a mode requirement that takes two (`src/cards/interceptor_helpers.py`, `_target_handler`). Archenemy's Charm and Get Out ask twice instead (both cut in round 2; their tests still run).
 - A DISCARD event with an amount and no card discards nothing (`src/engine/pipeline/handlers/draw.py`). Gran-Gran was hit; 23 such payloads remain in the real-set files.
 - `parse_activation_cost` reads "Exile this card" but not "Exile this enchantment" (`src/engine/activated.py`; MTG-5). Sapling Nursery registers "Exile this card".
 - A spell's resolve is not handed its X (the stack item holds it; `src/engine/stack.py`). Nature's Rhythm copies it as it is cast.
@@ -447,6 +480,20 @@ Engine or helper changes a card needed (card, then file):
 - Waterbend's "tap artifacts and creatures to help" is not offered (`src/engine/bending.py`): every waterbend cost is paid in mana.
 - Ugin: the text loyalty path still offers `loyalty:0:2` beside the registered abilities (MTG-5, `priority.py`).
 - The global `random` shuffles the "random order" of Consult the Star Charts and picks Tersa's random card, as the engine's own library handlers do (ENG-RNG).
+
+Helpers written in more than one set file this wave, for the next owner of `src/cards/interceptor_helpers.py` (counted with `git diff 7851c1f6f..HEAD` over the 15 set files, new `def _...` lines):
+
+| helper | what it does | set files |
+|---|---|---|
+| `_permanent_spell_resolves_by_entering` | a permanent spell's `resolve` that does nothing, so the stack's text resolver does not run its text | aetherdrift, avatar_tla, bloomburrow, edge_of_eternities, foundations, lorwyn_eclipsed, outlaws_thunder_junction, tarkir_dragonstorm, the_big_score (9) |
+| `_resolving` | the spell with a given name on the stack, topmost first | edge_of_eternities, lorwyn_eclipsed, spider_man, tarkir_dragonstorm (4) |
+| `_mana_value` | the mana value of a cost string | aetherdrift, avatar_tla, edge_of_eternities, tarkir_dragonstorm (4) |
+| `_target_ids` | a spell's or ability's chosen targets as one flat list of ids | lorwyn_eclipsed, tarkir_dragonstorm (2) |
+| `_optional_cost_on_cast` | an optional additional mana cost (kicker) asked on the card's own CAST | avatar_tla, edge_of_eternities (2) |
+| `_may_discard_then` | "You may discard a card. If you do, ..." | avatar_tla, bloomburrow (2) |
+| `_left_battlefield` | whether an event took an object off the battlefield (zone change, destroy or sacrifice) | avatar_tla, edge_of_eternities (2) |
+| `_exile_until_this_leaves` | "exile target ... until this leaves the battlefield" | avatar_tla, edge_of_eternities (2) |
+| `_discard_a_card` | the player discards a card of their choice | avatar_tla, tarkir_dragonstorm (2) |
 
 Other units:
 
