@@ -75,3 +75,4 @@
 {"at":"2026-12-13T10:58:54.364Z","key":"gate|T2|r1","event":"gate","stage":"T2","round":1,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T2.json"}
 {"at":"2026-12-13T10:58:54.364Z","key":"merge|T2|r1","event":"merge","stage":"T2","round":1,"commit":"4e4efd2249db73656a37e5ffa2e888f3b1d4048c","outcome":"passed"}
 {"at":"2026-12-13T10:58:54.364Z","key":"ready|T6|r1|p0","event":"ready","stage":"T6","round":1,"part":0,"work":"several","role":"first"}
+{"at":"2026-12-13T11:01:48.552Z","key":"started|T6|r1|p0|wf_c6d16ec7-6ba","event":"started","stage":"T6","round":1,"part":0,"work":"several","run":"wf_c6d16ec7-6ba"}
