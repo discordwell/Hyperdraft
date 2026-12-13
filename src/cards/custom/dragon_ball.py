@@ -173,62 +173,6 @@ def all_opponents(obj: GameObject, state: GameState) -> list[str]:
 # =============================================================================
 
 
-def _dbz_s14_count_subtype(state: GameState, controller: str, subtype: str) -> int:
-    """Count controller's battlefield permanents with `subtype`."""
-    bf = state.zones.get('battlefield')
-    if not bf:
-        return 0
-    n = 0
-    for oid in bf.objects:
-        o = state.objects.get(oid)
-        if not o or o.controller != controller:
-            continue
-        if o.characteristics and subtype in (o.characteristics.subtypes or set()):
-            n += 1
-    return n
-
-
-def _dbz_s14_count_type(state: GameState, controller: str, cardtype: CardType) -> int:
-    """Count controller's battlefield permanents of `cardtype`."""
-    bf = state.zones.get('battlefield')
-    if not bf:
-        return 0
-    n = 0
-    for oid in bf.objects:
-        o = state.objects.get(oid)
-        if not o or o.controller != controller:
-            continue
-        if o.characteristics and cardtype in (o.characteristics.types or set()):
-            n += 1
-    return n
-
-
-def _dbz_s14_count_in_graveyard(state: GameState, controller: str) -> int:
-    """Count cards in controller's graveyard (graveyard zone read)."""
-    gy = state.zones.get(f'graveyard_{controller}')
-    if gy is None:
-        return 0
-    return len(gy.objects)
-
-
-def _dbz_s14_count_in_hand(state: GameState, controller: str) -> int:
-    """Count cards in controller's hand (hand zone read)."""
-    hd = state.zones.get(f'hand_{controller}')
-    if hd is None:
-        return 0
-    return len(hd.objects)
-
-
-def _dbz_s14_active_caster(state: GameState) -> str:
-    """Best-effort caster lookup for instant/sorcery resolve fns."""
-    caster = getattr(state, 'active_player', None)
-    if caster:
-        return caster
-    if state.players:
-        return next(iter(state.players))
-    return None
-
-
 # =============================================================================
 # WHITE CARDS - EARTH'S DEFENDERS, HOPE, REVIVAL
 # =============================================================================
@@ -1509,10 +1453,6 @@ SAIYAN_POD_PILOT = make_creature(
 
 # Red Instants
 
-def final_flash_resolve(state: GameState, source_id: str, targets: list):
-    target = targets[0] if targets else None
-    return [Event(type=EventType.DAMAGE, payload={'target': target, 'amount': 5, 'source': source_id}, source=source_id)]
-
 FINAL_FLASH = make_instant(
     name="Final Flash",
     mana_cost="{3}{R}{R}",
@@ -2270,29 +2210,6 @@ DRAGON_BALL_SEVEN = make_artifact(
     text="{T}: Add {C}. {2}, {T}: Untap target permanent."
 )
 
-
-def senzu_bean_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    def activate_filter(event: Event, state: GameState) -> bool:
-        return (event.type == EventType.ACTIVATE and
-                event.payload.get('source') == obj.id)
-
-    def heal_effect(event: Event, state: GameState) -> InterceptorResult:
-        target_creature = event.payload.get('target')
-        events = [
-            Event(type=EventType.LIFE_CHANGE, payload={'player': obj.controller, 'amount': 5}, source=obj.id),
-            Event(type=EventType.ZONE_CHANGE, payload={'object_id': obj.id, 'to_zone_type': ZoneType.GRAVEYARD}, source=obj.id)
-        ]
-        if target_creature:
-            events.append(Event(type=EventType.COUNTER_ADDED, payload={
-                'object_id': target_creature, 'counter_type': '+1/+1', 'amount': 2
-            }, source=obj.id))
-        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
-
-    return [Interceptor(
-        id=new_id(), source=obj.id, controller=obj.controller,
-        priority=InterceptorPriority.REACT, filter=activate_filter, handler=heal_effect,
-        duration='while_on_battlefield'
-    )]
 
 SENZU_BEAN = make_artifact(
     name="Senzu Bean",
