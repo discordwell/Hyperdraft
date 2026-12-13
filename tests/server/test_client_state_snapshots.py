@@ -13,7 +13,9 @@ the client sees, or to how a game plays, is deliberate, re-record that mode::
     python3 -m tests.server.snapshot_recorder <mode> --write
 """
 
+import asyncio
 import enum
+from types import SimpleNamespace
 
 import pytest
 
@@ -72,3 +74,36 @@ def test_renumber_sorts_a_mixed_set_by_type_name_first():
 
     assert renumber({"zeta", 10}, []) == [10, "zeta"]
     assert renumber({"obj-cccc", 3}, ["obj-cccc"]) == [3, "#?"]
+
+
+def _mulligan_session(human: str, future):
+    """A session the recorder reads: no choice or action pending, a Minecraft mulligan offer to ``human``."""
+    game = SimpleNamespace(
+        get_active_player=lambda: human,
+        state=SimpleNamespace(game_mode="minecraft", zones={}),
+        turn_manager=SimpleNamespace(turn_number=1),
+    )
+    return SimpleNamespace(
+        game=game,
+        _pending_choice_future=None,
+        _pending_action_future=None,
+        _pending_mulligan_futures={human: future},
+    )
+
+
+def test_recorder_keeps_a_pending_minecraft_mulligan():
+    human = "p-human"
+    loop = asyncio.new_event_loop()
+    try:
+        future = loop.create_future()
+        session = _mulligan_session(human, future)
+
+        assert recorder._waiting_on(session, human) == "mulligan"
+        move = recorder._mc_move(session, human, {}, recorder._Tried())
+        assert (move.action_type, move.player_id, move.keep) == ("MC_MULLIGAN_DECISION", human, True)
+
+        future.set_result(True)
+        assert recorder._waiting_on(session, human) is None
+        assert recorder._mc_move(session, human, {}, recorder._Tried()).action_type == "MC_END_TURN"
+    finally:
+        loop.close()

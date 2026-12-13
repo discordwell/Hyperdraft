@@ -20,7 +20,8 @@ this turn, and passes or ends the turn when none is left:
   (``legal_<game>_actions``), turned into the request the client would send.
 - Minecraft, Finance, Depths, Clankers, SCP: each card in hand in hand order,
   then the end of the turn; when the engine asks the human while it is not the
-  active player, the empty block or detect answer.
+  active player, the empty block or detect answer. A Minecraft opening hand
+  the server offers the human is kept.
 - Cats: each card in hand in hand order, or each pile in turn when it won the
   trick.
 
@@ -363,7 +364,15 @@ def _hand_then_end(play_type: str, end_type: str):
     return move
 
 
+def _mulligan_pending(session, human) -> bool:
+    """The server waits on the human's keep-or-mulligan answer (Minecraft's opening hand)."""
+    future = session._pending_mulligan_futures.get(human)
+    return future is not None and not future.done()
+
+
 def _mc_move(session, human, states, tried):
+    if _mulligan_pending(session, human):
+        return _request(action_type="MC_MULLIGAN_DECISION", player_id=human, keep=True)
     if session.game.get_active_player() != human:
         return _request(action_type="MC_DECLARE_BLOCKERS", player_id=human, blockers=[])
     return _hand_then_end("MC_PLAY_CARD", "MC_END_TURN")(session, human, states, tried)
@@ -438,6 +447,8 @@ def _waiting_on(session, human) -> Optional[str]:
     action = session._pending_action_future
     if action is not None and not action.done() and session._pending_player_id == human:
         return "action"
+    if _mulligan_pending(session, human):
+        return "mulligan"
     return None
 
 
