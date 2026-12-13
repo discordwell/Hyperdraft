@@ -48,4 +48,16 @@ describe("the figure band in two parts", () => {
     const r = screens([{ file: "fight.png", width: 1920, hues: 9, edgeBand: 0.163, strong: 0.9, band: { feet: 635, figures: 0.102, under: 0.061 } }], { ...refs, picked: { ...refs.picked!, screens: { what: "toy", method: "toy", files: [], strong: 0.1 } } });
     expect(r.faults.map((f) => f.message).join("\n")).toMatch(/16\.3% edges, over the accepted screens' .*: 10\.2 points where the figures stand \(rows 430 to 635\), 6\.1 under their feet \(rows 635 to 880\)/);
   });
+
+  // Regression (ask last-train T6-screen-readings, 2026-12-13): before a game records an accepted line, the screens
+  // reading said only "undecided", and each style judge ran screen.py by hand to rank the drafts.
+  it("prints each screen's readings, deciding nothing, where no line is recorded", () => {
+    const refs = referencesFor("four-dollars")!;
+    const shot = { file: "fight.png", width: 1920, hues: 4.2, edgeBand: 0.083, strong: 0.31, chroma: 18.4, lead: { band: "violet" as const, share: 0.42 }, outline: 12.5, band: { feet: 600, figures: 0.01, under: 0.073 } };
+    const r = screens([shot], { ...refs, accepted: { ...refs.accepted!, screens: undefined } } as never);
+    expect(r.state).toBe("undecided");
+    expect(r.printed).toEqual(["fight.png: chroma 18.4, strong colour 31.0%, led by violet (42.0% of its strong colour), 4.20 hues, figure band 8.3% at 1920 wide: 1.0 points where the figures stand (rows 430 to 600), 7.3 under their feet (rows 600 to 880), weakest outline 12.5"]);
+    const noFloor = screens([shot], { ...refs, picked: { ...refs.picked!, screens: undefined } } as never);
+    expect([noFloor.state, noFloor.printed.length]).toEqual(["undecided", 1]);
+  });
 });
