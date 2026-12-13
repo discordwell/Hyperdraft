@@ -3569,11 +3569,8 @@ def sporogenic_infection_setup(obj: GameObject, state: GameState) -> list[Interc
 
 def unholy_annex_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Room — Unholy Annex: end-step draw + drain (Demon-conditional). Ritual Chamber: 6/6 Demon flying."""
-    def door1_effect(_o: GameObject, _st: GameState) -> list[Event]:
-        # Door 1 is a recurring end-step trigger ("Unholy Annex"); the unlock itself
-        # does nothing.
-        return []
-
+    # Door 1 ("Unholy Annex") has no unlock effect: its end-step trigger is
+    # unholy_annex_extra below.
     def door2_effect(o: GameObject, st: GameState) -> list[Event]:
         # Ritual Chamber: create a 6/6 black Demon creature token with flying.
         return [Event(
@@ -3649,7 +3646,6 @@ def unholy_annex_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
 
     return make_room_setup(
         door1_name="Unholy Annex",
-        door1_unlock_effect=door1_effect,
         door2_name="Ritual Chamber",
         door2_cost="{3}{B}{B}",
         door2_unlock_effect=door2_effect,

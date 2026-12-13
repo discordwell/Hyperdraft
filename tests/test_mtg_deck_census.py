@@ -351,9 +351,8 @@ KNOWN_GAPS = {
     ('MTG::Superior Spider-Man', 'unwired'): ('MTG-6', 'no live code: "Mind Swap — You may have Superior Spider-Man enter as a copy of any creature card in a graveyard, except his name is Superior Spider-Man and he\'s a 4/4 Spider Human Hero in addition to his other types."'),
     ('MTG::Tersa Lightshatter', 'unwired'): ('MTG-6', 'no live code: "When Tersa Lightshatter enters, discard up to two cards, then draw that many cards."'),
     ('MTG::Ugin, Eye of the Storms', 'unwired'): ('MTG-6', 'no live code: "When you cast this spell, exile up to one target permanent that\'s one or more colors."'),
-    # partial: 2
+    # partial: 1
     ('MTG::Earthbender Ascension', 'partial'): ('MTG-6', 'only the landfall quest counter is wired; missing: "When this enchantment enters, earthbend 2." "Then search your library for a basic land card, put it onto the battlefield tapped, then shuffle." "When you do, if it has four or more quest counters on it, put a +1/+1 counter on target creature you control."'),
-    ('MTG::Unholy Annex', 'partial'): ('MTG-6', "some of its setup's effects return []"),
     # text_fallback: 15
     ('MTG::Abandon Attachments', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
     ('MTG::Boomerang Basics', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
