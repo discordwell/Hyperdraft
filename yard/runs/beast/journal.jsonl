@@ -1004,3 +1004,12 @@
 {"at":"2026-12-13T01:17:45.512Z","key":"round|T3|r5","event":"round","stage":"T3","round":5,"role":"revise","why":"the gate failed: session.judged (fail: the session judged the gate failed: Part one, the module's contract fits, is not met on two paths the referee names (results/T3/r4/p0/referee.md list one): G1, a door shut in the middle of a turn is not heard by the risk module, so a dare cannot be judged at the next door as section 13.2 and promise 19 say; G2, a card playable only on a thing at half its nerve or more has no member, since aimable is not given the card and canPlay is not given the target, and A Hundred Days needs it. Parts two and three hold. The cage's design stands; the round mends the two paths and the findings LN201 names.)"}
 {"at":"2026-12-13T01:17:45.512Z","key":"ready|T3|r5|p0","event":"ready","stage":"T3","round":5,"part":0,"work":"several","role":"revise"}
 {"at":"2026-12-13T01:18:11.746Z","key":"started|T3|r5|p0|wf_46a1e161-abe","event":"started","stage":"T3","round":5,"part":0,"work":"several","run":"wf_46a1e161-abe"}
+{"at":"2026-12-13T01:19:38.311Z","key":"note|LN202","event":"note","row":"LN202","by":"owner","what":"appended to late-notes.md","placed":"G5"}
+{"at":"2026-12-13T01:19:38.311Z","key":"note|LN203","event":"note","row":"LN203","by":"owner","what":"appended to late-notes.md","placed":"T7"}
+{"at":"2026-12-13T01:19:38.311Z","key":"note|LN204","event":"note","row":"LN204","by":"owner","what":"appended to late-notes.md","placed":"T7"}
+{"at":"2026-12-13T01:19:38.311Z","key":"note|LN205","event":"note","row":"LN205","by":"owner","what":"appended to late-notes.md","placed":"T7"}
+{"at":"2026-12-13T01:19:38.311Z","key":"intake|2026-12-13T01:19:38.311Z","event":"note","what":"intake","rows":["LN202","LN203","LN204","LN205"],"fixes":[]}
+{"at":"2026-12-13T01:20:07.078Z","key":"note|LN206","event":"note","row":"LN206","by":"owner","what":"appended to late-notes.md","placed":"T7"}
+{"at":"2026-12-13T01:20:07.078Z","key":"note|LN207","event":"note","row":"LN207","by":"owner","what":"appended to late-notes.md","placed":"T7"}
+{"at":"2026-12-13T01:20:07.078Z","key":"intake|2026-12-13T01:20:07.078Z","event":"note","what":"intake","rows":["LN206","LN207"],"fixes":[]}
+{"at":"2026-12-13T01:20:26.180Z","key":"note|LN208","event":"note","row":"LN208","by":"maintainer","what":"appended to late-notes.md","placed":"T7"}

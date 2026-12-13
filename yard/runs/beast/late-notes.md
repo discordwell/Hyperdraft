@@ -698,3 +698,64 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: The referee of round 4 found two contract paths that do not fit (G1, G2) and ten findings it calls tuning (T1 to T10 in results/T3/r4/p0/referee.md). Three of the ten contradict rows placed at this stage and are mended in the document at their cause in this round, not carried: T2 (A Prize Nobody Asked For is a safe place to wait; LN179, LN180), T8 (a deck with nothing loud can neither cage nor lose; LN154), T7 (Loud played this turn is a count the fight keeps and the screen's list lacks; LN172). T1 is the round's main work beside them: a route deck that clears fewer acts than a plain deck of its size means building toward the core mechanic is punished, which rows LN170 and LN176 rule out; find the cause (the health a route deck loses in ordinary rooms is named in the document's own open list) and mend the rules or the cards until each route reads above the plain deck over an act with health carried, on dev and confirm seeds. T3, T4, T5 and T9 are each a card or rule that pays without a price (LN139, LN141, L76): price each by what holding it costs, or say with a reading why it stands. T6 and T10 are carried to T5 with their forks. The cage's rules that answer the tally, the pot and the held door stand (LN85). This adds to the round's work; every other finding of the round is still the round's.
 - placed: T3
+
+## LN202
+
+- at: 2026-12-13T01:19:38.311Z
+- by: owner
+- rule: Every game is heard when played, with an ambient soundtrack under its pages.
+- quote: we should have audio for all the games, by the way: ambient soundtracks.
+- mark: guideline, loose
+- placed: G5
+
+## LN203
+
+- at: 2026-12-13T01:19:38.311Z
+- by: owner
+- rule: Some of the third game's rooms show fallen D-class personnel, scientists and soldiers on the floor, mostly in the run's first rooms and now and then later.
+- quote: On the floor in occasional Beast rooms, you can see fallen D-class personnel, scientists, soldiers, mostly just at the beginning but occasionally later on.
+- mark: direction, kept
+- placed: T7
+
+## LN204
+
+- at: 2026-12-13T01:19:38.311Z
+- by: owner
+- rule: The third game's Site looks a little battle-damaged, as a place the loose things have killed their way through.
+- quote: The facility should look a little bit battle-damaged because these monsters have been murdering their way through everyone.
+- mark: direction, kept
+- placed: T7
+
+## LN205
+
+- at: 2026-12-13T01:19:38.311Z
+- by: owner
+- rule: Hovering a fallen person in the third game shows that person's viewer status: how many of the Beast's videos they liked and whether they were a subscriber.
+- quote: Every time you hover over a body, it will tell you their status, their viewer status: how many of your videos they liked and whether they were a subscriber or not.
+- mark: direction, kept
+- placed: T7
+
+## LN206
+
+- at: 2026-12-13T01:20:07.078Z
+- by: owner
+- rule: The third game's fallen staff and their viewer status change nothing in play: they are an extra that builds out the lore.
+- quote: This serves no gameplay purpose. It's simply an extra.
+- mark: direction, kept
+- placed: T7
+
+## LN207
+
+- at: 2026-12-13T01:20:07.078Z
+- by: owner
+- rule: No text a player reads says that the fallen staff or their viewer status serve no purpose in play.
+- quote: Don't fucking say it serves no gameplay purpose
+- mark: direction, kept
+- placed: T7
+
+## LN208
+
+- at: 2026-12-13T01:20:26.180Z
+- by: maintainer
+- rule: Rows LN203 to LN207: some rooms show fallen staff on the floor (D-class, scientists, soldiers), most in the run's first rooms and now and then later, and the Site looks a little battle-damaged. Each body is a thing on the stage a pointer can rest on, with a tooltip of the person's viewer status: how many of the Beast's videos they liked, and whether they were a subscriber. It is dress and lore: no rule, card, count or check of play reads it, it is no count of the fight (LN172 does not hold it to an explanation by play), and no text a player reads says it does nothing. The game's data says which rooms hold whom and each person's two facts; the page draws them from that. Their pictures and the damage belong to the 3D redo (LN193): list each for it, and stand each in with the nearest picture the game has. This adds to the round's work; every other finding of the round is still the round's.
+- placed: T7
