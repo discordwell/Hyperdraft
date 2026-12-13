@@ -273,6 +273,18 @@ type Setup = { readonly variant: string | null; readonly difficulty?: "regular" 
 const withHealth = (x: S, h: { readonly hp: number; readonly maxHp: number }): S => ({ ...x, inner: { ...x.inner, run: { ...x.inner.run, ...h } } });
 const TOUGH = { hp: 999, maxHp: 999 } as const;
 
+/** A run's gold as given, set as `withHealth` sets health. */
+const withGold = (x: S, gold: number): S => ({ ...x, inner: { ...x.inner, run: { ...x.inner.run, gold } } });
+
+/** The gold at the trader that pays for her removal and still reaches her cheapest card after it. */
+function staysAfterRemoval(s: S): number {
+  const o = engine.observe(s).inner.screen;
+  if (o.view !== "fence") throw new Missed(`the trader's stop opened ${o.view}`);
+  const unsold = o.cards.filter((c) => !c.sold).map((c) => c.price);
+  if (unsold.length === 0) throw new Missed("the trader sells no card");
+  return o.removalPrice + Math.min(...unsold);
+}
+
 /**
  * G2: the pack's ore as given, set as `withHealth` sets health: the course's run state (course/forge.ts `oreOf`), for a
  * moment the forge's ladder needs (the architect: "roots-metal in Act 3 with the ore set as health() sets health").
@@ -570,8 +582,10 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
           push(id, at, [`${RESTED_TAG}:${at.inner.run.hp - from.inner.run.hp}`], { page: "page:rest" });
         } else push(id, at);
         // G2 r1 p1 (looker-first-timer F2): the trader once a card is taken out, pressed on the page as the frame is
-        // placed, so the page shows the card taken out (Local.removed), which a save does not carry.
-        if (id === FRAME.trader) moment("the trader after her removal", () => push(FRAME.traderRemoved, at, [`${PRESS_TAG}:${innerKey(at, "removeCard")}`]));
+        // placed, so the page shows the card taken out (Local.removed), which a save does not carry. A removal that
+        // leaves nothing to pay for leaves her (core run/fence.ts `leaveIfOneWay`), so the frame holds the gold for her
+        // removal and her cheapest card: her page is the one the removal stays on.
+        if (id === FRAME.trader) moment("the trader after her removal", () => push(FRAME.traderRemoved, withGold(at, staysAfterRemoval(at)), [`${PRESS_TAG}:${innerKey(at, "removeCard")}`]));
         // G2 (2026-12-12): a find in the ground at a stop (screens.json Treasure: a keepsake or gold, taken or left), on
         // fixture `keepsakes` until A3's pool holds the keepsakes (ask G2-keepsakes): the bench's stop offering one.
         if (id === FRAME.bench) pushOffer(FRAME.cache, at, "prizeRelic", 1);

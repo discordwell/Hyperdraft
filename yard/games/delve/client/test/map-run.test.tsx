@@ -16,7 +16,7 @@ import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
 import { restedWords } from "../bar.tsx";
 import { engine } from "../engine.tsx";
-import { RUN_SEED, script } from "../facts.tsx";
+import { PRESS_TAG, RUN_SEED, script } from "../facts.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { FRAME, KEY } from "../shape.tsx";
@@ -189,8 +189,15 @@ describe("the stops of the map that are no fight", () => {
 
   // Regression (G2 r1 p1, looker-screen 2, looker-first-timer F2): the deck's cards stood over the same gold price as her
   // stock, under one heading, so a Pick at 75 read as a Pick for sale; and once one was taken out no word said which.
+  // Regression (the join of block world's two lines, 2026-12-13): the trunk's core leaves her once a removal leaves
+  // nothing to pay for (core run/fence.ts `leaveIfOneWay`), and the frame "trader-removed", pressed as it is placed, held
+  // too little gold for any card after it, so its page was the next fight's: no page showed the card taken out. The
+  // frame is placed here as the graphics loop places it, its press included.
   it("marks every card she would take out apart from her stock, and once one is out, draws that card in their place", () => {
-    const s = frame(FRAME.trader);
+    const f = frames.find((x) => x.id === FRAME.traderRemoved);
+    const pressed = f?.tags.find((t) => t.startsWith(`${PRESS_TAG}:`))?.slice(PRESS_TAG.length + 1);
+    if (f === undefined || f.save === null || pressed === undefined) throw new Error("no trader-removed frame with its press");
+    const s = f.save as DelveState;
     const store = storeOf(s);
     const page = pageOf(store);
     const o = engine.observe(s);
@@ -200,11 +207,12 @@ describe("the stops of the map that are no fight", () => {
     expect(shop).not.toContain("data-price-out");
     expect(zone.split("data-price-out").length - 1).toBe(removals.length);
     expect(zone).toContain("data-remove-mark");
-    const one = removals[0]!;
+    const one = removals.find((l) => l.key === pressed)!;
     const uid = one.action.t === "inner" && one.action.action.t === "removeCard" ? (one.action.action.card as unknown as number) : -1;
     const name = o.inner.run.deck.find((c) => (c.uid as unknown as number) === uid)!.name;
     store.send({ kind: "act", key: one.key });
     store.settleNow();
+    expect(route(store.getSnapshot().model)).toEqual({ view: "service", service: "fence" });
     const after = pageOf(store);
     expect(after).not.toContain('data-zone="remove"');
     expect(after).toContain(`data-removed="${uid}"`);
@@ -234,12 +242,14 @@ describe("the stops of the map that are no fight", () => {
       const o = engine.observe(st);
       return o.inner.screen.view === "fence" ? o.inner.screen.cards : [];
     };
-    const cheapest = Math.min(...stockOf(base).map((c) => c.price));
-    // Gold for the cheapest card alone: once it is bought, no other is in reach.
-    const s = { ...base, inner: { ...base.inner, run: { ...base.inner.run, gold: cheapest } } } as DelveState;
-    const buyKey = engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "buyCard")!;
+    const stock = [...stockOf(base)].sort((a, b) => a.price - b.price);
+    // Gold for her two cheapest cards: once the cheapest is bought, the next is still in reach, so her page stays (a buy
+    // that leaves nothing to pay for leaves her, core run/fence.ts `leaveIfOneWay`), and a dearer card is not.
+    const s = { ...base, inner: { ...base.inner, run: { ...base.inner.run, gold: stock[0]!.price + stock[1]!.price } } } as DelveState;
+    const buyKey = engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "buyCard" && l.action.action.card === stock[0]!.card.card)!;
     const r = engine.step(s, buyKey.key);
     if (!r.ok) throw new Error(r.reason);
+    expect(engine.observe(r.state).inner.screen.view).toBe("fence");
     const cards = stockOf(r.state);
     const gold = engine.observe(r.state).inner.run.gold;
     const sold = cards.filter((c) => c.sold);
@@ -308,21 +318,31 @@ describe("the stops of the map that are no fight", () => {
   });
 
   // Regression (A1 r2 verifier finding 4): after a removal the page stayed on the trader and still said she would take one
-  // out.
+  // out. After it, her page stays only while the gold reaches a card she sells, and says her sale alone; with the gold
+  // short of every card the removal leaves her, as leaving does (core run/fence.ts `leaveIfOneWay`; WORDS.md rule 8).
   it("says what she does now: after her removal only her sale, and with too little gold the removal's price", () => {
     const s = frame(FRAME.trader);
     const remove = engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "removeCard")!;
-    const r = engine.step(s, remove.key);
+    const stays = frame(FRAME.traderRemoved);
+    const r = engine.step(stays, remove.key);
     if (!r.ok) throw new Error(r.reason);
     const after = engine.observe(r.state);
     expect(after.inner.screen).toMatchObject({ view: "fence", removalUsed: true });
-    const page = pageOf(storeOf(r.state));
-    // The gold left reaches none of her cards here (G2 r1 p1, looker-rules 7): the line says nothing of buying.
     const reach = after.inner.screen.view === "fence" ? after.inner.screen.cards.filter((c) => !c.sold && c.price <= after.inner.run.gold).length : -1;
-    expect(page).toContain(reach > 0 ? ">Buy a card with gold.<" : "<h2");
-    if (reach === 0) expect(page).not.toContain("Buy a card");
+    expect(reach).toBeGreaterThan(0);
+    const page = pageOf(storeOf(r.state));
+    expect(page).toContain(">Buy a card with gold.<");
     expect(page).not.toContain("take one out");
     expect(page).not.toContain('data-zone="remove"');
+    // The trader's own gold reaches none of her cards once the removal is paid: she is left.
+    const left = engine.step(s, remove.key);
+    if (!left.ok) throw new Error(left.reason);
+    const was = engine.observe(s).inner.screen;
+    const prices = was.view === "fence" ? was.cards.map((c) => c.price) : [];
+    const goldLeft = engine.observe(left.state).inner.run.gold;
+    expect(prices.length).toBeGreaterThan(0);
+    expect(prices.every((p) => p > goldLeft)).toBe(true);
+    expect(engine.observe(left.state).inner.screen.view).not.toBe("fence");
     const poor: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, gold: 0 } } };
     const o = engine.observe(poor);
     const price = o.inner.screen.view === "fence" ? o.inner.screen.removalPrice : -1;
