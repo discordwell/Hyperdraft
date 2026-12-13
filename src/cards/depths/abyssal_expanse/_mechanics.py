@@ -48,7 +48,7 @@ from src.engine import (
     Interceptor,
     ZoneType,
 )
-from src.engine.depths import get_flagship, is_vessel
+from src.engine.depths import charge_event, get_flagship, is_vessel
 
 ABYS_CODE = "ABYS"
 
@@ -125,28 +125,6 @@ def opposing_flagship(controller: str, state: GameState) -> GameObject | None:
         if flag is not None:
             return flag
     return None
-
-
-def _charges(player_id: str, source_id: str, *, tc: int = 0, sc: int = 0) -> Event:
-    return Event(
-        type=EventType.DEPTHS_RESUPPLY,
-        payload={
-            "player": player_id,
-            "tc_gained": max(0, int(tc)),
-            "sc_gained": max(0, int(sc)),
-            "reason": "abys_card_effect",
-        },
-        source=source_id,
-        controller=player_id,
-    )
-
-
-def _add_charges(state: GameState, player_id: str, *, tc: int = 0, sc: int = 0) -> None:
-    player = state.players.get(player_id)
-    if player is None:
-        return
-    player.tc = min(10, int(getattr(player, "tc", 0)) + max(0, int(tc)))
-    player.sc = min(10, int(getattr(player, "sc", 0)) + max(0, int(sc)))
 
 
 def _draw(player_id: str, source_id: str, count: int = 1) -> Event:
@@ -239,8 +217,7 @@ def make_salvage_setup(
         def effect(_event: Event, _state: GameState) -> list[Event]:
             events: list[Event] = []
             if tc or sc:
-                _add_charges(_state, obj.controller, tc=tc, sc=sc)
-                events.append(_charges(obj.controller, obj.id, tc=tc, sc=sc))
+                events.append(charge_event(obj.controller, obj.id, tc=tc, sc=sc, reason="abys_card_effect"))
             for _ in range(max(0, draw)):
                 events.append(_draw(obj.controller, obj.id, 1))
             if drone:
@@ -255,7 +232,7 @@ def make_salvage_setup(
 def make_vent_setup(
     *,
     tc: int = 0,
-    sc: int = 1,
+    sc: int = 0,
     pump: int = 0,
     draw: int = 0,
 ) -> Callable[[GameObject, GameState], list[Interceptor]]:
@@ -270,8 +247,7 @@ def make_vent_setup(
         def effect(_event: Event, _state: GameState) -> list[Event]:
             events: list[Event] = []
             if tc or sc:
-                _add_charges(_state, obj.controller, tc=tc, sc=sc)
-                events.append(_charges(obj.controller, obj.id, tc=tc, sc=sc))
+                events.append(charge_event(obj.controller, obj.id, tc=tc, sc=sc, reason="abys_card_effect"))
             if pump:
                 events.append(_pt(obj.id, obj.id, power=pump))
             for _ in range(max(0, draw)):
@@ -429,8 +405,7 @@ def make_depth_end_charge_setup(*, tc: int = 0, sc: int = 0, drones: int = 0):
         def effect(_event: Event, _state: GameState) -> list[Event]:
             events: list[Event] = []
             if tc or sc:
-                _add_charges(_state, obj.controller, tc=tc, sc=sc)
-                events.append(_charges(obj.controller, obj.id, tc=tc, sc=sc))
+                events.append(charge_event(obj.controller, obj.id, tc=tc, sc=sc, reason="abys_card_effect"))
             for _ in range(max(0, drones)):
                 events.append(_drone(obj.controller, obj.id))
             return events
@@ -492,8 +467,7 @@ def make_simple_activated_setup(
                 if target:
                     events.append(_damage(target.id, source.id, damage))
             if tc or sc:
-                _add_charges(game.state, player_id, tc=tc, sc=sc)
-                events.append(_charges(player_id, source.id, tc=tc, sc=sc))
+                events.append(charge_event(player_id, source.id, tc=tc, sc=sc, reason="abys_card_effect"))
             if self_pump:
                 events.append(_pt(source.id, source.id, power=self_pump))
             return events
@@ -534,8 +508,7 @@ def action_draw_charge(draw: int = 1, *, tc: int = 0, sc: int = 0):
     def effect(obj: GameObject, state: GameState) -> list[Event]:
         events: list[Event] = [_draw(obj.controller, obj.id, draw)]
         if tc or sc:
-            _add_charges(state, obj.controller, tc=tc, sc=sc)
-            events.append(_charges(obj.controller, obj.id, tc=tc, sc=sc))
+            events.append(charge_event(obj.controller, obj.id, tc=tc, sc=sc, reason="abys_card_effect"))
         return events
 
     return effect

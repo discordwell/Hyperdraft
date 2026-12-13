@@ -88,6 +88,7 @@ from src.engine import (
     new_id,
 )
 from src.engine.depths import (
+    charge_event,
     get_flagship,
     is_vessel,
 )
@@ -303,21 +304,6 @@ def _sacrifice_event(target_id: str, controller: str, source_id: str) -> Event:
         payload={"object_id": target_id, "player": controller},
         source=source_id,
         controller=controller,
-    )
-
-
-def _gain_charges_event(player_id: str, source_id: str, *, tc: int = 0, sc: int = 0) -> Event:
-    """Pre-fill tc_gained/sc_gained so the system resupply interceptor skips."""
-    return Event(
-        type=EventType.DEPTHS_RESUPPLY,
-        payload={
-            "player": player_id,
-            "tc_gained": tc,
-            "sc_gained": sc,
-            "reason": "card_effect",
-        },
-        source=source_id,
-        controller=player_id,
     )
 
 
@@ -1067,7 +1053,7 @@ def air_group_doctrine_setup(obj: GameObject, state: GameState) -> list:
         from src.engine import InterceptorAction, InterceptorResult
         return InterceptorResult(
             action=InterceptorAction.REACT,
-            new_events=[_gain_charges_event(obj.controller, obj.id, tc=1)],
+            new_events=[charge_event(obj.controller, obj.id, tc=1)],
         )
 
     from src.engine import Interceptor, InterceptorPriority, new_id as _new_id

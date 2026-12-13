@@ -91,10 +91,11 @@ DETECTION_DIFFICULTY: dict[DepthBand, int] = {
     DepthBand.DEEP: 2,
     DepthBand.CRUSH: 3,
 }
-# Per-turn Resupply gain (1 of each pool). Cap is computed dynamically.
+# The Dive's gain (1 of each pool), stopped at the turn number.
 RESUPPLY_TC = 1
 RESUPPLY_SC = 1
-# Hard ceiling on per-turn cap — analogous to Hearthstone's max-mana rule.
+# No pool passes this: a card's gain stops here, past the turn number,
+# as Hearthstone's ramp gives a crystal past the turn's count but never past 10.
 MAX_CHARGE_CAP = 10
 # Opening hand size — the design doc specifies 5.
 OPENING_HAND_SIZE = 5
@@ -214,18 +215,15 @@ class DepthsChargeSystem:
     """
     Two-pool resource system for Depths.
 
-    Pools live on ``Player.tc`` and ``Player.sc`` (parallel to MTG's
-    ManaPool but simpler — no colour, no land/source bookkeeping). The
-    Beginning (Dive) phase calls ``resupply()`` to grant +1 to each
-    pool, capped by ``cap_for_turn``.
+    Pools live on ``Player.tc`` and ``Player.sc``. Every change a card or
+    the Dive makes to them is a ``DEPTHS_RESUPPLY`` event (``charge_event``),
+    which the system handler applies through ``add_charges``.
 
-    API mirrors the relevant slice of ``ManaSystem``:
       - ``can_pay(player_id, cost_str, x=0)``
       - ``pay_cost(player_id, cost_str, x=0)``
       - ``shortfall(player_id, cost_str, x=0)`` — a refusal's text, or None
       - ``add_charges(player_id, *, tc=0, sc=0, cap=None)``
-      - ``cap_for_turn(turn_number)``
-      - ``resupply(player_id, turn_number)``
+      - ``cap_for_turn(turn_number)`` — the Dive's cap
     """
 
     def __init__(self, state: GameState):
@@ -347,7 +345,7 @@ class DepthsChargeSystem:
         return True
 
     # ------------------------------------------------------------------
-    # Granting charges (Resupply step + card effects)
+    # Gains and losses (the DEPTHS_RESUPPLY handler)
     # ------------------------------------------------------------------
 
     def add_charges(
@@ -359,40 +357,47 @@ class DepthsChargeSystem:
         cap: Optional[int] = None,
     ) -> tuple[int, int]:
         """
-        Grant charges to a player, capped at ``cap`` (or MAX_CHARGE_CAP
-        if cap is None).
+        Change a player's pools by ``tc`` and ``sc``; a loss is negative.
 
-        Returns the actual ``(tc_gained, sc_gained)`` tuple — useful for
-        emitting truthful DEPTHS_RESUPPLY payloads.
+        A gain stops at ``cap`` (``MAX_CHARGE_CAP`` when None) and never
+        takes down a pool that already sits above it; a loss stops at 0.
+        Returns what really changed, ``(tc_gained, sc_gained)``.
         """
         player = self.state.players.get(player_id)
         if not player:
             return (0, 0)
-        ceiling = MAX_CHARGE_CAP if cap is None else max(0, int(cap))
+        ceiling = MAX_CHARGE_CAP if cap is None else max(0, min(int(cap), MAX_CHARGE_CAP))
         old_tc, old_sc = player.tc, player.sc
-        player.tc = min(ceiling, player.tc + max(0, int(tc or 0)))
-        player.sc = min(ceiling, player.sc + max(0, int(sc or 0)))
+        player.tc = _changed_pool(player.tc, int(tc or 0), ceiling)
+        player.sc = _changed_pool(player.sc, int(sc or 0), ceiling)
         return (player.tc - old_tc, player.sc - old_sc)
 
-    def resupply(self, player_id: str, turn_number: int) -> tuple[int, int]:
-        """
-        Apply the per-turn Resupply: +1 of each pool, capped by
-        ``cap_for_turn(turn_number)``.
-        """
-        cap = self.cap_for_turn(turn_number)
-        return self.add_charges(player_id, tc=RESUPPLY_TC, sc=RESUPPLY_SC, cap=cap)
 
-    # ------------------------------------------------------------------
-    # MTG / mode_adapter compatibility shims
-    # ------------------------------------------------------------------
+def _changed_pool(pool: int, change: int, ceiling: int) -> int:
+    if change < 0:
+        return max(0, pool + change)
+    return max(pool, min(ceiling, pool + change))
 
-    def get_pool(self, player_id: str):
-        """Compatibility shim — Depths has two pools, return None."""
-        return None
 
-    def get_untapped_lands(self, player_id: str) -> list:
-        """Compatibility shim — Depths has no lands."""
-        return []
+def charge_event(
+    player_id: str,
+    source_id: Optional[str],
+    *,
+    tc: int = 0,
+    sc: int = 0,
+    reason: str = "card_effect",
+) -> Event:
+    """A card's change to ``player_id``'s pools: ``tc`` and ``sc`` signed, a loss negative.
+
+    The resupply handler applies it up to ``MAX_CHARGE_CAP`` (a loss down to 0)
+    and writes what really changed into ``tc_gained`` and ``sc_gained``.
+    """
+    return Event(
+        type=EventType.DEPTHS_RESUPPLY,
+        payload={"player": player_id, "tc_gain": int(tc), "sc_gain": int(sc), "reason": reason},
+        source=source_id,
+        controller=player_id,
+    )
 
 
 # =============================================================================
@@ -1041,8 +1046,8 @@ def _install_depths_system_interceptors(game) -> None:
       2. Sonar Decay — on PHASE_END for the SURFACE phase, clear
          ``state.detected`` for any vessel whose detection persistence
          is ``end_of_turn`` and emit DEPTHS_PING_DECAY markers.
-      3. Resupply — on DEPTHS_RESUPPLY, grant +1/+1 charges capped by
-         the per-turn ceiling.
+      3. Charges — on DEPTHS_RESUPPLY, apply its ``tc_gain`` / ``sc_gain``
+         up to its ``cap`` (the Dive's turn cap; ``MAX_CHARGE_CAP`` for a card).
       4. depth_band tracking — when a Vessel enters the battlefield via
          ZONE_CHANGE without a depth_band, default it to PERISCOPE.
 
@@ -1171,28 +1176,21 @@ def _install_depths_system_interceptors(game) -> None:
     ))
 
     # ------------------------------------------------------------------
-    # (3) Resupply: grant capped charges on DEPTHS_RESUPPLY
+    # (3) Charges: every gain and loss, the Dive's and each card's
     # ------------------------------------------------------------------
     def _resupply_filter(event: Event, st: GameState) -> bool:
         return st.game_mode == "depths" and event.type == EventType.DEPTHS_RESUPPLY
 
     def _resupply_handler(event: Event, st: GameState) -> InterceptorResult:
-        player_id = event.payload.get("player")
+        payload = event.payload
+        player_id = payload.get("player")
         if not player_id or player_id not in st.players:
             return InterceptorResult(action=InterceptorAction.PASS)
-        # If the payload already declares actual gains (because the turn
-        # manager pre-computed them), skip — we just observe.
-        if "tc_gained" in event.payload or "sc_gained" in event.payload:
-            return InterceptorResult(action=InterceptorAction.PASS)
-        charge_system = getattr(getattr(st, "_game", None), "mana_system", None)
-        if not isinstance(charge_system, DepthsChargeSystem):
-            charge_system = DepthsChargeSystem(st)
-        cap = DepthsChargeSystem.cap_for_turn(st.turn_number)
-        gained_tc, gained_sc = charge_system.resupply(player_id, st.turn_number)
-        # Mutate the payload in-place so the marker carries truthful counts.
-        event.payload["tc_gained"] = gained_tc
-        event.payload["sc_gained"] = gained_sc
-        event.payload["cap"] = cap
+        gained_tc, gained_sc = DepthsChargeSystem(st).add_charges(
+            player_id, tc=payload.get("tc_gain", 0), sc=payload.get("sc_gain", 0), cap=payload.get("cap"),
+        )
+        payload["tc_gained"] = gained_tc
+        payload["sc_gained"] = gained_sc
         return InterceptorResult(action=InterceptorAction.PASS)
 
     game.register_interceptor(Interceptor(

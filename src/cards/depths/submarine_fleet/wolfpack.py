@@ -14,10 +14,7 @@ Mechanic notes
 * "+X power EOT" / "+X/+Y EOT": emit ``EventType.PT_MODIFICATION`` with
   ``duration='end_of_turn'`` so the engine's existing temp-mod track fires
   on cleanup. Hull damage persists across turns in the depths engine.
-* Charge gain (Torpedo / Sonar): emit ``EventType.DEPTHS_RESUPPLY`` with
-  the explicit ``tc_gained``/``sc_gained`` keys so the resupply system
-  interceptor leaves them intact (the system handler skips when those
-  keys are pre-populated).
+* Charge gain or drain (Torpedo / Sonar): return ``depths.charge_event``.
 * Untap: emit ``EventType.UNTAP`` with ``object_id``.
 * Card draw: ``EventType.DRAW`` with ``player`` + ``count``.
 * Damage to Flagship: ``EventType.DAMAGE`` against the opposing flagship
@@ -50,6 +47,7 @@ from src.engine import (
     ZoneType,
 )
 from src.engine.depths import (
+    charge_event,
     get_flagship,
     is_vessel,
 )
@@ -157,21 +155,6 @@ def _pt_mod_event(target_id: str, source_id: str, *, power: int = 0, toughness: 
             "duration": "end_of_turn",
         },
         source=source_id,
-    )
-
-
-def _gain_charges_event(player_id: str, source_id: str, *, tc: int = 0, sc: int = 0) -> Event:
-    """Pre-fill tc_gained/sc_gained so the system resupply interceptor skips."""
-    return Event(
-        type=EventType.DEPTHS_RESUPPLY,
-        payload={
-            "player": player_id,
-            "tc_gained": tc,
-            "sc_gained": sc,
-            "reason": "card_effect",
-        },
-        source=source_id,
-        controller=player_id,
     )
 
 
@@ -314,7 +297,7 @@ PACK_LEADER_U99 = make_vessel(
 
 def type_vii_veteran_setup(obj: GameObject, state: GameState) -> list:
     def effect(event: Event, st: GameState) -> list[Event]:
-        return [_gain_charges_event(obj.controller, obj.id, tc=1)]
+        return [charge_event(obj.controller, obj.id, tc=1)]
     return [make_attack_trigger(obj, effect)]
 
 
@@ -373,27 +356,8 @@ def kretschmer_setup(obj: GameObject, state: GameState) -> list:
     def effect(event: Event, st: GameState) -> list[Event]:
         if len(_attacking_allied_submarines(obj, st)) < 1:
             return []
-        events: list[Event] = []
-        for pid, player in st.players.items():
-            if pid == obj.controller:
-                continue
-            # Drain via a negative-resupply marker; the resupply handler
-            # respects pre-set tc_gained/sc_gained and we mutate the pool
-            # directly here for fidelity.
-            old = int(getattr(player, "sc", 0) or 0)
-            player.sc = max(0, old - 1)
-            events.append(Event(
-                type=EventType.DEPTHS_RESUPPLY,
-                payload={
-                    "player": pid,
-                    "tc_gained": 0,
-                    "sc_gained": -(old - player.sc),
-                    "reason": "kretschmer_drain",
-                },
-                source=obj.id,
-                controller=obj.controller,
-            ))
-        return events
+        return [charge_event(pid, obj.id, sc=-1, reason="kretschmer_drain")
+                for pid in st.players if pid != obj.controller]
     return [make_attack_trigger(obj, effect)]
 
 
@@ -501,7 +465,7 @@ def type_ix_long_hunter_setup(obj: GameObject, state: GameState) -> list:
     def effect(event: Event, st: GameState) -> list[Event]:
         if len(_attacking_allied_submarines(obj, st)) < 2:
             return []
-        return [_gain_charges_event(obj.controller, obj.id, tc=2)]
+        return [charge_event(obj.controller, obj.id, tc=2)]
     return [make_attack_trigger(obj, effect)]
 
 
@@ -603,7 +567,7 @@ def iron_bow_crew_setup(obj: GameObject, state: GameState) -> list:
         def trig_handler(ev: Event, _st: GameState):
             return InterceptorResult(
                 action=InterceptorAction.REACT,
-                new_events=[_gain_charges_event(host.controller, obj.id, tc=1)],
+                new_events=[charge_event(host.controller, obj.id, tc=1)],
             )
 
         rider = Interceptor(
