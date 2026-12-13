@@ -83,3 +83,25 @@ describe("the checks of counts on the watch fixture", () => {
     expect(wrong.join(" ")).toMatch(/play shows it takes a foe's health as the next turn starts in 10 fights, and its sentence does not say so/);
   });
 });
+
+// The third game's LN175 ("Hype is understood as built") waited for a check of a game's Hype; the general check of counts
+// reads every count a fight shows, Hype among them, and could not be named, holding no game's rows (the HV check,
+// 2026-12-12: `yard note --bind LN175 --held "check:content.counts-explained"` was refused). It holds them now.
+describe("a game's own row on a count it shows", () => {
+  it("is held by content.counts-explained, and the ledger reads it", async () => {
+    const { join } = await import("node:path");
+    const { readFileSync } = await import("node:fs");
+    const { loadRegistry, openHarness } = await import("../checks/registry.ts");
+    const { ledgerCheck, DESIGN_READINGS } = await import("../ledger/check.ts");
+    const { readGraph } = await import("../cmd/ledger.ts");
+    const { parseRows } = await import("../ledger/schema.ts");
+    const HARNESS = join(import.meta.dirname, "..");
+    const raw = JSON.parse(readFileSync(join(HARNESS, "ledger", "rows.json"), "utf8")) as { id: string; holder: unknown }[];
+    const bound = raw.map((r) => (r.id === "LN175" ? { ...r, holder: { kind: "check", id: "content.counts-explained" } } : r));
+    const h = await openHarness(HARNESS);
+    const registry = await loadRegistry({ dir: HARNESS, rows: parseRows(bound).rows, targets: h.targets });
+    expect(registry.checks.get("content.counts-explained")?.rows).toContain("LN175");
+    const report = ledgerCheck({ raw: bound, targets: h.targets, limits: h.limits, registry, exists: () => true, graph: await readGraph(HARNESS), sources: null, readings: DESIGN_READINGS });
+    expect(report.fails.filter((x) => x.startsWith("LN175"))).toEqual([]);
+  });
+});

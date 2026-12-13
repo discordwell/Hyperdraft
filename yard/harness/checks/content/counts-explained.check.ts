@@ -66,6 +66,8 @@ export function contradictions(c: CountSeen): string[] {
 const check: Check = {
   id: "content.counts-explained",
   rows: [ROW],
+  // A game's own row on a count it shows (the third game's LN175, "Hype is understood as built") is bound here.
+  gameRows: true,
   level: "engine",
   cls: "band",
   target: "counts.explained",
