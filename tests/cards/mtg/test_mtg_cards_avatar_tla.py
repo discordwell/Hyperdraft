@@ -232,3 +232,38 @@ def test_combustion_technique_burns_by_lessons_and_exiles_what_dies():
     _burn(t, "Combustion Technique", "Mountain", [bear.id])
     t.resolve()
     assert bear.zone == ZoneType.EXILE
+
+
+@card_test(TLA, "Earthbender Ascension", text_sha="9457a2bed073f8e65e2e2a010e2773274e8096d3af588fdd10bf16639b1b512d")
+@covers("When this enchantment enters, earthbend 2.",
+        "Then search your library for a basic land card, put it onto the battlefield tapped, then shuffle.",
+        "Landfall — Whenever a land you control enters, put a quest counter on this enchantment.",
+        "When you do, if it has four or more quest counters on it, put a +1/+1 counter on target creature you control.",
+        "It gains trample until end of turn.")
+def test_earthbender_ascension_earthbends_fetches_and_quests_to_a_trampler():
+    from src.engine import Event, EventType
+    from src.engine.queries import get_power, get_toughness, has_ability, is_creature
+    t = Table()
+    forests = t.lands("Forest", 3)
+    fetched = t.any_card("Forest", ZoneType.LIBRARY)
+    ascension = t.card(TLA, "Earthbender Ascension", ZoneType.HAND)
+    t.cast(ascension)
+    with play(t.game):
+        t.resolve(answers=[[forests[0].id], lambda c: [fetched.id]])
+    land = forests[0]
+    assert is_creature(land, t.state) and has_ability(land, "haste", t.state)
+    assert (get_power(land, t.state), get_toughness(land, t.state)) == (2, 2)
+    assert (fetched.zone, fetched.state.tapped) == (ZoneType.BATTLEFIELD, True)
+    assert ascension.state.counters.get("quest") == 1  # the fetched land's landfall
+
+    with play(t.game):
+        for _ in range(2):
+            t.enter(t.any_card("Forest", ZoneType.HAND))
+    assert ascension.state.counters.get("quest") == 3
+    with play(t.game):
+        t.enter(t.any_card("Forest", ZoneType.HAND))
+        t.answer([land.id])  # fourth quest counter: a +1/+1 counter and trample
+    assert get_power(land, t.state) == 3 and has_ability(land, "trample", t.state)
+
+    t.game.emit(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": land.id}))
+    assert (land.zone, land.state.tapped, is_creature(land, t.state)) == (ZoneType.BATTLEFIELD, True, False)

@@ -4026,36 +4026,122 @@ def bumi_king_of_three_trials_setup(obj: GameObject, state: GameState) -> list[I
     return [make_etb_trigger(obj, etb_effect)]
 
 
+def _earthbend(source: GameObject, state: GameState, amount: int, then=None) -> list[Event]:
+    """Earthbend N: "Target land you control becomes a 0/0 creature with haste
+    that's still a land. Put N +1/+1 counters on it. When it dies or is
+    exiled, return it to the battlefield tapped." The engine's earthbend
+    (src/engine/bending.py) only puts counters on a land, so this one is
+    written here. ``then(state)`` gives the events that follow it."""
+    from src.cards.interceptor_helpers import becomes_creature
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    lands = [o for o in state.objects.values() if o.zone == ZoneType.BATTLEFIELD
+             and o.controller == source.controller and CardType.LAND in o.characteristics.types]
+    after = then or (lambda st: [])
+    if not lands:
+        return after(state)
+
+    def bend(choice, selected, st: GameState) -> list[Event]:
+        land = st.objects.get(selected[0]) if selected else None
+        if land is None or land.zone != ZoneType.BATTLEFIELD:
+            return after(st)
+        before = set(st.interceptors)
+        becomes_creature(land, st, power=0, toughness=0, keywords=['haste'], duration='while_on_battlefield')
+        animation = [iid for iid in st.interceptors if iid not in before]
+        _return_tapped_when_it_dies_or_is_exiled(land, animation, st)
+        return [Event(type=EventType.COUNTER_ADDED,
+                      payload={'object_id': land.id, 'counter_type': '+1/+1', 'amount': amount}, source=source.id),
+                Event(type=EventType.BENDING_EARTHBEND,
+                      payload={'amount': amount, 'controller': source.controller, 'source': source.id,
+                               'land_id': land.id}, source=source.id)] + after(st)
+
+    plain = [o for o in lands if not o.state.counters.get('+1/+1')]
+    return create_choice_and_resolve(
+        state, choice_type="target", player_id=source.controller,
+        prompt=f"Earthbend {amount}: choose a land you control",
+        options=[{"id": o.id, "label": o.name, "name": o.name} for o in lands],
+        source_id=source.id, handler=bend, heuristic_pick=[(plain or lands)[0].id],
+    )
+
+
+def _return_tapped_when_it_dies_or_is_exiled(land: GameObject, animation: list[str], state: GameState) -> None:
+    def left(event: Event, st: GameState) -> bool:
+        if event.payload.get('object_id') != land.id:
+            return False
+        if event.type in (EventType.OBJECT_DESTROYED, EventType.SACRIFICE):
+            return land.zone == ZoneType.GRAVEYARD
+        return (event.type == EventType.ZONE_CHANGE and event.payload.get('from_zone_type') == ZoneType.BATTLEFIELD
+                and event.payload.get('to_zone_type') in (ZoneType.GRAVEYARD, ZoneType.EXILE))
+
+    def come_back(event: Event, st: GameState) -> InterceptorResult:
+        for iid in animation + [watch.id]:
+            st.interceptors.pop(iid, None)
+        if land.zone not in (ZoneType.GRAVEYARD, ZoneType.EXILE):
+            return InterceptorResult(action=InterceptorAction.REACT)
+        land.controller = land.owner
+        return InterceptorResult(action=InterceptorAction.REACT, new_events=[
+            Event(type=EventType.ZONE_CHANGE, payload={'object_id': land.id, 'from_zone_type': land.zone,
+                                                       'to_zone_type': ZoneType.BATTLEFIELD}, source=land.id),
+            Event(type=EventType.TAP, payload={'object_id': land.id}, source=land.id),
+        ])
+
+    watch = Interceptor(id=new_id(), source=land.id, controller=land.controller,
+                        priority=InterceptorPriority.REACT, filter=left, handler=come_back, duration='forever')
+    watch.timestamp = state.next_timestamp()
+    state.interceptors[watch.id] = watch
+
+
 def earthbender_ascension_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Landfall -> quest counter. The ETB earthbend and basic-land search and the
-    4+ counter pump are engine gaps (tests/test_mtg_deck_census.py)."""
+    """Enters: earthbend 2, then a basic land onto the battlefield tapped.
+    Landfall: a quest counter; with four or more, a +1/+1 counter and trample
+    until end of turn for a creature you control."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    def enters(event: Event, st: GameState) -> list[Event]:
+        return _earthbend(obj, st, 2, then=lambda s2: open_library_search(
+            s2, obj.controller, obj.id, filter_fn=basic_land_filter(), destination="battlefield_tapped",
+            shuffle_after=True, optional=True, max_count=1,
+            prompt="Search your library for a basic land card."))
+
     def land_etb_filter(event: Event, state: GameState, source: GameObject) -> bool:
         if event.type != EventType.ZONE_CHANGE:
             return False
         if event.payload.get('to_zone_type') != ZoneType.BATTLEFIELD:
             return False
-        entering_id = event.payload.get('object_id')
-        entering_obj = state.objects.get(entering_id)
-        if not entering_obj:
-            return False
-        if entering_obj.controller != source.controller:
+        entering_obj = state.objects.get(event.payload.get('object_id'))
+        if not entering_obj or entering_obj.controller != source.controller:
             return False
         return CardType.LAND in entering_obj.characteristics.types
 
-    def landfall_effect(event: Event, state: GameState) -> list[Event]:
-        events = [Event(
-            type=EventType.COUNTER_ADDED,
-            payload={'object_id': obj.id, 'counter_type': 'quest', 'amount': 1},
-            source=obj.id
-        )]
-        # If at threshold, also pump a target creature
-        current = obj.state.counters.get('quest', 0)
-        if current + 1 >= 4:
-            # engine gap: targeted +1/+1 with trample EOT
-            pass
-        return events
+    def strengthen(choice, selected, st: GameState) -> list[Event]:
+        creature = st.objects.get(selected[0]) if selected else None
+        if creature is None or creature.zone != ZoneType.BATTLEFIELD:
+            return []
+        return [Event(type=EventType.COUNTER_ADDED,
+                      payload={'object_id': creature.id, 'counter_type': '+1/+1', 'amount': 1}, source=obj.id),
+                Event(type=EventType.GRANT_KEYWORD,
+                      payload={'object_id': creature.id, 'keyword': 'trample', 'duration': 'end_of_turn'},
+                      source=obj.id)]
 
-    return [make_etb_trigger(obj, landfall_effect, land_etb_filter)]
+    def landfall_effect(event: Event, st: GameState) -> list[Event]:
+        events = [Event(type=EventType.COUNTER_ADDED,
+                        payload={'object_id': obj.id, 'counter_type': 'quest', 'amount': 1}, source=obj.id)]
+        if obj.state.counters.get('quest', 0) + 1 < 4:
+            return events
+        from src.engine.queries import is_creature
+        mine = [o for o in st.objects.values() if o.zone == ZoneType.BATTLEFIELD and o.controller == obj.controller
+                and is_creature(o, st)]
+        if not mine:
+            return events
+        biggest = max(mine, key=lambda o: get_power(o, st))
+        return events + create_choice_and_resolve(
+            st, choice_type="target", player_id=obj.controller,
+            prompt="Earthbender Ascension: a +1/+1 counter and trample for a creature you control",
+            options=[{"id": o.id, "label": o.name, "name": o.name} for o in mine],
+            source_id=obj.id, handler=strengthen, heuristic_pick=[biggest.id],
+        )
+
+    return [make_etb_trigger(obj, enters), make_etb_trigger(obj, landfall_effect, land_etb_filter)]
 
 
 def earthen_ally_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
