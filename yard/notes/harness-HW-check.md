@@ -209,7 +209,26 @@ as a job.
 
 ## Suites at the final head
 
-Filled in below once they end.
+At most two workers, on a machine shared with the live runs (load 17 to 72, the machine's worker lock often 8 of 8
+held by them). Code head `ba897fc6d` (the trunk merged after it at `a0f26088d` brought records, rows and BRIEF only).
+
+- **`pnpm game --game four-dollars --workers 2`** at `62829c17b`: 37 of 38 steps; the fast tests 5,934 passed, 2 expected
+  fail, and 2 failed: the second game's forecast pin ("After it: HP") and the third game's `it.fails` on the held-falls
+  plant, each the old fault pinned by its own game, each passing with the session's edit on a scratch copy. Its text
+  digest is among the fast tests, equal. The art check 83 (and 15 skipped) after the restamps; the story tests timed out
+  under load once and passed run alone.
+- After the last code commits: `harness/test` 591 of 591; `harness/brief/test` 95; `harness/checks/story/test` 53 and 1
+  skipped; `harness/intake/test` 141; `harness/checks/screen/test` 264; `harness/test/stage` 81; the shell 391; the
+  client template 17; the research tools' Python tests (refs, names, tools) OK; `pnpm typecheck` 42 projects clean;
+  `pnpm yard ledger check` ok.
+- `harness/test/lanes-run`: 40 of 44 in the suite run, the 4 others each a 300 s timeout while the live runs and the
+  dry run held the worker lock (machine-halt 3, gate-measures 1); both files run again alone once the machine was
+  quieter: 7 of 7. (At `d81508c28` the whole suite passed 44 of 44.)
+- `harness/test/dryrun` (one worker, 2,492 s at a load of 19 to 95): 41 of 43; the two others each a 300 s timeout
+  ("a judgment of fail names the gate's words ...", "advance killed inside a gate ..."); run again alone: 2 of 2.
+- **The first game's trace gate** (`node packages/sim/bin/trace.ts --workers 2`, at `f3b0a570b`, code as at
+  `ba897fc6d`): **101 items, 0 differ, identical** (1,823 s). No file under `games/four-dollars`, `packages/content-noir`
+  or `packages/client` differs from the trunk.
 
 ## Not held
 

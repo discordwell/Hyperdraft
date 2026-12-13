@@ -75,3 +75,8 @@ Scratch: `yard-hw-scratch/a/check/`.
   the same against the trunk alone (not HW's); every other lane clean.
 - 14:15 Defect: a lab measure's progress file and kept replay jobs (the game module by this machine's absolute path)
   were not ignored, and the run's record is `git add -A` on the folder. Ignored now (`ba897fc6d`, red before).
+- 15:13 The final suites under load 19 to 95: lanes-run 40 of 44 (4 timeouts at 300 s: machine-halt 3, gate-measures
+  1; alone beside the dry run 6 of 7, machine-halt's "cannot read" timed out again), dryrun 41 of 43 (2 timeouts at
+  300 s). Each to be read again alone once the trace gate (started 15:13, two workers) ends.
+- 15:45 The trace gate at `f3b0a570b`: 101 items, 0 differ, identical (1,823 s). Run again alone with the machine at a
+  load of 13: machine-halt and gate-measures 7 of 7, the dry run's two timed-out tests 2 of 2.

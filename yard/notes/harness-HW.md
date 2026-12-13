@@ -90,7 +90,7 @@ while the check ran (the same class as HW-intake's rows: the generator below bin
 - **The fourth game (last-train).** T5's gate makes its measures as a job; T7 meets both screen checks (money, an
   installed card in its carriage); its research's `measure_refs.py` retires for `tools/research/refs.py`.
 - **The sixth game (only-skating).** T3's next round has the fixer and confirm seats; T5 reads a boss that takes loot.
-- **The first game.** Nothing it plays moved: see the check's suites (its trace and text digest).
+- **The first game.** Nothing it plays moved: its trace gate reads 101 items, 0 differ, and its text digest is equal.
 
 ### The commands, from `yard/` on the trunk after the merge, in this order
 
