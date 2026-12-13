@@ -34,8 +34,8 @@ from src.ai.cats_adapter import CatsAIAdapter
 def test_all_decks_legal():
     """Each registered deck is a (commander, list[30 CardDefinition]) tuple.
 
-    Originally 4 archetypes; build-decks pass added 4 candidates (Greg's Diary,
-    Fluffinbottom Attention, Snack Rush v3, Naptime Denial) for a total of 8.
+    Six are registered: the 4 original archetypes plus Greg's Diary and
+    Naptime Denial.
     """
     assert len(CATS_DECKS) >= 4, f"expected at least 4 decks, got {len(CATS_DECKS)}"
     baseline_names = {"Couch Empire", "Naptime Tyrants", "Snack Rush", "Shadow Cats"}
