@@ -197,16 +197,20 @@ def test_a_move_carried_out_answers_ok():
     asyncio.run(run())
 
 
-def test_answering_a_casts_target_keeps_priority():
-    """After the caster picks Shock's target, the caster gets priority with
-    Shock on the stack (CR 117.3c); the bot is not asked first. While the
-    target choice is open, an action is refused with the choice's prompt."""
+def _shock_on_main():
     from src.cards.foundations import SHOCK
 
+    session, game, human, bot = _session()
+    shock = _put(game, human, "Shock", ZoneType.HAND, card_def=SHOCK)
+    game.mana_system.produce_mana(human, ManaType.RED, 1)
+    return session, game, human, bot, shock
+
+
+def test_answering_a_casts_target_keeps_priority():
+    """After the caster picks Shock's target, the caster gets priority with
+    Shock on the stack (CR 117.3c); the bot is not asked first."""
     async def run():
-        session, game, human, bot = _session()
-        shock = _put(game, human, "Shock", ZoneType.HAND, card_def=SHOCK)
-        game.mana_system.produce_mana(human, ManaType.RED, 1)
+        session, game, human, bot, shock = _shock_on_main()
         bot_asked = []
         real_ai = game.priority_system.get_ai_action
 
@@ -216,20 +220,29 @@ def test_answering_a_casts_target_keeps_priority():
         game.priority_system.get_ai_action = spy
 
         task = await _priority_loop(session, game, human)
-        assert await session.handle_action(_act(human, "CAST_SPELL", card_id=shock.id)) == (True, "")
+        ok, _ = await session.handle_action(_act(human, "CAST_SPELL", card_id=shock.id))
+        assert ok
         assert await _asked(session, human, task) == "choice"
         choice = game.get_pending_choice()
         assert choice.choice_type == "target"
-
-        refused = await session.handle_action(_act(human, "PASS"))
-        assert refused == (False, f"Choose first: {choice.prompt}")
-
         ok, message, _events = await session.handle_choice(choice.id, human, [bot])
         assert ok, message
         assert await _asked(session, human, task) == "action"
+        assert bot_asked == [], "the bot got priority before the caster"
         assert _still_theirs(game, human)
         assert len(game.stack.items) == 1 and shock.zone == ZoneType.STACK
-        assert bot_asked == []
+        await _stop(task)
+    asyncio.run(run())
+
+
+def test_an_action_while_a_choice_is_open_names_the_choice():
+    async def run():
+        session, game, human, bot, shock = _shock_on_main()
+        task = await _priority_loop(session, game, human)
+        await session.handle_action(_act(human, "CAST_SPELL", card_id=shock.id))
+        assert await _asked(session, human, task) == "choice"
+        prompt = game.get_pending_choice().prompt
+        assert await session.handle_action(_act(human, "PASS")) == (False, f"Choose first: {prompt}")
         await _stop(task)
     asyncio.run(run())
 
