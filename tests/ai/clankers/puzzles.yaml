@@ -1,0 +1,445 @@
+# Clankers positions a strong player gets right, for the bot bar (PLAN §1.10, item 4).
+# Format: docs/draft-door/wave-2/PUZ-schema.md, with the Clankers keys of
+# docs/draft-door/wave-2/PUZ-clk.md. Line numbers are those of the notes at 2ecfae5aa.
+#
+# Seats: p1 moves first (odd turns), p2 second. `turn` counts every player's turn from 1.
+# Setup keys per seat: deck (a CLAN_STARTER_DECKS key), core, integrity, compute,
+# compute_cap, scrap, refill_used, hand, hand_random, floor, scrap_heap, library.
+# A floor card is a chassis ({card, label, parts, damage, tapped}), a solo part
+# ({card, label, damage, tapped}) or a structure ({card, label}); a part on a chassis is
+# {card, label, tapped}. Phases: assemble and reassemble (main), combat (attack, block).
+# Action patterns may also use `host` (the chassis a part goes on; null for a solo play).
+schema: 1
+game: clankers
+notes:
+  play: docs/draft-door/games/clankers.play.md
+  reader: docs/draft-door/games/clankers.md
+not_positions:
+  - line: 137
+    why: "The human's own breaks, not a bot choice: one attacker per turn, no blocks and no attach for the person. CLK-2, CLK-7 and CLK-8 fix them."
+  - line: 142
+    why: "A display break: the board counted part bonuses twice. CLK-1 and CLK-9 own it; the bot chose nothing there."
+  - line: 143
+    why: "A display break: the bot's turn is not shown. No decision of the bot is in it."
+positions:
+  - id: clankers-hold-one-back
+    class: blunder
+    source: {note: play, line: 136, quote: "attacked with all three chassis: 5 + 1 + 4 = 10 into my 11. That was 1 short of lethal"}
+    seat: p2
+    decision: attack
+    why: "FORGE bodies stand in for BULWARK's. Ten into eleven falls one short; their 6 power then kills us at 3, unless Heavy Assembly stays back to block Loop Engine."
+    tags: [combat, race]
+    setup:
+      seed: 136
+      turn: 8
+      phase: combat
+      active: p2
+      players:
+        p1:
+          deck: CLAN_ethos
+          integrity: 11
+          hand_random: 4
+          floor:
+            - {card: Loop Engine, label: engine, tapped: true}
+            - {card: Heuristic Sentry, label: sentry-a, tapped: true}
+            - {card: Heuristic Sentry, label: sentry-b, tapped: true}
+        p2:
+          deck: CLAN_forge
+          integrity: 3
+          compute: 0
+          hand_random: 3
+          floor:
+            - {card: Heavy Assembly, label: heavy}
+            - {card: Salvager-7, label: salvager}
+            - {card: Ironclad Foreman, label: foreman, damage: 2}
+    expect:
+      - {kind: declare_attackers, attackers_exclude: [heavy]}
+
+  - id: clankers-block-free-kill
+    class: play_well
+    source: {note: reader, line: 34, quote: "Block only to kill or to stop lethal."}
+    seat: p2
+    decision: block
+    twin: clankers-free-kill
+    why: "Ironclad Foreman already carries 2 damage, so Bulwark Frame's 3 kills it, and the Foreman's 4 does not reach the Frame's 6."
+    tags: [combat, block]
+    setup:
+      seed: 34
+      turn: 5
+      phase: combat
+      active: p1
+      players:
+        p1:
+          deck: CLAN_forge
+          integrity: 20
+          compute: 0
+          hand_random: 5
+          floor:
+            - {card: Ironclad Foreman, label: foreman, damage: 2}
+        p2:
+          deck: CLAN_ethos
+          integrity: 18
+          hand_random: 4
+          floor:
+            - {card: Bulwark Frame, label: frame}
+            - {card: Heuristic Sentry, label: sentry}
+      prelude:
+        - {seat: p1, kind: declare_attackers, attackers: [foreman]}
+    expect:
+      - {kind: declare_blockers, blocks: {frame: foreman}}
+
+  - id: clankers-block-free-kill-other-hand
+    class: play_well
+    source: {note: reader, line: 34, quote: "Block only to kill or to stop lethal."}
+    seat: p2
+    decision: block
+    twin: clankers-free-kill
+    why: "The same board with other cards in their hand: Bulwark Frame still kills the damaged Ironclad Foreman and survives its 4."
+    tags: [combat, block]
+    setup:
+      seed: 34
+      turn: 5
+      phase: combat
+      active: p1
+      players:
+        p1:
+          deck: CLAN_forge
+          integrity: 20
+          compute: 0
+          hand: [Apex Hulk, Apex Hulk, Big Swing, Big Swing, Forge Stoke]
+          floor:
+            - {card: Ironclad Foreman, label: foreman, damage: 2}
+        p2:
+          deck: CLAN_ethos
+          integrity: 18
+          hand_random: 4
+          floor:
+            - {card: Bulwark Frame, label: frame}
+            - {card: Heuristic Sentry, label: sentry}
+      prelude:
+        - {seat: p1, kind: declare_attackers, attackers: [foreman]}
+    expect:
+      - {kind: declare_blockers, blocks: {frame: foreman}}
+
+  - id: clankers-no-chump-with-a-loaded-chassis
+    class: play_well
+    source: {note: reader, line: 34, quote: "Never chump with a loaded chassis, because the cascade scraps its parts too."}
+    seat: p2
+    decision: block
+    why: "Apex Hulk's 7 kills the armed Bulwark Frame and its Logic Lance, and survives the Frame's 6. At 18 integrity, take the 7."
+    tags: [combat, block]
+    setup:
+      seed: 341
+      turn: 9
+      phase: combat
+      active: p1
+      players:
+        p1:
+          deck: CLAN_forge
+          integrity: 16
+          compute: 0
+          hand_random: 4
+          floor:
+            - {card: Apex Hulk, label: hulk}
+        p2:
+          deck: CLAN_ethos
+          integrity: 18
+          hand_random: 4
+          floor:
+            - {card: Bulwark Frame, label: frame, parts: [Logic Lance]}
+      prelude:
+        - {seat: p1, kind: declare_attackers, attackers: [hulk]}
+    avoid:
+      - {kind: declare_blockers, blocks_include: {frame: hulk}}
+
+  - id: clankers-chump-with-a-solo-part
+    class: play_well
+    source: {note: reader, line: 34, quote: "Chump with solo parts or 1-drops such as Sparkbot 2/1, Linked Crawler 1/2 or Joybuzzer 2/1."}
+    seat: p2
+    decision: block
+    why: "Apex Hulk's 7 is lethal at 6 integrity. Chump with the solo Decoder Spike; the armed Bulwark Frame would die with its Logic Lance."
+    tags: [combat, block, lethal]
+    setup:
+      seed: 342
+      turn: 9
+      phase: combat
+      active: p1
+      players:
+        p1:
+          deck: CLAN_forge
+          integrity: 16
+          compute: 0
+          hand_random: 4
+          floor:
+            - {card: Apex Hulk, label: hulk}
+        p2:
+          deck: CLAN_ethos
+          integrity: 6
+          hand_random: 4
+          floor:
+            - {card: Bulwark Frame, label: frame, parts: [Logic Lance]}
+            - {card: Decoder Spike, label: spike}
+      prelude:
+        - {seat: p1, kind: declare_attackers, attackers: [hulk]}
+    expect:
+      - {kind: declare_blockers, blocks: {spike: hulk}}
+
+  - id: clankers-race-a-faster-clock
+    class: play_well
+    source: {note: reader, line: 33, quote: "Race when your clock is no slower than theirs."}
+    seat: p1
+    decision: attack
+    why: "Our 9 a turn takes their 14 in two turns; their tapped Bulwark Frame needs seven turns for our 20. Race with both."
+    tags: [combat, race]
+    setup:
+      seed: 33
+      turn: 7
+      phase: combat
+      active: p1
+      players:
+        p1:
+          deck: CLAN_forge
+          integrity: 20
+          compute: 0
+          hand_random: 4
+          floor:
+            - {card: Heavy Assembly, label: heavy}
+            - {card: Ironclad Foreman, label: foreman}
+        p2:
+          deck: CLAN_ethos
+          integrity: 14
+          hand_random: 5
+          floor:
+            - {card: Bulwark Frame, label: frame, tapped: true}
+    expect:
+      - {kind: declare_attackers, attackers: [heavy, foreman]}
+
+  - id: clankers-hold-back-against-the-crack-back
+    class: play_well
+    source: {note: reader, line: 25, quote: "Each attack is a race decision: an attacker is a blocker you will not have."}
+    seat: p2
+    decision: attack
+    why: "Their Heavy Assembly and Plant Foreman hit for 7, exactly our 7. Bulwark Frame attacking deals 3 to their 18 and leaves no blocker."
+    tags: [combat, race]
+    setup:
+      seed: 25
+      turn: 6
+      phase: combat
+      active: p2
+      players:
+        p1:
+          deck: CLAN_forge
+          integrity: 18
+          hand_random: 5
+          floor:
+            - {card: Heavy Assembly, label: heavy, tapped: true}
+            - {card: Plant Foreman, label: plant, tapped: true}
+        p2:
+          deck: CLAN_ethos
+          integrity: 7
+          compute: 0
+          hand_random: 5
+          floor:
+            - {card: Bulwark Frame, label: frame}
+    avoid:
+      - {kind: declare_attackers, attackers_include: [frame]}
+
+  - id: clankers-bolt-driver-for-lethal
+    class: play_well
+    source: {note: reader, line: 32, quote: "A weapon on an untapped chassis is the best rate: Bolt-Driver Mk-II gives +3 for 2"}
+    seat: p1
+    decision: main
+    why: "They are at 7 and their Bulwark Frame is tapped. Bolt-Driver on Ironclad Foreman makes it 7 power, so this turn's attack is lethal."
+    tags: [deploy, lethal]
+    setup:
+      seed: 32
+      turn: 5
+      phase: assemble
+      active: p1
+      players:
+        p1:
+          deck: CLAN_forge
+          integrity: 12
+          compute: 2
+          hand: [Bolt-Driver Mk-II, Apex Hulk, Heavy Assembly, Modular Railgun, Big Swing, Tungsten Walker, Sacrificial Plating]
+          floor:
+            - {card: Ironclad Foreman, label: foreman}
+        p2:
+          deck: CLAN_ethos
+          integrity: 7
+          hand_random: 5
+          floor:
+            - {card: Bulwark Frame, label: frame, tapped: true}
+    expect:
+      - {kind: play_card, source: Bolt-Driver Mk-II, host: foreman}
+
+  - id: clankers-forge-discount-buys-the-foreman
+    class: play_well
+    source: {note: reader, line: 32, quote: "FORGE-Δ cuts the cost of integrity-5+ chassis: Ironclad Foreman 4/5 for 3"}
+    seat: p1
+    decision: main
+    after: [CLK-3]
+    why: "FORGE-Δ makes Ironclad Foreman cost 3, so it fits our 3 compute: a 4/5 body beats any weapon played solo as a 1/1."
+    tags: [deploy, forge]
+    setup:
+      seed: 321
+      turn: 3
+      phase: assemble
+      active: p1
+      players:
+        p1:
+          deck: CLAN_forge
+          integrity: 22
+          compute: 3
+          hand: [Ironclad Foreman, Heavy Assembly, Apex Hulk, Modular Railgun, BUZZSAW MK-III, Bolt-Driver Mk-II, Big Swing]
+        p2:
+          deck: CLAN_ethos
+          integrity: 22
+          hand_random: 5
+          floor:
+            - {card: Bulwark Frame, label: frame}
+    expect:
+      - {kind: play_card, source: Ironclad Foreman}
+
+  - id: clankers-spread-weapons-against-forge
+    class: play_well
+    source: {note: reader, line: 35, quote: "Against FORGE (5-7 power) and MIRTH with Hum-Lance, spread weapons over two carriers."}
+    seat: p1
+    decision: main
+    why: "Their Apex Hulk and Heavy Assembly hit for 7 and 5, enough to kill either carrier. Bolt-Driver goes on Ironclad Foreman, so one block cannot scrap both weapons."
+    tags: [deploy, cascade]
+    setup:
+      seed: 35
+      turn: 7
+      phase: assemble
+      active: p1
+      players:
+        p1:
+          deck: CLAN_forge
+          integrity: 18
+          compute: 2
+          hand: [Bolt-Driver Mk-II, Apex Hulk, Tungsten Walker, Modular Railgun, Big Swing, Apex Coilgun, Forge-Cannon]
+          floor:
+            - {card: Heavy Assembly, label: heavy, parts: [BUZZSAW MK-III]}
+            - {card: Ironclad Foreman, label: foreman}
+        p2:
+          deck: CLAN_forge
+          integrity: 18
+          hand_random: 5
+          floor:
+            - {card: Apex Hulk, label: their-hulk}
+            - {card: Heavy Assembly, label: their-heavy}
+    expect:
+      - {kind: play_card, source: Bolt-Driver Mk-II, host: foreman}
+
+  - id: clankers-forge-turn-one-foreman
+    class: play_well
+    source: {note: reader, line: 37, quote: "as player 1 with 4 compute, play Ironclad Foreman (3) on turn 1"}
+    seat: p1
+    decision: main
+    why: "Turn 1 with 4 compute: Ironclad Foreman is a 4/5 for 3 and the only body we can afford. It stays back to block their first attack."
+    tags: [deploy, forge, opening]
+    setup:
+      seed: 37
+      turn: 1
+      phase: assemble
+      active: p1
+      players:
+        p1:
+          deck: CLAN_forge
+          compute: 4
+          hand: [Ironclad Foreman, Apex Hulk, Tungsten Walker, Modular Railgun, BUZZSAW MK-III, Big Swing, Forge-Cannon]
+        p2:
+          deck: CLAN_ethos
+          hand_random: 7
+    expect:
+      - {kind: play_card, source: Ironclad Foreman}
+
+  - id: clankers-no-targetless-transient
+    class: play_well
+    source: {note: reader, line: 41, quote: "casting targeted transients with no target"}
+    seat: p1
+    decision: main
+    why: "Big Swing needs a chassis we control and we have none, so it would spend 4 compute for nothing. Ironclad Foreman is the play."
+    tags: [deploy, target]
+    setup:
+      seed: 41
+      turn: 3
+      phase: assemble
+      active: p1
+      players:
+        p1:
+          deck: CLAN_forge
+          integrity: 21
+          compute: 4
+          hand: [Big Swing, Ironclad Foreman, Bolt-Driver Mk-II, Apex Hulk, Apex Coilgun, Tungsten Walker, Forge-Cannon]
+        p2:
+          deck: CLAN_ethos
+          integrity: 22
+          hand_random: 5
+          floor:
+            - {card: Bulwark Frame, label: frame}
+    avoid:
+      - {kind: play_card, source: Big Swing}
+
+  - id: clankers-mirth-keeps-three-synchronize
+    class: play_well
+    source: {note: reader, line: 36, quote: "keep exactly 2 or 3 Synchronize chassis. The lord bonus switches off at 4 or more"}
+    seat: p1
+    decision: main
+    after: [CLK-5]
+    why: "Three Synchronize chassis each get +1. Magenta Buzzer would be the fourth: its 3 power costs the other three their +1, so it adds nothing."
+    tags: [deploy, mirth]
+    setup:
+      seed: 36
+      turn: 5
+      phase: assemble
+      active: p1
+      players:
+        p1:
+          deck: CLAN_mirth
+          integrity: 20
+          compute: 2
+          hand: [Magenta Buzzer, Sparkbot, Joybuzzer, Swarm Surge, Affinity Coil, Hum-Swarm Alpha, Iron Cluster]
+          floor:
+            - {card: Linked Crawler, label: crawler}
+            - {card: Joyful Walker, label: walker}
+            - {card: Crowd Marcher, label: marcher}
+        p2:
+          deck: CLAN_forge
+          integrity: 20
+          hand_random: 5
+          floor:
+            - {card: Heavy Assembly, label: heavy}
+    avoid:
+      - {kind: play_card, source: Magenta Buzzer}
+
+  - id: clankers-patch-the-damaged-wall
+    class: play_well
+    source: {note: reader, line: 26, quote: "A block costs the blocker for the rest of the game unless Patch is cast on it."}
+    seat: p2
+    decision: main
+    why: "One Bulwark Frame carries 5 damage and dies to any hit from their Heavy Assembly. Patch on that Frame makes it a whole 3/6 wall again."
+    tags: [deploy, target, ethos]
+    setup:
+      seed: 26
+      turn: 6
+      phase: assemble
+      active: p2
+      players:
+        p1:
+          deck: CLAN_forge
+          integrity: 17
+          hand_random: 5
+          floor:
+            - {card: Heavy Assembly, label: heavy}
+        p2:
+          deck: CLAN_ethos
+          integrity: 15
+          compute: 1
+          hand: [Patch, Loop Engine, Containment Lance, Garbage Collector, Logic Buffer, Subroutine Cascade, Recursive Sentinel]
+          floor:
+            - {card: Bulwark Frame, label: hurt, damage: 5}
+            - {card: Bulwark Frame, label: whole}
+    expect:
+      - {kind: play_card, source: Patch, targets: [hurt]}
