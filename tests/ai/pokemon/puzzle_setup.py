@@ -349,11 +349,11 @@ def _check_invariants(built: Built, expected: dict | None, owned: dict, players:
         if len(state.zones[f"active_spot_{pid}"].objects) > 1 or \
                 len(state.zones[f"bench_{pid}"].objects) > BENCH_SIZE:
             raise PuzzleError(f"{seat}: more Pokémon in play than the Active Spot and Bench hold")
+        if expected is None:  # after the prelude: its moves (an evolution, a knockout) changed the counts
+            continue
         mine = sum(obj.owner == pid for obj in state.objects.values())
         if mine != owned[pid]:
             raise PuzzleError(f"{seat}: {mine} cards in the game, the deck less its evolutions makes {owned[pid]}")
-        if expected is None:
-            continue
         for zone_type in ZONE_KEYS:
             key = _zone_key(zone_type, pid)
             count = len(state.zones[key].objects)
@@ -438,18 +438,17 @@ def legal_now(built: Built) -> list[dict]:
     """What the deciding seat may do now, normalized.
 
     ``main``: the engine's legal list for the seat, a targeted Trainer once per
-    target. ``choice``: the options of a target choice the engine has left open
-    for the seat, as ``promote`` while its Active Spot is empty. The engine
-    promotes by itself today, so a promotion lists nothing until PKM-4.
+    target. ``choice``: a promotion, the options of a target choice the engine
+    has left open for a seat whose Active Spot is empty. The engine promotes by
+    itself today, so a promotion lists nothing until PKM-4.
     """
     if built.decision == "main":
         return [action for action, _raw, _target in _listed(built, built.seat)]
     if built.decision == "choice":
         choice = _open_target_choice(built.game, built.seat)
-        if choice is None:
+        if choice is None or _active_id(built.game, built.seat) is not None:
             return []
-        kind = "promote" if _active_id(built.game, built.seat) is None else "choose"
-        return [_action(kind, targets=(_option_id(option),)) for option in choice.options]
+        return [_action("promote", targets=(_option_id(option),)) for option in choice.options]
     raise PuzzleError(f"decision {built.decision!r} has no Pokémon form")
 
 
@@ -564,7 +563,7 @@ def _apply(built: Built, pid: str, action: dict) -> None:
 
 def apply_now(built: Built, action: dict) -> None:
     """Apply a listed action through the engine; raise if the seat's list does not hold it."""
-    if built.decision == "choice" and action["kind"] in ("promote", "choose"):
+    if built.decision == "choice":
         choice = _open_target_choice(built.game, built.seat)
         if choice is None or action not in legal_now(built):
             raise PuzzleError(f"refused: {action} is not an open choice of the seat")
