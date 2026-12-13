@@ -298,6 +298,9 @@ describe("the mechanic contract's check, HG's holds", async () => {
     expect(await codes(withModules({ ...cairn, run: { ...cairn.run!, carried: "stones" as never } }, echo))).toEqual([["mechanic.type", null]]);
     expect(await codes(withModules(turns({ read: "stack" as never }), echo))).toEqual([["mechanic.type", null]]);
     expect(await codes(withModules(turns({ forecast: [] as never }), echo))).toEqual([["mechanic.type", null]]);
+    // Asks last-train T3-run-after-draw, T4-after-draw: the turn's draw hook, and the members this unit added.
+    expect(await codes(withModules({ ...cairn, hooks: { ...cairn.hooks, afterDraw: 3 as never } }, echo))).toEqual([["mechanic.type", null]]);
+    for (const k of ["keepsBlock", "amountNow", "relicWorth"] as const) expect(await codes(withModules({ ...cairn, [k]: "x" as never }, echo)), k).toEqual([["mechanic.type", null]]);
   });
 
   it("fails a run line that is no words, or that changes the run it reads", async () => {
