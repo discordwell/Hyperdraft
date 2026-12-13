@@ -7894,10 +7894,27 @@ PIT_OF_OFFERINGS = make_land(
     setup_interceptors=pit_of_offerings_setup
 )
 
+def promising_vein_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """{1}, {T}, Sacrifice this land: a basic land onto the battlefield tapped, then shuffle."""
+    from src.cards.interceptor_helpers import open_library_search, basic_land_filter
+
+    def fetch(o: GameObject, st: GameState, targets) -> list[Event]:
+        return open_library_search(
+            st, o.controller, o.id, filter_fn=basic_land_filter(), destination="battlefield_tapped",
+            shuffle_after=True, optional=True, max_count=1, prompt="Search your library for a basic land card.")
+
+    make_activated_ability(
+        obj, cost="{1}, {T}, Sacrifice this land", effect_fn=fetch,
+        description="{1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.",
+    )
+    return []
+
+
 PROMISING_VEIN = make_land(
     name="Promising Vein",
     text="{T}: Add {C}.\n{1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.",
     subtypes={"Cave"},
+    setup_interceptors=promising_vein_setup,
 )
 
 RESTLESS_ANCHORAGE = make_land(
