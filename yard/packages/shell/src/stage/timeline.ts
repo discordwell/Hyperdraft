@@ -8,7 +8,7 @@
 // the hit before it) starts with the cue before it and takes no time, so a hit's number shows on the blow's frame. An
 // attack's cue lasts until its first hit lands, so the stage lands the blow on that frame whatever came between.
 
-import type { Beat, Block, Clock, Cue, CueTable, Delivered, Engine, EventOf, GameShape, Log, MotionSetting, ObsOf, Replay, ReplayProgress, Replayer, ReplayerDeps, Settled, Speed, ViewOf } from "../game.ts";
+import type { Beat, Block, Clock, Cue, CueTable, Delivered, Engine, EventOf, GameShape, Log, MotionLevel, MotionSetting, ObsOf, Replay, ReplayProgress, Replayer, ReplayerDeps, Settled, Speed, ViewOf } from "../game.ts";
 import { isBlock } from "../game.ts";
 import { Strikes } from "./beats.ts";
 import { levelOf } from "./level.ts";
@@ -36,6 +36,8 @@ type LayoutState<G extends GameShape> = {
   readonly lastHit: Map<string, { readonly at: number; readonly pause: number | null }>;
   /** When every going under way has ended: a cut waits for it (ask T7-fall-cut). */
   gone: number;
+  /** When the last blow of the replay has landed and shown its number, or null before one: a cut holds past it. */
+  blow: number | null;
 };
 
 export type LayoutDeps<G extends GameShape> = {
@@ -46,6 +48,10 @@ export type LayoutDeps<G extends GameShape> = {
   readonly before?: ObsOf<G> | null;
   readonly timing: TimingCtx;
 };
+
+/** How long the page holds a blow's end before a cut turns it, by motion level: a beat to see it land, at every level. */
+export const LAST_BLOW_HOLD_MS: Readonly<Record<MotionLevel, number>> = { off: 500, light: 600, lively: 700 };
+const lastBlowHold = (level: MotionLevel): number => LAST_BLOW_HOLD_MS[level];
 
 function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: LayoutDeps<G>): MutLaid<G> {
   // Each hit is the newest attack's with a hit owed to its victim (beats.ts `Strikes`): a hit the game left unweighted
@@ -64,6 +70,9 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
   // the fall held 400 ms while the stage's fall and going ran past it, so a fight won swapped to its reward on a foe
   // still falling.
   if (beats.some((b) => b.beat === "cut")) s.t = Math.max(s.t, s.gone);
+  // A cut after a blow (a fight won by it) holds the page with the blow folded in for a beat, at every motion level
+  // (ask T7-last-blow-hold: at off the third game's won fight turned to its reward in under 26 ms after the blow).
+  if (beats.some((b) => b.beat === "cut") && s.blow !== null) s.t = Math.max(s.t, s.blow + lastBlowHold(d.timing.level));
   let at: number;
   if (beats.length === 0 && cue.t === "event") at = s.anchor;
   else {
@@ -74,6 +83,7 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
   s.busy = Math.max(s.busy, at + tm.dur);
   const laid: MutLaid<G> = { cue, beats, at, dur: tm.dur, seq: s.cues.length, view: s.view };
   s.cues.push(laid);
+  if (beats.some((b) => b.beat === "hit")) s.blow = Math.max(s.blow ?? 0, at + tm.dur);
   for (const b of beats) {
     if (b.beat === "hit") s.lastHit.set(b.who, { at, pause: b.blocked ? null : hitPause(b.amount, b.by) * (b.amount > 0 ? 1 : 0.7) });
     // A going the stage runs past its beat: at off nothing waits for a fall (stage/timing.ts, ask T7-off-pace).
@@ -118,7 +128,7 @@ function layLog<G extends GameShape>(log: Log<EventOf<G>>, within: readonly Bloc
  * `speed`, and the presented view after it. Starts never go backwards, so folding at each start folds in log order.
  */
 export function layoutReplay<G extends GameShape>(from: ViewOf<G>, replay: Pick<Replay<G>, "shown" | "panels">, d: LayoutDeps<G>, speed: Speed): { readonly cues: readonly Laid<G>[]; readonly total: number } {
-  const s: LayoutState<G> = { t: 0, busy: 0, anchor: 0, view: from, cues: [], strikes: new Strikes(), awaiting: new Map(), lastHit: new Map(), gone: 0 };
+  const s: LayoutState<G> = { t: 0, busy: 0, anchor: 0, view: from, cues: [], strikes: new Strikes(), awaiting: new Map(), lastHit: new Map(), gone: 0, blow: null };
   for (const panel of replay.panels) {
     lay(s, { t: "panel", panel, edge: "start" }, d);
     s.t = Math.max(s.t, s.busy);
