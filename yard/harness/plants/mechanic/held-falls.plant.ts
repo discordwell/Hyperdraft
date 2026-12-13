@@ -1,7 +1,10 @@
 // A progress that falls only where the modules' state is held across turns and then let go (the general fault of ask
 // beast T4-probe-held: the pen's progress counted the things held and fell when they burst out). The risk module keeps a
-// count of the turns in a row that ended on the empty payload; the defining module's progress counts it; a turn ended on
-// any other payload after two such lets them go, and the progress falls. `mechanic.contract`'s probe must fail it.
+// count of the turns in a row that ended on the empty payload; the defining module's progress is that count alone; a
+// turn ended on any other payload after two such lets them go, and the progress falls. `mechanic.contract`'s probe must
+// fail it. Ask beast T4-held-falls-masked: the progress was the larger of the module's own and the count, and on a game
+// whose own progress rises with every turn of the empty payload (the third game's cage: each press shuts a door) the
+// own stood over the count where it fell, so the plant fell nowhere and read nothing of the probe's power.
 
 import type { EncSim, Game, Json, Mechanic } from "../../../packages/core/src/index.ts";
 import { payloadsOf } from "../../../packages/core/src/index.ts";
@@ -27,7 +30,7 @@ export function heldFalls(game: Game): Game {
       },
     },
   };
-  const counted: Mechanic = { ...defining, progress: (es, s) => Math.max(defining.progress?.(es, s) ?? 0, Math.min(1, heldOf(es) / 4)) };
+  const counted: Mechanic = { ...defining, progress: (es) => Math.min(1, heldOf(es) / 4) };
   return { ...game, rules: { ...game.rules, mechanics: { defining: counted, risk: planted } } } as Game;
 }
 

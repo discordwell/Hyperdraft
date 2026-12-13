@@ -25,6 +25,7 @@ import type { PublicModel } from "./model.ts";
 import { publicModel } from "./model.ts";
 import type { Scored } from "./run-policy.ts";
 import { runChoice } from "./run-policy.ts";
+import { watchStep, watching } from "./step-watch.ts";
 import type { T2Params } from "./turn-search.ts";
 
 /** The run decisions P4 makes by lookahead. */
@@ -50,6 +51,11 @@ export type LookaheadParams = {
   /** A module's acts between fights that get a rollout: the first this many it lists (the cheap scorer has no features for them). */
   readonly hubOptions: number;
   readonly kinds: readonly RunKind[];
+  /**
+   * Player turns a rollout's fight may last (ROLLOUT_FIGHT_TURNS when absent). A test hook: the harness's stuck-chunk
+   * fixture raises it to plant the second game's rollout that could not end (discover/test/stuck-chunk.test.ts).
+   */
+  readonly fightTurns?: number;
 };
 
 /**
@@ -109,14 +115,16 @@ export function foesLeft(s: GameState): number {
 const deathValue = (p: LookaheadParams, lastFight: GameState | null): number => -p.death * (lastFight === null ? 1 : foesLeft(lastFight));
 
 /** Plays on with `bot` until `done` holds or the run is over; null when the cap is hit. `seen` hears each state before it is played from. */
-function playOn(game: Game, start: GameState, bot: Bot, done: (s: GameState) => boolean, seen?: (s: GameState) => void): GameState | null {
+function playOn(game: Game, start: GameState, bot: Bot, done: (s: GameState) => boolean, seen?: (s: GameState) => void, fightTurns = ROLLOUT_FIGHT_TURNS): GameState | null {
   let s = start;
   for (let i = 0; i < ROLLOUT_CAP; i++) {
     if (s.screen.screen === "over" || done(s)) return s;
     seen?.(s);
-    if (s.screen.screen === "encounter" && s.screen.enc.turn > ROLLOUT_FIGHT_TURNS) return null;
+    if (s.screen.screen === "encounter" && s.screen.enc.turn > fightTurns) return null;
     const obs = observe(game, s);
+    const t0 = watching ? performance.now() : 0;
     const d = bot.decide(obs, publicModel(game, s));
+    if (watching) watchStep("rollout", i, s, performance.now() - t0);
     const legal = legalAction(game, s, d.key);
     if (legal === null) throw new Error(`rollout chose ${d.key}, which is not legal`);
     const r = step(game, s, legal.action, { events: false });
@@ -131,7 +139,7 @@ function bossProbe(game: Game, from: GameState, bot: Bot, p: LookaheadParams): n
   const state = cloneState(from);
   startEncounter({ game, state, log: quiet }, { caseId: bossCase(game, state.run), soured: false, street: null });
   let last: GameState | null = null;
-  const end = playOn(game, state, bot, (s) => s.screen.screen !== "encounter", (s) => void (last = s));
+  const end = playOn(game, state, bot, (s) => s.screen.screen !== "encounter", (s) => void (last = s), p.fightTurns);
   if (end === null) return deathValue(p, last);
   return end.run.lastEncounter?.result === "victory" ? end.run.hp : deathValue(p, last);
 }
@@ -145,7 +153,7 @@ function rolloutValue(game: Game, sample: GameState, action: Action, bot: Bot, p
   const stopDay = sample.run.day + 1 + p.horizon;
   bot.reset();
   let last: GameState | null = null;
-  const end = playOn(game, r.state, bot, (s) => s.run.act !== act || (s.screen.screen === "board" && s.run.day >= stopDay), (s) => void (last = s.screen.screen === "encounter" ? s : last));
+  const end = playOn(game, r.state, bot, (s) => s.run.act !== act || (s.screen.screen === "board" && s.run.day >= stopDay), (s) => void (last = s.screen.screen === "encounter" ? s : last), p.fightTurns);
   if (end === null) return deathValue(p, last);
   if (end.screen.screen === "over") return end.screen.result === "won" ? end.run.hp : deathValue(p, last);
   if (!p.boss || end.run.act !== act) return end.run.hp;
