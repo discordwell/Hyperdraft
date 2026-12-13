@@ -257,12 +257,19 @@ export function wordsPast(text: HTMLElement): number {
  * with the window cut to each step in turn (`fits` false when none fits). Measured on the drawn elements by trying each size on them and put back, so
  * a face takes one more render however many sizes it tries.
  */
-function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: number) => number): Pick<Fit, "text" | "art"> & { readonly fits: boolean } {
-  const was = { size: text.style.fontSize, line: text.style.lineHeight, h: pic.style.height };
+/** The gap under the picture window, in px: none once the window is cut to nothing. */
+export const windowGap = (height: number): number => (height === 0 ? 0 : 6);
+
+export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: number) => number): Pick<Fit, "text" | "art"> & { readonly fits: boolean } {
+  const was = { size: text.style.fontSize, line: text.style.lineHeight, h: pic.style.height, gap: pic.style.marginBottom };
   const last = TEXT_SIZES.length - 1;
   try {
     for (let art = 0; art < ART_STEPS.length; art++) {
-      pic.style.height = `${windowAt(art)}px`;
+      // The step's own gap, not the one drawn now: otherwise the last two steps each measure the other as the fit, and the
+      // face never settles (2026-12-13, a pool check at 1024 by 768: React error 185, a blank page).
+      const height = windowAt(art);
+      pic.style.height = `${height}px`;
+      pic.style.marginBottom = `${windowGap(height)}px`;
       text.style.lineHeight = String(art > 0 ? LINE.cut : LINE.whole);
       for (let i = art === 0 ? 0 : last; i <= last; i++) {
         text.style.fontSize = `${TEXT_SIZES[i]}px`;
@@ -274,6 +281,7 @@ function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: number) =
     text.style.fontSize = was.size;
     text.style.lineHeight = was.line;
     pic.style.height = was.h;
+    pic.style.marginBottom = was.gap;
   }
 }
 
@@ -386,7 +394,7 @@ export function Card(props: CardProps) {
             )}
           </span>
         </div>
-        <div ref={windowRef} className="card-window" style={{ position: "relative", height: artH, flex: "none", marginBottom: artH === 0 ? 0 : 6, overflow: "hidden", borderRadius: 2, ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
+        <div ref={windowRef} className="card-window" style={{ position: "relative", height: artH, flex: "none", marginBottom: windowGap(artH), overflow: "hidden", borderRadius: 2, ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
           {/* A window cut too short for its glyph draws none, never a glyph cut by its edge (ask T7-names-width). */}
           {f.art !== null ? <Art artKey={f.art} w={artW} h={Math.round(artW / 2)} /> : f.glyph !== null && artH - 6 >= GLYPH_LEAST && <Glyph name={f.glyph} size={Math.min(artH - 6, 48)} />}
           {props.kindWord !== false && (
