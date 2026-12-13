@@ -123,6 +123,13 @@ class FinanceModeAdapter(ModeAdapter):
             pairs = [(b.get("attacker_id"), b.get("blocker_id")) for b in request.blockers]
             if not all(attacker and blocker for attacker, blocker in pairs):
                 return False, "Each block needs attacker_id and blocker_id"
+            # The engine takes one blocker per attacker; a dict would keep only
+            # the last of two pairs that name one attacker.
+            named = [attacker for attacker, _ in pairs]
+            twice = next((attacker for attacker in named if named.count(attacker) > 1), None)
+            if twice is not None:
+                card = session.game.state.objects.get(twice)
+                return False, f"{card.name if card else 'An attacker'} can be blocked by one Trader"
             blocks = dict(pairs)
             if not blocks and request.source_id and target_id:
                 # source_id = blocker, target_id = attacker it's blocking

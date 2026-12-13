@@ -1,0 +1,347 @@
+"""A person playing Finance is asked, and answered, by the engine itself.
+
+Each session test plays a real match made by the match route, with a scripted
+bot seat, and sends the board's requests through ``GameSession.handle_action``
+and ``handle_choice``:
+
+- a refused move answers with its reason, writes no log line, and the engine
+  asks again; an accepted one answers ``(True, "")``;
+- the block prompt reaches the board in ``mode_state``;
+- a choice a person owes (a Dark Pool target, a target the play did not name,
+  the discards at Market Close) pauses the engine until it is answered, and
+  releases the request that led to it;
+- a target sent with a targeted Order is the one it takes;
+- a Dark Pool Order staged by one seat is not shown to the other.
+
+The engine tests drive ``FinanceTurnManager`` directly.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import random
+import time
+
+import pytest
+from fastapi import BackgroundTasks
+
+from src.cards.finance.fina import FINA_CARDS
+from src.engine.finance import get_dark_pool, setup_finance_player
+from src.engine.finance_combat import FinanceCombatManager
+from src.engine.finance_turn import FinancePhase, FinanceTurnManager
+from src.engine.game import Game
+from src.engine.queries import get_power
+from src.engine.types import CardDefinition, CardType, Characteristics, ZoneType
+from src.server.models import CreateMatchRequest, PlayerActionRequest
+from src.server.routes.match import create_match
+from src.server.session import session_manager
+
+SEED = 20261213
+TIMEOUT_S = 60.0
+BOUND_S = 1.0
+
+
+def _card(name: str, card_type: CardType, cost: str, power=None, toughness=None, **extra) -> CardDefinition:
+    """A card with no text, so its numbers are printed."""
+    return CardDefinition(
+        name=name,
+        mana_cost=cost,
+        characteristics=Characteristics(types={card_type}, power=power, toughness=toughness, mana_cost=cost),
+        domain="FINA",
+        text="",
+        **extra,
+    )
+
+
+def _trader(name: str, power: int, toughness: int, cost: str = "{2}") -> CardDefinition:
+    return _card(name, CardType.FIN_TRADER, cost, power, toughness)
+
+
+class Scripted:
+    """A bot seat that plays the listed cards, attacks with the listed Traders,
+    never blocks or responds, and records each call with ``watch``'s damage."""
+
+    def __init__(self, plays=(), attack=(), watch=None):
+        self.plays = list(plays)
+        self.attack = list(attack)
+        self.watch = watch
+        self.calls: list[tuple[str, int | None]] = []
+
+    def _called(self, site: str) -> None:
+        self.calls.append((site, self.watch.state.damage if self.watch is not None else None))
+
+    def choose_play_action(self, state, player_id):
+        self._called("choose_play_action")
+        if self.plays:
+            return {"type": "play_card", "card_id": self.plays.pop(0), "targets": []}
+        return {"type": "end_phase"}
+
+    def choose_attackers(self, state, player_id):
+        self._called("choose_attackers")
+        return list(self.attack)
+
+    def choose_blockers(self, state, attacker_ids, player_id):
+        return {}
+
+    def choose_response_action(self, state, player_id, top):
+        return None
+
+    def choose_discard(self, state, player_id, hand):
+        return hand[-1]
+
+
+# --- A match made by the match route --------------------------------------
+
+
+async def _new_match():
+    random.seed(SEED)
+    response = await create_match(
+        request=CreateMatchRequest(
+            mode="human_vs_bot", game_mode="finance", player_name="Human", ai_difficulty="medium",
+        ),
+        background_tasks=BackgroundTasks(),
+    )
+    session = session_manager.get_session(response.match_id)
+    session.spectator_delay_ms = 0
+    session.game.state.rng_seed = SEED
+    return session, response.player_id, response.opponent_id
+
+
+def _put(session, owner: str, card_def: CardDefinition, zone: ZoneType = ZoneType.BATTLEFIELD, *, sick=False):
+    obj = session.game.create_object(
+        name=card_def.name, owner_id=owner, zone=zone,
+        characteristics=card_def.characteristics, card_def=card_def,
+    )
+    obj.state.summoning_sickness = sick
+    return obj
+
+
+def _asked(session, pid: str) -> bool:
+    future = session._pending_action_future
+    return future is not None and not future.done() and session._pending_player_id == pid
+
+
+def _my_turn_prompt(session, pid: str) -> bool:
+    return _asked(session, pid) and session.game.get_active_player() == pid
+
+
+def _choosing(session, pid: str) -> bool:
+    future = session._pending_choice_future
+    return future is not None and not future.done() and session._pending_choice_player_id == pid
+
+
+async def _until(loop_task, check, what: str) -> None:
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + TIMEOUT_S
+    while not check():
+        if loop_task.done():
+            loop_task.result()
+            raise AssertionError(f"the game loop ended before {what}")
+        assert loop.time() < deadline, f"timed out waiting until {what}"
+        await asyncio.sleep(0.005)
+
+
+def _act(session, human: str, action_type: str, **fields):
+    return session.handle_action(PlayerActionRequest(action_type=action_type, player_id=human, **fields))
+
+
+def _play(setup, body):
+    """Run ``body(session, human, bot, loop_task)`` against a live match.
+
+    ``setup(session, human, bot)`` runs after ``start_game`` and before the
+    game loop's first turn, which is the human's.
+    """
+
+    async def run():
+        session, human, bot = await _new_match()
+        set_up = asyncio.Event()
+
+        async def loop():
+            await session.start_game()
+            setup(session, human, bot)
+            set_up.set()
+            await session.run_until_human_input()
+
+        loop_task = asyncio.ensure_future(loop())
+        try:
+            await _until(loop_task, set_up.is_set, "the match was set up")
+            await body(session, human, bot, loop_task)
+        finally:
+            if not loop_task.done():
+                loop_task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await loop_task
+
+    asyncio.run(run())
+
+
+def _idle_bot(session, human, bot):
+    session.game.turn_manager.set_ai_handler(bot, Scripted())
+
+
+async def _end_my_turn(session, human, loop_task):
+    """From the human's Trading Session prompt: close the market, then end the turn."""
+    await _until(loop_task, lambda: _my_turn_prompt(session, human), "the human's turn")
+    ok, message = await _act(session, human, "FIN_END_TURN")
+    assert ok, message
+    await _until(loop_task, lambda: _my_turn_prompt(session, human), "the human's Settlement")
+    return await _act(session, human, "FIN_END_TURN")
+
+
+# === Step 1: the engine's answer, and a reason for every refusal ==========
+
+
+def test_an_unaffordable_play_is_refused_with_its_reason_and_writes_no_line():
+    async def body(session, human, bot, loop_task):
+        await _until(loop_task, lambda: _my_turn_prompt(session, human), "the human's turn")
+        state = session.game.state
+        state.players[human].mana_crystals_available = 1
+        dear = _put(session, human, _trader("Dear Desk", 2, 2, cost="{3}"), ZoneType.HAND)
+        cheap = _put(session, human, _trader("Cheap Desk", 1, 1, cost="{1}"), ZoneType.HAND)
+        log_at = len(session._game_log)
+
+        answer = await _act(session, human, "FIN_PLAY_CARD", card_id=dear.id)
+
+        assert answer == (False, "Need 3 Liquidity, you have 1")
+        assert dear.id in state.zones[f"hand_{human}"].objects
+        assert [e.text for e in session._game_log[log_at:] if "Dear Desk" in e.text] == []
+        # The engine asks again, and the next move is taken.
+        await _until(loop_task, lambda: _my_turn_prompt(session, human), "the human was asked again")
+        assert await _act(session, human, "FIN_PLAY_CARD", card_id=cheap.id) == (True, "")
+        assert cheap.zone == ZoneType.BATTLEFIELD
+        assert "Human played Cheap Desk." in [e.text for e in session._game_log[log_at:]]
+
+    _play(_idle_bot, body)
+
+
+def test_an_attack_with_a_trader_that_cannot_attack_is_refused_by_name():
+    async def body(session, human, bot, loop_task):
+        await _until(loop_task, lambda: _my_turn_prompt(session, human), "the human's turn")
+        tm = session.game.turn_manager
+        ready = _put(session, human, _trader("Ready Desk", 2, 2))
+        sick = _put(session, human, _trader("Market Maker", 2, 4), sick=True)
+        tapped = _put(session, human, _trader("Sleeper", 1, 3))
+        tapped.state.tapped = True
+        rival = _put(session, bot, _trader("Rival Desk", 2, 2))
+
+        assert await _act(session, human, "FIN_DECLARE_ATTACKERS", attackers=[{"attacker_id": ready.id}]) == (True, "")
+        for obj, why in ((sick, "Market Maker entered this turn"), (tapped, "Sleeper is tapped"),
+                         (rival, "Rival Desk is not your Trader")):
+            await _until(loop_task, lambda: _my_turn_prompt(session, human), "the human was asked again")
+            ok, reason = await _act(session, human, "FIN_DECLARE_ATTACKERS",
+                                    attackers=[{"attacker_id": ready.id}, {"attacker_id": obj.id}])
+            assert (ok, reason) == (False, why)
+            # A refused declaration leaves the last accepted one.
+            assert tm.fin_turn_state.attackers_declared == [ready.id]
+
+    _play(_idle_bot, body)
+
+
+def test_a_block_with_a_tapped_blocker_is_refused_and_asked_again():
+    board: dict = {}
+
+    def setup(session, human, bot):
+        board["raider"] = _put(session, bot, _trader("Raider", 3, 5))
+        board["wall"] = _put(session, human, _trader("Wall", 1, 5))
+        board["sleeper"] = _put(session, human, _trader("Sleeper", 1, 5))
+        session.game.turn_manager.set_ai_handler(bot, Scripted(attack=[board["raider"].id]))
+
+    async def body(session, human, bot, loop_task):
+        await _end_my_turn(session, human, loop_task)
+        await _until(loop_task, lambda: _asked(session, human), "the human was asked to block")
+        raider, wall, sleeper = board["raider"], board["wall"], board["sleeper"]
+        sleeper.state.tapped = True
+        life_before = session.game.state.players[human].life
+
+        refused = await _act(session, human, "FIN_DECLARE_BLOCKERS",
+                             blockers=[{"attacker_id": raider.id, "blocker_id": sleeper.id}])
+        assert refused == (False, "Sleeper is tapped")
+        await _until(loop_task, lambda: _asked(session, human), "the human was asked to block again")
+        assert session.game.turn_manager.fin_turn_state.phase == FinancePhase.TRADING_SESSION
+        assert session.game.get_active_player() == bot
+
+        accepted = await _act(session, human, "FIN_DECLARE_BLOCKERS",
+                              blockers=[{"attacker_id": raider.id, "blocker_id": wall.id}])
+        assert accepted == (True, "")
+        assert session.game.state.players[human].life == life_before
+        assert wall.state.damage == 3
+        assert raider.state.damage == 1
+
+    _play(setup, body)
+
+
+def test_a_block_naming_one_attacker_twice_is_refused_by_the_server():
+    board: dict = {}
+
+    def setup(session, human, bot):
+        board["raider"] = _put(session, bot, _trader("Raider", 3, 5))
+        board["wall"] = _put(session, human, _trader("Wall", 1, 5))
+        board["post"] = _put(session, human, _trader("Post", 1, 5))
+        session.game.turn_manager.set_ai_handler(bot, Scripted(attack=[board["raider"].id]))
+
+    async def body(session, human, bot, loop_task):
+        await _end_my_turn(session, human, loop_task)
+        await _until(loop_task, lambda: _asked(session, human), "the human was asked to block")
+        raider = board["raider"]
+        ok, reason = await _act(session, human, "FIN_DECLARE_BLOCKERS", blockers=[
+            {"attacker_id": raider.id, "blocker_id": board["wall"].id},
+            {"attacker_id": raider.id, "blocker_id": board["post"].id},
+        ])
+        assert (ok, reason) == (False, "Raider can be blocked by one Trader")
+        assert _asked(session, human), "the refused block reached the engine"
+
+    _play(setup, body)
+
+
+def test_end_turn_and_a_pass_answer_ok():
+    resolved: list[str] = []
+    board: dict = {}
+
+    def setup(session, human, bot):
+        order = _put(session, bot, _card("Quick Order", CardType.FIN_ORDER, "{0}",
+                                         resolve=lambda event, state: resolved.append("resolved") or []),
+                     ZoneType.HAND)
+        board["order"] = order
+        session.game.turn_manager.set_ai_handler(bot, Scripted(plays=[order.id]))
+
+    async def body(session, human, bot, loop_task):
+        assert await _end_my_turn(session, human, loop_task) == (True, "")
+        await _until(loop_task, lambda: _asked(session, human), "the human was asked to respond")
+        assert await _act(session, human, "FIN_PASS_RESPONSE") == (True, "")
+        assert resolved == ["resolved"]
+
+    _play(setup, body)
+
+
+def test_the_response_window_opens_with_the_bots_order_on_the_stack():
+    """A guard: it passes at the base too, once SRV-2 made a pass reach the mode."""
+    resolved: list[str] = []
+    board: dict = {}
+
+    def setup(session, human, bot):
+        order = _put(session, bot, _card("Quick Order", CardType.FIN_ORDER, "{0}",
+                                         resolve=lambda event, state: resolved.append("resolved") or []),
+                     ZoneType.HAND)
+        board["order"] = order
+        session.game.turn_manager.set_ai_handler(bot, Scripted(plays=[order.id]))
+
+    async def body(session, human, bot, loop_task):
+        order = board["order"]
+        await _end_my_turn(session, human, loop_task)
+        await _until(loop_task, lambda: _asked(session, human), "the human was asked to respond")
+
+        state = session.get_client_state(human)
+        assert [(i["card_id"], i["name"], i["controller"]) for i in state.finance_stack] == [
+            (order.id, "Quick Order", bot)]
+        assert state.finance_pending_response == {
+            "prompted_player_id": human, "top_card_id": order.id,
+            "top_card_name": "Quick Order", "top_controller": bot,
+        }
+        assert resolved == []
+        ok, _ = await _act(session, human, "FIN_PASS_RESPONSE")
+        assert ok
+        assert resolved == ["resolved"]
+        assert order.id in session.game.state.zones[f"graveyard_{bot}"].objects
+
+    _play(setup, body)
