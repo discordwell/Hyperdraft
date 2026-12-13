@@ -5,6 +5,7 @@
 // first turn of every encounter of the pack. A frame of an encounter is tagged `case:<id>` (page.ts `encounterTag`): the
 // wiring check holds every encounter of the acts built to a frame so tagged.
 
+import { CREDITS } from "./credits.ts";
 import type { Action, CaseDef, EncounterState, Game, GameState, Observation, PartView } from "../../../packages/core/src/index.ts";
 import { createLog, gameForRun, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import type { FactsTable, FrameRecord, FrameSource } from "../../../packages/shell/src/game.ts";
@@ -184,6 +185,8 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
     { id: "title", tags: [], save: null },
     { id: "title-settings", tags: ["drawer:settings"], save: null },
     { id: "new-run", tags: ["page:newRun"], save: null },
+    // The credits page, for a game that credits what it takes (credits.ts).
+    ...(CREDITS.length > 0 ? [{ id: "title-credits", tags: ["drawer:credits"], save: null }] : []),
   ];
   // The run's introduction over its first page, as a new run opens it, one frame of each of its screens in order (page.ts
   // INTRO_TAG and INTRO_SCREEN_TAG; the intro question reads the last).

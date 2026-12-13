@@ -7,6 +7,7 @@
 // change in their notes and works against it as it stands.
 
 import type { ComponentType, ReactNode } from "react";
+import type { Credits } from "../../protocol/src/credits.ts";
 import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe, AheadFacts } from "./page.ts";
 
 export type { FigureFacts, FrameRecord, GamePageFacts, Gesture, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe };
@@ -141,9 +142,14 @@ export type Settings = {
   readonly record: boolean;
   /** The game's skin by id, or null for its first (a game with one skin shows no choice). */
   readonly skin: string | null;
+  /** Sound on or off: off, nothing plays, whatever the volumes. */
+  readonly sound: boolean;
+  /** The music's and the effects' volume, 0 to 1. */
+  readonly music: number;
+  readonly effects: number;
 };
 
-export const DEFAULT_SETTINGS: Settings = { speed: "normal", motion: "system", labels: false, record: true, skin: null };
+export const DEFAULT_SETTINGS: Settings = { speed: "normal", motion: "system", labels: false, record: true, skin: null, sound: true, music: 1, effects: 1 };
 
 /** What the shell's store holds besides the game's local state; every view may read it. */
 export type ShellState = {
@@ -817,6 +823,13 @@ export type GameWords = {
    * T7-kind-tip: it said the card's name again under the kind). A kind with no line draws its tag with no tooltip.
    */
   readonly kinds?: Readonly<Record<string, string>>;
+  /**
+   * What the game takes from elsewhere, credited part by part (packages/protocol credits.ts; asks G5-shell-credits,
+   * T1-credits; B5.26-licence): drawn on the shell's credits page, reached from the title and the settings, and on the
+   * wiki's. Made from the game's data: its story's sources (the bible's `credits/` strings), its beds, its pictures'.
+   * Absent or empty: no credits page.
+   */
+  readonly credits?: Credits;
 };
 
 export type Gestures<G extends GameShape> = (legal: Legal<G>, obs: ObsOf<G>) => Gesture;
@@ -877,11 +890,78 @@ export type Staging = {
   readonly by: readonly string[];
 };
 
-/** Sounds by beat and beds by kind of page. The shell's first build plays none: a game leaves this null. */
+/**
+ * The first shape of a game's sound table: a sound's name by beat and a bed's by kind of page, with no way to make
+ * either, so the shell cannot play it. A client that gives it is heard as giving no table (`audio.heard` says so); it
+ * gives a `GameAudio` instead.
+ */
 export type AudioTable = {
   readonly beds: Readonly<Partial<Record<PageKind, string>>>;
   sound(beat: Beat): string | null;
 };
+
+/** Where the run stands, as a bed is chosen by it: its act (null before a run) and whether the fight is a boss's. */
+export type BedAt = { readonly act: number | null; readonly boss: boolean };
+
+/** The bus a sound plays on: the table's effects, or the interface's. Beds play on the music bus. */
+export type SoundBus = "effects" | "ui";
+
+/**
+ * A sound, drawn in the page by the game's own synth: each take (`variant`) is drawn into an offline context's
+ * destination, `ms` long at 48 kHz, then levelled to its bus's peak less `level` dB, or to the momentary ceiling under
+ * that peak, whichever is lower, as the shared renderer levels it for the audio report. Takes play in turn.
+ */
+export type AudioSound = {
+  readonly bus: SoundBus;
+  readonly variants: number;
+  readonly ms: number;
+  /** dB under the bus's peak: a frequent tick sits under a heavy blow. */
+  readonly level: number;
+  draw(ctx: BaseAudioContext, variant: number): void;
+};
+
+/**
+ * A bed, looped under a page: a built track (each file a format of it, the first the browser can play is played), or a
+ * loop drawn in the page, `seconds` long.
+ */
+export type AudioBed = { readonly files: readonly string[] } | { readonly seconds: number; draw(ctx: BaseAudioContext): void };
+
+/** How the shell mixes a game's sound. A part left out is the first game's (audio/mix.ts `MIX`). */
+export type AudioMix = {
+  /** Each sound bus's sample peak, dBFS. */
+  readonly busPeak?: Readonly<Record<SoundBus, number>>;
+  /** The momentary loudness ceiling under a sound's peak, dB. */
+  readonly momentaryUnderPeak?: number;
+  /** The output's ceiling, dBTP: the limiter's threshold. */
+  readonly truePeak?: number;
+  /** Each bus's gain, dB, before the player's volume. */
+  readonly gain?: Partial<Readonly<Record<"master" | "music" | "effects" | "ui", number>>>;
+  /** How long one bed fades into the next, ms. */
+  readonly crossfadeMs?: number;
+};
+
+/**
+ * What a game gives the shell to be heard (asks G5-shell-plays, G5-shell-audio-shape): its sounds and beds, its mix,
+ * and the rules that choose them. A cue of an event plays the sound `event` names for the event's own values; where it
+ * names none, each of the cue's beats plays the sound `beat` names. A page plays the bed `bed` names for its kind and
+ * for where the run stands (`at`). No sound starts before the player's first press, and none at Instant or in a skip.
+ */
+export type GameAudio<G extends GameShape = GameShape> = {
+  readonly sounds: Readonly<Record<string, AudioSound>>;
+  readonly beds: Readonly<Record<string, AudioBed>>;
+  readonly mix?: AudioMix;
+  /** The sound an engine event plays, by the event's own values; null for none. */
+  event?(e: EventOf<G>): string | null;
+  /** The sound a beat plays; null for none. */
+  beat?(b: Beat): string | null;
+  /** Where the run stands, read off the newest observation; absent, no act and no boss. */
+  at?(obs: ObsOf<G>): BedAt;
+  /** The bed under a page; null for none. */
+  bed(page: PageKind, at: BedAt): string | null;
+};
+
+/** Whether a client's table is one the shell can play (a `GameAudio`), not the first shape. */
+export const playable = <G extends GameShape>(a: GameAudio<G> | AudioTable | null): a is GameAudio<G> => a !== null && "sounds" in a && typeof (a as { bed?: unknown }).bed === "function";
 
 /** The game's own `window.__yard.game` hooks, made once the page's store exists. */
 export type GameHooks<G extends GameShape> = (api: { readonly send: Send<G>; model(): ModelOf<G> | null; obs(): ObsOf<G> | null }) => Readonly<Record<string, unknown>>;
@@ -905,7 +985,8 @@ export type GameClient<G extends GameShape> = {
   readonly gestures: Gestures<G>;
   readonly frames: FrameSource<G>;
   readonly facts: FactsTable<G>;
-  readonly audio: AudioTable | null;
+  /** The game's sound, or null: a page with none plays nothing. */
+  readonly audio: GameAudio<G> | AudioTable | null;
   readonly hooks: GameHooks<G> | null;
   /** The window its pages stand in (`Frame`); absent for a game drawn on the page's ground. */
   readonly frame?: Frame;

@@ -13,12 +13,16 @@
 // - `glyphs` and `partGlyphs`: the client's glyph set (its glyphs file's bodies and names), and the glyph each part of an
 //   intent draws, so intents and statuses show their icons.
 // - `people`, `examples`, `own`: the story's people, executable examples, and the game's own lines on its pages.
+// - `credits`: what the game takes from elsewhere, read from its client's list (../client/credits.ts), on a page of its own.
 
 import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
+import { CREDITS } from "../client/credits.ts";
 
 /** The game's wiki data, built on its pack (packages/wiki/bin/which-game.ts). */
 export const wikiData: PackWikiData = {
   differ: { lede: "", standard: [], different: [] },
   terms: [],
   sectionTitles: {},
+  // What the game takes from elsewhere, the same list its client's credits page draws (../client/credits.ts).
+  credits: CREDITS,
 };

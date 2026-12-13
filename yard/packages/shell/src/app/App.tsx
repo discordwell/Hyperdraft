@@ -17,6 +17,7 @@ import { useGlide } from "../ui/glide.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
 import { TipLayer, tips } from "../ui/Tip.tsx";
 import { Settings } from "../ui/Settings.tsx";
+import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
 import { Drawer } from "../ui/Drawer.tsx";
 import { FxLayer } from "../stage/fx/FxLayer.tsx";
 import type { WindowAt } from "../ui/Frame.tsx";
@@ -121,6 +122,7 @@ function DrawerLayer(props: { readonly box: DesignBox; readonly name: string }) 
   const snap = useSnap();
   const send = useMemo(() => sendOf(store), [store]);
   if (props.name === SETTINGS_DRAWER) return <Settings />;
+  if (props.name === CREDITS_DRAWER) return <Credits />;
   const V = store.game.views.drawers[props.name];
   if (V === undefined) return null;
   return (

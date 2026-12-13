@@ -3695,9 +3695,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "brief:Material taken under a share-alike licence is credited by entry in the game and in its wiki, and what is made from it is shared alike. | observation:research.credits, once written, holds each usable entry's credit in the game and the wiki"
+      "kind": "check",
+      "id": "page.credits-shown"
     },
     "proposed": []
   },
@@ -5246,10 +5245,8 @@
     "binding": "loose",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:screen.every-game-ambient-soundtrack-census",
-      "told": "Every game is heard when played, with an ambient soundtrack under its pages."
+      "kind": "check",
+      "id": "audio.beds-under"
     },
     "proposed": []
   },
