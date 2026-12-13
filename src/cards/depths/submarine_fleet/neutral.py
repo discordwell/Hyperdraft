@@ -26,6 +26,7 @@ from typing import Optional
 
 from src.engine.types import (
     CardDefinition,
+    CardType,
     Event,
     EventType,
     GameObject,
@@ -48,8 +49,9 @@ from src.cards.depths.submarine_fleet._factories import (
     make_weapon,
     make_drone_token,
     make_depths_dive_phase_trigger,
+    spend_weapon_charge,
 )
-from src.engine.depths import is_vessel
+from src.engine.depths import charge_event, is_vessel
 
 
 # =============================================================================
@@ -164,25 +166,11 @@ SONAR_TECH = make_crew(
 def _periscope_watch_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """At your upkeep, gain 1 SC. Only fires while attached to a Vessel."""
     def _gain_sc(event: Event, st: GameState) -> list[Event]:
-        target_id = getattr(obj.state, "_attached_to", None) or getattr(
-            obj.state, "_equipped_to", None
-        )
+        target_id = obj.state.attached_to
         target = st.objects.get(target_id) if target_id else None
         if target is None or target.zone != ZoneType.BATTLEFIELD:
             return []
-        # The DEPTHS_RESUPPLY event with player+sc_gained=1 is read by the
-        # system resupply interceptor. We grant directly via the charge
-        # system to bypass the cap-on-resupply path (this is a card effect,
-        # not the per-turn resupply ramp).
-        from src.engine.depths import DepthsChargeSystem
-        game = getattr(st, "_game", None)
-        if game is None:
-            return []
-        cs = getattr(game, "mana_system", None)
-        if not isinstance(cs, DepthsChargeSystem):
-            cs = DepthsChargeSystem(st)
-        cs.add_charges(obj.controller, sc=1)
-        return []
+        return [charge_event(obj.controller, obj.id, sc=1)]
     return [make_depths_dive_phase_trigger(obj, _gain_sc)]
 
 
@@ -197,17 +185,13 @@ PERISCOPE_WATCH = make_crew(
 def _compass_officer_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Equipped Vessel: dives cost 0 the first time each turn.
 
-    We can't easily intercept the dive cost from a Crew (the
-    ``dive_vessel`` action handler in ``src.engine.depths`` reads the
-    cost as a hardcoded ``{1S}``), so we refund 1 SC after the first
-    DEPTHS_DIVE event each turn for the equipped Vessel.
+    ``dive_vessel`` pays a fixed ``{1S}``, so we refund 1 SC after the
+    first DEPTHS_DIVE event each turn for the equipped Vessel.
     """
     def _filter(event: Event, st: GameState) -> bool:
         if event.type != EventType.DEPTHS_DIVE:
             return False
-        target_id = getattr(obj.state, "_attached_to", None) or getattr(
-            obj.state, "_equipped_to", None
-        )
+        target_id = obj.state.attached_to
         if not target_id:
             return False
         if event.payload.get("object_id") != target_id:
@@ -219,16 +203,9 @@ def _compass_officer_setup(obj: GameObject, state: GameState) -> list[Intercepto
         return True
 
     def _handler(event: Event, st: GameState) -> InterceptorResult:
-        from src.engine.depths import DepthsChargeSystem
-        game = getattr(st, "_game", None)
-        if game is None:
-            return InterceptorResult(action=InterceptorAction.PASS)
-        cs = getattr(game, "mana_system", None)
-        if not isinstance(cs, DepthsChargeSystem):
-            cs = DepthsChargeSystem(st)
-        cs.add_charges(obj.controller, sc=1)
         obj.state._compass_refund_turn = st.turn_number
-        return InterceptorResult(action=InterceptorAction.PASS)
+        return InterceptorResult(action=InterceptorAction.REACT,
+                                 new_events=[charge_event(obj.controller, obj.id, sc=1)])
 
     interceptor = Interceptor(
         id=new_id(),
@@ -283,19 +260,16 @@ HULL_PLATE = make_weapon(
 
 
 def _spare_torpedo_damage(obj: GameObject, st: GameState, targets: list) -> list[Event]:
-    """{1T}: deal 1 damage to target Vessel. Decrements weapon charges."""
-    if not targets:
-        return []
+    """{1T}: deal 1 damage to target Vessel; spends one of the Spare Torpedo's charges.
+
+    Granted to the equipped Vessel: ``obj`` is the host, not the Weapon.
+    """
     target_id = targets[0]
-    if hasattr(target_id, "object_id"):
-        target_id = target_id.object_id
+    target_id = getattr(target_id, "object_id", target_id)
     target = st.objects.get(target_id)
     if target is None or not is_vessel(target):
         return []
-    # Decrement the weapon's charges; if it falls to 0, sink the weapon.
-    current = int(getattr(obj.state, "depths_weapon_charges", 3) or 0)
-    obj.state.depths_weapon_charges = max(0, current - 1)
-    events: list[Event] = [Event(
+    return [Event(
         type=EventType.DAMAGE,
         payload={
             "target": target.id,
@@ -306,15 +280,7 @@ def _spare_torpedo_damage(obj: GameObject, st: GameState, targets: list) -> list
         },
         source=obj.id,
         controller=obj.controller,
-    )]
-    if obj.state.depths_weapon_charges <= 0:
-        events.append(Event(
-            type=EventType.OBJECT_DESTROYED,
-            payload={"object_id": obj.id, "reason": "weapon_spent"},
-            source=obj.id,
-            controller=obj.controller,
-        ))
-    return events
+    )] + spend_weapon_charge(obj, st, "Spare Torpedo")
 
 
 SPARE_TORPEDO = make_weapon(
@@ -402,15 +368,8 @@ def _captains_bell_setup(obj: GameObject, state: GameState) -> list[Interceptor]
         return True
 
     def _handler(event: Event, st: GameState) -> InterceptorResult:
-        from src.engine.depths import DepthsChargeSystem
-        game = getattr(st, "_game", None)
-        if game is None:
-            return InterceptorResult(action=InterceptorAction.PASS)
-        cs = getattr(game, "mana_system", None)
-        if not isinstance(cs, DepthsChargeSystem):
-            cs = DepthsChargeSystem(st)
-        cs.add_charges(obj.controller, tc=1)
-        return InterceptorResult(action=InterceptorAction.PASS)
+        return InterceptorResult(action=InterceptorAction.REACT,
+                                 new_events=[charge_event(obj.controller, obj.id, tc=1)])
 
     interceptor = Interceptor(
         id=new_id(),
@@ -460,28 +419,36 @@ BRIDGE_LOGBOOK = make_doctrine(
 # Actions (12)
 # =============================================================================
 
+# The token Decoy Buoy creates. ``depths_intercept_once`` stands for its
+# printed "can intercept once"; nothing reads it yet (DEP-6).
+DECOY_TOKEN = make_vessel(
+    name="Decoy",
+    cost=None,
+    power=0,
+    hull=2,
+    default_depth=DepthBand.SURFACE,
+    subtypes={"Decoy"},
+    is_token=True,
+    text="Can intercept once.",
+)
+DECOY_TOKEN.depths_intercept_once = True
+
+
 def _decoy_buoy_cast(obj: GameObject, state: GameState) -> list[Event]:
-    """Create a 0/2 Decoy Vessel token at SURFACE; can intercept once."""
-    decoy_def = make_vessel(
-        name="Decoy",
-        cost=None,
-        power=0,
-        hull=2,
-        default_depth=DepthBand.SURFACE,
-        subtypes={"Decoy"},
-        is_token=True,
-        text="Can intercept once.",
-    )
-    # Mark the can-intercept-once flag on the token def so the engine /
-    # combat module can read it when filtering blockers.
-    decoy_def.depths_intercept_once = True
+    """Create a 0/2 Decoy Vessel token at SURFACE."""
     return [Event(
-        type=EventType.CREATE_TOKEN,
+        type=EventType.OBJECT_CREATED,
         payload={
+            "name": DECOY_TOKEN.name,
             "controller": obj.controller,
-            "token": decoy_def,
-            "count": 1,
+            "owner": obj.controller,
+            "types": {CardType.DEPTHS_VESSEL},
+            "subtypes": {"Decoy"},
+            "power": 0,
+            "toughness": 2,
             "depth_band": DepthBand.SURFACE,
+            "is_token": True,
+            "card_def": DECOY_TOKEN,
         },
         source=obj.id,
         controller=obj.controller,
@@ -596,17 +563,7 @@ SURFACE_ORDER = make_action(
 
 def _resupply_run_cast(obj: GameObject, state: GameState) -> list[Event]:
     """Gain 1 TC and 1 SC."""
-    return [Event(
-        type=EventType.DEPTHS_RESUPPLY,
-        payload={
-            "player": obj.controller,
-            "tc_gained": 1,
-            "sc_gained": 1,
-            "source": "resupply_run",
-        },
-        source=obj.id,
-        controller=obj.controller,
-    )]
+    return [charge_event(obj.controller, obj.id, tc=1, sc=1)]
 
 
 RESUPPLY_RUN = make_action(
@@ -626,17 +583,7 @@ def _chart_plot_cast(obj: GameObject, state: GameState) -> list[Event]:
             source=obj.id,
             controller=obj.controller,
         ),
-        Event(
-            type=EventType.DEPTHS_RESUPPLY,
-            payload={
-                "player": obj.controller,
-                "tc_gained": 0,
-                "sc_gained": 1,
-                "source": "chart_plot",
-            },
-            source=obj.id,
-            controller=obj.controller,
-        ),
+        charge_event(obj.controller, obj.id, sc=1),
     ]
 
 

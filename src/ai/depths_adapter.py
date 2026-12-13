@@ -30,6 +30,7 @@ from src.engine.depths import (
     DepthBand,
     DepthsChargeSystem,
     depth_difference,
+    detection_cost as band_detection_cost,
     get_flagship,
     is_vessel,
     parse_charge_cost,
@@ -154,7 +155,7 @@ MEDIUM_MIN_ATTACK_DAMAGE = 2
 # Most Sonar Medium spends on detection in one turn (doubled near lethal).
 MEDIUM_MAX_DETECT_PER_TURN = 3
 
-# Most actions a bot takes in one turn, both main phases together.
+# Most actions a bot takes in one main phase (Maneuver or Regroup).
 MAX_ACTIONS_PER_PHASE = 30
 
 
@@ -433,26 +434,24 @@ class DepthsAIAdapter:
         # Hard has no policy of its own until DEP-10's bot: it plays medium.
         self.difficulty = "easy" if (difficulty or "").lower() == "easy" else "medium"
         self.rng = rng or random.Random()
-        # Per-turn action counter — keyed by (player_id, turn_number, phase_label).
-        # The maneuver loop calls this adapter once per action; we self-cap at
-        # MAX_ACTIONS_PER_PHASE per (player, turn) so a degenerate vessel + cheap
-        # ability combo can't drag a single turn out indefinitely. Phase changes
-        # are detected via state.turn_number changes (a new turn resets).
-        self._action_counter: dict[tuple[str, int], int] = {}
+        # Calls per main phase, keyed by (player_id, turn_number, phase): the
+        # turn manager calls the adapter once per action, and a phase ends
+        # after MAX_ACTIONS_PER_PHASE, so a cheap repeatable ability cannot
+        # drag one out.
+        self._action_counter: dict[tuple[str, int, str], int] = {}
         # iter-5 cumulative-damage tracker: {defender_id: [(turn, hull_remaining), ...]}.
         # Updated on each _medium_detections call. Entries past the window are pruned.
         self._flagship_hull_history: dict[str, list[tuple[int, int]]] = {}
 
-    # ─── Per-turn action self-cap ──────────────────────────────────
+    # ─── Per-phase action cap ──────────────────────────────────────
 
-    def _note_action_call(self, state: GameState, player_id: str) -> bool:
-        """Increment this turn's action counter and return False once the cap
-        is reached. Returning False causes the maneuver pipeline to short-
-        circuit to ``Done()`` so the turn manager can move on. Resets when
-        ``state.turn_number`` changes.
+    def _note_action_call(self, state: GameState, player_id: str, phase: str) -> bool:
+        """Count one call of ``phase`` ("maneuver" or "regroup") this turn and
+        return False once the phase has had ``MAX_ACTIONS_PER_PHASE``, which
+        ends it with ``Done()``.
         """
         turn = int(getattr(state, "turn_number", 0) or 0)
-        key = (player_id, turn)
+        key = (player_id, turn, phase)
         # Garbage-collect older counters so the dict doesn't grow forever.
         stale = [k for k in self._action_counter if k[1] < turn - 1]
         for k in stale:
@@ -470,13 +469,16 @@ class DepthsAIAdapter:
         loop with ``Done`` once they have nothing useful to do.
         """
         if self.difficulty == "easy":
-            return self._easy_maneuver(state, player_id)
-        return self._medium_maneuver(state, player_id)
+            return self._easy_maneuver(state, player_id, "maneuver")
+        return self._medium_maneuver(state, player_id, "maneuver")
 
     def choose_regroup_action(self, state: GameState, player_id: str) -> ManeuverAction:
-        """The second main phase plays the Maneuver policy. Both phases share
-        the turn's cap of ``MAX_ACTIONS_PER_PHASE`` actions."""
-        return self.choose_maneuver_action(state, player_id)
+        """One action of the second main phase, which has its own cap of
+        ``MAX_ACTIONS_PER_PHASE``. Easy plays its Maneuver policy; medium (and
+        hard) plays ``_medium_regroup``."""
+        if self.difficulty == "easy":
+            return self._easy_maneuver(state, player_id, "regroup")
+        return self._medium_regroup(state, player_id)
 
     # ─── Combat dispatch ───────────────────────────────────────────
 
@@ -516,11 +518,11 @@ class DepthsAIAdapter:
     # EASY tier — random with two safety floors (§8 Easy)
     # ==========================================================================
 
-    def _easy_maneuver(self, state: GameState, player_id: str) -> ManeuverAction:
+    def _easy_maneuver(self, state: GameState, player_id: str, phase: str) -> ManeuverAction:
         player = state.players.get(player_id)
         if player is None:
             return Done()
-        if not self._note_action_call(state, player_id):
+        if not self._note_action_call(state, player_id, phase):
             return Done()
 
         own_vessels = _own_vessels(state, player_id)
@@ -631,15 +633,13 @@ class DepthsAIAdapter:
     # MEDIUM tier — greedy heuristic, no lookahead (§8 Medium)
     # ==========================================================================
 
-    def _medium_maneuver(self, state: GameState, player_id: str) -> ManeuverAction:
+    def _medium_maneuver(self, state: GameState, player_id: str, phase: str) -> ManeuverAction:
         player = state.players.get(player_id)
         if player is None:
             return Done()
 
-        # Per-call action cap: prevents pathological loops where a cheap
-        # repeating activation drains the AI's budget. The turn manager has
-        # _ACTION_LOOP_CAP=200 as a hard floor; we self-limit at MAX_ACTIONS_PER_PHASE.
-        if not self._note_action_call(state, player_id):
+        # The phase's cap (the turn manager's own loop stops at 200).
+        if not self._note_action_call(state, player_id, phase):
             return Done()
 
         hand = _hand_cards(state, player_id)
@@ -689,6 +689,43 @@ class DepthsAIAdapter:
             return action
 
         return Done()
+
+    def _medium_regroup(self, state: GameState, player_id: str) -> ManeuverAction:
+        """Regroup: the Maneuver rules, then the body their 1.5 ratio skipped.
+
+        No action spends the Sonar ``_regroup_sonar_reserve`` keeps back to
+        detect the opponent's biggest attacker next turn: the rules read Sonar
+        from the player, so for this call they see only what is above it.
+        When the rules answer Done, deploy the affordable Vessel with the most
+        hull among those the ratio skipped (ties to the higher power); then Done.
+        """
+        player = state.players.get(player_id)
+        if player is None:
+            return Done()
+        reserve = min(player.sc, _regroup_sonar_reserve(state, player_id))
+        player.sc -= reserve
+        try:
+            action = self._medium_maneuver(state, player_id, "regroup")
+            turn = int(getattr(state, "turn_number", 0) or 0)
+            capped = self._action_counter[(player_id, turn, "regroup")] > MAX_ACTIONS_PER_PHASE
+            if isinstance(action, Done) and not capped:
+                action = self._regroup_pick_skipped_body(state, player) or action
+            return action
+        finally:
+            player.sc += reserve
+
+    def _regroup_pick_skipped_body(self, state: GameState, player: 'Player') -> Optional[DeployVessel]:
+        charges = DepthsChargeSystem(state)
+        skipped = [
+            card for card in _hand_cards(state, player.id)
+            if CardType.DEPTHS_VESSEL in card.characteristics.types
+            and _value_ratio(card) < MEDIUM_DEPLOY_VALUE_RATIO
+            and charges.can_pay(player.id, card.characteristics.mana_cost)
+        ]
+        if not skipped:
+            return None
+        body = max(skipped, key=lambda c: (c.characteristics.toughness or 0, c.characteristics.power or 0))
+        return DeployVessel(card_id=body.id)
 
     def _medium_pick_deploy(self, state: GameState, hand: list['GameObject'],
                             player: 'Player') -> Optional[DeployVessel]:
@@ -953,13 +990,9 @@ class DepthsAIAdapter:
                 if getattr(obj.state, "activated_abilities", None):
                     candidates.append(obj)
 
-        # AI-EXTENSION TODO (engine bug):
-        # ``src.engine.depths.activate_ability`` reads ``ability.cost`` and
-        # ``ability.effect`` but the ``ActivatedAbility`` dataclass uses
-        # ``cost_text`` / ``effect_fn``. Until that handler is fixed,
-        # activations succeed but pay no charge cost and run no effect. The
-        # AI still picks them so the action surface is exercised; once the
-        # engine bug is fixed nothing here needs to change.
+        # ``depths.activate_ability`` pays ``cost_text`` and runs ``effect_fn``;
+        # it refuses a targeted ability given no target, so a damage ability
+        # takes one below.
 
         # Score every legal activation; pick the highest-scoring.
         charges = DepthsChargeSystem(state)
@@ -1452,6 +1485,21 @@ class DepthsAIAdapter:
                 actions.append(ActivateAbility(vessel_id=src.id, ability_idx=idx))
 
         return actions
+
+
+def _regroup_sonar_reserve(state: GameState, player_id: str) -> int:
+    """Sonar to detect the opponent's highest-power Vessel other than its
+    Flagship on its next turn: that Vessel's band price, +1 for silent running,
+    whether or not it is detected now. 0 when it has none."""
+    threats = [v for v in _opp_vessels(state, player_id) if "Flagship" not in v.characteristics.subtypes]
+    if not threats:
+        return 0
+
+    def price(vessel: 'GameObject') -> int:
+        silent = 1 if has_ability(vessel, "silent_running", state) else 0
+        return band_detection_cost(vessel.state.depth_band or DepthBand.SURFACE) + silent
+
+    return max((_power(v, state), price(v)) for v in threats)[1]
 
 
 # =============================================================================

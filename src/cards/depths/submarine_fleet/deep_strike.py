@@ -27,6 +27,7 @@ from typing import Optional
 from src.cards.interceptor_helpers import make_activated_ability
 from src.engine.depths import (
     DepthBand,
+    charge_event,
     get_flagship,
     is_vessel,
     vessels_at_depth,
@@ -110,26 +111,6 @@ def _make_crush_dive_trigger(
 # ---------------------------------------------------------------------------
 # Common event builders
 # ---------------------------------------------------------------------------
-
-def _gain_charges_event(
-    source: GameObject,
-    *,
-    tc: int = 0,
-    sc: int = 0,
-) -> Event:
-    """Emit a DEPTHS_RESUPPLY with explicit pool gains (no per-turn cap math)."""
-    return Event(
-        type=EventType.DEPTHS_RESUPPLY,
-        payload={
-            "player": source.controller,
-            "tc_gained": tc,
-            "sc_gained": sc,
-            "reason": "card_effect",
-        },
-        source=source.id,
-        controller=source.controller,
-    )
-
 
 def _draw_event(source: GameObject, *, count: int = 1) -> Event:
     return Event(
@@ -245,7 +226,7 @@ def _my_vessels(state: GameState, my_player_id: str, *, include_flagship: bool =
 
 def _pressure_probe_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def _effect(event: Event, st: GameState) -> list[Event]:
-        return [_gain_charges_event(obj, sc=1)]
+        return [charge_event(obj.controller, obj.id, sc=1)]
     return [_make_crush_dive_trigger(obj, _effect, description="Crush-Dive: gain 1 SC")]
 
 
@@ -304,7 +285,7 @@ def _triton_class_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def _handler(event: Event, st: GameState) -> InterceptorResult:
         return InterceptorResult(
             action=InterceptorAction.REACT,
-            new_events=[_gain_charges_event(obj, tc=2)],
+            new_events=[charge_event(obj.controller, obj.id, tc=2)],
         )
 
     return [Interceptor(
@@ -370,9 +351,9 @@ def _frogman_squad_setup(obj: GameObject, state: GameState) -> list[Interceptor]
 
 def _battery_reroute_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def _t_to_s(o: GameObject, st: GameState, targets) -> list[Event]:
-        return [_gain_charges_event(o, sc=1)]
+        return [charge_event(o.controller, o.id, sc=1)]
     def _s_to_t(o: GameObject, st: GameState, targets) -> list[Event]:
-        return [_gain_charges_event(o, tc=1)]
+        return [charge_event(o.controller, o.id, tc=1)]
     make_activated_ability(
         obj, cost="{2T}", effect_fn=_t_to_s,
         description="{2T}: gain 1 SC", once_per_turn=True,
@@ -615,7 +596,7 @@ def _contingency_plan_cast(obj: GameObject, state: GameState) -> list[Event]:
     # Default: split as even as possible, leaning Sonar (the constrained pool).
     sc = (x + 1) // 2
     tc = x - sc
-    return [_gain_charges_event(obj, tc=tc, sc=sc)]
+    return [charge_event(obj.controller, obj.id, tc=tc, sc=sc)]
 
 
 def _final_surge_cast(obj: GameObject, state: GameState) -> list[Event]:
@@ -675,26 +656,9 @@ def _deep_pulse_bomb_cast(obj: GameObject, state: GameState) -> list[Event]:
 
 
 def _battery_drain_cast(obj: GameObject, state: GameState) -> list[Event]:
-    """Opponent loses up to 3 SC. Direct mutation (no negative-charge event)."""
-    events: list[Event] = []
-    for pid, player in state.players.items():
-        if pid == obj.controller:
-            continue
-        loss = min(3, int(getattr(player, "sc", 0) or 0))
-        if loss <= 0:
-            continue
-        player.sc -= loss
-        events.append(Event(
-            type=EventType.DEPTHS_RESUPPLY,
-            payload={
-                "player": pid,
-                "tc_gained": 0,
-                "sc_gained": -loss,
-                "reason": "battery_drain",
-            },
-            source=obj.id, controller=obj.controller,
-        ))
-    return events
+    """Opponent loses up to 3 SC."""
+    return [charge_event(pid, obj.id, sc=-3, reason="battery_drain")
+            for pid in state.players if pid != obj.controller]
 
 
 def _implosion_strike_cast(obj: GameObject, state: GameState) -> list[Event]:
