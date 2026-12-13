@@ -26,7 +26,10 @@ export interface GameModeMeta {
   name: string;
   /** Long ceremonial title for the hero / detail header. */
   title: string;
-  /** One-line blurb for GameModeTile. The Draft page's line is `blurb` in `draft/<game>.ts`. */
+  /**
+   * Rendered nowhere: the Draft page's line is `blurb` in `draft/<game>.ts`.
+   * Kept while `.claude/commands/new-game.md` still writes it.
+   */
   blurb: string;
   /** Per-mode hue tag, biased toward the foil-stamped palette. */
   accent: 'gold' | 'sheen' | 'ember' | 'spore' | 'violet';
