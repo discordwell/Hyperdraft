@@ -35,7 +35,10 @@ from typing import Any, Callable, Optional, Sequence
 
 from src.ai.core import bench
 from src.ai.core.bench import Caps, RandomLegal
+from src.ai.core.budget import HARD, REGULAR
+from src.ai.core.evaluate import LinearEval
 from src.ai.core.fork import game_ids, redeal_pools, renumber
+from src.ai.core.planner import PlannerBot
 from src.ai.core.port import Action, Decision, Outcome, Result, View
 from src.ai.core.seeds import bot_rng
 
@@ -310,6 +313,13 @@ def threat(g: Duel, seat: str) -> float:
     return float(_grunts(g, other(g, seat)))
 
 
+EVAL = LinearEval.load(WEIGHTS, FEATURES)
+
+
+def planner(budget):
+    return lambda seed, deck: lambda seat: PlannerBot(seat, EVAL, budget, bot_rng(seed), threat=threat)
+
+
 # ---------------------------------------------------------------- the ladder registry
 @dataclass
 class Match:
@@ -324,6 +334,8 @@ class DuelRegistry:
     CAPS = Caps(turns=40, decisions=600)
     BOTS: dict[str, bench.Factory] = {
         "random": lambda seed, deck: lambda seat: RandomLegal(seat, bot_rng(seed)),
+        "regular": planner(REGULAR),
+        "hard": planner(HARD),
     }
 
     @staticmethod
