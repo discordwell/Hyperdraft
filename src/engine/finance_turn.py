@@ -58,6 +58,10 @@ ACTION_PASS_RESPONSE      = "FIN_PASS_RESPONSE"
 # Safety cap: action loops exit after this many iterations regardless.
 _ACTION_LOOP_CAP = 200
 
+# Rounds of a person's chained choices one wait answers, as
+# drain_pending_choices_for_ai caps a bot's.
+_CHOICE_ROUNDS_CAP = 16
+
 # Default hand limit (design doc: 7).
 _DEFAULT_HAND_LIMIT = 7
 
@@ -147,6 +151,10 @@ class FinanceTurnManager(TurnManager):
         # (ok, reason), stored once the engine has taken or refused it, before
         # it runs anything that can wait on a person (SRV-2's contract).
         self.human_action_result: tuple[bool, str] | None = None
+        # async fn(player_id, state) -> None: waits until the person answers
+        # state.pending_choice. The server wires it; with none set, a person's
+        # choice is left pending and the engine goes on.
+        self.human_choice_handler = None
         self.action_log_handler = None     # sync fn(player_id, action_type, obj_or_payload)
         self.finance_combat_manager = None  # set after construction
 
@@ -394,6 +402,9 @@ class FinanceTurnManager(TurnManager):
         """
         events: list[Event] = []
         events.extend(self._emit_phase("trading_session", "start", player_id))
+        # The Dark Pool fires at this phase start; its Order may ask its
+        # controller for a target before anyone acts.
+        await self._await_human_choices()
 
         # Pre-combat action loop.
         events.extend(await self._action_loop(player_id))
@@ -1212,6 +1223,9 @@ class FinanceTurnManager(TurnManager):
             if item is None:
                 break
             events.extend(self._resolve_stack_item(item))
+            # state.pending_choice is one slot: a choice this item left is
+            # answered before the next item can leave its own.
+            await self._await_human_choices()
         return events
 
     def _resolve_stack_item(self, item) -> list[Event]:
@@ -1320,6 +1334,24 @@ class FinanceTurnManager(TurnManager):
 
         self._check_game_over()
         return events
+
+    async def _await_human_choices(self) -> None:
+        """Wait while a person owes ``state.pending_choice``.
+
+        Awaits ``human_choice_handler`` while the pending choice belongs to a
+        seat not in ``ai_players``. Stops when the game is over, or when the
+        same choice is still pending after the handler returns (it was not
+        answered). With no handler set it does nothing.
+        """
+        if self.human_choice_handler is None:
+            return
+        for _ in range(_CHOICE_ROUNDS_CAP):
+            choice = self.state.pending_choice
+            if choice is None or self._is_ai_player(choice.player) or self._is_game_over():
+                return
+            await self.human_choice_handler(choice.player, self.state)
+            if self.state.pending_choice is choice:
+                return
 
     # ------------------------------------------------------------------
     # Derivative attachment helpers

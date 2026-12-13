@@ -8,11 +8,12 @@ SETTLEMENT → MARKET_CLOSE).
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Any, Optional
 
 from src.server.models import GameLogEntry
 
-from .base import ModeAdapter, log_entry
+from .base import HUMAN_ACTION_TIMEOUT_S, ModeAdapter, broadcast_state, log_entry
 
 if TYPE_CHECKING:
     from src.server.session import GameSession
@@ -68,12 +69,49 @@ class FinanceModeAdapter(ModeAdapter):
             tm.human_action_handler = (
                 lambda pid, gs: self.get_human_action(session, pid, gs)
             )
+            tm.human_choice_handler = (
+                lambda pid, gs: self.get_human_choice(session, pid, gs)
+            )
 
         # Wire AI action logger so the market feed shows opponent plays.
         if hasattr(tm, "action_log_handler"):
             tm.action_log_handler = (
                 lambda pid, atype, obj: self._log_ai_action(session, pid, atype, obj)
             )
+
+    async def get_human_choice(self, session: "GameSession", player_id: str, game_state: Any) -> None:
+        """Wait until ``player_id`` answers the pending choice through /choice.
+
+        Registered as the turn manager's ``human_choice_handler``. It releases
+        the request that led here (a person's End Turn returns while the
+        engine waits on their Dark Pool target), and sets the session's choice
+        future as the MTG path does, so ``session.handle_choice`` answers it.
+        After ``HUMAN_ACTION_TIMEOUT_S`` it answers with the choice's
+        ``heuristic_pick``, else its first ``min_choices`` options. A future
+        that ``finish_match`` cancelled (the game is over) returns quietly; a
+        cancellation of the game loop's own task propagates.
+        """
+        choice = session.game.state.pending_choice
+        if choice is None or choice.player != player_id:
+            return
+        if session._action_processed_event:
+            session._action_processed_event.set()
+            session._action_processed_event = None
+
+        future = asyncio.get_event_loop().create_future()
+        session._pending_choice_future = future
+        session._pending_choice_player_id = player_id
+        session._pending_choice_id = choice.id
+        try:
+            await broadcast_state(session)
+            done, _ = await asyncio.wait({future}, timeout=HUMAN_ACTION_TIMEOUT_S)
+            if not done:
+                session.game.submit_choice(choice.id, player_id, _timeout_answer(choice))
+        finally:
+            if session._pending_choice_future is future:
+                session._pending_choice_future = None
+                session._pending_choice_player_id = None
+                session._pending_choice_id = None
 
     async def handle_action(
         self,
@@ -262,6 +300,20 @@ class FinanceModeAdapter(ModeAdapter):
         if combat is not None:
             fields["mode_state"] = {"finance_combat": combat}
         return fields
+
+
+def _timeout_answer(choice: Any) -> list[Any]:
+    """The selection a choice gets when the person does not answer in time."""
+    pick = (choice.callback_data or {}).get("heuristic_pick")
+    if pick is not None:
+        return list(pick) if isinstance(pick, list) else [pick]
+    answer = []
+    for option in choice.options[: choice.min_choices]:
+        if isinstance(option, dict):
+            answer.append(option["id"] if option.get("id") is not None else option.get("index", option))
+        else:
+            answer.append(option)
+    return answer
 
 
 def _block_prompt(tm: Any) -> Optional[dict[str, Any]]:

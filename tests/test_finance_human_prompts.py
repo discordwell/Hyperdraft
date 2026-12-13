@@ -405,3 +405,50 @@ def test_the_block_prompt_reaches_the_board_in_mode_state():
         assert "finance_combat" not in session.get_client_state(human).mode_state
 
     _play(setup, body)
+
+
+# === Step 4: a choice a person owes pauses the engine ======================
+
+
+def test_the_bots_turn_waits_on_the_humans_dark_pool_target():
+    board: dict = {}
+
+    def setup(session, human, bot):
+        trader = _put(session, bot, _trader("Target Desk", 2, 5))
+        board["trader"] = trader
+        board["bot"] = Scripted(watch=trader)
+        session.game.turn_manager.set_ai_handler(bot, board["bot"])
+
+    async def body(session, human, bot, loop_task):
+        trader, scripted = board["trader"], board["bot"]
+        await _until(loop_task, lambda: _my_turn_prompt(session, human), "the human's turn")
+        session.game.state.players[human].mana_crystals_available = 5
+        flash = _put(session, human, FINA_CARDS["Dark Pool Flash Order"], ZoneType.HAND)
+        ok, message = await _act(session, human, "FIN_PLAY_CARD", card_id=flash.id)
+        assert ok, message
+        assert get_dark_pool(session.game.state) == flash.id
+        await _until(loop_task, lambda: _my_turn_prompt(session, human), "the human was asked again")
+        ok, message = await _act(session, human, "FIN_END_TURN")
+        assert ok, message
+        await _until(loop_task, lambda: _my_turn_prompt(session, human), "the human's Settlement")
+
+        started = time.monotonic()
+        ok, message = await _act(session, human, "FIN_END_TURN")
+        elapsed = time.monotonic() - started
+        assert ok, message
+        assert elapsed < BOUND_S, f"FIN_END_TURN took {elapsed:.2f}s"
+
+        choice = session.get_client_state(human).pending_choice
+        assert choice is not None and choice.choice_type == "target"
+        assert [o["id"] for o in choice.options] == [trader.id]
+        assert scripted.calls == [], "the bot acted before the human chose"
+        assert trader.state.damage == 0
+        assert _choosing(session, human)
+
+        ok, message, _ = await session.handle_choice(choice.id, human, [trader.id])
+        assert ok, message
+        await _until(loop_task, lambda: bool(scripted.calls), "the bot acted")
+        assert trader.state.damage == 2
+        assert scripted.calls[0] == ("choose_play_action", 2)
+
+    _play(setup, body)
