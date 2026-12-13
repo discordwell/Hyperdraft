@@ -20,9 +20,6 @@ Orders (FIN_ORDER) can be played at instant speed during the opponent's
 Research, Trading Session, Settlement, and Market Close phases, and during
 your own Pre-Market, Research, and Market Close phases.
 
-Imports from finance.py and finance_combat.py are wrapped in try/except so
-this file can be loaded in parallel with those sibling modules.
-
 Primary pattern: HearthstoneTurnManager (hearthstone_turn.py).
 Secondary pattern: DepthsTurnManager (depths_turn.py).
 """
@@ -33,50 +30,17 @@ import inspect
 import random
 from dataclasses import dataclass, field
 from enum import Enum, auto
-from typing import Any, Optional, TYPE_CHECKING
+from typing import Any, Optional
 
+from .finance import get_deriv_desk, remove_from_deriv_desk, reset_liquidity_for_turn
 from .turn import TurnManager, Phase, Step
 from .types import (
+    CardType,
     Event,
     EventType,
     GameState,
     ZoneType,
 )
-
-if TYPE_CHECKING:  # pragma: no cover
-    from .pipeline import EventPipeline
-
-
-# =============================================================================
-# Guarded imports from peer modules
-# =============================================================================
-
-try:
-    from .finance import reset_liquidity_for_turn, ensure_finance_state  # type: ignore
-    _HAS_FINANCE_MODULE = True
-except ImportError:
-    _HAS_FINANCE_MODULE = False
-
-    def reset_liquidity_for_turn(state, player_id):  # type: ignore[misc]
-        """Fallback: grow mana_crystals by 1 (cap 10) and refill available."""
-        player = state.players.get(player_id)
-        if player is None:
-            return
-        if player.mana_crystals < 10:
-            player.mana_crystals += 1
-        player.mana_crystals_available = player.mana_crystals
-
-    def ensure_finance_state(state):  # type: ignore[misc]
-        pass
-
-
-try:
-    from .finance_combat import FinanceCombatManager  # type: ignore
-    _HAS_COMBAT_MODULE = True
-except ImportError:
-    _HAS_COMBAT_MODULE = False
-    FinanceCombatManager = None  # type: ignore[assignment,misc]
-
 
 # =============================================================================
 # Action-type sentinels
@@ -85,8 +49,6 @@ except ImportError:
 ACTION_END_PHASE          = "FIN_END_PHASE"
 ACTION_END_TURN           = "FIN_END_TURN"
 ACTION_PLAY_CARD          = "FIN_PLAY_CARD_ACTION"
-ACTION_ACTIVATE           = "FIN_ACTIVATE_ABILITY"
-ACTION_DISCARD            = "FIN_DISCARD"
 ACTION_DECLARE_ATTACKERS  = "FIN_DECLARE_ATTACKERS"
 ACTION_DECLARE_BLOCKERS   = "FIN_DECLARE_BLOCKERS"
 ACTION_PLAY_RESPONSE      = "FIN_PLAY_RESPONSE"
@@ -138,7 +100,7 @@ class FinanceTurnManager(TurnManager):
     Constructor sets up AI-handler and combat-manager slots. After
     construction, wire the combat manager::
 
-        turn_mgr.finance_combat_manager = FinanceCombatManager(state)
+        turn_mgr.finance_combat_manager = FinanceCombatManager(state, pipeline)
 
     and register AI handlers::
 
@@ -353,16 +315,6 @@ class FinanceTurnManager(TurnManager):
                 if hasattr(obj.state, "attacks_this_turn"):
                     obj.state.attacks_this_turn = 0
 
-        # If the combat manager is available, ask it to handle its own
-        # summoning-sickness bookkeeping (belt-and-braces).
-        if self.finance_combat_manager and hasattr(
-            self.finance_combat_manager, "clear_summoning_sickness"
-        ):
-            try:
-                self.finance_combat_manager.clear_summoning_sickness(player_id)
-            except Exception:
-                pass
-
         events.extend(self._emit_phase("pre_market", "end", player_id))
         return events
 
@@ -434,9 +386,6 @@ class FinanceTurnManager(TurnManager):
             return events
 
         combat_mgr = self.finance_combat_manager
-        if combat_mgr is None:
-            # finance_combat.py not yet available — skip gracefully.
-            return events
 
         # Declare attackers.
         # Human attackers are declared within the TRADING_SESSION action loop via
@@ -598,14 +547,6 @@ class FinanceTurnManager(TurnManager):
                     )
                     events.extend(play_events)
 
-            elif action_type in ("activate_ability", ACTION_ACTIVATE):
-                source_id = action.get("source_id")
-                ability_index = action.get("ability_index", 0)
-                targets = action.get("targets", [])
-                events.extend(
-                    await self._activate_ability(player_id, source_id, ability_index, targets)
-                )
-
             elif action_type == ACTION_DECLARE_ATTACKERS:
                 # Human declares which traders attack; stored for _run_combat to consume.
                 raw = action.get("attackers", [])
@@ -708,9 +649,8 @@ class FinanceTurnManager(TurnManager):
         # Emit FIN_PLAY_CARD marker event.
         # bug #15 (secondary): include both "player" and "controller" keys so
         # card-level filters (Hidden Accumulator) reading "controller" match.
-        fin_et = getattr(EventType, "FIN_PLAY_CARD", None) or EventType.ZONE_CHANGE
         play_event = Event(
-            type=fin_et,
+            type=EventType.FIN_PLAY_CARD,
             payload={
                 "card_id": card_id,
                 "object_id": card_id,
@@ -735,29 +675,22 @@ class FinanceTurnManager(TurnManager):
 
         # Move card to battlefield (for Traders / Assets / Structures) or
         # graveyard (for Orders / Strategies) via ZONE_CHANGE.
-        from .types import CardType
-        fin_trader    = getattr(CardType, "FIN_TRADER",    None)
-        fin_order     = getattr(CardType, "FIN_ORDER",     None)
-        fin_strategy  = getattr(CardType, "FIN_STRATEGY",  None)
-        fin_asset     = getattr(CardType, "FIN_ASSET",     None)
-        fin_structure = getattr(CardType, "FIN_STRUCTURE", None)
-        fin_deriv     = getattr(CardType, "FIN_DERIVATIVE", None)
-
         card_types = (
             obj.characteristics.types if obj.characteristics else set()
         )
+        is_trader = CardType.FIN_TRADER in card_types
+        is_derivative = CardType.FIN_DERIVATIVE in card_types
 
         # Permanents → Trading Floor (battlefield).
-        is_permanent = any(
-            t in card_types
-            for t in (fin_trader, fin_asset, fin_structure, fin_deriv)
-            if t is not None
+        is_permanent = (
+            is_trader
+            or is_derivative
+            or CardType.FIN_ASSET in card_types
+            or CardType.FIN_STRUCTURE in card_types
         )
         # One-shots → Liquidated (graveyard).
-        is_oneshot = any(
-            t in card_types
-            for t in (fin_order, fin_strategy)
-            if t is not None
+        is_oneshot = (
+            CardType.FIN_ORDER in card_types or CardType.FIN_STRATEGY in card_types
         )
 
         if is_permanent:
@@ -777,17 +710,17 @@ class FinanceTurnManager(TurnManager):
             events.append(zone_ev)
             # Mark summoning sickness on Traders.
             re_obj = self.state.objects.get(card_id)
-            if re_obj and fin_trader and fin_trader in card_types:
+            if re_obj and is_trader:
                 if hasattr(re_obj.state, "summoning_sickness"):
                     re_obj.state.summoning_sickness = True
 
             # Auto-attach logic: wire the ATTACH event so stat interceptors fire.
-            if fin_deriv and fin_deriv in card_types:
+            if is_derivative:
                 # A Derivative just ETB'd — attach it to the best Trader.
                 events.extend(
                     await self._attach_derivative_to_trader(card_id, player_id)
                 )
-            elif fin_trader and fin_trader in card_types:
+            elif is_trader:
                 # A Trader just ETB'd — attach any staged Derivatives from desk.
                 events.extend(
                     await self._attach_desk_derivatives_to_trader(card_id, player_id)
@@ -1004,7 +937,6 @@ class FinanceTurnManager(TurnManager):
         and FIN_PLAY_CARD emission of ``_play_card_action`` for spells."""
         import re as _re
         from .finance_stack import FinanceStackItem
-        from .types import CardType
 
         events: list[Event] = []
         obj = self.state.objects.get(card_id)
@@ -1018,11 +950,8 @@ class FinanceTurnManager(TurnManager):
             return events
 
         # Only Orders can be played as responses.
-        fin_order = getattr(CardType, "FIN_ORDER", None)
-        if fin_order is None:
-            return events
         card_types = obj.characteristics.types if obj.characteristics else set()
-        if fin_order not in card_types:
+        if CardType.FIN_ORDER not in card_types:
             return events
 
         # Compute cost (same path as _play_card_action).
@@ -1159,8 +1088,7 @@ class FinanceTurnManager(TurnManager):
                 except Exception:
                     pass
         else:
-            # Run effect via resolve_fn (FINA convention) or legacy
-            # spell_effect/cast_effect/effect for compatibility.
+            # Every Finance Order and Strategy resolves through card_def.resolve.
             resolve_fn = item.resolve_fn or (
                 getattr(card_def, "resolve", None) if card_def else None
             )
@@ -1196,24 +1124,6 @@ class FinanceTurnManager(TurnManager):
                 finally:
                     if (pl := self._emit_pipeline):
                         pl.sba_deferred = False
-            elif card_def is not None:
-                for attr in ("spell_effect", "cast_effect", "effect"):
-                    fn = getattr(card_def, attr, None)
-                    if callable(fn):
-                        try:
-                            if (pl := self._emit_pipeline):
-                                pl.sba_deferred = True
-                            effect_events = fn(obj, self.state, targets)
-                            for ev in effect_events:
-                                if (pl := self._emit_pipeline):
-                                    pl.emit(ev)
-                                events.append(ev)
-                        except Exception:
-                            pass
-                        finally:
-                            if (pl := self._emit_pipeline):
-                                pl.sba_deferred = False
-                        break
 
             resolved_ev = Event(
                 type=EventType.FIN_CARD_RESOLVED,
@@ -1242,7 +1152,7 @@ class FinanceTurnManager(TurnManager):
                 # removed when it went onto the stack. We still emit the
                 # ZONE_CHANGE so the pipeline runs cleanup interceptors.
                 "from_zone": "stack",
-                "from_zone_type": ZoneType.STACK if hasattr(ZoneType, "STACK") else ZoneType.HAND,
+                "from_zone_type": ZoneType.STACK,
                 "to_zone": f"graveyard_{player_id}",
                 "to_zone_type": ZoneType.GRAVEYARD,
             },
@@ -1269,12 +1179,6 @@ class FinanceTurnManager(TurnManager):
         ``source.state.attached_to = target_id`` and the Derivative's
         QUERY_POWER / QUERY_TOUGHNESS interceptors become live.
         """
-        from .types import CardType
-
-        fin_trader = getattr(CardType, "FIN_TRADER", None)
-        if fin_trader is None:
-            return []
-
         bf = self.state.zones.get("battlefield")
         if not bf:
             return []
@@ -1292,7 +1196,7 @@ class FinanceTurnManager(TurnManager):
                 continue
             if obj.controller != player_id:
                 continue
-            if fin_trader not in obj.characteristics.types:
+            if CardType.FIN_TRADER not in obj.characteristics.types:
                 continue
             # Prefer active (non-summoning-sick) Traders; still allow sick ones
             # as a fallback — the Derivative grants stats regardless.
@@ -1305,11 +1209,7 @@ class FinanceTurnManager(TurnManager):
             return []
 
         # Remove from staging desk; once attached the desk no longer tracks it.
-        try:
-            from .finance import remove_from_deriv_desk
-            remove_from_deriv_desk(self.state, player_id, derivative_id)
-        except ImportError:
-            pass
+        remove_from_deriv_desk(self.state, player_id, derivative_id)
 
         attach_event = Event(
             type=EventType.ATTACH,
@@ -1332,11 +1232,6 @@ class FinanceTurnManager(TurnManager):
 
         Emits one ATTACH event per Derivative and removes each from the desk.
         """
-        try:
-            from .finance import get_deriv_desk, remove_from_deriv_desk
-        except ImportError:
-            return []
-
         desk = get_deriv_desk(self.state, player_id)
         events: list[Event] = []
         for deriv_id in list(desk):
@@ -1359,44 +1254,6 @@ class FinanceTurnManager(TurnManager):
             if (pl := self._emit_pipeline):
                 pl.emit(attach_event)
             events.append(attach_event)
-
-        return events
-
-    # ------------------------------------------------------------------
-    # Activated abilities
-    # ------------------------------------------------------------------
-
-    async def _activate_ability(
-        self,
-        player_id: str,
-        source_id: Optional[str],
-        ability_index: int,
-        targets: list,
-    ) -> list[Event]:
-        """Dispatch an activated ability on source_id to the engine."""
-        events: list[Event] = []
-        if source_id is None:
-            return events
-
-        obj = self.state.objects.get(source_id)
-        if obj is None:
-            return events
-
-        # Delegate to finance.py's activate_ability if available.
-        if _HAS_FINANCE_MODULE:
-            try:
-                from .finance import activate_ability as _fin_activate  # type: ignore
-                result = _fin_activate(
-                    self.state, player_id, source_id,
-                    ability_index=ability_index, targets=targets
-                )
-                if isinstance(result, list):
-                    for ev in result:
-                        if (pl := self._emit_pipeline):
-                            pl.emit(ev)
-                        events.append(ev)
-            except Exception:
-                pass
 
         return events
 
@@ -1480,8 +1337,6 @@ class FinanceTurnManager(TurnManager):
     def _check_game_over(self) -> None:
         """Set has_lost on any player whose Capital Reserve reached 0, and
         emit PLAYER_LOSES + FIN_BANKRUPTCY events."""
-        fin_bankrupt = getattr(EventType, "FIN_BANKRUPTCY", None)
-
         for player in list(self.state.players.values()):
             if player.has_lost:
                 continue
@@ -1495,13 +1350,12 @@ class FinanceTurnManager(TurnManager):
                 if (pl := self._emit_pipeline):
                     pl.emit(lose_ev)
 
-                if fin_bankrupt is not None:
-                    bankrupt_ev = Event(
-                        type=fin_bankrupt,
-                        payload={"player": player.id},
-                    )
-                    if (pl := self._emit_pipeline):
-                        pl.emit(bankrupt_ev)
+                bankrupt_ev = Event(
+                    type=EventType.FIN_BANKRUPTCY,
+                    payload={"player": player.id},
+                )
+                if (pl := self._emit_pipeline):
+                    pl.emit(bankrupt_ev)
 
     # ------------------------------------------------------------------
     # Turn-pointer advancement
@@ -1602,9 +1456,8 @@ class FinanceTurnManager(TurnManager):
         """Emit FATIGUE_DAMAGE + a LIFE_CHANGE to apply damage."""
         events: list[Event] = []
 
-        fat_et = getattr(EventType, "FATIGUE_DAMAGE", EventType.LIFE_CHANGE)
         fatigue_ev = Event(
-            type=fat_et,
+            type=EventType.FATIGUE_DAMAGE,
             payload={"player": player_id, "amount": amount},
         )
         if (pl := self._emit_pipeline):
@@ -1775,22 +1628,6 @@ class FinanceTurnManager(TurnManager):
             return result
         if isinstance(result, tuple) and len(result) == 3:
             return result[2] if isinstance(result[2], list) else []
-        return []
-
-    # ------------------------------------------------------------------
-    # MTG-compat overrides (no-ops for Finance)
-    # ------------------------------------------------------------------
-
-    async def _run_beginning_phase(self) -> list[Event]:
-        return []
-
-    async def _run_main_phase(self, *_, **__) -> list[Event]:
-        return []
-
-    async def _run_combat_phase(self) -> list[Event]:
-        return []
-
-    async def _run_ending_phase(self) -> list[Event]:
         return []
 
     # ------------------------------------------------------------------
