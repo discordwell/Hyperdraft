@@ -1,4 +1,4 @@
-# beast: waiting
+# beast: launches printed
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-10T17:01:07.844Z.
@@ -6,7 +6,7 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 66.5 of 250 agent-hours planned; 97 model runs (not planned); most: T7 25.6 of 8.9, T3 13.9 of 8.9, T5 11.3 of 8.9, T1 5.6 of 8.9, T2 4.1 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 112 rows; 96 taken, 16 placed, 0 open, 0 red.
+Late notes: 113 rows; 96 taken, 17 placed, 0 open, 0 red.
 Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -17,7 +17,7 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 | T6 | done, passed | 3 | following |  |  |   head's sentence about the tag then); nothing of the last boss is drawn (LN193). |
 | T3 | done, passed | 5 | revise |  |  | - Report written: run/results/T3/r5/p0/revise.md. Late notes at the last read: LN6 to LN208 (94 rows |
 | T4 | done, passed | 2 | following |  |  | - Report written: results/T4/r2/p0/verifier.md (16 findings; finding 1 the gate with the say's alter |
-| T5 | gating | 6 | fix | 7.9 h | its gate's measures: a job makes them before its checks read them | - 16:30Z gate done (32 min; scratch gate.log, gate-T5.json): every gate check passes; counts-explain |
+| T5 | ready | 7 | look-fix |  |  | - 16:30Z gate done (32 min; scratch gate.log, gate-T5.json): every gate check passes; counts-explain |
 | T7 | pending | 10 | following |  | needs T5 | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
@@ -44,16 +44,7 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Measures running
-
-- T5's gate's measures (round 6) (process 57943, since 2026-12-13T22:15:19.677Z; its log jobs/T5/r6/gate/1c11d5e5d80c.log)
-  job:T5: 1 of 7 chunks done; oldest running strength (strength, seed 0) for 65 s
-    no stuck fence yet: a job's chunks are different measures: each tool draws its own fence over its own chunks
-    discover:strength: 1657 of 1866 chunks done; oldest running lab 1656 (lab, seed 0) for 1 s
-      a chunk is stuck past 0 s (the fence over 1657 finished chunks, Q3 0 s), and stopped past 5 s
-      STUCK: chunk lab 1656 (lab, seed 0) running 1 s; it plays alone with: node packages/discover/bin/chunks.ts one ../../../yard-trunk/yard/runs/beast/lab/strength.chunks/mxmemzk1-y83k9d.json
-
-## Open asks: 22 to the harness, 12 a stage must close, 8 with no stage named, 1 to the owner
+## Open asks: 23 to the harness, 12 a stage must close, 8 with no stage named, 1 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-notice (to owner, about docs/yard/beast/research/licence.md): The repository has no licence. beast's SCP-derived text and pictures must be offered under CC BY-SA 3.0 or a later version with the sam
@@ -81,6 +72,7 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T5-target-slot (to harness, about yard/packages/protocol/src/names.ts): A target is named two ways in one fight's text (beast T5 r5, player-model-d run3 line 36 and run1): the action list names it by 
 - T5-end-turn-full-hand (to harness, about yard/packages/sim/src/turn-search.ts): The measuring player (sim:cause, --bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --prob
 - T5-kept-page (to harness, about yard/packages/shell): The shop's page names the cards whose last copy Nan never takes, with the game's why (beast promise 14, 'her page says why'; T5 r5 finding F11). C
+- T5-fence-from-cache (to harness): The stuck-chunk fence is drawn over finished chunks that came from the cache in 0 s. Seen at the third game's T5 gate job (round 6, 2026-12-13): 'a chunk is stuck pas
 
 A stage must close (each blocks that stage's end):
 - T1-credits (to graphics, for G1, about yard/packages/client/src/run/Credits.tsx): The client's Credits drawer lists only the type faces and the music. Each SCP entry the game takes must be credited wi
