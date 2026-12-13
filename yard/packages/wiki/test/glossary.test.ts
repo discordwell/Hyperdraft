@@ -33,11 +33,10 @@ describe("a term the content adds", () => {
     expect(card.terms.map((t) => t.id)).toContain("damage");
   });
 
-  // Story v3 (BUILD.md K11): "Her Mark's own." reads as a mark's, on every tooltip of a word only this game has.
-  it("says the behaviour it maps onto, or that it is only in this game", () => {
+  it("adds a comparison only for terms with a familiar equivalent", () => {
     const grit = terms.find((t) => t.id === "grit")!;
-    expect(familiarLine(grit, wiki.title)).toBe(`Familiar as ${CANONICAL.attackBonus.name}: ${CANONICAL.attackBonus.line}.`);
-    expect(familiarLine(terms.find((t) => t.id === "hunch")!, wiki.title)).toBe("Only in Her Mark.");
+    expect(familiarLine(grit)).toBe(`Familiar as ${CANONICAL.attackBonus.name}: ${CANONICAL.attackBonus.line}.`);
+    expect(familiarLine(terms.find((t) => t.id === "hunch")!)).toBe("");
   });
 });
 

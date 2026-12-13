@@ -19,6 +19,25 @@ const tips = result.files.get("assets/tips.js")!;
 /** HTML with every link, with its words, cut out. */
 const outsideLinks = (h: string) => h.replace(/<a\b[\s\S]*?<\/a>/g, " ");
 
+describe("Her Mark player guide", () => {
+  it("explains the play or spend decision and links to the quick start", () => {
+    const home = html("index.html");
+    expect(home).toContain('class="lead-tile" href="differ.html"');
+    expect(home).toContain("spend it for symbols at no energy cost");
+    expect(home).toContain("Fill the last step to close the case");
+    expect(home).toContain("RECORD RUNS");
+    expect(html("differ.html")).toContain("<h1>Quick start</h1>");
+  });
+
+  it("keeps guides reachable from nested pages without repeated glossary filler", () => {
+    const cards = html("cards/index.html");
+    expect(cards).toContain('href="../glossary.html">Glossary</a>');
+    expect(cards).toContain('href="../examples/index.html">Examples</a>');
+    expect(html("glossary.html")).not.toContain("Only in Her Mark");
+    expect(tips).not.toContain("Only in Her Mark");
+  });
+});
+
 describe("intent icons (defect 3: the chips had no name, tooltip, link or key)", () => {
   it("every chip on an enemy's page links to its meaning and shows it on hover", () => {
     for (const e of model.enemies) {

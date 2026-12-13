@@ -94,10 +94,6 @@ export function termPath(t: { readonly id: string }): string {
   return `${GLOSSARY_PAGE}#${termAnchor(t)}`;
 }
 
-/**
- * The tooltip's words for a term: the behaviour it maps onto, or that it is only in this game. Not "<title>'s own":
- * "Her Mark's own." reads as a mark's (story v3, BUILD.md K11).
- */
-export function familiarLine(t: Term, game: string): string {
-  return t.familiar === null ? `Only in ${game}.` : `Familiar as ${t.familiar.name}: ${t.familiar.line}.`;
+export function familiarLine(t: Term): string {
+  return t.familiar === null ? "" : `Familiar as ${t.familiar.name}: ${t.familiar.line}.`;
 }

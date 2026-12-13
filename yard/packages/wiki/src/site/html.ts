@@ -169,14 +169,15 @@ export type PageSpec = {
 export type Site = { readonly title: string; readonly tagline: string };
 
 const NAV: readonly (readonly [string, string])[] = [
-  ["differ.html", "How it differs"],
+  ["differ.html", "Quick start"],
   ["cards/index.html", "Cards"],
   ["enemies/index.html", "Enemies"],
   ["relics/index.html", "Relics"],
-  ["glossary.html", "Keywords"],
+  ["glossary.html", "Glossary"],
   ["rules/index.html", "Rules"],
   ["cases/index.html", "Cases"],
   ["people.html", "People"],
+  ["examples/index.html", "Examples"],
   ["manual.html", "Manual"],
 ];
 
@@ -207,7 +208,7 @@ export function page(site: Site, p: PageSpec): string {
 <body>
 <header class="masthead">
   <div class="masthead-inner">
-    <a class="brand" href="${esc(rel(p.path, "index.html"))}"><span class="brand-name">${esc(site.title)}</span><span class="brand-tag">The wiki</span></a>
+    <a class="brand" href="${esc(rel(p.path, "index.html"))}"><span class="brand-name">${esc(site.title)}</span><span class="brand-tag">Wiki</span></a>
     <div class="search" role="search">
       <label class="vh" for="q">Search the wiki</label>
       <input id="q" type="search" placeholder="Search cards, enemies, rules…" autocomplete="off">
