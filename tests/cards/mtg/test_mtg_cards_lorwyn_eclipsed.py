@@ -70,3 +70,54 @@ def test_requiting_hex_is_not_offered_without_a_creature_of_mana_value_2_or_less
     hex_ = t.card(ECL, "Requiting Hex", ZoneType.HAND)
     t.lands("Swamp", 1)
     assert t.offered(hex_) == []
+
+
+TLA = "src.cards.avatar_tla"
+
+
+def _their_turn_cast(t, module, name, *targets, lands="Mountain", n=2):
+    """The opponent casts `name` with its own lands."""
+    spell = t.card(module, name, ZoneType.HAND, owner=t.opp)
+    for _ in range(n):
+        t.any_card(lands, owner=t.opp)
+    t.cast(spell, *targets, player=t.opp)
+    return spell
+
+
+@card_test(ECL, "Hexing Squelcher", text_sha="5740fb631b40db863c407f822fa725a26543381f03e40476c805dbabd539470d")
+@covers("This spell can't be countered.", "Ward—Pay 2 life.", "Spells you control can't be countered.",
+        'Other creatures you control have "Ward—Pay 2 life."')
+def test_hexing_squelcher_cannot_be_countered_and_wards_your_creatures_for_2_life():
+    # This spell can't be countered.
+    t = Table()
+    t.state.active_player = t.opp.id
+    t.game.turn_manager.turn_state.active_player_id = t.opp.id
+    squelcher = _their_turn_cast(t, ECL, "Hexing Squelcher")
+    t.lands("Island", 2)
+    t.cast(t.card(TLA, "It'll Quench Ya!", ZoneType.HAND), [squelcher.id])
+    t.resolve()
+    assert squelcher.zone == ZoneType.BATTLEFIELD
+
+    # Spells you control can't be countered (while it is on the battlefield).
+    t = Table()
+    t.card(ECL, "Hexing Squelcher")
+    bear = t.card(*GROUND, ZoneType.HAND)
+    t.lands("Forest", 2)
+    t.cast(bear)
+    _their_turn_cast(t, TLA, "It'll Quench Ya!", [bear.id], lands="Island")
+    t.resolve()
+    assert bear.zone == ZoneType.BATTLEFIELD
+
+    # Ward—Pay 2 life, on it and on your other creatures: paid, the spell resolves; not paid, it is countered.
+    for warded, pays in (("squelcher", True), ("squelcher", False), ("bear", False)):
+        t = Table()
+        squelcher = t.card(ECL, "Hexing Squelcher")
+        bear = t.card(*GROUND)
+        target = squelcher if warded == "squelcher" else bear
+        strike = _their_turn_cast(t, TLA, "Lightning Strike", [target.id])
+        with play(t.game):
+            t.answer([pays])
+            t.resolve()
+        assert target.zone == (ZoneType.GRAVEYARD if pays else ZoneType.BATTLEFIELD), (warded, pays)
+        assert t.life(t.opp) == (18 if pays else 20)
+        assert strike.zone == ZoneType.GRAVEYARD
