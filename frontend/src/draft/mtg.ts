@@ -1,13 +1,11 @@
 import { matchAPI } from '../services/api';
 import type { DraftGame } from '.';
 
-// Counted 2026-12-12 from the list the server serves (`/match/decks`, `ALL_DECKS` in
-// src/decks): 46 decks whose cards come from 15 Magic sets (WOE LCI MKM OTJ BIG BLB DSK
-// FDN DFT TKR EOE ECL SPM TLA FIN) and 3 fan-made sets (Fae but Mid, Temporal Horizons,
-// the custom Avatar set). MTG-4 cuts this list; recount these lines when it does.
-const DECKS = 46;
+// Counts of the list the server serves (`/match/decks`, `ALL_DECKS` in src/decks/served.py).
+// tests/test_mtg_deck_census.py computes them and fails when these lines differ.
+const DECKS = 8;
 const MAGIC_SETS = 15;
-const FAN_SETS = 3;
+const FAN_SETS = 0;
 
 export const MTG: DraftGame = {
   id: 'mtg',

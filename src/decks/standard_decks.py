@@ -7,7 +7,6 @@ Lorwyn Eclipsed, and other legal sets.
 These decks are balanced with proper mana bases (~24 lands) and competitive card choices.
 """
 
-import random
 from .deck import Deck, DeckEntry
 
 
@@ -681,11 +680,6 @@ def get_deck(deck_id: str) -> Deck:
     if not deck:
         raise ValueError(f"Unknown deck: {deck_id}. Available: {list(STANDARD_DECKS.keys())}")
     return deck
-
-
-def get_random_deck() -> Deck:
-    """Get a random deck from the registry."""
-    return random.choice(list(STANDARD_DECKS.values()))
 
 
 def get_decks_by_archetype(archetype: str) -> list[Deck]:
