@@ -9,7 +9,7 @@ Also supports hybrid {W/U}, Phyrexian {W/P}, and snow {S}.
 import functools
 import re
 from dataclasses import dataclass, field, replace
-from itertools import product
+from itertools import islice, product
 from typing import Any, Callable, NamedTuple, Optional
 from enum import Enum, auto
 
@@ -965,47 +965,48 @@ def summoning_sick(obj, state: GameState) -> bool:
 
 @dataclass
 class LandManaSource:
-    """An untapped permanent auto-pay can tap for one mana: a land, or another
-    permanent whose only mana abilities are ``{T}: Add`` one mana."""
+    """An untapped permanent auto-pay may tap now, and what one tap makes."""
     land_id: str  # the permanent's id
     land_name: str
-    produces: list[ManaType]  # What colors this land can produce
+    options: tuple[tuple[ManaType, ...], ...]  # what one tap makes, one entry per choice
     is_snow: bool = False
     is_land: bool = True
 
+    @property
+    def produces(self) -> list[ManaType]:
+        """Every colour one tap can make."""
+        return list(dict.fromkeys(unit for option in self.options for unit in option))
 
-# A mana ability auto-pay taps a non-land for: {T} and nothing else, one mana
-# out, no condition and no spend restriction on the line.
-_TAP_FOR_ONE_MANA = re.compile(
-    r'\{T\}: Add (?:(\{[WUBRGC]\}(?:,? (?:or )?\{[WUBRGC]\})*)|one mana of any color)\.',
-    re.IGNORECASE,
-)
+
+@dataclass(eq=False)
+class _Made:
+    """One unit a tapped source makes, as the payment planner sees it.
+    ``colour`` is None for a source tapped for one unit of a colour its
+    slot picks."""
+    source: LandManaSource
+    colour: Optional[ManaType]
 
 
 @dataclass
-class TapSolution:
-    """A solution for how to tap lands to pay a cost."""
-    lands_to_tap: list[str]  # Land IDs to tap
-    mana_produced: dict[ManaType, int]  # What mana is produced
-    is_unique: bool = True  # Whether this is the only valid solution
+class _Payment:
+    """How a cost is paid: the floating units spent, the sources tapped and
+    the mana those taps make beyond the cost, which goes to the pool."""
+    spent: list[ManaUnit]
+    tapped: list[LandManaSource]
+    left_over: list[_Made]
+
+
+# The most combinations of choices among sources that make several mana in
+# more than one way (a land with "{T}: Add {C}." and "{T}: Add {C}{C}.
+# Activate only if ...") that one payment tries.
+_MOST_SOURCE_CHOICES = 256
 
 
 class ManaSystem:
     """
-    High-level mana system that integrates with the game.
-
-    Supports auto-tapping lands when there's no ambiguity,
-    or prompting for land selection when multiple options exist.
+    High-level mana system that integrates with the game: the players' pools,
+    and auto-pay, which pays a cost from the pool and the untapped sources.
     """
-
-    # Basic land type to mana color mapping
-    BASIC_LAND_MANA: dict[str, ManaType] = {
-        'Plains': ManaType.WHITE,
-        'Island': ManaType.BLUE,
-        'Swamp': ManaType.BLACK,
-        'Mountain': ManaType.RED,
-        'Forest': ManaType.GREEN,
-    }
 
     def __init__(self, game_state: GameState):
         self.state = game_state
@@ -1017,182 +1018,93 @@ class ManaSystem:
             self.pools[player_id] = ManaPool()
         return self.pools[player_id]
 
-    def get_untapped_lands(self, player_id: str) -> list[LandManaSource]:
-        """Get all untapped lands a player controls that can produce mana."""
-        sources = []
-        battlefield = self.state.zones.get('battlefield')
-        if not battlefield:
-            return sources
+    def _auto_pay_options(self, obj, player_id: str) -> tuple[tuple[ManaType, ...], ...]:
+        """What auto-pay may tap ``obj`` for now, one entry per choice across
+        its mana abilities (a source is tapped for one of them).
 
-        for obj_id in battlefield.objects:
-            obj = self.state.objects.get(obj_id)
-            if not obj:
+        An ability counts when its whole cost is {T}, it carries no "Spend
+        this mana only ..." and its mana is read exactly enough to count.
+        One whose clause counts untapped permanents (Heritage Druid's "three
+        or more untapped Elves") does not: tapping other sources in the same
+        payment can turn the clause false, so it stays a hand action.
+        """
+        options: dict[tuple[ManaType, ...], None] = {}
+        for ability in mana_abilities(obj, player_id, self.state):
+            if not ability.tap_only or ability.restricted:
                 continue
-
-            # Check if it's a land controlled by this player
-            from .types import CardType
-            if CardType.LAND not in obj.characteristics.types:
+            if ability.condition and 'untapped' in ability.condition.lower():
                 continue
-            if obj.controller != player_id:
-                continue
-
-            # Check if untapped
-            if obj.state.tapped:
-                continue
-
-            # Determine what mana it produces
-            produces = self._get_land_mana_production(obj)
-            if produces:
-                sources.append(LandManaSource(
-                    land_id=obj.id,
-                    land_name=obj.name,
-                    produces=produces,
-                    is_snow='Snow' in obj.characteristics.supertypes
-                ))
-
-        return sources
+            options.update(dict.fromkeys(option for option in ability.options if option))
+        return tuple(options)
 
     def get_untapped_mana_sources(self, player_id: str) -> list[LandManaSource]:
-        """What auto-pay may tap now: the untapped lands, then the player's
-        other untapped permanents that tap for one mana (``taps_when_paying``),
-        leaving out summoning-sick creatures."""
-        sources = self.get_untapped_lands(player_id)
+        """What auto-pay may tap now: the player's untapped lands, then their
+        other untapped permanents, leaving out summoning-sick creatures, each
+        with what one tap makes (``_auto_pay_options``)."""
+        sources: list[LandManaSource] = []
         battlefield = self.state.zones.get('battlefield')
         for obj_id in battlefield.objects if battlefield else []:
             obj = self.state.objects.get(obj_id)
-            if (
-                obj is None
-                or obj.controller != player_id
-                or obj.state.tapped
-                or CardType.LAND in obj.characteristics.types
-                or summoning_sick(obj, self.state)
-            ):
+            if obj is None or obj.controller != player_id or obj.state.tapped or summoning_sick(obj, self.state):
                 continue
-            produces = self._tap_for_one_mana(obj)
-            if produces:
+            options = self._auto_pay_options(obj, player_id)
+            if options:
                 sources.append(LandManaSource(
                     land_id=obj.id,
                     land_name=obj.name,
-                    produces=produces,
+                    options=options,
                     is_snow='Snow' in obj.characteristics.supertypes,
-                    is_land=False,
+                    is_land=CardType.LAND in obj.characteristics.types,
                 ))
-        return sources
+        return sorted(sources, key=lambda source: not source.is_land)
+
+    def get_untapped_lands(self, player_id: str) -> list[LandManaSource]:
+        """The lands among ``get_untapped_mana_sources``."""
+        return [source for source in self.get_untapped_mana_sources(player_id) if source.is_land]
 
     def taps_when_paying(self, obj) -> bool:
-        """Whether auto-pay taps ``obj`` for mana when a cost is paid (once it
-        is untapped and, for a creature, not summoning sick): a land that makes
-        mana, or a non-land whose every mana ability is ``{T}: Add`` one mana."""
-        if CardType.LAND in obj.characteristics.types:
-            return bool(self._get_land_mana_production(obj))
-        return bool(self._tap_for_one_mana(obj))
-
-    def _tap_for_one_mana(self, obj) -> list[ManaType]:
-        """The colours a non-land's mana abilities make, when each is ``{T}:
-        Add`` one mana with no condition or restriction; otherwise none. An
-        ability is a line, or the part of a line from a sentence that starts
-        with a cost, so a condition sentence stays with its ability."""
-        text = (obj.card_def.text if obj.card_def else '') or ''
-        if 'spend this mana only' in text.lower():
-            return []
-        produces: list[ManaType] = []
-        for line in text.splitlines():
-            for part in re.split(r'(?<=\.)\s+(?=\{)', line.strip()):
-                part = part.strip('()').strip()
-                if '{t}' not in part.lower() or 'add' not in part.lower():
-                    continue
-                ability = _TAP_FOR_ONE_MANA.fullmatch(part)
-                if ability is None:
-                    return []
-                colours = (
-                    [ManaType(symbol) for symbol in re.findall(r'\{([WUBRGC])\}', ability.group(1).upper())]
-                    if ability.group(1) else _FIVE_COLOURS
-                )
-                produces += [colour for colour in colours if colour not in produces]
-        return produces
+        """Whether auto-pay may tap ``obj`` for mana now: it is untapped, not
+        a summoning-sick creature, and has a mana ability auto-pay reads
+        (``_auto_pay_options``)."""
+        return (
+            not obj.state.tapped
+            and not summoning_sick(obj, self.state)
+            and bool(self._auto_pay_options(obj, obj.controller))
+        )
 
     def _get_land_mana_production(self, land_obj) -> list[ManaType]:
-        """Determine what mana a land can produce."""
-        produces = []
-
-        # Check for basic land types in subtypes
-        for subtype in land_obj.characteristics.subtypes:
-            if subtype in self.BASIC_LAND_MANA:
-                produces.append(self.BASIC_LAND_MANA[subtype])
-
-        # If no subtypes found, check the name for basic lands
-        if not produces:
-            if land_obj.name in self.BASIC_LAND_MANA:
-                produces.append(self.BASIC_LAND_MANA[land_obj.name])
-
-        # If still no mana production, parse text for tap mana abilities
-        if not produces and land_obj.card_def and land_obj.card_def.text:
-            produces = self._parse_mana_abilities_from_text(land_obj.card_def.text)
-
-        return produces
+        """The colours a land's mana abilities can make now (``mana_abilities``),
+        its basic land types' among them."""
+        return list(dict.fromkeys(
+            unit
+            for ability in mana_abilities(land_obj, land_obj.controller, self.state)
+            for option in ability.options
+            for unit in option
+        ))
 
     def _parse_mana_abilities_from_text(self, text: str) -> list[ManaType]:
-        """Parse mana production from land's rules text."""
-        import re
-        produces = []
-
-        if not text:
-            return produces
-
-        # Map mana symbols to ManaType
-        MANA_SYMBOL_MAP = {
-            'W': ManaType.WHITE,
-            'U': ManaType.BLUE,
-            'B': ManaType.BLACK,
-            'R': ManaType.RED,
-            'G': ManaType.GREEN,
-            'C': ManaType.COLORLESS,
-        }
-
-        # Match tap abilities. Four forms:
-        #   "{T}: Add {R}"                 → single color
-        #   "{T}: Add {G}{G}"              → repeated symbols
-        #   "{T}: Add {U} or {R}"          → dual-color choice
-        #   "{T}: Add {U}, {B}, or {R}"    → tri-color choice
-        # Separator between symbols can be any mix of whitespace, commas, and
-        # the word "or" (e.g. ", " / " or " / ", or ").
-        tap_add_pattern = (
-            r'\{T\}:\s*Add\s+'
-            # First mana symbol cluster (e.g. {R} or {G}{G})
-            r'(\{[WUBRGC]\}(?:\{[WUBRGC]\})*)'
-            # Continuations: separator + symbol-cluster, repeated.
-            r'((?:[\s,]+(?:or\s+)?\{[WUBRGC]\}(?:\{[WUBRGC]\})*)*)'
-        )
-        matches = re.findall(tap_add_pattern, text)
-
-        for first, rest in matches:
-            # Extract symbols from the entire run (first cluster + continuations)
-            symbols = re.findall(r'\{([WUBRGC])\}', first + rest)
-            for symbol in symbols:
-                if symbol in MANA_SYMBOL_MAP:
-                    mana_type = MANA_SYMBOL_MAP[symbol]
-                    if mana_type not in produces:
-                        produces.append(mana_type)
-
-        # Also match "Add one mana of any color" pattern
-        if re.search(r'Add one mana of any color', text, re.IGNORECASE):
-            for mt in [ManaType.WHITE, ManaType.BLUE, ManaType.BLACK, ManaType.RED, ManaType.GREEN]:
-                if mt not in produces:
-                    produces.append(mt)
-
-        return produces
+        """The colours the mana abilities written in ``text`` can make, read
+        without a game: no "Activate only if" clause is checked."""
+        produces: dict[ManaType, None] = {}
+        for ability in parse_text_abilities(text or ''):
+            read = _read_mana_text(ability.text, '')
+            if read is None:
+                continue
+            _, options, any_colour, _, _ = read
+            for option in (tuple((colour,) for colour in _FIVE_COLOURS) if any_colour else options):
+                produces.update(dict.fromkeys(option))
+        return list(produces)
 
     def get_available_mana(self, player_id: str) -> dict[ManaType, int]:
-        """Get total available mana from untapped sources (potential, not in pool)."""
-        sources = self.get_untapped_mana_sources(player_id)
+        """The most of each colour the untapped sources could make (not the
+        pool): each source counts the most of that colour one tap makes, so
+        Bloom Tender counts one of each of its colours and a {C}{C} land two
+        {C}. A source with a choice counts toward each colour it offers, so
+        the total is an upper bound."""
         available = {mt: 0 for mt in ManaType}
-
-        for source in sources:
-            # For lands that produce multiple colors, count each possibility
-            # This is optimistic - actual payment may require choices
-            for mana_type in source.produces:
-                available[mana_type] += 1
-
+        for source in self.get_untapped_mana_sources(player_id):
+            for colour in source.produces:
+                available[colour] += max(option.count(colour) for option in source.options)
         return available
 
     def can_cast(
@@ -1223,32 +1135,39 @@ class ManaSystem:
         x_value: int,
         *,
         for_card: Any = None,
-    ) -> Optional[tuple[list['ManaUnit'], list['LandManaSource']]]:
-        """The floating units to spend and the sources to tap that pay ``cost``.
+    ) -> Optional[_Payment]:
+        """How to pay ``cost`` from the pool and ``sources``, or None.
 
         ``can_cast`` asks whether a plan exists and ``pay_cost`` carries it out,
         so what legality offers is what gets charged. Each mana symbol is a
         slot for one unit: a coloured symbol takes its colour, a hybrid symbol
         either colour, {S} a snow unit, generic and X any unit; a Phyrexian
         symbol takes its colour, as ``ManaPool.pay`` pays it. {2/W} is tried
-        as a W slot, then as two generic slots. A floating unit is its colour,
-        and a source makes one unit of whichever colour its slot takes.
+        as a W slot, then as two generic slots.
 
-        Slots are filled by augmenting paths, offering units in order: floating
-        mana, single-colour lands, multi-colour lands, then other permanents.
+        A floating unit is its colour. A source whose every choice is one
+        unit is one unit of whichever colour its slot takes; a source that
+        makes several units (Bloom Tender, a {C}{C} land) gives each of
+        them, and one that makes several units in more than one way is tried
+        with each choice (at most ``_MOST_SOURCE_CHOICES`` combinations).
+        A source is tapped when any of its units fills a slot, and the units
+        the cost does not take go to the pool.
+
+        Slots are filled by augmenting paths, offering units in order:
+        floating mana, lands, then other permanents; among each, sources of
+        one unit before sources of several, and one colour before several.
         A unit is kept only when it fills one more slot, so floating mana is
-        spent first and a creature is tapped last. Returns None when the
-        slots cannot all be filled.
+        spent first and a creature is tapped last.
         """
         spendable = [unit for unit in pool.mana if pool._unit_is_spendable(unit, for_card)]
-        units = [
+        floating = [
             (frozenset({unit.color}), unit.snow, unit)
             for unit in sorted(spendable, key=lambda unit: unit.restriction is not None)
-        ] + [
-            (frozenset(source.produces), source.is_snow, source)
-            for source in sorted(sources, key=lambda s: (not s.is_land, len(s.produces) > 1))
-            if source.produces
         ]
+        ordered = sorted(sources, key=lambda s: (
+            not s.is_land, any(len(option) > 1 for option in s.options), len(s.produces) > 1,
+        ))
+        choosy = [s for s in ordered if len(s.options) > 1 and any(len(option) > 1 for option in s.options)]
 
         def colours(*symbols: str) -> frozenset:
             return frozenset(pool._symbol_to_type(symbol) for symbol in symbols) - {None}
@@ -1269,13 +1188,33 @@ class ManaSystem:
             extra = []
             for (colour, generic), paid_as_generic in zip(twobrid, as_generic):
                 extra += [(None, False)] * int(generic) if paid_as_generic else [(colours(colour), False)]
-            filled = self._fill_slots(units, slots + extra)
-            if filled is not None:
-                return (
-                    [unit for unit in filled if isinstance(unit, ManaUnit)],
-                    [unit for unit in filled if isinstance(unit, LandManaSource)],
+            for picks in islice(product(*(s.options for s in choosy)), _MOST_SOURCE_CHOICES):
+                chosen = {id(s): option for s, option in zip(choosy, picks)}
+                made = {id(s): self._units_made(s, chosen.get(id(s))) for s in ordered}
+                units = floating + [
+                    (frozenset(unit.source.produces if unit.colour is None else {unit.colour}), unit.source.is_snow, unit)
+                    for s in ordered for unit in made[id(s)]
+                ]
+                filled = self._fill_slots(units, slots + extra)
+                if filled is None:
+                    continue
+                used = {id(unit) for unit in filled if isinstance(unit, _Made)}
+                tapped = [s for s in ordered if any(id(unit) in used for unit in made[id(s)])]
+                return _Payment(
+                    spent=[unit for unit in filled if isinstance(unit, ManaUnit)],
+                    tapped=tapped,
+                    left_over=[unit for s in tapped for unit in made[id(s)] if id(unit) not in used],
                 )
         return None
+
+    @staticmethod
+    def _units_made(source: LandManaSource, option: Optional[tuple[ManaType, ...]]) -> list[_Made]:
+        """The units ``source`` gives the planner: those of ``option`` when
+        it is tried with that choice; one unit of any of its colours when
+        each choice is one unit; otherwise the units of its only choice."""
+        if option is None and all(len(choice) == 1 for choice in source.options):
+            return [_Made(source, None)]
+        return [_Made(source, colour) for colour in (option or source.options[0])]
 
     @staticmethod
     def _fill_slots(units: list[tuple], slots: list[tuple]) -> Optional[list]:
@@ -1314,196 +1253,6 @@ class ManaSystem:
             return None
         return [units[u][2] for u in holder]
 
-    def _can_pay_with_lands(self, sources: list[LandManaSource], cost: ManaCost, x_value: int = 0) -> bool:
-        """Check if the given land sources can pay a cost."""
-        # Build a simple availability count
-        # For single-color lands, this is straightforward
-        # For multi-color lands, we need to be smarter
-
-        single_color_counts = {mt: 0 for mt in ManaType}
-        multi_color_lands = []
-
-        for source in sources:
-            if len(source.produces) == 1:
-                single_color_counts[source.produces[0]] += 1
-            else:
-                multi_color_lands.append(source)
-
-        # Calculate what we need
-        needed = {
-            ManaType.WHITE: cost.white,
-            ManaType.BLUE: cost.blue,
-            ManaType.BLACK: cost.black,
-            ManaType.RED: cost.red,
-            ManaType.GREEN: cost.green,
-            ManaType.COLORLESS: cost.colorless,
-        }
-
-        # Add X cost
-        generic_needed = cost.generic + (cost.x_count * x_value)
-
-        # First, try to pay colored costs with single-color lands
-        remaining_single = dict(single_color_counts)
-        for mana_type, amount in needed.items():
-            if amount > 0:
-                available = remaining_single[mana_type]
-                used = min(available, amount)
-                remaining_single[mana_type] -= used
-                needed[mana_type] -= used
-
-        # Check if we still need colored mana
-        colored_still_needed = sum(needed.values())
-
-        # Try to cover remaining colored needs with multi-color lands
-        multi_available = len(multi_color_lands)
-
-        # Total mana available for generic
-        total_remaining = sum(remaining_single.values()) + multi_available - colored_still_needed
-
-        # Can we cover colored needs with multi-color lands?
-        if colored_still_needed > multi_available:
-            return False
-
-        # Can we cover generic needs?
-        if generic_needed > total_remaining:
-            return False
-
-        return True
-
-    def find_auto_tap_solution(self, player_id: str, cost: ManaCost, x_value: int = 0) -> Optional[TapSolution]:
-        """
-        Find lands to tap to pay a cost. Returns None if impossible.
-
-        If there's only one way to pay, returns that solution with is_unique=True.
-        If there are multiple ways, returns one solution with is_unique=False.
-        """
-        sources = self.get_untapped_lands(player_id)
-        if not self._can_pay_with_lands(sources, cost, x_value):
-            return None
-
-        # Separate single-color and multi-color lands
-        single_color: dict[ManaType, list[LandManaSource]] = {mt: [] for mt in ManaType}
-        multi_color: list[LandManaSource] = []
-
-        for source in sources:
-            if len(source.produces) == 1:
-                single_color[source.produces[0]].append(source)
-            else:
-                multi_color.append(source)
-
-        lands_to_tap = []
-        mana_produced = {mt: 0 for mt in ManaType}
-        has_choices = False
-
-        # Pay colored costs first, using single-color lands when possible
-        color_needs = [
-            (ManaType.WHITE, cost.white),
-            (ManaType.BLUE, cost.blue),
-            (ManaType.BLACK, cost.black),
-            (ManaType.RED, cost.red),
-            (ManaType.GREEN, cost.green),
-        ]
-
-        for mana_type, amount in color_needs:
-            remaining = amount
-
-            # Use single-color lands first
-            while remaining > 0 and single_color[mana_type]:
-                source = single_color[mana_type].pop(0)
-                lands_to_tap.append(source.land_id)
-                mana_produced[mana_type] += 1
-                remaining -= 1
-
-            # Use multi-color lands if needed
-            while remaining > 0 and multi_color:
-                # Find a multi-color land that produces this color
-                for i, source in enumerate(multi_color):
-                    if mana_type in source.produces:
-                        lands_to_tap.append(source.land_id)
-                        mana_produced[mana_type] += 1
-                        multi_color.pop(i)
-                        remaining -= 1
-                        # Using multi-color for colored = potential choice
-                        if len(source.produces) > 1:
-                            has_choices = True
-                        break
-                else:
-                    # No multi-color land produces this color - shouldn't happen if can_pay was true
-                    return None
-
-        # Pay colorless cost (C specifically)
-        remaining_colorless = cost.colorless
-        # Would need lands that produce specifically colorless - skip for now
-
-        # Pay generic cost with any remaining lands
-        generic_needed = cost.generic + (cost.x_count * x_value)
-
-        # Use remaining single-color lands
-        for mana_type in ManaType:
-            while generic_needed > 0 and single_color[mana_type]:
-                source = single_color[mana_type].pop(0)
-                lands_to_tap.append(source.land_id)
-                mana_produced[mana_type] += 1
-                generic_needed -= 1
-
-        # Use remaining multi-color lands
-        while generic_needed > 0 and multi_color:
-            source = multi_color.pop(0)
-            lands_to_tap.append(source.land_id)
-            # For generic, just pick first color
-            mana_produced[source.produces[0]] += 1
-            generic_needed -= 1
-            if len(source.produces) > 1:
-                has_choices = True
-
-        # Check for ambiguity: if we have unused lands of the same colors we used,
-        # there might be multiple valid solutions
-        total_unused = sum(len(lands) for lands in single_color.values()) + len(multi_color)
-        if total_unused > 0:
-            # Check if any unused land produces colors we're using
-            colors_used = {mt for mt, count in mana_produced.items() if count > 0}
-            for mt in colors_used:
-                if single_color[mt]:
-                    has_choices = True
-                    break
-
-        return TapSolution(
-            lands_to_tap=lands_to_tap,
-            mana_produced=mana_produced,
-            is_unique=not has_choices
-        )
-
-    def execute_tap_solution(
-        self,
-        player_id: str,
-        solution: TapSolution,
-        cost: ManaCost,
-        x_value: int = 0,
-        *,
-        for_card: Any = None,
-    ) -> bool:
-        """Execute a specific tap solution (used when player selects lands manually)."""
-        self._execute_tap_solution(player_id, solution)
-
-        # Pay from pool
-        pool = self.get_pool(player_id)
-        return pool.pay(cost, x_value, for_card=for_card)
-
-    def _execute_tap_solution(self, player_id: str, solution: TapSolution):
-        """Actually tap the lands and add mana to pool."""
-        pool = self.get_pool(player_id)
-
-        for land_id in solution.lands_to_tap:
-            obj = self.state.objects.get(land_id)
-            if obj and not obj.state.tapped:
-                # Tap the land
-                obj.state.tapped = True
-
-        # Add produced mana to pool
-        for mana_type, amount in solution.mana_produced.items():
-            if amount > 0:
-                pool.add(mana_type, amount)
-
     def pay_cost(
         self,
         player_id: str,
@@ -1517,6 +1266,8 @@ class ManaSystem:
 
         Pays every cost ``can_cast`` calls payable. Returns False, and taps and
         spends nothing, when the pool and the untapped sources cannot pay.
+        Mana a tapped source makes beyond the cost goes to the pool, which
+        empties when the step ends.
 
         ``for_card`` is the card whose cost is being paid; restricted mana in
         the pool is only spent when its predicate matches.
@@ -1525,27 +1276,15 @@ class ManaSystem:
         if pool.can_pay(cost, x_value, for_card=for_card):
             return pool.pay(cost, x_value, for_card=for_card)
 
-        # With nothing floating, the lands-only solver picks the lands. It
-        # skips hybrid, Phyrexian and {C} symbols, so its lands are used only
-        # when their mana really covers the cost.
-        if not pool.mana:
-            solution = self.find_auto_tap_solution(player_id, cost, x_value)
-            if solution:
-                covered = ManaPool()
-                for mana_type, amount in solution.mana_produced.items():
-                    covered.add(mana_type, amount)
-                if covered.can_pay(cost, x_value, for_card=for_card):
-                    self._execute_tap_solution(player_id, solution)
-                    return pool.pay(cost, x_value, for_card=for_card)
-
         plan = self._plan_payment(pool, self.get_untapped_mana_sources(player_id), cost, x_value, for_card=for_card)
         if plan is None:
             return False
-        spent, tapped = plan
-        spent_ids = {id(unit) for unit in spent}
+        spent_ids = {id(unit) for unit in plan.spent}
         pool.mana = [unit for unit in pool.mana if id(unit) not in spent_ids]
-        for source in tapped:
+        for source in plan.tapped:
             self.state.objects[source.land_id].state.tapped = True
+        for unit in plan.left_over:
+            pool.add(unit.colour, snow=unit.source.is_snow, source_id=unit.source.land_id)
         return True
 
     def produce_mana(

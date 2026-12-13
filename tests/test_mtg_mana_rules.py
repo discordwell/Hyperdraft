@@ -227,3 +227,84 @@ async def test_a_basic_land_type_taps_for_its_colour_when_the_text_does_not_say_
 
     assert _offers(game, a, forest) == [("mana:0", "{T}: Add {G}.")]
     assert await _activate(game, a, forest, "mana:0") == (["G"], ["G"])
+
+
+# Auto-pay taps a source for the mana its abilities make now: it reads each
+# "Activate only if" clause, counts every unit a source makes, and never
+# counts "Spend this mana only ..." mana.
+
+def _pays(game, player, cost):
+    """Whether auto-pay can pay ``cost``, and whether it does."""
+    from src.engine.mana import ManaCost
+    parsed = ManaCost.parse(cost)
+    return game.mana_system.can_cast(player.id, parsed), game.mana_system.pay_cost(player.id, parsed)
+
+
+def test_auto_pay_reads_floodfarm_verges_condition():
+    game, a, _ = _game()
+    verge, mountain = _card(game, a, "Floodfarm Verge"), _card(game, a, "Mountain")
+
+    assert _pays(game, a, "{U}") == (False, False)
+    assert not verge.state.tapped and not mountain.state.tapped
+
+    game, a, _ = _game()
+    verge, plains = _card(game, a, "Floodfarm Verge"), _card(game, a, "Plains")
+
+    assert _pays(game, a, "{W}{U}") == (True, True)
+    assert verge.state.tapped and plains.state.tapped
+
+
+def test_bloom_tender_pays_two_colours_from_one_tap():
+    for printing in BLOOM_TENDER:
+        game, a, tender = _bloom_board(printing)
+
+        assert _pays(game, a, "{G}{U}") == (True, True), printing
+        assert tender.state.tapped
+        assert game.mana_system.get_pool(a.id).total() == 0
+
+
+def test_mana_a_source_makes_beyond_the_cost_goes_to_the_pool():
+    game, a, tender = _bloom_board("Fae but Mid")
+
+    assert _pays(game, a, "{G}") == (True, True)
+    assert tender.state.tapped
+    assert [unit.color.value for unit in game.mana_system.get_pool(a.id).mana] == ["U"]
+
+
+def test_suspended_island_pays_two_blue_only_with_a_time_counter():
+    game, a, _ = _game()
+    island = _card(game, a, "Suspended Island", domain="TMH")
+
+    assert _pays(game, a, "{U}") == (False, False)
+
+    island.state.counters["time"] = 1
+    assert _pays(game, a, "{U}{U}") == (True, True)
+    assert island.state.tapped
+
+
+def test_lys_alana_dignitary_pays_two_green_only_with_an_elf_card_in_the_graveyard():
+    game, a, _ = _game()
+    dignitary = _card(game, a, "Lys Alana Dignitary")
+
+    assert _pays(game, a, "{G}") == (False, False)
+
+    _card(game, a, "Llanowar Elves", ZoneType.GRAVEYARD)
+    assert _pays(game, a, "{G}{G}") == (True, True)
+    assert dignitary.state.tapped
+
+
+def test_auto_pay_does_not_spend_restricted_mana_from_a_land():
+    game, a, _ = _game()
+    cavern = _card(game, a, "Cavern of Souls")
+
+    assert _pays(game, a, "{G}") == (False, False)
+    assert _pays(game, a, "{1}") == (True, True)
+    assert cavern.state.tapped
+
+
+def test_a_land_that_makes_two_colourless_pays_two_generic():
+    game, a, _ = _game()
+    archway = _card(game, a, "Arid Archway")
+
+    assert _pays(game, a, "{2}") == (True, True)
+    assert archway.state.tapped
