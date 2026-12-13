@@ -1,0 +1,3237 @@
+{
+ "note": "Mothlight pool plan (2026-12-13), engine data for yard/notes/moth-pool-plan.md. Ids are plain strings here (cardId()/relicId() in content). Card type is set as the plan says; routes and source are plan metadata, not engine fields. Slow Match joins content/index.ts firstChoice.relics (the lanterns).",
+ "cards": [
+  {
+   "id": "moth_candle",
+   "name": "Candle End",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "gainGrit",
+      "n": 2
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "gainGrit",
+      "n": 3
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Wick",
+     "Ash"
+    ],
+    "from": "routes Candle End = turns Strike the Match"
+   }
+  },
+  {
+   "id": "moth_lampwick",
+   "name": "Lamp Wick",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 7,
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     },
+     {
+      "op": "if",
+      "cond": {
+       "cond": "compare",
+       "of": {
+        "count": "energy"
+       },
+       "atMost": 1
+      },
+      "then": [
+       {
+        "op": "gainGrit",
+        "n": 1
+       }
+      ],
+      "else": []
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 10,
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     },
+     {
+      "op": "if",
+      "cond": {
+       "cond": "compare",
+       "of": {
+        "count": "energy"
+       },
+       "atMost": 1
+      },
+      "then": [
+       {
+        "op": "gainGrit",
+        "n": 1
+       }
+      ],
+      "else": []
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Wick"
+    ],
+    "from": "pairs"
+   }
+  },
+  {
+   "id": "moth_lastdrop",
+   "name": "Last Drop",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "if",
+      "cond": {
+       "cond": "compare",
+       "of": {
+        "count": "energy"
+       },
+       "atMost": 1
+      },
+      "then": [
+       {
+        "op": "gainEnergy",
+        "n": 1
+       }
+      ],
+      "else": []
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "if",
+      "cond": {
+       "cond": "compare",
+       "of": {
+        "count": "energy"
+       },
+       "atMost": 1
+      },
+      "then": [
+       {
+        "op": "gainEnergy",
+        "n": 2
+       }
+      ],
+      "else": []
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Wick",
+     "Trail"
+    ],
+    "from": "turns"
+   }
+  },
+  {
+   "id": "moth_flotsam",
+   "name": "Flotsam",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "topdeck",
+      "n": 1
+     },
+     {
+      "op": "gainEnergy",
+      "n": 1
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "topdeck",
+      "n": 1
+     },
+     {
+      "op": "gainEnergy",
+      "n": 2
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Wick",
+     "Lamp",
+     "Trail"
+    ],
+    "from": "turns Flotsam = pairs Undertow"
+   }
+  },
+  {
+   "id": "moth_singe",
+   "name": "Singe",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 4,
+      "times": 1,
+      "target": {
+       "sel": "player"
+      }
+     },
+     {
+      "op": "gainEnergy",
+      "n": 2
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 3,
+      "times": 1,
+      "target": {
+       "sel": "player"
+      }
+     },
+     {
+      "op": "gainEnergy",
+      "n": 2
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Wick",
+     "Lamp",
+     "Trail"
+    ],
+    "from": "pairs, turns"
+   }
+  },
+  {
+   "id": "moth_tern",
+   "name": "Tern",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 7,
+      "times": 2,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 9,
+      "times": 2,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Wick"
+    ],
+    "from": "turns"
+   }
+  },
+  {
+   "id": "moth_wingbeat",
+   "name": "Wingbeat",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 3,
+      "times": 2,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 4,
+      "times": 2,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Wick",
+     "Ash",
+     "Trail"
+    ],
+    "from": "turns Gull Peck = routes Wingbeat"
+   }
+  },
+  {
+   "id": "moth_kindling",
+   "name": "Kindling",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "exhaustFromHand",
+      "n": 2
+     },
+     {
+      "op": "draw",
+      "n": 2
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "exhaustFromHand",
+      "n": 2
+     },
+     {
+      "op": "draw",
+      "n": 3
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Ash",
+     "Trail"
+    ],
+    "from": "turns Kindling = pairs Bonfire"
+   }
+  },
+  {
+   "id": "moth_rocket",
+   "name": "Signal Rocket",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 1,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 12,
+      "times": 1,
+      "target": {
+       "sel": "allEnemies"
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 16,
+      "times": 1,
+      "target": {
+       "sel": "allEnemies"
+      }
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Ash"
+    ],
+    "from": "pairs"
+   }
+  },
+  {
+   "id": "moth_ashflurry",
+   "name": "Ash Flurry",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 3,
+      "times": {
+       "base": 0,
+       "per": 1,
+       "of": {
+        "count": "exhausted"
+       }
+      },
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 4,
+      "times": {
+       "base": 0,
+       "per": 1,
+       "of": {
+        "count": "exhausted"
+       }
+      },
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Ash",
+     "Wick"
+    ],
+    "from": "pairs"
+   }
+  },
+  {
+   "id": "moth_hook",
+   "name": "Fish Hook",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "applyStatus",
+      "status": "bleeding",
+      "stacks": 2,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "applyStatus",
+      "status": "bleeding",
+      "stacks": 3,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Brine",
+     "Ash",
+     "Trail"
+    ],
+    "from": "routes"
+   }
+  },
+  {
+   "id": "moth_glass",
+   "name": "Broken Glass",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "applyStatus",
+      "status": "bleeding",
+      "stacks": 3,
+      "target": {
+       "sel": "chosen"
+      }
+     },
+     {
+      "op": "damage",
+      "amount": 5,
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "applyStatus",
+      "status": "bleeding",
+      "stacks": 4,
+      "target": {
+       "sel": "chosen"
+      }
+     },
+     {
+      "op": "damage",
+      "amount": 7,
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Brine"
+    ],
+    "from": "routes = pairs Barnacle Cut = turns Fish Hook"
+   }
+  },
+  {
+   "id": "moth_lash",
+   "name": "Brine Lash",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": {
+       "base": 4,
+       "per": 3,
+       "of": {
+        "count": "statusStacks",
+        "status": "bleeding",
+        "target": {
+         "sel": "chosen"
+        }
+       }
+      },
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": {
+       "base": 4,
+       "per": 4,
+       "of": {
+        "count": "statusStacks",
+        "status": "bleeding",
+        "target": {
+         "sel": "chosen"
+        }
+       }
+      },
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Brine"
+    ],
+    "from": "turns Undertow = pairs Gull Peck = routes Brine Lash"
+   }
+  },
+  {
+   "id": "moth_swing",
+   "name": "Lantern Swing",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 8,
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     },
+     {
+      "op": "if",
+      "cond": {
+       "cond": "compare",
+       "of": {
+        "count": "playedThisTurn"
+       },
+       "atLeast": 3
+      },
+      "then": [
+       {
+        "op": "gainEnergy",
+        "n": 1
+       }
+      ],
+      "else": []
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 11,
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     },
+     {
+      "op": "if",
+      "cond": {
+       "cond": "compare",
+       "of": {
+        "count": "playedThisTurn"
+       },
+       "atLeast": 3
+      },
+      "then": [
+       {
+        "op": "gainEnergy",
+        "n": 1
+       }
+      ],
+      "else": []
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Trail",
+     "Wick"
+    ],
+    "from": "pairs"
+   }
+  },
+  {
+   "id": "moth_lowtide",
+   "name": "Low Tide",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "block",
+      "amount": 6
+     },
+     {
+      "op": "delay",
+      "effect": [
+       {
+        "op": "gainEnergy",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "block",
+      "amount": 9
+     },
+     {
+      "op": "delay",
+      "effect": [
+       {
+        "op": "gainEnergy",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Lamp"
+    ],
+    "from": "pairs Low Tide = turns Sea Fret"
+   }
+  },
+  {
+   "id": "moth_nightjar",
+   "name": "Nightjar",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 9,
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     },
+     {
+      "op": "delay",
+      "effect": [
+       {
+        "op": "gainEnergy",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 12,
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     },
+     {
+      "op": "delay",
+      "effect": [
+       {
+        "op": "gainEnergy",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Lamp"
+    ],
+    "from": "turns"
+   }
+  },
+  {
+   "id": "moth_drift",
+   "name": "Driftwood",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 1,
+    "keywords": [
+     "pocket"
+    ],
+    "effect": [
+     {
+      "op": "block",
+      "amount": 8
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [
+     "pocket"
+    ],
+    "effect": [
+     {
+      "op": "block",
+      "amount": 11
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Lamp",
+     "Fog"
+    ],
+    "from": "routes, turns"
+   }
+  },
+  {
+   "id": "moth_lampoil",
+   "name": "Lamp Oil",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "if",
+      "cond": {
+       "cond": "compare",
+       "of": {
+        "count": "playedThisTurn"
+       },
+       "atMost": 1
+      },
+      "then": [
+       {
+        "op": "gainEnergy",
+        "n": 2
+       }
+      ],
+      "else": []
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "if",
+      "cond": {
+       "cond": "compare",
+       "of": {
+        "count": "playedThisTurn"
+       },
+       "atMost": 1
+      },
+      "then": [
+       {
+        "op": "gainEnergy",
+        "n": 2
+       },
+       {
+        "op": "draw",
+        "n": 1
+       }
+      ],
+      "else": []
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Lamp",
+     "Trail"
+    ],
+    "from": "turns"
+   }
+  },
+  {
+   "id": "moth_tidemark",
+   "name": "Tide Mark",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "draw",
+      "n": 2
+     },
+     {
+      "op": "topdeck",
+      "n": 1
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "draw",
+      "n": 3
+     },
+     {
+      "op": "topdeck",
+      "n": 1
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Lamp",
+     "Ash",
+     "Trail"
+    ],
+    "from": "turns"
+   }
+  },
+  {
+   "id": "moth_fogbank",
+   "name": "Fog Bank",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "applyStatus",
+      "status": "shaken",
+      "stacks": 1,
+      "target": {
+       "sel": "allEnemies"
+      }
+     },
+     {
+      "op": "block",
+      "amount": 4
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "applyStatus",
+      "status": "shaken",
+      "stacks": 2,
+      "target": {
+       "sel": "allEnemies"
+      }
+     },
+     {
+      "op": "block",
+      "amount": 4
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Fog"
+    ],
+    "from": "routes"
+   }
+  },
+  {
+   "id": "moth_moonglass",
+   "name": "Moon Glass",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "applyStatus",
+      "status": "exposed",
+      "stacks": 2,
+      "target": {
+       "sel": "allEnemies"
+      }
+     },
+     {
+      "op": "draw",
+      "n": 1
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "applyStatus",
+      "status": "exposed",
+      "stacks": 3,
+      "target": {
+       "sel": "allEnemies"
+      }
+     },
+     {
+      "op": "draw",
+      "n": 1
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Fog",
+     "Wick"
+    ],
+    "from": "pairs Moon Glass = routes Lighthouse Glare"
+   }
+  },
+  {
+   "id": "moth_kingfisher",
+   "name": "Kingfisher",
+   "rarity": "common",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "if",
+      "cond": {
+       "cond": "compare",
+       "of": {
+        "count": "statusStacks",
+        "status": "exposed",
+        "target": {
+         "sel": "chosen"
+        }
+       },
+       "atLeast": 1
+      },
+      "then": [
+       {
+        "op": "damage",
+        "amount": 16,
+        "times": 1,
+        "target": {
+         "sel": "chosen"
+        }
+       }
+      ],
+      "else": [
+       {
+        "op": "applyStatus",
+        "status": "exposed",
+        "stacks": 2,
+        "target": {
+         "sel": "chosen"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "if",
+      "cond": {
+       "cond": "compare",
+       "of": {
+        "count": "statusStacks",
+        "status": "exposed",
+        "target": {
+         "sel": "chosen"
+        }
+       },
+       "atLeast": 1
+      },
+      "then": [
+       {
+        "op": "damage",
+        "amount": 20,
+        "times": 1,
+        "target": {
+         "sel": "chosen"
+        }
+       }
+      ],
+      "else": [
+       {
+        "op": "applyStatus",
+        "status": "exposed",
+        "stacks": 2,
+        "target": {
+         "sel": "chosen"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Fog"
+    ],
+    "from": "turns"
+   }
+  },
+  {
+   "id": "moth_mothflame",
+   "name": "Moth to the Flame",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "gainGrit",
+      "n": 2
+     },
+     {
+      "op": "applyStatus",
+      "status": "bleeding",
+      "stacks": 2,
+      "target": {
+       "sel": "player"
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "gainGrit",
+      "n": 3
+     },
+     {
+      "op": "applyStatus",
+      "status": "bleeding",
+      "stacks": 2,
+      "target": {
+       "sel": "player"
+      }
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Wick"
+    ],
+    "from": "routes"
+   }
+  },
+  {
+   "id": "moth_swarm",
+   "name": "Moth Swarm",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 1,
+      "times": 5,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 1,
+      "times": 7,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Wick"
+    ],
+    "from": "pairs"
+   }
+  },
+  {
+   "id": "moth_plumb",
+   "name": "Plumb Line",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": {
+       "base": 6,
+       "per": 4,
+       "of": {
+        "count": "statusStacks",
+        "status": "grit",
+        "target": {
+         "sel": "player"
+        }
+       }
+      },
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": {
+       "base": 6,
+       "per": 6,
+       "of": {
+        "count": "statusStacks",
+        "status": "grit",
+        "target": {
+         "sel": "player"
+        }
+       }
+      },
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Wick"
+    ],
+    "from": "turns"
+   }
+  },
+  {
+   "id": "moth_gutter",
+   "name": "Gutter",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": {
+       "base": 18,
+       "per": -6,
+       "of": {
+        "count": "energy"
+       }
+      },
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": {
+       "base": 24,
+       "per": -6,
+       "of": {
+        "count": "energy"
+       }
+      },
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Wick",
+     "Lamp"
+    ],
+    "from": "turns"
+   }
+  },
+  {
+   "id": "moth_fireflies",
+   "name": "Fireflies",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 2,
+      "times": 3,
+      "target": {
+       "sel": "allEnemies"
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 3,
+      "times": 3,
+      "target": {
+       "sel": "allEnemies"
+      }
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Wick"
+    ],
+    "from": "pairs (face lowered from 3x3)"
+   }
+  },
+  {
+   "id": "moth_tallow",
+   "name": "Tallow",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "block",
+      "amount": 5
+     },
+     {
+      "op": "if",
+      "cond": {
+       "cond": "compare",
+       "of": {
+        "count": "energy"
+       },
+       "atMost": 0
+      },
+      "then": [
+       {
+        "op": "gainEnergy",
+        "n": 1
+       }
+      ],
+      "else": []
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "block",
+      "amount": 8
+     },
+     {
+      "op": "if",
+      "cond": {
+       "cond": "compare",
+       "of": {
+        "count": "energy"
+       },
+       "atMost": 0
+      },
+      "then": [
+       {
+        "op": "gainEnergy",
+        "n": 1
+       }
+      ],
+      "else": []
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Wick"
+    ],
+    "from": "pairs"
+   }
+  },
+  {
+   "id": "moth_hatch",
+   "name": "Hatch",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "addCard",
+      "card": "moth_swarm",
+      "upgraded": false,
+      "temporary": true
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "addCard",
+      "card": "moth_swarm",
+      "upgraded": true,
+      "temporary": true
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Wick",
+     "Ash",
+     "Trail"
+    ],
+    "from": "pairs"
+   }
+  },
+  {
+   "id": "moth_smoke",
+   "name": "Smoke Signal",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "exhaustFromHand",
+      "n": 3
+     },
+     {
+      "op": "gainEnergy",
+      "n": 1
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "exhaustFromHand",
+      "n": 3
+     },
+     {
+      "op": "gainEnergy",
+      "n": 2
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Ash",
+     "Lamp"
+    ],
+    "from": "pairs"
+   }
+  },
+  {
+   "id": "moth_shatter",
+   "name": "Shatter",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "addCard",
+      "card": "moth_flash",
+      "upgraded": false,
+      "temporary": true
+     },
+     {
+      "op": "addCard",
+      "card": "moth_flash",
+      "upgraded": false,
+      "temporary": true
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "addCard",
+      "card": "moth_flash",
+      "upgraded": true,
+      "temporary": true
+     },
+     {
+      "op": "addCard",
+      "card": "moth_flash",
+      "upgraded": true,
+      "temporary": true
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Ash",
+     "Trail"
+    ],
+    "from": "turns"
+   }
+  },
+  {
+   "id": "moth_relight",
+   "name": "Relight",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 1,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "mech",
+      "id": "wick",
+      "ev": "relight",
+      "n": 0
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "mech",
+      "id": "wick",
+      "ev": "relight",
+      "n": 0
+     },
+     {
+      "op": "draw",
+      "n": 1
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Ash"
+    ],
+    "from": "pairs"
+   }
+  },
+  {
+   "id": "moth_ebb",
+   "name": "Ebb Tide",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "mech",
+      "id": "wick",
+      "ev": "ebb",
+      "n": 0
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "mech",
+      "id": "wick",
+      "ev": "ebb",
+      "n": 0
+     },
+     {
+      "op": "draw",
+      "n": 1
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Trail",
+     "Brine",
+     "Lamp"
+    ],
+    "from": "pairs"
+   }
+  },
+  {
+   "id": "moth_ghost",
+   "name": "Ghost Light",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "applyStatus",
+      "status": "exposed",
+      "stacks": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     },
+     {
+      "op": "applyStatus",
+      "status": "shaken",
+      "stacks": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "applyStatus",
+      "status": "exposed",
+      "stacks": 2,
+      "target": {
+       "sel": "chosen"
+      }
+     },
+     {
+      "op": "applyStatus",
+      "status": "shaken",
+      "stacks": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Fog",
+     "Ash"
+    ],
+    "from": "routes"
+   }
+  },
+  {
+   "id": "moth_shingle",
+   "name": "Shingle",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "applyStatus",
+      "status": "bleeding",
+      "stacks": {
+       "base": 2,
+       "per": 1,
+       "of": {
+        "count": "playedThisTurn"
+       }
+      },
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "applyStatus",
+      "status": "bleeding",
+      "stacks": {
+       "base": 2,
+       "per": 2,
+       "of": {
+        "count": "playedThisTurn"
+       }
+      },
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Brine",
+     "Trail"
+    ],
+    "from": "routes"
+   }
+  },
+  {
+   "id": "moth_saltfog",
+   "name": "Salt Fog",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "applyStatus",
+      "status": "bleeding",
+      "stacks": 2,
+      "target": {
+       "sel": "allEnemies"
+      }
+     },
+     {
+      "op": "applyStatus",
+      "status": "shaken",
+      "stacks": 1,
+      "target": {
+       "sel": "allEnemies"
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "applyStatus",
+      "status": "bleeding",
+      "stacks": 3,
+      "target": {
+       "sel": "allEnemies"
+      }
+     },
+     {
+      "op": "applyStatus",
+      "status": "shaken",
+      "stacks": 1,
+      "target": {
+       "sel": "allEnemies"
+      }
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Brine",
+     "Fog"
+    ],
+    "from": "routes"
+   }
+  },
+  {
+   "id": "moth_squall",
+   "name": "Brine Squall",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "applyStatus",
+      "status": "bleeding",
+      "stacks": 3,
+      "target": {
+       "sel": "allEnemies"
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "applyStatus",
+      "status": "bleeding",
+      "stacks": 5,
+      "target": {
+       "sel": "allEnemies"
+      }
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Brine"
+    ],
+    "from": "routes"
+   }
+  },
+  {
+   "id": "moth_chorus",
+   "name": "Dawn Chorus",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "draw",
+      "n": {
+       "base": 0,
+       "per": 1,
+       "of": {
+        "count": "energy"
+       }
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "draw",
+      "n": {
+       "base": 1,
+       "per": 1,
+       "of": {
+        "count": "energy"
+       }
+      }
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Lamp",
+     "Trail"
+    ],
+    "from": "turns"
+   }
+  },
+  {
+   "id": "moth_flask",
+   "name": "Oil Flask",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "delay",
+      "effect": [
+       {
+        "op": "gainEnergy",
+        "n": 2
+       }
+      ]
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "delay",
+      "effect": [
+       {
+        "op": "gainEnergy",
+        "n": 3
+       }
+      ]
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Lamp"
+    ],
+    "from": "pairs Oil Flask = turns Bank the Coals"
+   }
+  },
+  {
+   "id": "moth_moonjar",
+   "name": "Moon Jar",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 1,
+    "keywords": [
+     "pocket"
+    ],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": {
+       "base": 2,
+       "per": 5,
+       "of": {
+        "count": "energy"
+       }
+      },
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [
+     "pocket"
+    ],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": {
+       "base": 2,
+       "per": 7,
+       "of": {
+        "count": "energy"
+       }
+      },
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Lamp"
+    ],
+    "from": "pairs Moon Jar = routes Hooded Lantern = turns Glass Float"
+   }
+  },
+  {
+   "id": "moth_shipbell",
+   "name": "Ship's Bell",
+   "rarity": "rare",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 2,
+    "keywords": [
+     "pocket",
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "changeIntent",
+      "target": {
+       "sel": "chosen"
+      },
+      "to": "hesitate"
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [
+     "pocket",
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "changeIntent",
+      "target": {
+       "sel": "chosen"
+      },
+      "to": "hesitate"
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Fog",
+     "Lamp"
+    ],
+    "from": "routes Ship's Bell + turns Fog Bank price"
+   }
+  },
+  {
+   "id": "moth_watch",
+   "name": "Night Watch",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "block",
+      "amount": 6
+     },
+     {
+      "op": "delay",
+      "effect": [
+       {
+        "op": "draw",
+        "n": 2
+       }
+      ]
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "block",
+      "amount": 9
+     },
+     {
+      "op": "delay",
+      "effect": [
+       {
+        "op": "draw",
+        "n": 2
+       }
+      ]
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Lamp",
+     "Trail"
+    ],
+    "from": "turns"
+   }
+  },
+  {
+   "id": "moth_kindle",
+   "name": "Kindle",
+   "rarity": "rare",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 1,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "gainGrit",
+      "n": {
+       "base": 0,
+       "per": 1,
+       "of": {
+        "count": "energy"
+       }
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "gainGrit",
+      "n": {
+       "base": 0,
+       "per": 1,
+       "of": {
+        "count": "energy"
+       }
+      }
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Wick",
+     "Lamp"
+    ],
+    "from": "pairs"
+   }
+  },
+  {
+   "id": "moth_pyre",
+   "name": "Pyre",
+   "rarity": "rare",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 1,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "exhaustFromHand",
+      "n": 2
+     },
+     {
+      "op": "gainGrit",
+      "n": {
+       "base": 0,
+       "per": 1,
+       "of": {
+        "count": "exhausted"
+       }
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "exhaustFromHand",
+      "n": 3
+     },
+     {
+      "op": "gainGrit",
+      "n": {
+       "base": 0,
+       "per": 1,
+       "of": {
+        "count": "exhausted"
+       }
+      }
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Wick",
+     "Ash"
+    ],
+    "from": "turns Pyre = routes Ash Moth"
+   }
+  },
+  {
+   "id": "moth_bellows",
+   "name": "Bellows",
+   "rarity": "rare",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 1,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "gainGrit",
+      "n": {
+       "base": 0,
+       "per": 1,
+       "of": {
+        "count": "statusStacks",
+        "status": "grit",
+        "target": {
+         "sel": "player"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "gainGrit",
+      "n": {
+       "base": 0,
+       "per": 1,
+       "of": {
+        "count": "statusStacks",
+        "status": "grit",
+        "target": {
+         "sel": "player"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Wick"
+    ],
+    "from": "turns Bellows = routes Bonfire"
+   }
+  },
+  {
+   "id": "moth_rain",
+   "name": "Moth Rain",
+   "rarity": "rare",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 4,
+      "times": {
+       "base": 0,
+       "per": 1,
+       "of": {
+        "count": "energy"
+       }
+      },
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 5,
+      "times": {
+       "base": 0,
+       "per": 1,
+       "of": {
+        "count": "energy"
+       }
+      },
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Lamp",
+     "Wick"
+    ],
+    "from": "turns Moth Swarm = pairs Moth Rain"
+   }
+  },
+  {
+   "id": "moth_wound",
+   "name": "Salt the Wound",
+   "rarity": "rare",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 1,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "applyStatus",
+      "status": "bleeding",
+      "stacks": {
+       "base": 0,
+       "per": 1,
+       "of": {
+        "count": "statusStacks",
+        "status": "bleeding",
+        "target": {
+         "sel": "chosen"
+        }
+       }
+      },
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 0,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "applyStatus",
+      "status": "bleeding",
+      "stacks": {
+       "base": 0,
+       "per": 1,
+       "of": {
+        "count": "statusStacks",
+        "status": "bleeding",
+        "target": {
+         "sel": "chosen"
+        }
+       }
+      },
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Brine"
+    ],
+    "from": "routes"
+   }
+  },
+  {
+   "id": "moth_corposant",
+   "name": "Corposant",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": {
+       "base": 4,
+       "per": 6,
+       "of": {
+        "count": "differentStatusesOn",
+        "target": {
+         "sel": "chosen"
+        }
+       }
+      },
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": {
+       "base": 4,
+       "per": 8,
+       "of": {
+        "count": "differentStatusesOn",
+        "target": {
+         "sel": "chosen"
+        }
+       }
+      },
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Fog",
+     "Brine"
+    ],
+    "from": "routes Corposant = pairs Full Moon"
+   }
+  },
+  {
+   "id": "moth_seafire",
+   "name": "Sea Fire",
+   "rarity": "rare",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 2,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 10,
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     },
+     {
+      "op": "if",
+      "cond": {
+       "cond": "statusesOnEnemies",
+       "statuses": [
+        "exposed",
+        "shaken"
+       ]
+      },
+      "then": [
+       {
+        "op": "damage",
+        "amount": 10,
+        "times": 2,
+        "target": {
+         "sel": "chosen"
+        }
+       }
+      ],
+      "else": []
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 2,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 13,
+      "times": 1,
+      "target": {
+       "sel": "chosen"
+      }
+     },
+     {
+      "op": "if",
+      "cond": {
+       "cond": "statusesOnEnemies",
+       "statuses": [
+        "exposed",
+        "shaken"
+       ]
+      },
+      "then": [
+       {
+        "op": "damage",
+        "amount": 13,
+        "times": 2,
+        "target": {
+         "sel": "chosen"
+        }
+       }
+      ],
+      "else": []
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Fog",
+     "Wick"
+    ],
+    "from": "planner"
+   }
+  },
+  {
+   "id": "moth_lighthouse",
+   "name": "Lighthouse",
+   "rarity": "rare",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "attack",
+   "base": {
+    "cost": 3,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 15,
+      "times": 3,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 3,
+    "keywords": [],
+    "effect": [
+     {
+      "op": "damage",
+      "amount": 18,
+      "times": 3,
+      "target": {
+       "sel": "chosen"
+      }
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Lamp",
+     "Wick"
+    ],
+    "from": "turns"
+   }
+  }
+ ],
+ "changed": [
+  {
+   "id": "moth_cinder",
+   "name": "Cinder Coat",
+   "rarity": "uncommon",
+   "archetype": "neutral",
+   "symbols": [],
+   "type": "skill",
+   "base": {
+    "cost": 1,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "block",
+      "amount": {
+       "base": 6,
+       "per": 3,
+       "of": {
+        "count": "exhausted"
+       }
+      }
+     }
+    ]
+   },
+   "upgraded": {
+    "cost": 1,
+    "keywords": [
+     "exhaust"
+    ],
+    "effect": [
+     {
+      "op": "block",
+      "amount": {
+       "base": 6,
+       "per": 4,
+       "of": {
+        "count": "exhausted"
+       }
+      }
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Ash"
+    ],
+    "from": "turns: add Exhaust"
+   }
+  }
+ ],
+ "relics": [
+  {
+   "id": "moth_slowmatch",
+   "name": "Slow Match",
+   "rarity": "rare",
+   "passives": {
+    "statics": [],
+    "triggers": [
+     {
+      "on": "turnStart",
+      "when": {
+       "cond": "turnIs",
+       "turn": 2
+      },
+      "effect": [
+       {
+        "op": "gainEnergy",
+        "n": 2
+       },
+       {
+        "op": "draw",
+        "n": 2
+       }
+      ]
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Lamp"
+    ],
+    "from": "turns (a lantern)"
+   }
+  },
+  {
+   "id": "moth_stub",
+   "name": "Candle Stub",
+   "rarity": "common",
+   "passives": {
+    "statics": [
+     {
+      "mod": "energyCarry",
+      "cap": 1
+     }
+    ],
+    "triggers": []
+   },
+   "plan": {
+    "routes": [
+     "Wick",
+     "Lamp"
+    ],
+    "from": "pairs Candle Stub = turns Wax Seal"
+   }
+  },
+  {
+   "id": "moth_lanternhook",
+   "name": "Lantern Hook",
+   "rarity": "common",
+   "passives": {
+    "statics": [
+     {
+      "mod": "endOfTurnKeep",
+      "which": "leftmost",
+      "to": "hand"
+     }
+    ],
+    "triggers": []
+   },
+   "plan": {
+    "routes": [
+     "Lamp"
+    ],
+    "from": "pairs, routes Lantern Hook = turns Glass Case"
+   }
+  },
+  {
+   "id": "moth_ashpan",
+   "name": "Ash Pan",
+   "rarity": "common",
+   "passives": {
+    "statics": [],
+    "triggers": [
+     {
+      "on": "turnStart",
+      "when": {
+       "cond": "compare",
+       "of": {
+        "count": "exhausted"
+       },
+       "atLeast": 5
+      },
+      "effect": [
+       {
+        "op": "draw",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Ash"
+    ],
+    "from": "planner"
+   }
+  },
+  {
+   "id": "moth_chimney",
+   "name": "Glass Chimney",
+   "rarity": "uncommon",
+   "passives": {
+    "statics": [],
+    "triggers": [
+     {
+      "on": "turnStart",
+      "when": {
+       "cond": "compare",
+       "of": {
+        "count": "statusStacks",
+        "status": "grit",
+        "target": {
+         "sel": "player"
+        }
+       },
+       "atLeast": 4
+      },
+      "effect": [
+       {
+        "op": "gainEnergy",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Wick",
+     "Lamp"
+    ],
+    "from": "pairs (routes at 6)"
+   }
+  },
+  {
+   "id": "moth_barrel",
+   "name": "Brine Barrel",
+   "rarity": "uncommon",
+   "passives": {
+    "statics": [],
+    "triggers": [
+     {
+      "on": "turnStart",
+      "when": null,
+      "effect": [
+       {
+        "op": "applyStatus",
+        "status": "bleeding",
+        "stacks": 1,
+        "target": {
+         "sel": "allEnemies"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Brine"
+    ],
+    "from": "routes"
+   }
+  },
+  {
+   "id": "moth_foglamp",
+   "name": "Fog Lamp",
+   "rarity": "uncommon",
+   "passives": {
+    "statics": [],
+    "triggers": [
+     {
+      "on": "turnStart",
+      "when": {
+       "cond": "statusesOnEnemies",
+       "statuses": [
+        "exposed",
+        "shaken"
+       ]
+      },
+      "effect": [
+       {
+        "op": "gainEnergy",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Fog"
+    ],
+    "from": "routes"
+   }
+  },
+  {
+   "id": "moth_urn",
+   "name": "Ash Urn",
+   "rarity": "uncommon",
+   "passives": {
+    "statics": [],
+    "triggers": [
+     {
+      "on": "turnStart",
+      "when": {
+       "cond": "compare",
+       "of": {
+        "count": "exhausted"
+       },
+       "atLeast": 4
+      },
+      "effect": [
+       {
+        "op": "gainGrit",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Ash",
+     "Wick"
+    ],
+    "from": "pairs (boss at 6 there)"
+   }
+  },
+  {
+   "id": "moth_emberpot",
+   "name": "Ember Pot",
+   "rarity": "uncommon",
+   "passives": {
+    "statics": [],
+    "triggers": [
+     {
+      "on": "turnEnd",
+      "when": null,
+      "effect": [
+       {
+        "op": "damage",
+        "amount": {
+         "base": 0,
+         "per": 4,
+         "of": {
+          "count": "energy"
+         }
+        },
+        "times": 1,
+        "target": {
+         "sel": "allEnemies"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Lamp",
+     "Wick"
+    ],
+    "from": "turns"
+   }
+  },
+  {
+   "id": "moth_chime",
+   "name": "Wind Chime",
+   "rarity": "uncommon",
+   "passives": {
+    "statics": [],
+    "triggers": [
+     {
+      "on": "turnEnd",
+      "when": null,
+      "effect": [
+       {
+        "op": "damage",
+        "amount": {
+         "base": 0,
+         "per": 2,
+         "of": {
+          "count": "playedThisTurn"
+         }
+        },
+        "times": 1,
+        "target": {
+         "sel": "allEnemies"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Trail"
+    ],
+    "from": "planner"
+   }
+  },
+  {
+   "id": "moth_slack",
+   "name": "Slack Water",
+   "rarity": "uncommon",
+   "passives": {
+    "statics": [],
+    "triggers": [
+     {
+      "on": "turnEnd",
+      "when": null,
+      "effect": [
+       {
+        "op": "if",
+        "cond": {
+         "cond": "compare",
+         "of": {
+          "count": "playedThisTurn"
+         },
+         "atMost": 2
+        },
+        "then": [
+         {
+          "op": "delay",
+          "effect": [
+           {
+            "op": "gainEnergy",
+            "n": 1
+           }
+          ]
+         }
+        ],
+        "else": []
+       }
+      ]
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Lamp",
+     "Trail"
+    ],
+    "from": "planner"
+   }
+  },
+  {
+   "id": "moth_sounding",
+   "name": "Sounding Line",
+   "rarity": "rare",
+   "passives": {
+    "statics": [],
+    "triggers": [
+     {
+      "on": "statusApplied",
+      "to": "enemy",
+      "when": null,
+      "effect": [
+       {
+        "op": "gainGrit",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Wick",
+     "Fog",
+     "Brine"
+    ],
+    "from": "turns"
+   }
+  },
+  {
+   "id": "moth_pilot",
+   "name": "Pilot Light",
+   "rarity": "rare",
+   "passives": {
+    "statics": [],
+    "triggers": [
+     {
+      "on": "turnStart",
+      "when": null,
+      "effect": [
+       {
+        "op": "gainGrit",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   "plan": {
+    "routes": [
+     "Wick"
+    ],
+    "from": "turns' every-turn Coral Crown, as a new relic"
+   }
+  },
+  {
+   "id": "moth_tideclock",
+   "name": "Tide Clock",
+   "rarity": "boss",
+   "passives": {
+    "statics": [
+     {
+      "mod": "energyPerTurn",
+      "delta": 2
+     },
+     {
+      "mod": "drawPerTurn",
+      "delta": -1
+     }
+    ],
+    "triggers": []
+   },
+   "plan": {
+    "routes": [
+     "Lamp"
+    ],
+    "from": "turns"
+   }
+  },
+  {
+   "id": "moth_night",
+   "name": "Long Night",
+   "rarity": "boss",
+   "passives": {
+    "statics": [
+     {
+      "mod": "enemyStatusesStay"
+     },
+     {
+      "mod": "hideIntents"
+     }
+    ],
+    "triggers": []
+   },
+   "plan": {
+    "routes": [
+     "Fog",
+     "Wick"
+    ],
+    "from": "routes"
+   }
+  }
+ ]
+}
