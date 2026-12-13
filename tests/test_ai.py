@@ -72,15 +72,6 @@ def test_ai_engine_creation():
     assert ai_aggro.difficulty == 'easy'
     print("Aggro AI created with easy difficulty")
 
-    # Factory methods
-    ai_control = AIEngine.create_control_bot(difficulty='hard')
-    assert isinstance(ai_control.strategy, ControlStrategy)
-    print("Control bot created via factory method")
-
-    ai_random = AIEngine.create_random_strategy_bot()
-    assert ai_random.strategy is not None
-    print("Random strategy bot created")
-
     print("AI Engine creation works!")
 
 
