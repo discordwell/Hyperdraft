@@ -314,8 +314,14 @@ async function probe(game: Game): Promise<Fault[]> {
     // The contract's ceiling, not the module's own word for its bound: no module holds a room more than CLEARED_MOST times.
     const rounds = sayers.length * core.CLEARED_MOST + 1;
     for (let k = 0; k < rounds; k++) {
-      for (const e of es.enc.enemies) e.hp = 0;
-      core.settle(es);
+      // The room felled as the game's own rules fell it (ask beast T4-cleared-stays): a game whose defining module keeps
+      // a foe at 0 removes it itself (core defeatEnemies), so health at 0 and a settle cleared nothing there and the
+      // say was never heard; the probe failed there at its first state, and none of its walks ran.
+      if (core.staysAtZero(game)) core.defeatEnemies(es, es.enc.enemies.map((e) => e.uid), "killed");
+      else {
+        for (const e of es.enc.enemies) e.hp = 0;
+        core.settle(es);
+      }
       if (es.enc.outcome !== null || es.enc.enemies.length === 0) return null;
     }
     return fault("mechanic.cleared", "rules.mechanics", `a cleared room was held open ${rounds} times in one fight: a module's say never let it end`);
@@ -476,12 +482,48 @@ async function probe(game: Game): Promise<Fault[]> {
       return ends % 3 === 0 ? loudly(s) : a;
     };
   };
+  /**
+   * Ask beast T4-probe-held on a game whose beaten things stay: holdThenLet plays every card, so everything is in the
+   * module's hold when it lets go, and on the third game the turn that let go shut the door on all of it and won the
+   * fight, 23 times of 23: a progress that falls as the state is let go was never read inside a fight. This walk plays
+   * cards only until the turn's end lists a payload other than the empty one (something is held to be let go), so the
+   * foes not yet held stand apart, ends turns on the empty payload, and once two have ended so in a row, ends the first
+   * turn after on that other payload where the fight goes on after it (a progress is read inside a fight), and again.
+   */
+  const heldThenLet = (): ((s: GameState) => Action | undefined) => {
+    let inRow = 0;
+    let fight = "";
+    return (s: GameState): Action | undefined => {
+      const legal = core.legalActions(game, s);
+      const key = s.screen.screen === "encounter" ? s.screen.enc.key : "";
+      if (key !== fight) {
+        fight = key;
+        inRow = 0;
+      }
+      const end = legal.filter((l) => l.action.t === "endTurn").map((l) => l.action as Extract<Action, { readonly t: "endTurn" }>);
+      if (end.length === 0) return (legal.find((l) => l.action.t === "follow") ?? legal[0])?.action;
+      const none = payloads.none(core.encSim({ game, state: s, log: core.createLog(false) }));
+      const other = end.find((a) => a.payload !== none);
+      const play = legal.find((l) => l.action.t === "play");
+      if (other === undefined && play !== undefined) return play.action;
+      const after = other === undefined || inRow < 2 ? null : core.step(game, s, other);
+      if (after !== null && after.ok && after.state.screen.screen === "encounter") {
+        inRow = 0;
+        return other!;
+      }
+      inRow++;
+      return { t: "endTurn", payload: none };
+    };
+  };
   const walks: { readonly runSeed: number; readonly steps: number; readonly choose: (s: GameState) => Action | undefined; readonly start?: Game }[] = [
     ...[1, 2, 3].map((runSeed) => ({ runSeed, steps: 80, choose: randomly(seeded(runSeed)) })),
     { runSeed: 1, steps: 300, choose: greedily() },
     { runSeed: 2, steps: 80, choose: loudly },
     { runSeed: 6, steps: 160, choose: holdThenLet() },
     ...(riskCards.length === 0 ? [] : [{ runSeed: 4, steps: 300, choose: greedily(), start: risky }, { runSeed: 5, steps: 160, choose: holding, start: risky }, { runSeed: 7, steps: 160, choose: holdThenLet(), start: risky }]),
+    // Three runs each: on the third game one run in three met a fight it could let go of with a foe still standing.
+    ...[8, 9, 10].map((runSeed) => ({ runSeed, steps: 160, choose: heldThenLet() })),
+    ...(riskCards.length === 0 ? [] : [11, 12, 13].map((runSeed) => ({ runSeed, steps: 160, choose: heldThenLet(), start: risky }))),
   ];
   try {
     for (const { runSeed, steps, choose, start } of walks) {

@@ -119,3 +119,16 @@ boss fight against a Wall at 999,912,316: the second game's class, found in 20 s
 (`lab-result.ts readLab`) fail with `lab.chunk-stuck`, the chunk and its replay, whether an older result is beside it
 or none (`harness/test/lab-stuck.test.ts`). sim:cause writes its progress too. Not done: the in-gate fight readings
 (`checks/fights/run.ts`, `fight-ends-read.ts`) pass no progress file; for A: also read `runs/<game>/lab/*.progress.json`.
+
+### 12:00 item 3: the contract probe where a beaten thing stays
+
+Fixture `harness/plants/mechanic/stays-base.ts` (a pen with `atZero: "stays"`, a cleared say on the risk module, a
+progress that rises with every press). Reproduced before any change (`harness/test/contract-stays.test.ts`, red on the
+old check and plant): `mechanic.cleared` "held open 4 times" at the probe's first state, so no walk ran
+(T4-cleared-stays); and the held-falls plant passed: its progress was the larger of the module's own and the count
+(T4-held-falls-masked). Mended: the probe fells a room through core `defeatEnemies` where the game keeps foes at 0; the
+plant's progress is the held count alone. On the beast copy the plant still passed: every let-go in 24 of 24 won the
+fight (everything was in the cage), so no fall was read inside one (T4-probe-held's class). A new walk plays cards only
+until something is held, ends turns on the empty payload, and after two in a row lets go where the fight goes on, on
+three runs from the starter and three from the risk deck; on the copy it catches the plant ("fell from 0.5 to 0 ...
+after endTurn:hold") and passes beast itself; the dare with a cleared say passes (it failed on the old check).
