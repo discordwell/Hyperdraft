@@ -1,0 +1,1268 @@
+{
+ "unit": "xenos",
+ "written": "2026-12-13",
+ "rows": [
+  {
+   "id": "xenos-1",
+   "name": "Orks, Warhammer 40,000's green-skinned brutes, and the spelling 'Ork'",
+   "kind": "creature",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "ork",
+    "orks"
+   ],
+   "instead": "the brutes, called by their trope or by a name of the game's own; 'orc' with a c is Beowulf's word and Tolkien's, older than the setting",
+   "why": "[read R1, R73, R22]"
+  },
+  {
+   "id": "xenos-2",
+   "name": "WAAAGH!, the Orks' war cry and the name of their psychic field",
+   "kind": "phrase",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "waaagh"
+   ],
+   "instead": "a war cry of the game's own",
+   "why": "[read R1, R73]"
+  },
+  {
+   "id": "xenos-3",
+   "name": "The Orks' small kin and beasts: Gretchin, Snotlings, Squigs and Squiggoths",
+   "kind": "creature",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "gretchin",
+    "snotling",
+    "snotlings",
+    "squig",
+    "squigs",
+    "squiggoth"
+   ],
+   "instead": "the brutes' hangers-on and beasts by names of the game's own",
+   "why": "[read R1]"
+  },
+  {
+   "id": "xenos-4",
+   "name": "Ork ranks and oddboyz: Warboss, Nobz, Meganobz, Mekboyz, Painboyz, Weirdboyz, Big Meks, Burna Boyz, Flash Gitz, Lootas",
+   "kind": "character",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "warboss",
+    "nobz",
+    "meganobz",
+    "mekboy",
+    "mekboyz",
+    "painboy",
+    "painboyz",
+    "weirdboy",
+    "weirdboyz",
+    "big mek",
+    "burna boyz",
+    "flash gitz",
+    "lootas",
+    "ork boyz"
+   ],
+   "instead": "the brutes' ranks in plain words: the boss, the big ones, the mechanic, the sawbones",
+   "why": "[read R1]"
+  },
+  {
+   "id": "xenos-5",
+   "name": "Ork vehicles and walkers: Deffkopta, Dakkajet, Gorkanaut, Morkanaut, Stompa, Trukk, Warbuggy",
+   "kind": "phrase",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "deffkopta",
+    "dakkajet",
+    "gorkanaut",
+    "morkanaut",
+    "stompa",
+    "trukk",
+    "warbuggy"
+   ],
+   "instead": "the brutes' machines by names of the game's own",
+   "why": "[read R1]"
+  },
+  {
+   "id": "xenos-6",
+   "name": "Ork words: dakka, teef (teeth as money), stikbomz",
+   "kind": "phrase",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "dakka",
+    "teef",
+    "stikbomz"
+   ],
+   "instead": "the brutes' talk in words of the game's own",
+   "why": "[read R1, R2]"
+  },
+  {
+   "id": "xenos-7",
+   "name": "Gork and Mork, the Ork gods ('Mork' alone is left to the eye: another work's alien bears it)",
+   "kind": "character",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "gork"
+   ],
+   "instead": "the brutes' gods, if they have any, by names of the game's own",
+   "why": "[read R1]"
+  },
+  {
+   "id": "xenos-8",
+   "name": "Ghazghkull Mag Uruk Thraka, the Ork warlord",
+   "kind": "character",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "ghazghkull",
+    "mag uruk thraka"
+   ],
+   "instead": "",
+   "why": "[read R1]"
+  },
+  {
+   "id": "xenos-9",
+   "name": "The Ork clans: Goffs, Evil Sunz, Bad Moons, Deathskulls, Blood Axes, Freebooterz",
+   "kind": "character",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "goffs",
+    "evil sunz",
+    "bad moons",
+    "deathskulls",
+    "blood axes",
+    "freebooterz"
+   ],
+   "instead": "the brutes' bands by names of the game's own",
+   "why": "[read R1]"
+  },
+  {
+   "id": "xenos-10",
+   "name": "Ork belief makes scrap work: the WAAAGH! field, and red vehicles go faster because Orks believe they do (the Kult of Speed)",
+   "kind": "mechanic",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [],
+   "instead": "brutes who love speed are a trope's; that their belief makes paint faster is the setting's own joke and stays out",
+   "why": "[read R2, R73]"
+  },
+  {
+   "id": "xenos-11",
+   "name": "The Kult of Speed's sayings: 'red ones go fasta', 'red 'uns go faster'",
+   "kind": "phrase",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "kult of speed",
+    "red ones go fasta",
+    "red 'uns go faster"
+   ],
+   "instead": "",
+   "why": "[read R2, R1]"
+  },
+  {
+   "id": "xenos-12",
+   "name": "Teeth as money: Orks pay in teef, which rot, so none can hoard them, and knock out a rival's teeth to get richer",
+   "kind": "mechanic",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [],
+   "instead": "the conscripts' loot (LN259) is the game's own thing to take; a currency of teeth is the setting's",
+   "why": "[read R1]"
+  },
+  {
+   "id": "xenos-13",
+   "name": "The Ork as Games Workshop draws it",
+   "kind": "look",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [],
+   "look": "a hunched green-skinned brute with a huge fanged jaw, small red eyes, long arms, ramshackle scrap weapons and armour, clan colours and crude glyphs; WWI German helmets and stick grenades in the first models; Cockney speech",
+   "instead": "a brute that wants to eat the skater (LN260), drawn from the trope's cues: fangs and tusks, long arms, a heavy jaw, a brutish frame (Tolkien, D&D, Warcraft); never the green fungal Ork with clan glyphs and Cockney",
+   "why": "[read R1, R73, R22]"
+  },
+  {
+   "id": "xenos-14",
+   "name": "The Necrons and the Necrontyr",
+   "kind": "creature",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "necron",
+    "necrons",
+    "necrontyr"
+   ],
+   "instead": "the collector's metal dead, by a name of the game's own",
+   "why": "[read R3, R73]"
+  },
+  {
+   "id": "xenos-15",
+   "name": "Trazyn the Infinite, a Necron Overlord who collects history",
+   "kind": "character",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "trazyn"
+   ],
+   "instead": "the collector, by a name and a design of the game's own (LN270)",
+   "why": "[read R4]"
+  },
+  {
+   "id": "xenos-16",
+   "name": "Trazyn's title: Archaeovist of the Solemnace Galleries",
+   "kind": "phrase",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "archaeovist"
+   ],
+   "instead": "a title of the game's own, or none",
+   "why": "[read R4]"
+  },
+  {
+   "id": "xenos-17",
+   "name": "Solemnace, Trazyn's tomb world, and its galleries: the Solemnace Galleries and the prismatic galleries",
+   "kind": "place",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "solemnace",
+    "prismatic galleries"
+   ],
+   "instead": "the collector's ground by a name of the game's own",
+   "why": "[read R4]"
+  },
+  {
+   "id": "xenos-18",
+   "name": "Trazyn's wargear: the Empathic Obliterator and Mindshackle Scarabs",
+   "kind": "phrase",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "empathic obliterator",
+    "mindshackle scarab",
+    "mindshackle scarabs"
+   ],
+   "instead": "",
+   "why": "[read R4]"
+  },
+  {
+   "id": "xenos-19",
+   "name": "Living beings turned into hard-light statues in a gallery, frozen at the moment of their triumph or defeat",
+   "kind": "mechanic",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [],
+   "instead": "a collector who keeps the living is a trope (Marvel's Collector, Fowles, Toy Story 2); hard-light statues of the living are Trazyn's",
+   "why": "[read R4]"
+  },
+  {
+   "id": "xenos-20",
+   "name": "Surrogate hosts: slain, the collector pours his mind into a nearby servant's body, so the one killed was never him",
+   "kind": "mechanic",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [],
+   "instead": "",
+   "why": "[read R4]"
+  },
+  {
+   "id": "xenos-21",
+   "name": "The Empathic Obliterator: a kill sends a shockwave that can kill nearby creatures of a similar mind and purpose",
+   "kind": "mechanic",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [],
+   "instead": "",
+   "why": "[read R4]"
+  },
+  {
+   "id": "xenos-22",
+   "name": "Trazyn as Games Workshop draws him",
+   "kind": "look",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [],
+   "look": "a richly adorned skeletal metal overlord of the Necrons, carrying a staff (the Empathic Obliterator)",
+   "instead": "the collector's design of the game's own (LN270), with no adorned Necron overlord and no such staff",
+   "why": "[read R4]"
+  },
+  {
+   "id": "xenos-23",
+   "name": "Orikan the Diviner, Trazyn's rival",
+   "kind": "character",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "orikan"
+   ],
+   "instead": "",
+   "why": "[read R4]"
+  },
+  {
+   "id": "xenos-24",
+   "name": "Necron rulers: the Silent King Szarekh, Imotekh the Stormlord, Anrakyr the Traveller, Nemesor Zahndrekh",
+   "kind": "character",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "silent king",
+    "szarekh",
+    "imotekh",
+    "anrakyr",
+    "zahndrekh"
+   ],
+   "instead": "",
+   "why": "[read R3, R4]"
+  },
+  {
+   "id": "xenos-25",
+   "name": "Necron ranks and units: Crypteks, Lychguard, Deathmarks, Triarch Praetorians, Canoptek constructs, phaerons, nemesors",
+   "kind": "creature",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "cryptek",
+    "crypteks",
+    "lychguard",
+    "deathmarks",
+    "triarch praetorians",
+    "canoptek",
+    "phaeron",
+    "nemesor"
+   ],
+   "instead": "the collector's metal dead, by a name of the game's own",
+   "why": "[read R3, R4]"
+  },
+  {
+   "id": "xenos-26",
+   "name": "Flayed Ones, Necrons with a hunger for flesh, and the flayer virus",
+   "kind": "creature",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "flayed one",
+    "flayed ones",
+    "flayer virus"
+   ],
+   "instead": "",
+   "why": "[read R6]"
+  },
+  {
+   "id": "xenos-27",
+   "name": "Necron terms: tomb world, necrodermis, biotransference, the Ankh of the Triarch, tesseract labyrinth, tesseract vault",
+   "kind": "phrase",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "tomb world",
+    "tomb worlds",
+    "necrodermis",
+    "biotransference",
+    "ankh of the triarch",
+    "tesseract labyrinth",
+    "tesseract vault"
+   ],
+   "instead": "the collector's ground and his servants' metal by words of the game's own",
+   "why": "[read R3, R4, R5]"
+  },
+  {
+   "id": "xenos-28",
+   "name": "Necron dynasties: Sautekh, Szarekhan, Nihilakh, Novokh, Mephrit, Maynarkh",
+   "kind": "character",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "sautekh",
+    "szarekhan",
+    "nihilakh",
+    "novokh",
+    "mephrit",
+    "maynarkh"
+   ],
+   "instead": "",
+   "why": "[read R3]"
+  },
+  {
+   "id": "xenos-29",
+   "name": "The Necrons as Games Workshop draws them",
+   "kind": "look",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [],
+   "look": "skeleton-like androids with Egyptian-styled heads, glyphs and the ankh-like Ankh of the Triarch, in pyramidal tomb complexes with Monoliths and viridian gauss beams",
+   "instead": "the metal skeleton (The Terminator) and the tomb of sleeping metal men (The Tomb of the Cybermen, after Egyptian archaeology) are older works' cues, and the tomb is history's; the combination of these with the triarch ankh, the dynastic glyphs and green-lit pyramid machines is the setting's",
+   "why": "[read R3, R73, R33]"
+  },
+  {
+   "id": "xenos-30",
+   "name": "The Necrons' want: wake from their tombs to reclaim lands from the younger races who 'squat amongst the ruins'",
+   "kind": "mechanic",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [],
+   "instead": "the owner's want (LN261) is built as he gave it, on the collector's own ground; the tomb-sleepers of a galaxy-old empire waking to reclaim it is the setting's frame and stays out",
+   "why": "[read R3]"
+  },
+  {
+   "id": "xenos-31",
+   "name": "The C'tan, star gods of Warhammer 40,000: Mag'ladroth the Void Dragon, Aza'gorod the Nightbringer, Mephet'ran the Deceiver; their Aeldari name Yngir",
+   "kind": "character",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "c'tan",
+    "mag'ladroth",
+    "aza'gorod",
+    "nightbringer",
+    "mephet'ran",
+    "yngir"
+   ],
+   "instead": "gods who eat stars are a trope (Galactus eats worlds); these names are the setting's",
+   "why": "[read R5, R3]"
+  },
+  {
+   "id": "xenos-32",
+   "name": "The Aeldari (Eldar, a word the setting took from Tolkien), Asuryani, Exodites and Ynnari",
+   "kind": "creature",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "aeldari",
+    "eldar",
+    "asuryani",
+    "exodites",
+    "ynnari"
+   ],
+   "instead": "space elves by a name of the game's own",
+   "why": "[read R7, R73, R35]"
+  },
+  {
+   "id": "xenos-33",
+   "name": "Craftworlds (Ulthwé, Biel-Tan, Iyanden, Saim-Hann, Alaitoc) and the Webway",
+   "kind": "place",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "craftworld",
+    "craftworlds",
+    "ulthwe",
+    "biel-tan",
+    "iyanden",
+    "saim-hann",
+    "alaitoc",
+    "webway"
+   ],
+   "instead": "the space elves' ships and roads by names of the game's own",
+   "why": "[read R8, R7, R73]"
+  },
+  {
+   "id": "xenos-34",
+   "name": "Aeldari figures and warriors: Eldrad, Yvraine, the Avatar of Khaine, the Aspect Warriors (Howling Banshees, Striking Scorpions, Dire Avengers)",
+   "kind": "character",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "eldrad",
+    "yvraine",
+    "avatar of khaine",
+    "aspect warriors",
+    "howling banshees",
+    "striking scorpions",
+    "dire avengers"
+   ],
+   "instead": "",
+   "why": "[read R7, R8]"
+  },
+  {
+   "id": "xenos-35",
+   "name": "Wraithbone, the Aeldari's psychic building material",
+   "kind": "phrase",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "wraithbone"
+   ],
+   "instead": "",
+   "why": "[read R7, R4]"
+  },
+  {
+   "id": "xenos-36",
+   "name": "The Drukhari (Dark Eldar)",
+   "kind": "creature",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "drukhari",
+    "dark eldar"
+   ],
+   "instead": "dark elves by a name of the game's own",
+   "why": "[read R9, R73]"
+  },
+  {
+   "id": "xenos-37",
+   "name": "Commorragh, the Drukhari's Dark City in the Webway",
+   "kind": "place",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "commorragh"
+   ],
+   "instead": "",
+   "why": "[read R9, R10]"
+  },
+  {
+   "id": "xenos-38",
+   "name": "Drukhari powers: Asdrubael Vect, Lelith Hesperax, the Kabals and the Kabal of the Black Heart, the Wych Cults, the Haemonculi",
+   "kind": "character",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "asdrubael vect",
+    "lelith hesperax",
+    "kabal",
+    "kabals",
+    "kabalite",
+    "wych cult",
+    "wych cults",
+    "haemonculi",
+    "haemonculus"
+   ],
+   "instead": "",
+   "why": "[read R9, R10]"
+  },
+  {
+   "id": "xenos-39",
+   "name": "Skyboards, the bladed anti-gravity boards of the Drukhari Hellions",
+   "kind": "phrase",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "skyboard",
+    "skyboards"
+   ],
+   "instead": "the skater's board, and any board of the far future, by a word of the game's own",
+   "why": "[read R11, R10]"
+  },
+  {
+   "id": "xenos-40",
+   "name": "Hellions as Games Workshop draws them",
+   "kind": "look",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [],
+   "look": "feral young Drukhari gangs on bladed anti-gravity skyboards hung with trophies, glyphs and the severed heads of earlier owners, hooked chains to keep them on, filed teeth, combat drugs",
+   "instead": "a skater on a board of the game's own design; a board that rides above the ground is an image other works hold too, but a dark-elf gang on bladed trophy boards with hooked chains is the setting's",
+   "why": "[read R11, R10]"
+  },
+  {
+   "id": "xenos-41",
+   "name": "Hellion gangs' aerial turf wars, and sky-battles staged in the Wych Cults' arenas for spectators",
+   "kind": "mechanic",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [],
+   "instead": "rival crews and a crowd are skating's own (a session, a contest); feral sky-gangs fighting turf wars and arena bouts on boards are the setting's",
+   "why": "[read R11, R10]"
+  },
+  {
+   "id": "xenos-42",
+   "name": "The Harlequins of the Laughing God: Cegorach, the Rillietann, Troupe Masters, Shadowseers, Death Jesters",
+   "kind": "character",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "cegorach",
+    "laughing god",
+    "rillietann",
+    "troupe master",
+    "troupe masters",
+    "shadowseer",
+    "shadowseers",
+    "death jester",
+    "death jesters"
+   ],
+   "instead": "the clown troupe by names of the game's own; harlequin, commedia and the troupe of masked players are public domain",
+   "why": "[read R12, R37]"
+  },
+  {
+   "id": "xenos-43",
+   "name": "Harlequin gear: the flip-belt; Skyweaver, Starweaver and Voidweaver craft",
+   "kind": "phrase",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "flip-belt",
+    "flip-belts",
+    "skyweaver",
+    "skyweavers",
+    "starweaver",
+    "starweavers",
+    "voidweaver",
+    "voidweavers"
+   ],
+   "instead": "a skater's gear and leaps by words of the game's own",
+   "why": "[read R12]"
+  },
+  {
+   "id": "xenos-44",
+   "name": "Harlequins as Games Workshop draws them",
+   "kind": "look",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [],
+   "look": "masked warrior acrobats whose holo-suits break their outline into a fractal polychromatic blur, leaping clean over obstacles on flip-belts, in performing companies (masques)",
+   "instead": "the harlequin's motley and the troupe of masked players are commedia dell'arte's, public domain; the holo-suit blur and the anti-grav flip-belt leap are the setting's",
+   "why": "[read R12, R37]"
+  },
+  {
+   "id": "xenos-45",
+   "name": "Tyranids and their bioforms: Hive Tyrants, Hormagaunts, Zoanthropes, Mawlocs",
+   "kind": "creature",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "tyranid",
+    "tyranids",
+    "hive tyrant",
+    "hormagaunt",
+    "hormagaunts",
+    "zoanthrope",
+    "zoanthropes",
+    "mawloc",
+    "mawlocs"
+   ],
+   "instead": "the devouring swarm by names of the game's own",
+   "why": "[read R13, R14, R73]"
+  },
+  {
+   "id": "xenos-46",
+   "name": "Hive fleets (Behemoth, Kraken, Leviathan) and the Shadow in the Warp",
+   "kind": "phrase",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "hive fleet",
+    "hive fleets",
+    "shadow in the warp"
+   ],
+   "instead": "",
+   "why": "[read R14, R13]"
+  },
+  {
+   "id": "xenos-47",
+   "name": "Genestealers and Genestealer Cults: the Four-Armed Emperor, acolyte and neophyte hybrids, the wyrm-form mark",
+   "kind": "creature",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "genestealer",
+    "genestealers",
+    "four-armed emperor",
+    "acolyte hybrid",
+    "acolyte hybrids",
+    "neophyte hybrid",
+    "neophyte hybrids",
+    "wyrm-form"
+   ],
+   "instead": "the hidden cult by names of the game's own",
+   "why": "[read R15, R73]"
+  },
+  {
+   "id": "xenos-48",
+   "name": "The T'au and the T'au Empire; the Greater Good (Tau'va); the Fire, Water, Earth and Air castes",
+   "kind": "creature",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "t'au",
+    "tau empire",
+    "tau'va",
+    "fire caste",
+    "water caste",
+    "earth caste",
+    "air caste"
+   ],
+   "instead": "the tech-diplomats by names of the game's own",
+   "why": "[read R16, R73]"
+  },
+  {
+   "id": "xenos-49",
+   "name": "T'au commanders: Farsight, Shadowsun, Aun'Va",
+   "kind": "character",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "farsight",
+    "shadowsun",
+    "aun'va"
+   ],
+   "instead": "",
+   "why": "[read R16]"
+  },
+  {
+   "id": "xenos-50",
+   "name": "Crisis battlesuits",
+   "kind": "phrase",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "crisis battlesuit",
+    "crisis battlesuits"
+   ],
+   "instead": "",
+   "why": "[read R16]"
+  },
+  {
+   "id": "xenos-51",
+   "name": "The T'au as Games Workshop draws them",
+   "kind": "look",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [],
+   "look": "blue-skinned humanoids in samurai-like armour, with mecha-like battlesuits and skimmer vehicles",
+   "instead": "samurai armour is history's and mecha are a Japanese genre's (Gundam and others); the blue T'au faces and their battlesuit and skimmer shapes are the setting's",
+   "why": "[read R73, R16]"
+  },
+  {
+   "id": "xenos-52",
+   "name": "The Kroot and their Krootox",
+   "kind": "creature",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "kroot",
+    "krootox"
+   ],
+   "instead": "bird-headed hirelings by a name of the game's own",
+   "why": "[read R17]"
+  },
+  {
+   "id": "xenos-53",
+   "name": "The Kroot evolve by eating defeated foes and taking their traits",
+   "kind": "mechanic",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [],
+   "instead": "the brutes want to eat the skater (LN260) for the meal; eating a foe to take its traits is the Kroot's",
+   "why": "[read R17]"
+  },
+  {
+   "id": "xenos-54",
+   "name": "The Leagues of Votann: the Kin, the Votann ancestor cores, Ironkin, Hearthkyn, Hernkyn, Einhyr",
+   "kind": "creature",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "leagues of votann",
+    "votann",
+    "ironkin",
+    "hearthkyn",
+    "hernkyn",
+    "einhyr",
+    "ancestor core",
+    "ancestor cores"
+   ],
+   "instead": "space dwarves by names of the game's own",
+   "why": "[read R18, R73]"
+  },
+  {
+   "id": "xenos-55",
+   "name": "The Squats, Games Workshop's space dwarves of 1987 (the name is a dictionary word, checked by eye)",
+   "kind": "look",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [],
+   "look": "stocky bearded space dwarves on heavy bikes and trikes, with golden ancestor sigils, axes and hammers, 'Viking warriors and leather-clad biker gangs'",
+   "instead": "dwarfs as smiths and miners are Norse myth's and Tolkien's; the bearded space-dwarf biker gang called Squats is the setting's",
+   "why": "[read R19, R45]"
+  },
+  {
+   "id": "xenos-56",
+   "name": "The Demiurg, the setting's later stocky trader-miners",
+   "kind": "creature",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "demiurg"
+   ],
+   "instead": "",
+   "why": "[read R19, R21]"
+  },
+  {
+   "id": "xenos-57",
+   "name": "The setting's minor aliens: Jokaero, Hrud, Khrave, Loxatl, Nicassar, Rak'Gol, Megarachnids, Slann, Krork",
+   "kind": "creature",
+   "owner": "a board game (Warhammer 40,000)",
+   "match": [
+    "jokaero",
+    "hrud",
+    "khrave",
+    "loxatl",
+    "nicassar",
+    "rak'gol",
+    "megarachnids",
+    "slann",
+    "krork"
+   ],
+   "instead": "minor aliens of the game's own",
+   "why": "[read R21, R20, R1]"
+  },
+  {
+   "id": "xenos-58",
+   "name": "The Lord of the Rings, and Middle-earth",
+   "kind": "name",
+   "owner": "a book (The Lord of the Rings, J. R. R. Tolkien)",
+   "match": [
+    "lord of the rings",
+    "middle-earth"
+   ],
+   "instead": "",
+   "why": "[read R22, R46]"
+  },
+  {
+   "id": "xenos-59",
+   "name": "Tolkien's orcs and their places: the Uruk-hai, Grishnákh, Mordor, Isengard, the Black Speech",
+   "kind": "character",
+   "owner": "a book (The Lord of the Rings, J. R. R. Tolkien)",
+   "match": [
+    "uruk-hai",
+    "grishnakh",
+    "mordor",
+    "isengard",
+    "black speech"
+   ],
+   "instead": "brutes by names of the game's own; the orc as a type is older than Tolkien (Beowulf's orcneas)",
+   "why": "[read R22]"
+  },
+  {
+   "id": "xenos-60",
+   "name": "Warcraft and World of Warcraft",
+   "kind": "name",
+   "owner": "a video game (Warcraft)",
+   "match": [
+    "warcraft",
+    "world of warcraft"
+   ],
+   "instead": "",
+   "why": "[read R23, R24]"
+  },
+  {
+   "id": "xenos-61",
+   "name": "Warcraft's orcs and their world: Durotan, Orgrim Doomhammer, Gul'dan, Grom and Garrosh Hellscream, Varok Saurfang, Draenor, Azeroth, Orgrimmar, the Burning Legion",
+   "kind": "character",
+   "owner": "a video game (Warcraft)",
+   "match": [
+    "durotan",
+    "doomhammer",
+    "gul'dan",
+    "hellscream",
+    "saurfang",
+    "draenor",
+    "azeroth",
+    "orgrimmar",
+    "burning legion"
+   ],
+   "instead": "",
+   "why": "[read R23]"
+  },
+  {
+   "id": "xenos-62",
+   "name": "Warcraft's orc as Blizzard draws it",
+   "kind": "look",
+   "owner": "a video game (Warcraft)",
+   "match": [],
+   "look": "a large muscular humanoid with tusks, a heavy jaw and green, brown or grey skin; the 2016 film's clans told apart by armour of bark, bone and metal, piercings, scars and tattoos",
+   "instead": "tusks and a heavy jaw are the trope's (D&D's boar tusks, Tolkien's fangs); Blizzard's orc with its clan armour is Blizzard's",
+   "why": "[read R23, R22]"
+  },
+  {
+   "id": "xenos-63",
+   "name": "The Terminator",
+   "kind": "name",
+   "owner": "a film (The Terminator, 1984)",
+   "match": [
+    "the terminator"
+   ],
+   "instead": "",
+   "why": "[read R27]"
+  },
+  {
+   "id": "xenos-64",
+   "name": "Skynet, Cyberdyne Systems, the T-800, Sarah Connor, Kyle Reese",
+   "kind": "character",
+   "owner": "a film (The Terminator, 1984)",
+   "match": [
+    "skynet",
+    "cyberdyne",
+    "t-800",
+    "sarah connor",
+    "kyle reese"
+   ],
+   "instead": "",
+   "why": "[read R27, R28]"
+  },
+  {
+   "id": "xenos-65",
+   "name": "'I'll be back'",
+   "kind": "phrase",
+   "owner": "a film (The Terminator, 1984)",
+   "match": [
+    "i'll be back"
+   ],
+   "instead": "",
+   "why": "[read R27]"
+  },
+  {
+   "id": "xenos-66",
+   "name": "The T-800 endoskeleton",
+   "kind": "look",
+   "owner": "a film (The Terminator, 1984)",
+   "match": [],
+   "look": "a chrome-plated metal skeleton under human skin, drawn by Cameron and built by Stan Winston's team",
+   "instead": "metal dead are an older image (the Cybermen asleep in their tomb, 1967); the chrome T-800 skull and frame are the film's",
+   "why": "[read R27, R28]"
+  },
+  {
+   "id": "xenos-67",
+   "name": "Alien (1979): its one-word title, which no match string can hold",
+   "kind": "name",
+   "owner": "a film (Alien, 1979)",
+   "match": [],
+   "look": "a party, card or place titled 'Alien' alone, or 'the Alien' as a creature's name",
+   "instead": "",
+   "why": "[read R38]"
+  },
+  {
+   "id": "xenos-68",
+   "name": "The xenomorph and its life cycle: facehugger, chestburster; the Nostromo; Weyland-Yutani",
+   "kind": "creature",
+   "owner": "a film (Alien, 1979)",
+   "match": [
+    "xenomorph",
+    "xenomorphs",
+    "facehugger",
+    "chestburster",
+    "nostromo",
+    "weyland-yutani"
+   ],
+   "instead": "",
+   "why": "[read R38]"
+  },
+  {
+   "id": "xenos-69",
+   "name": "Giger's xenomorph",
+   "kind": "look",
+   "owner": "a film (Alien, 1979)",
+   "match": [],
+   "look": "an eyeless, elongated biomechanical head with a second inner jaw on a tongue-like proboscis, 'a human in full armor', after Giger's Necronom IV",
+   "instead": "a devouring alien is a trope; Giger's eyeless head and inner jaw are the film's",
+   "why": "[read R38]"
+  },
+  {
+   "id": "xenos-70",
+   "name": "StarCraft",
+   "kind": "name",
+   "owner": "a video game (StarCraft)",
+   "match": [
+    "starcraft"
+   ],
+   "instead": "",
+   "why": "[read R39]"
+  },
+  {
+   "id": "xenos-71",
+   "name": "StarCraft's Zerg and Protoss: the Overmind, zerglings, hydralisks, mutalisks",
+   "kind": "creature",
+   "owner": "a video game (StarCraft)",
+   "match": [
+    "zerg",
+    "zergling",
+    "zerglings",
+    "hydralisk",
+    "hydralisks",
+    "mutalisk",
+    "mutalisks",
+    "protoss",
+    "overmind"
+   ],
+   "instead": "the devouring swarm by names of the game's own",
+   "why": "[read R39]"
+  },
+  {
+   "id": "xenos-72",
+   "name": "Taneleer Tivan, Marvel's Collector, one of the Elders of the Universe",
+   "kind": "character",
+   "owner": "a book (The Avengers, Stan Lee and Don Heck)",
+   "match": [
+    "taneleer tivan",
+    "tivan",
+    "elders of the universe"
+   ],
+   "instead": "the collector, by a name and a design of the game's own (LN270)",
+   "why": "[read R29]"
+  },
+  {
+   "id": "xenos-73",
+   "name": "'The Collector' as a proper title for an ancient keeper of a museum of living beings",
+   "kind": "look",
+   "owner": "a book (The Avengers, Stan Lee and Don Heck)",
+   "match": [],
+   "look": "an ancient cosmic being called the Collector who keeps captured living beings as exhibits",
+   "instead": "the collector of LN261 keeps 'the collector' as a trope word only, and takes a name of the game's own (LN270)",
+   "why": "[read R29]"
+  },
+  {
+   "id": "xenos-74",
+   "name": "The Collector (Fowles, 1963)",
+   "kind": "name",
+   "owner": "a book (The Collector, John Fowles)",
+   "match": [],
+   "look": "the title 'The Collector' on a captor who adds a living person to his collection",
+   "instead": "",
+   "why": "[read R30]"
+  },
+  {
+   "id": "xenos-75",
+   "name": "Mobile Suit Gundam",
+   "kind": "name",
+   "owner": "a television series (Mobile Suit Gundam)",
+   "match": [
+    "gundam"
+   ],
+   "instead": "",
+   "why": "[read R42]"
+  },
+  {
+   "id": "xenos-76",
+   "name": "Gundam's RX-78, Zaku, Char Aznable, Amuro Ray",
+   "kind": "character",
+   "owner": "a television series (Mobile Suit Gundam)",
+   "match": [
+    "rx-78",
+    "zaku",
+    "char aznable",
+    "amuro ray"
+   ],
+   "instead": "",
+   "why": "[read R42]"
+  },
+  {
+   "id": "xenos-77",
+   "name": "The RX-78-2 Gundam as Kunio Okawara designed it",
+   "kind": "look",
+   "owner": "a television series (Mobile Suit Gundam)",
+   "match": [],
+   "look": "the RX-78-2 mobile suit's shapes as Okawara drew them",
+   "instead": "a piloted giant robot is a genre's, older than Gundam (1948 onward); Okawara's suit is Gundam's",
+   "why": "[read R42, R43]"
+  },
+  {
+   "id": "xenos-78",
+   "name": "Mad Max",
+   "kind": "name",
+   "owner": "a film (Mad Max, 1979)",
+   "match": [
+    "mad max"
+   ],
+   "instead": "",
+   "why": "[read R25]"
+  },
+  {
+   "id": "xenos-79",
+   "name": "Mad Max 2, released in the United States as The Road Warrior",
+   "kind": "name",
+   "owner": "a film (Mad Max 2, 1981)",
+   "match": [
+    "the road warrior"
+   ],
+   "instead": "",
+   "why": "[read R25]"
+  },
+  {
+   "id": "xenos-80",
+   "name": "Mad Max 2's marauders: Lord Humungus, Wez, the Gyro Captain",
+   "kind": "character",
+   "owner": "a film (Mad Max 2, 1981)",
+   "match": [
+    "humungus",
+    "gyro captain"
+   ],
+   "instead": "",
+   "why": "[read R25]"
+  },
+  {
+   "id": "xenos-81",
+   "name": "Mad Max 2's marauders",
+   "kind": "look",
+   "owner": "a film (Mad Max 2, 1981)",
+   "match": [],
+   "look": "a mohawked, leather-clad motorcycle gang of post-holocaust vandals who loot the last settlers",
+   "instead": "brutes who chase by machine are open; the mohawked leather biker marauder is the film's",
+   "why": "[read R25]"
+  },
+  {
+   "id": "xenos-82",
+   "name": "Mad Max: Fury Road",
+   "kind": "name",
+   "owner": "a film (Mad Max: Fury Road, 2015)",
+   "match": [
+    "fury road"
+   ],
+   "instead": "",
+   "why": "[read R26]"
+  },
+  {
+   "id": "xenos-83",
+   "name": "Fury Road: Immortan Joe, the War Boys, the Doof Warrior, the War Rig",
+   "kind": "character",
+   "owner": "a film (Mad Max: Fury Road, 2015)",
+   "match": [
+    "immortan joe",
+    "war boys",
+    "war boy",
+    "doof warrior",
+    "war rig"
+   ],
+   "instead": "",
+   "why": "[read R26]"
+  },
+  {
+   "id": "xenos-84",
+   "name": "Fury Road's vehicles",
+   "kind": "look",
+   "owner": "a film (Mad Max: Fury Road, 2015)",
+   "match": [],
+   "look": "fully working hot rods and war rigs built from fused wrecks to show their drivers recycling the remains of civilisation",
+   "instead": "a chase by machines is open; Colin Gibson's fused-wreck war rigs and hot rods are the film's",
+   "why": "[read R26]"
+  },
+  {
+   "id": "xenos-85",
+   "name": "Stargate",
+   "kind": "name",
+   "owner": "a film (Stargate, 1994)",
+   "match": [
+    "stargate"
+   ],
+   "instead": "",
+   "why": "[read R34]"
+  },
+  {
+   "id": "xenos-86",
+   "name": "Stargate's alien posing as an Egyptian god",
+   "kind": "look",
+   "owner": "a film (Stargate, 1994)",
+   "match": [],
+   "look": "Ra's funerary-mask headdress, his guards' Anubis- and Horus-headed armour, a temple at the base of a pyramid",
+   "instead": "Egypt's gods, masks and pyramids are history's; the retracting Anubis-headed armour on alien guards is the film's",
+   "why": "[read R34]"
+  },
+  {
+   "id": "xenos-87",
+   "name": "The Cybermen, and The Tomb of the Cybermen (1967)",
+   "kind": "creature",
+   "owner": "a television series (Doctor Who)",
+   "match": [
+    "cybermen",
+    "cyberman"
+   ],
+   "instead": "metal men asleep in a tomb, by a design of the game's own",
+   "why": "[read R33]"
+  },
+  {
+   "id": "xenos-88",
+   "name": "The Predators (Yautja)",
+   "kind": "creature",
+   "owner": "a film (Predator, 1987)",
+   "match": [
+    "yautja"
+   ],
+   "instead": "",
+   "why": "[read R49]"
+  },
+  {
+   "id": "xenos-89",
+   "name": "The Predator as Stan Winston designed it",
+   "kind": "look",
+   "owner": "a film (Predator, 1987)",
+   "match": [],
+   "look": "a hunter from another world who takes skulls as trophies and hangs skinned prey",
+   "instead": "a hunter that collects trophies of its prey is open; Winston's Predator and its skull trophies are the film's",
+   "why": "[read R49]"
+  },
+  {
+   "id": "xenos-90",
+   "name": "The Borg Collective and its 'Resistance is futile'",
+   "kind": "character",
+   "owner": "a television series (Star Trek: The Next Generation)",
+   "match": [
+    "borg collective",
+    "resistance is futile"
+   ],
+   "instead": "",
+   "why": "[read R50]"
+  },
+  {
+   "id": "xenos-91",
+   "name": "The United Federation of Planets",
+   "kind": "character",
+   "owner": "a television series (Star Trek)",
+   "match": [
+    "united federation of planets"
+   ],
+   "instead": "",
+   "why": "[read R44]"
+  },
+  {
+   "id": "xenos-92",
+   "name": "Galactus, Devourer of Worlds",
+   "kind": "character",
+   "owner": "a book (Fantastic Four, Stan Lee and Jack Kirby)",
+   "match": [
+    "galactus",
+    "devourer of worlds"
+   ],
+   "instead": "",
+   "why": "[read R48]"
+  },
+  {
+   "id": "xenos-93",
+   "name": "Lolth and the Underdark of the drow",
+   "kind": "character",
+   "owner": "a board game (Dungeons & Dragons)",
+   "match": [
+    "lolth",
+    "underdark"
+   ],
+   "instead": "dark elves by names of the game's own",
+   "why": "[read R36]"
+  },
+  {
+   "id": "xenos-94",
+   "name": "Toy Story 2: Al's Toy Barn and Woody's Roundup",
+   "kind": "place",
+   "owner": "a film (Toy Story 2, 1999)",
+   "match": [
+    "al's toy barn",
+    "woody's roundup"
+   ],
+   "instead": "",
+   "why": "[read R63]"
+  },
+  {
+   "id": "xenos-95",
+   "name": "A collector keeps the hero in his flat to sell the whole set to a toy museum, and the hero's friends break him out",
+   "kind": "mechanic",
+   "owner": "a film (Toy Story 2, 1999)",
+   "match": [],
+   "instead": "",
+   "why": "[read R63]"
+  },
+  {
+   "id": "xenos-96",
+   "name": "Villagers tidy up after the intruder moves things, and chase it off when they see it",
+   "kind": "mechanic",
+   "owner": "a video game (Untitled Goose Game)",
+   "match": [],
+   "instead": "",
+   "why": "[read R57]"
+  },
+  {
+   "id": "xenos-97",
+   "name": "Disguises let the intruder into restricted areas, and enforcers see through them",
+   "kind": "mechanic",
+   "owner": "a video game (HITMAN™)",
+   "match": [],
+   "instead": "",
+   "why": "[read R58]"
+  },
+  {
+   "id": "xenos-98",
+   "name": "'Into the Pot!': a boss puts a hero in her cauldron, which hurts the hero at every move until the party tips the pot over",
+   "kind": "mechanic",
+   "owner": "a video game (Darkest Dungeon®)",
+   "match": [],
+   "instead": "",
+   "why": "[read R69, R70]"
+  },
+  {
+   "id": "xenos-99",
+   "name": "A foe swallows the hero and spits him out without his shield; kill it fast and the shield comes back",
+   "kind": "mechanic",
+   "owner": "a video game (The Legend of Zelda)",
+   "match": [],
+   "instead": "",
+   "why": "[read R66]"
+  },
+  {
+   "id": "xenos-100",
+   "name": "Power pellets: eating one turns the chasing ghosts blue and edible for a while; each ghost chases in its own way",
+   "kind": "mechanic",
+   "owner": "a video game (Pac-Man)",
+   "match": [],
+   "instead": "",
+   "why": "[read R62]"
+  },
+  {
+   "id": "xenos-101",
+   "name": "Space dwarves who mine a hostile cave planet for an interstellar mining company",
+   "kind": "mechanic",
+   "owner": "a video game (Deep Rock Galactic)",
+   "match": [],
+   "instead": "",
+   "why": "[read R47]"
+  }
+ ]
+}
