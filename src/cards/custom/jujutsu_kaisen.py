@@ -179,21 +179,6 @@ def make_binding_vow(source_obj: GameObject, life_cost: int, power_bonus: int, t
     return [make_cursed_energy(source_obj, life_cost, vow_effect)]
 
 
-def make_reverse_cursed_technique(source_obj: GameObject, heal_amount: int) -> Interceptor:
-    """
-    Reverse Cursed Technique - When this creature deals combat damage, gain that much life.
-    """
-    from src.cards.interceptor_helpers import make_damage_trigger
-    def damage_effect(event: Event, state: GameState) -> list[Event]:
-        amount = event.payload.get('amount', 0)
-        return [Event(
-            type=EventType.LIFE_CHANGE,
-            payload={'player': source_obj.controller, 'amount': heal_amount if heal_amount else amount},
-            source=source_obj.id
-        )]
-    return make_damage_trigger(source_obj, damage_effect, combat_only=True)
-
-
 
 # =============================================================================
 # MIGRATED SETUP_INTERCEPTORS FUNCTIONS
@@ -517,10 +502,6 @@ def _tiger_funeral_setup_migrated(obj, state):
                       payload={'player': obj.controller},
                       source=obj.id, controller=obj.controller)]
     return [_ih.make_death_trigger(obj, effect)]
-
-def _reverse_technique_master_setup_migrated(obj, state):
-    # Preserve original Reverse Cursed Technique healing
-    return reverse_technique_master_setup(obj, state)
 
 def _curse_collector_setup_migrated(obj, state):
     def trigger_filter(event, st, src):
@@ -2756,10 +2737,6 @@ GUARDIAN_SHIKIGAMI = _make_creature_with_keywords(
 )
 
 
-def reverse_technique_master_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Reverse Cursed Technique healing"""
-    return [make_reverse_cursed_technique(obj, 0)]
-
 REVERSE_TECHNIQUE_MASTER = _make_creature_with_keywords(
     name="Reverse Technique Master",
     power=2, toughness=4,
@@ -2768,7 +2745,6 @@ REVERSE_TECHNIQUE_MASTER = _make_creature_with_keywords(
     subtypes={"Human", "Sorcerer"},
     keywords=['Lifelink'],
     text='Lifelink',
-    setup_interceptors=_reverse_technique_master_setup_migrated,
 )
 
 

@@ -5631,49 +5631,17 @@ EMERGE_FROM_THE_COCOON = make_sorcery(
 
 def enduring_innocence_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """
-    Enduring Innocence abilities:
-    1. Lifelink (handled via keyword/damage interceptor)
-    2. Whenever one or more other creatures you control with power 2 or less enter,
+    Enduring Innocence abilities (the engine reads Lifelink from the text):
+    1. Whenever one or more other creatures you control with power 2 or less enter,
        draw a card. This ability triggers only once each turn.
-    3. When dies, if it was a creature, return as enchantment.
+    2. When dies, if it was a creature, return as enchantment.
     """
     is_creature = CardType.CREATURE in obj.characteristics.types
 
     # Track if we've triggered this turn (for once-per-turn limit)
     triggered_this_turn = [False]
 
-    # Trigger 1: Lifelink - convert damage dealt to life gain
-    def lifelink_filter(event: Event, state: GameState, source: GameObject) -> bool:
-        if event.type != EventType.DAMAGE:
-            return False
-        return event.payload.get('source') == source.id
-
-    def lifelink_effect(event: Event, state: GameState) -> list[Event]:
-        amount = event.payload.get('amount', 0)
-        if amount <= 0:
-            return []
-        return [Event(
-            type=EventType.LIFE_CHANGE,
-            payload={'player': obj.controller, 'amount': amount},
-            source=obj.id
-        )]
-
-    lifelink_trigger = Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=lambda e, s: lifelink_filter(e, s, obj),
-        handler=lambda e, s: InterceptorResult(
-            action=InterceptorAction.REACT,
-            new_events=lifelink_effect(e, s)
-        ),
-        duration='while_on_battlefield',
-        is_triggered_ability=True,
-        effect_fn=lifelink_effect,
-    )
-
-    # Trigger 2: Draw when small creatures enter (once per turn)
+    # Trigger 1: Draw when small creatures enter (once per turn)
     def small_creature_etb_filter(event: Event, state: GameState, source: GameObject) -> bool:
         if triggered_this_turn[0]:
             return False
@@ -5741,9 +5709,9 @@ def enduring_innocence_setup(obj: GameObject, state: GameState) -> list[Intercep
         duration='while_on_battlefield'
     )
 
-    interceptors = [lifelink_trigger, small_creature_trigger, turn_reset_interceptor]
+    interceptors = [small_creature_trigger, turn_reset_interceptor]
 
-    # Trigger 3: Return as enchantment when dies (only if currently a creature)
+    # Trigger 2: Return as enchantment when dies (only if currently a creature)
     if is_creature:
         def death_effect(event: Event, state: GameState) -> list[Event]:
             # Emit both RETURN_FROM_GRAVEYARD (for the graveyard handler /

@@ -1001,34 +1001,7 @@ CURIOUS_COLOSSUS = make_creature(
 # {3}{W}{W} Legendary Creature — Elemental God 5/5
 # Flying, lifelink. Creature spells you cast have convoke.
 # At the beginning of your first main phase, you may pay {B}. If you do, transform.
-
-def eirdu_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    # Simplified: just the lifelink effect (damage -> life gain trigger)
-    def damage_filter(event: Event, state: GameState) -> bool:
-        return (event.type == EventType.DAMAGE and
-                event.source == obj.id)
-
-    def lifelink_handler(event: Event, state: GameState) -> InterceptorResult:
-        amount = event.payload.get('amount', 0)
-        return InterceptorResult(
-            action=InterceptorAction.REACT,
-            new_events=[Event(
-                type=EventType.LIFE_CHANGE,
-                payload={'player': obj.controller, 'amount': amount},
-                source=obj.id
-            )]
-        )
-
-    return [Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=damage_filter,
-        handler=lifelink_handler,
-        duration='while_on_battlefield'
-    )]
-
+# Flying and lifelink are read from the text by the engine.
 
 EIRDU_CARRIER_OF_DAWN = make_creature(
     name="Eirdu, Carrier of Dawn",
@@ -1039,7 +1012,6 @@ EIRDU_CARRIER_OF_DAWN = make_creature(
     subtypes={"Elemental", "God"},
     supertypes={"Legendary"},
     text="Flying, lifelink. Creature spells you cast have convoke. At the beginning of your first main phase, you may pay {B}. If you do, transform Eirdu.",
-    setup_interceptors=eirdu_setup
 )
 
 
