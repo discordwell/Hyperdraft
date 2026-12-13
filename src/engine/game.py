@@ -25,6 +25,7 @@ from .turn import TurnManager, Phase, Step
 from .priority import PrioritySystem, PlayerAction, ActionType, LegalAction
 from .combat import CombatManager, AttackDeclaration, BlockDeclaration
 from .targeting import TargetingSystem, Target, TargetRequirement
+from .turn_state import _get_rng
 
 
 class Game:
@@ -978,7 +979,6 @@ class Game:
 
     def _shuffle_hand_into_library(self, player_id: str) -> None:
         """Shuffle a player's hand back into their library."""
-        import random
         hand_key = f"hand_{player_id}"
         library_key = f"library_{player_id}"
 
@@ -995,8 +995,7 @@ class Game:
 
             library.objects.extend(hand.objects)
             hand.objects.clear()
-            # Shuffle library
-            random.shuffle(library.objects)
+            _get_rng(self.state).shuffle(library.objects)
 
     def _put_cards_on_bottom(self, player_id: str, count: int) -> None:
         """
@@ -1334,12 +1333,10 @@ class Game:
         return self.add_card_to_library(player_id, card_def, position=position)
 
     def shuffle_library(self, player_id: str) -> None:
-        """Shuffle a player's library."""
-        import random
-        library_key = f"library_{player_id}"
-        library = self.state.zones.get(library_key)
+        """Shuffle a player's library with the game's RNG."""
+        library = self.state.zones.get(f"library_{player_id}")
         if library:
-            random.shuffle(library.objects)
+            _get_rng(self.state).shuffle(library.objects)
 
     # =========================================================================
     # Mana Operations

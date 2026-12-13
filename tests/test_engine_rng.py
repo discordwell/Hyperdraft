@@ -2,15 +2,35 @@
 
 `turn_state._get_rng(state)` is that RNG: `random.Random(state.rng_seed)`, or, with
 no seed, one seeded by a single draw from the global `random` the first time the
-state needs it.
+state needs it. Every library shuffle in `Game` and the shared engine files reads it,
+so a seeded game deals the same in any process, and a fork re-dealt by
+`fork.redeal_pools` shuffles from the RNG the re-deal gave it.
 """
 from __future__ import annotations
 
+import ast
 import random
+from pathlib import Path
 
 from src.engine.turn_state import _get_rng
-from src.engine.types import GameState
+from src.engine.types import Event, EventType, GameState, ZoneType
 
+REPO = Path(__file__).resolve().parents[1]
+VALUES = 20
+
+# The shared engine files whose random draws this file holds to the state's RNG.
+SHARED_ENGINE_FILES = (
+    "src/engine/game.py",
+    "src/engine/turn_state.py",
+    "src/engine/turn.py",
+    "src/engine/library_search.py",
+    "src/engine/lander.py",
+    "src/engine/replacements.py",
+    "src/engine/pipeline/handlers/library.py",
+)
+
+
+# --- Step 1: an unseeded state's RNG ---------------------------------------
 
 def _ten_draws_after_global_seed(global_seed: int) -> list[float]:
     random.seed(global_seed)
@@ -54,3 +74,168 @@ def test_a_seeded_state_ignores_the_global_seed():
 
     reference = random.Random(5)
     assert draws[0] == draws[1] == [reference.random() for _ in range(10)]
+
+
+# --- Step 2: each shuffle site reads the state's RNG ------------------------
+
+def _served_deck(index: int = 0):
+    from src.cards import ALL_CARDS
+    from src.decks.deck import load_deck
+    from src.decks.served import ALL_DECKS
+
+    return load_deck(ALL_CARDS, list(ALL_DECKS.values())[index])
+
+
+def _card(name: str):
+    from src.cards import ALL_CARDS
+
+    return ALL_CARDS[name]
+
+
+def _dealt_game(rng_seed: int):
+    """A Magic game whose first seat holds served deck 0, unshuffled; the seed set before any card."""
+    from src.engine.game import Game
+
+    game = Game()
+    game.state.rng_seed = rng_seed
+    seat = game.add_player("P1").id
+    game.add_player("P2")
+    for card in _served_deck():
+        game.add_card_to_library(seat, card)
+    return game, seat
+
+
+def _names(game, zone_key: str) -> list[str]:
+    return [game.state.objects[oid].name for oid in game.state.zones[zone_key].objects]
+
+
+def _assert_follows_the_state_rng(site) -> None:
+    """``site(a, global_seed)`` builds a position with the state RNG set from ``a``, seeds the
+    global ``random`` with ``global_seed``, applies the site and returns card names in order.
+    Over 20 values of ``a`` the order must not move with the global seed, and must vary."""
+    saved = random.getstate()
+    try:
+        first = [site(a, 1000 + a) for a in range(VALUES)]
+        second = [site(a, 5000 + a) for a in range(VALUES)]
+    finally:
+        random.setstate(saved)
+
+    followed_the_global_seed = [a for a in range(VALUES) if first[a] != second[a]]
+    assert followed_the_global_seed == []
+    assert len({tuple(order) for order in first}) >= 2
+
+
+def test_shuffle_library_draws_from_the_state_rng():
+    def site(a, global_seed):
+        game, seat = _dealt_game(a)
+        random.seed(global_seed)
+        game.shuffle_library(seat)
+        return _names(game, f"library_{seat}")
+
+    _assert_follows_the_state_rng(site)
+
+
+def test_a_mulligan_shuffles_the_hand_back_with_the_state_rng():
+    def site(a, global_seed):
+        game, seat = _dealt_game(a)
+        game.draw_cards(seat, 7)
+        random.seed(global_seed)
+        game._shuffle_hand_into_library(seat)
+        assert game.state.zones[f"hand_{seat}"].objects == []
+        return _names(game, f"library_{seat}")
+
+    _assert_follows_the_state_rng(site)
+
+
+def test_a_library_search_shuffles_with_the_state_rng():
+    def site(a, global_seed):
+        game, seat = _dealt_game(a)
+        random.seed(global_seed)
+        game.emit(Event(type=EventType.SEARCH_LIBRARY, payload={
+            "player": seat, "filter": "basic_land", "destination": "hand", "shuffle_after": True,
+        }))
+        choice = game.state.pending_choice
+        assert choice is not None and choice.choice_type == "library_search"
+        ok, error, _ = game.submit_choice(choice.id, seat, [choice.options[0]])
+        assert ok, error
+        assert _names(game, f"hand_{seat}") in (["Island"], ["Plains"])
+        return _names(game, f"library_{seat}")
+
+    _assert_follows_the_state_rng(site)
+
+
+def test_a_lander_search_shuffles_with_the_state_rng():
+    from src.engine.lander import make_lander_search_event
+
+    def site(a, global_seed):
+        game, seat = _dealt_game(a)
+        random.seed(global_seed)
+        game.emit(make_lander_search_event(seat))
+        assert _names(game, "battlefield") in (["Island"], ["Plains"])
+        return _names(game, f"library_{seat}")
+
+    _assert_follows_the_state_rng(site)
+
+
+def test_progenitus_is_shuffled_into_its_library_with_the_state_rng():
+    def site(a, global_seed):
+        game, seat = _dealt_game(a)
+        progenitus = _card("Progenitus")
+        obj = game.create_object(name=progenitus.name, owner_id=seat, zone=ZoneType.BATTLEFIELD,
+                                 characteristics=progenitus.characteristics, card_def=progenitus)
+        random.seed(global_seed)
+        game.destroy(obj.id)
+        library = _names(game, f"library_{seat}")
+        assert obj.zone == ZoneType.LIBRARY and library.count("Progenitus") == 1
+        return library
+
+    _assert_follows_the_state_rng(site)
+
+
+def test_discover_bottoms_its_misses_with_the_state_rng():
+    misses = ["Plains", "Island", "Swamp", "Mountain", "Forest"]
+
+    def site(a, global_seed):
+        game, seat = _dealt_game(a)
+        game.add_card_to_library(seat, _card("Lightning Bolt"))
+        for name in reversed(misses):
+            game.add_card_to_library(seat, _card(name))
+        assert _names(game, f"library_{seat}")[:6] == misses + ["Lightning Bolt"]
+        random.seed(global_seed)
+        game.emit(Event(type=EventType.DISCOVER, payload={"player": seat, "value": 3}))
+        choice = game.state.pending_choice
+        assert choice is not None and choice.choice_type == "discover_cast_or_hand"
+        ok, error, _ = game.submit_choice(choice.id, seat, ["hand"])
+        assert ok, error
+        assert _names(game, f"hand_{seat}") == ["Lightning Bolt"]
+        bottom = _names(game, f"library_{seat}")[-len(misses):]
+        assert sorted(bottom) == sorted(misses)
+        return bottom
+
+    _assert_follows_the_state_rng(site)
+
+
+def _global_random_reads(rel: str) -> list[str]:
+    """Every attribute read on the `random` module, or a name it is imported as, other than
+    `random.Random`, as "<file> <enclosing function> <name>.<attribute>"; and each `from random import`."""
+    tree = ast.parse((REPO / rel).read_text())
+    aliases = {a.asname or a.name for node in ast.walk(tree) if isinstance(node, ast.Import)
+               for a in node.names if a.name == "random"}
+    reads = [f"{rel} from random import" for node in ast.walk(tree)
+             if isinstance(node, ast.ImportFrom) and node.module == "random"]
+
+    def visit(node: ast.AST, scope: str) -> None:
+        for child in ast.iter_child_nodes(node):
+            inner = child.name if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)) else scope
+            if (isinstance(child, ast.Attribute) and isinstance(child.value, ast.Name)
+                    and child.value.id in aliases and child.attr != "Random"):
+                reads.append(f"{rel} {inner} {child.value.id}.{child.attr}")
+            visit(child, inner)
+
+    visit(tree, "<module>")
+    return reads
+
+
+def test_no_shared_engine_file_calls_the_global_random():
+    reads = [read for rel in SHARED_ENGINE_FILES for read in _global_random_reads(rel)]
+    assert reads == ["src/engine/turn_state.py _get_rng random.getrandbits"]
