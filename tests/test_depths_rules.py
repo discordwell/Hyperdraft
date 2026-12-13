@@ -12,11 +12,15 @@ Regressions, each failing at the wave-2 base (8ced7db79):
 - The mode adapter's factories swallowed every exception: the combat factory
   called ``DepthsCombatManager(state)``, which raises TypeError, and fell back
   to MTG's manager; a broken turn manager fell back to MTG's turn manager.
+- The ``?`` sheet said a fleet wipe wins, that oxygen ticks down and that a
+  depth charge fired at Mid "can't reach Crush at all", and left out the
+  empty-deck loss.
 """
 
 from __future__ import annotations
 
 import copy
+from pathlib import Path
 
 import pytest
 
@@ -241,3 +245,42 @@ def test_an_error_building_the_depths_turn_manager_surfaces(monkeypatch):
 
     with pytest.raises(RuntimeError, match="turn manager failed to build"):
         Game(mode="depths")
+
+
+# ---------------------------------------------------------------------------
+# The ? sheet states the rules the engine runs
+# ---------------------------------------------------------------------------
+
+SHEET = Path(__file__).resolve().parents[1] / "frontend" / "src" / "data" / "rulesSheets" / "depths.md"
+
+
+def _sheet_text() -> str:
+    """The sheet with its line breaks folded, so a sentence reads as one line."""
+    return " ".join(SHEET.read_text(encoding="utf-8").split())
+
+
+def test_rules_sheet_holds_the_numbers_the_engine_uses():
+    costs = [depths.detection_cost(band) for band in DepthBand]
+    sentences = [
+        f"Each Flagship has hull {depths.FLAGSHIP_HULL}, sits at {depths.FLAGSHIP_DEPTH.name.title()}",
+        f"you gain {depths.RESUPPLY_TC} Torpedo and {depths.RESUPPLY_SC} Sonar charge",
+        f"At Surface you discard down to {depths.HAND_SIZE_LIMIT} cards",
+        f"You start with {depths.OPENING_HAND_SIZE} cards",
+        f"no pool passes {depths.MAX_CHARGE_CAP}",
+        "detect each attacker: " + ", ".join(map(str, costs[:-1])) + f" and {costs[-1]} from Surface to Crush",
+        f"within {depths_combat.DEFAULT_INTERCEPT_RANGE} band of the attack's target "
+        f"({depths_combat.REACH_INTERCEPT_RANGE} with Reach)",
+        f"to a minimum of {depths_combat.MIN_DAMAGE_AFTER_MODIFIER}",
+    ]
+    text = _sheet_text()
+
+    for sentence in sentences:
+        assert sentence in text
+
+
+def test_rules_sheet_names_the_empty_deck_loss_and_nothing_the_engine_lacks():
+    text = _sheet_text()
+
+    assert "when you must draw from an empty deck" in text
+    for phrase in ("oxygen", "untargetable", "can't reach", "wipe"):
+        assert phrase not in text.lower()
