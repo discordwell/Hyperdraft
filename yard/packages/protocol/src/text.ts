@@ -2,7 +2,7 @@
 // Tier 2). Unit: protocol (U7).
 
 import type { BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
-import { UNKNOWN_STOP, beatWord, blockWord, cagedWord, cardLabel, healthWord, heroHealthWord, midSentence, moneyWord, pluralOf, relicWord, ruleCited, statusNameIn } from "@yard/core";
+import { UNKNOWN_STOP, andList, beatWord, blockWord, cagedWord, cardLabel, healthWord, heroHealthWord, midSentence, moneyWord, pluralOf, relicWord, ruleCited, statusNameIn } from "@yard/core";
 import { actionNames, foeName, hubName, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
 import type { NamedAction } from "./names.ts";
@@ -206,6 +206,13 @@ function stageLines(v: EncounterView, w: Words): string[] {
   if (st.waiting.length > 0) out.push(`Waiting to come in: ${st.waiting.map((w) => `${w.cast ?? w.name}${w.due ? " (next turn)" : ""}`).join(", ")}${rule(w, 184)}.`);
   const c = v.ifCleared;
   const ft = v.fightThrough;
+  // A module whose rules end the fight as some foes fall names them (core mechanic.ts `fellToWin`; ask last-train
+  // T4-fell-to-win): "Beat the Company Town to win the fight.", not a count of the models that leave with it.
+  const fell = (v.fellToWin ?? []).flatMap((uid) => v.enemies.filter((e) => e.uid === uid)).map((e) => midSentence(foeName(e, v.enemies, w)));
+  if (fell.length > 0 && c !== null && c.then === "passed") {
+    out.push(`${capital(beatWord(w))} ${andList(fell)} to ${w.pass} the ${w.fight}.`);
+    return out;
+  }
   // One goal line where clearing the room is the only way to win (Words.goal "one"; ask beast T5-clear-line), alike at
   // every tier: those standing, by the game's verb, and who a module told is still to come.
   if (w.goal === "one" && c !== null && c.then === "passed") {

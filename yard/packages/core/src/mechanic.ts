@@ -179,6 +179,13 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly hub?: HubActs<R>;
   readonly hooks: {
     readonly turnStart?: (es: EncSim, s: S) => void;
+    /**
+     * After rule 13's energy and the turn's draw (its draw triggers included), before the turn-start triggers and the
+     * first play (ask last-train T3-run-after-draw, built at its T4): last-train's train runs here, so a car's draw lands
+     * in the hand about to be played and a car's energy is spent the turn it comes (rule 13 sets the energy before it).
+     * Defining then risk, the risk module's under the L62 comparison. Its events are logged and heard by no one.
+     */
+    readonly afterDraw?: (es: EncSim, s: S) => void;
     readonly turnEnd?: (es: EncSim, s: S, end: TurnEnd) => void;
   };
   /** Why this card cannot be played now, or null. */
@@ -237,6 +244,13 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * what was told comes. Absent: none.
    */
   readonly coming?: (es: EncSim, s: S) => number;
+  /**
+   * The foes whose fall alone wins the fight now, where the module's rules end it before every foe falls (ask
+   * last-train T4-fell-to-win: the Company Town's models leave as it falls, LN284, and the screen said "Beat the 3
+   * standing to win the fight." while felling the Town alone won it). The goal line names them in place of a count of
+   * those standing. Absent, or none: the count.
+   */
+  readonly fellToWin?: (es: EncSim, s: S) => readonly EnemyUid[];
   /**
    * The cards of the exhausted pile that stand on its board now, not spent (HH; ask T5-chassis-text: delve's course
    * keeps what stands on it in the exhausted pile, so a Cairn standing on the course read "Exhausted: 1"). The screen
@@ -465,6 +479,18 @@ export function runTurnStart(es: EncSim): void {
   }
 }
 
+/**
+ * After the turn's draw (ask last-train T3-run-after-draw): each module's `afterDraw`, defining then risk, the risk
+ * module's under the L62 comparison. A game whose modules state none plays as before.
+ */
+export function runAfterDraw(es: EncSim): void {
+  for (const m of modulesOf(es.game)) {
+    if (es.enc.outcome !== null) return;
+    const hook = m.hooks.afterDraw;
+    if (hook !== undefined) guarded(es, m, "afterDraw", () => hook(es, mechState(es, m)));
+  }
+}
+
 /** The defining module's public events of the turn end running now; null outside one. */
 let hearing: { readonly by: MechanicId; readonly heard: MechEvent[] } | null = null;
 
@@ -564,6 +590,17 @@ export function mechComing(es: EncSim): number {
     if (coming !== undefined) n += Math.max(0, guarded(es, m, "coming", () => coming(es, mechState(es, m))));
   }
   return n;
+}
+
+/** The foes on the board whose fall alone wins the fight (`fellToWin`), defining then risk, each once; empty when no module names any. */
+export function mechFellToWin(es: EncSim): readonly EnemyUid[] {
+  const out: EnemyUid[] = [];
+  for (const m of modulesOf(es.game)) {
+    const fell = m.fellToWin;
+    if (fell === undefined) continue;
+    for (const uid of guarded(es, m, "fellToWin", () => fell(es, mechState(es, m)))) if (!out.includes(uid) && es.enc.enemies.some((e) => e.uid === uid)) out.push(uid);
+  }
+  return out;
 }
 
 /**

@@ -1,0 +1,352 @@
+// The run on the fake port (unit `fire`; mechanics/train/run.ts): promises 5, 6, 7, 8 and 13, each an example written as a
+// function of what it tests, and each deliberate break run through the same example on a planted copy.
+
+import { describe, expect, it } from "vitest";
+import type { CardKey } from "../content/keys.ts";
+import { playCard } from "../mechanics/train/acts.ts";
+import { carAt, freshTurn, leave, runTrain, sitsOut } from "../mechanics/train/run.ts";
+import type { TrainCtx, TrainState, TrainTuning, Trouble } from "../mechanics/types.ts";
+import type { FakeFight } from "./helpers/fake-port.ts";
+import { addCard, fakeCtx, fakeFight, onFlatcar } from "./helpers/fake-port.ts";
+
+type Foe = { readonly key: string; readonly hp: number; readonly at: Trouble };
+type Run = (ctx: TrainCtx, how: "run" | "highball") => number;
+type Leave = (ctx: TrainCtx, flatcar: number, to: "discard" | "hand" | "hook") => number | null;
+
+const GANG: readonly Foe[] = [{ key: "rail_gang", hp: 75, at: "ahead" }];
+/** A break's example fails on one of its expectations, never by crashing. */
+const FAILS = /^expected /;
+
+/** A fake fight on four flatcars with these cars coupled, card uid n on the nth car of the list. */
+function train(cars: readonly (readonly [number, CardKey])[], foes: readonly Foe[] = GANG, tuning: Partial<TrainTuning> = {}): { f: FakeFight; ctx: TrainCtx } {
+  const f = fakeFight(foes);
+  const ctx = fakeCtx(f, { flatcars: 4, tuning });
+  cars.forEach(([flatcar, key], i) => {
+    addCard(f, i + 1, key);
+    onFlatcar(ctx, f, flatcar, i + 1);
+  });
+  return { f, ctx };
+}
+/** The flatcars that fired, in order (the train's `fire` events). */
+const fired = (f: FakeFight): number[] => f.log.flatMap((e) => (e.e === "mech" && e.ev === "fire" ? [e.about?.flatcar ?? 0] : []));
+const hp = (f: FakeFight, foe = 100): number => f.foes.find((x) => x.uid === foe)!.hp;
+
+// ---- promise 5 -----------------------------------------------------------------------------------------------------
+
+/** Promise 5's example: a four-car train fires from flatcar 1 to the last, and the card the Mail Car draws is in this turn's hand. */
+function inOrder(run: Run): void {
+  const { f, ctx } = train([
+    [1, "mail_car"],
+    [2, "coal_shovel"],
+    [3, "steam_hammer"],
+    [4, "salvage_crew"],
+  ]);
+  f.draws = [addCard(f, 50, "headbutt"), addCard(f, 51, "brace")];
+  expect(run(ctx, "run")).toBe(4);
+  expect(fired(f)).toEqual([1, 2, 3, 4]);
+  // The Mail Car's card, and the crew's for the hammer's hit, land in the hand about to be played.
+  expect(f.hand).toEqual([50, 51]);
+  expect([ctx.s.heat, hp(f), ctx.s.turn.drawnPast]).toEqual([0, 63, 2]);
+}
+
+describe("promise 5: every coupled car fires once, from flatcar 1 to the last, and a car's draw lands in this turn's hand", () => {
+  it("promise 5: a recorded order over a four-car train, the Mail Car's card in the hand", () => inOrder(runTrain));
+  it("a car a swap moved behind the run after its turn has no second turn, and a free flatcar is passed", () => {
+    const { f, ctx } = train([
+      [1, "headbutt"],
+      [2, "coupling_rod"],
+      [4, "brace"],
+    ]);
+    runTrain(ctx, "run");
+    // Headbutt in its turn; the rod swaps it with the brace (the next car behind, past the free flatcar 3) and fires both.
+    expect([fired(f), ctx.s.cars, f.block, hp(f)]).toEqual([[1, 1, 4, 2], { 1: 3, 2: 2, 4: 1 }, 2, 71]);
+  });
+});
+
+// ---- promise 6 -----------------------------------------------------------------------------------------------------
+
+/** Promise 6's example: a car a boarder stands on does not fire; the rearmost cars, as many as the Drag, do not fire. */
+function sitOut(run: Run): void {
+  const boarded = train(
+    [
+      [1, "headbutt"],
+      [2, "coal_shovel"],
+      [3, "brace"],
+    ],
+    [{ key: "rustler", hp: 30, at: "aboard" }],
+  );
+  boarded.ctx.s.boarders["2"] = 100;
+  run(boarded.ctx, "run");
+  expect(fired(boarded.f)).toEqual([1, 3]);
+  expect([boarded.ctx.s.heat, hp(boarded.f)]).toEqual([0, 28]);
+  for (const [drag, fires] of [
+    [1, [1, 2, 3]],
+    [2, [1, 2]],
+  ] as const) {
+    const { f, ctx } = train([
+      [1, "coal_shovel"],
+      [2, "steam_hammer"],
+      [3, "headbutt"],
+      [4, "brace"],
+    ]);
+    ctx.s.drag = drag;
+    run(ctx, "run");
+    expect(fired(f)).toEqual(fires);
+  }
+}
+
+describe("promise 6: a boarded car and the cars the Drag holds do not fire", () => {
+  it("promise 6: a boarder planted; Drag 1 and Drag 2", () => sitOut(runTrain));
+  it("break: a boarded car that fires, caught by promise 6", () => {
+    const ignoresBoarders: Run = (ctx, how) => {
+      const boarders = ctx.s.boarders;
+      ctx.s.boarders = {};
+      const n = runTrain(ctx, how);
+      ctx.s.boarders = boarders;
+      return n;
+    };
+    expect(() => sitOut(ignoresBoarders)).toThrow(FAILS);
+  });
+  it("a felled boarder stands nowhere, and Drag holds only the turn's run", () => {
+    const { f, ctx } = train(
+      [
+        [1, "headbutt"],
+        [2, "coal_shovel"],
+      ],
+      [
+        { key: "rustler", hp: 2, at: "aboard" },
+        { key: "rail_gang", hp: 75, at: "ahead" },
+      ],
+    );
+    ctx.s.boarders["2"] = 100;
+    runTrain(ctx, "run");
+    // The headbutt fells the boarder on car 2 (the train's hits land on boarders first), so the shovel fires.
+    expect([hp(f, 100), ctx.s.heat]).toEqual([0, 2]);
+    ctx.s.drag = 1;
+    expect([sitsOut(ctx, 2, "run"), sitsOut(ctx, 2, "highball"), sitsOut(ctx, 2, "hand"), sitsOut(ctx, 3, "run")]).toEqual([true, false, false, false]);
+    // A played Double Shift fires the rearmost car though the Drag holds it in a run.
+    addCard(f, 9, "double_shift");
+    playCard(ctx, 9, null);
+    expect(ctx.s.heat).toBe(4);
+  });
+});
+
+// ---- promise 7 -----------------------------------------------------------------------------------------------------
+
+/** Promise 7's example on the built arm: two Coupling Rods side by side end; two Double Shifts each fire the car before them once; a Double Shift behind a Double Shift adds nothing. */
+function chainsEnd(run: Run): void {
+  const rods = train([
+    [1, "coal_shovel"],
+    [2, "coupling_rod"],
+    [3, "coupling_rod"],
+    [4, "headbutt"],
+  ]);
+  run(rods.ctx, "run");
+  // The first rod swaps the shovel with the second rod and fires both (a fire is told once it is done, so the rod's own
+  // comes after the two it made); the second rod, fired by an activation, swaps nothing.
+  expect(fired(rods.f)).toEqual([1, 1, 3, 2, 4]);
+  expect([rods.ctx.s.cars, rods.ctx.s.heat, rods.ctx.s.run.repeats]).toEqual([{ 1: 3, 2: 2, 3: 1, 4: 4 }, 4, 2]);
+
+  const shifts = train([
+    [1, "coal_shovel"],
+    [2, "double_shift"],
+    [3, "headbutt"],
+    [4, "double_shift"],
+  ]);
+  run(shifts.ctx, "run");
+  expect(fired(shifts.f)).toEqual([1, 1, 2, 3, 3, 4]);
+  expect([shifts.ctx.s.heat, hp(shifts.f), shifts.ctx.s.run.repeats]).toEqual([4, 71, 2]);
+
+  const stacked = train([
+    [1, "coal_shovel"],
+    [2, "double_shift"],
+    [3, "double_shift"],
+  ]);
+  run(stacked.ctx, "run");
+  expect([stacked.ctx.s.heat, stacked.ctx.s.run.repeats]).toEqual([4, 2]);
+}
+
+describe("promise 7: an activation fires a car at once; a card sets a given car firing at most once a run, and a fire made by an activation activates nothing", () => {
+  it("promise 7: two Coupling Rods side by side end; two Double Shifts each fire the car before them once", () => chainsEnd(runTrain));
+  it("break: an activated fire that activates, caught by promise 7", () => {
+    const activatesAgain: Run = (ctx, how) => runTrain({ ...ctx, t: { ...ctx.t, chain: "loop" } }, how);
+    expect(() => chainsEnd(activatesAgain)).toThrow(FAILS);
+  });
+  it("under chain: loop a Double Shift behind a Double Shift adds, and every chain still ends", () => {
+    const stacked = train(
+      [
+        [1, "coal_shovel"],
+        [2, "double_shift"],
+        [3, "double_shift"],
+        [4, "double_shift"],
+      ],
+      GANG,
+      { chain: "loop" },
+    );
+    runTrain(stacked.ctx, "run");
+    // The shovel fires in its turn and once in each Double Shift's chain: four times, 8 Heat, and six repeat fires.
+    expect([stacked.ctx.s.heat, stacked.ctx.s.run.repeats]).toEqual([8, 6]);
+    // A Double Shift fired by an Open Her Up behind it would fire it again for ever but for the cap.
+    const loop = train(
+      [
+        [1, "open_her_up"],
+        [2, "double_shift"],
+      ],
+      GANG,
+      { chain: "loop" },
+    );
+    runTrain(loop.ctx, "run");
+    expect(fired(loop.f).length).toBeLessThan(10);
+    const rods = train(
+      [
+        [1, "coal_shovel"],
+        [2, "coupling_rod"],
+        [3, "coupling_rod"],
+        [4, "headbutt"],
+      ],
+      GANG,
+      { chain: "loop" },
+    );
+    runTrain(rods.ctx, "run");
+    // The second rod, fired by the first, may swap, but fires no Coupling Rod.
+    expect(fired(rods.f)).toEqual([1, 1, 3, 2, 4]);
+  });
+});
+
+// ---- promise 8 -----------------------------------------------------------------------------------------------------
+
+/** Promise 8's example: Heat stays between turns and costs nothing; a Steam Hammer with 1 Heat spends none. `turnStart` is what a turn's start does to the train. */
+function heatStays(turnStart: (s: TrainState) => void): void {
+  const { f, ctx } = train([[1, "coal_shovel"]]);
+  const heatByTurn: number[] = [];
+  for (let turn = 1; turn <= 3; turn++) {
+    turnStart(ctx.s);
+    runTrain(ctx, "run");
+    heatByTurn.push(ctx.s.heat);
+  }
+  expect(heatByTurn).toEqual([2, 4, 6]);
+  expect(f.hp).toBe(80);
+  const hammer = train([[1, "steam_hammer"]]);
+  hammer.ctx.s.heat = 1;
+  runTrain(hammer.ctx, "run");
+  turnStart(hammer.ctx.s);
+  expect([hammer.ctx.s.heat, hp(hammer.f)]).toEqual([1, 75]);
+}
+
+describe("promise 8: Heat stays between turns and costs nothing by itself; a spender with too little spends none", () => {
+  const turnStart = (s: TrainState): void => {
+    s.turn = freshTurn();
+  };
+  it("promise 8: Heat across turns, and a Steam Hammer with 1 Heat", () => heatStays(turnStart));
+  it("break: Heat reset at a turn's start, caught by promise 8", () => {
+    expect(() =>
+      heatStays((s) => {
+        turnStart(s);
+        s.heat = 0;
+      }),
+    ).toThrow(FAILS);
+  });
+});
+
+// ---- promise 13 ----------------------------------------------------------------------------------------------------
+
+/** Promise 13's example: Dead Man's Switch fires every other car when it is knocked loose, hooked or uncoupled. */
+function switchFires(off: Leave): void {
+  for (const to of ["discard", "hook", "hand"] as const) {
+    const { f, ctx } = train([
+      [1, "coal_shovel"],
+      [2, "headbutt"],
+      [3, "dead_mans_switch"],
+    ]);
+    ctx.s.drag = 1;
+    expect(off(ctx, 3, to)).toBe(3);
+    expect([to, ctx.s.heat, hp(f), ctx.s.run.repeats]).toEqual([to, 2, 73, 2]);
+    expect(to === "hook" ? ctx.s.hook : to === "hand" ? f.hand : f.discard).toEqual([3]);
+  }
+}
+
+describe("promise 13: Dead Man's Switch fires every other car when it is knocked loose, hooked or uncoupled", () => {
+  it("promise 13: knocked loose, hooked and uncoupled, each fires every other car, even sitting out for Drag", () => switchFires(leave));
+  it("promise 13: uncoupled by a played Cut Loose, and from the run by a coupled one", () => {
+    const played = train([
+      [1, "coal_shovel"],
+      [2, "headbutt"],
+      [3, "dead_mans_switch"],
+    ]);
+    addCard(played.f, 9, "cut_loose");
+    playCard(played.ctx, 9, null);
+    expect([played.ctx.s.heat, hp(played.f), played.f.hand]).toEqual([2, 73, [3]]);
+    // The Works' break: Cut Loose ahead of the switch at the back uncouples it in the run, and every other car fires again;
+    // the Cut Loose that fire wakes finds no car behind it.
+    const run = train([
+      [1, "coal_shovel"],
+      [2, "headbutt"],
+      [3, "cut_loose"],
+      [4, "dead_mans_switch"],
+    ]);
+    runTrain(run.ctx, "run");
+    expect([run.ctx.s.heat, hp(run.f), run.f.hand, run.ctx.s.cars]).toEqual([4, 71, [4], { 1: 1, 2: 2, 3: 3 }]);
+  });
+  it("break: a hooked Dead Man's Switch that fires nothing, caught by promise 13", () => {
+    const hookedQuietly: Leave = (ctx, flatcar, to) => {
+      if (to !== "hook") return leave(ctx, flatcar, to);
+      const uid = ctx.s.cars[String(flatcar)] ?? null;
+      delete ctx.s.cars[String(flatcar)];
+      if (uid !== null) ctx.s.hook.push(uid);
+      return uid;
+    };
+    expect(() => switchFires(hookedQuietly)).toThrow(FAILS);
+  });
+});
+
+// ---- the rest of the run -------------------------------------------------------------------------------------------
+
+describe("the run's locomotive, its last run and the car names", () => {
+  it("Cowbell fires the first car to fire twice; Pressure Gauge pays for three paints; Ash Pan burns coupled Cinders", () => {
+    const { f, ctx } = train([
+      [1, "coal_shovel"],
+      [2, "headbutt"],
+      [3, "mail_car"],
+    ]);
+    addCard(f, 9, "cinder");
+    onFlatcar(ctx, f, 4, 9);
+    for (const fit of ["brass_bell", "pressure_gauge", "ash_pan"]) f.fittings.add(fit);
+    expect(runTrain(ctx, "run")).toBe(3);
+    expect([fired(f), ctx.s.heat, f.energy, ctx.s.run.repeats]).toEqual([[1, 1, 2, 3], 2 + 2 + 2, 4, 1]);
+  });
+  // T4 r1 verifier, finding 8: paying at two paints passed every test.
+  it("Pressure Gauge pays nothing for two paints", () => {
+    const { f, ctx } = train([
+      [1, "coal_shovel"],
+      [2, "headbutt"],
+    ]);
+    f.fittings.add("pressure_gauge");
+    const energy = f.energy;
+    runTrain(ctx, "run");
+    expect(f.energy).toBe(energy);
+  });
+  it("keeps the last whole run's damage by flatcar, and a highball clears the Drag", () => {
+    const { ctx } = train([
+      [1, "headbutt"],
+      [2, "rivet_gun"],
+    ]);
+    ctx.s.drag = 1;
+    runTrain(ctx, "run");
+    expect([ctx.s.lastRun, ctx.s.drag]).toEqual([{ 1: 2 }, 1]);
+    runTrain(ctx, "highball");
+    expect([ctx.s.lastRun, ctx.s.drag]).toEqual([{ 1: 2, 2: 3 }, 0]);
+  });
+  it("names the next car ahead and behind, not the next flatcar, and the train's ends", () => {
+    const { ctx } = train([
+      [1, "headbutt"],
+      [3, "brace"],
+      [4, "brace"],
+    ]);
+    expect([carAt(ctx, "ahead", 3), carAt(ctx, "behind", 1), carAt(ctx, "ahead", 1), carAt(ctx, "front", null), carAt(ctx, "rear", null), carAt(ctx, "behind", null)]).toEqual([1, 3, null, 1, 4, null]);
+  });
+  it("frees the flatcar a car leaves, and its boarder boards nothing", () => {
+    const { f, ctx } = train([[1, "headbutt"]], [{ key: "rustler", hp: 30, at: "aboard" }]);
+    ctx.s.boarders["1"] = 100;
+    expect([leave(ctx, 1, "discard"), leave(ctx, 1, "discard"), ctx.s.cars, ctx.s.boarders, f.discard]).toEqual([1, null, {}, {}, [1]]);
+  });
+});

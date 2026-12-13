@@ -3,11 +3,11 @@
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-13T20:07:54.124Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 8.8 of 250 agent-hours planned; 117 model runs (not planned); most: T1 2.9 of 8.9, T6 2.3 of 8.9, T3 2 of 8.9, T2 1.5 of 8.9, T0 0 of 8.9
+Bill: 11.1 of 250 agent-hours planned; 117 model runs (not planned); most: T1 2.9 of 8.9, T4 2.3 of 8.9, T6 2.3 of 8.9, T3 2 of 8.9, T2 1.5 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 30 rows; 19 taken, 11 placed, 0 open, 0 red.
-Lanes: gameplay held by T4, graphics free, words free, harness not made yet.
+Late notes: 39 rows; 23 taken, 16 placed, 0 open, 0 red.
+Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
@@ -16,8 +16,8 @@ Lanes: gameplay held by T4, graphics free, words free, harness not made yet.
 | T2 | done, passed | 1 | first |  |  | - Late notes read before finishing: LN209 to LN225, 17 rows, unchanged. |
 | T6 | done, passed | 1 | first |  |  | - The loop ended by itself: three suites timed out under load, it ran each again alone, all passed;  |
 | T3 | done, passed | 1 | first |  |  | - No ask filed by this seat. No owner's number moved; no `run/changes.tsv` row. |
-| T4 | running | 1 | first |  |  |  |
-| T5 | pending | 1 | first |  | needs T4 |  |
+| T4 | done, passed | 1 | first |  |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 39 rows (unchanged). |
+| T5 | running | 1 | first |  |  |  |
 | T7 | pending | 1 | first |  | needs T5 |  |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
@@ -44,7 +44,7 @@ Lanes: gameplay held by T4, graphics free, words free, harness not made yet.
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 38 to the harness, 0 a stage must close, 1 with no stage named, 0 to the owner
+## Open asks: 49 to the harness, 0 a stage must close, 1 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - LN209-holder (to harness, about yard/harness/ledger/rows.json): Row LN209 ("This session builds the whole game, its pictures and screens included.") waits on advisory check content.session-builds-it-c
@@ -85,6 +85,17 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T3-run-after-draw (to harness, about yard/packages/core/src/engine/turn.ts): A defining-module member called after rule 13's energy and the turn's draw (a turn point between the draw and the first pla
 - T3-drawn-this-turn (to harness, about yard/packages/core/src/mechanic.ts): A member called as a card is drawn (cardDrawn, left out of A.2), with the count of cards drawn this turn after its opening dr
 - T3-lose-for-run (to harness, about yard/packages/core/src/run/fence.ts): A verb a module calls in a fight that takes one deck card out of the run's deck (logged as cardRemoved), beside the shop's remo
+- T4-after-draw (to harness, about docs/yard/harness/X4-contract.md): last-train's T4 built ask T3-run-after-draw in core, in the gameplay lane's paths: Mechanic.hooks.afterDraw (core mechanic.ts, run b
+- T4-forks-lift (to harness, about yard/harness/jobs/T5.job.ts): harness/jobs/T5.job.ts lists the game's own chunks (last-train's 27 fork arms) before the census chunk that writes <runs>/<game>/lab/lift
+- LN304-holder (to harness, about yard/harness/ledger/rows.json): Row LN304 ("The game is referred to as CowTrain, and CowTrans is the name beside it, the pair a send-up of Caltrain and Caltrans.") wait
+- LN305-holder (to harness, about yard/harness/ledger/rows.json): Row LN305 ("The game's logo is a cow-themed send-up of Caltrain's, and CowTrans's of Caltrans's: its own lettering and its own mark in t
+- T4-counts-reading (to harness, about yard/harness/checks/content/counts-explained.check.ts): last-train's train declares counts that content.counts-explained cannot read as they stand (T4 r1 unit valu
+- LN308-holder (to harness, about yard/harness/ledger/rows.json): Row LN308 ("The game's title is The Last Train Out of Hell, and the game holds references to Caltrain and Caltrans: the railway is CowTr
+- LN309-holder (to harness, about yard/harness/ledger/rows.json): Row LN309 ("A name the owner calls a game by in passing is not its title: the title changes only when he says the title changes.") waits
+- LN311-holder (to harness, about yard/harness/ledger/rows.json): Row LN311 ("The game's official title, and the title it shows, is Last Train.") waits on advisory check content.title-is-last-train-cens
+- LN312-holder (to harness, about yard/harness/ledger/rows.json): Row LN312 ("The title is drawn as a logo that looks like Caltrain's and Caltrans's: a transit agency's wordmark and mark, in its own let
+- T4-fell-to-win (to harness, about yard/packages/core/src/mechanic.ts): last-train's T4 fixer added a member to core: Mechanic.fellToWin(es, s) (packages/core/src/mechanic.ts, read by mechFellToWin), t
+- T4-l62-probe-heat (to harness, about yard/harness/checks/mechanic): mechanic.contract's L62 probe plays decks whose defining-module state stays at its start (last-train: decks that make no Heat), so a
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T3-act3-marks (to words, about yard/games/last-train/bible/story.ts): Act 3's pool holds one plain fight of each trouble mark outside the cold opens (LN277, T2 referee finding 8), so a train built aga
