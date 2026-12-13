@@ -2444,11 +2444,6 @@ def kitsa_otterball_elite_setup(obj: GameObject, state: GameState) -> list[Inter
     return [make_spell_cast_trigger(obj, prowess_effect, filter_fn=noncreature_filter)]
 
 
-def mockingbird_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    # engine gap: enter-as-copy with X mana value cap
-    return []
-
-
 def nightwhorl_hermit_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Threshold (7+ in gy): +1/+0 and can't be blocked.
 
@@ -6551,7 +6546,6 @@ MOCKINGBIRD = make_creature(
     colors={Color.BLUE},
     subtypes={"Bard", "Bird"},
     text="Flying\nYou may have this creature enter as a copy of any creature on the battlefield with mana value less than or equal to the amount of mana spent to cast this creature, except it's a Bird in addition to its other types and it has flying.",
-    setup_interceptors=mockingbird_setup,
 )
 
 NIGHTWHORL_HERMIT = make_creature(
