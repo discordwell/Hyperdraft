@@ -394,3 +394,33 @@ def test_a_person_who_never_answers_the_attack_choice_ends_with_finish_match():
             await asyncio.wait_for(task, timeout=2.0)
         assert session.is_finished
     asyncio.run(run())
+
+
+# ---------------------------------------------------------------------------
+# The board shows printed keywords
+# ---------------------------------------------------------------------------
+
+
+def test_a_creature_that_prints_flying_is_sent_with_flying():
+    """Quantum Riddler (served in azorius_simulacrum_netdeck) prints Flying in
+    its rules text only; Llanowar Elves prints no keyword."""
+    from src.cards import ALL_CARDS
+
+    session, game, human, bot = _session()
+    riddler = _put(game, human, "Quantum Riddler", card_def=ALL_CARDS["Quantum Riddler"])
+    elves = _put(game, human, "Llanowar Elves", card_def=ALL_CARDS["Llanowar Elves"])
+    in_hand = _put(game, human, "Quantum Riddler", ZoneType.HAND, card_def=ALL_CARDS["Quantum Riddler"])
+    assert not ALL_CARDS["Quantum Riddler"].characteristics.keywords
+
+    view = session.get_client_state(human)
+    sent = {c.id: c.keywords for c in view.battlefield}
+    assert sent[riddler.id] == ["flying"]
+    assert sent[elves.id] == []
+    assert [c.keywords for c in view.hand if c.id == in_hand.id] == [["flying"]]
+
+
+def test_two_word_keywords_are_sent_with_a_space():
+    session, game, human, bot = _session()
+    knight = _put(game, human, "Knight", keywords=["first_strike", "vigilance"])
+    view = session.get_client_state(human)
+    assert [c.keywords for c in view.battlefield if c.id == knight.id] == [["first strike", "vigilance"]]

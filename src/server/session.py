@@ -2219,6 +2219,19 @@ class GameSession:
 
         return sorted(minecraft.mc_keywords_of(obj))
 
+    def _keywords(self, obj) -> list[str]:
+        """The keywords sent with a card. In Magic, every keyword the engine
+        applies to it (a keyword printed in its rules text too), lowercase,
+        with spaces, sorted; elsewhere its keyword abilities as before."""
+        state = self.game.state
+        if state.game_mode != "mtg":
+            return list(obj.characteristics.keywords)
+        from src.engine.queries import PRINTED_KEYWORDS, has_ability
+
+        found = {k.replace("_", " ") for k in obj.characteristics.keywords}
+        found |= {k.replace("_", " ") for k in PRINTED_KEYWORDS if has_ability(obj, k, state)}
+        return sorted(found)
+
     def _serialize_permanent(self, obj) -> CardData:
         """Serialize a permanent for the client."""
         from src.engine.queries import get_power, get_toughness, is_creature
@@ -2260,7 +2273,7 @@ class GameSession:
             damage=obj.state.damage,
             controller=obj.controller,
             owner=obj.owner,
-            keywords=list(obj.characteristics.keywords),
+            keywords=self._keywords(obj),
             foil=obj.state.foil,
             divine_shield=obj.state.divine_shield,
             stealth=obj.state.stealth,
@@ -2307,7 +2320,7 @@ class GameSession:
             text=obj.card_def.text if obj.card_def else "",
             controller=obj.controller,
             owner=obj.owner,
-            keywords=list(obj.characteristics.keywords),
+            keywords=self._keywords(obj),
             foil=obj.state.foil,
             mc_cost=dict(getattr(obj.card_def, "mc_cost", {}) or {}) if obj.card_def else {},
             mc_grid_x=obj.state.mc_grid_x,
