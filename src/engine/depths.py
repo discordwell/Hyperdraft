@@ -879,15 +879,7 @@ def cast_spell(
     # +2 power buff never reached the DAMAGE event.
     cast_effect_fn = getattr(obj.card_def, "cast_effect_fn", None) if obj.card_def else None
     if callable(cast_effect_fn):
-        try:
-            produced = cast_effect_fn(obj, state)
-        except TypeError:
-            # Some effect_fns expect (game, player_id, source, targets) — try that.
-            try:
-                produced = cast_effect_fn(game, player_id, obj, list(targets or []))
-            except Exception:
-                produced = []
-        for ev in produced or []:
+        for ev in cast_effect_fn(obj, state) or []:
             events.extend(list(game.emit(ev) or []) or [ev])
 
     if CardType.ENCHANTMENT in types:
@@ -905,17 +897,17 @@ def activate_ability(
     ability_index: int = 0,
     targets: Optional[list] = None,
 ) -> tuple[bool, str, list[Event]]:
-    """Activate an indexed ability registered on a permanent.
+    """Pay an activated ability's charge cost and run its effect.
 
-    Activated abilities are stored on ``obj.state.activated_abilities``
-    as a list of descriptors with shape::
-
-        {"cost": str, "effect": callable(game, player_id, source, targets) -> list[Event]}
-
-    Cards that haven't shipped activated abilities yet will report
-    "no such ability" — the AI's legal-action enumerator only emits
-    ActivateAbility for permanents whose state actually exposes one,
-    so this is a defensive guard rather than a hot path.
+    Abilities are ``ActivatedAbility`` descriptors on
+    ``obj.state.activated_abilities``, registered by ``make_activated_ability``
+    or granted to a host by an attached Weapon. Depths reads ``cost_text``
+    with ``parse_charge_cost`` (never the MTG cost parse), refuses before
+    paying when the cost is short, a once-per-turn ability was used this turn,
+    a once-per-game ability was used, or fewer targets are given than the
+    ability needs; then calls ``effect_fn(source, state, targets)``, emits
+    what it returns, and counts the activation in ``activations_this_turn``,
+    ``last_activation_turn`` and ``total_activations``.
     """
     state = game.state
     if not source_id:
@@ -926,31 +918,36 @@ def activate_ability(
     if src.controller != player_id:
         return False, "Not your permanent", []
 
-    abilities = list(getattr(src.state, "activated_abilities", []) or [])
-    try:
-        ability = abilities[int(ability_index)]
-    except (IndexError, TypeError, ValueError):
+    abilities = src.state.activated_abilities
+    index = int(ability_index or 0)
+    if not 0 <= index < len(abilities):
         return False, "No such ability", []
+    ability = abilities[index]
+    targets = list(targets or [])
+    turn = state.turn_number
 
-    cost_str = ability.get("cost") if isinstance(ability, dict) else getattr(ability, "cost", None)
+    if ability.once_per_turn and ability.last_activation_turn == turn:
+        return False, "Already used this turn", []
+    if ability.once_per_game and ability.once_per_game_used:
+        return False, "Already used", []
+    if len(targets) < ability.targets_required:
+        return False, "Needs a target", []
     cs = _charge_system(game)
-    if cost_str and not cs.pay_cost(player_id, cost_str):
-        return False, cs.shortfall(player_id, cost_str), []
+    if not cs.pay_cost(player_id, ability.cost_text):
+        return False, cs.shortfall(player_id, ability.cost_text), []
 
-    effect_fn = (ability.get("effect") if isinstance(ability, dict)
-                 else getattr(ability, "effect", None))
+    ability.activations_this_turn = (
+        ability.activations_this_turn if ability.last_activation_turn == turn else 0
+    ) + 1
+    ability.last_activation_turn = turn
+    ability.total_activations += 1
+    if ability.once_per_game:
+        ability.once_per_game_used = True
+
     events: list[Event] = []
-    if callable(effect_fn):
-        try:
-            produced = effect_fn(game, player_id, src, list(targets or []))
-        except TypeError:
-            try:
-                produced = effect_fn(game, src, list(targets or []))
-            except Exception:
-                produced = []
-        for ev in produced or []:
-            game.emit(ev)
-            events.append(ev)
+    for ev in ability.effect_fn(src, state, targets) or []:
+        game.emit(ev)
+        events.append(ev)
     return True, "Ability activated", events
 
 

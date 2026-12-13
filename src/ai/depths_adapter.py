@@ -953,13 +953,9 @@ class DepthsAIAdapter:
                 if getattr(obj.state, "activated_abilities", None):
                     candidates.append(obj)
 
-        # AI-EXTENSION TODO (engine bug):
-        # ``src.engine.depths.activate_ability`` reads ``ability.cost`` and
-        # ``ability.effect`` but the ``ActivatedAbility`` dataclass uses
-        # ``cost_text`` / ``effect_fn``. Until that handler is fixed,
-        # activations succeed but pay no charge cost and run no effect. The
-        # AI still picks them so the action surface is exercised; once the
-        # engine bug is fixed nothing here needs to change.
+        # ``depths.activate_ability`` pays ``cost_text`` and runs ``effect_fn``;
+        # it refuses a targeted ability given no target, so a damage ability
+        # takes one below.
 
         # Score every legal activation; pick the highest-scoring.
         charges = DepthsChargeSystem(state)

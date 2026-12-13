@@ -31,6 +31,7 @@ from src.cards.depths.submarine_fleet._factories import (
     make_weapon as _subs_weapon,
 )
 from src.cards.interceptor_helpers import (
+    make_activated_ability,
     make_attack_trigger,
     make_damage_trigger,
     make_death_trigger,
@@ -454,16 +455,17 @@ def make_simple_activated_setup(
     self_pump: int = 0,
 ):
     def _setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-        def effect(game, player_id: str, source: GameObject, targets: list[str]):
+        def effect(source: GameObject, st: GameState, targets: list[str]) -> list[Event]:
             events: list[Event] = []
+            player_id = source.controller
             target_id = targets[0] if targets else None
             if scan:
-                target = game.state.objects.get(target_id) if target_id else _lowest_hull(opposing_vessels(player_id, game.state))
+                target = st.objects.get(target_id) if target_id else _lowest_hull(opposing_vessels(player_id, st))
                 if target:
                     mark_detected(target)
                     events.append(_detect(target, source.id))
             if damage:
-                target = game.state.objects.get(target_id) if target_id else _lowest_hull(opposing_vessels(player_id, game.state))
+                target = st.objects.get(target_id) if target_id else _lowest_hull(opposing_vessels(player_id, st))
                 if target:
                     events.append(_damage(target.id, source.id, damage))
             if tc or sc:
@@ -472,11 +474,7 @@ def make_simple_activated_setup(
                 events.append(_pt(source.id, source.id, power=self_pump))
             return events
 
-        obj.state.activated_abilities.append({
-            "cost": cost,
-            "description": description,
-            "effect": effect,
-        })
+        make_activated_ability(obj, cost=cost, effect_fn=effect, description=description)
         return []
 
     _setup.depths_grants_activated_ability = True

@@ -175,8 +175,9 @@ def make_weapon(
     """A Weapon card — attaches to a Vessel.
 
     `granted_activated_abilities` is a list of dicts in the shape
-    accepted by the existing `make_equipment_setup` helper. `charges`
-    decrements per use; a Weapon at 0 charges sinks.
+    accepted by the existing `make_equipment_setup` helper. `charges` is
+    the printed count; an ability that uses one calls
+    `spend_weapon_charge`, and a Weapon at 0 charges sinks.
     """
     if setup_interceptors is None and (
         power_mod or toughness_mod or keywords_to_grant or granted_activated_abilities
@@ -206,6 +207,31 @@ def make_weapon(
         depths_weapon_charges=charges if charges else None,
         depths_has_activated_ability=bool(granted_activated_abilities) or None,
     )
+
+
+def spend_weapon_charge(host: GameObject, state: GameState, weapon_name: str) -> list[Event]:
+    """Spend one charge of the ``weapon_name`` Weapon attached to ``host``.
+
+    A granted ability runs with the host as its source, so the Weapon is found
+    among the host's attachments by its card. The live count sits on the
+    Weapon object, starting from the printed ``depths_weapon_charges``; at 0
+    the Weapon sinks and the host stays.
+    """
+    for weapon_id in host.state.attachments:
+        weapon = state.objects.get(weapon_id)
+        if weapon is None or weapon.card_def is None or weapon.card_def.name != weapon_name:
+            continue
+        left = getattr(weapon.state, "depths_weapon_charges", weapon.card_def.depths_weapon_charges) - 1
+        weapon.state.depths_weapon_charges = left
+        if left > 0:
+            return []
+        return [Event(
+            type=EventType.OBJECT_DESTROYED,
+            payload={"object_id": weapon.id, "reason": "weapon_spent"},
+            source=weapon.id,
+            controller=weapon.controller,
+        )]
+    return []
 
 
 # ---------------------------------------------------------------------------

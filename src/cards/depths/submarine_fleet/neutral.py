@@ -49,6 +49,7 @@ from src.cards.depths.submarine_fleet._factories import (
     make_weapon,
     make_drone_token,
     make_depths_dive_phase_trigger,
+    spend_weapon_charge,
 )
 from src.engine.depths import charge_event, is_vessel
 
@@ -259,19 +260,16 @@ HULL_PLATE = make_weapon(
 
 
 def _spare_torpedo_damage(obj: GameObject, st: GameState, targets: list) -> list[Event]:
-    """{1T}: deal 1 damage to target Vessel. Decrements weapon charges."""
-    if not targets:
-        return []
+    """{1T}: deal 1 damage to target Vessel; spends one of the Spare Torpedo's charges.
+
+    Granted to the equipped Vessel: ``obj`` is the host, not the Weapon.
+    """
     target_id = targets[0]
-    if hasattr(target_id, "object_id"):
-        target_id = target_id.object_id
+    target_id = getattr(target_id, "object_id", target_id)
     target = st.objects.get(target_id)
     if target is None or not is_vessel(target):
         return []
-    # Decrement the weapon's charges; if it falls to 0, sink the weapon.
-    current = int(getattr(obj.state, "depths_weapon_charges", 3) or 0)
-    obj.state.depths_weapon_charges = max(0, current - 1)
-    events: list[Event] = [Event(
+    return [Event(
         type=EventType.DAMAGE,
         payload={
             "target": target.id,
@@ -282,15 +280,7 @@ def _spare_torpedo_damage(obj: GameObject, st: GameState, targets: list) -> list
         },
         source=obj.id,
         controller=obj.controller,
-    )]
-    if obj.state.depths_weapon_charges <= 0:
-        events.append(Event(
-            type=EventType.OBJECT_DESTROYED,
-            payload={"object_id": obj.id, "reason": "weapon_spent"},
-            source=obj.id,
-            controller=obj.controller,
-        ))
-    return events
+    )] + spend_weapon_charge(obj, st, "Spare Torpedo")
 
 
 SPARE_TORPEDO = make_weapon(

@@ -231,8 +231,6 @@ GAINS = {
 # Cards whose own trigger cannot give the gain for a reason outside the charge path.
 NOT_FIRING = {
     "Contingency Plan": "its X is read from obj.state.x_value, which nothing sets (DEP-6)",
-    "Battery Reroute": "activate_ability runs no ActivatedAbility until step 3",
-    "Winch Engine": "activate_ability runs no ActivatedAbility until step 3",
 }
 
 
