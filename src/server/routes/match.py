@@ -1207,8 +1207,7 @@ async def submit_action(
         raise HTTPException(status_code=404, detail="Match not found")
 
     if session.game.is_game_over():
-        session.is_finished = True
-        session.winner_id = session.game.get_winner()
+        session.finish_match()
         raise HTTPException(status_code=400, detail="Game is finished")
 
     # Capture turn/phase BEFORE the action mutates state so the telemetry
@@ -1313,8 +1312,7 @@ async def submit_choice(
         raise HTTPException(status_code=404, detail="Match not found")
 
     if session.game.is_game_over():
-        session.is_finished = True
-        session.winner_id = session.game.get_winner()
+        session.finish_match()
         raise HTTPException(status_code=400, detail="Game is finished")
 
     # Check there's actually a pending choice

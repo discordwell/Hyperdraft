@@ -433,7 +433,29 @@ class GameSession:
         try:
             await self.mode_adapter.run_game_loop(self)
         except asyncio.CancelledError:
+            # Also how the loop stops when finish_match cancels the prompt it
+            # was waiting on.
             pass
+
+    def finish_match(self) -> None:
+        """Mark the match over and release everything that waits on a move.
+
+        A request waiting for its action to be processed returns at once (the
+        engine's next prompt, which would release it, never comes once the
+        game is over). The game loop's own waits on a human action or choice
+        are cancelled, which ends the loop (``run_until_human_input``). A
+        pending mulligan keeps the hand.
+        """
+        self.is_finished = True
+        self.winner_id = self.game.get_winner()
+        if self._action_processed_event:
+            self._action_processed_event.set()
+        for future in (self._pending_action_future, self._pending_choice_future):
+            if future is not None and not future.done():
+                future.cancel()
+        for future in self._pending_mulligan_futures.values():
+            if not future.done():
+                future.set_result(True)
 
     async def _process_ai_pending_choices(self) -> None:
         """Process any pending choices for AI players."""
@@ -469,11 +491,10 @@ class GameSession:
 
         Hides hidden information appropriately.
         """
-        # Keep session flags in sync even when the game ends mid-turn (e.g. during a
-        # choice submission while the background loop is still inside run_turn()).
+        # The game can end mid-turn, e.g. during a choice submission while the
+        # background loop is still inside run_turn().
         if self.game.is_game_over():
-            self.is_finished = True
-            self.winner_id = self.game.get_winner()
+            self.finish_match()
 
         game_state = self.game.state
         adapter = self.mode_adapter

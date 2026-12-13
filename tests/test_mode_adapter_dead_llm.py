@@ -89,6 +89,10 @@ class _StubSession:
     def _record_frame(self, action: Optional[dict] = None) -> None:
         self.replay_frames.append({"action": action})
 
+    def finish_match(self) -> None:
+        self.is_finished = True
+        self.winner_id = self.game.get_winner()
+
     def get_client_state(self, pid: str) -> Any:
         class _S:
             def model_dump(self):

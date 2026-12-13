@@ -96,8 +96,7 @@ class ModeAdapter:
                 })
 
             if session.game.is_game_over():
-                session.is_finished = True
-                session.winner_id = session.game.get_winner()
+                session.finish_match()
                 await broadcast_state(session)
                 break
 
