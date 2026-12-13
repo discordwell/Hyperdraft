@@ -2421,12 +2421,51 @@ WINGSPAN_STRIDE = make_enchantment(
     subtypes={"Aura"},
 )
 
+def winternight_stories_resolve(targets: list, state: GameState) -> list[Event]:
+    """Draw three, then discard two cards, or one creature card instead."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    spell = _resolving(state, "Winternight Stories")
+    if spell is None:
+        return []
+    me = spell.controller
+    state._game.emit(Event(type=EventType.DRAW, payload={'player': me, 'amount': 3}, source=spell.id))
+    hand = state.zones.get(f"hand_{me}")
+    cards = [state.objects[oid] for oid in (hand.objects if hand else [])]
+    if not cards:
+        return []
+    creatures = [c for c in cards if CardType.CREATURE in c.characteristics.types]
+
+    def is_creature(oid) -> bool:
+        return oid in state.objects and CardType.CREATURE in state.objects[oid].characteristics.types
+
+    def allowed(choice, selected) -> tuple[bool, str]:
+        if len(selected) == 1 and not is_creature(selected[0]) and len(cards) > 1:
+            return False, "Discard two cards, or one creature card"
+        return True, ""
+
+    def discard(choice, selected, st: GameState) -> list[Event]:
+        return [Event(type=EventType.DISCARD, payload={'player': me, 'object_id': oid}, source=spell.id)
+                for oid in selected if oid in st.objects and st.objects[oid].zone == ZoneType.HAND]
+
+    pick = [min(creatures, key=_mana_value).id] if creatures else \
+        [c.id for c in sorted(cards, key=lambda c: (CardType.LAND not in c.characteristics.types, _mana_value(c)))][:2]
+    return create_choice_and_resolve(
+        state, choice_type="discard", player_id=me,
+        prompt="Winternight Stories: discard two cards, or one creature card",
+        options=[{"id": c.id, "label": c.name, "name": c.name} for c in cards],
+        source_id=spell.id, min_choices=1, max_choices=min(2, len(cards)), handler=discard,
+        heuristic_pick=pick, validator=allowed,
+    )
+
+
 WINTERNIGHT_STORIES = make_sorcery(
     name="Winternight Stories",
     mana_cost="{2}{U}",
     colors={Color.BLUE},
     text="Draw three cards. Then discard two cards unless you discard a creature card.\nHarmonize {4}{U} (You may cast this card from your graveyard for its harmonize cost. You may tap a creature you control to reduce that cost by {X}, where X is its power. Then exile this spell.)",
     rarity="rare",
+    resolve=winternight_stories_resolve,
 )
 
 ABZAN_DEVOTEE = make_creature(

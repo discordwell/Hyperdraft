@@ -205,3 +205,33 @@ def test_tersa_lightshatter_rummages_two_and_attacks_to_cast_from_the_graveyard(
     assert len(exiled) == 1 and len(t.graveyard()) == 6
     t.lands("Mountain", 2)
     assert any(la.card_id == exiled[0].id for la in t.legal())  # castable from exile this turn
+
+
+@card_test(TKR, "Winternight Stories", text_sha="0981a963097e61a0831c696118c1b2e076ca6350659fa44cfef253cb9f7b4b76")
+@covers("Draw three cards.", "Then discard two cards unless you discard a creature card.",
+        "Harmonize {4}{U} (You may cast this card from your graveyard for its harmonize cost. You may tap a creature you control to reduce that cost by {X}, where X is its power. Then exile this spell.)")
+def test_winternight_stories_draws_three_then_discards_two_or_a_creature():
+    t = Table()
+    for _ in range(6):
+        t.any_card("Island", ZoneType.LIBRARY)
+    held = [t.any_card("Mountain", ZoneType.HAND), t.card(*GROUND, ZoneType.HAND)]
+    stories = t.card(TKR, "Winternight Stories", ZoneType.HAND)
+    t.lands("Island", 8)
+    t.cast(stories)
+    refused = []
+
+    def one_land_then_two(choice):
+        ok, _ = choice.validate_selection([held[0].id])
+        refused.append(not ok)  # one card that is no creature is not enough
+        return [held[0].id, held[1].id]
+
+    with play(t.game):
+        t.resolve(answers=[one_land_then_two])
+    assert refused == [True] and all(c.zone == ZoneType.GRAVEYARD for c in held)
+    assert [c.name for c in t.hand()] == ["Island"] * 3
+
+    bear = t.card(*GROUND, ZoneType.HAND)
+    t.cast(stories)  # harmonize, from the graveyard
+    with play(t.game):
+        t.resolve(answers=[[bear.id]])  # one creature card is enough
+    assert bear.zone == ZoneType.GRAVEYARD and len(t.hand()) == 6 and stories.zone == ZoneType.EXILE
