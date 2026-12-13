@@ -267,10 +267,12 @@
       "name": "The series' out-of-bounds bail lines, such as 'Out of bounds!', 'Stay off my lawn!' and 'Stick to the skate park.'",
       "kind": "phrase",
       "owner": "a video game (Tony Hawk's Pro Skater)",
-      "match": [],
+      "match": [
+        "stay off my lawn"
+      ],
       "look": "a short joke line on screen when the skater bails out of the park's bounds or into a hazard",
       "instead": "the collector's ground said in the game's own words (LN261 reads it as not literal)",
-      "why": "The series' bail lines [read: founder R29]; most are common phrases, so a reader checks them by eye [judged]."
+      "why": "The series' bail lines [read: founder R29]; most are common phrases, so a reader checks them by eye, but 'Stay off my lawn!' is matched: LN261's collector makes it the line a later stage is likeliest to echo [judged]."
     },
     {
       "id": "founder-25",

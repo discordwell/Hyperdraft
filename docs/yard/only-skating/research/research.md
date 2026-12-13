@@ -44,7 +44,8 @@ runs: every claim tagged read, counted, inferred or judged, every citation resol
 every reader its table names, and at least the limit `research.references` of measured references, none failed.
 Only-skating's run has stops (1, 2 and 3). At the join it passes, examined 1,636: 1,584 blocks over 11 files and
 52 references [counted: `pnpm yard check --stage T1 --game only-skating` in the lane's `yard/`, 2026-12-13, at the
-join]. Part by part:
+join]. After the fixer's round it passes, examined 1,638: 1,586 blocks and 2,261 citations over 11 files [counted: the
+same check and `tags.py --json`, 2026-12-13, the fixer]. Part by part:
 
 1. **Every claim tagged read, counted, inferred or judged.** Met. `yard/tools/research/tags.py` lists nothing on this
    file and the ten readers: 1,584 blocks and 2,249 citations, all resolved [counted: `tags.py --dir
@@ -128,8 +129,8 @@ the integrator].
   turn, so L75 does not bar it; beast's stricter promise binds beast alone [inferred: binds finding 8].
 - Slay the Spire's makers accepted an overpowered combo when it was "rare and difficult to pull off" [read:
   docs/yard/research/spire-economy.md, section 9]. Dead Cells' lifted curse is held by 68.3% of its Steam owners and its
-  no-hit boss achievements by 2.1% to 19.9% [read: chaos R10, R11, R28]. A 720 that skips a cost is that kind of payoff
-  [inferred: chaos section 1].
+  twelve no-hit boss achievements by 1.5% to 19.9% [read: chaos R10, R11, R28]. A 720 that skips a cost is that kind
+  of payoff [inferred: chaos section 1].
 
 **4. The dark gods' bargain gives first and bills later; the folk sellers' concession is the owner's line; four gods
 with numbers and colours is Games Workshop's.**
@@ -166,7 +167,8 @@ already took the plain-trope road.**
   R12, R2]. The skater's board, leaps and speed are skating's own, never these (Q-xenos-6) [judged: xenos section 4].
 - Two of the trope names the readers wrote hit belongs rows: "the throne-bound god-emperor" hits grimdark-6 and "the
   street judges" hits grimdark-85 [counted: `belongs.py check --items` over section 4.4's candidates, 2026-12-13]. This
-  file calls them "the ruler bound to a throne" and "the police who sentence on the spot" [judged].
+  file and grimdark's section 4 call them "the ruler bound to a throne" and "the police who sentence on the spot"
+  [judged].
 
 **6. The owner's three wants each have deeper roots than the theme's names, and one is spent in the yard.**
 - "Eat" is Tolkien's orc and the folk tales': Tolkien's orcs have "a taste for human flesh", while Games Workshop's
@@ -196,9 +198,10 @@ already took the plain-trope road.**
 
 **8. The finish as games sell it is the owner's barred look; cold or coloured light keeps the grit, and the eighties
 keep black as line on paper.**
-- Four of the finish's five games lead with orange, at 55% near-black and L* 24 [counted: look section 6]. Cold light
-  keeps the grit: HELLDIVERS 2's blue nights are 23% near-black and Dead Space's teal corridor is cyan-led at 34%
-  [counted: look section 5].
+- Four of the finish's five games lead with orange; the five average 55% near-black at L* 24, the four 63% at L* 20
+  [counted: look section 6, the finish's games; `references/references.json`, the `mean` of the four orange-led].
+  Cold light keeps the grit: HELLDIVERS 2's blue nights are 23% near-black and Dead Space's teal corridor is cyan-led
+  at 34% [counted: look section 5].
 - No source read describes Astartes' light or grade in words; its maker wanted "a cold, grounded way" and the press
   praised its weight and its sound [read: style R1, R2, R8]. The finish's light is read from cinema: Blade Runner's
   hard backlight through smoke with neon as a source, Saving Private Ryan's desaturated blue cast [read: style R10, R13].
@@ -371,7 +374,7 @@ grimdark section 4; read: xenos section 2; read: chaos section 5; judged: the se
 | the brutes | outsiders | Orks (xenos-1) | yes | the owner's: to eat the skater (LN260) |
 | the collector | outsiders | Trazyn (xenos-15) | yes | the owner's: the skater off his ground (LN261) |
 | the collector's metal dead | outsiders | Necrons (xenos-14) | yes | seed: clear the ground, as his hands |
-| the star gods in chains | outsiders | C'tan (xenos-31) | one source | none |
+| the god who eats stars | outsiders | C'tan (xenos-31) | one source | none |
 | the space elves | outsiders | Aeldari (xenos-32) | one source | seed: kept off a path they foresaw |
 | the dark elves | outsiders | Drukhari (xenos-36) | yes | seed: a captive |
 | the clown troupe | outsiders | Harlequins (xenos-42) | one source | seed: cast in their play |
@@ -394,6 +397,12 @@ grimdark section 4; read: xenos section 2; read: chaos section 5; judged: the se
   the readers seeded the other 34 [counted: the table above].
 - **Thin rows.** Eight empire rows and five outsider faction rows rest on one source or none for their cues; more
   reading would raise them before a later stage leans on them [counted: grimdark section 4; xenos section 2].
+- **Five rows held back.** The skull-servants, the big and the small auxiliaries, the bird-headed hirelings and the
+  minor aliens have no root outside the setting read, and the god who eats stars has one other work's alone
+  (Galactus); the setting's gods broken into shards and held by the metal dead are its own invention. As drawn they are
+  the setting's designs, so section 4.4 holds them back until a later stage reads two roots outside it (LN266, LN274)
+  [counted: the column "Cues in two non-GW works", the four rows "none read"; read: xenos section 2, the C'tan row;
+  judged: the fixer, 2026-12-13].
 - **The theme's own words for the parties are others'.** "Imperial Guard", "Orks", "Trazyn" and "Chaos" are rows
   grimdark-12, xenos-1, xenos-15 and chaos-38; none of them is on the game's own list (LN274) [read:
   belongs/own.txt; counted: the four rows' match strings].
@@ -523,10 +532,12 @@ words, listed by the integrator].
   armoured knights; the political officers; the machine priests; the warrior nuns; the inquisitors; the golden guard;
   the cathedral walkers; the knightly walkers; the ruler bound to a throne; the licensed privateers; the assassins of a
   secret order; the police who sentence on the spot; the clerks who run the empire on paper; the state church; the
-  skull-servants; the big and the small auxiliaries; the empire's witches; the traitor knights; the cultists; the
-  daemons; the mutants; the star gods in chains; the space elves; the dark elves; the clown troupe; the devouring swarm;
-  the hidden cult; the tech-diplomats; the bird-headed hirelings; the space dwarves; the minor aliens; the abductors; the
-  trophy hunter; the assimilators.
+  empire's witches; the traitor knights; the cultists; the daemons; the mutants; the space elves; the dark elves; the
+  clown troupe; the devouring swarm; the hidden cult; the tech-diplomats; the space dwarves; the abductors; the trophy
+  hunter; the assimilators.
+- **Held back, not offered:** the skull-servants; the big and the small auxiliaries; the god who eats stars; the
+  bird-headed hirelings; the minor aliens. As drawn they are the setting's own designs (section 3.2, "Five rows held
+  back"); a later stage takes none of them until it reads two roots outside the setting (LN266, LN274).
 - **Frames (4.1):** Frame 1 to Frame 4, untitled.
 - **The style candidates and the reference families:** the finish; the eighties; the cathedral; the bowl; the skate
   game; the table.
@@ -883,7 +894,8 @@ The ids: 93 in this section and 93 in the readers, the same set both ways [count
 - **The bail's size.** The founder loses all; OlliOlli World loses speed and the combo; Grab Your Deck keeps a quarter;
   Rollerdrome removed the fall [read: skate R8, R61, R31; read: genre R28]. No reader settles it; T3 does [judged].
 - **Two trope names.** Grimdark's "the throne-bound god-emperor" and "the street judges" hit its own rows grimdark-6
-  and grimdark-85; this file rewords them (finding 5) [counted: `belongs.py check --items`, 2026-12-13].
+  and grimdark-85; this file and grimdark's section 4 reword them (finding 5) [counted: `belongs.py check --items`,
+  2026-12-13].
 
 ### 9.3 Forks
 
@@ -993,7 +1005,7 @@ Caption: the table `python3 yard/tools/research/belongs.py table --dir docs/yard
 | a board game (Warhammer 40,000) | character | The state church: the Adeptus Ministorum, the Imperial Cult and its creed | `adeptus ministorum`, `ministorum`, `imperial cult`, `imperial creed` | a state church is history's; "Ecclesiarchy" is a dictionary word and carries no match string here | the state church and its creed [read R63, R64] | grimdark-28 |
 | a board game (Warhammer 40,000) | character | The clerks: the Adeptus Terra, the Administratum, the Munitorum, the High Lords of Terra | `adeptus terra`, `administratum`, `departmento munitorum`, `munitorum`, `high lords of terra` | a bureaucracy that treats a catastrophe as paperwork is everyone's (Beetlejuice, Paranoia; section 4) | the empire's clerks [read R62]; the Munitorum Field Manual is the game's points book [read R11] | grimdark-29 |
 | a board game (Warhammer 40,000) | character | The psykers and the Adeptus Astra Telepathica | `psyker`, `psykers`, `astra telepathica`, `astropath`, `astropaths`, `sanctioned psyker` | telepaths and witch-hunts are older; the Black Ships are left without a match string, as "black ships" is also history (1853) | the setting's word for its wizards [read R2]; the Telepathica and its astropaths [read R69] | grimdark-30 |
-| a board game (Warhammer 40,000) | character | Servitors and servo-skulls | `servo-skull`, `servo-skulls`, `gun servitor`, `combat servitor` | a skull with a lens is this setting's; "servitor" is a dictionary word and carries no match string here | the setting's machine-slaved bodies and floating skulls with spy-lenses [read R65, R66, R46] | grimdark-31 |
+| a board game (Warhammer 40,000) | character | Servitors and servo-skulls | `servo-skull`, `servo-skulls`, `gun servitor`, `combat servitor` | held back (research.md 4.4): no root outside the setting was read for wired bodies and floating skulls; a skull with a lens is this setting's; "servitor" is a dictionary word and carries no match string here | the setting's machine-slaved bodies and floating skulls with spy-lenses [read R65, R66, R46] | grimdark-31 |
 | a board game (Warhammer 40,000) | character | The navy and the Navigator houses | `navis imperialis`, `navis nobilite` | a navy is anyone's; these names are the setting's | the empire's navy and its Navigator houses [read R85, R86] | grimdark-33 |
 | a board game (Warhammer 40,000) | character | Ork ranks and oddboyz: Warboss, Nobz, Meganobz, Mekboyz, Painboyz, Weirdboyz, Big Meks, Burna Boyz, Flash Gitz, Lootas | `warboss`, `nobz`, `meganobz`, `mekboy`, `mekboyz`, `painboy`, `painboyz`, `weirdboy`, `weirdboyz`, `big mek`, `burna boyz`, `flash gitz`, `lootas`, `ork boyz` | the brutes' ranks in plain words: the boss, the big ones, the mechanic, the sawbones | [read R1] | xenos-4 |
 | a board game (Warhammer 40,000) | character | Gork and Mork, the Ork gods ('Mork' alone is left to the eye: another work's alien bears it) | `gork` | the brutes' gods, if they have any, by names of the game's own | [read R1] | xenos-7 |
@@ -1003,7 +1015,7 @@ Caption: the table `python3 yard/tools/research/belongs.py table --dir docs/yard
 | a board game (Warhammer 40,000) | character | Orikan the Diviner, Trazyn's rival | `orikan` | nothing | [read R4] | xenos-23 |
 | a board game (Warhammer 40,000) | character | Necron rulers: the Silent King Szarekh, Imotekh the Stormlord, Anrakyr the Traveller, Nemesor Zahndrekh | `silent king`, `szarekh`, `imotekh`, `anrakyr`, `zahndrekh` | nothing | [read R3, R4] | xenos-24 |
 | a board game (Warhammer 40,000) | character | Necron dynasties: Sautekh, Szarekhan, Nihilakh, Novokh, Mephrit, Maynarkh | `sautekh`, `szarekhan`, `nihilakh`, `novokh`, `mephrit`, `maynarkh` | nothing | [read R3] | xenos-28 |
-| a board game (Warhammer 40,000) | character | The C'tan, star gods of Warhammer 40,000: Mag'ladroth the Void Dragon, Aza'gorod the Nightbringer, Mephet'ran the Deceiver; their Aeldari name Yngir | `c'tan`, `mag'ladroth`, `aza'gorod`, `nightbringer`, `mephet'ran`, `yngir` | gods who eat stars are a trope (Galactus eats worlds); these names are the setting's | [read R5, R3] | xenos-31 |
+| a board game (Warhammer 40,000) | character | The C'tan, star gods of Warhammer 40,000: Mag'ladroth the Void Dragon, Aza'gorod the Nightbringer, Mephet'ran the Deceiver; their Aeldari name Yngir | `c'tan`, `mag'ladroth`, `aza'gorod`, `nightbringer`, `mephet'ran`, `yngir`, `star gods` | held back (research.md 4.4): a god who eats worlds is one other work's (Galactus); these names, the epithet 'star gods' and the gods broken into shards and held by the metal dead are the setting's | [read R5, R3]; 'Star Gods' is the setting's own name for them, the Necrontyr's word [read R5, R3] | xenos-31 |
 | a board game (Warhammer 40,000) | character | Aeldari figures and warriors: Eldrad, Yvraine, the Avatar of Khaine, the Aspect Warriors (Howling Banshees, Striking Scorpions, Dire Avengers) | `eldrad`, `yvraine`, `avatar of khaine`, `aspect warriors`, `howling banshees`, `striking scorpions`, `dire avengers` | nothing | [read R7, R8] | xenos-34 |
 | a board game (Warhammer 40,000) | character | Drukhari powers: Asdrubael Vect, Lelith Hesperax, the Kabals and the Kabal of the Black Heart, the Wych Cults, the Haemonculi | `asdrubael vect`, `lelith hesperax`, `kabal`, `kabals`, `kabalite`, `wych cult`, `wych cults`, `haemonculi`, `haemonculus` | nothing | [read R9, R10] | xenos-38 |
 | a board game (Warhammer 40,000) | character | The Harlequins of the Laughing God: Cegorach, the Rillietann, Troupe Masters, Shadowseers, Death Jesters | `cegorach`, `laughing god`, `rillietann`, `troupe master`, `troupe masters`, `shadowseer`, `shadowseers`, `death jester`, `death jesters` | the clown troupe by names of the game's own; harlequin, commedia and the troupe of masked players are public domain | [read R12, R37] | xenos-42 |
@@ -1014,7 +1026,7 @@ Caption: the table `python3 yard/tools/research/belongs.py table --dir docs/yard
 | a board game (Warhammer 40,000) | creature | Slaanesh's daemons: the Keeper of Secrets, daemonettes | `keeper of secrets`, `daemonette`, `daemonettes` | nothing | the god's daemons [read R39] | chaos-49 |
 | a board game (Warhammer 40,000) | creature | the daemon prince and the chaos spawn, the two ends of a champion's road | `daemon prince`, `chaos spawn` | nothing | the two ends [read R35, R36, R41] | chaos-50 |
 | a board game (Warhammer 40,000) | creature | Chaos units: plague marines, noise marines, rubric marines, obliterators, the helbrute | `plague marines`, `noise marines`, `rubric marines`, `obliterators`, `helbrute` | nothing | the faction's units [read R35, R37] | chaos-56 |
-| a board game (Warhammer 40,000) | creature | The abhumans: ogryns and ratlings | `ogryn`, `ogryns`, `ratling`, `ratlings` | big dim soldiers and small sharp ones are folk and fantasy tropes; these names are the setting's | the Imperial Guard's abhuman auxiliaries [read R67, R68, R12] | grimdark-32 |
+| a board game (Warhammer 40,000) | creature | The abhumans: ogryns and ratlings | `ogryn`, `ogryns`, `ratling`, `ratlings` | held back (research.md 4.4): no root outside the setting was read for big dim soldiers and small sharp ones; these names are the setting's | the Imperial Guard's abhuman auxiliaries [read R67, R68, R12] | grimdark-32 |
 | a board game (Warhammer 40,000) | creature | Orks, Warhammer 40,000's green-skinned brutes, and the spelling 'Ork' | `ork`, `orks` | the brutes, called by their trope or by a name of the game's own; 'orc' with a c is Beowulf's word and Tolkien's, older than the setting | [read R1, R73, R22] | xenos-1 |
 | a board game (Warhammer 40,000) | creature | The Orks' small kin and beasts: Gretchin, Snotlings, Squigs and Squiggoths | `gretchin`, `snotling`, `snotlings`, `squig`, `squigs`, `squiggoth` | the brutes' hangers-on and beasts by names of the game's own | [read R1] | xenos-3 |
 | a board game (Warhammer 40,000) | creature | The Necrons and the Necrontyr | `necron`, `necrons`, `necrontyr` | the collector's metal dead, by a name of the game's own | [read R3, R73] | xenos-14 |
@@ -1025,10 +1037,10 @@ Caption: the table `python3 yard/tools/research/belongs.py table --dir docs/yard
 | a board game (Warhammer 40,000) | creature | Tyranids and their bioforms: Hive Tyrants, Hormagaunts, Zoanthropes, Mawlocs | `tyranid`, `tyranids`, `hive tyrant`, `hormagaunt`, `hormagaunts`, `zoanthrope`, `zoanthropes`, `mawloc`, `mawlocs` | the devouring swarm by names of the game's own | [read R13, R14, R73] | xenos-45 |
 | a board game (Warhammer 40,000) | creature | Genestealers and Genestealer Cults: the Four-Armed Emperor, acolyte and neophyte hybrids, the wyrm-form mark | `genestealer`, `genestealers`, `four-armed emperor`, `acolyte hybrid`, `acolyte hybrids`, `neophyte hybrid`, `neophyte hybrids`, `wyrm-form` | the hidden cult by names of the game's own | [read R15, R73] | xenos-47 |
 | a board game (Warhammer 40,000) | creature | The T'au and the T'au Empire; the Greater Good (Tau'va); the Fire, Water, Earth and Air castes | `t'au`, `tau empire`, `tau'va`, `fire caste`, `water caste`, `earth caste`, `air caste` | the tech-diplomats by names of the game's own | [read R16, R73] | xenos-48 |
-| a board game (Warhammer 40,000) | creature | The Kroot and their Krootox | `kroot`, `krootox` | bird-headed hirelings by a name of the game's own | [read R17] | xenos-52 |
+| a board game (Warhammer 40,000) | creature | The Kroot and their Krootox | `kroot`, `krootox` | held back (research.md 4.4): no root outside the setting was read for bird-headed hirelings; a hired party of the game's own design | [read R17] | xenos-52 |
 | a board game (Warhammer 40,000) | creature | The Leagues of Votann: the Kin, the Votann ancestor cores, Ironkin, Hearthkyn, Hernkyn, Einhyr | `leagues of votann`, `votann`, `ironkin`, `hearthkyn`, `hernkyn`, `einhyr`, `ancestor core`, `ancestor cores` | space dwarves by names of the game's own | [read R18, R73] | xenos-54 |
 | a board game (Warhammer 40,000) | creature | The Demiurg, the setting's later stocky trader-miners | `demiurg` | nothing | [read R19, R21] | xenos-56 |
-| a board game (Warhammer 40,000) | creature | The setting's minor aliens: Jokaero, Hrud, Khrave, Loxatl, Nicassar, Rak'Gol, Megarachnids, Slann, Krork | `jokaero`, `hrud`, `khrave`, `loxatl`, `nicassar`, `rak'gol`, `megarachnids`, `slann`, `krork` | minor aliens of the game's own | [read R21, R20, R1] | xenos-57 |
+| a board game (Warhammer 40,000) | creature | The setting's minor aliens: Jokaero, Hrud, Khrave, Loxatl, Nicassar, Rak'Gol, Megarachnids, Slann, Krork | `jokaero`, `hrud`, `khrave`, `loxatl`, `nicassar`, `rak'gol`, `megarachnids`, `slann`, `krork` | held back (research.md 4.4): no root outside the setting was read for these; minor aliens of the game's own design, with none of these cues | [read R21, R20, R1] | xenos-57 |
 | a board game (Warhammer 40,000) | place | the Warp and the Realm of Chaos: the Immaterium, warp storms, the Eye of Terror | `immaterium`, `the warp`, `warp storm`, `realm of chaos`, `eye of terror` | the dark gods' own place, named and drawn the game's own way | the setting's places [read R29, R41] | chaos-51 |
 | a board game (Warhammer 40,000) | place | The Imperium of Man | `imperium of man` | an empire of the game's own under its own name; "empire" is a plain word | the setting's authoritarian, techno-feudal, theocratic human empire [read R2] | grimdark-5 |
 | a board game (Warhammer 40,000) | place | Holy Terra and the Astronomican | `holy terra`, `astronomican` | Earth may be named plainly; the psychic beacon is the setting's | the Emperor's mind still generates a psychic beacon called the Astronomican [read R2]; Holy Terra is the setting's name for the throne world [read R80] | grimdark-7 |
@@ -1387,7 +1399,7 @@ Caption: the table `python3 yard/tools/research/belongs.py table --dir docs/yard
 | a video game (Tony Hawk's Pro Skater) | interface | A gap's name in blue in the chain, first called Blue Text Transfer | `blue text transfer` | a bonus for a line through a place is free; the named gap in blue is the series' | The series' gaps [read: founder R28]. | founder-17 |
 | a video game (Tony Hawk's Pro Skater) | sound | The camera-shutter sound when a gap is landed | eye: a camera's shutter click on a gap | the game's own sounds | The gap's sound, after skaters' photo spots [read: founder R28]. | founder-18 |
 | a video game (Tony Hawk's Pro Skater) | sound | The series' licensed punk and hip-hop soundtrack as its sound | eye: real bands' punk, ska and hip-hop songs playing through every session | the game's own music; no song of the series' soundtrack | Chosen to set the series apart and to be part of its personality [read: founder R14, R37]. | founder-25 |
-| a video game (Tony Hawk's Pro Skater) | phrase | The series' out-of-bounds bail lines, such as 'Out of bounds!', 'Stay off my lawn!' and 'Stick to the skate park.' | eye: a short joke line on screen when the skater bails out of the park's bounds or into a hazard | the collector's ground said in the game's own words (LN261 reads it as not literal) | The series' bail lines [read: founder R29]; most are common phrases, so a reader checks them by eye [judged]. | founder-24 |
+| a video game (Tony Hawk's Pro Skater) | phrase | The series' out-of-bounds bail lines, such as 'Out of bounds!', 'Stay off my lawn!' and 'Stick to the skate park.' | `stay off my lawn` | the collector's ground said in the game's own words (LN261 reads it as not literal) | The series' bail lines [read: founder R29]; most are common phrases, so a reader checks them by eye, but 'Stay off my lawn!' is matched: LN261's collector makes it the line a later stage is likeliest to echo [judged]. | founder-24 |
 | a video game (Tony Hawk's Pro Skater) | mechanic | The special meter: landed tricks fill it, a bail empties it, and while it is full the skater's own named special tricks can be done for far more points | a copy check | a meter a chain fills and a fall empties is the kind's; a full meter opening a skater's own named tricks is the series' | The special meter since the first game [read: founder R11, R12, R25]. | founder-20 |
 | a video game (Tony Hawk's Pro Skater) | mechanic | The two-minute session with a goal list kept between sessions, retried at once | a copy check | a short timed try is the kind's; the goal list carried across two-minute tries in one park is the series' | The first game's career [read: founder R12, R36]. | founder-21 |
 | a video game (Tony Hawk's Project 8) | name | Tony Hawk's Project 8 | `tony hawk's project 8`, `tony hawks project 8` | the game's own names | The series' 2006 title [read: founder R14]. | founder-5 |

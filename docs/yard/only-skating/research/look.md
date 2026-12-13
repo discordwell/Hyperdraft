@@ -17,9 +17,10 @@ names. `[inferred]`: it follows from the claims it names. `[judged]`: my opinion
 
 ## 1. Findings
 
-1. **The finish, as games sell it, is the barred look.** Four of the five games of the finish are led by orange, and
-   they average 55% near-black at mean L* 24; The Callisto Protocol is 78% near-black and Scorn 70% [counted]. The
-   owner's barred look is orange on black [read R56]. A finish copied from these games would be it [inferred].
+1. **The finish, as games sell it, is the barred look.** Four of the five games of the finish are led by orange. The
+   five average 55% near-black at mean L* 24, the four orange-led 63% at L* 20; The Callisto Protocol is 78% near-black
+   and Scorn 70% [counted]. The owner's barred look is orange on black [read R56]. A finish copied from these games
+   would be it [inferred].
 2. **Cold light keeps the grit and drops the orange.** Measured picture by picture, Dead Space's teal corridor is led
    by cyan at 34% near-black while its gold-backlit hall is 59% red plus orange; HELLDIVERS 2's blue and azure nights
    are 23% and 28% near-black at chroma 28.4 and 46.6; the arc-welding picture is led by azure while the grinding
