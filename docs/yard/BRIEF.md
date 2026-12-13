@@ -2343,6 +2343,9 @@ Rows LN332 to LN335. "This fire" is read as Slay the Spire, said aloud
   given card appearing in a run. A huge pool is not wanted.
 - **Block world** (LN335): one of the worst; Mothlight is the worst named
   and the Beast is partly so.
+- **Then, on the first status** (LN340, every game): "Mothlite also has
+  variety issues. Relics too". What holds for cards holds for relics: the
+  same measure, and the same test of a relic that cannot be counted on.
 
 ## 6. What the research changed (2026-12-02)
 

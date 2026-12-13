@@ -6409,5 +6409,21 @@
       "told": "Block world's pool is widened until a player cannot count on a given card appearing in a run."
     },
     "proposed": []
+  },
+  {
+    "id": "LN340",
+    "date": "2026-12-13",
+    "quote": "Relics too",
+    "rule": "What holds for a game's cards holds for its relics: a run does not show the same relics again and again, the pool is measured by what a run shows of it beside the reference game, and it is wide enough when a player cannot count on a given relic appearing.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.relics-vary-as-cards-do-census",
+      "told": "What holds for a game's cards holds for its relics: a run does not show the same relics again and again, the pool is measured by what a run shows of it beside the reference game, and it is wide enough when a player cannot count on a given relic appearing."
+    },
+    "proposed": []
   }
 ]
