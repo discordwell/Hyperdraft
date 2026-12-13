@@ -89,7 +89,11 @@ function playOf(game: Game, s: GameState, uid: number): Action | null {
 /** A card's roles on every count, over the probe states. */
 function cardRoles(game: Game, id: CardId, states: readonly GameState[], refs: readonly CountRef[], most: ReadonlyMap<string, number>): Roles | null {
   const out = new Map<string, Set<CardRole>>();
-  let played = false;
+  // Playable at all on a probe (with the counts as they stood), whatever counts the game declares.
+  let played = states.some((s0) => {
+    const base = withCard(game, s0, id);
+    return playOf(game, base.state, base.uid) !== null;
+  });
   for (const s0 of states) {
     for (const c of refs) {
       const base = withCard(game, standing(game, s0, c, most.get(c.key) ?? 1), id);
