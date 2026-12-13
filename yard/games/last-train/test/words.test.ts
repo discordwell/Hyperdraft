@@ -242,7 +242,7 @@ describe("what the player sees of the train", () => {
     flatcars: 4, cars: { "1": 11, "2": 12, "4": 13 }, holds: {}, heat: 4, drag: 1, boarders: { "2": 99 }, hook: [14], aim: null, weakest: false, built: 2,
     run: freshRun(), turn: freshTurn(), lastRun: {}, berthsDone: true,
   });
-  const cards = { "11": { name: "Coal Shovel", key: "coal_shovel" }, "12": { name: "Steam Hammer", key: "steam_hammer", tier: 1 }, "13": { name: "Salvage Crew", key: "salvage_crew" }, "14": { name: "Brace", key: "brace" } };
+  const cards = { "11": { name: "Coal Shovel", key: "coal_shovel", tier: 0 }, "12": { name: "Steam Hammer", key: "steam_hammer", tier: 1 }, "13": { name: "Salvage Crew", key: "salvage_crew", tier: 0 }, "14": { name: "Brace", key: "brace", tier: 0 } };
 
   it("each flatcar with its card, paint and chip; a car that sits out says why; the hook's cards and the models built", () => {
     const v = trainObserve(game, state(), cards) as unknown as TrainView;

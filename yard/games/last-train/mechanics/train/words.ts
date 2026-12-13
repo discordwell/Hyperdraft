@@ -345,8 +345,11 @@ function dragged(s: TrainState): ReadonlySet<number> {
   return new Set(s.drag <= 0 ? [] : coupled.slice(-s.drag));
 }
 
+/** A coupled or hooked card as the view names it: its name, kind and tier. */
+export type ObservedCard = { readonly name: string; readonly key: string; readonly tier: number };
+
 /** What the player sees of the train (the observation's `mech.train`). `cards`: each card uid's name, kind and tier, by uid as text. */
-export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<string, { readonly name: string; readonly key: string; readonly tier?: number }>>): Json {
+export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<string, ObservedCard>>): Json {
   const data = dataOf(game);
   const t = trainTuning(game);
   const drag = dragged(s);
@@ -361,7 +364,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     const c = cards[String(uid)];
     const d = c === undefined ? null : data(c.key);
     const sits = boarded ? "boarder" : drag.has(f) ? "drag" : null;
-    const does = d === null ? "A dead car." : faceWords(d.coupled[at(c?.tier ?? 0)], "coupled", t);
+    const does = d === null || c === undefined ? "A dead car." : faceWords(d.coupled[at(c.tier)], "coupled", t);
     const chip = sits === "boarder" ? "Sits out: a foe stands on it." : sits === "drag" ? "Sits out: Drag." : does;
     flatcars.push({ flatcar: f, card: { uid, name: c?.name ?? "a card", key: c?.key ?? "", paint: d?.paint ?? null }, boarded, sits, chip });
   }

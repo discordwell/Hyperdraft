@@ -290,7 +290,7 @@ export type TrainState = {
  * - `flatcars`: from three, one more for each Pick-up, to the cap (eight).
  * - `backCar`: "taken" from the story's scene The Back Car (Act 1, row 10) until the Hangman Express is beaten: the
  *   train is a flatcar short meanwhile (LN286; promise 23).
- * - `berths`: each Berth fitting's flatcar and the card chosen for it (null until chosen, between fights).
+ * - `berths`: by the Berth fitting's key, the card chosen for it (null until chosen, between fights).
  */
 export type TrainRun = {
   readonly flatcars: number;
@@ -422,6 +422,8 @@ export type TrainPort = {
   readonly sendOff: (foes: readonly number[]) => void;
   /** A public event of the train's, with what it is about (core `emitMech`). */
   readonly emit: (ev: string, n: number, about?: { readonly card?: number; readonly flatcar?: number; readonly foe?: number }) => void;
+  /** A foe's hit on Daisy (core `dealHit`, the foe its source and attacker), with the attack's words, so Strength, the train's `beforeBlock` and Block meet it: the Company Town's shell. Returns the health she lost. */
+  readonly foeHit: (foe: number, n: number, flags: readonly string[]) => number;
 };
 
 /** What every function of the run and the whistle is given. */
@@ -431,6 +433,8 @@ export type TrainCtx = {
   readonly t: TrainTuning;
   /** A card kind's train data, by its key. */
   readonly data: (key: string) => CardData | null;
+  /** A foe kind's train data, by its key (the Drovers' smoke, the Town's model). */
+  readonly foe: (key: string) => FoeData | null;
 };
 
 /** Held to plain JSON at compile time: a state type that is not fails here. */

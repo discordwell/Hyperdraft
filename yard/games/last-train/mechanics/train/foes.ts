@@ -34,22 +34,13 @@
 // The Devil's hand on the brake (10.3) and the Drovers lay Drag from Alongside, and the header's rule would take their
 // Drag off at the settle that follows the word. In a fight with a foe Ahead and none Alongside the two rules agree.
 //
-// Two members this file reads are not in the contract yet (this unit's request to the integrator): `TrainCtx.foe`, a foe
-// kind's train data by its key, as `data` reads a card's (the Drovers' smoke, the Town's model); and `TrainPort.foeHit`,
-// a foe's hit on Daisy through core's `dealHit` (the Town's shell). `FoeReads` and `FoeHit` name them until then.
 
 import type { HitAnswer } from "../../../../packages/core/src/index.ts";
 import type { FittingKey } from "../../content/keys.ts";
-import type { BoardCar, CarFlag, FoeData, FoeRole, FoeView, TrainCtx, TrainEnemyEv, TrainPort, TrainState } from "../types.ts";
+import type { BoardCar, CarFlag, FoeData, FoeRole, FoeView, TrainCtx, TrainEnemyEv, TrainState } from "../types.ts";
 import { CAR_FLAGS, at } from "../types.ts";
 import { leave } from "./run.ts";
 import { TRAIN_TUNING } from "./tuning.ts";
-
-/** A foe kind's train data, by its key: `TrainCtx.foe` once the contract has it. */
-export type FoeReads = { readonly foe: (key: string) => FoeData | null };
-
-/** A foe's hit on Daisy (core `dealHit`, the foe its source and attacker), with the attack's words; returns the health she lost: `TrainPort.foeHit` once the contract has it. */
-export type FoeHit = { readonly foeHit: (foe: number, n: number, flags: readonly string[]) => number };
 
 const HEADLAMP: FittingKey = "headlamp";
 
@@ -216,9 +207,8 @@ function town(ctx: TrainCtx, n: number, by: number | null): void {
     ctx.s.built += 1;
     return;
   }
-  const shell = foeHitOf(ctx.port);
-  shell(by, n, []);
-  shell(by, n, ["car:rear"]);
+  ctx.port.foeHit(by, n, []);
+  ctx.port.foeHit(by, n, ["car:rear"]);
 }
 
 // ---- reading the train and the foes --------------------------------------------------------------------------------
@@ -259,16 +249,8 @@ export function flatcarNamed(s: TrainState, word: string, foe: number | null): n
 
 const byRole = (foes: readonly FoeView[], role: FoeRole): FoeView[] => foes.filter((f) => f.role === role);
 
-/** A standing foe's train data; null for a foe gone, or while the context reads no foe's data (`FoeReads`). */
+/** A standing foe's train data; null for a foe gone. */
 function foeData(ctx: TrainCtx, foe: number): FoeData | null {
   const view = ctx.port.foes().find((f) => f.uid === foe);
-  const read = (ctx as TrainCtx & Partial<FoeReads>).foe;
-  return view === undefined || read === undefined ? null : read(view.key);
-}
-
-/** The port's hit on Daisy (`FoeHit`); a port without it cannot shell. */
-function foeHitOf(port: TrainPort): FoeHit["foeHit"] {
-  const hit = (port as TrainPort & Partial<FoeHit>).foeHit;
-  if (hit === undefined) throw new Error("the train's port has no foe's hit on Daisy (TrainPort.foeHit, the foes unit's contract request)");
-  return hit;
+  return view === undefined ? null : ctx.foe(view.key);
 }

@@ -34,15 +34,13 @@
 // copies part at the turn's end; a model built smaller arrives otherwise, so its copies part in the foes' turn.
 //
 // This file does not import index.ts: index.ts reads `TRAIN_COUNTS` as it loads, so a cycle through it would read the
-// list before this file has run. The context the hook's `set` needs is made here (`ctxHere`), as index.ts makes it.
+// list before this file has run. The context the hook's `set` needs is port.ts `ctxOf`, as every member's is.
 
 import type { CountDef, EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
-import type { FoeRole, TrainCtx, TrainState } from "../types.ts";
+import type { FoeRole, TrainState } from "../types.ts";
 import { at } from "../types.ts";
-import { dataOf } from "./data.ts";
 import { enemyOpApply } from "./foes.ts";
-import { portOf } from "./port.ts";
-import { trainTuning } from "./tuning.ts";
+import { ctxOf, portOf } from "./port.ts";
 
 /** The core mechanics the train's counts belong to, by the names its counts give them (12.4). */
 export const CORE_MECHANICS = ["the boiler", "the train"] as const;
@@ -52,9 +50,6 @@ export const TRAIN_COUNT_IDS = ["heat", "drag", "free", "repeats", "drawn", "hoo
 export type TrainCountId = (typeof TRAIN_COUNT_IDS)[number];
 
 const whole = (n: number): number => Math.max(0, Math.round(n));
-
-/** The train's context on a fight, as index.ts `ctxOf` makes it. */
-const ctxHere = (es: EncSim, s: TrainState): TrainCtx => ({ s, port: portOf(es), t: trainTuning(es.game), data: dataOf(es.game) });
 
 /** The coupled flatcars, front first. */
 const coupled = (s: TrainState): number[] =>
@@ -127,7 +122,7 @@ const onFoe = (es: EncSim, role: FoeRole, n: number): Readonly<Record<number, nu
  */
 function setHook(es: EncSim, s: TrainState, n: number, foe: EnemyUid | undefined): void {
   const want = whole(n);
-  const ctx = ctxHere(es, s);
+  const ctx = ctxOf(es, s);
   const hookCar = foe ?? foeWith(es, "hook");
   while (s.hook.length > want) {
     const uid = s.hook.pop()!;

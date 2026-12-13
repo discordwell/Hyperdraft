@@ -23,8 +23,7 @@
 // - `writes`: its own id and the chassis parts it writes through core's verbs: "hand", "piles", "energy", "block",
 //   "health", "statuses" (the Hangman's Strength), "arrivals" (the Town's models).
 //
-// `ctxOf` also gives `foe`, a foe kind's train data, and the port `foeHit`, a foe's hit on Daisy: the two members the
-// foes' rules read (foes.ts `FoeReads`, `FoeHit`) until the contract's `TrainCtx` and `TrainPort` name them.
+// Every member works on port.ts `ctxOf`, the train's context on the fight it is given.
 //
 // `endTurn`'s members are `trainPayloads` over the fight's game. The members core calls with no fight (`name` without
 // one, `cards`, `read`) are given a game that throws on any read, so a payload member that needs the game says so.
@@ -33,34 +32,26 @@
 // assignable to it); the members are written against the train's own types and cast once, here.
 
 import type { CardUid, EncSim, EndTurnPayloads, Game, Json, Mechanic } from "../../../../packages/core/src/index.ts";
-import { defOf, enemyId } from "../../../../packages/core/src/index.ts";
-import type { TrainCtx, TrainRun, TrainState } from "../types.ts";
+import { defOf } from "../../../../packages/core/src/index.ts";
+import type { TrainRun, TrainState } from "../types.ts";
 import { TRAIN, at } from "../types.ts";
 import { trainTuning } from "./tuning.ts";
-import { dataOf, foeDataOf, trainCheck } from "./data.ts";
+import { trainCheck } from "./data.ts";
 import { parsePayload, trainPayloads } from "./payload.ts";
-import type { FoeReads } from "./foes.ts";
 import { carHit, enemyOpApply, enemyOpText, hitWords, settleFoes, smoked } from "./foes.ts";
 import { trainValue } from "./value.ts";
 import { TRAIN_COUNTS } from "./counts.ts";
+import type { ObservedCard } from "./words.ts";
 import { cardWords, trainNarrate, trainObserve, trainRules, trainTell } from "./words.ts";
 import { trainScales } from "./scales.ts";
 import { berthCards, berthHub, fightFlatcars, trainCarried, trainRunClose, trainRunInit } from "./runstate.ts";
-import { kindOf, portOf } from "./port.ts";
+import { ctxOf, kindOf, portOf } from "./port.ts";
 import { freshRun, freshTurn, runTrain } from "./run.ts";
 import { couple, whistle } from "./whistle.ts";
 import { hear, playCard } from "./acts.ts";
 
 /** Long Siding's price (8.3): the cards it takes off each turn's draw. */
 export const LONG_SIDING_DRAW = 1;
-
-/**
- * The train's context on a fight: its state, the real port, the game's tuning and the card table; and `foe`, a foe
- * kind's train data by its key (the foes unit's request, foes.ts `FoeReads`, until the contract's `TrainCtx` names it).
- */
-export function ctxOf(es: EncSim, s: TrainState): TrainCtx & FoeReads {
-  return { s, port: portOf(es), t: trainTuning(es.game), data: dataOf(es.game), foe: (key) => foeDataOf(es.game, enemyId(key)) };
-}
 
 /** The train's state in the run, as the contract hands it over. */
 const runOf = (es: EncSim): TrainRun | null => (es.run.mech?.[TRAIN] ?? null) as unknown as TrainRun | null;
@@ -81,13 +72,14 @@ function berthsOnTop(es: EncSim, cards: readonly number[]): void {
 /** The Berths that start this fight: those whose flatcar the train has. */
 const berthsIn = (es: EncSim, s: TrainState) => berthCards(es.run, runOf(es)).filter((b) => b.flatcar <= s.flatcars);
 
-/** The coupled cards and the hooked ones, by uid, with their names and kinds: what the view names. */
-function cardsOf(es: EncSim, s: TrainState): Record<string, { readonly name: string; readonly key: string }> {
-  const out: Record<string, { readonly name: string; readonly key: string }> = {};
+/** The coupled cards and the hooked ones, by uid, with their names, kinds and tiers: what the view names. */
+function cardsOf(es: EncSim, s: TrainState): Record<string, ObservedCard> {
+  const out: Record<string, ObservedCard> = {};
   for (const uid of [...Object.values(s.cars), ...s.hook]) {
-    if (es.run.deck[uid as CardUid] === undefined) continue;
+    const c = es.run.deck[uid as CardUid];
+    if (c === undefined) continue;
     const def = defOf(es.game, es.run, uid as CardUid);
-    out[String(uid)] = { name: def.name, key: kindOf(def).key };
+    out[String(uid)] = { name: def.name, key: kindOf(def).key, tier: c.tier };
   }
   return out;
 }

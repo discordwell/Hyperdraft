@@ -9,8 +9,8 @@ import type { CardUid, EncSim, Game, GameEvent, GameState, Json, Mechanic, RunSt
 import { cardOf, createLog, mechStanding, toDiscard, toExhausted } from "../../../packages/core/src/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { CINDER, card } from "../content/keys.ts";
-import { ctxOf, train, trainOf } from "../mechanics/train/index.ts";
-import { portOf } from "../mechanics/train/port.ts";
+import { train, trainOf } from "../mechanics/train/index.ts";
+import { ctxOf, portOf } from "../mechanics/train/port.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import type { TrainRun, TrainState } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
@@ -278,8 +278,8 @@ describe("the train's port and its moments", () => {
     expect(train.check(fixture)).toEqual([]);
   });
 
-  // The foes' rules read a foe kind's train data and hit Daisy as a foe (foes.ts `FoeReads`, `FoeHit`): without them the
-  // Company Town's word threw on the pack's board (`content.board-ways`, this unit's first run of the gate).
+  // The foes' rules read a foe kind's train data and hit Daisy as a foe (`TrainCtx.foe`, `TrainPort.foeHit`): without them
+  // the Company Town's word threw on the pack's board (`content.board-ways`, this unit's first run of the gate).
   it("gives the foes' rules each foe's train data and a foe's hit on Daisy", () => {
     const s = fightOf("first", SECTION_9);
     const es = read(s);

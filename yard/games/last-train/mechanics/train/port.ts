@@ -3,7 +3,8 @@
 //
 // - `foes`: the board's enemies in board order, each with its train data's `at` and `role`, and `names`: the flatcars
 //   its shown intent names (an attack flagged `car:rear`, `car:front`, `car:third` or `car:mine`, a `board:<car>` move),
-//   read against the train's cars now; empty while its intent is hidden (core `intentHidden`).
+//   read against the train's cars now by foes.ts `flatcarNamed`, the reading the foe's word lands by, so a boarder is
+//   shown on the car he will board; empty while its intent is hidden (core `intentHidden`).
 // - `hand`: the hand in order; `card`: a uid's kind (its `CardData.key`, or "cinder") and tier (`run.deck[uid].tier`).
 // - `fittings`: the run's relics that are fittings (content/keys.ts `FITTING_KEYS`), by key.
 // - `hit`: core `dealHit` on the enemy, its source `{ src: "card", card, attack }`, the player the attacker, so Strength
@@ -16,9 +17,11 @@
 // - `strength`: core `changeStacks` of the game's Strength on the enemy. `addFoe`: core `addEnemy` with
 //   `arrivalOrigin`, at the health given. `sendOff`: core `defeatEnemies(es, uids, "fled")`.
 // - `emit`: core `emitMech(es, "train", ev, n, undefined, about)`, `about.flatcar` given as core's `block` (from 0).
-// - `foeHit` (the foes unit's request, foes.ts `FoeHit`, until the contract's `TrainPort` names it): a foe's hit on
-//   Daisy through core `dealHit`, the foe its source and its attacker, with the attack's words, so its Strength, the
-//   train's `beforeBlock` and Block meet it as any foe's hit; it returns the health she lost.
+// - `foeHit`: a foe's hit on Daisy through core `dealHit`, the foe its source and its attacker, with the attack's words,
+//   so its Strength, the train's `beforeBlock` and Block meet it as any foe's hit; it returns the health she lost.
+//
+// `ctxOf` is the train's context on a fight: its state, this port, the game's tuning, the card table and the foe table.
+// Every member the engine calls, the counts and the value build their context here, so each reads the same tables.
 //
 // The game's Strength is the status of its table that adds to each hit (core's `hitBonus`); a game with none has no
 // Strength for the Hangman to gain.
@@ -46,11 +49,12 @@ import {
   toExhausted,
   toHandOrDiscard,
 } from "../../../../packages/core/src/index.ts";
-import type { BoardCar, CarFlag, FoeView, HandCard, TrainPort, TrainState } from "../types.ts";
-import type { FoeHit } from "./foes.ts";
+import type { CarFlag, FoeView, HandCard, TrainCtx, TrainPort, TrainState } from "../types.ts";
 import { CAR_FLAGS, TRAIN } from "../types.ts";
 import { CINDER, FITTING_KEYS } from "../../content/keys.ts";
-import { cardData, foeDataOf } from "./data.ts";
+import { cardData, dataOf, foeDataOf } from "./data.ts";
+import { flatcarNamed } from "./foes.ts";
+import { trainTuning } from "./tuning.ts";
 
 const FITTINGS: ReadonlySet<string> = new Set(FITTING_KEYS);
 
@@ -62,29 +66,6 @@ export function kindOf(def: CardDef): { readonly key: string; readonly cinder: b
 
 /** The train's state in this fight, or null before its `init` has made it. */
 export const trainIn = (es: EncSim): TrainState | null => (es.enc.mech?.[TRAIN] ?? null) as unknown as TrainState | null;
-
-/** The coupled flatcars in order, from the locomotive. */
-const coupledOf = (s: TrainState | null): number[] =>
-  s === null
-    ? []
-    : Object.keys(s.cars)
-        .map(Number)
-        .sort((a, b) => a - b);
-
-/**
- * The flatcar a foe's word names on the train now, or null when the train has no such car: `rear` the rearmost coupled
- * car, `front` the first, `third` the third coupled car from the locomotive, `mine` the car the foe stands on.
- */
-export function namedCar(s: TrainState | null, word: BoardCar | "mine", foe: number | null): number | null {
-  if (s === null) return null;
-  if (word === "mine") {
-    const on = Object.entries(s.boarders).find(([, uid]) => uid === foe);
-    return on === undefined ? null : Number(on[0]);
-  }
-  const cars = coupledOf(s);
-  const i = word === "rear" ? cars.length - 1 : word === "front" ? 0 : 2;
-  return cars[i] ?? null;
-}
 
 /** The game's Strength: the first status of its table that adds to each hit, or null. */
 const strengthOf = (es: EncSim): string | null => statusTableOf(es.game).find((d) => d.behaviour === "hitBonus")?.id ?? null;
@@ -114,9 +95,9 @@ function namesOf(es: EncSim, e: EnemyState, s: TrainState | null): number[] {
         walk(op.then);
         walk(op.else);
       } else if (op.op === "attack") {
-        for (const flag of op.flags ?? []) if (CAR_FLAGS.includes(flag as CarFlag)) add(namedCar(s, flag.slice("car:".length) as BoardCar | "mine", e.uid));
+        for (const flag of op.flags ?? []) if (CAR_FLAGS.includes(flag as CarFlag)) add(flatcarNamed(s, flag, e.uid));
       } else if (op.op === "mech" && op.id === TRAIN && op.ev.startsWith("board:")) {
-        add(namedCar(s, op.ev.slice("board:".length) as BoardCar, e.uid));
+        add(flatcarNamed(s, op.ev, e.uid));
       }
     }
   };
@@ -134,8 +115,13 @@ function aboutOf(about: { readonly card?: number; readonly flatcar?: number; rea
   };
 }
 
+/** The train's context on a fight: its state, the real port, the game's tuning, the card table and the foe table. */
+export function ctxOf(es: EncSim, s: TrainState): TrainCtx {
+  return { s, port: portOf(es), t: trainTuning(es.game), data: dataOf(es.game), foe: (key) => foeDataOf(es.game, enemyId(key)) };
+}
+
 /** The real port on a fight. */
-export function portOf(es: EncSim): TrainPort & FoeHit {
+export function portOf(es: EncSim): TrainPort {
   const player = { unit: "player" } as const;
   const enemy = (uid: number) => ({ unit: "enemy", uid: uid as EnemyUid }) as const;
   const energy = (delta: number) => {

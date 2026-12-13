@@ -42,12 +42,10 @@ import { computeHit, defOf, faceOf, hitFactors, mechDraw, statusTableOf } from "
 import type { Act, AshState, CardData, FoeView, HandCard, TrainCtx, TrainPort, TrainState, TrainTuning } from "../types.ts";
 import { ASH } from "../types.ts";
 import { hear } from "./acts.ts";
-import { dataOf } from "./data.ts";
 import { settleFoes } from "./foes.ts";
 import { aimOf } from "./aim.ts";
-import { portOf } from "./port.ts";
+import { ctxOf } from "./port.ts";
 import { freshTurn, runTrain } from "./run.ts";
-import { trainTuning } from "./tuning.ts";
 
 /** The leaf's price of a point of a foe's health, and of a foe standing (packages/sim/src/eval.ts `EVAL_WEIGHTS.enemyHp`, `enemyAlive`); its Block at half. */
 export const FOE_HP = 0.6;
@@ -182,6 +180,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: readonly FoeView[], hp: Map<
     addFoe: () => -1,
     sendOff: none,
     emit: none,
+    foeHit: () => 0,
   };
 }
 
@@ -199,7 +198,7 @@ function copyOf(base: TrainCtx, leaf: Leaf, foes: readonly FoeView[], health: (f
   const hp = new Map(foes.map((f) => [f.uid, { hp: health(f), block: leaf.foeBlock[f.uid] ?? 0 }]));
   const cinders: HandCard[] = Array.from({ length: Math.max(0, Math.floor(leaf.cinders)) }, (_, i) => ({ uid: -1 - i, key: CINDER_KEY, cinder: true, cost: 1 }));
   const at = { ran: freshRan(), hand: cinders, drawn: 0 };
-  return { s, hp, at, ctx: { s, port: dryPort(base.port, leaf, foes, hp, at), t: base.t, data: base.data } };
+  return { s, hp, at, ctx: { ...base, s, port: dryPort(base.port, leaf, foes, hp, at) } };
 }
 
 /**
@@ -452,10 +451,8 @@ export function hooked(es: EncSim, s: TrainState, t: TrainTuning): number {
 
 /** The train's fight state's worth to the player at a leaf, in health. Reads the fight and writes nothing. */
 export function trainValue(es: EncSim, s: TrainState, runWorth = 1): number {
-  const t = trainTuning(es.game);
-  const port = portOf(es);
-  const carried = runWorth * hooked(es, s, t);
+  const ctx = ctxOf(es, s);
+  const carried = runWorth * hooked(es, s, ctx.t);
   if (es.enc.outcome !== null) return carried;
-  const data = dataOf(es.game);
-  return carried + runsWorth({ s, port, t, data }, leafOf(es, port, data));
+  return carried + runsWorth(ctx, leafOf(es, ctx.port, ctx.data));
 }

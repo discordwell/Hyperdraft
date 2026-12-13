@@ -3,7 +3,6 @@
 
 import { describe, expect, it } from "vitest";
 import type { FoeData, TrainCtx, TrainPort, TrainTuning } from "../mechanics/types.ts";
-import type { FoeHit, FoeReads } from "../mechanics/train/foes.ts";
 import { carHit, enemyOpApply, enemyOpText, flatcarNamed, hitWords, settleFoes, smoked } from "../mechanics/train/foes.ts";
 import { aimOf } from "../mechanics/train/aim.ts";
 import { freshTurn, runTrain } from "../mechanics/train/run.ts";
@@ -23,7 +22,6 @@ const FOE_DATA: Readonly<Record<string, FoeData>> = {
   heeler: { at: "alongside" },
 };
 
-type Ctx = TrainCtx & FoeReads;
 type Step = typeof carHit;
 
 /** A foe's hit on Daisy on the fake fight, as core's `dealHit` lands it: the train's step before Block, then Block, then health. Returns the health she lost. */
@@ -37,10 +35,10 @@ function land(ctx: TrainCtx, f: FakeFight, hit: { readonly amount: number; reado
 }
 
 /** A train context on a fake fight that reads the foes' data and lands a foe's hit on Daisy through `step`. */
-function ctxOn(f: FakeFight, opts: { readonly flatcars?: number; readonly tuning?: Partial<TrainTuning> } = {}, step: Step = carHit): Ctx {
-  const base = fakeCtx(f, opts);
-  const port: TrainPort & FoeHit = { ...base.port, foeHit: (foe, n, flags) => land(ctx, f, { amount: n, flags, source: foe }, step) };
-  const ctx: Ctx = { ...base, port, foe: (key) => FOE_DATA[key] ?? null };
+function ctxOn(f: FakeFight, opts: { readonly flatcars?: number; readonly tuning?: Partial<TrainTuning> } = {}, step: Step = carHit): TrainCtx {
+  const base = fakeCtx(f, { ...opts, foes: FOE_DATA });
+  const port: TrainPort = { ...base.port, foeHit: (foe, n, flags) => land(ctx, f, { amount: n, flags, source: foe }, step) };
+  const ctx: TrainCtx = { ...base, port };
   return ctx;
 }
 

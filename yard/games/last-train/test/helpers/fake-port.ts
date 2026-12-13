@@ -20,6 +20,7 @@ export type FakeEntry =
   | { readonly e: "draw"; readonly n: number; readonly drew: number }
   | { readonly e: "energy"; readonly n: number }
   | { readonly e: "hp"; readonly n: number; readonly by: number | null }
+  | { readonly e: "foeHit"; readonly foe: number; readonly n: number; readonly flags: readonly string[]; readonly lost: number }
   | { readonly e: "move"; readonly card: number; readonly to: "coupled" | "hand" | "discard" | "burned" }
   | { readonly e: "strength"; readonly foe: number; readonly n: number }
   | { readonly e: "addFoe"; readonly key: string; readonly hp: number; readonly uid: number }
@@ -185,16 +186,27 @@ export function fakePort(f: FakeFight): TrainPort {
       f.log.push({ e: "sendOff", foes: [...foes] });
     },
     emit: (ev, n, about) => void f.log.push(about === undefined ? { e: "mech", ev, n } : { e: "mech", ev, n, about }),
+    // A foe's hit on Daisy: Block, then health. It meets no car (the module's `beforeBlock` is not the fake's): a test
+    // of a hit on a car gives its own `foeHit` through `carHit` (foes.test.ts `ctxOn`).
+    foeHit: (foe, n, flags) => {
+      const met = Math.min(f.block, Math.max(0, n));
+      f.block -= met;
+      const lost = Math.min(f.hp, Math.max(0, n) - met);
+      f.hp -= lost;
+      f.log.push({ e: "foeHit", foe, n, flags: [...flags], lost });
+      return lost;
+    },
   };
 }
 
-/** A train context on a fake fight: a fresh state of `flatcars` (or the one given), the probe's tuning with `tuning` over it. */
-export function fakeCtx(f: FakeFight, opts: { readonly flatcars?: number; readonly s?: TrainState; readonly tuning?: Partial<TrainTuning> } = {}): TrainCtx {
+/** A train context on a fake fight: a fresh state of `flatcars` (or the one given), the probe's tuning with `tuning` over it, and the foes' train data by key (`foes`; none by default). */
+export function fakeCtx(f: FakeFight, opts: { readonly flatcars?: number; readonly s?: TrainState; readonly tuning?: Partial<TrainTuning>; readonly foes?: Readonly<Record<string, FoeData>> } = {}): TrainCtx {
   return {
     s: opts.s ?? freshState(opts.flatcars ?? 4),
     port: fakePort(f),
     t: { ...TRAIN_TUNING, ...(opts.tuning ?? {}) },
     data: (key) => DATA.get(key) ?? null,
+    foe: (key) => opts.foes?.[key] ?? null,
   };
 }
 
