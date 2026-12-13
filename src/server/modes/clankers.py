@@ -347,13 +347,19 @@ class ClankersModeAdapter(ModeAdapter):
             return True, "Action accepted"
 
         if atype == "CLANKERS_DECLARE_ATTACKERS":
+            # Attacks happen only in Combat. One attack resolves the whole
+            # combat and moves on to Reassemble, so a second attack this turn
+            # is refused here too.
+            phase = getattr(state, "clankers_current_phase", None)
+            if phase != "combat":
+                where = f", not in {phase.capitalize()}" if phase else ""
+                return False, f"You can attack only in Combat{where}"
             # Record attackers and resolve combat phase immediately. The
             # combat manager pulls attackers/blockers from the per-seat
             # AI handler by default; for the human seat we register a
             # transient handler that returns these chosen attackers + then
             # delegates blocker choice to the defender's AI.
             attackers = list(request.attacker_ids or [])
-            self._set_phase(session, "combat")
             self._resolve_combat_with_attackers(session, request.player_id, attackers)
             self._log(session, request.player_id,
                       f"declared {len(attackers)} attacker(s)")
