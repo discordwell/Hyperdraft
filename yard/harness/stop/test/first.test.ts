@@ -186,3 +186,20 @@ describe("a question to the owner, on the first screen", () => {
     expect(plainQuestion("Settle LN170 in docs/yard/beast/x.md (T3).")).toBe(ASKED_BELOW);
   });
 });
+
+// LN135 (2026-12-12): "Okay so Block World, fun actually." No check reads fun: the stops after it ask him whether it
+// still is, with "it still is" as the default, its row bound to the stop's questions.
+describe("a verdict of the owner's that a stop holds", () => {
+  it("is asked again at each stop after he said it, in plain words with its default", async () => {
+    const { parseRows } = await import("../../ledger/schema.ts");
+    const { verdictQuestions } = await import("../read.ts");
+    const rows = parseRows(JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "ledger", "rows.json"), "utf8"))).rows;
+    expect(rows.find((r) => r.id === "LN135")!.holder).toEqual({ kind: "stop", part: "Questions" });
+    const asked = verdictQuestions(rows, "delve", "2026-12-20T00:00:00.000Z");
+    const q = asked.find((x) => x.from === "row LN135")!;
+    expect([q.plain, q.default]).toEqual(["On 12 December you said: “Okay so Block World, fun actually.” Is it still so?", "it still is"]);
+    expect(plainQuestion(q.ask, q.plain)).toBe(q.plain);
+    expect(verdictQuestions(rows, "beast", "2026-12-20T00:00:00.000Z").some((x) => x.from === "row LN135")).toBe(false);
+    expect(verdictQuestions(rows, "delve", "2026-12-11T00:00:00.000Z").some((x) => x.from === "row LN135")).toBe(false);
+  });
+});

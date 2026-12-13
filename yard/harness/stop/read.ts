@@ -349,12 +349,23 @@ function readAsOf(entries: readonly IntakeEntry[], rows: readonly LedgerRow[], r
 /** The default a stop page shows for an ask to the owner that names none. */
 export const NO_DEFAULT = "none: nothing is taken until you answer";
 
-function questionsOf(dir: string, n: StopNo, since: string, unread: string[]): { questions: Question[]; overflow: Question[] } {
+/**
+ * The owner's verdicts on his game that a stop holds (a kept `verdict` row of this game, held by the stop's questions):
+ * each is asked again at every stop after he said it, with "it still is" as its default (row LN135, 2026-12-12: "Okay
+ * so Block World, fun actually." No check reads fun; the next stop asks him whether it still is).
+ */
+export function verdictQuestions(rows: readonly LedgerRow[], game: string, reachedSince: string): readonly Question[] {
+  return rows
+    .filter((r) => r.mark === "verdict" && r.binding === "kept" && r.scope === `game:${game}` && r.holder.kind === "stop" && r.holder.part === "Questions" && r.date <= reachedSince.slice(0, 10))
+    .map((r) => ({ id: "", ask: `On ${dayOf(r.date)} you said: “${r.quote.trim()}” ${r.rule} Is it still so?`, plain: `On ${dayOf(r.date)} you said: “${r.quote.trim()}” Is it still so?`, default: "it still is", why: `Row ${r.id}: your verdict, asked again at each stop.`, from: `row ${r.id}` }));
+}
+
+function questionsOf(dir: string, n: StopNo, since: string, unread: string[], verdicts: readonly Question[] = []): { questions: Question[]; overflow: Question[] } {
   if (n === 3) return { questions: [], overflow: [] };
   // An ask to the owner is a choice only the owner makes (the third game's licence notice, T1-notice, 2026-12-10). Before,
   // the page read no ask, so a stage that wrote "the choice is the owner's: carry it to stop 1" reached nobody. First,
   // so the theme's cap on questions never drops one into "Decided in your seat".
-  const found: Question[] = ownerAsks(readAsks(dir)).map((a) => ({ id: "", ask: a.what.trim(), default: a.default?.trim() || NO_DEFAULT, why: `Ask ${a.id}, from ${a.from || "a stage"}${a.path ? `, about ${a.path}` : ""}.`, from: `ask ${a.id}`, ...(a.plain ? { plain: a.plain } : {}) }));
+  const found: Question[] = [...ownerAsks(readAsks(dir)).map((a) => ({ id: "", ask: a.what.trim(), default: a.default?.trim() || NO_DEFAULT, why: `Ask ${a.id}, from ${a.from || "a stage"}${a.path ? `, about ${a.path}` : ""}.`, from: `ask ${a.id}`, ...(a.plain ? { plain: a.plain } : {}) })), ...verdicts];
   const add = (x: Record<string, unknown>, from: string) => {
     const ask = str(x["ask"]).trim();
     const plain = str(x["plain"]).trim();
@@ -557,7 +568,7 @@ export async function readStop(i: StopInput): Promise<StopData> {
   const { changes, easing } = n === 1 ? { changes: [], easing: { eases: 0, hardens: 0, total: 0 } } : changesOf(i.dir, since);
   const entries = readIntakeLog(i.dir);
   const readAs = readAsOf(entries, rows, registry, since, n);
-  const { questions, overflow } = questionsOf(i.dir, n, since, unread);
+  const { questions, overflow } = questionsOf(i.dir, n, since, unread, verdictQuestions(rows, run.game, i.now));
   const decided = [
     ...readDecisions(i.dir).filter((d) => d.at >= since),
     ...overflow.map((q): Decision => ({ at: i.now, stage: q.from, kind: "owner-seat", what: `${q.ask} Taken: ${q.default}.`, alternative: "ask the owner", evidence: "", overrule: `say the answer: "${q.ask}"`, key: `q|${q.ask}` })),

@@ -4706,10 +4706,8 @@
     "scope": "game:delve",
     "alone": "A verdict on this game's build at its first stop.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:balance.block-world-fun",
-      "told": "The block world is fun to play as its slice stands, and what makes it so is kept through tuning."
+      "kind": "stop",
+      "part": "Questions"
     },
     "proposed": []
   },
@@ -5149,10 +5147,9 @@
     "scope": "game:beast",
     "alone": "This game's story and style as built.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:balance.beast-story-style-stand",
-      "told": "The third game's story, its style and its look stand as built on 2026-12-12 and are not designed again when its mechanic is."
+      "kind": "default",
+      "path": "harness/run/guard.ts",
+      "example": "a stage the owner's send-back keeps (`yard back --keep`) has its end hold each file of its result it changes or removes, with no round opened, until a checkpoint names the finding that made it false (`--kept <path>=\"<the finding>\"`), as a shrink states its reason"
     },
     "proposed": []
   },
