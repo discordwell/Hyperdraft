@@ -354,7 +354,7 @@ KNOWN_GAPS = {
     ('MTG::Abrade', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
     ("MTG::Archenemy's Charm", 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
     ('MTG::Get Out', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
-    ('MTG::Insatiable Avarice', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
+    ('MTG::Insatiable Avarice', 'untargeted'): ('MTG-6b', 'Spree takes each chosen mode\'s targets at resolve (src/engine/spree.py), so one card-wide target_requirements would make the {2} mode need a player to target too; MTG-6b (W4) owns Spree'),
     ("MTG::Iroh's Demonstration", 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
     ('MTG::Three Steps Ahead', 'untargeted'): ('MTG-6b', 'Spree takes each chosen mode\'s targets at resolve (src/engine/spree.py), so one card-wide target_requirements would make every mode need a creature; MTG-6b (W4) owns Spree. Its stored modes also differ from the printed card\'s (+{1} counter target spell, +{3} copy target artifact or creature you control, +{2} draw two then discard one)'),
     # otj_xfail: 1
