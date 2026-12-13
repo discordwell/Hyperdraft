@@ -1,8 +1,6 @@
 """
-Server-side Hearthstone mode adapter.
-
-Encapsulates the HS game loop, human-action handling, action dispatch, and
-hero-power query helpers that used to live on GameSession.
+Server-side Hearthstone mode adapter: action dispatch, the game log built from
+engine events, and the hero-power queries. The game loop is the base one.
 """
 
 from __future__ import annotations
@@ -10,7 +8,9 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Any, Optional
 
-from .base import ModeAdapter
+from src.server.models import GameLogEntry
+
+from .base import ModeAdapter, log_entry, pipeline_log_line
 
 if TYPE_CHECKING:
     from src.server.session import GameSession
@@ -87,6 +87,42 @@ class HearthstoneModeAdapter(ModeAdapter):
         }
 
         return await self.submit_human_action(session, request, action_dict)
+
+    # --- Game log -----------------------------------------------------------
+    def log_line(self, session: "GameSession", event: Any) -> Optional[GameLogEntry]:
+        """Both seats' minions played, spells cast, attacks, damage, deaths,
+        hero powers and secrets. A secret is logged without its name: the
+        other seat cannot see it."""
+        from src.engine.types import CardType, EventStatus, EventType, ZoneType
+
+        if event.status != EventStatus.RESOLVED:
+            return None
+        state = session.game.state
+        payload = event.payload or {}
+        kind = event.type.name.lower()
+
+        if event.type == EventType.HERO_POWER_ACTIVATE:
+            power = state.objects.get(payload.get("hero_power_id"))
+            player = payload.get("player") or (power.controller if power else None)
+            if power is None:
+                return None
+            name = session.player_names.get(player, "A player")
+            return log_entry(session, f"{name} used {power.name}.", kind, player,
+                             icon="ability", card_ids=[power.id])
+
+        if event.type == EventType.ZONE_CHANGE:
+            obj = state.objects.get(payload.get("object_id"))
+            moved = (payload.get("from_zone_type"), payload.get("to_zone_type"))
+            if obj is not None and moved == (ZoneType.HAND, ZoneType.BATTLEFIELD):
+                name = session.player_names.get(obj.controller, "A player")
+                types = obj.characteristics.types
+                if CardType.SECRET in types:
+                    return log_entry(session, f"{name} set a secret.", kind, obj.controller, icon="set")
+                if CardType.WEAPON in types:
+                    return log_entry(session, f"{name} equipped {obj.name}.", kind, obj.controller,
+                                     icon="play", card_ids=[obj.id])
+
+        return pipeline_log_line(session, event)
 
     # --- Hero power queries ----------------------------------------------
     def get_hero_power_name(self, session: "GameSession", player: Any) -> Optional[str]:

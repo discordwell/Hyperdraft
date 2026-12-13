@@ -19,6 +19,20 @@ if TYPE_CHECKING:
     from src.server.models import CardData, PlayerActionRequest
 
 
+# Each Yu-Gi-Oh! log line's icon, by its event type (the engine's callback
+# writes summon, set, activate, position, attack, damage and turn_start).
+_ICONS = {
+    "turn_start": "turn", "turn_end": "turn", "summon": "play", "set": "set",
+    "activate": "cast", "attack": "attack", "damage": "damage",
+}
+
+
+def _line(session: "GameSession", text: str, event_type: str, player: Optional[str], *,
+          card_ids=(), amount: Optional[int] = None) -> GameLogEntry:
+    return log_entry(session, text, event_type, player, icon=_ICONS.get(event_type, ""),
+                     card_ids=card_ids, amount=amount)
+
+
 class YugiohModeAdapter(ModeAdapter):
     """Yu-Gi-Oh! adapter."""
 
@@ -136,49 +150,46 @@ class YugiohModeAdapter(ModeAdapter):
         request: "PlayerActionRequest",
         action_dict: dict,
     ) -> list[GameLogEntry]:
-        """The log lines for a Yu-Gi-Oh! move, read from the board before it is made."""
-        lines: list[GameLogEntry] = []
+        """The log lines for a Yu-Gi-Oh! move, read from the board before it is made.
+
+        A Set card is face-down, so its line carries neither name nor id."""
+        objects = session.game.state.objects
         player_name = session.player_names.get(request.player_id, "Player")
         action = request.action_type
+        pid = request.player_id
+        card_obj = objects.get(request.card_id) if request.card_id else None
 
         if action in ("YGO_END_TURN", "YGO_END_PHASE"):
-            lines.append(log_entry(session, f"{player_name} ended their turn.", "turn_end", request.player_id))
-        elif action == "YGO_NORMAL_SUMMON":
-            card_obj = session.game.state.objects.get(request.card_id) if request.card_id else None
+            return [_line(session, f"{player_name} ended their turn.", "turn_end", pid)]
+        if action == "YGO_SET_MONSTER":
+            return [_line(session, f"{player_name} set a monster.", "set", pid)]
+        if action == "YGO_SET_SPELL_TRAP":
+            return [_line(session, f"{player_name} set a card.", "set", pid)]
+        if action in ("YGO_NORMAL_SUMMON", "YGO_FLIP_SUMMON", "YGO_SPECIAL_SUMMON"):
+            how = {"YGO_NORMAL_SUMMON": "Normal", "YGO_FLIP_SUMMON": "Flip", "YGO_SPECIAL_SUMMON": "Special"}[action]
             card_name = card_obj.name if card_obj else "a monster"
-            lines.append(log_entry(session, f"{player_name} Normal Summoned {card_name}!", "summon", request.player_id))
-        elif action == "YGO_SET_MONSTER":
-            lines.append(log_entry(session, f"{player_name} set a monster.", "set", request.player_id))
-        elif action == "YGO_FLIP_SUMMON":
-            card_obj = session.game.state.objects.get(request.card_id) if request.card_id else None
-            card_name = card_obj.name if card_obj else "a monster"
-            lines.append(log_entry(session, f"{player_name} Flip Summoned {card_name}!", "summon", request.player_id))
-        elif action == "YGO_ACTIVATE":
-            card_obj = session.game.state.objects.get(request.card_id) if request.card_id else None
+            return [_line(session, f"{player_name} {how} Summoned {card_name}!", "summon", pid,
+                          card_ids=[request.card_id])]
+        if action == "YGO_ACTIVATE":
             card_name = card_obj.name if card_obj else "a card"
-            lines.append(log_entry(session, f"{player_name} activated {card_name}!", "activate", request.player_id))
-        elif action == "YGO_SET_SPELL_TRAP":
-            lines.append(log_entry(session, f"{player_name} set a card.", "set", request.player_id))
-        elif action == "YGO_CHANGE_POSITION":
-            card_obj = session.game.state.objects.get(request.card_id) if request.card_id else None
+            return [_line(session, f"{player_name} activated {card_name}!", "activate", pid,
+                          card_ids=[request.card_id])]
+        if action == "YGO_CHANGE_POSITION":
             card_name = card_obj.name if card_obj else "a monster"
-            lines.append(log_entry(session, f"{player_name} changed {card_name}'s position.", "position", request.player_id))
-        elif action == "YGO_SPECIAL_SUMMON":
-            card_obj = session.game.state.objects.get(request.card_id) if request.card_id else None
-            card_name = card_obj.name if card_obj else "a monster"
-            lines.append(log_entry(session, f"{player_name} Special Summoned {card_name}!", "summon", request.player_id))
-        elif action in ("YGO_DECLARE_ATTACK", "YGO_DIRECT_ATTACK"):
+            return [_line(session, f"{player_name} changed {card_name}'s position.", "position", pid,
+                          card_ids=[request.card_id])]
+        if action in ("YGO_DECLARE_ATTACK", "YGO_DIRECT_ATTACK"):
             attacker_id = request.source_id or request.card_id
-            attacker_obj = session.game.state.objects.get(attacker_id) if attacker_id else None
+            attacker_obj = objects.get(attacker_id) if attacker_id else None
             attacker_name = attacker_obj.name if attacker_obj else "a monster"
             if action == "YGO_DIRECT_ATTACK":
-                lines.append(log_entry(session, f"{attacker_name} attacks directly!", "attack", request.player_id))
-            else:
-                target_id = request.targets[0][0] if request.targets and request.targets[0] else None
-                target_obj = session.game.state.objects.get(target_id) if target_id else None
-                target_name = target_obj.name if target_obj else "a monster"
-                lines.append(log_entry(session, f"{attacker_name} attacks {target_name}!", "attack", request.player_id))
-        return lines
+                return [_line(session, f"{attacker_name} attacks directly!", "attack", pid, card_ids=[attacker_id])]
+            target_id = request.targets[0][0] if request.targets and request.targets[0] else None
+            target_obj = objects.get(target_id) if target_id else None
+            target_name = target_obj.name if target_obj else "a monster"
+            return [_line(session, f"{attacker_name} attacks {target_name}!", "attack", pid,
+                          card_ids=[attacker_id, target_id])]
+        return []
 
     def _validate_action(self, session: "GameSession", request: "PlayerActionRequest") -> Optional[str]:
         """Pre-validate a YGO action. Returns error string or None if valid."""
@@ -262,8 +273,9 @@ class YugiohModeAdapter(ModeAdapter):
         event_type: str,
         player: Optional[str] = None,
     ) -> None:
-        """Add an entry to the Yu-Gi-Oh! game log."""
-        session._game_log.append(log_entry(session, text, event_type, player))
+        """Add an entry to the Yu-Gi-Oh! game log (also the engine's callback
+        for the bot's moves)."""
+        session._game_log.append(_line(session, text, event_type, player))
 
     # --- Serialization ----------------------------------------------------
 

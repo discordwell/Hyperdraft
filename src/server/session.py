@@ -180,8 +180,11 @@ class GameSession:
     # frontend can render the keep/mulligan buttons.
     _mulligan_state: dict[str, dict] = field(default_factory=dict)
 
-    # Game log (used by PKM/YGO modes)
+    # The game log, one list for both seats. Modes append to it, and
+    # _drain_event_log adds the lines the active mode's log_line makes from
+    # engine events; _event_log_cursor is how far it has read.
     _game_log: list[GameLogEntry] = field(default_factory=list)
+    _event_log_cursor: int = 0
 
     # AI engine (lazy initialized)
     _ai_engines_by_player: dict[str, Any] = field(default_factory=dict)
@@ -669,8 +672,8 @@ class GameSession:
                     choice_type=pending_choice.choice_type
                 )
 
-        # Include game log (last 50 entries) for modes that surface it (PKM/YGO).
-        game_log = self._game_log[-50:] if self.game.mode_adapter.includes_game_log_in_state() else []
+        self._drain_event_log()
+        game_log = self._game_log[-50:]
 
         # The active mode's own fields, laid over the shared ones.
         mode_fields = adapter.client_fields(self, game_state, player_id)
@@ -704,6 +707,17 @@ class GameSession:
             "game_log": game_log,
             **mode_fields,
         })
+
+    def _drain_event_log(self) -> None:
+        """Pass the engine's events not yet read through the mode's ``log_line``."""
+        events = self.game.state.event_log
+        adapter = self.mode_adapter
+        while self._event_log_cursor < len(events):
+            event = events[self._event_log_cursor]
+            self._event_log_cursor += 1
+            entry = adapter.log_line(self, event)
+            if entry is not None:
+                self._game_log.append(entry)
 
     async def handle_action(self, request: PlayerActionRequest) -> tuple[bool, str]:
         """Handle a player action request.

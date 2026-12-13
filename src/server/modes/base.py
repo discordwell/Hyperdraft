@@ -37,6 +37,10 @@ def log_entry(
     text: str,
     event_type: str,
     player: Optional[str] = None,
+    *,
+    icon: str = "",
+    card_ids: Sequence[Optional[str]] = (),
+    amount: Optional[int] = None,
 ) -> GameLogEntry:
     """A game-log line stamped with the current turn and time."""
     return GameLogEntry(
@@ -45,7 +49,114 @@ def log_entry(
         event_type=event_type,
         player=player,
         timestamp=time.time(),
+        icon=icon,
+        card_ids=[cid for cid in card_ids if cid],
+        amount=amount,
     )
+
+
+# PLAN section 3.2 rule 7: a log line has at most this many words.
+MAX_LOG_WORDS = 8
+
+
+def fits_log_line(text: str) -> bool:
+    """True when ``text`` has at most ``MAX_LOG_WORDS`` words that contain a letter."""
+    return sum(1 for word in text.split() if any(ch.isalpha() for ch in word)) <= MAX_LOG_WORDS
+
+
+def _seat_name(session: "GameSession", player_id: Optional[str]) -> str:
+    return session.player_names.get(player_id, "A player") if player_id else "A player"
+
+
+def _object_or_seat(session: "GameSession", target_id: Optional[str]) -> tuple[str, Optional[str]]:
+    """The name to print for a target, and its card id when it is a card.
+
+    A hero is its seat (a hero card and its player are one target)."""
+    from src.engine.types import CardType
+
+    state = session.game.state
+    if target_id in state.players:
+        return _seat_name(session, target_id), None
+    obj = state.objects.get(target_id) if target_id else None
+    if obj is None:
+        return "a target", None
+    if CardType.HERO in obj.characteristics.types:
+        return _seat_name(session, obj.controller), obj.id
+    return obj.name, obj.id
+
+
+def pipeline_log_line(session: "GameSession", event: Any) -> Optional[GameLogEntry]:
+    """A log line for an event the shared ``Game`` engine emits through the
+    pipeline, or None for an event it does not describe.
+
+    Describes a card played (hand to battlefield) or cast, an attack, damage
+    to a player or a card, a creature or minion that dies, and life gained.
+    A prevented event did not happen and gets no line. A mode's ``log_line``
+    may call this; nothing calls it by default.
+    """
+    from src.engine.types import CardType, EventStatus, EventType, ZoneType
+
+    if event.status != EventStatus.RESOLVED:
+        return None
+    state = session.game.state
+    payload = event.payload or {}
+    kind = event.type.name.lower()
+
+    if event.type in (EventType.ZONE_CHANGE, EventType.OBJECT_DESTROYED):
+        obj = state.objects.get(payload.get("object_id"))
+        if obj is None:
+            return None
+        moved = (payload.get("from_zone_type"), payload.get("to_zone_type"))
+        if event.type == EventType.ZONE_CHANGE and moved == (ZoneType.HAND, ZoneType.BATTLEFIELD):
+            return log_entry(session, f"{_seat_name(session, obj.controller)} played {obj.name}.", kind,
+                             obj.controller, icon="play", card_ids=[obj.id])
+        # Destroying moves the card itself, with no ZONE_CHANGE; a sacrifice
+        # is a ZONE_CHANGE. Either way it is one line.
+        dies = event.type == EventType.OBJECT_DESTROYED or moved == (ZoneType.BATTLEFIELD, ZoneType.GRAVEYARD)
+        if dies and obj.characteristics.types & {CardType.CREATURE, CardType.MINION}:
+            return log_entry(session, f"{obj.name} died.", kind, obj.controller,
+                             icon="death", card_ids=[obj.id])
+        return None
+
+    if event.type in (EventType.CAST, EventType.SPELL_CAST):
+        obj = state.objects.get(payload.get("spell_id") or payload.get("card_id") or event.source)
+        if obj is None:
+            return None
+        caster = payload.get("caster") or payload.get("controller") or obj.controller
+        return log_entry(session, f"{_seat_name(session, caster)} cast {obj.name}.", kind, caster,
+                         icon="cast", card_ids=[obj.id])
+
+    if event.type == EventType.ATTACK_DECLARED:
+        attacker = state.objects.get(payload.get("attacker_id"))
+        if attacker is None:
+            return None
+        target_name, target_card = _object_or_seat(session, payload.get("target_id"))
+        text = f"{attacker.name} attacked {target_name}."
+        if not fits_log_line(text):
+            text = f"{attacker.name} attacked."
+        return log_entry(session, text, kind, payload.get("attacking_player") or attacker.controller,
+                         icon="attack", card_ids=[attacker.id, target_card])
+
+    if event.type == EventType.DAMAGE:
+        amount = payload.get("amount") or 0
+        if amount <= 0:
+            return None
+        target_name, target_card = _object_or_seat(session, payload.get("target"))
+        source = state.objects.get(payload.get("source") or event.source or "")
+        return log_entry(session, f"{target_name} took {amount} damage.", kind,
+                         source.controller if source else None, icon="damage",
+                         card_ids=[source.id if source else None, target_card], amount=amount)
+
+    if event.type == EventType.LIFE_CHANGE:
+        amount = payload.get("amount") or 0
+        player = payload.get("player")
+        if amount <= 0 or player not in state.players:
+            return None
+        source = state.objects.get(event.source or "")
+        return log_entry(session, f"{_seat_name(session, player)} gained {amount} life.", kind, player,
+                         icon="heal", card_ids=[source.id if source else None], amount=amount)
+
+    return None
 
 
 async def broadcast_state(session: "GameSession") -> None:
@@ -251,6 +362,17 @@ class ModeAdapter:
         if answer[0]:
             session._game_log[log_at:log_at] = list(log)
         return answer
+
+    # --- Game log -----------------------------------------------------------
+    def log_line(self, session: "GameSession", event: Any) -> Optional[GameLogEntry]:
+        """The log line for one engine event, or None.
+
+        The session passes every event the engine appended to
+        ``state.event_log`` through this, once each, before it builds a
+        client state. Default: no line (a mode that writes its own lines is
+        not doubled). ``pipeline_log_line`` has templates a mode may use.
+        """
+        return None
 
     # --- Card serialization ----------------------------------------------
     def serialize_card(self, session: "GameSession", obj: Any, **kwargs: Any) -> "CardData":

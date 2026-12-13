@@ -120,19 +120,23 @@ class MinecraftModeAdapter(ModeAdapter):
     def _move_log(self, session: "GameSession", request: "PlayerActionRequest") -> list[GameLogEntry]:
         """The log line for a Minecraft move, read from the board before it is made."""
         player_name = session.player_names.get(request.player_id, "Player")
-        text = f"{player_name} acted."
+        text, icon, card_ids = f"{player_name} acted.", "", []
         if request.action_type == "MC_PLAY_CARD":
             card = session.game.state.objects.get(request.card_id or "")
-            text = f"{player_name} crafted {card.name if card else 'a card'}."
+            text, icon, card_ids = f"{player_name} crafted {card.name if card else 'a card'}.", "play", [request.card_id]
         elif request.action_type == "MC_ASSIGN_WORKER":
-            text = f"{player_name} assigned a worker to mine."
+            text, icon, card_ids = f"{player_name} assigned a worker to mine.", "ability", [request.source_id]
         elif request.action_type == "MC_AVATAR_ACTION":
-            text = f"{player_name} used an avatar action."
+            text, icon = f"{player_name} used an avatar action.", "ability"
         elif request.action_type == "MC_DECLARE_ATTACKERS":
-            text = f"{player_name} attacked."
+            attackers = [a.get("attacker_id") for a in (request.attackers or [])] or [request.source_id]
+            text, icon, card_ids = f"{player_name} attacked.", "attack", attackers
+        elif request.action_type == "MC_DECLARE_BLOCKERS":
+            icon = "block"
         elif request.action_type == "MC_END_TURN":
-            text = f"{player_name} ended the turn."
-        return [log_entry(session, text, request.action_type.lower(), request.player_id)]
+            text, icon = f"{player_name} ended the turn.", "turn"
+        return [log_entry(session, text, request.action_type.lower(), request.player_id,
+                          icon=icon, card_ids=card_ids)]
 
     def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
         """Day phase, biomes, each seat's 3x3 grid and exposed targets, combat,

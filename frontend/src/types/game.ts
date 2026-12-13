@@ -385,13 +385,17 @@ export interface PendingChoice {
   stack_depth?: number;
 }
 
-// Game Log Entry
+// Game Log Entry: one list for both seats
 export interface GameLogEntry {
   turn: number;
   text: string;
   event_type: string;
-  player?: string;
+  player?: string; // the seat that acted
   timestamp?: number;
+  // play | cast | attack | block | damage | heal | death | draw | discard | set | turn | ability
+  icon?: string;
+  card_ids?: string[]; // the acting card first
+  amount?: number | null;
 }
 
 // Full Game State

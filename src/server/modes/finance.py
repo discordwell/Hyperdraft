@@ -8,7 +8,6 @@ SETTLEMENT → MARKET_CLOSE).
 
 from __future__ import annotations
 
-import time
 from typing import TYPE_CHECKING, Any, Optional
 
 from src.server.models import GameLogEntry
@@ -163,8 +162,9 @@ class FinanceModeAdapter(ModeAdapter):
         """
         player_name = session.player_names.get(player_id, "AI Opponent")
         card_name = getattr(obj, "name", None) or "a card"
+        icon = "cast"
         if action_type == "play_card":
-            text = f"{player_name} played {card_name}."
+            text, icon = f"{player_name} played {card_name}.", "play"
         elif action_type == "fin_card_cast":
             text = f"{player_name} cast {card_name}."
         elif action_type == "fin_card_resolved":
@@ -174,41 +174,34 @@ class FinanceModeAdapter(ModeAdapter):
         elif action_type == "play_response":
             text = f"{player_name} responded with {card_name}."
         else:
-            text = f"{player_name} acted."
-        tm = session.game.turn_manager
-        turn = getattr(tm, "turn_number", 0)
-        session._game_log.append(GameLogEntry(
-            turn=turn,
-            text=text,
-            event_type=action_type,
-            player=player_id,
-            timestamp=time.time(),
-        ))
+            text, icon = f"{player_name} acted.", ""
+        session._game_log.append(log_entry(session, text, action_type, player_id, icon=icon,
+                                           card_ids=[getattr(obj, "id", None)]))
 
     def _move_log(self, session: "GameSession", request: "PlayerActionRequest") -> list[GameLogEntry]:
         """The log line for a Finance move, read from the board before it is made."""
         player_name = session.player_names.get(request.player_id, "Player")
-        text = f"{player_name} acted."
+        text, icon, card_ids = f"{player_name} acted.", "", []
         if request.action_type == "FIN_PLAY_CARD":
             card = session.game.state.objects.get(request.card_id or "")
-            text = f"{player_name} played {card.name if card else 'a card'}."
+            text, icon, card_ids = f"{player_name} played {card.name if card else 'a card'}.", "play", [request.card_id]
         elif request.action_type == "FIN_DECLARE_ATTACKERS":
-            text = f"{player_name} declared attackers."
+            attackers = [a.get("attacker_id") for a in (request.attackers or [])] or [request.source_id]
+            text, icon, card_ids = f"{player_name} declared attackers.", "attack", attackers
         elif request.action_type == "FIN_DECLARE_BLOCKERS":
-            text = f"{player_name} declared blockers."
+            text, icon, card_ids = f"{player_name} declared blockers.", "block", [request.source_id]
         elif request.action_type == "FIN_ACTIVATE_ABILITY":
-            text = f"{player_name} activated an ability."
+            text, icon, card_ids = f"{player_name} activated an ability.", "ability", [request.source_id]
         elif request.action_type == "FIN_END_PHASE":
-            text = f"{player_name} ended the phase."
-        tm = session.game.turn_manager
-        if request.action_type == "FIN_END_TURN":
-            phase = getattr(getattr(tm, "fin_turn_state", None), "phase", None)
-            phase_name = phase.name if phase else ""
-            if phase_name == "TRADING_SESSION":
-                text = f"{player_name} closed the market."
+            text, icon = f"{player_name} ended the phase.", "turn"
+        elif request.action_type == "FIN_END_TURN":
+            phase = getattr(getattr(session.game.turn_manager, "fin_turn_state", None), "phase", None)
+            if phase is not None and phase.name == "TRADING_SESSION":
+                text, icon = f"{player_name} closed the market.", "turn"
             else:
-                text = f"{player_name} ended the turn."
-        return [log_entry(session, text, request.action_type.lower(), request.player_id)]
+                text, icon = f"{player_name} ended the turn.", "turn"
+        return [log_entry(session, text, request.action_type.lower(), request.player_id,
+                          icon=icon, card_ids=card_ids)]
 
     def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
         """Phase, dark pool, derivative desks, the priority stack and an open

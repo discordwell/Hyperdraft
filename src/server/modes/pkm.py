@@ -18,6 +18,20 @@ if TYPE_CHECKING:
     from src.server.models import CardData, PlayerActionRequest
 
 
+# Each Pokemon log line's icon, by its event type.
+_ICONS = {
+    "turn_start": "turn", "turn_end": "turn", "attack": "attack", "play_basic": "play",
+    "trainer": "cast", "evolution": "play", "energy": "play", "play": "play",
+    "ability": "ability", "ko": "death",
+}
+
+
+def _line(session: "GameSession", text: str, event_type: str, player: Optional[str], *,
+          card_ids=(), amount: Optional[int] = None) -> GameLogEntry:
+    return log_entry(session, text, event_type, player, icon=_ICONS.get(event_type, ""),
+                     card_ids=card_ids, amount=amount)
+
+
 class PokemonModeAdapter(ModeAdapter):
     """Pokemon adapter."""
 
@@ -166,75 +180,71 @@ class PokemonModeAdapter(ModeAdapter):
         action_dict: dict,
     ) -> list[GameLogEntry]:
         """The log lines for a Pokemon move, read from the board before it is made."""
-        lines: list[GameLogEntry] = []
+        objects = session.game.state.objects
         player_name = session.player_names.get(request.player_id, "Player")
         action = request.action_type
+        pid = request.player_id
+        target_id = request.targets[0][0] if request.targets and request.targets[0] else None
 
         if action == "PKM_END_TURN":
-            lines.append(log_entry(session, f"{player_name} ended their turn.", "turn_end", request.player_id))
-        elif action == "PKM_ATTACK":
+            return [_line(session, f"{player_name} ended their turn.", "turn_end", pid)]
+        if action == "PKM_ATTACK":
             attack_idx = action_dict.get("attack_index", 0)
-            active_key = f"active_spot_{request.player_id}"
-            active_zone = session.game.state.zones.get(active_key)
+            active_zone = session.game.state.zones.get(f"active_spot_{pid}")
             atk_name = "?"
-            atk_dmg = ""
             if active_zone and active_zone.objects:
-                active_obj = session.game.state.objects.get(active_zone.objects[0])
+                active_obj = objects.get(active_zone.objects[0])
                 if active_obj and active_obj.card_def:
                     attacks = getattr(active_obj.card_def, "attacks", []) or []
+                    dmg = 0
                     if attack_idx < len(attacks):
                         atk_name = attacks[attack_idx].get("name", "?")
                         dmg = attacks[attack_idx].get("damage", 0)
-                        if dmg:
-                            atk_dmg = f" for {dmg}"
-                    pokemon_name = active_obj.name
-                    lines.append(log_entry(
-                        session,
-                        f"{pokemon_name} attacked with {atk_name}{atk_dmg}!",
-                        "attack",
-                        request.player_id,
-                    ))
-                    return lines
-            lines.append(log_entry(session, f"{player_name} attacked with {atk_name}!", "attack", request.player_id))
-        elif action == "PKM_PLAY_CARD":
-            card_obj = session.game.state.objects.get(request.card_id or "")
+                    atk_dmg = f" for {dmg}" if dmg else ""
+                    return [_line(session, f"{active_obj.name} attacked with {atk_name}{atk_dmg}!", "attack", pid,
+                                  card_ids=[active_obj.id], amount=dmg or None)]
+            return [_line(session, f"{player_name} attacked with {atk_name}!", "attack", pid)]
+        if action == "PKM_PLAY_CARD":
+            card_obj = objects.get(request.card_id or "")
             card_name = card_obj.name if card_obj else "?"
+            card_ids = [request.card_id]
             sub = action_dict.get("action_type", "")
             if sub == "PKM_PLAY_BASIC":
-                lines.append(log_entry(session, f"{player_name} played {card_name} to bench.", "play_basic", request.player_id))
-            elif sub in ("PKM_PLAY_ITEM", "PKM_PLAY_SUPPORTER", "PKM_PLAY_STADIUM"):
-                lines.append(log_entry(session, f"{player_name} played {card_name}.", "trainer", request.player_id))
-            elif sub == "PKM_EVOLVE":
-                lines.append(log_entry(session, f"{player_name} evolved into {card_name}.", "evolution", request.player_id))
-            elif sub == "PKM_ATTACH_ENERGY":
-                lines.append(log_entry(session, f"{player_name} attached {card_name}.", "energy", request.player_id))
-            else:
-                lines.append(log_entry(session, f"{player_name} played {card_name}.", "play", request.player_id))
-        elif action == "PKM_ATTACH_ENERGY":
-            card_obj = session.game.state.objects.get(request.card_id or "")
-            target_id = request.targets[0][0] if request.targets and request.targets[0] else None
-            target_obj = session.game.state.objects.get(target_id or "") if target_id else None
+                return [_line(session, f"{player_name} played {card_name} to bench.", "play_basic", pid, card_ids=card_ids)]
+            if sub in ("PKM_PLAY_ITEM", "PKM_PLAY_SUPPORTER", "PKM_PLAY_STADIUM"):
+                return [_line(session, f"{player_name} played {card_name}.", "trainer", pid, card_ids=card_ids)]
+            if sub == "PKM_EVOLVE":
+                return [_line(session, f"{player_name} evolved into {card_name}.", "evolution", pid, card_ids=card_ids)]
+            if sub == "PKM_ATTACH_ENERGY":
+                return [_line(session, f"{player_name} attached {card_name}.", "energy", pid, card_ids=card_ids + [target_id])]
+            return [_line(session, f"{player_name} played {card_name}.", "play", pid, card_ids=card_ids)]
+        if action == "PKM_ATTACH_ENERGY":
+            card_obj = objects.get(request.card_id or "")
+            target_obj = objects.get(target_id or "") if target_id else None
             card_name = card_obj.name if card_obj else "Energy"
             target_name = target_obj.name if target_obj else "?"
-            lines.append(log_entry(session, f"{player_name} attached {card_name} to {target_name}.", "energy", request.player_id))
-        elif action == "PKM_RETREAT":
-            target_id = request.targets[0][0] if request.targets and request.targets[0] else None
-            target_obj = session.game.state.objects.get(target_id or "") if target_id else None
+            return [_line(session, f"{player_name} attached {card_name} to {target_name}.", "energy", pid,
+                          card_ids=[request.card_id, target_id])]
+        if action == "PKM_RETREAT":
+            target_obj = objects.get(target_id or "") if target_id else None
             target_name = target_obj.name if target_obj else "?"
-            lines.append(log_entry(session, f"{player_name} retreated, promoting {target_name}.", "retreat", request.player_id))
-        elif action == "PKM_EVOLVE":
-            card_obj = session.game.state.objects.get(request.card_id or "")
+            return [_line(session, f"{player_name} retreated, promoting {target_name}.", "retreat", pid,
+                          card_ids=[target_id])]
+        if action == "PKM_EVOLVE":
+            card_obj = objects.get(request.card_id or "")
             card_name = card_obj.name if card_obj else "?"
-            lines.append(log_entry(session, f"{player_name} evolved into {card_name}!", "evolution", request.player_id))
-        elif action == "PKM_USE_ABILITY":
-            source_obj = session.game.state.objects.get(request.source_id or "")
+            return [_line(session, f"{player_name} evolved into {card_name}!", "evolution", pid,
+                          card_ids=[request.card_id])]
+        if action == "PKM_USE_ABILITY":
+            source_obj = objects.get(request.source_id or "")
             ability_name = "?"
             if source_obj and source_obj.card_def:
                 ability = getattr(source_obj.card_def, "ability", None)
                 if ability:
                     ability_name = ability.get("name", "?")
-            lines.append(log_entry(session, f"{player_name} used {ability_name}.", "ability", request.player_id))
-        return lines
+            return [_line(session, f"{player_name} used {ability_name}.", "ability", pid,
+                          card_ids=[request.source_id])]
+        return []
 
     def _check_and_log_kos(self, session: "GameSession") -> None:
         """Check for Pokemon with lethal damage and log KO entries."""
@@ -247,7 +257,9 @@ class PokemonModeAdapter(ModeAdapter):
                         hp = getattr(obj.card_def, "hp", 0) if obj.card_def else 0
                         dmg = getattr(obj.state, "damage_counters", 0) * 10
                         if hp > 0 and dmg >= hp:
-                            self.add_log(session, f"{obj.name} was knocked out!", "ko", pid)
+                            session._game_log.append(
+                                _line(session, f"{obj.name} was knocked out!", "ko", pid, card_ids=[obj.id])
+                            )
 
     def add_log(
         self,
@@ -257,7 +269,7 @@ class PokemonModeAdapter(ModeAdapter):
         player: Optional[str] = None,
     ) -> None:
         """Add an entry to the Pokemon game log."""
-        session._game_log.append(log_entry(session, text, event_type, player))
+        session._game_log.append(_line(session, text, event_type, player))
 
     # --- Serialization ----------------------------------------------------
 
