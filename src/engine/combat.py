@@ -12,6 +12,7 @@ no longer requires ordering blockers first.
 """
 
 from collections import Counter
+import inspect
 from dataclasses import dataclass, field
 from typing import Callable, Optional, TYPE_CHECKING
 from enum import Enum, auto
@@ -19,6 +20,7 @@ from enum import Enum, auto
 from .types import (
     GameState, GameObject, Event, EventType, CardType, ZoneType
 )
+from .mana import summoning_sick
 from .queries import get_power, get_toughness, is_creature, has_ability
 
 if TYPE_CHECKING:
@@ -517,20 +519,9 @@ class CombatManager:
         if creature.state.tapped:
             return False
 
-        # Check summoning sickness (can't attack unless haste).
-        # A creature is summoning sick iff it entered the battlefield at or after
-        # the current turn began. `turn_start_timestamp` is stamped at turn-begin
-        # (turn.py run_turn). The previous check compared entered_zone_at against
-        # the LIVE timestamp, which bumps on every event after entry — so a
-        # creature read as sick for only one tick and could then attack the turn
-        # it was cast. Fall back to that legacy probe only when no turn has run
-        # (turn_start_timestamp == 0), e.g. direct-combat unit harnesses.
-        ez = getattr(creature, 'entered_zone_at', None)
-        if ez is not None:
-            turn_start = getattr(self.state, 'turn_start_timestamp', 0) or 0
-            sick = (ez >= turn_start) if turn_start else (ez == self.state.timestamp)
-            if sick and not has_ability(creature, 'haste', self.state):
-                return False
+        # Summoning sickness: entered at or after this turn began, no haste.
+        if summoning_sick(creature, self.state):
+            return False
 
         # Check for "can't attack" abilities. A creature with the temporary
         # 'can_attack_despite_defender' override (set EOT by abilities like
@@ -705,9 +696,11 @@ class CombatManager:
         player_id: str,
         legal_attackers: list[str]
     ) -> list[AttackDeclaration]:
-        """Get attack declarations from a player."""
+        """Get attack declarations from a player; an async handler (a person
+        answering a pending choice) is awaited."""
         if self.get_attack_declarations:
-            return self.get_attack_declarations(player_id, legal_attackers)
+            result = self.get_attack_declarations(player_id, legal_attackers)
+            return await result if inspect.isawaitable(result) else result
 
         # Default: no attacks
         return []
@@ -718,9 +711,10 @@ class CombatManager:
         attackers: list[AttackDeclaration],
         legal_blockers: list[str]
     ) -> list[BlockDeclaration]:
-        """Get block declarations from a player."""
+        """Get block declarations from a player; an async handler is awaited."""
         if self.get_block_declarations:
-            return self.get_block_declarations(player_id, attackers, legal_blockers)
+            result = self.get_block_declarations(player_id, attackers, legal_blockers)
+            return await result if inspect.isawaitable(result) else result
 
         # Default: no blocks
         return []
