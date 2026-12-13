@@ -99,7 +99,8 @@ the asks above.
   checks of counts, waiting and the soft lock. T7 credits the SCP-3125 line on the game's page (note, T7), W1 in the
   wiki (note, W1). The session may record the owner's words that the story stands with `yard back --keep` (LN192); with
   the pictures to be redone in 3D, which parts to keep is the session's call, so no line for it is below.
-- **The first game.** Nothing changes: its trace and text digest are the trunk's (the check's suites).
+- **The first game.** Nothing changes: the trace gate reads 101 items, 0 differ, and `pnpm game --game four-dollars
+  --workers 2` is ok at the final head, its text digest the trunk's (the check's suites).
 
 ### The commands, from `yard/` on the trunk after the merge, in order
 

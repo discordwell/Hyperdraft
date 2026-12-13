@@ -114,3 +114,13 @@
   CountDef paragraph; LN154 held. beast T7: page.credits-shown, yard play. beast G5: GameAudio, bedBuild, audio.heard.
 - Maintainer commands (commands.txt) run twice against scratch copies (run folders and ledger): 0 problems; answers
   rewrite in place, notes refuse a second copy, the bind is the same twice.
+- Trace gate (node packages/sim/bin/trace.ts --workers 2) at fcb2ad507: 101 items, 0 differ, identical (1,736 s; load
+  rose to 40 from outside while it ran). Theory: identical (B's engine changes were traced identical at its head; C
+  touched no engine file; my mends touch none). Nothing under core, sim, mechanics, content-noir, protocol, players
+  or games/four-dollars changed after it.
+- Looked-at list corrected to 15 (LN202 and the narration asks were test and code only); LN154 and A1-map-module-pay
+  looked at on their fixtures (soft lock from turn 2 named with run and seed; a stop's 3 ore read as its own pay).
+- Final suites and pnpm game --game four-dollars --workers 2 running (logs/final).
+- Final head 4d8c383c9 (+ reports): harness/test 553, brief 93, story 53+1, intake 140, stage 81, lanes-run 31, screen
+  258, dryrun 43/43 (726 s). pnpm game --game four-dollars --workers 2: ok in 995 s (owner-runs.test.ts timed out at load
+  43, passed alone 12/12); text digest 2/2 alone. Trunk still 34dd8a378 at the end: nothing to merge.

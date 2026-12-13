@@ -134,16 +134,16 @@ and for the bed ("no line names Low Drone by A Maker"); out of the wiki: `credit
 
 ### 5. The asks
 
-Every builder's test for the asks they answered passes at this head (harness 556, the shell 391, the template 17, the
+Every builder's test for the asks they answered passes at this head (harness 553, the shell 391, the template 17, the
 art check 72 and 15 skipped, the protocol, wiki, core and sim tests of the asks 34). The fault itself, looked at once on
-the fixture it was reproduced on, for 16 of the worst twenty: G5-shell-plays, G5-shell-audio-shape (item 1), G5-shell-credits
-(item 4), LN172, LN174, LN177, LN180 (item 3), LN202 (`audio.bed-missing` on the fixture), A1-client-follows (the second
+the fixture it was reproduced on, for 15 of the worst twenty: G5-shell-plays, G5-shell-audio-shape (item 1), G5-shell-credits
+(item 4), LN172, LN174, LN177, LN180 (item 3), A1-client-follows (the second
 game's A4 brief carries "The game's client"; `run.client-suite` at its gate), T7-narrow-fit (in a browser, defect 3),
 T7-tips-parser (the parser on an svg leaf React closed), T7-hard-healing (the template's line against the economy: Hard
 changes the healing after a fight and a boss, never a rest), LN154 and T7-abandoned-run (the taunt-lock plant: "from its
 turn 2 the strongest player lost in 5 turns, and a player 5 times as wide lost in 5 turns; from the fight's start the
 strongest player won in 3 turns", the run and seed named), A1-map-module-pay (a map stop's 3 ore read as its own pay),
-LN175 (defect 4). Only their tests run, the code read: G2-narrated-line and G2-scene-narrated (the observation's line
+LN175 (defect 4). Only their tests run, the code read: LN202 (`audio.bed-missing`), G2-narrated-line and G2-scene-narrated (the observation's line
 and a scene panel's), A3-kept-verdict, G5-bed-build, T7-band-under-feet, A1-says-unclaimed, T5-status-count,
 T7-shaken-count, T7-dress-tips and the rest of C's batch of shell and words asks, A's research tools (T1-cite-resolve,
 T1-titles-nav, T1-belongs-owner, T1-browser-hold), A1-doc-forge-prop, LN135, LN192, LN195, T7-lost-cells,
@@ -172,7 +172,7 @@ Not answered, 47, every one the harness's: the second game 35, the third 12 (lis
 | page.credits-shown | gate: T7 G4 W1 J1 F5 F6 | page.credit-missing; my four removals | fail on each |
 | research.tags (two new plants) | gate: T1 | research.unknown-reader, research.missing-cited-file | fail |
 
-Each builder's plant is asserted to fail in `harness/test` (556 of 556 at this head). What would stop a stage a live game
+Each builder's plant is asserted to fail in `harness/test` (553 of 553 at this head). What would stop a stage a live game
 has passed: none; each new gate or band runs at stages both games have finished only in a later round they will not
 run again (the second game passed G5 and T7; the third passed T1). What each meets next, and whether its mend is that
 stage's lane:
@@ -204,9 +204,23 @@ run twice against copies of both run folders and the ledger: 0 problems, the sec
 
 ## Suites at the final head
 
-At most two workers, on a machine shared with five live runs (load 7 to 11 from outside):
+At most two workers, on a machine shared with five live runs (load 7 to 43 from outside), at `4d8c383c9` and its
+report commits (no code after it):
 
-- (filled at the end)
+- **The first game's trace gate** (`node packages/sim/bin/trace.ts --workers 2`, at `fcb2ad507`; nothing under core,
+  sim, mechanics, content-noir, protocol, players or `games/four-dollars` changed after it): **101 items, 0 differ,
+  identical** (1,736 s). Its text digest (`packages/sim/test/text-digest.test.ts`): 2 of 2, equal to the record. No
+  record of the first game moved in this unit (its trace file, its digest file and its folder are the trunk's).
+- **`pnpm game --game four-dollars --workers 2`**: ok in 995 s, 38 steps: fast tests 5,348 passed and 4 expected fail
+  (as at the trunk), harness tests 553 (one file, `owner-runs.test.ts`, timed out at load 43 and passed run again alone,
+  12 of 12), screen checks 258, briefs 93, intake and stop page 140, story checks 53 and 1 skipped, the wiki check 375
+  pages, art check 72 and 15 skipped, audio report 15, play server 31, the ledger ok, every typecheck.
+- `pnpm typecheck`: 38 projects clean. `pnpm yard ledger check`: ok (351 rows, 106 checks, 186 plants).
+- The suites one after another: `harness/test` 553 of 553; `harness/brief/test` 93; `harness/checks/story/test` 53 and
+  1 skipped; `harness/intake/test` 140; `harness/test/stage` 81; `harness/test/lanes-run` 31;
+  `harness/checks/screen/test` 258; `harness/test/dryrun` 43 of 43 (726 s, one worker).
+- The shell's suite 391 and its gfx unit tests 26; the client template's 17; the art check's 72 and 15 skipped; the
+  asks' protocol, wiki, core and sim tests 34; in a browser, `cut-labels.spec.ts` and `contract.spec.ts` 2 of 2.
 
 ## Not held
 
