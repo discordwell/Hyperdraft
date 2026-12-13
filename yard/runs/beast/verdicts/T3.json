@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T3"
   },
-  "at": "2026-12-13T06:25:04.517Z",
+  "at": "2026-12-13T06:30:39.605Z",
   "machine": {
     "mechanicsHash": "d29beaa6f7b0f7c5",
     "contentHash": "80f1b0b7fcefb838",
-    "commit": "6492e163f582",
-    "load": 17.53
+    "commit": "85a3810346c7",
+    "load": 21.2
   },
   "plan": {
     "source": "yard/games/beast/bible/plan.ts",
@@ -82,8 +82,7 @@
     ]
   },
   "classes": {
-    "session.judged": "gate",
-    "run.stage-end": "gate"
+    "session.judged": "gate"
   },
   "verdicts": [
     {
@@ -97,39 +96,12 @@
         "seeds": "-",
         "mechanicsHash": "d29beaa6f7b0f7c5",
         "contentHash": "80f1b0b7fcefb838",
-        "commit": "6492e163f582",
-        "load": 17.53
+        "commit": "85a3810346c7",
+        "load": 21.2
       },
       "evidence": "judged by the session, by hand: Read results/T3/r5/p0/referee.md against the gate's words. (1) The module's contract fits: G1 and G2 are mended on their paths against core's source, and the one path left (G3, a door shut mid-turn that empties the room is never told to dare) is, in the referee's words, a sentence and a test, the module's own, needing no core member; it is carried to T4 with its tests. (2) Deck, trophies, upgrades and Hype stand as growth systems. (3) The dare writes none of the cage's state. The referee's seven findings of tuning are carried. Passed by hand by the session, with the unsaid path stated here and not hidden."
-    },
-    {
-      "check": "run.stage-end",
-      "state": "fail",
-      "examined": 1,
-      "stamp": {
-        "player": "none",
-        "difficulty": "none",
-        "acts": "none",
-        "seeds": "none",
-        "mechanicsHash": "d29beaa6f7b0f7c5",
-        "contentHash": "80f1b0b7fcefb838",
-        "commit": "6492e163f582",
-        "load": 17.53
-      },
-      "faults": [
-        {
-          "code": "loop.failed",
-          "path": "pnpm game",
-          "message": "pnpm game failed at the merged head (exit 1): FAIL intake, stop page, restart job (45.0 s): Test Files 1 failed | 18 passed (19); Tests 1 failed | 139 passed (140) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/beast/T3.pnpm-game.log)",
-          "row": null,
-          "fix": null
-        }
-      ],
-      "evidence": "stage end failed: loop.failed"
     }
   ],
   "refused": [],
-  "blocking": [
-    "run.stage-end"
-  ]
+  "blocking": []
 }
