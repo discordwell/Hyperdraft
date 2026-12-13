@@ -160,7 +160,7 @@
       }
     },
     "T3": {
-      "status": "running",
+      "status": "gating",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -170,13 +170,13 @@
       ],
       "run": "wf_6d824440-e89",
       "started": "2026-12-13T16:49:31.811Z",
-      "progress": "2026-12-13T16:49:31.811Z",
+      "progress": "2026-12-13T18:38:48.744Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "the session's judgment of its gate (no check is registered)",
       "loop": {
         "fix": 0,
         "premise": false,

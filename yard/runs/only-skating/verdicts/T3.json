@@ -1,0 +1,31 @@
+{
+  "game": "only-skating",
+  "ran": {
+    "stage": "T3"
+  },
+  "at": "2026-12-13T18:38:51.464Z",
+  "machine": {
+    "mechanicsHash": "071dd728e5603b3c",
+    "contentHash": "97bc02c9bd7812d7",
+    "commit": "538cc256db48",
+    "load": 10.43
+  },
+  "plan": {
+    "source": "counts derived from the content (games/only-skating/bible/plan.ts does not exist)",
+    "counts": {
+      "cards": 6,
+      "relics": 0,
+      "enemies": 1,
+      "cases": 5,
+      "people": 0,
+      "leads": 5,
+      "flags": 0,
+      "acts": 1,
+      "starterDeck": 10
+    }
+  },
+  "classes": {},
+  "verdicts": [],
+  "refused": [],
+  "blocking": []
+}
