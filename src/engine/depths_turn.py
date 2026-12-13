@@ -818,10 +818,7 @@ class DepthsTurnManager(TurnManager):
             return False, "Unknown Depths action", []
 
         handler, kwarg_builder = dispatch[action_type]
-        try:
-            return handler(game, player_id, **kwarg_builder(action))
-        except TypeError as exc:
-            return False, f"{handler.__name__}: {exc}", []
+        return handler(game, player_id, **kwarg_builder(action))
 
     # =====================================================================
     # State-based actions & loss checks
@@ -994,25 +991,15 @@ class DepthsTurnManager(TurnManager):
         return None
 
     def _call_ai(self, handler, method_name: str, *args):
-        """Look up a handler method and invoke it with ``args``.
+        """Call ``handler.method_name(*args)``; ``None`` if either is missing.
 
-        Returns the call result (which may be a coroutine — caller awaits
-        via ``_maybe_await``). Returns ``None`` if the handler or method
-        is missing.
+        The result may be a coroutine; the caller awaits it via
+        ``_maybe_await``. An error raised inside the method reaches the caller.
         """
-        if handler is None:
-            return None
-        method = getattr(handler, method_name, None)
+        method = getattr(handler, method_name, None) if handler is not None else None
         if method is None:
             return None
-        try:
-            return method(*args)
-        except TypeError:
-            # Try a (state, player_id) two-arg signature as a fallback.
-            try:
-                return method(args[0], args[1]) if len(args) >= 2 else method(*args)
-            except Exception:
-                return None
+        return method(*args)
 
     @staticmethod
     async def _maybe_await(value):

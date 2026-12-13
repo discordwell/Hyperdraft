@@ -85,6 +85,11 @@ class DepthsModeAdapter(ModeAdapter):
             if session.game.is_game_over():
                 session.is_finished = True
                 session.winner_id = session.game.get_winner()
+                # Release a handle_action still waiting for the human's next
+                # prompt, which will not come.
+                if session._action_processed_event:
+                    session._action_processed_event.set()
+                    session._action_processed_event = None
                 if session.on_state_change:
                     for pid in session.player_ids:
                         state = session.get_client_state(pid)

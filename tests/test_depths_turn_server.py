@@ -9,6 +9,11 @@ Regressions:
   answered "Action accepted", so a refused play read as accepted and logged
   (break 5). The engine's answer now reaches the client, and only an accepted
   move is logged.
+- A TypeError raised inside a card handler came back as a refusal, and one
+  raised inside a bot method as "no answer", so a bug read as a bot that does
+  nothing (DEP-1). Both now reach the caller.
+- After an End Turn on which the bot then won, nothing released the waiting
+  request, so it sat out its 30-second cap. Game over now releases it.
 """
 
 from __future__ import annotations
@@ -16,6 +21,8 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import copy
+
+import pytest
 
 from src.engine import depths
 from src.engine.types import ZoneType
@@ -181,3 +188,80 @@ def test_a_refused_move_returns_the_engine_reason_and_logs_nothing(monkeypatch):
     assert accepted == (True, engine_said_2[1])
     assert zone_2 == ZoneType.BATTLEFIELD
     assert lines_2 == ["Human deployed Coastal Raider."]
+
+
+# ---------------------------------------------------------------------------
+# An error inside a handler reaches the caller
+# ---------------------------------------------------------------------------
+
+def _engine_game():
+    """A Depths game with both seats set up and empty libraries, no server."""
+    from src.cards.depths.submarine_fleet.decks import make_subs_flagship
+    from src.engine.game import Game
+
+    game = Game(mode="depths")
+    seats = [game.add_player("A"), game.add_player("B")]
+    for player in seats:
+        depths.setup_depths_player(game, player, [], make_subs_flagship(f"{player.name} Flagship"))
+    return game, seats[0].id, seats[1].id
+
+
+def test_a_type_error_inside_a_card_handler_reaches_the_caller(monkeypatch):
+    game, seat, _other = _engine_game()
+
+    def deploy_vessel(*args, **kwargs):
+        raise TypeError("boom")
+
+    monkeypatch.setattr(depths, "deploy_vessel", deploy_vessel)
+    action = {"action_type": "DEPTHS_DEPLOY_VESSEL", "card_id": "any"}
+
+    with pytest.raises(TypeError, match="boom"):
+        print(asyncio.run(game.turn_manager.execute_action(seat, action)))
+
+
+def test_a_type_error_inside_a_bot_reaches_the_turn():
+    game, seat, _other = _engine_game()
+
+    class Broken:
+        def choose_attackers(self, state, player_id):
+            raise TypeError("boom")
+
+    tm = game.turn_manager
+    tm.set_ai_handler(Broken(), seat)
+    tm.set_ai_player(seat)
+
+    with pytest.raises(TypeError, match="boom"):
+        print(asyncio.run(tm.phase_engagement(game, seat)))
+
+
+# ---------------------------------------------------------------------------
+# The End Turn after which the bot wins returns at once
+# ---------------------------------------------------------------------------
+
+async def _end_turn_into_a_bot_win():
+    async with _running() as (session, human, bot, loop_task):
+        game = session.game
+        # One End first: at the base the human's next prompt was then its
+        # Regroup, after which no prompt of the human's came before the bot won.
+        assert await _prompt(session, human, loop_task)
+        await session.handle_action(_end(human))
+        assert await _prompt(session, human, loop_task)
+
+        flagship = depths.get_flagship(human, game.state)
+        flagship.state.damage = flagship.characteristics.toughness - 1
+        raider = _put(game, bot, "Coastal Raider", ZoneType.BATTLEFIELD)
+        raider.state.depth_band = depths.DepthBand.PERISCOPE
+        raider.state.summoning_sickness = False
+
+        loop = asyncio.get_running_loop()
+        start = loop.time()
+        result = await session.handle_action(_end(human))
+        return result, loop.time() - start, session.is_finished, session.winner_id == bot
+
+
+def test_the_end_turn_after_which_the_bot_wins_returns_at_once():
+    result, seconds, finished, bot_won = _run(_end_turn_into_a_bot_win(), timeout=90)
+
+    assert (finished, bot_won) == (True, True)
+    assert result[0] is True, result
+    assert seconds < 2, f"End Turn took {seconds:.1f} s and returned {result}"
