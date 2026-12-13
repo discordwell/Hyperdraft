@@ -69,3 +69,9 @@ restart continues from here. Scratch: `/private/tmp/claude-501/-Users-discordwel
   se 1.6, at the Act 2 elite only).
 - 02:32 batch 5 running: what Steady Flame needs (Coral Crown, Bonfire, a 1-cost Storm Petrels, Pilot Light, Glare with
   Long Night, Ship's Bell).
+- 02:33 batches 5 and 6 (`f1`..`f3`): Flame stands one tier up. Bold deck at the Act 3 boss: 3 deaths of 30 (expert),
+  0 (c3), 158 a turn, with Coral Crown and Star Chart; with North Star in place of either, 11 to 13 deaths.
+- 02:35 Flame's base faces raised to the bold numbers (Candle End 2, Trim the Wick 3, Wingbeat 3 x2, Storm Petrels cost
+  1 for 3 x4). `f4-flame-new`: unupgraded, Coral Crown and Star Chart, 5 deaths of 30, 153 a turn; today's Chart and
+  Star 13. Loop finder after the change: 0 loops. Drafter view re-run.
+- 02:40 deliverable written: `moth-pool-design-routes.md`. Done.
