@@ -276,9 +276,11 @@ export const moneyWord = (w: Pick<Words, "money">): string => w.money ?? "gold";
  * and a card"). A stop that pays money, or whose pay says no money first, is said as it is.
  */
 export function payWithoutZero(says: string, gold: number): string {
-  if (gold !== 0) return says;
-  const m = /^0 [^,]*?(?:, | and |$)/.exec(says);
-  return m === null ? says : says.slice(m[0].length);
+  if (gold !== 0 || !says.startsWith("0 ")) return says;
+  const ends = [", ", " and "].map((sep) => says.indexOf(sep)).filter((i) => i >= 0);
+  if (ends.length === 0) return "";
+  const at = Math.min(...ends);
+  return says.slice(at + (says.startsWith(", ", at) ? 2 : 5));
 }
 
 /** The player's Block by the game's word for it. */
