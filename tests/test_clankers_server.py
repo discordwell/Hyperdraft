@@ -70,14 +70,21 @@ async def end_turn(session, human: str) -> None:
 
 
 def draw(state, pid: str, card_type: CardType, n: int) -> list[str]:
-    """Move the first ``n`` library cards of ``card_type`` into the hand."""
+    """``n`` cards of ``card_type`` in the hand: those already there first, then
+    the first ones in the library, moved into the hand."""
+    hand = state.zones[f"hand_{pid}"]
     library = state.zones[f"library_{pid}"].objects
-    picked = [oid for oid in library if card_type in state.objects[oid].characteristics.types][:n]
-    assert len(picked) == n, f"library holds fewer than {n} {card_type.name}"
+
+    def of_type(ids):
+        return [oid for oid in ids if card_type in state.objects[oid].characteristics.types]
+
+    picked = (of_type(hand.objects) + of_type(library))[:n]
+    assert len(picked) == n, f"hand and library hold fewer than {n} {card_type.name}"
     for oid in picked:
-        library.remove(oid)
-        state.zones[f"hand_{pid}"].objects.append(oid)
-        state.objects[oid].zone = state.zones[f"hand_{pid}"].type
+        if oid in library:
+            library.remove(oid)
+            hand.objects.append(oid)
+            state.objects[oid].zone = hand.type
     return picked
 
 
@@ -232,3 +239,37 @@ async def test_each_seat_gets_the_compute_its_turn_number_gives(match):
     assert bot_turns == [(2, 5), (4, 7), (6, 9)]
     for turn, pool in human_turns + bot_turns:
         assert pool == min(10, 3 + turn)
+
+
+async def test_the_board_gets_maximum_integrity_floor_costs_and_structure_kind(match):
+    session, human, bot = match
+    state = session.game.state
+    (chassis,) = draw(state, human, CardType.CLANKERS_CHASSIS, 1)
+    attached, solo = draw(state, human, CardType.CLANKERS_WEAPON, 2)
+    (structure,) = draw(state, human, CardType.CLANKERS_STRUCTURE, 1)
+    await play(session, human, chassis)
+    await play(session, human, attached, target_chassis_id=chassis)
+    await play(session, human, solo)
+    await play(session, human, structure)
+    assert state.objects[attached].state.attached_to == chassis
+
+    view = clankers_state(session, human)
+    for seat, pid in (("player", human), ("opponent", bot)):
+        core = state.objects[state.clankers_cores[pid]].card_def
+        assert view[seat]["workshop_integrity_max"] == core.workshop_integrity
+    assert {view["player"]["workshop_integrity_max"], view["opponent"]["workshop_integrity_max"]} <= {22, 23, 25, 27}
+
+    def printed(oid):
+        return state.objects[oid].card_def.compute_cost
+
+    floor = view["player"]["floor"]
+    (shown_chassis,) = [c for c in floor["chassis"] if c["id"] == chassis]
+    (shown_attached,) = [p for p in shown_chassis["attached_parts"] if p["id"] == attached]
+    (shown_solo,) = [p for p in floor["solo_parts"] if p["id"] == solo]
+    (shown_structure,) = [s for s in view["player"]["structures"] if s["id"] == structure]
+    assert shown_chassis["compute_cost"] == printed(chassis)
+    assert shown_attached["compute_cost"] == printed(attached)
+    assert shown_solo["compute_cost"] == printed(solo)
+    assert shown_structure["compute_cost"] == printed(structure)
+    assert shown_structure["kind"] == "Structure"
+    assert shown_attached["kind"] == shown_solo["kind"] == "Weapon"
