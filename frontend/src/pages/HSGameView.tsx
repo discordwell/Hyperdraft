@@ -194,14 +194,16 @@ export function HSGameView() {
 
   const leaveToDraft = useCallback(() => navigate(DRAFT), [navigate]);
 
-  // A new Hearthstone match in the same variant, opened in place. The client
-  // state carries no difficulty or hero class, so those take the defaults.
+  // A new match from the request this one was made from (`match_config`):
+  // the same variant, hero class, difficulty and decks, opened in place. A
+  // deck or class that request left to the server is dealt again at random.
+  // A state from before `match_config` replays the variant only.
   const handleRematch = useCallback(async () => {
     if (!gameState || !playerId) return;
     setRematchPending(true);
     setRematchError(null);
     try {
-      const created = await matchAPI.create({
+      const created = await matchAPI.create(gameState.match_config ?? {
         mode: 'human_vs_bot',
         game_mode: 'hearthstone',
         variant: gameState.variant ?? undefined,
