@@ -118,7 +118,12 @@ class FinanceModeAdapter(ModeAdapter):
                 "attackers": attackers,
             }
         elif request.action_type == "FIN_DECLARE_BLOCKERS":
-            blocks = dict(request.blockers or {}) if hasattr(request, "blockers") and isinstance(request.blockers, dict) else {}
+            # The board sends [{attacker_id, blocker_id}]; the engine takes
+            # {attacker_id: blocker_id}.
+            pairs = [(b.get("attacker_id"), b.get("blocker_id")) for b in request.blockers]
+            if not all(attacker and blocker for attacker, blocker in pairs):
+                return False, "Each block needs attacker_id and blocker_id"
+            blocks = dict(pairs)
             if not blocks and request.source_id and target_id:
                 # source_id = blocker, target_id = attacker it's blocking
                 blocks = {target_id: request.source_id}
@@ -189,7 +194,8 @@ class FinanceModeAdapter(ModeAdapter):
             attackers = [a.get("attacker_id") for a in (request.attackers or [])] or [request.source_id]
             text, icon, card_ids = f"{player_name} declared attackers.", "attack", attackers
         elif request.action_type == "FIN_DECLARE_BLOCKERS":
-            text, icon, card_ids = f"{player_name} declared blockers.", "block", [request.source_id]
+            blockers = [b.get("blocker_id") for b in request.blockers] or [request.source_id]
+            text, icon, card_ids = f"{player_name} declared blockers.", "block", blockers
         elif request.action_type == "FIN_ACTIVATE_ABILITY":
             text, icon, card_ids = f"{player_name} activated an ability.", "ability", [request.source_id]
         elif request.action_type == "FIN_END_PHASE":

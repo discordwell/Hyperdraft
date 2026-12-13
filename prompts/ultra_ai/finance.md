@@ -61,8 +61,8 @@ curl -s -X POST "$SERVER_BASE/api/match/$MATCH_ID/action" \
 | `action_type`             | Required fields                              | Notes |
 |---------------------------|----------------------------------------------|-------|
 | `FIN_PLAY_CARD`           | `card_id`, optional `targets:[[id]]`         | Pay Liquidity to play any card from hand. |
-| `FIN_DECLARE_ATTACKERS`   | `attackers:[obj_id, ...]`                    | TRADING_SESSION combat. |
-| `FIN_DECLARE_BLOCKERS`    | `blockers` dict `{attacker_id: blocker_id}`  | When you're the defender. May come from non-active player. |
+| `FIN_DECLARE_ATTACKERS`   | `attackers:[{"attacker_id": id}, ...]`       | TRADING_SESSION combat. |
+| `FIN_DECLARE_BLOCKERS`    | `blockers:[{"attacker_id": id, "blocker_id": id}, ...]` | When you're the defender. May come from non-active player. |
 | `FIN_ACTIVATE_ABILITY`    | `source_id`, `ability_index`, `targets`      | Activate a Trader / Structure ability. |
 | `FIN_PLAY_RESPONSE`       | `card_id`, `targets:[[stack_item_id]]`       | Respond to top-of-stack while a priority window is open. |
 | `FIN_PASS_RESPONSE`       | none                                         | Decline the response window. |
