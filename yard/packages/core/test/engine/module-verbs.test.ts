@@ -34,7 +34,7 @@ describe("a module's verbs in a fight", () => {
   });
 
   it("moves a foe in the line, the others keeping their order", () => {
-    const three = { ...scaffold, content: { ...scaffold.content, acts: scaffold.content.acts.map((a) => ({ ...a, coldOpens: [caseId("scaffold_last")] })) } } as Game;
+    const three = { ...scaffold, content: { ...scaffold.content, acts: scaffold.content.acts.map((a) => ({ ...a, coldOpens: [caseId("scaffold_last")] })) } } as unknown as Game;
     const { es } = fight(three);
     const order = es.enc.enemies.map((e) => e.uid);
     expect(order.length).toBe(3);
