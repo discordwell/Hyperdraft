@@ -238,7 +238,7 @@
       }
     },
     "T5": {
-      "status": "ready",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -247,9 +247,9 @@
         "job",
         "play"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "job",
+      "started": "2026-12-13T17:52:05.115Z",
+      "progress": "2026-12-13T17:52:05.115Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
