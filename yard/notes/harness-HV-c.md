@@ -128,7 +128,7 @@ by-then clause of `statusCounts` is tested through the narration's line, not on 
 - `harness/test`: 535 of 535 (2 workers). `harness/test/dryrun`: 43 of 43 (988 s). `harness/checks/screen/test`: 258.
   `harness/checks/story/test`: 53 and 1 skipped. `harness/brief/test`: 91. `harness/intake/test` at one worker: 136 of 137,
   the one the checker's line above mends.
-- The shell's suite: 391. The client template's: 18 (`unclaimed.test.tsx` among them). protocol: 280. wiki: 147. The
+- The shell's suite: 391. The client template's: 17 (`unclaimed.test.tsx` among them). protocol: 277. wiki: 147. The
   art check tests: 72 and 15 skipped. `packages/lint` has no tests of its own (the story checks hold it).
 - `pnpm game --game four-dollars --workers 2` (970 s): 35 of 38 steps ok; red were the briefs' page length (T6's text,
   mended in `726b9ec18`, 91 of 91 after), the intake list above, and the second game's probe test pinning a hit's old line
