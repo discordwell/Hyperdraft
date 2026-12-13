@@ -1,57 +1,61 @@
-// `dare`, the risk module (synthesis 5 and 11.2): a dare card's bet, judged on the pen's heard `shut` events, paid in
-// prize money, its forfeit a hit on the Beast a turn later or at the next fight's first turn. It writes none of the
-// pen's state (L62; promise 18). Owned by the T4 unit "dare": the members' names are the architect's; the unit fills
-// each body and keeps the export.
+// `dare`, the risk module (synthesis 6, 13.2, 13.3): the challenge video's own bet, judged at the next door that shuts
+// after it is taken, on the mechanic contract. Owned by the T4 unit "dare": the members' names are the architect's; the
+// unit fills each body and keeps the export. Round 1's dare (judged at the end of the turn after, kept in the deck) is
+// under the tag beast-v0.5; its word lessons are kept (prize money, never gold; a won dare's money told once, by the
+// chassis's line; the stakes on the card before it is played; a forfeit names its unit, health).
 //
-// What a dare reads of the pen: its `shut` events as a turn ends (their head counts), and the pen's public list of the
-// things behind its door (`inside`), where `value` counts who a shut at the next press would catch. It writes its own
-// state, the Beast's health (a forfeit, core `dealHit`), the run's gold (a won dare, core `gainGold`) and, under the
-// fork arm "two-for-cards", the chassis's effects stored for the next turn (a won dare's two cards). Crowd Pleaser's
-// Fright is the pen's to land, through its own scare, so Fright past a nerve is panic (T5 r2, looker-rules finding 4:
-// landed here as a hit, it bypassed the pen and its panic was lost).
+// Members: `writes` names `dare` alone (L62); `check` every dare card names a bet and is used up, and carries the cage's
+// `dared`; `init` no open dares, the run's owed forfeits due at the first turn; `run` the forfeits owed (`close` on a
+// win and on a loss, LN229: what was lost as the room cleared is owed); `hooks.turnStart` lands the forfeits due through
+// core's `dealHit` with no attacker (The Stunt Mat takes the first each fight), and sets every open dare's `from` to 0
+// (the cage empties its marks at its own turn start, which runs after this one); `cardOp` `bet` opens a dare with `from`
+// the marks so far (`turnMarks`), its forfeit raised by the step for each dare open; `hooks.turnEnd` judges the open
+// dares by the turn's marks (`judge`): a won one pays prize money (`gainGold`; twice under Double or Nothing), a lost one
+// books its forfeit; `cleared` (most 1) judges them the same way as the room clears, so a door in the middle of a turn
+// that takes the room's last thing judges every dare it should before the fight closes (G3, LN248), and a dare judged
+// there is not judged again at the turn's end; `value` prices open dares and forfeits due; `counts` its one count, the
+// open dares; `scales` none; `cardText` null (the cage words the whole card); `observe`, `narrate`, `tell` and
+// `run.carried` ("owes a forfeit: 7"). It reads the cage's marks and writes none of the cage's state (promise 21; the
+// engine's L62 comparison).
 //
-// "The door shuts on two" is one shut door catching two (the card's words, 3 and 5): a dare is met by the biggest head
-// count one `shut` caught at a press since it was taken. sim.py sums the heads caught since (`s.total - since`), so
-// there two doors of one meet a bet of two; here they do not.
+// A dare a door judges in the middle of a turn is paid or billed at the turn's end (or as the room clears, if that
+// comes first): the dare has no member that runs as the cage shuts a door. Until then the screen shows it met or lost,
+// and it no longer counts as open, for the count and for the step a new dare's forfeit takes.
 
-import type { Amount, CardDef, CardUid, EncSim, Game, Json, Mechanic, MechEvent, MechFault, MechRule, Words } from "../../../../packages/core/src/index.ts";
-import { dealHit, emitMech, gainGold } from "../../../../packages/core/src/index.ts";
+import type { Amount, CardDef, CardUid, CountDef, EncSim, Game, Json, Mechanic, MechEvent, MechFault, MechRule, Words } from "../../../../packages/core/src/index.ts";
+import { dealHit, emitMech, gainGold, moneyWord } from "../../../../packages/core/src/index.ts";
 import { trophyId } from "../../content/keys.ts";
-import type { CardData, DareRun, DareState, DareTuning, OpenDare, PenState, TrophyKey } from "../types.ts";
-import { DARE, PEN } from "../types.ts";
+import type { CardData, DareRun, DareState, DareTuning, OpenDare, TrophyKey, Verdict } from "../types.ts";
+import { CAGE, DARE, turnMarks } from "../types.ts";
+import { judge } from "./judge.ts";
 import { DARE_TUNING, dareTuning } from "./tuning.ts";
 
 /** The dare's fight state, as the contract hands it over. */
 export const dareOf = (s: Json): DareState => s as unknown as DareState;
 /** What the run owes, as the contract hands it over. */
-export const owedOf = (r: Json): DareRun => r as unknown as DareRun;
+export const dareRunOf = (r: Json): DareRun => r as unknown as DareRun;
 
-/** The dare's fight state, as the contract hands it over. */
-const fightOf = (s: Json): DareState => s as unknown as DareState;
-
-/** The dare's public events (11.2 `tell`): what the narration says and a screen stamps. */
-export type DareEvent = "taken" | "won" | "wonCards" | "lost" | "owed" | "forfeit" | "mat";
-
-/** Crowd Pleaser's Fright on every loose thing for each open dare (5): the pen lands it (pen/index.ts `turnStart`). */
-export const PLEASER = 1;
-/** Under the fork arm "two-for-cards" (draft-1's dare): every dare bets on two, and a won one draws two more next turn. */
-export const DRAFT1 = { bet: 2, cards: 2 } as const;
+/** The dare's public events (13.2 `tell`): what the narration says and a screen stamps. */
+export type DareEvent = "taken" | "won" | "lost" | "owed" | "forfeit" | "mat";
 
 /**
  * A dollar, in the leaf's unit (one point of the Beast's health): the leaf reads an optional step's gold so (sim
- * eval.ts `EVAL_WEIGHTS.optionalGold`). Stated here, not imported, so the pack never loads the sim; the dare's test
- * holds it to the leaf's.
+ * eval.ts `EVAL_WEIGHTS.optionalGold`). Stated here, not imported, so the pack never loads the sim; the dare's test holds
+ * it to the leaf's.
  */
 export const GOLD_WORTH = 0.1;
-/** A card drawn next turn, in health, under "two-for-cards": the simulation's price of draft-1's two cards (sim.py `DARE_WIN`, 2 for two). */
-export const CARD_WORTH = 1;
 /**
- * The share of an unmet dare's forfeit `value` takes off when a shut at the next press would meet it: the press that
- * judges it is the player's own, so half the forfeit stands for the bars that may not hold and the hold he gives up.
- * A draft weight (sim.py prices the same dare at 0.7 of its forfeit near and 1.3 far); T5 reads the share of dares
- * played and won (fork `dare`).
+ * The share of an open dare's forfeit `value` takes off when the cage already holds as many as its bet (a thing at 0 is
+ * in the cage, under `atZero: "stays"`): the door that judges it is the player's own, so half the forfeit stands for bars
+ * that may not hold. A draft weight, round 1's (sim.py prices the same dare at 0.7 of its forfeit near and 1.3 far); the
+ * dares are not simulated (16.8).
  */
 export const NEAR_OFF = 0.5;
+
+// The run's money is prize money in this game's words (LN124), never gold: one money with two names read as two (the
+// lookers, T7 r1 p1, 2026-12-11). A card's words and the rules are given no game, so they say it here; the narration
+// reads the game's own word (`moneyWord`).
+const MONEY = "prize money";
 
 const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"] as const;
 /** A head count as the card says it: "two"; past ten, the number. */
@@ -59,63 +63,51 @@ export const headWord = (n: number): string => NUMBER_WORDS[n] ?? String(n);
 
 const has = (es: EncSim, k: TrophyKey): boolean => es.run.relics.includes(trophyId(k));
 
-/** The pen's public list of the things behind its door, or none when the pen keeps no state. */
-function behindTheDoor(es: EncSim): readonly number[] {
-  const pen = es.enc.mech?.[PEN] as Partial<PenState> | null | undefined;
-  return pen?.inside ?? [];
+const emit = (es: EncSim, ev: DareEvent, n: number, card?: number, say?: () => string): void =>
+  emitMech(es, DARE, ev, n, say, card === undefined || card < 0 ? undefined : { card: card as CardUid });
+
+/** The dares no mark of this turn has judged yet: what the screen calls open, and what a new dare's forfeit steps over. */
+export function openNow(es: EncSim, d: DareState): readonly OpenDare[] {
+  const marks = turnMarks(es);
+  return d.open.filter((x) => judge(x, marks) === "open");
 }
 
-/** The biggest head count one shut door caught among the pen's events a turn end heard (0 for none). */
-export function biggestShut(heard: readonly MechEvent[]): number {
-  return heard.reduce((best, ev) => (ev.by === PEN && (ev.ev === "shut" || ev.ev === "locked") ? Math.max(best, ev.n) : best), 0);
+/** A won dare pays its prize money now, twice under Double or Nothing; the chassis tells the money on its own line (T5 r4, S26). */
+function pay(es: EncSim, x: OpenDare): void {
+  const twice = has(es, "double");
+  const n = x.pays * (twice ? 2 : 1);
+  emit(es, "won", n, x.card, twice ? () => "Dare won, and Double or Nothing pays it twice." : undefined);
+  gainGold(es, n);
 }
 
 /**
- * The biggest door a dare has seen shut: `bestShut` is the biggest head count the last press heard, and that press
- * came after every dare due at the next one. A dare taken this turn has seen no press until this turn's ends (the
- * fight is in the things' turn after it).
+ * Every open dare the turn's marks judge, paid or billed: a lost one's forfeit lands at the next turn's start, or, lost
+ * as the room clears, is owed at the next fight's first turn (`run.close` carries it). As the room clears every dare
+ * still open is lost too: no door shuts again in this fight, and nothing forgives a forfeit.
  */
-export function seenBy(es: EncSim, s: DareState, d: OpenDare): number {
-  return d.by <= es.enc.turn || es.enc.phase === "enemy" ? s.bestShut : 0;
-}
-
-/** What a won dare pays, by the tuning's rule: gold, or cards; twice under Double or Nothing. */
-function paid(es: EncSim, d: OpenDare): number {
-  return d.pays * (has(es, "double") ? 2 : 1);
-}
-
-const emit = (es: EncSim, ev: DareEvent, n: number, card?: number): void =>
-  emitMech(es, DARE, ev, n, undefined, card === undefined ? undefined : { card: card as CardUid });
-
-/** A dare judged: won, it pays now; lost, its forfeit is booked for the next turn's start (owed, if the room is clear). */
-function judge(es: EncSim, s: DareState, d: OpenDare, seen: number, cleared: boolean): void {
-  const t = dareTuning(es.game);
-  if (seen >= d.bet) {
-    const n = paid(es, d);
-    if (t.rule === "by-card") {
-      emit(es, "won", n, d.card);
-      gainGold(es, n);
-      return;
-    }
-    // Draft-1's pay: n more cards at the next turn's start, through the chassis's effects stored for a turn (core's
-    // `delay` operation does the same). A fight won first never draws them.
-    emit(es, "wonCards", cleared ? 0 : n, d.card);
-    if (!cleared) es.enc.delayed.push({ effect: [{ op: "draw", n }], source: { src: "card", card: d.card as CardUid, attack: false }, turn: es.enc.turn + 1 });
-    return;
+function settle(es: EncSim, d: DareState, clearing: boolean): void {
+  const marks = turnMarks(es);
+  const left: OpenDare[] = [];
+  for (const x of d.open) {
+    const v = judge(x, marks);
+    if (v === "won") pay(es, x);
+    else if (v === "lost" || clearing) {
+      emit(es, clearing ? "owed" : "lost", x.forfeit, x.card);
+      d.due.push(x.forfeit);
+    } else left.push(x);
   }
-  emit(es, cleared ? "owed" : "lost", d.forfeit, d.card);
-  s.due.push({ at: es.enc.turn + 1, n: d.forfeit });
+  d.open = left;
 }
 
 // ---- content data ------------------------------------------------------------------------------------------------
 
-/** Every `{ op: "mech", id: "dare" }` operation in a face's effect, nested ones included. */
-function dareOps(x: unknown, out: { readonly ev: unknown; readonly n: unknown }[] = []): { readonly ev: unknown; readonly n: unknown }[] {
-  if (Array.isArray(x)) for (const y of x) dareOps(y, out);
+/** Every `{ op: "mech", id }` operation in a face's effect, nested ones included. */
+function mechOps(id: string, x: unknown, out: { readonly ev: unknown; readonly n: unknown }[] = []): { readonly ev: unknown; readonly n: unknown }[] {
+  if (Array.isArray(x)) for (const y of x) mechOps(id, y, out);
   else if (x !== null && typeof x === "object") {
     const o = x as Readonly<Record<string, unknown>>;
-    if (o["op"] === "mech" && o["id"] === DARE) out.push({ ev: o["ev"], n: o["n"] });
-    else for (const v of Object.values(o)) dareOps(v, out);
+    if (o["op"] === "mech" && o["id"] === id) out.push({ ev: o["ev"], n: o["n"] });
+    else for (const v of Object.values(o)) mechOps(id, v, out);
   }
   return out;
 }
@@ -127,25 +119,35 @@ function tuningFaults(t: DareTuning): MechFault[] {
     if (!Number.isInteger(t[k]) || t[k] < 0) out.push({ code: "tuning", path: `${path}.${k}`, message: `${k} is ${t[k]}: a whole number of 0 or more` });
   if (!Number.isInteger(t.paysPerHead) || t.paysPerHead < 1)
     out.push({ code: "tuning", path: `${path}.paysPerHead`, message: `paysPerHead is ${t.paysPerHead}: a won dare pays a whole number of 1 or more for each head of its bet, or it names no pay` });
-  if (t.rule !== "by-card" && t.rule !== "two-for-cards") out.push({ code: "tuning", path: `${path}.rule`, message: `rule is ${String(t.rule)}: "by-card" or "two-for-cards"` });
   return out;
 }
 
-/** A card's faults as the dare reads it: each dare operation is a bet on a whole number of things, and a dare card names one at each face. */
+/**
+ * A card's faults as the dare reads it. A dare card is one in the cage's group `dare` or one that says anything to the
+ * dare. At each face it names one bet on a whole number of things, it is used up (core `exhaust`: section 6, a deck
+ * bets as many times in a fight as it holds dare cards), and it tells the cage it was taken (`dared`, 13.3).
+ */
 function cardFaults(def: CardDef): MechFault[] {
   if (def.type === "junk") return [];
   const out: MechFault[] = [];
-  const group = (def.mech?.[PEN] as CardData | undefined)?.group;
+  const group = (def.mech?.[CAGE] as Partial<CardData> | undefined)?.group;
   for (const tier of ["base", "upgraded"] as const) {
+    const face = def[tier];
     const path = `cards.${def.id}.${tier}`;
-    const ops = dareOps(def[tier]);
+    const ops = mechOps(DARE, face.effect);
+    if (group !== "dare" && ops.length === 0) continue;
     for (const op of ops) {
       if (op.ev !== "bet") out.push({ code: "word", path, message: `${def.name} says "${String(op.ev)}" to the dare, which hears only "bet"` });
       else if (!Number.isInteger(op.n) || (op.n as number) < 1)
         out.push({ code: "bet", path, message: `${def.name}'s bet is ${JSON.stringify(op.n)}: a dare bets on a whole number of things, 1 or more` });
     }
-    if (group === "dare" && !ops.some((op) => op.ev === "bet"))
-      out.push({ code: "bet", path, message: `${def.name} is a dare card with no bet: it names no head count for the door, so it names nothing it pays` });
+    const bets = ops.filter((op) => op.ev === "bet").length;
+    if (bets === 0) out.push({ code: "bet", path, message: `${def.name} is a dare card with no bet: it names no head count for the door, so it names nothing it pays` });
+    if (bets > 1) out.push({ code: "bet", path, message: `${def.name} names ${bets} bets: a dare card takes one dare` });
+    if (!face.keywords.includes("exhaust"))
+      out.push({ code: "used-up", path, message: `${def.name} is a dare card that is not used up: a deck would bet again each time it came round, and a held room would win every bet (section 6; L76)` });
+    if (!mechOps(CAGE, face.effect).some((op) => op.ev === "dared"))
+      out.push({ code: "dared", path, message: `${def.name} is a dare card that does not tell the cage it was taken (\`dared\`): Crowd Pleaser would not count it (13.3)` });
   }
   return out;
 }
@@ -153,202 +155,241 @@ function cardFaults(def: CardDef): MechFault[] {
 // ---- its worth at the search's leaf --------------------------------------------------------------------------------
 
 /**
- * What the dare's state is worth where a search stops (11.2 `value`), in the leaf's unit: each open dare its pay if
- * the bet is as good as met (gold at the leaf's price of a dollar), else minus its forfeit, less as the catch it asks
- * for comes near (the things in the pen and those at their nerve, who a shut at the next press would catch); the
- * forfeits booked, whole, but the one the Stunt Mat will take. A won fight's leaf carries what is owed. It reads and
- * writes nothing else.
+ * What the dare's state is worth where a search stops (13.2 `value`), in the leaf's unit, one point of the Beast's
+ * health: each dare the turn's marks have met, its pay (prize money at the leaf's price of a dollar, times `runWorth`,
+ * the players' price of what the fight carries into the run); each they have lost, and every forfeit booked, minus its
+ * forfeit, but the first to land when the Stunt Mat will take it; each still open, minus its forfeit, half of it off
+ * when the cage already holds as many as its bet. At a won leaf every dare the marks did not meet is lost (the room's
+ * clear judges it so), and the Stunt Mat is the next fight's. It reads and writes nothing else.
  */
-export function dareValue(es: EncSim, s: DareState): number {
-  const mat = has(es, "stunt_mat");
-  const booked = [...s.due].sort((a, b) => a.at - b.at).map((x) => x.n);
-  // The Stunt Mat takes the first forfeit to land: this fight's while it is unspent, the next fight's once this is won.
-  const free = mat && booked.length > 0 && (es.enc.outcome === "victory" || !s.mat) ? booked[0]! : 0;
-  let v = free - booked.reduce((a, n) => a + n, 0);
-  if (es.enc.outcome === "victory") return v - s.open.reduce((a, d) => a + d.forfeit, 0);
-  const worth = dareTuning(es.game).rule === "by-card" ? GOLD_WORTH : CARD_WORTH;
-  const inside = behindTheDoor(es);
-  const near = inside.length + es.enc.enemies.filter((e) => e.hp <= 0 && !inside.includes(e.uid)).length;
-  for (const d of s.open) {
-    if (seenBy(es, s, d) >= d.bet) v += paid(es, d) * worth;
-    else v -= d.forfeit * (1 - NEAR_OFF * Math.min(1, near / d.bet));
+export function dareValue(es: EncSim, d: DareState, runWorth = 1): number {
+  const won = es.enc.outcome === "victory";
+  const marks = turnMarks(es);
+  const twice = has(es, "double") ? 2 : 1;
+  const near = es.enc.enemies.filter((e) => e.hp <= 0).length;
+  const bills = [...d.due];
+  let v = 0;
+  for (const x of d.open) {
+    const verdict = judge(x, marks);
+    if (verdict === "won") v += x.pays * twice * GOLD_WORTH * runWorth;
+    else if (verdict === "lost" || won) bills.push(x.forfeit);
+    else v -= x.forfeit * (1 - NEAR_OFF * Math.min(1, near / x.bet));
   }
-  return v;
+  const free = has(es, "stunt_mat") && bills.length > 0 && (won || !d.mat) ? bills[0]! : 0;
+  return v - bills.reduce((a, n) => a + n, 0) + free;
 }
+
+// ---- its count (BRIEF 5.33; LN172, LN229, LN232) -----------------------------------------------------------------
+
+/**
+ * The count `set` changes, as a card or a rule would: the dares no mark has judged, kept in the order taken; raised, a
+ * dare like the last taken (two things at the tuning's numbers when none is open) is taken now.
+ */
+function setOpen(es: EncSim, d: DareState, n: number): void {
+  const marks = turnMarks(es);
+  const t = dareTuning(es.game);
+  const open = d.open.filter((x) => judge(x, marks) === "open");
+  const keep = new Set(open.slice(0, Math.max(0, n)));
+  const out = d.open.filter((x) => judge(x, marks) !== "open" || keep.has(x));
+  for (let k = keep.size; k < n; k++) {
+    const like = open.at(-1);
+    const bet = like?.bet ?? 2;
+    out.push({ bet, forfeit: t.forfeit + t.step * k, pays: like?.pays ?? t.paysPerHead * bet, card: like?.card ?? -1, from: marks.length });
+  }
+  d.open = out;
+}
+
+/**
+ * The dare's one count on a fight's screen (2.9's last row): the open dares, a chip by his plate with each one's bet and
+ * forfeit. A dare card raises it; the door that judges a dare, at the turn's end, lowers it; taken away, the forfeits it
+ * would have billed do not land at the next turn's start. It is no core mechanic's (the dare is the risk module).
+ */
+export const DARE_COUNTS: readonly CountDef[] = [
+  {
+    id: "dares",
+    name: "open dares",
+    on: "fight",
+    read: (es, s) => (s === null ? 0 : openNow(es, dareOf(s)).length),
+    set: (es, s, n) => {
+      if (s !== null) setOpen(es, dareOf(s), n);
+    },
+    says: "A dare card opens one. Money if my next door shuts on that many, and a forfeit of health next turn if it does not. The card is gone for the fight.",
+    claims: { raisedBy: ["card"], loweredBy: ["turn"], does: [{ move: "costs", when: "turn-start" }] },
+  },
+];
 
 // ---- what a player sees --------------------------------------------------------------------------------------------
 
 /**
- * `observe`'s view (11.2): each open dare with its bet, its forfeit, what it pays, the turn it is judged at the end of
- * (0 this turn, 1 the next) and whether a door has already met it; each forfeit booked (it lands at the next turn's
- * start); and the dare's trophies.
+ * `observe`'s view (13.2): each dare taken and not yet paid or billed, with its bet, its forfeit, what it pays (twice
+ * under Double or Nothing) and what this turn's marks say of it now (open; met or lost by a door in the middle of the
+ * turn, paid or billed as the turn ends); each forfeit booked (it lands at the next turn's start); and the Stunt Mat.
  */
 export type DareView = {
-  readonly open: readonly { readonly bet: number; readonly forfeit: number; readonly pays: number; readonly turns: number; readonly met: boolean }[];
+  readonly open: readonly { readonly bet: number; readonly forfeit: number; readonly pays: number; readonly now: Verdict }[];
   readonly due: readonly number[];
-  readonly pays: "gold" | "cards";
   /** The Stunt Mat: null without it, true while it will take this fight's first forfeit. */
   readonly mat: boolean | null;
-  /** Crowd Pleaser's Fright on every loose thing at the next turn's start (0 without it). */
-  readonly cheer: number;
 };
 
-const payText = (n: number, pays: DareView["pays"]): string => (pays === "gold" ? `${n} gold` : `${n} more cards next turn`);
-const byText = (turns: number): string => (turns <= 0 ? "this turn" : "next turn");
-
 /** The text game's lines for the dare's view. */
-export function dareNarrate(view: Json): readonly string[] {
+export function dareNarrate(view: Json, words: Words): readonly string[] {
   const v = view as unknown as DareView;
+  const money = moneyWord(words);
   const lines: string[] = [];
-  for (const d of v.open)
-    lines.push(
-      d.met
-        ? `Dare met: the door shut on ${headWord(d.bet)}. It pays ${payText(d.pays, v.pays)} at the end of ${byText(d.turns)}.`
-        : `Dare: the door shuts on ${headWord(d.bet)} by the end of ${byText(d.turns)}. Won, it pays ${payText(d.pays, v.pays)}. Lost, a forfeit of ${d.forfeit} health.`,
-    );
+  for (const d of v.open) {
+    if (d.now === "won") lines.push(`Dare met: it pays ${d.pays} ${money} as the turn ends.`);
+    else if (d.now === "lost") lines.push(`Dare lost: a forfeit of ${d.forfeit} health lands at the start of next turn.`);
+    else lines.push(`Dare: the next door shuts on ${headWord(d.bet)} or more. Won, it pays ${d.pays} ${money}. Lost, a forfeit of ${d.forfeit} health.`);
+  }
   for (const n of v.due) lines.push(`A forfeit of ${n} health lands at the start of next turn.`);
   // Said only while a dare is open or a forfeit is due (T5 r3, S20: it stood on fights whose deck held no dare).
   if (v.mat === true && v.open.length + v.due.length > 0) lines.push("The Stunt Mat takes the first forfeit this fight.");
-  if (v.cheer > 0) lines.push(`At the start of next turn every loose thing takes ${v.cheer} Fright from Crowd Pleaser.`);
   return lines;
 }
 
 const TELLS: Readonly<Record<DareEvent, (n: number) => string>> = {
-  taken: (n) => `Dare: the door shuts on ${headWord(n)} by the end of next turn.`,
-  won: (n) => `Dare won: ${n} gold.`,
-  wonCards: (n) => (n > 0 ? `Dare won: ${n} more cards next turn.` : "Dare won as the room clears."),
+  taken: (n) => `Dare: the next door shuts on ${headWord(n)} or more.`,
+  // The chassis tells the money on the next line (T5 r4, S26: it was told twice).
+  won: () => "Dare won.",
   // A forfeit names its unit, health, wherever it is said (T5 r2, L16).
   lost: (n) => `Dare lost: a forfeit of ${n} health lands at the start of next turn.`,
   owed: (n) => `Dare lost as the room clears: a forfeit of ${n} health is owed at the next fight.`,
-  // The chassis says the health it costs on the next line ("You take 10 (not an attack)."; T5 r3, S14).
+  // The chassis says the health it costs on the next line (T5 r3, S14).
   forfeit: () => "The forfeit lands.",
   mat: (n) => `The Stunt Mat takes the forfeit of ${n} health.`,
 };
 
 /** The dare's line for one of its events. */
-export function dareTell(ev: MechEvent, _words?: Words): string | null {
+export function dareTell(ev: MechEvent): string | null {
   return ev.by === DARE && ev.ev in TELLS ? TELLS[ev.ev as DareEvent](ev.n) : null;
 }
 
 /** What the run owes, as the run line says it: "owes a forfeit: 7"; null for nothing. */
-export function owedText(r: DareRun): string | null {
-  if (r.owed.length === 0) return null;
-  if (r.owed.length === 1) return `owes a forfeit: ${r.owed[0]}`;
-  return `owes ${r.owed.length} forfeits: ${r.owed.slice(0, -1).join(", ")} and ${r.owed.at(-1)}`;
+export function owedText(r: DareRun | null): string | null {
+  const owed = r?.owed ?? [];
+  if (owed.length === 0) return null;
+  if (owed.length === 1) return `owes a forfeit: ${owed[0]}`;
+  return `owes ${owed.length} forfeits: ${owed.slice(0, -1).join(", ")} and ${owed.at(-1)}`;
 }
 
-/** A bet's clause on a card (11.2): "a dare: the door shuts on two by the end of next turn", in the screen's words (T5 r3, S13: the card said "my next turn" and the Dare line "next turn"). */
+/**
+ * A bet's clause on a card (`cardOp.text`), its stakes on the card before it is played (T5 r4, M10), at the dare's
+ * decided numbers (`DARE_TUNING`), as its rules say them: a card's words are given no game. "dare: the next door shuts on
+ * two or more, for 10 prize money, or lose 7 health, 3 more for each dare open". The cage words the whole card and opens
+ * a dare card with this clause (`page.look-alike`).
+ */
 export function betText(ev: string, n: Amount, said: (noun: (n: number) => string) => string): string {
   // A word the dare does not hear is `check`'s fault to report; its clause names it as it is.
   if (ev !== "bet") return `say "${ev}" to the dare`;
   const heads = typeof n === "number" ? headWord(n) : said((k) => (k === 1 ? "thing" : "things"));
-  return `a dare: the door shuts on ${heads} by the end of next turn`;
+  const pays = typeof n === "number" ? `${DARE_TUNING.paysPerHead * n} ${MONEY}` : `${DARE_TUNING.paysPerHead} ${MONEY} a head`;
+  return `dare: the next door shuts on ${heads} or more, for ${pays}, or lose ${DARE_TUNING.forfeit} health, ${DARE_TUNING.step} more for each dare open`;
 }
 
 // ---- the module ------------------------------------------------------------------------------------------------------
 
 const T = DARE_TUNING;
 
+/** One rule an entry, as section 6 says it. */
 const RULES: readonly MechRule[] = [
-  { id: "dare.bet", text: "A dare card bets that the door shuts on a number of things at once, by the end of your next turn. The door you shut as the turn you take it ends counts, and so does the next one." },
-  { id: "dare.won", text: `Won, a dare pays ${T.paysPerHead} gold for each thing it bets on, as it is judged at the end of your next turn.` },
-  { id: "dare.lost", text: `Lost, its forfeit of ${T.forfeit} health lands on you at the start of the turn after.` },
-  { id: "dare.step", text: `Each dare still open when you take another raises the new one's forfeit by ${T.step}. Nothing refuses a dare.` },
-  { id: "dare.cleared", text: "A dare open as the room clears is judged then. Lost, its forfeit is owed, and lands at the start of your next fight's first turn. Nothing forgives a forfeit." },
-  { id: "dare.pen", text: "A dare never touches the pen: it costs you health, or pays you gold." },
+  { id: "dare.bet", text: "A dare card bets that the next door he shuts holds a number of things or more. It is used up when played." },
+  { id: "dare.door", text: "A dare is judged by the next door that shuts after he takes it, held or not, in the middle of a turn or at its end. Of two doors after it in one turn the first judges it, and a door shut before he took it never does." },
+  { id: "dare.burst", text: "A burst before its door loses it. A turn that ends with the cage empty judges nothing, and the dare stays open." },
+  { id: "dare.won", text: `Won, a dare pays ${T.paysPerHead} ${MONEY} for each thing it bets on.` },
+  { id: "dare.lost", text: `Lost, its forfeit of ${T.forfeit} health lands on him at the start of the next turn.` },
+  { id: "dare.step", text: `Each dare still open when he takes another raises the new one's forfeit by ${T.step}. Nothing refuses a dare.` },
+  { id: "dare.cleared", text: "As the room clears, the door that cleared it judges every dare still open. Lost then, its forfeit is owed and lands at the start of his next fight's first turn. Nothing forgives a forfeit." },
+  { id: "dare.cage", text: `A dare never touches the cage: it costs him health, or pays him ${MONEY}.` },
 ];
 
 export const dare: Mechanic = {
   id: DARE,
   role: "risk",
   secondWay: false,
-  // Its own state only. Its bill is a hit on the Beast (dealHit) and its pay is prize money (gainGold), both the
-  // chassis's; "gold" and "player" name those chassis parts, and draft-1's pay a draw the chassis stores for the next
-  // turn ("delayed"). Crowd Pleaser's Fright is the pen's.
-  writes: [DARE, "player", "gold", "delayed"],
-  tuning: DARE_TUNING as unknown as Json as Readonly<Record<string, Json>>,
+  // Its own state only (13.2). Its bill is a hit on the Beast (`dealHit`) and its pay is prize money (`gainGold`), both
+  // through the chassis; Crowd Pleaser's Hype is the cage's, counted from the dare card's own `dared` (13.3).
+  writes: [DARE],
+  tuning: DARE_TUNING,
   rules: RULES,
   check: (game: Game) => [...tuningFaults(dareTuning(game)), ...Object.values(game.content.cards).flatMap(cardFaults)],
   // No open dares; the forfeits the run owes land at this fight's first turn.
-  init: (_es, run) => {
-    const owed = run === null ? [] : owedOf(run).owed;
-    return { open: [], bestShut: 0, due: owed.map((n) => ({ at: 1, n })), mat: false } satisfies DareState;
-  },
+  init: (_es, run) => ({ open: [], due: run === null ? [] : [...dareRunOf(run).owed], mat: false }) satisfies DareState,
   run: {
-    init: () => ({ owed: [] }) satisfies DareRun,
-    // The forfeits booked and not yet landed (a dare lost as the room cleared among them), and any dare no press
-    // judged, are owed. The run's earlier debt was booked into this fight as it started, so this replaces it.
-    close: (_es, s, r) => {
+    init: (): Json => ({ owed: [] }) satisfies DareRun,
+    // The forfeits booked and not yet landed (a dare lost as the room cleared among them) are owed, and so is any dare
+    // still open as a fight is lost. A won fight's dares were judged as its room cleared; any still open (a room cleared
+    // with no say heard) are judged here by the same marks, before the case pays. The run's earlier debt was booked into
+    // this fight as it started, so this replaces it.
+    close: (es, s, r) => {
       if (s === null) return r;
       const d = dareOf(s);
-      return { owed: [...d.due.map((x) => x.n), ...d.open.map((x) => x.forfeit)] } satisfies DareRun;
+      if (es.enc.outcome === "victory") settle(es, d, true);
+      return { owed: [...d.due, ...d.open.map((x) => x.forfeit)] } satisfies DareRun;
     },
-    carried: (_game, r) => owedText(owedOf(r)),
+    // In a fight the run's debt has moved into the fight (it lands at the first turn's start), so the run line says
+    // nothing of it there (ask T4-owed-line); the fight's own lines say what is due.
+    carried: (_game, r, fight) => (fight !== undefined && fight.s !== null ? null : owedText(r as DareRun | null)),
   },
   hooks: {
-    // Before the pen's start (the engine's order): the forfeits due land, the Stunt Mat taking this fight's first. The
-    // pen's start then lands Crowd Pleaser's Fright for each dare still open.
+    // Before the cage's start (the engine's order): every open dare reads this turn's marks from the first, as the cage
+    // is about to empty them; then the forfeits due land, the Stunt Mat taking this fight's first.
     turnStart: (es, s) => {
-      const d = fightOf(s);
-      const turn = es.enc.turn;
-      const landing = d.due.filter((x) => x.at <= turn);
-      d.due = d.due.filter((x) => x.at > turn);
-      for (const x of landing) {
-        if (es.enc.outcome !== null) return;
+      const d = dareOf(s);
+      for (const x of d.open) x.from = 0;
+      const landing = d.due;
+      d.due = [];
+      for (let i = 0; i < landing.length; i++) {
+        if (es.enc.outcome !== null) {
+          d.due = landing.slice(i);
+          return;
+        }
+        const n = landing[i]!;
         if (has(es, "stunt_mat") && !d.mat) {
           d.mat = true;
-          emit(es, "mat", x.n);
+          emit(es, "mat", n);
           continue;
         }
-        emit(es, "forfeit", x.n);
-        dealHit(es, { src: "case" }, null, { unit: "player" }, x.n, false);
+        emit(es, "forfeit", n);
+        dealHit(es, { src: "case" }, null, { unit: "player" }, n, false);
       }
     },
-    // After the pen's press (the engine's order), on a turn end that wins the fight too: each dare due now is judged
-    // on the doors shut since it was taken, and as the room clears every dare still open is judged.
-    turnEnd: (es, s, end) => {
+    // After the cage's turn end (the engine's order): each dare the turn's marks judge is paid or billed. A turn end that
+    // wins the fight has run the clear's say already, which judged every dare open.
+    turnEnd: (es, s) => {
       if (es.enc.outcome === "loss") return;
-      const d = fightOf(s);
-      const now = biggestShut(end.heard);
-      const cleared = es.enc.outcome === "victory";
-      const open: OpenDare[] = [];
-      for (const x of d.open) {
-        if (x.by > es.enc.turn && !cleared) {
-          open.push(x);
-          continue;
-        }
-        judge(es, d, x, x.by <= es.enc.turn ? Math.max(d.bestShut, now) : now, cleared);
-      }
-      d.open = open;
-      d.bestShut = now;
+      settle(es, dareOf(s), es.enc.outcome === "victory");
     },
   },
   cardOp: {
-    // A bet opens a dare judged at the end of the next turn; its forfeit rises by the step for each dare already open.
+    // A bet opens a dare judged by the first door after it; its forfeit rises by the step for each dare still open.
     apply: (es, s, ev, n, at) => {
       if (ev !== "bet") throw new Error(`the dare hears only "bet", not "${ev}" (dare.check)`);
-      const d = fightOf(s);
+      const d = dareOf(s);
       const t = dareTuning(es.game);
-      const bet = t.rule === "by-card" ? n : DRAFT1.bet;
-      const pays = t.rule === "by-card" ? t.paysPerHead * bet : DRAFT1.cards;
-      d.open.push({ bet, by: es.enc.turn + 1, forfeit: t.forfeit + t.step * d.open.length, pays, card: at.card });
-      emit(es, "taken", bet, at.card);
+      const open = openNow(es, d).length;
+      d.open.push({ bet: n, forfeit: t.forfeit + t.step * open, pays: t.paysPerHead * n, card: at.card, from: turnMarks(es).length });
+      emit(es, "taken", n, at.card);
     },
     text: betText,
   },
-  value: (es, s) => dareValue(es, fightOf(s)),
+  // A door in the middle of a turn that takes the room's last thing wins the fight with no turn end (G3, LN248): core
+  // runs this say first, and the cage's mark for that door is already in its list. It brings no one in.
+  cleared: { most: 1, say: (es, s) => settle(es, dareOf(s), true) },
+  value: (es, s, runWorth) => dareValue(es, dareOf(s), runWorth),
   // What a dare's part of a card grows with (LN38: `scales` on both modules): nothing. A bet is its own head count and a
-  // won dare pays by the bet alone; what a dare card's pen operations grow with is the pen's to state.
+  // won dare pays by the bet alone; what a dare card's cage operations grow with is the cage's to state.
   scales: () => [],
+  counts: DARE_COUNTS,
+  cardText: () => null,
   observe: (es, s) => {
-    const d = fightOf(s);
+    const d = dareOf(s);
+    const marks = turnMarks(es);
+    const twice = has(es, "double") ? 2 : 1;
     const view: DareView = {
-      open: d.open.map((x) => ({ bet: x.bet, forfeit: x.forfeit, pays: paid(es, x), turns: x.by - es.enc.turn, met: seenBy(es, d, x) >= x.bet })),
-      due: d.due.map((x) => x.n),
-      pays: dareTuning(es.game).rule === "by-card" ? "gold" : "cards",
+      open: d.open.map((x) => ({ bet: x.bet, forfeit: x.forfeit, pays: x.pays * twice, now: judge(x, marks) })),
+      due: [...d.due],
       mat: has(es, "stunt_mat") ? !d.mat : null,
-      // The dares open at the next turn's start: those this turn's press does not judge.
-      cheer: has(es, "pleaser") ? PLEASER * d.open.filter((x) => x.by > es.enc.turn).length : 0,
     };
     return view as unknown as Json;
   },
