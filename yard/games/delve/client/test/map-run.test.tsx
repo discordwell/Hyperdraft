@@ -467,6 +467,39 @@ describe("uninterrupted play", () => {
     }
   });
 
+  // The content hashes of the saves players hold: the trunk's builds before the join (791f…, 31d4…) and the shelf's
+  // pinned build, 82c364ec4 (5669ff…, 2507…). A content change after the join (A3's pool) moves the head's hash; until
+  // migrateSave reaches it from each of these, every run saved on the shelf would open as another build's and be lost.
+  const RELEASED: readonly (readonly [string | null, readonly string[]])[] = [
+    [null, ["791f722418d71e91", "5669ff00d7cf546b"]],
+    ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca"]],
+  ];
+
+  it("opens a save of every released content hash on the head's content", () => {
+    for (const [variant, hashes] of RELEASED) {
+      const head = engine.contentHash(variant)!;
+      const saved = variant === null ? frame(FRAME.seam) : engine.newRun({ seed: RUN_SEED, difficulty: "hard", variant }, engine.profiles.fresh);
+      for (const previous of hashes) {
+        const slot = { game: client.ns, schema: engine.schema, v: ENVELOPE_VERSION, variant, contentHash: previous, state: { ...saved, inner: { ...saved.inner, contentHash: previous } } };
+        expect(openEnvelope<Shape>(JSON.stringify(slot), expectOf(client)).kind, `${variant ?? "default"}: ${previous} onto ${head}`).toBe("ok");
+      }
+    }
+  });
+
+  // The trunk keeps a won run's save so CONTINUE opens its ending (Envelope.won, ask G2-won-reload); Codex's line
+  // migrates a save of the old content. Each line's test holds its own part; this holds both on one save.
+  it("opens a won run's save of the old content with the run still won", () => {
+    const won = frame(FRAME.summary);
+    const previous = "791f722418d71e91";
+    const state = { ...won, inner: { ...won.inner, contentHash: previous } };
+    const slot = { game: client.ns, schema: engine.schema, v: ENVELOPE_VERSION, variant: null, contentHash: previous, state, won: true };
+    const opened = openEnvelope<Shape>(JSON.stringify(slot), expectOf(client));
+    if (opened.kind !== "ok") throw new Error(`a won save of ${previous} did not open`);
+    expect(opened.envelope.won).toBe(true);
+    expect(opened.envelope.contentHash).toBe(engine.contentHash(null));
+    expect(engine.observe(opened.envelope.state).inner.screen).toMatchObject({ view: "over", result: "won" });
+  });
+
   it("goes straight to the next fight or result even after a reload", () => {
     for (const id of [FRAME.opening, FRAME.seam, FRAME.summary, "ending-lost"]) {
       const store = storeOf(frame(id));
