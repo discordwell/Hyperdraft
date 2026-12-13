@@ -9,7 +9,7 @@ Also supports hybrid {W/U}, Phyrexian {W/P}, and snow {S}.
 import functools
 import re
 from dataclasses import dataclass, field
-from itertools import islice, product
+from itertools import combinations_with_replacement, islice, product
 from typing import Any, Callable, NamedTuple, Optional
 from enum import Enum
 
@@ -568,6 +568,10 @@ _TEXT_MANA_STEPS = frozenset({'pay_life', 'tap', 'exile_from_graveyard'})
 _MANA_RUN = r'(?:\{[WUBRGC]\})+'
 _ADD_SYMBOLS_RE = re.compile(rf'add ({_MANA_RUN}(?:(?:,? or |, ){_MANA_RUN})*)\s*$', re.IGNORECASE)
 _ADD_ANY_COLOUR_RE = re.compile(r'add one mana of any colou?r\s*$', re.IGNORECASE)
+# Flamebraider: "Add two mana in any combination of colors."
+_ADD_COMBINATION_RE = re.compile(r'add (\w+) mana in any combination of colou?rs\s*$', re.IGNORECASE)
+# Pit of Offerings: "Add one mana of any of the exiled cards' colors."
+_ADD_EXILED_COLOUR_RE = re.compile(r"add one mana of any of the exiled cards['’] colou?rs\s*$", re.IGNORECASE)
 # Bloom Tender: "For each color among permanents you control, add one mana of that color."
 _EACH_COLOUR_RE = re.compile(
     r'for each colou?r among permanents you control, add one mana of that colou?r\s*$', re.IGNORECASE,
@@ -845,11 +849,22 @@ class ManaAbility:
         )
 
 
+class _ManaText(NamedTuple):
+    """What a text ability is as a mana ability, read from its text alone."""
+    cost: TextManaCost
+    # How its mana sentence reads: 'symbols' ("Add {U} or {B}."), 'any colour'
+    # ("Add one mana of any color."), 'combination' ("Add two mana in any
+    # combination of colors."), 'each colour' (Bloom Tender), 'exiled colours'
+    # (Pit of Offerings), or None when the amount is not read.
+    kind: Optional[str]
+    options: tuple[tuple[ManaType, ...], ...]  # what one activation adds, for the first three kinds
+    restricted: bool  # "Spend this mana only ..."
+
+
 @functools.lru_cache(maxsize=None)
-def _read_mana_text(text: str, source_name: str) -> Optional[tuple]:
-    """What a text ability is as a mana ability, from its text alone:
-    (cost, written options, any colour, each colour, restricted), or None when
-    it is not a mana ability or its cost is one the mana path cannot pay."""
+def _read_mana_text(text: str, source_name: str) -> Optional[_ManaText]:
+    """What a text ability is as a mana ability, from its text alone, or None
+    when it is not a mana ability or its cost is one the mana path cannot pay."""
     cost_text, _, effect = text.partition(':')
     if '{t}' not in cost_text.lower():
         return None
@@ -860,14 +875,25 @@ def _read_mana_text(text: str, source_name: str) -> Optional[tuple]:
     cost = read_text_mana_cost(_ABILITY_PREFIX_RE.sub('', cost_text.strip()), source_name)
     if cost is None:
         return None
-    written = _ADD_SYMBOLS_RE.match(sentence)
-    options = tuple(
-        tuple(ManaType(symbol) for symbol in re.findall(r'\{([WUBRGC])\}', run))
-        for run in re.findall(_MANA_RUN, written.group(1))
-    ) if written else ()
-    any_colour = bool(_ADD_ANY_COLOUR_RE.match(sentence))
     restricted = 'spend this mana only' in text.lower()
-    return cost, options, any_colour, each_colour, restricted
+    written = _ADD_SYMBOLS_RE.match(sentence)
+    combination = _ADD_COMBINATION_RE.match(sentence)
+    amount = combination and _NUMBER_WORDS.get(combination.group(1).lower())
+    if written:
+        options = tuple(
+            tuple(ManaType(symbol) for symbol in re.findall(r'\{([WUBRGC])\}', run))
+            for run in re.findall(_MANA_RUN, written.group(1))
+        )
+        return _ManaText(cost, 'symbols', options, restricted)
+    if _ADD_ANY_COLOUR_RE.match(sentence):
+        return _ManaText(cost, 'any colour', tuple((colour,) for colour in _FIVE_COLOURS), restricted)
+    if amount:
+        return _ManaText(cost, 'combination', tuple(combinations_with_replacement(_FIVE_COLOURS, amount)), restricted)
+    if each_colour:
+        return _ManaText(cost, 'each colour', (), restricted)
+    if _ADD_EXILED_COLOUR_RE.match(sentence):
+        return _ManaText(cost, 'exiled colours', (), restricted)
+    return _ManaText(cost, None, (), restricted)
 
 
 def _colours_among_permanents(player_id: str, state: GameState) -> tuple[ManaType, ...]:
@@ -878,6 +904,19 @@ def _colours_among_permanents(player_id: str, state: GameState) -> tuple[ManaTyp
         for obj_id in (battlefield.objects if battlefield else [])
         if (obj := state.objects.get(obj_id)) and obj.controller == player_id
         for colour in get_colors(obj, state)
+    }
+    return tuple(colour for colour in _FIVE_COLOURS if colour.value in colours)
+
+
+def _exiled_cards_colours(obj, state: GameState) -> tuple[ManaType, ...]:
+    """The colours among the cards ``obj`` exiled that are still in exile
+    (``obj.state.exiled_with_source``)."""
+    from .queries import get_colors
+    colours = {
+        colour.value
+        for card_id in obj.state.exiled_with_source
+        if (card := state.objects.get(card_id)) and card.zone == ZoneType.EXILE
+        for colour in get_colors(card, state)
     }
     return tuple(colour for colour in _FIVE_COLOURS if colour.value in colours)
 
@@ -915,12 +954,12 @@ def mana_abilities(obj, player_id: str, state: GameState) -> list[ManaAbility]:
         read = _read_mana_text(ability.text, obj.name)
         if read is None or not activation_condition_holds(ability.text, player_id, state):
             continue
-        cost, options, any_colour, each_colour, restricted = read
-        if each_colour:
+        cost, kind, options, restricted = read
+        if kind == 'each colour':
             options = (_colours_among_permanents(player_id, state),)
-        elif any_colour:
-            options = tuple((colour,) for colour in _FIVE_COLOURS)
-        exact = bool(options)
+        elif kind == 'exiled colours':
+            options = tuple((colour,) for colour in _exiled_cards_colours(obj, state))
+        exact = kind is not None
         if exact and not any(options):
             continue
         clause = _ACTIVATE_ONLY_IF_RE.search(ability.text)
@@ -941,8 +980,9 @@ def mana_abilities(obj, player_id: str, state: GameState) -> list[ManaAbility]:
             types = [_BASIC_LAND_MANA[obj.name]]
         written_colours = {
             option[0]
-            for read in (_read_mana_text(ability.text, obj.name) for ability in written) if read
-            for option in read[1] if len(option) == 1
+            for read in (_read_mana_text(ability.text, obj.name) for ability in written)
+            if read and read.kind == 'symbols'
+            for option in read.options if len(option) == 1
         }
         for place, colour in enumerate(_FIVE_COLOURS):
             if colour in types and colour not in written_colours:
@@ -1204,14 +1244,12 @@ class ManaSystem:
 
     def _parse_mana_abilities_from_text(self, text: str) -> list[ManaType]:
         """The colours the mana abilities written in ``text`` can make, read
-        without a game: no "Activate only if" clause is checked."""
+        without a game: no "Activate only if" clause is checked, and an amount
+        that depends on the game (Bloom Tender, Pit of Offerings) adds none."""
         produces: dict[ManaType, None] = {}
         for ability in parse_text_abilities(text or ''):
             read = _read_mana_text(ability.text, '')
-            if read is None:
-                continue
-            _, options, any_colour, _, _ = read
-            for option in (tuple((colour,) for colour in _FIVE_COLOURS) if any_colour else options):
+            for option in read.options if read else ():
                 produces.update(dict.fromkeys(option))
         return list(produces)
 

@@ -114,12 +114,14 @@ async def test_a_plain_mana_action_on_an_any_colour_line_adds_nothing():
 
 # Step 2. "Spend this mana only to cast ..." read as printed.
 
-def _spell(game, player, name, types, subtypes=(), mana_cost="{G}", zone=ZoneType.HAND):
+def _spell(game, player, name, types, subtypes=(), mana_cost="{G}", zone=ZoneType.HAND, colors=()):
     """A card in ``zone`` (the hand by default) with the types it is cast as."""
     from src.engine.types import CardDefinition, Characteristics
     card_def = CardDefinition(
         name=name, mana_cost=mana_cost, text="",
-        characteristics=Characteristics(types=set(types), subtypes=set(subtypes), mana_cost=mana_cost),
+        characteristics=Characteristics(
+            types=set(types), subtypes=set(subtypes), colors=set(colors), mana_cost=mana_cost,
+        ),
     )
     return _card(game, player, name, zone, card_def=card_def)
 
@@ -334,3 +336,78 @@ def test_restricted_mana_pays_no_cost_of_a_permanent_on_the_battlefield():
     creature = _spell(game, a, "Red Creature", {CardType.CREATURE}, mana_cost="{R}", zone=ZoneType.BATTLEFIELD)
 
     assert _pays(game, a, "{R}", for_card=creature) == (False, False)
+
+
+# Step 4. "Two mana in any combination of colors" and "one mana of any of
+# the exiled cards' colors" read exactly.
+
+def test_flamebraider_is_offered_each_pair_of_colours_by_hand():
+    game, a, _ = _game()
+    braider = _card(game, a, "Flamebraider")
+
+    offers = _offers(game, a, braider)
+
+    assert len(offers) == 15
+    assert ("mana:0:RG", "{T}: Add {R}{G}. Spend this mana only to cast Elemental spells or activate "
+            "abilities of Elemental sources.") in offers
+
+
+async def test_flamebraider_tapped_by_hand_adds_the_pair_chosen():
+    game, a, _ = _game()
+    braider = _card(game, a, "Flamebraider")
+
+    added, _ = await _activate(game, a, braider, "mana:0:RG")
+
+    assert added == ["R", "G"]
+
+
+def test_flamebraider_pays_red_and_green_for_an_elemental_spell_and_not_another():
+    from src.engine.types import CardType
+    game, a, _ = _game()
+    braider = _card(game, a, "Flamebraider")
+    elemental = _spell(game, a, "Elemental", {CardType.CREATURE}, {"Elemental"}, mana_cost="{R}{G}")
+    other = _spell(game, a, "Bear", {CardType.CREATURE}, {"Bear"}, mana_cost="{R}{G}")
+
+    assert (_castable(game, a, elemental), _castable(game, a, other)) == (True, False)
+    assert _pays(game, a, "{R}{G}", for_card=elemental) == (True, True)
+    assert braider.state.tapped
+
+
+def test_flamebraiders_second_mana_goes_to_the_pool_with_its_restriction():
+    from src.engine.types import CardType
+    game, a, _ = _game()
+    _card(game, a, "Flamebraider")
+    elemental = _spell(game, a, "Elemental", {CardType.CREATURE}, {"Elemental"}, mana_cost="{R}")
+    other = _spell(game, a, "Bear", {CardType.CREATURE}, {"Bear"}, mana_cost="{1}")
+
+    assert _pays(game, a, "{R}", for_card=elemental) == (True, True)
+    [left] = game.mana_system.get_pool(a.id).mana
+    assert left.restriction is not None
+    assert _pays(game, a, "{1}", for_card=other) == (False, False)
+
+
+def _pit_with_exiled(*colours):
+    """Pit of Offerings with one exiled card of each colour in its
+    ``exiled_with_source``, as its enters trigger would record them."""
+    from src.engine.types import CardType
+    game, a, b = _game()
+    pit = _card(game, a, "Pit of Offerings")
+    for colour in colours:
+        card = _spell(game, b, f"Exiled {colour.name}", {CardType.CREATURE}, zone=ZoneType.EXILE, colors={colour})
+        pit.state.exiled_with_source.append(card.id)
+    return game, a, pit
+
+
+def test_pit_of_offerings_offers_the_exiled_cards_colours():
+    from src.engine.types import Color
+    game, a, pit = _pit_with_exiled(Color.RED, Color.BLUE)
+
+    coloured = [line for _, line in _offers(game, a, pit) if line != "{T}: Add {C}."]
+
+    assert coloured == ["{T}: Add {U}.", "{T}: Add {R}."]
+
+
+def test_pit_of_offerings_with_nothing_exiled_offers_no_coloured_mana():
+    game, a, pit = _pit_with_exiled()
+
+    assert [line for _, line in _offers(game, a, pit)] == ["{T}: Add {C}."]
