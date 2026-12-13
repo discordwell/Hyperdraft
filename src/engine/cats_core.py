@@ -270,7 +270,7 @@ def _when_words(e: Triggered, spec: CardSpec) -> str:
         return "when full" if spec.kind == TRINKET and e.pile == spec.pile else f"when your {_PILE_WORD[e.pile]} fills"
     if e.when == EACH_CLAIM:
         return "whenever you claim a trick"
-    return "at game end"
+    raise ValueError(f"no trigger words for {e!r}")
 
 
 def _do_words(e: Triggered) -> str:
@@ -340,10 +340,14 @@ def render_text(spec: CardSpec) -> str:
             text = _static_sentence(e, spec)
             out.append(prefix.capitalize() + text[0].lower() + text[1:] if prefix else text)
             continue
+        does = " and ".join(_do_words(x) for x in item)
         cond = " if behind" if e.if_behind else ""
-        if e.if_full:
-            cond += f" if your {_PILE_WORD[e.if_full]} is full"
-        text = f"{prefix}{_when_words(e, spec)}, {' and '.join(_do_words(x) for x in item)}{cond}."
+        if e.when == GAME_END:  # counted at the end: "gain 3 points if your Nap ends the game full"
+            full = f" if your {_PILE_WORD[e.if_full]} ends the game full" if e.if_full else ""
+            text = f"{prefix}{does}{cond}{full or ' at game end'}."
+        else:
+            full = f" if your {_PILE_WORD[e.if_full]} is full" if e.if_full else ""
+            text = f"{prefix}{_when_words(e, spec)}, {does}{cond}{full}."
         out.append(text[0].upper() + text[1:])
     return " ".join(out)
 

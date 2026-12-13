@@ -534,7 +534,7 @@ def test_score_bonus_on_being_claimed():
 
 def test_score_bonus_at_the_end_while_a_pile_is_full():
     spec = sample("Sample Full Nap Bonus", C.Triggered(C.GAME_END, C.POINTS, 3, if_full=C.NAP))
-    assert C.render_text(spec) == "In your piles: at game end, gain 3 points if your Nap is full."
+    assert C.render_text(spec) == "In your piles: gain 3 points if your Nap ends the game full."
     full = table(({"territory": ["Sample Full Nap Bonus"], "nap": [FILLER] * 6}, {}))
     assert C.score(full, 0).bonus == 3
     assert C.score(table(({"territory": ["Sample Full Nap Bonus"], "nap": [FILLER] * 4}, {})), 0).bonus == 0
