@@ -6,6 +6,7 @@
 
 import type { GameWords } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
+import { CREDIT_PARTS } from "../audio/credits.ts";
 import { tierName } from "../mechanics/course/words.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
 import { art, stage } from "./art.tsx";
@@ -41,6 +42,8 @@ const LADDER = `${TIER_NAMES.slice(0, -1).join(", ")} and ${TIER_NAMES.at(-1)}, 
 export const words: GameWords = {
   title: env["VITE_YARD_TITLE"] ?? id,
   hook: env["VITE_YARD_HOOK"] ?? null,
+  // What the game takes from elsewhere, made from its beds (audio/credits.ts): the shell's credits page, from the title.
+  credits: CREDIT_PARTS,
   // G2 (the architect, 2026-12-12): the statistics drawer (stats.tsx), the run's counts.
   drawers: { deck: "Deck", draw: "Draw pile", discard: "Discard pile", stats: "This run" },
   // The plate's shield is Guard, as every screen of this game says it (T7 r4 fixer, 2026-12-09, LN37 (2)).

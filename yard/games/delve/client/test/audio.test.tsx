@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { GameAudio } from "../../../../packages/shell/src/game.ts";
 import { playable } from "../../../../packages/shell/src/game.ts";
 import { renderPatch } from "../../../../packages/client/tools/audio/render-sfx.ts";
+import { BEDS } from "../../audio/beds.ts";
 import { SOUNDS, busOf } from "../../audio/cues.ts";
 import { PATCHES } from "../../audio/patches.ts";
 import { audioOf, bedsOf } from "../audio.ts";
@@ -80,5 +81,18 @@ describe("block world's sound", () => {
     expect(a.bed("fight", { act: 3, boss: true })).toBe("boss");
     expect(a.bed("fight", { act: 2, boss: false })).toBeNull();
     expect(a.bed("title", { act: null, boss: false })).toBeNull();
+  });
+});
+
+// Ask G5-shell-credits (harness HV-c): the shell draws a game's `words.credits` on its credits page, reached from the
+// title, and the client gave none, so CREDITS was on no page of block world.
+describe("block world's credits", () => {
+  it("credit every bed on the shell's credits page, its title, author and licence, linked to its page", () => {
+    const lines = (client.words.credits ?? []).flatMap((p) => p.lines);
+    for (const b of BEDS) {
+      const line = lines.find((l) => l.line.includes(`"${b.title}"`) && l.line.includes(b.author));
+      expect(line, b.id).toBeDefined();
+      expect(line!.page, b.id).toBe(b.evidence);
+    }
   });
 });
