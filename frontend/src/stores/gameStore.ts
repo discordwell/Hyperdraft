@@ -130,17 +130,28 @@ function loadSavedConnection() {
   }
 }
 
+// The saved connection only restores a match after a reload; the store is
+// the page's truth. Where storage is blocked, reading `window.localStorage`
+// itself can throw, so both writes swallow the error and the match goes on.
 function saveConnection(matchId: string, playerId: string, isSpectator: boolean) {
   if (typeof window === 'undefined') return;
-  window.localStorage.setItem(
-    CONNECTION_STORAGE_KEY,
-    JSON.stringify({ matchId, playerId, isSpectator }),
-  );
+  try {
+    window.localStorage.setItem(
+      CONNECTION_STORAGE_KEY,
+      JSON.stringify({ matchId, playerId, isSpectator }),
+    );
+  } catch {
+    // Storage blocked: nothing to restore after a reload.
+  }
 }
 
 function clearSavedConnection() {
   if (typeof window === 'undefined') return;
-  window.localStorage.removeItem(CONNECTION_STORAGE_KEY);
+  try {
+    window.localStorage.removeItem(CONNECTION_STORAGE_KEY);
+  } catch {
+    // Storage blocked: nothing was saved.
+  }
 }
 
 const savedConnection = loadSavedConnection();
