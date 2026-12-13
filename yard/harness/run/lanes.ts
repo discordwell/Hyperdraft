@@ -413,6 +413,12 @@ export type Held = Where & {
   /** When it started by this machine's clock (milliseconds), which a run's own clock may not be: a process older than
    * this is not one the stage left (L83). */
   readonly since?: number;
+  /**
+   * The round launched last in the lane, and when by this machine's clock (milliseconds), which the run's own clock
+   * (`--now`) may not be: a process in the lane older than its round is no process this round left (HV-NH7a), and its
+   * end holds it as foreign, with no round, rather than give the round a fix round for an earlier round's leftover.
+   */
+  readonly round?: { readonly n: number; readonly since: number };
   /** The last head the lane's loop passed at, so `stage end` run again does not run it twice on one head. */
   readonly looped?: string;
 };

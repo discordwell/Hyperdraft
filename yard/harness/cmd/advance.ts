@@ -108,7 +108,7 @@ import {
 } from "../run/state.ts";
 import { type VerdictFile, advisoryListsOf } from "../run/verdict.ts";
 import { LANES, everyLane, readConfig, readRecord, sha, spares, topOf } from "../run/lanes.ts";
-import { type EndOut, type TrunkIn, changedSince, checkpoint, dropStage, endStage as endInLane, gateInLane, laneStateOf, machineOnly, parkStage, stagePaths, startStage, statedOnly, trunkIntoHeld, whereStage, withStageEnd } from "../run/stage.ts";
+import { type EndOut, type TrunkIn, changedSince, checkpoint, dropStage, endStage as endInLane, gateInLane, laneStateOf, machineOnly, markRound, parkStage, stagePaths, startStage, statedOnly, trunkIntoHeld, whereStage, withStageEnd } from "../run/stage.ts";
 import { RECORD_STAGE, recordReferences } from "../run/references.ts";
 import { carryOlderRound } from "../run/carry.ts";
 import { carryReferee, refereeOf, unmendedGate } from "../run/referee.ts";
@@ -1072,6 +1072,7 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
       lines.push(...lane.lines);
       if (!lane.ok) continue;
       folder = lane.folder;
+      markRound({ repo: o.repo, game: o.game, stage: g.id }, st.round);
       let trunk = await trunkAtLaunch(o, merges, g.id, st.round, st.part);
       // A round a send-back opened, whose lane holds an older round's work the trunk does not, where the trunk does not
       // merge in: that work is carried as a patch its first agent applies or drops, and the stage starts from the

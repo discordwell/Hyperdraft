@@ -90,7 +90,7 @@ const holds = (r: L.LaneRecord | null, a: StageArgs): r is L.Held => r !== null 
 
 // ---- processes: a stage closes what it started (L83) ----------------------------------------------------------------
 
-export type Proc = { readonly pid: number; readonly command: string; readonly where: string; /** Its working folder, where the OS shows it. */ readonly cwd?: string };
+export type Proc = { readonly pid: number; readonly command: string; readonly where: string; /** Its working folder, where the OS shows it. */ readonly cwd?: string; /** Seconds it has run. */ readonly age?: number };
 
 /** `ps`'s elapsed time, `[[dd-]hh:]mm:ss`, in seconds. */
 const seconds = (etime: string): number => {
@@ -154,7 +154,7 @@ export function processesUnder(roots: readonly string[], standing: readonly stri
     if (mine.has(p.pid) || standing.some((s) => s !== "" && p.command.includes(s))) continue;
     const at = cwd.get(p.pid);
     const where = at !== undefined && inside(at) ? "works in the lane" : named.some((re) => re.test(p.command)) ? "names the lane in its command" : null;
-    if (where !== null) out.push({ pid: p.pid, command: p.command, where, ...(at === undefined ? {} : { cwd: at }) });
+    if (where !== null) out.push({ pid: p.pid, command: p.command, where, age: p.age, ...(at === undefined ? {} : { cwd: at }) });
   }
   return out;
 }
@@ -203,7 +203,11 @@ export function previewOutside(p: Proc, roots: readonly string[]): string | null
  * preview, `previewOutside`), with the one command that stops it, which holds the stage at its gate and opens no round
  * (MACHINE_FAULTS); else `process.left`, the stage's own (L83).
  */
-function processFault(p: Proc, roots: Readonly<Record<string, string>>, game: string): Fault {
+function processFault(p: Proc, roots: Readonly<Record<string, string>>, game: string, round: L.Held["round"] = undefined): Fault {
+  // Older than the round now ending, by this machine's clock: an earlier round's, or another session's, never one this
+  // round left (HV-NH7a). It holds the end as a foreign one does, with its kill line, and opens no round.
+  if (round !== undefined && p.age !== undefined && p.age > (Date.now() - round.since) / 1000 + 2)
+    return { code: "process.foreign", path: `pid ${p.pid}`, message: `${plain(p.command, roots)} ${p.where}, started before round ${round.n} began, so no process of this round: \`kill ${p.pid}\` stops it once you know whose it is` };
   if (previewOutside(p, Object.values(roots)) !== null)
     return { code: "process.foreign", path: `pid ${p.pid}`, message: `${plain(p.command, roots)} ${p.where}: a play server on a folder outside the lane, which no stage starts. \`kill ${p.pid}\` stops it; \`pnpm yard play --game ${game}\` serves the copy again from outside every lane` };
   return { code: "process.left", path: `pid ${p.pid}`, message: `${plain(p.command, roots)} ${p.where}; a stage closes every process it started (L83)` };
@@ -690,6 +694,18 @@ export function testIsGames(t: FailingTest, game: string, declared: readonly str
   return t.file.startsWith(`${L.gameDir(game)}/`) || t.file.startsWith(`${L.gameDocsDir(game)}/`) || matchesAny(t.file, declared) || t.test.includes(`games/${game}/`);
 }
 
+/**
+ * Records in each lane a stage holds the round now launching, by this machine's clock, once a round (a second launch of
+ * the same round, a later part, keeps the first's time). Its end reads it (`processFault`).
+ */
+export function markRound(a: StageArgs, round: number): void {
+  for (const lane of stageOf(a.stage).lanes) {
+    const r = L.readRecord(a.repo, a.game, lane);
+    if (r === null || r.state !== "held" || r.stage !== a.stage || r.round?.n === round) continue;
+    L.writeRecord(a.repo, { ...r, round: { n: round, since: Date.now() } });
+  }
+}
+
 /** Step 1: what refuses the merge. Writes nothing. */
 function refusals(a: StageArgs, c: GameConfig, held: L.Held, lanes: readonly Lane[], runDir: string | null): { faults: Fault[]; checkFiles: readonly string[] } {
   const faults: Fault[] = [];
@@ -700,7 +716,7 @@ function refusals(a: StageArgs, c: GameConfig, held: L.Held, lanes: readonly Lan
   for (const l of lanes)
     for (const f of L.dirtyFiles(c.worktrees[l])) faults.push({ code: "lane.dirty", path: `${l}:${f}`, message: "is not in a checkpoint; each unit's result is committed before its stage ends (2.3)" });
   const roots = Object.fromEntries(lanes.map((l) => [l, c.worktrees[l]]));
-  for (const p of processesUnder(Object.values(roots), standingOf(c), held.since)) faults.push(processFault(p, roots, a.game));
+  for (const p of processesUnder(Object.values(roots), standingOf(c), held.since)) faults.push(processFault(p, roots, a.game, held.round));
   const head = L.sha(a.repo, `refs/heads/${held.branch}`);
   if (head === null) {
     faults.push({ code: "branch.missing", path: held.branch, message: "the stage's branch is gone" });
