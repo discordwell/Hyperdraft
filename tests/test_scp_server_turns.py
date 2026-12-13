@@ -333,3 +333,34 @@ def test_the_bots_turn_is_logged_a_line_per_action_and_per_run_step(monkeypatch)
         await session_manager.remove_session(session.id)
 
     asyncio.run(run())
+
+
+def test_legal_lists_the_persons_offered_actions_and_each_request_sends_its_action():
+    async def run():
+        session, human, bot = await new_session(seed=11)  # a match of 48 decisions for the person
+        game = session.game
+        rng = random.Random(11)
+        decisions = 0
+        while not game.is_game_over() and decisions < 200:
+            view = session.get_client_state(human).scp
+            assert session.get_client_state(bot).scp["legal"] == []
+            assert scp_mode.SCPModeAdapter().client_fields(session, game.state, None)["scp"]["legal"] == []
+            legal = view["legal"]
+            assert view["your_turn"] and legal, "the person decides at every pushed state of its turn"
+            decisions += 1
+            for entry in legal:
+                assert entry["label"] and set(entry) == {"id", "kind", "label", "disabled_reason", "request"}
+                action = scp_mode.to_action(game.state, request(player_id=human, **entry["request"]))
+                assert action.id == entry["id"], entry
+            # A seeded random enabled action, contains and advances weighted up, End Turn last.
+            enabled = [e for e in legal if not e["disabled_reason"]]
+            weights = [0.5 if e["kind"] == "end_turn" else 20 if e["kind"] == "contain"
+                       else 6 if e["kind"] == "advance" else 1 for e in enabled]
+            entry = rng.choices(enabled, weights)[0]
+            ok, msg = await session.handle_action(request(player_id=human, **entry["request"]))
+            assert ok, (entry, msg)
+            await settle(session)
+        assert decisions >= 30, decisions
+        await session_manager.remove_session(session.id)
+
+    asyncio.run(run())

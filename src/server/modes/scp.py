@@ -133,6 +133,17 @@ def to_request(action: SCPAction) -> dict:
     return fields
 
 
+def _legal(game, viewer_id: Optional[str]) -> list[dict]:
+    """What the viewer may do, when it decides: each offered action with its label, its reason when
+    it is disabled, and the request that sends it. Empty for anyone else and for a spectator. The
+    server answers every decision that is not a ``main`` one itself, so a viewer only ever sees these."""
+    d = A.decision(game)
+    if viewer_id is None or d is None or d.seat != viewer_id or d.kind != A.MAIN:
+        return []
+    return [{"id": a.id, "kind": a.kind, "label": a.label, "disabled_reason": a.disabled_reason,
+             "request": to_request(a)} for a in A.legal_actions(game, viewer_id)]
+
+
 # ─── Decisions the server answers ──────────────────────────────────────────
 def _answer(game, bot: "SCPAIAdapter", d: SCPDecision) -> SCPAction:
     """The action ``bot`` takes at a decision that is not a ``main`` one."""
@@ -603,6 +614,7 @@ class SCPModeAdapter(ModeAdapter):
 
         return {"scp": {
             "foundation_id": fid, "insurgency_id": iid,
+            "legal": _legal(session.game, viewer_id),
             "viewer_faction": (scp.faction_of(game_state, eff_viewer) if eff_viewer else None),
             "active_player": active,
             "your_turn": bool(viewer_id is not None and viewer_id == active),
