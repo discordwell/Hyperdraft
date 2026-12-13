@@ -6,8 +6,10 @@ real sets, so a name alone is not a definition).
 
 The census computes each served card's gaps from its definition and checks
 them against `KNOWN_GAPS`, the committed table of what the engine does not
-carry out, each with its owner: "MTG-6" for a real-set card, "ask 4" (the
-owner's question about the fan-made sets, PLAN §6) for a custom one. A gap
+carry out, each with its owner. A real-set card's is "engine" when only an
+engine change can carry it (the reason names the engine file) or "MTG-6b"
+(Spree, wave 4); a custom card's is "ask 4" (the owner's question about the
+fan-made sets, PLAN §6). MTG-6 wired or cut every other served card. A gap
 not in the table fails, and so does an entry whose gap is gone: the unit that
 wires a card deletes its entry in the same commit.
 
@@ -368,16 +370,12 @@ def computed_gaps() -> set:
 # ---------------------------------------------------------------------------
 
 KNOWN_GAPS = {
-    # unwired: 21
+    # Only an engine change carries these (each raised with the coordinator), and Spree (MTG-6b).
     ('MTG::Tersa Lightshatter', 'partial'): ('engine', 'src/engine/priority.py offers a land play only from the hand or, with a permission, the graveyard, so a land Tersa exiles cannot be played; a spell can. Kept (2 copies): MTG-11\'s Lynx-waits position casts the hasty Tersa, raised with the coordinator; missing: "You may play that card this turn."'),
-    # partial: 17 (listed by hand; read from each card's code, not run)
     ('MTG::Badgermole Cub', 'partial'): ('engine', 'src/engine/mana.py: ManaSystem.pay_cost taps a creature for mana with no event (and a mana ability activated by hand emits none either), so no card code can hear it; missing: "Whenever you tap a creature for mana, add an additional {G}."'),
     ('MTG::Sunspine Lynx', 'partial'): ('engine', 'src/engine/pipeline/core.py runs every PREVENT interceptor on a DAMAGE event and no card code can stop another\'s; kept (4 copies) because Mono-Red Aggro\'s anti-nonbasic plan has no replacement, raised with the coordinator; missing: "Damage can\'t be prevented."'),
-    # text_fallback: 15
-    # untargeted: 17
     ('MTG::Insatiable Avarice', 'untargeted'): ('MTG-6b', 'Spree takes each chosen mode\'s targets at resolve (src/engine/spree.py), so one card-wide target_requirements would make the {2} mode need a player to target too; MTG-6b (W4) owns Spree'),
     ('MTG::Three Steps Ahead', 'untargeted'): ('MTG-6b', 'Spree takes each chosen mode\'s targets at resolve (src/engine/spree.py), so one card-wide target_requirements would make every mode need a creature; MTG-6b (W4) owns Spree. Its stored modes also differ from the printed card\'s (+{1} counter target spell, +{3} copy target artifact or creature you control, +{2} draw two then discard one)'),
-    # otj_xfail: 1
 }
 
 GAP_KINDS = {
@@ -582,7 +580,7 @@ def test_no_served_real_card_registers_an_inert_setup():
 # Owners a real-set gap may have once MTG-6 has wired what card code can carry:
 # "engine" (only an engine change carries the card; its reason names the
 # engine file) and "MTG-6b" (Spree, wave 4).
-REAL_SET_OWNERS = {"engine", "MTG-6b", "MTG-6"}  # MTG-6 leaves when its last card is wired
+REAL_SET_OWNERS = {"engine", "MTG-6b"}
 
 
 def test_each_otj_proof_is_a_card_test_covering_the_whole_text():
