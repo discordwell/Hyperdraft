@@ -693,7 +693,6 @@ positions:
           hand: [{card: "Aang's Iceberg", label: iceberg}]
     expect:
       - {kind: cast_spell, source: iceberg}
-    after: [MTG-6]
     tags: [flash, removal]
 
   - id: mtg-hellkite-warps-in
