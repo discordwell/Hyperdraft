@@ -1930,26 +1930,6 @@ def _patched_plaything_hand_setup(obj: GameObject, state: GameState) -> list[Int
     return [cast_marker]
 
 
-def possessed_goat_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """{3}, Discard a card: Three +1/+1 counters and become Demon. Activate only once.
-
-    The "becomes Demon in addition to its other types" portion is a static type
-    addition (engine gap for activated abilities). Wire the +1/+1 counter half.
-    """
-    def _effect(o: GameObject, st: GameState, targets) -> list[Event]:
-        return [
-            Event(type=EventType.COUNTER_ADDED,
-                  payload={'object_id': o.id, 'counter_type': '+1/+1', 'amount': 3},
-                  source=o.id, controller=o.controller),
-        ]
-    make_activated_ability(
-        obj, cost="{3}, Discard a card", effect_fn=_effect,
-        description="Put three +1/+1 counters on this creature",
-        once_per_turn=True,
-    )
-    return []
-
-
 def reluctant_role_model_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Survival — At the beginning of your second main phase, if this creature
     is tapped, put a flying counter, lifelink counter, or +1/+1 counter on it.
