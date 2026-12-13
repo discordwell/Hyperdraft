@@ -114,7 +114,7 @@ export function backSection(input: { readonly dir: string; readonly id: StageId;
       ...(before.length ? ["What changed before it:", ...before.map((b) => earlier(s, b)), ""] : []),
       `This stage went round on his words in ${since.map((r) => results(input.id, r)).join(", ")}. This round goes on from the last of them${st.round === input.round && numbersIn(st.why).length === 0 ? `: ${one(st.why)}` : ""}. ${stage.how === "again" ? `What his words replace is still the result before them, ${results(input.id, stage.from)}.` : `The result before his words was ${results(input.id, stage.from)}.`}`,
       ...(stage.how === "again" ? ["", "What he did not fault:", ...back.stands.map((x) => `- ${numbersIn(x).length ? "a line of the session's that names a number: read the send-back's row in `run/journal.jsonl`." : one(x)}`), ...kept.map((k) => `- the result of ${named(k)}: his words keep it, and it only follows.`)] : []),
-      ...(stage.kept ? ["", "The owner's words keep this stage's result: it stands. Change only what the change before it forces and what a late note asks of this stage, and name each change and what asked for it."] : []),
+      ...(stage.kept ? ["", "The owner's words keep this stage's result: it stands. Change only what the change before it forces and what a late note asks of this stage, and name each change and what asked for it: a checkpoint that changes or removes a file of the kept result names the finding that made it false (`--kept <path>=\"<the finding>\"`), or the stage's end holds it."] : []),
       "",
     ];
   }
@@ -148,7 +148,7 @@ export function backSection(input: { readonly dir: string; readonly id: StageId;
     ...before.map((b) => earlier(s, b)),
     "",
     `Your last result stands as your base: ${results(input.id, stage.from)}, and what it merged, which the trunk holds. Change what follows from the change and what a late note asks of this stage, keep everything else, say in your report what you kept and why, and show your gate again: this round is gated as any round is.`,
-    ...(stage.kept ? ["", "The owner's words keep this stage's result: it stands. Change only what the change before it forces and what a late note asks of this stage, and name each change and what asked for it."] : []),
+    ...(stage.kept ? ["", "The owner's words keep this stage's result: it stands. Change only what the change before it forces and what a late note asks of this stage, and name each change and what asked for it: a checkpoint that changes or removes a file of the kept result names the finding that made it false (`--kept <path>=\"<the finding>\"`), or the stage's end holds it."] : []),
     ...(panel ? ["", "No drafts are drawn: the synthesis seat revises the standing synthesis, and the critics and the referee read the revision."] : []),
     "",
   ];

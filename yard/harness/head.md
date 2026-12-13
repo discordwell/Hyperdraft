@@ -42,7 +42,8 @@ root, and every command runs in its `yard/` folder.
   `{"id": "<stage>-<word>", "from": "{{lane}}", "to": "<lane>", "what": "<the field or picture, what it means, where it is needed>", "path": "<the file it is about, when you know it>", "status": "open"}`.
   The shell (`yard/packages/shell`) draws every game and is the harness's: what it lacks is an ask to `harness`. So
   is a gap in the harness that holds up your work (a check that cannot read it, a tool missing or wrong): file the ask,
-  name it in your report, and never do by hand what the harness should do (`B5.18-harness-gap`).
+  name it in your report, and never do by hand what the harness should do (`B5.18-harness-gap`). A choice that is the
+  owner's goes `"to": "owner"` and also gives `"plain"`: the question as you would say it to him, with no id or path.
 - **Browsers.** Close every browser and server you start. Browser jobs and image jobs at once: `slots.browsers`
   and `slots.image-jobs` in `yard/harness/targets.ts`.
 - **Public.** The repository is public: no hostname, address, key or account name in anything you write.

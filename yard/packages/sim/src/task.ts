@@ -22,12 +22,14 @@ import type { LookaheadParams } from "./lookahead.ts";
 import { LOOKAHEAD_DEFAULTS, LookaheadBot } from "./lookahead.ts";
 import { RandomRoute } from "./route-gain.ts";
 import { WatchedBot, widerSpec } from "./player-cause.ts";
+import { FirstTimer } from "./first-timer.ts";
 import type { DraftSpec } from "./drafter.ts";
 import { makeDrafter } from "./drafter.ts";
 import type { RunLogTarget } from "./runlog.ts";
 import { harnessRecorder, writeRunLog } from "./runlog.ts";
 
-export type BotKind = "random" | "greedy" | "t2" | "c3" | "p4";
+/** `first`: the first-time player (first-timer.ts), every card it can play, its turn's end and run as G1's. */
+export type BotKind = "random" | "greedy" | "t2" | "c3" | "p4" | "first";
 
 /** A bot as data. */
 export type BotSpec = {
@@ -136,6 +138,8 @@ export function makeBot(game: Game, spec: BotSpec): Bot {
     }
     case "p4":
       return new LookaheadBot(game, o, lookaheadParams(spec.lookahead));
+    case "first":
+      return new FirstTimer(game, new SearchBot(game, o, true));
   }
 }
 

@@ -3,10 +3,10 @@
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-10T17:01:07.844Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 54.5 of 250 agent-hours planned; 39 model runs (not planned); most: T7 25.6 of 8.9, T3 9.2 of 8.9, T5 6.3 of 8.9, T1 5.6 of 8.9, T2 4.1 of 8.9
+Bill: 57.1 of 250 agent-hours planned; 40 model runs (not planned); most: T7 25.6 of 8.9, T3 11.8 of 8.9, T5 6.3 of 8.9, T1 5.6 of 8.9, T2 4.1 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 86 rows; 80 taken, 6 placed, 0 open, 0 red.
+Late notes: 87 rows; 82 taken, 5 placed, 0 open, 0 red.
 Lanes: gameplay held by T3, graphics free, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -15,7 +15,7 @@ Lanes: gameplay held by T3, graphics free, words free, harness not made yet.
 | T1 | done, passed | 3 | again |  |  | - 2026-12-12T19:37:31Z report written at run/results/T1/r3/p0/verifier.md; late notes still 77 rows  |
 | T2 | done, passed | 5 | following |  |  | - Open for later: cold read of Acts 2 and 3; the last boss's fight (A4, T3); its pictures (LN193); t |
 | T6 | done, passed | 3 | following |  |  |   head's sentence about the tag then); nothing of the last boss is drawn (LN193). |
-| T3 | running | 4 | again |  |  | - Open, for whoever carries on: decks of 24 are level at Act 3's size as drafted (the hand makes siz |
+| T3 | running | 5 | revise |  |  | - not done: dares, hiders, guards, Porter, Director, SCP-3125, trophies not simulated; the owner's r |
 | T4 | pending | 2 | following |  | needs T3 | - Final late-notes read: LN6..LN40, no new rows. Lane clean at bb63807ae. |
 | T5 | pending | 5 | following |  | needs T4 | - Final late-notes read: LN6..LN42, no new rows. Report written: run/results/T5/r4/p0/looker-screen. |
 | T7 | pending | 10 | following |  | needs T5 | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
@@ -44,7 +44,7 @@ Lanes: gameplay held by T3, graphics free, words free, harness not made yet.
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 52 to the harness, 13 a stage must close, 7 with no stage named, 1 to the owner
+## Open asks: 53 to the harness, 14 a stage must close, 7 with no stage named, 1 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-notice (to owner, about docs/yard/beast/research/licence.md): The repository has no licence. beast's SCP-derived text and pictures must be offered under CC BY-SA 3.0 or a later version with the sam
@@ -102,6 +102,7 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T1-belongs-owner (to harness, about yard/tools/research/belongs.py): belongs.py lint accepts two shapes beast's T1 r3 architect's contract forbids in its rule 7 (run/results/T1/r3/p0/architect.md: a w
 - LN192-holder (to harness, about yard/harness/ledger/rows.json): Row LN192 ("The third game's story, its style and its look stand as built on 2026-12-12 and are not designed again when its mechanic is.
 - LN195-holder (to harness, about yard/harness/ledger/rows.json): Row LN195 ("The third game's mechanic may be changed as far as a plain traditional deckbuilder fight where a beaten thing goes into a bo
+- T3-refill-line (to harness, about yard/harness/targets.ts): routes.line was set on controls read with every enemy's health times routes.stress (targets.ts routes.line, its fail and pass rows). For a g
 
 A stage must close (each blocks that stage's end):
 - T1-credits (to graphics, for G1, about yard/packages/client/src/run/Credits.tsx): The client's Credits drawer lists only the type faces and the music. Each SCP entry the game takes must be credited wi
@@ -117,6 +118,7 @@ A stage must close (each blocks that stage's end):
 - T7-ruth-cold (to gameplay, for A1, about yard/games/beast/bible/story.ts): Ruth's scene opens on people the player has not been told the names of: 'Ruth! You came back.' and 'She shut the shelter with
 - T7-act1-wall (to gameplay, for A2, about yard/games/beast/content/fights.ts): Tuning data for A2 (LN44), read on the slice's build: Act 1 on Regular is flat until a wall. The first-timer's four fights
 - T7-cell-nine-line (to gameplay, for A1, about yard/games/beast/bible/story.ts): The class of T7-room-lines: Cell Nine's row scene says 'The Counting Man. Do not hide from it.', but the fight dealt the
+- T3-cage-screen (to graphics, for T7, about docs/yard/beast/mechanic/synthesis.md): The fight's screen for beast's new mechanic, the cage (docs/yard/beast/mechanic/synthesis.md sections 2.4 to 2.6, 2.9
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T7-loss-report (to gameplay, about yard/games/beast/bible/story.ts): The story's loss report (yard/games/beast/bible/story.ts strings 'loss/report': 'Incident closed. The Beast is back in his cell, an

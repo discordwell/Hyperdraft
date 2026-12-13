@@ -38,6 +38,8 @@ import { gateVerdict, noFacts, openFacts, pageFault } from "./facts.ts";
 import type { ControlFact } from "./screen.ts";
 import { screenOf } from "./screen.ts";
 
+import type { Pay } from "../../../packages/sim/src/fight-pay.ts";
+
 const ROW = "B5.24-harder-shown";
 
 /**
@@ -137,6 +139,18 @@ function markWords(game: Game): string[][] {
   return [...new Set([wordsOf$(game).eliteLead ?? "elite", "elite", ...kinds])].map((m) => m.toLowerCase().split(/\s+/));
 }
 
+/**
+ * What a stop of a map pays, as the pay of a fight is read (sim fight-pay.ts `FightPay`): what the map says it pays, and
+ * what its modules pay in their own run resource (`MapStopFacts.modules`; ask A1-map-module-pay: a harder fight's ore on
+ * a map was never counted as what it pays beyond a plain one). Undefined for a stop whose pay the map does not give.
+ */
+export function stopPay(stop: MapFacts["stops"][number], spendable: boolean): { readonly case: string; readonly pay: Pay } | undefined {
+  const p = stop.pays;
+  if (p === undefined) return undefined;
+  const own = (stop.modules ?? []).filter((o) => o.n > 0);
+  return { case: stop.id, pay: { gold: p.gold, goldSpent: spendable, relics: p.relic ? 1 : 0, cards: p.card ? 1 : 0, takes: p.takes.length, things: [], rares: 0, ...(own.length > 0 ? { own } : {}) } };
+}
+
 function marked(game: Game, words: Set<string>, drawn: readonly Drawn[]): boolean {
   const attrs = drawn.flatMap((d) => Object.entries(d.attrs).flatMap(([k, v]) => [k.toLowerCase(), v.toLowerCase()]));
   return markWords(game).some((m) => m.every((x) => words.has(x)) || attrs.some((a) => a === m.join(" ") || a === m.join("-")));
@@ -159,8 +173,8 @@ const check: Check = {
     const spendable = goldSpendable(game);
     const payOf = (w: Way) => {
       // A stop of a map pays what the map says it pays.
-      const p = w.stop?.pays;
-      if (p !== undefined) return { case: w.stop!.id, pay: { gold: p.gold, goldSpent: spendable, relics: p.relic ? 1 : 0, cards: p.card ? 1 : 0, takes: p.takes.length, things: [], rares: 0 } };
+      const atStop = w.stop === undefined ? undefined : stopPay(w.stop, spendable);
+      if (atStop !== undefined) return atStop;
       const t = w.lead === null ? undefined : game.content.leads[w.lead as LeadId]?.target;
       return t?.kind === "case" ? pays.find((x) => x.case === t.case) : undefined;
     };

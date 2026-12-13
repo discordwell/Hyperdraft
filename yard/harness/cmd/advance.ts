@@ -71,7 +71,9 @@ import {
   type GateInput,
   HALTS,
   type Line,
+  HARNESS_HOLD,
   MACHINE_HOLD,
+  PROCESS_HOLD,
   RECORDS_HOLD,
   atGate,
   type RunConfig,
@@ -424,6 +426,9 @@ function judgeLine(game: string, dir: string, id: StageId, round: number): strin
 
 /** The one command that reads a gate again after the machine refused its end. */
 const regateLine = (game: string, id: StageId, freed = "what freed the machine"): string => `pnpm yard advance --game ${game} --regate ${id} --why "<${freed}>"`;
+
+/** What a regate after a process no stage started says was done. */
+const PROCESS_FREED = "what stopped the process";
 
 /** `--regate <stage> --why "<what was fixed in the harness>"`. */
 export type Regate = { readonly stage: StageId; readonly why: string };
@@ -1104,7 +1109,7 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
     if (stop.reached !== null && stop.left === null) lines.push(`at stop ${n}: the owner plays first and reads ${stop.page ?? "the page"}; \`pnpm yard go\` leaves it`);
   }
   if (s.halt !== null)
-    lines.push(`halted: ${HALTS[s.halt.reason]}${s.halt.stage ? ` at ${s.halt.stage}` : ""}. ${s.halt.reason !== "machine" || !s.halt.stage ? "The owner's answer goes in with --resume." : s.stages[s.halt.stage]!.hold === RECORDS_HOLD ? `Once the records can be made: ${regateLine(o.game, s.halt.stage, "what mended the records")}` : `Once the machine is free: ${regateLine(o.game, s.halt.stage)}`}`);
+    lines.push(`halted: ${HALTS[s.halt.reason]}${s.halt.stage ? ` at ${s.halt.stage}` : ""}. ${s.halt.reason !== "machine" || !s.halt.stage ? "The owner's answer goes in with --resume." : s.stages[s.halt.stage]!.hold === RECORDS_HOLD ? `Once the records can be made: ${regateLine(o.game, s.halt.stage, "what mended the records")}` : s.stages[s.halt.stage]!.hold === PROCESS_HOLD ? `Once that process is stopped: ${regateLine(o.game, s.halt.stage, PROCESS_FREED)}` : s.stages[s.halt.stage]!.hold === HARNESS_HOLD ? `Once the harness reads it: ${regateLine(o.game, s.halt.stage, "what mended the harness")}` : `Once the machine is free: ${regateLine(o.game, s.halt.stage)}`}`);
   const revive = STAGES.flatMap((g) => {
     const r = s.stages[g.id]!.revive;
     return r === null ? [] : [{ stage: g.id, run: r.run, line: reviveLine(o.game, g.id, r.run, r.stopped, r.failed) }];
@@ -1318,9 +1323,12 @@ async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState,
   // with the reason and the one command that reads this gate again, and the stage waits at its gate.
   if (machineOnly(e)) {
     const why = e.faults.map((f) => `${f.code}: ${scrub(f.message)}`).join("; ");
-    st.hold = MACHINE_HOLD;
+    // A process no stage started (a preview) is stopped by the command its fault names, not by waiting for the machine.
+    const process = e.faults.every((f) => f.code === "process.foreign");
+    st.hold = process ? PROCESS_HOLD : MACHINE_HOLD;
     t.log("gate", `machine|${id}|r${st.round}|${t.at}`, { stage: id, round: st.round, faults: e.faults.map((f) => f.code), evidence: relative(dir, join(roundDir, "stage-end.log")) });
-    haltRun(s, t, "machine", id, `Its checks passed and its end was refused by the machine: ${why}. No fix round is opened, since the work was not at fault.`, false, `Once the machine is free, the session reads the gate again: \`${regateLine(o.game, id)}\`.`);
+    if (process) haltRun(s, t, "machine", id, `Its checks passed and its end was refused for a process in its lane that no stage started: ${why}. No fix round is opened, since the work was not at fault.`, false, `Once it is stopped, the session reads the gate again: \`${regateLine(o.game, id, PROCESS_FREED)}\`.`);
+    else haltRun(s, t, "machine", id, `Its checks passed and its end was refused by the machine: ${why}. No fix round is opened, since the work was not at fault.`, false, `Once the machine is free, the session reads the gate again: \`${regateLine(o.game, id)}\`.`);
     return true;
   }
   // Refused only for what the session states in a line, changing no file: no round is opened (STATED_HOLD).

@@ -86,6 +86,13 @@ describe("a card", () => {
     expect(m.replace(/<[^>]*>/g, "").replace(/\s+/g, " ")).toContain("A Tin: Gain 2 Block each fight.");
   });
 
+  // Ask T7-keyword-break: the third game's reward card read "LOUD / 2." and "Gain 4 / BLOCK.".
+  it("joins a keyword to the number it takes, before it or after it, with a space a line never breaks at", () => {
+    const kw = { Loud: "Heard by every foe.", Block: "Off a hit." };
+    expect(textParts("Gain 4 Block.", kw).map((p) => (p.t === "glyph" ? p.name : p.text))).toEqual(["Gain 4\u00a0", "Block", "."]);
+    expect(textParts("Loud 2. Then gain Block.", kw).map((p) => (p.t === "glyph" ? p.name : p.text))).toEqual(["Loud", "\u00a02. Then gain ", "Block", "."]);
+  });
+
   it("splits rules text into words, keywords (any case, plural) and glyphs", () => {
     expect(textParts("Gain {glyph:guard} and blocks. block", { Block: "Off a hit." })).toEqual([
       { t: "text", text: "Gain " },

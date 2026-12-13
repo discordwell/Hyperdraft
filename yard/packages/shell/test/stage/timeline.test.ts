@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { Delivered, Log } from "../../src/game.ts";
 import { ManualClock } from "../../src/stage/clock.ts";
 import { READ_DIGIT_MS, READ_MS, RETURN_MS, STAMP, cueTiming, readMs } from "../../src/stage/timing.ts";
-import { createReplayer, layoutReplay } from "../../src/stage/timeline.ts";
+import { LAST_BLOW_HOLD_MS, createReplayer, layoutReplay } from "../../src/stage/timeline.ts";
 import { ACT_LEAD, windowPause } from "../../src/stage/weight.ts";
 import type { FxEvent, FxShape, FxView } from "./fixture.ts";
 import { act, fixtureCues, fixtureEngine, fold, view } from "./fixture.ts";
@@ -21,6 +21,24 @@ const endOf = (log: Log<FxEvent>): FxView => {
   const flat = (l: Log<FxEvent>): FxEvent[] => l.flatMap((x) => ("children" in x ? flat(x.children) : [x]));
   return flat(log).reduce(fold, V);
 };
+
+describe("the last blow of a fight (ask T7-last-blow-hold)", () => {
+  // The third game's won fight turned to its reward in under 26 ms after its last blow at motion off.
+  it("holds the page with the blow folded in for a beat before the cut, at every motion level, off among them", () => {
+    for (const level of ["off", "light", "lively"] as const) {
+      const log: Log<FxEvent> = [...act("hero", "e1", { amount: 6 }), { e: "won" } as FxEvent];
+      const { cues } = lay(log, { level });
+      const hit = cues.find((c) => c.beats.some((b) => b.beat === "hit"))!;
+      const cut = cues.find((c) => c.beats.some((b) => b.beat === "cut"))!;
+      expect(cut.at - (hit.at + hit.dur), level).toBeGreaterThanOrEqual(LAST_BLOW_HOLD_MS[level]);
+    }
+  });
+
+  it("holds nothing before a cut that follows no blow", () => {
+    const { cues } = lay([{ e: "won" } as FxEvent], { level: "off" });
+    expect(cues.find((c) => c.beats.some((b) => b.beat === "cut"))!.at).toBe(0);
+  });
+});
 
 describe("the layout", () => {
   it("starts a cue nothing shows with the cue before it, so a number lands on the blow's frame", () => {

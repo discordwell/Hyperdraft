@@ -1965,6 +1965,183 @@ Rows LN192 to LN197. The maintainer's readings, which he may overrule:
   3.0, credited in the game) and not from the 2025 book edition. The fight
   is a real fight; its close is the Beast putting it on video.
 
+### 5.36 Sound for every game; the third game's fallen staff (2026-12-13)
+
+After the third game's new mechanic was reported to him, he said:
+
+> Okay on the Beast, we should have audio for all the games, by the way:
+> ambient soundtracks.
+>
+> On the floor in occasional Beast rooms, you can see fallen D-class
+> personnel, scientists, soldiers, mostly just at the beginning but
+> occasionally later on. The facility should look a little bit
+> battle-damaged because these monsters have been murdering their way
+> through everyone.
+>
+> Every time you hover over a body, it will tell you their status, their
+> viewer status: how many of your videos they liked and whether they were a
+> subscriber or not.
+
+And at once after:
+
+> This serves no gameplay purpose. It's simply an extra. Don't fucking say
+> it serves no gameplay purpose but the point is that it does not explicitly
+> serve a purpose as much as it is to sort of build out the lore.
+
+Rows LN202 to LN207. The maintainer's readings, which he may overrule:
+
+- **Sound** (LN202) is asked of every game: an ambient soundtrack under its
+  pages. Read as the games the harness builds; whether the ten card games
+  behind the Draft door are meant too is asked of him.
+- **The fallen** (LN203, LN204): D-class, scientists and soldiers on the
+  floor of some rooms, most in the run's first rooms; the Site a little
+  battle-damaged. Their pictures belong to the 3D redo (5.35); this run
+  builds where they lie, what a hover says, and how often.
+- **Viewer status** (LN205 to LN207): a hover names how many of his videos
+  the person liked and whether they subscribed. It changes nothing in play
+  and no rule, card or count reads it; no text says so.
+
+### 5.37 The fourth game: a cow steals a train out of Cow Hell (2026-12-13)
+
+He started a fourth game:
+
+> Good news Claude. You get to build this one.  Except you're a cow. That's
+> the plot. You are a cow and you died in a slaughterhouse and then, to add
+> insult to injury, went to Cow Hell. And then you stole a train and now
+> you're escaping Cow Hell. Suffice it to say, there are a lot of cow puns.
+> Anyhow this one is going to be very tricky to balance so I expect you to
+> do an extra good job there.
+
+With it he pasted this pitch, whole:
+
+> ## No. 05 — The Last Train Out of Hell
+>
+> You stole a locomotive from the Devil. He's noticed. Keep the boiler hot,
+> pick up damned souls, and don't stop for anything.
+>
+> Core mechanic: Your deck is a train.
+>
+> Every card you acquire can either be played normally or permanently
+> installed in an available train carriage for the duration of combat.
+> Installed cards activate automatically each turn, from the locomotive to
+> the caboose.
+>
+> You're essentially building a programmable machine while fighting.
+>
+> Imagine installing these three cards:
+>
+> | Carriage | Card | Effect |
+> |---|---|---|
+> | 1 | Coal Shovel | Generate 2 Heat. |
+> | 2 | Steam Hammer | Spend 2 Heat to deal 12 damage. |
+> | 3 | Salvage Crew | Whenever a carriage deals damage, draw a card. |
+>
+> Now you've built a little automated damage-and-draw engine.
+>
+> But what if you find:
+>
+> - Double Shift — Activate the preceding carriage again.
+> - Dead Man's Switch — When this carriage is destroyed, activate every other carriage.
+> - Runaway Boiler — Double your Heat. Take 1 damage for every 5 Heat remaining at end of turn.
+> - Dining Car — Whenever you draw your third card this turn, gain 1 energy.
+> - Coupling Rod — Swap two carriages. Activate both.
+>
+> The really interesting decision is that installing a card removes it from
+> your normal draw cycle. You're simultaneously constructing an engine and
+> thinning your deck.
+>
+> Enemies can board the train, attack specific carriages, damage the tracks
+> ahead, or race alongside you.
+>
+> Bosses
+>
+> - The Hangman Express — A rival train that steals your rearmost carriage.
+> - The Company Town — A mobile industrial city that manufactures increasingly dangerous enemies.
+> - The Devil Himself — Riding a magnificent black horse alongside your train at sixty miles an hour.
+>
+> Art direction: Supernatural Western meets industrial Gothic. A fully
+> rendered side-on locomotive tearing through the underworld. Sparks flying,
+> connecting rods pumping, burning trestle bridges, enormous silhouettes
+> moving through the smoke. Every installed carriage visibly changes your
+> train.
+>
+> Why I love it: This is the game where I want you to occasionally build
+> something so absurdly powerful that the game practically plays itself.
+> Getting there is the challenge.
+>
+> Design risk: An optimal engine becomes automatic and leaves the player
+> with nothing interesting to do. We need meaningful active cards, changing
+> battlefield circumstances and opportunities to deliberately overload the
+> machine.
+>
+> My rating: 9.7/10.
+
+Rows LN209 to LN225; the game's id is `last-train`. The maintainer's
+readings, which he may overrule:
+
+- **Who builds it** (LN209): this session builds the whole game, its
+  pictures and screens too. The third game's pictures went to another
+  model (5.35); "You get to build this one" is read against that.
+- **The plot** (LN210, LN211) is his own words and outranks the pitch: the
+  hero is a cow, the Hell is Cow Hell, and the names and lines are full of
+  cow puns. The pitch's thief, its Devil and its damned souls are read
+  through that.
+- **The mechanic** (LN214, LN215, LN218) is kept as said: a card is played
+  or installed in a free carriage for the rest of the combat; installed
+  cards fire by themselves each turn from the locomotive to the caboose;
+  an installed card leaves the draw. The pitch's cards, Heat and numbers
+  (LN216, LN217) are examples.
+- **The bosses** (LN220): what each is and does is kept (a rival train
+  that steals the rearmost carriage, a moving factory city, the Devil
+  riding beside the train); their names may take the cow plot.
+- **Balance** (LN212, LN223, LN224): more care than a game's usual share.
+  Now and then a run builds a train that nearly plays itself, reaching it
+  is hard, and with the engine running the player still decides something
+  each turn.
+
+### 5.38 The pools are too small (2026-12-13)
+
+The same night, after playing the second game and the Moth game:
+
+> Anyhow I do feel like a lot of the games, not so much Hermark but some of
+> the other games, suffer from a limited card pool. Especially now, in the
+> Miner game, the card pool is tight. You can definitely tell it's well
+> balanced but you can tell that it's limited. The same for the Moth game.
+> The Moth game feels a lot more samey though.
+>
+> Honestly we just need to have a lot more breadth and this is where you
+> really need to use that game-playing harness because as you add more
+> cards, the trick is to add cards that work with existing cards in
+> synergistic ways. Not everything has to be a super obvious synergy. Not
+> everything has to be spelled out as a synergy.
+>
+> For example the Matic and the Strike Twice: that's a strong synergy
+> because you're playing a car that costs 2 spaces twice with a 1-space
+> card. It's a good synergy because you're not explicit. There's no explicit
+> mechanic that says, "Hey this is a synergy. Come look at me."
+>
+> I want you to look at the three non-Hermark games and improve the card
+> selection.
+
+Rows LN233 to LN240. The maintainer's readings, which he may overrule:
+
+- **Every game** (LN233, LN235 to LN238): a pool is broad enough that a
+  player does not feel its limits; runs of one game do not feel alike; a
+  card is added for how it works with the cards already there, and the
+  harness's players measure that it does; many synergies are named on no
+  card.
+- **The names are dictated.** "The Matic and the Strike Twice" is read as
+  the second game's Mattock, which takes two spaces, fired twice by Swing
+  Through, which takes one (LN239).
+- **The three games** (LN240) are the second game, the third game and the
+  Moth game. The second game's pool stage is open and takes the rows now
+  (its pool stood at 102 cards, more than any build he had played). The
+  third game's pool is built after its mechanic. The Moth game is another
+  session's: its pool is widened on a branch of its own, `yard-moth-pool`,
+  for that session or him to take.
+- No number is his. The scale is the maintainer's: the reference game's
+  pool of about 75 cards a character.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section

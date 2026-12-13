@@ -40,6 +40,14 @@ export type Stage = {
   readonly stop?: 1 | 2 | 3;
   /** May run while the stop before its phase waits (1.2). */
   readonly safeAcrossStop?: boolean;
+  /**
+   * Its work changes the view the game's client reads (the engine, the run layer, the mechanic's state). While the game
+   * has a client the shell draws, the stage holds the client's folder beside its lanes' paths, its brief has a unit
+   * bring the client to the new view with the shell's own parts (its look left to the next screen stage), and its gate
+   * runs the client's suite (ask A1-client-follows, 2026-12-12: the second game's rules stage made the run a map,
+   * passed its gate, and its end failed on 115 client tests its lane could not write).
+   */
+  readonly clientFollows?: true;
 };
 
 const FIX: readonly string[] = Array.from({ length: LIMITS["rounds.fix"].value }, () => "fix");
@@ -61,17 +69,17 @@ export const STAGES: readonly Stage[] = [
   stage({ id: "T2", title: "story, cast and world", phase: "theme", lanes: GAMEPLAY, needs: ["T1"], work: ["several"], gate: "the outline's story checks (6.2); the screen list against the parity table (6.6); no contradicted owner row", fix: ["revise", "revise", "new-drafts"] }),
   stage({ id: "T6", title: "style", phase: "theme", lanes: GRAPHICS, needs: ["T2"], work: ["several", "job"], gate: "the art checks of 7.3, floors included; the treatments differ in dominant hue", fix: AMEND }),
   stage({ id: "T3", title: "mechanic", phase: "theme", lanes: GAMEPLAY, needs: ["T2", "T6"], work: ["several"], gate: "the module's contract fits (6.1; docs/yard/harness/X4-contract.md); three or more growth systems (L9); the risk module writes none of the defining module's state (L62). The session reads the mechanic document against the contract here; mechanic.contract reads the plan and the modules at T4, which writes them", fix: ["revise", "revise", "new-drafts"] }),
-  stage({ id: "T4", title: "mechanic in text", phase: "theme", lanes: GAMEPLAY, needs: ["T3"], work: ["build"], gate: "mechanic.contract (the plan in bible/plan.ts and the two modules fit the contract; L9, L62); pnpm game; tier 0; an example for every promise; every deliberate break caught", back: { to: "T3", bound: 1 } }),
-  stage({ id: "T5", title: "probes", phase: "theme", lanes: GAMEPLAY, needs: ["T4"], work: ["job", "play"], gate: "each fork has a named measure and direction; at most two forks stay open", back: { to: "T3", bound: 1 } }),
+  stage({ id: "T4", title: "mechanic in text", phase: "theme", lanes: GAMEPLAY, needs: ["T3"], work: ["build"], gate: "mechanic.contract (the plan in bible/plan.ts and the two modules fit the contract; L9, L62); pnpm game; tier 0; an example for every promise; every deliberate break caught", back: { to: "T3", bound: 1 }, clientFollows: true }),
+  stage({ id: "T5", title: "probes", phase: "theme", lanes: GAMEPLAY, needs: ["T4"], work: ["job", "play"], gate: "each fork has a named measure and direction; at most two forks stay open", back: { to: "T3", bound: 1 }, clientFollows: true }),
   stage({ id: "T7", title: "the slice", phase: "theme", lanes: GRAPHICS, needs: ["T5", "T6"], work: ["build", "look-fix"], gate: "pnpm gfx on the slice; the screen checks of 7.4", fix: LOOK }),
   stage({ id: "T8", title: "page", phase: "theme", lanes: [], needs: ["T7"], work: ["page"], gate: "the page's links resolve and the play copy serves", stop: 1 }),
 
   // ---- ACT 1: three lanes side by side -------------------------------------------------------------------------
-  stage({ id: "A1", title: "rules and engine", phase: "act1", lanes: GAMEPLAY, needs: ["T8", "T5"], work: ["build"], gate: "the engine and text groups (6.4)", back: { to: "T3", bound: 1 } }),
+  stage({ id: "A1", title: "rules and engine", phase: "act1", lanes: GAMEPLAY, needs: ["T8", "T5"], work: ["build"], gate: "the engine and text groups (6.4)", back: { to: "T3", bound: 1 }, clientFollows: true }),
   stage({ id: "A2", title: "the pilot learns it", phase: "act1", lanes: GAMEPLAY, needs: ["A1"], work: ["job", "solo"], gate: "the pilot uses each mechanic action when it is plainly right; the 'used the wrong way' list is empty", back: { to: "A1", bound: 1 } }),
   // Its fix rounds are its critics and a revision (ROLE_SHAPE), not the author shape's fix seat.
   stage({ id: "A3", title: "the pool", phase: "act1", lanes: GAMEPLAY, needs: ["A2"], work: ["several", "author"], gate: "checkGame returns no gating fault; the fire census; caps removed by default (5.5)", fix: ["critics-revision", "critics-revision"] }),
-  stage({ id: "A4", title: "the acts, rough", phase: "act1", lanes: GAMEPLAY, needs: ["A3"], work: ["author"], gate: "the encounter and story checks (6.2, 6.5); whole runs complete for random and greedy on both difficulties", back: { to: "A3", bound: 1 } }),
+  stage({ id: "A4", title: "the acts, rough", phase: "act1", lanes: GAMEPLAY, needs: ["A3"], work: ["author"], gate: "the encounter and story checks (6.2, 6.5); whole runs complete for random and greedy on both difficulties", back: { to: "A3", bound: 1 }, clientFollows: true }),
   stage({ id: "A5", title: "get good", phase: "act1", lanes: GAMEPLAY, needs: ["A4"], work: ["job", "solo"], gate: "the certificate (4.4); the mechanic ablation", loop: "getting-good", end: "degraded", back: { to: "A3", bound: 1 } }),
   stage({ id: "A6", title: "tune Act 1 on Hard", phase: "act1", lanes: GAMEPLAY, needs: ["A5", "A4"], work: ["tune-round"], gate: "the Act 1 bands of 5.2", loop: "tuning" }),
   stage({ id: "A7", title: "players at the game", phase: "act1", lanes: GAMEPLAY, needs: ["A6"], work: ["play"], gate: "every defect has a test; the blind paired test (5.6); the challenger (4.5)" }),

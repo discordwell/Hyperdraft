@@ -211,6 +211,12 @@ describe("the stop page at the theme and at the end", () => {
     expect(part(html, "questions")).toContain("Ask T1-notice, from words, about docs/yard/x/research/licence.md.");
     expect(part(html, "questions")).not.toContain("Credits drawer");
     expect(part(html, "decided")).toContain("Question 5? Taken: default 5.");
+    // The first screen says the question with no id; given plain words, it says those (the HU check's "Not held" 3).
+    expect(part(html, "first")).not.toMatch(/licence\.md|T1-notice/);
+    expect(() => toOwner(f.dir, "T1-notice", hoursLater(11), undefined, "Choose F1 or F2 in licence.md")).toThrow(/--plain names .*: say the question as you would to the owner/);
+    toOwner(f.dir, "T1-notice", hoursLater(11), undefined, "Which licence do you offer the game's SCP text under?");
+    const plain = readFileSync((await writeStopPage({ dir: f.dir, n: 1, now: hoursLater(11), harness: HARNESS })).file, "utf8");
+    expect(part(plain, "first")).toContain("Which licence do you offer the game's SCP text under? If you say nothing: the notice waits");
   });
 
   it("with no stops, the last page says the run passed without the owner, with the final grade first", async () => {

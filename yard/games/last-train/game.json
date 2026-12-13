@@ -1,0 +1,22 @@
+{
+  "id": "last-train",
+  "title": "The Last Train Out of Hell",
+  "pack": {
+    "module": "yard/games/last-train/content/index.ts",
+    "export": "game"
+  },
+  "docs": "docs/yard/last-train",
+  "lanes": {
+    "gameplay": [
+      "yard/games/last-train/test/**",
+      "yard/games/last-train/tsconfig.json",
+      "yard/games/last-train/game.json"
+    ],
+    "graphics": [
+      "yard/games/last-train/game.json"
+    ],
+    "words": [
+      "yard/games/last-train/game.json"
+    ]
+  }
+}

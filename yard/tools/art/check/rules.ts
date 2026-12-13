@@ -296,7 +296,22 @@ export function busyness(plates: readonly { readonly file: string; readonly edge
 }
 
 /** What the screens part reads of one composed screen: its width, its hues, its figure band, its share of strong colour. */
-export type ScreenFacts = { readonly file: string; readonly width: number; readonly hues: number; readonly edgeBand: number; readonly strong: number };
+export type ScreenFacts = {
+  readonly file: string;
+  readonly width: number;
+  readonly hues: number;
+  readonly edgeBand: number;
+  readonly strong: number;
+  /** The band in two parts at the figures' feet, where the screen's mask gives them (pixels.ts `ScreenMeasure.band`). */
+  readonly band?: { readonly feet: number; readonly figures: number; readonly under: number };
+};
+
+/** The band's two parts, in points, for a fault's words: where the figures stand, and under their feet. */
+export function bandParts(b: ScreenFacts["band"]): string {
+  if (b === undefined) return "";
+  const pts = (x: number) => (x * 100).toFixed(1);
+  return `: ${pts(b.figures)} points where the figures stand (rows 430 to ${b.feet}), ${pts(b.under)} under their feet (rows ${b.feet} to 880)`;
+}
 
 /** The screens line's words when the picked style records no floor of strong colour for its screens. */
 export const NO_STRONG_FLOOR = "records no floor of strong colour for its composed screens";
@@ -336,7 +351,7 @@ export function screens(shots: readonly ScreenFacts[], refs: References): Readin
     const at = a.edgeBandAt[String(s.width)];
     if (s.hues < a.hues) faults.push({ path: s.file, message: `holds ${s.hues.toFixed(2)} hues, under the accepted screens' least ${a.hues.toFixed(2)}` });
     if (at === undefined) faults.push({ path: s.file, message: `is read at ${s.width} wide, and the references hold the accepted screens' figure band only at ${a.widths.join(", ")} wide: record them at ${s.width} (record.ts --screens --widths)` });
-    else if (s.edgeBand > at) faults.push({ path: s.file, message: `figure band ${pct(s.edgeBand)} edges, over the accepted screens' ${pct(at)} at ${s.width} wide` });
+    else if (s.edgeBand > at) faults.push({ path: s.file, message: `figure band ${pct(s.edgeBand)} edges, over the accepted screens' ${pct(at)} at ${s.width} wide${bandParts(s.band)}` });
     if (s.strong < floor.strong) faults.push({ path: s.file, message: `strong colour ${pct(s.strong)} of the screen, under ${pct(floor.strong)}, the least of the picked style's own kept screens (${refs.picked!.style})` });
     printed.push(`${s.file}: ${s.hues.toFixed(2)} hues, figure band ${pct(s.edgeBand)} at ${s.width} wide${at === undefined ? "" : ` (line ${pct(at)})`}, strong colour ${pct(s.strong)}`);
   }

@@ -26,7 +26,7 @@ describe("the mechanic contract's check", async () => {
 
   it("is registered as a gate of T4 on L9 and L62, with its plant", () => {
     expect(registry.refused.filter((r) => r.id.startsWith("mechanic."))).toEqual([]);
-    expect([check.cls, check.stages, check.rows, check.plants]).toEqual(["gate", ["T4"], ["L9", "L62"], ["mechanic.risk-writes-defining"]]);
+    expect([check.cls, check.stages, check.rows, check.plants]).toEqual(["gate", ["T4"], ["L9", "L62"], ["mechanic.risk-writes-defining", "mechanic.held-falls"]]);
   });
 
   it("is blind, with its reason, for a game with no plan: the first game today, and a scaffolded game before T4", async () => {
@@ -55,6 +55,16 @@ describe("the mechanic contract's check", async () => {
     const v = await check.run(game, ctxOf("x4-fixture", PLAN));
     expect(v.state).toBe("fail");
     expect(v.faults?.map((f) => [f.code, f.row])).toEqual([["mechanic.risk-wrote", "L62"]]);
+  });
+
+  // The general fault of ask beast T4-probe-held: a walk holds the modules' state across turns and then lets it go.
+  it("fails a progress that falls only where the state is held across two turns and then let go", async () => {
+    const held = registry.plants.get("mechanic.held-falls") as Plant;
+    const made = await held.make(fixture, ctxOf("fixture", PLAN));
+    const v = await check.run(made.game, made.ctx);
+    expect(v.state).toBe("fail");
+    expect(v.faults!.map((f) => f.code)).toContain("mechanic.progress");
+    expect(v.faults!.find((f) => f.code === "mechanic.progress")!.message).toMatch(/progress fell from 0\.5 to 0 inside a fight/);
   });
 
   it("fails a plan with two growth systems (L9), and a plan naming a module the game does not have", async () => {
