@@ -2996,10 +2996,36 @@ def icetill_explorer_setup(obj: GameObject, state: GameState) -> list[Intercepto
     """Extra land per turn; may play lands from GY; landfall: mill 1."""
     interceptors = []
 
-    # engine gap: play lands from graveyard
-    # Additional land play is supported
     from src.cards.interceptor_helpers import make_additional_land_play
     interceptors.append(make_additional_land_play(obj, count=1))
+
+    # "You may play lands from your graveyard": the engine's permission
+    # (state.play_lands_from_graveyard_until, None = no end) is held while an
+    # Icetill Explorer of yours is on the battlefield.
+    def grant(st: GameState) -> None:
+        st.play_lands_from_graveyard_until[obj.controller] = None
+
+    def enters(event: Event, st: GameState) -> list[Event]:
+        grant(st)
+        # The additional land play holds on the turn it arrives, too (the
+        # helper above adds it at the start of each of your turns).
+        if st.active_player == obj.controller:
+            st.lands_allowed_this_turn += 1
+        return []
+
+    def leaves(event: Event, st: GameState) -> list[Event]:
+        others = [o for o in st.objects.values() if o.zone == ZoneType.BATTLEFIELD and o.id != obj.id
+                  and o.controller == obj.controller and o.name == obj.name]
+        if not others:
+            st.play_lands_from_graveyard_until.pop(obj.controller, None)
+        if st.active_player == obj.controller:
+            st.lands_allowed_this_turn = max(1, st.lands_allowed_this_turn - 1)
+        return []
+
+    if obj.zone == ZoneType.BATTLEFIELD:
+        grant(state)
+    interceptors.append(make_etb_trigger(obj, enters))
+    interceptors.append(make_leaves_battlefield_trigger(obj, leaves, _left_battlefield))
 
     def landfall_filter(event: Event, state: GameState, source_obj: GameObject) -> bool:
         if event.type != EventType.ZONE_CHANGE:
@@ -6224,6 +6250,7 @@ ICETILL_EXPLORER = make_creature(
     text="You may play an additional land on each of your turns.\nYou may play lands from your graveyard.\nLandfall — Whenever a land you control enters, mill a card.",
     setup_interceptors=icetill_explorer_setup,
 )
+ICETILL_EXPLORER.resolve = _permanent_spell_resolves_by_entering
 
 INTREPID_TENDERFOOT = make_creature(
     name="Intrepid Tenderfoot",

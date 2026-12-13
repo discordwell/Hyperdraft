@@ -72,3 +72,33 @@ def test_seam_rip_exiles_an_opposing_two_drop_until_it_leaves():
     t.resolve()
     assert rip.zone == ZoneType.GRAVEYARD
     assert (claw.zone, claw.controller) == (ZoneType.BATTLEFIELD, t.opp.id)
+
+
+@card_test(EOE, "Icetill Explorer", text_sha="718c290cfe044f8fcb7a89200bf2b1e3426c66b8b87b762378151834fce02d61")
+@covers("You may play an additional land on each of your turns.", "You may play lands from your graveyard.",
+        "Landfall — Whenever a land you control enters, mill a card.")
+def test_icetill_explorer_plays_two_lands_a_turn_from_the_graveyard_and_mills():
+    t = Table()
+    t.lands("Forest", 4)
+    t.any_card("Island", ZoneType.LIBRARY)
+    t.any_card("Swamp", ZoneType.LIBRARY)
+    from_grave = t.any_card("Mountain", ZoneType.GRAVEYARD)
+    from_hand = t.any_card("Plains", ZoneType.HAND)
+    explorer = t.card(EOE, "Icetill Explorer", ZoneType.HAND)
+    assert not any(la.card_id == from_grave.id for la in t.legal())  # not yet
+    t.cast(explorer)
+    t.resolve()
+    assert [la.description for la in t.offered(from_grave)] == ["Play Mountain (from graveyard)"]
+    with play(t.game):
+        t.play_land(from_grave)
+        t.resolve()
+    assert from_grave.zone == ZoneType.BATTLEFIELD and len(t.graveyard()) == 1  # milled one
+    t.play_land(from_hand)  # the additional land
+    t.resolve()
+    assert from_hand.zone == ZoneType.BATTLEFIELD and len(t.library()) == 0
+
+    from src.engine import Event, EventType
+    t.game.emit(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": explorer.id}))
+    t.state.lands_played_this_turn = 0
+    t.resolve()
+    assert not any(la.card_id in {c.id for c in t.graveyard()} and la.type.name == "PLAY_LAND" for la in t.legal())
