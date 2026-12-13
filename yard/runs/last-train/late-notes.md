@@ -337,3 +337,17 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: For the 3D stage named in LN328, the slice's beats and scene carry what its Theatre reads: before an attack beat, a pose beat on the acting figure's id whose pose is the acting card's art slug (steam_hammer and the like); the scene's figures list the train left to right as art engine, then car_<slug> for each installed card's car and car_empty for an empty place, then car_caboose, each place keeping one stable id while the train stands; Daisy's figure has art player; and the report gives one real scene and one real beat list as JSON for that session to build against.
 - placed: T7
+
+## LN357
+
+- at: 2026-12-13T22:11:16.917Z
+- by: maintainer
+- rule: The research's references/measure_refs.py and its test retire for yard/tools/research/refs.py (sources.json gains its families list), and the pose plan gives pieces for each card's car (harness HW-c 03e719fa6, 85bccf6b4).
+- placed: T7
+
+## LN360
+
+- at: 2026-12-13T22:11:23.684Z
+- by: maintainer
+- rule: A card lost for the run is core loseForRun, and a case's trouble mark is CaseDef.marks, carried on each map stop's view before it is chosen (harness HW-b 606e24875, f38a80776).
+- placed: A1

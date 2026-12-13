@@ -1484,3 +1484,17 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Fix the instance the owner named: Mothlight: 'Mothlite also has variety issues' (from LN340).
 - placed: T3
+
+## LN355
+
+- at: 2026-12-13T22:11:16.173Z
+- by: maintainer
+- rule: The client draws the run's money with the shell's BarItem marked valueOf gold on every page of a run, which screen.money-always-shown gates (LN294) (harness HW-c f33c7e94d).
+- placed: G4
+
+## LN359
+
+- at: 2026-12-13T22:11:21.535Z
+- by: maintainer
+- rule: The quarry may state tuning.tickCredit "stacks", the seeds firstChoice.draw and the keepsakes leaveRelics "any"; cards may call core loseBlock, moveEnemy and keepsBlock; the Trader and the forge go on by themselves after a step that leaves one way, which the client draws (harness HW-b e116d0262, 34d565493, 95b9d7a5c, 606e24875, a31de7be7).
+- placed: A4
