@@ -981,6 +981,11 @@ export type Content = {
    * on (run/days.ts), on a map always and on the lead board where this says "on".
    */
   readonly oneWay?: "on";
+  /**
+   * "any": every relic choice can be left with none taken, an elite's and a boss's as a prize stop's (asks delve
+   * G2-keepsake-leave, beast T5-trophy-leave). Absent: only a prize stop's can, the first game's play.
+   */
+  readonly leaveRelics?: "any";
   /** The run's introduction (`IntroData`), the pack's to export so the text game and the shell read the same data. Absent: none. */
   readonly intro?: IntroData;
 };
