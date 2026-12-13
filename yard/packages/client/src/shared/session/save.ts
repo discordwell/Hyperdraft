@@ -190,6 +190,7 @@ export type Settings = {
    * (stage/level.ts; the owner, 2026-12-07, BRIEF 5.16).
    */
   readonly motion: "system" | "reduced" | "full" | "lively";
+  readonly edition: "classic" | "technicolor" | "cinema";
   readonly volumes: Volumes;
   /** iOS: play sound when the mute switch is on. */
   readonly playWhenMuted: boolean;
@@ -208,6 +209,7 @@ export type Settings = {
 export const DEFAULT_SETTINGS: Settings = {
   speed: "normal",
   motion: "system",
+  edition: "classic",
   volumes: { master: 1, music: 1, ambience: 1, effects: 1, ui: 1 },
   playWhenMuted: false,
   skin: "B",
