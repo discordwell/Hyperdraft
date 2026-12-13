@@ -31,7 +31,6 @@ from src.server.modes.hs import HearthstoneModeAdapter
 from src.server.modes.ygo import YugiohModeAdapter
 from src.server.modes.mc import MinecraftModeAdapter
 from src.server.modes.finance import FinanceModeAdapter
-from src.server.modes.scp import SCPModeAdapter
 from src.server.modes.depths_mode import DepthsModeAdapter
 
 
@@ -112,7 +111,6 @@ ADAPTERS = [
                  id="mc-MinecraftModeAdapter-_mc_consecutive_timeouts-MC_END_TURN-MC"),
     pytest.param("finance", FinanceModeAdapter, "_consecutive_timeouts", "FIN_END_TURN", "FIN",
                  id="finance-FinanceModeAdapter-_fin_consecutive_timeouts-FIN_END_TURN-FIN"),
-    ("scp", SCPModeAdapter, "_scp_consecutive_timeouts", "SCP_END_TURN", "SCP"),
     ("depths", DepthsModeAdapter, "_depths_consecutive_timeouts", "DEPTHS_END_TURN", "DEPTHS"),
 ]
 

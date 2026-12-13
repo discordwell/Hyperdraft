@@ -9,8 +9,8 @@ Design invariants worth keeping in mind while reading:
   * There is NO self-inflicted loss. Each faction's win is the other's loss (§7 of the
     spec). ``check_scp_win`` is the single arbiter, run as a state-based action.
   * Installed cards live on the shared ``battlefield`` zone; the board *structure*
-    (which cell, which layer stack, the rig) is tracked in ``state.scp_state`` indexes,
-    mirroring how scp.py uses ``scp_anomalies`` etc.
+    (which cell, which layer stack, the rig) is tracked in each player's ``state.scp_state``
+    record.
   * Per-object scp data (advancement, face-down, rezzed) lives on ``obj.state`` as
     dynamic ``scp_*`` attrs (ObjectState is a plain dataclass, no __slots__).
   * Total Breach is a single shared clock kept on the Foundation's record (its
@@ -249,8 +249,10 @@ def discard_ids(state: GameState, player_id: str) -> list[str]:
 
 def _relocate(game, obj: GameObject, to_zone: ZoneType, *, source: Optional[str] = None) -> list[Event]:
     """Move an object between zones, keeping zone object-lists and obj.zone in sync, and
-    emit a ZONE_CHANGE so interceptors/replays observe it."""
+    emit a ZONE_CHANGE so interceptors/replays observe it. ``scp_from`` names the zone it left
+    (hand, library, battlefield, graveyard); the pipeline reads no key of that name."""
     state = game.state
+    left = obj.zone.name.lower()
     # remove from current zone list
     from_key = ("battlefield" if obj.zone in (ZoneType.BATTLEFIELD,)
                 else _zkey(obj.zone, obj.owner))
@@ -266,7 +268,7 @@ def _relocate(game, obj: GameObject, to_zone: ZoneType, *, source: Optional[str]
         tz.objects.append(obj.id)
     return game.emit(Event(
         type=EventType.ZONE_CHANGE,
-        payload={"object_id": obj.id, "to_zone_type": to_zone, "to_zone": to_key},
+        payload={"object_id": obj.id, "to_zone_type": to_zone, "to_zone": to_key, "scp_from": left},
         source=source or obj.id,
         controller=obj.controller,
     ))
@@ -485,9 +487,46 @@ def draw_action(game, player_id: str) -> tuple[bool, str, list[Event]]:
     return True, "", draw_cards(game, player_id, 1)
 
 
+PLACED_KINDS = (CardType.SCP_ANOMALY, CardType.SCP_LAYER)
+PLAYABLE_KINDS = PLACED_KINDS + (CardType.SCP_ASSET, CardType.SCP_TOOL, CardType.SCP_OPERATIVE,
+                                 CardType.SCP_OPERATION, CardType.SCP_EVENT)
+
+
+def placement_refusal(state: GameState, player_id: str, kind: Any, place: Optional[tuple]) -> Optional[str]:
+    """Why ``player_id`` cannot play a card of ``kind`` to ``place``, or None when it can.
+
+    ``place`` is None, ("new",), ("cell", <id>) or ("central", <name>). An anomaly goes to a new
+    cell (None or ("new",)) or to one of the player's cells that holds no anomaly. A layer goes to a
+    new cell, one of the player's cells or a central. Any other playable card takes no place."""
+    if kind not in PLAYABLE_KINDS:
+        return "Cannot play this card"
+    if kind not in PLACED_KINDS:
+        return "This card takes no place" if place is not None else None
+    if place is None:
+        return None if kind == CardType.SCP_ANOMALY else "Choose where it goes"
+    if place[0] == "new":
+        return None
+    if place[0] == "cell":
+        cell = _find_cell(ensure_scp_state(state, player_id), place[1] if len(place) > 1 else None)
+        if cell is None:
+            return "No such cell"
+        if kind == CardType.SCP_ANOMALY and cell["anomaly"] is not None:
+            return "Cell already holds an anomaly"
+        return None
+    if place[0] == "central":
+        if kind == CardType.SCP_ANOMALY:
+            return "Anomalies go in cells"
+        return None if len(place) > 1 and place[1] in CENTRALS else "No such central"
+    return "Not a legal placement"
+
+
 def play_card(game, player_id: str, card_id: str, *, cell_id: Optional[int] = None,
               target: Optional[tuple] = None) -> tuple[bool, str, list[Event]]:
-    """Spend 1 AP + the card's credit cost to install a card or resolve a one-shot."""
+    """Spend 1 AP + the card's credit cost to install a card or resolve a one-shot.
+
+    The card's place is ``target`` (("new",), ("cell", id) or ("central", name)), else
+    ("cell", ``cell_id``) when ``cell_id`` is given, else none. ``placement_refusal`` says which
+    places each kind takes; a card refused there, or one the player cannot pay for, changes nothing."""
     state = game.state
     r = ensure_scp_state(state, player_id)
     obj = state.objects.get(card_id)
@@ -495,6 +534,10 @@ def play_card(game, player_id: str, card_id: str, *, cell_id: Optional[int] = No
         return False, "Card not in hand", []
     cd = obj.card_def
     kind = getattr(cd, "scp_kind", None)
+    place = tuple(target) if target else (("cell", cell_id) if cell_id is not None else None)
+    refusal = placement_refusal(state, player_id, kind, place)
+    if refusal:
+        return False, refusal, []
     cost = int(getattr(cd, "scp_cost", 0) or 0)
     if r["ap"] < 1:
         return False, "No actions left", []
@@ -502,25 +545,21 @@ def play_card(game, player_id: str, card_id: str, *, cell_id: Optional[int] = No
         return False, "Insufficient credits", []
     r["ap"] -= 1
     r["credits"] -= cost
-    events: list[Event] = []
+    # The play is logged before what the card does, so a log reads cause, then effect.
+    events = _emit(game, EventType.SCP_INSTALL, controller=player_id,
+                   player=player_id, object_id=card_id, kind=kind.name)
 
     if kind == CardType.SCP_ANOMALY:
-        events.extend(_install_anomaly(game, player_id, obj, cell_id))
+        events.extend(_install_anomaly(game, player_id, obj, place[1] if place and place[0] == "cell" else None))
     elif kind == CardType.SCP_LAYER:
-        events.extend(_install_layer(game, player_id, obj, target, cell_id))
+        events.extend(_install_layer(game, player_id, obj, place))
     elif kind in (CardType.SCP_ASSET, CardType.SCP_TOOL, CardType.SCP_OPERATIVE):
         events.extend(_install_persistent(game, player_id, obj, kind))
-    elif kind in (CardType.SCP_OPERATION, CardType.SCP_EVENT):
+    else:  # an operation or an event
         effect = getattr(cd, "scp_effect", None)
         if callable(effect):
             events.extend(effect(game, player_id) or [])
         events.extend(_relocate(game, obj, ZoneType.GRAVEYARD))
-    else:
-        return False, f"Cannot play card of kind {kind}", []
-
-    events = _emit(game, EventType.SCP_INSTALL, controller=player_id,
-                   player=player_id, object_id=card_id,
-                   kind=(kind.name if kind else None)) + events
     events.extend(check_scp_win(game))
     return True, "", events
 
@@ -530,11 +569,6 @@ def _new_cell(r: dict) -> dict:
     r["next_cell_id"] += 1
     r["cells"].append(cell)
     return cell
-
-
-def open_cell(state: GameState, player_id: str) -> int:
-    """Open a new, empty cell for ``player_id`` and return its id."""
-    return _new_cell(ensure_scp_state(state, player_id))["id"]
 
 
 def _find_cell(r: dict, cell_id: Optional[int]) -> Optional[dict]:
@@ -556,10 +590,9 @@ def _cell_holding(r: dict, anomaly_id: str) -> Optional[dict]:
 
 
 def _install_anomaly(game, player_id: str, obj: GameObject, cell_id: Optional[int]) -> list[Event]:
+    """Install face-down into the player's empty cell ``cell_id``, or into a new cell for None."""
     r = ensure_scp_state(game.state, player_id)
-    cell = _find_cell(r, cell_id)
-    if cell is None or cell["anomaly"] is not None:
-        cell = _new_cell(r)
+    cell = _new_cell(r) if cell_id is None else _find_cell(r, cell_id)
     cell["anomaly"] = obj.id
     obj.state.scp_role = "anomaly"
     obj.state.scp_facedown = True
@@ -569,19 +602,17 @@ def _install_anomaly(game, player_id: str, obj: GameObject, cell_id: Optional[in
     return _relocate(game, obj, ZoneType.BATTLEFIELD)
 
 
-def _install_layer(game, player_id: str, obj: GameObject, target: Optional[tuple],
-                   cell_id: Optional[int]) -> list[Event]:
+def _install_layer(game, player_id: str, obj: GameObject, place: tuple) -> list[Event]:
+    """Install face-down and unrezzed at ``place``: ("central", name), ("cell", id) or ("new",)."""
     r = ensure_scp_state(game.state, player_id)
     obj.state.scp_role = "layer"
     obj.state.scp_facedown = True
     obj.state.scp_rezzed = False
-    # target = ("central", name) installs on a central; otherwise onto a cell
-    if target and target[0] == "central" and target[1] in CENTRALS:
-        r["centrals"][target[1]].append(obj.id)
-        obj.state.scp_guard = ("central", target[1])
+    if place[0] == "central":
+        r["centrals"][place[1]].append(obj.id)
+        obj.state.scp_guard = ("central", place[1])
     else:
-        cid = cell_id if cell_id is not None else (target[1] if target and target[0] == "cell" else None)
-        cell = _find_cell(r, cid) or (r["cells"][-1] if r["cells"] else _new_cell(r))
+        cell = _new_cell(r) if place[0] == "new" else _find_cell(r, place[1])
         cell["layers"].append(obj.id)
         obj.state.scp_guard = ("cell", cell["id"])
     return _relocate(game, obj, ZoneType.BATTLEFIELD)
@@ -777,6 +808,7 @@ def _resolve_subroutine(game, insurgent_id: str, layer: GameObject, run: dict) -
         if len(operatives) >= 2:
             run["pending"] = NEUTRALIZE
         elif operatives:
+            run["trashed"] = operatives[0]
             events.extend(_trash_operative(game, ir, operatives[0]))
         else:
             events.extend(deal_damage(game, insurgent_id, 1))
@@ -814,6 +846,21 @@ def _runner_of_run(state: GameState) -> Optional[str]:
     return None
 
 
+def run_refusal(state: GameState, runner: str, target: Optional[tuple]) -> Optional[str]:
+    """Why ``runner`` cannot run ``target``, or None: only the Insurgency runs, and only a cell the
+    Foundation has or a central."""
+    if ensure_scp_state(state, runner)["faction"] != INSURGENCY:
+        return "Only the Insurgency runs"
+    if not target or target[0] not in ("cell", "central"):
+        return "Bad target"
+    if target[0] == "central":
+        return None if len(target) > 1 and target[1] in CENTRALS else "No such central"
+    fid = foundation_id(state)
+    if _find_cell(ensure_scp_state(state, fid), target[1] if len(target) > 1 else None) is None:
+        return "No such cell"
+    return None
+
+
 def begin_run(game, runner: str, target: tuple) -> tuple[bool, str, list[Event]]:
     """Start a run on ``target`` (("cell", id) or ("central", name)): the checks, the AP, the
     SCP_INFILTRATE event, then the walk to its first stop or its end."""
@@ -822,8 +869,9 @@ def begin_run(game, runner: str, target: tuple) -> tuple[bool, str, list[Event]]
     fid = foundation_id(state)
     if fid is None:
         return False, "No Foundation", []
-    if target[0] not in ("cell", "central"):
-        return False, "Bad target", []
+    refusal = run_refusal(state, runner, target)
+    if refusal:
+        return False, refusal, []
     if _runner_of_run(state) is not None:
         return False, "A run is in progress", []
     if ir["ap"] < 1:
@@ -882,9 +930,12 @@ def _meet_rezzed(game, runner: str, run: dict, layer: GameObject) -> list[Event]
 
 
 def _end_layer(game, runner: str, run: dict, layer: GameObject) -> list[Event]:
+    """The encounter is over: SCP_LAYER_ENCOUNTER, with ``scp_trashed`` when the layer trashed a breaker."""
     run["at"] += 1
+    trashed = run.pop("trashed", None)  # set and taken within one call: never there at a stop
+    extra = {"scp_trashed": trashed} if trashed else {}
     return _emit(game, EventType.SCP_LAYER_ENCOUNTER, controller=runner, player=runner,
-                 layer_id=layer.id, rezzed=run["rezzed"], broken=run["broken"])
+                 layer_id=layer.id, rezzed=run["rezzed"], broken=run["broken"], **extra)
 
 
 def run_decision(state: GameState) -> Optional[tuple[str, str, str]]:
@@ -928,6 +979,7 @@ def answer_run(game, choice) -> list[Event]:
             if not run["pending"]:
                 events.extend(_end_layer(game, runner, run, layer))
     else:
+        run["trashed"] = choice
         events = _trash_operative(game, ir, choice) + _end_layer(game, runner, run, layer)
     if not run["pending"]:
         events.extend(_advance_run(game))
@@ -965,19 +1017,19 @@ def infiltrate(game, insurgent_id: str, target: tuple, *,
 
 
 def _access(game, insurgent_id: str, target: tuple) -> list[Event]:
+    """SCP_ACCESS, with ``scp_anomaly`` when the cell holds one; then the central's effect, the
+    sprung trap or the free."""
     state = game.state
-    fid = foundation_id(state)
+    fr = ensure_scp_state(state, foundation_id(state))
+    cell = _find_cell(fr, target[1]) if target[0] == "cell" else None
+    anomaly = state.objects.get(cell["anomaly"]) if cell and cell.get("anomaly") else None
+    extra = {"scp_anomaly": anomaly.id} if anomaly else {}
     events = _emit(game, EventType.SCP_ACCESS, controller=insurgent_id,
-                   player=insurgent_id, target=list(target))
+                   player=insurgent_id, target=list(target), **extra)
     if target[0] == "central":
         return events + _access_central(game, insurgent_id, target[1])
-    fr = ensure_scp_state(state, fid)
-    cell = _find_cell(fr, target[1])
-    if not cell or not cell.get("anomaly"):
+    if anomaly is None:
         return events  # empty cell — nothing to free
-    anomaly = state.objects.get(cell["anomaly"])
-    if not anomaly:
-        return events
     cd = anomaly.card_def
     if bool(getattr(cd, "scp_trap", False)):
         events.extend(_spring_trap(game, insurgent_id, anomaly))

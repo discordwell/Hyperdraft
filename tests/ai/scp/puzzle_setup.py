@@ -6,9 +6,9 @@ is particular to SCP. ``p1`` is the Foundation and ``p2`` the Insurgency, the or
 ``setup_scp_game`` uses. Every SCP decision is a ``main`` action: rez and break are
 policies inside one ``infiltrate`` call, so no position stops mid-run.
 
-An action is legal when the scp verb that ``SCPTurnManager.execute_action``
-dispatches it to accepts it on a fork of the game: it returns ok, raises nothing,
-spends AP, and a played card lands where its placement says.
+An action is legal when the scp verb it names (``_call``) accepts it on a fork of
+the game: it returns ok, raises nothing, spends AP, and a played card lands where
+its placement says.
 """
 from __future__ import annotations
 
@@ -248,7 +248,7 @@ def _place_layer(place, entry: Any, guard: tuple) -> Any:
 
 
 def _set_turn(built: Built, setup: dict) -> None:
-    """The active seat at its main phase, as SCPTurnManager.run_turn leaves it (scp_turn.py:36-75)."""
+    """The active seat at its main phase, as SCPTurnManager.begin_turn leaves it."""
     state, tm = built.game.state, built.game.turn_manager
     active = built.seats[setup["active"]]
     tm.turn_state.turn_number = state.turn_number = int(setup["turn"])
@@ -355,7 +355,7 @@ def _target(placement: str) -> tuple:
 
 
 def _call(game: Any, pid: str, action: dict) -> tuple[bool, str, list]:
-    """The scp verb SCPTurnManager.execute_action dispatches this kind to (scp_turn.py:117-146)."""
+    """The scp verb for this kind of action."""
     kind, source, placement = action["kind"], action["source"], action["placement"]
     if kind == "gain":
         return scp.gain_credits(game, pid)
