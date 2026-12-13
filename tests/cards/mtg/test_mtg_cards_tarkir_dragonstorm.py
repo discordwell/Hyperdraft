@@ -168,3 +168,40 @@ def test_qarsi_revenant_renews_only_as_a_sorcery():
     t.card(*GROUND)
     t.lands("Swamp", 3)
     assert [la for la in t.offered(revenant) if "Renew" in la.description] == []
+
+
+@card_test(TKR, "Tersa Lightshatter", text_sha="100802a7d0115166b8ae8a95ec289a4ae85c568fed3277b7f532a7b2ebe55ba7")
+@covers("Haste", "When Tersa Lightshatter enters, discard up to two cards, then draw that many cards.",
+        "Whenever Tersa Lightshatter attacks, if there are seven or more cards in your graveyard, exile a card at random from your graveyard.",
+        "You may play that card this turn.")
+def test_tersa_lightshatter_rummages_two_and_attacks_to_cast_from_the_graveyard():
+    import asyncio
+    from src.engine import AttackDeclaration
+    t = Table()
+    for _ in range(3):
+        t.any_card("Mountain", ZoneType.LIBRARY)
+    spare = [t.any_card("Plains", ZoneType.HAND) for _ in range(2)]
+    tersa = t.card(TKR, "Tersa Lightshatter", ZoneType.HAND)
+    t.lands("Mountain", 3)
+    t.cast(tersa)
+    with play(t.game):
+        t.resolve(answers=[[c.id for c in spare]])
+    assert all(c.zone == ZoneType.GRAVEYARD for c in spare) and [c.name for c in t.hand()] == ["Mountain"] * 2
+    assert t.game.combat_manager._can_attack(tersa.id, t.you.id)  # haste: it can attack the turn it arrives
+
+    strike = t.card("src.cards.avatar_tla", "Lightning Strike", ZoneType.GRAVEYARD)
+    for c in list(t.graveyard()):
+        if c is not strike:
+            c.zone = ZoneType.EXILE  # leave only the spell...
+            t.state.zones[f"graveyard_{t.you.id}"].objects.remove(c.id)
+    for _ in range(6):
+        t.card("src.cards.avatar_tla", "Lightning Strike", ZoneType.GRAVEYARD)  # ...and six more like it
+    t.game.set_attack_handler(lambda pid, legal: [AttackDeclaration(tersa.id, t.opp.id)])
+    t.game.set_block_handler(lambda pid, attacks, legal: [])
+    with play(t.game):
+        asyncio.run(t.game.combat_manager.run_combat())
+        t.resolve()
+    exiled = [c for c in t.exile() if c.name == "Lightning Strike"]
+    assert len(exiled) == 1 and len(t.graveyard()) == 6
+    t.lands("Mountain", 2)
+    assert any(la.card_id == exiled[0].id for la in t.legal())  # castable from exile this turn

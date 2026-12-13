@@ -3037,6 +3037,54 @@ SUNSET_STRIKEMASTER = make_creature(
     rarity="uncommon",
 )
 
+def tersa_lightshatter_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Enters: discard up to two, then draw that many. Attacks, with seven or
+    more cards in your graveyard: exile one at random; you may play it this
+    turn (a spell; the engine offers no land play from exile)."""
+    import random
+    from src.cards.interceptor_helpers import make_attack_trigger
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    def enters(event: Event, st: GameState) -> list[Event]:
+        hand = st.zones.get(f"hand_{obj.controller}")
+        cards = [st.objects[oid] for oid in (hand.objects if hand else [])]
+        if not cards:
+            return []
+
+        def rummage(choice, selected, s2: GameState) -> list[Event]:
+            gone = [oid for oid in (selected or [])[:2] if oid in s2.objects and s2.objects[oid].zone == ZoneType.HAND]
+            for oid in gone:
+                s2._game.emit(Event(type=EventType.DISCARD, payload={'player': obj.controller, 'object_id': oid},
+                                    source=obj.id))
+            if not gone:
+                return []
+            return [Event(type=EventType.DRAW, payload={'player': obj.controller, 'amount': len(gone)}, source=obj.id)]
+
+        lands_in_play = sum(1 for o in st.objects.values() if o.zone == ZoneType.BATTLEFIELD
+                            and o.controller == obj.controller and CardType.LAND in o.characteristics.types)
+        spare = [c.id for c in cards if CardType.LAND in c.characteristics.types] if lands_in_play >= 4 else []
+        return create_choice_and_resolve(
+            st, choice_type="discard", player_id=obj.controller,
+            prompt="Tersa Lightshatter: discard up to two cards, then draw that many",
+            options=[{"id": c.id, "label": c.name, "name": c.name} for c in cards],
+            source_id=obj.id, min_choices=0, max_choices=min(2, len(cards)), handler=rummage,
+            heuristic_pick=spare[:2],
+        )
+
+    def attacks(event: Event, st: GameState) -> list[Event]:
+        grave = st.zones.get(f"graveyard_{obj.controller}")
+        if not grave or len(grave.objects) < 7:
+            return []
+        card = st.objects[random.choice(list(grave.objects))]
+        card.state._playable_from_exile_by = obj.controller
+        card.state._playable_from_exile_through_turn = st.turn_number
+        return [Event(type=EventType.ZONE_CHANGE,
+                      payload={'object_id': card.id, 'from_zone_type': ZoneType.GRAVEYARD, 'to_zone_type': ZoneType.EXILE},
+                      source=obj.id)]
+
+    return [make_etb_trigger(obj, enters), make_attack_trigger(obj, attacks)]
+
+
 TERSA_LIGHTSHATTER = make_creature(
     name="Tersa Lightshatter",
     power=3, toughness=3,
@@ -3046,6 +3094,7 @@ TERSA_LIGHTSHATTER = make_creature(
     supertypes={"Legendary"},
     text="Haste\nWhen Tersa Lightshatter enters, discard up to two cards, then draw that many cards.\nWhenever Tersa Lightshatter attacks, if there are seven or more cards in your graveyard, exile a card at random from your graveyard. You may play that card this turn.",
     rarity="rare",
+    setup_interceptors=tersa_lightshatter_setup,
 )
 
 TWIN_BOLT = make_instant(
