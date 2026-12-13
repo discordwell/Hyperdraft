@@ -39,8 +39,13 @@ export function useFinanceGame() {
     };
     try {
       const result = await matchAPI.submitAction(matchId, request);
-      if (result.success && result.new_state) setGameState(result.new_state);
-      else if (!result.success) setError(result.message);
+      if (!result.success) {
+        setError(result.message);
+        return;
+      }
+      // An accepted move clears the last refusal's reason.
+      setError(null);
+      if (result.new_state) setGameState(result.new_state);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Action failed');
     }

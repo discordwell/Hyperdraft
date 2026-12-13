@@ -10,9 +10,18 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CardData, GameState, PlayerData } from '../types';
 
-vi.mock('../hooks/useFinanceSounds', () => ({ useFinanceSounds: () => {} }));
+// The board's sounds are stubbed, except where a test turns the real hook on.
+const sounds = vi.hoisted(() => ({ real: false }));
+vi.mock('../hooks/useFinanceSounds', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../hooks/useFinanceSounds')>();
+  return {
+    useFinanceSounds: (...args: Parameters<typeof actual.useFinanceSounds>) =>
+      sounds.real ? actual.useFinanceSounds(...args) : undefined,
+  };
+});
 
 import { FinanceGameBoard } from './finance';
+import { SettingsPopover } from './finance/SettingsPopover';
 
 // happy-dom's window.localStorage has no methods; the board's response-window
 // timer reads it, so give it an in-memory Storage.
@@ -232,4 +241,65 @@ describe('FinanceGameBoard block prompt', () => {
     expect(screen.queryByText('DECLARE BLOCKERS')).toBeNull();
     expect(screen.getByText('AWAITING OPPONENT')).toBeInTheDocument();
   });
+});
+
+describe('Finance board where the browser blocks storage', () => {
+  const blocked = () => new DOMException('The operation is insecure.', 'SecurityError');
+  const stubs: Record<string, PropertyDescriptor> = {
+    'a getter that throws': {
+      configurable: true,
+      get() {
+        throw blocked();
+      },
+    },
+    'methods that throw': {
+      configurable: true,
+      writable: true,
+      value: {
+        get length() {
+          return 0;
+        },
+        clear: () => {
+          throw blocked();
+        },
+        getItem: () => {
+          throw blocked();
+        },
+        key: () => {
+          throw blocked();
+        },
+        removeItem: () => {
+          throw blocked();
+        },
+        setItem: () => {
+          throw blocked();
+        },
+      },
+    },
+  };
+
+  for (const [name, stub] of Object.entries(stubs)) {
+    it(`renders, and its settings change in memory, with ${name}`, () => {
+      const saved = Object.getOwnPropertyDescriptor(window, 'localStorage');
+      Object.defineProperty(window, 'localStorage', stub);
+      sounds.real = true;
+      try {
+        render(board('TRADING_SESSION', vi.fn()));
+        expect(tile('Alpha Desk')).toBeInTheDocument();
+
+        render(<SettingsPopover />);
+        fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+        const fiveSeconds = screen.getByRole('button', { name: '5s' });
+        fireEvent.click(fiveSeconds);
+        expect(fiveSeconds).toHaveStyle({ color: '#00FF88' });
+        const soundsBox = screen.getByRole('checkbox');
+        expect(soundsBox).toBeChecked();
+        fireEvent.click(soundsBox);
+        expect(soundsBox).not.toBeChecked();
+      } finally {
+        sounds.real = false;
+        if (saved) Object.defineProperty(window, 'localStorage', saved);
+      }
+    });
+  }
 });
