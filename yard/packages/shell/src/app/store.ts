@@ -491,8 +491,9 @@ export class Store<G extends GameShape> {
       return { view: { kind: "stale", why: `the save plays ${title}` }, profile: env.profile, env: null };
     }
     // A run that has ended is not offered: CONTINUE would open its last page, whose only control goes back to the
-    // title (ask T7-title-pages). Its profile is kept for the next run.
-    if (this.isOver(env.state)) return { view: { kind: "none" }, profile: env.profile, env: null };
+    // title (ask T7-title-pages). Its profile is kept for the next run. A won run is offered still: its ending is
+    // pictures and a summary, and CONTINUE opens them where the player was (ask G2-won-reload).
+    if (this.isOver(env.state) && env.won !== true) return { view: { kind: "none" }, profile: env.profile, env: null };
     return { view: { kind: "ok", variant: env.variant }, profile: env.profile, env };
   }
 

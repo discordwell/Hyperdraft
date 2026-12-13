@@ -74,6 +74,11 @@ export type Envelope<G extends GameShape> = {
    * step. A save from before it was kept reads as none.
    */
   readonly undo: UndoHistory<G> | null;
+  /**
+   * The run was won: the title offers it still, and CONTINUE opens its ending where the player was (ask G2-won-reload:
+   * a reload on a won run's ending lost its pictures and its summary). Absent: not won, or a save of before it was kept.
+   */
+  readonly won?: true;
 };
 
 export type UndoHistory<G extends GameShape> = { readonly base: StateOf<G>; readonly keys: readonly string[] };
@@ -120,7 +125,7 @@ export function openEnvelope<G extends GameShape>(raw: string | null, expect: En
   if (e.contentHash !== hash) return { kind: "stale", why: "the save is of another build's content", profile };
   if (e.state === undefined || e.state === null) return { kind: "stale", why: "the save holds no state", profile };
   // Trusted from here: this build's schema and content hash say this build wrote it.
-  return { kind: "ok", envelope: { v: ENVELOPE_VERSION, game: expect.game, schema: expect.schema, contentHash: hash, variant, state: e.state as StateOf<G>, profile: e.profile as ProfileOf<G>, kept: e.kept ?? null, rec: e.rec ?? null, undo: undoOf<G>(e.undo) } };
+  return { kind: "ok", envelope: { v: ENVELOPE_VERSION, game: expect.game, schema: expect.schema, contentHash: hash, variant, state: e.state as StateOf<G>, profile: e.profile as ProfileOf<G>, kept: e.kept ?? null, rec: e.rec ?? null, undo: undoOf<G>(e.undo), ...(e.won === true ? { won: true as const } : {}) } };
 }
 
 // ---------------------------------------------------------------------------
