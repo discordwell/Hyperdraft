@@ -29,7 +29,6 @@ from src.cards import ALL_CARDS
 from src.engine import ActionType, Event, EventType, Game, PlayerAction
 from src.engine.turn import Phase, Step
 from src.engine.types import ZoneType
-from src.wiki.schema import text_sha
 
 _REGISTRIES = {
     "src.cards.aetherdrift": "AETHERDRIFT_CARDS",
@@ -58,11 +57,6 @@ def definition(module: str, name: str):
     if name in ALL_CARDS and ALL_CARDS[name].text == card_def.text:
         assert ALL_CARDS[name] is card_def, f"{name}: ALL_CARDS deals another definition than {module}'s"
     return card_def
-
-
-def sha(module: str, name: str) -> str:
-    """The text_sha `card_test` takes for this definition."""
-    return text_sha(definition(module, name).text)
 
 
 Answer = list | Callable[[object], list]
@@ -162,6 +156,14 @@ class Table:
             if hasattr(item, "card_id"))
         assert on_stack or self.state.pending_choice is not None, f"{obj.name} did not reach the stack"
         return events
+
+    def play_land(self, obj, player=None) -> list:
+        """Play `obj` as the turn's land, through the engine's PLAY_LAND."""
+        pid = (player or self.you).id
+        offers = [la for la in self.legal(player) if la.type == ActionType.PLAY_LAND and la.card_id == obj.id]
+        assert offers, f"{obj.name} is not offered as a land play"
+        action = PlayerAction(type=ActionType.PLAY_LAND, player_id=pid, card_id=obj.id)
+        return self._run(self.game.priority_system._execute_action(action))
 
     def activate(self, obj, starts: str = "", *targets: Iterable[str], player=None) -> list:
         """Activate the ability of `obj` whose description holds `starts`."""

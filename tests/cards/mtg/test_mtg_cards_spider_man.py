@@ -6,6 +6,7 @@ from mtg_card_kit import Table
 
 from src.engine import AttackDeclaration
 from src.engine.types import ZoneType
+from src.wiki.testing import card_test, covers, play
 
 SPM = "src.cards.spider_man"
 FDN = "src.cards.foundations"
@@ -51,3 +52,26 @@ def test_scout_the_city_brings_down_a_printed_flyer_and_offers_no_ground_creatur
     t.resolve(answers=[[1], lambda choice: offered.extend(choice.options) or [flyer.id]])
     assert offered == [flyer.id]
     assert (flyer.zone, bear.zone) == (ZoneType.GRAVEYARD, ZoneType.BATTLEFIELD)
+
+
+# --- Cards wired by MTG-6 ------------------------------------------------------
+
+@card_test(SPM, "Multiversal Passage", text_sha="f43a5dbfe2e89b94d6000d2f2b0be4b38eeb359e6dd949df1a8e587739c6d257")
+@covers("As this land enters, choose a basic land type.", "Then you may pay 2 life.",
+        "If you don't, it enters tapped.", "This land is the chosen type.")
+def test_multiversal_passage_becomes_the_chosen_type_and_enters_tapped_unless_you_pay():
+    t = Table()
+    passage = t.card(SPM, "Multiversal Passage", ZoneType.HAND)
+    with play(t.game):
+        t.play_land(passage)
+        t.answer([1], [True])  # Island; pay 2 life
+    assert (passage.zone, passage.state.tapped, t.life()) == (ZoneType.BATTLEFIELD, False, 18)
+    assert [la.description for la in t.offered(passage)] == ["Activate Multiversal Passage: {T}: Add {U}."]
+
+    t = Table()
+    passage = t.card(SPM, "Multiversal Passage", ZoneType.HAND)
+    t.play_land(passage)
+    t.answer([4], [False])  # Forest; keep the life
+    assert (passage.state.tapped, t.life()) == (True, 20)
+    passage.state.tapped = False
+    assert [la.description for la in t.offered(passage)] == ["Activate Multiversal Passage: {T}: Add {G}."]
