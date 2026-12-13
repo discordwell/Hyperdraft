@@ -9,8 +9,8 @@ Design invariants worth keeping in mind while reading:
   * There is NO self-inflicted loss. Each faction's win is the other's loss (§7 of the
     spec). ``check_scp_win`` is the single arbiter, run as a state-based action.
   * Installed cards live on the shared ``battlefield`` zone; the board *structure*
-    (which cell, which layer stack, the rig) is tracked in ``state.scp_state`` indexes,
-    mirroring how scp.py uses ``scp_anomalies`` etc.
+    (which cell, which layer stack, the rig) is tracked in each player's ``state.scp_state``
+    record.
   * Per-object scp data (advancement, face-down, rezzed) lives on ``obj.state`` as
     dynamic ``scp_*`` attrs (ObjectState is a plain dataclass, no __slots__).
   * Total Breach is a single shared clock kept on the Foundation's record (its

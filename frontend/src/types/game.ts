@@ -186,33 +186,6 @@ export interface CardData {
   hull?: number;
   is_flagship?: boolean;
   depths_keywords?: string[];
-  // SCP Containment TCG state/metadata
-  scp_red_tape?: number;
-  scp_clearance?: number;
-  scp_containment?: number;
-  scp_curiosity?: number;
-  scp_hazard?: number;
-  scp_skills?: Record<string, number>;
-  scp_bonus?: Record<string, number>;
-  scp_rules?: string[];
-  scp_abilities?: Array<{
-    index: number;
-    description: string;
-    cost: string;
-    is_modal: boolean;
-    affordable: boolean;
-    spent: boolean;
-    modes?: Array<{ index: number; label: string }>;
-  }>;
-  scp_status?: string | null;
-  scp_paperwork?: number;
-  scp_exhausted?: boolean;
-  scp_researched?: number;
-  scp_suppressed?: number;
-  scp_mood?: string | null;
-  scp_bound_to?: string | null;
-  scp_protocols?: string[];
-  scp_public_tags?: string[];
 }
 
 // Stack Item
@@ -466,15 +439,6 @@ export interface GameState {
   finance_turn_data?: Record<string, unknown>;
   finance_stack?: FinanceStackItem[];
   finance_pending_response?: FinancePendingResponse | null;
-  // SCP Containment TCG state
-  scp_sites?: Record<string, SCPSiteState>;
-  scp_anomalies?: Record<string, CardData[]>;
-  scp_contained?: Record<string, CardData[]>;
-  scp_personnel?: Record<string, CardData[]>;
-  scp_facilities?: Record<string, CardData[]>;
-  scp_mandates?: Record<string, CardData[]>;
-  scp_incidents?: Record<string, SCPIncident[]>;
-  scp_assignment_slots?: Record<string, number>;
   // Cats engine — nested payload; useCatsGame.ts projects it into CatsState
   cats?: unknown;
   // Clankers engine — nested payload filled by ClankersModeAdapter.client_fields
@@ -490,25 +454,6 @@ export interface GameState {
   // /api/match/create (then /start) makes the same match. Null when the
   // session was made another way.
   match_config?: CreateMatchRequest | null;
-}
-
-export interface SCPSiteState {
-  secrecy?: number;
-  breach?: number;
-  archives?: number;
-  ethics_debt?: number;
-  clearance?: number;
-  briefing?: number;
-  assignment_slots?: number;
-  assignments_used?: number;
-}
-
-export interface SCPIncident {
-  name?: string;
-  turn?: number;
-  breach?: number;
-  effect?: string;
-  [key: string]: unknown;
 }
 
 // MTG-style priority stack item used by FINA spells.
@@ -573,19 +518,10 @@ export interface PlayerActionRequest {
   interceptors?: { attacker_id: string; interceptor_id: string }[];
   detect_targets?: string[];
   // SCP-specific
-  fast_track?: boolean;
-  sealed?: boolean;
   anomaly_id?: string;
-  staff_ids?: string[];
-  contained_id?: string;
-  active_id?: string;
-  mood?: string;
-  protocol?: string;
-  index?: number;
-  amount?: number;
-  // Clankers-specific — names match src/server/models.py PlayerActionRequest
   cell_id?: number;                    // SCP containment cell id for install/advance/contain
-  scp_target?: string[];              // SCP ['cell','3'] | ['central','research'] for layer install / infiltrate
+  scp_target?: string[];              // SCP ['new'] | ['cell','3'] | ['central','research'] for install / infiltrate
+  // Clankers-specific — names match src/server/models.py PlayerActionRequest
   target_chassis_id?: string;          // weapon/add-on attach target on CLANKERS_PLAY_CARD or CLANKERS_ATTACH_PART
   part_obj_id?: string;                // CLANKERS_ATTACH_PART floor-part id
   source_obj_id?: string;              // CLANKERS_ACTIVATE_ABILITY source
