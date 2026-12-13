@@ -4,7 +4,7 @@
 // the seed or any hidden state.
 
 import type { Action, ActionKey, Game, GameState, LegalAction, Observation } from "@yard/core";
-import { actionKey } from "@yard/core";
+import { actionKey, caseDef } from "@yard/core";
 import type { PublicModel } from "./model.ts";
 import { applyInPlace, mix, planKey, simIn, simOf, unit } from "./model.ts";
 import type { Drafter } from "./drafter.ts";
@@ -227,4 +227,33 @@ export function planActions(p: Plan): Action[] {
 
 export function searchInfo(r: SearchResult, turnStart: boolean): SearchInfo {
   return { plans: r.plans.length, best: r.plans[0]!.value, second: r.second, greedy: r.greedy, capHit: r.capHit, turnStart };
+}
+
+/**
+ * The reference at a boss (the check, 2026-12-12): every fight but a boss's played by T2, a boss's by C3, the turn
+ * search's best plans each played on over the next turns. A one-turn leaf sees one enemy turn, and a boss's threat comes
+ * later: at Sluice Gate Nine the expert spent its answer to Mayor Hale's turn 2 on turn 1 and took 39 there, where the
+ * rollout player held it and lost nothing. The rollouts are kept few, so a boss's fight costs a few times T2's, not the
+ * audit player's hundred.
+ */
+export class BossSearchBot implements Bot {
+  readonly name = "t2";
+  private readonly game: Game;
+  private readonly t2: Bot;
+  private readonly c3: Bot;
+  constructor(game: Game, t2: Bot, c3: Bot) {
+    this.game = game;
+    this.t2 = t2;
+    this.c3 = c3;
+  }
+
+  reset(): void {
+    this.t2.reset();
+    this.c3.reset();
+  }
+
+  decide(obs: Observation, model: PublicModel): Decision {
+    const boss = obs.screen.view === "encounter" && caseDef(this.game.content, obs.screen.case.id).tier === "boss";
+    return (boss ? this.c3 : this.t2).decide(obs, model);
+  }
 }

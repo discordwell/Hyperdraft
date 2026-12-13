@@ -164,3 +164,31 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: The theme's Imperial Guard, Orks, Trazyn, Chaos and its opening line are Warhammer 40,000's, and by LN266 this game takes none of that game's names, characters, designs, art, text or look, so every stage reads rows LN258 to LN264 as the parties' roles and wants (an empire's conscript army after the skater's loot, brutes who want to eat the skater, an ancient collector who wants the skater off his ground, dark gods whose power costs later unless a big trick is landed), gives each a name and a design of the game's own, and the research lists Warhammer 40,000's names among the names that belong to others.
 - placed: T1
+
+## LN281
+
+- at: 2026-12-13T14:08:02.668Z
+- by: maintainer
+- rule: The armoured knights (the Unbending) go onto a picture every run sees, as T2's referee asks (yard/runs/only-skating/results/T2/r1/p0/referee.md, finding 4), and they keep a design of the game's own: big armoured zealots are a trope, and no picture or prompt draws them toward Warhammer 40,000's Space Marine (rows LN266 and LN274), so none carries its oversized rounded shoulder plates, its backpack power unit, a winged skull or two-headed eagle on the chest, chapter numerals or heraldry, its grilled or beaked helmet or its boxy rifle, and the same holds for every party: a party is known by its trope and its own joke, never by a cue that is that game's design.
+- placed: T6
+
+## LN282
+
+- at: 2026-12-13T14:08:03.067Z
+- by: maintainer
+- rule: T2's referee (yard/runs/only-skating/results/T2/r1/p0/referee.md) left nine findings unfixed when the story's drafts closed, and the slice mends the ones in what it builds: the story and bible/screens.json give two different rules for the run's opening choice (finding 3), the knights stand on no act's spine (finding 4, with LN281), one line is there for the plan and six fail or wobble when read aloud (findings 5 and 6), the name Gristle the Cook is near a 2016 animated film's King Gristle whose kind eat the small heroes, so he is renamed (finding 7), and ten string paths and a helper carry a word of the hook or a cast name (finding 8).
+- placed: T7
+
+## LN283
+
+- at: 2026-12-13T14:08:03.457Z
+- by: maintainer
+- rule: T2's referee (yard/runs/only-skating/results/T2/r1/p0/referee.md, findings 1 and 2) found two faults a player would see in Acts 2 and 3 of bible/story.ts: the scene a2-home breaks the hero's own board on every run and nothing gives her another, though her board is what the run is drawn on, and Act 3 drops her into the pool at row 10, rests her at row 11, fights on the pool's floor at row 12 and drops her in again as the ending's first picture, while the document's one-page summary tells a third order.
+- placed: A4
+
+## LN314
+
+- at: 2026-12-13T16:48:29.447Z
+- by: maintainer
+- rule: T6's referee (yard/runs/only-skating/results/T6/r1/p0/referee.md) left seven findings unfixed when the style's drafts closed, and no picture of the slice is painted before two things are settled: the answer to ask T6-finish-pick, which of the three looks on the style's page is kept by row L57 (the pale ink of screens 1 to 5, the dense ink of screen 6, the film finish of screen 7; the session put it on 2026-12-13 and recommended the film finish for the world and figures with the zine ink kept for cards and controls), and the referee's finding 1, that the kept fights read as a bright cartoon (lightness 70.8 to 77.6 where the references average 38.7) against a story of black marble and a dark trench floor, mended as it measured (a dark ground with a rim of bare paper round each figure); then findings 3 to 5: the run page draws each stop's shape and the cathedral city with no words crossing, the metal dead read as silver and not as bone, and the home at 1024 by 768 comes under the busy line.
+- placed: T7

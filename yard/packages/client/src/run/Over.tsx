@@ -16,7 +16,7 @@
 //
 // owner 2026-12-02, BRIEF §5: death restarts the whole run (no continue after a loss).
 
-import type { CardView } from "@yard/core";
+import type { CardView, CaseId, Content } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { resolveAsset } from "../shared/assets/resolve.ts";
 import { Art } from "../shared/ui/Art.tsx";
@@ -69,6 +69,20 @@ function dayWords(l: AccountLine): { readonly title: string; readonly line: stri
   return { title: `Day ${l.day}: ${name}`, line: [parts.join(", "), hp].filter((x) => x !== "").join(". ") };
 }
 
+/**
+ * The case a day's line names: the journal names a case by the title of the lead followed to it (session caseTitle),
+ * which is the case's own name only for some leads. The look (2026-12-12) found four black tiles in a lost run's
+ * account (A Wedding Band, The Cook Won't Go Down, Mr. Ashworth's Letter, The Brakeman's Tab): their leads' titles are
+ * not their cases' names, and the tile looked up only the case's name.
+ */
+export function caseOfDay(content: Content, name: string): CaseId | null {
+  const byName = Object.values(content.cases).find((c) => c.name === name);
+  if (byName !== undefined) return byName.id;
+  const lead = Object.values(content.leads).find((d) => d.title === name);
+  if (lead === undefined) return null;
+  return lead.target.kind === "case" ? lead.target.case : (lead.target.routes[0]?.case ?? null);
+}
+
 /** One day of the account: a case's picture with its HP cost and heal, or a day off's symbol. */
 function DayTile(props: { readonly l: AccountLine; readonly fatal: boolean; readonly act: number }) {
   const store = useStore();
@@ -82,7 +96,7 @@ function DayTile(props: { readonly l: AccountLine; readonly fatal: boolean; read
       </span>
     );
   }
-  const id = Object.values(store.game.content.cases).find((c) => c.name === l.name)?.id ?? null;
+  const id = caseOfDay(store.game.content, l.name);
   const cost = caseCost(l);
   return (
     <span {...tip} className="day-tile day-case" data-day-tile={l.day} data-fatal={props.fatal ? "true" : undefined} data-cost={cost ?? undefined} role="img" aria-label={`${w.title}. ${w.line}`}>

@@ -81,7 +81,11 @@ export function Hand(props: { readonly m: EncounterModel }) {
       {m.hand.map((h, i) => {
         const r = rects.get(h.uid);
         if (r === undefined) return null;
-        return <HandCard key={h.uid} m={m} slot={h} index={i} rect={r} spendable={spendable.has(h.uid)} />;
+        // The width the next card leaves showing: a full hand overlaps its cards (the look, 2026-12-12: in a ten-card hand
+        // Tip-Off's ON TOP buttons overlapped, and a press on one's middle landed on the next card's).
+        const next = m.hand[i + 1] === undefined ? undefined : rects.get(m.hand[i + 1]!.uid);
+        const shown = next === undefined || next.x <= r.x ? r.w : Math.min(r.w, next.x - r.x);
+        return <HandCard key={h.uid} m={m} slot={h} index={i} rect={r} shownW={shown} spendable={spendable.has(h.uid)} />;
       })}
       {ties.map((t, i) => (
         <svg key={i} data-pair-tie="true" width={t.w} height={t.h} style={{ ...at(t), zIndex: 3, pointerEvents: "none", overflow: "visible" }} aria-hidden="true">

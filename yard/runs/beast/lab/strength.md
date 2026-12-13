@@ -1,6 +1,6 @@
 # What each card is worth with nothing arranged: beast
 
-Every card a player can hold, the starter's included, read in the starter as dealt and in 4 random drafts (the starter and 5 cards drawn from the pool), on every case of every act (25) entered at 70 health on hard, by the lab's pilot (t2); seed 1. A card's worth is the health a fight leaves with one more copy of it against the deck without (a loss at minus 40% of the starting health), paired fight by fight. Its excess is its worth less the median card's in the same deck. 9000 fights played, 0.066 thread-hours. Content de4be12713aad953, engine acefff3bdb7c3b17.
+Every card a player can hold, the starter's included, read in the starter as dealt and in 4 random drafts (the starter and 5 cards drawn from the pool), on every case of every act (25) entered at 70 health on hard, by the lab's pilot (t2); seed 1. A card's worth is the health a fight leaves with one more copy of it against the deck without (a loss at minus 40% of the starting health), paired fight by fight. Its excess is its worth less the median card's in the same deck. 9000 fights played, 0.054 thread-hours. Content cb937b5951474a8e, engine 0e9c184f5df8fb0d.
 
 The line: a card carries a deck when its excess is at least 1.6 times the next strongest card's, with the resampled bound at least 1.2, and at least 5% of the starting health a fight (3.5); at most 1 cards carry one together.
 
@@ -82,7 +82,7 @@ Each reward card the starter does not hold, one copy added to it, its work read 
 | Card | Starter's | Worth | Excess [90%] | Fights won | Damage a turn |
 |---|---|---|---|---|---|
 | Lean on It |  | +5.9 | +2.5 [+1.8, +3.6] | +2.0 pts | -0.0 |
-| You Won a House! |  | +5.8 | +2.4 [+1.5, +3.7] | +2.0 pts | +2.2 |
+| You Won a House! |  | +5.8 | +2.4 [+1.4, +3.7] | +2.0 pts | +2.2 |
 | Encore |  | +5.6 | +2.2 [+1.2, +3.7] | +2.0 pts | +2.8 |
 | Duck | yes | +5.6 | +2.1 [+1.1, +3.7] | +3.0 pts | +0.2 |
 | Lean In Hard |  | +5.3 | +1.9 [+1.2, +3.0] | +2.0 pts | -0.2 |
@@ -148,7 +148,7 @@ Each reward card the starter does not hold, one copy added to it, its work read 
 | Lean In Hard |  | +4.3 | +1.4 [+0.3, +2.7] | +1.0 pts | +0.4 |
 | Crowd Barrier |  | +4.1 | +1.1 [+0.3, +2.1] | +2.0 pts | +0.6 |
 | Take Cover |  | +4.0 | +1.1 [+0.2, +2.2] | +2.0 pts | +0.2 |
-| Encore |  | +3.8 | +0.9 [-0.3, +2.4] | +2.0 pts | +2.2 |
+| Encore |  | +3.8 | +0.9 [-0.3, +2.3] | +2.0 pts | +2.2 |
 | A Prize Nobody Asked For |  | +3.8 | +0.9 [-0.2, +2.0] | +2.0 pts | +0.3 |
 | Wall of Sound |  | +3.7 | +0.8 [-0.8, +2.3] | -1.0 pts | +0.1 |
 | Turn It Up |  | +3.5 | +0.6 [-1.0, +2.2] | +2.0 pts | +1.3 |

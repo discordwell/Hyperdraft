@@ -3,19 +3,19 @@
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-14T00:10:40.707Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 2 of 250 agent-hours planned; 0 model runs (not planned); most: T1 2 of 8.9, T0 0 of 8.9
+Bill: 6.1 of 250 agent-hours planned; 91 model runs (not planned); most: T6 2.7 of 8.9, T1 2 of 8.9, T2 1.4 of 8.9, T0 0 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 18 rows; 18 taken, 0 placed, 0 open, 0 red.
-Lanes: gameplay held by T2, graphics not made yet, words free, harness not made yet.
+Late notes: 22 rows; 19 taken, 3 placed, 0 open, 0 red.
+Lanes: gameplay free, graphics held by T6, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
 | T0 | done, passed | 1 | first |  |  |  |
 | T1 | done, passed | 1 | first |  |  | - Late notes re-read before finishing: 18 rows, unchanged. |
-| T2 | running | 1 | first |  |  |  |
-| T6 | pending | 1 | first |  | needs T2 |  |
-| T3 | pending | 1 | first |  | needs T2, T6 |  |
+| T2 | done, passed | 1 | first |  |  | - Done. Open: the four asks; the referee's and the cold read's hearing of the lines. |
+| T6 | running | 1 | first | 2.7 h |  | - Not run: pnpm gfx and pnpm game (the stage's end runs them). |
+| T3 | pending | 1 | first |  | needs T6 |  |
 | T4 | pending | 1 | first |  | needs T3 |  |
 | T5 | pending | 1 | first |  | needs T4 |  |
 | T7 | pending | 1 | first |  | needs T5, T6 |  |
@@ -44,10 +44,11 @@ Lanes: gameplay held by T2, graphics not made yet, words free, harness not made 
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 25 to the harness, 0 a stage must close, 0 with no stage named, 1 to the owner
+## Open asks: 32 to the harness, 0 a stage must close, 1 with no stage named, 2 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-session-clock (to owner, about docs/yard/only-skating/research/what-binds.md): The skating kind's founder times each session: two minutes in Tony Hawk's Pro Skater 1 + 2, a timer its makers removed
+- T6-finish-pick (to owner, about docs/yard/only-skating/style/packet-hot-rose.md): Which finish the game keeps. Two of the owner's rows name two finishes and no row says which wins: LN267, the fan film
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - LN257-holder (to harness, about yard/harness/ledger/rows.json): Row LN257 ("A sixth game is built.") waits on advisory check content.sixth-game-census, which no check holds yet. Write it for every gam
@@ -75,3 +76,13 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T1-tags-bare (to harness, about yard/tools/research/tags.py): tags.py (research.tags) takes '[counted]', '[read]' and '[inferred]' with nothing after the word, alone or after a ';' ('[read R3, R4; inf
 - T1-lint-owner (to harness, about yard/tools/research/belongs.py): belongs.py lint takes any owner string. The T1 verifier wrote grimdark-9's owner as 'Games Workshop' on a scratch copy: lint passed, a
 - T1-data-address (to harness, about yard/tools/research/tags.py): Widens last-train's open ask T1-sources-address (the gate reads no references/*.json for addresses) to every data file of a research fo
+- T2-names-parity-row (to harness, about yard/harness/checks/research/names.check.ts): research.names-list lists marks[18].screen and marks[36].screen of yard/games/only-skating/bible/screens.json, "Cre
+- T2-party-mark (to harness, about yard/packages/core/src/run/map.ts): Two marks on a fight stop of the map, shown before the stop is chosen: the party whose fight it is (its face) and the shape of the 
+- T2-tip (to harness, about yard/packages/core/src/content.ts): An optional step's pay that is a tip: it marks a hard fight on the next row of the map, which pays more if it is taken next and is gone if
+- T2-ending-by-fact (to harness, about yard/packages/shell): The ending cutscene shows one of two pictures by a fact of the run that a module holds: whether a landed 720 let the skater off a debt to the
+- T6-pose-lift (to harness, about yard/tools/art/finals.ts): A painted pose's own height off its figure's baseline, in the finals and on the stage, with its shadow kept on the floor. `pnpm art:finals` s
+- T6-map-shut (to harness, about yard/packages/shell/src/game.ts): Two facts of the map the run page draws and `MapFacts` does not hold (B5.27-run-page; story synthesis 6.1): a road a party has closed, 
+- T6-stale-anchors (to harness, about yard/tools/art/check/references/four-dollars.json): The first game's accepted screens and scenes, which this game carries as its busy and hue lines until the owner 
+
+To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
+- T6-belongs-giant (to words, about docs/yard/only-skating/research/belongs/xenos.json): A row in the research's belongs lists for the comic-book green giant: a huge green muscle man with a mop of black

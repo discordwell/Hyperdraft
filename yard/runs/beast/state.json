@@ -236,18 +236,17 @@
       }
     },
     "T5": {
-      "status": "running",
-      "round": 5,
-      "part": 1,
-      "role": "following",
-      "why": "follows T1, T3, which the owner sent back (LN170, LN171, LN172, LN173, LN174, LN175, LN176, LN177, LN178, LN179, LN180, LN187)",
+      "status": "ready",
+      "round": 7,
+      "part": 0,
+      "role": "band",
+      "why": "bands open: content.counts-explained 2 out",
       "work": [
-        "job",
         "play"
       ],
-      "run": "wf_421d33c4-c4a",
-      "started": "2026-12-13T08:58:09.447Z",
-      "progress": "2026-12-13T09:31:54.078Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-13T15:14:31.576Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -255,23 +254,38 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
         "amended": false,
-        "band": 0,
+        "band": 1,
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-13T08:58:09.447Z",
         "cost": null
       },
       "listed": {
         "bands": [],
-        "defects": [],
+        "defects": [
+          "No route carries Act 2: the Show clears 5 acts of 40 and the Volume 0. Read again once the measuring player is trusted, and on A3's pool. (waits on ask T5-end-turn-full-hand, T5-search-order)",
+          "content.dud-census is untrusted: the measuring player is the cause (274 of 3149 turns beaten). Rattle the Bars (-0.19) and Double Dare (-0.29) keep their numbers and their theories. (waits on ask T5-end-turn-full-hand, T5-search-order)",
+          "balance.growth-pays is untrusted for the same measuring player. (waits on ask T5-end-turn-full-hand, T5-search-order)",
+          "content.boss-threatens is untrusted for the same measuring player. (waits on ask T5-end-turn-full-hand, T5-search-order)",
+          "The elites are read in the lab only; no run policy buys or weighs a trophy, and The Hall Monitor cost 23 to 32 health in round 5's play. (waits on ask T5-relic-value)",
+          "Open dares show what they do in 13 of 53 fights: the counts reading has no move for money, so a won dare shows nothing. (waits on ask T5-count-money)",
+          "The big noise shows what it does in 14 of the 24 fights it stands in: the counts reading's greedy player plays Air Horn before the big cards it reads. (waits on ask T5-noise-order)",
+          "A Hundred Days is worth less than Steel Bars at a boss; the probe of its theory waits on a trusted player. (waits on ask T5-end-turn-full-hand)",
+          "The fight screen does not draw The Stick of Chalk's waiting Fright; the text game says it. (waits on ask T5-chalk-shown)",
+          "The growth measure's table arm reads the census of the old content at a gate, so it reads none. (waits on ask T5-growth-table)",
+          "beast's leaf value prices a mid-turn state (the door, the hand's bars, the noise readers) that the search's leaf never shows it. (waits on ask T5-leaf-after-end)",
+          "The shell's shop page does not draw the kept line; the text game does. (waits on ask T5-kept-page)"
+        ],
         "pictures": [],
-        "advisories": []
+        "advisories": [
+          "content.player-cause (1)"
+        ]
       }
     },
     "T7": {
