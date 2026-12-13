@@ -1,321 +1,405 @@
-// The pen's shapes, shared by the T4 units (the T4 architect, 2026-12-10). `pen` is the defining module and `dare` the
-// risk module (docs/yard/beast/mechanic/synthesis.md, sections 2, 5 and 11; the contract is
-// docs/yard/harness/X4-contract.md, HR-A's members included). Section numbers below are the synthesis's.
+// The cage's shapes, shared by the T4 units (the T4 architect, round 2, 2026-12-13). `cage` is the defining module and
+// `dare` the risk module (docs/yard/beast/mechanic/synthesis.md, round 5: sections 2, 3, 6, 8.5, 9, 13 and 20; the
+// contract is docs/yard/harness/X4-contract.md, HR-A's members included). Section numbers below are the synthesis's. It
+// replaces round 1's pen, which stays under the tag beast-v0.5 (LN186).
 //
-// Every state type here is plain JSON: it lives in the save as `enc.mech.pen`, `enc.mech.dare`, `run.mech.pen` and
+// Every state type here is plain JSON: it lives in the save as `enc.mech.cage`, `enc.mech.dare`, `run.mech.cage` and
 // `run.mech.dare`. Hooks mutate the state they are given, so a field is not readonly where a hook changes it. An
 // enemy's uid is a number in the state (JSON has no brand); a record keyed by a thing is keyed by its uid as text.
 //
-// Fright is the chassis's health under the game's word (11): a thing's nerve is its max health, the nerve it has left
-// is its health. What runs past the nerve is the pen's own count (`PenState.past`, panic), because the chassis holds
-// health at 0 (LN36: every scare and every Loud number is the pen's event, the pen lowers health itself through core's
-// `loseHp`, so the lab still reads each as health lost, and keeps the rest).
+// Nerve is the chassis's health under the game's word (13.1): a thing's nerve is its max health and the nerve it has left
+// is its health. Every Fright is the cage's own event, lowering health through core's `loseHp` with the card as its
+// source (LN36, LN115); health stops at 0, so what runs past the nerve is the cage's own count, panic (`CageState.panic`).
 //
 // Where a rule needs content data, the data is a module's `mech` entry on a content definition (core's MechData):
-// `mech.pen` on a card and an enemy, `mech.dare` on a card. Each module parses it at the boundary (`pen/data.ts`,
-// `dare/index.ts`) and its `check` reports what does not parse. A card's act is its faces' operations: core's `block`
-// and `draw`, and `{ op: "mech", id: "pen" | "dare", ev, n, target? }` for everything a module does.
+// `mech.cage` on a card, an enemy and a case, `mech.dare` on a card. Each module parses it at the boundary
+// (`cage/data.ts`, `dare/index.ts`) and its `check` reports what does not parse. A card's act is its faces' operations:
+// core's `block` and `topdeck`, and `{ op: "mech", id: "cage" | "dare", ev, n, target? }` for everything a module does.
 //
 // Keys keep no word of the title (LN12; test/story.test.ts): no "everybody", no "back".
 
-import type { EnemyUid, Json, Tuning } from "../../../packages/core/src/index.ts";
+import type { EncSim, EnemyUid, Json, Tuning } from "../../../packages/core/src/index.ts";
 
 /** The modules' ids, as the plan names them. */
-export const PEN = "pen";
+export const CAGE = "cage";
 export const DARE = "dare";
 
-// ---- a thing: `mech.pen` on an enemy definition (2.1) -------------------------------------------------------------
+// ---- a thing: `mech.cage` on an enemy definition (2.1, 10, 12.4) ---------------------------------------------------
 
-/** A thing's class: how hard it is to hold, never how hard it hits (research finding 2). */
+/** A thing's class: how hard it is to hold, never how hard it hits (story 12). */
 export type ThingClass = "safe" | "euclid" | "keter";
 export const CLASSES: readonly ThingClass[] = ["safe", "euclid", "keter"];
 
 /**
- * A thing's pen data. Its nerve is the enemy's `hp`. `strain` is what it pushes the bars with (before panic and the
- * prize). `hides`: its intent is hidden until a card is aimed at it (8). `porter`: it has no nerve and is never
- * frightened; it walks into an empty pen held open when nothing else is loose (10.4, promise 21). `rattle`, when given,
- * is the thing's own and overrides its class's (no thing in the probe pack gives one).
+ * A thing's cage data. Its nerve is the enemy's `hp`. `push`: what it pushes the bars with once in the cage, before
+ * panic (2.1; a draft third of its nerve, scaled by `CageTuning.pushBps`). `hides`: its intent is hidden until a card
+ * is aimed at it this fight (10). `counts`: a boss that counts (12.4): each move he makes or loses, every hit after it
+ * lands this much harder. The cage writes the count, at each turn's start, for every move of the turn before, a move a
+ * prize took included (LN249: the writer is the cage, because core's `hesitate` skips the whole move and any count
+ * operation in it).
  */
 export type ThingData = {
-  readonly strain: number;
+  readonly push: number;
   readonly cls: ThingClass;
-  readonly hides?: boolean;
-  readonly porter?: boolean;
+  readonly hides?: true;
+  readonly counts?: number;
 };
 
 /**
- * A case's pen data (8): `hides`, the enemy ids in its room that hide there. A thing hides where its own data says so
- * or where its case lists it (the coat rack's chair among the coats; content/fights.ts). The integrator, 2026-12-10:
- * the map writes hiders on the case, so the pen reads both places (pen/data.ts `hidersIn`).
+ * A case's cage data (10): `hides`, the enemy ids in its room that hide there. A thing hides where its own data says so
+ * or where its case lists it (the coat rack's chair among the coats; content/fights.ts).
  */
 export type CaseData = { readonly hides?: readonly string[] };
 
-// ---- a card: its faces' operations, and `mech.pen` on its definition (3) ------------------------------------------
+// ---- a card: its faces' operations, and `mech.cage` on its definition (section 4) ----------------------------------
 
-/** The plan's archetypes (7.1): a card's route. Core's `Archetype` names the first game's, so beast's is pen data. */
-export type Route = "pot" | "days" | "hype";
-export const ROUTES: readonly Route[] = ["pot", "days", "hype"];
+/** The plan's two routes (8.1, 8.2): a route card's `mech.cage.route`. */
+export type Route = "show" | "volume";
+export const ROUTES: readonly Route[] = ["show", "volume"];
 
-/** What a card is for, as section 3 groups it: the starter, a plain find, a route's card, a held door's, variety, a dare. */
-export type CardGroup = "starter" | "plain" | Route | "held" | "variety" | "dare";
+/** A route card's half (8.1, 8.2): what the decks of section 8.0 and the forks' populations read. */
+export type RouteRole = "reader" | "maker";
+
+/** Section 4's groups: the starter, the plain finds, the scare, the prize, the cage, the crowd, the two routes, the owner's example, the dares. */
+export type CardGroup = "starter" | "plain" | "scare" | "prize" | "cage" | "crowd" | "show" | "volume" | "example" | "dare";
+export const CARD_GROUPS: readonly CardGroup[] = ["starter", "plain", "scare", "prize", "cage", "crowd", "show", "volume", "example", "dare"];
 
 /**
- * A card's pen data on its definition. `group` is section 3's column; `route` is set for a route's card only (A3 reads
- * it for the archetypes). `loud` repeats the Loud number of the card's `loud` operation at each face, for screens and
- * the check (pen.check holds that the two agree).
+ * A card's cage data on its definition. Every card of the game carries it, so the cage words every card (`cardText`)
+ * and every screen reads its Loud from one place. `loud` repeats the `n` of the card's last operation, the cage's
+ * `loud`, at each face (`cage.check` holds that the two agree). `route` and `role` are set on a route's card only.
+ * `power`: the card is used up when played and its act lasts the fight (Scaffolding, Everybody Back In, The Crowd Goes
+ * Wild, Make Some Noise!). A card used up carries core's `exhaust` keyword; a kept card core's `kept` (2.2).
  */
 export type CardData = {
   readonly group: CardGroup;
   readonly route?: Route;
+  readonly role?: RouteRole;
   readonly loud: { readonly base: number; readonly upgraded: number };
+  readonly power?: true;
 };
 
 /**
- * A card's words to the pen (11.1, "a card's word to it"): the `ev` of `{ op: "mech", id: "pen", ev, n }`.
- * - `aimed` (n 0, target chosen): leads every card aimed at a thing; finds a hider (promise 14) and, with Megaphone
- *   down, frightens the target by his Hype (promise 15). A card with no target never carries it.
- * - `scare` (target chosen): frighten the card's target n.
- * - `loud`: frighten every loose thing n (the card's Loud number; its target too). Always the card's last operation.
- * - `bars`, `days` (only while someone is behind the door, unless `days: "any-pen"`), `pot`, `hype`: add n.
- * - `daysDouble`, `potDouble`: double the count (n 0).
- * - `still` (n 0): nothing rattles this turn (Hold the Door).
- * - `megaphone` (n 0): for the rest of the fight each card aimed at a thing frightens it by his Hype as well.
- * - `chain` (n Fright a thing in the pen): for the rest of the fight each thing that runs in frightens every loose
- *   thing by n for each thing in the pen (the shout whose card is named after the game, 7.4). Both power cards are
- *   used up (`exhaust`); the pen keeps the chain's n.
- * - readers: `barsByHype` (n bars a point of Hype), `barsByHeld` (n bars a thing in the pen), `barsByKinds` (n bars a
- *   different kind in the pen), `drawByHeld` (a card a thing in the pen, at most n), `frightByDays` (every loose
- *   thing, by the days on the door plus n), and on the card's target `frightByPot` (n plus the pot; the pot is not
- *   spent), `frightByHype` (n a point of Hype) and `frightByStatuses` (n for each different status on it).
+ * A card's words to the cage (13.1, "a card's word to it"): the `ev` of `{ op: "mech", id: "cage", ev, n, target? }`.
+ * Every card's last operation is `loud` (n its Loud number, 0 for a quiet card): the card's noise lands there, and the
+ * run-in runs there (2.4: after the card's act, every loose thing at its nerve runs in, Everybody Back In's Fright
+ * with it, until no one else runs). Every other operation comes before it.
+ *
+ * Aimed (target chosen; `AIMED_EVS`), each on the card's one target:
+ * - `aimed` (n 0): leads every aimed card. Finds a hider (promise 15); with Megaphone down this turn, frightens the
+ *   target by his Hype (promise 16); under fork hype-rule's arm `aimed`, every aimed card does.
+ * - `scare`: frighten it n. `spook` (n 0): it is Spooked (every Loud number lands on it twice). `star` (n 0): it is
+ *   Starstruck (core status, its next hit a quarter softer). `prize` (n 0): it holds a prize (core `hesitate`: it loses
+ *   its next move).
+ * - `scareByHype`: frighten it n for each Hype (The Unboxing's reader; its floor is a `scare` before it).
+ * - `scareByPush`: frighten it n percent of the push in the cage (Peer Pressure: 50).
+ * - `scareByStatuses`: frighten it n for each different status on it (Cornered, Spooked, Starstruck, a prize).
+ * - `doubleFright`: its Fright doubles (n 0; Double Take).
+ *
+ * Not aimed:
+ * - `loud`: the card's Loud number, last (2.3). `scareLoose`: frighten every loose thing n (Bump in the Night; Air
+ *   Horn's floor). `bars`: put up n bars. `hype`: Hype +n. `draw`: draw n (every draw a card makes is the cage's, so
+ *   it counts them for Previously On). `calm` (n 0): everything in the cage falls back to its nerve, its panic gone.
+ * - `prizeAll` (n 0): every loose thing holds a prize (You Won a House!).
+ * - Powers, each used up and down for the fight: `scaffold` (n 0: a shut door takes only the bars it needs), `echo`
+ *   (n percent: each thing that runs in frightens every loose thing by n percent of its own nerve; Everybody Back In
+ *   25), `wild` (n: Hype +n for each thing a door shuts on; The Crowd Goes Wild), `amp` (n 0: every Loud number of
+ *   the big noise's size counts twice; Make Some Noise!).
+ * - For this turn: `megaphone` (n 0; promise 16), `louder` (n 0: every Loud number counts twice; Louder!).
+ * - Readers of Hype: `barsByHype` (n bars a Hype; Crowd Barrier's reader, its floor a `bars` before it), `reveal`
+ *   (spend all Hype: every loose thing n for each Hype spent), `cooldown` (spend all Hype: n Block for each),
+ *   `doubleHype` (n 0; Go Viral), `hypeByPanic` (n 0: Hype + the panic in the cage, then calm it; Reaction Shot).
+ * - Readers of the big noise this turn (8.2): `scareByNoise` (every loose thing n for each point; Air Horn),
+ *   `barsByNoise` (n bars for each point; Wall of Sound).
+ * - Readers of the bars: `double` (n 0: double them; Double Up), `rattle` (take every bar down; every loose thing n
+ *   percent of them; Rattle the Bars 50), `behind` (take n percent of the bars down, Block equal to them; Behind the
+ *   Bars 50), `drawByBars` (draw a card for every n bars; Check the Locks 8).
+ * - Readers of the cage's crowd: `barsByPush` (n percent of the push in the cage as bars; Squeeze In 100),
+ *   `drawByHeads` (n cards for each thing in the cage; Head Count), `barsByClasses` (n bars for each different class in
+ *   the cage; Mixed Company).
+ * - `drawByDrawn` (n: draw n, and 1 more for each card a card has drawn him this turn; Previously On, L26).
+ * - Cash-ins the module aims (13.5, G2: no card is refused by its target): `runNow` (n 0: of the loose things at half
+ *   their nerve or more, the one with the most nerve, the first on the board on a tie, runs in now; Last One In),
+ *   `shutNow` (n 0: the door shuts now if the bars hold, a cell as at the turn's end, and a new cage stands; on an
+ *   empty cage or short bars nothing shuts and no dare is judged; Slam the Door), `lockOne` (n 0: the thing in the cage
+ *   that pushes hardest, the first in on a tie, is shut in a cell of its own with a hundred days on its door, whatever
+ *   the bars, and the bars stay standing (LN249); A Hundred Days).
+ * - `dared` (n 0): one more dare taken this fight, told by the dare card's own operation, so the cage counts it for
+ *   Crowd Pleaser without hearing the dare (6, 13.3).
  */
-export type PenCardEv =
-  | "aimed" | "scare" | "loud"
-  | "bars" | "days" | "pot" | "hype"
-  | "daysDouble" | "potDouble" | "still" | "megaphone" | "chain"
-  | "barsByHype" | "barsByHeld" | "barsByKinds" | "drawByHeld" | "frightByDays"
-  | "frightByPot" | "frightByHype" | "frightByStatuses";
-export const PEN_CARD_EVS: readonly PenCardEv[] = [
-  "aimed", "scare", "loud", "bars", "days", "pot", "hype", "daysDouble", "potDouble", "still", "megaphone", "chain",
-  "barsByHype", "barsByHeld", "barsByKinds", "drawByHeld", "frightByDays", "frightByPot", "frightByHype", "frightByStatuses",
+export type CageCardEv =
+  | "aimed" | "scare" | "spook" | "star" | "prize" | "scareByHype" | "scareByPush" | "scareByStatuses" | "doubleFright"
+  | "loud" | "scareLoose" | "bars" | "hype" | "draw" | "calm" | "prizeAll"
+  | "scaffold" | "echo" | "wild" | "amp" | "megaphone" | "louder"
+  | "barsByHype" | "reveal" | "cooldown" | "doubleHype" | "hypeByPanic"
+  | "scareByNoise" | "barsByNoise"
+  | "double" | "rattle" | "behind" | "drawByBars"
+  | "barsByPush" | "drawByHeads" | "barsByClasses" | "drawByDrawn"
+  | "runNow" | "shutNow" | "lockOne" | "dared";
+export const CAGE_CARD_EVS: readonly CageCardEv[] = [
+  "aimed", "scare", "spook", "star", "prize", "scareByHype", "scareByPush", "scareByStatuses", "doubleFright",
+  "loud", "scareLoose", "bars", "hype", "draw", "calm", "prizeAll",
+  "scaffold", "echo", "wild", "amp", "megaphone", "louder",
+  "barsByHype", "reveal", "cooldown", "doubleHype", "hypeByPanic",
+  "scareByNoise", "barsByNoise",
+  "double", "rattle", "behind", "drawByBars",
+  "barsByPush", "drawByHeads", "barsByClasses", "drawByDrawn",
+  "runNow", "shutNow", "lockOne", "dared",
 ];
-/** The events that need the card's target: a card carrying one of them carries `aimed` first (pen.check holds it). */
-export const AIMED_EVS: readonly PenCardEv[] = ["aimed", "scare", "frightByPot", "frightByHype", "frightByStatuses"];
+/** The events that need the card's target: a card carrying one of them carries `aimed` first (`cage.check` holds it). */
+export const AIMED_EVS: readonly CageCardEv[] = ["aimed", "scare", "spook", "star", "prize", "scareByHype", "scareByPush", "scareByStatuses", "doubleFright"];
+/** The powers (each used up, down for the fight). */
+export const POWER_EVS: readonly CageCardEv[] = ["scaffold", "echo", "wild", "amp"];
 
 /**
- * An enemy's word to the pen (11.1 `enemyOp`): `open` (the Porter's *After you*: the pen bursts now), `cut` (a guard:
- * n bars come down), `shut` (the Hall Monitor: the door is shut at this press, whoever is in).
+ * An enemy's word to the cage (13.1 `enemyOp`, n a whole number): `cut` (a guard's Cut the Bars: n bars down), `call`
+ * (a boss calls a thing in: core `addEnemy`, just in, n the index of the case's `mech.cage` call list; built at T4 for
+ * the arrival path, 13.4), `open` (the Porter's After you) and `forget` (SCP-3125) are A4's: until A4 builds them,
+ * `cage.check` refuses a move that uses them.
  */
-export type PenEnemyEv = "open" | "cut" | "shut";
-export const PEN_ENEMY_EVS: readonly PenEnemyEv[] = ["open", "cut", "shut"];
+export type CageEnemyEv = "cut" | "call" | "open" | "forget";
+export const CAGE_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget"];
+/** The enemy words T4 builds; the rest are refused by `cage.check` until A4 builds them. */
+export const BUILT_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call"];
 
-/** A card's word to the dare (5): `bet`, n the head count the door must shut on by the end of his next turn. */
+/** A card's word to the dare (6, 13.2): `bet`, n the head count the next door must shut on. */
 export type DareCardEv = "bet";
 
-// ---- what the pen's `scales` names (11.1; LN14) -------------------------------------------------------------------
+// ---- what the cage's `scales` names (8.7; LN14; B5.24-scales-said) ------------------------------------------------
 
-/** The counts a pen card grows with, in `scales`'s words. `plan.scalesSaid` gives each its words on a card. */
-export type ScalesCount = "the pot" | "days on the door" | "your Hype" | "things in the pen" | "kinds in the pen";
-export const SCALES_COUNTS: readonly ScalesCount[] = ["the pot", "days on the door", "your Hype", "things in the pen", "kinds in the pen"];
+/**
+ * The counts a cage card grows with, in `scales`'s words; `plan.scalesSaid` gives each its words on a card. 8.7's nine,
+ * and two more its own rule asks (B5.24-scales-said: a count a card's words name is stated): Go Viral grows with "your
+ * Hype", Double Take with "its Fright", Previously On with "cards drawn this turn".
+ */
+export type ScalesCount =
+  | "your Hype" | "the big noise this turn" | "loud cards of 3 or more" | "your bars" | "the push in the cage"
+  | "things in the cage" | "classes in the cage" | "panic in the cage" | "statuses on it" | "its Fright" | "cards drawn this turn";
+export const SCALES_COUNTS: readonly ScalesCount[] = [
+  "your Hype", "the big noise this turn", "loud cards of 3 or more", "your bars", "the push in the cage",
+  "things in the cage", "classes in the cage", "panic in the cage", "statuses on it", "its Fright", "cards drawn this turn",
+];
 
-// ---- the pen's fight state and run state (2.3 to 2.7, 10.3) -------------------------------------------------------
+// ---- the cage's fight state and run state (2.4 to 2.9, 7, 12.2) ----------------------------------------------------
 
-/** The door's two settings: the end-turn payload (2.4). */
-export type Door = "hold" | "shut";
-export const DOORS: readonly Door[] = ["hold", "shut"];
+/** The end-turn payload (2.5, 2.6): `press`, the door shuts if the bars hold and the cage bursts if not; `hold`, he holds a short door with his health. */
+export type DoorPayload = "press" | "hold";
+export const PAYLOADS: readonly DoorPayload[] = ["press", "hold"];
 
-/** One cell shut this fight (10.2): its head count, the kinds in it (enemy ids), and the days on its door. */
-export type Cell = { readonly heads: number; readonly kinds: readonly string[]; readonly days: number };
+/**
+ * What one door or burst of a turn was, in the order it happened (13.2, 13.5; LN248). A door shut in the middle of a
+ * turn (`mid`: Slam the Door, A Hundred Days) and the door at the turn's end are each one mark; a held door is a door.
+ * The cage appends a mark before it cages anyone (core `defeatEnemies`), so a door that clears the room is in the list
+ * before the fight closes. The dare reads the list (`turnMarks`) and writes nothing of it.
+ */
+export type TurnMark =
+  | { readonly kind: "door"; readonly heads: number; readonly held: boolean; readonly mid: boolean }
+  | { readonly kind: "burst"; readonly out: number };
 
-export type PenState = {
-  /** The open pen's bars. */
+/**
+ * One cell shut this fight (12.2): its head count, the kinds in it (enemy ids), their classes, the plan's row the fight
+ * was on (a chalk mark a row climbed since, section 5), and whether A Hundred Days shut it (its door starts at the
+ * hundred). Days are a record: nothing in a fight reads them, and they pay nothing (L76).
+ */
+export type Cell = { readonly heads: number; readonly kinds: readonly string[]; readonly classes: readonly ThingClass[]; readonly row: number; readonly hundred: boolean };
+
+/** The powers down for the rest of the fight (0 or false: not down). */
+export type Powers = { scaffold: boolean; echo: number; wild: number; amp: boolean };
+
+export type CageState = {
+  /** The open cage's bars (2.4). */
   bars: number;
-  /** The things behind the door (held), by uid, in the order they ran in. */
-  inside: number[];
-  /** The days chalked on the door; the fight's tally (4.1). */
-  days: number;
-  /** The prize in the pot (2.4, 7.1). */
-  pot: number;
-  /** His Hype (7.1, 7.5): a count only the pen keeps. */
+  /** The things in the cage, by uid, in the order they ran in. */
+  inCage: number[];
+  /** Fright past each thing's nerve, by uid (2.1, panic): what the chassis's health cannot hold. */
+  panic: Record<string, number>;
+  /** His Hype (3.2): one way up, down only by a card that spends it. */
   hype: number;
-  /** The powers down for the rest of the fight: Megaphone, and the chain's Fright a thing in the pen (0: not down). */
+  /** The turn's big noise (2.9, 8.2): the Loud, as it landed, of each card of the big noise's size played this turn. */
+  noise: number;
+  /** Louder! and Megaphone, this turn only. */
+  louder: boolean;
   megaphone: boolean;
-  chain: number;
-  /** Hold the Door was played this turn: nothing rattles at the next rattle. */
-  still: boolean;
-  /** Fright past each thing's nerve, by uid (panic, 2.1): what the chassis's health cannot hold. */
-  past: Record<string, number>;
-  /** What each thing in the pen took of the prize, by uid (2.4): it does not push with it. */
-  took: Record<string, number>;
-  /** Hiders a card has been aimed at, by uid (8): their intents show from then on. */
+  powers: Powers;
+  /** Spooked things, by uid (8.5): a mark of the cage's, drawn as a chip from `observe`. */
+  spooked: number[];
+  /** Things holding a prize, by uid (8.5): core's `hesitate` takes the move; the cage keeps the mark for the chip and Never Seen Anything Like It. */
+  prized: number[];
+  /** How many times each thing got out of the cage, by uid (2.6): its Cornered stacks are sized from it. */
+  cornered: Record<string, number>;
+  /** Hiders a card has been aimed at this fight, by uid (10): their intents show from then on. */
   found: number[];
-  /** The things a burst let out at this press, by uid: they act this turn half again as hard (2.4 step 3). */
-  riled: number[];
-  /** The door an enemy's `shut` set for this press, overriding the payload (the Hall Monitor). */
-  forcedShut: boolean;
+  /** Cards a card has drawn him this turn (Previously On). */
+  drawn: number;
+  /** Loud cards played this turn: The Bullhorn and Party Popper read the first. */
+  loudPlayed: number;
+  /** This turn's doors and bursts, in order (13.2): the dare's to read. Emptied at the turn's start. */
+  marks: TurnMark[];
   /** The cells shut this fight, in order. */
   cells: Cell[];
-  /** Trophies that act once a fight (7.3), each true once spent: the Old Padlock's first shut, the Biscuit Tin's first prize, the Bullhorn's first Hype. */
-  spent: { padlock: boolean; biscuit: boolean; bullhorn: boolean };
-  /** Indoor Voice (7.3): cards played this turn, so the first is quiet. */
-  playedThisTurn: number;
-  /** The things the fight writes, counted as it starts and as waves come in: `progress`'s denominator. */
+  /** Dares taken this fight (Crowd Pleaser), told by each dare card's own `dared` operation. */
+  dares: number;
+  /** Trophies that act once a fight, each true once spent: The Old Padlock's first door, The Padded Cage's first burst. */
+  spent: { padlock: boolean; padded: boolean };
+  /** The things the fight writes, counted as it starts and as anyone comes in: `progress`'s denominator. */
   written: number;
+  /** The turn each thing that came in after the fight's start came in, by uid: it has no move to count until a turn later (12.4). */
+  arrived: Record<string, number>;
 };
 
-/** The block (10.3): every cell shut this run. Nothing the Beast shuts comes out of it. */
-export type PenRun = { cells: Cell[] };
+/** The block (12.2, 12.3): every cell shut this run. Nothing the Beast shuts comes out of it. */
+export type CageRun = { cells: Cell[] };
 
-// ---- the press, a pure function on a port (19.1, 2) ---------------------------------------------------------------
+// ---- the rules, pure functions on a port (20.1, item 2) ------------------------------------------------------------
 
-/** A thing as the press reads it. `fright` is its nerve less the nerve it has left, plus `past`. */
+/**
+ * A thing as the rules read it: the chassis's part of it. Its Fright is its nerve less the nerve it has left, plus its
+ * panic, which is the cage's state (`rules.ts` `frightOf`); whether it is in the cage is the cage's state too.
+ */
 export type ThingView = {
   readonly uid: number;
   readonly enemy: string;
   readonly nerve: number;
-  readonly fright: number;
-  readonly strain: number;
+  readonly left: number;
+  /** Its push before panic: its data's push at `CageTuning.pushBps`. */
+  readonly push: number;
   readonly cls: ThingClass;
-  readonly porter: boolean;
+  readonly hides: boolean;
+  readonly counts: number;
+  /** Its shown intent's largest hit, and how many times it lands (0 and 0 for none): what Cornered is sized from. */
+  readonly hit: number;
+  readonly times: number;
 };
 
 /**
- * The press's port onto the fight: the one way the press, the rattle and the scarecrow read and write the encounter.
- * The pen module gives the real port over core's verbs (`pen/port.ts`); the press unit's tests give a fake one.
+ * The rules' port onto the fight: the one way `cage/rules.ts` reads and writes the encounter. `cage/port.ts` gives the
+ * real port over core's verbs, made for one card (the source of its Fright) or for none; the rules' tests give a fake
+ * room (test/helpers/fake-room.ts).
  */
-export type PressPort = {
-  /** The things on the board, loose and held alike, in board order. */
+export type CagePort = {
+  /** The things on the board, loose and in the cage alike, in board order. */
   readonly things: () => readonly ThingView[];
-  /** Lower a thing's nerve left by n through the chassis (core `loseHp`), at most to 0; returns what it took. */
+  /** Lower a thing's nerve left by n through the chassis (core `loseHp`, the card as its source), at most to 0; returns what it took. */
   readonly loseNerve: (uid: number, n: number) => number;
   /** Raise a thing's nerve left to `left` (a burst's half nerve: core `healEnemy`). */
   readonly restoreNerve: (uid: number, left: number) => void;
-  /** The held lose their next move (core `hesitate`). */
-  readonly hold: (uid: number) => void;
-  /** A burst riles a thing for the things' turn: it hits half again as hard (the pack's `riled` status). */
-  readonly rile: (uid: number) => void;
-  /** Set each thing's Shaken from its Fright (2.1): on at half its nerve or more, off below. */
-  readonly shake: (uid: number, on: boolean) => void;
   /** Cage these things as one batch before one settle (core `defeatEnemies(es, uids, "caged")`). */
   readonly cage: (uids: readonly number[]) => void;
-  /** A public event of the pen (`emitMech`, with `about.foe` where a thing is named). */
-  readonly emit: (ev: PenEvent, n: number, foe?: number) => void;
+  /** Set a thing's Cornered (core `hitBonus` status) to n stacks. */
+  readonly corner: (uid: number, stacks: number) => void;
+  /** Starstruck: its next hit a quarter softer (core `dealsLess`, one move). */
+  readonly star: (uid: number) => void;
+  /** A prize: it loses its next move (core `hesitate`); false when it had no move to lose. */
+  readonly hesitate: (uid: number) => boolean;
+  /** Draw n cards (core `drawCards`); returns how many were drawn. */
+  readonly draw: (n: number) => number;
+  /** He gains n Block (core `addBlock`). */
+  readonly block: (n: number) => void;
+  /** He loses n health that Block does not stop (core `loseHp` on the player: the held door). */
+  readonly hurt: (n: number) => void;
+  /** His health now. */
+  readonly health: () => number;
+  /** The plan's row the fight is on (a cell's chalk), 0 off the map. */
+  readonly row: () => number;
+  /** A public event of the cage (`emitMech`, with `about.foe` where one thing is named, and the card where there is one). */
+  readonly emit: (ev: CageEvent, n: number, foe?: number) => void;
 };
 
-/** The pen's public events (11.1): what the risk module hears, the narration tells and `endTurnPlan` carries. */
-export type PenEvent =
-  | "ran" | "lured" | "locked" | "burst" | "shut" | "held" | "short" | "rattled" | "chalked" | "walked" | "cut" | "sagged" | "cheered"
-  | "panicked" | "forced" | "barsUp" | "daysUp" | "potUp" | "hypeUp" | "megaphone" | "chain" | "still" | "scared" | "hushed" | "found";
-export const PEN_EVENTS: readonly PenEvent[] = [
-  "ran", "lured", "locked", "burst", "shut", "held", "short", "rattled", "chalked", "walked", "cut", "sagged", "cheered",
-  "panicked", "forced", "barsUp", "daysUp", "potUp", "hypeUp", "megaphone", "chain", "still", "scared", "hushed", "found",
+/** The cage's public events (13.1): what the narration tells, `endTurnPlan` carries and a screen draws. */
+export type CageEvent =
+  | "ran" | "shut" | "held" | "burst" | "locked" | "calmed" | "cut" | "arrived" | "found" | "prized" | "panicked"
+  | "barsUp" | "barsDown" | "hypeUp" | "hypeSpent" | "power" | "megaphone" | "louder" | "counted";
+export const CAGE_EVENTS: readonly CageEvent[] = [
+  "ran", "shut", "held", "burst", "locked", "calmed", "cut", "arrived", "found", "prized", "panicked",
+  "barsUp", "barsDown", "hypeUp", "hypeSpent", "power", "megaphone", "louder", "counted",
 ];
 
-/**
- * What one press did, for tests and the forecast: the runners, a lock, a burst's let-out, a cell, the held, and whether
- * the pen was short and unburst (The One with the High Ceiling): then nothing in it is held, and each keeps its move.
- */
-export type PressResult = {
-  readonly ran: readonly number[];
-  readonly lured: readonly { readonly uid: number; readonly took: number }[];
-  readonly locked: boolean;
-  readonly burst: readonly number[];
-  readonly cell: readonly number[];
-  readonly held: readonly number[];
-  readonly short: boolean;
-};
+/** What the end of a turn did (2.5, 2.6), for tests and the forecast: the door's mark (null for an empty cage), who it shut in or let out, and the health paid. */
+export type EndResult = { readonly mark: TurnMark | null; readonly shut: readonly number[]; readonly out: readonly number[]; readonly paid: number };
+
+/** The trophies the cage reads (3.1, 3.2, 8.4), by key: true where the run holds it. Read from `es.run.relics` at each call. */
+export type Trophies = Readonly<Record<TrophyKey, boolean>>;
+
+/** What every rule is given beside the state and the port: the tuning and the run's trophies. */
+export type RuleCtx = { readonly t: CageTuning; readonly r: Trophies };
+
+// ---- the dare's fight state and run state (6, 13.2) ----------------------------------------------------------------
 
 /**
- * What the run's trophies change in the press and the rattle (7.3), read by the pen from `es.run.relics` at each call:
- * The One with the High Ceiling (the pen never bursts; what the bars cannot hold stays in, keeps its move and rattles
- * twice as hard, a short pen cannot be shut, and when the rattle has taken the last bar, or a short pen has none,
- * everything in it walks out at its nerve); The Old Padlock
- * (the first door shut each fight leaves its bars standing); the Tally Stick (each thing shut in leaves days on the next
- * door by its class, `PenTuning.tallyStick`); Indoor Voice's price (`louder`: his last card each turn is
- * `PenTuning.indoorLast` louder, so every loose thing takes that Fright as the press begins; 0 without the trophy or on
- * a turn he played no card), and its other half (`hushFirst`: no card is played yet this turn, so the next is quiet;
- * the press reads nothing of it, the screen says it: T5 r3, N2).
+ * One open dare: the head count it bets on, its forfeit and its pay, the card that took it, and `from`, the number of
+ * this turn's marks there were as it was taken (`CageState.marks`): only a mark at that place or after it judges it
+ * (13.2; a door shut before a dare never judges it). A dare carried into a later turn reads from 0.
  */
-export type PressRules = { readonly ceiling: boolean; readonly padlock: boolean; readonly tallyStick: boolean; readonly louder: number; readonly hushFirst: boolean };
-export const NO_TROPHIES: PressRules = { ceiling: false, padlock: false, tallyStick: false, louder: 0, hushFirst: false };
-
-/** The press (2.4): the run, the hundred days, hold or burst, shut or held. Mutates `pen`; writes the fight only through `port`. */
-export type PressFn = (pen: PenState, door: Door, port: PressPort, t: PenTuning, r: PressRules) => PressResult;
-
-// ---- the dare's fight state and run state (5, 11.2) ---------------------------------------------------------------
-
-/** One open dare: the head count it bets on, the turn it is judged at the end of, its forfeit and its prize. */
-export type OpenDare = { readonly bet: number; readonly by: number; readonly forfeit: number; readonly pays: number; readonly card: number };
+export type OpenDare = { readonly bet: number; readonly forfeit: number; readonly pays: number; readonly card: number; from: number };
 
 export type DareState = {
   open: OpenDare[];
-  /**
-   * The biggest head count one shut door caught at the last press heard (the heard `shut` events). That press came after
-   * every dare that is due at the next one, so one number covers them all.
-   */
-  bestShut: number;
-  /** Forfeits booked: each lands at the start of turn `at`. */
-  due: { readonly at: number; readonly n: number }[];
-  /** The Stunt Mat (5) has taken a forfeit this fight: it takes only the first. */
+  /** Forfeits booked by dares lost this turn: each lands at the next turn's start, or at the next fight's first turn. */
+  due: number[];
+  /** The Stunt Mat has taken a forfeit this fight: it takes only the first. */
   mat: boolean;
 };
 
 /** What the run owes: forfeits of dares lost as a room cleared, landing at the next fight's first turn. */
 export type DareRun = { owed: number[] };
 
-// ---- tuning: `content.tuning.mech.pen` and `content.tuning.mech.dare` ---------------------------------------------
+/** How one dare is judged by the marks after it (`dare/judge.ts`): won by a door of at least its bet, lost by a smaller door or a burst, or still open. */
+export type Verdict = "won" | "lost" | "open";
 
 /**
- * The pen's numbers and switches at the synthesis's draft numbers. Each switch names a fork's arm or a rule's other
- * way (14.4, 22): a variant file or an override reaches each by path (`tuning.mech.pen.hand`).
+ * This turn's marks, as the dare reads them: the cage's `marks` in `es`, read and never written (L62 is the engine's
+ * comparison of the cage's JSON before and after every dare member). The one place a risk module reads the defining
+ * module's state, because a door shut in the middle of a turn that clears the room runs no turn end, so nothing is
+ * heard (G3, LN248). Empty before the cage keeps state.
  */
-export type PenTuning = {
-  /** The rattle by class (2.1; fork `rattle`). */
-  readonly rattle: Readonly<Record<ThingClass, number>>;
-  /** The scarecrow (2.6): Fright on each loose thing for each thing in the pen, at a turn's start. */
-  readonly scarecrow: number;
-  /** LN7, as given: a door with this many days locks by itself (4.1). Its comment in pen/tuning.ts is the owner's row. */
+export function turnMarks(es: Pick<EncSim, "enc">): readonly TurnMark[] {
+  const s = es.enc.mech?.[CAGE] as { readonly marks?: readonly TurnMark[] } | null | undefined;
+  return s?.marks ?? [];
+}
+
+// ---- tuning: `content.tuning.mech.cage` and `content.tuning.mech.dare` --------------------------------------------
+
+/**
+ * The cage's numbers and switches at the synthesis's draft numbers. Each switch names a fork's arm (17) or a rule's
+ * other way (16.5): an arm or an override reaches each by path (`tuning.mech.cage.doorPrice`).
+ */
+export type CageTuning = {
+  /** LN7, as given: A Hundred Days chalks this many days on its cell's door (section 5). Its comment in cage/tuning.ts is the owner's row. */
   readonly hundred: number;
-  /** As given, or the variant with no lock (4.2; fork `hundred-days`). */
-  readonly hundredDays: "as-given" | "count-up";
-  /** The variant: a bar that rattling cannot take for every this many days. */
-  readonly countUpEvery: number;
-  /** A burst (2.4 step 3; fork `burst`): things fall to half their nerve and hit half again; stay at their nerve; or a quarter braver. */
-  readonly burst: "half" | "stays" | "braver";
-  /** A thing at this share of its nerve or more is Shaken (bps of nerve; 2.1). */
-  readonly shakenAt: number;
-  /** The hand (2.2): half the deck by count, or the chassis's five. */
-  readonly hand: "half" | "five";
-  /** The fewest cards a hand of half the deck draws. */
-  readonly handLeast: number;
-  /** Panic (2.1, round 3): Fright past the nerve is pushed with; off is round 2's rule. */
+  /** Fork door-price: health he pays for each bar a held door is short (2.6). */
+  readonly doorPrice: number;
+  /** Fork door-price's third arm: "none" offers no held door. */
+  readonly door: "held" | "none";
+  /** Fork cell-bars: a cell takes every bar, or only the bars it needs (Scaffolding and The Old Padlock are this arm, for a door or a fight). */
+  readonly cellBars: "every" | "needed";
+  /** Fork hype-rule: Hype read by named cards only, or every aimed card frightens its target by his Hype too. */
+  readonly hypeRule: "none" | "aimed";
+  /** Fork push: every thing's push, bps of its data's (10000: about a third of its nerve). */
+  readonly pushBps: number;
+  /** Fork left: nothing happens to a thing left half frightened; it is Cornered once more as his turn ends; or it bites (hits harder by its class's `bite`) each turn it is left. */
+  readonly left: "none" | "cornered" | "bite";
+  /** Fork left's third arm: what a half-frightened thing adds to its hits each turn it is left, by class. */
+  readonly bite: Readonly<Record<ThingClass, number>>;
+  /** What each time a thing got out adds to its hits, bps of its shown hit (2.6: half again; fork left reads a quarter too). */
+  readonly cornerBps: number;
+  /** What a burst leaves a thing's Fright at, bps of its nerve (2.6: half). */
+  readonly burstBps: number;
+  /** Panic (2.1): Fright past the nerve pushes; "off" is 16.5's arm. */
   readonly panic: "on" | "off";
-  /** What a thing takes of the prize it does not push with (2.4, round 3); "pushes" is round 2's rule. */
-  readonly prize: "not-pushed" | "pushes";
-  /** What the pot brings in takes its share (round 2); "stays" is round 1's. */
-  readonly pot: "taken" | "stays";
-  /** A day card chalks only while someone is behind the door (round 2); "any-pen" is round 1's. */
-  readonly days: "held" | "any-pen";
-  /** Megaphone works through a card aimed at a thing; or any card, at the thing nearest its nerve (fork `megaphone`). */
-  readonly megaphone: "aimed" | "nearest";
-  /** Hiders hide until a card is aimed at them; or nothing hides (fork `hidden`). */
-  readonly hidden: "found-by-aim" | "none";
-  /** Every thing's strain, in bps of its data's (fork `strain`'s first axis). */
-  readonly strainBps: number;
-  /** The first hand holds a quiet Block card when the deck has one (promise 13). */
+  /** A card whose own Loud is this or more is the big noise's (8.2: 3). */
+  readonly bigLoud: number;
+  /** The first hand holds a quiet Block card when the deck has one (2.2, promise 13). */
   readonly firstHandBlock: boolean;
-  /** The Tally Stick (7.3): days a thing shut in leaves on the next door, by its class. */
-  readonly tallyStick: Readonly<Record<ThingClass, number>>;
-  /** Indoor Voice's price (7.3): his first card each turn is quiet, and his last is this much louder. */
-  readonly indoorLast: number;
-  /**
-   * What an empty pen's bars do as the things' turn ends (LN37 (1); T5 r2): "stand" (round 3's: nothing takes a bar
-   * from an empty pen, so bars pile with no top); "sag" (an empty pen loses half its bars, rounded up); "knocked" (each
-   * loose thing knocks its class's rattle off an empty pen). Hold the Door's still stops it as it stops the rattle.
-   */
-  readonly openBars: "stand" | "sag" | "knocked";
+  /** The Biscuit Tin's Hype at a fight's start; The Bullhorn's Loud more; The Stick of Chalk's Fright; Ring Light's Hype; Crowd Pleaser's Hype; Spare Key's door price (3.1, 3.2, 8.4). */
+  readonly tin: number;
+  readonly bullhorn: number;
+  readonly chalk: number;
+  readonly ringLight: number;
+  readonly pleaser: number;
+  readonly spareKey: number;
 };
 
-/** The dare's numbers (5; fork `dare`). */
+/** The dare's numbers (section 6). */
 export type DareTuning = {
   /** A lost dare's forfeit, in health. */
   readonly forfeit: number;
@@ -323,24 +407,30 @@ export type DareTuning = {
   readonly step: number;
   /** Prize money a won dare pays for each head of its bet. */
   readonly paysPerHead: number;
-  /** A dare bet by card and paid in money; or draft-1's: two shut in for every dare, paid in two cards (fork `dare`). */
-  readonly rule: "by-card" | "two-for-cards";
 };
 
-/** The relic ids the modules read (7.3, 5): each is the pack's relic of that key under the pack's prefix. */
+/** The relic ids the modules read (3.1, 3.2, 6, 8.4): each is the pack's relic of that key under the pack's prefix. */
 export type TrophyKey =
-  | "ceiling" | "indoor" | "padlock" | "tally_stick" | "biscuit" | "bullhorn" | "stunt_mat" | "double" | "pleaser" | "mixed_bag";
-export const TROPHY_KEYS: readonly TrophyKey[] = ["ceiling", "indoor", "padlock", "tally_stick", "biscuit", "bullhorn", "stunt_mat", "double", "pleaser", "mixed_bag"];
+  | "indoor" | "bullhorn" | "earplugs" | "padlock" | "spare_key" | "padded" | "chalk" | "popper"
+  | "biscuit" | "ring_light" | "confetti" | "pleaser"
+  | "stunt_mat" | "double" | "mixed_bag";
+export const TROPHY_KEYS: readonly TrophyKey[] = [
+  "indoor", "bullhorn", "earplugs", "padlock", "spare_key", "padded", "chalk", "popper",
+  "biscuit", "ring_light", "confetti", "pleaser",
+  "stunt_mat", "double", "mixed_bag",
+];
+/** The trophies the dare reads; every other is the cage's (Crowd Pleaser's Hype is the cage's to give, 13.3). */
+export const DARE_TROPHIES: readonly TrophyKey[] = ["stunt_mat", "double"];
 
 /** The content's tuning with the modules' numbers under `mech` (core's `Tuning` has no `mech` field). */
-export type BeastTuning = Tuning & { readonly mech: { readonly pen: PenTuning; readonly dare: DareTuning } };
+export type BeastTuning = Tuning & { readonly mech: { readonly cage: CageTuning; readonly dare: DareTuning } };
 
 /** A thing's uid as the state keys it. */
 export const key = (uid: EnemyUid | number): string => String(uid);
 
 /** Plain JSON, checked at compile time: every state type above must be assignable to it. */
 export type IsJson<T extends Json> = T;
-export type _PenStateIsJson = IsJson<PenState>;
-export type _PenRunIsJson = IsJson<PenRun>;
+export type _CageStateIsJson = IsJson<CageState>;
+export type _CageRunIsJson = IsJson<CageRun>;
 export type _DareStateIsJson = IsJson<DareState>;
 export type _DareRunIsJson = IsJson<DareRun>;

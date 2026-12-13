@@ -1,76 +1,72 @@
-// The pen's plan as data (DESIGN 6.1; T4's first step): what the mechanic stage decided, from section 20 of
-// `docs/yard/beast/mechanic/synthesis.md` and its promises in 19.2. It is the one place the checks read the game's plan
-// (`harness/cmd/check.ts` `planPath`); `mechanic.contract` reads it beside the two modules, and `mechanic.scales-said`
-// reads `scalesSaid` against every card's words.
+// The cage's plan as data (DESIGN 6.1; T4's first step): what the mechanic stage decided, from section 21 of
+// `docs/yard/beast/mechanic/synthesis.md` (round 5) and its promises in 20.2. It is the one place the checks read the
+// game's plan (`harness/cmd/check.ts` `planPath`); `mechanic.contract` reads it beside the two modules,
+// `mechanic.scales-said` reads `scalesSaid` against every card's words, and `engine.promise-examples` reads `promises`.
 //
-// No identifier here carries the title or the hook (LN12): the modules are `pen` and `dare`.
+// No identifier here carries the title or the hook (LN12): the modules are `cage` and `dare`. Round 1's pen plan is
+// under the tag beast-v0.5 (LN186).
 //
-// Counts are what the plan itself promises. The probe pack's sizes are T4's (section 20, "What a check counts"); the
-// game's pool, relics and encounters are A3's and A4's to write here when they write them. The harness's content plan
-// is the target `content.counts` in `yard/harness/targets.ts`, and no number of a target is copied here.
+// Counts are what the plan itself promises, and the probe pack's sizes (21, "What a check counts"), which
+// test/plan.test.ts holds equal to the pack. The game's pool, relics and encounters are A3's and A4's to write here when
+// they write them (LN246: the pack's 53 kinds and 15 trophies are the floor, not the game's pool). The harness's
+// content plan is the target `content.counts` in `yard/harness/targets.ts`, and no number of a target is copied here.
 
 import type { Plan } from "../../../harness/checks/types.ts";
 import { story } from "./story.ts";
 
 /**
- * Section 19.2's promises, in order: promise N is `PROMISES[N - 1]`. A test names each by its number ("promise 7").
- * Promise 24's path is the pen's own (LN36): every scare and every Loud number is the pen's event, the pen lowers a
- * thing's nerve itself and keeps what runs past it as panic. Promise 22's example also shows L26 (two cards that draw
- * bring more of the deck round than one); no promise is added for it.
- *
- * T5 r1 settled the seven forks (bible/forks.json `settled`; the run's results/T5/r1/p1/triage.md and fixer.md). Five
- * closed on the arm the pack already played (strain, rattle, dare, megaphone, hidden). Burst closed on "stays" once the
- * reference player was mended (the fixer's re-read), so promise 4 now lets a burst's things out with their Fright and
- * panic kept, and promise 24's panic outlasts a burst; 19.3's break "a burst that leaves things at their nerve" is now
- * "a burst that calms what it lets out". One fork stays open as a named variant (variants/): hundred-days as count-up,
- * the owner's at stop 1, which promise 8 already names.
- *
- * T5 r2 (the fixer; the run's results/T5/r2/p0/fixer.md) kept every fork as T5 r1 closed it. Burst stays on "stays",
- * read again with the reference player mended to price a burst it can never win back (forks.json). LN37 (1), what a
- * deck of quiet bars and Block pays, is settled in the pen's rules with "stand" (bars stand while the pen is open)
- * against two other answers tried (`PenTuning.openBars`): it pays in turns and the room's hits, not in bars. Promise 9
- * names the Tally Stick's days as the exception it already was.
+ * Section 20.2's promises, in order: promise N is `PROMISES[N - 1]`. A test names each by its number ("promise 7").
+ * Three are worded past 20.2 by this stage, each on a row placed here: promise 18 says A Hundred Days leaves the bars
+ * standing, and promise 19 says which door judges a dare when two shut in one turn and that a door in the middle of a
+ * turn that clears the room judges it before the fight closes (LN248, LN249; the T3 r5 referee's G3 and T7). Promise 6
+ * names the door's price as the tuning's (`doorPrice`), which fork door-price reads, in place of 20.2's draft 2.
  */
 export const PROMISES = [
   "Nothing is killed. No card lowers a thing's health but as Fright against its nerve, and a thing leaves a fight only through a shut door.",
-  "There is no energy. A card costs nothing to play; its price is its Loud number, Fright on every loose thing, its own target too.",
-  "At the press every loose thing whose Fright has reached its nerve runs into the pen, and the pot is offered to the rest nearest first: a thing it covers runs in and takes what it was short by. None is chosen and none is left.",
-  "The pen holds while its bars are at least what everything in it pushes with. Short, it bursts: the bars are gone, and everything in it is out, acts that turn half again as hard, and keeps its Fright and its panic, so it runs straight back in at the next press.",
-  "A shut door catches everything in a pen that holds, as one cell. Its bars go with it and a new pen stands with none. A held door costs each thing in it its next move.",
-  "Every held thing rattles the bars by its class as the things' turn ends, and a day is chalked on the door for each bar it takes.",
-  "At each turn's start each loose thing takes one Fright for each thing in the pen.",
-  "A door with a hundred days on it locks on whatever is in the pen, whatever the bars (as given). In the variant there is no lock, and every ten days are a bar rattling cannot take.",
-  "Days last the fight, and the pot lasts until something takes it. Days rise only by bars rattled away, by day cards played while someone is behind the door, and by the Tally Stick as a door shuts, never by a turn passing and never otherwise on an empty pen.",
-  "A thing at half its nerve or more hits a quarter softer, read as it acts.",
-  "What the screen shows before the press is what the press does.",
-  "The fight is won only when the last thing is shut in. A held thing is not caught.",
+  "There is no energy. A card costs nothing to play; its price is its Loud number, Fright on everything not shut in, in the cage or out, its own target too.",
+  "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it. In the cage no card can aim at it.",
+  "Fright past the nerve is panic: in the cage a thing pushes with its push and with every point past its nerve. Duck calms the cage: everything in it falls back to its nerve.",
+  "When the bars cover the push, the end of the turn shuts the door on everything in the cage as one cell. The cell takes every bar. An empty cage keeps its bars.",
+  "A short cage offers two ends. Held, he loses the door's price in health for each bar short, Block does not stop it, and the door shuts. Holding is not offered when it would end the run.",
+  "A burst takes every bar and lets everything out at half its nerve with no panic, Cornered once more. Nothing it lets out can run back in without being frightened again.",
+  "A Cornered thing hits half again as hard for each time it got out, until it is caged.",
+  "Nothing is in the cage during the things' turn, and everything not shut in acts. Only a prize takes a thing's move; a card that gives one is used up, and a boss that counts still counts the move he loses.",
+  "What the screen shows before the end of the turn is what the end of the turn does.",
+  "The fight is won only when the last thing is shut in.",
+  "He draws five cards a turn. A plain card that draws two puts a card of his hand back on top of the draw pile. No card is played twice in a turn.",
   "The first hand of a fight holds a quiet Block card when the deck has one.",
+  "Put Up Bars, Duck and Hello, Everybody! are kept: Nan never takes them out, and her page says why.",
   "A hider's intent shows from the moment a card is aimed at it. A card's Loud number alone does not find it.",
-  "Megaphone works only through a card he aims at a thing.",
-  "A dare names its bet. It is judged at the end of the turn after it is taken, or as the room clears. Won, it pays prize money. Lost, its forfeit lands at the start of the turn after, or at the first turn of the next fight.",
-  "Each dare open when another is taken raises the new one's forfeit. Nothing refuses a dare.",
-  "`dare` writes none of `pen`'s state.",
-  "A cell pays prize money by the square of its head count as the fight closes, and nothing else: no pay reads the days on a door or the turns a fight took.",
+  "Hype never falls but by a card that spends it. Megaphone lasts the turn it is played, works only through a card he aims at a thing, and is not used up.",
+  "A converter spends what it reads, and a reader has a floor.",
+  "A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with a hundred days on its door, and leaves the bars standing. With the cage empty it cannot be played. No card may be played on one loose thing and not on another.",
+  "A dare names its bet. It is judged at the next door that shuts after it is taken, held or not, in the middle of a turn or at its end: of two doors after it in one turn the first judges it, a door shut before it never does, and a door in the middle of a turn that clears the room judges it before the fight closes. A burst before its door loses it. Won, it pays prize money. Lost, its forfeit lands at the start of the next turn, or at the first turn of the next fight.",
+  "Each dare open when another is taken raises the new one's forfeit. Nothing refuses a dare. A dare card is used up.",
+  "`dare` writes none of `cage`'s state.",
+  "A cell pays prize money by the square of its head count as the fight closes, and nothing else: no pay reads the turns a fight took or the days on a door.",
   "`progress` never falls.",
-  "The Porter's *After you* opens the pen. He walks into an empty pen the Beast holds open when nothing else is loose.",
-  "Each turn he draws half his deck by count, rounded up on the fight's odd turns and down on its even ones, and never fewer than five. So a card found never makes another card come round less often, and a card that draws adds to this hand and takes nothing from the next.",
-  "No card is played twice in a turn: a card played joins the discard pile as the turn ends.",
-  "Fright past a thing's nerve is panic: in the pen it pushes with its strain and with every point past its nerve, for as long as it keeps that Fright.",
-  "What a thing takes of the prize, it does not push with.",
+  "No fight is left that he can neither win nor lose.",
+  "Nothing counts turns: no status lasts a number of turns, and no rule fires on a turn's number or on a count reaching a number.",
 ] as const;
 
 /**
- * What each count the pen's `scales` names is called on a card (`mechanic.scales-said`): the words a scaler's text says
- * it grows with, and that no adder's text says. "Put 5 in the pot" and "chalk 7 days on the door" are adders' words and
- * match none of these; the pen's words (mechanics/pen/words.ts) keep them apart. The keys are `scales`'s own words
- * (types.ts `SCALES_COUNTS`).
+ * What each count the cage's `scales` names is called on a card (`mechanic.scales-said`): the words a scaler's text
+ * says it grows with, and that no other card's text says (21, `scalesSaid`; 8.7). The keys are `scales`'s own words
+ * (types.ts `SCALES_COUNTS`). The words unit words every card to these: an adder never says them ("Put up 6 bars" says
+ * none; Slam the Door's "if the bars hold" says none), and a scaler says its own at every tier.
  */
 const SCALES_SAID = {
-  "the pot": /\b(?:by|double) the pot\b/i,
-  "days on the door": /\b(?:by|double) the days on the door\b/i,
-  "your Hype": /\bby your Hype\b|\bfor each Hype\b|\btwice your Hype\b/i,
-  "things in the pen": "for each thing in the pen",
-  "kinds in the pen": "for each different kind in the pen",
+  "your Hype": /\bfor each Hype\b|\bby your Hype\b|\bdouble your Hype\b/i,
+  "the big noise this turn": /\bfor each point of big noise\b/i,
+  "loud cards of 3 or more": /\bevery Loud number of 3 or more\b/i,
+  "your bars": /\bdouble your bars\b|\btake (?:down )?(?:every bar|half your bars)\b|\bfor every \d+ bars\b/i,
+  "the push in the cage": "the push in the cage",
+  "things in the cage": "for each thing in the cage",
+  "classes in the cage": "for each different class in the cage",
+  "panic in the cage": "the panic in the cage",
+  "statuses on it": "for each different status on it",
+  "its Fright": /\bdouble its Fright\b/i,
+  "cards drawn this turn": /\bfor each card a card has drawn you this turn\b/i,
 } as const;
 
 export const plan: Plan = {
@@ -80,32 +76,32 @@ export const plan: Plan = {
     // The recurring cast and the bosses, as the story (bible/story.ts) names them.
     people: story.cast.length,
     bosses: story.cast.filter((p) => p.role === "boss" || p.role === "villain").length,
-    archetypes: 3,
-    // Every card the pen's `scales` gives a count: the three routes' seven, the held door's three, Mixed Company.
-    scalers: 11,
+    archetypes: 2,
+    // Every card the cage's `scales` gives a count: 8.7's eighteen, Go Viral, Double Take and Previously On.
+    scalers: 21,
     growth: 4,
     promises: PROMISES.length,
     forks: 7,
-    // The probe pack (section 19.1, 4): the starter's five kinds and section 3's 27 pool cards; the simulation's eight
-    // kinds of thing; Act 1's pieces on the Site's plan (content/fights.ts: 21 plain, 3 hard, 1 boss), the
-    // simulation's eight fights among them; the ten trophies of 7.3 and 5 as relics.
-    cards: 32,
+    // The probe pack (20.1, item 4): the starter's 4 kinds and the pool's 49; the simulation's eight kinds of thing;
+    // Act 1's pieces on the Site's plan (content/fights.ts), the simulation's eight fights among them; the fifteen
+    // trophies as relics.
+    cards: 53,
     enemies: 8,
     encounters: 25,
-    relics: 10,
+    relics: 15,
   },
-  mechanics: { defining: "pen", risk: "dare" },
-  // Section 6: four systems that multiply.
+  mechanics: { defining: "cage", risk: "dare" },
+  // Section 7: four systems that multiply.
   growth: [
-    "the deck: cards of each route, found and bought, all of it coming round every two turns",
-    "Ruth's pages: a card's better face, so a doubler doubles more",
-    "trophies: what feeds a count, lifts a limit of the pen, or leans into dares",
-    "the block: cells that pay prize money by the square of their head count",
+    "the deck: a route's makers and readers, found and bought",
+    "Ruth's pages: a card's better face",
+    "trophies: what changes the best maker, lifts a limit of the cage, or leans into dares",
+    "the block: cells that pay by the square of their head count",
   ],
   scalesSaid: SCALES_SAID,
-  // Section 7.1; round 3 struck the full house (7.4).
-  archetypes: ["pot", "days", "hype"],
-  // Section 10.3: the pen sells nothing between fights. The story's rooms (story 6.4).
+  // Section 8: two routes. The cage's readers and the bars' parts belong to no route (8.3).
+  archetypes: ["show", "volume"],
+  // 12.3: the cage sells nothing between fights. The story's rooms (story 6.4).
   hub: ["the bunk room", "the tray lift's hatch", "the block and Cell One"],
   promises: [...PROMISES],
 };
