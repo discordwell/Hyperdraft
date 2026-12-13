@@ -26,3 +26,22 @@ Scratch: `/private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRA
   40 die; Star Chart in place of North Star: 17 of 40 die. The act2 deck is held by energy and cards together.
 - Queued: six 2x2 pair specs (p1..p6, 100 paired samples), then a calibration screen of existing cards in act2
   (screen3) and the whole pool in the winning "core" deck against the Act 3 boss and elite (screen4).
+- Pairs round 1 (act2 deck, Act 2 boss, 100 paired samples; interaction (AB-B)-(A-base) in HP lost, negative = pair
+  better): Match+Spark -6.9 (se 1.4), Last Drop+Spark -4.9 (1.4), Match+Tern -5.4 (1.3), Kindling+Live Ember -9.1 (1.4),
+  Shatter+Live Ember -8.7 (1.7), Bank+Moth Swarm -4.2 (1.3), Bank+Glass Float -1.8 (1.3, not read), Singe+Swarm -2.0
+  (1.6, not read), Singe+Mist Veil +0.7 (1.9: Singe does not feed the wall), Tide Clock(-2 draw)+heavy -11.3 (1.4) but
+  Tide Clock -2 draw kills 67 of 100, Backdraft+Gull Peck -4.0 (1.3), Gull Peck+Echo(times) -3.8 (1.3). At the elite
+  (3.4 turns) no pair reads: Grit and the exhaust count pay in long fights.
+- Calibration (existing cards x2 into act2, Act 2 boss): Lens +11.1, Bell +10.4, Fog Horn +6.9, Foam +6.7, Cinder +6.7,
+  Echo +6.5, Mist +6.2, Salt +5.0; Spark -8.9, Searchlight -10.8, Prism -7.7, Skim -7.5, First Light -7.0. Echo
+  reworked to "4 damage once per card played" -4.8 (worse than today's Echo: keep Echo's effect, fix only its words).
+  Searchlight as an opener (1 cost, 1 Exposed to all, 6 to all) -7.6. Boss relic in place of North Star: Tide Clock
+  with -1 draw +5.3 (se 1.7); Coral Crown -15.6; Coral Crown as 1 Grit every turn -18.0; Storm Glass -10.7.
+- Core deck (winning medoid 1000668) into the Act 3 boss, 40 samples: Fog Bank +16.8, Slow Match for Twin Flint +8.1,
+  Kindling +7.6, Kingfisher +5.0, Sounding Line +4.7, Tide Mark +4.5, Gull Peck +4.1; Lighthouse -8.8, Shell Burst -6.7,
+  Kaleidoscope -5.4, Glass Rain -5.0, Tern -4.4, Into the Flame -4.3. Refs: Bell +12.4, Lens +11.0, Mist +7.5, Spark -5.2.
+- Round 2: Sounding Line+Spark -3.1 (1.3); Wax Seal+Last Drop -4.0 (1.2), the pair +7.5 HP against base; Last
+  Drop+Tern -3.5 (1.4); Pyre+Spark -8.7 (1.5); Kindling+Pyre -5.8 (1.4).
+- Found: Salt Charm as "whenever a status is applied to you, gain 1 Grit" re-fires on its own Grit (Grit is a status)
+  and runs the process out of memory. Fixed in the proposal by `by: "enemy"`. The engine has no guard against a
+  trigger that re-fires itself; noted for implementers (no shipped content does this).
