@@ -52,6 +52,8 @@ export type FoeTurn = {
   readonly cards: number;
   /** The player's cards put out of play or out of the piles (a wall broken to the discard pile). */
   readonly lost: number;
+  /** The run's money taken from the player in it (ask only-skating T1-threat-loot: a party whose want is his loot). */
+  readonly gold: number;
   /** The module's events in it that name no card of the player's: its board moved (a block frozen), not a wall struck. */
   readonly moved: number;
   /** The module's events in it, by name. */
@@ -89,7 +91,7 @@ export type AskFight = {
 
 /** Whether a foe turn asked anything of the player (see the header). */
 export function asks(t: FoeTurn): boolean {
-  return t.hpLost > 0 || t.blocked > 0 || t.arrived > 0 || t.statuses > 0 || t.cards > 0 || t.lost > 0 || t.moved > 0;
+  return t.hpLost > 0 || t.blocked > 0 || t.arrived > 0 || t.statuses > 0 || t.cards > 0 || t.lost > 0 || t.gold > 0 || t.moved > 0;
 }
 
 // ---- booking ----------------------------------------------------------------------------------------------------------
@@ -97,9 +99,9 @@ export function asks(t: FoeTurn): boolean {
 const PILES = new Set(["hand", "discard", "window", "unseen", "exhausted", "habits", "resolving"]);
 const OUT = new Set(["discard", "exhausted", "gone"]);
 
-type Acc = { hpLost: number; hit: number; blocked: number; held: number; arrived: number; statuses: number; raised: number; cards: number; lost: number; moved: number; mech: Record<string, number>; acts: string[] };
+type Acc = { hpLost: number; hit: number; blocked: number; held: number; arrived: number; statuses: number; raised: number; cards: number; lost: number; gold: number; moved: number; mech: Record<string, number>; acts: string[] };
 
-const empty = (): Acc => ({ hpLost: 0, hit: 0, blocked: 0, held: 0, arrived: 0, statuses: 0, raised: 0, cards: 0, lost: 0, moved: 0, mech: {}, acts: [] });
+const empty = (): Acc => ({ hpLost: 0, hit: 0, blocked: 0, held: 0, arrived: 0, statuses: 0, raised: 0, cards: 0, lost: 0, gold: 0, moved: 0, mech: {}, acts: [] });
 
 /** Every event of an enemy turn, depth first, into `acc`; the foes that acted are its `enemyAct` blocks. */
 function foeEvents(entries: readonly LogEntry[], acc: Acc, end: (won: boolean) => void): void {
@@ -132,6 +134,9 @@ function foeEvents(entries: readonly LogEntry[], acc: Acc, end: (won: boolean) =
         break;
       case "cardMoved":
         if (PILES.has(x.from) && OUT.has(x.to)) acc.lost++;
+        break;
+      case "gold":
+        if (x.delta < 0) acc.gold -= x.delta;
         break;
       case "mech":
         acc.mech[x.ev] = (acc.mech[x.ev] ?? 0) + 1;

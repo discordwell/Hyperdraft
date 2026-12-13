@@ -121,20 +121,20 @@
       }
     },
     "T6": {
-      "status": "running",
+      "status": "done",
       "round": 1,
-      "part": 0,
+      "part": 1,
       "role": "first",
       "why": "its first round",
       "work": [
         "several",
         "job"
       ],
-      "run": "wf_e77820a1-b95",
+      "run": "job",
       "started": "2026-12-13T14:08:20.175Z",
-      "progress": "2026-12-13T14:08:20.175Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-13T16:48:38.235Z",
+      "merged": "8943e4a11120753644461e043edfbafb49f08dea",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -149,7 +149,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-13T14:08:20.175Z",
         "cost": null
       },
       "listed": {
@@ -160,25 +160,25 @@
       }
     },
     "T3": {
-      "status": "pending",
-      "round": 1,
+      "status": "ready",
+      "round": 3,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "revise",
+      "why": "the gate failed: run.stage-end (fail: pnpm game ran past its budget of 128.4 s (120 s, scaled for load from outside the harness), with 5.5 s more spent waiting for the machine's worker lock, which the budget does not count, the budget stretched 4 times for a step that ran on that many times fewer workers than it asked for at the merged head and was stopped (L86))",
       "work": [
         "several"
       ],
       "run": null,
       "started": null,
-      "progress": null,
+      "progress": "2026-12-13T23:12:35.185Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T6",
+      "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 2,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -187,7 +187,7 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-13T16:49:31.811Z",
         "cost": null
       },
       "listed": {
@@ -292,7 +292,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T5, T6",
+      "hold": "needs T5",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1277,7 +1277,9 @@
   "goLine": null,
   "steps": {},
   "halt": null,
-  "messages": [],
+  "messages": [
+    "halt|machine|T3|r2|2026-12-13T21:02:36.356Z"
+  ],
   "outbox": [],
   "sentBack": null,
   "finished": null

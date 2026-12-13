@@ -209,7 +209,8 @@ describe("the seats the graph gives the screens and the pool", () => {
     expect(workOf("A3", "critics-revision")).toEqual(["several"]);
     const cast = castOf("A3", "several", "critics-revision");
     const seats = seatsOf("several", cast);
-    expect(seats.map((x) => x.name)).toEqual(["judge-sameness", "judge-bold", "judge-buildable", "judge-true-text", "revise", "referee"]);
+    // The fixer and the second reader take the referee's findings of the gate's words in the round (harness unit HW).
+    expect(seats.map((x) => x.name)).toEqual(["judge-sameness", "judge-bold", "judge-buildable", "judge-true-text", "revise", "referee", "fixer", "confirm"]);
     const revise = briefText({ game: "four-dollars", dir, id: "A3", round: 2, part: 0, role: "critics-revision", shape: "several", index, worker }, cast, seats.find((x) => x.name === "revise")!);
     expect(revise).toContain("## The pool, revised");
     expect(revise).toContain("No author follows you");
@@ -276,8 +277,8 @@ describe("writing a round's briefs", () => {
     const b = writeBriefs(input);
     expect(b.files).toEqual(a.files);
     expect(b.files.map((f) => readFileSync(join(dir, f), "utf8"))).toEqual(bytes);
-    expect(a.files).toEqual(["draft-1", "draft-2", "draft-3", "draft-4", "draft-codex", "judge-rows", "judge-buildable", "judge-bold", "synthesis", "referee"].map((n) => `briefs/T2/r1/p0/${n}.md`));
-    expect(Object.keys(a.agents)).toEqual(["draft", "judge", "synthesis", "referee"]);
+    expect(a.files).toEqual(["draft-1", "draft-2", "draft-3", "draft-4", "draft-codex", "judge-rows", "judge-buildable", "judge-bold", "synthesis", "referee", "fixer", "confirm"].map((n) => `briefs/T2/r1/p0/${n}.md`));
+    expect(Object.keys(a.agents)).toEqual(["draft", "judge", "synthesis", "referee", "fixer", "confirm"]);
   });
 
   it("asks the referee to mark each finding of the gate's words or of tuning, which the judge line prints apart, and no other seat", () => {
@@ -285,10 +286,16 @@ describe("writing a round's briefs", () => {
     // shapes' result schema let it write one, so the two lists were never apart.
     const a = writeBriefs({ game: "four-dollars", dir, id: "T2", round: 1, part: 0, role: "first", shape: "several" as const, index, worker });
     const text = (n: string) => readFileSync(join(dir, `briefs/T2/r1/p0/${n}.md`), "utf8");
-    expect(text("referee")).toContain('and `of`: "gate" when it fails the gate\'s own words, "tuning" when it is data for a later stage');
+    // Harness unit HW, gap 3: and of the owner's readings, and the stage a finding of tuning is for.
+    expect(text("referee")).toContain('and `of`: "gate" when it fails the gate\'s own words (a fixer mends it in this round, and a second reader confirms it), "tuning" when it is data for a later stage, with that stage\'s id in `stage`');
+    expect(text("referee")).toContain('or "owner" for each reading of an owner row he should see before it is built');
     expect(text("judge-rows")).not.toContain("`of`");
+    // The fixer's and the second reader's briefs carry their whole task: no "no stage text" placeholder.
+    expect(text("fixer")).toContain("The referee found faults against the gate's own words");
+    expect(text("fixer")).not.toContain("No stage text exists yet");
+    expect(text("confirm")).toContain("You are the second reader.");
     expect(a.files.length).toBeGreaterThan(0);
-    expect(readFileSync(join(HARNESS_DIR, "brief", "common.js"), "utf8")).toContain("band: STR, of: { type: 'string', enum: ['gate', 'tuning'] } }");
+    expect(readFileSync(join(HARNESS_DIR, "brief", "common.js"), "utf8")).toContain("band: STR, of: { type: 'string', enum: ['gate', 'tuning', 'owner'] }, stage: STR }");
   });
 
   it("makes each named seat's scratch folder with its brief, the folder its brief's command prints", () => {

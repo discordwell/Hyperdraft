@@ -520,6 +520,11 @@ export type CaseDef = {
   readonly told?: string;
   /** Rule 190: the piece this case gives as it closes, cracked or passed, when the kit takes it; else 15 gold. Absent: none. */
   readonly find?: FindDef;
+  /**
+   * The case's own marks, in the game's words, shown on its stop of a map before the stop is chosen (asks last-train
+   * T2-trouble-mark: where its trouble comes from; only-skating T2-party-mark: the party and the spot). Absent: none.
+   */
+  readonly marks?: readonly string[];
 };
 
 // ---------------------------------------------------------------------------
@@ -691,6 +696,12 @@ export type Economy = {
  * its rule applies; the content's values are the defaults.
  */
 export type Tuning = {
+  /**
+   * Whose a damage-over-time tick is (ask delve A3-tick-credit): absent, a tick names no source (the first game's play);
+   * "stacks", each tick is shared across the cards, relics and others that put its stacks on, in proportion to the
+   * stacks each put on, so a route whose damage is ticks is credited to its cards (the routes and strength measures).
+   */
+  readonly tickCredit?: "stacks";
   /** Rule 23: 2 (Fork 1). */
   readonly spendLimit: number;
   /** Rule 13: cards drawn each turn, 5 (Fork 1). */
@@ -971,10 +982,37 @@ export type Content = {
    * and 132; one lead and no day off; walkBeat alone). `on`: the run goes straight on to that way's fight as the step
    * before it ends, as it goes to a boss, so no page offers one choice (WORDS.md rule 8; ask delve T7-forced-day). The
    * modules' acts between fights stood on the page the step left. Absent: the board shows the page, the first game's play.
-   * A run on a map goes on by its own rule (run/map.ts).
+   * A run on a map goes on by its own rule (run/map.ts). The same holds after a step between fights that leaves one way
+   * on (asks delve A1-fence-one-choice, G2-fence-one-way, G2-fence-buy): a buy or a removal at the Fence that leaves
+   * nothing to pay for leaves it (run/fence.ts), on a map always and on the lead board where this says "on". A
+   * module's act on a map's board that leaves one way travels on (run/days.ts, G2-after-raise).
    */
   readonly oneWay?: "on";
+  /**
+   * "any": every relic choice can be left with none taken, an elite's and a boss's as a prize stop's (asks delve
+   * G2-keepsake-leave, beast T5-trophy-leave). Absent: only a prize stop's can, the first game's play.
+   */
+  readonly leaveRelics?: "any";
+  /** The run's introduction (`IntroData`), the pack's to export so the text game and the shell read the same data. Absent: none. */
+  readonly intro?: IntroData;
 };
+
+/** A line under an intro screen's picture: the telling's own words, or a person's, said by `by` (the name shown over it). */
+export type IntroLine = string | { readonly by: string; readonly text: string };
+
+/** One screen of a run's introduction: the art table's key of its picture, and the lines under it, in order. */
+export type IntroScreen = { readonly picture: string; readonly lines: readonly IntroLine[] };
+
+/**
+ * A run's introduction as data (asks delve A1-text-intro, beast T5-text-intro): the shell draws it over a new run's first
+ * page, and the text game prints it, screen by screen, before its first screen, so a text-game seat never meets the
+ * story cold. Either one page of words or screens, each a picture with its lines. `who` and `doing` are what a newcomer
+ * should be able to say after it, in the game's own words, never shown (the intro question's right answers).
+ */
+export type IntroData = { readonly who: string; readonly doing: string } & (
+  | { readonly lines: readonly string[]; readonly screens?: never }
+  | { readonly screens: readonly [IntroScreen, ...IntroScreen[]]; readonly lines?: never }
+);
 
 /**
  * The run's own first choice. Each list is a choice of one, the cards' first: a card choice may be skipped and a relic
@@ -985,6 +1023,11 @@ export type FirstChoice = {
   readonly at: "start" | "firstFight";
   readonly cards?: readonly CardId[];
   readonly relics?: readonly RelicId[];
+  /**
+   * Cards offered of `cards`, drawn by the run's key (rule 129), in their listed order (ask delve A3-seeds: three of six
+   * scalers, so every road's scaler can open a run). Absent: every card listed.
+   */
+  readonly draw?: number;
 };
 
 /** Builds a content table from a list, failing on a repeated id. Content packages use it at load. */

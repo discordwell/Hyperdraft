@@ -8,6 +8,7 @@ import type { Overrides } from "./overrides.ts";
 import type { HeadlineRead, PlayerCause, PlayerCauseLimits } from "./player-cause.ts";
 import { PLAYER_CAUSE_LIMITS, judgePlayerCause, pairedHeadline, turnsRead, widerSpec } from "./player-cause.ts";
 import { runPool } from "./pool.ts";
+import type { ProgressFile } from "./progress.ts";
 import type { BotSpec, GameRef, Task, TaskResult } from "./task.ts";
 import { runTask } from "./task.ts";
 
@@ -41,10 +42,10 @@ export function runsHeadline(name: RunsHeadline, base: readonly RunRow[], wider:
 }
 
 /** Plays the arm's runs with `spec` on `workers` threads (0: this one), in seed chunks of `size`. */
-export async function playRuns(a: RunsArm, spec: BotSpec, workers: number, size = 5): Promise<RunRow[]> {
+export async function playRuns(a: RunsArm, spec: BotSpec, workers: number, size = 5, progress: ProgressFile | null = null): Promise<RunRow[]> {
   const tasks: Task[] = [];
   for (let i = 0; i < a.seeds.length; i += size) tasks.push({ game: a.game, spec, seeds: a.seeds.slice(i, i + size), difficulty: a.difficulty, overrides: a.overrides });
-  const results: (TaskResult | undefined)[] = workers === 0 ? await Promise.all(tasks.map((t) => runTask(t))) : await runPool(tasks, workers);
+  const results: (TaskResult | undefined)[] = workers === 0 ? await Promise.all(tasks.map((t) => runTask(t))) : await runPool(tasks, workers, undefined, progress);
   return results.flatMap((r) => (r === undefined ? [] : r.rows));
 }
 
@@ -52,12 +53,12 @@ export async function playRuns(a: RunsArm, spec: BotSpec, workers: number, size 
  * The reading on a runs arm: its player watched (each turn it searched read again by the wider search), and the wider
  * player on the same seeds. `base` is the arm already played by its watched player, when the measure has it.
  */
-export async function readRunsCause(a: RunsArm, o: { readonly workers: number; readonly limits?: PlayerCauseLimits; readonly headline?: RunsHeadline; readonly base?: readonly RunRow[] }): Promise<PlayerCause & { readonly rows: { readonly base: readonly RunRow[]; readonly wider: readonly RunRow[] } }> {
+export async function readRunsCause(a: RunsArm, o: { readonly workers: number; readonly limits?: PlayerCauseLimits; readonly headline?: RunsHeadline; readonly base?: readonly RunRow[]; readonly progress?: ProgressFile | null }): Promise<PlayerCause & { readonly rows: { readonly base: readonly RunRow[]; readonly wider: readonly RunRow[] } }> {
   const limits = o.limits ?? PLAYER_CAUSE_LIMITS;
   const watched: BotSpec = { ...a.spec, watch: { width: limits.width, margin: limits.margin, ...(limits.every === undefined ? {} : { every: limits.every }) } };
   const wider = widerSpec(a.spec, limits.width);
-  const base = o.base ?? (await playRuns(a, watched, o.workers));
-  const wide = await playRuns(a, wider, o.workers);
+  const base = o.base ?? (await playRuns(a, watched, o.workers, 5, o.progress ?? null));
+  const wide = await playRuns(a, wider, o.workers, 5, o.progress ?? null);
   const turns = turnsRead(base);
   const headline = runsHeadline(o.headline ?? "runs won", base, wide);
   const { verdict, reasons } = judgePlayerCause(turns, headline, limits);

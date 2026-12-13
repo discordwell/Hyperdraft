@@ -29,7 +29,7 @@ export type Cast = Readonly<Record<string, readonly Seat[]>>;
 /** Each shape's roles, in the order it runs them. */
 export const ORDER: Readonly<Record<Shape, readonly string[]>> = {
   solo: ["solo"],
-  several: ["draft", "judge", "synthesis", "referee"],
+  several: ["draft", "judge", "synthesis", "referee", "fixer", "confirm"],
   build: ["architect", "unit", "integrator", "verifier", "fixer"],
   author: ["contract", "author", "integrator", "fixer"],
   "look-fix": ["looker", "fixer"],
@@ -132,6 +132,13 @@ const STAGE: Readonly<Record<StageId, Over>> = {
   },
 };
 
+/**
+ * The seats that mend a several round's referee findings of the gate's own words before the round returns (harness unit
+ * HW, gap 3; shapes/several.js runs them only when the referee found such a finding): a fixer in the lane, and a second
+ * reader who confirms each. Every several round has them, the revise, the critics' revision and the following round too.
+ */
+const GATE_FIX: Cast = { fixer: [seat("fixer", "fixer", "gate-fixer")], confirm: [seat("confirm", "confirm")] };
+
 /** The full cast of a shape for a stage: its first round. */
 function full(id: StageId, shape: Shape): Record<string, Seat[]> {
   const o = STAGE[id] ?? {};
@@ -139,7 +146,7 @@ function full(id: StageId, shape: Shape): Record<string, Seat[]> {
     case "solo":
       return { solo: [o.wire ? seat("solo", "wire", "wire") : seat("solo", "solo")] };
     case "several":
-      return { draft: drafts(o.drafts ?? 3), judge: lensed("judge", "judge", o.judges ?? JUDGES), synthesis: [seat("synthesis", "synthesis")], referee: [seat("referee", "referee")] };
+      return { draft: drafts(o.drafts ?? 3), judge: lensed("judge", "judge", o.judges ?? JUDGES), synthesis: [seat("synthesis", "synthesis")], referee: [seat("referee", "referee")], ...GATE_FIX };
     case "build":
       return { architect: [seat("architect", "architect")], unit: [seat("unit", "unit", "unit", { fanned: true })], integrator: [seat("integrator", "integrator")], verifier: [seat("verifier", "verifier")], fixer: [seat("fixer", "fixer")] };
     case "author":
@@ -175,13 +182,14 @@ function seatsFor(id: StageId, shape: Shape, role: string): Cast {
   if (shape === "art-batch" && role === "redo") return { batch: [seat("batch", "redo", "redo")], looker: all["looker"]!, finals: all["finals"]! };
   if (shape === "art-batch" && role === "amend-packet") return { ...all, pilot: [seat("pilot", "amend-packet", "amend-packet")] };
   if (shape === "several" && role === "new-drafts") return all;
-  if (shape === "several" && role === "critics-revision") return { judge: all["judge"]!, synthesis: [seat("synthesis", "revise", "revise")], referee: all["referee"]! };
+  if (shape === "several" && role === "critics-revision") return { judge: all["judge"]!, synthesis: [seat("synthesis", "revise", "revise")], referee: all["referee"]!, ...GATE_FIX };
   // A panel that follows a stage the owner sent back (`yard back`) draws no drafts: its synthesis seat revises the
   // standing synthesis, and its critics, the judges' lenses seated after it, read the revision with the referee.
   if (shape === "several" && role === "following")
     return {
       synthesis: [seat("synthesis", "revise", "follow")],
       referee: [...all["judge"]!.map((j) => ({ ...j, role: "referee", name: j.name.replace(/^judge-/, "critic-"), brief: j.brief.replace(/^judge-/, "critic-"), duty: "critic", text: "judge" })), ...all["referee"]!],
+      ...GATE_FIX,
     };
   if (shape === "build" && role === "gap-briefs") return { ...all, architect: [seat("architect", "gap-briefs", "gap-briefs")] };
   const fixing = role === "band" || role === "harness-fix" || (stageOf(id).fix.includes(role) && role !== "look-fix");
@@ -189,7 +197,7 @@ function seatsFor(id: StageId, shape: Shape, role: string): Cast {
   const fix = seat(ORDER[shape][0]!, "fix", role === "harness-fix" ? "harness-fix" : "fix");
   switch (shape) {
     case "several":
-      return { synthesis: [seat("synthesis", "revise", "revise")], referee: all["referee"]! };
+      return { synthesis: [seat("synthesis", "revise", "revise")], referee: all["referee"]!, ...GATE_FIX };
     case "build":
       return { unit: [{ ...fix, role: "unit" }], verifier: all["verifier"]!, fixer: all["fixer"]! };
     case "author":

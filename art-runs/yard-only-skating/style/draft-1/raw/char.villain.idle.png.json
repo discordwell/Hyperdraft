@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-1/raw/char.villain.idle.png",
+ "prompt": "One full-body 2D game character sprite, one figure only, on a tall portrait canvas. The whole figure in frame from the top of the head to the soles of the feet, and the skateboard under them when there is one, centred, filling about 85% of the canvas height, with clear margins on every side.\nPose: standing easy on his hovering board in three-quarter view facing screen-left, his weight on one hip, hands in his coat pockets, head tilted, looking down kindly.\nFrom a game about a teenage skateboarder crossing a vast gothic world of the far future that has been at war for longer than anyone remembers: cathedral cities of endless stairs and spires, trench lines and shell craters, and an ancient dome. Everybody fights; she only skates. Velvet, a dark salesman who was once the best skater of his age: a tall, very thin man with a young, smooth, handsome face and old, tired, heavy-lidded eyes, and long straight silver-white hair to his shoulders, clean-shaven, with a faint easy smile. He wears a long coat of black velvet to below the knee, worn shiny and pale violet at the elbows, the cuffs and the shoulders, over a high-collared shirt of pale grey; slim charcoal trousers; narrow pale grey shoes. He stands on an old, beautifully kept skateboard of polished pale wood with cream wheels, which hovers a finger's width above nothing: he never touches the ground. His skin is pale.\nStyle: a cinematic painted game illustration with the weight of a frame from a high-end computer-animated war film: heavy, solid forms with real mass, worn and chipped surfaces, scuffed stone, scratched steel and grime, grit in the air, a cold and observing eye. Shapes stay big, few and readable at a small size; detail is kept to what reads at a glance. The darkest tones are a deep slate blue and charcoal, never pure black. No orange, no gold, no brass, no copper, no rust and no warm brown anywhere: a spark or an ember is a tiny point of white-yellow, the smallest hot thing in the picture.\nLight: a hard, cold white-cyan backlight draws a thin bright rim along the figure's back, shoulders and top edges, and a soft neutral light from the front shows its own colours true. Nothing it wears is blue: the blue belongs to the light only.\nNo text, letters, numbers, logos, emblems, badges, skulls used as ornaments, eagles or heraldry anywhere.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, haze, smoke, sparks, dust or motion lines.",
+ "transparent": true,
+ "refs": [],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "e5e037963894dd4c1c973c2c82cd7d459493ecf24d197213667bc3748990948c",
+ "generation_id": "b85fee78-ba0e-4465-b3ae-2e77284ffe5b",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-35-52-01a26fd4-e2c9-7f21-9d06-40e045291f9f.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fd4-e2c9-7f21-9d06-40e045291f9f/exec-25bbc15e-c5b6-468e-9bec-534491f07080.png",
+ "wall_seconds": 102.5,
+ "tool_seconds": 81.6
+}

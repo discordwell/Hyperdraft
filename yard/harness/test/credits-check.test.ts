@@ -62,6 +62,14 @@ describe("what the game takes is credited in the game and its wiki", () => {
     expect(codes(wiki)).toEqual(["credits.no-wiki"]);
   }, 300_000);
 
+  // The HV check, not held 2: a share-alike source credited as the bible writes it said nothing of sharing alike.
+  it("fails a share-alike line credited with no word that what is made from it is shared alike, on both", async () => {
+    const made = await registry.plants.get("page.share-alike-unsaid")!.make(scaffold, ctx());
+    const v = await check().run(made.game, made.ctx);
+    expect([v.state, codes(v)]).toEqual(["fail", ["credits.page-missing", "credits.wiki-missing"]]);
+    expect((v.faults ?? []).every((f) => /names a share-alike licence, and its credit does not say/.test(f.message))).toBe(true);
+  }, 300_000);
+
   it("passes a game that names no source", async () => {
     const v = await check().run(scaffold, ctx());
     expect(v.state, v.evidence).toBe("pass");

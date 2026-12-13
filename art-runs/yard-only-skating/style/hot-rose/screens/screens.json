@@ -1,0 +1,25 @@
+{
+ "by": "art-runs/yard-only-skating/style/hot-rose/compose/screens.py",
+ "kept": [
+  "1-holy-ground-fight.1024x768.png",
+  "1-holy-ground-fight.2560x1440.png",
+  "2-no-mans-land-fight.1024x768.png",
+  "2-no-mans-land-fight.2560x1440.png",
+  "3-the-deep-end-fight.1024x768.png",
+  "3-the-deep-end-fight.2560x1440.png",
+  "4-the-run.1024x768.png",
+  "4-the-run.2560x1440.png",
+  "5-the-home.1024x768.png",
+  "5-the-home.2560x1440.png"
+ ],
+ "beyond": [
+  "6-one-beyond-the-eighties.1024x768.png",
+  "6-one-beyond-the-eighties.2560x1440.png",
+  "7-one-beyond-the-film-finish.1024x768.png",
+  "7-one-beyond-the-film-finish.2560x1440.png"
+ ],
+ "beside": [
+  "8-beside-the-film-finish.1024x768.png",
+  "8-beside-the-film-finish.2560x1440.png"
+ ]
+}

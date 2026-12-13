@@ -18,7 +18,8 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { CardDef, Difficulty, Game } from "@yard/core";
 import { contentHash } from "@yard/core";
-import { DiskCache, Pool, censusDeck, gameRefOf, judge as judgeRoutes, loadGame, rewardPool, startOf } from "../src/index.ts";
+import { progressPath } from "@yard/sim";
+import { DiskCache, Pool, censusDeck, measureOn, gameRefOf, judge as judgeRoutes, loadGame, rewardPool, startOf } from "../src/index.ts";
 import type { RoutesMeasured } from "../src/index.ts";
 import { engineHash } from "../src/strength.ts";
 import type { CensusPart, CensusParts } from "../src/census.ts";
@@ -57,7 +58,7 @@ const players: CensusPlayer[] = (await censusPlayers(isId ? gameArg : null)).fil
 const hash = contentHash(game.content);
 const engine = engineHash(YARD, isId ? join(YARD, "games", gameArg) : null);
 const players_ = playerHash(YARD, isId ? join(YARD, "games", gameArg) : null);
-const pool = new Pool(workers, has("--no-cache") ? null : new DiskCache(cacheDir), `census|${hash}|${engine}|${players_}`);
+const pool = new Pool(workers, has("--no-cache") ? null : new DiskCache(cacheDir), `census|${hash}|${engine}|${players_}`, { file: progressPath(flag("--progress"), out), tool: "discover:census", game: isId ? gameArg : ref.export });
 const log = (l: string): void => console.log(l);
 const t0 = performance.now();
 log(`census: ${isId ? gameArg : ref.export} on ${difficulty}; ${cards.length} cards a player can be offered; ${runs} runs an arm on ${seedPool} seeds from ${from}; players ${players.map((p) => `${p.name} (${p.what})`).join(", ")}; ${workers} workers`);
@@ -75,7 +76,7 @@ const routes: CensusRoute[] | undefined =
     ? undefined
     : judgeRoutes(routesRead, TARGETS["routes.line"].value, LIMITS["routes.least-decks"].value, TARGETS["bold.spike-proved"].value).routes.map((r) => ({ id: r.id, cards: [...new Set([...r.scalers, ...r.partners])] }));
 log(`census: ${routes === undefined ? "no routes measure of this content: a failing card is read again in the deck the census's table drafter grows" : `${routes.length} routes, each the deck its cards are meant for, and the deck the census's table drafter grows`}`);
-const arms = await measureCensus({ pool, ref, game, difficulty, players, cards, runs, seedPool, from, per, engine: engineCards, payLine: censusLine().pay, ...(parts === undefined ? {} : { parts }), ...(routes === undefined ? {} : { routes }), log });
+const arms = await measureOn(pool, measureCensus({ pool, ref, game, difficulty, players, cards, runs, seedPool, from, per, engine: engineCards, payLine: censusLine().pay, ...(parts === undefined ? {} : { parts }), ...(routes === undefined ? {} : { routes }), log }));
 const result: CensusMeasured = {
   tool: "discover:census",
   game: isId ? gameArg : `${ref.module}#${ref.export}`,

@@ -1,0 +1,24 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-codex/raw/panel.the-cook.png",
+ "prompt": "Paint an original still for a grim far-future skateboarding game. Grounded eye, heavy believable mass, worn wood and metal, matte cloth, dry pigment grain, quiet broad planes and sharp worn contact edges. Use cinematic separation between an off-axis neutral key, a restrained silvered yellow reflected side-light and cool stone half-tones. White search beams may cross cold smoke in the background. Use broad grey values with one deliberate area of strong color. Near-black belongs in occlusion and tiny contact shadows. Steel is dull, concrete takes a wheel mark, and fire is pin-sized. Avoid all insignia, logos, words, ornamental emblems, gore, glossy rendering and decorative speed streaks. Skateboard means one short curved plywood deck, two metal trucks and four small urethane wheels, propelled by weight and gravity.\n\nThe rider is Scuff, a small teenage girl with a short dark side-parted bob, a nick in the left eyebrow, a round freckled face and a stubborn little grin. Same mended mulberry work coat with the elbows rolled free, same single pale square patch at the left hip, both elbows scabbed, plain slate trousers, flat charcoal skate shoes, a cross-body canvas bag on her back with the corner of a folded zine visible. She rides the same short pale plywood skateboard with two dull steel trucks, milky butter-yellow urethane wheels and a narrow charcoal grip surface. Keep her weight over both trucks and the deck legible beneath both feet.\n\nKeep the same face, build, clothes and equipment as the supplied reference. Widescreen story study of the Cook, a towering green brute with a broad squared jaw, a flour-white bib and a tall old cooking pot worn upside down. He takes a large kitchen cleaver from the tall slender salesman in a long black velvet coat, whose old board hangs a finger above the ground. One black-purple crack with a narrow ultraviolet fringe runs down the cleaver. Scuff watches on her skateboard. The head-high pot is behind the Cook. No victim, no lettering, quiet pale trench stone. A pale grey concrete trench shaped like a half-pipe and a crater used as a bowl. Dried cool grey mud, flat white overcast and a single white flare in the distance; only a distant cooking fire is warm. All bright greens belong to brutes. Stone remains quiet and middle light.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-only-skating/style/draft-codex/raw/hero.scuff.model.png",
+   "sha256": "4cfd0ed76357953d776d320e05e5c56f2cc379cdbe4eec9d805e12c5b9d6f115"
+  },
+  {
+   "path": "art-runs/yard-only-skating/style/draft-codex/raw/npc.velvet.model.png",
+   "sha256": "b6d3ff7742df17e3ca5faf09f4f6a60eb51ccf8c3ff925529886405eacc9e27c"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "84af23da6e8512336d5d59e3fd130f96dde4ac79bbd0a534c066f3db94923515",
+ "generation_id": "79351039-856b-42eb-b477-ad5b558c0a1f",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-29-50-01a26fcf-5c53-78d3-ada2-355480e5f9d6.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fcf-5c53-78d3-ada2-355480e5f9d6/exec-c8668f67-addd-4faf-9370-fa5a4f7db30f.png",
+ "wall_seconds": 78.7,
+ "tool_seconds": 56.6
+}

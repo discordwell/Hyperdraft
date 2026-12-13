@@ -1,0 +1,177 @@
+{
+ "by": "art-runs/yard-only-skating/style/draft-2/compose/finals.py",
+ "units": "Scuff's height on her board",
+ "figures": {
+  "char.player.idle": {
+   "canvas": [
+    909,
+    1275
+   ],
+   "baseline": 1270,
+   "anchor": 418,
+   "units": 1.0
+  },
+  "char.player.attack": {
+   "canvas": [
+    1146,
+    1057
+   ],
+   "baseline": 1052,
+   "anchor": 546,
+   "units": 0.9
+  },
+  "char.player.hit": {
+   "canvas": [
+    1056,
+    1245
+   ],
+   "baseline": 1240,
+   "anchor": 740,
+   "units": 1.0
+  },
+  "char.villain.idle": {
+   "canvas": [
+    559,
+    1408
+   ],
+   "baseline": 1403,
+   "anchor": 280,
+   "units": 1.42
+  },
+  "char.wheels.idle": {
+   "canvas": [
+    991,
+    1408
+   ],
+   "baseline": 1403,
+   "anchor": 448,
+   "units": 1.02
+  },
+  "char.trooper.idle": {
+   "canvas": [
+    822,
+    1408
+   ],
+   "baseline": 1403,
+   "anchor": 411,
+   "units": 1.18
+  },
+  "char.trooper.attack": {
+   "canvas": [
+    1408,
+    834
+   ],
+   "baseline": 829,
+   "anchor": 855,
+   "units": 1.02
+  },
+  "char.trooper.hit": {
+   "canvas": [
+    900,
+    1408
+   ],
+   "baseline": 1403,
+   "anchor": 472,
+   "units": 1.16
+  },
+  "char.knight.idle": {
+   "canvas": [
+    430,
+    1408
+   ],
+   "baseline": 1403,
+   "anchor": 172,
+   "units": 2.2
+  },
+  "char.brute.idle": {
+   "canvas": [
+    1078,
+    1317
+   ],
+   "baseline": 1312,
+   "anchor": 448,
+   "units": 1.75
+  },
+  "char.brute.attack": {
+   "canvas": [
+    1394,
+    982
+   ],
+   "baseline": 977,
+   "anchor": 697,
+   "units": 1.5
+  },
+  "char.brute.hit": {
+   "canvas": [
+    1158,
+    1324
+   ],
+   "baseline": 1319,
+   "anchor": 484,
+   "units": 1.7
+  },
+  "char.attendant.idle": {
+   "canvas": [
+    452,
+    1408
+   ],
+   "baseline": 1403,
+   "anchor": 193,
+   "units": 1.45
+  },
+  "char.attendant.attack": {
+   "canvas": [
+    966,
+    1166
+   ],
+   "baseline": 1161,
+   "anchor": 478,
+   "units": 1.32
+  },
+  "char.attendant.hit": {
+   "canvas": [
+    840,
+    1408
+   ],
+   "baseline": 1403,
+   "anchor": 339,
+   "units": 1.4
+  }
+ },
+ "painted": [
+  "char.player.idle",
+  "char.player.attack",
+  "char.player.hit",
+  "char.villain.idle",
+  "char.wheels.idle",
+  "char.trooper.idle",
+  "char.trooper.attack",
+  "char.trooper.hit",
+  "char.knight.idle",
+  "char.brute.idle",
+  "char.brute.attack",
+  "char.brute.hit",
+  "char.attendant.idle",
+  "char.attendant.attack",
+  "char.attendant.hit",
+  "sheet.player",
+  "sheet.villain",
+  "card.ollie",
+  "card.grind",
+  "card.kickflip",
+  "card.carve",
+  "card.drop_in",
+  "card.seven_twenty",
+  "panel.intro_1",
+  "panel.act1_lift",
+  "relic.marble_wheels",
+  "relic.bell_truck",
+  "relic.ration_grip"
+ ],
+ "drawn": [
+  "bg.city.stair.png",
+  "bg.front.trench.png",
+  "bg.dome.plinth.png",
+  "bg.city.rail.png"
+ ]
+}

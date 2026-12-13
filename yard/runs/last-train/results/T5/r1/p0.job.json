@@ -1,0 +1,21 @@
+{
+  "stage": "T5",
+  "round": 1,
+  "part": 0,
+  "cwd": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/last-train/gameplay/yard",
+  "argv": [
+    "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/last-train/gameplay/yard/harness/bin/yard.ts",
+    "job",
+    "T5",
+    "--game",
+    "last-train",
+    "--round",
+    "1",
+    "--out",
+    "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/last-train/results/T5/r1/p0.json"
+  ],
+  "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/last-train/results/T5/r1/p0.json",
+  "log": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk/yard/runs/last-train/results/T5/r1/p0.job.log",
+  "pid": 24653,
+  "started": "2026-12-13T17:52:05.115Z"
+}

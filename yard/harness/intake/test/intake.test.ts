@@ -79,15 +79,23 @@ describe("the table of DESIGN 1.5, whatever the judge says", () => {
     expect(b.row.scope).toBe("game:g");
   });
 
-  it("a guideline is a census and nothing else, though the judge names a gate kind", () => {
-    const b = bind({ ...base, mark: "guideline", gate: 4 }, "g", "2026-12-07");
+  // Harness unit HW (HW-intake): a row no measure reads was bound to a census check named after it, which no unit
+  // wrote; the fourth and sixth games' theme, story and look rows waited on the harness, seventeen asks. Such a row is
+  // held as it is made by the seats of the stages that decide it, and told to them; a verdict is asked again at each stop.
+  it("a guideline is held by the seats of its stages and told to them, though the judge names a gate kind", () => {
+    const b = bind({ ...base, mark: "guideline", gate: 4, stages: ["T2", "T6"] }, "g", "2026-12-07");
     expect(b.row.binding).toBe("loose");
-    expect(b.row.holder).toMatchObject({ then: "check:advisory:content.thing-census" });
+    expect(b.row.holder).toEqual({ kind: "none", proxy: "a judge, no check: T2's referee and T6's referee read their stage's result against it, row by row", told: base.rule });
+    expect(b.carry).toEqual(["T2", "T6"]);
   });
 
-  it("an instruction gets a gate only with one of the six kinds; else a census", () => {
+  it("an instruction gets a gate only with one of the six kinds; else the seats of its stages hold it", () => {
     expect(isGate(bind({ ...base, mark: "instruction", gate: 3 }, "g", "d").row.holder)).toBe(true);
-    expect(bind({ ...base, mark: "instruction", gate: null }, "g", "d").row.holder).toMatchObject({ then: "check:advisory:content.thing-census" });
+    expect(bind({ ...base, mark: "instruction", gate: null, stages: ["T0", "T7"] }, "g", "d").row.holder).toEqual({ kind: "none", proxy: "a judge, no check: the session at T0 and T7's lookers read their stage's result against it, row by row", told: base.rule });
+  });
+
+  it("a verdict is asked again at each stop, never anchored on a band no unit writes", () => {
+    expect(bind({ ...base, mark: "verdict", stages: ["T0"] }, "g", "d").row.holder).toEqual({ kind: "stop", part: "Questions" });
   });
 
   it("a complaint fixes its instance and holds the class by a census, unless the class is mechanical", () => {

@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-codex/raw/panel.the-dome.png",
+ "prompt": "Paint an original still for a grim far-future skateboarding game. Grounded eye, heavy believable mass, worn wood and metal, matte cloth, dry pigment grain, quiet broad planes and sharp worn contact edges. Use cinematic separation between an off-axis neutral key, a restrained silvered yellow reflected side-light and cool stone half-tones. White search beams may cross cold smoke in the background. Use broad grey values with one deliberate area of strong color. Near-black belongs in occlusion and tiny contact shadows. Steel is dull, concrete takes a wheel mark, and fire is pin-sized. Avoid all insignia, logos, words, ornamental emblems, gore, glossy rendering and decorative speed streaks. Skateboard means one short curved plywood deck, two metal trucks and four small urethane wheels, propelled by weight and gravity.\n\nThe rider is Scuff, a small teenage girl with a short dark side-parted bob, a nick in the left eyebrow, a round freckled face and a stubborn little grin. Same mended mulberry work coat with the elbows rolled free, same single pale square patch at the left hip, both elbows scabbed, plain slate trousers, flat charcoal skate shoes, a cross-body canvas bag on her back with the corner of a folded zine visible. She rides the same short pale plywood skateboard with two dull steel trucks, milky butter-yellow urethane wheels and a narrow charcoal grip surface. Keep her weight over both trucks and the deck legible beneath both feet.\n\nKeep the same face, build, clothes and equipment as the supplied reference. Widescreen story still at the end of a raised old highway. Scuff on her board and young green Nibs carrying a plain battered wooden door with four little wheels crest the highway together. Behind, a huge green Cook in an ivory apron and tall white pot lid cap leads a thin column away across the grey craters with a cold heavy pan, without any cooking victim. Ahead the enormous dome stands open onto a painted azure noon and a crater on a chain is going inside. Read the skater and the two board forms before the horizon. White overcast outside the dome, little foreground detail.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-only-skating/style/draft-codex/raw/hero.scuff.model.png",
+   "sha256": "4cfd0ed76357953d776d320e05e5c56f2cc379cdbe4eec9d805e12c5b9d6f115"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "2547fa8058146e4da065d620ffd656f50e88f9dab6bbfbd46745b720d2d2a230",
+ "generation_id": "1c574d6a-3f48-45d5-9545-3f8a3bd290a3",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-29-34-01a26fcf-1d1d-7950-aaeb-d01abb6c7569.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fcf-1d1d-7950-aaeb-d01abb6c7569/exec-abbb833b-465f-453a-93e3-7c311d925421.png",
+ "wall_seconds": 69.3,
+ "tool_seconds": 51.3
+}

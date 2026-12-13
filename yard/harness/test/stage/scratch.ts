@@ -32,7 +32,8 @@ export const write = (root: string, path: string, text: string): void => {
   writeFileSync(join(root, path), text);
 };
 
-/** What the lane's loop does, read from a file the test writes: pass, fail, sleep, wait <ms> (its own tests take that
+/** What the lane's loop does, read from a file the test writes: pass, fail, fail-test|<step>|<config>|<file>|<test> (a
+ * failed step naming one test, as \`pnpm game\` prints it), sleep, wait <ms> (its own tests take that
  * long), race (another session pushes once), race-runs (another game's advance pushes its run folder once, and each
  * run of the loop is counted), or litter and litter-fail (it leaves a process of a group of its own working in the lane,
  * changes a tracked file and writes an untracked one, then passes or fails). */
@@ -41,6 +42,15 @@ import { execFileSync, spawn } from "node:child_process";
 const file = process.env.N2_LOOP_FILE;
 const mode = file && existsSync(file) ? readFileSync(file, "utf8").trim() : "pass";
 if (mode === "fail") { console.error("the test loop is red"); process.exit(1); }
+if (mode.startsWith("fail-test|")) {
+  // A step that fails on one test, printed as \`pnpm game\` prints a failed step (loops/steps.ts finish): its config, if
+  // any, then vitest's FAIL line naming the file and the test.
+  const [, step, config, file, ...test] = mode.split("|");
+  console.log("FAIL " + step + " (12.0 s): Test Files 1 failed");
+  console.log("\\n---- " + step + " failed: node_modules/.bin/vitest run" + (config ? " --config " + config : "") + "\\n FAIL  " + file + " > " + test.join("|") + "\\nAssertionError: expected [ 'a' ] to deeply equal [ 'a', 'b' ]");
+  console.log("\\npnpm game: 1 of 30 steps FAILED in 99.0 s");
+  process.exit(1);
+}
 if (mode === "sleep") setTimeout(() => {}, 60000);
 if (mode.startsWith("wait ")) setTimeout(() => {}, Number(mode.slice(5)));
 if (mode.startsWith("thin ")) {

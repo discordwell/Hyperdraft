@@ -262,9 +262,11 @@ function cmdAct(a: Args, p: Played): void {
 
 /** `story`: the last day's passages again, from the log; before any, when the game's story starts. */
 function cmdStory(a: Args, p: Played): void {
-  const last = readLog(a.dir).findLast((l) => (l.story ?? []).length > 0);
+  // The last day's story, or, for a game told by its map's scenes, the last scene a step played (ask delve
+  // A1-story-command), whichever came later.
+  const last = readLog(a.dir).findLast((l) => (l.story ?? []).length > 0 || (l.scenes ?? []).length > 0);
   if (last === undefined) out(noStoryYet(p.game));
-  else for (const s of last.story ?? []) out(s);
+  else for (const s of (last.story ?? []).length > 0 ? last.story! : last.scenes!) out(s);
 }
 
 function cmdShow(a: Args, p: Played): void {

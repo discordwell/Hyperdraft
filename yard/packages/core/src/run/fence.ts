@@ -8,6 +8,7 @@ import { drawFrom, rollBelow } from "../rng.ts";
 import { cardDef, cardOf, createCard, deckCards, gainPlace, relicDef } from "../engine/lookup.ts";
 import { idiv } from "../math.ts";
 import { endDay } from "./days.ts";
+import { onMap } from "./map.ts";
 import { spendOffDuty } from "./off-duty.ts";
 import { foundTier, gainGold, giveRelic, relicPool, rewardCards, rollRarity } from "./rewards.ts";
 
@@ -106,6 +107,19 @@ export function fenceActions(game: Game, state: GameState): Action[] {
   return out;
 }
 
+/**
+ * A buy or a removal that leaves nothing at the Fence to pay for leaves it, as leaving does (asks delve
+ * A1-fence-one-choice, G2-fence-one-way, G2-fence-buy; WORDS.md rule 8, a page with one choice): on a map, whose stops
+ * go straight on, and on the lead board where the content says so (`oneWay`). The step's log says what was bought or
+ * taken out, for the page it comes to. Elsewhere (the first game's) the Fence stays open with its one way out.
+ */
+function leaveIfOneWay(sim: Sim): void {
+  const { game, state } = sim;
+  if (!onMap(game) && game.content.oneWay !== "on") return;
+  const left = fenceActions(game, state);
+  if (left.length === 1 && left[0]!.t === "leaveFence") endDay(sim);
+}
+
 /** Buys, removes (rule 127 price, run.removals + 1) or leaves (the day ends). */
 export function fenceAction(sim: Sim, action: Action): void {
   const { game, state } = sim;
@@ -126,7 +140,7 @@ export function fenceAction(sim: Sim, action: Action): void {
       slot.sold = true;
       const uid = createCard(run, slot.offer.card, slot.offer.tier, "run", gainPlace(state, at));
       sim.log.emit({ e: "cardGained", card: uid, def: slot.offer.card, tier: slot.offer.tier, lifetime: "run" });
-      return;
+      return leaveIfOneWay(sim);
     }
     case "buyRelic": {
       const slot = stock.relics.find((r) => !r.sold && r.relic === action.relic);
@@ -134,7 +148,7 @@ export function fenceAction(sim: Sim, action: Action): void {
       pay(slot.price);
       slot.sold = true;
       giveRelic(sim, slot.relic);
-      return;
+      return leaveIfOneWay(sim);
     }
     case "removeCard": {
       if (stock.removalUsed) throw new Error("the removal is already used");
@@ -145,7 +159,7 @@ export function fenceAction(sim: Sim, action: Action): void {
       run.removals += 1;
       stock.removalUsed = true;
       sim.log.emit({ e: "cardRemoved", card: card.uid });
-      return;
+      return leaveIfOneWay(sim);
     }
     case "leaveFence":
       return endDay(sim);

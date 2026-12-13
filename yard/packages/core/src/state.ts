@@ -444,7 +444,15 @@ export type EffectSource =
   | { readonly src: "step"; readonly step: StepKey }
   | { readonly src: "optional"; readonly step: StepKey }
   | { readonly src: "rival" }
-  | { readonly src: "case" };
+  | { readonly src: "case" }
+  /**
+   * A module's own effect (ask beast T7-pen-source: the scarecrow's Fright took a foe's nerve through loseHp with no
+   * source, and the narration said "loses 1 to Bleeding"): its id; the narration names it by `Mechanic.cause`.
+   */
+  | { readonly src: "module"; readonly id: MechanicId };
+
+/** Stacks of a status on a unit that one source put on (`Tuning.tickCredit`): what its ticks are credited to. */
+export type StatusLot = { readonly by: EffectSource; n: number };
 
 /** The thing a trigger's event touched. */
 export type Subject =
@@ -500,6 +508,11 @@ export type Pending = { readonly choice: Choice; readonly stack: Frame[] };
 
 export type EncounterState = {
   readonly key: EncounterKey;
+  /**
+   * Where the game credits ticks (`Tuning.tickCredit` "stacks"): each unit's stacks of each damage-over-time status, by
+   * the source that put them on, keyed "player" or the enemy's uid. Absent otherwise.
+   */
+  lots?: Record<string, Record<string, StatusLot[]>>;
   readonly caseId: CaseId;
   readonly tier: CaseTier;
   /** Rules 118, 148: the harder version of a soured lead, which pays no card. */
