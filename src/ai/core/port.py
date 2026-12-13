@@ -41,6 +41,13 @@ class Action:
     placement and X are fields, so a bot sees the whole action before taking it.
     ``disabled_reason`` is set on an action the seat cannot take now; the client
     shows it as the refusal text.
+
+    ``chance`` marks an action that draws, searches, reveals, flips a coin or
+    picks at random: what follows it depends on something the seat cannot see
+    yet, so the planner executes a line only up to and including its first
+    such action (PLAN §1.4 step 5). The port sets it in ``legal``.
+    ``attackers`` names the attacking units of an attack, and ``blocks`` the
+    blocks as (blocker id, attacker id) pairs, for the games with combat.
     """
 
     id: str
@@ -52,6 +59,9 @@ class Action:
     placement: Optional[str] = None
     x: Optional[int] = None
     disabled_reason: Optional[str] = None
+    chance: bool = False
+    attackers: tuple[str, ...] = ()
+    blocks: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -114,5 +124,17 @@ class GamePort(Protocol):
         """Re-deal in place everything hidden from ``seat``, from ``rng`` alone.
 
         The result depends only on what ``seat`` may see and on ``rng``. Games on
-        the shared engine call ``fork.redeal_pools``.
+        the shared engine call ``fork.redeal_pools``; the others deal their hidden
+        cards with ``determinize.sample_world``.
+        """
+
+    def facts(self, game: Game) -> dict[str, Any]:
+        """The game's own state that ``state_digest`` cannot read from objects and zones; ``{}`` if none.
+
+        JSON values only: dicts with string keys, lists, strings, numbers,
+        booleans and None. ``state_digest(game, facts)`` hashes it beside the
+        shared state and renumbers its ids in the same walk, so a player id
+        here counts as its seat. Pokémon damage counters and Energy, SCP
+        credits, AP and heat belong here. A game that is not on the shared
+        engine puts its whole position here, with no raw ids in it.
         """
