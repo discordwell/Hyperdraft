@@ -1,19 +1,19 @@
-# last-train: waiting
+# last-train: launches printed
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-13T20:07:54.124Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 0 of 250 agent-hours planned; 0 model runs (not planned); most: T0 0 of 8.9
+Bill: 2.9 of 250 agent-hours planned; 0 model runs (not planned); most: T1 2.9 of 8.9, T0 0 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 17 rows; 0 taken, 17 placed, 0 open, 0 red.
-Lanes: gameplay not made yet, graphics not made yet, words held by T1, harness not made yet.
+Late notes: 17 rows; 17 taken, 0 placed, 0 open, 0 red.
+Lanes: gameplay held by T2, graphics not made yet, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
 | T0 | done, passed | 1 | first |  |  |  |
-| T1 | running | 1 | first |  |  |  |
-| T2 | pending | 1 | first |  | needs T1 |  |
+| T1 | done, passed | 1 | first |  |  | - Filed ask T1-sources-address (harness). Report written: results/T1/r1/p0/verifier.md. Late notes a |
+| T2 | ready | 1 | first |  |  |  |
 | T6 | pending | 1 | first |  | needs T2 |  |
 | T3 | pending | 1 | first |  | needs T2, T6 |  |
 | T4 | pending | 1 | first |  | needs T3 |  |
@@ -44,7 +44,7 @@ Lanes: gameplay not made yet, graphics not made yet, words held by T1, harness n
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 14 to the harness, 0 a stage must close, 0 with no stage named, 0 to the owner
+## Open asks: 23 to the harness, 0 a stage must close, 0 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - LN209-holder (to harness, about yard/harness/ledger/rows.json): Row LN209 ("This session builds the whole game, its pictures and screens included.") waits on advisory check content.session-builds-it-c
@@ -61,3 +61,12 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - LN223-holder (to harness, about yard/harness/ledger/rows.json): Row LN223 ("Now and then a run builds a train so strong that the fight nearly plays itself, and reaching that is what is hard.") waits o
 - LN224-holder (to harness, about yard/harness/ledger/rows.json): Row LN224 ("With the engine running the player still has something to decide each turn: cards worth playing by hand, a battlefield that 
 - LN225-holder (to harness, about yard/harness/ledger/rows.json): Row LN225 ("The idea is rated 9.7 of 10 before anything is built.") waits on band check balance.pitch-rating, which no check holds yet. 
+- T1-refs-tool (to harness, about docs/yard/beast/research/references/measure_refs.py): The research stage's reference script is copied per game: delve's references/measure_refs.py, then beast's (634 li
+- T1-refs-batch (to harness, about docs/yard/last-train/research/references/measure_refs.py): When the harness holds one reference script (T1-refs-tool), take three changes last-train's copy needed: Com
+- T1-tags-no-map (to harness, about yard/tools/research/readers.py): tags.py lists no unknown reader in a research folder that has no research.md: a citation such as "[counted: `wc -l` of R19's `work.ts
+- T1-rendered-route (to harness, about docs/yard/last-train/research/look.md): LN221 asks for "a fully rendered side-on locomotive", which reads as painted to a finish or rendered from models (look.md s
+- T1-train-growth-reading (to harness, about docs/yard/last-train/research/engine-costs.md): Under LN214 and LN215 any card can be installed and fire every turn for the rest of the combat, so its act gr
+- T1-loop-w1-ln238 (to harness, about yard/harness/intake/test/apply.test.ts): The words lane's loop fails at the lane's base (97191afda) and at T1's join (282e1a91b), which changes only docs/yard/last-
+- T1-sources-address (to harness, about yard/tools/research/tags.py): research.tags (T1's gate) and tags.py read only a research folder's Markdown, so a visual reference named by an address in reference
+- T1-lint-common-word (to harness, about yard/tools/research/belongs.py): belongs.py lint accepts a common word alone as a match string, against the research contract's rule 7 ("never a common word alon
+- T1-refs-seal (to harness, about docs/yard/last-train/research/references/measure_refs.py): A hand-edited value in references/references.json passed the reference script's tests and research.tags (the 
