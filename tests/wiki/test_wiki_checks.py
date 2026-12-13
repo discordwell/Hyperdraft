@@ -9,7 +9,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from src.wiki import schema
+from src.wiki import render, schema
 from tests.wiki import wiki_shell_fixture as FIX
 
 
@@ -71,3 +71,54 @@ def test_two_terms_with_one_slug_do_not_validate():
     data["glossary"].append({**data["glossary"][0], "term": "damage!"})
     with pytest.raises(ValidationError, match="share the slug 'damage'"):
         schema.WikiPayload.model_validate(data)
+
+
+# ── Step 2: numbers come only from code ──────────────────────────────────────
+
+
+class _Consts:
+    STARTING_LIFE = 20
+    SCP_NAME = "SCP-0863"
+
+
+def test_a_template_renders_its_numbers_from_constants():
+    assert render.render("start.p1", "Each player starts at {STARTING_LIFE} life.", _Consts) == (
+        "Each player starts at 20 life."
+    )
+    assert render.render("t", "{SCP_NAME} wakes.", {"SCP_NAME": "SCP-0863"}) == "SCP-0863 wakes."
+    assert render.render("t", "Pay {{T}}.", _Consts) == "Pay {T}."
+    assert FIX.build().manual[0].paragraphs == [f"Each player starts at {FIX.RULES.STARTING_LIFE} life."]
+
+
+def test_a_digit_written_into_a_template_fails_naming_the_template_and_text():
+    with pytest.raises(render.TemplateError) as err:
+        render.render("start.p1", "Each player starts at 20 life.", _Consts)
+    assert "'start.p1'" in str(err.value) and "'Each player starts at 20 life.'" in str(err.value)
+    # A name that holds a digit goes through a slot as well.
+    with pytest.raises(render.TemplateError, match="digit"):
+        render.render("t", "SCP-0863 wakes.", _Consts)
+    # Headings and glossary entries are templates too.
+    with pytest.raises(render.TemplateError, match=r"'turn\.heading'"):
+        render.section(_Consts, "turn", "Turn 1", [], proof="x::y")
+    with pytest.raises(render.TemplateError, match="digit"):
+        render.glossary_entry(_Consts, "Ward", "Counter it unless they pay 2.", proof="x::y")
+
+
+def test_a_slot_with_no_constant_fails_naming_the_template_and_text():
+    with pytest.raises(render.TemplateError) as err:
+        render.render("start.p1", "Each player starts at {STARTING_HAND} cards.", _Consts)
+    assert "'start.p1'" in str(err.value) and "{STARTING_HAND} has no constant" in str(err.value)
+    assert "'Each player starts at {STARTING_HAND} cards.'" in str(err.value)
+    with pytest.raises(render.TemplateError, match="not a slot"):
+        render.render("t", "Pay {t}.", _Consts)
+    with pytest.raises(render.TemplateError, match="opens or closes nothing"):
+        render.render("t", "Pay {T.", _Consts)
+
+
+def test_rules_version_moves_with_a_constant_or_a_printed_text():
+    cards = FIX.build().cards
+    base = render.rules_version(_Consts, cards)
+    assert base == render.rules_version(_Consts, cards)
+    assert base != render.rules_version({"STARTING_LIFE": 30, "SCP_NAME": "SCP-0863"}, cards)
+    other = [cards[0].model_copy(update={"rules_text": "x", "text_sha": schema.text_sha("x")}), cards[1]]
+    assert base != render.rules_version(_Consts, other)

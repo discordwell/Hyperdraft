@@ -26,4 +26,11 @@ The payload (`schema.py`):
 - `decks`: each served deck's name and its card keys with counts. The cards
   are exactly the decks' cards: the payload refuses a card in no deck and a
   deck card with no entry.
+
+Build it with the helpers in `render.py`: `section`, `glossary_entry`, `card`,
+`deck` and `rules_version`. A heading, paragraph, glossary term or sentence is
+a template whose numbers come only through `{NAME}` slots filled from the
+rules-constants module; `render` refuses a digit written into a template and a
+slot with no constant (a name that holds a digit, such as "SCP-0863", goes
+through a slot too). Card rules text is taken as the definition prints it.
 """

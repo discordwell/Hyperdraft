@@ -22,7 +22,7 @@ from src.engine import (
     make_instant,
 )
 from src.engine.turn import Phase
-from src.wiki import schema
+from src.wiki import render, schema
 
 MODULE = "tests.wiki.wiki_shell_fixture"
 
@@ -62,45 +62,43 @@ FLAVOR = {"Ember Jab": "Small, quick and rude."}
 
 
 def _card(card_def) -> schema.WikiCard:
-    return schema.WikiCard(
-        key=schema.CardKey(module=MODULE, name=card_def.name),
-        face=schema.CardFace(name=card_def.name, cost=card_def.mana_cost, type_line="Instant", stats=[], icons=[]),
+    return render.card(
+        MODULE,
+        card_def.name,
         rules_text=card_def.text,
+        cost=card_def.mana_cost,
+        type_line="Instant",
         flavor=FLAVOR.get(card_def.name, ""),
-        stats=[schema.Stat(label="Mana value", value=1)],
-        text_sha=schema.text_sha(card_def.text),
+        stats={"Mana value": 1},
     )
 
 
 def build() -> schema.WikiPayload:
     name, counts = DECK
+    cards = [_card(CARDS[n]) for n in counts]
     return schema.WikiPayload(
         game="fixture",
         title="Fixture",
-        rules_version="fixture-1",
+        rules_version=render.rules_version(RULES, cards),
         manual=[
-            schema.ManualSection(
-                id="start",
+            render.section(
+                RULES,
+                "start",
                 heading="Start",
-                paragraphs=[f"Each player starts at {RULES.STARTING_LIFE} life."],
+                paragraphs=["Each player starts at {STARTING_LIFE} life."],
                 proof="tests/wiki/test_wiki_checks.py::test_fixture_manual_holds",
             )
         ],
         glossary=[
-            schema.GlossaryEntry(
-                term="Damage",
-                icon=None,
-                sentence="Damage to a player lowers their life by that much.",
+            render.glossary_entry(
+                RULES,
+                "Damage",
+                "Damage to a player lowers their life by that much.",
                 proof="tests/wiki/test_wiki_checks.py::test_ember_jab_deals_its_damage",
             )
         ],
-        cards=[_card(CARDS[n]) for n in counts],
-        decks=[
-            schema.WikiDeck(
-                name=name,
-                cards=[schema.DeckEntry(key=schema.CardKey(module=MODULE, name=n), count=c) for n, c in counts.items()],
-            )
-        ],
+        cards=cards,
+        decks=[render.deck(name, {schema.CardKey(module=MODULE, name=n): c for n, c in counts.items()})],
     )
 
 
