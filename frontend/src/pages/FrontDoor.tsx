@@ -5,7 +5,8 @@
  * draft or roguelike. At the beginning". One question, two doors: Draft
  * (the card games and their rack, `/draft`) and Roguelike (the YARD shelf,
  * `/roguelike`). Copy follows docs/design/brand.md: the sleepover cabinet,
- * no metas, no tutorial; never the engine's insides.
+ * never the engine's insides. Help is each Draft game's Rules button
+ * (docs/draft-door/PLAN.md §3.4).
  *
  * A returning visitor sees the door they took last time marked, and the
  * Roguelike door says when a game on the shelf holds a run in progress.
@@ -140,7 +141,7 @@ export function FrontDoor() {
           <h1>
             What are we playing <em>tonight</em>?
           </h1>
-          <p>Two shelves in the cabinet, and no one in the room has played any of it. No metas, no tutorial. Pull one off and figure it out.</p>
+          <p data-testid="door-pitch">Two shelves in the cabinet, and no one in the room has played any of it. Pull one off; every Draft game has a Rules button.</p>
         </section>
 
         <nav className="door-grid" aria-label="Choose a shelf">
