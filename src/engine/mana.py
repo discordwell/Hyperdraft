@@ -824,7 +824,7 @@ class ManaAbility:
     text: str  # the ability as written ("{T}: Add {U} or {B}.")
     cost: TextManaCost
     options: tuple[tuple[ManaType, ...], ...]  # what one activation adds, one entry per choice; () when not read
-    exact: bool  # tapped by hand it adds one of ``options``; otherwise it keeps the old reading (any colour adds {C})
+    exact: bool  # tapped by hand it adds one of ``options``; otherwise the amount is not read
     restricted: bool  # "Spend this mana only ..."
     condition: Optional[str]  # its "Activate only if" clause
 
@@ -834,18 +834,20 @@ class ManaAbility:
 
     def choices(self) -> tuple[tuple[str, str], ...]:
         """Each option tapped by hand, as (its mana letters, the ability with
-        that option in place of the choice): "{T}: Add {U} or {B}." gives
-        ("U", "{T}: Add {U}.") and ("B", "{T}: Add {B}.")."""
+        that option's symbols in place of its mana sentence, the cost and the
+        sentences after it kept): "{T}: Add {U} or {B}." gives ("U", "{T}:
+        Add {U}.") and ("B", "{T}: Add {B}."); "{T}, Pay 1 life: Add one mana
+        of any color." gives ("W", "{T}, Pay 1 life: Add {W}.") and the
+        other four colours."""
         letters = [''.join(unit.value for unit in option) for option in self.options]
+        if len(self.options) < 2:
+            return tuple((letter, self.text) for letter in letters)
         head, _, effect = self.text.partition(':')
         sentence = effect.split('.', 1)[0]
-        written = _ADD_SYMBOLS_RE.match(sentence.strip())
-        if len(self.options) < 2 or written is None:
-            return tuple((letter, self.text) for letter in letters)
-        start = len(head) + 1 + (len(sentence) - len(sentence.lstrip())) + written.start(1)
-        end = start + len(written.group(1))
+        start = len(head) + 1 + len(sentence) - len(sentence.lstrip())
+        end = len(head) + 1 + len(sentence.rstrip())
         return tuple(
-            (letter, self.text[:start] + ''.join(f'{{{c}}}' for c in letter) + self.text[end:])
+            (letter, self.text[:start] + 'Add ' + ''.join(f'{{{c}}}' for c in letter) + self.text[end:])
             for letter in letters
         )
 
@@ -916,7 +918,7 @@ def mana_abilities(obj, player_id: str, state: GameState) -> list[ManaAbility]:
             options = (_colours_among_permanents(player_id, state),)
         elif any_colour:
             options = tuple((colour,) for colour in _FIVE_COLOURS)
-        exact = not any_colour and bool(options)
+        exact = bool(options)
         if exact and not any(options):
             continue
         clause = _ACTIVATE_ONLY_IF_RE.search(ability.text)
