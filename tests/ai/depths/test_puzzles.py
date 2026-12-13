@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from src.ai.core.fork import state_digest
+from src.engine.queries import get_power
 from tests.ai.depths.puzzle_setup import (
     BANDS,
     DECISIONS,
@@ -383,3 +384,27 @@ def test_prelude_applies_through_the_engine():
     undetected = build(position)
     assert not undetected.game.state.objects[resolve(undetected, "cub")].state.detected
     assert undetected.game.state.players[undetected.seat].sc == 2
+
+
+def test_loader_places_attachments_doctrines_and_attach_choices():
+    """The fleet fields no position uses yet: a Crew attached to a Vessel, a Doctrine in
+    play with its standing effect, and a Crew in hand offered for each of the seat's Vessels."""
+    position = {
+        "seat": "p1", "decision": "main",
+        "setup": {"seed": 1, "turn": 9, "phase": "regroup", "active": "p1", "players": {
+            "p1": {"deck": "SUBS_carrier", "torpedo": 1, "hand": ["Drone Pen Mate"],
+                   "fleet": [{"card": "Escort Carrier", "label": "host",
+                              "attached": [{"card": "Veteran Squadron Lead", "label": "lead"}]}]},
+            "p2": {"deck": "SUBS_wolfpack",
+                   "fleet": ["Wolfpack Doctrine", {"card": "Coastal Raider", "label": "raider"}]}}},
+    }
+    built = build(position)
+    state = built.game.state
+    host, lead, raider = (state.objects[resolve(built, ref)] for ref in ("host", "lead", "raider"))
+    assert (lead.state.attached_to, host.state.attachments) == (host.id, [lead.id])
+    assert get_power(raider, state) == 4  # Coastal Raider is 3/1; Wolfpack Doctrine gives +1/+0
+    attaches = {a["targets"] for a in legal_now(built) if a["kind"] == "attach"}
+    assert attaches == {(host.id,), (resolve(built, "@p1.flagship"),)}
+    fleet = seat_view(built)["players"]["p1"]["fleet"]
+    assert [card["attached"] for card in fleet if card["name"] == "Escort Carrier"] == [["Veteran Squadron Lead"]]
+    assert "Veteran Squadron Lead" not in [card["name"] for card in fleet]
