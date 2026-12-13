@@ -740,8 +740,25 @@ def deal_damage(game, insurgent_id: str, n: int) -> list[Event]:
     return events
 
 
+def _operatives(state: GameState, ir: dict) -> list[str]:
+    """The breakers in the Insurgency's rig, oldest first."""
+    return [oid for oid in ir["rig"]
+            if getattr(state.objects.get(oid), "state", None)
+            and getattr(state.objects[oid].state, "scp_role", None) == "operative"]
+
+
+def _trash_operative(game, ir: dict, operative_id: str) -> list[Event]:
+    ir["rig"].remove(operative_id)
+    return _relocate(game, game.state.objects[operative_id], ZoneType.GRAVEYARD)
+
+
+def _rez_cost(layer: GameObject) -> int:
+    return int(getattr(layer.card_def, "scp_rez", 0) or 0)
+
+
 def _resolve_subroutine(game, insurgent_id: str, layer: GameObject, run: dict) -> list[Event]:
-    """Fire an unbroken layer's subroutine. Returns events; sets run['ended'] for end_run."""
+    """Fire an unbroken layer's subroutine. Sets run['ended'] for end_run, and run['pending'] to
+    NEUTRALIZE when a sentry must pick one of 2 or more breakers."""
     state = game.state
     ir = ensure_scp_state(state, insurgent_id)
     sub = getattr(layer.card_def, "scp_sub", None) or _DEFAULT_SUB.get(
@@ -750,14 +767,12 @@ def _resolve_subroutine(game, insurgent_id: str, layer: GameObject, run: dict) -
     if sub == "end_run":
         run["ended"] = True
     elif sub == "neutralize":
-        # trash one rig operative; if none, 1 damage
-        operatives = [oid for oid in ir["rig"]
-                      if getattr(state.objects.get(oid), "state", None)
-                      and getattr(state.objects[oid].state, "scp_role", None) == "operative"]
-        if operatives:
-            victim = state.objects[operatives[0]]
-            ir["rig"].remove(victim.id)
-            events.extend(_relocate(game, victim, ZoneType.GRAVEYARD))
+        # trash one rig operative (the chooser picks among 2 or more); if none, 1 damage
+        operatives = _operatives(state, ir)
+        if len(operatives) >= 2:
+            run["pending"] = NEUTRALIZE
+        elif operatives:
+            events.extend(_trash_operative(game, ir, operatives[0]))
         else:
             events.extend(deal_damage(game, insurgent_id, 1))
     elif sub == "damage2":
@@ -774,64 +789,174 @@ def _resolve_subroutine(game, insurgent_id: str, layer: GameObject, run: dict) -
     return events
 
 
-def infiltrate(game, insurgent_id: str, target: tuple, *,
-               rez_policy: Optional[Callable] = None,
-               break_policy: Optional[Callable] = None) -> tuple[bool, str, list[Event]]:
-    """Insurgency run. ``target`` = ("cell", cell_id) or ("central", name).
+# ---------------------------------------------------------------------------
+# The run as resumable steps. A run in progress is the runner's record's "run" entry, plain JSON:
+#   {"target": [kind, name_or_cell_id], "layers": [layer ids, snapshot at the start], "at": index,
+#    "pending": REZ | BREAK | NEUTRALIZE | None, "rezzed": bool, "broken": bool, "ended": bool}
+# It stops at each choice a seat makes and is removed when the run is over.
+# ---------------------------------------------------------------------------
+REZ, BREAK, NEUTRALIZE = "rez", "break", "neutralize"
 
-    rez_policy(foundation_rec, layer) -> bool : Foundation's reactive rez choice (default:
-        greedy — rez any affordable, not-yet-rezzed layer).
-    break_policy(insurgent_rec, layer, can_break, cost) -> bool : Insurgency's break choice
-        (default: break whenever able).
-    """
+# The faction that picks which breaker a firing sentry trashes when the rig holds 2 or more.
+NEUTRALIZE_CHOOSER = FOUNDATION
+
+
+def _runner_of_run(state: GameState) -> Optional[str]:
+    for pid in state.players:
+        r = state.scp_state.get(pid)
+        if r is not None and "run" in r:
+            return pid
+    return None
+
+
+def begin_run(game, runner: str, target: tuple) -> tuple[bool, str, list[Event]]:
+    """Start a run on ``target`` (("cell", id) or ("central", name)): the checks, the AP, the
+    SCP_INFILTRATE event, then the walk to its first stop or its end."""
     state = game.state
-    ir = ensure_scp_state(state, insurgent_id)
+    ir = ensure_scp_state(state, runner)
     fid = foundation_id(state)
     if fid is None:
         return False, "No Foundation", []
-    fr = ensure_scp_state(state, fid)
     if target[0] not in ("cell", "central"):
         return False, "Bad target", []
+    if _runner_of_run(state) is not None:
+        return False, "A run is in progress", []
     if ir["ap"] < 1:
         return False, "No actions left", []
     ir["ap"] -= 1
-
-    rezzer = rez_policy or (lambda frec, layer: frec["credits"] >= int(getattr(layer.card_def, "scp_rez", 0) or 0))
-    breaker = break_policy or (lambda irec, layer, can, cost: can)
-
-    events = _emit(game, EventType.SCP_INFILTRATE, controller=insurgent_id,
-                   player=insurgent_id, target=list(target))
-    run = {"ended": False}
-
-    for layer_id in list(_layer_stack(state, fid, target)):
-        if run["ended"]:
-            break
-        layer = state.objects.get(layer_id)
-        if not layer:
-            continue
-        rezzed = bool(getattr(layer.state, "scp_rezzed", False))
-        if not rezzed and rezzer(fr, layer):
-            rez_cost = int(getattr(layer.card_def, "scp_rez", 0) or 0)
-            if fr["credits"] >= rez_cost:
-                fr["credits"] -= rez_cost
-                layer.state.scp_rezzed = True
-                layer.state.scp_facedown = False
-                rezzed = True
-        broken = False
-        if rezzed:
-            can, cost = _can_break(state, insurgent_id, layer)
-            if can and breaker(ir, layer, can, cost):
-                ir["credits"] -= cost
-                broken = True
-            else:
-                events.extend(_resolve_subroutine(game, insurgent_id, layer, run))
-        events.extend(_emit(game, EventType.SCP_LAYER_ENCOUNTER, controller=insurgent_id,
-                            player=insurgent_id, layer_id=layer_id, rezzed=rezzed, broken=broken))
-
-    if not run["ended"]:
-        events.extend(_access(game, insurgent_id, target))
-    events.extend(check_scp_win(game))
+    events = _emit(game, EventType.SCP_INFILTRATE, controller=runner,
+                   player=runner, target=list(target))
+    ir["run"] = {"target": list(target), "layers": list(_layer_stack(state, fid, target)),
+                 "at": 0, "pending": None, "rezzed": False, "broken": False, "ended": False}
+    events.extend(_advance_run(game))
     return True, "", events
+
+
+def _advance_run(game) -> list[Event]:
+    """Meet the run's layers from run['at'] on, in install order, until a seat must choose. After
+    the last layer: access (unless a barrier ended the run), the win check, and the run is over."""
+    state = game.state
+    runner = _runner_of_run(state)
+    ir = state.scp_state[runner]
+    run = ir["run"]
+    fr = ensure_scp_state(state, foundation_id(state))
+    events: list[Event] = []
+    while not run["ended"] and run["at"] < len(run["layers"]):
+        layer = state.objects.get(run["layers"][run["at"]])
+        if layer is None:
+            run["at"] += 1
+            continue
+        run["rezzed"] = bool(getattr(layer.state, "scp_rezzed", False))
+        run["broken"] = False
+        if not run["rezzed"] and fr["credits"] >= _rez_cost(layer):
+            run["pending"] = REZ  # an unaffordable layer passes unrezzed, unasked
+            return events
+        events.extend(_meet_rezzed(game, runner, run, layer))
+        if run["pending"]:
+            return events
+    if not run["ended"]:
+        events.extend(_access(game, runner, tuple(run["target"])))
+    events.extend(check_scp_win(game))
+    ir.pop("run")
+    return events
+
+
+def _meet_rezzed(game, runner: str, run: dict, layer: GameObject) -> list[Event]:
+    """The rest of one layer once its rez is settled: a breakable rezzed layer stops for the
+    runner; an unbreakable one fires; then the encounter."""
+    if not run["rezzed"]:
+        return _end_layer(game, runner, run, layer)
+    can, _cost = _can_break(game.state, runner, layer)
+    if can:
+        run["pending"] = BREAK
+        return []
+    events = _resolve_subroutine(game, runner, layer, run)
+    if run["pending"]:
+        return events
+    return events + _end_layer(game, runner, run, layer)
+
+
+def _end_layer(game, runner: str, run: dict, layer: GameObject) -> list[Event]:
+    run["at"] += 1
+    return _emit(game, EventType.SCP_LAYER_ENCOUNTER, controller=runner, player=runner,
+                 layer_id=layer.id, rezzed=run["rezzed"], broken=run["broken"])
+
+
+def run_decision(state: GameState) -> Optional[tuple[str, str, str]]:
+    """The run's pending stop as (seat, kind, layer id), or None."""
+    runner = _runner_of_run(state)
+    if runner is None or state.scp_state[runner]["run"]["pending"] is None:
+        return None
+    run = state.scp_state[runner]["run"]
+    seat = {REZ: foundation_id(state), BREAK: runner,
+            NEUTRALIZE: _player_with_faction(state, NEUTRALIZE_CHOOSER)}[run["pending"]]
+    return seat, run["pending"], run["layers"][run["at"]]
+
+
+def answer_run(game, choice) -> list[Event]:
+    """Answer the pending stop and walk on. ``choice`` is True or False at REZ and BREAK, and the
+    id of the breaker to trash at NEUTRALIZE."""
+    state = game.state
+    if run_decision(state) is None:
+        raise ValueError("No run decision is pending")
+    runner = _runner_of_run(state)
+    ir = state.scp_state[runner]
+    run = ir["run"]
+    layer = state.objects[run["layers"][run["at"]]]
+    kind, run["pending"] = run["pending"], None
+    if kind == REZ:
+        fr = ensure_scp_state(state, foundation_id(state))
+        if choice and fr["credits"] >= _rez_cost(layer):
+            fr["credits"] -= _rez_cost(layer)
+            layer.state.scp_rezzed = True
+            layer.state.scp_facedown = False
+            run["rezzed"] = True
+        events = _meet_rezzed(game, runner, run, layer)
+    elif kind == BREAK:
+        if choice:
+            _can, cost = _can_break(state, runner, layer)
+            ir["credits"] -= cost
+            run["broken"] = True
+            events = _end_layer(game, runner, run, layer)
+        else:
+            events = _resolve_subroutine(game, runner, layer, run)
+            if not run["pending"]:
+                events.extend(_end_layer(game, runner, run, layer))
+    else:
+        events = _trash_operative(game, ir, choice) + _end_layer(game, runner, run, layer)
+    if not run["pending"]:
+        events.extend(_advance_run(game))
+    return events
+
+
+def infiltrate(game, insurgent_id: str, target: tuple, *,
+               rez_policy: Optional[Callable] = None,
+               break_policy: Optional[Callable] = None) -> tuple[bool, str, list[Event]]:
+    """Insurgency run, resolved whole. ``target`` = ("cell", cell_id) or ("central", name).
+
+    rez_policy(foundation_rec, layer) -> bool : Foundation's reactive rez choice, asked at each
+        unrezzed layer it can pay for (default: greedy — rez it).
+    break_policy(insurgent_rec, layer, can_break, cost) -> bool : Insurgency's break choice, asked
+        at each rezzed layer it can break (default: break whenever able).
+    A sentry that fires on a rig of 2 or more breakers trashes the oldest.
+    """
+    state = game.state
+    rezzer = rez_policy or (lambda frec, layer: frec["credits"] >= _rez_cost(layer))
+    breaker = break_policy or (lambda irec, layer, can, cost: can)
+    ok, reason, events = begin_run(game, insurgent_id, target)
+    while ok and (stop := run_decision(state)) is not None:
+        _seat, kind, layer_id = stop
+        layer = state.objects[layer_id]
+        ir = ensure_scp_state(state, insurgent_id)
+        if kind == REZ:
+            choice = bool(rezzer(ensure_scp_state(state, foundation_id(state)), layer))
+        elif kind == BREAK:
+            _can, cost = _can_break(state, insurgent_id, layer)
+            choice = bool(breaker(ir, layer, True, cost))
+        else:
+            choice = _operatives(state, ir)[0]
+        events.extend(answer_run(game, choice))
+    return ok, reason, events
 
 
 def _access(game, insurgent_id: str, target: tuple) -> list[Event]:
@@ -1087,17 +1212,28 @@ def fire_turn_start_assets(game, player_id: str) -> list[Event]:
     return events
 
 
+def hand_limit(state: GameState, player_id: str) -> int:
+    """The end-of-turn hand size: MAX_HAND, or the identity's ``max_hand`` (Site-19 Command: 6)."""
+    return int(ensure_scp_state(state, player_id).get("max_hand") or MAX_HAND)
+
+
+def discard_card(game, player_id: str, card_id: str) -> list[Event]:
+    """Move one card from ``player_id``'s hand to their discard."""
+    if card_id not in hand_ids(game.state, player_id):
+        raise ValueError(f"{card_id} is not in {player_id}'s hand")
+    return _relocate(game, game.state.objects[card_id], ZoneType.GRAVEYARD)
+
+
 def discard_to_max(game, player_id: str) -> list[Event]:
-    """End-of-turn cleanup: discard at random down to MAX_HAND. (AI/human pick which card
-    in practice; the engine enforces only the cap.)"""
+    """End-of-turn cleanup for a caller that does not ask the player: discard at random down to
+    the hand limit. The rules API (scp_actions) asks instead, with its ``discard`` decision."""
     state = game.state
     events: list[Event] = []
-    limit = int(ensure_scp_state(state, player_id).get("max_hand") or MAX_HAND)
-    while len(hand_ids(state, player_id)) > limit:
+    while len(hand_ids(state, player_id)) > hand_limit(state, player_id):
         victim = state.objects.get(game_rng(state).choice(hand_ids(state, player_id)))
         if not victim:
             break
-        events.extend(_relocate(game, victim, ZoneType.GRAVEYARD))
+        events.extend(discard_card(game, player_id, victim.id))
     return events
 
 
