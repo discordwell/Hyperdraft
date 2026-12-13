@@ -1,0 +1,8 @@
+[
+  {
+    "round": 2,
+    "why": "The jobs from outside the harness that loaded the machine have ended (the card games' closing run and the pool measurement), and the harness's fixes for a loaded machine are merged.",
+    "at": "2026-12-13T22:58:08.419Z",
+    "trunk": "2087ac28d01ec450eab5605dc627903231863136"
+  }
+]
