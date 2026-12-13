@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-1/raw/relic.bell.png",
+ "prompt": "From a comic Western game set in Cow Hell, the underworld where dead cattle go, at the bottom of which a stolen steam train is escaping: a locomotive bell in its yoke: a big pale steel bell hung in a curved iron yoke on a bracket, with a pull rope, polished and gleaming with rose light on its rim.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. The light is a violet night lit from below: the air glows violet and rose like a lamplit haze, every figure carries a thin rim of pale rose light along its back and top edges, and lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no red, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or rose.\nOne object alone, centred, in three-quarter view, filling about 70% of the canvas, drawn as a small treasure in the same painted style. Background: fully transparent, with no shadow, glow, smoke or sparks.\nNo text, letters, numbers, signs with writing, logos or trademarks anywhere.",
+ "transparent": true,
+ "refs": [],
+ "width": 1312,
+ "height": 1199,
+ "mode": "RGBA",
+ "sha256": "a08fe7902e2459aa71aca1c2e62c9a13cc417205f4793ceec5883d3137fe9ef3",
+ "generation_id": "e90de579-19be-4f1c-9a3f-02b2d385496e",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-26-12-01a26f27-3e5e-7bc1-9388-8832425dcc46.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f27-3e5e-7bc1-9388-8832425dcc46/exec-f794f5fd-fb19-469b-a69f-e03a956d5933.png",
+ "wall_seconds": 39.4,
+ "tool_seconds": 24.5
+}

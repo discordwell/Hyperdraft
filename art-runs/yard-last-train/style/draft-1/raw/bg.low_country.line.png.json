@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-1/raw/bg.low_country.line.png",
+ "prompt": "A wide background for a side-on game scene, seen side-on at eye level, the far distance only: no figures, no animals, no railway track and nothing in the foreground. The horizon sits a little below the middle of the picture, and below it the ground is a plain, flat, quiet band of the place's ground colour with nothing standing on it. No text, no letters.\nFrom a comic Western game set in Cow Hell, the underworld where dead cattle go, at the bottom of which a stolen steam train is escaping: the Low Country, the bottom of Cow Hell, at a dusk that never ends. A violet sky glows rose and lilac low down along the horizon. Long rows of empty cattle pens and stockyard fences run away to the horizon as plum-violet silhouettes, softer and paler with distance; a few dead trees; small clean pale blue branding fires burn like gas flames along the far pens; and far off in the haze on the skyline, enormous dark riders on horseback, as tall as hills, the tops of their hats lost in violet smoke. The ground is bone-pale dust with tufts of grey-green dead grass. \nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. The light is a violet night lit from below: the air glows violet and rose like a lamplit haze, every figure carries a thin rim of pale rose light along its back and top edges, and lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no red, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or rose.",
+ "transparent": false,
+ "refs": [],
+ "width": 2172,
+ "height": 724,
+ "mode": "RGB",
+ "sha256": "fc507d2cff0f9455fbce691539e6a4f0a480118002d1cb6030150661d9f0951d",
+ "generation_id": "e82c587a-647d-422c-a128-0ccab55a818c",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-14-24-01a26f1c-6f58-7710-9519-a7506b8dfe50.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f1c-6f58-7710-9519-a7506b8dfe50/exec-fef89d10-b73c-49c9-8441-dca0c8a5277c.png",
+ "wall_seconds": 40.8,
+ "tool_seconds": 23.4
+}

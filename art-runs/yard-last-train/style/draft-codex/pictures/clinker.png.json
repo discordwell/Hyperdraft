@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-codex/pictures/clinker.png",
+ "prompt": "PAINTING DIRECTION. A supernatural Western with industrial Gothic ironwork. Fully modeled opaque oil and casein paint, spare broad dry-brushed planes, crisp selective edges, recognizable materials and weight. Working frontier machinery, pointed iron brackets, long low range silhouettes. Malachite and celadon reflected up from cool mineral dust and slag, pale opal bounce on undersides, plum in occlusion. Green (true mineral green between forest and jade) occupies the largest color field where a field is called for. Preserve local materials: soot-iron reads dark, canvas reads pale oatmeal, fur reads brown or cream, shadows take a little color. Large calm shapes; fine detail only at the focal point. Sparks, when asked for, are tiny pale pinpoints. Invented unlettered hardware; no writing, numbers, marks, logos, panel labels, captions, badges, gore, meat, leather or nooses.\n\nIsolated single game asset, clean real transparency outside the figure. Full silhouette inside canvas, no pedestal, no cast ground shadow, no painted backdrop, no ghosted views. Keep extreme pose features well inside frame. \n\nA small soot-black stoker imp: squat around the shoulders, narrow round chin, two short broad ears pointing out like handles, two pale close-set eyes, cloth dungarees over a faded linen shirt. He stands by the tall square-bladed shovel, taller than he is. His face is tired and kind, light from below. Full body with boots visible.",
+ "transparent": true,
+ "refs": [],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "bd37e6839841cfb6870adaec41c911e6092a4d81ea659a96ce0e57d8456fa1cd",
+ "generation_id": "966e978e-5b72-4901-9337-ae69877b7d18",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-13-11-01a26f1b-5234-7ff0-a1fd-7c29a77a35ab.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f1b-5234-7ff0-a1fd-7c29a77a35ab/exec-44bc9a36-b489-438a-95d8-745e12617d1c.png",
+ "wall_seconds": 53.4,
+ "tool_seconds": 39.0
+}

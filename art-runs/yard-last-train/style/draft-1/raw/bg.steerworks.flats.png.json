@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-1/raw/bg.steerworks.flats.png",
+ "prompt": "A wide background for a side-on game scene, seen side-on at eye level, the far distance only: no figures, no animals, no railway track and nothing in the foreground. The horizon sits a little below the middle of the picture, and below it the ground is a plain, flat, quiet band of the place's ground colour with nothing standing on it. No text, no letters.\nFrom a comic Western game set in Cow Hell, the underworld where dead cattle go, at the bottom of which a stolen steam train is escaping: the Steerworks, the Devil's works on the slag flats. Under a violet sky smoked with blue-grey haze, foundries, rolling mills, cranes and tall chimneys stacked like haystacks stand in iron-blue silhouette, their furnace mouths burning blue-white, and white steam rises from them lit rose from below. Far off across the flats a whole town of chimneys and sheds rolls along on great iron wheels as tall as houses, its smoke trailing. The ground is blue-grey slag and cinder. \nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. The light is a violet night lit from below: the air glows violet and rose like a lamplit haze, every figure carries a thin rim of pale rose light along its back and top edges, and lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no red, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or rose.",
+ "transparent": false,
+ "refs": [],
+ "width": 2172,
+ "height": 724,
+ "mode": "RGB",
+ "sha256": "8955921f428098abe910c3d5926c9ab34fbca0cfb2bb6a1340ec2857cd2ddb26",
+ "generation_id": "2876f411-4277-4091-87fb-aa2b2094ecf5",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-25-17-01a26f26-6589-77e3-af51-9ce1301cf824.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f26-6589-77e3-af51-9ce1301cf824/exec-5358d27b-2410-4e0b-ae4e-98ec0d1654cb.png",
+ "wall_seconds": 49.0,
+ "tool_seconds": 30.5
+}

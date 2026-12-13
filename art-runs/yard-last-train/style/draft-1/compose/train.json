@@ -1,0 +1,24 @@
+{
+ "about": "Read off the pictures (raw/char.engine.idle.png: the window flood-filled from its centre, the stack and the tender from the outline's column profile; raw/char.player.idle.png: her head from her alpha) as shares of each final's alpha box.",
+ "window": [
+  0.3133,
+  0.2503,
+  0.4077,
+  0.4937
+ ],
+ "stack": [
+  0.82,
+  0.02
+ ],
+ "head": [
+  0.68,
+  0.0,
+  1.0,
+  0.38
+ ],
+ "tender": [
+  0.0,
+  0.235
+ ],
+ "coal_top": 0.45
+}

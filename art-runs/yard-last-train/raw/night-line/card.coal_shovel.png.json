@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-1/raw/card.coal_shovel.png",
+ "prompt": "The reference image is a full-length figure of Clinker, the stoker. Paint that same imp, matching his shape, face, colours and shovel exactly. This is a new image, not an edit of the reference.\nFrom a comic Western game set in Cow Hell, the underworld where dead cattle go, at the bottom of which a stolen steam train is escaping: Coal Shovel: in the cab of the Devil's locomotive at night, Clinker, Clinker, the stoker of the Devil's own engine: a small imp about as tall as a man's knee, round-bellied and short-legged, with a big round head, two stubby horns, big round eyes, a wide mouth, long thin arms with big hands and a thin pointed tail. He carries a coal shovel taller than he is, held upright beside him. His whole body is a deep charcoal-grey soot, so dark it reads as black but never pure black, with ash-grey smudges, his big round eyes lemon-white, the inside of his mouth soft greyish pink. His neckerchief is jade green. His shovel's blade is pale steel and its long handle pale ash wood. He is flinging a big shovelful of coal into the open round firebox door, which blazes lemon-white; sparks fly; the cab's iron walls are deep slate blue.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no red, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or rose.\nThe light is a violet night lit from below: the sky and the air glow violet and rose like a lamplit haze, and everything standing in it carries a thin rim of pale rose light along its back and top edges.\nA card's picture: one clear subject, large and centred, read at a glance at a small size, with a simple background of the place's own sky and ground. No border, no frame, no text, no letters, no numbers.\nNo text, letters, numbers, signs with writing, logos or trademarks anywhere.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/style/draft-1/raw/char.stoker.idle.png",
+   "sha256": "be3149dee92b5cad53aa1df7103afed9d063cebb8d0a655a7430b06c3ea84280"
+  }
+ ],
+ "width": 1178,
+ "height": 1335,
+ "mode": "RGB",
+ "sha256": "2261f3a1d9ba4273a1435ee778e76d9d2462ef7caaef58b5e873d3992bc539ca",
+ "generation_id": "ff629aef-ceda-4426-b2fd-16112205b7d5",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-54-52-01a26f41-7bb1-75d1-bf8f-4e76ab1f34c7.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f41-7bb1-75d1-bf8f-4e76ab1f34c7/exec-6fae291a-6b76-4f11-a063-4e3217d0dbc2.png",
+ "wall_seconds": 59.4,
+ "tool_seconds": 38.5
+}

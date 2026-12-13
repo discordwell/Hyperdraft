@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-last-train/raw/night-line/char.hound.hit.png",
+ "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.\nPose: struck from screen-left: thrown back onto its haunches, head twisted away and jaws shut, legs splayed, tail tucked; exact profile facing screen-left.\nA character from a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: one of the Devil's hounds, a huge hunting hound. A huge lean hunting hound as big as a pony, built like a greyhound, with a deep narrow chest, long thin legs, a long narrow head with long jaws, ears laid back and a long whip tail. It wears a broad collar with a small tag. It is read by its silhouette: a long, lean hound. Its short coat is a pale ash grey, a neutral grey with no violet in it, shading to a darker charcoal grey along its back, its muzzle and paws charcoal, its eyes glowing lime green. Its broad collar is deep raspberry pink, a cool bluish pink and never scarlet, with a small pale steel tag.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/raw/night-line/char.hound.idle.png",
+   "sha256": "24522702e43888b4d5635d4f143637f2b7a33fe4e0e7e3c55bb3f05aff03d5e0"
+  }
+ ],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGBA",
+ "sha256": "53b6c5d629ff6bf2e668e08f60f9db29e0071adba6efe461b024054a20af35a5",
+ "generation_id": "07398f08-171a-49f9-9218-0b0cb1beb2b6",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T06-41-50-01a26f6c-7e4e-74c3-aba6-d80a6b5b9207.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f6c-7e4e-74c3-aba6-d80a6b5b9207/exec-c6b2a872-c404-4e6c-968d-32140b674350.png",
+ "wall_seconds": 58.2,
+ "tool_seconds": 33.9
+}

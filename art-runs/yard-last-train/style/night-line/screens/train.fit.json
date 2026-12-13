@@ -1,0 +1,90 @@
+{
+ "by": "art-runs/yard-last-train/style/night-line/compose/screens.py",
+ "what": "each fight's train as it was fitted to the width: the engine's height and a car's length",
+ "fights": {
+  "1-the-Low-Country-fight.2560x1440": {
+   "cars": 4,
+   "engine_height_px": 288,
+   "engine_height_share": 0.2,
+   "car_length_px": 375,
+   "fitted": false
+  },
+  "2-the-Steerworks-fight.2560x1440": {
+   "cars": 5,
+   "engine_height_px": 255,
+   "engine_height_share": 0.1772,
+   "car_length_px": 332,
+   "fitted": true
+  },
+  "3-Over-the-Moon-fight.2560x1440": {
+   "cars": 6,
+   "engine_height_px": 224,
+   "engine_height_share": 0.1559,
+   "car_length_px": 292,
+   "fitted": true
+  },
+  "6-one-beyond-the-engine.2560x1440": {
+   "cars": 6,
+   "engine_height_px": 228,
+   "engine_height_share": 0.1583,
+   "car_length_px": 292,
+   "fitted": true
+  },
+  "7-one-beyond-the-train-fires.2560x1440": {
+   "cars": 5,
+   "engine_height_px": 255,
+   "engine_height_share": 0.1772,
+   "car_length_px": 332,
+   "fitted": true
+  },
+  "8-the-long-train.2560x1440": {
+   "cars": 9,
+   "engine_height_px": 165,
+   "engine_height_share": 0.1146,
+   "car_length_px": 215,
+   "fitted": true
+  },
+  "1-the-Low-Country-fight.1024x768": {
+   "cars": 4,
+   "engine_height_px": 118,
+   "engine_height_share": 0.1539,
+   "car_length_px": 154,
+   "fitted": true
+  },
+  "2-the-Steerworks-fight.1024x768": {
+   "cars": 5,
+   "engine_height_px": 102,
+   "engine_height_share": 0.1329,
+   "car_length_px": 133,
+   "fitted": true
+  },
+  "3-Over-the-Moon-fight.1024x768": {
+   "cars": 6,
+   "engine_height_px": 90,
+   "engine_height_share": 0.1169,
+   "car_length_px": 117,
+   "fitted": true
+  },
+  "6-one-beyond-the-engine.1024x768": {
+   "cars": 6,
+   "engine_height_px": 91,
+   "engine_height_share": 0.1187,
+   "car_length_px": 117,
+   "fitted": true
+  },
+  "7-one-beyond-the-train-fires.1024x768": {
+   "cars": 5,
+   "engine_height_px": 102,
+   "engine_height_share": 0.1329,
+   "car_length_px": 133,
+   "fitted": true
+  },
+  "8-the-long-train.1024x768": {
+   "cars": 9,
+   "engine_height_px": 66,
+   "engine_height_share": 0.0859,
+   "car_length_px": 86,
+   "fitted": true
+  }
+ }
+}

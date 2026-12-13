@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-codex/pictures/carriage-salvage.png",
+ "prompt": "PAINTING DIRECTION. A supernatural Western with industrial Gothic ironwork. Fully modeled opaque oil and casein paint, spare broad dry-brushed planes, crisp selective edges, recognizable materials and weight. Working frontier machinery, pointed iron brackets, long low range silhouettes. Malachite and celadon reflected up from cool mineral dust and slag, pale opal bounce on undersides, plum in occlusion. Green (true mineral green between forest and jade) occupies the largest color field where a field is called for. Preserve local materials: soot-iron reads dark, canvas reads pale oatmeal, fur reads brown or cream, shadows take a little color. Large calm shapes; fine detail only at the focal point. Sparks, when asked for, are tiny pale pinpoints. Invented unlettered hardware; no writing, numbers, marks, logos, panel labels, captions, badges, gore, meat, leather or nooses.\n\nIsolated single game asset, clean real transparency outside the figure. Full silhouette inside canvas, no pedestal, no cast ground shadow, no painted backdrop, no ghosted views. Keep extreme pose features well inside frame. \n\nTrue 90 degree side-view game sprite of one small unlettered open-wheel short railway carriage facing RIGHT. Broad horizontal three-to-one silhouette, two small iron wheels, stub couplers at both ends, coal-green iron fittings, dark side sill with pale opal edge. Wheels and couplers distinct on both ends. Preserve the wheelbase and side sill like a modular family. Fitting silhouette legible at thumbnail size. No passenger enclosure. No track. Installed Salvage Crew. One wide open cradle of large broken pale steel arcs and an obvious tall triangular hand derrick carrying a small bent plate, both on the flatbed. Clear triangular outline and a single crescent hook. Pale violet reflected light, mint iron edge.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/style/draft-codex/pictures/carriage-bare.png",
+   "sha256": "701af464fe3295c3b8432c5de7680f3ad3e691a8ab3517bd025d856c5d59e5b8"
+  }
+ ],
+ "width": 2172,
+ "height": 724,
+ "mode": "RGBA",
+ "sha256": "5eec36ec1ecd67d8a629078f202d872164d8ca9ed22ee97a63a43a981590ccf3",
+ "generation_id": "17d8490b-eba7-46e2-9279-182bbe19ae10",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-16-09-01a26f1e-0c6c-7413-993a-69920e2a0c15.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f1e-0c6c-7413-993a-69920e2a0c15/exec-be9bbcc1-c173-47a3-bf9b-f7ff0ebdee55.png",
+ "wall_seconds": 61.0,
+ "tool_seconds": 42.4
+}

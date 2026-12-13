@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-1/raw/card.dining_car.png",
+ "prompt": "From a comic Western game set in Cow Hell, the underworld where dead cattle go, at the bottom of which a stolen steam train is escaping: Dining Car: a short dining car of the stolen train at night, seen side-on from outside as it rushes along, its row of tall windows lit lemon-white from inside, and at every window the head of a cow riding along looking out at the violet night with her ears blown back, content. The cows are real cattle drawn in a painted style, seen only as heads at the windows: no hands, no mugs, no clothes, no smiles, nobody sitting upright like a person. Behind, the violet sky glows rose low down over a dark range.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. The light is a violet night lit from below: the air glows violet and rose like a lamplit haze, every figure carries a thin rim of pale rose light along its back and top edges, and lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no red, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or rose.\nA card's picture: one clear subject, large and centred, read at a glance at a small size, with a simple background of the place's own sky and ground. No border, no frame, no text, no letters, no numbers.\nNo text, letters, numbers, signs with writing, logos or trademarks anywhere.",
+ "transparent": false,
+ "refs": [],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "10fdc8795bd8d390b91d0afea53077a27807bdd5c87387542d3fc520e56840d5",
+ "generation_id": "51775f7b-fe9f-4bcd-a0e1-71ded65cbc47",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-39-21-01a26f33-4925-7a93-86b0-6193f3d5ebf9.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f33-4925-7a93-86b0-6193f3d5ebf9/exec-28524186-e646-4f25-8c2f-01a8c1d0d782.png",
+ "wall_seconds": 43.6,
+ "tool_seconds": 25.4
+}
