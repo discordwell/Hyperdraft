@@ -4,6 +4,7 @@ import { getMinecraftArtPaths } from '../../utils/cardArt';
 import { useCardInspector } from '../../hooks/useCardInspector';
 import { useHandCard } from '../../hooks/useHandCard';
 import { useCardZone } from '../../hooks/useCardZone';
+import { useCardZoneStore } from '../../stores/cardZoneStore';
 import ZoneHighlight from '../cards/ZoneHighlight';
 
 const MATERIALS = [
@@ -16,12 +17,17 @@ const MATERIALS = [
 
 const COLUMN_COUNT = 3;
 
-// Shared card-zone primitive — engine constants.
-// Drop zones are scoped to the viewer's own 3x3 base columns; the opponent
-// grid is read-only so it never appears in any hand card's validZones.
+// Shared card-zone primitive — engine constants. A grid card (structure or
+// block) takes the empty cells of the viewer's 3x3 as its zones; every other
+// card takes the three columns. The opponent's grid is never a zone.
 const MC_ENGINE_ID = 'minecraft';
 const MC_ACCENT = '#a3e635'; // grass / leaves green
 const MC_COLUMN_ZONE_ME = (col: number) => `mc-column-${col}-me`;
+const MC_CELL_ZONE_ME = (x: number, y: number) => `mc-cell-${x}-${y}-me`;
+const MC_COLUMN_ZONES = [0, 1, 2].map(MC_COLUMN_ZONE_ME);
+
+const isGridCard = (card: CardData) =>
+  card.types.includes('MC_STRUCTURE') || card.types.includes('MC_BLOCK');
 
 interface MCGameBoardProps {
   gameState: GameState;
@@ -163,80 +169,51 @@ function CardTile({
   );
 }
 
-function Grid({
-  title,
-  rows,
-  exposed,
-  isMine,
-  placing,
-  onCell,
-}: {
-  title: string;
-  rows: (CardData | null)[][];
-  exposed: string[];
-  isMine: boolean;
-  placing: CardData | null;
-  onCell: (x: number, y: number) => void;
-}) {
+const CELL_CLASS =
+  'relative aspect-square border border-black/40 bg-[linear-gradient(135deg,#254d31_0_50%,#2f5938_50%)] p-1 text-left transition';
+
+function CellContent({ card }: { card: CardData | null }) {
+  return card ? <CardTile card={card} compact /> : <div className="h-full border border-white/5 bg-black/10" />;
+}
+
+/** The opponent's 3x3, read-only. Row 2 (the bottom row) is the front. */
+function OpponentGrid({ rows }: { rows: (CardData | null)[][] }) {
   return (
-    <section className="min-w-0">
-      <div className="mb-1 flex items-center justify-between">
-        <div className="text-xs font-bold uppercase tracking-wide text-stone-200">{title}</div>
-        {isMine && placing && <div className="text-[11px] text-yellow-200">Place {placing.name}</div>}
-      </div>
-      <div className="grid grid-cols-3 gap-1">
-        {rows.map((row, y) => row.map((card, x) => (
-          <button
-            key={`${x}-${y}`}
-            onClick={() => onCell(x, y)}
-            disabled={!isMine || !placing || !!card}
-            className={`aspect-square border bg-[linear-gradient(135deg,#254d31_0_50%,#2f5938_50%)] p-1 text-left transition ${
-              card && exposed.includes(card.id) ? 'border-red-300' : 'border-black/40'
-            } ${!card && isMine && placing ? 'hover:border-yellow-300' : ''}`}
-          >
-            {card ? <CardTile card={card} compact /> : <div className="h-full border border-white/5 bg-black/10" />}
-          </button>
-        )))}
-      </div>
-    </section>
+    <div className="grid grid-cols-3 gap-1">
+      {rows.map((row, y) => row.map((card, x) => (
+        <div key={`${x}-${y}`} className={CELL_CLASS}>
+          <CellContent card={card} />
+        </div>
+      )))}
+    </div>
   );
 }
 
+type PlayCard = (cardId: string, cell?: { x: number; y: number }, targetColumn?: number) => void;
+
 /**
- * Player-side 3x3 base, laid out as three column drop zones. Each column is
- * a `useCardZone` target: dropping or click-priming + clicking a column
- * fires `onColumnPlay(card, col)`. Cells inside the column still drive the
- * legacy onCell click flow so cell-specific placement (structures / blocks)
- * keeps working after the drop. The opponent's read-only grid continues to
- * use the original `Grid` component.
+ * The viewer's 3x3, laid out as three column zones of three cell zones.
+ * A mob, tool or action played on a column plays with that column as its
+ * target column; a grid card played on an empty cell is placed there.
  */
-function MyGridZones({
+function MyGrid({
   rows,
-  placing,
-  onCell,
-  onColumnPlay,
+  armed,
+  onPlayCard,
 }: {
   rows: (CardData | null)[][];
-  placing: CardData | null;
-  onCell: (x: number, y: number) => void;
-  onColumnPlay: (cardId: string, col: number) => void;
+  armed: CardData | null;
+  onPlayCard: PlayCard;
 }) {
   return (
     <section className="min-w-0">
       <div className="mb-1 flex items-center justify-between">
         <div className="text-xs font-bold uppercase tracking-wide text-stone-200">Your 3x3 Base</div>
-        {placing && <div className="text-[11px] text-yellow-200">Place {placing.name}</div>}
+        {armed && <div className="text-[11px] text-yellow-200">Place {armed.name}</div>}
       </div>
       <div className="grid grid-cols-3 gap-1">
         {[0, 1, 2].map((col) => (
-          <MCColumnZone
-            key={`col-${col}`}
-            col={col}
-            rows={rows}
-            placing={placing}
-            onCell={onCell}
-            onColumnPlay={onColumnPlay}
-          />
+          <MCColumnZone key={`col-${col}`} col={col} rows={rows} onPlayCard={onPlayCard} />
         ))}
       </div>
     </section>
@@ -246,20 +223,16 @@ function MyGridZones({
 function MCColumnZone({
   col,
   rows,
-  placing,
-  onCell,
-  onColumnPlay,
+  onPlayCard,
 }: {
   col: number;
   rows: (CardData | null)[][];
-  placing: CardData | null;
-  onCell: (x: number, y: number) => void;
-  onColumnPlay: (cardId: string, col: number) => void;
+  onPlayCard: PlayCard;
 }) {
   const zone = useCardZone({
     zoneId: MC_COLUMN_ZONE_ME(col),
     engineId: MC_ENGINE_ID,
-    onPlay: (cardId) => onColumnPlay(cardId, col),
+    onPlay: (cardId) => onPlayCard(cardId, undefined, col),
   });
   return (
     <div
@@ -277,46 +250,75 @@ function MCColumnZone({
         hasActiveCard={zone.hasActiveCard}
         activeAccent={zone.activeAccent}
       />
-      {[0, 1, 2].map((y) => {
-        const card = rows[y]?.[col] ?? null;
-        return (
-          <button
-            key={`${col}-${y}`}
-            onClick={() => {
-              // When a card is primed and this column is valid, the outer
-              // column click handles the play via `zone.onClick` (the cell
-              // button is disabled while `placing` is null, so this branch
-              // only fires from the structure / block cell-picker flow).
-              if (zone.isValid) return;
-              onCell(col, y);
-            }}
-            disabled={!placing || !!card}
-            className={`aspect-square border bg-[linear-gradient(135deg,#254d31_0_50%,#2f5938_50%)] p-1 text-left transition border-black/40 ${
-              !card && placing ? 'hover:border-yellow-300' : ''
-            }`}
-          >
-            {card ? <CardTile card={card} compact /> : <div className="h-full border border-white/5 bg-black/10" />}
-          </button>
-        );
-      })}
+      {[0, 1, 2].map((y) => (
+        <MCCellZone
+          key={`${col}-${y}`}
+          x={col}
+          y={y}
+          card={rows[y]?.[col] ?? null}
+          columnLive={zone.isValid}
+          onPlayCard={onPlayCard}
+        />
+      ))}
     </div>
+  );
+}
+
+function MCCellZone({
+  x,
+  y,
+  card,
+  columnLive,
+  onPlayCard,
+}: {
+  x: number;
+  y: number;
+  card: CardData | null;
+  columnLive: boolean;
+  onPlayCard: PlayCard;
+}) {
+  const zone = useCardZone({
+    zoneId: MC_CELL_ZONE_ME(x, y),
+    engineId: MC_ENGINE_ID,
+    onPlay: (cardId) => onPlayCard(cardId, { x, y }),
+  });
+  // A cell takes the armed grid card only while it is empty. While a column
+  // is live (a mob or action is armed) the cell stays enabled so the click
+  // reaches the column around it.
+  const live = !card && zone.isValid;
+  return (
+    <button
+      type="button"
+      onClick={live ? zone.onClick : undefined}
+      onDragOver={live ? zone.onDragOver : undefined}
+      onDragLeave={live ? zone.onDragLeave : undefined}
+      onDrop={live ? zone.onDrop : undefined}
+      disabled={!live && !columnLive}
+      className={CELL_CLASS}
+    >
+      {live && (
+        <ZoneHighlight isValid isHovered={zone.isHovered} hasActiveCard activeAccent={zone.activeAccent} />
+      )}
+      <CellContent card={card} />
+    </button>
   );
 }
 
 /**
  * Single hand card slot. Wraps the existing CardTile in the shared
  * `useHandCard` primitive so the card can be clicked (prime) or dragged
- * onto one of the three column drop zones. The inspector modal still opens
- * on click — both flows are independent (matching Cats / Clankers).
+ * onto its zones. The inspector modal still opens on click — both flows
+ * are independent (matching Cats / Clankers).
  */
 function MCHandCard({
   card,
-  playable,
+  zones,
   selected,
   onInspect,
 }: {
   card: CardData;
-  playable: boolean;
+  /** Zones this card can be played on now; empty when it cannot be played. */
+  zones: string[];
   selected: boolean;
   onInspect: () => void;
 }) {
@@ -325,10 +327,8 @@ function MCHandCard({
     cardName: card.name,
     engineId: MC_ENGINE_ID,
     accent: MC_ACCENT,
-    validZones: playable
-      ? [MC_COLUMN_ZONE_ME(0), MC_COLUMN_ZONE_ME(1), MC_COLUMN_ZONE_ME(2)]
-      : [],
-    disabled: !playable,
+    validZones: zones,
+    disabled: zones.length === 0,
   });
   return (
     <div
@@ -368,12 +368,16 @@ function BiomeRow({
   biomes: { name: string; yields: Record<string, number>; mined?: boolean; level?: number }[];
   canAvatarAct: boolean;
   isMyTurn: boolean;
-  workers: CardData[];
+  /** The Workers that can mine now, each with a label unique on the board. */
+  workers: { card: CardData; label: string }[];
   onAvatarMine: (idx: number) => void;
   onAvatarExplore: (idx: number) => void;
   onMineWorker: (workerId: string, idx: number) => void;
 }) {
-  const [workerId, setWorkerId] = useState<string>('');
+  const [pickedId, setPickedId] = useState('');
+  // A Worker that has tapped leaves `workers`, so the pick drops with it;
+  // a lone ready Worker is picked without asking.
+  const picked = workers.find((w) => w.card.id === pickedId) ?? (workers.length === 1 ? workers[0] : null);
   return (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(94px,1fr))] gap-2">
       {biomes.map((b, idx) => (
@@ -384,15 +388,17 @@ function BiomeRow({
           </div>
           <div className="mt-2 flex flex-wrap gap-1">
             <button disabled={!canAvatarAct || b.mined} onClick={() => onAvatarMine(idx)} className="bg-emerald-700 px-2 py-1 text-[11px] font-bold text-white disabled:opacity-40">Avatar</button>
-            <button disabled={!isMyTurn || b.mined || !workerId} onClick={() => workerId && onMineWorker(workerId, idx)} className="bg-sky-700 px-2 py-1 text-[11px] font-bold text-white disabled:opacity-40">Worker</button>
+            <button disabled={!isMyTurn || b.mined || !picked} onClick={() => picked && onMineWorker(picked.card.id, idx)} className="bg-sky-700 px-2 py-1 text-[11px] font-bold text-white disabled:opacity-40">Worker</button>
             <button disabled={!canAvatarAct} onClick={() => onAvatarExplore(idx)} className="bg-violet-700 px-2 py-1 text-[11px] font-bold text-white disabled:opacity-40">Explore</button>
           </div>
         </div>
       ))}
-      <select value={workerId} onChange={(e) => setWorkerId(e.target.value)} className="col-span-full bg-slate-900 border border-slate-700 px-2 py-1 text-xs text-slate-100">
-        <option value="">Select worker</option>
-        {workers.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-      </select>
+      {workers.length > 0 && (
+        <select value={picked?.card.id ?? ''} onChange={(e) => setPickedId(e.target.value)} className="col-span-full bg-slate-900 border border-slate-700 px-2 py-1 text-xs text-slate-100">
+          {!picked && <option value="">Select worker</option>}
+          {workers.map((w) => <option key={w.card.id} value={w.card.id}>{w.label}</option>)}
+        </select>
+      )}
     </div>
   );
 }
@@ -418,12 +424,14 @@ export function MCGameBoard({
   onDeclareBlockers,
   onEndTurn,
 }: MCGameBoardProps) {
-  const [placingCard, setPlacingCard] = useState<CardData | null>(null);
   const [blockAssignments, setBlockAssignments] = useState<Record<string, string>>({});
   const [attackingMobId, setAttackingMobId] = useState<string | null>(null);
   const [avatarTargeting, setAvatarTargeting] = useState(false);
   const [showOppBiomes, setShowOppBiomes] = useState(false);
   const inspector = useCardInspector();
+  const primedCardId = useCardZoneStore((s) => s.primedCardId);
+  const primeCard = useCardZoneStore((s) => s.primeCard);
+  const unprime = useCardZoneStore((s) => s.unprime);
 
   const myGrid = gameState.minecraft_grid?.[playerId] || Array.from({ length: COLUMN_COUNT }, () => Array(COLUMN_COUNT).fill(null));
   const oppGrid = opponentId
@@ -431,6 +439,24 @@ export function MCGameBoard({
     : Array.from({ length: COLUMN_COUNT }, () => Array(COLUMN_COUNT).fill(null));
   const myBiomes = gameState.minecraft_biomes?.[playerId] || [];
   const oppBiomes = opponentId ? (gameState.minecraft_biomes?.[opponentId] || []) : [];
+  const emptyCellZones = myGrid.flatMap((row, y) => row.flatMap((card, x) => (card ? [] : [MC_CELL_ZONE_ME(x, y)])));
+  const zonesFor = (card: CardData) => {
+    if (!canPlayCard(card)) return [];
+    return isGridCard(card) ? emptyCellZones : MC_COLUMN_ZONES;
+  };
+  // The grid card waiting for a cell: the primed hand card, when it is one.
+  const armedGridCard = gameState.hand.find((c) => c.id === primedCardId && isGridCard(c)) ?? null;
+
+  // Workers that can mine now. Workers that share a name are numbered by
+  // their place among all of yours, so a label holds while another taps.
+  const myWorkers = myMobs.filter((mob) => mob.subtypes.includes('Worker'));
+  const readyWorkers = myWorkers
+    .map((card) => {
+      const namesakes = myWorkers.filter((w) => w.name === card.name);
+      const label = namesakes.length > 1 ? `${card.name} ${namesakes.indexOf(card) + 1}` : card.name;
+      return { card, label };
+    })
+    .filter(({ card }) => canUseMob(card));
 
   // Frontmost-per-column on opponent grid (what each column attack would hit).
   const columnFrontmost: (CardData | null)[] = useMemo(() => {
@@ -492,16 +518,15 @@ export function MCGameBoard({
     onDeclareBlockers(blockers);
   };
 
-  // Resolve the actual play once the user confirms in the inspector.
-  // For structures / blocks, we still want the existing column-pick flow
-  // on the 3x3 grid — Play just stages the card via setPlacingCard, and
-  // the next grid cell click commits via onPlayCard(id, {x,y}).
+  // Play in the inspector. A grid card needs a cell, so Play arms it and the
+  // next click on an empty cell places it; any other card plays at once.
   const resolveHandPlay = (card: CardData) => {
-    if (card.types.includes('MC_STRUCTURE') || card.types.includes('MC_BLOCK')) {
-      setPlacingCard(card);
+    if (isGridCard(card)) {
+      primeCard(card.id, MC_ENGINE_ID, emptyCellZones, MC_ACCENT);
       return;
     }
     onPlayCard(card.id);
+    unprime();
   };
 
   // Format the MC mana-cost record as a compact "W2 S1" string for the modal.
@@ -513,7 +538,8 @@ export function MCGameBoard({
   };
 
   const handleHandClick = (card: CardData) => {
-    const playable = canPlayCard(card);
+    const playable = zonesFor(card).length > 0;
+    const blockedReason = canPlayCard(card) ? 'No empty cell in your 3x3' : 'Cannot play this card right now';
     const stats =
       card.power !== null || card.toughness !== null
         ? `${card.power ?? '-'} / ${card.toughness ?? '-'}`
@@ -536,7 +562,7 @@ export function MCGameBoard({
           label: 'Play',
           variant: 'primary',
           disabled: !playable,
-          disabledReason: !playable ? 'Cannot play this card right now' : undefined,
+          disabledReason: !playable ? blockedReason : undefined,
           onClick: () => {
             resolveHandPlay(card);
           },
@@ -602,7 +628,7 @@ export function MCGameBoard({
                   </button>
                 ))}
               </div>
-              <Grid title="" rows={oppGrid} exposed={[]} isMine={false} placing={null} onCell={() => undefined} />
+              <OpponentGrid rows={oppGrid} />
             </section>
             <section>
               <div className="mb-1 text-xs font-bold uppercase tracking-wide text-slate-300">Opponent Mobs</div>
@@ -728,7 +754,7 @@ export function MCGameBoard({
                 biomes={myBiomes}
                 canAvatarAct={isMyTurn && !myPlayer?.mc_avatar_action_used}
                 isMyTurn={isMyTurn}
-                workers={myMobs.filter((mob) => canUseMob(mob) && mob.subtypes.includes('Worker'))}
+                workers={readyWorkers}
                 onAvatarMine={onAvatarMine}
                 onAvatarExplore={onAvatarExplore}
                 onMineWorker={onMineWorker}
@@ -766,8 +792,8 @@ export function MCGameBoard({
                     <MCHandCard
                       key={card.id}
                       card={card}
-                      playable={canPlayCard(card)}
-                      selected={placingCard?.id === card.id}
+                      zones={zonesFor(card)}
+                      selected={armedGridCard?.id === card.id}
                       onInspect={() => handleHandClick(card)}
                     />
                   ))}
@@ -777,31 +803,7 @@ export function MCGameBoard({
           </div>
 
           <div className="space-y-3 overflow-y-auto">
-            <MyGridZones
-              rows={myGrid}
-              placing={placingCard}
-              onCell={(x, y) => {
-                if (!placingCard) return;
-                onPlayCard(placingCard.id, { x, y });
-                setPlacingCard(null);
-              }}
-              onColumnPlay={(cardId, col) => {
-                const card = gameState.hand.find((c) => c.id === cardId);
-                if (!card) return;
-                // Structures / blocks need a specific cell — defer to the
-                // existing cell-picker via placingCard. The user drags onto
-                // the column, then clicks a cell in that column to commit.
-                if (
-                  card.types.includes('MC_STRUCTURE') ||
-                  card.types.includes('MC_BLOCK')
-                ) {
-                  setPlacingCard(card);
-                  return;
-                }
-                // Everything else plays into the column directly.
-                onPlayCard(card.id, undefined, col);
-              }}
-            />
+            <MyGrid rows={myGrid} armed={armedGridCard} onPlayCard={onPlayCard} />
             <section className="border border-slate-800 bg-slate-900/60 p-3">
               <div className="text-xs font-bold uppercase tracking-wide text-slate-300">Avatar Gear</div>
               <div className="mt-2 grid gap-2 text-sm">
@@ -828,7 +830,6 @@ export function MCGameBoard({
 
         <footer className="border-t border-slate-800 pt-2 text-xs text-slate-400">
           {isBlocking ? 'Choose blockers for the incoming attack.' : (isMyTurn ? 'Your turn: craft, mine, attack, then end turn.' : 'Waiting for opponent.')}
-          {placingCard && <span className="ml-3 text-yellow-200">Select an empty cell for {placingCard.name}.</span>}
         </footer>
       </div>
     </div>

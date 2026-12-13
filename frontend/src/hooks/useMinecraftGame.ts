@@ -54,7 +54,10 @@ export function useMinecraftGame() {
     }
   }, [playerId, matchId, setGameState, setError]);
 
-  const isMyTurn = useCallback(() => !!gameState && !!playerId && gameState.active_player === playerId, [gameState, playerId]);
+  // Once the game is over it is nobody's turn, so nothing on the board acts.
+  const isMyTurn = useCallback(() => (
+    !!gameState && !!playerId && !gameState.is_game_over && gameState.active_player === playerId
+  ), [gameState, playerId]);
 
   const myPlayer = useMemo<PlayerData | null>(() => {
     if (!gameState || !playerId) return null;
