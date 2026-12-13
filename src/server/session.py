@@ -221,8 +221,8 @@ class GameSession:
         """Set up game callbacks."""
         self.game.set_human_action_handler(self._get_human_action)
         self.game.set_ai_action_handler(self._get_ai_action)
-        self.game.set_attack_handler(self._get_attacks)
-        self.game.set_block_handler(self._get_blocks)
+        self.game.set_attack_handler(self._declare_attackers)
+        self.game.set_block_handler(self._declare_blockers)
         self.game.set_mulligan_handler(self._get_mulligan_decision)
         # Set up action processed callback for synchronization
         self.game.priority_system.on_action_processed = self._on_action_processed
@@ -1906,50 +1906,165 @@ class GameSession:
 
         return coerce(data)  # type: ignore[return-value]
 
-    def _get_attacks(
+    async def _declare_attackers(
         self,
         player_id: str,
         legal_attackers: list[str]
     ) -> list[AttackDeclaration]:
-        """Handler for getting attack declarations."""
-        # Attack with all legal attackers
-        # TODO: Implement action-based attack declaration for more control
-        defending_players = [
-            pid for pid in self.player_ids if pid != player_id
-        ]
-        if not defending_players:
-            return []
+        """The attack handler. A person picks attackers through a
+        ``declare_attackers`` pending choice; every other seat asks its bot."""
+        state = self.game.state
+        if player_id not in self.human_players:
+            return self._get_or_create_ai_engine(player_id).get_attack_declarations(
+                player_id, state, legal_attackers)
 
-        defender = defending_players[0]
+        combat = self.game.combat_manager
+        defenders = [pid for pid in self.player_ids if pid != player_id]
+        from src.engine.planeswalker import is_planeswalker
+        battlefield = state.zones.get("battlefield")
+        defenders += [
+            oid for oid in (battlefield.objects if battlefield else [])
+            if (obj := state.objects.get(oid)) is not None
+            and obj.controller != player_id and is_planeswalker(obj)
+        ]
+        options = [
+            {
+                "id": f"{aid}>{did}",
+                "attacker_id": aid,
+                "defender_id": did,
+                "label": f"{self._combat_name(aid)} → {self._combat_name(did)}",
+            }
+            for aid in legal_attackers for did in defenders
+        ]
+
+        def validator(choice, selected):
+            seen: set[str] = set()
+            for option in self._picked_options(choice, selected):
+                aid = option["attacker_id"]
+                if aid in seen:
+                    return False, f"{self._combat_name(aid)} can attack only once"
+                seen.add(aid)
+                if not combat._can_attack(aid, player_id):
+                    return False, f"{self._combat_name(aid)} can't attack now"
+            return True, ""
+
+        picked = await self._await_combat_choice(
+            player_id, "declare_attackers", "Choose your attackers", options,
+            max_choices=len(legal_attackers), validator=validator,
+        )
         return [
-            AttackDeclaration(
-                attacker_id=aid,
-                defending_player_id=defender
-            )
-            for aid in legal_attackers
+            AttackDeclaration(attacker_id=o["attacker_id"], defending_player_id=o["defender_id"])
+            for o in picked
         ]
 
-    def _get_blocks(
+    async def _declare_blockers(
         self,
         player_id: str,
         attackers: list[AttackDeclaration],
         legal_blockers: list[str]
     ) -> list[BlockDeclaration]:
-        """Handler for getting block declarations."""
-        # Simple blocking strategy - block with available creatures
-        # TODO: Implement action-based blocking for more control
-        blocks = []
-        available_blockers = list(legal_blockers)
+        """The block handler. A person picks blocks through a
+        ``declare_blockers`` pending choice; every other seat asks its bot."""
+        state = self.game.state
+        if player_id not in self.human_players:
+            return self._get_or_create_ai_engine(player_id).get_block_declarations(
+                player_id, state, attackers, legal_blockers)
 
-        for attacker in attackers:
-            if available_blockers:
-                blocker = available_blockers.pop(0)
-                blocks.append(BlockDeclaration(
-                    blocker_id=blocker,
-                    blocking_attacker_id=attacker.attacker_id
-                ))
+        combat = self.game.combat_manager
+        options = [
+            {
+                "id": f"{bid}>{decl.attacker_id}",
+                "blocker_id": bid,
+                "attacker_id": decl.attacker_id,
+                "label": f"{self._combat_name(bid)} blocks {self._combat_name(decl.attacker_id)}",
+            }
+            for bid in legal_blockers for decl in attackers
+        ]
 
-        return blocks
+        def validator(choice, selected):
+            seen: set[str] = set()
+            for option in self._picked_options(choice, selected):
+                bid = option["blocker_id"]
+                if bid in seen:
+                    return False, f"{self._combat_name(bid)} can block only one attacker"
+                seen.add(bid)
+            _accepted, refused = combat.check_blocks(player_id, self._blocks_of(choice, selected))
+            if refused:
+                return False, refused[0][1]
+            return True, ""
+
+        picked = await self._await_combat_choice(
+            player_id, "declare_blockers", "Choose your blockers", options,
+            max_choices=len(legal_blockers), validator=validator,
+        )
+        return self._blocks_of(None, picked)
+
+    def _combat_name(self, object_or_player_id: str) -> str:
+        obj = self.game.state.objects.get(object_or_player_id)
+        if obj is not None:
+            return obj.name
+        return self.player_names.get(object_or_player_id, "a player")
+
+    @staticmethod
+    def _picked_options(choice, selected: list) -> list[dict]:
+        """The option dicts a /choice selection names (by option id or as dicts)."""
+        if choice is None:
+            return list(selected)
+        by_id = {o["id"]: o for o in choice.options}
+        ids = [s.get("id") if isinstance(s, dict) else s for s in selected]
+        return [by_id[i] for i in ids if i in by_id]
+
+    def _blocks_of(self, choice, selected: list) -> list[BlockDeclaration]:
+        return [
+            BlockDeclaration(blocker_id=o["blocker_id"], blocking_attacker_id=o["attacker_id"])
+            for o in self._picked_options(choice, selected)
+        ]
+
+    async def _await_combat_choice(
+        self,
+        player_id: str,
+        choice_type: str,
+        prompt: str,
+        options: list[dict],
+        *,
+        max_choices: int,
+        validator: Callable,
+    ) -> list[dict]:
+        """Ask ``player_id`` a combat choice and wait for /choice (300 s; on
+        timeout nothing is declared). Returns the option dicts picked."""
+        picked: list[dict] = []
+
+        def handler(choice, selected, _state):
+            picked.extend(self._picked_options(choice, selected))
+            return []
+
+        choice = self.game.create_choice(
+            choice_type=choice_type,
+            player_id=player_id,
+            prompt=prompt,
+            options=options,
+            source_id=player_id,
+            min_choices=0,
+            max_choices=max_choices,
+            callback_data={"handler": handler, "validator": validator},
+        )
+        loop = asyncio.get_event_loop()
+        self._pending_choice_future = loop.create_future()
+        self._pending_choice_player_id = player_id
+        self._pending_choice_id = choice.id
+
+        if self.on_state_change:
+            client_state = self.get_client_state(player_id)
+            await self.on_state_change(player_id, client_state.model_dump())
+
+        try:
+            await asyncio.wait_for(self._pending_choice_future, timeout=300.0)
+        except asyncio.TimeoutError:
+            self.game.submit_choice(choice.id, player_id, [])
+            self._pending_choice_future = None
+            self._pending_choice_player_id = None
+            self._pending_choice_id = None
+        return picked
 
     def _get_mulligan_decision(
         self,

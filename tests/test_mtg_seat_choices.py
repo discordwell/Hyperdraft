@@ -257,3 +257,140 @@ def test_combat_declarations_through_action_point_to_the_choice():
         assert _still_theirs(game, human)
         await _stop(task)
     asyncio.run(run())
+
+
+# ---------------------------------------------------------------------------
+# The human seat declares attacks and blocks
+# ---------------------------------------------------------------------------
+
+
+async def _drive(session, human, task, on_choice):
+    """Run ``task`` to its end: pass every priority the person gets, and
+    answer each pending choice with ``on_choice(choice)`` (a list of option ids)."""
+    while True:
+        asked = await _asked(session, human, task)
+        if asked is None:
+            return
+        if asked == "choice":
+            choice = session.game.get_pending_choice()
+            ok, message, _ = await session.handle_choice(choice.id, human, on_choice(choice))
+            assert ok, message
+        else:
+            ok, message = await session.handle_action(_act(human, "PASS"))
+            assert ok, message
+
+
+def _ids(choice, pairs):
+    """The option ids of ``choice`` for (first id, second id) pairs."""
+    want = {f"{a}>{b}" for a, b in pairs}
+    found = [o["id"] for o in choice.options if o["id"] in want]
+    assert len(found) == len(want), (want, [o["id"] for o in choice.options])
+    return found
+
+
+def _bot_attacks_with(session, bot, human, attacker):
+    """The bot's attack: ``attacker`` at the person (a seam on the bot only)."""
+    from src.engine import AttackDeclaration
+
+    engine = session._get_or_create_ai_engine(bot)
+    engine.get_attack_declarations = lambda pid, state, legal: [AttackDeclaration(attacker.id, human)]
+
+
+def test_the_person_declares_two_of_three_attackers():
+    async def run():
+        session, game, human, bot = _session(Phase.COMBAT, Step.BEGINNING_OF_COMBAT)
+        claw = _put(game, human, "Hired Claw", power=1, toughness=2)
+        watcher = _put(game, human, "Watcher", power=2, toughness=2, keywords=["vigilance"])
+        stay = _put(game, human, "Stay Home", power=3, toughness=3)
+        seen = []
+
+        def answer(choice):
+            seen.append(choice)
+            return _ids(choice, [(claw.id, bot), (watcher.id, bot)])
+        task = asyncio.ensure_future(game.combat_manager.run_combat())
+        await _drive(session, human, task, answer)
+
+        assert seen[0].choice_type == "declare_attackers"
+        assert seen[0].min_choices == 0 and seen[0].max_choices == 3
+        assert sorted(o["label"] for o in seen[0].options) == [
+            "Hired Claw → Bot", "Stay Home → Bot", "Watcher → Bot"]
+        attackers = game.combat_manager.combat_state.attackers
+        assert sorted(d.attacker_id for d in attackers) == sorted([claw.id, watcher.id])
+        assert claw.state.tapped and not watcher.state.tapped and not stay.state.tapped
+        assert game.state.players[bot].life == 20 - 1 - 2
+    asyncio.run(run())
+
+
+def test_the_persons_block_is_the_one_combat_uses():
+    async def run():
+        session, game, human, bot = _session(Phase.COMBAT, Step.BEGINNING_OF_COMBAT)
+        game.turn_manager.turn_state.active_player_id = bot
+        brute = _put(game, bot, "Brute", power=3, toughness=3)
+        first = _put(game, human, "First Guard", power=1, toughness=1)
+        second = _put(game, human, "Second Guard", power=2, toughness=4)
+        _bot_attacks_with(session, bot, human, brute)
+        seen = []
+
+        def answer(choice):
+            seen.append(choice)
+            return _ids(choice, [(second.id, brute.id)])
+        task = asyncio.ensure_future(game.combat_manager.run_combat())
+        await _drive(session, human, task, answer)
+
+        assert [c.choice_type for c in seen] == ["declare_blockers"]
+        assert sorted(o["label"] for o in seen[0].options) == [
+            "First Guard blocks Brute", "Second Guard blocks Brute"]
+        blocks = game.combat_manager.combat_state.blockers
+        assert [(d.blocker_id, d.blocking_attacker_id) for d in blocks] == [(second.id, brute.id)]
+        assert second.state.damage == 3 and brute.state.damage == 2 and first.state.damage == 0
+        assert game.state.players[human].life == 20
+    asyncio.run(run())
+
+
+def test_a_ground_creature_named_to_block_a_flyer_is_refused_and_the_choice_stays_open():
+    async def run():
+        session, game, human, bot = _session(Phase.COMBAT, Step.BEGINNING_OF_COMBAT)
+        game.turn_manager.turn_state.active_player_id = bot
+        bird = _put(game, bot, "Storm Bird", power=2, toughness=2, keywords=["flying"])
+        bear = _put(game, human, "Ground Bear", power=2, toughness=2)
+        _bot_attacks_with(session, bot, human, bird)
+        task = asyncio.ensure_future(game.combat_manager.run_combat())
+        while await _asked(session, human, task) == "action":
+            assert (await session.handle_action(_act(human, "PASS")))[0]
+        choice = game.get_pending_choice()
+        assert choice.choice_type == "declare_blockers"
+        ok, message, _ = await session.handle_choice(choice.id, human, _ids(choice, [(bear.id, bird.id)]))
+        assert (ok, message) == (False, "Storm Bird has flying: only a creature with flying or reach can block it")
+        assert game.get_pending_choice() is choice
+        assert await _asked(session, human, task) == "choice"
+        await _drive(session, human, task, lambda c: [])
+        assert game.combat_manager.combat_state.blockers == []
+        assert game.state.players[human].life == 18
+    asyncio.run(run())
+
+
+def test_the_bot_keeps_its_2_2_home_against_an_untapped_4_4():
+    """The medium bot declares through AIEngine, not "attack with everything"."""
+    async def run():
+        session, game, human, bot = _session(Phase.COMBAT, Step.BEGINNING_OF_COMBAT)
+        game.turn_manager.turn_state.active_player_id = bot
+        bear = _put(game, bot, "Bot Bear", power=2, toughness=2)
+        _put(game, human, "Big Wall", power=4, toughness=4)
+        task = asyncio.ensure_future(game.combat_manager.run_combat())
+        await _drive(session, human, task, lambda c: [])
+        assert game.combat_manager.combat_state.attackers == []
+        assert not bear.state.tapped
+    asyncio.run(run())
+
+
+def test_a_person_who_never_answers_the_attack_choice_ends_with_finish_match():
+    async def run():
+        session, game, human, bot = _session(Phase.COMBAT, Step.BEGINNING_OF_COMBAT)
+        _put(game, human, "Idle Bear")
+        task = asyncio.ensure_future(game.combat_manager.run_combat())
+        assert await _asked(session, human, task) == "choice"
+        session.finish_match()
+        with pytest.raises(asyncio.CancelledError):
+            await asyncio.wait_for(task, timeout=2.0)
+        assert session.is_finished
+    asyncio.run(run())
