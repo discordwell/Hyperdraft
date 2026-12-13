@@ -253,32 +253,6 @@ class PokemonTurnManager(TurnManager):
 
         return events
 
-    async def _execute_attack(self, player_id: str, attack_index: int,
-                               targets: list[str] = None) -> list[Event]:
-        """Execute an attack with the active Pokemon."""
-        events = []
-
-        if self.pkm_turn_state.is_first_players_first_turn(player_id):
-            return events
-
-        # Get active Pokemon
-        active_key = f"active_spot_{player_id}"
-        active_zone = self.state.zones.get(active_key)
-        if not active_zone or not active_zone.objects:
-            return events
-
-        attacker_id = active_zone.objects[0]
-
-        # Use combat manager
-        game = getattr(self.state, '_game', None)
-        if game and hasattr(game, 'combat_manager'):
-            attack_events = game.combat_manager.declare_attack(
-                attacker_id, attack_index, targets
-            )
-            events.extend(attack_events)
-
-        return events
-
     def _play_basic(self, player_id: str, card_id: str) -> list[Event]:
         """Play a Basic Pokemon from hand to bench."""
         obj = self.state.objects.get(card_id)

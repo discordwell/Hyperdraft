@@ -26,7 +26,6 @@ with that target.
 """
 from __future__ import annotations
 
-import asyncio
 import copy
 import random
 from collections import Counter
@@ -41,7 +40,7 @@ from src.ai.core.fork import fork
 from src.ai.core.port import DecisionKind
 from src.cards.pokemon.sv_starter import SV_STARTER_CARDS, make_fire_deck, make_water_deck
 from src.engine.game import Game
-from src.engine.pokemon_legal_actions import legal_pokemon_actions
+from src.engine.pokemon_legal_actions import apply_pokemon_action, legal_pokemon_actions
 from src.engine.pokemon_status import ALL_CONDITIONS, ROTATION_CONDITIONS
 from src.engine.pokemon_turn import PokemonPhase
 from src.engine.turn_state import _get_rng
@@ -514,37 +513,13 @@ def _end_turn(game, pid: str) -> None:
 
 
 def _dispatch(game, pid: str, raw: dict) -> None:
-    """Apply one engine action the way scripts/play/pokemon_codex_match.py's apply_action_id does."""
-    payload, kind, turns = raw["payload"], raw["type"], game.turn_manager
-    if kind == "PKM_END_TURN":
+    """Make one listed action with ``apply_pokemon_action``, ending the turn after
+    End turn or an attack, as scripts/play/pokemon_codex_match.py's apply_action_id does."""
+    ok, reason, _events = apply_pokemon_action(game, pid, raw["payload"])
+    if not ok:
+        raise PuzzleError(f"refused: {raw['payload']}: {reason}")
+    if raw["type"] in ("PKM_END_TURN", "PKM_ATTACK"):
         _end_turn(game, pid)
-        return
-    if kind == "PKM_ATTACK":
-        asyncio.run(turns._execute_attack(pid, int(payload.get("attack_index", 0)), list(payload.get("targets", []))))
-        _end_turn(game, pid)
-        return
-    if kind == "PKM_PLAY_BASIC":
-        turns._play_basic(pid, payload["card_id"])
-    elif kind == "PKM_EVOLVE":
-        turns.evolve_pokemon(payload["target_id"], payload["card_id"])
-    elif kind == "PKM_ATTACH_ENERGY":
-        turns._attach_energy(pid, payload["energy_id"], payload["target_id"])
-    elif kind == "PKM_PLAY_ITEM":
-        turns._play_trainer(pid, payload["card_id"], "item")
-    elif kind == "PKM_PLAY_SUPPORTER":
-        turns._play_trainer(pid, payload["card_id"], "supporter")
-    elif kind == "PKM_PLAY_STADIUM":
-        turns._play_trainer(pid, payload["card_id"], "stadium")
-    elif kind == "PKM_RETREAT":
-        turns._retreat(pid, payload["bench_pokemon_id"])
-    elif kind == "PKM_USE_ABILITY":
-        turns._use_ability(pid, payload["pokemon_id"])
-        pokemon = game.state.objects.get(payload["pokemon_id"])
-        if pokemon:
-            pokemon.state.ability_used_this_turn = True
-    else:
-        raise PuzzleError(f"unknown Pokémon action type {kind!r}")
-    turns._check_pokemon_knockouts()
 
 
 def _apply(built: Built, pid: str, action: dict) -> None:
