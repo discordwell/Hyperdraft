@@ -4969,10 +4969,8 @@
     "binding": "loose",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.every-count-explained-after-play-census",
-      "told": "Every count a fight keeps on the screen is one a person can explain after a run (what raises it, and what it does for them), and a count a first-time player cannot explain after playing is a fault of the mechanic or of its page."
+      "kind": "check",
+      "id": "content.counts-explained"
     },
     "proposed": []
   },
@@ -5002,10 +5000,8 @@
     "binding": "loose",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.no-count-twice-census",
-      "told": "Two counts of one mechanic ask different decisions of the player, and one that does another's job under a new name is given a job of its own or taken out."
+      "kind": "check",
+      "id": "content.count-twice"
     },
     "proposed": []
   },
@@ -5052,10 +5048,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:design.core-mechanic-share-of-pool",
-      "told": "A game's core mechanics are what a large share of its cards and relics act on, read or pay off, about the share the reference game gives a character's core mechanics (in Slay the Spire, the Silent's poison and shivs and the Ironclad's exhaust), and the pool stage counts that share for each core mechanic against the reference's, counted from the reference itself."
+      "kind": "check",
+      "id": "content.core-share"
     },
     "proposed": []
   },
@@ -5100,10 +5094,8 @@
     "binding": "loose",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.no-safe-place-to-wait-census",
-      "told": "No line of play lets the player wait in safety: a state that stops the enemies' threat without ending the fight costs more the longer it is held, and the harness's players look for the safest slow line of every game and report what it wins and what it risks."
+      "kind": "check",
+      "id": "fights.safe-wait"
     },
     "proposed": []
   },

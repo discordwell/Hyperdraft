@@ -19,6 +19,20 @@ export const drinkModule: Mechanic = {
   hooks: { turnStart: (es) => drunkTurnStart(es) },
   // 2026-12-04, the owner (BRIEF 5.3): "You refuse to drink any more once you've hit ten."
   canPlay: (es, _s, _card, face) => (canPlayDrink(es, face) ? null : `you refuse another drink at Drunk ${es.game.content.tuning.drunkCap} (rule 81)`),
+  // The count it keeps on the screen (BRIEF 5.33, row LN172): Drunk, a chassis field, read and set here for the checks of
+  // counts; nothing in play reads this list.
+  counts: [
+    {
+      id: "drunk",
+      name: "Drunk",
+      on: "fight",
+      read: (es) => es.enc.player.drunk,
+      set: (es, _s, n) => void (es.enc.player.drunk = n),
+      says: "Every drink in you as your turn starts gives each card you draw a chance to miss and to come up with dead symbols.",
+      claims: { raisedBy: ["card"], loweredBy: ["turn"], does: [{ move: "hand", when: "turn-start" }] },
+      mechanic: "Drink",
+    },
+  ],
 };
 
 export { drinkOps } from "./ops/index.ts";

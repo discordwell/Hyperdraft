@@ -1,0 +1,69 @@
+// The checks of counts and of a core mechanic's share (BRIEF 5.33; rows LN172, LN174, LN177; harness unit HV-b), on the
+// watch fixture (plants/content/counts-base.ts: the scaffold's pack with a count, heat, that six cards raise and that
+// every foe loses as each turn starts). The fixture passes all three; each plant fails its own check and no other.
+
+import { describe, expect, it } from "vitest";
+import type { Ctx, Game } from "../checks/types.ts";
+import explained from "../checks/content/counts-explained.check.ts";
+import twice from "../checks/content/count-twice.check.ts";
+import share from "../checks/content/core-share.check.ts";
+import idle from "../plants/content/count-idle.plant.ts";
+import twicePlant from "../plants/content/count-twice.plant.ts";
+import thin from "../plants/content/share-thin.plant.ts";
+import { contradictions } from "../checks/content/counts-explained.check.ts";
+import { heatGame } from "../plants/content/counts-base.ts";
+import { game as scaffold } from "../scaffold/content/index.ts";
+
+const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 };
+// The fixture has no trophies: its plan sets the trophy floor apart, with its reason, as a game may.
+const ctx: Ctx = { gameId: "stub", plan: { source: "a test", counts: {}, shareFloors: { heat: { relics: 0, because: "the fixture has no trophies" } } }, root: "/nowhere", stamp: STAMP, workers: 0, plant: null };
+const codes = (v: { readonly faults?: readonly { readonly code: string }[] }) => [...new Set((v.faults ?? []).map((f) => f.code))].sort();
+const fixture = (): Game => heatGame(scaffold as unknown as Game);
+
+describe("the checks of counts on the watch fixture", () => {
+  it("pass a count six cards raise and every turn's start shows, and its share of the pool", async () => {
+    const g = fixture();
+    for (const c of [explained, twice, share]) {
+      const v = await c.run(g, ctx);
+      expect(codes(v), `${c.id}: ${v.evidence}`).toEqual([]);
+      expect(v.state).toBe("pass");
+    }
+    const v = await explained.run(g, ctx);
+    expect(v.evidence).toMatch(/heat \(watch\.heat\): stood in \d+ fights/);
+    expect(v.evidence).toMatch(/takes a foe's health as the next turn starts/);
+  }, 120_000);
+
+  it("content.counts-explained fails a tally the turn raises and nothing reads, and nothing else does", async () => {
+    const m = await idle.make(scaffold as unknown as Game, ctx);
+    expect(codes(await explained.run(m.game, m.ctx))).toEqual(["content.count-shows-nothing"]);
+    expect((await explained.run(m.game, m.ctx)).faults![0]!.message).toMatch(/^tally \(watch\.tally\): it stood in \d+ fights of 12 runs and showed what it does in 0/);
+    expect((await twice.run(m.game, m.ctx)).state).toBe("pass");
+  }, 120_000);
+
+  it("content.count-twice fails two counts that stand in for each other, together, each named with the other", async () => {
+    const m = await twicePlant.make(scaffold as unknown as Game, ctx);
+    const v = await twice.run(m.game, m.ctx);
+    expect(codes(v)).toEqual(["content.count-twice"]);
+    expect(v.faults).toHaveLength(1);
+    expect(v.faults![0]!.message).toMatch(/heat \(watch\.heat\) and glow \(watch\.glow\) do one job/);
+    expect((await explained.run(m.game, m.ctx)).state).toBe("pass");
+  }, 120_000);
+
+  it("content.core-share fails a core mechanic one card makes, and names the floor", async () => {
+    const m = await thin.make(scaffold as unknown as Game, ctx);
+    const v = await share.run(m.game, m.ctx);
+    expect(codes(v)).toEqual(["content.share-thin"]);
+    expect(v.faults![0]!.message).toMatch(/heat: 1 of \d+ card kinds make or pay it .*under 5 cards and 6\.7%/);
+  }, 120_000);
+
+  it("holds a count's sentence against play: a source or a move it claims that play never shows contradicts it", () => {
+    const seen = { key: "m.x", name: "x", on: "fight" as const, says: "x", mechanic: null, stood: 10, most: 3, raised: { card: 10, turn: 0, cards: {} }, lowered: { card: 0, turn: 0 }, tried: 30, moved: 10, standIns: {}, moves: [{ move: "hurts" as const, when: "turn-start" as const, on: "a foe", steps: 20, fights: 10 }] };
+    expect(contradictions({ ...seen, claims: { raisedBy: ["card"], loweredBy: [], does: [{ move: "hurts", when: "turn-start" }] } })).toEqual([]);
+    const wrong = contradictions({ ...seen, claims: { raisedBy: ["turn"], loweredBy: [], does: [{ move: "out", when: "turn-end" }] } });
+    expect(wrong).toHaveLength(4);
+    expect(wrong.join(" ")).toMatch(/the turn raises it, and no turn did/);
+    expect(wrong.join(" ")).toMatch(/a card raised it in 10 fights, and its sentence does not say so/);
+    expect(wrong.join(" ")).toMatch(/takes a foe out at the turn's end, and taken away on 30 steps it never did/);
+    expect(wrong.join(" ")).toMatch(/play shows it takes a foe's health as the next turn starts in 10 fights, and its sentence does not say so/);
+  });
+});
