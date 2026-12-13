@@ -292,13 +292,26 @@ export function openFirstChoice(sim: Sim): void {
 function openingChoice(game: Game, run: RunState, of: "cards" | "relics"): RewardChoice {
   const rs = game.content.firstChoice;
   if (of === "cards") {
-    const cards = rs?.cards ?? [];
-    for (const c of cards) if (game.content.cards[c] === undefined) throw new Error(`firstChoice offers ${c}, which is not a card of the content`);
+    const listed = rs?.cards ?? [];
+    for (const c of listed) if (game.content.cards[c] === undefined) throw new Error(`firstChoice offers ${c}, which is not a card of the content`);
+    const cards = rs?.draw === undefined ? listed : drawnOf(run, listed, rs.draw);
     return { choice: "card", options: cards.map((card) => ({ card, tier: foundTier(game) })), opening: true };
   }
   const relics = rs?.relics ?? [];
   for (const r of relics) if (game.content.relics[r] === undefined) throw new Error(`firstChoice offers ${r}, which is not a relic of the content`);
   return { choice: "prizeRelic", options: relics.filter((r) => !run.relics.includes(r)), opening: true };
+}
+
+/** `n` of `listed` by the run's key, each the lowest item roll of what is left (rule 129), in their listed order. */
+function drawnOf<T extends string>(run: RunState, listed: readonly T[], n: number): T[] {
+  const left = [...listed];
+  const drawn = new Set<T>();
+  for (let i = 0; i < n && left.length > 0; i++) {
+    const pick = drawFrom(run.seed, rngKeys.firstChoice(), 0, left, (c) => c)!;
+    drawn.add(pick);
+    left.splice(left.indexOf(pick), 1);
+  }
+  return listed.filter((c) => drawn.has(c));
 }
 
 /** Rolls a choice as it comes up (rules 123-125, 101). */
@@ -405,9 +418,17 @@ export function rewardActions(game: Game, state: GameState): Action[] {
   const head = screen.queue[0];
   if (head === undefined) return [];
   const out: Action[] = head.choice !== "card" ? head.options.map((relic): Action => ({ t: "takeRelic", relic })) : [...head.options.map((o): Action => ({ t: "takeCard", card: o.card })), { t: "skipCard" }];
-  if (head.choice === "prizeRelic") out.push({ t: "leaveRelic" });
+  if (mayLeave(game, head.choice)) out.push({ t: "leaveRelic" });
   for (const h of hubOffers(game, state.run)) out.push(h.action);
   return out;
+}
+
+/**
+ * Whether a relic choice may be left with none taken: a prize stop's always; an elite's and a boss's where the content
+ * says every relic choice can be left (`leaveRelics` "any"; asks delve G2-keepsake-leave, beast T5-trophy-leave).
+ */
+function mayLeave(game: Game, choice: RewardChoice["choice"]): boolean {
+  return choice === "prizeRelic" || (choice !== "card" && game.content.leaveRelics === "any");
 }
 
 /** Answers the open choice and opens the next; when none is left, follow-ups join (leads.addFollowUps) and the day ends, the act moves on, or the run is won. */
@@ -426,7 +447,7 @@ export function rewardAction(sim: Sim, action: Action): void {
   } else if (head.choice !== "card" && action.t === "takeRelic") {
     if (!head.options.includes(action.relic)) throw new Error(`relic ${action.relic} is not offered`);
     giveRelic(sim, action.relic);
-  } else if (!(head.choice === "card" && action.t === "skipCard") && !(head.choice === "prizeRelic" && action.t === "leaveRelic")) {
+  } else if (!(head.choice === "card" && action.t === "skipCard") && !(mayLeave(sim.game, head.choice) && action.t === "leaveRelic")) {
     throw new Error(`${action.t} does not answer a ${head.choice} choice`);
   }
   screen.queue.shift();

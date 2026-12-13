@@ -22,7 +22,7 @@ import { cannotPlay, defeatEnemies } from "./engine/encounter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { Json } from "./mechanic.ts";
-import { carriedOf, hubOffers, mechCardText, mechComing, mechRefusal, mechStanding, mechTierWord, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
+import { carriedOf, hubOffers, mechCardText, mechComing, mechFellToWin, mechRefusal, mechStanding, mechTierWord, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -423,6 +423,11 @@ export type EncounterView = {
    * only once the last wave is in). It shows state, never time.
    */
   readonly fightThrough: { readonly standing: number; readonly coming?: number } | null;
+  /**
+   * The foes whose fall alone wins the fight, where a module's rules end it before every foe falls (mechanic.ts
+   * `fellToWin`; last-train's Company Town): the goal line names them in place of a count. Absent when none.
+   */
+  readonly fellToWin?: readonly EnemyUid[];
   /** Rules 30, 183: the case's steps in their beats; only the open beat's unfilled steps take progress (rule 31). */
   readonly beats: readonly BeatView[];
   /**
@@ -1217,6 +1222,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     // The X4c check: where a module's say brings someone as the room would end (mechanic.ts `cleared`), beating those
     // standing does not win the fight, so the line that says it would is not shown.
     fightThrough: cleared !== null && cleared.comes.length > 0 ? null : fightThroughView(es),
+    ...((fell) => (fell.length === 0 ? {} : { fellToWin: fell }))(mechFellToWin(es)),
     beats,
     held: { symbols: [...enc.progress.held.symbols], wilds: enc.progress.held.wilds },
     optional,

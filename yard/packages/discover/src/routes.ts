@@ -26,7 +26,7 @@ import type { CountName, Scaler, ScalerCensus } from "./scalers.ts";
 import type { Est } from "./stats.ts";
 import { estimate, rng } from "./stats.ts";
 import { READ_COPIES } from "./stages.ts";
-import type { Build, FightOut, Gauntlet } from "./types.ts";
+import type { Build, FightOut, Gauntlet, Slot } from "./types.ts";
 
 /** The lab's shape for the measure: windows, stress and sizes. Its numbers are mirrored in `yard/harness/targets.ts` LIMITS `routes.*`. */
 export const ROUTE_SHAPE = {
@@ -178,6 +178,12 @@ export type RoutesMeasured = {
    */
   readonly stressBy?: "health" | "refill";
   readonly sized?: true;
+  /**
+   * The tier the decks were read at (`--tier`; asks delve T3-routes-tier, A3-scaler-as-run-plays): the starter raised to
+   * it and every card added at it, and where it came from (the tiers the strongest player's runs reach by the act's
+   * boss, or a tier given). Absent: the starter's own tier.
+   */
+  readonly tier?: { readonly tier: number; readonly from: string };
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -438,9 +444,9 @@ export function judge(m: RoutesMeasured, line: number, least: number, startsShar
 // ---------------------------------------------------------------------------------------------------------------------
 // The measure: in the lab.
 
-/** A deck as a build: the base's slots and these cards, each at the starter's tier. */
-export function deckOf(base: Build, cards: readonly string[], tier: boolean): Build {
-  return cards.reduce((b, c) => add(b, c, 1, tier), base);
+/** A deck as a build: the base's slots and these cards, each at the starter's tier, or at tier `at` where given. */
+export function deckOf(base: Build, cards: readonly string[], tier: boolean, at?: number): Build {
+  return at === undefined ? cards.reduce((b, c) => add(b, c, 1, tier), base) : { ...base, deck: [...base.deck, ...cards.map((c): Slot => [c, false, at])] };
 }
 
 export const cardsOf = (b: Build): string[] => b.deck.map(([c]) => c);
@@ -458,6 +464,8 @@ export type MeasureInput = {
   readonly starter: Build;
   /** Whether the starter's cards sit at a tier above the bare one (a card added is added at it). */
   readonly tier: boolean;
+  /** The tier every card added is read at, the starter raised to it (`--tier`); absent, the starter's own. */
+  readonly at?: number;
   readonly census: ScalerCensus;
   /** Cards a reward offers: partners and filler come from these. */
   readonly pool: readonly string[];
@@ -545,7 +553,7 @@ export async function measureScalers(x: MeasureInput): Promise<{ base: Reading; 
   /** The starter as dealt, less every copy of `drop`, with `cards` and `relics` added. */
   const build = (cards: readonly string[], relics: readonly string[] = [], drop: string | null = null): Build => {
     const from = drop === null ? x.starter : { ...x.starter, deck: x.starter.deck.filter(([c]) => c !== drop) };
-    return { ...deckOf(from, cards, x.tier), relics: [...x.starter.relics, ...relics.filter((r) => r !== drop)] };
+    return { ...deckOf(from, cards, x.tier, x.at), relics: [...x.starter.relics, ...relics.filter((r) => r !== drop)] };
   };
   const read = async (b: Build): Promise<Reading> => readingOf(cardsOf(b), await x.stressed.outs(b), await earlyFor(b), x.shape, x.seed);
   const lates = async (b: Build, g?: Gauntlet): Promise<number[]> => lateByFight(await x.stressed.outs(b, g === undefined ? {} : { gauntlet: g }), x.shape.late);

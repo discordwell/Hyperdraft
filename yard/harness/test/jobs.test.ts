@@ -181,6 +181,8 @@ describe("the ladder (A5, F2)", () => {
     expect(spec.bot).toBe("p4");
     expect(spec.lookahead?.kinds).toEqual(["hub"]);
     expect(spec.t2?.probes).toBe(true);
+    // One line of each outcome in the beam (ask beast T5-search-order): the measuring player is the switch's reader.
+    expect(spec.t2?.distinct).toBe(true);
     // A game without a fitted run policy is measured on the search rung, played so.
     expect(measuringRung(manifest(join(tmp, "bare")))!.flags.slice(0, 4)).toEqual(["--bot", "p4", "--policy", "prior"]);
     // The beam is the game's own, found where `pnpm sim:cause` reads the player trusted.
@@ -196,7 +198,7 @@ describe("the ladder (A5, F2)", () => {
     const { runTask } = await import("../../packages/sim/src/task.ts");
     const game = { module: resolve(YARD, "harness/scaffold/content/index.ts"), export: "game" };
     const play = (flags: readonly string[]) => runTask({ game, spec: parseFlags([...flags]).spec, seeds: [1, 2, 3], difficulty: "hard", overrides: { tuning: [], content: [] } });
-    const rung = await play(["--bot", "t2", "--policy", "prior"]);
+    const rung = await play(["--bot", "t2", "--policy", "prior", "--distinct", "1"]);
     const measuring = await play(["--bot", "p4", "--policy", "prior", ...RUN_SEARCH]);
     const played = (rows: readonly { readonly seconds: number; readonly botSeconds: number }[]) => rows.map(({ seconds: _s, botSeconds: _b, ...row }) => row);
     expect(played(measuring.rows)).toEqual(played(rung.rows));

@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-2/raw/relic.bell_truck.png",
+ "prompt": "A board part for a grim far-future skateboarding card game, an object drawn for its card. Object: one skateboard truck of dark grey iron cast in the shape of a small church bell, its kingpin a bell's clapper, with two white wheels.\nStyle: an ink drawing printed in flat colour, like a page of a cheap 1980s science-fiction comic crossed with a photocopied punk skate zine: a bold, confident black brush-and-pen line of varied weight, a little rough at its ends, drawing everything grotesque, gothic and full of character. Shadow is drawn in ink, never painted: a few spotted solid blacks and a little short black hatching on the shade side of a figure, and nowhere else. Colour is printed, not painted: each part is one flat area of clear ink inside the black line, with at most one flat second tone of the same ink for its shade, no gradients, no airbrush, no soft modelling, no glow and no texture but the line. The ground of the print is cool white paper, and faces and hands are left the white of the paper, drawn in black line only, as a two-colour comic leaves them. The game's own spot ink is a hot fluorescent rose (a dayglo magenta-pink like a highlighter pen, never coral, never salmon, never red), and it belongs to the skaters. The dark gods' power is 'dark light': a jagged black crack glowing at its edges in electric ultraviolet (a deep violet, never pink, never blue). The light of the world is cold and white: bare paper where a lamp or the sky falls. No orange, no red, no scarlet, no gold, no copper, no brown, no tan, no sepia and no warm light anywhere; nothing is lit by fire.\nOne object alone, drawn whole and centred, seen slightly from above and to the side, in black line with flat ink and a little hatching in its shade; no hands, no figure and no scenery.\nBackground: fully transparent. Only the object, with no backdrop, table, shadow, reflection, glow or smoke.",
+ "transparent": true,
+ "refs": [],
+ "width": 1774,
+ "height": 887,
+ "mode": "RGBA",
+ "sha256": "72cab4c77e6dcec5c59818ea8ae5f1d0bb180a1ee49e016e9b0f3481d24e4004",
+ "generation_id": "70409936-d71f-49d3-bd4b-285b99322161",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-18-03-01a26fc4-9389-7a43-873f-4626bb2f9975.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fc4-9389-7a43-873f-4626bb2f9975/exec-108f66db-fff7-4ab2-84d7-30f1a5ea91e5.png",
+ "wall_seconds": 46.5,
+ "tool_seconds": 28.5
+}

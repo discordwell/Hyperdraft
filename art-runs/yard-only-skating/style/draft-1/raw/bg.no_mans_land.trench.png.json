@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-1/raw/bg.no_mans_land.trench.png",
+ "prompt": "A wide background for a side-on game fight scene, at eye level, the far and middle distance only: no figures in the foreground and nothing standing in the lower quarter. The lower quarter of the picture is a plain, flat, quiet band of the place's ground, with no objects, cracks or markings, where figures will be drawn later.\nFrom a game about a teenage skateboarder crossing a vast gothic world of the far future that has been at war for longer than anyone remembers: cathedral cities of endless stairs and spires, trench lines and shell craters, and an ancient dome. Everybody fights; she only skates. Act 2, No Man's Land: the front, under a flat, cold white overcast tinted pale blue. Long trench lines of pale grey concrete curve away like half-pipes, with shell craters as round as bowls, coils of wire, the broken hull of a wrecked tank, and a concrete flyover that ends in mid-air. White flares hang in the sky on long smoke trails. Far off on the right, one small cooking fire, and above it, very high, a whole round crater hanging in the sky on long chains, rising into the cloud. The ground is pale grey dried mud and concrete.\nStyle: a cinematic painted game illustration with the weight of a frame from a high-end computer-animated war film: heavy, solid forms with real mass, worn and chipped surfaces, scuffed stone, scratched steel and grime, grit in the air, a cold and observing eye. Shapes stay big, few and readable at a small size; detail is kept to what reads at a glance. The darkest tones are a deep slate blue and charcoal, never pure black. No orange, no gold, no brass, no copper, no rust and no warm brown anywhere: a spark or an ember is a tiny point of white-yellow, the smallest hot thing in the picture.\nLight: the air is a cool blue haze lit from behind, by searchlights, arc lamps and work lamps in fog, making shafts and halos of white-blue light; the sky is a lit blue haze, never black. Far things fade into the haze as flat pale blue silhouettes.\nNo text, letters, numbers, logos, emblems, badges, skulls used as ornaments, eagles or heraldry anywhere.",
+ "transparent": false,
+ "refs": [],
+ "width": 1774,
+ "height": 887,
+ "mode": "RGB",
+ "sha256": "be786fa912a9a72d394894aeb1fb7573b6262aead31f31584a68cc7f55686e6c",
+ "generation_id": "ecc05e3e-fddb-4735-9151-b47734f04eb0",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-37-34-01a26fd6-72de-7e93-a864-72e23a1ab925.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fd6-72de-7e93-a864-72e23a1ab925/exec-08f80bcc-924b-442f-b2b0-16a4e24827b5.png",
+ "wall_seconds": 74.7,
+ "tool_seconds": 55.2
+}

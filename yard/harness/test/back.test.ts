@@ -254,12 +254,13 @@ describe("the briefs of a round the owner's send-back opened", () => {
 
   it("a panel that follows draws no drafts: a revise seat, the judges' lenses as critics after it, and the referee", () => {
     const names = (id: string) => seatsOf("several", castOf(id, "several", "following")).map((x) => `${x.role}:${x.name}:${x.duty}`);
-    expect(names("T3")).toEqual(["synthesis:revise:follow", "referee:critic-rows:critic", "referee:critic-buildable:critic", "referee:critic-bold:critic", "referee:referee:referee"]);
+    // Then the seats that mend the referee's findings of the gate's words in the round (harness unit HW, gap 3).
+    expect(names("T3")).toEqual(["synthesis:revise:follow", "referee:critic-rows:critic", "referee:critic-buildable:critic", "referee:critic-bold:critic", "referee:referee:referee", "fixer:fixer:gate-fixer", "confirm:confirm:confirm"]);
     expect(names("A3").filter((x) => x.includes("critic-"))).toHaveLength(4);
     // Done again, a panel draws fresh: its whole cast.
     expect(seatsOf("several", castOf("T2", "several", "again")).filter((x) => x.role === "draft")).toHaveLength(5);
     // The judgment stages' critics and revise seat sit on the strongest model, as their judges and synthesis do.
-    expect(seatsOf("several", castOf("T3", "several", "following")).every((x) => x.model === "fable")).toBe(true);
+    expect(seatsOf("several", castOf("T3", "several", "following")).filter((x) => x.role !== "fixer" && x.role !== "confirm").every((x) => x.model === "fable")).toBe(true);
   });
 });
 

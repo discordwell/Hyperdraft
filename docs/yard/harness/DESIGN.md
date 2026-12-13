@@ -393,10 +393,10 @@ So every row answers two separate questions.
 |---|---|---|---|
 | **Example** | "maybe", "something like", "say", "I don't know", "I'm spitballing", a number inside an illustration, a story beat, a hedged table | Loose | It is built first as given, with a dated comment. Its numbers may then change on evidence, with a cause table, and the change heads the change list (L81). No check. |
 | **Complaint about an instance** | "this was clipped", "there was one guy calling two dudes" | The instance is fixed. | A census of the class, printed once and kept on the page. A standing gate only when the class is mechanical with no fair exception: a clipped control, a resize that blanks the screen. |
-| **Instruction** | A flat sentence about what the game does: "I don't want a timer." "You refuse to drink any more once you've hit ten." "Every new monster needs a new skin." | Kept | A gate where the thing can be decided yes or no with no fair exception. Otherwise a census, and a departure is not an exception with a reason: it is an entry in "Decided in your seat" with both variants built. |
-| **Guideline** | The owner loosened it: "generally", "or something like that", "The rules are guidelines, they're not 100%." | Loose | A census. It makes a list and nothing else (3.2). |
+| **Instruction** | A flat sentence about what the game does: "I don't want a timer." "You refuse to drink any more once you've hit ten." "Every new monster needs a new skin." | Kept | A gate where the thing can be decided yes or no with no fair exception. Otherwise the seats of the stages it bears on hold it (a referee, a verifier, the lookers), told to them, and a departure is an entry in "Decided in your seat" with both variants built. |
+| **Guideline** | The owner loosened it: "generally", "or something like that", "The rules are guidelines, they're not 100%." | Loose | The seats of the stages it bears on, told to them. |
 | **Owner number** | An unhedged figure: "About one in four." "Default should be 3 to 4." | Kept | A test that pins it, and a dated comment (L72, P8). |
-| **Verdict** | "well-tuned", "I love the vibrancy" | An anchor | The measure recorded on that build (L121): the centre of a band, or a one-sided limit. |
+| **Verdict** | "well-tuned", "I love the vibrancy" | An anchor | Asked again at each stop, its default "it still is". A band anchored on the measure recorded on that build (L121) is bound by hand where one reads it. |
 | **Design philosophy** | The owner says it is one: "I'm saying that, as this is kind of the design philosophy" | Kept, every game | A band whose line is set from controls (5.5). |
 | **Direction** | "looser", "bolder", "less busy" | | Two variants (5.6). |
 | **Question** | | | An answer. |
@@ -481,8 +481,11 @@ the row under "Not measured". A check written for every game may hold a
 game's rows (`gameRows`): the research checks do (6.9).
 
 A loose row never gets a gate, whatever intake thinks. A kept row outside the
-six kinds gets a census and the departure rule. Sections 3, 6 and 7 class
-every check by this table, and `ledger check` fails a gate whose row is loose.
+six kinds is held by the seats that judge it and the departure rule: intake
+names no census check after a row, since no unit writes one (the fourth and
+sixth games' theme rows waited on seventeen such checks). Only a row a measure
+reads waits on a check. Sections 3, 6 and 7 class every check by this table,
+and `ledger check` fails a gate whose row is loose.
 
 **The loosening is local.** "The rules are guidelines" was said about rarity.
 It makes the rarity rows loose. It does not loosen "I don't want a timer."

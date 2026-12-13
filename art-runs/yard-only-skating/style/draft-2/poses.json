@@ -1,0 +1,55 @@
+{
+ "by": "docs/yard/only-skating/style/draft-2.md, section 9",
+ "painted": [
+  "idle",
+  "attack",
+  "hit"
+ ],
+ "roles": {
+  "player": [
+   "idle",
+   "attack",
+   "hit"
+  ],
+  "boss": [
+   "idle",
+   "attack1",
+   "attack2",
+   "hit",
+   "defeat"
+  ]
+ },
+ "enemies": {},
+ "code": [
+  "roll",
+  "pop",
+  "contact-hold",
+  "knock",
+  "recover",
+  "bail",
+  "swept-off",
+  "hover"
+ ],
+ "board": {
+  "painted": "every picture of Scuff stands her on her board; the attack picture is the contact frame, the top of the trick",
+  "code": [
+   "roll: the idle glides a few pixels back and forth on its wheels, never still (her fear is standing still)",
+   "pop: the idle drops 6% for 80 ms (the crouch), then cuts to the attack frame lifted off the ground",
+   "contact-hold: the attack frame held three frames at the top, a rose ink burst where the trick lands its hit",
+   "spin: a trick with a spin draws one ink spin-line round her per half turn; a 720 draws four and holds",
+   "debts: each debt is a crack of ultraviolet drawn over her board in every pose, until it is paid or let off"
+  ]
+ },
+ "foes": {
+  "code": [
+   "knock: the hit frame shoved 4% away from the blow and printed one frame in bare paper (the colour plate missed)",
+   "recover: from the hit frame back to the idle in about 220 ms, with a small overshoot",
+   "swept-off: a beaten foe's hit frame tips and slides out of the frame on the ground's line, the way she leaves a spot behind",
+   "hover: Velvet's board floats a finger's width above every ground, bobbing 2 px, its ultraviolet line under it; it never touches until the ending's Other People"
+  ]
+ },
+ "defeat": {
+  "player": "bail: her hit frame, the board skidding on without her, then the act's loss picture (story 8.5)",
+  "foe": "swept-off"
+ }
+}

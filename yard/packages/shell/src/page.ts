@@ -236,6 +236,12 @@ export type GamePageFacts = {
   /** The scenes the run plays now, as the state holds them (game.ts `FactsTable.scenes`); absent when none plays. */
   readonly scenes?: readonly SceneFacts[];
   /**
+   * On a fight of a game that states it: where each thing the page can name is, as the state holds it (game.ts
+   * `FactsTable.where`: `card:<uid>` at "hand", "discard", "board", "car:3"). `screen.installed-card-seen` holds that a
+   * card a module stands on its board is drawn there (LN222).
+   */
+  readonly where?: Readonly<Record<string, string>>;
+  /**
    * On the run page of a run on the lead board: what lies ahead in the act (`AheadFacts`, game.ts `RunLayer.ahead`), as
    * the board's view holds it. `screen.map-shows-ahead` holds that each of its days is drawn by name.
    */

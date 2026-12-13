@@ -24,8 +24,8 @@ import { fileURLToPath } from "node:url";
 import type { CardDef, Difficulty, Game } from "@yard/core";
 import { contentHash } from "@yard/core";
 import type { Fight, Gauntlet, Pilot } from "../src/index.ts";
-import { DiskCache, Lab, Pool, gameRefOf, loadGame, rewardPool, startOf } from "../src/index.ts";
-import { makeBot, readFightsCause } from "@yard/sim";
+import { DiskCache, Lab, Pool, gameRefOf, measureOn, loadGame, rewardPool, startOf } from "../src/index.ts";
+import { makeBot, progressPath, readFightsCause } from "@yard/sim";
 import { fightSeed, fightStart } from "../src/lab.ts";
 import { withSlots } from "../../lock/src/index.ts";
 import { walkStep } from "../../../harness/stop/balance.ts";
@@ -76,7 +76,7 @@ const pilot: Pilot = { bot: { bot: "t2", ...(beam === undefined ? {} : { t2: { b
 const hash = contentHash(game.content);
 const gameDir = isId ? join(YARD, "games", gameArg) : null;
 const engine = engineHash(YARD, gameDir);
-const runPool = new Pool(workers, has("--no-cache") ? null : new DiskCache(cacheDir), strengthSalt(hash, engine));
+const runPool = new Pool(workers, has("--no-cache") ? null : new DiskCache(cacheDir), strengthSalt(hash, engine), { file: progressPath(flag("--progress"), out), tool: "discover:strength", game: isId ? gameArg : ref.export });
 const lab = new Lab(runPool, ref, gauntlet, pilot);
 const log = (l: string): void => console.log(l);
 
@@ -84,7 +84,7 @@ log(`strength: ${ref.export} on ${difficulty}; ${ids.length} cards (${starterIds
 // The game's own dead card: its junk (the one Hard deals, else any), which a card's slot holds when the card is out.
 const junk = (game.content as { readonly hardJunk?: string }).hardJunk ?? Object.values(defs).find((c) => c.type === "junk")?.id;
 if (junk === undefined) throw new Error("strength: the game has no junk card to stand in a card's slot (content.hardJunk)");
-const measured = await measureStrength({
+const measured = await measureOn(runPool, measureStrength({
   lab,
   gauntlet,
   starter: { deck: start.build.deck, relics: [] },
@@ -94,7 +94,7 @@ const measured = await measureStrength({
   shape,
   seed,
   log,
-});
+}));
 
 // Whether the pilot is the cause (sim player-cause-fights.ts): the starter's first fights, on one slot of the worker lock.
 const causeOut = flag("--cause");

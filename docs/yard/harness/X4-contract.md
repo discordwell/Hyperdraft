@@ -500,3 +500,30 @@ the least value, and of those the loudest (the defining module's events it hears
 or owed; and the room is felled at each leaf too, where what the turn's end told still waits, so a risk module's say
 that writes the defining module's state only when it has something to bring fails (L62; the X4c check's open 1). A game
 with no plan is blind, with that reason.
+
+## What HW added (harness unit HW, builder B)
+
+Each is absent on the first game's modules, so its play and words are unchanged; each has its test.
+
+- **`hooks.afterDraw(es, s)`** (ask last-train T3-run-after-draw, built at its T4): after rule 13's energy and the
+  turn's draw, before the turn-start triggers and the first play; defining then risk, the risk module's under the L62
+  comparison. `mechanic.contract` holds it, and every member below, to be a function where stated
+  (`packages/sim/test/contract/after-draw.test.ts`).
+- **`keepsBlock(es, s)`** (ask delve A3-guard-stays): the hero's Block kept through the next turn's start, read before
+  rule 13 drops the rest (`packages/core/test/engine/module-verbs.test.ts`).
+- **`amountNow(es, s, card)`** (ask beast T5-card-now, core's half): the amount a card's number reads now, or null.
+- **`relicWorth(game, relic)`** (ask beast T5-relic-value): what a relic the module reads by its id is worth a fight, in
+  the leaf's unit; the run policy weighs it as a passive that heals as much (`packages/sim/test/relic-worth.test.ts`).
+- **`cause`** (ask beast T7-pen-source, core's half): the words a module's own effects are named by, an `EffectSource`
+  `{ src: "module", id }`.
+- **`endTurn.before`** (ask delve A1-forecast-bounds): what a forecast fire at place -1 is, in the module's words; a
+  fire's tier is any whole number from 0.
+- **`CountDef.empties: "turn-end"`** (asks beast T5-loss-read-as-lock, T5-lock-healthy): a count the module empties at
+  every turn's end by rule, which `fights.every-fight-ends` never reads as work undone
+  (`packages/sim/test/lost-not-locked.test.ts`).
+- **`CountMove` `"pays"` and `"charges"`** (ask beast T5-count-money): the run's money a step pays or takes, read only
+  where both steps end the fight alike (`yard/harness/test/counts-reading.test.ts`).
+- **Core verbs** `loseBlock`, `moveEnemy` and `loseForRun` (asks delve A3-block-strip, A3-move-foe, last-train
+  T3-lose-for-run).
+- **A foe at 0 that stays**: the probe fells a room through `defeatEnemies` where the defining module keeps foes at 0,
+  so its walks run on such a game (asks beast T4-cleared-stays, T4-held-falls-masked; `yard/harness/test/contract-stays.test.ts`).

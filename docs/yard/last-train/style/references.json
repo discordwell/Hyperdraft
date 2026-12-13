@@ -7849,7 +7849,7 @@
   "redOrange": 0.0095,
   "screens": {
    "what": "the kept style night-line's own composed screens: the style stage's sixteen, a fight in each act's place, the run, the home, the two steps beyond and the long train, at 1024x768 and 2560x1440 (art-runs/yard-last-train/style/night-line/screens), each measured whole by screen.py",
-   "method": "f4b8a687cfa3",
+   "method": "reads:17dd7cdd3f4e",
    "files": [
     {
      "file": "art-runs/yard-last-train/style/night-line/screens/1-the-Low-Country-fight.1024x768.png",
@@ -7936,7 +7936,7 @@
   },
   "scenes": {
    "what": "the kept style night-line's own kept scenes: the road down, the Devil rides up and Act 3's opening, each shown whole with its line at 1024x768 and 2560x1440 (art-runs/yard-last-train/style/night-line/scenes), each measured whole by screen.py",
-   "method": "f4b8a687cfa3",
+   "method": "reads:17dd7cdd3f4e",
    "files": [
     {
      "file": "art-runs/yard-last-train/style/night-line/scenes/1-intro-the-road-down.1024x768.png",
@@ -8494,7 +8494,7 @@
   "edgeBandMax": 0.0655,
   "screens": {
    "what": "the first game's, carried until the owner accepts a composed screen of last-train's: the first game's accepted composed screens: B cleared's three fights, shown to the owner on 2026-12-03 and answered \"that's fine\" (art-runs/yard-noir/review/b-quiet/img; docs/yard/noir/style/packet-B.md), each measured whole by screen.py, its figure band read at each width a game ships",
-   "method": "07185bdac267",
+   "method": "reads:17dd7cdd3f4e",
    "widths": [
     1024,
     1280,
@@ -8563,7 +8563,7 @@
   },
   "outline": {
    "what": "the kept style's figures on its own composed screens (the style stage's round 1, art-runs/yard-last-train/style/night-line/screens, with their masks): each figure's edge on its ground, the weakest of them the line, until the owner accepts a composed screen of last-train's",
-   "method": "f4b8a687cfa3",
+   "method": "reads:17dd7cdd3f4e",
    "dE": 10,
    "median": 21.5,
    "under": 0.119,
@@ -9727,7 +9727,7 @@
   },
   "scenes": {
    "what": "carried from the first game's references until the owner accepts a scene of this game: the first game's accepted scenes: its intro's and its acts' pictures as the kept style B finished them (art-runs/yard-noir/final/B/panel.intro.* and panel.a1-3.*; 14 of 20 read, the other 6 not pulled from the art store in the checkout they were read from), each measured whole by screen.py, its figure band read at each width a game ships",
-   "method": "07185bdac267",
+   "method": "reads:17dd7cdd3f4e",
    "widths": [
     1024,
     1280,

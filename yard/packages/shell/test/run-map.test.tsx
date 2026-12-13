@@ -8,7 +8,7 @@ import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { ActionKey } from "../src/engine.ts";
 import type { MapFacts } from "../src/page.ts";
-import { PLOT_LINE, RunMap, keyKinds, mapGeometry, mapLayout, stopLine } from "../src/ui/RunMap.tsx";
+import { PLOT_LINE, RunMap, keyKinds, mapGeometry, mapLayout, stopLine, stopSays } from "../src/ui/RunMap.tsx";
 import { newRun } from "./fixture/engine.ts";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
@@ -107,6 +107,12 @@ describe("the map of branching paths", () => {
   // Regression (ask beast T7-stop-line, 2026-12-11): a stop's name ran into what it left behind in its tooltip line.
   it("says a stop's name and what it left behind as sentences of their own", () => {
     expect(stopLine({ name: "The Hall Monitor", been: "passed", left: { says: "Walked past. What was in it is loose up ahead now." } })).toBe("The Hall Monitor. Walked past. What was in it is loose up ahead now.");
+    // Ask beast T4-zero-pay (2026-12-13): a fight that pays no money said "0 prize money and a card".
+    const pays = (gold: number) => ({ gold, relic: false, card: true, takes: [] });
+    expect(stopSays({ says: "0 prize money and a card", pays: pays(0) })).toBe("a card");
+    expect(stopSays({ says: "0 prize money, a trophy and a card", pays: pays(0) })).toBe("a trophy and a card");
+    expect(stopSays({ says: "40 prize money and a card", pays: pays(40) })).toBe("40 prize money and a card");
+    expect(stopSays({ says: "a card" })).toBe("a card");
     expect(stopLine({ name: "Big Sal", been: "passed", left: { says: "Walked past: it waits at the last fight" } })).toBe("Big Sal. Walked past: it waits at the last fight.");
     expect(stopLine({ been: "taken" })).toBe("Done.");
   });

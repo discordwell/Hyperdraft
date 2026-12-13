@@ -871,3 +871,17 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: The trunk's reference player now plays a boss's fight by a search over the next four turns (the sim's expert, --boss-c3 4,6,4, c69ec3dc5), and a rollout's fight that cannot end is cut at 100 turns, so the measures of the cage read at T5 were read on a weaker player at the bosses and are read again on this one.
 - placed: A2
+
+## LN354
+
+- at: 2026-12-13T22:10:30.689Z
+- by: maintainer
+- rule: The dares' claims add { move: "pays", when: "turn-end" } beside the forfeit, the cage's push and bars state empties "turn-end", and the cage's value drops its terms for a hand or a mid-turn cage, which no leaf reads (the search reads a module's value after the turn's end and the foes' turn); the big noise, shown in 15 of the 31 fights it stands in, is the game's to mend: it stands beside a reader the cage cannot afford to play (harness HW-b e33ac7886, 27402b7c5, 27452b443).
+- placed: T5
+
+## LN356
+
+- at: 2026-12-13T22:11:16.539Z
+- by: maintainer
+- rule: The client's credit of the bible's SCP-3125 line adds 'What the game makes from it is shared under the same licence.', which page.credits-shown now gates, and the words state exhaust 'Used up' (harness HW-c 4d307b81f, 39585e384).
+- placed: T7

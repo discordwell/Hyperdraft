@@ -2199,6 +2199,154 @@ Rows LN265 to LN274.
   another. Both are shown on composed screens and he picks (row L57).
 - Three stops, as he did not say "no stops".
 
+### 5.40 The second game, played whole: money and Temper (2026-12-13)
+
+After playing the second game's three acts in a build Codex had changed for him:
+
+> Okay, a couple of things on existing roguelikes. I had Codex make some
+> changes to the Minecraft one and the problem is:
+> 1. I can't see my money anywhere so I have no idea how much money I have at
+> any point in time, given that money is fairly important.
+> 2. The temper becomes incredibly OP. I think I complained about the power
+> of temper but in the new retuned version it becomes even more overpowered.
+> Basically as soon as you can start getting upgrades, the first couple of
+> fights are hard if you pick Temper and then it's just cruising. Like,
+> having something that rewards you so much for picking all of the offensive
+> items that you're going to have anyways, that you basically start with: all
+> the picks and chisels and mattocks. Picking more of those is just very,
+> very, very strong. Set a prop becomes almost necessary if you want to have
+> a chance at winning. But that's more about deck scaling. I don't feel like
+> the card itself is broken in the same way.
+
+Rows LN294 to LN303. The maintainer's readings, which he may overrule:
+
+- **Every game** (LN294, LN296, LN297): the run's money is on screen at
+  every point of a run; no pick turns the rest of a run into a cruise once it
+  comes online; a scaler does not pay for what a deck starts with or would
+  take anyway.
+- **The money was already drawn on the trunk.** The second game's bar shows
+  gold since its screen stage of 2026-12-12. The build he played is pinned
+  at a commit of the branch Codex works on (82c364ec4), which had not taken
+  that stage's work.
+- **Temper** (LN295, LN302): its count is every edge the forge has raised,
+  the starter's Picks, Chisel and Mattock among them, and it has no top. The
+  lab read it as dead, because its fights hold no forged edge, and the
+  probes stage closed its fork with that route winning 97.5% of Hard runs.
+  Both are the harness's faults (asks A3-scaler-as-run-plays, A3-no-cruise).
+- **Set a Prop** (LN298, LN303) is not cut or weakened: the scaling that
+  makes it close to required is measured first.
+
+### 5.41 CowTrain, and the second game's two lines joined (2026-12-13)
+
+The same evening:
+
+> All right, status on the train game, the Cow Train, and 40k skate  I think
+> it should be referred to as CowTrain and CowTrans, which is making fun of
+> Caltrain and CalTrans. Try to get a similar logo but cow-themed.
+>
+> Yeah you should combo the Blockworld Codex's stuff. You should combine that
+> work with your work. Take the best of both and make sure that it all plays
+> together nicely.
+
+Rows LN304 to LN306. The maintainer's readings, which he may overrule:
+
+- **CowTrain is the fourth game's name** and its railway's (LN304).
+  **CowTrans** is read as the authority that runs Cow Hell's roads and
+  rails, since Caltrans is a transport department. The story stage's title,
+  *The Last Train Out of Hell*, becomes the line under the name.
+- **Corrected by him the same hour** (LN308 to LN310): "So you can call the
+  game \"The Last Train Out of Hell\" but we need Caltrain and Caltrans
+  references. I tend to play fast and loose with game titles but I think
+  \"Last Train Out of Hell\" sounds better." The title stays; CowTrain and
+  CowTrans are names in the game's world. A name he calls a game by in
+  passing is not its title (LN309, every game).
+- **And again** (LN311 to LN313): "The official title and the title that you
+  show can be \"Last Train.\" I don't think you need to say \"Last Train Out
+  of Hell.\" It can just be \"Last Last Train Out\" but it should look like
+  Caltrain and Caltrans logos." The title is *Last Train*, drawn as a logo
+  in the look of a transit agency's. "Last Last Train Out" is dictated and
+  read as *Last Train Out*, a second wording he can pick with a word.
+- **The logo** (LN305) is a cow-themed send-up in the look of a transit
+  agency's wordmark: its own lettering and its own mark, with neither
+  agency's artwork reproduced. It asks for more likeness than the send-up
+  row allows (B5.26-send-up: no logos or trade dress of the real one); the
+  two rows stand side by side, and this is how they are both kept.
+- **The second game's two lines** (LN306): Codex's is the branch the main
+  checkout holds (the staging in 3D, the story's interruptions taken out,
+  saved runs kept, deliberate card drops, the release pins), the harness's
+  is the trunk (the map, the money on the bar, the sound, the credits, the
+  checks). They are joined on a branch of their own, tested and played in a
+  browser, and then taken into the trunk. That branch carries Codex's work on
+  the other games too, since the shell is shared: it comes with it, and no
+  release pin is moved by the join.
+
+### 5.42 The sixth game: the dark gods' gifts (2026-12-13)
+
+When told the mechanic stage had built the gods' offer as one gift or none:
+
+> You can pick multiple offers. Alternately the Dark Gods will simply give
+> you their gifts because that's a very chaos thing to do. If it's something
+> that you would always accept, then the game can simply force it upon you
+> and you need to, when it comes up
+
+The message stops there. Rows LN317 to LN320. The maintainer's readings,
+which he may overrule:
+
+- **Every game** (LN319): a thing a player would always accept is not put
+  as a choice. The game gives it, and what the player decides is how to
+  deal with it when its cost comes due. The cut-off end is read that way.
+- **Then, the same hour** (LN321, every game): "Honestly having something
+  where you can decide not to take it is a good game decision!" The offer
+  stays one the player may refuse; the unasked gift is kept only where a
+  measure shows it would always be taken.
+- **And what he meant by the first** (LN323 to LN325, every game): "If your
+  simulated players always take the Gods offer, this is not necessarily
+  good. I do think that taking everything as being the worst way to play is
+  like a player should use judgment. This is good game design. It's more
+  like, if there's something, usually the downside is that you have to fight
+  a hard enemy to get access to it. Or if it's relics that are largely
+  upside, you get the choice between a couple of options." The harness's
+  players weigh an offer they may leave; taking everything being the worst
+  play is right; a thing that is mostly upside sits behind a hard fight or
+  is one of a couple to pick between.
+- **This game** (LN317, LN318): several gifts may be taken at an offer; or
+  the gods give unasked. The mechanic stage measures the three shapes of
+  the offer on the same seeds and keeps what the measures say.
+
+### 5.43 Card variety: what a run shows of its pool (2026-12-13)
+
+> Okay give me a status on the number of cards because I feel that a
+> weakness of the games that are not her mark is that they simply don't
+> have enough card variety. Therefore we're seeing the same cards
+> throughout the course of a run.
+>
+> Look at, say, this fire: how many of your cards of each type are you
+> likely to see in the course of a given run? How many rares, how many of
+> the rares, how many of the uncommons, and how many of the commons?
+> Compare that proportionately to our games.
+>
+> The thing is you don't need a huge amount of variety. You just need
+> enough variety where people feel like, "Okay they can't count on a given
+> card appearing." That is very much not true for Mothlight, kind of not
+> true for the Beast, and I do think that one of the worst sufferers is the
+> Minecraft game.
+
+Rows LN332 to LN335. "This fire" is read as Slay the Spire, said aloud
+(the maintainer's reading).
+
+- **Every game** (LN332): a run does not show the same cards again and
+  again; the pool is wide enough for the number of cards a run offers.
+- **Every game** (LN333): the measure is how many cards of each rarity a
+  run shows and what share of that rarity's pool that is, held beside the
+  reference game's shares.
+- **Every game** (LN334): wide enough means a player cannot count on a
+  given card appearing in a run. A huge pool is not wanted.
+- **Block world** (LN335): one of the worst; Mothlight is the worst named
+  and the Beast is partly so.
+- **Then, on the first status** (LN340, every game): "Mothlite also has
+  variety issues. Relics too". What holds for cards holds for relics: the
+  same measure, and the same test of a relic that cannot be counted on.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section

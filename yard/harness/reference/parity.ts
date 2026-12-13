@@ -35,7 +35,10 @@ export class ParityError extends Error {
 const REFERENCE = join(import.meta.dirname, "parity.json");
 const REFERENCE_FROM = "yard/harness/reference/parity.json";
 
-/** One table's rows, checked at the boundary: a row with no screen or no affordances is no line to mark. */
+/**
+ * One table's rows, checked at the boundary: a row with no screen or no affordances is no line to mark, and neither is
+ * one whose affordances are an empty list or hold a blank (ask T1-parity-empty, 2026-12-13: such a row loaded).
+ */
 function tableOf(file: string, from: string, of: (raw: Record<string, unknown>) => string): ParityTable {
   const raw = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
   const screens = raw["screens"] as { rows?: unknown } | undefined;
@@ -43,6 +46,8 @@ function tableOf(file: string, from: string, of: (raw: Record<string, unknown>) 
   const rows = screens.rows.map((r, i) => {
     const x = r as Partial<ParityRow>;
     if (typeof x.screen !== "string" || x.screen === "" || !Array.isArray(x.affordances) || typeof x.words_at_rest !== "string") throw new ParityError(`${from}: row ${i + 1} needs a screen, its affordances and its words at rest`);
+    if (x.affordances.length === 0 || x.affordances.some((a) => typeof a !== "string" || a.trim() === ""))
+      throw new ParityError(`${from}: row ${i + 1} (${x.screen}) names no affordance, or a blank one: a line marks what is on its screen`);
     return { screen: x.screen, affordances: x.affordances, words_at_rest: x.words_at_rest, ...(typeof x.serves === "string" ? { serves: x.serves } : {}), source: String(x.source ?? ""), checked: String(x.checked ?? "") };
   });
   return { from, of: of(raw), rows };

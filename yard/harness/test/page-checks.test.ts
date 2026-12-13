@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Registry } from "../checks/registry.ts";
 import { openHarness } from "../checks/registry.ts";
 import type { Ctx, Verdict } from "../checks/types.ts";
-import { pageAlike, wordsAlike, wordsOf } from "../checks/page/look-alike.check.ts";
+import { pageAlike, turnEnd, wordsAlike, wordsOf } from "../checks/page/look-alike.check.ts";
 import { STAMP } from "../checks/screen/test/ctx.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
 import { game as alike } from "../plants/page/alike-pack.ts";
@@ -94,6 +94,22 @@ describe("look-alike readings", () => {
     expect(seen.find((s) => s.name === "Scaffold Heavy")?.fate).toBe("exhausted");
     expect(seen.find((s) => s.name === "Scaffold Strike")?.fate).toBe("discard");
     expect(wordsAlike(await wordsOf(scaffold))).toEqual([]);
+  });
+
+  // Regression (ask beast T4-look-alike-fate, 2026-12-13): the third game's cage names its turn ends ("press", "hold")
+  // and offers no empty payload, so no card's place was read once its turn ended (0 of 54 kinds); and its word for a
+  // card used up, "Used up.", was no word of what leaves, so a pair differing only in it passed.
+  it("ends the turn with a module's named payload where it offers no empty one, and reads the game's own word for a card used up", () => {
+    const end = (payload: string) => ({ action: { t: "endTurn", payload } });
+    expect(turnEnd([{ action: { t: "play" } }, end("press"), end("hold")])).toEqual(end("press"));
+    expect(turnEnd([end("press"), end("")])).toEqual(end(""));
+    expect(turnEnd([{ action: { t: "play" } }])).toBeUndefined();
+    const seen = [
+      { id: "a", name: "Hold Fast", text: "Holds the door for a turn. Used up.", fate: null },
+      { id: "b", name: "Hold Firm", text: "Holds the door for a turn. Loud.", fate: null },
+    ];
+    expect(wordsAlike(seen)).toEqual([]);
+    expect(wordsAlike(seen, "Used up")).toEqual([`words: Hold Fast and Hold Firm open alike ("Holds the door for a turn."), and only later do their words differ on what stays or leaves (Hold Fast: "Used up."; Hold Firm: nothing)`]);
   });
 
   it("flags words that open alike and differ only later in what stays or leaves", () => {

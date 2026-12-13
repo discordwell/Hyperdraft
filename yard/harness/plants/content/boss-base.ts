@@ -6,16 +6,16 @@ import type { BossFight, BossMeasured, BossTurn } from "../../../packages/discov
 import { BOSS_READING } from "../../../packages/discover/src/boss.ts";
 import type { Game } from "../../checks/types.ts";
 
-const NONE = { health: 0, block: 0, cards: 0 } as const;
+const NONE = { health: 0, block: 0, cards: 0, gold: 0 } as const;
 
 /**
- * A foe turn from a letter: H took health; B took Block the player laid; S took nothing, but would have taken health
- * had he answered nothing (he spent cards to stop it); W a hit his standing walls took whole (nothing taken, nothing
- * bare); R its strength raised; A someone brought in; - nothing; _ no foe standing.
+ * A foe turn from a letter: H took health; B took Block the player laid; G took money and nothing else; S took nothing,
+ * but would have taken health had he answered nothing (he spent cards to stop it); W a hit his standing walls took whole
+ * (nothing taken, nothing bare); R its strength raised; A someone brought in; - nothing; _ no foe standing.
  */
 export function turnOf(ch: string, turn: number): BossTurn {
-  const took = ch === "H" ? { ...NONE, health: 6 } : ch === "B" ? { ...NONE, block: 6 } : NONE;
-  const bare = ch === "H" || ch === "B" || ch === "S" ? { ...NONE, health: 6 } : NONE;
+  const took = ch === "H" ? { ...NONE, health: 6 } : ch === "B" ? { ...NONE, block: 6 } : ch === "G" ? { ...NONE, gold: 10 } : NONE;
+  const bare = ch === "H" || ch === "B" || ch === "S" ? { ...NONE, health: 6 } : ch === "G" ? { ...NONE, gold: 10 } : NONE;
   const set: BossTurn["set"] = ch === "R" ? ["raised"] : ch === "A" ? ["arrived"] : ch === "W" ? ["board"] : [];
   return { turn, took, bare, set, standing: ch !== "_" };
 }

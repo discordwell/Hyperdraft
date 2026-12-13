@@ -3,18 +3,19 @@
 // seed (packages/sim/src/player-cause.ts).
 //
 //   pnpm sim:cause --game delve --skill expert --hard --runs 200 --seeds dev --workers 2 [--width 5] [--margin 1]
-//       [--turn-share 0.02] [--headline runs|fights] [--every N] [--out FILE]
+//       [--turn-share 0.02] [--headline runs|fights] [--every N] [--out FILE] [--progress FILE]
 //
 // --every N reads one turn in N again (the first game's turns have plays, and a search five times as wide a turn
 // costs minutes a run there).
 //
 // Every other flag is sim:runs's (src/cli.ts). Writes the reading as JSON (the rows beside it with --rows) and prints
-// its verdict. Exits 0 whatever the verdict: a check reads the JSON.
+// its verdict. Exits 0 whatever the verdict: a check reads the JSON. Where it is while it runs: FILE with
+// .progress.json (or --progress; src/progress.ts); a chunk stuck far past its fellows ends it with exit 3.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { contentHash } from "@yard/core";
-import { PLAYER_CAUSE_LIMITS, describeSpec, loadGame, parseFlags, readRunsCause, seedsOf } from "../src/index.ts";
+import { ChunkStuck, PLAYER_CAUSE_LIMITS, ProgressFile, describeSpec, loadGame, parseFlags, progressPath, readRunsCause, seedsOf } from "../src/index.ts";
 import type { PlayerCauseLimits, RunsHeadline } from "../src/index.ts";
 
 const argv = process.argv.slice(2);
@@ -22,7 +23,7 @@ const own = new Map<string, string>();
 const rest: string[] = [];
 for (let i = 0; i < argv.length; i++) {
   const f = argv[i]!;
-  if (["--width", "--margin", "--turn-share", "--headline", "--every", "--summary"].includes(f)) {
+  if (["--width", "--margin", "--turn-share", "--headline", "--every", "--summary", "--progress"].includes(f)) {
     const v = argv[++i];
     if (v === undefined) throw new Error(`${f} needs a value`);
     own.set(f, v);
@@ -45,7 +46,16 @@ const seeds = seedsOf(flags.pool, flags.runs, flags.from);
 const arm = `${describeSpec(flags)}, ${flags.difficulty}, ${flags.pool} seeds ${flags.from} to ${flags.from + flags.runs - 1}`;
 
 const t0 = performance.now();
-const r = await readRunsCause({ game: flags.game, gameId: flags.gameId, spec: flags.spec, seeds, difficulty: flags.difficulty, overrides: flags.overrides, arm }, { workers: flags.workers, limits, headline });
+const progress = new ProgressFile({ file: progressPath(own.get("--progress"), flags.out ?? undefined), tool: "sim:cause", game: flags.gameId });
+let r: Awaited<ReturnType<typeof readRunsCause>>;
+try {
+  r = await readRunsCause({ game: flags.game, gameId: flags.gameId, spec: flags.spec, seeds, difficulty: flags.difficulty, overrides: flags.overrides, arm }, { workers: flags.workers, limits, headline, progress });
+  progress.close();
+} catch (e) {
+  progress.close(e);
+  console.error(e instanceof Error ? e.message : String(e));
+  process.exit(e instanceof ChunkStuck ? 3 : 1);
+}
 const wall = (performance.now() - t0) / 1000;
 const { rows, ...reading } = r;
 const hd = reading.headline;

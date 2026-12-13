@@ -2,9 +2,13 @@
 // yard/tools/research on the game's own research folder, `<docs>/research` from its manifest: the harness names no
 // game, no licence and no site.
 //
-//   research.tags      T1's gate: every claim tagged read, counted, inferred or judged, every citation resolved, no
-//                      source named by an address (tags.py), and the visual references measured, as many as the
-//                      limit research.references, none failed (references/references.json)
+//   research.tags      T1's gate: every claim tagged read, counted, inferred or judged, no tag bare of what it rests
+//                      on, every citation resolved, no source named by an address in any file of the folder
+//                      (tags.py), the list of what belongs to one work linted (belongs.py), and the visual references
+//                      measured, as many as the limit research.references, none failed, and the file as refs.py
+//                      measure wrote it of its list (refs.py verify)
+//   research.names-searched  T2's gate: every name the story proposes (the game's title and every name and title of its
+//                      bible) searched against existing works and judged (names.py, names/searched.json)
 //   research.names     the game's words held to its list of what belongs to one work (belongs.py, belongs/*.json),
 //                      and its names to the titles of the works it must not take (titles.py, titles/*.json):
 //                      research.names-list lists the hits at the stages that write the game's words, and
@@ -71,15 +75,17 @@ const failed = (check: Pick<Check, "id">, ctx: Ctx, code: string, path: string, 
 
 // ---- T1: every claim tagged, the references measured -----------------------------------------------------------------
 
-type TagsOut = { readonly files: readonly string[]; readonly blocks: number; readonly citations: number; readonly listed: readonly { readonly file: string; readonly line: number; readonly kind: string; readonly what: string }[] };
+type TagsOut = { readonly files: readonly string[]; readonly data?: readonly string[]; readonly blocks: number; readonly citations: number; readonly listed: readonly { readonly file: string; readonly line: number; readonly kind: string; readonly what: string }[] };
 type Measured = { readonly refs?: readonly { readonly id?: string; readonly pictures?: readonly unknown[] }[]; readonly failed?: readonly unknown[] };
 
 const TAG_FIX: Readonly<Record<string, string>> = {
   untagged: "tag the claim read (cited), counted (with its population), inferred (from what) or judged",
   "untagged tail": "a tag covers the sentences before it in its block: tag this sentence, or run it on into the tagged one if it makes no claim",
+  "bare tag": "say what the tag rests on: [counted: how, over what], [read Rn] or a path, [inferred: from what]; or define the bare tag in the file's head as its convention",
   unresolved: "cite a row the named file's References table holds, or add the row",
   address: "name the source by what it is (a store's app id, a Commons file's title, a page's site and title), never by an address",
   missing: "write the reader's file, or take its row out of research.md's table of short names and files",
+  question: "define each question in its reader's file as a bullet opening \"- **Q-<reader>-<n>**\", and list every one in research.md's questions section",
 };
 
 /** T1's gate: tags.py over research.md and every reader its table names, and the measured references counted. */
@@ -118,8 +124,15 @@ export async function tagsVerdict(check: Pick<Check, "id" | "rows">, ctx: Ctx): 
       failedPictures = (m.failed ?? []).length;
       if (refs < want) faults.push({ code: "research.references-short", path: shown(ctx, refsFile), message: `${refs} references measured; the research stage measures ${want} (the limit research.references)`, row, fix: `measure more references, to ${want}` });
       for (const f of m.failed ?? []) faults.push({ code: "research.picture-failed", path: shown(ctx, refsFile), message: `a picture its source list names was not measured: ${JSON.stringify(f).slice(0, 160)}`, row, fix: "replace the source, or measure it again and name the cause" });
+      // The file as refs.py measure wrote it of its list (ask T1-refs-seal): a value edited by hand passed the gate.
+      faults.push(...refsFaults(dir).map((x) => ({ ...x, path: shown(ctx, refsFile), row })));
     }
   }
+  faults.push(...belongsFaults(dir).map((x) => ({ ...x, path: shown(ctx, join(dir, x.path)), row })));
+  // Every name the research proposes searched against existing works, judged, and its table in research.md (HW-7).
+  const named = tool("names.py", ["lint", "--dir", dir, "--research"]);
+  for (const l of named.out.split("\n").filter((x) => x.trim() !== ""))
+    faults.push({ code: "research.names-unsearched", path: shown(ctx, join(dir, l.startsWith("research.md") ? "research.md" : "names/searched.json")), message: l, row, fix: "search each proposed name with yard/tools/research/names.py search, judge it with names.py taken, and put names.py table's table in research.md" });
   const listed = out.listed.length;
   return {
     check: check.id,
@@ -127,8 +140,90 @@ export async function tagsVerdict(check: Pick<Check, "id" | "rows">, ctx: Ctx): 
     examined: out.blocks + refs,
     stamp: ctx.stamp,
     ...(faults.length > 0 ? { faults } : {}),
-    evidence: `${out.files.length} files (research.md and the readers its table names): ${out.blocks} blocks, ${out.citations} citations, ${listed === 0 ? "nothing listed" : `${listed} listed`}; ${refs} references measured (${pictures} pictures, ${failedPictures} failed), against ${want}`,
+    evidence: `${out.files.length} files (research.md and the readers its table names): ${out.blocks} blocks, ${out.citations} citations, ${listed === 0 ? "nothing listed" : `${listed} listed`}; ${(out.data ?? []).length} data files searched for addresses; ${refs} references measured (${pictures} pictures, ${failedPictures} failed), against ${want}`,
   };
+}
+
+/** What `refs.py verify` finds wrong with references.json against its seal and its list, as faults with no row yet. */
+function refsFaults(dir: string): Omit<Fault, "row" | "path">[] {
+  const r = tool("refs.py", ["verify", "--dir", dir, "--json"]);
+  if (r.code === 2 || r.out.trim() === "") return [{ code: "research.references-unverified", message: `refs.py verify did not run: ${(r.err || r.out).trim().split("\n").slice(-2).join(" ")}`, fix: "keep the list in references/sources.json, as refs.py reads it" }];
+  const problems = (JSON.parse(r.out) as { problems: readonly string[] }).problems;
+  return problems.map((p) => ({
+    code: /seal/.test(p) ? "research.references-edited" : "research.references-unlisted",
+    message: p,
+    fix: "measure the references again with yard/tools/research/refs.py measure; never edit references.json by hand",
+  }));
+}
+
+/** What `belongs.py lint` lists of the folder's list of what belongs to one work, when it keeps one. */
+function belongsFaults(dir: string): Omit<Fault, "row">[] {
+  if (!existsSync(join(dir, "belongs"))) return [];
+  const r = tool("belongs.py", ["lint", "--dir", dir]);
+  if (r.code === 2) return [{ code: "research.belongs-did-not-run", path: "belongs", message: `belongs.py lint did not run: ${(r.err || r.out).trim().split("\n").slice(-2).join(" ")}`, fix: null }];
+  return r.out
+    .split("\n")
+    .filter((l) => l.trim() !== "")
+    .map((l) => ({ code: "research.belongs-lint", path: l.split(": ")[0] ?? "belongs", message: l, fix: "write the row as the research contract's shape B says (yard/harness/stages/T1.architect.md)" }));
+}
+
+// ---- the names the story proposes, searched (HW-7) -------------------------------------------------------------------
+
+/**
+ * The names the story proposes: the game's title and every `name` and `title` string of its bible, each where it is
+ * given. A plant or a test gives its own (`research.names`).
+ */
+export async function storyNames(ctx: Ctx): Promise<{ readonly items: readonly Item[]; readonly blind: readonly string[] }> {
+  const planted = (ctx as ResearchCtx).research?.names;
+  if (planted !== undefined) return { items: planted, blind: [] };
+  const { readManifest } = await import("../../../packages/core/node/manifest.ts");
+  const m = readManifest(ctx.gameId);
+  const items: Item[] = [{ where: `yard/games/${m.id}/game.json title`, text: m.title }];
+  const bibleFile = `yard/games/${m.id}/bible/story.ts`;
+  try {
+    const { bibleOf } = await import("../story/run.ts");
+    const bible = await bibleOf(ctx.root, ctx.gameId);
+    const found: Item[] = [];
+    if (bible !== null) namesIn(bible, "", found);
+    items.push(...found.map((i) => ({ where: `${bibleFile} ${i.where}`, text: i.text })));
+    return { items, blind: [] };
+  } catch (e) {
+    return { items, blind: [`${bibleFile} did not load: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`] };
+  }
+}
+
+/** T2's gate: every name the story proposes has a row of names/searched.json, judged. */
+export async function searchedVerdict(check: Pick<Check, "id" | "rows">, ctx: Ctx): Promise<Verdict> {
+  const at = await researchDir(ctx);
+  if ("none" in at) return failed(check, ctx, "research.no-folder", ctx.gameId, at.none, "name the game's documents folder in its game.json");
+  const { items, blind } = await storyNames(ctx);
+  const row = check.rows[0] ?? null;
+  if (blind.length > 0) return failed(check, ctx, "research.names-unread", ctx.gameId, `${blind.join("; ")}, so its names were not read`, "make the bible load: a check that read too little has not passed");
+  const tmp = mkdtempSync(join(tmpdir(), "yard-names-"));
+  try {
+    const file = join(tmp, "items.json");
+    writeFileSync(file, JSON.stringify(items));
+    const r = tool("names.py", ["check", "--dir", at.dir, "--items", file, "--json"]);
+    if (r.code === 2 || r.out.trim() === "") return failed(check, ctx, "research.names-did-not-run", "yard/tools/research/names.py", `names.py did not run: ${(r.err || r.out).trim().split("\n").slice(-2).join(" ")}`);
+    const out = JSON.parse(r.out) as { rows: number; hits: readonly { where: string; name: string; why: string }[] };
+    const faults: Fault[] = out.hits.map((h) => ({
+      code: h.why.startsWith("searched") ? "research.name-unjudged" : "research.name-unsearched",
+      path: h.where,
+      message: `${h.name}: ${h.why}`,
+      row,
+      fix: `python3 yard/tools/research/names.py search --dir ${shown(ctx, at.dir)} --proposed "<where>" "${h.name}", then names.py taken --as "<as proposed, or renamed ...>"`,
+    }));
+    return {
+      check: check.id,
+      state: faults.length === 0 ? "pass" : "fail",
+      examined: items.length,
+      stamp: ctx.stamp,
+      ...(faults.length > 0 ? { faults } : {}),
+      evidence: `${items.length} names the story proposes (the title and the bible's), held to ${out.rows} searched names of ${shown(ctx, at.dir)}/names/searched.json: ${faults.length === 0 ? "every one searched and judged" : `${faults.length} not`}`,
+    };
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
 }
 
 // ---- the game's words, held to its lists -----------------------------------------------------------------------------
@@ -184,7 +279,11 @@ export async function gameWords(ctx: Ctx): Promise<{ readonly items: readonly It
       } catch {
         continue;
       }
-      for (const s of strings) if (letter(s.text)) items.push({ where: `${rel} ${s.at}`, text: s.text });
+      // A screen list's marks spell a parity table's own line, its table's path and the mark as the table and the check
+      // do: no word the game chose (asks T2-names-parity-row, the fourth and sixth games, 2026-12-13). A mark's `why`
+      // is the game's, and read.
+      const parityName = (at: string) => rel.endsWith("/bible/screens.json") && /^marks\[\d+\]\.(screen|table|mark)$/.test(at);
+      for (const s of strings) if (letter(s.text) && !parityName(s.at)) items.push({ where: `${rel} ${s.at}`, text: s.text });
     } else if (file.endsWith(".md")) {
       let line = 1;
       for (const para of src.split(/\n\s*\n/)) {
@@ -372,6 +471,29 @@ export async function plantedCopy(ctx: Ctx, name: string): Promise<NonNullable<R
   const to = join(mkdtempSync(join(tmpdir(), `yard-plant-${name}-`)), "research");
   cpSync(own ? at.dir : FIXTURE, to, { recursive: true, filter: (src) => !src.includes("__pycache__") });
   return own ? { dir: to, repo: repoOf(ctx) } : { dir: to };
+}
+
+/**
+ * A plant's copy of a research folder made as `refs.py measure` would have written its references of the copy's list
+ * (the first `keep` references, all by default): each measured reference's fields set to its list's and the seal
+ * written again, so a plant holds only the fault it plants. For a planted copy only, never a game's own folder.
+ */
+export function asMeasured(dir: string, keep?: number): void {
+  const code = [
+    "import json, sys",
+    `sys.path.insert(0, ${JSON.stringify(TOOLS)})`,
+    "import refs",
+    "from pathlib import Path",
+    "d, keep = Path(sys.argv[1]), sys.argv[2]",
+    "s, m = json.loads((d / refs.SOURCES).read_text()), json.loads((d / refs.REFERENCES).read_text())",
+    "if keep != '': s['refs'], m['refs'] = s['refs'][: int(keep)], m['refs'][: int(keep)]; m['summary']['n'] = len(m['refs'])",
+    "listed = {r['id']: r for r in s['refs']}",
+    "[r.update({k: v for k, v in listed[r['id']].items() if k != 'pictures'}) for r in m['refs'] if r['id'] in listed]",
+    "m['seal'] = refs.seal(m)",
+    "(d / refs.SOURCES).write_text(json.dumps(s, indent=1, ensure_ascii=False) + '\\n'); refs.write_json(d / refs.REFERENCES, m)",
+  ].join("\n");
+  const r = spawnSync(PYTHON, ["-B", "-c", code, dir, keep === undefined ? "" : String(keep)], { encoding: "utf8" });
+  if (r.status !== 0) throw new Error(`asMeasured ${dir}: ${r.stderr.trim().split("\n").slice(-2).join(" ")}`);
 }
 
 /** The first reader file research.md's table names, in a planted copy. */

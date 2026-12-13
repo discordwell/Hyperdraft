@@ -257,6 +257,18 @@ export function RunMap(props: RunMapProps) {
  * A stop's tooltip line: its name or what became of it, then what it left behind and what waits there, each a sentence
  * of its own (ask beast T7-stop-line: "The Hall Monitor Walked past. What was in it is loose up ahead now.").
  */
+/**
+ * What a stop holds and pays, as its tooltip says it: a stop that pays no money says none in any money word (ask beast
+ * T4-zero-pay, 2026-12-13: "Fight: 0 prize money and a card"), as core's `payWithoutZero` says it for the text game; a
+ * fight's pay lists its money first.
+ */
+export function stopSays(s: Pick<MapStopFacts, "says" | "pays">): string {
+  const says = s.says ?? "";
+  if (s.pays?.gold !== 0) return says;
+  const m = /^0 [^,]*?(?:, | and |$)/.exec(says);
+  return m === null ? says : says.slice(m[0].length);
+}
+
 export function stopLine(s: Pick<MapStopFacts, "name" | "been" | "left" | "waits">): string {
   const said = (x: string): string => (/[.!?”"]$/.test(x) ? x : `${x}.`);
   return [s.name ?? (s.been === "taken" ? "Done." : s.been === "passed" ? "Walked past." : ""), s.left?.says ?? "", s.waits?.says ?? ""].filter((x) => x !== "").map(said).join(" ");
@@ -322,7 +334,8 @@ function Stop(props: {
   // What it left behind or what waits there is said with it, so pointing at the stop tells its whole story; a stop a
   // press marks on the way planned says so, and a marked one that a press takes it off (ask G2-plot-tip).
   const line = [stopLine(s), ahead ? (props.planned ? PLOT_LINE.marked : PLOT_LINE.mark) : ""].filter((x) => x !== "").join(" ");
-  const tip = useTip({ title: s.says === undefined || s.says === "" ? word : `${word}: ${s.says}`, line });
+  const says = stopSays(s);
+  const tip = useTip({ title: says === "" ? word : `${word}: ${says}`, line });
   const size = open ? props.size * 1.12 : props.size;
   const look: CSSProperties = {
     position: "absolute",

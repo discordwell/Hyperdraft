@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-2/raw/card.seven_twenty.png",
+ "prompt": "The reference image is the model sheet of this girl. Draw that same girl exactly, with the same face, hair, clothes, colours and board, in the scene below.\nA card picture for a grim far-future skateboarding card game, wider than it is tall (3:2). The scene: Scuff, the small teenage skater in the hot rose parka, high in the air above a deep, wide, pale drained pool, spinning two full turns with her board under her feet, the turns drawn as two bold curved ink spin-lines round her; the dome's flat azure noon behind her, plum ropes on lemon posts round the pool's edge, and nothing else: no statue, no throne, no figure but her, and no writing. The place: The Deep End, Lord Alabaster's dome: a painted noon sky inside the dome in one flat clear azure-blue ink, cloudless and shadowless, over sun-bleached pale concrete left as white paper with a pale grey second tone; pools, plazas and stair sets stand on grey stone plinths behind ropes of plum velvet on lemon-yellow posts.\nStyle: an ink drawing printed in flat colour, like a page of a cheap 1980s science-fiction comic crossed with a photocopied punk skate zine: a bold, confident black brush-and-pen line of varied weight, a little rough at its ends, drawing everything grotesque, gothic and full of character. Shadow is drawn in ink, never painted: a few spotted solid blacks and a little short black hatching on the shade side of a figure, and nowhere else. Colour is printed, not painted: each part is one flat area of clear ink inside the black line, with at most one flat second tone of the same ink for its shade, no gradients, no airbrush, no soft modelling, no glow and no texture but the line. The ground of the print is cool white paper, and faces and hands are left the white of the paper, drawn in black line only, as a two-colour comic leaves them. The game's own spot ink is a hot fluorescent rose (a dayglo magenta-pink like a highlighter pen, never coral, never salmon, never red), and it belongs to the skaters. The dark gods' power is 'dark light': a jagged black crack glowing at its edges in electric ultraviolet (a deep violet, never pink, never blue), drawn only where this picture's own description asks for it, and nowhere else. The light of the world is cold and white: bare paper where a lamp or the sky falls. No orange, no red, no scarlet, no gold, no copper, no brown, no tan, no sepia and no warm light anywhere; nothing is lit by fire. No skull, skeleton or hooded statue is an ornament anywhere: the only skeletons are the lord's servants, where a picture names them.\nA few large flat shapes, wide calm areas of paper and of one flat ink for the sky and the ground, and the figure big and clear in front of them; hatching only in the shade; nothing small and busy across the picture. The place takes its ink from its own ground, sky and stone, as its line says.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no speech balloons, no captions, no text, no letters, no numbers, no signs with writing, no signature.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-only-skating/style/draft-2/raw/sheet.player.png",
+   "sha256": "aeffbd0a8b11711e970f0744a9e8b3f55616cb035370edeadfc28bd32183990c"
+  }
+ ],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "d492dc1ffab7e77a9efbe098188e4f2bbddc7dda5450d9ece1c68c7465ec98bc",
+ "generation_id": "f1a6650f-bb2c-4584-a056-0095ec7b96ba",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-47-00-01a26fdf-1560-79b1-935a-bd4b25c68357.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fdf-1560-79b1-935a-bd4b25c68357/exec-50aae361-bf01-4be3-9799-adbfa085b4a9.png",
+ "wall_seconds": 71.5,
+ "tool_seconds": 44.8
+}
