@@ -346,15 +346,10 @@ def test_zaborg_destroys_their_best_monster():
     assert _monsters(built, "p2") == ["Masked Dragon"]
 
 
-def test_the_respond_prelude_resolves_the_attack_today():
-    """No response window before YGO-8: the declared attack resolves while the prelude applies it."""
+def test_the_respond_prelude_declares_the_attack_through_the_engine():
     built = build(_position("yugioh-mirror-force-on-their-attack"))
-    assert _lp(built, "p2") == 4000 - 1900
-    assert legal_now(built) == []
-    with pytest.raises(PuzzleError):
-        apply_now(built, {"kind": "activate_trap", "source": built.labels["mirror"], "targets": (), "modes": (),
-                          "placement": None, "x": None, "attackers": frozenset(), "blocks": {},
-                          "tributes": frozenset()})
+    assert built.game.turn_manager.ygo_turn_state.attacks_declared == {built.labels["luster"]: 1}
+    assert built.game.state.active_player == built.seats["p1"]
 
 
 def test_an_unlisted_action_is_refused():

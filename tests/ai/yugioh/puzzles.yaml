@@ -1,6 +1,10 @@
 # Yu-Gi-Oh! positions for the bot bar (PLAN §1.10 item 4). Format: docs/draft-door/wave-2/PUZ-schema.md;
 # the Yu-Gi-Oh! fields: docs/draft-door/wave-2/PUZ-ygo.md and tests/ai/yugioh/puzzle_setup.py.
 # p1 and p2 are the first and second players added. Decks are keys of src/server/routes/match.py:441-457.
+# No position holds a card that YGO-9 may cut for not doing its text (yugioh.md U9: D.D. Warrior Lady,
+# Spear Dragon, Gravekeeper's Spy, Book of Moon, Swords and the rest), so a cut stops none from building.
+# Mobius and Bottomless Trap Hole stay: their U9 fixes leave these answers alone. Cost Down is the
+# exception: it is the blunder of line 271 itself.
 schema: 1
 game: yugioh
 notes:
@@ -13,12 +17,13 @@ not_positions:
       and traps that fire on their owner's turn or with no attack end with YGO-8's response window.
 positions:
   # --- The play note's bot blunders -------------------------------------------------------------------
+  # The note's 1500 monster was D.D. Warrior Lady (a YGO-9 card); Tribe-Infecting Virus stands in.
   - id: yugioh-dark-hole-into-own-luster
     class: blunder
     source: {note: play, line: 255, quote: "it summoned Luster Dragon (1900), then cast Dark Hole,"}
     seat: p2
     decision: main
-    why: "Dark Hole would destroy your own 1900 Luster Dragon too, two of your cards for their one. Attack their 1500 monster instead."
+    why: "Dark Hole would destroy your own 1900 Luster Dragon too: two of your cards for their one 1600 Tribe-Infecting Virus."
     tags: [sweeper]
     setup:
       seed: 255
@@ -29,7 +34,7 @@ positions:
       players:
         p1:
           deck: goat_control
-          monsters: [{card: D.D. Warrior Lady, label: their-lady}]
+          monsters: [{card: Tribe-Infecting Virus}]
           hand_random: 4
         p2:
           deck: dragon_beatdown
@@ -192,7 +197,7 @@ positions:
           hand_random: 4
         p2:
           deck: kaiba
-          hand: [Cost Down, La Jinn the Mystical Genie, Blade Knight, Saggi the Dark Clown, X-Head Cannon, Negate Attack]
+          hand: [Cost Down, La Jinn the Mystical Genie, Saggi the Dark Clown, X-Head Cannon, Y-Dragon Head, Ring of Destruction]
     avoid:
       - {kind: activate_spell, source: Cost Down}
 
@@ -320,7 +325,7 @@ positions:
       players:
         p1:
           deck: monarch_control
-          monsters: [{card: Gravekeeper's Spy, position: face_down_def}]
+          monsters: [{card: Mystic Tomato, position: face_down_def}]
           hand: [Mobius the Frost Monarch, Zaborg the Thunder Monarch]
         p2:
           deck: dragon_beatdown
@@ -373,7 +378,7 @@ positions:
         p1:
           deck: dragon_beatdown
           lp: 5000
-          monsters: [{card: Luster Dragon}, {card: Masked Dragon}, {card: Spear Dragon, position: face_up_def}]
+          monsters: [{card: Luster Dragon}, {card: Luster Dragon}, {card: Masked Dragon, position: face_up_def}]
           hand_random: 2
         p2:
           deck: chain_burn
@@ -519,11 +524,11 @@ positions:
       players:
         p1:
           deck: goat_control
-          hand: [Mystic Tomato, Sangan, Sakuretsu Armor, Dimensional Prison, Mirror Force, Book of Moon,
-                 Swords of Revealing Light]
+          hand: [Mystic Tomato, Sangan, Sakuretsu Armor, Dimensional Prison, Mirror Force, Torrential Tribute,
+                 Magic Cylinder]
         p2:
           deck: monarch_control
-          monsters: [{card: Gravekeeper's Spy, position: face_down_def}]
+          monsters: [{card: Mystic Tomato, position: face_down_def}]
           hand_random: 3
     avoid:
       - {kind: end_turn}
@@ -585,7 +590,7 @@ positions:
     source: {note: reader, line: 144, quote: "set traps become the defender's tools."}
     seat: p2
     decision: respond
-    why: "Luster Dragon attacks with Spear Dragon beside it, both in attack position. Mirror Force now destroys both before any damage."
+    why: "Luster Dragon attacks with Red-Eyes beside it, both in attack position. Mirror Force now destroys both before any damage."
     after: [YGO-8]
     tags: [trap, respond]
     setup:
@@ -597,7 +602,7 @@ positions:
       players:
         p1:
           deck: dragon_beatdown
-          monsters: [{card: Luster Dragon, label: luster}, {card: Spear Dragon}]
+          monsters: [{card: Luster Dragon, label: luster}, {card: Red-Eyes Black Dragon}]
           hand_random: 2
         p2:
           deck: goat_control
