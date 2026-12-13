@@ -495,7 +495,11 @@ export type CageView = {
    * Hype in 137 fights, then in 40 where only makers named it, showing what it does in none (LN172).
    */
   readonly hype: number | null;
-  /** The big noise this turn, shown in a deck that holds a card that reads it; null while not shown. */
+  /**
+   * The big noise this turn, shown while a card in his hand reads it (Air Horn, Wall of Sound); null while not shown.
+   * T5 r6: shown in any deck that held a reader, it stood in 59 fights of the reading and did something in 14, since a
+   * Hello, Everybody! raised it on turns with no reader in hand (LN172); F6's rule for Last One In, read from the hand.
+   */
   readonly noise: number | null;
   /** The powers down for the fight, and this turn's, each in a card's words. */
   readonly fight: readonly string[];
@@ -503,6 +507,8 @@ export type CageView = {
   /** The Old Padlock unspent: the next door takes only the bars it needs. The Padded Cage unspent: the next burst leaves nothing Cornered. */
   readonly padlock: boolean;
   readonly padded: boolean;
+  /** The Stick of Chalk's Fright waiting for his next card (T5 r6), 0 with none. */
+  readonly chalk: number;
   /**
    * The thing Last One In and A Hundred Days would take now, while that card is in his hand (null: none fits, or the card
    * is not in his hand). T5 r5 triage F6: read from the whole deck, the line named a play of a card in the draw pile or
@@ -516,7 +522,7 @@ export type CageView = {
   readonly things: readonly CageThing[];
 };
 
-/** The cage words that read Hype, and those that read the big noise: a count is shown in a deck that holds one (2.9). */
+/** The cage words that read Hype, shown in a deck that holds one, and those that read the big noise, shown while one is in his hand (2.9). */
 const HYPE_EVS: ReadonlySet<string> = new Set(["doubleHype", "scareByHype", "barsByHype", "reveal", "cooldown", "megaphone"]);
 const NOISE_EVS: ReadonlySet<string> = new Set(["scareByNoise", "barsByNoise"]);
 
@@ -570,11 +576,12 @@ export function cageView(things: readonly ThingView[], names: ReadonlyMap<number
     push: cagePush(s, port, ctx),
     door: doorForecast(s, port, ctx),
     hype: [...HYPE_EVS].some((e) => deck.has(e)) ? s.hype : null,
-    noise: [...NOISE_EVS].some((e) => deck.has(e)) ? s.noise : null,
+    noise: [...NOISE_EVS].some((e) => hand.has(e)) ? s.noise : null,
     fight,
     turn,
     padlock: ctx.r.padlock && !s.spent.padlock,
     padded: ctx.r.padded && !s.spent.padded,
+    chalk: s.chalk.ready + s.chalk.pending,
     picks: { runNow: hand.has("runNow") ? pickRunner(s, port, ctx) : null, lockOne: hand.has("lockOne") ? pickLock(s, port, ctx) : null },
     cells: s.cells.length,
     caged: s.cells.reduce((a, c) => a + c.heads, 0),
@@ -585,7 +592,7 @@ export function cageView(things: readonly ThingView[], names: ReadonlyMap<number
 /**
  * What a screen draws of the cage (`observe`): the bars over the push, red when short; who is in the cage; each thing's
  * nerve, panic and push and its marks (Spooked, a prize, Hiding, each with its hover's words); Hype once a card in the
- * deck names it; the big noise once a card in the deck reads it; the powers down; the cells shut this fight. What
+ * deck names it; the big noise while a card in his hand reads it; the powers down; the cells shut this fight. What
  * T3-cage-screen and T3-noise-count ask the screen to draw.
  */
 export function cageObserve(es: EncSim, s: CageState): Json {
@@ -629,6 +636,7 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
   if (v.noise !== null) lines.push(`  Big noise this turn: ${v.noise}.`);
   if (v.fight.length > 0) lines.push(`  For the rest of the fight: ${v.fight.join("; ")}.`);
   if (v.turn.length > 0) lines.push(`  This turn: ${v.turn.join("; ")}.`);
+  if (v.chalk > 0) lines.push(`  The Stick of Chalk: your next card also gives every loose thing ${v.chalk} Fright.`);
   const name = (uid: number): string => v.things.find((x) => x.uid === uid)?.name ?? `thing ${uid}`;
   if (v.picks.runNow !== null) lines.push(`  Last One In would run ${name(v.picks.runNow)} into the cage.`);
   if (v.picks.lockOne !== null) lines.push(`  A Hundred Days would shut ${name(v.picks.lockOne)} in a cell of its own.`);

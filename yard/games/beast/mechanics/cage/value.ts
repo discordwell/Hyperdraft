@@ -20,6 +20,8 @@
 // - Bars, as far as they will stand after the turn's end and cover the push of what is loose: whole for a thing this
 //   hand can bring to its nerve, half for a thing it cannot (bars built over turns for a big thing, 12.4).
 // - A Cornered thing by its worse hits: its next move's extra, which the leaf's flat price does not see.
+// - The Stick of Chalk ready for his next card: its Fright on each loose thing, as far as the thing's nerve, as the leaf
+//   would price it had it landed at the door (T5 r6).
 // - Hype by the readers the deck holds: what its best reader makes of it, held at the share of a hand a card is drawn
 //   in, and never more than the room can still take.
 // - The turn's big noise and Megaphone by the readers in hand this turn, which play them before the turn ends.
@@ -192,6 +194,9 @@ export function cageValue(es: EncSim, s: CageState, runWorth: number): number {
   const reach = reachOf(es);
   const need = loose.reduce((n, th) => n + pushOf(s, th, ctx) * (th.left <= reach ? 1 : LATER), 0);
   v += BAR * Math.min(end.bars, need);
+
+  // The Stick of Chalk's Fright, landing with his next card.
+  if (s.chalk.ready > 0) for (const th of loose) v += FOE_HP * Math.min(s.chalk.ready, th.left);
 
   // A Cornered thing's worse hits on its next move.
   for (const th of loose) {

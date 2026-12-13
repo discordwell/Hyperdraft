@@ -206,7 +206,7 @@ export function cageCounts(): readonly CountDef[] {
       id: "noise",
       name: "big noise",
       on: "fight",
-      // Shown only in a deck that holds a card that reads it (2.9; words.ts `cageView`): 0 while not shown.
+      // Shown only while a card in his hand reads it (2.9; words.ts `cageView`, T5 r6): 0 while not shown.
       read: (es, s) => shown(es, stateOf(s)).noise ?? 0,
       set: (_es, s, n) => void (stateOf(s).noise = whole(n)),
       says: "The Loud of my big cards this turn, the ones of 3 or more, added up. Air Horn and Wall of Sound read it. It is gone when the turn ends.",

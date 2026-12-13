@@ -235,6 +235,13 @@ export type CageState = {
   drawn: number;
   /** Loud cards played this turn: The Bullhorn and Party Popper read the first. */
   loudPlayed: number;
+  /**
+   * The Stick of Chalk's Fright, waiting for his next card (3.1): `ready` lands on every loose thing as his next card
+   * lands; `pending`, from a door a card shut in the middle of the turn, is ready once that card is done. T5 r6: it
+   * landed at the door, so a door at the turn's end raised Fright by the turn, against Fright's sentence, and could
+   * leave a loose thing past its nerve through the things' turn (promise 3).
+   */
+  chalk: { ready: number; pending: number };
   /** This turn's doors and bursts, in order (13.2): the dare's to read. Emptied at the turn's start. */
   marks: TurnMark[];
   /** The cells shut this fight, in order. */

@@ -302,7 +302,7 @@ function cageWith(o: Partial<CageState>): CageState {
   return {
     bars: 0, inCage: [], panic: {}, hype: 0, noise: 0, louder: false, megaphone: false,
     powers: { scaffold: false, echo: 0, wild: 0, amp: false },
-    spooked: [], prized: [], cornered: {}, found: [], drawn: 0, loudPlayed: 0, marks: [], cells: [], dares: 0,
+    spooked: [], prized: [], cornered: {}, found: [], drawn: 0, loudPlayed: 0, chalk: { ready: 0, pending: 0 }, marks: [], cells: [], dares: 0,
     spent: { padlock: false, padded: false }, written: 1, arrived: {}, called: [],
     ...o,
   };
@@ -352,12 +352,15 @@ describe("what a player sees of the cage, read through the rules (T3-cage-screen
   });
 
   // T5 r5 triage F8: Hype stood on the screen of decks where nothing read it (a maker's, a trophy's), doing nothing.
-  it("Hype is shown once a card in the deck reads it, the big noise once one reads it (2.9; T3-noise-count)", () => {
+  it("Hype is shown once a card in the deck reads it, the big noise while one in his hand reads it (2.9; T3-noise-count)", () => {
     const s = cageWith({ hype: 0, noise: 4 });
     const none = cageView([], new Map(), s, board([]), ctx(), new Set(["scare", "bars", "hype", "wild", "hypeByPanic"]));
     expect([none.hype, none.noise]).toEqual([null, null]);
     const both = cageView([], new Map(), s, board([]), ctx(), new Set(["scareByHype", "barsByNoise"]));
     expect([both.hype, both.noise]).toEqual([0, 4]);
+    // T5 r6: a reader in the deck and none in his hand: the noise does nothing this turn, so it is not shown (LN172).
+    const drawPile = cageView([], new Map(), s, board([]), ctx(), new Set(["scareByHype", "barsByNoise"]), new Set(["scare", "bars"]));
+    expect([drawPile.hype, drawPile.noise]).toEqual([0, null]);
     // T5 r5 triage F8: a trophy's Hype with no card that names it stays off the screen.
     expect(cageView([], new Map(), cageWith({ hype: 3 }), board([]), ctx(), new Set()).hype).toBeNull();
   });
@@ -377,7 +380,7 @@ describe("what a player sees of the cage, read through the rules (T3-cage-screen
 
 describe("the text game's lines for the view", () => {
   const view = (o: Partial<CageView>): CageView => ({
-    bars: 0, push: 0, door: { heads: 0, short: 0, press: "none", hold: null }, hype: null, noise: null, fight: [], turn: [], padlock: false, padded: false,
+    bars: 0, push: 0, door: { heads: 0, short: 0, press: "none", hold: null }, hype: null, noise: null, fight: [], turn: [], padlock: false, padded: false, chalk: 0,
     picks: { runNow: null, lockOne: null }, cells: 0, caged: 0, things: [], ...o,
   });
   const moth = { uid: 1, name: "Hall Moth 1", cls: "safe" as const, nerve: 8, fright: 11, panic: 3, push: 7, inCage: true, out: 0, marks: [] };
@@ -405,6 +408,11 @@ describe("the text game's lines for the view", () => {
       "  Shut in this fight: 3, in two cells.",
       "  Hall Moth 1 (Safe): Fright 5 of nerve 8; loose; in the cage it would push 4. It got out once. Spooked: every Loud number lands on it twice.",
     ]);
+  });
+
+  it("The Stick of Chalk's Fright waiting for his next card is said while it waits (T5 r6)", () => {
+    expect(cageNarrate(view({ chalk: 3 }) as never, CHASSIS_WORDS)).toContain("  The Stick of Chalk: your next card also gives every loose thing 3 Fright.");
+    expect(cageNarrate(view({}) as never, CHASSIS_WORDS).some((l) => l.includes("Chalk"))).toBe(false);
   });
 
   it("a door that shuts says so, and The Old Padlock's door says what it leaves", () => {

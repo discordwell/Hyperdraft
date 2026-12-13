@@ -160,10 +160,10 @@ describe("the cage's counts: one for each count a fight shows", () => {
     const e = es.enc.enemies[1]!;
     expect((e.statuses as unknown as StatusStacks)[CORNERED]).toBe(corneredStacks(viewOf(es, e), 2, { t: cageTuning(fixture), r: trophiesOf(es) }));
     expect(on(set("cornered", 0, 1), "cornered", 1)).toBe(0);
-    // The big noise is set as it stands, and read only in a deck that holds a card that reads it.
+    // The big noise is set as it stands, and read only while a card in his hand reads it (T5 r6).
     expect(count(set("noise", 4), "noise")).toBe(0);
     expect(cageIn(set("noise", 4)).noise).toBe(4);
-    const loudDeck = edit(fightOf("moths", [...STARTER_DECK, "wall_of_sound"]), (es, c) => def("noise").set(es, c as unknown as Json, 4));
+    const loudDeck = edit(handOf(fightOf("moths", [...STARTER_DECK, "wall_of_sound"]), ["wall_of_sound"]), (es, c) => def("noise").set(es, c as unknown as Json, 4));
     expect(count(loudDeck, "noise")).toBe(4);
   });
 
@@ -199,14 +199,18 @@ describe("the cage's counts: one for each count a fight shows", () => {
     // Cornered: a burst at the turn's end raises it.
     const burst = edit(fightOf("moths", []), (es, c) => putIn(es, c, es.enc.enemies[0]!.uid, 2));
     expect(on(endTurn(burst, "press").state, "cornered", 0)).toBe(1);
-    // The big noise: a card of Loud 3 or more raises it in a deck that reads it; the next turn's start lowers it.
-    const noisy = handOf(fightOf("moths", [...STARTER_DECK, "air_horn"]), ["hello"]);
+    // The big noise: a card of Loud 3 or more raises it while a card in his hand reads it; the next turn's start lowers it.
+    const noisy = handOf(fightOf("moths", [...STARTER_DECK, "air_horn"]), ["hello", "air_horn"]);
     const after = play(noisy, inHand(noisy, "hello")[0]!).state;
     expect(count(after, "noise")).toBeGreaterThan(0);
     expect(count(endTurn(after, "press").state, "noise")).toBe(0);
-    // In a deck with no card that reads it, the screen shows no big noise.
+    // In a deck with no card that reads it, the screen shows no big noise; nor with the reader in the draw pile (T5 r6).
     const quiet = handOf(fightOf("moths", STARTER_DECK), ["hello"]);
     expect(count(play(quiet, inHand(quiet, "hello")[0]!).state, "noise")).toBe(0);
+    const drawn = handOf(fightOf("moths", [...STARTER_DECK, "air_horn"]), ["hello"]);
+    const helloed = play(drawn, inHand(drawn, "hello")[0]!).state;
+    expect(cageIn(helloed).noise).toBeGreaterThan(0);
+    expect(count(helloed, "noise")).toBe(0);
   });
 
   // Regression (T4 r2 verifier, finding 13): the test above holds each named source to play one way only, so a claim
@@ -234,7 +238,7 @@ describe("the cage's counts: one for each count a fight shows", () => {
     }
     step1("push", "card", panicky, playOf(panicky, "duck"));
     step1("push", "turn", panicky, endTurn(panicky, "press").state);
-    const inside = handOf(edit(fightOf("eyes", deck), (es, c) => putIn(es, c, es.enc.enemies[1]!.uid)), ["hello"]);
+    const inside = handOf(edit(fightOf("eyes", deck), (es, c) => putIn(es, c, es.enc.enemies[1]!.uid)), ["hello", "air_horn"]);
     for (const id of ["panic"] as const) step1(id, "card", inside, playOf(inside, "hello"), 1);
     step1("push", "card", inside, playOf(inside, "hello"));
     step1("noise", "card", inside, playOf(inside, "hello"));

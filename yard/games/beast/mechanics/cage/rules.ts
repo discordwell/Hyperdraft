@@ -32,6 +32,7 @@ export function emptyCage(written: number, hype: number): CageState {
     found: [],
     drawn: 0,
     loudPlayed: 0,
+    chalk: { ready: 0, pending: 0 },
     marks: [],
     cells: [],
     dares: 0,
@@ -205,8 +206,8 @@ type DoorHow = { readonly held: boolean; readonly mid: boolean; readonly hundred
  * A door shuts on `who` (every thing in the cage, or A Hundred Days' one): its mark first, then the bars the cell takes,
  * the cell, the chassis's one `cage`, and what a door pays. A cell takes every bar, only those it needs under
  * `cellBars: "needed"`, Scaffolding or The Old Padlock's first such door, and none for A Hundred Days (LN249); a held
- * door has used every bar. Ring Light and The Crowd Goes Wild pay on every door; The Stick of Chalk on a door of two or
- * more.
+ * door has used every bar. Ring Light and The Crowd Goes Wild pay on every door; a door of two or more readies The
+ * Stick of Chalk for his next card.
  */
 function door(s: CageState, port: CagePort, who: readonly number[], how: DoorHow, ctx: RuleCtx): TurnMark {
   const views = who.flatMap((uid) => {
@@ -238,7 +239,11 @@ function door(s: CageState, port: CagePort, who: readonly number[], how: DoorHow
     s.hype += hype;
     port.emit("hypeUp", hype);
   }
-  if (ctx.r.chalk && views.length >= 2) frightenLoose(s, port, ctx.t.chalk);
+  // The Stick of Chalk lands with his next card (T5 r6): a door in the middle of a turn readies it once its own card is done.
+  if (ctx.r.chalk && views.length >= 2) {
+    if (how.mid) s.chalk.pending += ctx.t.chalk;
+    else s.chalk.ready += ctx.t.chalk;
+  }
   return mark;
 }
 
@@ -317,9 +322,9 @@ function calm(s: CageState, port: CagePort): number {
 
 /**
  * One card word's act (types.ts `CageCardEv`, each word's meaning there), on the card's target where it has one. `loud`
- * is the card's last word: its noise lands (2.3; Louder!, Make Some Noise!, Spooked, The Bullhorn, Indoor Voice,
- * Earplugs, Party Popper; the big noise of 8.2), then the run-in runs (2.4; Everybody Back In's echo) until no one else
- * runs. `shutNow` and `lockOne` append their door's mark to `s.marks` before they cage anyone (LN248).
+ * is the card's last word: The Stick of Chalk's Fright lands if it is ready, its noise lands (2.3; Louder!, Make Some
+ * Noise!, Spooked, The Bullhorn, Indoor Voice, Earplugs, Party Popper; the big noise of 8.2), then the run-in runs (2.4;
+ * Everybody Back In's echo) until no one else runs, and a Chalk this card's own door readied waits for the next card. `shutNow` and `lockOne` append their door's mark to `s.marks` before they cage anyone (LN248).
  *
  * An aimed word does nothing without a loose target: core aims at no thing in the cage (13.1 `atZero`).
  */
@@ -362,8 +367,15 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       if (aim !== undefined) frighten(s, port, aim.uid, frightOf(s, aim));
       return;
     case "loud":
+      if (s.chalk.ready > 0) {
+        const chalk = s.chalk.ready;
+        s.chalk.ready = 0;
+        frightenLoose(s, port, chalk);
+      }
       noise(s, port, n, ctx);
       runIn(s, port);
+      s.chalk.ready += s.chalk.pending;
+      s.chalk.pending = 0;
       return;
     case "scareLoose":
       frightenLoose(s, port, n);

@@ -206,13 +206,14 @@ after an act. The last column is LN174's test: the decision that count asks and 
 | A card's Loud | a speaker and a number on the card | "That much Fright on everything when I play it." | depends on the cage | play it now, or hold it |
 | Hype | my plate, once a card names it | "Hype cards raise it. It never falls by itself. Named cards turn it into Fright, bars or Block." | yes | when to cash it in |
 | Cornered | a chip on the thing, and in its intent | "It got out of my cage. It hits half again as hard until I cage it." | no | burst, or pay at the door |
-| The big noise this turn | a number on the speaker by the cage, once a card in the deck names it | "The Loud of my big cards this turn, the ones of 3 or more, added up. Air Horn and Wall of Sound read it. It is gone when the turn ends." | yes, before those two | which big loud cards go down before the reader, and whether the cage can take the noise |
+| The big noise this turn | a number on the speaker by the cage, while a card in his hand reads it (T5 r6) | "The Loud of my big cards this turn, the ones of 3 or more, added up. Air Horn and Wall of Sound read it. It is gone when the turn ends." | yes, before those two | which big loud cards go down before the reader, and whether the cage can take the noise |
 | An open dare | a chip by my plate: the bet and the forfeit | "A dare card. Money if my next door shuts on that many. The card is gone for the fight." | n/a | whether the bet is worth a bigger cell |
 
 A starter fight shows the first eight; Hype, Cornered, the big noise and a dare appear when a card or a burst brings
 them. That is eight to twelve, against 17 to 24 in v0.5 and 7 to 13 in the references (research `counts.md`). Round 4
 kept the turn's noise and left it off this list and off the screen (its referee's finding T7): it is on both now, and
-it is drawn only in a deck that reads it, as Hype is. Starstruck is a status;
+it is drawn only while a card in his hand reads it, as Last One In's pick is (T5 r6: drawn in any deck that held a
+reader, it stood in 59 fights of the counts reading and did something in 14). Starstruck is a status;
 Spooked, a prize and Hiding are the cage's marks. Each has a chip and a hover (8.5). The draw and discard piles are
 the reference's. The first fight teaches three things by script, as the reference's first fight teaches energy, Block and intent: **a
 thing's nerve filling**, **bars over push**, and **Loud**. The cold read of T7 is the test: a first-timer says, before
@@ -251,7 +252,8 @@ I Bet I Can) feed the Volume's readers, as Exhaust's bearers feed its readers in
 ones), The Bullhorn (his first loud card each turn is Loud 3 more: spread beats aimed), Earplugs (noise does not reach
 the cage), The Old Padlock (the first door each fight takes only the bars it needs), Spare Key (holding the door costs
 1 health a bar), The Padded Cage (the first burst each fight leaves nothing Cornered), The Stick of Chalk (a door shut
-on two or more frightens every loose thing 3), Party Popper (the first loud card each turn draws a card).
+on two or more gives every loose thing 3 Fright with his next card; T5 r6: at the door, a door at the turn's end raised
+Fright by the turn), Party Popper (the first loud card each turn draws a card).
 
 ### 3.2 The show: Hype
 

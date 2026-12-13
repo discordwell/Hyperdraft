@@ -34,7 +34,8 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   spare_key: { name: "Spare Key", says: `Holding the door costs ${health(t.spareKey)} for each bar short.`, rarity: "uncommon" },
   padded: { name: "The Padded Cage", says: "The first burst each fight leaves nothing Cornered.", rarity: "uncommon" },
   // 3.1, 8.4: change which maker is best.
-  chalk: { name: "The Stick of Chalk", says: `When a door shuts on two or more, every loose thing takes ${t.chalk} Fright.`, rarity: "common" },
+  // T5 r6: its Fright waits for his next card, so no turn's end raises Fright (Fright's sentence; promise 3).
+  chalk: { name: "The Stick of Chalk", says: `When a door shuts on two or more, your next card also gives every loose thing ${t.chalk} Fright.`, rarity: "common" },
   popper: { name: "Party Popper", says: "Your first loud card each turn draws a card.", rarity: "common" },
   // 3.2, 8.4: the Show.
   biscuit: { name: "The Biscuit Tin", says: `Start each fight with ${t.tin} Hype.`, rarity: "common" },

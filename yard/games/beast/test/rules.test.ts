@@ -528,19 +528,24 @@ describe("doors, bars and trophies (2.5, 2.6, 8.4)", () => {
     expect(r.s.cornered).toEqual({ "1": 1 });
   });
 
-  it("Ring Light and The Crowd Goes Wild pay Hype at a door; The Stick of Chalk frightens the room at a door of two or more; nothing runs in at the turn's end", () => {
+  // T5 r6: the Chalk landed at the door, so a door at the turn's end raised Fright by the turn, which Fright's sentence
+  // does not say (content.counts-explained), and a loose thing it took past its nerve stayed loose through the things' turn.
+  it("Ring Light and The Crowd Goes Wild pay Hype at a door; a door of two or more readies The Stick of Chalk, whose Fright lands with the next card; no turn's end raises Fright", () => {
     const r = fakeRoom([at(MOTH), at(MOTH), { ...MOTH, fright: 6 }], { inside: [1, 2], s: { bars: 8 }, ctx: ctxOf({}, ["ring_light", "chalk"]) });
     playKind(r, "crowd_wild", null);
     // The Crowd Goes Wild's own Loud 1 lands on the cage too: push 5 + 5 on 8 bars, so the bars go up first.
     r.s.bars = 10;
     endOfTurn(r.s, r.port, "press", r.ctx);
     expect(r.s.hype).toBe(T.ringLight + 2);
-    expect(r.fright(3)).toBe(6 + 1 + T.chalk);
+    expect([r.fright(3), r.s.panic, r.s.chalk]).toEqual([6 + 1, {}, { ready: T.chalk, pending: 0 }]);
     expect(r.s.inCage).toEqual([]);
+    // His next card, a quiet one, lands it, and a thing it brings to its nerve runs in after the card.
+    playKind(r, "put_up_bars", null);
+    expect([r.fright(3), r.s.chalk, r.s.inCage]).toEqual([6 + 1 + T.chalk, { ready: 0, pending: 0 }, 6 + 1 + T.chalk >= MOTH.nerve ? [3] : []]);
     // A door of one: Ring Light pays, and the chalk stays in his pocket.
     const one = fakeRoom([at(MOTH), BIG], { inside: [1], s: { bars: 8 }, ctx: ctxOf({}, ["ring_light", "chalk"]) });
     endOfTurn(one.s, one.port, "press", one.ctx);
-    expect([one.s.hype, one.fright(2)]).toEqual([T.ringLight, 0]);
+    expect([one.s.hype, one.fright(2), one.s.chalk]).toEqual([T.ringLight, 0, { ready: 0, pending: 0 }]);
   });
 
   it("the cards that read the cage: Head Count, Mixed Company, Squeeze In, Peer Pressure, Check the Locks, Double Up", () => {

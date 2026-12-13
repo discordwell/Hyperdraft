@@ -470,14 +470,18 @@ describe("the trophies the cage reads as a card plays and a door shuts (synthesi
     expect([cageIn(after).hype, moved(s, after, thingAt(s, 0))]).toEqual([2, 2 * num("big_reveal", 0, "reveal")]);
   });
 
-  it("Ring Light and The Stick of Chalk: a door slammed on two pays Hype and frightens every loose thing", () => {
-    const { s, uids } = opening("three", [["slam", 0]], (es, c) => {
+  // T5 r6: the Chalk landed at the door, so a door at the turn's end raised Fright by the turn (content.counts-explained).
+  it("Ring Light and The Stick of Chalk: a door slammed on two pays Hype, and the next card gives every loose thing the Chalk's Fright", () => {
+    const { s, uids } = opening("three", [["slam", 0], ["put_up_bars", 0]], (es, c) => {
       inCage([0, 0], [1, 0])(es, c);
       c.bars = 20;
     }, { trophies: ["ring_light", "chalk"] });
     const left = thingAt(s, 2);
     const after = play(s, uids[0]!).state;
-    expect([cageIn(after).hype, moved(s, after, left)]).toEqual([cageTuning(fixture).ringLight, cageTuning(fixture).chalk + loud("slam", 0)]);
+    // Slam's own Loud lands; the Chalk waits for the card after it.
+    expect([cageIn(after).hype, moved(s, after, left), cageIn(after).chalk]).toEqual([cageTuning(fixture).ringLight, loud("slam", 0), { ready: cageTuning(fixture).chalk, pending: 0 }]);
+    const next = play(after, uids[1]!).state;
+    expect([moved(after, next, left), cageIn(next).chalk]).toEqual([cageTuning(fixture).chalk, { ready: 0, pending: 0 }]);
   });
 
   it("The Old Padlock: the first door each fight takes only the bars it needs", () => {

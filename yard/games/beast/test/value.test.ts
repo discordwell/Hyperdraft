@@ -202,6 +202,14 @@ describe("the cage's value: its state in health at a search's leaf", () => {
     expect(at(0) - at(3)).toBeCloseTo(3, 9);
   });
 
+  // T5 r6: the Chalk's Fright now waits for his next card, where it landed at the door before the leaf priced the room.
+  it("The Stick of Chalk ready for his next card is worth its Fright on each loose thing, as far as the thing's nerve", () => {
+    const at = (ready: number) => value(edit(fightOf("moth", STARTER_DECK, { trophies: ["chalk"] }), (_es, c) => void (c.chalk = { ready, pending: 0 })));
+    const nerve = THING.moth.nerve;
+    expect(at(3) - at(0)).toBeCloseTo(FOE_HP * Math.min(3, nerve), 9);
+    expect(at(nerve + 10) - at(0)).toBeCloseTo(FOE_HP * nerve, 9);
+  });
+
   it("a power down is worth less as the room nears its end, and nothing once nothing is left loose", () => {
     // The boss's room: the Counting Man and two moths, each untouched, or each one Fright from its nerve, or all caged.
     const at = (left: number | null, scaffold: boolean, caged = false) =>
