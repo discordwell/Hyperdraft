@@ -3,10 +3,10 @@
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-14T00:10:40.707Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 7.9 of 250 agent-hours planned; 92 model runs (not planned); most: T6 2.7 of 8.9, T1 2 of 8.9, T3 1.8 of 8.9, T2 1.4 of 8.9, T0 0 of 8.9
+Bill: 10.2 of 250 agent-hours planned; 92 model runs (not planned); most: T3 4.2 of 8.9, T6 2.7 of 8.9, T1 2 of 8.9, T2 1.4 of 8.9, T0 0 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 24 rows; 21 taken, 3 placed, 0 open, 0 red.
+Late notes: 38 rows; 33 taken, 5 placed, 0 open, 0 red.
 Lanes: gameplay held by T3, graphics free, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
@@ -15,7 +15,7 @@ Lanes: gameplay held by T3, graphics free, words free, harness not made yet.
 | T1 | done, passed | 1 | first |  |  | - Late notes re-read before finishing: 18 rows, unchanged. |
 | T2 | done, passed | 1 | first |  |  | - Done. Open: the four asks; the referee's and the cold read's hearing of the lines. |
 | T6 | done, passed | 1 | first |  |  | - Not run: pnpm gfx and pnpm game (the stage's end runs them). |
-| T3 | running | 2 | revise |  |  | - Late notes re-read at the finish: 23 rows, last LN315, unchanged. |
+| T3 | gating | 2 | revise | 2.4 h | the session's judgment of its gate (no check is registered) | - Open, worst first: one route carries the probe's runs; an Act 1 let-off still marks the run; 5 of  |
 | T4 | pending | 1 | first |  | needs T3 |  |
 | T5 | pending | 1 | first |  | needs T4 |  |
 | T7 | pending | 1 | first |  | needs T5 |  |
@@ -44,7 +44,7 @@ Lanes: gameplay held by T3, graphics free, words free, harness not made yet.
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 36 to the harness, 0 a stage must close, 1 with no stage named, 2 to the owner
+## Open asks: 43 to the harness, 0 a stage must close, 1 with no stage named, 2 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-session-clock (to owner, about docs/yard/only-skating/research/what-binds.md): The skating kind's founder times each session: two minutes in Tony Hawk's Pro Skater 1 + 2, a timer its makers removed
@@ -87,6 +87,13 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T3-line-goal (to harness, about yard/packages/core/src/content.ts): Each fight's optional trick in only-skating (bible `optional`: 'Clear the whole stair in one', 'Jump the gap', 'Get high enough to h
 - T3-fixture (to harness, about yard/harness/stages/T3.draft.md): The T3 drafts' stage text names no fight list and no seed lists for the drafts' throwaway simulations, so only-skating's five drafts ran
 - T3-hub-refuse (to harness, about yard/packages/sim/src/run-policy.ts): only-skating's risk module offers the dark gods' gifts through `hub`, and the offer is a choice with a real no: T3's probes read 
+- LN317-holder (to harness, about yard/harness/ledger/rows.json): Row LN317 ("When the dark gods offer gifts, the player may take more than one of them.") waits on advisory check content.take-several-gi
+- LN319-holder (to harness, about yard/harness/ledger/rows.json): Row LN319 ("A thing a player would always accept is not put as a choice: the game gives it, and what the player decides is how to deal w
+- LN321-holder (to harness, about yard/harness/ledger/rows.json): Row LN321 ("An offer that a strong player sometimes refuses is a good decision for a game to hold, and it is kept as a choice.") waits o
+- LN323-holder (to harness, about yard/harness/ledger/rows.json): Row LN323 ("The harness's players weigh an offer they may leave, and one that always takes it is read as a fault of the player or of the
+- LN324-holder (to harness, about yard/harness/ledger/rows.json): Row LN324 ("That taking everything offered is the worst way to play is right: an offer asks for the player's judgement.") waits on band 
+- LN325-holder (to harness, about yard/harness/ledger/rows.json): Row LN325 ("A thing that is mostly upside is not handed over as take-or-leave: either a hard fight stands in front of it, or it is one o
+- T3-cans (to harness, about yard/packages/core/src/wiki.ts): A carried one-use thing, the reference's potion: only-skating's story sells cans at the Shop, pays one as a fight's reward and counts them o
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T6-belongs-giant (to words, about docs/yard/only-skating/research/belongs/xenos.json): A row in the research's belongs lists for the comic-book green giant: a huge green muscle man with a mop of black

@@ -311,3 +311,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: For the 3D stage named in LN329, the slice's beats and scene carry what its Theatre reads: before an attack beat, a pose beat on the acting figure's id whose pose is the played card's art slug (seven_twenty, kickflip and the like); every figure keeps one stable id through a fight; Scuff's figure has art player; and the report gives one real scene and one real beat list as JSON for that session to build against.
 - placed: T7
+
+## LN343
+
+- at: 2026-12-13T20:21:25.812Z
+- by: maintainer
+- rule: The 3D stage of this game exists as uncommitted files in another session's checkout (a Theatre for the stage table's renderer, checked there against a React fixture) and reaches this lane only as a commit that session names: until it does, build on the 2D stage, leave the renderer slot open and client/skin/theatre.tsx unwritten, and write in the report one real layout (the stage scene with its figures' boxes at 1440 by 900 and 1024 by 768) and the real beat lists of one whole turn, a multi-target action and a multi-hit action, as JSON.
+- placed: T7
