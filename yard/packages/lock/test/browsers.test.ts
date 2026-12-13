@@ -150,7 +150,7 @@ describe("a browser held open", () => {
   // it the cover's env, waited on itself. A slot an ancestor holds covers the child.
   it("a child of the slot's holder runs at once, even without the cover's env", async () => {
     const child = `import(${JSON.stringify(join(import.meta.dirname, "..", "src", "index.ts"))}).then(async (m) => { await m.withBrowser("a child's browser", () => {}); process.exit(0); });`;
-    const env = { ...process.env, YARD_LOCK_DIR: dir };
+    const env: NodeJS.ProcessEnv = { ...process.env, YARD_LOCK_DIR: dir };
     delete env[BROWSER_COVER_ENV];
     const took = await withBrowser("the parent", () => new Promise<number>((done) => {
       const began = Date.now();

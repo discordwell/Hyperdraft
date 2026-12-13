@@ -195,8 +195,9 @@ describe("the beds, wherever the report runs", () => {
     return { code: 0, said: "river: built" };
   };
   const bedBuild = { offline: ["node", "build.ts", "--offline"], online: ["node", "build.ts"] };
-  const unbuilt = (over: Partial<AudioTable> = {}) => {
-    const x = table({ bedBuild, ...over });
+  const unbuilt = (over: { readonly bedBuild?: AudioTable["bedBuild"] | null } = {}) => {
+    const { bedBuild: given, ...rest } = over;
+    const x = table(given === null ? rest : { bedBuild: given ?? bedBuild, ...rest });
     for (const f of ["webm", "m4a"]) rmSync(join(x.dir, "beds", `river.${f}`));
     return x;
   };
@@ -232,7 +233,7 @@ describe("the beds, wherever the report runs", () => {
   });
 
   it("fails a bed not built here when the table names no build: the table is the lane's to mend", async () => {
-    const { t, dir } = unbuilt({ bedBuild: undefined });
+    const { t, dir } = unbuilt({ bedBuild: null });
     const r = await audioReport("lantern-river", t, { events: EVENTS, ...fine, yard: dir, run: () => ({ code: 0, said: "" }) });
     expect(failing(r.lines)[0]).toContain(`${NOT_BUILT}, and the audio table names no \`bedBuild\` that builds it here`);
   });
