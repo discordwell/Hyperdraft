@@ -15,6 +15,17 @@ Drag a card out of your hand onto the stage for Block or onto the intended foe f
 - **Bank the spark:** Finish with exactly one energy and gain 2 Grit for the fight. Each hit gets the bonus, so Spark Shower gets it three times. Oil Jar carries the spark too.
 - **Burn down:** Exhaust removes a card for this fight. Hot Coals, Live Ember and Cinder Coat turn that smaller deck into energy, damage and protection.
 
+## The pool
+
+73 cards (4 starter, 29 common, 28 uncommon, 12 rare) and 27 relics, four of them lanterns. The plan that chose them, with the deck kinds, the unstated pairs and what to measure, is `yard/notes/moth-pool-plan.md`.
+
+- **Six deck kinds.** Wick (Grit and the last energy), Ash (cards Exhausted), Trail (cards played this turn), Lamp (energy and cards moved to a later turn), Brine (Bleeding) and Fog (Exposed, Shaken and a skipped move).
+- **Cards that carry a card or a turn.** Pocket keeps Driftwood, Moon Jar and Ship's Bell in hand. Low Tide, Nightjar, Oil Flask and Night Watch pay next turn. Flotsam and Tide Mark put a card on top. Relight takes back the card last Exhausted; Ebb Tide takes the top of the discard pile.
+- **The end of the turn.** The wick lights first, then Ember Pot, Wind Chime and Slack Water fire.
+- **Cinder Coat Exhausts.** Its Block once a fight is the price of growing with the pile.
+
+`games/mothlight/test/pool.test.ts` plays every card at both tiers and fails one that changes nothing, and plays each new kind of effect for its numbers.
+
 ## First human Hard run
 
 The player liked learning the Wick rule without stopping to read a wiki. Keep the opening line and the End Turn reminder together: “End your turn with exactly 1 energy to gain 2 Grit (+2 damage per hit for this fight).” Leave deeper reference material optional.
