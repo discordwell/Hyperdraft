@@ -298,3 +298,28 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: LN307 is corrected by row LN308: the title screen, the top bar and the wiki keep the title The Last Train Out of Hell, and CowTrain and CowTrans are the world's names (the railway Daisy steals her engine from, on its engines, tickets, signs and notices, and the authority behind the line and the roads), each with its cow-themed logo of LN305 drawn where such a body would paint it; game.json's title does not change.
 - placed: T7
+
+## LN311
+
+- at: 2026-12-13T16:40:05.632Z
+- by: owner
+- rule: The game's official title, and the title it shows, is Last Train.
+- quote: The official title and the title that you show can be "Last Train." I don't think you need to say "Last Train Out of Hell."
+- mark: instruction, kept
+- placed: T2
+
+## LN312
+
+- at: 2026-12-13T16:40:05.632Z
+- by: owner
+- rule: The title is drawn as a logo that looks like Caltrain's and Caltrans's: a transit agency's wordmark and mark, in its own lettering and its own artwork.
+- quote: It can just be "Last Last Train Out" but it should look like Caltrain and Caltrans logos.
+- mark: instruction, kept
+- placed: T7
+
+## LN313
+
+- at: 2026-12-13T16:40:06.275Z
+- by: maintainer
+- rule: LN310 is corrected by rows LN311 and LN312: the game's title is Last Train (game.json's title, the title screen, the top bar, the wiki), and the title screen draws it as a logo in the look of a transit agency's wordmark, slanted heavy letters with one simple mark, in its own lettering and artwork that copy neither Caltrain's nor Caltrans's; CowTrain and CowTrans stay the world's names with their own cow-themed logos, and no identifier changes.
+- placed: T7

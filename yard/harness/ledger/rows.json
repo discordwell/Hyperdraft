@@ -6197,5 +6197,39 @@
       "told": "A name the owner calls a game by in passing is not its title: the title changes only when he says the title changes."
     },
     "proposed": []
+  },
+  {
+    "id": "LN311",
+    "date": "2026-12-13",
+    "quote": "The official title and the title that you show can be \"Last Train.\" I don't think you need to say \"Last Train Out of Hell.\"",
+    "rule": "The game's official title, and the title it shows, is Last Train.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "This game's title.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.title-is-last-train-census",
+      "told": "The game's official title, and the title it shows, is Last Train."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN312",
+    "date": "2026-12-13",
+    "quote": "It can just be \"Last Last Train Out\" but it should look like Caltrain and Caltrans logos.",
+    "rule": "The title is drawn as a logo that looks like Caltrain's and Caltrans's: a transit agency's wordmark and mark, in its own lettering and its own artwork.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "This game's title and its logo.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:screen.title-drawn-as-transit-logo-census",
+      "told": "The title is drawn as a logo that looks like Caltrain's and Caltrans's: a transit agency's wordmark and mark, in its own lettering and its own artwork."
+    },
+    "proposed": []
   }
 ]

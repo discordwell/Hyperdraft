@@ -2260,6 +2260,12 @@ Rows LN304 to LN306. The maintainer's readings, which he may overrule:
   \"Last Train Out of Hell\" sounds better." The title stays; CowTrain and
   CowTrans are names in the game's world. A name he calls a game by in
   passing is not its title (LN309, every game).
+- **And again** (LN311 to LN313): "The official title and the title that you
+  show can be \"Last Train.\" I don't think you need to say \"Last Train Out
+  of Hell.\" It can just be \"Last Last Train Out\" but it should look like
+  Caltrain and Caltrans logos." The title is *Last Train*, drawn as a logo
+  in the look of a transit agency's. "Last Last Train Out" is dictated and
+  read as *Last Train Out*, a second wording he can pick with a word.
 - **The logo** (LN305) is a cow-themed send-up in the look of a transit
   agency's wordmark: its own lettering and its own mark, with neither
   agency's artwork reproduced. It asks for more likeness than the send-up
