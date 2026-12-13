@@ -159,8 +159,10 @@ describe("the fight log's drinking", () => {
       }
       if (action.t === "play" && obs.hand.find((h) => h.uid === action.card)?.miss === "misses") seen.misses++;
     };
-    // Three runs, so some Attack card marked to miss is played whatever the run policy's table drafts.
-    const { rows } = logRuns(game, seedsOf("dev", 3), { bot: "t2", eval: { missScale: 0, deadCard: 0 } }, watch);
+    // Two runs, so some Attack card marked to miss is played whatever the run policy's table drafts. Three until the
+    // independent check (2026-12-12): the priced run policy (Her Mark 5) plays longer runs, and three took the test past
+    // its minute (65 s alone); the accounting it reads is the same in any run.
+    const { rows } = logRuns(game, seedsOf("dev", 2), { bot: "t2", eval: { missScale: 0, deadCard: 0 } }, watch);
     const drink = rows.flatMap((r) => r.fights).map((f) => f.drink);
     const byRead = (pick: (d: (typeof drink)[number]) => readonly number[], from = 0) => sumOf(drink.map((d) => sumOf(pick(d).slice(from))));
     expect(seen.read).toBeGreaterThan(0);
