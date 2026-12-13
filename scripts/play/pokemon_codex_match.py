@@ -98,6 +98,7 @@ async def initialize_referee(
 ) -> CodexPokemonRefereeState:
     random.seed(seed)
     game = Game(mode="pokemon")
+    game.state.rng_seed = seed
     p1 = game.add_player("Codex-P1")
     p2 = game.add_player("Codex-P2")
     game.setup_pokemon_player(p1, _resolve_deck(p1_deck))

@@ -162,8 +162,12 @@ async def _run_pokemon_diagnostic_game(
     p2_bias: str,
     max_turns: int,
     capture_top_actions: bool = True,
+    seed: int | None = None,
 ) -> CardTelemetry:
-    """Run one game, instrument the AI, return telemetry for this card."""
+    """Run one game, instrument the AI, return telemetry for this card.
+
+    ``seed`` fixes the deal and the coin flips (``state.rng_seed``).
+    """
     with open(os.devnull, "w") as devnull, contextlib.redirect_stdout(devnull):
         from src.engine.game import Game
         from src.ai.pokemon.adapter import PokemonAIAdapter
@@ -193,6 +197,8 @@ async def _run_pokemon_diagnostic_game(
             tele.required_energies = list(cheapest_attack.get("cost") or [])
 
     game = Game(mode="pokemon")
+    if seed is not None:
+        game.state.rng_seed = seed
     p1 = game.add_player(f"P1-{p1_deck_name}")
     p2 = game.add_player(f"P2-{p2_deck_name}")
     game.setup_pokemon_player(p1, deck1)

@@ -85,6 +85,7 @@ def test_aggregate_registry_has_150_cards():
 async def run_one_match(guild_a, guild_b):
     from src.ai.pokemon_adapter import PokemonAIAdapter
     g = Game(mode="pokemon")
+    g.state.rng_seed = 42
     p1 = g.add_player(guild_a)
     p2 = g.add_player(guild_b)
     g.setup_pokemon_player(p1, GUILD_DECK_BUILDERS[guild_a]())
