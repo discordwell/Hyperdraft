@@ -71,8 +71,10 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
   // still falling.
   if (beats.some((b) => b.beat === "cut")) s.t = Math.max(s.t, s.gone);
   // A cut after a blow (a fight won by it) holds the page with the blow folded in for a beat, at every motion level
-  // (ask T7-last-blow-hold: at off the third game's won fight turned to its reward in under 26 ms after the blow).
-  if (beats.some((b) => b.beat === "cut") && s.blow !== null) s.t = Math.max(s.t, s.blow + lastBlowHold(d.timing.level));
+  // (ask T7-last-blow-hold: at off the third game's won fight turned to its reward in under 26 ms after the blow, and at
+  // light a cage stood under 0.7 s): where a felled figure's going runs past the blow it is that beat, and the cut
+  // comes as it ends (ask T7-fall-cut); where nothing goes (a foe caged, or at off), the page holds past the blow.
+  if (beats.some((b) => b.beat === "cut") && s.blow !== null && s.gone <= s.blow) s.t = Math.max(s.t, s.blow + lastBlowHold(d.timing.level));
   let at: number;
   if (beats.length === 0 && cue.t === "event") at = s.anchor;
   else {

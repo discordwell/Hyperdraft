@@ -3,12 +3,13 @@
 // stage's fall and going ran past it (a killing blow's pause and 60 ms, then the fall, the hold on the floor and the
 // drain: up to about 710 ms, 960 a boss's), so a fight won swapped to its reward on a foe still falling, and a newcomer
 // saw no foe fall. At every motion level with moves the page swaps only once the felled have gone; at off nothing
-// waits for a fall (the maintainer's ruling on ask T7-off-pace).
+// waits for a fall (the maintainer's ruling on ask T7-off-pace), and the last blow is held a beat (T7-last-blow-hold).
 
 import { describe, expect, it } from "vitest";
 import type { FigureId, Log, MotionSetting, Weight } from "../../src/game.ts";
 import type { Cast, FxEvent } from "./fixture.ts";
 import { readMs } from "../../src/stage/timing.ts";
+import { LAST_BLOW_HOLD_MS } from "../../src/stage/timeline.ts";
 import { act } from "./fixture.ts";
 import { mount } from "./stage-harness.ts";
 
@@ -53,8 +54,10 @@ describe("a cut after the last fall", () => {
         expect(t.cut - t.gone).toBeLessThan(1);
       });
 
-  it("swaps at off once the blow's number is read, where nothing waits for a fall", () => {
+  // At off nothing waits for a fall; the page holds the won fight's last blow a beat past its number (ask
+  // T7-last-blow-hold, after T7-off-pace's ruling: it turned in under 26 ms, and no frame showed the blow's end).
+  it("swaps at off once the blow's number is read and held a beat, where nothing waits for a fall", () => {
     const t = timed(CASES[0]!, "reduced");
-    expect(t.cut - t.fell).toBe(readMs(14));
+    expect(t.cut - t.fell).toBe(readMs(14) + LAST_BLOW_HOLD_MS.off);
   });
 });
