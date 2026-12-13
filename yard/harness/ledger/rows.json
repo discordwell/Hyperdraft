@@ -3680,9 +3680,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "brief:A harder fight pays more than a plain one by one stronger reward or a wider choice, never so much that taking it stops being a choice. | observation:fights.harder-pays prints each act's harder fights' pay beside its plain fights'; a ceiling waits on a measure of it"
+      "kind": "brief",
+      "line": "A harder fight pays more than a plain one by one stronger reward or a wider choice, never so much that taking it stops being a choice.",
+      "observation": "fights.harder-pays prints each act's harder fights' pay beside its plain fights' (the checks' evidence at T5, A4 and F1); a ceiling on it is not measured"
     },
     "proposed": []
   },
@@ -5188,10 +5188,9 @@
     "scope": "game:beast",
     "alone": "This game's mechanic.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.beast-mechanic-free-to-plain-census",
-      "told": "The third game's mechanic may be changed as far as a plain traditional deckbuilder fight where a beaten thing goes into a box, with the rest of the game left as it is."
+      "kind": "brief",
+      "line": "The third game's mechanic may be changed as far as a plain fight in which a beaten thing goes into a box, with the rest of the game left as it is.",
+      "observation": null
     },
     "proposed": []
   },
