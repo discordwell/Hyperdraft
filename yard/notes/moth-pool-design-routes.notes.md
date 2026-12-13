@@ -59,3 +59,13 @@ restart continues from here. Scratch: `/private/tmp/claude-501/-Users-discordwel
     strong. p18 Low Tide (2) x multi-hit: HP -3.7/-10.7 at Act 1, none on damage.
 - Loop finder on the design game (`routes/loops.ts`, 20,000 trials): 0 loops.
 - Added: Still Water (boss: hand kept), Glass Chimney, Sounding Line, Ash Moth, Driftwood.
+- 02:29 batch 3 (`d2-decks`, `w1-wall`): Act 3 boss deaths of 30: Flame-b 30, Flame-b upgraded 27, Salt-b 13,
+  Keep-b 7, Keep with Still Water 25, Fog-b 9 (today: Trail 1, Spread 4, wall 0). Wall check: Fog Bank x2 and Long
+  Night lengthen the wall's fights (8.7 -> 9.5 -> 11.0 turns) without saving health (13.2 -> 11.8 -> 15.8). Salt-b with
+  Fog Bank x2, Ship's Bell and Long Night: 0 deaths, 41 HP lost, 6.2 turns: the best route deck, and no wall.
+- 02:31 batch 4 (`p19`..`p23`, `c1`, `c6`): Long Night x Glare +1.8/+4.0/+3.1 damage (se ~1.5); Ash Moth x multi-hit
+  +4.1/+3.8 (se 2.2/2.0); Fish Hook x Live Ember +3.6/+7.6/+6.3 (se ~1.2); Barrel x Salt the Wound and Wingbeat x
+  Afterglow none. c3 repeats Grit x multi-hit (HP -3.2/-3.3, se 1.7/1.6) and half repeats Barrel x Bleeding (HP -4.6,
+  se 1.6, at the Act 2 elite only).
+- 02:32 batch 5 running: what Steady Flame needs (Coral Crown, Bonfire, a 1-cost Storm Petrels, Pilot Light, Glare with
+  Long Night, Ship's Bell).
