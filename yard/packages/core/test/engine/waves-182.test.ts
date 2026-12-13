@@ -85,12 +85,14 @@ describe("rule 182's growth, the first game's (Her Mark 5): what repeats with no
 
   it("at Ashworth's Mirrors, a deck that only fights meets each return in a row with 2 more Grit and half again the health, and the fight ends before the bound", () => {
     const { state, again, returns } = fightOnly("ashworths_mirrors", 4000, grown);
-    // The k-th return in a row (the first is the wave as it first came): each Guest at 26 x 1.5^k, with 2k Grit.
-    returns.slice(0, 6).forEach((r, k) => {
+    // The k-th return with nothing filled since the wave first came (k from 1; the check, 2026-12-12: the first return
+    // came as the wave first came, where the rule's words grow it): each Guest at its health x 1.5^k, with 2k Grit.
+    returns.slice(0, 6).forEach((r, i) => {
+      const k = i + 1;
       const hps = r.flatMap((e) => (e.e === "arrived" ? [e.hp] : []));
       const grit = r.flatMap((e) => (e.e === "status" ? [e.after] : []));
       expect(hps).toEqual([grownHealth(guest, 15000, k), grownHealth(guest, 15000, k)]);
-      expect(grit).toEqual(k === 0 ? [] : [2 * k, 2 * k]);
+      expect(grit).toEqual([2 * k, 2 * k]);
     });
     expect(grownHealth(26, 15000, 3)).toBe(87);
     // The returns outgrow a deck that only fights: the Guests live through its turn, strike with their Grit, and the
@@ -126,7 +128,7 @@ describe("rule 182's growth, the first game's (Her Mark 5): what repeats with no
     };
     let r = comesAgain(state);
     for (let k = 1; k <= 2; k++) r = comesAgain(r.state);
-    expect(r.arrived).toEqual([grownHealth(guest, 15000, 2), grownHealth(guest, 15000, 2)]);
+    expect(r.arrived).toEqual([grownHealth(guest, 15000, 3), grownHealth(guest, 15000, 3)]);
     state = structuredClone(r.state);
     if (state.screen.screen !== "encounter") throw new Error("not in the fight");
     // Mark the first open step filled, as a spend would: the case has moved since the last return.

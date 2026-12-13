@@ -188,11 +188,14 @@ function bringIn(es: EncSim, i: number, why: WaveWhy): void {
   const kase = caseDef(es.game.content, es.enc.caseId);
   // Rule 182's growth (Tuning.lastWaveGrows): a last wave coming again with no step filled since it last came comes
   // stronger than the time before; a fill between puts it back as it first came. What repeats costs more each time; the
-  // case's own steps are the way out of it.
+  // case's own steps are the way out of it. Its first coming counts as a time it came: the independent check
+  // (2026-12-12) saw the house's Guests come back at 31 HP with no Grit on the first return with nothing filled since,
+  // where the rule's words grow them; the streak was counted from the first return on.
   const grows = why === "again" ? es.game.content.tuning.lastWaveGrows : undefined;
   const filled = progressSteps(es.enc.progress).filter((s) => s.filled).length;
   const streak = why !== "again" ? 0 : w.again !== undefined && w.again.filled === filled ? w.again.streak + 1 : 0;
-  if (why === "again") w.again = { streak, filled };
+  // An elite's or boss's last wave keeps what had filled when it came, the first time too (rule 182 brings it again).
+  if (why === "again" || (es.enc.tier !== "normal" && i === es.enc.waves.length - 1)) w.again = { streak, filled };
   def.enemies.forEach((slot, s) => {
     if (!slots.has(s)) return;
     if (def.upTo !== undefined && es.enc.enemies.filter((e) => e.enemy === slot.enemy).length >= def.upTo) return;
