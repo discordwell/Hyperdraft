@@ -13,8 +13,9 @@
 // opens each frame frozen, as the frames runner does (packages/shell/gfx/run.ts), in one browser (`slots.browsers`
 // is one browser job at a time), and closes every browser and server it starts. Run from yard/:
 //
-//   node games/delve/art/screens.ts                     every frame tagged compose:<name> into final/<style>/screens/,
-//                                                       every intro-screen:<n> into final/<style>/scenes/
+//   node games/delve/art/screens.ts                     every frame tagged compose:<name> and every page of `PAGES`
+//                                                       into final/<style>/screens/, every intro-screen:<n> into
+//                                                       final/<style>/scenes/
 //   node games/delve/art/screens.ts --list              the build's frames and their tags, and nothing written
 //   node games/delve/art/screens.ts --tag page:fight --limit 1 --out <folder>
 //                                                       a proof, into <folder>/screens and <folder>/scenes as the art
@@ -45,6 +46,21 @@ import type { Part } from "../../../tools/art/check/rules.ts";
 const GAME = "delve";
 /** The client's tag for a composed screen (client/shape.tsx `COMPOSE_TAG`): `compose:<name>`, one frame a name. */
 const COMPOSE = "compose";
+
+/**
+ * G2 (the look unit, 2026-12-12): the pages the screen list adds that the art check reads beside the tagged fights and
+ * the run, each composed under its name from the frame of that id (client/shape.tsx `FRAME`; plain node cannot load the
+ * client's .tsx, so the ids are written here and the look test holds them to `FRAME`). The home is the third of the
+ * style's kinds of screen (a fight, the run, the home: art.screens' least), drawn as the rest at the house's bunk over
+ * `bg.home.day`; a pool piece's fight shows its opening line over the stage, which must not make the fight busier to
+ * read (L61-dress).
+ */
+export const PAGES: Readonly<Record<string, string>> = {
+  /** `FRAME.rest`. */
+  home: "rest",
+  /** `FRAME.piece`. */
+  "meadow-piece": "piece-opening",
+};
 /** The folder of the screens, beside the scenes' (batch.ts reads `../scenes` with a folder of screens). */
 const SCREENS_FOLDER = "screens";
 /** What this tool wrote last time in each folder: a name it no longer writes is removed, and nothing else is. */
@@ -91,18 +107,29 @@ function introScreen(f: Frame): number | null {
   return tagValue(f, INTRO_SCREEN_TAG) === null ? null : introScreenOf(f.tags) + 1;
 }
 
+/** The name a page of `PAGES` is composed under, by its frame's id; null for a frame that is no page of it. */
+const pageOf = (id: string): string | null => Object.entries(PAGES).find(([, frame]) => frame === id)?.[0] ?? null;
+
+/** The pages of `PAGES` whose frame the build does not make: each is a problem, never a page left out unsaid. */
+export function missingPages(frames: readonly Pick<Frame, "id">[]): readonly string[] {
+  const ids = new Set(frames.map((f) => f.id));
+  return Object.entries(PAGES).flatMap(([name, frame]) => (ids.has(frame) ? [] : [`page ${name}: the build makes no frame ${frame}`]));
+}
+
 /**
- * What to compose: each frame tagged `compose:<name>`, a screen under its name, and each frame tagged
- * `intro-screen:<n>`, a scene named `intro-<n>`; or, with tags or ids asked for, the first `limit` frames that carry
- * them, each under its id, since no two frames share one (frames.ts `checkFrames`) while a frame's id may be another's
- * compose name (`hall-8` and the frame tagged `compose:hall-8`); a scene where it is an intro's screen, else a screen.
+ * What to compose: each frame tagged `compose:<name>`, a screen under its name, each frame of `PAGES`, a screen under
+ * its page's name, and each frame tagged `intro-screen:<n>`, a scene named `intro-<n>`; or, with tags or ids asked for,
+ * the first `limit` frames that carry them, each under its id, since no two frames share one (frames.ts `checkFrames`)
+ * while a frame's id may be another's compose name (`hall-8` and the frame tagged `compose:hall-8`); a scene where it is
+ * an intro's screen, else a screen.
  */
-function jobsOf(frames: readonly Frame[], tags: readonly string[], ids: readonly string[], limit: number | null): Job[] {
+export function jobsOf(frames: readonly Frame[], tags: readonly string[], ids: readonly string[], limit: number | null): Job[] {
   const asked = tags.length > 0 || ids.length > 0;
-  const picked = frames.filter((f) => (asked ? (ids.length === 0 || ids.includes(f.id)) && hasTags(f, tags) : tagValue(f, COMPOSE) !== null || introScreen(f) !== null));
+  const picked = frames.filter((f) => (asked ? (ids.length === 0 || ids.includes(f.id)) && hasTags(f, tags) : tagValue(f, COMPOSE) !== null || pageOf(f.id) !== null || introScreen(f) !== null));
   const jobs = (limit === null ? picked : picked.slice(0, limit)).map((frame): Job => {
-    const n = tagValue(frame, COMPOSE) === null ? introScreen(frame) : null;
-    const name = asked ? frame.id : n === null ? tagValue(frame, COMPOSE)! : `intro-${n}`;
+    const named = tagValue(frame, COMPOSE) ?? pageOf(frame.id);
+    const n = named === null ? introScreen(frame) : null;
+    const name = asked ? frame.id : n === null ? named! : `intro-${n}`;
     return { kind: n === null ? "screen" : "scene", name: name.replace(/[^a-zA-Z0-9_.-]+/g, "_"), frame };
   });
   const seen = new Map<string, string>();
@@ -376,6 +403,7 @@ async function main(argv: readonly string[]): Promise<number> {
 
   const written: Written[] = [];
   const scenes: SceneWritten[] = [];
+  const lost: string[] = [];
   let jobs: Job[] = [];
   const server = await serve(await freePort(), where.dist);
   let browser: Browser | null = null;
@@ -389,6 +417,8 @@ async function main(argv: readonly string[]): Promise<number> {
       return 0;
     }
     jobs = jobsOf(frames, values.tag, values.id, limit);
+    if (!asked) lost.push(...missingPages(frames));
+    for (const l of lost) console.log(l);
     if (jobs.length === 0) {
       console.log(asked ? `no frame of the build carries ${[...values.tag, ...values.id.map((i) => `id ${i}`)].join(", ")}` : `the build gives no frame tagged ${COMPOSE}:<name> or ${INTRO_SCREEN_TAG}:<n>: build the slice's client (pnpm client:build --game ${GAME}), or pick a proof's frames with --tag and --out`);
       return 1;
@@ -432,7 +462,7 @@ async function main(argv: readonly string[]): Promise<number> {
   ];
   console.log(`${written.length} screens and ${scenes.length} scenes of ${jobs.length} frames at ${sizes.map(sizeName).join(", ")} into ${shown(root)}, from the build ${build}${gone.length === 0 ? "" : `; removed ${gone.length} this tool wrote before: ${gone.join(", ")}`}`);
   if (!values["no-check"]) for (const l of measured(root, workers)) console.log(l);
-  return [...written, ...scenes].some((w) => w.problems.length > 0) ? 1 : 0;
+  return lost.length > 0 || [...written, ...scenes].some((w) => w.problems.length > 0) ? 1 : 0;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) process.exit(await main(process.argv.slice(2)));

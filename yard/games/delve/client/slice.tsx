@@ -1,20 +1,44 @@
 // Delve's slice of the shell's store (packages/shell/src/game.ts `Slice`). What a view holds before an action: a hand
 // card picked up by a click, waiting for a block's click (a drag needs none); the card the forge raised on its page; a
 // fight's opening; the health a fight's end or a rest gave back; and how far the player has gone through what the run
-// plays over the page (an act's seam, the scenes of the row the map came to, a won run's ending: the state keeps
-// them, so a reload shows them again). The model is what a player may see, the numbers as presented, and those. A step
-// clears the pick and the pictures gone through; a pick whose card left the hand, or was laid, goes; Escape lets go of
-// it.
+// plays over the page (an act's seam, the scenes of the row the map came to, a won run's ending: the state keeps them,
+// and the save keeps how far the player has gone on through them, so a reload shows only those not yet read). The model
+// is what a player may see, the numbers as presented, and those. A step clears the pick and the pictures gone through; a
+// pick whose card left the hand, or was laid, goes; Escape lets go of it.
 
-import type { EndingPanel } from "../../../packages/core/src/index.ts";
+import type { CardView, EndingPanel } from "../../../packages/core/src/index.ts";
 import type { Committed, Slice } from "../../../packages/shell/src/game.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { game } from "../content/index.ts";
-import { forgeOffers } from "./views.tsx";
-import type { DelveEvent, Local, Opening, Shape } from "./shape.tsx";
-import { actWord } from "./shape.tsx";
+import { forgeOffers, forgeTiles } from "./views.tsx";
+import { hintsAfter } from "./hints.tsx";
+import type { DelveEvent, Gained, HintId, Local, Opening, Shape } from "./shape.tsx";
+import { HINT_IDS, actWord } from "./shape.tsx";
 
-const NONE: Local = { aim: null, raised: null, opening: null, scene: 0, rested: 0 };
+// G2 (the architect, 2026-12-12): a card's peek held open, the first-time hints done and the credits are local too
+// (shape.tsx `Local`). A step closes the peek and the credits; the hints done grow with each step (hints.tsx
+// `hintsAfter`) and a reload keeps them (`kept`); Escape closes the peek, then lets go of the pick.
+const NONE: Local = { aim: null, raised: null, opening: null, scene: 0, rested: 0, peek: null, hintsDone: [], credits: false };
+
+/** The hints done as a save keeps them: ids of the game's hints, in order, each once. */
+const hintsRead = (raw: unknown): readonly HintId[] | null => {
+  if (typeof raw !== "object" || raw === null || !Array.isArray((raw as { hintsDone?: unknown }).hintsDone)) return null;
+  const ids = (raw as { hintsDone: readonly unknown[] }).hintsDone;
+  return HINT_IDS.filter((h) => ids.includes(h));
+};
+
+/** What a fight's end put in the run, as a save keeps it; null for anything else. */
+function gainedRead(raw: unknown): Gained | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const g = raw as { readonly gold?: unknown; readonly ore?: unknown };
+  const whole = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0;
+  if (!whole(g.gold) || !Array.isArray(g.ore)) return null;
+  const ore = (g.ore as readonly unknown[]).flatMap((x) => {
+    const o = (typeof x === "object" && x !== null ? x : {}) as { readonly metal?: unknown; readonly n?: unknown };
+    return whole(o.metal) && whole(o.n) && o.n > 0 ? [{ metal: o.metal, n: o.n }] : [];
+  });
+  return g.gold === 0 && ore.length === 0 ? null : { gold: g.gold, ore };
+}
 
 /** Every event of a step's log, depth first. */
 const events = (log: Committed<Shape>["shown"]): DelveEvent[] => log.flatMap((x) => ("children" in x ? events(x.children) : [x as DelveEvent]));
@@ -40,6 +64,10 @@ export function openingOf(step: Pick<Committed<Shape>, "before" | "after" | "sho
   // the map with one way on, core run/days.ts `startDay`), opens with its name over its first frame, and a harder one
   // says that it is.
   if (wentStraightOn(step)) return { over: game.content.cases[after.case.id]?.tier === "elite" ? "A harder fight" : null, title: after.case.name };
+  // G2 (the architect's unit `fight`, 2026-12-12; screens.json, Event: "the pool pieces of section 7, each with a way in,
+  // a way out"): any fight whose stage opens on a line (core `CaseDef.opening`, a pool piece's as a boss's) opens with
+  // its name over the stage, the line under it, read off the observation so a fixture's piece opens as the pack's will.
+  if (fresh && after.stage.line !== null) return { over: null, title: after.case.name };
   return null;
 }
 
@@ -68,6 +96,23 @@ export function healedOf(step: Pick<Committed<Shape>, "before" | "after" | "show
 }
 
 /**
+ * What a fight's end put in the run, kept while its reward stands, so the reward can draw it: the gold, and the ore by
+ * metal, each the step's own change (G2 r1 p1, looker-rules 5, looker-first-timer F9: the reward said the heal, and the
+ * fight's 15 gold and the ore it dug went into the bar with no word). Null off a reward, and when it put in nothing.
+ */
+export function gainedOf(step: Pick<Committed<Shape>, "before" | "after">, local: Pick<Local, "gained">): Gained | null {
+  if (step.after.inner.screen.view !== "reward") return null;
+  if (step.before.inner.screen.view !== "encounter") return local.gained ?? null;
+  const gold = Math.max(0, step.after.inner.run.gold - step.before.inner.run.gold);
+  const metals = [...new Set([...Object.keys(step.before.ore), ...Object.keys(step.after.ore)])].map(Number).sort((a, b) => a - b);
+  const ore = metals.flatMap((metal) => {
+    const n = (step.after.ore[String(metal)] ?? 0) - (step.before.ore[String(metal)] ?? 0);
+    return n > 0 ? [{ metal, n }] : [];
+  });
+  return gold === 0 && ore.length === 0 ? null : { gold, ore };
+}
+
+/**
  * Whether a step went through a rest stop of the act's map: a stop it took that is a rest by the map's own rules
  * (content/map.ts). A rest heals and goes on at once (core run/off-duty.ts `rest`), and the run goes straight on from it
  * to the next row's one stop, so the step may come to a fight, the run page or the boss's fight.
@@ -89,18 +134,49 @@ export function restedOf(step: Pick<Committed<Shape>, "before" | "after">): numb
   return throughRest(step) ? Math.max(0, step.after.inner.run.hp - step.before.inner.run.hp) : 0;
 }
 
+/**
+ * The card a step had the trader take out of the deck (a `removeCard`), as the deck held it before the step; null for any
+ * other step (G2 r1 p1, looker-first-timer F2: after a removal no word said which card went).
+ */
+export function removedBy(step: Pick<Committed<Shape>, "before" | "action">): CardView | null {
+  const a = step.action;
+  if (a.t !== "inner" || a.action.t !== "removeCard") return null;
+  const uid = a.action.card as unknown;
+  return step.before.inner.run.deck.find((c) => (c.uid as unknown) === uid) ?? null;
+}
+
 /** The client's own staging, a lay or a lift: no step of the pack's, so what the run plays over the page stays as it was. */
 const staging = (a: Committed<Shape>["action"]): boolean => a.t === "lay" || a.t === "lift";
 
 /** A core panel as the shell's scene draws it: its picture and its lines, a narrated line said by no one. */
 export const pictureOf = (p: EndingPanel): ScenePicture => ({ picture: p.panel, lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) });
 
-/** Escape (`Slice.cancel`): the pick goes, or nothing is held. */
-export const cancel = (l: Local): Local | null => (l.aim === null ? null : { ...l, aim: null });
+/** Escape (`Slice.cancel`): a peek held open closes, else the pick goes, or nothing is held. */
+export const cancel = (l: Local): Local | null => {
+  if ((l.peek ?? null) !== null) return { ...l, peek: null };
+  return l.aim === null ? null : { ...l, aim: null };
+};
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, raised: i.local.raised, opening: i.local.opening, healed: i.local.healed ?? 0, scene: i.local.scene, rested: i.local.rested, shell: i.shell }),
+  model: (i) => ({
+    obs: i.obs,
+    shown: i.shown,
+    view: i.view,
+    legal: i.legal,
+    aim: i.local.aim,
+    raised: i.local.raised,
+    opening: i.local.opening,
+    healed: i.local.healed ?? 0,
+    gained: i.local.gained ?? null,
+    scene: i.local.scene,
+    rested: i.local.rested,
+    peek: i.local.peek ?? null,
+    hintsDone: i.local.hintsDone ?? [],
+    credits: i.local.credits ?? false,
+    removed: i.local.removed ?? null,
+    shell: i.shell,
+  }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -111,7 +187,27 @@ export const slice: Slice<Shape> = {
         return { ...local, scene: local.scene + 1 };
       case "rested":
         return { ...local, rested: msg.heal };
+      case "peek":
+        return { ...local, peek: msg.card };
+      case "credits":
+        return { ...local, credits: true };
     }
+  },
+  // The pictures gone on from are kept too: the state keeps what the run plays until the next step, and a reload played
+  // them again from the first (G2 r1 p1, looker-first-timer F5: a scene read, then the run continued from the title, opened
+  // under the same scene each time). Every local message writes the save again (the shell's store), CONTINUE's among them.
+  // What a fight's end gave back and put in the run is kept too, while its reward stands, so a reload there still says it
+  // (G2 r2, looker-first-timer F10: after a reload on the reward page, "+15 gold +4 ore" was gone from beside "You won
+  // the fight.").
+  kept: {
+    write: (local) => ({ hintsDone: local.hintsDone ?? [], scene: local.scene, healed: local.healed ?? 0, gained: local.gained ?? null }),
+    read: (raw) => {
+      const hintsDone = hintsRead(raw);
+      if (hintsDone === null) return null;
+      const r = raw as { readonly scene?: unknown; readonly healed?: unknown; readonly gained?: unknown };
+      const count = (n: unknown): number => (typeof n === "number" && Number.isInteger(n) && n > 0 ? n : 0);
+      return { ...NONE, hintsDone, scene: count(r.scene), healed: count(r.healed), gained: gainedRead(r.gained) };
+    },
   },
   // A forge's raise is kept for its page, so the page shows the card raised and keeps the forge's place (T7 r1 p1 fixer,
   // 2026-12-09, looker-first-timer F11: after a raise the forge's row went and the reward's cards jumped down, and
@@ -122,13 +218,20 @@ export const slice: Slice<Shape> = {
     const offers = forgeOffers(step.before, step.before.legal);
     const forged = offers.find((f) => f.key === step.key)?.card ?? null;
     const opened = openingOf(step);
+    // Where the raised card's tile stood among the forge's tiles before the raise (G2 r2, looker-first-timer F10).
+    const at = forged === null ? -1 : forgeTiles(step.before, step.before.legal).findIndex((t) => ("open" in t ? t.open.card : t.short.card)?.uid === forged.uid);
     return {
       aim: null,
-      raised: forged === null ? null : { uid: forged.uid as unknown as number, tier: forged.tier + 1, offers: Math.max(offers.length, local.raised?.offers ?? 0) },
+      raised: forged === null ? null : { uid: forged.uid as unknown as number, tier: forged.tier + 1, offers: Math.max(offers.length, local.raised?.offers ?? 0), ...(at < 0 ? {} : { at }) },
       opening: opened === null ? null : { ...opened, n: (local.opening?.n ?? 0) + 1 },
       healed: healedOf(step, local),
+      gained: gainedOf(step, local),
       scene: staging(step.action) ? local.scene : 0,
       rested: restedOf(step),
+      peek: null,
+      hintsDone: hintsAfter(step, local.hintsDone ?? []),
+      credits: false,
+      removed: removedBy(step),
     };
   },
   // A turn's `spots` hold every hand card not laid: a pick of any other card, or with no turn open, goes.

@@ -7,7 +7,7 @@
 // or a top-and-two-sides cube (packet section 7, "What belongs to one game").
 
 import type { GlyphName } from "./shape.tsx";
-import { INK } from "./skin.tsx";
+import { INK, RUN } from "./skin.tsx";
 
 /** A shape in its own ink, with the keyline round it. */
 const inked = (d: string, fill: string, w = 1.4): string => `<path d="${d}" fill="${fill}" stroke="${INK.key}" stroke-width="${w}" stroke-linejoin="round"/>`;
@@ -84,10 +84,12 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   stone: { svg: inked("M4.8 22.8V9.6L7.2 4.8L12 2.4L16.8 4.8L19.2 9.6V22.8Z", INK.slate) + flat(8.4, 9.6, 3.6, 2.4, INK.slateDeep) + flat(13.2, 14.4, 3.6, 2.4, INK.slateDeep), title: "Turned to stone" },
   // A move lost, whatever took it: a light it shied from or a card's stone (T7 r1 p1 fixer, 2026-12-09, looker-rules 2,
   // looker-first-timer F4: a wolf that shied read "Turned to stone").
-  lost: { svg: `<circle cx="12" cy="12" r="9.6" fill="${INK.paper}" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.2"/>` + flat(8.4, 7.2, 2.4, 9.6, INK.text) + flat(13.2, 7.2, 2.4, 9.6, INK.text), title: "Loses its move" },
+  lost: { svg: `<circle cx="12" cy="12" r="9.6" fill="${INK.paper}" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.2"/>` + flat(8.4, 7.2, 2.4, 9.6, INK.text) + flat(13.2, 7.2, 2.4, 9.6, INK.text), title: "Skips" },
   // A move that comes to nothing by itself, its foe felled or the fight over before it acts: the strike's head struck
-  // through, never the pause a light or a stone puts on a move (T7 r7 fixer, 2026-12-10, looker-rules 4).
-  void: { svg: `<circle cx="12" cy="12" r="9.6" fill="${INK.paper}" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.2"/>` + `<g transform="translate(5.4 5.4) scale(0.55)">${inked(PICK_HEAD, INK.hit, 2.4)}</g>` + line("M5.4 18.6L18.6 5.4", 2.4, INK.text), title: "Comes to nothing" },
+  // through, never the pause a light or a stone puts on a move (T7 r7 fixer, 2026-12-10, looker-rules 4). Its name is
+  // one word (G2 r1 p1, looker-screen 9): with Names on, "Comes to nothing" under each of three foes took the fight past
+  // its 30 words at rest.
+  void: { svg: `<circle cx="12" cy="12" r="9.6" fill="${INK.paper}" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.2"/>` + `<g transform="translate(5.4 5.4) scale(0.55)">${inked(PICK_HEAD, INK.hit, 2.4)}</g>` + line("M5.4 18.6L18.6 5.4", 2.4, INK.text), title: "Fizzles" },
 
   // ---- the course ----
   // One block under its span: a face repeats it once per block of width (table.tsx `faceLine`), so the blocks drawn are
@@ -124,6 +126,15 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // A card's own picture where the art run has none, named for what the card does (T7 r6 fixer, 2026-12-09,
   // looker-first-timer F10).
   far: { svg: line("M3 19.2C4.8 7.2 14.4 4.8 19.2 12", 2.2) + line("M16.2 11.4L19.6 12.6L20.4 9", 2.2) + flat(2.4, 19.2, 3, 3, INK.rose) + inked("M16.8 22.8V16.8H22.8V22.8Z", INK.rose), title: "Farthest foe" },
+  // G2 r2 (looker-first-timer F5, F6): pictures of cards with none of their own, one for each card the forge raises. A
+  // mattock: a wooden haft under a heavy head with an edge at each end.
+  mattock: { svg: line("M6 21.6L13.8 8.4", 2.6, INK.wood) + inked("M1.8 7.8L10.8 2.4L22.2 5.4L21 9.6L12 6.6L3.6 10.8Z", INK.iron), title: "Mattock" },
+  // A sledge: a haft under a block of a head.
+  sledge: { svg: line("M5.4 22.2L13.2 11.4", 2.6, INK.wood) + `<g transform="rotate(-30 15 7)">${block(8.4, 3, 13.2, 8.4, INK.stone)}</g>`, title: "Sledge" },
+  // A flash of the lamp's light.
+  dazzle: { svg: inked("M12 1.2L14.4 8.4L21.6 6L16.8 12L21.6 18L14.4 15.6L12 22.8L9.6 15.6L2.4 18L7.2 12L2.4 6L9.6 8.4Z", INK.lamp) + flat(10.2, 10.2, 3.6, 3.6, INK.moss), title: "Dazzle" },
+  // A wall with an arrow rising from it: walls raised.
+  fold: { svg: block(1.2, 15.6, 10.8, 6.6, INK.stone) + block(12, 15.6, 10.8, 6.6, INK.stone) + block(6.6, 9, 10.8, 6.6, INK.stone) + keyed("M12 7.2V1.8M8.4 5.1L12 1.5L15.6 5.1", INK.moss, 2), title: "Raised walls" },
   topple: { svg: `<g transform="rotate(-24 15 21)">${block(10.8, 13.2, 8.4, 7.2, INK.stone)}${block(10.8, 4.8, 8.4, 7.2, INK.stone)}</g>` + line("M2.4 8.4L6.6 12L2.4 15.6", 2.4, INK.hit) + line("M1.8 22.2H22.2", 1.8), title: "Topple" },
 
   // ---- between fights ----
@@ -143,4 +154,21 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   relic: { svg: inked("M4.8 2.4H19.2L16.8 21.6H7.2Z", INK.bluesilver) + flat(10.8, 6, 2.4, 9.6, INK.gold) + flat(7.2, 3.4, 9.6, 1.4, INK.paper), title: "Relic" },
   // The act's boss at the foot of its map (A1 r2, 2026-12-12, LN162): a crown cut square, in rose, on a block of stone.
   boss: { svg: block(3, 15.6, 18, 6.6, INK.stone) + inked("M3.6 14.4V4.8L8.4 9.6L12 2.4L15.6 9.6L20.4 4.8V14.4Z", INK.rose) + flat(10.8, 9.6, 2.4, 2.4, INK.gold), title: "Boss" },
+  // ---- G2 (the look unit, 2026-12-12): the run bar's depth, the statistics, a hint, the house, the kit, a peek ----
+  // The depth: the run's layer cut open, turf over violet soil over blue stone (`RUN.open`), with Wren's mustard pennant
+  // at the band she has dug to.
+  depth: { svg: block(9, 1.8, 12.6, 5.4, INK.turf) + block(9, 7.2, 12.6, 6.6, RUN.open[0]) + block(9, 13.8, 12.6, 8.4, RUN.open[1]) + inked("M1.2 14.4H5.4L8.4 17.4L5.4 20.4H1.2Z", INK.work), title: "Depth" },
+  // The run's counts: a slate with a gate of tally marks cut in it.
+  stats: { svg: block(1.8, 3.6, 20.4, 16.8, INK.slate) + line("M5.4 7.2V16.8M8.4 7.2V16.8M11.4 7.2V16.8M14.4 7.2V16.8M3.6 15L16.2 9", 1.8, INK.paper) + line("M18.6 7.2V16.8", 1.8, INK.paper), title: "This run" },
+  // A hint: a slip of paper cut square with its tail, three words' worth of cubes on it.
+  hint: { svg: inked("M1.8 2.4H22.2V15.6H12.6L7.2 21V15.6H1.8Z", INK.paper) + flat(5.4, 7.8, 3, 3, INK.text) + flat(10.5, 7.8, 3, 3, INK.text) + flat(15.6, 7.8, 3, 3, INK.text), title: "Hint" },
+  // The house (packet section 4, `bg.home.day`): a front of cut blue-grey stone under its flat roof, the green hill
+  // behind it, its door shut and its two windows lit.
+  house: { svg: block(6, 1.2, 12, 5.4, INK.turf) + block(3.6, 9.6, 16.8, 12.6, INK.stone) + block(1.8, 6.6, 20.4, 3.6, INK.slateDeep) + flat(10.2, 14.4, 3.6, 7.8, INK.dress) + flat(5.4, 12.6, 3, 3, INK.lamp) + flat(15.6, 12.6, 3, 3, INK.lamp), title: "House" },
+  // A keeper's thing the kit holds (content/kit.ts): a pack strapped shut, its buckle gold.
+  kit: { svg: line("M7.2 9.6C7.2 2.4 16.8 2.4 16.8 9.6", 2.2, INK.wood) + block(3, 8.4, 18, 13.8, INK.pack) + block(3, 8.4, 18, 5.4, INK.apron) + flat(10.8, 12, 2.4, 3.6, INK.gold), title: "Keeper" },
+  // A card's next tier: the card, and behind it the same card raised to bluesilver, its corner turned up.
+  // A card of the deck going out, an arrow off it in the rose of a hit: what the trader's removal does (G2 r1 p1).
+  out: { svg: block(2.4, 4.2, 12, 15.6, INK.paper) + flat(5.4, 8.4, 6, 1.6, INK.text) + flat(5.4, 12, 4.2, 1.6, INK.text) + keyed("M10.8 12H21.6M18 8.4L21.6 12L18 15.6", INK.rose, 2.2), title: "Take out" },
+  peek: { svg: block(9.6, 1.8, 12, 15.6, INK.bluesilver) + line("M12.6 7.8L15.6 4.8L18.6 7.8", 2, INK.text) + block(2.4, 6.6, 12, 15.6, INK.paper) + flat(5.4, 10.2, 6, 1.6, INK.text) + flat(5.4, 13.8, 4.2, 1.6, INK.text), title: "Next tier" },
 };

@@ -7,18 +7,18 @@ Bill: 54.5 of 250 agent-hours planned; 39 model runs (not planned); most: T7 25.
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
 Late notes: 86 rows; 80 taken, 6 placed, 0 open, 0 red.
-Lanes: gameplay free, graphics held by T6, words free, harness not made yet.
+Lanes: gameplay held by T3, graphics free, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Last notes line |
 |---|---|---|---|---|---|---|
 | T0 | done, passed | 1 | first |  |  |  |
 | T1 | done, passed | 3 | again |  |  | - 2026-12-12T19:37:31Z report written at run/results/T1/r3/p0/verifier.md; late notes still 77 rows  |
 | T2 | done, passed | 5 | following |  |  | - Open for later: cold read of Acts 2 and 3; the last boss's fight (A4, T3); its pictures (LN193); t |
-| T6 | running | 3 | following | 0.4 h |  |   head's sentence about the tag then); nothing of the last boss is drawn (LN193). |
-| T3 | pending | 4 | again |  | needs T6 | - Open, for whoever carries on: decks of 24 are level at Act 3's size as drafted (the hand makes siz |
+| T6 | done, passed | 3 | following |  |  |   head's sentence about the tag then); nothing of the last boss is drawn (LN193). |
+| T3 | running | 4 | again |  |  | - Open, for whoever carries on: decks of 24 are level at Act 3's size as drafted (the hand makes siz |
 | T4 | pending | 2 | following |  | needs T3 | - Final late-notes read: LN6..LN40, no new rows. Lane clean at bb63807ae. |
 | T5 | pending | 5 | following |  | needs T4 | - Final late-notes read: LN6..LN42, no new rows. Report written: run/results/T5/r4/p0/looker-screen. |
-| T7 | pending | 10 | following |  | needs T5, T6 | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
+| T7 | pending | 10 | following |  | needs T5 | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
 | T8 | pending | 1 | first |  | needs T7 |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |
 | A2 | pending | 1 | first |  | needs A1 |  |

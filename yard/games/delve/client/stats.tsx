@@ -1,0 +1,133 @@
+// The statistics drawer (the G2 architect, 2026-12-12; screens.json, Pause and statistics: "Pause, and the run's counts:
+// blocks dug, fights, nights held, keepers beaten, the deepest row"). The pause is the shell's settings drawer, on the
+// run bar; this drawer is the game's (`DRAWER.stats`), opened by the bar's button (`CONTROL.stats`, bar.tsx), and holds
+// the run's counts, each a glyph and its number (`VALUE.count`) with its words a tooltip, and the run's seed to share
+// once the shell can start a run from one (ask G2-seed). Every count is read off the observation (`runCounts`); the
+// page keeps none.
+//
+// The run bar reads its depth (the act and the row) and the keepers' things from here too, so the bar, the drawer and
+// the facts' truth (facts.tsx) say one number each.
+
+import type { ReactNode } from "react";
+import type { Observation } from "../../../packages/core/src/index.ts";
+import type { ViewProps } from "../../../packages/shell/src/game.ts";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { KIT_FLAGS } from "../content/kit.ts";
+import type { DelveObs, GlyphName, RunCounts, Shape } from "./shape.tsx";
+import { VALUE, actWord } from "./shape.tsx";
+import { playedGame } from "./table.tsx";
+
+/**
+ * The deepest row of the act's map the run has stood on, from 1: the stop it stands on and every stop taken before it
+ * (core MapView: a stop's `row` counts from 0, the boss's row is `rows`); 0 before the act's first row and on a run
+ * with no map.
+ */
+export function deepestRow(map: Observation["run"]["map"]): number {
+  if (map === undefined) return 0;
+  return map.stops.reduce((n, s) => (s.been === "taken" || s.id === map.at ? Math.max(n, s.row + 1) : n), 0);
+}
+
+/** The keepers' things the kit holds (content/kit.ts `KIT_FLAGS`), in the kit's order, read off the run's flags. */
+export function keepersHeld(o: DelveObs): readonly (typeof KIT_FLAGS)[number][] {
+  const flags = new Set<string>(o.inner.run.flags);
+  return KIT_FLAGS.filter((f) => flags.has(f.id));
+}
+
+/** The run's counts as the observation holds them (shape.tsx `RunCounts`). */
+export function runCounts(o: DelveObs): RunCounts {
+  const run = o.inner.run;
+  return { fights: null, harder: null, keepers: keepersHeld(o).length, act: run.act, row: deepestRow(run.map), dug: null };
+}
+
+/**
+ * Whether the run is in the act whose boss the keepers' things are for (the last act: the King's), or holds one: only
+ * there are the keepers met, so only there are they counted (WORDS.md rule 3: no term before the game has shown it).
+ */
+export function keepersShown(o: DelveObs): boolean {
+  const acts = playedGame(o.inner).content.acts;
+  return o.inner.run.act === acts[acts.length - 1]!.act || keepersHeld(o).length > 0;
+}
+
+const lowerThe = (name: string): string => name.replace(/^The /, "the ");
+const andList = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+
+/** The keepers' things the kit holds, in words: how many of how many, and which. */
+export function keepersWords(o: DelveObs): TipWords {
+  const held = keepersHeld(o);
+  const title = `Keepers beaten, ${held.length} of ${KIT_FLAGS.length}`;
+  if (held.length === 0) return { title, line: "Beat one of the King's keepers and you take its thing. Each thing you carry takes away some of his help in his fight." };
+  return { title, line: `You carry ${andList(held.flatMap((f) => (f.name === undefined ? [] : [lowerThe(f.name)])))}. Each one takes away some of the King's help in his fight.` };
+}
+
+/** The act's place, as the act's opening names it ("The King's Stair"), or null for an act the content does not name. */
+function placeOf(o: DelveObs): string | null {
+  return playedGame(o.inner).content.acts.find((a) => a.act === o.inner.run.act)?.name ?? null;
+}
+
+/** The depth in words: the act and its place; how far down the act's map the run has come, and how far its boss is. */
+export function depthWords(o: DelveObs): TipWords {
+  const { act, row } = runCounts(o);
+  const place = placeOf(o);
+  const title = place === null ? `Act ${actWord(act)}` : `Act ${actWord(act)}: ${place}`;
+  const map = o.inner.run.map;
+  // Before the act's map is first offered (the run's first choice, the first fight) the chip reads "1 · 0": its line
+  // says what the 0 is (G2 r1 p1, looker-first-timer F11: "Where you are in the run." left it unexplained).
+  if (map === undefined) return { title, line: row === 0 ? "The second number is how many rows down you are. You haven't gone down yet." : `You're ${row} ${row === 1 ? "row" : "rows"} down.` };
+  const boss = `The boss is ${map.rows + 1} rows down.`;
+  return { title, line: row === 0 ? `You're at the top of this act's map. ${boss}` : `You're ${row} ${row === 1 ? "row" : "rows"} down. ${boss}` };
+}
+
+/** One line of the drawer: its glyph, its numbers (each under its field), and its words. */
+type Line = { readonly id: string; readonly glyph: GlyphName; readonly n: readonly { readonly n: number; readonly field: string; readonly of?: number }[]; readonly words: TipWords };
+
+/**
+ * The drawer's lines, in order: the depth (the act and the deepest row), then each count the observation holds that is
+ * not null: fights won (every fight is a night held, story 5.1), the hard ones among them, the keepers beaten (in the
+ * act that has them), the ore dug. A null count is not drawn.
+ */
+export function statLines(o: DelveObs): readonly Line[] {
+  const c = runCounts(o);
+  const lines: Line[] = [{ id: "depth", glyph: "depth", n: [{ n: c.act, field: VALUE.count("act") }, { n: c.row, field: VALUE.count("row") }], words: depthWords(o) }];
+  if (c.fights !== null) lines.push({ id: "fights", glyph: "fight", n: [{ n: c.fights, field: VALUE.count("fights") }], words: { title: `${c.fights} fights won`, line: "Every fight you won was a night you lived through." } });
+  if (c.harder !== null) lines.push({ id: "harder", glyph: "elite", n: [{ n: c.harder, field: VALUE.count("harder") }], words: { title: `${c.harder} hard fights won`, line: "The hard fights on the map, the ones that pay more." } });
+  if (keepersShown(o)) lines.push({ id: "keepers", glyph: "kit", n: [{ n: c.keepers, field: VALUE.count("keepers"), of: KIT_FLAGS.length }], words: keepersWords(o) });
+  if (c.dug !== null) lines.push({ id: "dug", glyph: "ore", n: [{ n: c.dug, field: VALUE.count("dug") }], words: { title: `${c.dug} ore dug`, line: "All the ore you've dug this run." } });
+  return lines;
+}
+
+/** A count's line: its glyph and its numbers, its words a tooltip, never a control. */
+function StatLine(props: { readonly line: Line }) {
+  const { line } = props;
+  const tip = useTip(line.words);
+  return (
+    <div {...tip} role="img" aria-label={line.words.title} data-stat={line.id} className="display" style={{ display: "flex", alignItems: "center", gap: 10, fontSize: "var(--fs-xl)", lineHeight: 1 }}>
+      <Glyph name={line.glyph} size={28} />
+      {line.n.map((x, i) => (
+        <span key={x.field} style={{ display: "inline-flex", alignItems: "baseline", gap: 2 }}>
+          {i > 0 && (
+            <span aria-hidden="true" style={{ marginRight: 4 }}>
+              ·
+            </span>
+          )}
+          <span data-value-of={x.field}>{x.n}</span>
+          {x.of !== undefined && <span style={{ fontSize: "var(--fs-md)" }}>{`/${x.of}`}</span>}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** The statistics drawer's body (Views.drawers.stats): the run's counts, glyphs and numbers, their words in tooltips. */
+export function Stats(props: ViewProps<Shape>): ReactNode {
+  const o = props.model.shown ?? props.model.obs;
+  if (o === null) return null;
+  return (
+    <div data-stats="" style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 16, paddingLeft: 4 }}>
+      {statLines(o).map((l) => (
+        <StatLine key={l.id} line={l} />
+      ))}
+    </div>
+  );
+}

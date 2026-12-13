@@ -979,3 +979,13 @@
 {"at":"2026-12-12T22:30:10.794Z","key":"ready|T6|r3|p1","event":"ready","stage":"T6","round":3,"part":1,"work":"job","role":"following"}
 {"at":"2026-12-12T22:30:10.794Z","key":"note-taken|LN195","event":"note","row":"LN195","state":"taken","by":["T6 r3 p0"]}
 {"at":"2026-12-12T22:30:38.762Z","key":"started|T6|r3|p1|job","event":"started","stage":"T6","round":3,"part":1,"work":"job","run":"job"}
+{"at":"2026-12-12T22:30:49.313Z","key":"result|T6|r3|p1","event":"result","stage":"T6","round":3,"part":1,"work":"job","result":"results/T6/r3/p1.json"}
+{"at":"2026-12-12T22:30:49.313Z","key":"hours|T6|r3|p1","event":"agent-hours","stage":"T6","round":3,"hours":0,"from":"no agents"}
+{"at":"2026-12-12T22:37:07.472Z","key":"trunk|T6|r3|gate","event":"trunk","stage":"T6","round":3,"when":"gate","from":"66ac975dc086f12549a534c084d66358c7e84052","to":"e5ba11871643e83350fc5cda8685a537cc84eaa0"}
+{"at":"2026-12-12T22:37:07.472Z","key":"load|T6|r3","event":"load","stage":"T6","round":3,"load":19.04}
+{"at":"2026-12-12T22:37:07.472Z","key":"cell|T6|r3|art.hue-spread","event":"cell","stage":"T6","round":3,"check":"art.hue-spread","cls":"band","state":"pass","then":"Recorded."}
+{"at":"2026-12-12T22:37:07.472Z","key":"cell|T6|r3|art.public-paths","event":"cell","stage":"T6","round":3,"check":"art.public-paths","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-12T22:37:07.472Z","key":"cell|T6|r3|art.vibrancy-and-busyness","event":"cell","stage":"T6","round":3,"check":"art.vibrancy-and-busyness","cls":"band","state":"pass","then":"Recorded."}
+{"at":"2026-12-12T22:37:07.472Z","key":"gate|T6|r3","event":"gate","stage":"T6","round":3,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T6.json"}
+{"at":"2026-12-12T22:37:07.472Z","key":"merge|T6|r3","event":"merge","stage":"T6","round":3,"commit":"e5ba11871643e83350fc5cda8685a537cc84eaa0","outcome":"passed"}
+{"at":"2026-12-12T22:41:08.756Z","key":"started|T3|r4|p0|wf_81b230db-45a","event":"started","stage":"T3","round":4,"part":0,"work":"several","run":"wf_81b230db-45a"}
