@@ -224,6 +224,27 @@ describe("stage end refuses", () => {
     }
   });
 
+  // Ask A1-doc-forge-prop (2026-12-12): two sentences of the second game's mechanic document no longer said what the
+  // game does, and no lane after the theme phase could write the document. A later stage amends it for a finding it
+  // names, held as a shrink's reason is: the end holds an amendment that names none, and opens no round.
+  it("a stage after the theme amends the game's documents for a finding it names", async () => {
+    const s = fresh();
+    write(s.repo, "docs/yard/demo/mechanic/synthesis.md", "# The mechanic\n\nThe forge works one whole piece a visit.\n");
+    run(s.repo, ["add", "-A"]);
+    run(s.repo, ["commit", "-qm", "the demo's mechanic document"]);
+    startStage(at(s, "A3"));
+    const doc = "docs/yard/demo/mechanic/synthesis.md";
+    expect(stagePaths(at(s, "A3"))).toContain("docs/yard/demo");
+    write(s.lanes["gameplay"]!, doc, "# The mechanic\n\nThe forge raises while the ore lasts.\n");
+    expect(unit(s, "A3", "forge", [doc]).ok).toBe(true);
+    const r = await end(s, "A3");
+    expect([r.state, r.faults.map((f) => [f.code, f.path])]).toEqual(["refused", [["docs.amend-unsaid", doc]]]);
+    expect(r.faults[0]!.message).toContain(`\`pnpm yard stage checkpoint A3 --game demo --unit reasons --path ${doc} --amends ${doc}="<the finding that made it false>"\` names it`);
+    expect(statedOnly(r)).toBe(true);
+    checkpoint({ ...at(s, "A3"), unit: "reasons", paths: [doc], amends: [[doc, "one raise a visit was measured against the expert and the forge raises while the ore lasts (rule course.forge)"]] });
+    expect((await end(s, "A3")).state).toBe("merged");
+  });
+
   it("a diff that adds a key or a token, and never repeats what it found", async () => {
     const s = fresh();
     startStage(at(s, "A3"));

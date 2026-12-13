@@ -177,6 +177,14 @@ export const gameDocsDir = (game: string): string => `docs/yard/${game}`;
  */
 export const writesGameDocs = (stage: string): boolean => !isHarnessStage(stage) && stageOf(stage).phase === "theme";
 
+/**
+ * A later stage of a game (with a lane, after the theme phase) amends the game's documents only for a finding that made
+ * a sentence false, named in its checkpoint (guard.ts `amendFaults`; ask A1-doc-forge-prop, 2026-12-12: the second
+ * game's mechanic document said its forge works one piece a visit and its meadow holds no prop, while the rules stage
+ * had measured and built otherwise, and no lane after the theme phase could write the document).
+ */
+export const amendsGameDocs = (stage: string): boolean => !isHarnessStage(stage) && stageOf(stage).phase !== "theme" && stageOf(stage).lanes.length > 0;
+
 /** A `harness:` stage (2.3): the one kind of stage that may write check files. Its id is `harness:<name>`. */
 export const isHarnessStage = (stage: string): boolean => /^harness:[a-z0-9][a-z0-9-]*$/.test(stage);
 

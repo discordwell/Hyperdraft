@@ -17,7 +17,7 @@ import { readLateNotes } from "./late-notes.ts";
 import { type Carry, carriedAt, lineOf, readCarry } from "../intake/carry.ts";
 import { asksOf, readAsks } from "../run/asks.ts";
 import { dutyOf } from "./roles.ts";
-import { gameDocsDir, primaryOf, writesGameDocs } from "../run/lanes.ts";
+import { amendsGameDocs, gameDocsDir, primaryOf, writesGameDocs } from "../run/lanes.ts";
 import { clientFolderOf } from "../run/guard.ts";
 import { CLIENT_CHECK } from "../run/client-suite.ts";
 import { homeRelative, workerFolder } from "./worker.ts";
@@ -127,7 +127,8 @@ const TESTS = new Set(["reviewer", "investigator", "triage"]);
 function pathsOf(seat: Seat, id: StageId, game: string, client: string | null): string {
   const lanes = stageOf(id).lanes;
   const lane = lanes.length ? `${lanes.map((l) => `the ${l} lane`).join(" and ")} of \`${game}\`` : "no lane";
-  const docs = `${writesGameDocs(id) ? `, and the game's documents in \`${gameDocsDir(game)}/\`` : ""}${client === null ? "" : `, and the game's client in \`${client}/\``}`;
+  const amend = amendsGameDocs(id) ? `, and a sentence of the game's documents in \`${gameDocsDir(game)}/\` that a finding made false, each named in your checkpoint (\`--amends <path>="<the finding>"\`)` : "";
+  const docs = `${writesGameDocs(id) ? `, and the game's documents in \`${gameDocsDir(game)}/\`` : ""}${amend}${client === null ? "" : `, and the game's client in \`${client}/\``}`;
   if (READS.has(seat.duty)) return "your report and your notes under `run/`, and nothing else: you change no code";
   if (TESTS.has(seat.duty)) return `your report and notes under \`run/\`, and test files in the paths of ${lane} (\`yard/harness/run/lanes.ts\` lists them)`;
   if (seat.fanned) return "the paths the plan gives your part, and your report and notes under `run/`";

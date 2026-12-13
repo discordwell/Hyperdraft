@@ -18,7 +18,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Lane, stageOf } from "../graph.ts";
-import { type GameLanes, gameDir, gameDocsDir, gitTry, isHarnessStage, lanePaths, writesGameDocs } from "./lanes.ts";
+import { type GameLanes, amendsGameDocs, gameDir, gameDocsDir, gitTry, isHarnessStage, lanePaths, writesGameDocs } from "./lanes.ts";
 import { PIN_STAGE, pinFaults, pinPath } from "./pin.ts";
 import { RECORD_STAGE, recordFaults, recordedPath } from "./references.ts";
 
@@ -110,7 +110,7 @@ export function declaredPaths(repo: string, base: string, stage: string, game: s
   const extra = lanesAtEnd(readGameLanes(repo, base, game), end, game);
   const checks = readCheckFiles(repo, base);
   const client = !isHarnessStage(stage) && stageOf(stage).clientFollows === true && !lanes.includes("graphics") ? clientFolderOf(show(repo, base, `${gameDir(game)}/game.json`)) : null;
-  return [...lanes.flatMap((l) => lanePaths(l, game, extra, checks)), ...(writesGameDocs(stage) ? [`${gameDocsDir(game)}/**`] : []), ...(stage === PIN_STAGE ? [pinPath(game)] : []), ...(stage === RECORD_STAGE ? [recordedPath(game)] : []), ...(client === null ? [] : [`${client}/**`])];
+  return [...lanes.flatMap((l) => lanePaths(l, game, extra, checks)), ...(writesGameDocs(stage) || amendsGameDocs(stage) ? [`${gameDocsDir(game)}/**`] : []), ...(stage === PIN_STAGE ? [pinPath(game)] : []), ...(stage === RECORD_STAGE ? [recordedPath(game)] : []), ...(client === null ? [] : [`${client}/**`])];
 }
 
 /**
@@ -179,7 +179,7 @@ export function shrinkReasons(repo: string, base: string, head: string): Readonl
  * its branch or in a merge, and a process left in it (L83) are the stage's to clear, and a late note a round did not
  * list needs that round's agents to read it.
  */
-export const STATED_FAULTS: ReadonlySet<string> = new Set(["diff.shrink", "kept.changed"]);
+export const STATED_FAULTS: ReadonlySet<string> = new Set(["diff.shrink", "kept.changed", "docs.amend-unsaid"]);
 
 /** The one command that states a shrink's reason in a stage's lane: a checkpoint that changes no file. */
 export const statesShrink = (stage: string, game: string, path: string): string => `pnpm yard stage checkpoint ${stage} --game ${game} --unit reasons --path ${path} --shrinks ${path}="<why it shrank>"`;
@@ -263,6 +263,31 @@ export function keptFaults(repo: string, base: string, head: string, stage: stri
     }));
 }
 
+// ---- a later stage's amendment to the game's documents (ask A1-doc-forge-prop) --------------------------------------
+
+/** The findings a stage named for amending the game's documents: lines `Amends: <path> <finding>` in its commits. */
+export function amendReasons(repo: string, base: string, head: string): ReadonlyMap<string, string> {
+  const r = gitTry(repo, ["log", "--format=%B%x00", `${base}..${head}`]);
+  const out = new Map<string, string>();
+  for (const m of r.out.matchAll(/^Amends:\s+(\S+)\s+[:\-—]?\s*(\S.*)$/gm)) out.set(m[1]!.replace(/\/+$/, ""), m[2]!.trim());
+  return out;
+}
+
+/** The one command that names, in a stage's lane, the finding a document's amendment follows. */
+export const statesAmend = (stage: string, game: string, path: string): string => `pnpm yard stage checkpoint ${stage} --game ${game} --unit reasons --path ${path} --amends ${path}="<the finding that made it false>"`;
+
+/** Each file of the game's documents a later stage changes with no finding named (lanes.ts `amendsGameDocs`). */
+export function amendFaults(repo: string, base: string, head: string, stage: string, game: string): readonly Fault[] {
+  if (!amendsGameDocs(stage)) return [];
+  const reasons = amendReasons(repo, base, head);
+  const named = (p: string) => [...reasons.keys()].some((k) => p === k || p.startsWith(`${k}/`));
+  const docs = `${gameDocsDir(game)}/`;
+  return changesOf(repo, base, head)
+    .flatMap((c) => [...new Set([c.path, ...(c.old === null ? [] : [c.old])])])
+    .filter((p) => p.startsWith(docs) && !named(p))
+    .map((p) => ({ code: "docs.amend-unsaid", path: p, message: `is the game's document, which a stage after the theme amends only for a finding that made it false, so it says what the game does; \`${statesAmend(stage, game, p)}\` names it` }));
+}
+
 // ---- secrets: the repository is public --------------------------------------------------------------------------------
 
 const KEYS: readonly { readonly code: string; readonly re: RegExp; readonly what: string }[] = [
@@ -339,6 +364,7 @@ export function guard(i: GuardInput): GuardOut {
   if (recorded !== null) faults.push(...recordFaults(i.repo, i.head, i.game, touched));
   faults.push(...pinFaults(i.repo, i.head, i.stage, i.game, touched));
   faults.push(...shrinkFaults(i.repo, i.base, i.head, changes, i.stage, i.game));
+  faults.push(...amendFaults(i.repo, i.base, i.head, i.stage, i.game));
   faults.push(...secretFaults(i.repo, i.base, i.head));
   return { faults, changed: touched, checkFiles };
 }

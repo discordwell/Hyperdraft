@@ -19,6 +19,7 @@
 //       goes there (run/scratch.ts)
 //   pnpm yard stage checkpoint <stage> --game <id> --unit <name> --path <p>... [--shrinks <path>=<reason>]...
 //        [--kept <path>=<the finding that made a part the owner said stands false>]...
+//        [--amends <path>=<the finding a later stage's amendment to the game's documents follows>]...
 //       commits one unit's result: its paths and nothing else (the stage's integrator runs it at each result)
 //   pnpm yard stage gate <stage> --game <id> [--workers N]
 //       `yard check --stage` run by the lane's own tree
@@ -54,7 +55,7 @@ const USAGE = [
   "       pnpm yard stage start <stage> --game <id>",
   "       pnpm yard stage where <stage> --game <id>",
   "       pnpm yard stage scratch <stage> --game <id> --round r<n> --part p<n> --seat <name>",
-  "       pnpm yard stage checkpoint <stage> --game <id> --unit <name> --path <p>... [--shrinks <path>=<reason>]... [--kept <path>=<finding>]...",
+  "       pnpm yard stage checkpoint <stage> --game <id> --unit <name> --path <p>... [--shrinks <path>=<reason>]... [--kept <path>=<finding>]... [--amends <path>=<finding>]...",
   "       pnpm yard stage gate <stage> --game <id> [--workers N]",
   "       pnpm yard stage end <stage> --game <id> [--json]",
   "       pnpm yard stage copy <stage> --game <id>",
@@ -93,6 +94,7 @@ export async function main(argv: readonly string[]): Promise<number> {
         path: { type: "string", multiple: true },
         shrinks: { type: "string", multiple: true },
         kept: { type: "string", multiple: true },
+        amends: { type: "string", multiple: true },
         commit: { type: "string" },
         yes: { type: "string" },
         workers: { type: "string", default: "2" },
@@ -195,7 +197,12 @@ export async function main(argv: readonly string[]): Promise<number> {
         if (i <= 0 || s.slice(i + 1).trim() === "") throw new Error(`--kept ${s}: write <path>=<the finding that made it false>`);
         return [s.slice(0, i), s.slice(i + 1).trim()] as const;
       });
-      const r = checkpoint({ ...a, unit: str("unit")!, paths: (values["path"] as string[] | undefined) ?? [], shrinks, kept });
+      const amends = ((values["amends"] as string[] | undefined) ?? []).map((s) => {
+        const i = s.indexOf("=");
+        if (i <= 0 || s.slice(i + 1).trim() === "") throw new Error(`--amends ${s}: write <path>=<the finding that made it false>`);
+        return [s.slice(0, i), s.slice(i + 1).trim()] as const;
+      });
+      const r = checkpoint({ ...a, unit: str("unit")!, paths: (values["path"] as string[] | undefined) ?? [], shrinks, kept, amends });
       for (const l of r.lines) console.log(l);
       printFaults(r.faults);
       return r.ok ? 0 : 1;
