@@ -23,6 +23,9 @@ class MinecraftTurnManager(TurnManager):
         self.ai_players: set[str] = set()
         self.minecraft_ai_handler = None
         self.human_action_handler = None
+        # ``(ok, message)`` of the last move taken from ``human_action_handler``,
+        # stored before the next prompt; the server mode returns it.
+        self.human_action_result: tuple[bool, str] | None = None
 
     def set_ai_handler(self, handler) -> None:
         self.minecraft_ai_handler = handler
@@ -121,8 +124,10 @@ class MinecraftTurnManager(TurnManager):
                 if self.pipeline:
                     self.pipeline.emit(marker)
                 events.append(marker)
+                self.human_action_result = (True, "Turn ended")
                 break
-            ok, _message, action_events = await self.execute_action(player_id, action)
+            ok, message, action_events = await self.execute_action(player_id, action)
+            self.human_action_result = (ok, message)
             if ok:
                 events.extend(action_events)
             game.check_state_based_actions()
@@ -145,7 +150,8 @@ class MinecraftTurnManager(TurnManager):
         if not self._is_ai_player(defender_id) and self.human_action_handler:
             action = await self.human_action_handler(defender_id, self.state)
             if action and action.get("action_type") == "MC_DECLARE_BLOCKERS":
-                ok, _message, action_events = await self.execute_action(defender_id, action)
+                ok, message, action_events = await self.execute_action(defender_id, action)
+                self.human_action_result = (ok, message)
                 if ok:
                     events.extend(action_events)
             else:
