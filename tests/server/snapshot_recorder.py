@@ -28,7 +28,7 @@ Determinism: the recorder runs in its own interpreter with
 ``PYTHONHASHSEED=0``, the global ``random`` seeded, ``state.rng_seed`` set
 before any deck is shuffled, and ``uuid.uuid4`` drawing from a seeded RNG (so
 play that orders by id is the same each run). Ids are then renumbered by the
-rule of PLAN section 2.1 (``renumber``). Wall-clock values are written as
+rule of PLAN section 2.1 (``src.ai.core.fork.renumber``). Wall-clock values are written as
 ``<t>``; ``BLANKED`` names each field. An empty ``mode_state`` is dropped so
 snapshots stay comparable with the ones recorded before that field existed.
 
@@ -51,7 +51,6 @@ import contextlib
 import json
 import os
 import random
-import re
 import subprocess
 import sys
 import uuid
@@ -77,7 +76,7 @@ _SETTLE_TIMEOUT_S = 180.0
 
 
 # ---------------------------------------------------------------------------
-# Determinism and the renumbering rule
+# Determinism
 # ---------------------------------------------------------------------------
 
 def seed_ids(seed: int) -> None:
@@ -92,75 +91,6 @@ def seed_ids(seed: int) -> None:
         return uuid.UUID(int=rng.getrandbits(128), version=4)
 
     uuid.uuid4 = _uuid4  # type: ignore[assignment]
-
-
-def _literal_pattern(words) -> Optional[re.Pattern]:
-    """One regex matching any of ``words``, longest first, built as a trie
-    (a plain alternation of a few thousand ids is far too slow)."""
-    trie: dict = {}
-    for word in words:
-        node = trie
-        for char in word:
-            node = node.setdefault(char, {})
-        node[""] = {}
-
-    def build(node: dict) -> str:
-        branches = [re.escape(char) + build(child) for char, child in sorted(node.items()) if char]
-        if not branches:
-            return ""
-        body = branches[0] if len(branches) == 1 else "(?:" + "|".join(branches) + ")"
-        return f"(?:{body})?" if "" in node else body
-
-    return re.compile(build(trie)) if trie else None
-
-
-def _set_sort_key(value: Any) -> tuple[str, str]:
-    return (type(value).__name__, json.dumps(value, sort_keys=True, default=str))
-
-
-def renumber(value: Any, known_ids) -> Any:
-    """Return ``value`` with every known id replaced by ``#<n>``.
-
-    The walk is depth-first: lists and tuples in order, dicts in insertion
-    order, each key before its value. Every occurrence of a known id inside
-    any string (dict keys and log text included) becomes ``#<n>``, ``n``
-    counting ids in order of first appearance. An id first met inside a set
-    becomes ``#?``, and a set is written as a sorted list.
-    """
-    pattern = _literal_pattern({i for i in known_ids if i})
-    numbers: dict[str, int] = {}
-
-    def sub(text: str, in_set: bool) -> str:
-        if pattern is None:
-            return text
-
-        def repl(match: re.Match) -> str:
-            found = match.group(0)
-            if found in numbers:
-                return f"#{numbers[found]}"
-            if in_set:
-                return "#?"
-            numbers[found] = len(numbers) + 1
-            return f"#{numbers[found]}"
-
-        return pattern.sub(repl, text)
-
-    def walk(node: Any, in_set: bool) -> Any:
-        if isinstance(node, str):
-            return sub(node, in_set)
-        if isinstance(node, dict):
-            out = {}
-            for key, item in node.items():
-                new_key = walk(key, in_set)
-                out[new_key] = walk(item, in_set)
-            return out
-        if isinstance(node, (list, tuple)):
-            return [walk(item, in_set) for item in node]
-        if isinstance(node, (set, frozenset)):
-            return sorted((walk(item, True) for item in node), key=_set_sort_key)
-        return node
-
-    return walk(value, False)
 
 
 def _blank_clock(dump: dict) -> dict:
@@ -239,6 +169,8 @@ class Recorder:
         return states
 
     def result(self) -> list[dict]:
+        from src.ai.core.fork import renumber
+
         return _jsonable(renumber(self.entries, self.known))
 
 

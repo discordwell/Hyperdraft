@@ -131,35 +131,32 @@ def game_ids(game: Game) -> set[str]:
 
 
 def renumber(value: Any, ids: Iterable[str]) -> Any:
-    """``value`` with every known id inside any string replaced by ``#<n>``.
+    """``value`` with every known id inside any string replaced by ``#<n>`` (PLAN §2.1).
 
     The walk is depth-first: lists and tuples in order, dicts in insertion
-    order with each key before its value. ``n`` counts ids by first appearance,
-    from 1. An id first met inside a set becomes ``#?``, and a set comes back as
-    a sorted list. The longest id wins where two start at the same place, so a
-    zone key such as ``library_<player>`` is one id. Takes JSON values plus
-    tuples and sets; anything else raises TypeError.
+    order with each key before its value. Every occurrence of a known id in any
+    string, dict keys and log text included, becomes ``#<n>``, ``n`` counting
+    ids by first appearance from 1. Where two ids start at the same place the
+    longest wins, so a zone key such as ``library_<player>`` is one id. An id
+    first met inside a set becomes ``#?``, and a set comes back as a list sorted
+    by ``_set_order``. Empty ids are ignored. Any other value (a number, an
+    enum member) comes back unchanged; a caller that writes JSON converts it.
     """
+    pattern = _literal_pattern({i for i in ids if i})
     numbers: dict[str, int] = {}
-    ordered = sorted(set(ids), key=len, reverse=True)
-    pattern = re.compile("|".join(map(re.escape, ordered))) if ordered else None
 
-    def text(s: str, in_set: bool) -> str:
-        def number(match: re.Match[str]) -> str:
-            ident = match.group(0)
-            n = numbers.get(ident)
-            if n is None:
-                if in_set:
-                    return "#?"
-                n = numbers[ident] = len(numbers) + 1
-            return f"#{n}"
-        return pattern.sub(number, s) if pattern else s
+    def number(match: re.Match[str], in_set: bool) -> str:
+        ident = match.group(0)
+        n = numbers.get(ident)
+        if n is None:
+            if in_set:
+                return "#?"
+            n = numbers[ident] = len(numbers) + 1
+        return f"#{n}"
 
     def walk(v: Any, in_set: bool) -> Any:
         if isinstance(v, str):
-            return text(v, in_set)
-        if v is None or isinstance(v, (bool, int, float)):
-            return v
+            return pattern.sub(lambda m: number(m, in_set), v) if pattern else v
         if isinstance(v, dict):
             out = {}
             for key, item in v.items():
@@ -169,10 +166,40 @@ def renumber(value: Any, ids: Iterable[str]) -> Any:
         if isinstance(v, (list, tuple)):
             return [walk(item, in_set) for item in v]
         if isinstance(v, (set, frozenset)):
-            return sorted((walk(item, True) for item in v), key=_canonical_json)
-        raise TypeError(f"renumber cannot walk a {type(v).__name__}")
+            return sorted((walk(item, True) for item in v), key=_set_order)
+        return v
 
     return walk(value, False)
+
+
+def _literal_pattern(words: set[str]) -> re.Pattern[str] | None:
+    """One regex that matches the longest of ``words`` at a place.
+
+    Built as a trie: a plain alternation over a few thousand ids is far too
+    slow (SRV-1's recorder). Each node's branches start with different
+    characters, so the match follows the text as far as it can and backs off
+    to the last whole word.
+    """
+    trie: dict[str, dict] = {}
+    for word in words:
+        node = trie
+        for char in word:
+            node = node.setdefault(char, {})
+        node[""] = {}
+
+    def build(node: dict[str, dict]) -> str:
+        branches = [re.escape(char) + build(child) for char, child in sorted(node.items()) if char]
+        if not branches:
+            return ""
+        body = branches[0] if len(branches) == 1 else "(?:" + "|".join(branches) + ")"
+        return f"(?:{body})?" if "" in node else body
+
+    return re.compile(build(trie)) if trie else None
+
+
+def _set_order(value: Any) -> tuple[str, str]:
+    """A set's sort key: the type's name, then the value's JSON with sorted keys."""
+    return (type(value).__name__, json.dumps(value, sort_keys=True, default=str))
 
 
 def _canonical_json(value: Any) -> str:
