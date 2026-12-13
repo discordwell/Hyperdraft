@@ -148,7 +148,7 @@ def test_mct_damage_target_emits_pending_choice_when_target_id_omitted():
     (3) The ``heuristic_pick`` preserves the old AI behavior (first-found
         frontmost mob across columns).
     """
-    from src.cards.minecraft.tricky_trials import _damage_target
+    from src.cards.minecraft.effects import damage_target
 
     game, p1, p2 = _build_game()
     # Place two frontline mobs on p2's grid in different columns. The
@@ -167,7 +167,7 @@ def test_mct_damage_target_emits_pending_choice_when_target_id_omitted():
 
     # An attacking action played by p1 with no pre-resolved target.
     source = _battlefield_card(game, p1.id, MINECRAFT_CARDS["Trial Spawner"])
-    effect = _damage_target(3)
+    effect = damage_target(3)
     events = effect(source, game.state, target_id=None)
 
     # Human path: choice stays pending, no events yet.
@@ -189,14 +189,14 @@ def test_mct_damage_target_emits_pending_choice_when_target_id_omitted():
 
 def test_mct_damage_target_short_circuits_when_no_opponent():
     """No live opponent → no-op (empty events, no pending choice)."""
-    from src.cards.minecraft.tricky_trials import _damage_target
+    from src.cards.minecraft.effects import damage_target
 
     game, p1, p2 = _build_game()
     p2.has_lost = True  # opponent eliminated
     game.state.pending_choice = None
 
     source = _battlefield_card(game, p1.id, MINECRAFT_CARDS["Trial Spawner"])
-    events = _damage_target(2)(source, game.state, target_id=None)
+    events = damage_target(2)(source, game.state, target_id=None)
     assert events == []
     assert game.state.pending_choice is None
 
@@ -205,7 +205,7 @@ def test_mct_damage_target_uses_preresolved_target_id_without_choice():
     """When ``play_card`` already resolved ``target_id`` from ``target_column``
     on the frontend, the effect bypasses the PendingChoice path and emits
     DAMAGE directly. Preserves the existing column-target flow."""
-    from src.cards.minecraft.tricky_trials import _damage_target
+    from src.cards.minecraft.effects import damage_target
 
     game, p1, p2 = _build_game()
     target_mob = _battlefield_card(game, p2.id, MINECRAFT_CARDS["Zombie"])
@@ -215,7 +215,7 @@ def test_mct_damage_target_uses_preresolved_target_id_without_choice():
     game.state.pending_choice = None
 
     source = _battlefield_card(game, p1.id, MINECRAFT_CARDS["Trial Spawner"])
-    events = _damage_target(4)(source, game.state, target_id=target_mob.id)
+    events = damage_target(4)(source, game.state, target_id=target_mob.id)
 
     assert game.state.pending_choice is None
     assert len(events) == 1
