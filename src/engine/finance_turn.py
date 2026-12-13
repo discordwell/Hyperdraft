@@ -469,7 +469,7 @@ class FinanceTurnManager(TurnManager):
             ai = self._get_ai(opponent_id)
             if ai is not None:
                 result = self._call_ai(
-                    ai, "choose_blockers", self.state, opponent_id, attackers
+                    ai, "choose_blockers", self.state, attackers, opponent_id
                 )
                 blocks = await self._maybe_await(result) or {}
         elif self.human_action_handler is not None:
