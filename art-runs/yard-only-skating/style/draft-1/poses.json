@@ -1,0 +1,16 @@
+{
+  "painted": ["idle", "attack", "hit", "defeat"],
+  "roles": {
+    "boss": ["contact"]
+  },
+  "enemies": {},
+  "code": ["roll", "bob", "anticipate", "lunge", "knock", "shake", "recover", "fall"],
+  "plan": {
+    "idle": "Painted. The hero rolls in place on her board, back foot on the tail; foes stand in their trope's stance. In code: `roll` (the hero's board drifts a few px forward and back, wheels turning), `bob` (a foe's slow breath, 1 to 2 px).",
+    "attack": "Painted at its contact frame: the moment the blow lands (Scuff's board kicked into the foe, the knight's stone hammer on the ground, the brute's fork at full reach, the Attendant's broom at the end of its sweep). In code: `anticipate` (the idle drawn back 4% for 120 ms), `lunge` (slide toward the target 6% of the stage), the contact frame held 90 ms, then back.",
+    "hit": "Painted: thrown back, off balance, guarding. In code: `knock` (a slide away from the blow, 3%), `shake` (2 px for 160 ms).",
+    "recover": "In code: `recover` eases the hit pose back to the idle over 220 ms, so no frame is painted for it.",
+    "defeat": "Painted at the full count, not in this draft: the Unbending kneels still upright, the Greedyguts sits in the mud, the Attendant folds up neatly and lies straight, the hero bails off her board. In code: `fall` (a short drop and a fade to the place's haze, 400 ms).",
+    "boss": "A boss with a weapon adds a second contact frame (`contact`): the Pay Wagon's cannon at the recoil, the Cook's glowing cleaver at the cut, the lord's gloved hand at the moment the floor heaves."
+  }
+}

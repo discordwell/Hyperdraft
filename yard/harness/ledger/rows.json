@@ -6031,5 +6031,205 @@
       "proxy": "a judge, no check: the session, reading each stage's result and each stop page for a name, figure or picture that is Warhammer 40,000's"
     },
     "proposed": []
+  },
+  {
+    "id": "LN294",
+    "date": "2026-12-13",
+    "quote": "I can't see my money anywhere so I have no idea how much money I have at any point in time, given that money is fairly important.",
+    "rule": "The run's money is on screen at every point of a run.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:screen.money-always-shown",
+      "told": "The run's money is on screen at every point of a run."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN295",
+    "date": "2026-12-13",
+    "quote": "The temper becomes incredibly OP. I think I complained about the power of temper but in the new retuned version it becomes even more overpowered.",
+    "rule": "Temper, as the three-act game has it, is overpowered, and more so than in the slice he first complained of.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "A verdict on this game's card.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:balance.temper-overpowered-again",
+      "told": "Temper, as the three-act game has it, is overpowered, and more so than in the slice he first complained of."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN296",
+    "date": "2026-12-13",
+    "quote": "Basically as soon as you can start getting upgrades, the first couple of fights are hard if you pick Temper and then it's just cruising.",
+    "rule": "No pick turns the rest of a run into a cruise: a route that is hard for its first fights still asks something of the player in every fight after it comes online.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.no-cruise-after-online-census",
+      "told": "No pick turns the rest of a run into a cruise: a route that is hard for its first fights still asks something of the player in every fight after it comes online."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN297",
+    "date": "2026-12-13",
+    "quote": "Like, having something that rewards you so much for picking all of the offensive items that you're going to have anyways, that you basically start with: all the picks and chisels and mattocks. Picking more of those is just very, very, very strong.",
+    "rule": "A scaler does not pay for what a deck starts with or would take anyway, such as the starter's attacks and their upgrades: what it counts is something the deck must go out of its way to have.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.scaler-counts-what-you-would-not-have-census",
+      "told": "A scaler does not pay for what a deck starts with or would take anyway, such as the starter's attacks and their upgrades: what it counts is something the deck must go out of its way to have."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN298",
+    "date": "2026-12-13",
+    "quote": "Set a prop becomes almost necessary if you want to have a chance at winning. But that's more about deck scaling. I don't feel like the card itself is broken in the same way.",
+    "rule": "Set a Prop is close to required to win, which he reads as a fault of how the deck scales against the course's width and not of the card.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "A verdict on this game's card and its course.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:band:balance.set-a-prop-near-required",
+      "told": "Set a Prop is close to required to win, which he reads as a fault of how the deck scales against the course's width and not of the card."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN304",
+    "date": "2026-12-13",
+    "quote": "I think it should be referred to as CowTrain and CowTrans, which is making fun of Caltrain and CalTrans.",
+    "rule": "The game is referred to as CowTrain, and CowTrans is the name beside it, the pair a send-up of Caltrain and Caltrans.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "This game's name.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.cowtrain-and-cowtrans-census",
+      "told": "The game is referred to as CowTrain, and CowTrans is the name beside it, the pair a send-up of Caltrain and Caltrans."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN305",
+    "date": "2026-12-13",
+    "quote": "Try to get a similar logo but cow-themed.",
+    "rule": "The game's logo is a cow-themed send-up of Caltrain's, and CowTrans's of Caltrans's: its own lettering and its own mark in the look of a transit agency's wordmark, with none of either agency's artwork reproduced.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:last-train",
+    "alone": "This game's logo.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:screen.cow-themed-logo-census",
+      "told": "The game's logo is a cow-themed send-up of Caltrain's, and CowTrans's of Caltrans's: its own lettering and its own mark in the look of a transit agency's wordmark, with none of either agency's artwork reproduced."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN306",
+    "date": "2026-12-13",
+    "quote": "Yeah you should combo the Blockworld Codex's stuff. You should combine that work with your work. Take the best of both and make sure that it all plays together nicely.",
+    "rule": "Block world as Codex changed it and block world as the harness built it are joined into one game that keeps the better of each and plays whole.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "A task on this game's two lines of work.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.join-codex-and-harness-census",
+      "told": "Block world as Codex changed it and block world as the harness built it are joined into one game that keeps the better of each and plays whole."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN308",
+    "date": "2026-12-13",
+    "quote": "So you can call the game \"The Last Train Out of Hell\" but we need Caltrain and Caltrans references.",
+    "rule": "The game's title is The Last Train Out of Hell, and the game holds references to Caltrain and Caltrans: the railway is CowTrain and the authority over Cow Hell's roads and rails is CowTrans.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "This game's title and world.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.title-stays-references-in-census",
+      "told": "The game's title is The Last Train Out of Hell, and the game holds references to Caltrain and Caltrans: the railway is CowTrain and the authority over Cow Hell's roads and rails is CowTrans."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN309",
+    "date": "2026-12-13",
+    "quote": "I tend to play fast and loose with game titles but I think \"Last Train Out of Hell\" sounds better.",
+    "rule": "A name the owner calls a game by in passing is not its title: the title changes only when he says the title changes.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.passing-name-is-no-title-census",
+      "told": "A name the owner calls a game by in passing is not its title: the title changes only when he says the title changes."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN311",
+    "date": "2026-12-13",
+    "quote": "The official title and the title that you show can be \"Last Train.\" I don't think you need to say \"Last Train Out of Hell.\"",
+    "rule": "The game's official title, and the title it shows, is Last Train.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "This game's title.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.title-is-last-train-census",
+      "told": "The game's official title, and the title it shows, is Last Train."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN312",
+    "date": "2026-12-13",
+    "quote": "It can just be \"Last Last Train Out\" but it should look like Caltrain and Caltrans logos.",
+    "rule": "The title is drawn as a logo that looks like Caltrain's and Caltrans's: a transit agency's wordmark and mark, in its own lettering and its own artwork.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "This game's title and its logo.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:screen.title-drawn-as-transit-logo-census",
+      "told": "The title is drawn as a logo that looks like Caltrain's and Caltrans's: a transit agency's wordmark and mark, in its own lettering and its own artwork."
+    },
+    "proposed": []
   }
 ]

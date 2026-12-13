@@ -222,7 +222,9 @@ describe("N5's edits to other units' files, applied in a mirror", () => {
     const g4 = [...brief("G4").matchAll(/^- `([^`]+)`/gm)].map((m) => m[1]);
     // P7 is head.md's Defects line, in every brief, and no longer carried twice (HN, 2026-12-10); LN23, the third game's
     // map of the Site, is in no brief of the first game's. L143 waits on its input check and is told meanwhile (HO).
-    expect(g4.sort()).toEqual(["B5.23-act1", "B5.23-undo", "B5.27-run-page", "L143", "L61", "P17"]);
+    // LN294 (2026-12-13, the owner on the second game: "I can't see my money anywhere"): the run's money on screen at every
+    // point of a run, every game's, told to G4 until its gate screen.money-always-shown is built.
+    expect(g4.sort()).toEqual(["B5.23-act1", "B5.23-undo", "B5.27-run-page", "L143", "L61", "LN294", "P17"]);
     const w1 = [...brief("W1").matchAll(/^- `([^`]+)`/gm)].map((m) => m[1]);
     // B5.26-licence is held by the gate page.credits-shown since harness unit HV (2026-12-12), said in W1's gate section.
     // LN238 (2026-12-13): many of a pool's synergies are named on no card, so the wiki does not spell them out either.

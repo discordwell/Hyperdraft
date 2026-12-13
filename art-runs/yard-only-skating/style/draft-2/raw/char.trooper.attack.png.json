@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-2/raw/char.trooper.attack.png",
+ "prompt": "The reference image is this same trooper. Draw it exactly the same, with the same build, clothes and colours, in the new pose below.\nOne 2D game sprite of one full-length figure, the whole figure in frame with clear margins on every side, filling about 85% of the canvas height.\nPose: lunging toward screen-left with the bayonet thrust out at full length and the empty sack held open in his other hand, mouth open in a shout, at the moment of the thrust.\nA trooper of the Levy, the empire's conscript infantry: a thin, tired young conscript in a long grey-olive greatcoat far too big for him, its hem dragging, a dented round steel helmet that does not match his coat, puttees and huge boots; an empty canvas sack tied to his belt; a long plain bolt-action rifle with a long bayonet. His face is left white paper, thin and hungry, with a hopeful grin. No mask, no breathing hose, no goggles, no badge, no emblem and no skull anywhere on him; his coat and his steel are dull grey and grey-olive, never brown.\nStyle: an ink drawing printed in flat colour, like a page of a cheap 1980s science-fiction comic crossed with a photocopied punk skate zine: a bold, confident black brush-and-pen line of varied weight, a little rough at its ends, drawing everything grotesque, gothic and full of character. Shadow is drawn in ink, never painted: a few spotted solid blacks and a little short black hatching on the shade side of a figure, and nowhere else. Colour is printed, not painted: each part is one flat area of clear ink inside the black line, with at most one flat second tone of the same ink for its shade, no gradients, no airbrush, no soft modelling, no glow and no texture but the line. The ground of the print is cool white paper, and faces and hands are left the white of the paper, drawn in black line only, as a two-colour comic leaves them. The game's own spot ink is a hot fluorescent rose (a dayglo magenta-pink like a highlighter pen, never coral, never salmon, never red), and it belongs to the skaters. The dark gods' power is 'dark light': a jagged black crack glowing at its edges in electric ultraviolet (a deep violet, never pink, never blue). The light of the world is cold and white: bare paper where a lamp or the sky falls. No orange, no red, no scarlet, no gold, no copper, no brown, no tan, no sepia and no warm light anywhere; nothing is lit by fire.\nBig clear shapes: a silhouette that reads at a glance from across a room, one flat ink on each large part, black line round everything, hatching only in the shade and never over the whole figure. A figure's own inks are the ones its description names; nothing else is coloured.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust, speed lines or motion lines.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-only-skating/style/draft-2/raw/char.trooper.idle.png",
+   "sha256": "ec009678c58c30ecd241e504039ffe2ef8ca3ad5b1392f5f15100fca9c021e9a"
+  }
+ ],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGBA",
+ "sha256": "3c5adce35d76cc1afb0af19f5357c0ee6c72cc797af167ca41ea1cb3b90ec2c8",
+ "generation_id": "44e6d9af-3c81-4f50-9cd7-43a7971b3230",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-21-38-01a26fc7-d9db-7ff1-9fa1-6e18b85fb8bd.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fc7-d9db-7ff1-9fa1-6e18b85fb8bd/exec-3ea73782-124b-4665-8d78-1c0982268512.png",
+ "wall_seconds": 64.2,
+ "tool_seconds": 38.6
+}

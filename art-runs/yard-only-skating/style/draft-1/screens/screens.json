@@ -1,0 +1,309 @@
+{
+ "note": "style draft-1's composed screens; boxes in screen pixels",
+ "screens": [
+  {
+   "screen": "1-Holy-Ground-fight.2560x1440.png",
+   "kind": "fight",
+   "act": "holy_ground",
+   "figures": [
+    {
+     "figure": "player",
+     "pose": "idle",
+     "box": [
+      485,
+      497,
+      695,
+      886
+     ]
+    },
+    {
+     "figure": "unbending",
+     "pose": "idle",
+     "box": [
+      1367,
+      208,
+      1667,
+      885
+     ]
+    },
+    {
+     "figure": "unbending",
+     "pose": "idle",
+     "box": [
+      1873,
+      208,
+      2173,
+      885
+     ]
+    }
+   ]
+  },
+  {
+   "screen": "2-No-Mans-Land-fight.2560x1440.png",
+   "kind": "fight",
+   "act": "no_mans_land",
+   "figures": [
+    {
+     "figure": "player",
+     "pose": "idle",
+     "box": [
+      485,
+      497,
+      695,
+      886
+     ]
+    },
+    {
+     "figure": "brute",
+     "pose": "idle",
+     "box": [
+      1282,
+      223,
+      1802,
+      886
+     ]
+    },
+    {
+     "figure": "brute",
+     "pose": "idle",
+     "box": [
+      1789,
+      223,
+      2309,
+      886
+     ]
+    }
+   ]
+  },
+  {
+   "screen": "3-Deep-End-fight.2560x1440.png",
+   "kind": "fight",
+   "act": "deep_end",
+   "figures": [
+    {
+     "figure": "player",
+     "pose": "idle",
+     "box": [
+      485,
+      497,
+      695,
+      886
+     ]
+    },
+    {
+     "figure": "attendant",
+     "pose": "idle",
+     "box": [
+      1427,
+      281,
+      1646,
+      886
+     ]
+    },
+    {
+     "figure": "attendant",
+     "pose": "idle",
+     "box": [
+      1933,
+      281,
+      2152,
+      886
+     ]
+    }
+   ]
+  },
+  {
+   "screen": "4-the-run.2560x1440.png",
+   "kind": "run",
+   "figures": []
+  },
+  {
+   "screen": "5-the-home.2560x1440.png",
+   "kind": "home",
+   "figures": [
+    {
+     "figure": "wheels",
+     "pose": "idle",
+     "box": [
+      461,
+      706,
+      596,
+      1066
+     ]
+    },
+    {
+     "figure": "player",
+     "pose": "idle",
+     "box": [
+      761,
+      677,
+      971,
+      1066
+     ]
+    },
+    {
+     "figure": "villain",
+     "pose": "idle",
+     "box": [
+      1534,
+      446,
+      1781,
+      1022
+     ]
+    }
+   ]
+  },
+  {
+   "screen": "1-Holy-Ground-fight.1024x768.png",
+   "kind": "fight",
+   "act": "holy_ground",
+   "figures": [
+    {
+     "figure": "player",
+     "pose": "idle",
+     "box": [
+      149,
+      265,
+      261,
+      473
+     ]
+    },
+    {
+     "figure": "unbending",
+     "pose": "idle",
+     "box": [
+      537,
+      111,
+      698,
+      473
+     ]
+    },
+    {
+     "figure": "unbending",
+     "pose": "idle",
+     "box": [
+      762,
+      111,
+      923,
+      473
+     ]
+    }
+   ]
+  },
+  {
+   "screen": "2-No-Mans-Land-fight.1024x768.png",
+   "kind": "fight",
+   "act": "no_mans_land",
+   "figures": [
+    {
+     "figure": "player",
+     "pose": "idle",
+     "box": [
+      149,
+      265,
+      261,
+      473
+     ]
+    },
+    {
+     "figure": "brute",
+     "pose": "idle",
+     "box": [
+      492,
+      120,
+      770,
+      473
+     ]
+    },
+    {
+     "figure": "brute",
+     "pose": "idle",
+     "box": [
+      718,
+      120,
+      996,
+      473
+     ]
+    }
+   ]
+  },
+  {
+   "screen": "3-Deep-End-fight.1024x768.png",
+   "kind": "fight",
+   "act": "deep_end",
+   "figures": [
+    {
+     "figure": "player",
+     "pose": "idle",
+     "box": [
+      149,
+      265,
+      261,
+      473
+     ]
+    },
+    {
+     "figure": "attendant",
+     "pose": "idle",
+     "box": [
+      570,
+      150,
+      687,
+      473
+     ]
+    },
+    {
+     "figure": "attendant",
+     "pose": "idle",
+     "box": [
+      795,
+      150,
+      912,
+      473
+     ]
+    }
+   ]
+  },
+  {
+   "screen": "4-the-run.1024x768.png",
+   "kind": "run",
+   "figures": []
+  },
+  {
+   "screen": "5-the-home.1024x768.png",
+   "kind": "home",
+   "figures": [
+    {
+     "figure": "wheels",
+     "pose": "idle",
+     "box": [
+      143,
+      376,
+      215,
+      568
+     ]
+    },
+    {
+     "figure": "player",
+     "pose": "idle",
+     "box": [
+      272,
+      361,
+      384,
+      569
+     ]
+    },
+    {
+     "figure": "villain",
+     "pose": "idle",
+     "box": [
+      614,
+      238,
+      746,
+      546
+     ]
+    }
+   ]
+  }
+ ]
+}
