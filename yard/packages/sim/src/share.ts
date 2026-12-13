@@ -103,17 +103,7 @@ function cardRoles(game: Game, id: CardId, states: readonly GameState[], refs: r
       const roles = out.get(c.key) ?? new Set<CardRole>();
       const a = step(game, base.state, play, { events: true });
       if (!a.ok) continue;
-      const before = readCount(game, base.state, c);
-      const after = a.state.screen.screen === "encounter" ? readCount(game, a.state, c) : null;
-      const rise = after === null ? 0 : riseOf(before, after);
-      if (rise > 0) roles.add("makes");
-      // Where it stands twice as high: a rise that grows with it multiplies it.
-      if (rise > 0) {
-        const high = withCard(game, withCount(game, base.state, c, doubled(before)), id);
-        const hp = playOf(game, high.state, high.uid);
-        const h = hp === null ? null : step(game, high.state, hp, { events: true });
-        if (h !== null && h.ok && h.state.screen.screen === "encounter" && riseOf(readCount(game, high.state, c), readCount(game, h.state, c)) > rise) roles.add("multiplies");
-      }
+      for (const r of riseRoles(game, base.state, play, a.state, id, c)) roles.add(r);
       // Taken away first: the play parts on something else.
       const gone = withCount(game, base.state, c, 0);
       const b = step(game, gone, play, { events: true });
@@ -125,6 +115,37 @@ function cardRoles(game: Game, id: CardId, states: readonly GameState[], refs: r
     }
   }
   return played ? Object.fromEntries([...out].map(([k, v]) => [k, [...v].sort()])) : null;
+}
+
+/** Whether a play from `before` to `after` makes count `c` (it rises), and multiplies it (it rises more where it stands twice as high). */
+function riseRoles(game: Game, before: GameState, play: Action, after: GameState, id: CardId, c: CountRef): CardRole[] {
+  const was = readCount(game, before, c);
+  const now = after.screen.screen === "encounter" ? readCount(game, after, c) : null;
+  const rise = now === null ? 0 : riseOf(was, now);
+  if (rise <= 0) return [];
+  const high = withCard(game, withCount(game, before, c, doubled(was)), id);
+  const hp = playOf(game, high.state, high.uid);
+  const h = hp === null ? null : step(game, high.state, hp, { events: true });
+  return h !== null && h.ok && h.state.screen.screen === "encounter" && riseOf(readCount(game, high.state, c), readCount(game, h.state, c)) > rise ? ["makes", "multiplies"] : ["makes"];
+}
+
+/**
+ * Whether card `id` makes count `c` with a reader of it, `beside`, held in the hand: a count a module shows only while a
+ * reader is in hand (the third game's big noise) reads 0 on every probe with the card alone, so no card made it (ask
+ * beast T4-gated-makers, and through it T5-noise-order: the plain player could not see which cards to play first).
+ */
+function gatedRoles(game: Game, id: CardId, beside: CardId, states: readonly GameState[], c: CountRef, most: number): CardRole[] {
+  const out = new Set<CardRole>();
+  for (const s0 of states) {
+    const base = withCard(game, standing(game, withCard(game, s0, beside).state, c, most), id);
+    const play = playOf(game, base.state, base.uid);
+    if (play === null) continue;
+    const a = step(game, base.state, play, { events: true });
+    if (!a.ok) continue;
+    for (const r of riseRoles(game, base.state, play, a.state, id, c)) out.add(r);
+    if (out.has("multiplies")) break;
+  }
+  return [...out];
 }
 
 /** How much a count rose from `a` to `b` (summed over the foes on both). */
@@ -207,6 +228,16 @@ export function readShare(game: Game, bot: Bot, o: { readonly seeds: readonly nu
     const r = cardRoles(game, id as CardId, states, refs, most);
     if (r === null) unplayed.push(id);
     else cards[id] = r;
+  }
+  // A count a card reads: each card that did not make it alone probed again with that reader in the hand.
+  for (const c of refs) {
+    const reader = Object.keys(cards).sort().find((id) => (cards[id]![c.key] ?? []).includes("pays"));
+    if (reader === undefined) continue;
+    for (const [id, r] of Object.entries(cards)) {
+      if (id === reader || (r[c.key] ?? []).includes("makes")) continue;
+      const add = gatedRoles(game, id as CardId, reader as CardId, states, c, most.get(c.key) ?? 1);
+      if (add.length > 0) cards[id] = { ...r, [c.key]: [...new Set([...(r[c.key] ?? []), ...add])].sort() };
+    }
   }
   const relics: Record<string, Roles> = {};
   const some = fights.slice(0, o.relicFights);

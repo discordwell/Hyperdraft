@@ -6,8 +6,8 @@
 //   is the turn's.
 // - What it does: on a copy of the fight the count is taken away (set to 0, on every foe for a count on each foe), the
 //   same action is taken, and the two steps are compared on what the engine itself counts (core `CountMove`): a foe out
-//   of the fight, a foe's move made or not, the hero's health lost, a foe's health lost, the hand, another count, the
-//   module's progress, the fight's end, a play refused. Each move is read at its gate (core `CountGate`): a card's play,
+//   of the fight, a foe's move made or not, the hero's health lost, a foe's health lost, the run's money, the hand,
+//   another count, the module's progress, the fight's end, a play refused. Each move is read at its gate (core `CountGate`): a card's play,
 //   or the block of the turn's end where the two copies first part (the turn's end, the foes' turn, the next start).
 // - Whether one count stands in for another: with the first taken away, the second raised to the most it reached in the
 //   fights read (on the foes the first's move named, for a count on each foe), and the step taken again: where every
@@ -174,7 +174,7 @@ export function sameResult(game: Game, a: Taken, b: Taken): boolean {
   if (ended(a) !== ended(b)) return false;
   if (JSON.stringify([...outs(a.events)].sort()) !== JSON.stringify([...outs(b.events)].sort())) return false;
   if (JSON.stringify(actors(a.events)) !== JSON.stringify(actors(b.events))) return false;
-  if (a.state.run.hp !== b.state.run.hp || blockOf(a.state) !== blockOf(b.state)) return false;
+  if (a.state.run.hp !== b.state.run.hp || a.state.run.gold !== b.state.run.gold || blockOf(a.state) !== blockOf(b.state)) return false;
   if (a.state.screen.screen !== "encounter" || b.state.screen.screen !== "encounter") return true;
   const hp = (s: GameState) => (s.screen.screen === "encounter" ? JSON.stringify(s.screen.enc.enemies.map((e) => [e.uid, e.hp])) : "");
   return hp(a.state) === hp(b.state) && JSON.stringify(progressOf(game, a.state)) === JSON.stringify(progressOf(game, b.state));
@@ -233,14 +233,21 @@ export function movesOf(game: Game, action: Action, a: Taken & { ok: true }, b: 
   else if (hA.hero > hB.hero || (hA.hero === hB.hero && blockOf(a.state) < blockOf(b.state))) add("costs", "the hero");
   if (hA.foes > hB.foes) add("hurts", "a foe");
   if (ended(a) !== ended(b)) add("ends", "the fight");
-  else if (a.state.screen.screen === "encounter" && b.state.screen.screen === "encounter") {
-    if (JSON.stringify(progressOf(game, a.state)) !== JSON.stringify(progressOf(game, b.state))) add("objective", "the fight");
-    if (action.t === "endTurn" && handOf(a.state) !== handOf(b.state)) add("hand", "the hero");
-    for (const o of others) {
-      if (o.key === c.key) continue;
-      const va = readCount(game, a.state, o);
-      const vb = readCount(game, b.state, o);
-      if (va !== null && vb !== null && JSON.stringify(va) !== JSON.stringify(vb)) add("count", o.def.name);
+  else {
+    // The run's money, read as the hero's health is (ask T5-count-money: the third game's won dare pays prize money as
+    // the turn ends, and taken away it paid nothing the reading compared). Only where both steps end the fight alike: a
+    // fight's own pay as it is won is its end's, which "ends" says.
+    if (a.state.run.gold > b.state.run.gold) add("pays", "the run");
+    else if (a.state.run.gold < b.state.run.gold) add("charges", "the run");
+    if (a.state.screen.screen === "encounter" && b.state.screen.screen === "encounter") {
+      if (JSON.stringify(progressOf(game, a.state)) !== JSON.stringify(progressOf(game, b.state))) add("objective", "the fight");
+      if (action.t === "endTurn" && handOf(a.state) !== handOf(b.state)) add("hand", "the hero");
+      for (const o of others) {
+        if (o.key === c.key) continue;
+        const va = readCount(game, a.state, o);
+        const vb = readCount(game, b.state, o);
+        if (va !== null && vb !== null && JSON.stringify(va) !== JSON.stringify(vb)) add("count", o.def.name);
+      }
     }
   }
   return out;

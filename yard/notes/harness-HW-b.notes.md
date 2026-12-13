@@ -37,3 +37,44 @@ A, please write in your notes whether this shape serves `yard status`, `STATUS.m
 you say otherwise.
 
 ## Log
+
+### 2026-12-13 10:20 item 1, the counts reading: theory before the runs
+
+Scratch: `yard-hw-scratch/b/yc` holds a copy of beast from the lane `yard-trunk-lanes/harness` at `892d49502` (T5 r6's
+checkpoint merged with the trunk), with `packages` and `harness` linked to this worktree. The lane's own core diff (a
+kept card's last copy, `fence.ts`) is not in the copy's core, so the shop may thin a kept card the lane keeps: a small
+difference in decks. Probe `probes/counts.ts` runs `content.counts-explained` there under one lock slot.
+
+Theory, before (this branch's base): the four counts the fix round names read as T5 r6 read them, give or take a few
+fights for the fence difference: Fright and panic pass (raised by cards in ~150 and ~135 fights, by the turn in none);
+the big noise stands in ~24 fights and shows what it does in ~14 (fails, under the line of 24); open dares stand in ~53
+and show in ~13 (fails), their moves only "costs the hero at turn-end" or "as the next turn starts".
+
+Theory, after (a): open dares show "pays" at the turn's end in most fights where a dare is won; I expect moved to rise to
+~35-45 of 53 (a won dare is the common case where the player bets on a door it will shut). It then fails
+`content.count-says-otherwise` until the game claims `pays` at `turn-end` (its sentence says "money if my door shut on
+that many"): the game's line, not the harness's, for its next stage.
+Theory, after (b), the reader played after its makers: the big noise is raised before Air Horn in the 19 hands that held
+Hello with Air Horn, so it shows in ~25-30 fights (passes the line of 24 if it still stands in ~24+; stood may rise too,
+since a maker played first with a reader in hand makes the noise stand).
+
+### 10:35 item 1 (a) and (b): read on the copy, and where I was wrong
+
+- Before: Fright 141 stood / 133 shown, panic 123/106 (pass). Big noise 23/14: in this copy it stood one under the 24
+  runs, so it was listed seldom met (the lane read 24/14 and failed; the copy's fence differs). Open dares 49/12, fail.
+  Theory held within a few fights.
+- After (a) alone, the money move: open dares 49/28, `pays@turn-end` in 16 fights; they now fail only
+  `content.count-says-otherwise` (the sentence's claims lack `pays`). I guessed 35-45 shown: wrong, 16 fights pay and
+  12 forfeit. With the claim `{ move: "pays", when: "turn-end" }` added in the scratch copy, the dares pass. The
+  fight's own pay as it is won read as `pays` under Fright and bars (123 fights): mended, money is read only where
+  both steps end the fight alike ("ends" says the rest).
+- (b) first form, makers before their reader by the share probe's roles: no card was found to make the noise. The
+  noise reads 0 unless a reader is in hand, and the probe plays a card alone: the gated makers of T4-gated-makers. The
+  first "after" run moved the noise from 14 to 22 by chance (the Hype reorder changed the runs), not by the rule. Share
+  now probes each card again with the count's reader held: 18 cards make the noise, and 4 more make Hype.
+- After (a)+(b)+gated makers: noise 31 stood / 15 shown, still fails. I guessed 25-30: wrong. Diag
+  (`probes/diag-noise.ts`, the "with" runs): of 71 turns where the noise stood, a reader was played after it in 36; in
+  the other 35 the reader was in hand and playable at the turn's end and the player ended the turn. T2 and a search 4x
+  as wide from that state play no reader in 35 of 35; from the turn's start they play a reader at a standing noise in
+  4 and 6 of 35. So the player is not the cause: the noise stands with a reader in hand whose play the cage cannot bear.
+  That is the game's finding for its next round (the noise shown while a reader is in hand, LN90's question).

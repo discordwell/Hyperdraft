@@ -63,4 +63,5 @@ export * from "./first-timer.ts";
 export * from "./counts.ts";
 export * from "./wait.ts";
 export * from "./share.ts";
+export * from "./makers-first.ts";
 export * from "./soft-lock.ts";

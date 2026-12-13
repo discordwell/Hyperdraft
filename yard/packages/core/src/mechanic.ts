@@ -318,14 +318,16 @@ export type ModulePay = { readonly what: string; readonly n: number; readonly wo
  * - "guards": it saves the hero health; taken away, the hero loses more;
  * - "costs": it costs the hero health; taken away, the hero loses less;
  * - "hurts": it takes a foe's health; taken away, the foe keeps more;
+ * - "pays": it pays the run money; taken away, the run has less (the third game's won dare, ask T5-count-money);
+ * - "charges": it takes the run's money; taken away, the run keeps more;
  * - "hand": it changes the cards drawn or the energy;
  * - "count": it moves another count (it converts);
  * - "objective": it moves the module's own progress;
  * - "ends": it changes how or whether the fight ends;
  * - "play": it lets a play be made, or refuses it.
  */
-export type CountMove = "out" | "keeps" | "stops" | "spurs" | "guards" | "costs" | "hurts" | "hand" | "count" | "objective" | "ends" | "play";
-export const COUNT_MOVES: readonly CountMove[] = ["out", "keeps", "stops", "spurs", "guards", "costs", "hurts", "hand", "count", "objective", "ends", "play"];
+export type CountMove = "out" | "keeps" | "stops" | "spurs" | "guards" | "costs" | "hurts" | "pays" | "charges" | "hand" | "count" | "objective" | "ends" | "play";
+export const COUNT_MOVES: readonly CountMove[] = ["out", "keeps", "stops", "spurs", "guards", "costs", "hurts", "pays", "charges", "hand", "count", "objective", "ends", "play"];
 
 /** Where in a turn a count's move first shows: a card's play, the turn's end (its payload's rule), the foes' turn, or the next turn's start. */
 export type CountGate = "card" | "turn-end" | "foes" | "turn-start";
