@@ -1,0 +1,17 @@
+{
+ "by": "art-runs/yard-last-train/style/night-line/compose/plates.py",
+ "plates": {
+  "bg.low_country.line": {
+   "horizon": 0.4216,
+   "rail": 0.39
+  },
+  "bg.steerworks.flats": {
+   "horizon": 0.372,
+   "rail": 0.39
+  },
+  "bg.over_the_moon.trestles": {
+   "horizon": 0.3777,
+   "rail": 0.39
+  }
+ }
+}

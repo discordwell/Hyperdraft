@@ -1,0 +1,23 @@
+art check: final (art-runs/yard-last-train/style/draft-2/final): UNDECIDED
+  pictures: 38 in the batch
+  references: yard/tools/art/check/references/last-train.json (the harness's fallback: the game's manifest names no references, so no style is picked)
+  the cast: 23 pictures, red plus orange 0.2%, dominant hue lime
+  hue spread: red plus orange 0.2% of the cast's pixels, against the references' 12.8% (49 references): pass
+    dominant hue: lime (5.1%); bands over 1%: yellow 3.5%, lime 5.1%, green 2.0%, emerald 1.0%
+    near-black 7.4% of the cast's pixels, the references' 34.3% (printed, deciding nothing)
+    every band against the references' mean plus 5 points† (advisory): none over
+  vibrancy: chroma 13.9 (references 6.0 to 19.1), strong colour 13.4% (no floor: last-train has no picked style recorded yet; the floor is the picked style's own, recorded after the style stage): undecided
+  busyness: the busiest plate's band 8.1% (bg.low.range); no line: last-train has no screens the owner accepted recorded yet, which are recorded after a stop: undecided
+  coverage: 0 keys (0 enemies, 0 people, 0 cards, 0 relics, 0 places, 0 panels); 0 without a picture of their own: pass
+  consistency: 21 figures, the manifest; 0 faults: pass
+    in several pieces, listed: 1 (char.hand.hit (3))
+  weather: rain in 0 of 0 places (none); a census, no share is a target
+  likeness: 1 faces, 0 pairs of different people; listed for a reader, each face's nearest look-alike, where the two are each other's nearest: 0
+    no face found in 12: char/car_boiler, char/car_caboose, char/car_coal, char/car_dining, char/car_flat, char/car_hammer, char/engine, char/hand, char/hound, char/machine, char/stoker, char/villain
+  UNDECIDED vibrancy: the game's references lack its line, so the batch is not passed on it
+  UNDECIDED busyness: the game's references lack its line, so the batch is not passed on it
+
+each style's red plus orange, beside the discarded palettes:
+  final              0.2%  dominant lime
+  references        12.8%  (49 references)
+UNDECIDED: final

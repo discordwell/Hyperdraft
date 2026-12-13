@@ -1,0 +1,28 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-1/raw/panel.devil_rides_up.png",
+ "prompt": "The first reference image is a model sheet of Daisy the cow; the second is a full-length figure of the Devil; the third is the Devil's locomotive. Paint those same characters and that same engine, matching their faces, markings, clothes, colours and proportions exactly. This is a new image, not an edit of the references.\nFrom a comic Western game set in Cow Hell, the underworld where dead cattle go, at the bottom of which a stolen steam train is escaping: a cutscene: the Devil rides up. Side-on, the Devil's locomotive runs toward screen-right across the bone-pale dust of the Low Country under the violet dusk, Daisy's head and shoulders out of its cab window. Beside the cab, on the near side, the Devil rides a huge black horse at a gallop, keeping pace, touching the brim of his hat to her with two fingers and smiling politely. the Devil, a courteous old cattleman who bought every cow in Cow Hell. A very tall, lean gentleman, a head taller than any man, long-legged and narrow, standing very straight with his weight on one hip. He wears a wide flat-brimmed hat with two holes cut in its crown, and two short curved horns come up through them. His long lean face wears a thin, polite smile. He is in his shirtsleeves, with no coat. He holds a small thick tally book closed against his chest in one hand, and his other thumb is hooked in his waistcoat pocket. He is not a monster: no tail, no wings, no fangs, no hooves, no red skin; only the horns through his hat. His face and hands are a pale ash grey, never red, with a neat white moustache and small pale lemon eyes. His shirt is white, its sleeves rolled to the elbow; his waistcoat is deep jade green with pale steel buttons, and a thin jade string tie hangs at his collar. His hat, trousers and tall riding boots are a deep slate blue so dark it reads as black, never pure black. His two short horns are pale bone. His thick tally book is bound in jade-green cloth. His horse is huge and glossy deep slate blue that reads as black, with a pale rose rim of light, its eyes lemon-pale. Daisy: Her hide is creamy white with big irregular patches of a true cool cocoa brown, like strong coffee, never mauve, violet or pink and never reddish or orange; one patch covers her left eye and ear. Her muzzle and the inside of her ears are a soft greyish pink, her hooves pale ash grey, her eyes large and dark. A plain bright lemon-yellow plastic tag, a cool greenish yellow and never gold or mustard, hangs in her left ear with nothing written on it. \nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. The light is a violet night lit from below: the air glows violet and rose like a lamplit haze, every figure carries a thin rim of pale rose light along its back and top edges, and lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no red, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or rose.\nA wide story picture, composed so the main figures are large and read at a glance. No border, no text, no letters, no numbers, no speech balloons.\nNo text, letters, numbers, signs with writing, logos or trademarks anywhere.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/style/draft-1/raw/char.engine.idle.png",
+   "sha256": "e7aa29cf762441eb8fdbcc7e727c76a366a9f1212f131b7ba1f2f18ef0b85909"
+  },
+  {
+   "path": "art-runs/yard-last-train/style/draft-1/raw/char.villain.idle.png",
+   "sha256": "c92bff9e9956040f41db93b49fce5d53539e490f801cc7145b9d5b3826677017"
+  },
+  {
+   "path": "art-runs/yard-last-train/style/draft-1/raw/sheet.player.png",
+   "sha256": "35c3257fca9cdb74bd6c868529320f4384b1bc23ebca2db30aa67766d8ed1558"
+  }
+ ],
+ "width": 1774,
+ "height": 887,
+ "mode": "RGB",
+ "sha256": "0bcc1a313e0368ff3b412c62400d7a5ef997abf7af1e020d267417135719b2d7",
+ "generation_id": "551c7953-b3e5-43a5-8181-0e69bd5deefa",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-34-18-01a26f2e-a935-7902-b982-c9843240cc91.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f2e-a935-7902-b982-c9843240cc91/exec-89485717-b4dc-4b45-8480-9b816576eecd.png",
+ "wall_seconds": 67.4,
+ "tool_seconds": 38.2
+}

@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-last-train/raw/night-line/card.double_shift.png",
+ "prompt": "A card illustration for a comic Western card game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: seen side-on at night, a bone-white flatcar carrying two big pale steel flywheels spinning so fast their spokes blur, joined by one long connecting rod, with a small bell on a post ringing between them and a ring of lemon-white sparks round each wheel. Behind it an iron-blue night sky, white steam, and far foundry chimneys in iron-blue silhouette. Only the one flatcar is in the picture: no locomotive, no driver, no animals and no people.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. One clear subject, large, read at a glance at a small size. The night is coloured and lit from below, never black; its colour stays in the sky, the smoke and the far distance, and the animals, people and machines in the picture keep their own colours in a clear light.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+ "transparent": false,
+ "refs": [],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "822e6518edeb1c58232d0fac39e21c4cffc39dd5e4d48797430ef406bda6cb8f",
+ "generation_id": "49f11cb8-7e7e-4034-a9b2-55fcb5522353",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T06-45-31-01a26f6f-dcdb-7891-b200-a6a4bb84c089.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f6f-dcdb-7891-b200-a6a4bb84c089/exec-2b2f862b-11e6-4877-be14-ddb96b18e4b3.png",
+ "wall_seconds": 42.5,
+ "tool_seconds": 23.8
+}

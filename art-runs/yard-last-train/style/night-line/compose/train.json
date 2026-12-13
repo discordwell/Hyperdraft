@@ -1,0 +1,9 @@
+{
+ "about": "Read off the engine's final (final/night-line/char.engine.idle, a grid laid over its alpha box) as shares of that box: the footplate's deck (left, right, the row its floor is on), the top of its roof, the top of the stack, the tender (left, right) and the row the herd stands on its coal. `cow`: Daisy's idle height as a share of the engine's, so she stands under the roof.",
+ "deck": [0.51, 0.745, 0.6],
+ "roof": 0.14,
+ "stack": [0.18, 0.02],
+ "tender": [0.765, 0.995],
+ "coal_top": 0.47,
+ "cow": 0.31
+}

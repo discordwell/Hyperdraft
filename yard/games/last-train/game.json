@@ -7,6 +7,12 @@
     "export": "game"
   },
   "docs": "docs/yard/last-train",
+  "art": {
+    "run": "art-runs/yard-last-train",
+    "style": "night-line",
+    "references": "docs/yard/last-train/style/references.json",
+    "table": "content"
+  },
   "lanes": {
     "gameplay": [
       "yard/games/last-train/test/**",

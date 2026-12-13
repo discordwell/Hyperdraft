@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-1/raw/card.coal_shovel.png",
+ "prompt": "The reference image is a full-length figure of Clinker, the stoker. Paint that same imp, matching his shape, face, colours and shovel exactly. This is a new image, not an edit of the reference.\nFrom a comic Western game set in Cow Hell, the underworld where dead cattle go, at the bottom of which a stolen steam train is escaping: Coal Shovel: in the cab of the Devil's locomotive at night, Clinker, Clinker, the stoker of the Devil's own engine: a small imp about as tall as a man's knee, round-bellied and short-legged, with a big round head, two stubby horns, big round eyes, a wide mouth, long thin arms with big hands and a thin pointed tail. He carries a coal shovel taller than he is, held upright beside him. His whole body is deep slate-blue soot, so dark it reads as black, with ash-grey smudges, his big round eyes lemon-white, the inside of his mouth soft greyish pink. His neckerchief is jade green. His shovel's blade is pale steel and its long handle pale ash wood. He is flinging a big shovelful of coal into the open round firebox door, which blazes lemon-white; sparks fly; the cab's iron walls are deep slate blue.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. The light is a violet night lit from below: the air glows violet and rose like a lamplit haze, every figure carries a thin rim of pale rose light along its back and top edges, and lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no red, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or rose.\nA card's picture: one clear subject, large and centred, read at a glance at a small size, with a simple background of the place's own sky and ground. No border, no frame, no text, no letters, no numbers.\nNo text, letters, numbers, signs with writing, logos or trademarks anywhere.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/style/draft-1/raw/char.stoker.idle.png",
+   "sha256": "bc266e789f343cb98f69758b941103b826605bd4e72560b33d37cce8555c5251"
+  }
+ ],
+ "width": 1195,
+ "height": 1316,
+ "mode": "RGB",
+ "sha256": "8141dc8670148e3fba980a57bc1f6edad639029fe3ee5e44634f66c758e15fa2",
+ "generation_id": "35a91845-4305-4a58-9c71-047a27b28745",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-33-30-01a26f2d-ed69-7d60-b715-39fcf9a08c5f.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f2d-ed69-7d60-b715-39fcf9a08c5f/exec-cf28c448-e68b-461c-a2b1-2a9ae643ce49.png",
+ "wall_seconds": 48.8,
+ "tool_seconds": 27.4
+}

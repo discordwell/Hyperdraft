@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-last-train/style/draft-1/raw/char.car_steam_hammer.idle.png",
+ "prompt": "The reference image is the side view of this train's locomotive and tender. Paint one more vehicle of the same train in the same painted style, the same colours, the same iron, wheels and lining, at the same scale: its wheels the same size as the tender's wheels and its body the same height as the tender. This is a new image, not an edit of the reference.\nOne railway car side-on in exact profile, the whole car in frame from coupler to coupler, centred, filling about 80% of the canvas width, on two small four-wheeled iron trucks whose wheels all sit on one straight line along the bottom, with a coupler at each end. Its frame and trucks are deep slate-blue iron with fine jade-green lining and pale steel wheels. The car: a steam-hammer car: a flatcar carrying a tall pale steel steam-hammer frame like a pile driver, two upright girders with a heavy iron hammer head raised between them, a small boiler and pipes at its foot.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. The light is a violet night lit from below: the air glows violet and rose like a lamplit haze, every figure carries a thin rim of pale rose light along its back and top edges, and lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no red, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or rose.\nNo text, letters, numbers, signs with writing, logos or trademarks anywhere.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/style/draft-1/raw/char.engine.idle.png",
+   "sha256": "e7aa29cf762441eb8fdbcc7e727c76a366a9f1212f131b7ba1f2f18ef0b85909"
+  }
+ ],
+ "width": 1774,
+ "height": 887,
+ "mode": "RGBA",
+ "sha256": "a9b851c362335c5da31310e0319b7ee1594d4272a7f462fdc5c3d5fa68c52fe2",
+ "generation_id": "4180812c-4337-41ff-bd97-696e43bb9175",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T05-31-52-01a26f2c-6c76-7f00-bba1-b2630d4f54b8.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f2c-6c76-7f00-bba1-b2630d4f54b8/exec-5932a639-ed51-4d0a-889a-de4df04d1568.png",
+ "wall_seconds": 54.2,
+ "tool_seconds": 35.6
+}

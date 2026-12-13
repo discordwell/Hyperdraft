@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-last-train/raw/night-line/relic.big_whistle.png",
+ "prompt": "A single small object for a 2D game, about 60% of the canvas height, centred, in three-quarter view. Object: A big steam whistle: a tall pale steel whistle with three chimes of different lengths side by side on one slate-blue valve, with a short lever and a jade-green pull cord.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. One object alone, drawn as a small treasure in the same painted style, in a clear, cool, nearly white light that shows its own colours true, with no coloured rim of light.\nBackground: fully transparent. Only the object, with no table, surface, backdrop, cast shadow, reflection or glow.",
+ "transparent": true,
+ "refs": [],
+ "width": 1199,
+ "height": 1312,
+ "mode": "RGBA",
+ "sha256": "4b783e8f765f0b99b90a91bc9098dee0355b3c50dc7a5ad9d0299babbe55f02a",
+ "generation_id": "54a6a511-d0e0-43ae-aea8-0b098068ec3f",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T06-39-51-01a26f6a-abde-73d1-800a-8f526aca0bbc.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f6a-abde-73d1-800a-8f526aca0bbc/exec-ae3dc400-3b96-4c9a-b459-7c035f6f7500.png",
+ "wall_seconds": 44.2,
+ "tool_seconds": 28.8
+}

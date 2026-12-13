@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-last-train/raw/night-line/char.player.attack.png",
+ "prompt": "The reference image is a character model sheet showing one cow from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.\nPose: the contact frame of a hard shove: in exact profile facing screen-left, leaning her whole weight forward, head lowered and thrust forward toward screen-left so her forehead leads, one front hoof stamped down hard in front of her, ears flattened back, eyes narrowed and set.\nA character from a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train: Daisy, a dairy cow who died, went to Cow Hell and stole the Devil's own train. A plain, lean, bony dairy cow on four legs: a long straight back, big square hip bones, a deep barrel body, a small udder, thin straight legs with neat hooves, and a long tail with a tuft. Her head is long and calm, with big dark eyes under heavy lids and a level, dry, unimpressed look, and big ears held out sideways; she has no horns. She has no brand, no clothes, no harness and no bell. She is plainly a real animal drawn in a painted style, not a mascot: never standing upright, no hands, no smile. Her hide is creamy white with big irregular patches of a true cool cocoa brown, like strong coffee, never mauve, violet or pink and never reddish or orange; one patch covers her left eye and ear. Her muzzle and the inside of her ears are a soft greyish pink, her hooves pale ash grey, her eyes large and dark. A plain bright lemon-yellow plastic tag, a cool greenish yellow and never gold or mustard, hangs in her left ear with nothing written on it.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. The figure stands in a clear, cool, nearly white light that shows its own colours true: no coloured night tints it, its greys stay neutral grey, and no coloured rim of light runs round it. One flat colour on each large part, with two soft steps of shade; fur, hair and cloth are drawn as a few big shapes, never as many small strands or folds. Faces are big and clear, the eyes easy to read at a small size.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, rails, cast shadow, reflection, glow, smoke, steam, sparks or motion lines.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/raw/night-line/sheet.player.png",
+   "sha256": "665342577deb7efed7c0c7190c0398b77ebc4881f56c27226ab7d46332b9242a"
+  }
+ ],
+ "width": 1754,
+ "height": 897,
+ "mode": "RGBA",
+ "sha256": "8ae6a3544f2458b36c7b7165fdf28a4b91548a5c05efbd2e48b260f3fa3262ff",
+ "generation_id": "257357f8-22f9-4b4d-be46-7692532edc57",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T06-38-03-01a26f69-066f-7c81-b615-7941c985bde7.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26f69-066f-7c81-b615-7941c985bde7/exec-29ce025d-8b65-4e2d-99db-04bec5c8ee70.png",
+ "wall_seconds": 53.9,
+ "tool_seconds": 27.2
+}
