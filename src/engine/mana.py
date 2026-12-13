@@ -994,14 +994,16 @@ def mana_abilities(obj, player_id: str, state: GameState) -> list[ManaAbility]:
 
 
 def summoning_sick(obj, state: GameState) -> bool:
-    """Whether a creature's own {T} abilities are off now: it entered the
-    battlefield at or after the current turn began and has no haste, the rule
-    ``CombatManager._can_attack`` applies to attackers. With no turn begun
-    (a harness that runs no turn), it is sick only at the timestamp it
+    """Whether a creature's own {T} abilities are off now (CR 302.6): it is a
+    creature now (a land a types query animates is one), it entered the
+    battlefield at or after the current turn began and it has no haste, the
+    rule ``CombatManager._can_attack`` applies to attackers. With no turn
+    begun (a harness that runs no turn), it is sick only at the timestamp it
     entered."""
-    if CardType.CREATURE not in obj.characteristics.types:
+    from .queries import has_ability, is_creature
+
+    if not is_creature(obj, state):
         return False
-    from .queries import has_ability
 
     turn_start = getattr(state, 'turn_start_timestamp', 0) or 0
     entered = obj.entered_zone_at

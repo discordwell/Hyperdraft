@@ -411,3 +411,31 @@ def test_pit_of_offerings_with_nothing_exiled_offers_no_coloured_mana():
     game, a, pit = _pit_with_exiled()
 
     assert [line for _, line in _offers(game, a, pit)] == ["{T}: Add {C}."]
+
+
+# Step 5. One summoning-sickness rule for anything that is a creature.
+
+def _animated_forest(entered_this_turn):
+    from src.cards.interceptor_helpers import becomes_creature
+    from src.engine import mana
+    game, a, _ = _game()
+    game.state.turn_start_timestamp = game.state.next_timestamp()
+    forest = _card(game, a, "Forest")
+    forest.entered_zone_at = game.state.next_timestamp() if entered_this_turn else game.state.turn_start_timestamp - 1
+    becomes_creature(forest, game.state, power=2, toughness=2)
+    return game, a, forest, mana
+
+
+def test_a_land_animated_the_turn_it_entered_is_summoning_sick():
+    game, a, forest, mana = _animated_forest(entered_this_turn=True)
+
+    assert mana.summoning_sick(forest, game.state)
+    assert _offers(game, a, forest) == []
+    assert not game.mana_system.taps_when_paying(forest)
+
+
+def test_a_land_animated_after_the_turn_it_entered_is_not_summoning_sick():
+    game, a, forest, mana = _animated_forest(entered_this_turn=False)
+
+    assert not mana.summoning_sick(forest, game.state)
+    assert [line for _, line in _offers(game, a, forest)] == ["{T}: Add {G}."]
