@@ -15,33 +15,16 @@ Key submarine-warfare twist:
       implemented as a TRANSFORM-priority interceptor on ``DAMAGE`` events so
       card scripts can hook the same point.
 
-Ownership:
-    Owns ONLY this file. The DepthBand enum, ``depth_difference``, ``is_vessel``,
-    and ``vessels_at_depth`` come from ``src.engine.depths`` (Agent 1). If those
-    symbols aren't present at import time we fall back to module-local
-    definitions so this file can be loaded standalone for tests.
-
-Imports expected from ``src.engine.depths``:
-    * ``DepthBand`` enum with members SURFACE, PERISCOPE, MID, DEEP, CRUSH
-      (in shallow-to-deep order, typically with ``.value`` 0..4).
-    * ``depth_difference(a: DepthBand, b: DepthBand) -> int`` — absolute band
-      separation.
-    * ``is_vessel(obj: GameObject) -> bool`` — whether ``obj`` is a Depths Vessel
-      (covers Submarine, Destroyer, Carrier, Drone, Flagship subtypes).
-    * ``vessels_at_depth(player_id: str, band: DepthBand, state: GameState)
-      -> list[GameObject]`` — query.
-
-If Agent 1 ships those names verbatim everything just works. If the names
-differ, the import block has a single try/except and concrete fallbacks so the
-reconciliation step is mechanical.
+``DepthBand``, ``depth_difference`` and ``is_vessel`` come from
+``src.engine.depths``.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from enum import Enum
-from typing import Any, Optional, TYPE_CHECKING
+from typing import Any, Optional
 
+from .depths import DepthBand, depth_difference, is_vessel
 from .types import (
     Event,
     EventType,
@@ -55,70 +38,6 @@ from .types import (
     new_id,
 )
 from .queries import get_power, has_ability
-
-if TYPE_CHECKING:
-    pass
-
-
-# ---------------------------------------------------------------------------
-# Imports from Agent 1's depths.py — wrapped in try/except so this module can
-# be loaded before depths.py exists. The fallbacks are minimal stand-ins that
-# match the design doc's contract; they will be replaced at runtime by the
-# real symbols once depths.py is on the import path.
-# ---------------------------------------------------------------------------
-
-try:
-    from .depths import (  # type: ignore
-        DepthBand,
-        depth_difference,
-        is_vessel,
-        vessels_at_depth,
-    )
-    _USING_DEPTHS_FALLBACK = False
-except Exception:  # pragma: no cover - fallback only used pre-Agent-1
-    _USING_DEPTHS_FALLBACK = True
-
-    class DepthBand(Enum):  # type: ignore[no-redef]
-        SURFACE = 0
-        PERISCOPE = 1
-        MID = 2
-        DEEP = 3
-        CRUSH = 4
-
-    def depth_difference(a: "DepthBand", b: "DepthBand") -> int:  # type: ignore[no-redef]
-        return abs(int(a.value) - int(b.value))
-
-    def is_vessel(obj: GameObject) -> bool:  # type: ignore[no-redef]
-        # Best-effort fallback: anything tagged with a Vessel subtype or a
-        # depth_band on its state. Agent 1's real implementation should
-        # check ``CardType.DEPTHS_VESSEL`` properly.
-        if obj is None:
-            return False
-        if getattr(obj.state, "depth_band", None) is not None:
-            return True
-        subtypes = getattr(obj.characteristics, "subtypes", set()) or set()
-        vessel_subs = {"Submarine", "Destroyer", "Carrier", "Drone", "Flagship"}
-        return bool(set(subtypes) & vessel_subs)
-
-    def vessels_at_depth(  # type: ignore[no-redef]
-        player_id: str,
-        band: "DepthBand",
-        state: GameState,
-    ) -> list[GameObject]:
-        battlefield = state.zones.get("battlefield")
-        if not battlefield:
-            return []
-        out: list[GameObject] = []
-        for oid in battlefield.objects:
-            obj = state.objects.get(oid)
-            if not obj or obj.controller != player_id:
-                continue
-            if not is_vessel(obj):
-                continue
-            if getattr(obj.state, "depth_band", None) != band:
-                continue
-            out.append(obj)
-        return out
 
 
 # ---------------------------------------------------------------------------
@@ -206,56 +125,18 @@ def _vessel_depth(vessel: GameObject) -> Optional["DepthBand"]:
     return getattr(vessel.state, "depth_band", None)
 
 
-def _vessel_charges(state: GameState, player_id: str, kind: str) -> int:
-    """Return the player's current charge pool for ``kind`` ('tc' or 'sc').
-
-    Reads from the standard locations Agent 1's ``DepthsChargeSystem`` is
-    expected to use. Falls back to 0 when the value isn't present so this
-    helper is safe before the resource system is wired.
-    """
-
-    player = state.players.get(player_id)
-    if player is None:
-        return 0
-    # Try direct attribute first
-    val = getattr(player, kind, None)
-    if isinstance(val, int):
-        return val
-    # Try a ``depths_charges`` dict (alternative shape Agent 1 might use)
-    pool = getattr(player, "depths_charges", None)
-    if isinstance(pool, dict):
-        return int(pool.get(kind, 0))
-    return 0
-
-
 def _spend_charges(state: GameState, player_id: str, kind: str, amount: int) -> bool:
-    """Best-effort charge spend. Returns True on success, False if player can't pay.
+    """Spend ``amount`` from the player's ``kind`` pool ('tc' or 'sc').
 
-    Mirrors ``_vessel_charges`` shape expectations.
+    Returns False, spending nothing, when the player cannot pay.
     """
 
     if amount <= 0:
         return True
     player = state.players.get(player_id)
-    if player is None:
+    if player is None or getattr(player, kind) < amount:
         return False
-    val = getattr(player, kind, None)
-    if isinstance(val, int):
-        if val < amount:
-            return False
-        setattr(player, kind, val - amount)
-        return True
-    pool = getattr(player, "depths_charges", None)
-    if isinstance(pool, dict):
-        cur = int(pool.get(kind, 0))
-        if cur < amount:
-            return False
-        pool[kind] = cur - amount
-        return True
-    # No resource system wired yet. Treat the spend as free in dev-mode so
-    # combat logic can still be exercised by tests; flag via a turn_data
-    # marker so tests can detect when the fallback was used.
-    state.turn_data["depths_charge_spend_unwired"] = True
+    setattr(player, kind, getattr(player, kind) - amount)
     return True
 
 
@@ -289,9 +170,8 @@ def mark_detected(
 ) -> None:
     """Flag a vessel as detected.
 
-    The duration string is read by Agent 1's Sonar Decay step (run at SURFACE
-    phase end) to clean up. ``"until_end_of_turn"`` is the default — it expires
-    at the end of the turn the detection was made.
+    The duration string is appended to ``vessel.state.detected_durations``.
+    ``"until_end_of_turn"`` is the default.
     """
 
     if vessel is None:
@@ -299,7 +179,7 @@ def mark_detected(
     vessel.state.detected = True
     # Stash duration on the object's state so the cleanup pass can read it.
     # Stored as a dict so multiple detections (e.g. permanent + EOT) can
-    # coexist; Agent 1 just needs to inspect ``detected_durations``.
+    # coexist.
     durations = getattr(vessel.state, "detected_durations", None)
     if durations is None:
         durations = []
@@ -320,7 +200,7 @@ def legal_targets_for(vessel: GameObject, state: GameState) -> list[str]:
         * non-Vessels (Mines etc. — Mines auto-trigger, not targeted)
         * Vessels in non-battlefield zones
 
-    Agent 4 (the AI) calls this to enumerate candidate attacks.
+    The AI calls this to enumerate candidate attacks.
     """
 
     if vessel is None:
@@ -533,8 +413,7 @@ def install_depth_damage_modifier(state: GameState) -> Interceptor:
     """Register the system-level depth damage modifier on ``state``.
 
     Idempotent: returns the existing interceptor if one is already installed.
-    Called once at game start by the turn manager (Agent 3) or whoever sets up
-    a Depths game.
+    ``declare_attackers`` and ``resolve_combat`` call it.
     """
 
     for existing in state.interceptors.values():
@@ -562,9 +441,9 @@ def install_depth_damage_modifier(state: GameState) -> Interceptor:
 class DepthsCombatManager:
     """Combat manager for the Depths game.
 
-    Created once per game by Agent 3's turn manager. Call ``resolve_combat``
-    once per ENGAGEMENT phase. The manager is stateful WITHIN a single combat;
-    state is reset at the top of every ``resolve_combat`` call.
+    The turn manager builds one per game and calls the steps in order each
+    ENGAGEMENT phase; ``resolve_combat`` runs them all in one call. The
+    manager is stateful WITHIN a single combat; ``reset`` clears it.
 
     All operations route through ``state._game.emit`` (the standard pipeline)
     when a Game reference is available so card interceptors can hook combat.
@@ -721,9 +600,7 @@ class DepthsCombatManager:
                     results[spec.vessel_id] = False
                     continue
                 fail = Event(
-                    type=self._optional_event_type(
-                        "DEPTHS_DETECTION_FAIL", EventType.PRIORITY_PASS
-                    ),
+                    type=EventType.DEPTHS_DETECTION_FAIL,
                     payload={
                         "defender": defender_id,
                         "attacker_id": spec.vessel_id,
@@ -742,9 +619,7 @@ class DepthsCombatManager:
                 continue
             mark_detected(attacker, state, duration="until_end_of_turn")
             ev = Event(
-                type=self._optional_event_type(
-                    "DEPTHS_DETECT", EventType.PRIORITY_PASS
-                ),
+                type=EventType.DEPTHS_DETECT,
                 payload={
                     "defender": defender_id,
                     "attacker_id": spec.vessel_id,
@@ -758,17 +633,6 @@ class DepthsCombatManager:
 
         self.combat.detection_attempts = dict(results)
         return results
-
-    @staticmethod
-    def _optional_event_type(name: str, fallback: EventType) -> EventType:
-        """Look up a Depths-specific EventType, fall back if missing.
-
-        Agent 1 should add ``DEPTHS_DETECT`` etc. to the EventType enum. Until
-        then we use ``PRIORITY_PASS`` as a benign sentinel (it's emitted often
-        and ignored by most observers) so combat keeps flowing.
-        """
-
-        return getattr(EventType, name, fallback)
 
     # ---------------------------------------------------------- interceptors
     def declare_interceptors(
@@ -982,10 +846,9 @@ class DepthsCombatManager:
     ) -> dict[str, Any]:
         """Run the full combat pipeline.
 
-        Single-call interface used by Agent 3's turn manager when it has all
-        decisions in hand (e.g. AI-vs-AI). For interactive UIs the manager
-        also exposes the individual steps so callers can pause for player
-        input between detection and interception.
+        Single-call interface for a caller that has all decisions in hand.
+        The turn manager calls the individual steps instead, so it can ask
+        the defender between detection and interception.
 
         Returns a summary dict with the accepted specs and emitted damage events.
         """
