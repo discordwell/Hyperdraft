@@ -11,7 +11,6 @@ Per-turn limits: 1 energy attachment, 1 Supporter, 1 retreat, 1 Stadium.
 First-turn restrictions: no attacks (going first), no evolving (both).
 """
 
-import random
 from dataclasses import dataclass, field
 from typing import Optional
 from enum import Enum, auto
@@ -20,6 +19,7 @@ from .types import (
     GameState, Event, EventType, ZoneType, CardType
 )
 from .turn import TurnManager, Phase, Step
+from .turn_state import _get_rng
 
 
 class PokemonPhase(Enum):
@@ -82,7 +82,7 @@ class PokemonTurnManager(TurnManager):
             library_key = f"library_{pid}"
             if library_key in self.state.zones:
                 zone = self.state.zones[library_key]
-                random.shuffle(zone.objects)
+                _get_rng(self.state).shuffle(zone.objects)
 
         # Draw 7 cards each, mulligan if no basics
         for pid in player_ids:
@@ -98,7 +98,7 @@ class PokemonTurnManager(TurnManager):
             events.extend(self._set_prize_cards(pid))
 
         # Coin flip for first player
-        flip = random.choice([0, 1])
+        flip = _get_rng(self.state).choice([0, 1])
         self.pkm_turn_state.first_player_id = player_ids[flip]
         self.turn_order = [player_ids[flip], player_ids[1 - flip]]
         self.current_player_index = 0
@@ -827,7 +827,7 @@ class PokemonTurnManager(TurnManager):
             hand.objects.clear()
 
             # Shuffle and draw again
-            random.shuffle(library.objects)
+            _get_rng(self.state).shuffle(library.objects)
             draw_event = Event(
                 type=EventType.DRAW,
                 payload={'player': player_id, 'count': 7}
