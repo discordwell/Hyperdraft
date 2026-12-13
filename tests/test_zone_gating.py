@@ -19,7 +19,7 @@ import pytest
 
 from src.engine.cost_query import get_effective_mana_cost
 from src.engine.game import Game
-from src.engine.queries import get_power, get_toughness, interceptor_is_live
+from src.engine.queries import get_power, get_toughness
 from src.engine.types import (
     CardType, Characteristics, Event, EventType, Interceptor, InterceptorAction,
     InterceptorPriority, InterceptorResult, ZoneType, new_id,
@@ -250,6 +250,7 @@ def test_a_cost_reduction_from_a_card_in_the_library_lowers_only_that_cards_cost
 def test_with_no_subject_the_rule_is_the_pipelines_old_gate(duration, where):
     """What must not change: the pipeline picks TRANSFORM, PREVENT and REACT
     interceptors as it did before the rule moved to ``queries``."""
+    from src.engine.queries import interceptor_is_live
     game, p1, _ = _mtg_game()
     source = _creature(game, p1.id, zone=ZoneType.LIBRARY if where == 'library' else ZoneType.BATTLEFIELD)
     interceptor = Interceptor(id=new_id(), source=source.id, controller=p1.id,
