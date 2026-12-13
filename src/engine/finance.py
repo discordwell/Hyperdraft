@@ -3,12 +3,6 @@
 Implements the FinanceModeAdapter, liquidity (mana-crystal) management,
 Dark Pool zone helpers, Derivatives Desk helpers, structure-count helpers,
 and the four system interceptor registrations described in docs/games/finance.md.
-
-Parallel agents are writing:
-  - src/engine/finance_combat.py  (FinanceCombatManager, overflow, SBAs)
-  - src/engine/finance_turn.py    (FinanceTurnManager, 5-phase run_turn)
-  - src/ai/finance_adapter.py     (FinanceAIAdapter, 3 difficulty tiers)
-Those modules must NOT be edited here.
 """
 
 from __future__ import annotations
@@ -29,26 +23,6 @@ from .types import (
     ZoneType,
     new_id,
 )
-
-# ---------------------------------------------------------------------------
-# Optional sibling imports — wrapped so this module loads even when the
-# parallel-agent files don't exist yet (same pattern as depths_adapter.py).
-# ---------------------------------------------------------------------------
-
-_HAS_FINANCE_COMBAT = False
-try:
-    import importlib as _il
-    _il.util.find_spec("src.engine.finance_combat")  # noqa: E501 — probe only
-    _HAS_FINANCE_COMBAT = True
-except Exception:
-    pass
-
-_HAS_FINANCE_TURN = False
-try:
-    _il.util.find_spec("src.engine.finance_turn")
-    _HAS_FINANCE_TURN = True
-except Exception:
-    pass
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -80,7 +54,7 @@ def ensure_finance_state(state: GameState, player_id: str) -> None:
 def setup_finance_player(game, player: Player) -> None:
     """Initialise a Player for a Finance game.
 
-    Should be called by FinanceModeAdapter.on_game_start for every player.
+    Called through Game.setup_finance_player for every player.
     """
     player.life = STARTING_CAPITAL
     player.max_life = STARTING_CAPITAL
@@ -562,20 +536,12 @@ class FinanceModeAdapter:
         return int(getattr(player, "max_life", None) or STARTING_CAPITAL)
 
     def create_combat_manager(self, state):
-        try:
-            from .finance_combat import FinanceCombatManager
-            return FinanceCombatManager(state)
-        except ImportError:
-            # finance_combat.py not yet written — fall back to None so the
-            # turn manager can handle combat inline.
-            return None
+        from .finance_combat import FinanceCombatManager
+        return FinanceCombatManager(state)
 
     def create_turn_manager(self, state):
-        try:
-            from .finance_turn import FinanceTurnManager
-            return FinanceTurnManager(state)
-        except ImportError:
-            return None
+        from .finance_turn import FinanceTurnManager
+        return FinanceTurnManager(state)
 
     async def setup_starting_hands(self, game, player_ids):
         for player_id in player_ids:
@@ -627,32 +593,9 @@ class FinanceModeAdapter:
     # Finance-specific lifecycle hooks
     # -----------------------------------------------------------------------
 
-    def on_game_start(self, game) -> None:
-        """Initialise every player and register system interceptors."""
-        for pid in game.state.turn_order:
-            player = game.state.players.get(pid)
-            if player:
-                setup_finance_player(game, player)
-        self.register_system_interceptors(game)
-
-    def on_turn_start(self, game, player_id: str) -> None:
-        """Called by the engine at the start of each player's turn.
-
-        Increments and refills the Liquidity pool (mana-crystal ramp).
-        """
-        reset_liquidity_for_turn(game.state, player_id)
-
     def register_ai_player(self, game, player_id: str) -> None:
-        try:
-            from src.ai.finance_adapter import FinanceAIAdapter
-            adapter = FinanceAIAdapter(difficulty="medium")
-            if hasattr(game, "finance_turn_manager") and game.finance_turn_manager:
-                game.finance_turn_manager.set_ai_handler(player_id, adapter)
-            elif hasattr(game, "turn_manager") and hasattr(game.turn_manager, "set_ai_player"):
-                game.turn_manager.set_ai_player(player_id)
-        except ImportError:
-            # FinanceAIAdapter not yet available — silently defer.
-            pass
+        # The bot itself is registered by the server mode (set_ai_handler).
+        game.turn_manager.set_ai_player(player_id)
 
     def register_system_interceptors(self, game) -> None:
         """Register the Finance system interceptors on game start."""
