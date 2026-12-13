@@ -77,7 +77,7 @@ A reader file is scanned from its first line [judged].
 ## 1. Games
 
 - A game [read, R1]; every story quoted in R2 is genre's [counted, every story quoted in R2].
-- An ordered list inside a bullet [inferred]:
+- An ordered list inside a bullet [inferred: from its items]:
   1. Its first item [judged].
      - A child of the first item [judged].
   2. Its second item, after the child [judged].
@@ -146,7 +146,7 @@ FORMAT = {
     "rows": [
         {"id": "format-1", "name": "Wurm Games", "kind": "name", "owner": "a company (Wurm Inc)", "match": ["wurm games"],
          "instead": "the challenge show", "why": "[read R1]"},
-        {"id": "format-2", "name": "the gold plaque", "kind": "logo", "owner": "a video platform (Clipstream)", "match": [],
+        {"id": "format-2", "name": "the gold plaque", "kind": "logo", "owner": "a site (Clipstream)", "match": [],
          "look": "a framed plaque with a triangle", "instead": "a trophy", "why": "[read R2]"},
     ],
 }
@@ -372,6 +372,34 @@ class Tags(unittest.TestCase):
         self.assertEqual(kinds(self.f.tags("look.md")), ["address: www.example.net", "address: store.steampowered.com/app/1"])
         self.assertEqual(self.f.tags("look.md").returncode, 1)
 
+    def test_an_address_in_any_data_file_of_the_folder_is_listed(self) -> None:
+        # Asks T1-sources-address and T1-data-address (2026-12-13): a Commons host in a reference's population, an
+        # address in a belongs row's why and in a nested folder's census passed tags.py and the gate, which read only
+        # the folder's Markdown. A titles list's titles are works' names, and a work may be named like an address.
+        (self.f.root / "references").mkdir()
+        self.f.write("references/sources.json", json.dumps({"refs": [{"id": "r1", "population": "fetched from commons.wikimedia.org"}]}, indent=1))
+        self.f.edit("belongs/format.json", '"why": "[read R1]"', '"why": "[read R1] at www.example.net"')
+        (self.f.root / "engine" / "deep").mkdir(parents=True)
+        self.f.write("engine/deep/census.txt", "read on https://example.org/census\n")
+        (self.f.root / "titles").mkdir()
+        self.f.write("titles/index.json", json.dumps({"list": "index", "from": "a wiki", "read": "2026-12-10", "titles": [{"title": "www.floatationdevice.net", "of": "XQ-9"}]}, indent=1))
+        r = run("tags.py", "--dir", str(self.f.root))
+        got = sorted((x.split(":")[0].split("/research/")[1], x.rsplit(": ", 1)[1]) for x in r.stdout.splitlines() if ": address: " in x)
+        self.assertEqual(got, [("belongs/format.json", "www.example.net"), ("engine/deep/census.txt", "https://example.org/census"), ("references/sources.json", "commons.wikimedia.org")])
+        out = json.loads(run("tags.py", "--dir", str(self.f.root), "--json").stdout)
+        self.assertEqual(len(out["data"]), 6)
+        # A file named on the command line is read alone, as before.
+        self.assertEqual(self.f.tags("genre.md").stdout, "")
+
+    def test_a_bare_tag_is_listed_unless_the_file_s_head_defines_it(self) -> None:
+        # Ask T1-tags-bare (2026-12-13): "[counted]" with nothing after it let a figure sit on the wrong population.
+        self.f.edit("genre.md", "- An ordered list", "- Planted, counted bare [counted].\n- Planted, two readings [read R1; inferred].\n- Planted, said in full [inferred: from R1; judged].\n- An ordered list")
+        self.assertEqual(kinds(self.f.tags("genre.md")), ["bare tag: [counted]", "bare tag: [read R1; inferred]"])
+        lines = (self.f.root / "genre.md").read_text().splitlines()
+        lines.insert(1, "\n`[counted]`: counted by the reader on the population its table names. `[inferred]`: follows from the claims it names [judged: the file's convention].\n")
+        (self.f.root / "genre.md").write_text("\n".join(lines) + "\n")
+        self.assertEqual(self.f.tags("genre.md").stdout, "")
+
     def test_section_nine_is_read_and_not_reached_is_not(self) -> None:
         self.f.edit("research.md", "- Section 9 is read [judged].", "- Section 9 is read.")
         self.assertEqual(kinds(self.f.tags("research.md")), ["untagged: - Section 9 is read."])
@@ -402,7 +430,7 @@ class Tags(unittest.TestCase):
         )
         self.assertEqual(
             kinds(self.f.tags("genre.md")),
-            ["untagged: - Planted run on [read-only R9].", "untagged: - Planted in code: `[read: genre R9]`."],
+            ["untagged: - Planted run on [read-only R9].", "untagged: - Planted in code: `[read: genre R9]`.", "bare tag: [read]"],
         )
 
     def test_a_citation_after_a_code_span_across_lines_keeps_its_line(self) -> None:
@@ -484,6 +512,9 @@ class Tags(unittest.TestCase):
         self.assertEqual(kinds(self.f.tags("genre.md")), [])
 
 
+FORMS = "a video game (title); a board game (title); a television series (title); a film (title, year); a song (title, performer); a book (title, author); a short story (title, author); a comic (title, publisher); a company (company); a person (name); an organisation (name); a site (name); this yard's game (title)"
+
+
 class Belongs(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
@@ -511,9 +542,9 @@ class Belongs(unittest.TestCase):
                 "| Owner | Kind | Name | Checked by | Instead | Why | Id |",
                 "|---|---|---|---|---|---|---|",
                 "| a company (Wurm Inc) | name | Wurm Games | `wurm games` | the challenge show | [read R1] | format-1 |",
+                "| a site (Clipstream) | logo | the gold plaque | eye: a framed plaque with a triangle | a trophy | [read R2] | format-2 |",
                 "| a video game (Orb Catchers) | name | Snare Orb | `snare orb`, `orb catchers` | a cage | [read R4] | capture-1 |",
                 "| a video game (Orb Catchers) | mechanic | weaken, then throw | a copy check | nothing | [read R4] | capture-2 |",
-                "| a video platform (Clipstream) | logo | the gold plaque | eye: a framed plaque with a triangle | a trophy | [read R2] | format-2 |",
             ],
         )
 
@@ -536,16 +567,51 @@ class Belongs(unittest.TestCase):
         self.assertEqual(self.f.belongs("lint").stdout.splitlines(), [
             "belongs: match 'wurm games' is held by 2 rows of one owner: format-1, genre-1",
             "belongs: the work 'wurm games' is held under two owner strings: 'a company (Wurm Inc)' (format-1) and 'a company  (Wurm Inc)' (genre-1)",
+            f"belongs/genre.json: genre-1: owner 'a company  (Wurm Inc)' is in none of shape B's forms ({FORMS})",
         ])
 
     def test_one_work_under_two_owner_strings_fails_lint_and_two_works_of_one_name_pass(self) -> None:
         # Ask T1-belongs-owner (2026-12-12): a copy of a row with " Inc." added to its owner passed lint.
         copy = {"id": "genre-1", "name": "Wurm Games", "kind": "name", "owner": "a company (Wurm Inc) Inc.", "match": [], "instead": "a show", "why": "[read R1]"}
         out = self.lint("genre", {"unit": "genre", "written": "2026-12-10", "rows": [copy]})
-        self.assertEqual(out, ["belongs: the work 'wurm games' is held under two owner strings: 'a company (Wurm Inc)' (format-1) and 'a company (Wurm Inc) Inc.' (genre-1)"])
+        self.assertEqual(out, ["belongs: the work 'wurm games' is held under two owner strings: 'a company (Wurm Inc)' (format-1) and 'a company (Wurm Inc) Inc.' (genre-1)",
+                               f"belongs/genre.json: genre-1: owner 'a company (Wurm Inc) Inc.' is in none of shape B's forms ({FORMS})"])
         copy["owner"] = "a video game (Wurm Games)"
         self.f.belongs_file("genre", {"unit": "genre", "written": "2026-12-10", "rows": [copy]})
         self.assertEqual(self.f.belongs("lint").stdout, "")
+
+    def test_an_owner_off_shape_b_s_forms_fails_lint(self) -> None:
+        # Ask T1-lint-owner (2026-12-13): "Games Workshop" as an owner passed lint, and a check that keys on owners
+        # then read a row of no form.
+        for owner, ok in (("Games Workshop", False), ("a company (Games Workshop)", True), ("a film (Alien, 1979)", True), ("a film (Alien)", False),
+                          ("a song (Hell in Texas, Sam Hinton)", True), ("a book (Dune)", False), ("a video game (Dakka Squadron (Classic))", True),
+                          ("a video game (Dakka Squadron (Classic)", False), ("a podcast (X)", False)):
+            with self.subTest(owner=owner):
+                row = {"id": "genre-1", "name": "A work", "kind": "name", "owner": owner, "match": ["a planted work"], "instead": "", "why": "[read R1]"}
+                self.f.belongs_file("genre", {"unit": "genre", "written": "2026-12-13", "rows": [row]})
+                out = self.f.belongs("lint").stdout.splitlines()
+                self.assertEqual(out == [], ok, out)
+                # The rule is lint's: a later stage's check still reads the list.
+                self.assertNotEqual(self.f.belongs("check", str(self.text)).returncode, 2)
+
+    def test_a_common_word_alone_fails_lint_unless_the_row_says_why(self) -> None:
+        # Ask T1-lint-common-word (2026-12-13): "train" planted on a train game's list passed lint, and "cowmen", the
+        # plural of a cattleman, sat on another; the research contract's rule 7 says never a common word alone.
+        for match, ok in (("train", False), ("trains", False), ("cowmen", False), ("a planted orb", True), ("wurmgames", True)):
+            with self.subTest(match=match):
+                row = {"id": "genre-1", "name": "A work", "kind": "name", "owner": "a video game (A Work)", "match": [match], "instead": "", "why": "[read R1]"}
+                self.f.belongs_file("genre", {"unit": "genre", "written": "2026-12-13", "rows": [row]})
+                out = self.f.belongs("lint").stdout.splitlines()
+                self.assertEqual(out == [], ok, out)
+        row["match"], row["common"] = ["hearthstone"], "[judged] the work's title, no plain word in a card game's words"
+        self.f.belongs_file("genre", {"unit": "genre", "written": "2026-12-13", "rows": [row]})
+        self.assertEqual(self.f.belongs("lint").stdout, "")
+
+    def test_with_no_dictionary_the_common_word_rule_says_it_read_nothing(self) -> None:
+        r = subprocess.run([sys.executable, "-B", str(TOOLS / "belongs.py"), "lint", "--dir", str(self.f.root)], capture_output=True, text=True,
+                           env={**__import__("os").environ, "YARD_DICT": str(self.f.top / "no-such-dictionary")})
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("no dictionary", r.stdout)
 
     def test_lint_holds_every_row_to_shape_b(self) -> None:
         rows = [
@@ -647,7 +713,7 @@ class Belongs(unittest.TestCase):
 
     def test_the_game_s_own_words_are_its_data(self) -> None:
         # With no own.txt, "the beast" is a match string like any other; with it, lint refuses it.
-        row = {"id": "comedy-1", "name": "A show", "kind": "name", "owner": "a show (A)", "match": ["the beast"], "instead": "", "why": "[read R1]"}
+        row = {"id": "comedy-1", "name": "A show", "kind": "name", "owner": "a television series (A)", "match": ["the beast"], "instead": "", "why": "[read R1]"}
         self.assertEqual(self.lint("comedy", {"unit": "comedy", "written": "2026-12-10", "rows": [row]}),
                          ["belongs/comedy.json: comedy-1: match 'the beast' is the game's own word (own.txt)"])
         (self.f.root / "belongs/own.txt").unlink()

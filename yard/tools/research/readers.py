@@ -94,6 +94,52 @@ def addresses(line: str) -> list[str]:
     return [m.group().rstrip(".,;:") for m in _ADDRESS.finditer(line)]
 
 
+# The data files of a research folder searched for addresses with its Markdown (asks T1-sources-address and
+# T1-data-address, 2026-12-13): a source named in references/sources.json, a belongs row's why or a nested folder's
+# census is as public as a sentence of research.md.
+DATA = (".json", ".txt")
+
+
+def data_files(folder: Path) -> list[Path]:
+    """Every .json and .txt file under a research folder, nested folders included, in path order."""
+    return sorted(p for p in folder.rglob("*") if p.is_file() and p.suffix in DATA and "__pycache__" not in p.parts)
+
+
+# A tag that says nothing of what it rests on (ask T1-tags-bare, 2026-12-13): the contract asks "[counted: how, over
+# what]", "[read Rn]" or a path, and "[inferred: from ...]"; "[judged]" alone is a judgment and needs nothing more.
+BARE = ("read", "counted", "inferred")
+_BARE_SEGMENT = re.compile(r"\s*(read|counted|inferred)\s*[.:]?\s*")
+_DEFINED = re.compile(r"`\[(read|counted|inferred)\]`\s*:")
+
+
+def defined_bare(lines: list[str]) -> frozenset[str]:
+    """The tag words a file's head (its lines before the first section heading) defines for use bare, as a file's
+    convention: "`[counted]`: measured or counted by ..."."""
+    head = []
+    for line in lines:
+        h = _HEADING.match(line)
+        if h and len(h.group(1)) >= 2:
+            break
+        head.append(line)
+    return frozenset(m.group(1) for line in head for m in _DEFINED.finditer(line))
+
+
+def bare_tags(b: "Block") -> list[tuple[int, str]]:
+    """(line, the bracket) for each tag bracket of a block with a segment that is a bare read, counted or inferred:
+    "[counted]", or "[read R3, R4; inferred]" for its second segment."""
+    out = []
+    prose = b.prose
+    for br in _BRACKET.finditer(prose):
+        body = br.group(1)
+        if not _TAG_START.match(" ".join(body.split())):
+            continue
+        for seg in re.split(r";|,(?=\s*(?:read|counted|inferred|judged)\b)", body):
+            m = _BARE_SEGMENT.fullmatch(seg)
+            if m:
+                out.append((b.line + prose[: br.start()].count("\n"), m.group(1), br.group()))
+    return out
+
+
 # ---------------------------------------------------------------------------------------------------- blocks
 
 

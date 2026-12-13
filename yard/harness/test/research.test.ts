@@ -13,7 +13,7 @@ import entries from "../checks/research/entries.check.ts";
 import entriesList from "../checks/research/entries-list.check.ts";
 import names from "../checks/research/names.check.ts";
 import namesList from "../checks/research/names-list.check.ts";
-import { FIXTURE, type ResearchCtx, gameNames, gameWords } from "../checks/research/run.ts";
+import { FIXTURE, type ResearchCtx, asMeasured, gameNames, gameWords } from "../checks/research/run.ts";
 import tags from "../checks/research/tags.check.ts";
 import type { Ctx, Game, Plant } from "../checks/types.ts";
 import type { LedgerRow } from "../ledger/schema.ts";
@@ -26,6 +26,12 @@ import unknownReader from "../plants/research/unknown-reader.plant.ts";
 import missingCitedFile from "../plants/research/missing-cited-file.plant.ts";
 import unsettledEntry from "../plants/research/unsettled-entry.plant.ts";
 import untaggedClaim from "../plants/research/untagged-claim.plant.ts";
+import referencesEdited from "../plants/research/references-edited.plant.ts";
+import addressInSources from "../plants/research/address-in-sources.plant.ts";
+import addressInData from "../plants/research/address-in-data.plant.ts";
+import bareTag from "../plants/research/bare-tag.plant.ts";
+import commonWordMatch from "../plants/research/common-word-match.plant.ts";
+import ownerOffForm from "../plants/research/owner-off-form.plant.ts";
 
 const YARD = resolve(import.meta.dirname, "..", "..");
 const stamp = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "x", contentHash: "x", commit: "x", load: 0 };
@@ -57,21 +63,39 @@ describe("research.tags, T1's gate", () => {
     const v = await tags.run(NO_GAME, withResearch({ dir: FIXTURE }));
     expect(v.faults ?? []).toEqual([]);
     expect(v.state).toBe("pass");
-    expect(v.evidence).toBe("3 files (research.md and the readers its table names): 6 blocks, 3 citations, nothing listed; 40 references measured (40 pictures, 0 failed), against 40");
+    expect(v.evidence).toBe("3 files (research.md and the readers its table names): 6 blocks, 3 citations, nothing listed; 6 data files searched for addresses; 40 references measured (40 pictures, 0 failed), against 40");
   });
 
-  it("fails each of its plants: an untagged claim, an unresolved citation, 39 references", async () => {
-    for (const [p, code] of [
-      [untaggedClaim, "research.untagged"],
-      [unresolvedCitation, "research.unresolved"],
-      [unknownReader, "research.unresolved"],
-      [missingCitedFile, "research.unresolved"],
-      [shortReferences, "research.references-short"],
+  it("fails each of its plants: an untagged claim, an unresolved citation, 39 references, an edited record, an address in a data file, a bare tag, a list's common word and off-form owner", async () => {
+    for (const [p, codes] of [
+      [untaggedClaim, ["research.untagged"]],
+      [unresolvedCitation, ["research.unresolved"]],
+      [unknownReader, ["research.unresolved"]],
+      [missingCitedFile, ["research.unresolved"]],
+      [shortReferences, ["research.references-short"]],
+      [referencesEdited, ["research.references-edited"]],
+      [addressInSources, ["research.address", "research.address"]],
+      [addressInData, ["research.address", "research.address"]],
+      [bareTag, ["research.bare-tag"]],
+      [commonWordMatch, ["research.belongs-lint"]],
+      [ownerOffForm, ["research.belongs-lint"]],
     ] as const) {
       const v = await tags.run(NO_GAME, await planted(p));
       expect(v.state, p.id).toBe("fail");
-      expect(v.faults?.map((f) => f.code), p.id).toEqual([code]);
+      expect(v.faults?.map((f) => f.code), p.id).toEqual(codes);
     }
+    const edited = await tags.run(NO_GAME, await planted(referencesEdited));
+    expect(edited.faults![0]!.message).toMatch(/its seal does not match/);
+    const sources = await tags.run(NO_GAME, await planted(addressInSources));
+    // In the list, and in the record measured from it.
+    expect(sources.faults!.map((f) => [f.path.replace(/^.*\/research\//, "").replace(/:\d+$/, ""), f.message])).toEqual([
+      ["references/references.json", "address: commons.wikimedia.org"],
+      ["references/sources.json", "address: commons.wikimedia.org"],
+    ]);
+    const data = await tags.run(NO_GAME, await planted(addressInData));
+    expect(data.faults!.map((f) => f.path.replace(/^.*\/research\//, "").replace(/:\d+$/, ""))).toEqual(["belongs/planted.json", "engine/deep/census.json"]);
+    expect((await tags.run(NO_GAME, await planted(commonWordMatch))).faults![0]!.message).toMatch(/match 'train' is a common word alone/);
+    expect((await tags.run(NO_GAME, await planted(ownerOffForm))).faults![0]!.message).toMatch(/owner 'Games Workshop' is in none of shape B's forms/);
     const short = await tags.run(NO_GAME, await planted(shortReferences));
     expect(short.faults![0]!.message).toBe("39 references measured; the research stage measures 40 (the limit research.references)");
   });
@@ -98,6 +122,8 @@ describe("research.tags, T1's gate", () => {
     const file = join(dir, "references", "references.json");
     const m = JSON.parse(readFileSync(file, "utf8")) as { failed: unknown[] };
     writeFileSync(file, JSON.stringify({ ...m, failed: [{ ref: "fixture-41", source: "File:Gone.jpg", error: "404" }] }));
+    expect((await tags.run(NO_GAME, withResearch({ dir }))).faults?.map((f) => f.code)).toEqual(["research.picture-failed", "research.references-edited"]);
+    asMeasured(dir);
     expect((await tags.run(NO_GAME, withResearch({ dir }))).faults?.map((f) => f.code)).toEqual(["research.picture-failed"]);
     rmSync(file);
     expect((await tags.run(NO_GAME, withResearch({ dir }))).faults?.map((f) => f.code)).toEqual(["research.no-references"]);
@@ -199,9 +225,10 @@ describe("a check that holds a game's rows", () => {
 });
 
 describe("the research tools' own tests", () => {
-  it("pass (yard/tools/research/test_tools.py)", () => {
-    const r = spawnSync(process.env["YARD_PYTHON"] ?? "python3", ["-B", join(YARD, "tools", "research", "test_tools.py")], { encoding: "utf8" });
-    expect(r.status, r.stderr.split("\n").slice(-30).join("\n")).toBe(0);
-    expect(r.stderr).toMatch(/Ran \d+ tests/);
-  });
+  for (const file of ["test_tools.py", "test_refs.py"])
+    it(`pass (yard/tools/research/${file})`, () => {
+      const r = spawnSync(process.env["YARD_PYTHON"] ?? "python3", ["-B", join(YARD, "tools", "research", file)], { encoding: "utf8" });
+      expect(r.status, r.stderr.split("\n").slice(-30).join("\n")).toBe(0);
+      expect(r.stderr).toMatch(/Ran \d+ tests/);
+    });
 });

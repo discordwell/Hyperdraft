@@ -22,24 +22,34 @@ neither.
 
 An address is anything holding "://" or starting "www.", or a dotted name ending in a common top-level domain. Every
 line is searched, References rows, code spans and fenced code included: a source is named by what it is, never by
-an address (yard/harness/stages/T1.unit.md).
+an address (yard/harness/stages/T1.unit.md). With --dir and no FILE, every .json and .txt file under the folder,
+nested folders included, is searched too: references/sources.json, belongs/*.json, a census (asks T1-sources-address,
+T1-data-address).
+
+A tag bracket's segment that is a bare "read", "counted" or "inferred" ("[counted]", "[read R3; inferred]") is listed:
+the contract asks "[counted: how, over what]", "[read Rn]" or a path, and "[inferred: from ...]". A file whose head
+(its lines before the first section heading) defines the bare tag as its convention ("`[counted]`: measured by ...")
+may use it (ask T1-tags-bare).
 
 Prints   <file>:<line>: untagged: <the block's first 80 characters>
          <file>:<line>: untagged tail: <the sentence after the block's last tag, its first 80 characters>
+         <file>:<line>: bare tag: <the bracket>
          <file>:<line>: unresolved: <the citation>
          <file>:<line>: address: <the address>
          <file>: missing: a reader file research.md names
-With --json, one object instead: {"files", "blocks", "citations", "listed": [{"file", "line", "kind", "what"}]}.
+With --json, one object instead: {"files", "data", "blocks", "citations", "listed": [{"file", "line", "kind", "what"}]},
+"data" the data files searched for addresses.
 Exits 0 when nothing is listed, 1 otherwise, 2 on a bad argument or a folder with no research.md.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
-from readers import RESEARCH, Folder, Map, addresses, blocks, citations, map_of, scope_reader, scope_research, untagged_tail
+from readers import RESEARCH, Folder, Map, addresses, bare_tags, blocks, citations, data_files, defined_bare, map_of, scope_reader, scope_research, untagged_tail
 
 
 def findings(path: Path, m: Map, counts: dict[str, int] | None = None, repo: Path | None = None) -> list[tuple[int, str, str]]:
@@ -47,6 +57,7 @@ def findings(path: Path, m: Map, counts: dict[str, int] | None = None, repo: Pat
     lines = path.read_text(encoding="utf-8").splitlines()
     folder = Folder(path.parent, m, repo)
     scope = scope_research if path.name == RESEARCH else scope_reader
+    defined = defined_bare(lines)
     out = []
     for b in blocks(lines, scope):
         if counts is not None:
@@ -55,6 +66,7 @@ def findings(path: Path, m: Map, counts: dict[str, int] | None = None, repo: Pat
             out.append((b.line, "untagged", b.first()))
         elif tail := untagged_tail(b):
             out.append((tail[0], "untagged tail", tail[1][:80]))
+        out += [(line, "bare tag", bracket[:80]) for line, word, bracket in bare_tags(b) if word not in defined]
         for c in citations(b, m):
             if counts is not None:
                 counts["citations"] = counts.get("citations", 0) + 1
@@ -99,8 +111,16 @@ def main(argv: list[str]) -> int:
         for line, kind, what in findings(path, m, counts, args.repo):
             listed.append({"file": str(path), "line": line, "kind": kind, "what": what})
     listed += [{"file": f, "line": 0, "kind": "missing", "what": "a reader file research.md names"} for f in missing]
+    data = data_files(args.dir) if args.dir is not None and not args.files else []
+    for path in data:
+        titles = path.parent.name == "titles"
+        for n, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            # A titles list's titles are works' names, and a work may be named like an address: it names no source.
+            if titles and re.match(r'\s*"title"\s*:', line):
+                continue
+            listed += [{"file": str(path), "line": n, "kind": "address", "what": a} for a in addresses(line)]
     if args.json:
-        print(json.dumps({"files": [str(f) for f in files], "blocks": counts.get("blocks", 0), "citations": counts.get("citations", 0), "listed": listed}))
+        print(json.dumps({"files": [str(f) for f in files], "data": [str(f) for f in data], "blocks": counts.get("blocks", 0), "citations": counts.get("citations", 0), "listed": listed}))
     else:
         for x in listed:
             print(f"{x['file']}: missing: {x['what']}" if x["kind"] == "missing" else f"{x['file']}:{x['line']}: {x['kind']}: {x['what']}")
