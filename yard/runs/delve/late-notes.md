@@ -1468,3 +1468,19 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Fix the instance the owner named: block world: 'one of the worst sufferers' (from LN335).
 - placed: A3
+
+## LN340
+
+- at: 2026-12-13T20:13:43.311Z
+- by: owner
+- rule: What holds for a game's cards holds for its relics: a run does not show the same relics again and again, the pool is measured by what a run shows of it beside the reference game, and it is wide enough when a player cannot count on a given relic appearing.
+- quote: Relics too
+- mark: complaint, kept
+- placed: T3
+
+## LN341
+
+- at: 2026-12-13T20:13:43.311Z
+- by: maintainer
+- rule: Fix the instance the owner named: Mothlight: 'Mothlite also has variety issues' (from LN340).
+- placed: T3
