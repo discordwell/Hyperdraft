@@ -2,6 +2,8 @@
 
 from mtg_card_kit import Table
 
+from src.engine import Event, EventType
+from src.engine.queries import get_power, has_ability
 from src.engine.types import ZoneType
 from src.wiki.testing import card_test, covers, play
 
@@ -32,3 +34,47 @@ def test_stock_up_takes_two_of_the_top_five_and_bottoms_the_rest():
     assert [c.name for c in t.hand()] == ["Forest", "Mountain"]
     assert [c.name for c in t.library()] == ["Wastes", "Island", "Swamp", "Plains"]
     assert stock_up.zone == ZoneType.GRAVEYARD
+
+
+def _speed(t, player=None):
+    return getattr(t.state.players[(player or t.you).id], "speed", 0)
+
+
+def _opponent_loses(t, amount=1):
+    t.game.emit(Event(type=EventType.DAMAGE, payload={"target": t.opp.id, "amount": amount, "is_combat": True}))
+
+
+@card_test(DFT, "Burnout Bashtronaut", text_sha="d666bcd65e0e0908ca876ab8ada34457d78fa1bbb9424f234bf16adf2bb34a67")
+@covers("Start your engines! (If you have no speed, it starts at 1. It increases once on each of your turns when an opponent loses life. Max speed is 4.)",
+        "{2}: This creature gets +1/+0 until end of turn.",
+        "Max speed — This creature has double strike.")
+def test_burnout_bashtronaut_revs_to_max_speed_and_gains_double_strike():
+    t = Table()
+    bash = t.card(DFT, "Burnout Bashtronaut", ZoneType.HAND)
+    t.lands("Mountain", 3)
+    assert _speed(t) == 0
+    t.cast(bash)
+    t.resolve()
+    assert _speed(t) == 1
+
+    with play(t.game):
+        _opponent_loses(t)
+    _opponent_loses(t)  # once each turn
+    assert _speed(t) == 2
+    t.state.active_player = t.opp.id
+    t.state.turn_number += 1
+    _opponent_loses(t)  # not on their turn
+    assert _speed(t) == 2
+    t.state.active_player = t.you.id
+    for speed in (3, 4, 4):  # 4 is the most
+        assert not has_ability(bash, "double_strike", t.state) or speed == 4
+        t.state.turn_number += 1
+        t.game.emit(Event(type=EventType.LIFE_CHANGE, payload={"player": t.opp.id, "amount": -1}))
+        assert _speed(t) == speed
+    assert has_ability(bash, "double_strike", t.state)
+
+    bash.state.summoning_sickness = False
+    t.activate(bash, "{2}")
+    with play(t.game):
+        t.resolve()
+    assert get_power(bash, t.state) == 2

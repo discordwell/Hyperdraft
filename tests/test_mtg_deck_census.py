@@ -340,7 +340,6 @@ KNOWN_GAPS = {
     # unwired: 21
     ("MTG::Agna Qel'a", 'unwired'): ('MTG-6', 'no live code: "This land enters tapped unless you control a basic land."'),
     ('MTG::Ba Sing Se', 'unwired'): ('MTG-6', 'no live code: "This land enters tapped unless you control a basic land."'),
-    ('MTG::Burnout Bashtronaut', 'unwired'): ('MTG-6', 'no live code: "Start your engines!"'),
     ('MTG::Cori Mountain Monastery', 'unwired'): ('MTG-6', 'no live code: "This land enters tapped unless you control a Plains or an Island."'),
     ('MTG::Craterhoof Behemoth', 'unwired'): ('MTG-6', 'no live code: "When this creature enters, creatures you control gain trample and get +X/+X until end of turn, where X is the number of creatures you control."'),
     ('MTG::Deceit', 'unwired'): ('MTG-6', 'no live code: "When this creature enters, if {U}{U} was spent to cast it, return up to one other target nonland permanent to its owner\'s hand."'),
