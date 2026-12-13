@@ -6041,10 +6041,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:gate:screen.money-always-shown",
-      "told": "The run's money is on screen at every point of a run."
+      "kind": "check",
+      "id": "screen.money-always-shown"
     },
     "proposed": []
   },
