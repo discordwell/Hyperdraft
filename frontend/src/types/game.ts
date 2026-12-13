@@ -385,13 +385,17 @@ export interface PendingChoice {
   stack_depth?: number;
 }
 
-// Game Log Entry
+// Game Log Entry: one list for both seats
 export interface GameLogEntry {
   turn: number;
   text: string;
   event_type: string;
-  player?: string;
+  player?: string; // the seat that acted
   timestamp?: number;
+  // play | cast | attack | block | damage | heal | death | draw | discard | set | turn | ability
+  icon?: string;
+  card_ids?: string[]; // the acting card first
+  amount?: number | null;
 }
 
 // Full Game State
@@ -473,15 +477,19 @@ export interface GameState {
   scp_assignment_slots?: Record<string, number>;
   // Cats engine — nested payload; useCatsGame.ts projects it into CatsState
   cats?: unknown;
-  // Clankers engine — nested payload; useClankersGame.ts projects it into
-  // ClankersState. Backend serializer pending — currently the hook falls
-  // back to a mock fixture when the field is absent.
+  // Clankers engine — nested payload filled by ClankersModeAdapter.client_fields
+  // (src/server/modes/clankers.py); useClankersGame.ts projects it into
+  // ClankersState.
   clankers?: unknown;
   // Per-game fields added from here on, set by the active server mode's
   // client_fields (src/server/modes). Empty until a game uses it.
   mode_state?: Record<string, unknown>;
   // Game log
   game_log?: GameLogEntry[];
+  // The create request the match was made from; posting it back to
+  // /api/match/create (then /start) makes the same match. Null when the
+  // session was made another way.
+  match_config?: CreateMatchRequest | null;
 }
 
 export interface SCPSiteState {

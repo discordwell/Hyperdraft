@@ -28,7 +28,7 @@ from src.engine import (
 from src.engine.types import CardDefinition
 
 from .models import (
-    GameStateResponse, PlayerData, CardData, StackItemData,
+    CreateMatchRequest, GameStateResponse, PlayerData, CardData, StackItemData,
     LegalActionData, CombatData, PlayerActionRequest, ReplayFrame,
     PendingChoiceData, PendingChoiceWaitingData, GameLogEntry,
     PendingTriggerData,
@@ -75,7 +75,8 @@ _MC_ACTION_TYPES = frozenset({
 
 _FIN_ACTION_TYPES = frozenset({
     "FIN_PLAY_CARD", "FIN_DECLARE_ATTACKERS", "FIN_DECLARE_BLOCKERS",
-    "FIN_ACTIVATE_ABILITY", "FIN_END_PHASE", "FIN_END_TURN",
+    "FIN_ACTIVATE_ABILITY", "FIN_PLAY_RESPONSE", "FIN_PASS_RESPONSE",
+    "FIN_END_PHASE", "FIN_END_TURN",
 })
 
 _DEPTHS_ACTION_TYPES = frozenset({
@@ -154,6 +155,9 @@ class GameSession:
     is_finished: bool = False
     winner_id: Optional[str] = None
     display_variant: Optional[str] = None  # Game variant (e.g. "stormrift") sent to clients
+    # The create request the match route made this session from (Rematch
+    # posts it back); None for sessions made elsewhere.
+    match_config: Optional[CreateMatchRequest] = None
 
     # Replay recording
     replay_frames: list[ReplayFrame] = field(default_factory=list)
@@ -165,6 +169,9 @@ class GameSession:
     _pending_action_future: Optional[asyncio.Future] = None
     _pending_player_id: Optional[str] = None
     _action_processed_event: Optional[asyncio.Event] = None
+    # Human prompts that timed out in a row, both seats counted together
+    # (modes on the shared ModeAdapter loop).
+    _consecutive_timeouts: int = 0
     # Pending human choice (scry/target/modal/etc.)
     _pending_choice_future: Optional[asyncio.Future] = None
     _pending_choice_player_id: Optional[str] = None
@@ -177,8 +184,11 @@ class GameSession:
     # frontend can render the keep/mulligan buttons.
     _mulligan_state: dict[str, dict] = field(default_factory=dict)
 
-    # Game log (used by PKM/YGO modes)
+    # The game log, one list for both seats. Modes append to it, and
+    # _drain_event_log adds the lines the active mode's log_line makes from
+    # engine events; _event_log_cursor is how far it has read.
     _game_log: list[GameLogEntry] = field(default_factory=list)
+    _event_log_cursor: int = 0
 
     # AI engine (lazy initialized)
     _ai_engines_by_player: dict[str, Any] = field(default_factory=dict)
@@ -430,7 +440,29 @@ class GameSession:
         try:
             await self.mode_adapter.run_game_loop(self)
         except asyncio.CancelledError:
+            # Also how the loop stops when finish_match cancels the prompt it
+            # was waiting on.
             pass
+
+    def finish_match(self) -> None:
+        """Mark the match over and release everything that waits on a move.
+
+        A request waiting for its action to be processed returns at once (the
+        engine's next prompt, which would release it, never comes once the
+        game is over). The game loop's own waits on a human action or choice
+        are cancelled, which ends the loop (``run_until_human_input``). A
+        pending mulligan keeps the hand.
+        """
+        self.is_finished = True
+        self.winner_id = self.game.get_winner()
+        if self._action_processed_event:
+            self._action_processed_event.set()
+        for future in (self._pending_action_future, self._pending_choice_future):
+            if future is not None and not future.done():
+                future.cancel()
+        for future in self._pending_mulligan_futures.values():
+            if not future.done():
+                future.set_result(True)
 
     async def _process_ai_pending_choices(self) -> None:
         """Process any pending choices for AI players."""
@@ -466,11 +498,10 @@ class GameSession:
 
         Hides hidden information appropriately.
         """
-        # Keep session flags in sync even when the game ends mid-turn (e.g. during a
-        # choice submission while the background loop is still inside run_turn()).
+        # The game can end mid-turn, e.g. during a choice submission while the
+        # background loop is still inside run_turn().
         if self.game.is_game_over():
-            self.is_finished = True
-            self.winner_id = self.game.get_winner()
+            self.finish_match()
 
         game_state = self.game.state
         adapter = self.mode_adapter
@@ -562,10 +593,11 @@ class GameSession:
             for action in self.game.priority_system.get_legal_actions(player_id):
                 legal_actions.append(self._serialize_legal_action(action))
 
-        # Get combat state
+        # MTG's combat. Other games' combat managers (Depths) keep no
+        # combat_state; their combat goes out in the mode's own fields.
         combat = None
-        if self.game.get_current_phase() == Phase.COMBAT:
-            combat_state = self.game.combat_manager.combat_state
+        combat_state = getattr(self.game.combat_manager, "combat_state", None)
+        if self.game.get_current_phase() == Phase.COMBAT and combat_state is not None:
             combat = CombatData(
                 attackers=[
                     {"attacker_id": a.attacker_id, "defending_player": a.defending_player_id}
@@ -645,8 +677,8 @@ class GameSession:
                     choice_type=pending_choice.choice_type
                 )
 
-        # Include game log (last 50 entries) for modes that surface it (PKM/YGO).
-        game_log = self._game_log[-50:] if self.game.mode_adapter.includes_game_log_in_state() else []
+        self._drain_event_log()
+        game_log = self._game_log[-50:]
 
         # The active mode's own fields, laid over the shared ones.
         mode_fields = adapter.client_fields(self, game_state, player_id)
@@ -678,8 +710,20 @@ class GameSession:
             "variant": self.display_variant,
             "max_hand_size": game_state.max_hand_size,
             "game_log": game_log,
+            "match_config": self.match_config,
             **mode_fields,
         })
+
+    def _drain_event_log(self) -> None:
+        """Pass the engine's events not yet read through the mode's ``log_line``."""
+        events = self.game.state.event_log
+        adapter = self.mode_adapter
+        while self._event_log_cursor < len(events):
+            event = events[self._event_log_cursor]
+            self._event_log_cursor += 1
+            entry = adapter.log_line(self, event)
+            if entry is not None:
+                self._game_log.append(entry)
 
     async def handle_action(self, request: PlayerActionRequest) -> tuple[bool, str]:
         """Handle a player action request.
@@ -865,28 +909,9 @@ class GameSession:
 
         return False, "No pending action expected"
 
-    # === Per-mode action shims (for test compatibility) =====================
-    # These are thin pass-throughs to the corresponding mode adapters. They
-    # exist so test modules (and any legacy callers) that invoke
-    # `session.handle_hs_action(...)` / `session.handle_pkm_action(...)` /
-    # `session.handle_ygo_action(...)` continue to work.
-
     async def handle_hs_action(self, request: PlayerActionRequest) -> tuple[bool, str]:
+        """Pass-through to the Hearthstone mode, kept for one test caller."""
         return await get_server_mode_adapter("hearthstone").handle_action(self, request)
-
-    async def handle_pkm_action(self, request: PlayerActionRequest) -> tuple[bool, str]:
-        return await get_server_mode_adapter("pokemon").handle_action(self, request)
-
-    async def handle_ygo_action(self, request: PlayerActionRequest) -> tuple[bool, str]:
-        return await get_server_mode_adapter("yugioh").handle_action(self, request)
-
-    def _add_pkm_log(self, text: str, event_type: str, player: Optional[str] = None) -> None:
-        """Shim: delegate PKM log entry creation to the Pokemon adapter."""
-        get_server_mode_adapter("pokemon").add_log(self, text, event_type, player)
-
-    def _add_ygo_log(self, text: str, event_type: str, player: Optional[str] = None) -> None:
-        """Shim: delegate YGO log entry creation to the Yu-Gi-Oh! adapter."""
-        get_server_mode_adapter("yugioh").add_log(self, text, event_type, player)
 
     def _build_action(self, request: PlayerActionRequest) -> PlayerAction:
         """Convert API request to engine PlayerAction."""
@@ -1929,15 +1954,17 @@ class GameSession:
         Returns either a bool (sync auto-keep / MTG heuristic) or an awaitable
         coroutine (Minecraft human-driven flow that waits for a UI decision).
 
-        - Minecraft + connected human → returns coroutine, waits for client
-        - Minecraft + AI / disconnected human → True (auto-keep)
+        - Minecraft + human → returns coroutine, waits for the client
+        - Minecraft + any other seat → True (keeps at once)
         - Other modes → MTG land-count heuristic (existing behaviour)
         """
         if self.game.state.game_mode == "minecraft":
-            if player_id in self.human_players and player_id in self.player_sockets:
+            if player_id in self.human_players:
                 # Coroutine: the engine awaits this and the UI resolves it.
+                # The prompt is staged in _mulligan_state and goes out in every
+                # client state, so a page that connects after /start (the
+                # usual order) still shows it.
                 return self._await_minecraft_mulligan_decision(player_id, mulligan_count)
-            # AI players (or humans with no live socket): auto-keep first hand.
             return True
 
         # Default: MTG-style land-count heuristic.
@@ -2052,6 +2079,22 @@ class GameSession:
 
         return out
 
+    def _card_image_url(self, obj) -> Optional[str]:
+        """The card's art URL: the one its definition carries (Depths,
+        Minecraft), else for Finance the URL derived from its name."""
+        image_url = getattr(obj.card_def, "image_url", None) if obj.card_def else None
+        if image_url is None and self.game.state.game_mode == "finance" and obj.card_def:
+            image_url = _finance_image_url(obj.card_def, obj.name)
+        return image_url
+
+    def _mc_keywords(self, obj) -> list[str]:
+        """A Minecraft card's keywords: printed, and granted to this object."""
+        if self.game.state.game_mode != "minecraft" or not obj.card_def:
+            return []
+        from src.engine import minecraft
+
+        return sorted(minecraft.mc_keywords_of(obj))
+
     def _serialize_permanent(self, obj) -> CardData:
         """Serialize a permanent for the client."""
         from src.engine.queries import get_power, get_toughness, is_creature
@@ -2063,12 +2106,8 @@ class GameSession:
             or CardType.FIN_TRADER in obj.characteristics.types
         )
         toughness = get_toughness(obj, self.game.state) if has_pt else obj.characteristics.toughness
-
-        # Finance card art — wire through to CardData.image_url so the
-        # frontend can render bespoke PNGs from /api/card-art/finance/...
-        _image_url: Optional[str] = None
-        if self.game.state.game_mode == "finance" and getattr(obj, "card_def", None):
-            _image_url = _finance_image_url(obj.card_def, obj.name)
+        # The current power of anything that has one (a Depths Vessel too).
+        has_power = has_pt or obj.characteristics.power is not None
 
         # Depths card fields
         _depth_band_raw = getattr(obj.state, "depth_band", None)
@@ -2082,11 +2121,6 @@ class GameSession:
                 _depths_cost = dict(_cd_cost)
             elif _cd_cost is not None and hasattr(_cd_cost, "torpedo"):
                 _depths_cost = {"tc": int(_cd_cost.torpedo), "sc": int(_cd_cost.sonar)}
-        # Card-art URL. Already populated on the CardDefinition for sets that
-        # ship art (e.g. Depths submarine_fleet); this carries it onto the
-        # wire so the frontend's CardData.image_url is populated.
-        _image_url = getattr(obj.card_def, "image_url", None) if obj.card_def else None
-
         return CardData(
             id=obj.id,
             name=obj.name,
@@ -2094,7 +2128,7 @@ class GameSession:
             mana_cost=obj.characteristics.mana_cost,
             types=[t.name for t in obj.characteristics.types],
             subtypes=list(obj.characteristics.subtypes),
-            power=get_power(obj, self.game.state) if has_pt else None,
+            power=get_power(obj, self.game.state) if has_power else None,
             toughness=toughness,
             text=obj.card_def.text if obj.card_def else "",
             tapped=obj.state.tapped,
@@ -2115,7 +2149,7 @@ class GameSession:
             mc_grid_y=obj.state.mc_grid_y,
             mc_gear_slot=obj.state.mc_gear_slot,
             mc_exhausted=obj.state.mc_exhausted,
-            mc_keywords=sorted(getattr(obj.card_def, "mc_keywords", None) or ()) if obj.card_def else [],
+            mc_keywords=self._mc_keywords(obj),
             # Depths fields
             depth_band=_depth_band,
             detected=bool(getattr(obj.state, "detected", False)),
@@ -2124,7 +2158,7 @@ class GameSession:
                 or "Flagship" in list(obj.characteristics.subtypes)
             ),
             depths_cost=_depths_cost,
-            image_url=_image_url,
+            image_url=self._card_image_url(obj),
         )
 
     def _serialize_card(self, obj) -> CardData:
@@ -2137,18 +2171,6 @@ class GameSession:
                 _depths_cost_hand = dict(_cd_cost)
             elif _cd_cost is not None and hasattr(_cd_cost, "torpedo"):
                 _depths_cost_hand = {"tc": int(_cd_cost.torpedo), "sc": int(_cd_cost.sonar)}
-        # Per-engine image_url resolution. Prefer card_def.image_url
-        # (Depths submarine_fleet, Minecraft sets via _wire_image_urls);
-        # fall back to Finance's name-derived path if no pre-wired URL.
-        _image_url: Optional[str] = (
-            getattr(obj.card_def, "image_url", None) if obj.card_def else None
-        )
-        if (
-            _image_url is None
-            and self.game.state.game_mode == "finance"
-            and getattr(obj, "card_def", None)
-        ):
-            _image_url = _finance_image_url(obj.card_def, obj.name)
         return CardData(
             id=obj.id,
             name=obj.name,
@@ -2168,9 +2190,9 @@ class GameSession:
             mc_grid_y=obj.state.mc_grid_y,
             mc_gear_slot=obj.state.mc_gear_slot,
             mc_exhausted=obj.state.mc_exhausted,
-            mc_keywords=sorted(getattr(obj.card_def, "mc_keywords", None) or ()) if obj.card_def else [],
+            mc_keywords=self._mc_keywords(obj),
             depths_cost=_depths_cost_hand,
-            image_url=_image_url,
+            image_url=self._card_image_url(obj),
         )
 
     def _serialize_stack_item(self, item) -> StackItemData:
@@ -2232,10 +2254,6 @@ class GameSession:
             requires_targets=action.requires_targets,
             requires_mana=action.requires_mana
         )
-
-    def _serialize_scp_state(self, game_state, viewer_id: Optional[str]) -> dict:
-        """The ``scp`` payload. Tests read it here; it is built by ``SCPModeAdapter.client_fields``."""
-        return get_server_mode_adapter("scp").client_fields(self, game_state, viewer_id)["scp"]
 
     def _serialize_cats_state(self, game_state, viewer_id: Optional[str]) -> dict:
         """The ``cats`` payload. Tests read it here; it is built by ``CatsModeAdapter.client_fields``."""

@@ -7,22 +7,38 @@ action logging/validation, and YGO-specific card serialization.
 
 from __future__ import annotations
 
-import asyncio
-import time
 from typing import TYPE_CHECKING, Any, Optional
 
 from src.engine import ZoneType
 from src.server.models import GameLogEntry
 
-from .base import ModeAdapter, zone_entry
+from .base import ModeAdapter, log_entry, zone_entry
 
 if TYPE_CHECKING:
     from src.server.session import GameSession
     from src.server.models import CardData, PlayerActionRequest
 
 
+# Each Yu-Gi-Oh! log line's icon, by its event type (the engine's callback
+# writes summon, set, activate, position, attack, damage and turn_start).
+_ICONS = {
+    "turn_start": "turn", "turn_end": "turn", "summon": "play", "set": "set",
+    "activate": "cast", "attack": "attack", "damage": "damage",
+}
+
+
+def _line(session: "GameSession", text: str, event_type: str, player: Optional[str], *,
+          card_ids=(), amount: Optional[int] = None) -> GameLogEntry:
+    return log_entry(session, text, event_type, player, icon=_ICONS.get(event_type, ""),
+                     card_ids=card_ids, amount=amount)
+
+
 class YugiohModeAdapter(ModeAdapter):
     """Yu-Gi-Oh! adapter."""
+
+    action_prefix = "YGO"
+    timeout_action = "end_phase"
+    end_turn_actions = frozenset({"YGO_END_TURN", "YGO_END_PHASE"})
 
     async def setup_game(self, session: "GameSession") -> None:
         from src.ai.yugioh_adapter import YugiohAIAdapter
@@ -57,57 +73,8 @@ class YugiohModeAdapter(ModeAdapter):
         # Setup game (shuffle, draw 5, coin flip)
         await session.game.turn_manager.setup_game()
 
-    async def run_game_loop(self, session: "GameSession") -> None:
-        """
-        Yu-Gi-Oh! game loop.
-
-        run_turn() blocks during human turns (via future) and auto-executes
-        AI turns, so we just keep calling it in a loop.
-        """
-        while not session.is_finished:
-            await session.game.turn_manager.run_turn()
-
-            # YGO's turn manager bypasses the MTG priority system, so
-            # `on_action_processed` never fires and per-action frames only
-            # come from handle_action. When an ultra-AI subprocess dies the
-            # action handler never fires, turns advance silently, and the
-            # replay archive captures only the initial start_game frame.
-            # Mirror the per-turn safety net used by pkm.py and cats.py.
-            if session.record_actions_for_replay:
-                active = session.game.get_active_player()
-                turn_mgr = session.game.turn_manager
-                turn_number = getattr(turn_mgr, "turn_number", 0)
-                session._record_frame(action={
-                    "kind": "turn_complete",
-                    "player_id": active,
-                    "player_name": session.player_names.get(active, active or ""),
-                    "action_type": "YGO_TURN_COMPLETE",
-                    "turn": turn_number,
-                })
-
-            if session.game.is_game_over():
-                session.is_finished = True
-                session.winner_id = session.game.get_winner()
-                if session.on_state_change:
-                    for pid in session.player_ids:
-                        state = session.get_client_state(pid)
-                        await session.on_state_change(pid, state.model_dump())
-                break
-
-            # Broadcast updated state after each turn
-            if session.on_state_change:
-                for pid in session.player_ids:
-                    state = session.get_client_state(pid)
-                    await session.on_state_change(pid, state.model_dump())
-
-    async def get_human_action(
-        self, session: "GameSession", player_id: str, game_state: Any
-    ) -> dict:
-        """
-        Callback for YugiohTurnManager.human_action_handler.
-
-        Blocks (via asyncio.Future) until the client submits a YGO action.
-        """
+    def on_human_prompt(self, session: "GameSession", player_id: str) -> None:
+        """Log the turn's start when the human is first prompted in it."""
         turn = session.game.turn_manager.turn_number if hasattr(session.game.turn_manager, "turn_number") else 0
         player_name = session.player_names.get(player_id, "Player")
         if (
@@ -116,36 +83,6 @@ class YugiohModeAdapter(ModeAdapter):
             or session._game_log[-1].event_type != "turn_start"
         ):
             self.add_log(session, f"Turn {turn} - {player_name}'s turn.", "turn_start", player_id)
-
-        if session._action_processed_event:
-            session._action_processed_event.set()
-            session._action_processed_event = None
-
-        loop = asyncio.get_event_loop()
-        session._pending_action_future = loop.create_future()
-        session._pending_player_id = player_id
-        session._action_processed_event = asyncio.Event()
-
-        # Notify the client they need to act
-        if session.on_state_change:
-            for pid in session.player_ids:
-                state = session.get_client_state(pid)
-                await session.on_state_change(pid, state.model_dump())
-
-        try:
-            action = await asyncio.wait_for(session._pending_action_future, timeout=300.0)
-            session._ygo_consecutive_timeouts = 0
-            return action
-        except asyncio.TimeoutError:
-            # Dead-LLM short-circuit (see pkm.py for the long explanation).
-            # 3 consecutive timeouts across either seat ≈ 15 min of silence;
-            # mark the match finished so run_game_loop exits cleanly.
-            session._ygo_consecutive_timeouts = (
-                getattr(session, "_ygo_consecutive_timeouts", 0) + 1
-            )
-            if session._ygo_consecutive_timeouts >= 3:
-                session.is_finished = True
-            return {"action_type": "end_phase"}
 
     async def handle_action(
         self,
@@ -202,91 +139,57 @@ class YugiohModeAdapter(ModeAdapter):
         elif request.action_type == "YGO_SPECIAL_SUMMON":
             action_dict = {"action_type": "special_summon", "card_id": request.card_id}
 
-        # Log the action
-        self.log_action(session, request, action_dict)
-
-        # Resolve the pending future
-        if (
-            session._pending_action_future
-            and not session._pending_action_future.done()
-            and session._pending_player_id == request.player_id
-        ):
-
-            is_end = request.action_type in ("YGO_END_TURN", "YGO_END_PHASE")
-            pending_future = session._pending_action_future
-            processed_event = session._action_processed_event
-
-            session._pending_action_future.set_result(action_dict)
-            session._record_frame(action=request.model_dump())
-
-            timeout = 30.0 if is_end else 5.0
-
-            if processed_event:
-                try:
-                    await asyncio.wait_for(processed_event.wait(), timeout=timeout)
-                except asyncio.TimeoutError:
-                    pass
-
-            if session._pending_action_future is pending_future:
-                session._pending_action_future = None
-                session._pending_player_id = None
-            if session._action_processed_event is processed_event:
-                session._action_processed_event = None
-
-            await asyncio.sleep(0.05)
-            return True, "Action accepted"
-
-        return False, "No pending action expected"
+        log = self._move_log(session, request, action_dict)
+        return await self.submit_human_action(session, request, action_dict, log)
 
     # --- Action logging ---------------------------------------------------
 
-    def log_action(
+    def _move_log(
         self,
         session: "GameSession",
         request: "PlayerActionRequest",
         action_dict: dict,
-    ) -> None:
-        """Generate a log entry for a Yu-Gi-Oh! action."""
+    ) -> list[GameLogEntry]:
+        """The log lines for a Yu-Gi-Oh! move, read from the board before it is made.
+
+        A Set card is face-down, so its line carries neither name nor id."""
+        objects = session.game.state.objects
         player_name = session.player_names.get(request.player_id, "Player")
         action = request.action_type
+        pid = request.player_id
+        card_obj = objects.get(request.card_id) if request.card_id else None
 
         if action in ("YGO_END_TURN", "YGO_END_PHASE"):
-            self.add_log(session, f"{player_name} ended their turn.", "turn_end", request.player_id)
-        elif action == "YGO_NORMAL_SUMMON":
-            card_obj = session.game.state.objects.get(request.card_id) if request.card_id else None
+            return [_line(session, f"{player_name} ended their turn.", "turn_end", pid)]
+        if action == "YGO_SET_MONSTER":
+            return [_line(session, f"{player_name} set a monster.", "set", pid)]
+        if action == "YGO_SET_SPELL_TRAP":
+            return [_line(session, f"{player_name} set a card.", "set", pid)]
+        if action in ("YGO_NORMAL_SUMMON", "YGO_FLIP_SUMMON", "YGO_SPECIAL_SUMMON"):
+            how = {"YGO_NORMAL_SUMMON": "Normal", "YGO_FLIP_SUMMON": "Flip", "YGO_SPECIAL_SUMMON": "Special"}[action]
             card_name = card_obj.name if card_obj else "a monster"
-            self.add_log(session, f"{player_name} Normal Summoned {card_name}!", "summon", request.player_id)
-        elif action == "YGO_SET_MONSTER":
-            self.add_log(session, f"{player_name} set a monster.", "set", request.player_id)
-        elif action == "YGO_FLIP_SUMMON":
-            card_obj = session.game.state.objects.get(request.card_id) if request.card_id else None
-            card_name = card_obj.name if card_obj else "a monster"
-            self.add_log(session, f"{player_name} Flip Summoned {card_name}!", "summon", request.player_id)
-        elif action == "YGO_ACTIVATE":
-            card_obj = session.game.state.objects.get(request.card_id) if request.card_id else None
+            return [_line(session, f"{player_name} {how} Summoned {card_name}!", "summon", pid,
+                          card_ids=[request.card_id])]
+        if action == "YGO_ACTIVATE":
             card_name = card_obj.name if card_obj else "a card"
-            self.add_log(session, f"{player_name} activated {card_name}!", "activate", request.player_id)
-        elif action == "YGO_SET_SPELL_TRAP":
-            self.add_log(session, f"{player_name} set a card.", "set", request.player_id)
-        elif action == "YGO_CHANGE_POSITION":
-            card_obj = session.game.state.objects.get(request.card_id) if request.card_id else None
+            return [_line(session, f"{player_name} activated {card_name}!", "activate", pid,
+                          card_ids=[request.card_id])]
+        if action == "YGO_CHANGE_POSITION":
             card_name = card_obj.name if card_obj else "a monster"
-            self.add_log(session, f"{player_name} changed {card_name}'s position.", "position", request.player_id)
-        elif action == "YGO_SPECIAL_SUMMON":
-            card_obj = session.game.state.objects.get(request.card_id) if request.card_id else None
-            card_name = card_obj.name if card_obj else "a monster"
-            self.add_log(session, f"{player_name} Special Summoned {card_name}!", "summon", request.player_id)
-        elif action in ("YGO_DECLARE_ATTACK", "YGO_DIRECT_ATTACK"):
+            return [_line(session, f"{player_name} changed {card_name}'s position.", "position", pid,
+                          card_ids=[request.card_id])]
+        if action in ("YGO_DECLARE_ATTACK", "YGO_DIRECT_ATTACK"):
             attacker_id = request.source_id or request.card_id
-            attacker_obj = session.game.state.objects.get(attacker_id) if attacker_id else None
+            attacker_obj = objects.get(attacker_id) if attacker_id else None
             attacker_name = attacker_obj.name if attacker_obj else "a monster"
             if action == "YGO_DIRECT_ATTACK":
-                self.add_log(session, f"{attacker_name} attacks directly!", "attack", request.player_id)
-            else:
-                target_id = request.targets[0][0] if request.targets and request.targets[0] else None
-                target_obj = session.game.state.objects.get(target_id) if target_id else None
-                target_name = target_obj.name if target_obj else "a monster"
-                self.add_log(session, f"{attacker_name} attacks {target_name}!", "attack", request.player_id)
+                return [_line(session, f"{attacker_name} attacks directly!", "attack", pid, card_ids=[attacker_id])]
+            target_id = request.targets[0][0] if request.targets and request.targets[0] else None
+            target_obj = objects.get(target_id) if target_id else None
+            target_name = target_obj.name if target_obj else "a monster"
+            return [_line(session, f"{attacker_name} attacks {target_name}!", "attack", pid,
+                          card_ids=[attacker_id, target_id])]
+        return []
 
     def _validate_action(self, session: "GameSession", request: "PlayerActionRequest") -> Optional[str]:
         """Pre-validate a YGO action. Returns error string or None if valid."""
@@ -370,17 +273,9 @@ class YugiohModeAdapter(ModeAdapter):
         event_type: str,
         player: Optional[str] = None,
     ) -> None:
-        """Add an entry to the Yu-Gi-Oh! game log."""
-        turn = session.game.turn_manager.turn_number if hasattr(session.game.turn_manager, "turn_number") else 0
-        session._game_log.append(
-            GameLogEntry(
-                turn=turn,
-                text=text,
-                event_type=event_type,
-                player=player,
-                timestamp=time.time(),
-            )
-        )
+        """Add an entry to the Yu-Gi-Oh! game log (also the engine's callback
+        for the bot's moves)."""
+        session._game_log.append(_line(session, text, event_type, player))
 
     # --- Serialization ----------------------------------------------------
 

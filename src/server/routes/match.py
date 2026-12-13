@@ -280,6 +280,16 @@ async def create_match(
 
     Returns match_id and player_id for the human player.
     """
+    ultra = request.ai_difficulty.value == "ultra"
+    if ultra and request.game_mode == "scp" and request.mode in ("human_vs_bot", "bot_vs_bot"):
+        raise HTTPException(
+            status_code=400,
+            detail="SCP has no Ultra opponent. Choose another difficulty.",
+        )
+    # An Ultra seat is played by an external agent, except in Cats, whose
+    # setup plays an Ultra seat with its Hard bot.
+    agent_seats = ultra and request.game_mode != "cats"
+
     # Create session
     session = await session_manager.create_session(
         mode=request.mode,
@@ -295,6 +305,7 @@ async def create_match(
     # restart. The archive (storage/replays/...) is the durable copy.
     session.record_actions_for_replay = True
     session.max_replay_frames = 8000
+    session.match_config = request.model_copy(deep=True)
 
     # Store variant for client display
     if request.variant:
@@ -316,7 +327,7 @@ async def create_match(
     if request.mode == "human_vs_bot":
         ai_difficulty = request.ai_difficulty.value
         ultra_agent, ultra_model = _resolve_ultra_agent(request)
-        if ai_difficulty == "ultra":
+        if agent_seats:
             ai_name = "Codex Ultra" if ultra_agent == "codex" else "Claude Ultra"
         else:
             ai_name = "AI Opponent"
@@ -330,7 +341,7 @@ async def create_match(
     elif request.mode == "bot_vs_bot":
         ai_difficulty = request.ai_difficulty.value
         ultra_agent, ultra_model = _resolve_ultra_agent(request)
-        if ai_difficulty == "ultra":
+        if agent_seats:
             label_a = "Codex Ultra A" if ultra_agent == "codex" else "Claude Ultra A"
             label_b = "Codex Ultra B" if ultra_agent == "codex" else "Claude Ultra B"
         else:
@@ -793,7 +804,7 @@ async def create_match(
     # to tail. Both human_vs_bot AND bot_vs_bot (spectator demo, Phase 4)
     # fire this path when ai_difficulty==ultra; bot_vs_bot spawns one
     # subprocess per AI seat.
-    if request.ai_difficulty.value == "ultra":
+    if agent_seats:
         ultra_agent, ultra_model = _resolve_ultra_agent(request)
         if request.mode == "human_vs_bot" and ai_id:
             await _spawn_ultra_subprocess(
@@ -1207,8 +1218,7 @@ async def submit_action(
         raise HTTPException(status_code=404, detail="Match not found")
 
     if session.game.is_game_over():
-        session.is_finished = True
-        session.winner_id = session.game.get_winner()
+        session.finish_match()
         raise HTTPException(status_code=400, detail="Game is finished")
 
     # Capture turn/phase BEFORE the action mutates state so the telemetry
@@ -1313,8 +1323,7 @@ async def submit_choice(
         raise HTTPException(status_code=404, detail="Match not found")
 
     if session.game.is_game_over():
-        session.is_finished = True
-        session.winner_id = session.game.get_winner()
+        session.finish_match()
         raise HTTPException(status_code=400, detail="Game is finished")
 
     # Check there's actually a pending choice

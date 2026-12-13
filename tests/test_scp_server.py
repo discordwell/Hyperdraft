@@ -289,7 +289,7 @@ def test_insurgency_view_redacts_facedown_central_layers():
 
 
 def test_spectator_view_populates_both_seats():
-    """Regression (review finding): _serialize_scp_state with no viewer (spectator /
+    """Regression (review finding): SCPModeAdapter.client_fields with no viewer (spectator /
     replay frames) must show the Foundation's perspective with both seats + central
     layer stacks — it previously returned me/opponent=None, blanking the SCPBoard."""
     async def _run():
@@ -304,7 +304,9 @@ def test_spectator_view_populates_both_seats():
         random.seed(2024)
         await session.mode_adapter.setup_game(session)
 
-        spec = session._serialize_scp_state(session.game.state, None)  # no viewer
+        from src.server.modes import get_server_mode_adapter
+
+        spec = get_server_mode_adapter("scp").client_fields(session, session.game.state, None)["scp"]  # no viewer
         assert spec["me"] is not None and spec["opponent"] is not None, \
             "spectator/replay must see both seats, not a blank board"
         assert spec["me"]["faction"] == "foundation"
