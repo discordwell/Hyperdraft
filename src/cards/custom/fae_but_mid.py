@@ -432,30 +432,6 @@ def other_creatures_of_color(source: GameObject, color: "Color"):
     return filter_fn
 
 
-def make_blight_death(source_obj: GameObject, counter_amount: int = 1) -> Interceptor:
-    """
-    Blight — When this creature dies, put N -1/-1 counters on target creature.
-
-    The -1/-1 counter spreading mechanic of Fae but Mid.
-    """
-    def blight_effect(event: Event, state: GameState) -> list[Event]:
-        # Would target and create COUNTER_ADDED event
-        # Targeting system fills in the actual target
-        return []
-
-    return make_death_trigger(source_obj, blight_effect)
-
-
-def make_blight_attack(source_obj: GameObject, counter_amount: int = 1) -> Interceptor:
-    """
-    Blight — Whenever this creature attacks, put N -1/-1 counters on target creature defending player controls.
-    """
-    def blight_effect(event: Event, state: GameState) -> list[Event]:
-        return []  # Targeting system fills this in
-
-    return make_attack_trigger(source_obj, blight_effect)
-
-
 def make_wither_damage(source_obj: GameObject) -> Interceptor:
     """
     Wither — Damage this creature deals to creatures is dealt in the form of -1/-1 counters.
@@ -500,35 +476,6 @@ def make_wither_damage(source_obj: GameObject) -> Interceptor:
         handler=wither_handler,
         duration='while_on_battlefield'
     )
-
-
-def make_vivid_land(source_obj: GameObject, initial_counters: int = 2) -> list[Interceptor]:
-    """
-    Vivid lands — Enter with N charge counters. Tap to add one mana of any color,
-    removing a charge counter.
-
-    Returns ETB trigger for counters and tap ability structure.
-    """
-    interceptors = []
-
-    # ETB: Add charge counters
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        return [Event(
-            type=EventType.COUNTER_ADDED,
-            payload={
-                'object_id': source_obj.id,
-                'counter_type': 'charge',
-                'amount': initial_counters
-            },
-            source=source_obj.id
-        )]
-
-    interceptors.append(make_etb_trigger(source_obj, etb_effect))
-
-    # Tap ability would be handled by activated ability system
-    # The mana production requires the mana system integration
-
-    return interceptors
 
 
 def make_tribal_lord(
@@ -13388,14 +13335,6 @@ def _each_player_sac_mode(*, only_opponent=False):
                                              'reason': 'sacrifice'},
                                     source=spell_id))
         return events
-    return _mode
-
-
-def _gain_life_mode(amount):
-    def _mode(state, caster_id, spell_id):
-        return [Event(type=EventType.LIFE_CHANGE,
-                      payload={'player': caster_id, 'amount': amount},
-                      source=spell_id)]
     return _mode
 
 
