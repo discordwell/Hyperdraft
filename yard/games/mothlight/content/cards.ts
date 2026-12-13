@@ -65,7 +65,8 @@ export const cards: CardDef[] = [
   card("ember", "Live Ember", "uncommon", 1, up => [hit(ash(6, 5 + 2 * up))]),
   // Exhaust since 2026-12-13 (moth-pool-plan.md 4.4): one large Block a fight, which feeds the count it reads.
   card("cinder", "Cinder Coat", "uncommon", 1, up => [block(ash(6, 3 + up))], spent),
-  card("spark", "Spark Shower", "uncommon", 1, up => [hit(3 + up, 3)]),
+  // 3 -> 4 a hit (2026-12-13, the pool's tuner): at 3 it cost HP when added to any deck; with Grit makers it pays.
+  card("spark", "Spark Shower", "uncommon", 1, up => [hit(4 + up, 3)]),
   card("salt", "Salt Spray", "uncommon", 1, up => [status("bleeding", 5 + up * 2), block(5)]),
   card("sunrise", "Daybreak", "rare", 2, up => [sweep(ash(16, 7 + up * 3))]),
   card("bell", "Bell Buoy", "rare", 0, up => [draw(3 + up), oil(1)], spent),
@@ -73,8 +74,11 @@ export const cards: CardDef[] = [
   card("lens", "Fresnel Lens", "rare", 1, up => [hit(glow(3, 7 + up * 2)), block(6)]),
 
   // The pool of 2026-12-13 (yard/notes/moth-pool-plan.md section 4). Commons.
-  card("candle", "Candle End", "common", 0, up => [grit(2 + up)], spent),
-  card("lampwick", "Lamp Wick", "common", 1, up => [hit(7 + 3 * up), when(atMost(ENERGY, 1), [grit(1)])]),
+  // The Wick's numbers (2026-12-13, the pool's tuner; moth-pool-tune.md): the Wick deck died 40 of 40 at the Act 3
+  // boss, its Grit too slow to cash. Candle End and Lamp Wick give more, the many-hit cards hit harder, Moth to the
+  // Flame burns (played again, its self-Bleeding stacked), Kindle costs 0.
+  card("candle", "Candle End", "common", 0, up => [grit(3 + up)], spent),
+  card("lampwick", "Lamp Wick", "common", 1, up => [hit(7 + 3 * up), when(atMost(ENERGY, 1), [grit(2)])]),
   card("lastdrop", "Last Drop", "common", 0, up => [when(atMost(ENERGY, 1), [oil(1 + up)])]),
   card("flotsam", "Flotsam", "common", 0, up => [onTop(1), oil(1 + up)]),
   card("singe", "Singe", "common", 0, up => [scorch(4 - up), oil(2)], { type: "skill" }),
@@ -88,7 +92,7 @@ export const cards: CardDef[] = [
   card("hook", "Fish Hook", "common", 0, up => [status("bleeding", 2 + up)], spent),
   card("glass", "Broken Glass", "common", 1, up => [status("bleeding", 3 + up), hit(5 + 2 * up)]),
   card("lash", "Brine Lash", "common", 1, up => [hit(per(onTarget("bleeding"))(4, 3 + up))]),
-  card("swing", "Lantern Swing", "common", 1, up => [hit(8 + 3 * up), when(atLeast(PLAYED, 3), [oil(1)])]),
+  card("swing", "Lantern Swing", "common", 1, up => [hit(9 + 3 * up), when(atLeast(PLAYED, 3), [oil(1)])]),
   card("lowtide", "Low Tide", "common", 1, up => [block(6 + 3 * up), later(oil(1))]),
   card("nightjar", "Nightjar", "common", 1, up => [hit(9 + 3 * up), later(oil(1))]),
   card("drift", "Driftwood", "common", 1, up => [block(8 + 3 * up)], { pocket: true }),
@@ -99,15 +103,16 @@ export const cards: CardDef[] = [
 
   // Uncommons.
   card("moonglass", "Moon Glass", "uncommon", 1, up => [status("exposed", 2 + up, "allEnemies"), draw(1)]),
-  card("mothflame", "Moth to the Flame", "uncommon", 0, up => [grit(2 + up), status("bleeding", 2, "player")]),
-  card("swarm", "Moth Swarm", "uncommon", 1, up => [hit(1, 5 + 2 * up)]),
-  card("plumb", "Plumb Line", "uncommon", 1, up => [hit(per(MY_GRIT)(6, 4 + 2 * up))]),
+  card("mothflame", "Moth to the Flame", "uncommon", 0, up => [grit(3 + up), status("bleeding", 2, "player")], spent),
+  card("swarm", "Moth Swarm", "uncommon", 1, up => [hit(2, 5 + 2 * up)]),
+  card("plumb", "Plumb Line", "uncommon", 1, up => [hit(per(MY_GRIT)(6, 5 + 2 * up))]),
   card("gutter", "Gutter", "uncommon", 0, up => [hit(glow(18 + 6 * up, -6))]),
-  card("fireflies", "Fireflies", "uncommon", 1, up => [sweep(2 + up, 3)]),
+  card("fireflies", "Fireflies", "uncommon", 1, up => [sweep(3 + up, 3)]),
   card("tallow", "Tallow", "uncommon", 1, up => [block(5 + 3 * up), when(atMost(ENERGY, 0), [oil(1)])]),
   card("hatch", "Hatch", "uncommon", 0, up => [add("swarm", up > 0)], spent),
   card("smoke", "Smoke Signal", "uncommon", 0, up => [burn(3), oil(1 + up)], spent),
-  card("shatter", "Shatter", "uncommon", 1, up => [add("flash", up > 0), add("flash", up > 0)]),
+  // Cost 0 (2026-12-13, the pool's tuner): at 1 it cost HP in every deck it joined.
+  card("shatter", "Shatter", "uncommon", 0, up => [add("flash", up > 0), add("flash", up > 0)]),
   card("relight", "Relight", "uncommon", 1, up => [wickDoes("relight"), ...(up > 0 ? [draw(1)] : [])], spent),
   card("ebb", "Ebb Tide", "uncommon", 0, up => [wickDoes("ebb"), ...(up > 0 ? [draw(1)] : [])], spent),
   card("ghost", "Ghost Light", "uncommon", 0, up => [status("exposed", 1 + up), status("shaken", 1)], spent),
@@ -121,8 +126,10 @@ export const cards: CardDef[] = [
   card("corposant", "Corposant", "uncommon", 1, up => [hit(per({ count: "differentStatusesOn", target: chosen })(4, 6 + 2 * up))]),
 
   // Rares.
-  card("shipbell", "Ship's Bell", "rare", 2, () => [hesitate], { pocket: true, exhaust: true, upCost: 1, type: "skill" }),
-  card("kindle", "Kindle", "rare", 1, () => [grit(glow(0, 1))], { exhaust: true, upCost: 0 }),
+  // Cost 3, up 2 (2026-12-13, the pool's tuner): two Bells and two Relights made the old Block wall safer and longer
+  // (10.4 HP over 9.4 turns at the Act 3 boss, against 14.1 over 8.9); at 3 they add nothing to it (14.7).
+  card("shipbell", "Ship's Bell", "rare", 3, () => [hesitate], { pocket: true, exhaust: true, upCost: 2, type: "skill" }),
+  card("kindle", "Kindle", "rare", 0, up => [grit(glow(up, 1))], spent),
   card("pyre", "Pyre", "rare", 1, up => [burn(2 + up), grit(ash(0, 1))], spent),
   card("bellows", "Bellows", "rare", 1, () => [grit(per(MY_GRIT)(0, 1))], { exhaust: true, upCost: 0 }),
   card("rain", "Moth Rain", "rare", 0, up => [hit(4 + up, glow(0, 1))]),

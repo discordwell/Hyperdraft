@@ -75,32 +75,34 @@ describe("the players can plan every card", () => {
 describe("each new kind of effect does what it says", () => {
   it("Grit from a card adds to each hit for the fight (Candle End, then Tern)", () => {
     const state = playAll(holding(["candle", "tern"]), "candle", "tern");
-    expect(me(state).statuses.grit).toBe(2);
-    expect(foe(state).hp).toBe(53 - 2 * (7 + 2));
+    expect(me(state).statuses.grit).toBe(3);
+    expect(foe(state).hp).toBe(53 - 2 * (7 + 3));
     expect(pileKeys(state, "exhausted")).toEqual(["candle"]);
   });
 
   it("Kindle turns the energy left into Grit, Bellows doubles it, Plumb Line reads it", () => {
+    // Kindle costs nothing, so all 3 energy turn into Grit.
     let state = play(holding(["kindle", "bellows", "plumb"]), "kindle");
-    expect(me(state).statuses.grit).toBe(2);
+    expect(me(state).statuses.grit).toBe(3);
     state = play(state, "bellows");
-    expect(me(state).statuses.grit).toBe(4);
+    expect(me(state).statuses.grit).toBe(6);
     state = play(state, "plumb");
-    expect(foe(state).hp).toBe(53 - (6 + 4 * 4 + 4));
+    expect(foe(state).hp).toBe(53 - (6 + 5 * 6 + 6));
   });
 
   it("Pyre burns the cards chosen, then gains Grit for every card Exhausted", () => {
     let state = playAll(holding(["candle", "pyre", "fold", "fold", "fold"]), "candle", "pyre");
     state = choose(choose(state, "fold"), "fold");
-    expect(me(state).statuses.grit).toBe(2 + 3);
+    expect(me(state).statuses.grit).toBe(3 + 3);
     expect(pileKeys(state, "exhausted")).toEqual(["candle", "fold", "fold", "pyre"]);
   });
 
-  it("Singe costs health for energy, and Moth to the Flame costs Bleeding for Grit", () => {
+  it("Singe costs health for energy, and Moth to the Flame costs Bleeding for Grit once a fight", () => {
     const singed = play(holding(["singe"]), "singe");
     expect([singed.run.hp, me(singed).energy]).toEqual([60, 5]);
     const flame = play(holding(["mothflame"]), "mothflame");
-    expect(me(flame).statuses).toMatchObject({ grit: 2, bleeding: 2 });
+    expect(me(flame).statuses).toMatchObject({ grit: 3, bleeding: 2 });
+    expect(pileKeys(flame, "exhausted")).toEqual(["mothflame"]);
   });
 
   it("Flotsam puts the chosen card on top, so it is drawn next turn", () => {
@@ -125,7 +127,7 @@ describe("each new kind of effect does what it says", () => {
   it("Last Drop and Lamp Wick read the energy left; Tallow refills the last one", () => {
     expect(me(play(holding(["lastdrop"]), "lastdrop")).energy).toBe(3);
     expect(me(playAll(holding(["fold", "fold", "lastdrop"]), "fold", "fold", "lastdrop")).energy).toBe(2);
-    expect(me(playAll(holding(["fold", "lampwick"]), "fold", "lampwick")).statuses.grit).toBe(1);
+    expect(me(playAll(holding(["fold", "lampwick"]), "fold", "lampwick")).statuses.grit).toBe(2);
     const tallow = playAll(holding(["fold", "fold", "tallow"]), "fold", "fold", "tallow");
     expect([me(tallow).energy, me(tallow).block]).toEqual([1, 6 + 6 + 5]);
     expect(me(endTurn(tallow)).statuses.grit).toBe(2);
@@ -136,7 +138,7 @@ describe("each new kind of effect does what it says", () => {
     expect(me(playAll(holding(["fold", "fold", "lampoil"]), "fold", "fold", "lampoil")).energy).toBe(1);
     const swing = playAll(holding(["wisp", "flash", "dust", "swing"]), "wisp", "flash", "dust", "swing");
     expect(me(swing).energy).toBe(3 + 1 - 1 + 1);
-    expect(foe(swing).hp).toBe(53 - 5 - 8);
+    expect(foe(swing).hp).toBe(53 - 5 - 9);
   });
 
   it("Kingfisher marks an unmarked foe, then strikes a marked one", () => {
@@ -192,7 +194,7 @@ describe("each new kind of effect does what it says", () => {
   it("Hatch and Shatter add temporary cards to the hand; the added Flashbulbs Exhaust and are gone after the fight", () => {
     const hatched = play(holding(["hatch"]), "hatch");
     expect(handKeys(hatched)).toEqual(["swarm"]);
-    expect(foe(play(hatched, "swarm")).hp).toBe(53 - 5);
+    expect(foe(play(hatched, "swarm")).hp).toBe(53 - 2 * 5);
     const shattered = play(holding(["shatter"]), "shatter");
     expect(view(shattered).hand.map(c => c.name)).toEqual(["Flashbulb", "Flashbulb"]);
     expect(pileKeys(playAll(shattered, "flash", "flash"), "exhausted")).toEqual(["flash", "flash"]);
@@ -286,7 +288,7 @@ describe("relics", () => {
     ash = choose(choose(playAll(ash, "flash", "candle", "kindling"), "fold"), "fold");
     expect(pileKeys(ash, "exhausted")).toHaveLength(5);
     const urn = endTurn(ash);
-    expect([me(urn).statuses.grit, handKeys(urn).length]).toEqual([2 + 1, 5 + 1]);
+    expect([me(urn).statuses.grit, handKeys(urn).length]).toEqual([3 + 1, 5 + 1]);
     const fog = holding(["fog+", "prism"], { relics: ["foglamp"] });
     expect(me(endTurn(playAll(fog, "fog", "prism"))).energy).toBe(4);
   });
