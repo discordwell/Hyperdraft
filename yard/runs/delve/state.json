@@ -680,17 +680,17 @@
       }
     },
     "G2": {
-      "status": "running",
-      "round": 2,
+      "status": "ready",
+      "round": 3,
       "part": 0,
       "role": "look-fix",
-      "why": "1 defect still open: gfx:input fill.spec and names.spec at 5 sizes fail on the shell's card fit (Drystone Wall on fight, Raise the Fold on names-faces). These are p0's same six, and the trunk's fit mends them.",
+      "why": "the gate failed: run.stage-end (fail: node tools/play-server/serve.ts --dir ~/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-... works in the lane; a stage closes every process it started (L83))",
       "work": [
         "look-fix"
       ],
-      "run": "wf_ace6408c-48b",
-      "started": "2026-12-12T19:12:06.092Z",
-      "progress": "2026-12-12T19:12:06.092Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-12T23:42:43.117Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -698,7 +698,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 1,
         "redo": 0,
