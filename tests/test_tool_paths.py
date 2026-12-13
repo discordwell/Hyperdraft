@@ -109,8 +109,12 @@ def new_missing(texts, exists):
 
 
 def repo_exists(tracked):
-    # Tracked files count even when a sparse checkout leaves them off disk.
-    return lambda path: path in tracked or (ROOT / path).exists()
+    # Git alone decides: a path exists when it is a tracked file or a folder
+    # holding one. Tracked files count even when a sparse checkout leaves them
+    # off disk, and an untracked path on disk (an installed frontend/node_modules,
+    # a build output) does not count, so the verdict is the same on every machine.
+    folders = {rel[:i] for rel in tracked for i, ch in enumerate(rel) if ch == '/'}
+    return lambda path: path in tracked or path.rstrip('/') in folders
 
 
 def test_every_path_a_tool_names_exists():
