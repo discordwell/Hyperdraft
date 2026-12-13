@@ -448,6 +448,12 @@ _CUTS: dict[str, list[tuple[str, dict[str, int]]]] = {
     ],
     # Spider-Sense counters a triggered ability too, and a triggered ability on
     # the stack is no object a target can name (src/engine/targeting.py).
+    # Cori Mountain Monastery's "you may play that card" includes a land, and
+    # the engine offers a land play only from the hand or, with a permission,
+    # the graveyard (src/engine/priority.py, get_legal_actions).
+    "jeskai_control_netdeck": [
+        ("Cori Mountain Monastery", {"Mountain": 1}),
+    ],
     "simic_ouroboroid_netdeck": [
         ("Spider-Sense", {"Negate": 3, "Disdainful Stroke": 1}),
         # "Enter as a copy", as Superior Spider-Man above.
