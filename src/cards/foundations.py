@@ -3728,7 +3728,6 @@ def heros_downfall_resolve(targets: list, state: GameState) -> list[Event]:
 def undying_malice_resolve(targets: list, state: GameState) -> list[Event]:
     """Until EOT, chosen creature gains a death trigger returning it tapped
     with a +1/+1 counter (Phase 5b)."""
-    from src.cards.interceptor_helpers import grant_death_trigger
     tid = _first_target_id(targets, state)
     if tid is None:
         return []
@@ -3769,7 +3768,6 @@ def undying_malice_resolve(targets: list, state: GameState) -> list[Event]:
 def fake_your_own_death_resolve(targets: list, state: GameState) -> list[Event]:
     """Until EOT, chosen creature gets +2/+0 and gains a death trigger
     returning it tapped under owner's control + Treasure (Phase 5b)."""
-    from src.cards.interceptor_helpers import grant_death_trigger
     tid = _first_target_id(targets, state)
     if tid is None:
         return []
