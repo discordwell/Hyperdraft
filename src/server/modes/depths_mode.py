@@ -65,6 +65,11 @@ class DepthsModeAdapter(ModeAdapter):
             tm.human_action_handler = (
                 lambda pid, gs: self.get_human_action(session, pid, gs)
             )
+            # Only people are asked to defend: an Ultra agent leaves whenever
+            # it is not the active seat and owes no choice, so a defence
+            # prompt would wait out its timeout. It defends as a seat
+            # without a handler does: not at all.
+            tm.defence_prompt_seats = set(session.human_players)
 
     async def handle_action(
         self,
