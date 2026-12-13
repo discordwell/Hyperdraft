@@ -158,3 +158,38 @@ def test_damage_without_lifelink_gains_nothing():
     ))
 
     assert (_life(game, a), _life(game, d)) == (20, 18)
+
+
+# --- A blocker that is gone --------------------------------------------------
+
+async def test_double_striker_deals_nothing_once_its_blocker_is_gone():
+    # First-strike step: 3 to the 2/2, which dies. Regular step: the attacker
+    # is still blocked, has no blocker left and no trample, so it deals no
+    # combat damage (CR 510.1c).
+    game, a, d = _game()
+    attacker = _creature(game, a.id, "Double", 3, 3, 'double_strike')
+    blocker = _creature(game, d.id, "Bear", 2, 2)
+
+    events = await _fight(game, d, attacker, [blocker])
+
+    from_attacker = [
+        (e.payload['target'], e.payload['amount']) for e in events
+        if e.type == EventType.DAMAGE and e.payload['source'] == attacker.id
+    ]
+    assert from_attacker == [(blocker.id, 3)]
+    assert _in_graveyard(game, blocker)
+    assert _life(game, d) == 20
+
+
+async def test_attacker_splits_damage_among_its_blockers_still_there():
+    game, a, d = _game()
+    attacker = _creature(game, a.id, "Double", 4, 4, 'double_strike')
+    small = _creature(game, d.id, "Small", 1, 1)
+    wall = _creature(game, d.id, "Wall", 0, 9)
+
+    events = await _fight(game, d, attacker, [small, wall])
+
+    # First strike: 2 and 2; the 1/1 dies. Regular step: all 4 to the wall.
+    assert _damage_to(events, small.id) == 2
+    assert _damage_to(events, wall.id) == 6
+    assert _life(game, d) == 20
