@@ -339,7 +339,6 @@ def computed_gaps() -> set:
 KNOWN_GAPS = {
     # unwired: 21
     ('MTG::Craterhoof Behemoth', 'unwired'): ('MTG-6', 'no live code: "When this creature enters, creatures you control gain trample and get +X/+X until end of turn, where X is the number of creatures you control."'),
-    ('MTG::Demon Wall', 'unwired'): ('MTG-6', 'no live code: "As long as this creature has a counter on it, it can attack as though it didn\'t have defender."'),
     ('MTG::Formidable Speaker', 'unwired'): ('MTG-6', 'no live code: "When this creature enters, you may discard a card."'),
     ('MTG::Harvester of Misery', 'unwired'): ('MTG-6', 'no live code: "When this creature enters, other creatures get -2/-2 until end of turn."'),
     ('MTG::Marang River Regent', 'unwired'): ('MTG-6', 'no live code: "When this creature enters, return up to two other target nonland permanents to their owners\' hands."'),
