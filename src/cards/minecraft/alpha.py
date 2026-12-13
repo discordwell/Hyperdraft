@@ -21,7 +21,7 @@ Available card hooks (all optional, attached via _attach):
     mc_tool_slot    = "weapon" | "armor" | "tool"
     mc_attack       = int    (printed avatar damage with this weapon; the weapon
                               object's power modifiers add to it)
-    mc_armor        = int    (description-only for now)
+    mc_armor        = int    (damage to the avatar is lowered by this while equipped)
 """
 
 from __future__ import annotations
@@ -32,7 +32,6 @@ from src.engine.types import (
     CardType,
     Event,
     EventType,
-    GameObject,
     GameState,
     ZoneType,
 )
@@ -287,21 +286,6 @@ def _explore_any(obj, state, target_id=None):
             biomes[i] = dict(repl, yields=dict(repl["yields"]))
             return [Event(type=EventType.MC_EXPLORE_BIOME, payload={"player": obj.controller, "biome_index": i, "biome": biomes[i]}, source=obj.id)]
     return []
-
-
-def _wither_aoe(obj, state, target_id=None):
-    """Wither summons: deal 2 to every opponent grid object."""
-    opponent = _opponent(state, obj.controller)
-    if not opponent:
-        return []
-    events = []
-    grid = state.minecraft_grid.get(opponent) or []
-    for row in grid:
-        for oid in row:
-            if not oid:
-                continue
-            events.append(Event(type=EventType.DAMAGE, payload={"target": oid, "amount": 2, "source": obj.id, "is_combat": False}, source=obj.id))
-    return events
 
 
 def _warden_smash(obj, state, target_id=None):
@@ -885,9 +869,3 @@ def make_miner_deck() -> list[CardDefinition]:
 def make_raider_deck() -> list[CardDefinition]:
     return _deck(RAIDER_NAMES)
 
-
-MINECRAFT_STARTER_DECKS = {
-    "builder": make_builder_deck,
-    "miner": make_miner_deck,
-    "raider": make_raider_deck,
-}

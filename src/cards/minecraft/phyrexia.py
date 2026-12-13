@@ -20,12 +20,9 @@ single-target removal (Herobrine, Disfigure, Putrefy), board sweepers
 from __future__ import annotations
 
 from src.engine.types import (
-    CardDefinition,
-    Characteristics,
     CardType,
     Event,
     EventType,
-    GameObject,
     GameState,
     ZoneType,
 )

@@ -24,12 +24,9 @@ factories from alpha; no new engine surface is required.
 from __future__ import annotations
 
 from src.engine.types import (
-    CardDefinition,
-    Characteristics,
     CardType,
     Event,
     EventType,
-    GameObject,
     GameState,
     ZoneType,
 )
@@ -40,7 +37,6 @@ from .alpha import (
     make_structure,
     make_tool,
     make_action,
-    _attach,
     _cost,
     _grant_keyword,
 )

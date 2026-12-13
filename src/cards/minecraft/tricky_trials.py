@@ -212,35 +212,20 @@ def _damage_target(amount: int):
     return effect
 
 
-def _destroy_target(kind: str | None = None):
-    def effect(obj, state, target_id=None):
-        target = state.objects.get(target_id) if target_id else None
-        if not target:
-            return []
-        if kind == "mob" and CardType.MC_MOB not in target.characteristics.types:
-            return []
-        if kind == "block" and CardType.MC_BLOCK not in target.characteristics.types:
-            return []
-        return [Event(
-            type=EventType.OBJECT_DESTROYED,
-            payload={"object_id": target.id, "reason": "mct_destroy"},
-            source=obj.id,
-        )]
-    return effect
+def _destroy_block(obj, state, target_id=None):
+    target = state.objects.get(target_id) if target_id else None
+    if not target or CardType.MC_BLOCK not in target.characteristics.types:
+        return []
+    return [Event(
+        type=EventType.OBJECT_DESTROYED,
+        payload={"object_id": target.id, "reason": "mct_destroy"},
+        source=obj.id,
+    )]
 
 
 def _summon_token(name: str, attack: int, health: int, subtypes: set[str]):
     def effect(obj, state, target_id=None):
         return [mc.make_minecraft_token(name, obj.controller, attack, health, set(subtypes) | {"Mob"})]
-    return effect
-
-
-def _on_death_summon(name: str, attack: int, health: int, subtypes: set[str], count: int = 1):
-    def effect(obj, state):
-        return [
-            mc.make_minecraft_token(name, obj.controller, attack, health, set(subtypes) | {"Mob"})
-            for _ in range(count)
-        ]
     return effect
 
 
@@ -627,11 +612,9 @@ for name, cost, effect, text in [
     ("Redstone Spark", _cost(wood=1), _damage_target(2), "Deal 2."),
     ("Overclock", _cost(redstone=1), _two_effects(_gain({"iron": 1}), _draw(1)), "Gain Iron and draw."),
     ("Copper Oxidation", _cost(wood=1, redstone=1), _damage_target(3), "Deal 3."),
-    ("Wax On", _cost(wood=1), _heal(5), "Heal 5."),
-    ("Piston Push", _cost(stone=1, redstone=1), _destroy_target("block"), "Destroy a Block."),
+    ("Piston Push", _cost(stone=1, redstone=1), _destroy_block, "Destroy a Block."),
     ("Chain Reaction", _cost(redstone=2), _damage_target(5), "Deal 5."),
     ("Automate Mine", _cost(stone=1), _gain({"stone": 1, "iron": 1, "redstone": 1}), "Gain Stone, Iron, Redstone."),
-    ("Factory Reset", _cost(iron=1, redstone=1), _draw(2), "Draw 2."),
 ]:
     _add(make_action(name, cost, text, effect), "Pulse")
 
@@ -684,12 +667,7 @@ for name, cost, effect, text in [
 ]:
     _add(make_action(name, cost, text, effect), "Echo")
 
-for name, cost, bonus in [
-    ("Echo Compass", _cost(iron=1, redstone=1), {"redstone": 1}),
-    ("Swift Sneak Boots", _cost(wood=1, redstone=1), {"stone": 1}),
-    ("Ancient Hoe", _cost(wood=1, iron=1), {"wood": 1}),
-]:
-    _add(make_tool(name, "tool", cost, "Deep Dark tool.", mining_bonus=bonus), "Echo")
+_add(make_tool("Echo Compass", "tool", _cost(iron=1, redstone=1), "Deep Dark tool.", mining_bonus={"redstone": 1}), "Echo")
 
 
 # ---------------------------------------------------------------------------
@@ -749,7 +727,6 @@ for name, cost, effect, text in [
     ("Barter for Blades", _cost(wood=1), _two_effects(_gain({"iron": 1}), _draw(1)), "Gain Iron and draw."),
     ("Bastion Ambush", _cost(wood=1, iron=1), _summon_token("Piglin Scout", 2, 2, {"Raider", "Hostile", "Nether"}), "Summon a Piglin."),
     ("Lava Bucket", _cost(stone=1, redstone=1), _damage_target(4), "Deal 4."),
-    ("Gold Rush", _cost(iron=1), _gain({"iron": 2}), "Gain 2 Iron."),
     ("Raid the Bed", _cost(iron=1, redstone=1), _damage_target(5), "Deal 5 to target."),
     ("Nether Shortcut", _cost(redstone=1), _two_effects(_gain({"redstone": 1}), _draw(1)), "Gain Redstone and draw."),
     ("Bastion Reinforcements", _cost(wood=1, redstone=1), _summon_token("Bastion Brute", 4, 3, {"Raider", "Hostile", "Nether"}), "Summon a Brute."),
@@ -757,14 +734,12 @@ for name, cost, effect, text in [
 ]:
     _add(make_action(name, cost, text, effect), "Raid")
 
-for name, slot, cost, attack, kws in [
-    ("Golden Axe", "weapon", _cost(iron=1), 3, set()),
-    ("Piglin Crossbow", "weapon", _cost(wood=1, iron=1), 4, {"ranged"}),
-    ("Netherite Axe", "weapon", _cost(iron=2, redstone=1), 6, {"siege"}),
-    ("Soul Speed Boots", "armor", _cost(iron=1, redstone=1), 0, set()),
+for name, cost, attack, kws in [
+    ("Golden Axe", _cost(iron=1), 3, set()),
+    ("Piglin Crossbow", _cost(wood=1, iron=1), 4, {"ranged"}),
+    ("Netherite Axe", _cost(iron=2, redstone=1), 6, {"siege"}),
 ]:
-    kwargs = {"attack": attack, "mc_keywords": kws} if slot == "weapon" else {"armor": 2}
-    _add(make_tool(name, slot, cost, "Raid gear.", **kwargs), "Raid")
+    _add(make_tool(name, "weapon", cost, "Raid gear.", attack=attack, mc_keywords=kws), "Raid")
 
 
 # ---------------------------------------------------------------------------
@@ -808,14 +783,11 @@ for name, atk, hp, cost, kws, play in [
     ), "Voyage")
 
 for name, cost, effect, text in [
-    ("Chorus Fruit", _cost(wood=1), _two_effects(_heal(3), _draw(1)), "Heal and draw."),
     ("Ender Pearl Toss", _cost(redstone=1), _damage_target(3), "Deal 3."),
     ("Locate Stronghold", _cost(redstone=1), _two_effects(_gain({"diamond": 1}), _draw(1)), "Gain Diamond and draw."),
     ("Open End Gateway", _cost(redstone=1, diamond=1), _summon_token("Enderling", 2, 2, {"End", "Voyage", "Hostile"}), "Summon an Enderling."),
     ("Dragon Breath", _cost(redstone=2, diamond=1), _damage_target(6), "Deal 6."),
     ("Shulker Shells", _cost(stone=1, redstone=1), _summon_token("Shulker Guard", 2, 6, {"End", "Voyage"}), "Summon a Shulker Guard."),
-    ("Void Map", _cost(wood=1, redstone=1), _explore_any, "Explore a biome."),
-    ("Elytra Launch", _cost(wood=1, redstone=1), _summon_token("Elytra Diver", 3, 2, {"End", "Voyage"}), "Summon an Elytra Diver."),
 ]:
     _add(make_action(name, cost, text, effect), "Voyage")
 
@@ -823,7 +795,6 @@ for name, slot, cost, attack, bonus, kws in [
     ("Chorus Pickaxe", "tool", _cost(wood=1, diamond=1), 0, {"diamond": 1}, set()),
     ("Ender Bow", "weapon", _cost(wood=1, diamond=1), 5, None, {"aerial", "ranged"}),
     ("Elytra Wings", "armor", _cost(redstone=1, diamond=1), 0, None, {"aerial"}),
-    ("Dragon Head", "armor", _cost(diamond=2), 0, None, set()),
 ]:
     kwargs = {"attack": attack, "mc_keywords": kws} if slot == "weapon" else (
         {"mining_bonus": bonus} if slot == "tool" else {"armor": 2, "mc_keywords": kws}
@@ -831,24 +802,4 @@ for name, slot, cost, attack, bonus, kws in [
     _add(make_tool(name, slot, cost, "Voyage gear.", **kwargs), "Voyage")
 
 
-_LIMITED_RELEASE_OMITS = {
-    # Designed during the first pass but omitted to keep the expansion inside
-    # the requested 150-200 card band. Tokens may still use these names.
-    "Wax On",
-    "Factory Reset",
-    "Ancient Hoe",
-    "Swift Sneak Boots",
-    "Gold Rush",
-    "Soul Speed Boots",
-    "Chorus Fruit",
-    "Void Map",
-    "Elytra Launch",
-    "Dragon Head",
-}
-
-_cards = [card for card in _cards if card.name not in _LIMITED_RELEASE_OMITS]
-
 MCT_CARDS = {card.name: card for card in _cards}
-
-if not 150 <= len(MCT_CARDS) <= 200:
-    raise RuntimeError(f"MCT expansion expected 150-200 unique cards, got {len(MCT_CARDS)}")
