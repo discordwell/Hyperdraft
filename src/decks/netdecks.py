@@ -445,6 +445,8 @@ _CUTS: dict[str, list[tuple[str, dict[str, int]]]] = {
         # "Enter as a copy" takes the copied card's abilities too; becomes_copy_of
         # (src/cards/interceptor_helpers.py) copies only what queries answer.
         ("Superior Spider-Man", {"Quantum Riddler": 1, "Shoot the Sheriff": 2, "Deadly Cover-Up": 1}),
+        # Every mode of Archenemy's Charm needs a target, as Get Out's (Azorius, below).
+        ("Archenemy's Charm", {"Requiting Hex": 1}),
     ],
     # Zhao's "nonbasic lands are Mountains (They lose all other land types and
     # abilities ...)" must take away a land's text mana abilities, which
