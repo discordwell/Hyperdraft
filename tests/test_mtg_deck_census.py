@@ -582,7 +582,6 @@ def test_sokka_draws_when_he_and_another_creature_attack(others, drawn):
 # 4. No served card hides a gap
 # ---------------------------------------------------------------------------
 
-@pytest.mark.xfail(strict=True, reason="step 5 deletes the served real-set cards' inert setups")
 def test_no_served_real_card_registers_an_inert_setup():
     inert = sorted(key for key, cd in served_cards().items()
                    if not is_custom(key) and cd.setup_interceptors is not None

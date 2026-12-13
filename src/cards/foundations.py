@@ -6066,15 +6066,6 @@ def ramos_dragon_engine_setup(obj: GameObject, state: GameState) -> list[Interce
     return [make_spell_cast_trigger(obj, effect_fn)]
 
 
-# --- SOUL-GUIDE LANTERN ---
-# When this artifact enters, exile target card from a graveyard. / {T}, Sacrifice this artifact: Exile each opponent's graveyard. / {1}, {T}, Sacrifice this artifact: Draw a card.
-def soulguide_lantern_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    def effect_fn(event: Event, state: GameState) -> list[Event]:
-        # engine gap: complex ETB effect (targeting/modal/conditional)
-        return []
-    return [make_etb_trigger(obj, effect_fn)]
-
-
 # --- TEMPLE OF ABANDON ---
 # This land enters tapped. / When this land enters, scry 1. (Look at the top card of your library. You may put that card on the bottom.) / {T}: Add {R} or {G}.
 def temple_of_abandon_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -13832,7 +13823,6 @@ SOULGUIDE_LANTERN = make_artifact(
     name="Soul-Guide Lantern",
     mana_cost="{1}",
     text="When this artifact enters, exile target card from a graveyard.\n{T}, Sacrifice this artifact: Exile each opponent's graveyard.\n{1}, {T}, Sacrifice this artifact: Draw a card.",
-    setup_interceptors=soulguide_lantern_setup,
 )
 
 STEEL_HELLKITE = make_artifact_creature(
