@@ -59,7 +59,8 @@ materialized from the LFS cache into `art/`, since `yard-wb` is gone and the wor
     the game's): 5 turns, 61 -> 52 (+3); Walt Pacek's reports on the receipt. Day 3 the Fence: Inside Man (25), Flurry
     (50), removed a Jab (75); the Hangover shows in the removal list greyed with "This card cannot be removed."
   - Day 4 Rosa Hears Things: 5 turns, 55 -> 53 (+3); filled Rosa's tip with FIRST (the hot tip); The special police's
-    pay. Back Alley Rules fired again when a Miner fled at "The men who won't say his name".
+    pay. (Day 2's Steward's Report: Back Alley Rules fired again when a Miner fled at "The men who won't say his
+    name".)
   - Day 5 Pour Night (the hot tip's elite, today only; Gus 88 HP, the pour meter "If it fills: ... asks 6", Miner,
     detective, then a Union Man and a Torpedo): 6 turns, 56 -> 29 (+3) = 32. Turn 5 forecast was -35 (Trowel 10x2 +
     Spray 5x3) against 29 HP: Everybody Freeze the turn before and Telegraphed's window bonus (28 into Exposed 3) put
@@ -76,3 +77,56 @@ materialized from the LFS cache into `art/`, since `yard-wb` is gone and the wor
     I knew why: a 52-point turn of four attackers with Grit, which I had fed by spending turn 3 on damage. Room 9
     ("Sign it where it says witness."), then YOU LOST with a tile a day. Four Act 1 tiles are black (no picture: A
     Wedding Band, The Cook Won't Go Down, Mr. Ashworth's Letter, The Brakeman's Tab); their labels are right.
+- Second run (Hard, by hand, what the first taught: kill the bosses before their Grit stacks, use FIRST on optional
+  steps, spend two unplaceable cards for the Floor's wild, take scaling, rest before the elite):
+  - Day 1 Night Court (a new cold open; the intro did not replay on the same profile): 4 turns, 70 -> 69.
+  - Day 2 Ninth Street: 3 turns, 64. Day 3 The Brakeman's Tab with FIRST (the notebook's 3 HP; the receipt shows
+    +3 twice): 4 turns, 59. Day 4 A Wedding Band with one book card in the deck: two Floor wilds filled Sorkin's
+    tickets; 6 turns, 48 (a misaimed Twist the Knife cost me a turn).
+  - Day 5 rest to 69; day 6 Big Sal: Goon dead turn 1, Sal 80 -> 21 by turn 3 and dead on turn 4 before his second
+    Count the Money; 69 -> 51 (+3). Blind it was 9 turns and 56 HP. Pay: Umbrella (8 Block a fight), Airtight Case.
+  - Day 7 the Fence (Sucker Punch, a Jab removed). Day 8 Twelve Dollars and a Watch (the Peacoat 77 HP, Laugh It Off
+    +12 Block +3 Grit, two Goons): 5 turns, 54 -> 26 (+3); a real fight. Pay: Rap Sheet, Bad Temper (+3 Grit a turn).
+  - Day 9 rest to 50; day 10 The Ragman's Cart: 2 turns; day 11 the Jungle with FIRST: 4 turns, no HP lost.
+  - Day 12 the Vault again: Bad Temper and Airtight Case took the Ragman from 242 to 0 in four of his turns (Grit 15:
+    Sucker Punch 27 x 3); he hit for 10 a turn. 54 -> 37 (+3). Act 1 cleared at 40 HP.
+  - Act 1 once known is easy, as the owner said: the cases cost 0 to 14 HP, the two elites 18 and 28, the boss 17.
+  - I stopped the second run at the 1-2 seam (save `saves/run2-a1-end.raw`) to keep room for the four boss looks.
+- Bosses from the session driver (`look/findboss.ts`: the expert plays a Hard seed headless and writes the state at
+  turn 1 of Sluice Gate Nine, Ashworth's Mirrors and the house; the browser loads it with `y.loadSave`). Seeds
+  1063003 (Hale at 27/70; the bot then lost), 1063052 (Hale 70/70, Mirrors 70/70, house bell_candle_chant 70/70, won),
+  1063010 (Hale 63/70, Mirrors 50/70, house bell_candle_chant 52/70, lost there). The priced expert holds Smoked
+  Glasses on 1063052 and 1063010 (energy; enemy intents hidden).
+  - Hale, 1063003 by hand (27 HP, Retainer, intents seen): turn 1 Hale "Open the Gate: Advance 1 and gains 1 Grit",
+    each Diver "Stand Between: Mayor Hale gains 12 Block" (24 a turn, all my early damage went into it). Turn 2 the
+    forecast was -46 (Gavel 19, two Shoves 7, the Deep Shift's Dig 10, the water 3) against 27. Bar Brawl+, a Haymaker
+    on the Deep Shift and 15 Block left 13 HP; Hale still 231. Stopped there: a deck that meets him hurt dies, and the
+    screen says so a turn ahead.
+  - Hale, 1063052 by hand (70 HP, Glasses: "Not known if you end now ... their hits are not counted"): killed both
+    Divers and the Deep Shift by turn 3 (Throw Him Out+'s 18 to all); he hit me for 25 on turn 2, unseen; Bad Temper+
+    (+4 Grit a turn) made Haymaker+ 116 and Theory 20 x 6; won on turn 8 at 45 (+3). The gate, the men and the book all
+    filled by turn 5. A real fight; the threat came early, before his gate closed.
+  - Tip-Off's "put 2 cards on top": in a ten-card hand a click on a card's ON TOP band centre lands on the next card's
+    band (the bands overlap; only a strip shows); the left strip works.
+  - Graves at the Mirrors, 1063010 by hand (50 HP, Glasses, Lamp Pin: spend limit 1 all fight, the player's own boss
+    relic): Lamplighters, a Masked Guest, Graves 110 HP on turn 2; he hit me 20 in one blow on turn 3 (unseen under
+    the Glasses), 50 -> 18 by turn 3. Two Bad Temper+ (+8 Grit a turn) took Graves on turn 4 with Theory+ before his
+    step opened; the Defeat Graves tile showed its check at once and filled when its beat opened. Then the room refilled
+    with two Faceless Guests a wave, 31, 46, 69, 103 HP (each wave half again): what repeats costs more, as ruled. With
+    one spend a turn the last two steps (4 and 4 symbols) took 7 more turns of nothing but a kill and a card; won on
+    turn 11 at 18 (+3). It ended; it dragged because of my own relic. "Crime Scene went back to your hand: a spend
+    slot closed." says why on screen.
+  - The house, bell, candle, chant (1063052 by hand, 70 HP, Glasses, three Bad Temper+): Ushers and the Mirror (7 a
+    turn and 4 Bleeding); the four rites in 3 turns (two cards a turn, wilds), Alderman Ashworth 286 HP then; he hit 6,
+    14, 7; Grit 14 -> 38 put him down on his fourth turn (Haymaker+ 264). Back through the glass asked 6 and filled from
+    held symbols. Won, 70 -> 49, 7 turns. The run log ends "[panel.ledger]", "[panel.end.court] ...",
+    "[panel.last_image]" (panel keys in the log lines).
+  - The house, bell, candle, chalk (1063066 by hand, 27 HP, Violin Case: one spend a turn, Drunk 4): the scene alone
+    took 11 a turn (Mirror 7, 4 Bleeding); two Ushers' Hush made Back through the glass ask 6; turn 3's forecast -27
+    against 13 HP with one rite of four begun. Stopped there: a hurt deck dies in the house, and sees it coming.
+- The headless expert (sim.makeBot with skillSpec("expert"), the same spec parseFlags gives `--skill expert`; my own
+  step loop with core.step) on Hard, trace-range seeds 1063003 + 7i, i < 12: won 1 of 12 (1063052). Met Hale with 27,
+  63, 51, 26, 49, 27, 29, 70, 17, 69, 48 HP (mean 43); Hale killed 3 of 11; 7 of the 8 that reached Act 3 died there,
+  four on days 10 and 11 before the house, three in the house. Measured, 12 seeds; it is not the wave's dev or confirm
+  pool and not playMeasuredRun, so a pointer, not a finding.
+- 18:50 closed the browser and both servers (4961, 4962 free); the finders are done.
