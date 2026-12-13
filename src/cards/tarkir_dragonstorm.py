@@ -4524,10 +4524,49 @@ MAELSTROM_OF_THE_SPIRIT_DRAGON = make_land(
     rarity="rare",
 )
 
+def mistrise_village_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Enters tapped unless you control a Mountain or a Forest; {U}, {T}: the
+    next spell you cast this turn can't be countered."""
+    from src.engine.activated import register_activated_ability
+
+    key = f"mistrise_village_next_spell:{obj.controller}"
+
+    def enters(event: Event, st: GameState) -> list[Event]:
+        mine = [o for o in st.objects.values() if o.zone == ZoneType.BATTLEFIELD and o.controller == obj.controller
+                and o.id != obj.id]
+        if any({'Mountain', 'Forest'} & set(o.characteristics.subtypes) for o in mine):
+            return []
+        return [Event(type=EventType.TAP, payload={'object_id': obj.id}, source=obj.id)]
+
+    def arm(o: GameObject, st: GameState, targets) -> list[Event]:
+        st.turn_data[key] = True
+        return []
+
+    def next_cast(event: Event, st: GameState) -> bool:
+        return (event.type == EventType.CAST and st.turn_data.get(key)
+                and (event.payload.get('caster') or event.controller) == obj.controller)
+
+    def uncounterable(event: Event, st: GameState) -> InterceptorResult:
+        st.turn_data[key] = False
+        spell_id = event.payload.get('spell_id')
+        for item in st._game.stack.items:
+            if spell_id in (item.card_id, item.source_id):
+                item.can_be_countered = False
+        return InterceptorResult(action=InterceptorAction.REACT)
+
+    register_activated_ability(obj, cost="{U}, {T}", effect_fn=arm,
+                               description="{U}, {T}: The next spell you cast this turn can't be countered.")
+    return [make_etb_trigger(obj, enters),
+            # Heard from any zone: the land may be gone when the spell is cast.
+            Interceptor(id=new_id(), source=obj.id, controller=obj.controller, priority=InterceptorPriority.REACT,
+                        filter=next_cast, handler=uncounterable, duration='forever')]
+
+
 MISTRISE_VILLAGE = make_land(
     name="Mistrise Village",
     text="This land enters tapped unless you control a Mountain or a Forest.\n{T}: Add {U}.\n{U}, {T}: The next spell you cast this turn can't be countered.",
     rarity="rare",
+    setup_interceptors=mistrise_village_setup,
 )
 
 MYSTIC_MONASTERY = make_land(

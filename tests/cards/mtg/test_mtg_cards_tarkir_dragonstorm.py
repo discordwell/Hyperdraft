@@ -74,3 +74,39 @@ def test_natures_rhythm_fetches_a_creature_of_mana_value_x_or_less_and_harmonize
     with play(t.game):
         t.resolve()
     assert rhythm.zone == ZoneType.EXILE
+
+
+@card_test(TKR, "Mistrise Village", text_sha="045052e7be9c8bb937410c811934ec65f9e11d23e0717bdbfda522d81ca265fa")
+@covers("This land enters tapped unless you control a Mountain or a Forest.", "{T}: Add {U}.",
+        "{U}, {T}: The next spell you cast this turn can't be countered.")
+def test_mistrise_village_enters_tapped_without_mountain_or_forest_and_protects_the_next_spell():
+    t = Table()
+    village = t.card(TKR, "Mistrise Village", ZoneType.HAND)
+    t.play_land(village)
+    assert village.state.tapped
+
+    t = Table()
+    t.lands("Forest", 2)
+    village = t.card(TKR, "Mistrise Village", ZoneType.HAND)
+    t.play_land(village)
+    assert not village.state.tapped
+    assert "Activate Mistrise Village: {T}: Add {U}." in [la.description for la in t.offered(village)]
+    t.lands("Island", 1)
+    t.activate(village, "can't be countered")
+    t.resolve()
+    bear = t.card(*GROUND, ZoneType.HAND)
+    t.cast(bear)
+    quench = t.card("src.cards.avatar_tla", "It'll Quench Ya!", ZoneType.HAND, owner=t.opp)
+    t.lands("Island", 2, owner=t.opp)
+    t.cast(quench, [bear.id], player=t.opp)
+    t.resolve()  # no {2} left to pay: countered, unless it can't be
+    assert bear.zone == ZoneType.BATTLEFIELD
+
+    bear2 = t.card(*GROUND, ZoneType.HAND)  # the one after it can be countered
+    t.lands("Forest", 2)
+    t.cast(bear2)
+    quench2 = t.card("src.cards.avatar_tla", "It'll Quench Ya!", ZoneType.HAND, owner=t.opp)
+    t.lands("Island", 2, owner=t.opp)
+    t.cast(quench2, [bear2.id], player=t.opp)
+    t.resolve()
+    assert bear2.zone == ZoneType.GRAVEYARD
