@@ -43,9 +43,11 @@ export function rungsOf(m: Manifest): { readonly rungs: readonly Rung[]; readonl
 /**
  * The run search over a module's acts between fights (P4's `hub` kind: each act listed is taken on two resampled
  * futures, the act's boss played on from each) and the turn search's two probes where the module grows its rows (the
- * kill probe, the loss plateau's ranking): harness unit HT-a's census player.
+ * kill probe, the loss plateau's ranking): harness unit HT-a's census player. Its beam keeps one line of each outcome
+ * (`--distinct 1`; ask beast T5-search-order): with the same cards in other orders kept apart, a beam of 10 held one to
+ * four different lines, and a search five times as wide beat it on 5.1% of the third game's turns, 0.5% with it.
  */
-export const RUN_SEARCH = ["--la-kinds", "hub", "--la-beam", "4", "--la-samples", "2", "--la-horizon", "0", "--probes", "1"] as const;
+export const RUN_SEARCH = ["--la-kinds", "hub", "--la-beam", "4", "--la-samples", "2", "--la-horizon", "0", "--probes", "1", "--distinct", "1"] as const;
 
 /** Where a game states the beam its measuring player searches at: `{ "beam": N }`, read by `measuringRung`. */
 export const searchFile = (id: string): string => join("games", id, "players", "search.json");
