@@ -22,6 +22,8 @@
 import asyncio
 import random
 
+import pytest
+
 from src.ai import AIEngine
 from src.cards.interceptor_helpers import make_activated_ability
 from src.engine import (
@@ -273,3 +275,23 @@ def test_two_generic_hybrid_symbol_is_paid():
     swamps = [_put(game, p1.id, SWAMP, ZoneType.BATTLEFIELD) for _ in range(2)]
     assert game.mana_system.pay_cost(p1.id, twobrid)
     assert all(s.state.tapped for s in swamps)
+
+
+@pytest.mark.parametrize("text, auto_paid", [
+    ("{T}: Add {G}.", True),
+    ("Reach\n{T}: Add {R} or {G}.", True),
+    ("When this creature enters, look at the top card of your library. {T}: Add one mana of any color.", True),
+    ("{T}: Add {G}{G}{G}. Activate only if you control three or more untapped Elves.", False),
+    ("{T}, Tap an untapped permanent you control: Add one mana of any color.", False),
+    ("{T}: Add {G}. Spend this mana only to cast creature spells.", False),
+    ("Nonbasic lands are Mountains. (They have \"{T}: Add {R}.\")", False),
+])
+def test_auto_pay_taps_a_creature_only_for_a_plain_one_mana_ability(text, auto_paid):
+    game, p1, _ = _main_phase_game()
+    _put(game, p1.id, FOREST, ZoneType.BATTLEFIELD)
+    dork = _put(game, p1.id, make_creature("Dork", power=1, toughness=1, mana_cost="{G}", text=text), ZoneType.BATTLEFIELD)
+    game.state.turn_start_timestamp = game.state.next_timestamp()
+
+    assert game.mana_system.can_cast(p1.id, ManaCost.parse("{1}{G}")) is auto_paid
+    assert game.mana_system.pay_cost(p1.id, ManaCost.parse("{1}{G}")) is auto_paid
+    assert dork.state.tapped is auto_paid

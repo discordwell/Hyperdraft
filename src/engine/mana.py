@@ -641,23 +641,26 @@ class ManaSystem:
 
     def _tap_for_one_mana(self, obj) -> list[ManaType]:
         """The colours a non-land's mana abilities make, when each is ``{T}:
-        Add`` one mana with no condition or restriction; otherwise none."""
+        Add`` one mana with no condition or restriction; otherwise none. An
+        ability is a line, or the part of a line from a sentence that starts
+        with a cost, so a condition sentence stays with its ability."""
         text = (obj.card_def.text if obj.card_def else '') or ''
         if 'spend this mana only' in text.lower():
             return []
         produces: list[ManaType] = []
         for line in text.splitlines():
-            line = line.strip().strip('()').strip()
-            if '{t}' not in line.lower() or 'add' not in line.lower():
-                continue
-            ability = _TAP_FOR_ONE_MANA.fullmatch(line)
-            if ability is None:
-                return []
-            colours = (
-                [ManaType(symbol) for symbol in re.findall(r'\{([WUBRGC])\}', ability.group(1).upper())]
-                if ability.group(1) else _FIVE_COLOURS
-            )
-            produces += [colour for colour in colours if colour not in produces]
+            for part in re.split(r'(?<=\.)\s+(?=\{)', line.strip()):
+                part = part.strip('()').strip()
+                if '{t}' not in part.lower() or 'add' not in part.lower():
+                    continue
+                ability = _TAP_FOR_ONE_MANA.fullmatch(part)
+                if ability is None:
+                    return []
+                colours = (
+                    [ManaType(symbol) for symbol in re.findall(r'\{([WUBRGC])\}', ability.group(1).upper())]
+                    if ability.group(1) else _FIVE_COLOURS
+                )
+                produces += [colour for colour in colours if colour not in produces]
         return produces
 
     def _summoning_sick(self, obj) -> bool:
