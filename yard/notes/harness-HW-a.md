@@ -87,6 +87,17 @@ command. A pre-existing leak, one line: a stage job's plan (`results/<s>/r<n>/p<
 machine's absolute paths (the account's home folder) in the public repository; the gate job's plan lives under the
 ignored `jobs/`.
 
+## Suites at this head (at most two workers, the machine shared with the live runs)
+
+- `pnpm typecheck`: 42 projects clean (this worktree is sparse; delve's client imports
+  `art-runs/yard-delve/final/voxel/manifest.json`, so that folder was added to its cones first).
+- `pnpm yard ledger check`: ok.
+- `harness/test` 568 of 568; `harness/brief/test` passed; `harness/intake/test` passed; `harness/test/stage` 81 of 81;
+  `harness/test/dryrun` 43 of 43 (1,343 s, one worker); `loops/steps.test.ts` 7 of 7.
+- `harness/test/lanes-run` 43 of 44: `gate-records.test.ts` passed its 300 s limit while the dry run held the machine's
+  worker lock (its stage end's loop waits on it), passed alone in 243 s then, and in 3.9 s once the dry run had ended;
+  at the branch's base, the same 3.95 s. A wait on the lock, not this change.
+
 ## What each live game's session does at the merge
 
 - **The third game (beast), T5 first.** It stands at round 7, a band round opened by round 6's gate, not launched. Its
