@@ -121,3 +121,33 @@ def test_hexing_squelcher_cannot_be_countered_and_wards_your_creatures_for_2_lif
         assert target.zone == (ZoneType.GRAVEYARD if pays else ZoneType.BATTLEFIELD), (warded, pays)
         assert t.life(t.opp) == (18 if pays else 20)
         assert strike.zone == ZoneType.GRAVEYARD
+
+
+@card_test(ECL, "Sapling Nursery", text_sha="02fa2d8fd6c2c4dca8a31719be281c9561afa8665d7770cfd8d5373fe6a4504a")
+@covers("Affinity for Forests (This spell costs {1} less to cast for each Forest you control.)",
+        "Landfall — Whenever a land you control enters, create a 3/4 green Treefolk creature token with reach.",
+        "{1}{G}, Exile this enchantment: Treefolk and Forests you control gain indestructible until end of turn.")
+def test_sapling_nursery_costs_less_per_forest_makes_treefolk_and_hardens_them():
+    from src.engine.queries import has_ability
+    t = Table()
+    nursery = t.card(ECL, "Sapling Nursery", ZoneType.HAND)  # {6}{G}{G}
+    forests = t.lands("Forest", 6)
+    t.cast(nursery)  # {G}{G} after six Forests
+    t.resolve()
+    assert nursery.zone == ZoneType.BATTLEFIELD
+
+    land = t.any_card("Forest", ZoneType.HAND)
+    with play(t.game):
+        t.enter(land)
+        t.resolve()
+    treefolk = [o for o in t.battlefield(t.you) if "Treefolk" in o.characteristics.subtypes]
+    assert len(treefolk) == 1 and (treefolk[0].characteristics.power, treefolk[0].characteristics.toughness) == (3, 4)
+    assert has_ability(treefolk[0], "reach", t.state)
+
+    bear = t.card(*GROUND)
+    with play(t.game):
+        t.activate(nursery, "Exile this enchantment")
+        t.resolve()
+    assert nursery.zone == ZoneType.EXILE
+    assert all(has_ability(o, "indestructible", t.state) for o in treefolk + forests)
+    assert not has_ability(bear, "indestructible", t.state)

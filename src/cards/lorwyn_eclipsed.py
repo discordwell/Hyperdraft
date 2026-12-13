@@ -2658,7 +2658,8 @@ def safewright_cavalry_setup(obj: GameObject, state: GameState) -> list[Intercep
 
 
 def sapling_nursery_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Landfall: create a 3/4 Treefolk token; activated indestructible (engine gap)."""
+    """Landfall: a 3/4 Treefolk token. {1}{G}, exile it: Treefolk and Forests
+    you control gain indestructible until end of turn."""
     def landfall_filter(event: Event, state: GameState, source: GameObject) -> bool:
         if event.type != EventType.ZONE_CHANGE:
             return False
@@ -2672,8 +2673,28 @@ def sapling_nursery_setup(obj: GameObject, state: GameState) -> list[Interceptor
 
     def effect_fn(event: Event, state: GameState) -> list[Event]:
         return [_treefolk_token_event(obj)]
-    # engine gap: activated mass-indestructible-EOT not wired
-    return [make_etb_trigger(obj, effect_fn, landfall_filter)]
+
+    def harden(o: GameObject, st: GameState, targets) -> list[Event]:
+        return [Event(type=EventType.GRANT_KEYWORD,
+                      payload={'object_id': p.id, 'keyword': 'indestructible', 'duration': 'end_of_turn'},
+                      source=o.id)
+                for p in st.objects.values()
+                if p.zone == ZoneType.BATTLEFIELD and p.controller == o.controller
+                and ({'Treefolk', 'Forest'} & set(p.characteristics.subtypes))]
+
+    from src.engine.activated import register_activated_ability
+    register_activated_ability(
+        # The cost parser reads "Exile this card", not "Exile this enchantment".
+        obj, cost="{1}{G}, Exile this card", effect_fn=harden,
+        description="{1}{G}, Exile this enchantment: Treefolk and Forests you control gain indestructible until end of turn.",
+    )
+    def forests(card: GameObject, st: GameState) -> int:
+        return sum(1 for o in st.objects.values() if o.zone == ZoneType.BATTLEFIELD
+                   and o.controller == card.owner and 'Forest' in o.characteristics.subtypes)
+
+    from src.cards.interceptor_helpers import make_cost_reduction
+    return [make_etb_trigger(obj, effect_fn, landfall_filter),
+            make_cost_reduction(obj, applies_to=None, amount=forests, self_only=True)]
 
 
 def selfless_safewright_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
