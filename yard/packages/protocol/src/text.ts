@@ -449,7 +449,7 @@ function paySays(s: MapView["stops"][number], w: Pick<Words, "money" | "relic">)
   return said === "" ? s.says : said.replace(/\ba relic\b/, `a ${relicWord(w)}`);
 }
 
-export function mapLines(m: MapView, w: Pick<Words, "money" | "relic"> = {}): string[] {
+export function mapLines(m: MapView, w: Pick<Words, "money" | "relic" | "unknownHolds"> = {}): string[] {
   const here = m.at === null ? "you stand before the first row" : `you stand on ${m.at}, ${m.kinds[m.stops.find((s) => s.id === m.at)?.kind ?? ""] ?? ""}`;
   const next = m.next.length === 0 ? "" : `; next: ${m.next.join(", ")}`;
   const lines = [`Map (${m.rows + 1} rows; the last fight is row ${m.rows + 1}; ${here}${next}):`];
@@ -473,7 +473,9 @@ export function mapLines(m: MapView, w: Pick<Words, "money" | "relic"> = {}): st
   }
   if (says.size > 0) lines.push(`  Ahead: ${[...says].map(([word, v]) => `${word}, ${[...v].join(" or ")}`).join("; ")}.`);
   const hidden = hiddenAhead(m);
-  if (hidden > 0) lines.push(`  ${hidden} ${hidden === 1 ? "stop is" : "stops are"} ${(m.kinds[UNKNOWN_STOP] ?? "unknown").toLowerCase()} until reached.`);
+  // What a hidden stop may hold, where the game says it (ask beast T7-unknown-ahead), so a route through one is planned.
+  const may = w.unknownHolds === undefined ? "" : `: ${hidden === 1 ? "it" : "each"} may be ${w.unknownHolds}`;
+  if (hidden > 0) lines.push(`  ${hidden} ${hidden === 1 ? "stop is" : "stops are"} ${(m.kinds[UNKNOWN_STOP] ?? "unknown").toLowerCase()} until reached${may}.`);
   return lines;
 }
 
@@ -485,13 +487,18 @@ function board(v: BoardView, w: Words): string[] {
   // Rule 109 (ruling 22, 2026-12-04): a day when no day off may be taken says why.
   if (v.offDutyNot !== null) lines.push(`  ${v.offDutyNot}${ruleCited(w, "rule 109")}.`);
   if (v.offDutyLeft > 0) lines.push(`  ${w.dayOffName.rest} would heal ${v.restHeals} ${heroHealthWord(w)}${ruleCited(w, "rule 110")}.`);
+  // What lies ahead in the act, where the game words it (HU check, not held 4): the days to come whose fight the rules
+  // fix, each by its day and name, the boss's last.
+  if (w.ahead !== undefined && v.ahead !== undefined && v.ahead.days.length > 0) lines.push(`  ${w.ahead}: ${v.ahead.days.map((d) => `day ${d.day}, ${d.name}${d.kind === "boss" ? ` (the act's boss)` : ""}`).join("; ")}.`);
   if (v.leads.length === 0) lines.push("  none");
   const forced = v.mustFollow === null ? undefined : v.leads.find((l) => l.lead === v.mustFollow!.lead);
   if (v.mustFollow !== null && forced !== undefined) lines.push(`  Today you can only follow ${forced.title}: ${MUST_FOLLOW[v.mustFollow.rule](forced.lastDay)}${ruleCited(w, `rule ${v.mustFollow.rule}`)}.`);
   for (const l of v.leads) {
     // An elite's lead, by the game's word for its mark (the first game's red pencil; delve's "elite"). The hot tip's elite
     // (rule 187): open today only, as the client's lead card marks it.
-    const tags = [l.redPencil ? (w.eliteLead ?? "elite") : "", l.soured ? "soured" : "", l.tip === true ? "hot tip, today only" : ""].filter((t) => t !== "");
+    // A lead to a harder fight with no elite's mark of its own carries the game's mark for one, where it words it.
+    const harder = !l.redPencil && l.harder === true && w.harderMark !== undefined ? w.harderMark : "";
+    const tags = [l.redPencil ? (w.eliteLead ?? "elite") : "", harder, l.soured ? "soured" : "", l.tip === true ? "hot tip, today only" : ""].filter((t) => t !== "");
     // A lead the game's card says without words of its own (the first game, BUILD-WORDS W5) is its title alone.
     lines.push(`  ${l.title}${tags.length === 0 ? "" : ` (${tags.join(", ")})`}${l.text === "" ? "" : `: ${l.text}`}`);
     // Rule 116: a lead's last day is not a promise while the board is full (tier 2 pilot 1, wording 9).

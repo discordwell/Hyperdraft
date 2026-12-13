@@ -56,7 +56,8 @@ describe("a hit told by what reached health (asks delve T5-take-partial, beast T
   it("says one form every time: what Block and a module took, and what you take off your health", () => {
     const w = { hits: "reached", block: "Guard", takenAfterBlock: "taken by your walls" } as const;
     // Each rat of the fixture's two acts once a turn.
-    expect(lines(w, hit(16, 0, 13), hit(6, 0))).toEqual(["Sewer Rat 1 hits for 16: 13 taken by your walls, and you take 3.", "Sewer Rat 2 hits for 6 and you take 6."]);
+    // A hit nothing stopped is said once (ask delve A1-foe-hit-words).
+    expect(lines(w, hit(16, 0, 13), hit(6, 0))).toEqual(["Sewer Rat 1 hits for 16: 13 taken by your walls, and you take 3.", "Sewer Rat 2 hits you for 6."]);
     expect(lines(w, hit(3, 3), hit(6, 5))).toEqual(["Sewer Rat 1 hits for 3: 3 into Guard, and you take nothing.", "Sewer Rat 2 hits for 6: 5 into Guard, and you take 1."]);
   });
 
@@ -174,5 +175,57 @@ describe("a day with one way on, gone straight on (builder B's line, harness uni
 
   it("says nothing of a lead the player chose, as before", () => {
     expect(told([gone()], fight())).toEqual([]);
+  });
+});
+
+describe("the narration's words a game states (asks beast T7-relic-word, T7-health-forms, T5-close-speaker; delve A1-foe-hit-words)", () => {
+  it("says a hit on a foe that nothing stopped once, in the reached form", () => {
+    const onFoe = { e: "hit", source: { src: "player" }, target: rat(1), amount: 5, absorbed: 0, attack: true };
+    expect(told([onFoe], fight({ hits: "reached" }))).toEqual(["Sewer Rat 1 takes 5."]);
+  });
+
+  it("names a relic by the game's word for one", () => {
+    const relic = { e: "relic", relic: "r1" } as never;
+    const o = fight({ relic: "trophy" });
+    expect(told([relic], o)[0]).toMatch(/^Trophy: /);
+    expect(told([relic], fight())[0]).toMatch(/^Relic: /);
+  });
+
+  it("says what a thing loses by the game's noun for it, where its health word is a label", () => {
+    const loss = { e: "hp", unit: rat(1), delta: -5, after: 0, cause: "bleeding", by: { src: "card", card: uid(1), attack: false } };
+    expect(told([loss], fight({ health: "nerve left", healthLost: "nerve" }, { 1: "Surprise!" }))).toEqual(["Sewer Rat 1 loses 5 nerve to Surprise!."]);
+    expect(told([loss], fight({ health: "nerve left" }, { 1: "Surprise!" }))).toEqual(["Sewer Rat 1 loses 5 nerve left to Surprise!."]);
+  });
+
+  it("names the hero as the speaker of a case's closing line where the game says the close is the hero's", () => {
+    const close = { e: "told", case: "c1", says: "I've shut his door for him, and he waved." } as never;
+    expect(told([close], fight({ hero: "The Beast", toldBy: "hero" }))).toEqual(["The Beast: “I've shut his door for him, and he waved.”"]);
+    expect(told([close], fight())).toEqual(["I've shut his door for him, and he waved."]);
+  });
+});
+
+describe("the text game's map and board in the game's words (asks beast T7-unknown-ahead; HU check, not held 4)", () => {
+  const MAP: MapView = { stops: [{ id: "1a", kind: "fight", row: 0, col: 0, says: "a card" }, { id: "2a", kind: UNKNOWN_STOP, row: 1, col: 0, says: "" }, { id: "3a", kind: "boss", row: 2, col: 0, says: "a relic" }], paths: [["1a", "2a"], ["2a", "3a"]], kinds: { fight: "Fight", [UNKNOWN_STOP]: "Unknown", boss: "Boss" }, at: null, next: ["1a"], rows: 2, hidden: 1 } as never;
+  it("says what a stop hidden on purpose may hold, where the game says it", () => {
+    expect(mapLines(MAP, { unknownHolds: "a fight, a find or a person" }).at(-1)).toBe("  1 stop is unknown until reached: it may be a fight, a find or a person.");
+    expect(mapLines(MAP).at(-1)).toBe("  1 stop is unknown until reached.");
+  });
+});
+
+describe("the lead board's days ahead and its harder lead, in the game's words (HU check, not held 4)", () => {
+  const lead = (title: string, harder: boolean, redPencil: boolean) => ({ lead: title, title, text: "", hints: [], routes: [], lastDay: 4, reward: "15 gold.", pays: [], cold: "it goes cold.", goesCold: { cold: "day" }, redPencil, soured: false, sameCase: [], pushedOutNext: false, ...(harder ? { harder: true } : {}) });
+  const board = (words: Partial<Words>): Observation => {
+    const o = fight(words);
+    const screen = { view: "board", leads: [lead("The Quiet Yard", true, false), lead("Big Sal", true, true), lead("The Docks", false, false)], offDutyLeft: 0, offDutyNot: null, offDutyUsable: 0, restHeals: 0, mustFollow: null, noDaysOff: true, ahead: { day: 1, lastDay: 9, days: [{ day: 5, kind: "midpoint", name: "The Docks" }, { day: 9, kind: "boss", name: "The Ragman" }] } };
+    return { ...o, legal: [], screen } as never;
+  };
+  it("says what lies ahead and marks a lead to a harder fight where the game words them, and nothing new where it does not", () => {
+    const said = renderObservation(board({ ahead: "Ahead", harderMark: "harder" }));
+    expect(said).toContain("  Ahead: day 5, The Docks; day 9, The Ragman (the act's boss).");
+    expect(said).toContain("  The Quiet Yard (harder)");
+    expect(said).toContain("  Big Sal (elite)");
+    const plain = renderObservation(board({}));
+    expect(plain).not.toContain("Ahead:");
+    expect(plain).not.toContain("(harder)");
   });
 });

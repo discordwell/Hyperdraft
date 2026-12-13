@@ -194,7 +194,33 @@ export type Words = {
    * lasting line alone, the chassis's (ask beast T7-junk-words: "Can never be removed." said nothing of the setting).
    */
   readonly hardJunk?: string;
+  /**
+   * The noun the narration's "loses N" and "N off its" sentences say a thing loses, where the health word is a label
+   * ("nerve left 0/14" and "loses 5 nerve"; ask beast T7-health-forms: "loses 5 nerve left to Surprise!"). Absent:
+   * `health`, and for the hero `heroHealth`.
+   */
+  readonly healthLost?: string;
+  /**
+   * What a stop hidden on purpose may hold, in the game's words ("a fight, a find or a person"), said where the text
+   * game's map counts the hidden stops ahead (ask beast T7-unknown-ahead). Absent: the count alone.
+   */
+  readonly unknownHolds?: string;
+  /**
+   * The lead board's word for what lies ahead in the act (core observe `AheadView`), which opens a line of the days to
+   * come whose fight the rules fix, each by day and name (HU check, not held 4). Absent: no such line.
+   */
+  readonly ahead?: string;
+  /** The mark on a lead to a harder fight (`LeadView.harder`) that carries no elite's mark of its own. Absent: none. */
+  readonly harderMark?: string;
+  /**
+   * Who says a case's closing line (content `CaseDef.told`): "hero", the hero's, named as the hero's lines in a fight
+   * are (ask beast T5-close-speaker). Absent: the line plain, the telling's own.
+   */
+  readonly toldBy?: "hero";
 };
+
+/** The noun a thing loses in the narration's sentences (Words.healthLost), the hero's or a foe's. */
+export const lostWord = (w: Pick<Words, "health" | "heroHealth" | "healthLost">, hero: boolean): string => w.healthLost ?? (hero ? (w.heroHealth ?? w.health ?? "HP") : (w.health ?? "HP"));
 
 /** More than one of a noun ("relic" "relics", "trophy" "trophies"), as a list names them. */
 export function pluralOf(noun: string): string {
