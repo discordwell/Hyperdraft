@@ -1,0 +1,169 @@
+// The train in the run (unit `module`; synthesis 3.1, 7, 8.3; LN284, LN286): `run.mech.train` (types.ts `TrainRun`),
+// its acts between fights, and the rules the run's stops call, which A1 wires into the chart's stops (asks
+// T2-herd-count and T2-scene-stop: no stop raises a run count yet, so these are pure functions with their examples).
+//
+// - `trainRunInit`: `startFlatcars` flatcars, the back car home, no Berth (a Berth fitting the run already holds, as a
+//   run that starts with relics does, is listed with no card).
+// - `trainRunClose` (the module's `run.close`): the flatcars carried as they were; the back car home once the case that
+//   closes is the Hangman Express's (`CaseData.bringsBackCar`; promise 23); a Berth fitting gained since (the run's
+//   relics) is listed with no card. Under fork F6's `run` and `flatcar` arms, the cards the hook still held as the
+//   engine fell are taken out of the deck, and under `flatcar` a flatcar goes with each. Core has no run-layer removal
+//   to call: the fight's close, the Fence and the act's end each take a card out of `run.deck` and log `cardRemoved`,
+//   and `loseForRun` here does the same (ask T3-lose-for-run names the verb core may grow).
+// - `fightFlatcars`: the flatcars a fight starts with: the run's, less one while the back car is taken (under
+//   `backCar: "short"`), plus `longSiding` with Long Siding, less one under Flying Switch's `flatcar` arm.
+// - `trainCarried` (the module's `run.carried`): "train: 5 flatcars", "train: 4 flatcars, the back car taken": the
+//   flatcars a fight starts with, before the fittings.
+// - `pickUp` (promise 22): one more flatcar, to `cap`; at the cap, `pickUpAtCap` scrip instead.
+// - `takeBackCar` (promise 23): the scene The Back Car takes it, under `backCar: "short"`.
+// - `offerPrice` (promise 24): The Offer pays the shop's price for the card's rarity (`economy.cardPrice`); a starter
+//   is priced as a common, the shop's cheapest; the card is gone for the run (A1 removes it).
+// - `berthHub` (the module's `hub`): while a Berth fitting has no card, one offer for each card of the deck that is not
+//   junk, "Berth on flatcar 2: Steam Hammer", best first by rarity then name; `apply` sets it. Nothing once each Berth
+//   has its card. A Berth's card that has left the deck (removed, sold, lost) leaves the Berth with no card again.
+
+import type { CardId, CardUid, EncSim, Game, HubActs, HubOffer, Rarity, RunState } from "../../../../packages/core/src/index.ts";
+import { cardDef, cardLabel, deckCards, tierMark } from "../../../../packages/core/src/index.ts";
+import type { TrainRun, TrainState, TrainTuning } from "../types.ts";
+import type { FittingKey } from "../../content/keys.ts";
+import { BERTHS } from "../../content/keys.ts";
+import { caseDataOf } from "./data.ts";
+import { trainTuning } from "./tuning.ts";
+
+/** The Berth fittings in flatcar order. */
+const BERTH_KEYS = (Object.keys(BERTHS) as FittingKey[]).sort((a, b) => BERTHS[a]! - BERTHS[b]!);
+
+/** The Berths the run holds, each with the card it had where that card is still in the deck. */
+function berthsHeld(run: RunState, had: Readonly<Record<string, number | null>>): Record<string, number | null> {
+  const out: Record<string, number | null> = {};
+  for (const key of BERTH_KEYS) {
+    if (!run.relics.includes(key as never)) continue;
+    const uid = had[key] ?? null;
+    out[key] = uid !== null && run.deck[uid as CardUid] !== undefined ? uid : null;
+  }
+  return out;
+}
+
+/** A Berth's card and flatcar, for each Berth the run holds that has a card in the deck, in flatcar order. */
+export function berthCards(run: RunState, r: TrainRun | null): readonly { readonly card: number; readonly flatcar: number }[] {
+  if (r === null) return [];
+  const held = berthsHeld(run, r.berths);
+  return BERTH_KEYS.flatMap((key) => {
+    const card = held[key];
+    return card === undefined || card === null ? [] : [{ card, flatcar: BERTHS[key]! }];
+  });
+}
+
+export function trainRunInit(game: Game, run: RunState): TrainRun {
+  return { flatcars: trainTuning(game).startFlatcars, backCar: "home", berths: berthsHeld(run, {}) };
+}
+
+/** A card taken out of the run's deck, as the fight's close, the Fence and the act's end take one (rule 144's way). */
+function loseForRun(es: EncSim, uid: CardUid): void {
+  if (es.run.deck[uid] === undefined) return;
+  delete es.run.deck[uid];
+  es.log.emit({ e: "cardRemoved", card: uid });
+}
+
+export function trainRunClose(es: EncSim, s: TrainState | null, r: TrainRun): TrainRun {
+  const t = trainTuning(es.game);
+  const won = es.enc.outcome === "victory";
+  let flatcars = r.flatcars;
+  if (won && s !== null && t.hook !== "fight") {
+    for (const uid of s.hook) {
+      if (es.run.deck[uid as CardUid] === undefined) continue;
+      loseForRun(es, uid as CardUid);
+      if (t.hook === "flatcar") flatcars = Math.max(1, flatcars - 1);
+    }
+  }
+  const home = won && caseDataOf(es.game, es.enc.caseId)?.bringsBackCar === true;
+  return { flatcars, backCar: home ? "home" : r.backCar, berths: berthsHeld(es.run, r.berths) };
+}
+
+/** Whether the train runs a flatcar short now: the back car taken, under `backCar: "short"`. */
+const short = (t: TrainTuning, r: TrainRun): boolean => r.backCar === "taken" && t.backCar === "short";
+
+export function fightFlatcars(t: TrainTuning, r: TrainRun, fittings: ReadonlySet<string>): number {
+  return r.flatcars - (short(t, r) ? 1 : 0) + (fittings.has("long_siding") ? t.longSiding : 0) - (fittings.has("flying_switch") && t.flyingSwitch === "flatcar" ? 1 : 0);
+}
+
+export function trainCarried(game: Game, r: TrainRun | null): string | null {
+  if (r === null) return null;
+  const taken = short(trainTuning(game), r);
+  const n = r.flatcars - (taken ? 1 : 0);
+  return `train: ${n} flatcar${n === 1 ? "" : "s"}${taken ? ", the back car taken" : ""}`;
+}
+
+export function pickUp(t: TrainTuning, r: TrainRun): { readonly r: TrainRun; readonly scrip: number } {
+  return r.flatcars < t.cap ? { r: { ...r, flatcars: r.flatcars + 1 }, scrip: 0 } : { r, scrip: t.pickUpAtCap };
+}
+
+export function takeBackCar(t: TrainTuning, r: TrainRun): TrainRun {
+  return t.backCar === "short" ? { ...r, backCar: "taken" } : r;
+}
+
+export function offerPrice(game: Game, card: CardId): number {
+  const def = cardDef(game.content, card);
+  const prices = game.content.economy.cardPrice;
+  switch (def.rarity) {
+    case "common":
+    case "uncommon":
+    case "rare":
+      return prices[def.rarity];
+    case "starter":
+      return prices.common;
+    case "special":
+      return 0;
+  }
+}
+
+/** Best first: rare, uncommon, common, starter. */
+const RANK: Readonly<Record<Rarity, number>> = { rare: 0, uncommon: 1, common: 2, starter: 3, special: 4 };
+
+/** A Berth payload: its fitting and the card, "berth_2:14". */
+const berthPayload = /^(berth_[0-9]+):([1-9][0-9]*)$/;
+
+/** The first Berth the run holds with no card, or null. */
+function openBerth(run: RunState, r: TrainRun | null): FittingKey | null {
+  const held = berthsHeld(run, r?.berths ?? {});
+  return BERTH_KEYS.find((key) => held[key] === null) ?? null;
+}
+
+/** Whether a Berth may take this card: a card of the deck that is not junk and no Berth holds. */
+function berthable(game: Game, run: RunState, r: TrainRun | null, uid: CardUid): boolean {
+  const c = run.deck[uid];
+  if (c === undefined || cardDef(game.content, c.card).type === "junk") return false;
+  return !Object.values(berthsHeld(run, r?.berths ?? {})).includes(uid);
+}
+
+/** The cards a Berth may take now, one of each name and tier, best first. */
+function berthChoices(game: Game, run: RunState, r: TrainRun | null): readonly { readonly uid: CardUid; readonly label: string }[] {
+  const seen = new Set<string>();
+  const out: { uid: CardUid; label: string; rank: number }[] = [];
+  for (const c of deckCards(run)) {
+    if (!berthable(game, run, r, c.uid)) continue;
+    const def = cardDef(game.content, c.card);
+    const label = cardLabel({ name: def.name, tierMark: tierMark(game, def, c.tier) });
+    if (seen.has(label)) continue;
+    seen.add(label);
+    out.push({ uid: c.uid, label, rank: RANK[def.rarity] });
+  }
+  return out.sort((a, b) => a.rank - b.rank || a.label.localeCompare(b.label) || a.uid - b.uid);
+}
+
+export const berthHub: HubActs<TrainRun> = {
+  menu: (game, run, r): readonly HubOffer[] => {
+    const key = openBerth(run, r);
+    if (key === null) return [];
+    return berthChoices(game, run, r).map((c) => ({ payload: `${key}:${c.uid}`, name: `Berth on flatcar ${BERTHS[key]!}: ${c.label}`, price: "free" }));
+  },
+  apply: (sim, r, payload) => {
+    const run = sim.state.run;
+    const m = berthPayload.exec(payload);
+    const key = m?.[1] as FittingKey | undefined;
+    const uid = Number(m?.[2]) as CardUid;
+    if (key === undefined || openBerth(run, r) !== key || !berthable(sim.game, run, r, uid)) throw new Error(`the train takes no Berth ${JSON.stringify(payload)} now`);
+    const base = r ?? trainRunInit(sim.game, run);
+    return { ...base, berths: { ...berthsHeld(run, base.berths), [key]: uid } };
+  },
+};
