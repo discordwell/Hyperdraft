@@ -39,9 +39,19 @@ function useReceiptHead(caseName: string): string | null {
   return head !== null && catalogRow(head) !== null ? head : null;
 }
 
+/** The exhibits among the flags a fight wrote: each flag the content gives a name (the words table's), with its meaning. */
+function useExhibits(flags: readonly string[]): readonly { readonly id: string; readonly name: string; readonly meaning: string }[] {
+  const content = useStore().game.content;
+  return flags.flatMap((id) => {
+    const def = content.flags[id as keyof typeof content.flags];
+    return def?.name === undefined ? [] : [{ id, name: def.name, meaning: def.meaning }];
+  });
+}
+
 function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonly relics: readonly { readonly relic: string; readonly name: string; readonly text: string }[] }) {
   const r = props.r;
   const head = useReceiptHead(r.caseName);
+  const exhibits = useExhibits(r.flags ?? []);
   return (
     <div data-region="receipt" className="receipt">
       {head !== null && (
@@ -67,6 +77,15 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
       {r.find !== undefined && (
         <div className="receipt-find-row">
           <FindPaid find={r.find} act={props.act} />
+        </div>
+      )}
+      {exhibits.length > 0 && (
+        <div className="receipt-exhibits">
+          {exhibits.map((f) => (
+            <Fact key={f.id} sym="casebook" tip={{ title: f.name, line: f.meaning }} data={{ "receipt-exhibit": f.id }}>
+              <span className="receipt-exhibit-name">{f.name}</span>
+            </Fact>
+          ))}
         </div>
       )}
       {r.relics.map((id) => {

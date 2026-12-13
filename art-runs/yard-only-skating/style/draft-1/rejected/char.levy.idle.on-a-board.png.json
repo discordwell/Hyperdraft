@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-1/raw/char.levy.idle.png",
+ "prompt": "One full-body 2D game character sprite, one figure only, on a tall portrait canvas. The whole figure in frame from the top of the head to the soles of the feet, and the skateboard under them when there is one, centred, filling about 85% of the canvas height, with clear margins on every side.\nPose: standing at a tired attention in three-quarter view facing screen-left, the rifle held across his chest, the empty sack over his shoulder.\nFrom a game about a teenage skateboarder crossing a vast gothic world of the far future that has been at war for longer than anyone remembers: cathedral cities of endless stairs and spires, trench lines and shell craters, and an ancient dome. Everybody fights; she only skates. A conscript of the Levy, the city's underfed, unpaid draft army: a thin, tired young man in an oversized dull olive-khaki greatcoat that reaches his ankles, a dented steel helmet too big for his head that does not match anyone else's, puttees and worn boots, a long thin rifle with a long fixed bayonet held across his chest, and a large empty canvas sack slung over one shoulder, hanging flat and empty. His face is young, gaunt and unshaven, plainly seen. No gas mask on his face, no badges, no insignia.\nStyle: a cinematic painted game illustration with the weight of a frame from a high-end computer-animated war film: heavy, solid forms with real mass, worn and chipped surfaces, scuffed stone, scratched steel and grime, grit in the air, a cold and observing eye. Shapes stay big, few and readable at a small size; detail is kept to what reads at a glance. The darkest tones are a deep slate blue and charcoal, never pure black. No orange, no gold, no brass, no copper, no rust and no warm brown anywhere: a spark or an ember is a tiny point of white-yellow, the smallest hot thing in the picture.\nLight: a hard, cold white-cyan backlight draws a thin bright rim along the figure's back, shoulders and top edges, and a soft neutral light from the front shows its own colours true. Nothing it wears is blue: the blue belongs to the light only.\nNo text, letters, numbers, logos, emblems, badges, skulls used as ornaments, eagles or heraldry anywhere.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, haze, smoke, sparks, dust or motion lines.",
+ "transparent": true,
+ "refs": [],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "e385c6b65f0ff3b47da70537baa70e2370a7f2d39e3edded5890ed526def2927",
+ "generation_id": "e6b6f33c-a29c-4b63-9c66-f24886cbdb20",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-36-59-01a26fd5-e591-72d1-9a69-e80c351ba09e.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fd5-e591-72d1-9a69-e80c351ba09e/exec-961da74a-2a8f-4c87-80b7-cf4509cf96d8.png",
+ "wall_seconds": 75.1,
+ "tool_seconds": 54.9
+}

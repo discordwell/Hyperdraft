@@ -1,0 +1,8 @@
+{
+  "painted": ["idle", "attack", "hit"],
+  "roles": {
+    "boss": ["contact", "defeat"]
+  },
+  "enemies": {},
+  "code": ["roll", "pop", "knock", "recover", "split", "hover", "spin"]
+}

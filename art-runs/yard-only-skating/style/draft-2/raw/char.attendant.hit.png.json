@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-2/raw/char.attendant.hit.png",
+ "prompt": "The reference image is this same attendant. Draw it exactly the same, with the same build, clothes and colours, in the new pose below.\nOne 2D game sprite of one full-length figure, the whole figure in frame with clear margins on every side, filling about 85% of the canvas height.\nPose: knocked back toward screen-right, its cap jolted askew, the broom flung up, one silver hand raised in polite protest.\nAn Attendant, one of the lord's servants: a tall, very thin skeleton made of polished silver metal, its skull smooth with two small round dark eyeholes and a calm, polite tilt; it wears a long museum guard's coat in a deep plum ink, buttoned to the throat with small pale lemon-yellow buttons, a plum peaked cap with a pale lemon band, and white cotton gloves. It carries a long soft broom and a folded polishing cloth. No glowing eyes, no green light, no weapons and no symbols anywhere on it; its silver is pale grey ink with bare paper for its shine.\nStyle: an ink drawing printed in flat colour, like a page of a cheap 1980s science-fiction comic crossed with a photocopied punk skate zine: a bold, confident black brush-and-pen line of varied weight, a little rough at its ends, drawing everything grotesque, gothic and full of character. Shadow is drawn in ink, never painted: a few spotted solid blacks and a little short black hatching on the shade side of a figure, and nowhere else. Colour is printed, not painted: each part is one flat area of clear ink inside the black line, with at most one flat second tone of the same ink for its shade, no gradients, no airbrush, no soft modelling, no glow and no texture but the line. The ground of the print is cool white paper, and faces and hands are left the white of the paper, drawn in black line only, as a two-colour comic leaves them. The game's own spot ink is a hot fluorescent rose (a dayglo magenta-pink like a highlighter pen, never coral, never salmon, never red), and it belongs to the skaters. The dark gods' power is 'dark light': a jagged black crack glowing at its edges in electric ultraviolet (a deep violet, never pink, never blue). The light of the world is cold and white: bare paper where a lamp or the sky falls. No orange, no red, no scarlet, no gold, no copper, no brown, no tan, no sepia and no warm light anywhere; nothing is lit by fire.\nBig clear shapes: a silhouette that reads at a glance from across a room, one flat ink on each large part, black line round everything, hatching only in the shade and never over the whole figure. A figure's own inks are the ones its description names; nothing else is coloured.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust, speed lines or motion lines.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-only-skating/style/draft-2/raw/char.attendant.idle.png",
+   "sha256": "31ff20d608c515d2a1b133bc4dbb16c90229de68365dff7ccbe6793afe0b7ad5"
+  }
+ ],
+ "width": 1024,
+ "height": 1536,
+ "mode": "RGBA",
+ "sha256": "996690e0360599b850e72f4dca70de34e3dec680294f38a58644ddbfb76cf49c",
+ "generation_id": "b6e65152-1b15-4411-bb0e-4fa7d9aa5ea7",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-23-41-01a26fc9-baf1-7de0-9b1a-fab1e934331b.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fc9-baf1-7de0-9b1a-fab1e934331b/exec-3341c882-5030-4d65-bf69-9c7aa3ee01ae.png",
+ "wall_seconds": 64.9,
+ "tool_seconds": 39.7
+}

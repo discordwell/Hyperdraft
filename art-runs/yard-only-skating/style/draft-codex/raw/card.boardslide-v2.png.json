@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-only-skating/style/draft-codex/raw/card.boardslide-v2.png",
+ "prompt": "Paint an original still for a grim far-future skateboarding game. Grounded eye, heavy believable mass, worn wood and metal, matte cloth, dry pigment grain, quiet broad planes and sharp worn contact edges. Use cinematic separation between an off-axis neutral key, a restrained silvered yellow reflected side-light and cool stone half-tones. White search beams may cross cold smoke in the background. Use broad grey values with one deliberate area of strong color. Near-black belongs in occlusion and tiny contact shadows. Steel is dull, concrete takes a wheel mark, and fire is pin-sized. Avoid all insignia, logos, words, ornamental emblems, gore, glossy rendering and decorative speed streaks. Skateboard means one short curved plywood deck, two metal trucks and four small urethane wheels, propelled by weight and gravity.\n\nThe rider is Scuff, a small teenage girl with a short dark side-parted bob, a nick in the left eyebrow, a round freckled face and a stubborn little grin. Same mended mulberry work coat with the elbows rolled free, same single pale square patch at the left hip, both elbows scabbed, plain slate trousers, flat charcoal skate shoes, a cross-body canvas bag on her back with the corner of a folded zine visible. She rides the same short pale plywood skateboard with two dull steel trucks, milky butter-yellow urethane wheels and a narrow charcoal grip surface. Keep her weight over both trucks and the deck legible beneath both feet.\n\nLandscape card painting with a tight low angle crop of a boardslide. Focus on the board, her balanced feet and the slim cylindrical handrail. Show an unmistakable X where the rail and the skateboard meet: from lower left to upper right runs the thin iron rail, from upper left to lower right lies the short wooden skateboard, its centre between the metal trucks sitting directly atop the rail. A pair of free wheels visibly hangs on each side of the rail, and neither truck sits on the rail. Above this X are bent scabbed elbows, the patched coat and Scuff's clearly separate silhouette. Wet grey stairs and yellow-reflected light make large simple planes behind her. Show the entire X in the central half of the canvas, full skateboard in frame, no written words.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-only-skating/style/draft-codex/raw/hero.scuff.model.png",
+   "sha256": "4cfd0ed76357953d776d320e05e5c56f2cc379cdbe4eec9d805e12c5b9d6f115"
+  }
+ ],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "aca77d23a05249fcff93016f099c2286d76aad330e4de5ea1b5015e6ba5c170f",
+ "generation_id": "9ccbe3f7-5306-4136-b688-dd8ae65aca56",
+ "session_rollout": "~/.codex/sessions/2026/12/13/rollout-2026-12-13T08-59-04-01a26fea-211a-75a3-8e4b-2218252e00f5.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26fea-211a-75a3-8e4b-2218252e00f5/exec-edaf2a68-befd-4979-ba52-f06f9f641a80.png",
+ "wall_seconds": 69.1,
+ "tool_seconds": 48.5
+}

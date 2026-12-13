@@ -205,13 +205,14 @@ export function packManual(model: Model): Manual {
  * Elite, Hard, Hot tip, Midpoint lead, Miss, Off duty and Spend point to their rules), and now whenever the line runs
  * past 18 words (Her Mark 4c, 2026-12-10: to stay under 12,000 words with the kit's rules 189 to 193 and the piece
  * clauses of 105, 107, 139 and 141; Bleeding, Dead symbols, Defeat step, Discard, Draw, Energy, Follow-up lead, Habit,
- * Held symbols, Incoming, Intent, Junk, Late case, Lead, Relic, Spent: and Step point to their rules). The site's
- * glossary keeps every line.
+ * Held symbols, Incoming, Intent, Junk, Late case, Lead, Relic, Spent: and Step point to their rules), and now past 17
+ * (Her Mark 5, 2026-12-12: to stay under 12,000 words with rule 182's growth; Piece, Profile, Scene, Street case, Trait,
+ * Wild and Window point to their rules). The site's glossary keeps every line.
  */
 function glossaryLine(model: Model, t: Model["terms"][number]): string {
   const own = model.book.rules.find((r) => r.n === t.rules[0]);
   if (own === undefined) return t.short;
-  return wordCount(t.short) > 18 ? `Rule ${own.n}.` : t.short;
+  return wordCount(t.short) > 17 ? `Rule ${own.n}.` : t.short;
 }
 
 /** The rules a player plays by: every numbered rule but the retired ones (no-example.json's "retired"). */

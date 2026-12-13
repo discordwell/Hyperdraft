@@ -8,7 +8,7 @@
 // candidate is the skill dial; it may be slow.
 
 import type { Action, ActionKey, Game, Observation } from "@yard/core";
-import { actionKey, endTurn } from "@yard/core";
+import { actionKey, endTurn, payloadsOf } from "@yard/core";
 import type { Bot, BotOptions, Decision } from "./bots.ts";
 import type { PlanStep } from "./bots.ts";
 import { BOT_DEFAULTS, followPlan, legalFor, planActions, planRest, runDecision, searchInfo } from "./bots.ts";
@@ -37,17 +37,30 @@ export const C3_DEFAULTS = (t2: T2Params): C3Params => ({
   rollout: { ...t2, beam: 4, maxNodes: 24, chanceSamples: 0 },
 });
 
-/** Plays a whole turn's plan on a sample in place: its plays (choices by the T2 policies) and its end. */
+/**
+ * Plays a whole turn's plan on a sample in place: its plays (choices by the T2 policies) and its end. A candidate is
+ * found on one sample and played on others, where a card it drew or scried may not have come: the plan stops at the
+ * first play whose card is not in hand or whose target is gone, or at an end of turn that spends such a card, and the
+ * rollout finishes the turn. Before, the play was made anyway and the engine threw (whole runs of the reference, confirm
+ * 2001088, Sluice Gate Nine: "card 28 is not in the hand").
+ */
 function playPlan(es: EncSim, plan: Plan, counter: SearchCounter): void {
   for (const play of plan.plays) {
-    if (es.enc.outcome !== null) return;
+    if (es.enc.outcome !== null || !holds(es, play)) return;
     applyInPlace(es, play);
     counter.steps++;
     resolvePending(es, counter);
   }
   if (es.enc.outcome !== null || plan.chance || plan.end === null) return;
+  if (payloadsOf(es.game).problem(es, plan.end) !== null) return;
   endTurn(es, plan.end);
   counter.steps++;
+}
+
+/** Whether a play can be made on this sample as it was on the one it was found on: its card in hand, its target standing. */
+function holds(es: EncSim, play: Action): boolean {
+  if (play.t !== "play") return true;
+  return es.enc.piles.hand.some((h) => h.uid === play.card) && (play.target === null || es.enc.enemies.some((e) => e.uid === play.target));
 }
 
 /**

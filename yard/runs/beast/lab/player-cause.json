@@ -153,9 +153,9 @@
   "a search 5 times as wide, scored by the same leaf, beat the play made by more than 1 HP in 274 of 3149 turns (8.7%, over the line of 2.0%), by 19.58 HP on average",
   "runs won moves from 0.315 to 0.390 with the wider player, +0.075 [+0.029, +0.121] (19 pairs gained, 4 lost)"
  ],
- "contentHash": "b62200f860b0cd3b",
+ "contentHash": "cb937b5951474a8e",
  "code": {
-  "engineHash": "5d5d20e5b0f1313d",
+  "engineHash": "0e9c184f5df8fb0d",
   "playerHash": "39e97c89ee8b752b",
   "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1"
  }

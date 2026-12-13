@@ -16,9 +16,9 @@ Rows and words, built and planned. "Met on the walk" counts the rows the census'
 | [act2](act2.keys.json) | 305 / 1480 | 21 / 342 | 326 / 1822 | 93 | 0 |
 | [act3](act3.keys.json) | 382 / 1797 | 22 / 368 | 404 / 2165 | 81 | 0 |
 | [seams](seams.keys.json) | 38 / 220 | 5 / 72 | 43 / 292 | 12 | 10 |
-| [chrome](chrome.keys.json) | 1164 / 5358 | 0 / 0 | 1164 / 5358 | 140 | 92 |
-| **All five** | **2259 / 11112** | **61 / 996** | **2320 / 12108** | **416** | **192** |
-| Rules and glossary, in none | | | 758 / 11278 | | |
+| [chrome](chrome.keys.json) | 1165 / 5374 | 0 / 0 | 1165 / 5374 | 140 | 92 |
+| **All five** | **2260 / 11128** | **61 / 996** | **2321 / 12124** | **416** | **192** |
+| Rules and glossary, in none | | | 758 / 11313 | | |
 
 ## How a row is placed
 
@@ -346,9 +346,9 @@ The game's own words (VOICE.md rule 7): buttons, labels, headings, notices, penc
 | Act 3, day 10 | 289–299 | a passage; Ashworth's Mirrors | 3 | 0 | 8 |
 | Act 3, not on the walk |  | not on the walk | 0 | 1 | 3 |
 | After the run | 318 | the summary of a won run | 2 | 8 | 30 |
-| Anywhere, not on the walk |  | not on the walk | 0 | 976 | 4791 |
+| Anywhere, not on the walk |  | not on the walk | 0 | 977 | 4807 |
 
-Not met on the walk, by what each row is part of (1024 rows):
+Not met on the walk, by what each row is part of (1025 rows):
 
 | Part | Stretch | Rows | Words |
 |---|---|---:|---:|
@@ -431,10 +431,10 @@ Not met on the walk, by what each row is part of (1024 rows):
 | client/src/shared/ui/ScrollMore.tsx | Anywhere, not on the walk | 3 | 8 |
 | client/src/shared/ui/Sym.tsx | Anywhere, not on the walk | 1 | 2 |
 | client/src/shared/ui/flags.ts | Anywhere, not on the walk | 1 | 4 |
-| protocol/src/narrate.ts | Anywhere, not on the walk | 53 | 312 |
+| protocol/src/narrate.ts | Anywhere, not on the walk | 54 | 315 |
 | Card names | Anywhere, not on the walk | 45 | 100 |
 | Relic names | Anywhere, not on the walk | 36 | 67 |
 | Flags, as the Casebook says them | Anywhere, not on the walk | 1 | 12 |
 | The log's words | Anywhere, not on the walk | 27 | 50 |
 | The map's names and tags | Anywhere, not on the walk | 4 | 9 |
-| The wiki | Anywhere, not on the walk | 38 | 821 |
+| The wiki | Anywhere, not on the walk | 38 | 834 |

@@ -1199,6 +1199,17 @@ export class Store {
     return this.session?.endTurnKey(this.staging.spend, true) != null;
   }
 
+  /**
+   * Whether the staged spend would put symbols on the optional step only if it goes first (rule 42), with FIRST off: the
+   * toggle then asks to be seen. The look (2026-12-12) missed the small glyph twice and spent the cufflink's key and the
+   * notebook's book where only the optional step would have taken them.
+   */
+  optionalFirstWanted(): boolean {
+    if (this.staging.optionalFirst || this.staging.spend.length === 0 || this.session === null) return false;
+    const onOptional = (first: boolean): number => this.session?.plan(this.staging.spend, first)?.landing.steps.filter((x) => x.optional).reduce((a, x) => a + x.adds, 0) ?? 0;
+    return onOptional(true) > 0 && onOptional(false) === 0;
+  }
+
   stage(uid: CardUid): void {
     const obs = this.session?.obs();
     if (obs === undefined || obs.screen.view !== "encounter") return;

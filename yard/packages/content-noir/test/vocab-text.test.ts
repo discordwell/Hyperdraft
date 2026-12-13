@@ -111,7 +111,7 @@ describe("bible part 4: cards that use section 10's additions", () => {
   it.each<[string, Passives, string]>([
     ["Mean Drunk (V23)", { triggers: [on("drinkPlayed", [{ op: "gainGrit", n: 1 }])], statics: [] }, "Whenever you play a Drink card, gain 1 Grit."],
     ["Bad Temper (V28)", { triggers: [on("statusApplied", [{ op: "gainGrit", n: 1 }], { to: "player", by: "enemy" })], statics: [] }, "Whenever an enemy applies a status to you, gain 1 Grit."],
-    ["Back Alley Rules (V25)", { triggers: [on("enemyDefeated", [energy(1), draw(1)])], statics: [] }, "Whenever an enemy is defeated on your turn, gain 1 energy and draw 1 card."],
+    ["Back Alley Rules (V25)", { triggers: [on("enemyDefeated", [energy(1), draw(1)])], statics: [] }, "Whenever an enemy is defeated or flees on your turn, gain 1 energy and draw 1 card."],
     ["Long Way Round (V24)", { triggers: [on("scried", [draw(1)])], statics: [] }, "Whenever you scry, draw 1 card."],
     ["Ahead of the Story (V34a)", { triggers: [], statics: [{ mod: "spendFromWindow" }] }, "The front card of your window may be one of the cards you spend."],
     [
@@ -138,8 +138,8 @@ describe("bible part 4: relics that use section 10's additions", () => {
   const sl = (delta: number): Op => ({ op: "spendLimit", delta, lasts: "turn" });
   it.each<[string, RelicDef, string]>([
     ["Mouthguard (V28)", relic([on("statusApplied", [block(3)], { to: "player", by: "enemy" })]), "Whenever an enemy applies a status to you, gain 3 Block."],
-    ["Lead Pipe (V25)", relic([on("enemyDefeated", [{ op: "gainGrit", n: 1 }])]), "Whenever an enemy is defeated on your turn, gain 1 Grit."],
-    ["Prize Belt (V25)", relic([on("enemyDefeated", [sl(1)])]), "Whenever an enemy is defeated on your turn, your spend limit is 1 higher this turn."],
+    ["Lead Pipe (V25)", relic([on("enemyDefeated", [{ op: "gainGrit", n: 1 }])]), "Whenever an enemy is defeated or flees on your turn, gain 1 Grit."],
+    ["Prize Belt (V25)", relic([on("enemyDefeated", [sl(1)])]), "Whenever an enemy is defeated or flees on your turn, your spend limit is 1 higher this turn."],
     ["Field Glasses (V24)", relic([on("scried", [dmg(2, 1, allEnemies)])]), "Whenever you scry, deal 2 damage to all enemies."],
     ["Flashlight (V20, V8, V11)", relic([cond("turnEnd", atLeast({ count: "windowSize" }, 3), [delay(energy(1))])]), "At the end of your turn, if your window holds 3 or more cards, next turn, gain 1 energy."],
     [

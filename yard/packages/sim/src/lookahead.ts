@@ -73,6 +73,15 @@ export const LOOKAHEAD_DEFAULTS: LookaheadParams = {
 /** Actions a rollout may take before it is cut off (a whole act is a few thousand). */
 const ROLLOUT_CAP = 20_000;
 
+/**
+ * Player turns a rollout's fight may last before the rollout is cut off, as a stall. Without it a rollout met a fight
+ * its cheap player could neither win nor lose (the second game, dev seed 1001200 by the random drafter: one King's Folk
+ * at 99 health behind a Drystone Wall grown to 113,127, at turn 183 and going on), and spent the action cap one search
+ * at a time: one decision between fights ran for more than five hours and held the stage's gate (2026-12-13). The run
+ * census cuts a fight at the same count (discover's CENSUS_FIGHT_TURNS).
+ */
+export const ROLLOUT_FIGHT_TURNS = 100;
+
 export function runKind(obs: Observation): RunKind | null {
   const s = obs.screen;
   // A module's act between fights is listed beside the screen's own choices (a reward's, the board's) and costs no day.
@@ -105,6 +114,7 @@ function playOn(game: Game, start: GameState, bot: Bot, done: (s: GameState) => 
   for (let i = 0; i < ROLLOUT_CAP; i++) {
     if (s.screen.screen === "over" || done(s)) return s;
     seen?.(s);
+    if (s.screen.screen === "encounter" && s.screen.enc.turn > ROLLOUT_FIGHT_TURNS) return null;
     const obs = observe(game, s);
     const d = bot.decide(obs, publicModel(game, s));
     const legal = legalAction(game, s, d.key);

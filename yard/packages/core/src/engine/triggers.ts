@@ -9,6 +9,7 @@ import type { CardSymbol, Sym } from "../symbols.ts";
 import { SYMBOLS, inSymbolOrder } from "../symbols.ts";
 import type { EncSim } from "../rules.ts";
 import type { TriggerSource } from "../events.ts";
+import type { Content } from "../content.ts";
 import type { EffectCtx, EffectSource, Subject } from "../state.ts";
 import { cardOf, defOf, enemyDef, relicDef } from "./lookup.ts";
 import { evalCondition, pushTrigger } from "./interpreter.ts";
@@ -87,18 +88,50 @@ function subjectOf(event: HookEvent): Subject | null {
  * completes the hand Index Box looks at).
  */
 export function fireHook(es: EncSim, event: HookEvent, only?: (source: TriggerSource) => boolean): void {
-  if (es.enc.outcome !== null) return;
+  if (es.enc.outcome !== null || !mayFire(es, event.on)) return;
   const subject = subjectOf(event);
   const firing: { readonly trigger: Trigger; readonly source: TriggerSource; readonly ctx: EffectCtx }[] = [];
-  for (const { trigger, source } of activeTriggers(es)) {
-    if (!matches(trigger, source, event) || (only !== undefined && !only(source))) continue;
+  const consider = (trigger: Trigger, source: TriggerSource): void => {
+    if (!matches(trigger, source, event) || (only !== undefined && !only(source))) return;
     // V19: a `paired` condition on a spent card reads whether it was Paired as it left the hand.
     firing.push({ trigger, source, ctx: { source, target: event.on === "cardMissed" ? event.target : null, subject, paired: event.on === "cardSpent" && event.paired } });
+  };
+  // activeTriggers' order, with a trigger on another hook passed over before its source is built: a search leaf fires
+  // hooks at every step, and building every trigger of every relic and Habit for each was its largest cost (Her Mark 5).
+  forEachPassive(es, (passives, source) => {
+    let src: TriggerSource | null = null;
+    for (const trigger of passives.triggers) if (trigger.on === event.on) consider(trigger, (src ??= source()));
+  });
+  for (const e of es.enc.enemies) {
+    let src: TriggerSource | null = null;
+    for (const trigger of enemyDef(es.game.content, e.enemy).triggers) if (trigger.on === event.on) consider(trigger, (src ??= { src: "enemy", enemy: e.uid }));
   }
   for (let i = firing.length - 1; i >= 0; i--) {
     const { trigger, source, ctx } = firing[i]!;
     pushTrigger(es, trigger.effect, ctx, { when: trigger.when, by: source, on: trigger.on });
   }
+}
+
+/** The relics, Habit cards (either face) and enemies with a trigger on each hook, read once a content. */
+const triggerSources = new WeakMap<Content, ReadonlyMap<string, { readonly relics: ReadonlySet<string>; readonly cards: ReadonlySet<string>; readonly enemies: ReadonlySet<string> }>>();
+function triggerSourcesOf(c: Content): ReadonlyMap<string, { readonly relics: ReadonlySet<string>; readonly cards: ReadonlySet<string>; readonly enemies: ReadonlySet<string> }> {
+  let out = triggerSources.get(c);
+  if (out === undefined) {
+    const m = new Map<string, { relics: Set<string>; cards: Set<string>; enemies: Set<string> }>();
+    const at = (on: string) => m.get(on) ?? (m.set(on, { relics: new Set(), cards: new Set(), enemies: new Set() }), m.get(on)!);
+    for (const r of Object.values(c.relics)) for (const t of r.passives.triggers) at(t.on).relics.add(r.id as string);
+    for (const d of Object.values(c.cards)) if (d.type === "habit") for (const t of [...d.base.passives.triggers, ...d.upgraded.passives.triggers]) at(t.on).cards.add(d.id as string);
+    for (const e of Object.values(c.enemies)) for (const t of e.triggers) at(t.on).enemies.add(e.id as string);
+    triggerSources.set(c, (out = m));
+  }
+  return out;
+}
+
+/** Whether anything in play has a trigger on this hook (a search leaf fires hooks at every step, and most find none). */
+function mayFire(es: EncSim, on: HookEvent["on"]): boolean {
+  const can = triggerSourcesOf(es.game.content).get(on);
+  if (can === undefined) return false;
+  return es.run.relics.some((r) => can.relics.has(r)) || es.enc.piles.habits.some((uid) => can.cards.has(cardOf(es.run, uid).card)) || es.enc.enemies.some((e) => can.enemies.has(e.enemy));
 }
 
 /** The passives of a Habit in play, at its upgrade level. */
@@ -120,9 +153,36 @@ function forEachPassive(es: EncSim, visit: (passives: Passives, source: () => Tr
 
 type StaticOf<K extends StaticModKind> = Extract<StaticMod, { readonly mod: K }>;
 
+/** The relics and Habit cards (either face) with a static of each kind, read once a content. */
+const staticSources = new WeakMap<Content, ReadonlyMap<StaticModKind, { readonly relics: ReadonlySet<string>; readonly cards: ReadonlySet<string> }>>();
+function staticSourcesOf(c: Content): ReadonlyMap<StaticModKind, { readonly relics: ReadonlySet<string>; readonly cards: ReadonlySet<string> }> {
+  let out = staticSources.get(c);
+  if (out === undefined) {
+    const m = new Map<StaticModKind, { relics: Set<string>; cards: Set<string> }>();
+    const at = (k: StaticModKind) => m.get(k) ?? (m.set(k, { relics: new Set(), cards: new Set() }), m.get(k)!);
+    for (const r of Object.values(c.relics)) for (const st of r.passives.statics) at(st.mod).relics.add(r.id as string);
+    for (const d of Object.values(c.cards)) if (d.type === "habit") for (const st of [...d.base.passives.statics, ...d.upgraded.passives.statics]) at(st.mod).cards.add(d.id as string);
+    staticSources.set(c, (out = m));
+  }
+  return out;
+}
+
+/**
+ * Whether anything in play could hold a static of this kind: a relic or Habit whose content has one. Static lookups run
+ * at every leaf of a search and almost always find none, so a run holding no such relic or Habit is answered without
+ * walking every static (Her Mark 5: the trace gate's slowest items spent a tenth of their time walking them).
+ */
+function mayHold(es: EncSim, kind: StaticModKind): boolean {
+  if (es.run.relics.length === 0 && es.enc.piles.habits.length === 0) return false;
+  const can = staticSourcesOf(es.game.content).get(kind);
+  if (can === undefined) return false;
+  return es.run.relics.some((r) => can.relics.has(r)) || es.enc.piles.habits.some((uid) => can.cards.has(cardOf(es.run, uid).card));
+}
+
 /** Static modifiers of one kind now in force with their sources, relics in the order got and then Habits in the order played (V31's order). */
 export function staticsWithSource<K extends StaticModKind>(es: EncSim, kind: K): { readonly mod: StaticOf<K>; readonly source: EffectSource }[] {
   const out: { mod: StaticOf<K>; source: EffectSource }[] = [];
+  if (!mayHold(es, kind)) return out;
   forEachPassive(es, (passives, source) => {
     for (const s of passives.statics) {
       if (s.mod === kind) out.push({ mod: s as StaticOf<K>, source: source() });
@@ -138,6 +198,7 @@ export function staticsOf<K extends StaticModKind>(es: EncSim, kind: K): StaticO
 
 /** Whether a static modifier of this kind is in force. */
 export function hasStatic(es: EncSim, kind: StaticModKind): boolean {
+  if (!mayHold(es, kind)) return false;
   let found = false;
   forEachPassive(es, (passives) => {
     if (!found && passives.statics.some((s) => s.mod === kind)) found = true;
@@ -175,8 +236,7 @@ const NO_SYMBOLS: readonly Sym[] = [];
 
 /** Symbols that count as wild now (Little Black Book). */
 export function wildSymbols(es: EncSim): readonly Sym[] {
-  // Asked for every card's symbols at every end of a searched turn, and almost always none is in force.
-  if (es.run.relics.length === 0 && es.enc.piles.habits.length === 0) return NO_SYMBOLS;
+  // Asked for every card's symbols at every end of a searched turn, and almost always none is in force (mayHold).
   const mods = staticsOf(es, "symbolIsWild");
   if (mods.length === 0) return NO_SYMBOLS;
   const wild = new Set(mods.map((s) => s.symbol));
