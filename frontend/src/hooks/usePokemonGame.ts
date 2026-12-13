@@ -4,7 +4,7 @@
  * Pokemon TCG-specific game actions and state management.
  */
 
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useGameStore } from '../stores/gameStore';
 import { useSocket } from './useSocket';
 import { matchAPI } from '../services/api';
@@ -15,10 +15,21 @@ export function usePokemonGame() {
   const {
     matchId,
     playerId,
-    gameState,
+    gameState: storedState,
     setGameState,
     setError,
   } = store;
+
+  // The store outlives a match. After Back to Draft and a new match it still
+  // holds the last game's state, whose players are not this match's, so the
+  // board drew nothing. A state from another match is cleared, and the view
+  // fetches this match's state.
+  const gameState = storedState && storedState.match_id === matchId ? storedState : null;
+  useEffect(() => {
+    if (storedState && storedState.match_id !== matchId) {
+      useGameStore.setState({ gameState: null });
+    }
+  }, [storedState, matchId]);
 
   const { isConnected } = useSocket({
     matchId: matchId || undefined,
@@ -105,9 +116,9 @@ export function usePokemonGame() {
     sendPKMAction('PKM_END_TURN' as ActionType);
   }, [sendPKMAction]);
 
-  // Check if it's my turn
+  // Check if it's my turn. Once the game is over it is nobody's turn.
   const isMyTurn = useMemo((): boolean => {
-    if (!gameState || !playerId) return false;
+    if (!gameState || !playerId || gameState.is_game_over) return false;
     return gameState.active_player === playerId;
   }, [gameState, playerId]);
 

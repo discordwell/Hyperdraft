@@ -6,18 +6,19 @@
  */
 
 import { useEffect, useCallback, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useParams, useNavigate } from 'react-router-dom';
 import { usePokemonGame } from '../hooks/usePokemonGame';
 import { useGameStore } from '../stores/gameStore';
 import { PKMGameBoard } from '../components/game/PKMGameBoard';
 import { PKMGameLog } from '../components/game/PKMGameLog';
+import { PKMEndOverlay } from '../components/game/PKMEndOverlay';
 import { AnimationsToggle } from '../components/game/shared/AnimationsToggle';
 import { DragHintOverlay } from '../components/game/DragHintOverlay';
 import { matchAPI } from '../services/api';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChoiceModal } from '../components/actions/ChoiceModal';
-import { usePendingChoice } from '../hooks/usePendingChoice';
 import { GameViewLayout } from '../components/brand';
+import { getMode } from '../components/brand/modes';
 import { useDiscoveryStore } from '../stores/discoveryStore';
 import { DRAFT } from '../routes';
 
@@ -62,12 +63,9 @@ export function PKMGameView() {
   const storeMatchId = useGameStore((state) => state.matchId);
   const storePlayerId = useGameStore((state) => state.playerId);
   const setGameState = useGameStore((state) => state.setGameState);
-
-  const {
-    pendingChoice,
-    handleChoiceSubmit,
-    isLoading: isSubmittingChoice,
-  } = usePendingChoice();
+  const setConnection = useGameStore((state) => state.setConnection);
+  const [rematchPending, setRematchPending] = useState(false);
+  const [rematchError, setRematchError] = useState<string | null>(null);
 
   // Error auto-dismiss
   useEffect(() => {
@@ -115,15 +113,48 @@ export function PKMGameView() {
     }
   }, [matchId, playerId, navigate, setError]);
 
-  // Choice submission handler
+  // Choice submission handler: the reply carries the state after the choice.
   const handleSubmitChoice = useCallback(async (choiceId: string, selected: string[]) => {
     if (!matchId || !playerId) return;
     try {
-      await matchAPI.submitChoice(matchId, choiceId, playerId, selected);
+      const result = await matchAPI.submitChoice(matchId, choiceId, playerId, selected);
+      if (result.success && result.new_state) {
+        setGameState(result.new_state);
+      } else if (!result.success) {
+        setError(result.message);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to submit choice');
     }
-  }, [matchId, playerId, setError]);
+  }, [matchId, playerId, setGameState, setError]);
+
+  const leaveToDraft = useCallback(() => navigate(DRAFT), [navigate]);
+
+  // A new Pokémon match, opened in place. The client state carries no
+  // difficulty, so the new match takes the default one.
+  const handleRematch = useCallback(async () => {
+    if (!gameState || !playerId) return;
+    setRematchPending(true);
+    setRematchError(null);
+    try {
+      const created = await matchAPI.create({
+        mode: 'human_vs_bot',
+        game_mode: 'pokemon',
+        player_name: gameState.players[playerId]?.name,
+      });
+      await matchAPI.start(created.match_id);
+      // One render for the store and the URL: the store's update alone would
+      // meet the old URL in the guard above and leave for the Draft page.
+      flushSync(() => {
+        setConnection(created.match_id, created.player_id, false);
+        navigate(`/game/${created.match_id}${getMode('pokemon')?.gameViewSuffix ?? ''}`);
+      });
+    } catch (err) {
+      setRematchError(err instanceof Error ? err.message : 'Could not start a rematch');
+    } finally {
+      setRematchPending(false);
+    }
+  }, [gameState, playerId, setConnection, navigate]);
 
   // Loading state
   if (!gameState || !playerId) {
@@ -148,8 +179,8 @@ export function PKMGameView() {
     <GameViewLayout
       mode="pokemon"
       matchId={matchId}
-      turn={(gameState as unknown as { turn?: number }).turn}
-      phase={isMyTurn ? 'your turn' : 'opponent'}
+      turn={gameState.turn_number}
+      phase={gameState.is_game_over ? 'game over' : isMyTurn ? 'your turn' : 'opponent'}
       opponentName={opponentName}
       playerName={me?.name}
     >
@@ -256,7 +287,7 @@ export function PKMGameView() {
               <div className="mb-3">
                 <div className="text-xs text-gray-400 uppercase tracking-wide mb-1">Status</div>
                 <div className={`text-sm font-bold ${isMyTurn ? 'text-yellow-400' : 'text-gray-500'}`}>
-                  {isMyTurn ? 'Your Turn' : "Waiting for opponent..."}
+                  {gameState.is_game_over ? 'Game over' : isMyTurn ? 'Your Turn' : 'Waiting for opponent...'}
                 </div>
               </div>
 
@@ -314,15 +345,14 @@ export function PKMGameView() {
         </div>
 
       </div>
-      {pendingChoice && gameState && (
-        <ChoiceModal
-          pendingChoice={pendingChoice}
-          battlefield={[]}
-          hand={[]}
-          graveyard={{}}
-          players={gameState.players}
-          onSubmit={handleChoiceSubmit}
-          isLoading={isSubmittingChoice}
+      {gameState.is_game_over && (
+        <PKMEndOverlay
+          gameState={gameState}
+          playerId={playerId}
+          rematchPending={rematchPending}
+          rematchError={rematchError}
+          onRematch={handleRematch}
+          onLeave={leaveToDraft}
         />
       )}
     </div>
