@@ -304,7 +304,28 @@ export type ScreenFacts = {
   readonly strong: number;
   /** The band in two parts at the figures' feet, where the screen's mask gives them (pixels.ts `ScreenMeasure.band`). */
   readonly band?: { readonly feet: number; readonly figures: number; readonly under: number };
+  /** Mean CIELAB C*, the lead hue band and its share of the saturated pixels, where read (printed, deciding nothing). */
+  readonly chroma?: number;
+  readonly lead?: { readonly band: Band; readonly share: number };
+  /** The weakest figure outline's median difference across its edge, where the screen's mask gives its figures. */
+  readonly outline?: number;
 };
+
+/**
+ * A screen's readings as the style stage's judges rank drafts by them, deciding nothing (ask last-train
+ * T6-screen-readings: before a game has an accepted line the check printed none, and each seat ran screen.py by hand).
+ */
+export function screenReadings(s: ScreenFacts): string {
+  const parts = [
+    ...(s.chroma === undefined ? [] : [`chroma ${s.chroma.toFixed(1)}`]),
+    `strong colour ${pct(s.strong)}`,
+    ...(s.lead === undefined ? [] : [`led by ${s.lead.band} (${pct(s.lead.share)} of its strong colour)`]),
+    `${s.hues.toFixed(2)} hues`,
+    `figure band ${pct(s.edgeBand)} at ${s.width} wide${bandParts(s.band)}`,
+    ...(s.outline === undefined ? [] : [`weakest outline ${s.outline.toFixed(1)}`]),
+  ];
+  return `${s.file}: ${parts.join(", ")}`;
+}
 
 /** The band's two parts, in points, for a fault's words: where the figures stand, and under their feet. */
 export function bandParts(b: ScreenFacts["band"]): string {
@@ -333,7 +354,7 @@ export function screens(shots: readonly ScreenFacts[], refs: References): Readin
       state: "undecided",
       examined: shots.length,
       line: `screens: ${shots.length} composed screens; no line: ${refs.game}'s references record no accepted composed screens (record.ts --screens): undecided`,
-      printed: [],
+      printed: shots.map(screenReadings),
       faults: [],
     };
   const floor = refs.picked?.screens;
@@ -342,7 +363,7 @@ export function screens(shots: readonly ScreenFacts[], refs: References): Readin
       state: "undecided",
       examined: shots.length,
       line: `screens: ${shots.length} composed screens, strong colour ${pct(Math.min(...shots.map((s) => s.strong)))} at the least; no line: ${refs.game}'s ${refs.picked === null ? "references record no picked style, so the style " : `picked style (${refs.picked.style}) `}${NO_STRONG_FLOOR} (record.ts --style-screens): undecided`,
-      printed: shots.map((s) => `${s.file}: strong colour ${pct(s.strong)}`),
+      printed: shots.map(screenReadings),
       faults: [],
     };
   const faults: { path: string; message: string }[] = [];
