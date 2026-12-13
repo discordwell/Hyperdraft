@@ -4,8 +4,9 @@
 //
 // The waiter: for its first `turns` turns of a fight it takes no step that ends anything. It plays what defends or holds,
 // and never a play or a turn's end that takes a foe out of the fight (killed, fled, caged), wins it, fills a step of the
-// case, or raises a module's progress (core `Mechanic.progress`). Lowering a foe's health is allowed: it may be what
-// holds (a thing frightened to its nerve runs into the pen). Two waiters look for the safest slow line: one plays the
+// case, or raises a module's progress (core `Mechanic.progress`); where no module states its progress, a foe's health
+// lowered is progress too. Where one does, lowering a foe's health is allowed: it may be what holds (a thing frightened
+// to its nerve runs into the pen). Two waiters look for the safest slow line: one plays the
 // turn search's best turn of those that end nothing, the other safety first (the least of the foes' coming hits past his
 // Block, as the screen forecasts it, then the turn's end that costs the least health); each fight keeps the one that
 // loses less. After `turns` turns each plays as the plain player. Each fight is played from the same start by the plain player and by the waiter; the reading is the
@@ -25,11 +26,17 @@ import { newStats } from "./metrics.ts";
 import type { PublicModel } from "./model.ts";
 import { publicModel, simIn } from "./model.ts";
 
-/** Whether a step ends anything: a foe out, the fight won, a step of the case filled, a module's progress raised. */
+/**
+ * Whether a step ends anything: a foe out, the fight won, a step of the case filled, a module's progress raised; and, in
+ * a game whose modules state no progress of their own (the fight is won on the foes' health), a foe's health lowered.
+ * Where a module states its progress, a foe's health may be what holds (the third game's Fright is a thing's nerve).
+ */
 export function advances(game: Game, before: GameState, after: GameState, events: readonly GameEvent[]): boolean {
+  const ownProgress = modulesOf(game).some((m) => m.progress !== undefined);
   for (const e of events) {
     if (e.e === "defeated" || e.e === "stepFilled" || e.e === "placed" || e.e === "meterFull") return true;
     if (e.e === "encounterEnded" && e.result === "victory") return true;
+    if (!ownProgress && e.e === "hp" && e.unit.unit === "enemy" && e.delta < 0) return true;
   }
   if (before.screen.screen !== "encounter" || after.screen.screen !== "encounter") return false;
   const p = (s: GameState): number => {
@@ -201,9 +208,10 @@ export type WaitTier = {
   readonly waiter: number;
   readonly plainWon: number;
   readonly waiterWon: number;
-  /** The waiter's health lost less the plain player's, its mean and standard error over the fights. */
+  /** The waiter's health lost less the plain player's, its mean and standard error over the fights, and its median. */
   readonly cost: number;
   readonly se: number;
+  readonly median: number;
   /** What the waiter played while it waited, most first. */
   readonly line: readonly (readonly [string, number])[];
 };
@@ -274,6 +282,7 @@ export function readWait(game: Game, makePlain: () => Bot, arm: string, o: { rea
       waiterWon: r.waiter.filter((p) => p.won).length,
       cost: m,
       se: d.length > 1 ? sd / Math.sqrt(d.length) : 0,
+      median: d.length === 0 ? 0 : [...d].sort((a, b) => a - b)[Math.floor((d.length - 1) / 2)]!,
       line: [...r.line].sort((a, b) => b[1] - a[1]).slice(0, 6),
     };
   });

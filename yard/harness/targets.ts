@@ -922,7 +922,7 @@ export const TARGETS = {
   },
   "wait.cost": {
     what: "What waiting costs: the health a fight takes from the waiter (it holds back every step that ends anything for its first turns, then plays as the plain player) more than from the plain player, from the same starts, in each fight tier",
-    line: "at least one point of health more for each turn it waited, clear of the reading's noise",
+    line: "at least one point of health more for each turn it waited, in the middle fight of each tier and on average clear of the reading's noise",
     value: 1,
     unit: "health a waited turn, at least",
     cls: "band",
@@ -931,7 +931,7 @@ export const TARGETS = {
     pass: ["Slay the Spire, the owner's model (\"This is Slay This Fire\"), whose foes grow as a fight runs: 8 of its 10 boss fights and 5 of its 10 elites hurt more the longer they last (docs/yard/beast/research/research.md 10.3)"],
     rows: ["LN180"],
     on: { player: "none", difficulty: "both" },
-    note: "One point a turn: a wait that costs less than a point of health each turn is one a person cannot see on his health bar, so it reads as free. Read on the measured difference, and its interval must clear the line for a tier to pass: a tier whose difference is above the line but within its noise is undecided.",
+    note: "One point a turn: a wait that costs less than a point of health each turn is one a person cannot see on his health bar, so it reads as free. Read in the middle fight (the median), since a waiter that loses a few fights pulls the mean up while most of its waits cost nothing (beast-v0.5, 2026-12-12: the mean 6.1 over 4 turns, the middle fight 0); the average must also clear the line beyond its noise, or the tier is undecided.",
   },
   "screen.words-at-rest-other": {
     what: "Words at rest on every other kind of screen",

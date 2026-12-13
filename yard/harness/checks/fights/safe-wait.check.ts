@@ -5,9 +5,11 @@
 //
 // The reading (sim wait.ts): the plain player's whole Hard runs (greedy, G1); every fight's start is played again by the
 // plain player and by the waiter, which for its first `wait.turns` turns plays the turn search's best turn (T2) of those
-// that end nothing (no foe out, no fight won, no step of the case filled, no module's progress raised; lowering a foe's
-// health is allowed, as it may be what holds), then plays as the plain player. In each fight tier the waiter must lose at
-// least `wait.cost` health a waited turn more than the plain player, clear of the reading's noise (two standard errors);
+// that end nothing (no foe out, no fight won, no step of the case filled, no module's progress raised, and, where no
+// module states its progress, no foe's health lowered; where one does, a foe's health may be what holds), then plays as
+// the plain player. In each fight tier the waiter must lose at
+// least `wait.cost` health a waited turn more than the plain player in the middle fight (the median), and on average
+// clear of the reading's noise (two standard errors);
 // a fight lost counts the health the player had and a whole bar more, and a fight the plain player loses is left out (it
 // cannot show what waiting costs: all it held is lost either way). A tier where it does not fails, with the waiter's
 // line (what it played while it waited); one above the line within its noise is undecided; one read on fewer than
@@ -44,14 +46,16 @@ const check: Check = {
     let undecided = 0;
     let read = 0;
     for (const t of r.tiers) {
-      const said = `${t.tier} fights (${t.fights} the plain player won${t.lostByPlain > 0 ? `, ${t.lostByPlain} it lost left out` : ""}): the plain player loses ${t.plain.toFixed(1)} a fight and wins ${t.plainWon}; the waiter loses ${t.waiter.toFixed(1)} and wins ${t.waiterWon}; waiting ${turns} turns costs ${t.cost.toFixed(1)} (±${(2 * t.se).toFixed(1)})`;
+      const said = `${t.tier} fights (${t.fights} the plain player won${t.lostByPlain > 0 ? `, ${t.lostByPlain} it lost left out` : ""}): the plain player loses ${t.plain.toFixed(1)} a fight and wins ${t.plainWon}; the waiter loses ${t.waiter.toFixed(1)} and wins ${t.waiterWon}; waiting ${turns} turns costs ${t.median.toFixed(1)} in the middle fight (${t.cost.toFixed(1)} ±${(2 * t.se).toFixed(1)} on average)`;
       const line = t.line.map(([k, n]) => `${k} (${n})`).join(", ");
       if (t.fights < least) {
         lines.push(`${said}: unread, under ${least} fights`);
         continue;
       }
       read++;
-      if (t.cost < need) {
+      // The middle fight, not the mean: a waiter that loses a few fights the plain player wins pulls the mean up while
+      // most of its waits cost nothing (the third game's v0.5: a mean of 6.1 over 4 turns, the middle fight 0).
+      if (t.median < need) {
         faults.push({
           code: "fights.safe-wait",
           path: `tier ${t.tier}`,
@@ -61,13 +65,13 @@ const check: Check = {
         });
       } else if (t.cost - 2 * t.se < need) {
         undecided++;
-        lines.push(`${said}: undecided, above ${need} within its noise`);
+        lines.push(`${said}: undecided, its average within its noise of ${need}`);
       } else lines.push(`${said}: waiting costs`);
     }
     return {
       check: check.id,
       state: read === 0 || faults.length > 0 ? "fail" : undecided > 0 ? "undecided" : "pass",
-      value: r.tiers.reduce((m, t) => Math.min(m, t.cost / turns), Infinity),
+      value: r.tiers.reduce((m, t) => Math.min(m, t.median / turns), Infinity),
       examined: r.tiers.reduce((n, t) => n + t.fights, 0),
       stamp: { ...ctx.stamp, player: r.arm, difficulty: "hard", acts: "all", seeds: `dev 0 to ${runs - 1}` },
       faults,
