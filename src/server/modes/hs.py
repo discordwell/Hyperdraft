@@ -124,6 +124,49 @@ class HearthstoneModeAdapter(ModeAdapter):
 
         return pipeline_log_line(session, event)
 
+    # --- Client state -------------------------------------------------------
+    def client_fields(
+        self,
+        session: "GameSession",
+        game_state: Any,
+        viewer_id: Optional[str],
+    ) -> dict[str, Any]:
+        """The battlefield without the secrets ``viewer_id`` may not see, and
+        each seat's hero, class, secret count and weapon in ``mode_state``.
+
+        A secret goes only to its controller; a spectator (``viewer_id`` None)
+        gets none. Every viewer gets every seat's secret count.
+        """
+        from src.engine.types import CardType
+
+        game = session.game
+        battlefield = []
+        seats = {
+            pid: {"hero_name": None, "hero_class": None, "secrets": 0, "weapon_id": None}
+            for pid in game_state.players
+        }
+        for obj in game.get_battlefield():
+            if game.mode_adapter.excludes_from_battlefield_serialization(obj):
+                continue
+            types = obj.characteristics.types
+            seat = seats.get(obj.controller)
+            if CardType.SECRET in types:
+                if seat is not None:
+                    seat["secrets"] += 1
+                if obj.controller != viewer_id:
+                    continue
+            elif CardType.WEAPON in types and seat is not None:
+                seat["weapon_id"] = obj.id
+            battlefield.append(session._serialize_permanent(obj))
+
+        for pid, player in game_state.players.items():
+            hero = game_state.objects.get(player.hero_id) if player.hero_id else None
+            if hero is not None:
+                seats[pid]["hero_name"] = hero.name
+                seats[pid]["hero_class"] = next(iter(sorted(hero.characteristics.subtypes)), None)
+
+        return {"battlefield": battlefield, "mode_state": {"seats": seats}}
+
     # --- Hero power queries ----------------------------------------------
     def get_hero_power_name(self, session: "GameSession", player: Any) -> Optional[str]:
         if not player.hero_power_id:
