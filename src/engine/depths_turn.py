@@ -62,7 +62,7 @@ import random
 from typing import Any, Optional
 
 from . import depths
-from .depths_combat import DepthsCombatManager
+from .depths_combat import AttackerSpec, DepthsCombatManager
 from .mode_adapter import get_mode_adapter
 from .turn import TurnManager, Phase, Step
 from .types import (
@@ -98,6 +98,9 @@ ACTION_DIVE               = "DEPTHS_DIVE"              # depth band -1
 ACTION_SURFACE_VESSEL     = "DEPTHS_SURFACE_VESSEL"    # depth band +1
 ACTION_LAY_MINE           = "DEPTHS_LAY_MINE"
 ACTION_ACTIVATE_ABILITY   = "DEPTHS_ACTIVATE_ABILITY"
+# A person's attack, sent from Maneuver: ``attackers`` holds
+# ``{attacker_id, target_id, firing_band}`` entries (see ``_volley``).
+ACTION_DECLARE_ATTACKERS  = "DEPTHS_DECLARE_ATTACKERS"
 
 
 # =============================================================================
@@ -135,6 +138,9 @@ class DepthsTurnManager(TurnManager):
         # Set by an End in a main phase; the rest of this turn's main phases
         # then end without asking anyone. ``run_turn`` clears it.
         self._turn_end_requested = False
+        # A person's attack declared in Maneuver, for this turn's ENGAGEMENT.
+        # ``run_turn`` clears it.
+        self._declared_attack: list[AttackerSpec] = []
 
     @property
     def _emit_pipeline(self):
@@ -179,6 +185,11 @@ class DepthsTurnManager(TurnManager):
 
     def _is_ai_player(self, player_id: Optional[str]) -> bool:
         return bool(player_id and player_id in self.ai_players)
+
+    def _is_bot(self, game, player_id: Optional[str]) -> bool:
+        """A bot seat: marked as an AI player and holding a handler. Every
+        other seat is asked through ``human_action_handler``."""
+        return self._is_ai_player(player_id) and self._ai_handler(game, player_id) is not None
 
     def _ai_handler(self, game, player_id: Optional[str] = None) -> Any:
         """Resolve the AI handler for ``player_id`` (or the shared fallback).
@@ -298,6 +309,7 @@ class DepthsTurnManager(TurnManager):
         self.state.active_player = active
         self.state.priority_player = active
         self._turn_end_requested = False
+        self._declared_attack = []
         self.turn_state.turn_number += 1
         self.state.turn_number = self.turn_state.turn_number
         self.turn_state.phase = Phase.BEGINNING
@@ -468,10 +480,14 @@ class DepthsTurnManager(TurnManager):
         # derive defender / attacker correctly via state.active_player.
         self.state.active_player = player_id
 
-        # 1. Declare attackers (active player).
-        attackers = await self._maybe_await(
-            self._call_ai(attacker_ai, "choose_attackers", self.state, player_id)
-        ) or []
+        # 1. Declare attackers (active player). A person declared theirs in
+        # Maneuver; an End there means no attack.
+        if self._is_bot(game, player_id):
+            attackers = await self._maybe_await(
+                self._call_ai(attacker_ai, "choose_attackers", self.state, player_id)
+            ) or []
+        else:
+            attackers = list(self._declared_attack)
         combat_mgr.declare_attackers(self.state, attackers)
         self._check_sba(game)
         if self._game_over(game):
@@ -617,7 +633,7 @@ class DepthsTurnManager(TurnManager):
             return events
 
         ai = self._ai_handler(game, player_id)
-        from_human = not (self._is_ai_player(player_id) and ai is not None)
+        from_human = not self._is_bot(game, player_id)
         method_name = (
             "choose_maneuver_action" if phase_label == "maneuver"
             else "choose_regroup_action"
@@ -657,6 +673,18 @@ class DepthsTurnManager(TurnManager):
                 if from_human:
                     self.human_action_result = (True, "Phase ended")
                 break
+            if from_human and action_type == ACTION_DECLARE_ATTACKERS:
+                # The attack is this turn's and ends Maneuver; a refused
+                # declaration taps nothing and the person is asked again.
+                if phase_label != "maneuver":
+                    self.human_action_result = (False, "This turn's attack is over")
+                    continue
+                ok, message, specs = self._volley(player_id, action.get("attackers") or [])
+                self.human_action_result = (ok, message)
+                if ok:
+                    self._declared_attack = specs
+                    break
+                continue
 
             ok, message, action_events = await self.execute_action(player_id, action)
             if from_human:
@@ -667,6 +695,56 @@ class DepthsTurnManager(TurnManager):
                 break
 
         return events
+
+    def _volley(self, player_id: str, entries: list) -> tuple[bool, str, list[AttackerSpec]]:
+        """A person's attack declaration as specs, or why it is refused.
+
+        Each entry is ``{attacker_id, target_id, firing_band}``. A
+        ``target_id`` that is a player id means that player's Flagship.
+        ``firing_band`` is a band name; with none, the Vessel fires from the
+        target's band when that is at or above its own, else from its own.
+        One bad entry refuses the whole declaration: ``(False, "<Vessel>:
+        <reason>", [])``.
+        """
+        specs: list[AttackerSpec] = []
+        named: set[str] = set()
+        for entry in entries:
+            entry = entry if isinstance(entry, dict) else {}
+            vessel_id = entry.get("attacker_id")
+            vessel = self.state.objects.get(vessel_id) if vessel_id else None
+            name = vessel.name if vessel is not None else str(vessel_id or "An attacker")
+            if vessel is None:
+                return False, f"{name}: no such Vessel", []
+            if vessel.controller != player_id:
+                return False, f"{name}: not your Vessel", []
+            if vessel_id in named:
+                return False, f"{name}: named twice", []
+            named.add(vessel_id)
+
+            target_id = entry.get("target_id")
+            if target_id in self.state.players:
+                flagship = depths.get_flagship(target_id, self.state)
+                target_id = flagship.id if flagship is not None else target_id
+            target = self.state.objects.get(target_id) if target_id else None
+
+            raw_band = entry.get("firing_band")
+            own_band = vessel.state.depth_band
+            target_band = target.state.depth_band if target is not None else None
+            if raw_band:
+                band = depths.DepthBand.__members__.get(str(raw_band).upper())
+                if band is None:
+                    return False, f"{name}: {raw_band} is not a band", []
+            elif own_band is not None and target_band is not None and target_band.value <= own_band.value:
+                band = target_band
+            else:
+                band = own_band
+
+            spec = AttackerSpec(vessel_id=vessel_id, target_id=target_id, firing_depth_band=band)
+            ok, reason = self._combat_mgr._validate_attacker(self.state, spec)
+            if not ok:
+                return False, f"{name}: {reason}", []
+            specs.append(spec)
+        return True, (f"{len(specs)} attacking" if specs else "No attack"), specs
 
     # =====================================================================
     # Action normalisation (dataclass → dict)
