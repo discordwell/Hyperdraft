@@ -188,6 +188,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   /** Why this card cannot be played now, or null. */
   readonly canPlay?: (es: EncSim, s: S, card: CardUid, face: CardFace) => string | null;
   /**
+   * The amount a card's number reads now, where it reads one of the module's counts (ask beast T5-card-now: "(15 now)"
+   * in the hand and the text game), or null where it reads none. Read without changing the state. Absent: none.
+   */
+  readonly amountNow?: (es: EncSim, s: S, card: CardUid) => number | null;
+  /**
    * An enemy's operation `{ op: "mech", id, ev, n }` naming this module (X4b; ops.ts MechOp): what it does to the
    * module's state (delve's rime, a move with no hit), and its words in an intent, a clause ("rimes 1 block").
    */
