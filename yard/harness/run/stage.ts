@@ -185,6 +185,9 @@ const PLAY_SERVER = /(?:^|[\s/])(?:tools\/play-server\/serve\.ts|play-server\.mj
  * the lane serves the stage's own build (a looker's) and is the stage's to close (L83).
  */
 export function previewOutside(p: Proc, roots: readonly string[]): string | null {
+  // `yard play` as it ran before harness unit HV, serving a stop's recorded copy in its own process: the copy lies in
+  // the repository's shared git folder, outside every lane (a `--build`, `--copy` or `--text` run reads the lane's tree).
+  if (/(?:^|[\s/])harness\/bin\/yard\.ts\s+play\b/.test(p.command) && !/\s--(?:build|copy|text)\b/.test(p.command)) return "the stop's recorded play copy";
   if (!PLAY_SERVER.test(p.command)) return null;
   const given = /\s--dir(?:=|\s+)(\S+)/.exec(p.command)?.[1];
   if (given === undefined) return null;

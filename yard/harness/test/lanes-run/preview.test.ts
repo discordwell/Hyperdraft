@@ -135,6 +135,9 @@ describe("a play preview", () => {
     const own = { pid: 1, command: "node tools/play-server/serve.ts --dir packages/shell/dist/probe", where: "works in the lane", cwd: `${lane}/yard` };
     const copy = { pid: 2, command: "node /x/yard/tools/play-server/serve.ts --dir /repo/.git/yard/play/probe/stop-1", where: "works in the lane", cwd: `${lane}/yard` };
     const other = { pid: 3, command: "node tools/serve-something.ts --dir /elsewhere", where: "works in the lane", cwd: `${lane}/yard` };
-    expect([own, copy, other].map((p) => previewOutside(p, [lane]))).toEqual([null, "/repo/.git/yard/play/probe/stop-1", null]);
+    // `yard play` as it ran before, serving the recorded copy in its own process; with --build it served the lane's tree.
+    const before = { pid: 4, command: "node harness/bin/yard.ts play --game probe --port 4876", where: "works in the lane", cwd: `${lane}/yard` };
+    const built = { pid: 5, command: "node harness/bin/yard.ts play --game probe --build", where: "works in the lane", cwd: `${lane}/yard` };
+    expect([own, copy, other, before, built].map((p) => previewOutside(p, [lane]))).toEqual([null, "/repo/.git/yard/play/probe/stop-1", null, "the stop's recorded play copy", null]);
   });
 });
