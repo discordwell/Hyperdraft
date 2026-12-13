@@ -81,11 +81,12 @@ class DepthBand(Enum):
 FLAGSHIP_DEPTH = DepthBand.PERISCOPE
 # Default Flagship hull (acts as the player's life total).
 FLAGSHIP_HULL = 25
-# Detection difficulty by band — used by combat to compute Sonar cost
-# (1 + difficulty) for detection attempts.
+# Detection difficulty by band, the one table: detecting a Vessel costs
+# 1 + difficulty Sonar (``detection_cost``), so 1, 2, 2, 3 and 4 from SURFACE
+# to CRUSH. Combat adds 1 for silent running.
 DETECTION_DIFFICULTY: dict[DepthBand, int] = {
     DepthBand.SURFACE: 0,
-    DepthBand.PERISCOPE: 0,
+    DepthBand.PERISCOPE: 1,
     DepthBand.MID: 1,
     DepthBand.DEEP: 2,
     DepthBand.CRUSH: 3,
@@ -480,7 +481,7 @@ def opposing_mines_at(
 
 
 def detection_cost(band: DepthBand) -> int:
-    """1 + depth_difficulty(band) — minimum Sonar to detect a Vessel here."""
+    """Sonar to detect a Vessel at ``band`` without silent running: 1 + its difficulty."""
     return 1 + DETECTION_DIFFICULTY.get(band, 0)
 
 

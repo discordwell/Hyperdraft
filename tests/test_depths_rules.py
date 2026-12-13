@@ -1,0 +1,77 @@
+"""Depths plays by one set of rules, and the ``?`` sheet states them (DEP-2).
+
+Regressions, each failing at the wave-2 base (8ced7db79):
+
+- Two detection tables disagreed on PERISCOPE: ``depths.detection_cost`` said
+  1 Sonar, combat charged 2.
+"""
+
+from __future__ import annotations
+
+import copy
+
+import pytest
+
+from src.engine import depths, depths_combat
+from src.engine.depths import DepthBand, setup_depths_player
+from src.engine.game import Game
+from src.engine.types import ZoneType
+
+
+def _card(name: str):
+    from src.cards.depths import SUBS_CARDS
+
+    return SUBS_CARDS[name]
+
+
+def _two_seat_game(deck=()):
+    """Both seats set up with ``deck`` and a Flagship at PERISCOPE."""
+    from src.cards.depths.submarine_fleet.decks import make_subs_flagship
+
+    game = Game(mode="depths")
+    seats = [game.add_player("A"), game.add_player("B")]
+    for player in seats:
+        setup_depths_player(game, player, list(deck), make_subs_flagship(f"{player.name} Flagship"))
+    return game, seats[0], seats[1]
+
+
+def _put(game, owner, name: str, zone: ZoneType, band: DepthBand | None = None):
+    card_def = _card(name)
+    obj = game.create_object(
+        name=card_def.name,
+        owner_id=owner.id,
+        zone=zone,
+        characteristics=copy.deepcopy(card_def.characteristics),
+        card_def=card_def,
+    )
+    if band is not None:
+        obj.state.depth_band = band
+        obj.state.summoning_sickness = False
+    return obj
+
+
+# ---------------------------------------------------------------------------
+# One detection table
+# ---------------------------------------------------------------------------
+
+def test_combat_reads_the_one_detection_table():
+    assert depths_combat.DETECTION_DIFFICULTY is depths.DETECTION_DIFFICULTY
+
+
+@pytest.mark.parametrize("band", list(DepthBand), ids=lambda b: b.name)
+def test_detection_price_is_the_same_in_the_engine_and_in_combat(band):
+    game, _, enemy = _two_seat_game()
+    vessel = _put(game, enemy, "Coastal Raider", ZoneType.BATTLEFIELD, band)
+
+    assert depths.detection_cost(band) == depths_combat.detection_cost(vessel, game.state)
+
+
+def test_detection_costs_one_two_two_three_four_from_surface_to_crush():
+    assert [depths.detection_cost(band) for band in DepthBand] == [1, 2, 2, 3, 4]
+
+
+def test_silent_running_costs_one_more_to_detect():
+    game, _, enemy = _two_seat_game()
+    for band in DepthBand:
+        vessel = _put(game, enemy, "Periscope Recon", ZoneType.BATTLEFIELD, band)  # Silent Running
+        assert depths_combat.detection_cost(vessel, game.state) == depths.detection_cost(band) + 1
