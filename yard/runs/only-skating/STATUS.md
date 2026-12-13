@@ -44,7 +44,7 @@ Lanes: gameplay held by T3, graphics free, words free, harness not made yet.
 | F7 | pending | 1 | first |  | needs F6 |  |
 | F8 | pending | 1 | first |  | needs F7 |  |
 
-## Open asks: 18 to the harness, 0 a stage must close, 1 with no stage named, 2 to the owner
+## Open asks: 19 to the harness, 0 a stage must close, 1 with no stage named, 2 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-session-clock (to owner, about docs/yard/only-skating/research/what-binds.md): The skating kind's founder times each session: two minutes in Tony Hawk's Pro Skater 1 + 2, a timer its makers removed
@@ -69,6 +69,7 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - LN324-holder (to harness, about yard/harness/ledger/rows.json): Row LN324 ("That taking everything offered is the worst way to play is right: an offer asks for the player's judgement.") waits on band 
 - LN325-holder (to harness, about yard/harness/ledger/rows.json): Row LN325 ("A thing that is mostly upside is not handed over as take-or-leave: either a hard fight stands in front of it, or it is one o
 - T3-cans (to harness, about yard/packages/core/src/wiki.ts): A carried one-use thing, the reference's potion: only-skating's story sells cans at the Shop, pays one as a fight's reward and counts them o
+- T3-worker-crash-is-machine (to harness): A stage's end opened a revise round for a crashed test worker. Seen at the sixth game's T3 round 2 regate (2026-12-13): pnpm game's fast tests read 'Test Files
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T6-belongs-giant (to words, about docs/yard/only-skating/research/belongs/xenos.json): A row in the research's belongs lists for the comic-book green giant: a huge green muscle man with a mop of black
