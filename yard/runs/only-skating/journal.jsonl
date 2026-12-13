@@ -83,3 +83,8 @@
 {"at":"2026-12-13T14:08:03.067Z","key":"note|LN282","event":"note","row":"LN282","by":"maintainer","what":"appended to late-notes.md","placed":"T7"}
 {"at":"2026-12-13T14:08:03.457Z","key":"note|LN283","event":"note","row":"LN283","by":"maintainer","what":"appended to late-notes.md","placed":"A4"}
 {"at":"2026-12-13T14:08:20.175Z","key":"started|T6|r1|p0|wf_e77820a1-b95","event":"started","stage":"T6","round":1,"part":0,"work":"several","run":"wf_e77820a1-b95"}
+{"at":"2026-12-13T16:48:01.947Z","key":"result|T6|r1|p0","event":"result","stage":"T6","round":1,"part":0,"work":"several","result":"results/T6/r1/p0.json"}
+{"at":"2026-12-13T16:48:01.947Z","key":"hours|T6|r1|p0","event":"agent-hours","stage":"T6","round":1,"hours":2.6502319444444447,"from":"the workflow's wall time"}
+{"at":"2026-12-13T16:48:01.947Z","key":"model-runs|T6|r1|p0","event":"model-runs","stage":"T6","round":1,"runs":90}
+{"at":"2026-12-13T16:48:01.947Z","key":"ready|T6|r1|p1","event":"ready","stage":"T6","round":1,"part":1,"work":"job","role":"first"}
+{"at":"2026-12-13T16:48:01.947Z","key":"note-taken|LN281","event":"note","row":"LN281","state":"taken","by":["T6 r1 p0"]}
