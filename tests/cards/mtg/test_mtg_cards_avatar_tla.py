@@ -98,3 +98,41 @@ def test_lightning_strike_offers_every_target_and_asks_for_one():
     t.lands("Mountain", 2)
     t.cast(strike)  # no target given: the engine asks
     assert set(t.state.pending_choice.options and [o["id"] for o in t.state.pending_choice.options]) == {bear.id, t.you.id, t.opp.id}
+
+
+@card_test(TLA, "Firebending Lesson", text_sha="72b9376c78fc0c3321c6ffc29dfb00421af5d6d4ddaec3c45a853830b810911a")
+@covers("Kicker {4} (You may pay an additional {4} as you cast this spell.)",
+        "Firebending Lesson deals 2 damage to target creature.",
+        "If this spell was kicked, it deals 5 damage to that creature instead.")
+def test_firebending_lesson_deals_2_or_5_when_kicked():
+    t = Table()
+    bear = t.card(*GROUND, owner=t.opp)
+    _burn(t, "Firebending Lesson", "Mountain", [bear.id])
+    t.answer([False])  # no kicker
+    with play(t.game):
+        t.resolve()
+    assert bear.zone == ZoneType.GRAVEYARD  # 2 damage kills the 2/2
+
+    t = Table()
+    giant = t.any_card("Fire Elemental", owner=t.opp)  # a 5/4
+    _burn(t, "Firebending Lesson", "Mountain", [giant.id])
+    untapped = sum(not land.state.tapped for land in t.battlefield(t.you))
+    t.answer([True])  # kicker {4}
+    assert sum(not land.state.tapped for land in t.battlefield(t.you)) == untapped - 4
+    with play(t.game):
+        t.resolve()
+    assert giant.zone == ZoneType.GRAVEYARD
+
+    t = Table()
+    giant = t.any_card("Fire Elemental", owner=t.opp)
+    _burn(t, "Firebending Lesson", "Mountain", [giant.id])
+    t.answer([False])
+    t.resolve()
+    assert (giant.zone, giant.state.damage) == (ZoneType.BATTLEFIELD, 2)
+
+
+def test_firebending_lesson_targets_only_a_creature():
+    t = Table()
+    lesson = t.card(TLA, "Firebending Lesson", ZoneType.HAND)
+    t.lands("Mountain", 1)
+    assert t.offered(lesson) == []  # no creature anywhere
