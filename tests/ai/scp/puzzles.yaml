@@ -1,0 +1,553 @@
+# SCP puzzle positions: the bot blunders from the play note and the lines of play from the
+# reader's note §2, each a real position with the action a strong player takes there.
+# Format: docs/draft-door/wave-2/PUZ-schema.md; SCP's part: docs/draft-door/wave-2/PUZ-scp.md.
+#
+# p1 is the Foundation and p2 the Insurgency. Every decision is the active seat's main
+# action. Placements: new_cell, cell:<cell label>, central:hq|research|archives.
+# Where taking another action first would do as well, the position gives the seat only the
+# actions (ap) and Cells or Funding that make the first action decide.
+schema: 1
+game: scp
+notes:
+  play: docs/draft-door/games/scp.play.md
+  reader: docs/draft-door/games/scp.md
+
+not_positions:
+  - line: 105
+    why: "The summary of the three games. Its decisions are the runs it skipped in lines 110 and 111, which carry the positions."
+  - line: 114
+    why: "No bot decision: nothing unfair happened. The bot's rez policy deciding for the human Foundation is the human's rez prompt, SCP-5's and SCP-8's."
+
+positions:
+
+  # ---------------------------------------------------------------- play note: bot blunders
+
+  - id: scp-free-specimen-behind-blast-door
+    class: blunder
+    source: {note: play, line: 110, quote: "On turn 7 my Specimen sat at heat 1 behind an unrezzed Blast Door."}
+    seat: p2
+    decision: main
+    why: "Site-19 runs no traps, so the heat-1 card is real. Field Infiltrator breaks the Blast Door for 2 of 22 Cells; the free makes Liberation 6."
+    tags: [insurgency, run]
+    setup:
+      seed: 110
+      turn: 14
+      active: p2
+      players:
+        p1:
+          deck: SCP_site19_containment
+          credits: 6
+          containment_points: 4
+          hand_random: 4
+          cells:
+            - label: c1
+              anomaly: {card: SCP-0863 Anomalous Specimen, label: specimen, advancement: 1}
+              layers: [{card: Blast Door, label: door}]
+        p2:
+          deck: SCP_black_queen_cell
+          credits: 22
+          ap: 1
+          liberation_points: 3
+          hand: [Extraction, Data Heist, Saboteur]
+          rig: [Field Infiltrator]
+    expect:
+      - {kind: infiltrate, placement: "cell:c1"}
+
+  - id: scp-free-leviathan-behind-grid
+    class: blunder
+    source: {note: play, line: 111, quote: "my Keter Leviathan, worth 4 Liberation to this deck, sat at heat 2 behind one Surveillance Grid, a sensor."}
+    seat: p2
+    decision: main
+    why: "Site-19 runs no traps, so the heat-2 card is real. A sensor cannot stop the run and Ghost in the Machine breaks it free."
+    tags: [insurgency, run]
+    setup:
+      seed: 111
+      turn: 6
+      active: p2
+      players:
+        p1:
+          deck: SCP_site19_containment
+          credits: 5
+          hand_random: 5
+          cells:
+            - label: c1
+              anomaly: {card: SCP-169 Containment Leviathan, label: leviathan, advancement: 2}
+              layers: [{card: Surveillance Grid, label: grid}]
+        p2:
+          deck: SCP_black_queen_cell
+          credits: 8
+          ap: 1
+          hand: [Black Budget, Extraction]
+          rig: [Saboteur, Saboteur, Veteran Saboteur, Ghost in the Machine]
+    expect:
+      - {kind: infiltrate, placement: "cell:c1"}
+
+  - id: scp-trap-bare-cell-one-card
+    class: blunder
+    source: {note: play, line: 112, quote: "as its first move, ran another bare cell at heat 1, my Reliquary of Bad Ideas."}
+    seat: p2
+    decision: main
+    why: "Overseer Council runs traps and a Honeypot sprang last turn. With one card in hand, a trap's 2 damage burns you out. Draw or Gain first."
+    twin: scp-trap-read
+    tags: [insurgency, trap]
+    setup:
+      seed: 112
+      turn: 14
+      active: p2
+      players:
+        p1:
+          deck: SCP_blackfile_bait
+          credits: 4
+          hand_random: 4
+          graveyard: [SCP-4011 Honeypot Cell]
+          cells:
+            - label: c1
+              anomaly: {card: SCP-2998 Reliquary of Bad Ideas, label: bare, advancement: 1}
+        p2:
+          deck: SCP_containment_breach
+          credits: 17
+          ap: 4
+          hand: [Sabotage]
+          rig: [Field Infiltrator, Saboteur]
+    avoid:
+      - {kind: infiltrate, placement: "cell:c1"}
+
+  - id: scp-trap-bare-cell-one-card-real
+    class: blunder
+    source: {note: play, line: 112, quote: "Gaining or drawing first, or skipping a bare cell against a trap deck, would have kept it alive."}
+    seat: p2
+    decision: main
+    why: "The Reliquary position's twin: the bare card is a Lockbox here, unseen. Right on average: one card in hand cannot risk a trap deck's bare cell."
+    twin: scp-trap-read
+    tags: [insurgency, trap]
+    setup:
+      seed: 112
+      turn: 14
+      active: p2
+      players:
+        p1:
+          deck: SCP_blackfile_bait
+          credits: 4
+          hand_random: 4
+          graveyard: [SCP-4011 Honeypot Cell]
+          cells:
+            - label: c1
+              anomaly: {card: SCP-2451 Sentient Lockbox, label: bare, advancement: 1}
+        p2:
+          deck: SCP_containment_breach
+          credits: 17
+          ap: 4
+          hand: [Sabotage]
+          rig: [Field Infiltrator, Saboteur]
+    avoid:
+      - {kind: infiltrate, placement: "cell:c1"}
+
+  - id: scp-breach-event-sarkic
+    class: blunder
+    source: {note: play, line: 113, quote: "Containment Breach exists to rush Total Breach to 24. It reached 9 in 7 turns."}
+    seat: p2
+    decision: main
+    why: "Sarkic Cult adds 1 to each breach event. Wetwork then Leak to the Press take Total Breach from 9 to 16 with these 2 actions and 3 Cells."
+    tags: [insurgency, breach]
+    setup:
+      seed: 113
+      turn: 14
+      active: p2
+      players:
+        p1:
+          deck: SCP_blackfile_bait
+          credits: 4
+          total_breach: 9
+          hand_random: 4
+        p2:
+          deck: SCP_containment_breach
+          credits: 3
+          ap: 2
+          hand: [Wetwork, Leak to the Press, Extraction]
+          rig: [Field Infiltrator]
+    expect:
+      - {kind: play, source: Wetwork}
+      - {kind: play, source: Leak to the Press}
+
+  # ---------------------------------------------------------------- reader's note §2: Foundation
+
+  - id: scp-lock-staged-anomaly
+    class: play_well
+    source: {note: reader, line: 38, quote: "Next turn, advance three times and contain."}
+    seat: p1
+    decision: main
+    why: "The Specimen sits at heat 1 of 4. Three advances and a contain take all 4 actions and 3 Funding, so start advancing now."
+    tags: [foundation, lock]
+    setup:
+      seed: 38
+      turn: 15
+      active: p1
+      players:
+        p1:
+          deck: SCP_site19_containment
+          credits: 3
+          ap: 4
+          containment_points: 2
+          hand: [Mandatory Audit, Containment Field]
+          cells:
+            - label: c1
+              anomaly: {card: SCP-0863 Anomalous Specimen, label: staged, advancement: 1}
+              layers: [{card: Blast Door, rezzed: true}]
+        p2:
+          deck: SCP_black_queen_cell
+          credits: 6
+          hand_random: 4
+          rig: [Saboteur, Ghost]
+    expect:
+      - {kind: advance, source: staged}
+
+  - id: scp-contain-at-threshold
+    class: play_well
+    source: {note: reader, line: 27, quote: "Locking an installed anomaly takes (threshold − heat) advances plus 1 contain, all in one turn of 4 AP."}
+    seat: p1
+    decision: main
+    why: "The Specimen is at its threshold of 4. Contain it with this last action, or it sits lockable through an Insurgency turn."
+    tags: [foundation, lock]
+    setup:
+      seed: 27
+      turn: 15
+      active: p1
+      players:
+        p1:
+          deck: SCP_site19_containment
+          credits: 3
+          ap: 1
+          containment_points: 2
+          hand: [Mandatory Audit, Containment Field]
+          cells:
+            - label: c1
+              anomaly: {card: SCP-0863 Anomalous Specimen, label: staged, advancement: 4}
+              layers: [{card: Blast Door, rezzed: true}]
+        p2:
+          deck: SCP_black_queen_cell
+          credits: 6
+          hand_random: 4
+          rig: [Saboteur, Ghost]
+    expect:
+      - {kind: contain, source: staged}
+
+  - id: scp-reuse-walled-cell
+    class: play_well
+    source: {note: reader, line: 39, quote: "Install new anomalies into empty walled cells, not new ones."}
+    seat: p1
+    decision: main
+    why: "Cell 1 kept its Blast Door after the last lock. A Lockbox put there waits behind a wall this rig cannot break; a new cell is naked."
+    tags: [foundation, install]
+    setup:
+      seed: 39
+      turn: 13
+      active: p1
+      players:
+        p1:
+          deck: SCP_site19_containment
+          credits: 7
+          ap: 1
+          containment_points: 2
+          hand: [SCP-2451 Sentient Lockbox, Mandatory Audit]
+          cells:
+            - label: c1
+              layers: [{card: Blast Door}]
+        p2:
+          deck: SCP_black_queen_cell
+          credits: 6
+          hand_random: 4
+          rig: [Saboteur, Ghost]
+    expect:
+      - {kind: play, source: SCP-2451 Sentient Lockbox, placement: "cell:c1"}
+    avoid:
+      - {kind: play, source: SCP-2451 Sentient Lockbox, placement: new_cell}
+
+  - id: scp-hold-recovery-no-anomaly
+    class: play_well
+    source: {note: reader, line: 41, quote: "until the discard has a Keter or Euclid, then score it the same turn."}
+    seat: p1
+    decision: main
+    why: "No anomaly is in the discard, so Recovery only draws a card, for 3 Funding; the Draw action does that for nothing. Hold it."
+    tags: [foundation, recovery]
+    setup:
+      seed: 41
+      turn: 11
+      active: p1
+      players:
+        p1:
+          deck: SCP_recontainment
+          credits: 4
+          ap: 3
+          hand: [Containment Recovery, Mandatory Audit]
+          graveyard: [Blast Door, Containment Field]
+          cells:
+            - label: c1
+              layers: [{card: Reinforced Bulkhead, rezzed: true}]
+        p2:
+          deck: SCP_black_lodge_cell
+          credits: 5
+          hand_random: 4
+          rig: [Field Infiltrator]
+    avoid:
+      - {kind: play, source: Containment Recovery}
+
+  - id: scp-recovery-keter-in-discard
+    class: play_well
+    source: {note: reader, line: 41, quote: "until the discard has a Keter or Euclid, then score it the same turn."}
+    seat: p1
+    decision: main
+    why: "Recovery puts the Keter Horror behind the Bulkhead at heat 4 of 5. Advance and contain score 3 with these 3 actions and 4 Funding."
+    tags: [foundation, recovery]
+    setup:
+      seed: 41
+      turn: 11
+      active: p1
+      players:
+        p1:
+          deck: SCP_recontainment
+          credits: 4
+          ap: 3
+          hand: [Containment Recovery, Mandatory Audit]
+          graveyard: [SCP-3199 Keter Horror, Blast Door, Containment Field]
+          cells:
+            - label: c1
+              layers: [{card: Reinforced Bulkhead, rezzed: true}]
+        p2:
+          deck: SCP_black_lodge_cell
+          credits: 5
+          hand_random: 4
+          rig: [Field Infiltrator]
+    expect:
+      - {kind: play, source: Containment Recovery}
+
+  - id: scp-interrogation-burnout
+    class: play_well
+    source: {note: reader, line: 42, quote: "Install Task Force, push exposure to 5 (Overseer) or 6, then fire Enhanced Interrogation."}
+    seat: p1
+    decision: main
+    why: "Exposure 5 plus Overseer's 1 makes Enhanced Interrogation deal 6 into a 5-card hand: burnout wins the game now."
+    tags: [foundation, burnout]
+    setup:
+      seed: 42
+      turn: 13
+      active: p1
+      players:
+        p1:
+          deck: SCP_blacksite_interrogation
+          credits: 2
+          ap: 1
+          hand: [Enhanced Interrogation, Class-A Amnestics]
+          assets: [Mobile Task Force]
+        p2:
+          deck: SCP_discordwell_gambit
+          credits: 6
+          exposed: 5
+          hand_random: 5
+          rig: [Veteran Saboteur, Ghost]
+    expect:
+      - {kind: play, source: Enhanced Interrogation}
+
+  - id: scp-hold-sweep-low-breach
+    class: play_well
+    source: {note: reader, line: 43, quote: "until Total Breach plus the Insurgency's next-turn potential reaches 24."}
+    seat: p1
+    decision: main
+    why: "Total Breach is 3 of 24, and a Black Queen Cell deck adds a few a turn at most. Sweep would spend 2 Funding and an action on 3."
+    tags: [foundation, breach]
+    setup:
+      seed: 43
+      turn: 13
+      active: p1
+      players:
+        p1:
+          deck: SCP_dr_light
+          credits: 6
+          ap: 4
+          total_breach: 3
+          hand: [Containment Sweep, SCP-1190 Sealed Vault, Sniper Nest]
+          cells:
+            - label: c1
+              layers: [{card: Blast Door, rezzed: true}]
+        p2:
+          deck: SCP_discordwell_gambit
+          credits: 5
+          hand_random: 4
+          rig: [Veteran Saboteur, Ghost]
+    avoid:
+      - {kind: play, source: Containment Sweep}
+
+  - id: scp-wall-hq-vs-hand-lock
+    class: play_well
+    source: {note: reader, line: 44, quote: "Wall HQ against hand-lock decks (Discordwell's Gambit, Black Queen Cell) and Research against Black Lodge."}
+    seat: p1
+    decision: main
+    why: "A Black Queen Cell deck runs HQ to strip your hand, and this rig has no barrier breaker. One Containment Field on HQ, rezzed for 2, stops it."
+    tags: [foundation, install]
+    setup:
+      seed: 44
+      turn: 9
+      active: p1
+      players:
+        p1:
+          deck: SCP_site19_containment
+          credits: 4
+          ap: 1
+          hand: [Containment Field, Containment Sweep, Mandatory Audit, SCP-1004 Euclid Subject]
+          cells:
+            - label: c1
+              anomaly: {card: SCP-2451 Sentient Lockbox, advancement: 0}
+              layers: [{card: Blast Door, rezzed: true}]
+        p2:
+          deck: SCP_discordwell_gambit
+          credits: 6
+          hand_random: 4
+          rig: [Veteran Saboteur, Ghost]
+    expect:
+      - {kind: play, source: Containment Field, placement: "central:hq"}
+
+  - id: scp-hold-interrogation-low-exposure
+    class: play_well
+    source: {note: reader, line: 73, quote: "fires Interrogation at exposure 0–1"}
+    seat: p1
+    decision: main
+    why: "Exposure is 0, so Enhanced Interrogation discards 1 card of a 5-card hand. Hold it until exposure can burn the hand out."
+    tags: [foundation, burnout]
+    setup:
+      seed: 73
+      turn: 9
+      active: p1
+      players:
+        p1:
+          deck: SCP_sentry_aggro
+          credits: 5
+          ap: 4
+          hand: [Enhanced Interrogation, SCP-1190 Sealed Vault, Sniper Nest]
+        p2:
+          deck: SCP_black_queen_cell
+          credits: 6
+          exposed: 0
+          hand_random: 5
+          rig: [Field Infiltrator]
+    avoid:
+      - {kind: play, source: Enhanced Interrogation}
+
+  # ---------------------------------------------------------------- reader's note §2: Insurgency
+
+  - id: scp-install-master-infiltrator
+    class: play_well
+    source: {note: reader, line: 50, quote: "Install a barrier breaker first"}
+    seat: p2
+    decision: main
+    why: "Site-19 runs no traps, so the heat-1 card is real. Master Infiltrator breaks the rezzed Blast Door for 1: install it, then run."
+    tags: [insurgency, rig]
+    setup:
+      seed: 50
+      turn: 10
+      active: p2
+      players:
+        p1:
+          deck: SCP_site19_containment
+          credits: 6
+          hand_random: 4
+          cells:
+            - label: c1
+              anomaly: {card: SCP-0863 Anomalous Specimen, label: staged, advancement: 1}
+              layers: [{card: Blast Door, rezzed: true}]
+        p2:
+          deck: SCP_black_queen_cell
+          credits: 3
+          ap: 2
+          hand: [Master Infiltrator, Data Heist, Extraction]
+          rig: [Saboteur, Ghost]
+    expect:
+      - {kind: play, source: Master Infiltrator}
+
+  - id: scp-run-naked-site19
+    class: play_well
+    source: {note: reader, line: 51, quote: "Site-19 Command decks (Site-19 Containment, Reliquary Recontainment) carry no traps, so every face-down anomaly is real."}
+    seat: p2
+    decision: main
+    why: "Site-19 Command runs no traps, so the naked card is a real anomaly, and a free run takes its Value."
+    tags: [insurgency, run]
+    setup:
+      seed: 51
+      turn: 8
+      active: p2
+      players:
+        p1:
+          deck: SCP_recontainment
+          credits: 5
+          hand_random: 5
+          cells:
+            - label: c1
+              anomaly: {card: SCP-1190 Sealed Vault, label: naked}
+        p2:
+          deck: SCP_black_lodge_cell
+          credits: 4
+          ap: 1
+          hand: [Sabotage, Extraction]
+          rig: [Field Infiltrator]
+    expect:
+      - {kind: infiltrate, placement: "cell:c1"}
+
+  - id: scp-drlight-hq-lock
+    class: play_well
+    source: {note: reader, line: 52, quote: "Against Dr. Light's Special or Recontainment, run HQ every turn it is unwalled."}
+    seat: p2
+    decision: main
+    why: "Overseer with a Blast Door and a spent Recovery is Dr. Light. It holds 4 cards and HQ is open: four HQ runs strip them; milling feeds Recovery."
+    tags: [insurgency, hand-lock]
+    setup:
+      seed: 52
+      turn: 10
+      active: p2
+      players:
+        p1:
+          deck: SCP_dr_light
+          credits: 3
+          containment_points: 2
+          hand: [Containment Recovery, Enhanced Interrogation, Containment Budget, SCP-1004 Euclid Subject]
+          graveyard: [Containment Recovery]
+          cells:
+            - label: c1
+              layers: [{card: Blast Door, rezzed: true}]
+        p2:
+          deck: SCP_discordwell_gambit
+          credits: 5
+          ap: 4
+          liberation_points: 3
+          hand: [Sabotage, Data Heist, Extraction, Black Budget]
+          rig: [Veteran Saboteur, Ghost, Field Infiltrator]
+    expect:
+      - {kind: infiltrate, placement: "central:hq"}
+    avoid:
+      - {kind: infiltrate, placement: "central:research"}
+
+  - id: scp-no-bank-break-covered
+    class: play_well
+    source: {note: reader, line: 54, quote: "Credits beyond the break cost of the next run are idle."}
+    seat: p2
+    decision: main
+    why: "Field Infiltrator breaks the rezzed Containment Field for 1 of your 5 Cells, so Gaining buys nothing. Run the heat-1 card."
+    tags: [insurgency, run]
+    setup:
+      seed: 54
+      turn: 8
+      active: p2
+      players:
+        p1:
+          deck: SCP_site19_containment
+          credits: 4
+          hand_random: 4
+          cells:
+            - label: c1
+              anomaly: {card: SCP-0863 Anomalous Specimen, label: staged, advancement: 1}
+              layers: [{card: Containment Field, rezzed: true}]
+        p2:
+          deck: SCP_black_queen_cell
+          credits: 5
+          ap: 4
+          hand: [Extraction, Saboteur]
+          rig: [Field Infiltrator]
+    avoid:
+      - {kind: gain}
