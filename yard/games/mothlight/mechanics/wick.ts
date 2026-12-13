@@ -20,9 +20,18 @@ const takeOf = (ev: string) => {
   return take;
 };
 
-/** Words for the faces the renderer says badly, base and upgraded (moth-pool-plan.md section 4). */
+/**
+ * Words for the faces the renderer says badly, base and upgraded (moth-pool-plan.md section 4). They replace the face
+ * everywhere, the hand too, so only a face with no number that changes in hand is worded here. Echo Chamber is not
+ * (2026-12-13, the pool's check): worded, its hand number stopped showing the plays and the Grit before it.
+ */
 const WORDS: Readonly<Record<string, readonly [string, string]>> = {
-  moth_echo: ["Three times: deal 2 damage, plus 2 for each card you played this turn.", "Three times: deal 2 damage, plus 3 for each card you played this turn."],
+  // Shorter than the renderer's 111 letters, which ran 39 px past the face in an eight-card hand at 1024 by 768
+  // (2026-12-13, the pool's check).
+  moth_pyre: [
+    "Exhaust up to 2 cards from your hand. Gain 1 Grit for each Exhausted card. Exhaust.",
+    "Exhaust up to 3 cards from your hand. Gain 1 Grit for each Exhausted card. Exhaust.",
+  ],
   moth_shatter: ["Add 2 temporary Flashbulbs to your hand.", "Add 2 temporary upgraded Flashbulbs to your hand."],
   moth_tallow: ["Gain 5 Block. If you have no energy, gain 1 energy.", "Gain 8 Block. If you have no energy, gain 1 energy."],
 };

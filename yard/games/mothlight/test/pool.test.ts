@@ -298,10 +298,26 @@ describe("words", () => {
   const said = (id: string, tier: number) => cardTextAt({ game, combat: null }, game.content.cards[id as never]!, tier);
 
   it("the wick words the faces the renderer says badly, at both tiers", () => {
-    expect([said("moth_echo", 0), said("moth_echo", 1)]).toEqual(["Three times: deal 2 damage, plus 2 for each card you played this turn.", "Three times: deal 2 damage, plus 3 for each card you played this turn."]);
     expect([said("moth_shatter", 0), said("moth_shatter", 1)]).toEqual(["Add 2 temporary Flashbulbs to your hand.", "Add 2 temporary upgraded Flashbulbs to your hand."]);
     expect([said("moth_tallow", 0), said("moth_tallow", 1)]).toEqual(["Gain 5 Block. If you have no energy, gain 1 energy.", "Gain 8 Block. If you have no energy, gain 1 energy."]);
-    expect(view(holding(["echo"])).hand[0]!.text).toBe(said("moth_echo", 0));
+    expect([said("moth_pyre", 0), said("moth_pyre", 1)]).toEqual([
+      "Exhaust up to 2 cards from your hand. Gain 1 Grit for each Exhausted card. Exhaust.",
+      "Exhaust up to 3 cards from your hand. Gain 1 Grit for each Exhausted card. Exhaust.",
+    ]);
+  });
+
+  // Regression (the pool's check, 2026-12-13): the wick's words for Echo Chamber replaced its face in hand too, where
+  // every other face says what it would deal now, so the plays and the Grit before it no longer showed in its number
+  // (and the words ran past the face at 1024 by 768).
+  it("Echo Chamber in hand says what it deals now, with the plays and the Grit before it", () => {
+    let state = holding(["dust", "wisp", "echo"]);
+    enc(state).player.statuses = { ...enc(state).player.statuses, grit: 2 };
+    state = playAll(state, "dust", "wisp");
+    expect(view(state).hand.find(h => h.text.includes("3 times"))?.text).toBe("Deal 8 damage 3 times.");
+  });
+
+  it("Lantern Hook says what it keeps in words a person would say", () => {
+    expect(game.content.relics["moth_lanternhook" as never]!.says).toBe("At the end of your turn, your leftmost card stays in your hand. Soot does not.");
   });
 
   it("Relight and Ebb Tide say what they take", () => {

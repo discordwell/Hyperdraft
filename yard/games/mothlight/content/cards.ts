@@ -165,7 +165,10 @@ export const relics = [
 
   // The pool of 2026-12-13 (yard/notes/moth-pool-plan.md section 5).
   relic("stub", "Candle Stub", "common", { statics: [{ mod: "energyCarry", cap: 1 }], triggers: [] }),
-  relic("lanternhook", "Lantern Hook", "common", { statics: [{ mod: "endOfTurnKeep", which: "leftmost", to: "hand" }], triggers: [] }),
+  // Its own words (2026-12-13, the pool's check): the renderer's "the leftmost card left in your hand that is not Junk"
+  // ran 97 letters and named a workshop word.
+  relic("lanternhook", "Lantern Hook", "common", { statics: [{ mod: "endOfTurnKeep", which: "leftmost", to: "hand" }], triggers: [] },
+    "At the end of your turn, your leftmost card stays in your hand. Soot does not."),
   relic("ashpan", "Ash Pan", "common", on("turnStart", atLeast(EXHAUSTED, 5), draw(1))),
   relic("chimney", "Glass Chimney", "uncommon", on("turnStart", atLeast(MY_GRIT, 4), oil(1))),
   relic("barrel", "Brine Barrel", "uncommon", on("turnStart", null, status("bleeding", 1, "allEnemies"))),
