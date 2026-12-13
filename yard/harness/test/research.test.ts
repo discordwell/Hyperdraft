@@ -22,6 +22,8 @@ import shortReferences from "../plants/research/short-references.plant.ts";
 import titledName from "../plants/research/titled-name.plant.ts";
 import unknownEntry from "../plants/research/unknown-entry.plant.ts";
 import unresolvedCitation from "../plants/research/unresolved-citation.plant.ts";
+import unknownReader from "../plants/research/unknown-reader.plant.ts";
+import missingCitedFile from "../plants/research/missing-cited-file.plant.ts";
 import unsettledEntry from "../plants/research/unsettled-entry.plant.ts";
 import untaggedClaim from "../plants/research/untagged-claim.plant.ts";
 
@@ -62,6 +64,8 @@ describe("research.tags, T1's gate", () => {
     for (const [p, code] of [
       [untaggedClaim, "research.untagged"],
       [unresolvedCitation, "research.unresolved"],
+      [unknownReader, "research.unresolved"],
+      [missingCitedFile, "research.unresolved"],
       [shortReferences, "research.references-short"],
     ] as const) {
       const v = await tags.run(NO_GAME, await planted(p));

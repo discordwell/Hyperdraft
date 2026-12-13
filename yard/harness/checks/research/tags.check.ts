@@ -12,7 +12,7 @@ const check: Check = {
   level: "data",
   cls: "gate",
   stages: ["T1"],
-  plants: ["research.untagged-claim", "research.unresolved-citation", "research.short-references"],
+  plants: ["research.untagged-claim", "research.unresolved-citation", "research.unknown-reader", "research.missing-cited-file", "research.short-references"],
   run: (_game, ctx) => tagsVerdict(check, ctx),
 };
 
