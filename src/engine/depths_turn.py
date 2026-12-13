@@ -18,7 +18,7 @@ order:
     REGROUP     — Same action loop as Maneuver (post-engagement main).
     SURFACE     — Cleanup: discard down to the hand limit (8),
                   Sonar Decay (``DEPTHS_PING_DECAY``),
-                  Oxygen tick on submerged Vessels.
+                  end-of-turn effects expire.
 
 Every phase emits ``PHASE_START`` / ``PHASE_END`` events with payload
 ``{"phase": "<name>", "player": <id>}`` so card triggers can hook them.
@@ -525,7 +525,7 @@ class DepthsTurnManager(TurnManager):
     # Phase 5: SURFACE
     # ---------------------------------------------------------------------
     async def phase_surface(self, game, player_id: str) -> list[Event]:
-        """End of turn: discard, sonar decay, oxygen tick, EOT modifier sweep."""
+        """End of turn: discard, sonar decay, EOT modifier sweep."""
         events: list[Event] = []
         events.extend(self._emit_phase("surface", "start", player_id))
 
@@ -540,9 +540,6 @@ class DepthsTurnManager(TurnManager):
         if (pipeline := self._emit_pipeline):
             pipeline.emit(decay)
         events.append(decay)
-
-        # --- Oxygen tick on submerged Vessels.
-        events.extend(self._oxygen_tick(player_id))
 
         # --- End-of-turn modifier sweep. Mirrors the base TurnManager cleanup
         # in src/engine/turn.py:440-480 but skips MTG-specific bits (we don't
@@ -907,73 +904,6 @@ class DepthsTurnManager(TurnManager):
             if (pipeline := self._emit_pipeline):
                 pipeline.emit(zc)
             events.append(zc)
-
-        return events
-
-    def _oxygen_tick(self, player_id: str) -> list[Event]:
-        """Emit DEPTHS_OXYGEN_TICK; tick down counters on submerged Vessels.
-
-        Per the design doc, "submerged" = depth band DEEP or CRUSH. Vessels
-        with an oxygen counter lose 1 per tick; if they hit 0 they sink. For
-        Vessels with no oxygen counter this is a no-op so future cards can
-        hook the event without disturbing today's deck.
-        """
-        events: list[Event] = []
-        battlefield = self.state.zones.get("battlefield")
-        if not battlefield:
-            return events
-
-        submerged_bands = {"DEEP", "CRUSH"}
-        ticked: list[str] = []
-        sunk: list[str] = []
-
-        for obj_id in list(battlefield.objects):
-            obj = self.state.objects.get(obj_id)
-            if not obj or obj.controller != player_id or not depths.is_vessel(obj):
-                continue
-            depth = getattr(obj.state, "depth_band", None)
-            if depth is None:
-                continue
-            depth_name = getattr(depth, "name", str(depth)).upper()
-            if depth_name not in submerged_bands:
-                continue
-
-            ticked.append(obj_id)
-            oxygen = getattr(obj.state, "oxygen", None)
-            if oxygen is None:
-                continue
-            try:
-                oxygen_int = int(oxygen)
-            except (TypeError, ValueError):
-                continue
-            if oxygen_int <= 0:
-                continue
-            new_oxygen = oxygen_int - 1
-            obj.state.oxygen = new_oxygen
-            if new_oxygen <= 0:
-                sunk.append(obj_id)
-
-        # Emit a single batch event so triggers can hook it once.
-        tick = Event(
-            type=EventType.DEPTHS_OXYGEN_TICK,
-            payload={
-                "player": player_id,
-                "vessel_ids": ticked,
-            },
-        )
-        if (pipeline := self._emit_pipeline):
-            pipeline.emit(tick)
-        events.append(tick)
-
-        # Sink Vessels that hit 0 oxygen.
-        for obj_id in sunk:
-            death = Event(
-                type=EventType.OBJECT_DESTROYED,
-                payload={"object_id": obj_id, "reason": "oxygen"},
-            )
-            if (pipeline := self._emit_pipeline):
-                pipeline.emit(death)
-            events.append(death)
 
         return events
 
