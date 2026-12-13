@@ -151,3 +151,20 @@ def test_sapling_nursery_costs_less_per_forest_makes_treefolk_and_hardens_them()
     assert nursery.zone == ZoneType.EXILE
     assert all(has_ability(o, "indestructible", t.state) for o in treefolk + forests)
     assert not has_ability(bear, "indestructible", t.state)
+
+
+@card_test(ECL, "Sear", text_sha="77dbe1bd7f48f593cd0161b8a17e89386814fb5c956092e577550e198977d4ee")
+@covers("Sear deals 4 damage to target creature or planeswalker.")
+def test_sear_deals_4_to_a_creature_and_is_not_offered_without_one():
+    t = Table()
+    sear = t.card(ECL, "Sear", ZoneType.HAND)
+    t.lands("Mountain", 2)
+    assert t.offered(sear) == []  # mtg.play.md break 9: no creature or planeswalker, no Sear
+    giant = t.any_card("Fire Elemental", owner=t.opp)  # a 5/4
+    assert [la.description for la in t.offered(sear)] == ["Cast Sear"]
+    t.cast(sear)  # no target given: the engine asks, and offers no player
+    assert [o["id"] for o in t.state.pending_choice.options] == [giant.id]
+    t.answer([giant.id])
+    with play(t.game):
+        t.resolve()
+    assert giant.zone == ZoneType.GRAVEYARD

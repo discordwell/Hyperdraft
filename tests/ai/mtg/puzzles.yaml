@@ -14,6 +14,9 @@ positions:
 
   # --- The play note's bot blunders ------------------------------------------------
 
+  # No guarded: Sear declares its target (MTG-6) and is not offered with no creature or
+  # planeswalker on the battlefield, but here p1's own Hexing Squelcher is a legal target,
+  # so the cast stays legal and still throws a card away (and kills your own creature).
   - id: mtg-sear-needs-a-target
     class: blunder
     source: {note: play, line: 247, quote: "It cast Sear, which hits only creatures"}

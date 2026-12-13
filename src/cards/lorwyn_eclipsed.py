@@ -5433,11 +5433,26 @@ SCUZZBACK_SCROUNGER = make_creature(
     setup_interceptors=scuzzback_scrounger_setup
 )
 
+def sear_resolve(targets, state: GameState) -> list[Event]:
+    """4 damage to the creature or planeswalker, if it is still on the battlefield."""
+    spell = _resolving(state, "Sear")
+    if spell is None:
+        return []
+    return [Event(type=EventType.DAMAGE,
+                  payload={'target': oid, 'amount': 4, 'is_combat': False, 'source': spell.id},
+                  source=spell.id, controller=spell.controller)
+            for oid in _target_ids(targets) if _on_battlefield(state, oid)]
+
+
 SEAR = make_instant(
     name="Sear",
     mana_cost="{1}{R}",
     colors={Color.RED},
     text="Sear deals 4 damage to target creature or planeswalker.",
+    resolve=sear_resolve,
+    target_requirements=[TargetRequirement(
+        filter=TargetFilter(types={CardType.CREATURE, CardType.PLANESWALKER}),
+        label="target creature or planeswalker")],
 )
 
 SIZZLING_CHANGELING = make_creature(
