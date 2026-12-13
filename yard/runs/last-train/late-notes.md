@@ -323,3 +323,17 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: LN310 is corrected by rows LN311 and LN312: the game's title is Last Train (game.json's title, the title screen, the top bar, the wiki), and the title screen draws it as a logo in the look of a transit agency's wordmark, slanted heavy letters with one simple mark, in its own lettering and artwork that copy neither Caltrain's nor Caltrans's; CowTrain and CowTrans stay the world's names with their own cow-themed logos, and no identifier changes.
 - placed: T7
+
+## LN328
+
+- at: 2026-12-13T20:03:40.479Z
+- by: maintainer
+- rule: A volumetric Three.js stage for this game's fight (moving figures with ground contact) is being built by another session in the design checkout and plugs in as the stage table's renderer, a Theatre under client/skin as block world's is: keep the stage moved by the beats alone, keep the painted poses as the fallback for no WebGL2, leave client/skin and the renderer line to that work, and list in the report any beat or pose the 3D stage needs that the plan lacks.
+- placed: T7
+
+## LN330
+
+- at: 2026-12-13T20:05:14.185Z
+- by: maintainer
+- rule: For the 3D stage named in LN328, the slice's beats and scene carry what its Theatre reads: before an attack beat, a pose beat on the acting figure's id whose pose is the acting card's art slug (steam_hammer and the like); the scene's figures list the train left to right as art engine, then car_<slug> for each installed card's car and car_empty for an empty place, then car_caboose, each place keeping one stable id while the train stands; Daisy's figure has art player; and the report gives one real scene and one real beat list as JSON for that session to build against.
+- placed: T7

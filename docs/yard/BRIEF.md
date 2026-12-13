@@ -2313,6 +2313,37 @@ which he may overrule:
   the gods give unasked. The mechanic stage measures the three shapes of
   the offer on the same seeds and keeps what the measures say.
 
+### 5.43 Card variety: what a run shows of its pool (2026-12-13)
+
+> Okay give me a status on the number of cards because I feel that a
+> weakness of the games that are not her mark is that they simply don't
+> have enough card variety. Therefore we're seeing the same cards
+> throughout the course of a run.
+>
+> Look at, say, this fire: how many of your cards of each type are you
+> likely to see in the course of a given run? How many rares, how many of
+> the rares, how many of the uncommons, and how many of the commons?
+> Compare that proportionately to our games.
+>
+> The thing is you don't need a huge amount of variety. You just need
+> enough variety where people feel like, "Okay they can't count on a given
+> card appearing." That is very much not true for Mothlight, kind of not
+> true for the Beast, and I do think that one of the worst sufferers is the
+> Minecraft game.
+
+Rows LN332 to LN335. "This fire" is read as Slay the Spire, said aloud
+(the maintainer's reading).
+
+- **Every game** (LN332): a run does not show the same cards again and
+  again; the pool is wide enough for the number of cards a run offers.
+- **Every game** (LN333): the measure is how many cards of each rarity a
+  run shows and what share of that rarity's pool that is, held beside the
+  reference game's shares.
+- **Every game** (LN334): wide enough means a player cannot count on a
+  given card appearing in a run. A huge pool is not wanted.
+- **Block world** (LN335): one of the worst; Mothlight is the worst named
+  and the Beast is partly so.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
