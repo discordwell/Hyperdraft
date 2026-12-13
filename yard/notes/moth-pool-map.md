@@ -269,8 +269,9 @@ Not usable without work:
 raises the played count and the exhausted count at once. Those cards also leave energy for First Light and Fresnel Lens.
 No count pulls against another, so every strong deck is the same long first turn.
 
-**The wick rule is mostly unused.** On Hard the wick fires on 16% of elite turns, 12% of boss turns and 6% of normal
-turns. 54% of elite fights and 62% of boss fights end with no Grit banked.
+**The wick rule is mostly unused by the drafted deck.** With the expert on Hard the wick fires on 16% of elite turns,
+12% of boss turns and 6% of normal turns. 54% of elite fights and 62% of boss fights end with no Grit banked. The
+strongest play found (section 6.1) banks Grit in 90% of its boss fights.
 
 **The foes.** Five shapes (crab, jelly, gull, ray, boss), re-skinned for each act with the same moves and bigger
 numbers. Per-fight health and moves: `map/foes.txt`. The Act 3 boss on Hard has 567 health.
@@ -311,7 +312,25 @@ Cards almost never taken:
 | Prism | 9% |
 | Cinder Coat | 10% |
 
-The pool the expert actually uses is about ten cards. Blue Flame, Coral Crown and Storm Glass are never held.
+The pool the expert actually uses is about ten cards. Blue Flame, Coral Crown and Storm Glass are never held. The
+rollout player (`--bot c3`) drafts by the same table and ends on the same deck: likeness 0.521, the relic trio in 108
+of 108 winning runs, and at least 5 of the core 6 in 87%.
+
+**The strongest deck found is a Block wall, and the drafter never builds it.** Card arms (section 6.2) showed which
+picks the drafter gets wrong. The expert with those picks corrected won **199 of 200 on Hard**. The corrected picks:
+
+- always take Bell Buoy, Mist Veil, Cinder Coat, Sea Foam and Fresnel Lens
+- never take Daybreak, Arc Lamp, Skim, Searchlight, Live Ember or Echo Chamber
+
+What that run looks like (`map/picked-hard-dev200.decks.txt`):
+
+- **The deck.** The draw and energy engine (Bell Buoy, Fan the Wick, Marsh Wisp) plus the three Block cards that grow
+  with a count: Mist Veil with energy, Sea Foam with cards played, Cinder Coat with cards exhausted. Then Fresnel Lens and
+  Salt Spray. It cuts two Cocoons. Its three flavours differ only in how many of each it holds.
+- **The fights.** Boss fights last 6.6 turns and cost 12 HP. The long first turn becomes a wall the bosses cannot break.
+  That is the "wait in safety" line the owner rules out.
+- **The wick.** This deck banks Grit in 90% of its boss fights.
+- **Pick-forced.** Its likeness is 0.583.
 
 **How the expert's drafter scores a card.** This decides a new card's take rate. `map/tools/drafter-view.ts` prints the
 score for every reward card (output `map/drafter-view.txt`).
@@ -384,7 +403,8 @@ All commands run from `yard/`.
 |---|---|---|---|
 | `pnpm sim:damage runs --game mothlight --skill expert --hard --runs 200 --seeds dev --workers 2 --out F.json` | Whole runs. Per run: result, act, every fight (turns, HP, cards played), every card offer and pick, Fence visits, the final deck and relics. **The baseline tool.** Read it with `map/tools/analyze.py F.json` (wins by act, take rates, sameness) and `map/tools/decks.py F.json 3` (deck kinds). | 200 runs: 3:45 Hard, 5:05 Regular | yes |
 | `pnpm sim:runs --game mothlight --skill expert --hard --runs N --seeds dev --workers 2 --out F.json` | The same runs as summary tables: per card offered, picked, drawn and played; per relic offered and taken; leads. Rows hold no decks. Without `--out` it writes into `packages/sim/out/`. | about 1.1 s a run | yes |
-| `node packages/sim/bin/card-arms.ts --game mothlight --skill expert --hard --cards a,b --runs 100 --seeds dev --workers 2 --out F.json` | Per card, a forced-in arm (always take it) and a forced-out arm (never take it) against the base, on paired seeds: the change in win rate with a 95% interval, and HP as the boss starts. | 39 arms × 100 runs: about 90 min | yes (section 6.2) |
+| `pnpm sim:damage runs --game mothlight --bot c3 --hard --runs 200 --seeds dev --workers 2 --out F.json` | The same run census as the baseline tool, played by the rollout player (`--bot c3`: T2 with rollouts in its fights, the shipped table and the deck drafter). It is the strongest unforced player measured. | 200 runs: about 6 min Hard; 100 runs: 2:31 Regular | yes |
+| `node packages/sim/bin/card-arms.ts --game mothlight --skill expert --hard --cards a,b --runs 100 --seeds dev --workers 2 --out F.json` | Per card, a forced-in arm (always take it) and a forced-out arm (never take it) against the base, on paired seeds: the change in win rate with a 95% interval, and HP as the boss starts. Read it with `map/tools/arms-table.py F.json map/card-texts.txt`. | 39 arms × 100 runs: 1 h 13 min | yes (section 6.2) |
 | `pnpm sim:ab --game mothlight --hard --a "--skill expert" --b "--skill expert --card moth_spark --content cards.moth_spark.base.cost=0" --runs 200 --workers 2` | Two configurations on paired seeds: win difference and interval, HP, and a sequential test (SPRT) that stops early. `--card` adds a card to the starting deck, `--prefer` and `--omit` force picks, `--content path=value` overrides content. | about the same as runs, times 2 | yes |
 | `pnpm sim:damage fight --game mothlight --skill expert --hard --builds B.json --cases moth_2_deep,moth_3_beacon --samples 40 --hp 64 --day 1 --workers 2 --out F.json` | **A fixed deck against a fixed fight.** Each build in B.json is played into each case from full health. Elite and boss fights stop at the kill. Write B.json with `map/tools/make-builds.py B.json "base=" "A=moth_spark,moth_spark" "B=moth_echo" "A+B=moth_spark,moth_spark,moth_echo"`, then read it with `map/tools/fight-by-build.py F.json B.json`, which prints each build × case and the 2×2 interaction (AB − B) − (A − base). Shuffle seeds differ per build, so use 30 or more samples. `--cases elite,boss` resolves only act-1 cases, so name the act 2 and 3 ids. | 4 builds × 2 cases × 4: 21 s at 1 worker | yes |
 | `pnpm sim:fights --game mothlight --skill expert --hard --runs N` (with `--a`/`--b` for paired arms) | HP lost by fight and case kind, one-turn share, deaths. | 4 runs: 35 s at 1 worker | yes |
@@ -414,21 +434,44 @@ Saved in `map/`:
 - Regular runs: `expert-regular-dev200.json`
 - card arms: `arms-hard-dev100.json`
 
-### 6.1 Wins by act. Player: `--skill expert`. Seeds: dev[0..200) (`pnpm sim:damage runs ... --seeds dev --from 0 --runs 200`)
+### 6.1 Wins by act. Seeds: dev[0..200) unless shown (`pnpm sim:damage runs ... --seeds dev --from 0`)
 
-| | Reached act 2 | Cleared act 2 | Won (cleared act 3) | 95% Wilson interval |
-|---|---|---|---|---|
-| Hard | 200/200 | 163/200 (81.5%) | **74/200 (37.0%)** | 30.6 to 43.9% |
-| Regular | 200/200 | 200/200 | **200/200 (100%)** | 98.1 to 100% |
+| Player | Difficulty | Runs | Reached act 2 | Cleared act 2 | Won (cleared act 3) | 95% Wilson interval |
+|---|---|---|---|---|---|---|
+| expert (`--skill expert`) | Hard | 200 | 200 | 163 (81.5%) | **74 (37.0%)** | 30.6 to 43.9% |
+| expert | Regular | 200 | 200 | 200 | **200 (100%)** | 98.1 to 100% |
+| **c3 (`--bot c3`), the strongest unforced player** | Hard | 200 | 200 | 170 (85.0%) | **108 (54.0%)** | 47.1 to 60.8% |
+| c3 | Regular | 100, dev[0..100) | 100 | 100 | **100 (100%)** | 96.3 to 100% |
+| expert with the corrected picks (section 3), the strongest play found | Hard | 200 | 200 | 200 | **199 (99.5%)** | 97.2 to 99.9% |
+| c3 with the corrected picks | Hard | 100, dev[0..100) | 100 | 100 | **100 (100%)** | 96.3 to 100% |
 
-On Hard, every death but 3 comes at a boss: Act 2 boss 35, Act 3 boss 88, Act 2 elite 2, Act 3 elite 1. HP as each boss
-fight starts: 60.6 on average.
+Deaths on Hard:
 
-**The strongest player.** The harness's measuring player for this game (`harness/jobs/ladder.ts measuringRung`) is
-`--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1`, because Mothlight has no
-fitted run policy. On dev[0..100) it won **0 of 100** on Hard. The expert won 43 of 100 on the same seeds. `--policy`
-turns the deck-engine drafter off (`packages/sim/src/task.ts:108`), and that drafter is what finds Fan the Wick and
-Daybreak. So the expert is the player to tune against.
+- expert: Act 2 boss 35, Act 3 boss 88, Act 2 elite 2, Act 3 elite 1. HP as each boss fight starts: 60.6 on average.
+- c3: Act 2 boss 29, Act 3 boss 61, Act 2 elite 1, Act 3 normal fight 1.
+- expert with the corrected picks: one death, at the Act 3 boss.
+
+Paired by seed on Hard dev[0..200), c3 won 38 runs the expert lost, and lost 4 the expert won.
+
+**Which player is strongest.** These are the paired comparisons:
+
+| Comparison | Seeds | Result |
+|---|---|---|
+| c3 against the expert | dev[0..40) | c3 won 24, the expert 15. Paired: c3 alone won 9, the expert alone 0. |
+| c3 against the expert | dev[0..200) | c3 won 108, the expert 74. Paired: c3 alone won 38, the expert alone 4. |
+| The harness's own measuring player against the expert | dev[0..100) | The measuring player won 0 of 100, the expert 43. |
+
+The harness's measuring player (`harness/jobs/ladder.ts measuringRung`) is `--bot p4 --policy prior --la-kinds hub
+--la-beam 4 --la-samples 2 --la-horizon 0 --probes 1`. It falls back to this because Mothlight has no fitted run
+policy. Its `--policy` flag turns the deck drafter off (`packages/sim/src/task.ts:108`), and the deck drafter is what
+finds Fan the Wick.
+
+Every unforced player drafts with the same linear table, and that table is wrong (section 6.2). With the picks corrected,
+**Hard falls to the expert 199 of 200 times and to c3 100 of 100**. So:
+
+- Today's Hard is not tuned against the strongest play. The 37% to 54% comes from the drafter, not from the game.
+- A tuner should measure new cards with c3 and with forced picks. Expect the next drafter blind spot to be a new card
+  whose synergy is unstated.
 
 ### 6.2 Each card: how often it is taken, and what taking it does
 
@@ -532,6 +575,17 @@ number of added cards, and average over all pairs. This is the harness's own `li
 
 Lower likeness means more varied decks.
 
+The same likeness for the other players:
+
+| Player and difficulty | Mean likeness | Pairs more than half alike |
+|---|---|---|
+| c3, Hard | 0.521 | 52.4% |
+| c3, Regular | 0.526 | 55.0% |
+| corrected picks, expert, Hard | 0.583 | 75.7% |
+| corrected picks, c3, Hard | 0.589 | 78.5% |
+
+The corrected-picks numbers are higher by construction, because the picks are forced.
+
 Beside it, three plainer numbers the later stages can move:
 
 - **Relic trio.** Winning runs holding Twin Flint, Star Chart and North Star: **100%** (Hard 74/74, Regular 200/200).
@@ -540,6 +594,8 @@ Beside it, three plainer numbers the later stages can move:
   Arc Lamp: **88%** (Regular 84%).
 - **Turn-one fights.** Normal fights won on turn 1: **83.6%** on Hard, 96.4% on Regular. Elites: 2.3% on Hard, 72.2% on
   Regular.
+  - c3: 83.2% on Hard, 97.0% on Regular.
+  - The Block wall from the corrected picks: 55.1% on Hard. It is slower, and its boss fights last 6.6 turns.
 
 ## 7. Limits
 
