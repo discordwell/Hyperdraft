@@ -7,6 +7,7 @@ Hero powers for the 9 classic heroes.
 from src.engine.game import make_hero_power
 from src.engine.types import Event, EventType, GameObject, GameState, CardType
 from src.engine.queries import get_power, get_toughness
+from src.engine.turn_state import _get_rng
 
 
 # Mage Hero Power
@@ -305,7 +306,6 @@ def wrath_of_air_setup(obj: GameObject, state: GameState):
 
 def totemic_call_effect(obj: GameObject, state: GameState) -> list[Event]:
     """Summon a random basic Totem (no duplicates of existing totems)."""
-    import random
     totems = [
         ('Healing Totem', 0, 2, [], healing_totem_setup),
         ('Searing Totem', 1, 1, [], None),
@@ -327,7 +327,7 @@ def totemic_call_effect(obj: GameObject, state: GameState) -> list[Event]:
     if not totems:
         return []  # All 4 basic totems already on board
 
-    totem_name, power, toughness, abilities, setup_fn = random.choice(totems)
+    totem_name, power, toughness, abilities, setup_fn = _get_rng(state).choice(totems)
 
     token_data = {
         'name': totem_name,
@@ -435,12 +435,11 @@ SHAPESHIFT = make_hero_power(
 
 def mind_spike_effect(obj: GameObject, state: GameState) -> list[Event]:
     """Deal 2 damage to a random enemy."""
-    import random
     from src.cards.interceptor_helpers import get_enemy_targets as _get_enemy_targets
     enemy_targets = _get_enemy_targets(obj, state)
     if not enemy_targets:
         return []
-    target = random.choice(enemy_targets)
+    target = _get_rng(state).choice(enemy_targets)
     return [Event(
         type=EventType.DAMAGE,
         payload={'target': target, 'amount': 2, 'source': obj.id},
@@ -457,12 +456,11 @@ MIND_SPIKE = make_hero_power(
 
 def mind_shatter_effect(obj: GameObject, state: GameState) -> list[Event]:
     """Deal 3 damage to a random enemy."""
-    import random
     from src.cards.interceptor_helpers import get_enemy_targets as _get_enemy_targets
     enemy_targets = _get_enemy_targets(obj, state)
     if not enemy_targets:
         return []
-    target = random.choice(enemy_targets)
+    target = _get_rng(state).choice(enemy_targets)
     return [Event(
         type=EventType.DAMAGE,
         payload={'target': target, 'amount': 3, 'source': obj.id},

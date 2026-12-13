@@ -1,5 +1,5 @@
 """Hearthstone Paladin Cards - Basic + Classic"""
-import random
+from src.engine.turn_state import _get_rng
 from src.engine.game import make_minion, make_spell, make_weapon, make_secret
 from src.engine.types import Event, EventType, CardType, GameObject, GameState, ZoneType, Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult, new_id
 from src.cards.interceptor_helpers import (
@@ -19,7 +19,7 @@ def blessing_of_might_effect(obj, state, targets):
     """Give a random friendly minion +3 Attack"""
     friendly = get_friendly_minions(obj, state, exclude_self=False)
     if friendly:
-        target = random.choice(friendly)
+        target = _get_rng(state).choice(friendly)
         return [Event(type=EventType.PT_MODIFICATION,
                       payload={'object_id': target, 'power_mod': 3, 'toughness_mod': 0, 'duration': 'permanent'},
                       source=obj.id)]
@@ -125,7 +125,7 @@ def humility_effect(obj, state, targets):
     enemies = get_enemy_minions(obj, state)
     if not enemies:
         return []
-    target = targets[0] if targets else random.choice(enemies)
+    target = targets[0] if targets else _get_rng(state).choice(enemies)
     if target not in enemies:
         return []
     return [Event(
@@ -161,7 +161,7 @@ def blessing_of_kings_effect(obj, state, targets):
     """Give a random friendly minion +4/+4"""
     friendly = get_friendly_minions(obj, state, exclude_self=False)
     if friendly:
-        target = random.choice(friendly)
+        target = _get_rng(state).choice(friendly)
         return [Event(type=EventType.PT_MODIFICATION,
                       payload={'object_id': target, 'power_mod': 4, 'toughness_mod': 4, 'duration': 'permanent'},
                       source=obj.id)]
@@ -180,7 +180,7 @@ def hammer_of_wrath_effect(obj, state, targets):
     events = []
     enemies = get_enemy_targets(obj, state)
     if enemies:
-        target = random.choice(enemies)
+        target = _get_rng(state).choice(enemies)
         events.append(Event(type=EventType.DAMAGE,
                            payload={'target': target, 'amount': 3, 'source': obj.id, 'from_spell': True},
                            source=obj.id))
@@ -447,7 +447,7 @@ def avenge_effect(obj, state):
     """Give a random friendly minion +3/+2"""
     friendly = get_friendly_minions(obj, state, exclude_self=True)
     if friendly:
-        target = random.choice(friendly)
+        target = _get_rng(state).choice(friendly)
         return [Event(type=EventType.PT_MODIFICATION,
                      payload={'object_id': target, 'power_mod': 3, 'toughness_mod': 2, 'duration': 'permanent'},
                      source=obj.id)]
@@ -494,7 +494,7 @@ def aldor_peacekeeper_battlecry(obj, state):
     """Change an enemy minion's Attack to 1."""
     enemies = get_enemy_minions(obj, state)
     if enemies:
-        target = random.choice(enemies)
+        target = _get_rng(state).choice(enemies)
         return [Event(
             type=EventType.TRANSFORM,
             payload={'object_id': target, 'power': 1},
@@ -641,7 +641,7 @@ def avenging_wrath_effect(obj, state, targets):
     for _ in range(8):
         enemies = get_enemy_targets(obj, state)
         if enemies:
-            target = random.choice(enemies)
+            target = _get_rng(state).choice(enemies)
             events.append(Event(type=EventType.DAMAGE,
                                payload={'target': target, 'amount': 1, 'source': obj.id, 'from_spell': True},
                                source=obj.id))
@@ -725,7 +725,7 @@ def argent_protector_battlecry(obj, state):
     """Battlecry: Give a friendly minion Divine Shield."""
     friendly = get_friendly_minions(obj, state, exclude_self=True)
     if friendly:
-        target_id = random.choice(friendly)
+        target_id = _get_rng(state).choice(friendly)
         target_obj = state.objects.get(target_id)
         if target_obj:
             target_obj.state.divine_shield = True
@@ -745,7 +745,7 @@ def blessed_champion_effect(obj, state, targets):
     """Double a minion's Attack."""
     friendly = get_friendly_minions(obj, state, exclude_self=False)
     if friendly:
-        target_id = random.choice(friendly)
+        target_id = _get_rng(state).choice(friendly)
         m = state.objects.get(target_id)
         if m:
             current_attack = m.characteristics.power
@@ -805,7 +805,7 @@ def holy_wrath_effect(obj, state, targets):
     events = []
     enemy_targets = get_enemy_targets(obj, state)
     if enemy_targets:
-        target = random.choice(enemy_targets)
+        target = _get_rng(state).choice(enemy_targets)
         events.append(Event(type=EventType.DAMAGE,
             payload={'target': target, 'amount': drawn_cost, 'source': obj.id, 'from_spell': True},
             source=obj.id))

@@ -4,7 +4,7 @@ Hearthstone Basic Card Set
 Basic minions and spells available to all players.
 """
 
-import random
+from src.engine.turn_state import _get_rng
 from src.engine.game import make_minion, make_weapon, make_spell
 from src.engine.types import Event, EventType, GameObject, GameState, CardType, ZoneType
 from src.cards.hearthstone.classic import (
@@ -59,7 +59,7 @@ def elven_archer_battlecry(obj: GameObject, state: GameState) -> list[Event]:
             if m and m.controller != obj.controller and CardType.MINION in m.characteristics.types:
                 enemies.append(mid)
     if enemies:
-        target_id = random.choice(enemies)
+        target_id = _get_rng(state).choice(enemies)
         return [Event(
             type=EventType.DAMAGE,
             payload={'target': target_id, 'amount': 1, 'source': obj.id},
@@ -159,7 +159,7 @@ def stormpike_commando_battlecry(obj: GameObject, state: GameState) -> list[Even
             if m and m.controller != obj.controller and CardType.MINION in m.characteristics.types:
                 enemies.append(mid)
     if enemies:
-        target_id = random.choice(enemies)
+        target_id = _get_rng(state).choice(enemies)
         return [Event(
             type=EventType.DAMAGE,
             payload={'target': target_id, 'amount': 2, 'source': obj.id},

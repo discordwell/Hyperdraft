@@ -1,5 +1,5 @@
 """Hearthstone Shaman Cards - Basic + Classic"""
-import random
+from src.engine.turn_state import _get_rng
 from src.engine.game import make_minion, make_spell, make_weapon
 from src.engine.types import Event, EventType, CardType, GameObject, GameState, ZoneType, Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult, new_id
 from src.cards.interceptor_helpers import (
@@ -40,7 +40,7 @@ def frost_shock_effect(obj: GameObject, state: GameState, targets: list) -> list
     enemies = get_enemy_targets(obj, state)
     events = []
     if enemies:
-        target = random.choice(enemies)
+        target = _get_rng(state).choice(enemies)
         events.append(Event(
             type=EventType.DAMAGE,
             payload={'target': target, 'amount': 1, 'source': obj.id, 'from_spell': True},
@@ -70,7 +70,7 @@ def rockbiter_weapon_effect(obj: GameObject, state: GameState, targets: list) ->
         friendly_targets.append(player.hero_id)  # Can target own hero
     events = []
     if friendly_targets:
-        target = random.choice(friendly_targets)
+        target = _get_rng(state).choice(friendly_targets)
         events.append(Event(
             type=EventType.PT_MODIFICATION,
             payload={'object_id': target, 'power_mod': 3, 'toughness_mod': 0, 'duration': 'end_of_turn'},
@@ -305,7 +305,7 @@ def lightning_bolt_effect(obj: GameObject, state: GameState, targets: list) -> l
     events = []
 
     if enemies:
-        target = random.choice(enemies)
+        target = _get_rng(state).choice(enemies)
         events.append(Event(
             type=EventType.DAMAGE,
             payload={'target': target, 'amount': 3, 'source': obj.id, 'from_spell': True},
@@ -381,7 +381,7 @@ def lava_burst_effect(obj: GameObject, state: GameState, targets: list) -> list[
     events = []
 
     if enemies:
-        target = random.choice(enemies)
+        target = _get_rng(state).choice(enemies)
         events.append(Event(
             type=EventType.DAMAGE,
             payload={'target': target, 'amount': 5, 'source': obj.id, 'from_spell': True},
@@ -427,7 +427,7 @@ def fire_elemental_effect(obj: GameObject, state: GameState) -> list[Event]:
     """Battlecry: Deal 3 damage."""
     enemies = get_enemy_targets(obj, state)
     if enemies:
-        target = random.choice(enemies)
+        target = _get_rng(state).choice(enemies)
         return [Event(
             type=EventType.DAMAGE,
             payload={'target': target, 'amount': 3, 'source': obj.id},
@@ -457,7 +457,7 @@ def earth_shock_effect(obj: GameObject, state: GameState, targets: list) -> list
     events = []
 
     if enemies:
-        target = random.choice(enemies)
+        target = _get_rng(state).choice(enemies)
         events.append(Event(
             type=EventType.SILENCE_TARGET,
             payload={'target': target},
@@ -491,7 +491,7 @@ def forked_lightning_effect(obj: GameObject, state: GameState, targets: list) ->
 
     if enemies:
         # Pick up to 2 random targets
-        targets_to_hit = random.sample(enemies, min(2, len(enemies)))
+        targets_to_hit = _get_rng(state).sample(enemies, min(2, len(enemies)))
         for target in targets_to_hit:
             events.append(Event(
                 type=EventType.DAMAGE,
@@ -519,7 +519,7 @@ def lightning_storm_effect(obj: GameObject, state: GameState, targets: list) -> 
     events = []
 
     for mid in get_enemy_minions(obj, state):
-        damage = random.choice([2, 3])
+        damage = _get_rng(state).choice([2, 3])
         events.append(Event(
             type=EventType.DAMAGE,
             payload={'target': mid, 'amount': damage, 'source': obj.id, 'from_spell': True},
@@ -1052,7 +1052,7 @@ def windspeaker_battlecry(obj: GameObject, state: GameState) -> list[Event]:
     """Battlecry: Give a friendly minion Windfury."""
     friendly = get_friendly_minions(obj, state, exclude_self=True)
     if friendly:
-        target_id = random.choice(friendly)
+        target_id = _get_rng(state).choice(friendly)
         target = state.objects.get(target_id)
         if target:
             target.state.windfury = True
