@@ -8,7 +8,9 @@ many moves the human makes in it.
 """
 from __future__ import annotations
 
+import asyncio
 import contextlib
+import random
 
 import pytest
 from fastapi import BackgroundTasks
@@ -20,6 +22,7 @@ from src.server.models import CreateMatchRequest, StartBotGameRequest
 from src.server.routes.bot_game import active_bot_games, completed_replays, start_bot_game
 from src.server.routes.match import create_match
 from src.server.session import session_manager
+from tests.server import snapshot_recorder as recorder
 
 
 def _strategy(deck_id):
@@ -122,3 +125,34 @@ async def test_human_vs_bot_gives_the_bot_the_ai_deck_and_the_requests_difficult
         adapters = session.game.turn_manager.ygo_ai_handler.adapters
         assert set(adapters) == {bot}
         assert (adapters[bot].difficulty, adapters[bot].strategy) == (difficulty, _strategy("monarch_control"))
+
+
+async def test_the_human_turn_line_is_written_once_per_turn():
+    """Three moves in one human turn leave one "Turn N - Human's turn." line."""
+    random.seed(recorder.SEED)
+    session, human, _bot = await recorder._new_session("yugioh", recorder.SEED)
+    adapter = session.mode_adapter
+    loop_task = asyncio.ensure_future(recorder._run_session(session))
+    tried = recorder._Tried()
+    moves: dict[int, int] = {}
+    try:
+        while True:
+            assert await recorder._settle(session, human, loop_task) == "action", "the game ended first"
+            turn = session.game.turn_manager.turn_number
+            if moves.get(turn, 0) == 3:
+                break
+            request = recorder._ygo_move(session, human, None, tried)
+            while request.action_type in adapter.end_turn_actions and request.action_type != "YGO_END_TURN":
+                request = recorder._ygo_move(session, human, None, tried)
+            ok, _ = await session.handle_action(request)
+            if ok and request.action_type not in adapter.end_turn_actions:
+                moves[turn] = moves.get(turn, 0) + 1
+        lines = [e for e in session._game_log
+                 if e.event_type == "turn_start" and e.turn == turn and e.player == human]
+        assert [e.text for e in lines] == [f"Turn {turn} - Human's turn."]
+    finally:
+        if not loop_task.done():
+            loop_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await loop_task
+        await session_manager.remove_session(session.id)

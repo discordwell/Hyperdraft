@@ -91,15 +91,13 @@ class YugiohModeAdapter(ModeAdapter):
         await session.game.turn_manager.setup_game()
 
     def on_human_prompt(self, session: "GameSession", player_id: str) -> None:
-        """Log the turn's start when the human is first prompted in it."""
-        turn = session.game.turn_manager.turn_number if hasattr(session.game.turn_manager, "turn_number") else 0
+        """Log the turn's start the first time the human is prompted in it."""
+        turn = session.game.turn_manager.turn_number
+        if any(e.event_type == "turn_start" and e.turn == turn and e.player == player_id
+               for e in session._game_log):
+            return
         player_name = session.player_names.get(player_id, "Player")
-        if (
-            not session._game_log
-            or session._game_log[-1].turn != turn
-            or session._game_log[-1].event_type != "turn_start"
-        ):
-            self.add_log(session, f"Turn {turn} - {player_name}'s turn.", "turn_start", player_id)
+        self.add_log(session, f"Turn {turn} - {player_name}'s turn.", "turn_start", player_id)
 
     async def handle_action(
         self,
