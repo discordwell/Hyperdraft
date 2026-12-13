@@ -5,7 +5,7 @@ Reusable helpers for creating card effects, following the interceptor_helpers.py
 """
 
 from .types import (
-    GameState, GameObject, Event, EventType, ZoneType, CardType,
+    GameState, GameObject, Event, EventType, ZoneType,
     Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
     new_id
 )

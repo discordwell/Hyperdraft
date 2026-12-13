@@ -16,10 +16,9 @@ Battle sub-steps: Start -> Battle Step (declare) -> Damage Step -> Damage Calc -
 from typing import Optional, TYPE_CHECKING
 
 from .types import (
-    GameState, GameObject, Event, EventType, EventStatus, CardType, ZoneType
+    GameState, GameObject, Event, EventType, ZoneType
 )
 from .yugioh_helpers import get_ygo_atk, get_ygo_def
-from .yugioh_types import YGOPosition
 
 if TYPE_CHECKING:
     from .pipeline import EventPipeline

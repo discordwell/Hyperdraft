@@ -18,19 +18,13 @@ Per-turn limits: 1 Normal Summon/Set, position changes tracked per monster.
 
 import random
 from dataclasses import dataclass, field
-from typing import Optional, TYPE_CHECKING
-from enum import Enum, auto
+from typing import Optional
 
 from .types import (
-    GameState, Event, EventType, ZoneType, CardType, new_id
+    GameState, Event, EventType, ZoneType, CardType
 )
-from .turn import TurnManager, Phase, Step, TurnState
-from .yugioh_types import YGOPhase, STARTING_HAND_SIZE, STARTING_LP, MAX_HAND_SIZE
-
-if TYPE_CHECKING:
-    from .priority import PrioritySystem
-    from .combat import CombatManager
-    from .pipeline import EventPipeline
+from .turn import TurnManager
+from .yugioh_types import YGOPhase, STARTING_HAND_SIZE, MAX_HAND_SIZE
 
 
 @dataclass
