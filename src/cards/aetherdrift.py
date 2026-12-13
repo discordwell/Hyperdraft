@@ -40,7 +40,7 @@ import re
 
 # Phase 5b cast-time target requirements
 from src.engine.targeting import (
-    target_creature, target_any, target_player, target_spell,
+    target_creature, target_any, target_spell,
     TargetRequirement, TargetFilter, creature_filter, permanent_filter,
     spell_filter, card_in_graveyard_filter,
 )
