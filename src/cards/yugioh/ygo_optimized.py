@@ -19,7 +19,7 @@ from src.engine.yugioh_helpers import (
     make_ygo_standby_trigger, make_ygo_battle_damage_trigger,
     emit_lp_change,
     make_ygo_summon_trigger, make_ygo_destroy_trigger,
-    make_ygo_send_to_gy_trigger, make_ygo_ignition_effect,
+    make_ygo_ignition_effect,
 )
 
 

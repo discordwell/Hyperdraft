@@ -61,38 +61,10 @@ class YugiohCombatManager:
 
         return True, ""
 
-    def get_attack_targets(self, attacker_id: str, opponent_id: str) -> list[dict]:
-        """Get valid attack targets for a monster."""
-        targets = []
-        attacker = self.state.objects.get(attacker_id)
-        if not attacker:
-            return targets
-
-        # Check opponent's monsters
-        opp_monsters = self._get_opponent_monsters(opponent_id)
-        if not opp_monsters:
-            # Can attack directly
-            targets.append({
-                'id': None,
-                'type': 'direct',
-                'name': 'Direct Attack',
-            })
-        else:
-            for mon in opp_monsters:
-                targets.append({
-                    'id': mon.id,
-                    'type': 'monster',
-                    'name': mon.name if not mon.state.face_down else 'Set Monster',
-                    'position': mon.state.ygo_position,
-                })
-
-        return targets
-
     def resolve_attack(self, attacker_pid: str, attacker_id: str,
                        target_id: Optional[str], opponent_id: str) -> list[Event]:
         """
         Resolve a complete attack from declaration through damage.
-        Delegates to the turn manager's inline resolution for now.
         """
         events = []
         attacker = self.state.objects.get(attacker_id)

@@ -22,7 +22,7 @@ from src.engine.yugioh_helpers import (
     destroy_all_monsters, destroy_attacking_monsters,
     revive_from_graveyard, destroy_spell_trap,
     make_ygo_summon_trigger, make_ygo_destroy_trigger,
-    make_ygo_send_to_gy_trigger, make_ygo_ignition_effect,
+    make_ygo_ignition_effect,
 )
 
 
