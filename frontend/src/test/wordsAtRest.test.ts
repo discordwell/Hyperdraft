@@ -39,11 +39,11 @@ describe('the token rule', () => {
 
 describe('the play notes\' faces (expected counts by this rule)', () => {
   const cases: [string, string, number][] = [
-    // scp.play.md:96, "Blast Door / B 4/4"
+    // scp.play.md:97, "Blast Door / B 4/4"
     ['blast-door', '<span>Blast Door</span><span>B</span><span>4/4</span>', 3],
-    // scp.play.md:97, "Enhanced Interrogation / ⌑2"
+    // scp.play.md:98, "Enhanced Interrogation / ⌑2"
     ['enhanced-interrogation', '<span>Enhanced Interrogation</span><span>⌑2</span>', 2],
-    // scp.play.md:95, "SCP-0863 Anomalous Specimen / 4/2"
+    // scp.play.md:96, "SCP-0863 Anomalous Specimen / 4/2"
     ['scp-0863', '<span>SCP-0863 Anomalous Specimen</span><span>4/2</span>', 3],
     // pokemon.play.md:204-205, Lapras: 9 here, 13 in the note, which counted numbers
     [

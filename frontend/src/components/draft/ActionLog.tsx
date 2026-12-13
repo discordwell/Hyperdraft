@@ -3,7 +3,8 @@
  * (PLAN §3.3 item 2). Entries that arrive after mount and belong to the other seat are revealed every
  * `stepMs`, and `onStep` is called for each so the board can highlight the acting cards and float a
  * number. The viewer's own entries show at once, with everything before them. Skip reveals the rest
- * at once and steps none of them. The first render shows the existing entries with no replay.
+ * at once and steps none of them. The first render shows the existing entries with no replay, so a
+ * board mounts the log with its first state's entries, not with an empty list before the state loads.
  */
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
