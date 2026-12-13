@@ -57,7 +57,7 @@ from src.cards.interceptor_helpers import (
 from src.engine.targeting import (
     target_creature, target_any, target_player, target_spell,
     TargetRequirement, TargetFilter, creature_filter, permanent_filter,
-    spell_filter, card_in_graveyard_filter,
+    card_in_graveyard_filter,
     # Phase 5b cross-target builders (callable spec entries)
     target_creature_different_controller,
 )
