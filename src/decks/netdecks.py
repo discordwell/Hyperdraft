@@ -443,6 +443,11 @@ _CUTS: dict[str, list[tuple[str, dict[str, int]]]] = {
     "sc64_2026_02_02_7th_ub_netdeck": [
         ("Deceit", {"Doomsday Excruciator": 1, "Quantum Riddler": 2, "Bitter Triumph": 1}),
     ],
+    # Spider-Sense counters a triggered ability too, and a triggered ability on
+    # the stack is no object a target can name (src/engine/targeting.py).
+    "simic_ouroboroid_netdeck": [
+        ("Spider-Sense", {"Negate": 3, "Disdainful Stroke": 1}),
+    ],
 }
 
 

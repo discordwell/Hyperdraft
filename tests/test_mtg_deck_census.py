@@ -365,7 +365,6 @@ KNOWN_GAPS = {
     # text_fallback: 15
     ('MTG::Sear', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
     ('MTG::Spell Snare', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
-    ('MTG::Spider-Sense', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
     ('MTG::Winternight Stories', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
     # untargeted: 17
     ('MTG::Abrade', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
@@ -376,7 +375,6 @@ KNOWN_GAPS = {
     ("MTG::Iroh's Demonstration", 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
     ('MTG::Sear', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
     ('MTG::Spell Snare', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
-    ('MTG::Spider-Sense', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
     ('MTG::Three Steps Ahead', 'untargeted'): ('MTG-6b', 'Spree takes each chosen mode\'s targets at resolve (src/engine/spree.py), so one card-wide target_requirements would make every mode need a creature; MTG-6b (W4) owns Spree. Its stored modes also differ from the printed card\'s (+{1} counter target spell, +{3} copy target artifact or creature you control, +{2} draw two then discard one)'),
     # otj_xfail: 1
     ('MTG::Bristly Bill, Spine Sower', 'otj_xfail'): ('MTG-6', 'checked by hand: its landfall trigger puts the +1/+1 counter on Bristly Bill, not on a target creature, and its {3}{G}{G} doubling ability is not registered'),
