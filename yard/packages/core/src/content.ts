@@ -689,6 +689,12 @@ export type Economy = {
  * its rule applies; the content's values are the defaults.
  */
 export type Tuning = {
+  /**
+   * Whose a damage-over-time tick is (ask delve A3-tick-credit): absent, a tick names no source (the first game's play);
+   * "stacks", each tick is shared across the cards, relics and others that put its stacks on, in proportion to the
+   * stacks each put on, so a route whose damage is ticks is credited to its cards (the routes and strength measures).
+   */
+  readonly tickCredit?: "stacks";
   /** Rule 23: 2 (Fork 1). */
   readonly spendLimit: number;
   /** Rule 13: cards drawn each turn, 5 (Fork 1). */

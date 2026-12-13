@@ -302,6 +302,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * as declaring nothing: the checks of counts read it as unexamined. Absent: no count.
    */
   readonly counts?: readonly CountDef<S>[];
+  /**
+   * The words the narration names its own effects by, a source of its own (EffectSource "module"; ask beast
+   * T7-pen-source): "the pen", so a loss it causes is said "loses 1 to the pen". Absent: its effects name no source.
+   */
+  readonly cause?: string;
   /** What a player sees of its state, in the observation's `mech[id]`. */
   readonly observe?: (es: EncSim, s: S) => Json;
   /** The text game's lines for its view. */

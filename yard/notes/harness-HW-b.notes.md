@@ -170,3 +170,11 @@ board that leaves one way goes on: on a map always (as `startDay` already does o
 `packages/core/test/run/one-way-steps.test.ts`, red on the old fence and days. The step's log says what was bought,
 taken out or raised; drawing it on the page the step comes to is C's (T7-rest-seen's page, the map's move first).
 games/stub-map plan.test times out at 7 s alone at load 13, on the old fence and days too.
+
+### 11:20 asks A3-tick-credit and T7-pen-source (core halves)
+
+`Tuning.tickCredit: "stacks"` (absent: the first game's play) keeps each unit's damage-over-time stacks by the source
+that put them on (`enc.lots`) and shares each tick across them, largest remainders first, each share's hp event naming
+its source; lots fall with their stacks. EffectSource gains `{ src: "module", id }` and Mechanic `cause` (the words a
+loss it causes is told by); the narration line that names it is C's (`narrate.ts`, where a tick's `by` now names a
+card on a game that credits ticks). Test `packages/core/test/engine/tick-credit.test.ts`.

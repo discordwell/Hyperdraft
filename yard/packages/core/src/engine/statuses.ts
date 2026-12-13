@@ -2,7 +2,7 @@
 // stacks is its ticks. Unit: engine (U1).
 
 import type { EncSim } from "../rules.ts";
-import type { EffectCtx, Subject } from "../state.ts";
+import type { EffectCtx, EffectSource, StatusLot, Subject } from "../state.ts";
 import type { StatusId, StatusKey, StatusStacks, StatusTable, Statuses } from "../statuses.ts";
 import { statusKit, statusTableOf } from "../statuses.ts";
 import type { UnitRef } from "../events.ts";
@@ -31,6 +31,7 @@ export function changeStacks(es: EncSim, unit: UnitRef, status: StatusKey, delta
   const change = after - before;
   if (change === 0) return;
   s[status] = after;
+  if (change < 0) shrinkLots(es, unit, status, after);
   // The event's type names the classic four, as the client that reads it does (X5 widens it); a game's own id passes through.
   es.log.emit({ e: "status", unit, status: status as StatusId, delta: change, after });
 }
@@ -45,7 +46,9 @@ export function applyStatus(es: EncSim, unit: UnitRef, status: StatusKey, stacks
   if (stacks <= 0 || isGone(es, unit) || es.enc.outcome !== null) return;
   const def = statusKit(statusTableOf(es.game)).byId.get(status);
   if (def === undefined) throw new Error(`status ${status} is not one the game states`);
+  const had = (statusesOf(es, unit) as StatusStacks)[status] ?? 0;
   changeStacks(es, unit, status, stacks + probeExtra(es, unit, def.behaviour));
+  if (def.behaviour === "overTime") addLot(es, unit, status, ((statusesOf(es, unit) as StatusStacks)[status] ?? 0) - had, ctx.source);
   if (def.sparesFresh === true && unit.unit === "enemy" && youApply(ctx)) {
     const e = enemyByUid(es, unit.uid);
     if (e !== null) e.exposedFresh = true;
@@ -90,6 +93,61 @@ export function decayStatuses(es: EncSim, side: "player" | "enemies"): void {
   }
 }
 
+// ---- whose a tick is (Tuning.tickCredit "stacks"; ask delve A3-tick-credit) ----------------------------------------
+
+const unitKey = (unit: UnitRef): string => (unit.unit === "player" ? "player" : String(unit.uid));
+const credits = (es: EncSim): boolean => es.game.content.tuning.tickCredit === "stacks";
+
+/** Stacks of `status` a source put on `unit`, where the game credits ticks. */
+function addLot(es: EncSim, unit: UnitRef, status: StatusKey, n: number, by: EffectSource): void {
+  if (!credits(es) || n <= 0) return;
+  const lots = ((es.enc.lots ??= {})[unitKey(unit)] ??= {});
+  const list = (lots[status] ??= []);
+  const same = list.find((l) => JSON.stringify(l.by) === JSON.stringify(by));
+  if (same !== undefined) same.n += n;
+  else list.push({ by, n });
+}
+
+/** `n` shared across `lots` in proportion to their stacks, the largest remainders first; what is left over is no one's. */
+function shares(n: number, lots: readonly StatusLot[]): number[] {
+  const total = lots.reduce((a, l) => a + l.n, 0);
+  if (total <= 0) return lots.map(() => 0);
+  const exact = lots.map((l) => (n * l.n) / total);
+  const out = exact.map(Math.floor);
+  let left = Math.min(n, total) - out.reduce((a, b) => a + b, 0);
+  const order = exact.map((x, i) => ({ i, r: x - Math.floor(x) })).sort((a, b) => b.r - a.r || a.i - b.i);
+  for (const { i } of order) {
+    if (left <= 0) break;
+    out[i]!++;
+    left--;
+  }
+  return out;
+}
+
+/** A status's stacks fell to `after`: its lots fall with them, in proportion. */
+function shrinkLots(es: EncSim, unit: UnitRef, status: StatusKey, after: number): void {
+  const list = es.enc.lots?.[unitKey(unit)]?.[status];
+  if (list === undefined) return;
+  const total = list.reduce((a, l) => a + l.n, 0);
+  if (total <= after) return;
+  const kept = shares(after, list);
+  list.forEach((l, i) => (l.n = kept[i]!));
+  es.enc.lots![unitKey(unit)]![status] = list.filter((l) => l.n > 0);
+}
+
+/** A tick of `n` on `unit`: each lot's share named by its source, the rest by none. */
+function tick(es: EncSim, unit: UnitRef, status: StatusKey, n: number): void {
+  const list = credits(es) ? (es.enc.lots?.[unitKey(unit)]?.[status] ?? []) : [];
+  const parts = shares(n, list);
+  let named = 0;
+  list.forEach((l, i) => {
+    if (parts[i]! <= 0 || isGone(es, unit) || es.enc.outcome !== null) return;
+    named += parts[i]!;
+    loseHp(es, unit, parts[i]!, l.by);
+  });
+  if (n - named > 0 && !isGone(es, unit) && es.enc.outcome === null) loseHp(es, unit, n - named);
+}
+
 /** Rule 77: for each status that does damage over time, lose HP equal to its stacks, then it ticks. Block does not stop it. */
 export function bleed(es: EncSim, unit: UnitRef): void {
   const kit = statusKit(statusTableOf(es.game));
@@ -97,7 +155,7 @@ export function bleed(es: EncSim, unit: UnitRef): void {
     if (isGone(es, unit)) return;
     const n = (statusesOf(es, unit) as StatusStacks)[id] ?? 0;
     if (n <= 0) continue;
-    loseHp(es, unit, n);
+    tick(es, unit, id, n);
     // A unit that died of it is gone, and an ended encounter changes nothing more (rule 39).
     if (isGone(es, unit) || es.enc.outcome !== null) return;
     if (kit.afterHurt.has(id)) changeStacks(es, unit, id, -1);
