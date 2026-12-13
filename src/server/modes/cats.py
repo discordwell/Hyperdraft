@@ -98,57 +98,38 @@ class CatsModeAdapter(ModeAdapter):
     async def run_game_loop(self, session: "GameSession") -> None:
         """Run the cats game loop.
 
-        - bot_vs_bot: drives full rounds via turn_manager.run_turn() until done.
+        - bot_vs_bot: plays one round per pass with the helpers the human
+          path uses, recording a ``CATS_ROUND_END`` frame per round, until
+          ``_advance_to_next_decision`` finalizes the game after round 9.
         - human_vs_bot: emits state and returns; the per-action path
           (handle_action) advances rounds when the human submits decisions.
         """
         if session.mode == "bot_vs_bot":
-            tm = session.game.turn_manager
+            state = session.game.state
             while not session.is_finished:
-                try:
-                    await tm.run_turn()
-                except Exception as e:
-                    print(f"[cats] run_turn failed: {e}")
-                    break
+                round_played = state.cats_round_number
+                self._maybe_play_ai_pounce(session)
+                await self._drive_until_human(session, role_just_played="pounce")
+                if not session.is_finished and state.cats_round_number == round_played:
+                    trick = state.cats_current_trick or {}
+                    hands = {
+                        session.player_names.get(pid, pid): len(state.zones[f"HAND_{pid}"].objects)
+                        for pid in session.player_ids
+                    }
+                    raise RuntimeError(
+                        f"Cats bot game made no progress in round {round_played}: "
+                        f"trick {[trick.get(k) for k in ('pounce_card', 'counter_card', 'winner')]}, "
+                        f"hand sizes {hands}"
+                    )
 
-                # Record a replay frame per round so ReplayView's scrubber has
-                # something to anchor on. The cats engine doesn't route through
-                # the MTG priority pipeline, so _on_action_processed never
-                # fires — this is the cats equivalent of the per-turn record
-                # block in src/server/routes/bot_game.py:run_bot_game.
                 if session.record_actions_for_replay:
-                    round_num = int(getattr(session.game.state, "cats_round_number", 0) or 0)
                     session._record_frame(action={
                         "kind": "action_processed",
-                        "player_id": session.game.get_active_player(),
-                        "player_name": session.player_names.get(
-                            session.game.get_active_player(), ""
-                        ) if hasattr(session.game, "get_active_player") else "",
                         "action_type": "CATS_ROUND_END",
-                        "data": {"round_number": round_num},
+                        "data": {"round_number": round_played},
                     })
-
-                if session.game.is_game_over():
-                    session.is_finished = True
-                    session.winner_id = session.game.get_winner()
-                    if session.on_state_change:
-                        for pid in session.player_ids:
-                            socket = session.player_sockets.get(pid)
-                            if socket:
-                                state = session.get_client_state(pid)
-                                await session.on_state_change(pid, state.model_dump())
-                    break
-
-                # Broadcast updated state after each round.
-                if session.on_state_change:
-                    for pid in session.player_ids:
-                        socket = session.player_sockets.get(pid)
-                        if socket:
-                            state = session.get_client_state(pid)
-                            await session.on_state_change(pid, state.model_dump())
-
-                # Pacing delay for spectators.
-                if session.spectator_delay_ms > 0:
+                await self._broadcast(session)
+                if not session.is_finished and session.spectator_delay_ms > 0:
                     await asyncio.sleep(session.spectator_delay_ms / 1000.0)
             return
 
