@@ -222,12 +222,16 @@ const ofGate = (f) => f && f.of !== 'tuning' && f.of !== 'owner'
 const asOpen = (f) => ({ what: f.what, worst: f.worst, ask: [], band: '' })
 // `gateTaken` tells the runner the shape took them: a result without it (a round launched before) has its referee's
 // findings of the gate read as open items by the runner instead.
-const gateFound = GOT.filter(({ agent }) => agent.role === 'referee').flatMap(({ value }) => (value.found || []).filter(ofGate))
-if (!gateFound.length) return result({ gateTaken: true })
-if (!cast('fixer').length) return result({ gateTaken: true, open: byWorst(gateFound.map(asOpen)) })
+const referees = GOT.filter(({ agent }) => agent.role === 'referee')
+const gateFound = referees.flatMap(({ value }) => (value.found || []).filter(ofGate))
+// What the referee itself left open is the round's open too, as it gave it: it fixes nothing, so an item it left there
+// and did not list in `found` would otherwise go nowhere (the HW check: such a finding vanished and the stage closed).
+const refOpen = referees.flatMap(({ value }) => value.open || [])
+if (!gateFound.length) return result({ gateTaken: true, open: byWorst(refOpen) })
+if (!cast('fixer').length) return result({ gateTaken: true, open: byWorst([...gateFound.map(asOpen), ...refOpen]) })
 await side(cast('fixer'), 'Fix')
-if (STOPPED.length) return result()
-if (!cast('confirm').length) return result({ gateTaken: true, open: byWorst(gateFound.map(asOpen)) })
+if (STOPPED.length) return result({ open: refOpen })
+if (!cast('confirm').length) return result({ gateTaken: true, open: byWorst([...gateFound.map(asOpen), ...refOpen]) })
 const confirmed = await side(cast('confirm'), 'Confirm')
-if (STOPPED.length) return result()
-return result({ gateTaken: true, open: byWorst(openOf(confirmed)) })
+if (STOPPED.length) return result({ open: refOpen })
+return result({ gateTaken: true, open: byWorst([...openOf(confirmed), ...refOpen]) })

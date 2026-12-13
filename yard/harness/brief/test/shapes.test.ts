@@ -150,6 +150,17 @@ describe("each shape with stub agents", () => {
     expect(revise.ran.labels.map(nameOf)).toEqual(["revise", "referee", "fixer", "confirm"]);
   });
 
+  // The HW check (2026-12-13): a referee that left a finding in its own `open`, not in `found`, lost it; the round's open
+  // was empty and the stage closed with the finding nowhere. What a referee leaves open is the round's open as it gave it.
+  it("several: a finding the referee left in its own open is the round's open, with or without findings of the gate", async () => {
+    const kept = { what: "the hero's board breaks in scene 3 and is never replaced", worst: 2, ask: [], band: "" };
+    const alone = await runShape("several", "T2", stub((c) => (roleOf(c) === "referee" ? { open: [kept] } : {})));
+    expect(alone.ran.result!["open"]).toEqual([kept]);
+    const mended = await runShape("several", "T2", stub((c) => (roleOf(c) === "referee" ? { found: [{ what: "Buck speaks after he is taken", worst: 3, of: "gate" }], open: [kept] } : {})));
+    expect(mended.ran.labels.map(nameOf).slice(-2)).toEqual(["fixer", "confirm"]);
+    expect(mended.ran.result!["open"]).toEqual([kept]);
+  });
+
   it("several, a revise round: the synthesis revises and the referee reads it; no new drafts", async () => {
     const { ran } = await runShape("several", "T2", stub(), "revise");
     expect(ran.labels.map(nameOf)).toEqual(["revise", "referee"]);
