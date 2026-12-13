@@ -267,3 +267,28 @@ def test_earthbender_ascension_earthbends_fetches_and_quests_to_a_trampler():
 
     t.game.emit(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": land.id}))
     assert (land.zone, land.state.tapped, is_creature(land, t.state)) == (ZoneType.BATTLEFIELD, True, False)
+
+
+@card_test(TLA, "Gran-Gran", text_sha="ed03c6042ca7a06b0acfd021c8bf11e0823668bbcb6c45082becc6292a88f0f5")
+@covers("Whenever Gran-Gran becomes tapped, draw a card, then discard a card.",
+        "Noncreature spells you cast cost {1} less to cast as long as there are three or more Lesson cards in your graveyard.")
+def test_gran_gran_loots_when_tapped_and_discounts_with_three_lessons():
+    from src.engine import Event, EventType
+    t = Table()
+    gran = t.card(TLA, "Gran-Gran")
+    t.any_card("Island", ZoneType.LIBRARY)
+    t.any_card("Mountain", ZoneType.HAND)
+    with play(t.game):
+        t.game.emit(Event(type=EventType.TAP, payload={"object_id": gran.id}))
+        assert [c.name for c in t.hand()] == ["Mountain", "Island"]  # drawn first
+        t.answer([t.hand()[0].id])
+    assert [c.name for c in t.hand()] == ["Island"] and [c.name for c in t.graveyard()] == ["Mountain"]
+
+    t.lands("Mountain", 1)
+    strike = t.card(TLA, "Lightning Strike", ZoneType.HAND)  # {1}{R}
+    assert t.offered(strike) == []
+    for _ in range(2):
+        t.card(TLA, "Boomerang Basics", ZoneType.GRAVEYARD)
+    assert t.offered(strike) == []  # two Lessons
+    t.card(TLA, "Firebending Lesson", ZoneType.GRAVEYARD)
+    assert [la.description for la in t.offered(strike)] == ["Cast Lightning Strike"]  # three: {R}

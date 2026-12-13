@@ -2524,18 +2524,16 @@ def giant_koi_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
 
 def grangran_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Whenever Gran-Gran becomes tapped, draw then discard.
-    Noncreature spells cost {1} less if 3+ Lessons in GY (engine gap)."""
+    Noncreature spells cost {1} less while 3+ Lessons are in your graveyard."""
     def tap_effect(event: Event, state: GameState) -> list[Event]:
-        return [
-            Event(type=EventType.DRAW,
-                  payload={'player': obj.controller, 'amount': 1},
-                  source=obj.id),
-            Event(type=EventType.DISCARD,
-                  payload={'player': obj.controller, 'amount': 1},
-                  source=obj.id),
-        ]
-    # engine gap: conditional cost reduction
-    return [make_tap_trigger(obj, tap_effect)]
+        # A DISCARD with an amount and no card discards nothing: the card is chosen.
+        state._game.emit(Event(type=EventType.DRAW, payload={'player': obj.controller, 'amount': 1}, source=obj.id))
+        return _discard_a_card(obj.controller, state, obj.id, "Gran-Gran: discard a card")
+    def three_lessons(card: GameObject, player_id: str, st: GameState) -> bool:
+        return (player_id == obj.controller and CardType.CREATURE not in card.characteristics.types
+                and _tla_count_lessons_in_graveyard(st, obj.controller) >= 3)
+
+    return [make_tap_trigger(obj, tap_effect), make_cost_reduction(obj, applies_to=three_lessons, amount=1)]
 
 
 def honest_work_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -5318,6 +5316,31 @@ def abandon_attachments_resolve(targets: list, state: GameState) -> list[Event]:
     return _may_discard_then(
         caster_id, state, spell_id, "Abandon Attachments: discard a card to draw two?",
         lambda st: [Event(type=EventType.DRAW, payload={'player': caster_id, 'amount': 2}, source=spell_id)],
+    )
+
+
+def _discard_a_card(player_id: str, state: GameState, source_id: str, prompt: str) -> list[Event]:
+    """The player discards a card of their choice (the bot: a land if it has
+    one, else its costliest card)."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    hand = state.zones.get(f"hand_{player_id}")
+    cards = [state.objects[oid] for oid in (hand.objects if hand else [])]
+    if not cards:
+        return []
+
+    def discarded(choice, selected, st: GameState) -> list[Event]:
+        card = st.objects.get(selected[0]) if selected else None
+        if card is None or card.zone != ZoneType.HAND:
+            return []
+        return [Event(type=EventType.DISCARD, payload={'player': player_id, 'object_id': card.id}, source=source_id)]
+
+    lands = [c for c in cards if CardType.LAND in c.characteristics.types]
+    pick = lands[0] if lands else max(cards, key=_mana_value)
+    return create_choice_and_resolve(
+        state, choice_type="discard", player_id=player_id, prompt=prompt,
+        options=[{"id": c.id, "label": c.name, "name": c.name} for c in cards],
+        source_id=source_id, handler=discarded, heuristic_pick=[pick.id],
     )
 
 
