@@ -2,7 +2,15 @@
 Damage, life, armor, and weapon-equip handlers.
 """
 
-from ...types import Event, GameState, CardType
+from typing import Optional
+
+from ...queries import get_toughness, has_ability, is_creature
+from ...types import Event, GameObject, GameState, CardType, ZoneType
+
+
+def _damage_source(event: Event, state: GameState) -> Optional[GameObject]:
+    """The object that deals the damage, wherever it is now; None for a player."""
+    return state.objects.get(event.source or event.payload.get('source'))
 
 
 def _handle_damage(event: Event, state: GameState):
@@ -46,6 +54,18 @@ def _handle_damage(event: Event, state: GameState):
         damager = getattr(event, 'source', None) or event.payload.get('source')
         if damager:
             obj.state.last_damage_source = damager
+
+        # Deathtouch (CR 702.2b): any damage it deals to a creature is lethal.
+        # Marked as lethal damage, not destroyed here, so the state-based
+        # actions destroy it after simultaneous combat damage is all dealt.
+        source = _damage_source(event, state)
+        if (
+            source is not None
+            and obj.zone == ZoneType.BATTLEFIELD
+            and is_creature(obj, state)
+            and has_ability(source, 'deathtouch', state)
+        ):
+            obj.state.damage = max(obj.state.damage, get_toughness(obj, state))
 
         # Mode-specific: HS synchronously destroys on lethal spell damage.
         follow_ups = adapter.post_creature_damage_destroy_check(obj, event, state)
