@@ -2,7 +2,7 @@
  * useSCPGame — SCP: SECURE / CONTAIN / SUBVERT (asymmetric Foundation vs Chaos Insurgency).
  *
  * Subscribes to gameState via useSocket and projects the server's viewer-redacted
- * `gameState.scp` payload (built by session.py:_serialize_scp_state) into the typed
+ * `gameState.scp` payload (built by SCPModeAdapter.client_fields in src/server/modes/scp.py) into the typed
  * SCPState the board renders. Fog of war is enforced server-side: face-down identities
  * arrive as `[FACE-DOWN]` with `hidden:true`, while advancement "heat" is always public.
  *
@@ -23,7 +23,7 @@ import { matchAPI } from '../services/api';
 import type { ActionType, PlayerActionRequest } from '../types';
 
 // ---------------------------------------------------------------------------
-// Types — mirror the _serialize_scp_state wire shape
+// Types — mirror the SCPModeAdapter.client_fields wire shape
 // ---------------------------------------------------------------------------
 export type SCPFaction = 'foundation' | 'insurgency';
 export type SCPKind =
