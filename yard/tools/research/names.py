@@ -20,7 +20,7 @@ search  Searches each name in the five sources, one request at a time, through e
 taken   Records the judged column for a name: what the game does with it ("as proposed", "held (<row>)", "renamed
         <new name>", "free, as <whose>", "not offered").
 table   research.md's table of the proposed names, as Markdown under its caption.
-lint    Every row complete: its name, each source searched or its failure named, the day, and a "taken". With
+lint    Every row complete: its name, each source searched or its failure named (one at least answered), the day, and a "taken". With
         --research, research.md holds the table as `table` prints it. Prints <problem>; exits 1 on any.
 check   Each name given with no row, or with a row not yet taken. Names are compared as titles.py compares them (a
         leading article dropped), and the game's own words (belongs/own.txt) are never asked. With --json, one object
@@ -208,6 +208,9 @@ def problems(data: dict) -> list[str]:
         missing = [s for s in SOURCES if s not in found and s not in failed]
         if missing:
             out.append(f"{where}: not searched in {', '.join(missing)}: names.py search --again")
+        elif not found:
+            # Every source failed (the network down while it ran): nothing was searched (the HW check, 2026-12-13).
+            out.append(f"{where}: no source answered, so nothing was searched: names.py search --again")
         if not (isinstance(r.get("taken"), str) and r["taken"].strip()):
             out.append(f"{where}: searched and not judged: names.py taken --as \"as proposed\" | \"renamed <name>\" | ...")
     return out
@@ -249,6 +252,8 @@ def check(folder: Path, items: list[dict]) -> list[dict]:
         r = rows.get(key)
         if r is None:
             hits.append({"where": str(it.get("where", "")), "name": name, "why": "not searched against existing works"})
+        elif not (r.get("found") or {}):
+            hits.append({"where": str(it.get("where", "")), "name": name, "why": "searched where no source answered: not searched against existing works"})
         elif not str(r.get("taken", "")).strip():
             hits.append({"where": str(it.get("where", "")), "name": name, "why": "searched and not judged"})
     return hits

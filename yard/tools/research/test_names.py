@@ -138,6 +138,22 @@ class Names(unittest.TestCase):
         (self.dir / "research.md").write_text("# Research\n\n" + nm.table(nm.load(self.dir)) + "\n")
         self.assertEqual(nm.main(["lint", "--dir", str(self.dir), "--research"]), 0)
 
+    def test_a_name_no_source_answered_for_is_not_searched(self):
+        # The HW check (2026-12-13): with the network down every source fails, and the row passed lint and check, so a
+        # name went to the game checked against nothing.
+        self.search("Bob Wire")
+        nm.main(["taken", "--dir", str(self.dir), "Bob Wire", "--as", "as proposed"])
+        data = nm.load(self.dir)
+        data["searched"][0]["found"] = {}
+        data["searched"][0]["failed"] = {s: "URLError: no route to host" for s in nm.SOURCES}
+        self.assertEqual(nm.problems(data), ["names/searched.json: row 1 (Bob Wire): no source answered, so nothing was searched: names.py search --again"])
+        (self.dir / "names" / "searched.json").write_text(json.dumps(data))
+        self.assertEqual([h["why"] for h in nm.check(self.dir, [{"where": "bible cast[0].name", "text": "Bob Wire"}])], ["searched where no source answered: not searched against existing works"])
+        # One source failing is named, and the name is still searched in the rest.
+        data["searched"][0]["found"] = {"English Wikipedia": ["Bob Wire"]}
+        data["searched"][0]["failed"] = {s: "HTTP 503" for s in nm.SOURCES if s != "English Wikipedia"}
+        self.assertEqual(nm.problems(data), [])
+
     def test_the_table_says_what_exists_and_what_the_game_takes(self):
         self.search("Bob Wire", "The Stockyard Line")
         nm.main(["taken", "--dir", str(self.dir), "Bob Wire", "--as", "renamed"])
