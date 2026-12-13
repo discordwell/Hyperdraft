@@ -446,8 +446,6 @@ _CUTS: dict[str, list[tuple[str, dict[str, int]]]] = {
         # (src/cards/interceptor_helpers.py) copies only what queries answer.
         ("Superior Spider-Man", {"Quantum Riddler": 1, "Shoot the Sheriff": 2, "Deadly Cover-Up": 1}),
     ],
-    # Spider-Sense counters a triggered ability too, and a triggered ability on
-    # the stack is no object a target can name (src/engine/targeting.py).
     # Zhao's "nonbasic lands are Mountains (They lose all other land types and
     # abilities ...)" must take away a land's text mana abilities, which
     # mana.mana_abilities reads with no abilities query (src/engine/mana.py).
@@ -461,6 +459,8 @@ _CUTS: dict[str, list[tuple[str, dict[str, int]]]] = {
         ("Cori Mountain Monastery", {"Mountain": 1}),
     ],
     "simic_ouroboroid_netdeck": [
+        # Spider-Sense counters a triggered ability too, and a triggered ability
+        # on the stack is no object a target can name (src/engine/targeting.py).
         ("Spider-Sense", {"Negate": 3, "Disdainful Stroke": 1}),
         # "Enter as a copy", as Superior Spider-Man above.
         ("Mockingbird", {"Ouroboroid": 2}),
