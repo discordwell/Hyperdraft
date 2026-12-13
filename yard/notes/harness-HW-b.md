@@ -17,7 +17,7 @@ You want to one-shot these games, and a stage the harness stops is mended in the
    with the command that plays it alone. The second game's hang, planted on a fixture, is named in 5 seconds and
    stopped in 16.
 4. **The contract probe on a game whose beaten things stay** now fells a room as the game does, and its plant is read.
-5. **The other asks** (33 answered in all, below), among them: a lost fight no longer read as a soft lock, a count
+5. **The other asks** (35 answered in all, below), among them: a lost fight no longer read as a soft lock, a count
    spent in the step it is made, a boss that takes money, the shop and the forge going on when one way is left, a tick
    credited to its cards, scalers read at the tier a run reaches, and verbs the games asked for.
 
@@ -28,7 +28,8 @@ advisory censuses, the run policy's worth of a fight's carry, and the 2s and 1s 
 
 ## For the maintainer
 
-Branch `yard-hw-b`, cut from the trunk at `de94abfe5`, with `origin/yard-trunk` merged at `adda9e0cf`. Notes, with
+Branch `yard-hw-b`, cut from the trunk at `de94abfe5`, with `origin/yard-trunk` merged at `adda9e0cf` and again at
+`d29ea8181` (last-train's T4: `hooks.afterDraw`; one import line resolved in core `turn.ts`). Notes, with
 each theory written before its run: `yard/notes/harness-HW-b.notes.md`. Scratch (outside every checkout):
 `yard-hw-scratch/b/` (`yc/` a copy of beast from its lane at `892d49502` with this branch's packages and harness
 linked; `probes/` the probes).
@@ -61,6 +62,7 @@ linked; `probes/` the probes).
 | T5-card-now (core half) | `Mechanic.amountNow`, the amount a card's number reads now. | `8e1863778` |
 | T2-trouble-mark, T2-party-mark (core half) | `CaseDef.marks`, carried on each map stop's view before it is chosen. | `f38a80776` |
 | T3-routes-tier, A3-scaler-as-run-plays | `discover:routes --tier N\|reached` reads every deck at a tier a run reaches and says which; `bold.routes` counts a route found only there (`routes-tier.json`). | `7be0b2012`, `db283f305` |
+| T3-run-after-draw, T4-after-draw | `mechanic.contract` holds `hooks.afterDraw` (the trunk's, from last-train's T4) and this unit's members to be functions. | `b153cd391` |
 | 2 (the stop) | The stop bound is no less than three times the slowest finished chunk (the stub's 20 chunks drew it at 1.1 s). | `dd9b862a8` |
 
 ### The readings, each with its theory (full in the notes)
@@ -128,8 +130,10 @@ The second game (`--game delve`), 16:
 
 - `pnpm yard ask --game delve --answer A1-loops-blind --by "harness HW" --how "harness HW-b (3c7afcdc8): where a turn begins with nothing to play, the loop probe lays the largest payload the defining module grows and counts what it fires (its forecast, else the cards laid), so a laid game is read for loops"`
 
-The fourth game (`--game last-train`), 1:
+The fourth game (`--game last-train`), 3:
 
+- `pnpm yard ask --game last-train --answer T3-run-after-draw --by "harness HW" --how "harness HW-b (b153cd391): Mechanic.hooks.afterDraw, merged from last-train's T4, runs after the turn's draw, and mechanic.contract holds it to be a function"`
+- `pnpm yard ask --game last-train --answer T4-after-draw --by "harness HW" --how "harness HW-b (b153cd391): mechanic.contract names hooks.afterDraw in its type clause; the contract page's line is the checker's (docs/yard/harness/X4-contract.md)"`
 - `pnpm yard ask --game last-train --answer T3-lose-for-run --by "harness HW" --how "harness HW-b (606e24875): core loseForRun Exhausts a card now and takes it out of the run's deck as the fight ends, logged cardRemoved"`
 
 The sixth game (`--game only-skating`), 1:
@@ -148,6 +152,8 @@ Items that are no ask, answered by commit above: HW-2a, HW-4.
 - `yard/harness/jobs/ladder.ts` `RUN_SEARCH` (no builder's): add `"--distinct", "1"`, so the measuring rung's search
   keeps one node of each outcome (T5-search-order). Without it the switch is built and unused.
 - `yard/package.json` (shared): this branch adds `"discover:chunks"`.
+- `docs/yard/harness/X4-contract.md` (no builder's): name `hooks.afterDraw`, `keepsBlock`, `amountNow`, `relicWorth`,
+  `cause`, `EndTurnPayloads.before` and `CountDef.empties` beside the members it lists.
 - Two live games' tests read this unit's mends and must change with it at the merge (or at each game's next stage):
   `games/beast/test/game.test.ts` line 173, `it.fails(` becomes `it(` (its comment says so once T4-held-falls-masked is
   answered: the probe now catches the plant); `games/delve/test/probes-r3.test.ts` lines 174 and 182, `After it: HP`
@@ -184,8 +190,9 @@ Fence and the board (the first game is on the lead board and states none), `Cont
 - A1-route-carry (the run policy's worth of what a fight carries, a module's pay at a stop: it needs the leaf's
   runWorth price on the route's features), A3-fit-partner, T5-census-smith, A3-relic-words, T3-refill-line,
   T1-train-growth-reading.
-- T3-drawn-this-turn, T3-run-after-draw, T4-after-draw: last-train's T4 lane builds `hooks.afterDraw`; adding another
-  draw member beside it would make two. T2-scene-stop, T2-tip, T2-herd-count, T4-nan-order, T4-map-act-leads (its fields are read in the wiki and the client, C's), A3-offer-lean, L26,
+- T3-drawn-this-turn: a member called as each card is drawn, with the count drawn this turn; the trunk's
+  `hooks.afterDraw` runs once after the turn's draw. The contract page (`docs/yard/harness/X4-contract.md`, no
+  builder's) does not name `afterDraw` yet. T2-scene-stop, T2-tip, T2-herd-count, T4-nan-order, T4-map-act-leads (its fields are read in the wiki and the client, C's), A3-offer-lean, L26,
   B5.14-office, HV-NH4 (no check of mine meets a shape it cannot read after this unit's mends), HU-NH9c.
 - The in-gate fight readings (`checks/fights/run.ts`, `fight-ends-read.ts`) write no progress file.
 - The forecast of each named payload on the observation (C's T4-incoming-hold waits on it: core's `forecastTurn`
@@ -208,12 +215,13 @@ Fence and the board (the first game is on the lead board and states none), `Cont
 
 ### Suites at the final head
 
-At `83af9ea86` (the last change to code; later commits are notes), at most two workers, on a machine shared with
-the live runs (load 17 to 77):
+At most two workers, on a machine shared with the live runs (load 17 to 77):
 
 - **The first game's trace gate** at `adda9e0cf`: 101 items, 0 differ, identical (1,657 s). Its text digest: 2 of 2
   equal (inside `pnpm game`, and alone).
-- **`pnpm game --game four-dollars --workers 2`**: 37 of 38 steps ok in 502 s: every typecheck (25 projects), the
+- **`pnpm game --game four-dollars --workers 2` at the merged head `b153cd391`**: 37 of 38 steps ok in 495 s, fast tests
+  5,928 passed and 2 failed (the same two live-game tests; last-train's new tests pass), harness tests 569 of 569, the
+  ledger ok. Before the second merge, at `83af9ea86`, 37 of 38 steps ok in 502 s: every typecheck (25 projects), the
   ledger ok, harness tests 569 of 569, screen checks 258, briefs 93 (`runner.test.ts` timed out under load and passed
   run again alone), intake and stop page 140, story checks 53 and 1 skipped, the wiki 375 pages, the art check 72 and
   15 skipped, audio 15, play server 31; fast tests 5,578 passed and 2 failed, the two live games' tests named above
