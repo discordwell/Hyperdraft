@@ -13,10 +13,14 @@ import asyncio
 from src.engine import Game
 from src.engine.types import CardType, Event, EventType, ZoneType
 from src.server.models import GameLogEntry, PlayerActionRequest
-from src.server.modes.base import fits_log_line
 from src.server.session import GameSession
 
 from tests.server.test_mode_loop import new_match
+
+
+def _words(text: str) -> int:
+    """Words that contain a letter (PLAN section 3.2 rule 7 allows 8)."""
+    return sum(1 for word in text.split() if any(ch.isalpha() for ch in word))
 
 
 async def _wait_for_prompt(session, human, loop_task, timeout: float = 120.0) -> None:
@@ -74,7 +78,7 @@ def test_hearthstone_log_shows_both_seats():
         for entry in log:
             assert entry.icon, entry
             assert entry.card_ids, entry
-            assert fits_log_line(entry.text), entry.text
+            assert _words(entry.text) <= 8, entry.text
 
     asyncio.run(run())
 
