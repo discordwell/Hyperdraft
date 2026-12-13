@@ -9,6 +9,9 @@ Regressions, each failing at the wave-2 base (8ced7db79):
 - Wolfpack counted only the attackers declared before each one: three Pack
   Runners got +0, +1 and +1, and a Pack Leader declared first pumped nobody.
 - A refused payment said "Cannot pay deploy cost", not what was short.
+- The mode adapter's factories swallowed every exception: the combat factory
+  called ``DepthsCombatManager(state)``, which raises TypeError, and fell back
+  to MTG's manager; a broken turn manager fell back to MTG's turn manager.
 """
 
 from __future__ import annotations
@@ -201,3 +204,40 @@ def test_shortfall_names_the_cost_and_the_pools_it_draws_on(cost, tc, sc, text):
     player.tc, player.sc = tc, sc
 
     assert depths.DepthsChargeSystem(game.state).shortfall(player.id, cost) == text
+
+
+# ---------------------------------------------------------------------------
+# The mode adapter's factories
+# ---------------------------------------------------------------------------
+
+def test_a_depths_game_keeps_the_base_combat_manager_without_a_failed_call(monkeypatch):
+    # The adapter called DepthsCombatManager(state), whose constructor takes no
+    # argument, and swallowed the TypeError. The turn manager runs combat on
+    # its own DepthsCombatManager; game.combat_manager stays the base one until
+    # the server's MTG combat read is guarded (SRV-2, then DEP-4).
+    from src.engine.combat import CombatManager
+
+    calls = []
+    real = depths_combat.DepthsCombatManager
+
+    def spy(*args, **kwargs):
+        calls.append(args)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(depths_combat, "DepthsCombatManager", spy)
+    game = Game(mode="depths")
+
+    assert type(game.combat_manager) is CombatManager
+    assert calls == []
+
+
+def test_an_error_building_the_depths_turn_manager_surfaces(monkeypatch):
+    from src.engine import depths_turn
+
+    def broken(state):
+        raise RuntimeError("turn manager failed to build")
+
+    monkeypatch.setattr(depths_turn, "DepthsTurnManager", broken)
+
+    with pytest.raises(RuntimeError, match="turn manager failed to build"):
+        Game(mode="depths")
