@@ -79,7 +79,6 @@ const baseState: GameState = {
   },
   minecraft_biomes: { alice: [], bob: [] },
   minecraft_combat: {},
-  minecraft_exposed_targets: { alice: [], bob: [] },
 } as unknown as GameState;
 
 const noop = () => undefined;
@@ -369,5 +368,87 @@ describe('MCGameBoard Worker list', () => {
       .map((o) => o.textContent);
     expect(labels).toContain("Steve's Helper 1");
     expect(labels).toContain("Steve's Helper 2");
+  });
+});
+
+function gear(id: string, name: string, slot: 'weapon' | 'armor'): CardData {
+  return makeCard({
+    id, name, types: ['MC_TOOL'], subtypes: ['Gear'], power: null, toughness: null, mc_gear_slot: slot,
+  } as Partial<CardData> & { id: string; name: string });
+}
+
+/** The board with bob's seat and `mode_state` set; the rest as in `baseState`. */
+function renderSeats(extra: Partial<GameState>, bob: Partial<PlayerData> = {}, alice: Partial<PlayerData> = {}) {
+  const players = {
+    alice: { ...baseState.players.alice, ...alice },
+    bob: { ...baseState.players.bob, ...bob },
+  };
+  const gameState = { ...baseState, players, ...extra } as GameState;
+  return render(
+    <MCGameBoard
+      gameState={gameState}
+      playerId="alice"
+      opponentId="bob"
+      myPlayer={players.alice}
+      opponentPlayer={players.bob}
+      myMobs={[]}
+      opponentMobs={(gameState.battlefield || []).filter((c) => c.types.includes('MC_MOB'))}
+      isMyTurn
+      {...callbacks}
+    />,
+  );
+}
+
+const opponentSeat = () => screen.getByText('Opponent').parentElement as HTMLElement;
+
+describe('MCGameBoard numbers', () => {
+  it("shows a seat's oil counters once it has one", () => {
+    renderSeats({ mode_state: { oil: { alice: 0, bob: 3 }, oil_to_lose: 5, attack: {}, avatar: {} } });
+
+    expect(within(opponentSeat()).getByText('Oil 3/5')).toBeInTheDocument();
+    expect(screen.getAllByText(/Oil/)).toHaveLength(1);
+  });
+
+  it("shows the opponent's armor and weapon by the gear card's name", () => {
+    renderSeats(
+      {
+        battlefield: [gear('g-armor', 'Diamond Armor', 'armor'), gear('g-sword', 'Diamond Sword', 'weapon')],
+        mode_state: { oil: {}, oil_to_lose: 5, attack: {}, avatar: { bob: { attack: 6, armor: 4 }, alice: { attack: 1, armor: 0 } } },
+      },
+      { mc_avatar_gear: { armor: 'g-armor', weapon: 'g-sword' } },
+    );
+
+    const armor = screen.getByTitle(/Diamond Armor/);
+    expect(armor).toHaveTextContent('4');
+    expect(opponentSeat()).toContainElement(armor);
+    const weapon = screen.getByTitle(/Diamond Sword/);
+    expect(weapon).toHaveTextContent('6');
+    expect(opponentSeat()).toContainElement(weapon);
+  });
+
+  it("shows both deck counts and the opponent's hand count", () => {
+    renderSeats({}, { library_size: 27, hand_size: 4 }, { library_size: 31, hand_size: 5 });
+
+    expect(screen.getByTitle('Deck: 31 cards')).toHaveTextContent('31');
+    expect(screen.getByTitle('Deck: 27 cards')).toHaveTextContent('27');
+    expect(screen.getByTitle('Hand: 4 cards')).toHaveTextContent('4');
+    expect(screen.queryByTitle('Hand: 5 cards')).not.toBeInTheDocument();
+  });
+
+  it('shows what a mob hits for, not its printed power', () => {
+    const wolf = makeCard({ id: 'wolf', name: 'Wolf Pack', power: 3, toughness: 2 });
+    renderSeats({ battlefield: [wolf], mode_state: { oil: {}, oil_to_lose: 5, attack: { wolf: 5 }, avatar: {} } });
+
+    expect(screen.getByTitle('Hits for 5 when it attacks now')).toHaveTextContent('5');
+    expect(screen.queryByText(/3 \/ 2/)).not.toBeInTheDocument();
+  });
+
+  it("shows the engine's refusal by End Turn, outside the sidebar", () => {
+    render(<MCGameBoard {...boardProps({ refusal: 'Worker is not ready' })} />);
+
+    const note = screen.getByRole('alert');
+    expect(note).toHaveTextContent('Worker is not ready');
+    expect(note.closest('aside')).toBeNull();
+    expect(within(note.parentElement as HTMLElement).getByRole('button', { name: 'End Turn' })).toBeInTheDocument();
   });
 });

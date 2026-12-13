@@ -459,6 +459,27 @@ def explore_biome(game, player_id: str, biome_index: int) -> tuple[bool, str, li
     return True, "Biome explored", [event]
 
 
+def avatar_hit(state: GameState, player_id: str) -> int:
+    """What ``player_id``'s avatar attack deals now: 1 unarmed, else the
+    equipped weapon's printed attack plus its own power changes (Enchanting
+    Table puts a permanent +1 on the equipped weapon)."""
+    weapon_id = state.players[player_id].mc_avatar_gear.get("weapon")
+    weapon = state.objects.get(weapon_id) if weapon_id else None
+    if not weapon or not weapon.card_def:
+        return 1
+    return int(getattr(weapon.card_def, "mc_attack", 1) or 1) + get_power(weapon, state)
+
+
+def avatar_armor(state: GameState, player_id: str) -> int:
+    """How much less damage ``player_id``'s avatar takes: the equipped armor's
+    printed value, 0 without armor."""
+    armor_id = state.players[player_id].mc_avatar_gear.get("armor")
+    armor = state.objects.get(armor_id) if armor_id else None
+    if not armor or not armor.card_def:
+        return 0
+    return int(getattr(armor.card_def, "mc_armor", 0) or 0)
+
+
 def avatar_attack(
     game,
     player_id: str,
@@ -477,11 +498,7 @@ def avatar_attack(
         return False, "No opponent", []
     weapon_id = player.mc_avatar_gear.get("weapon")
     weapon = state.objects.get(weapon_id) if weapon_id else None
-    amount = 1
-    if weapon and weapon.card_def:
-        # Printed attack plus this weapon object's own power changes
-        # (Enchanting Table puts a permanent +1 on the equipped weapon).
-        amount = int(getattr(weapon.card_def, "mc_attack", 1) or 1) + get_power(weapon, state)
+    amount = avatar_hit(state, player_id)
     weapon_keywords = mc_keywords_of(weapon)
     # Resolve final target
     resolved = target_id

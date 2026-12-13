@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { CardData, GameState, PlayerData } from '../../types';
 import { getMinecraftArtPaths } from '../../utils/cardArt';
 import { useCardInspector } from '../../hooks/useCardInspector';
 import { useHandCard } from '../../hooks/useHandCard';
 import { useCardZone } from '../../hooks/useCardZone';
 import { useCardZoneStore } from '../../stores/cardZoneStore';
+import { readMinecraftModeState, type MinecraftModeState } from '../../hooks/useMinecraftGame';
 import ZoneHighlight from '../cards/ZoneHighlight';
+import { RefusalNote } from '../draft/RefusalNote';
 
 const MATERIALS = [
   ['wood', 'Wood'],
@@ -38,6 +40,8 @@ interface MCGameBoardProps {
   myMobs: CardData[];
   opponentMobs: CardData[];
   isMyTurn: boolean;
+  /** Why the engine refused the last move, shown next to End Turn; absent or null when it took it. */
+  refusal?: string | null;
   canPlayCard: (card: CardData) => boolean;
   canUseMob: (card: CardData) => boolean;
   canBlockMob: (card: CardData) => boolean;
@@ -133,11 +137,14 @@ function MCCardArt({ card }: { card: CardData }) {
 
 function CardTile({
   card,
+  attack,
   compact = false,
   selected = false,
   onClick,
 }: {
   card: CardData;
+  /** What this mob hits for when it attacks now; shown in place of its power. */
+  attack?: number;
   compact?: boolean;
   selected?: boolean;
   onClick?: () => void;
@@ -159,13 +166,85 @@ function CardTile({
         <div className="min-w-0 text-[12px] font-bold text-white leading-tight break-words">{card.name}</div>
         {(card.power !== null || card.toughness !== null) && (
           <div className="shrink-0 rounded bg-black px-1 text-[11px] font-bold text-amber-100">
-            {card.power ?? '-'} / {card.toughness ?? '-'}
+            {attack !== undefined
+              ? <span title={`Hits for ${attack} when it attacks now`}>{attack}</span>
+              : card.power ?? '-'} / {card.toughness ?? '-'}
           </div>
         )}
       </div>
       {!compact && <div className="relative mt-1 max-h-8 overflow-hidden text-[10px] text-slate-300 leading-snug">{card.text}</div>}
       {card.damage > 0 && <div className="relative mt-1 text-[10px] text-red-300">Damage {card.damage}</div>}
     </button>
+  );
+}
+
+const GLYPHS = {
+  deck: 'M5 1h8v11H5z M3 3v11h8',
+  hand: 'M1 5l6-2 2 10-6 2z M7 3l6 1-1 10-3-1',
+  hit: 'M3 13L13 3 M2 9l5 5 M1 15l2-2',
+  armor: 'M8 1l6 2v5c0 4-6 7-6 7s-6-3-6-7V3z',
+} as const;
+
+function Glyph({ name }: { name: keyof typeof GLYPHS }) {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" className="h-3.5 w-3.5 fill-none stroke-current" strokeWidth={1.5}>
+      <path d={GLYPHS[name]} />
+    </svg>
+  );
+}
+
+function Stat({ glyph, title, children }: { glyph?: keyof typeof GLYPHS; title: string; children: ReactNode }) {
+  return (
+    <span title={title} className="inline-flex items-center gap-1 border border-slate-700 bg-black/30 px-1.5 py-0.5">
+      {glyph && <Glyph name={glyph} />}
+      {children}
+    </span>
+  );
+}
+
+/** The name of the card in a seat's gear slot, if one is equipped. */
+function gearName(gameState: GameState, player: PlayerData | null, slot: 'weapon' | 'armor' | 'tool') {
+  const id = player?.mc_avatar_gear?.[slot];
+  return id ? gameState.battlefield.find((c) => c.id === id)?.name ?? null : null;
+}
+
+/** A seat's numbers under its name: deck, hand (opponent only), oil, avatar hit and armor. */
+function SeatStats({
+  gameState,
+  player,
+  modeState,
+  showHand,
+  className = '',
+}: {
+  gameState: GameState;
+  player: PlayerData | null;
+  modeState: MinecraftModeState;
+  showHand: boolean;
+  className?: string;
+}) {
+  if (!player) return null;
+  const oil = modeState.oil[player.id] ?? 0;
+  const avatar = modeState.avatar[player.id];
+  const weapon = gearName(gameState, player, 'weapon');
+  const armor = gearName(gameState, player, 'armor');
+  return (
+    <div className={`mt-1 flex flex-wrap gap-1 text-xs font-bold text-slate-200 ${className}`}>
+      <Stat glyph="deck" title={`Deck: ${player.library_size} cards`}>{player.library_size}</Stat>
+      {showHand && <Stat glyph="hand" title={`Hand: ${player.hand_size} cards`}>{player.hand_size}</Stat>}
+      {oil > 0 && modeState.oil_to_lose !== null && (
+        <Stat title={`Oil counters: ${oil}. At ${modeState.oil_to_lose} this seat loses`}>
+          <span className="text-lime-300">Oil {oil}/{modeState.oil_to_lose}</span>
+        </Stat>
+      )}
+      {avatar && (
+        <Stat glyph="hit" title={`Avatar hit: ${avatar.attack}${weapon ? ` (${weapon})` : ' (no weapon)'}`}>
+          {avatar.attack}
+        </Stat>
+      )}
+      {avatar && armor && (
+        <Stat glyph="armor" title={`Armor: takes ${avatar.armor} less damage (${armor})`}>{avatar.armor}</Stat>
+      )}
+    </div>
   );
 }
 
@@ -412,6 +491,7 @@ export function MCGameBoard({
   myMobs,
   opponentMobs,
   isMyTurn,
+  refusal = null,
   canPlayCard,
   canUseMob,
   canBlockMob,
@@ -472,11 +552,8 @@ export function MCGameBoard({
     return out;
   }, [oppGrid]);
 
-  const gearNames = useMemo(() => {
-    const all = gameState.battlefield;
-    const gear = myPlayer?.mc_avatar_gear || {};
-    return Object.fromEntries(Object.entries(gear).map(([slot, id]) => [slot, all.find((c) => c.id === id)?.name || 'Empty']));
-  }, [gameState.battlefield, myPlayer?.mc_avatar_gear]);
+  const modeState = useMemo(() => readMinecraftModeState(gameState), [gameState]);
+  const myAvatar = modeState.avatar[playerId];
 
   const combatPrompt = (gameState.minecraft_combat || {}) as MCCombatPrompt;
   const pendingAttacks = combatPrompt.attackers || [];
@@ -592,6 +669,7 @@ export function MCGameBoard({
           <div>
             <div className="text-xs uppercase tracking-wide text-slate-500">Opponent</div>
             <div className="text-xl font-black text-red-200">{opponentPlayer?.name || 'Opponent'} {opponentPlayer?.life ?? 20} HP</div>
+            <SeatStats gameState={gameState} player={opponentPlayer} modeState={modeState} showHand />
           </div>
           <div className={`border px-5 py-2 text-center ${gameState.minecraft_day_phase === 'night' ? 'border-indigo-400 bg-indigo-950 text-indigo-100' : 'border-yellow-300 bg-yellow-900/40 text-yellow-100'}`}>
             <div className="text-xs uppercase tracking-widest">Cycle</div>
@@ -600,6 +678,7 @@ export function MCGameBoard({
           <div className="text-right">
             <div className="text-xs uppercase tracking-wide text-slate-500">You</div>
             <div className="text-xl font-black text-emerald-200">{myPlayer?.name || 'Player'} {myPlayer?.life ?? 20} HP</div>
+            <SeatStats gameState={gameState} player={myPlayer} modeState={modeState} showHand={false} className="justify-end" />
           </div>
         </header>
 
@@ -633,7 +712,7 @@ export function MCGameBoard({
             <section>
               <div className="mb-1 text-xs font-bold uppercase tracking-wide text-slate-300">Opponent Mobs</div>
               <div className="grid grid-cols-2 gap-2">
-                {opponentMobs.map((card) => <CardTile key={card.id} card={card} />)}
+                {opponentMobs.map((card) => <CardTile key={card.id} card={card} attack={modeState.attack[card.id]} />)}
               </div>
             </section>
             <section>
@@ -706,7 +785,7 @@ export function MCGameBoard({
                     const isAerial = (card?.mc_keywords || []).map((k) => k.toLowerCase()).includes('aerial');
                     return (
                       <div key={attack.attacker_id} className="grid gap-2 border border-orange-800 bg-black/25 p-2 sm:grid-cols-[1fr_1fr]">
-                        {card && <CardTile card={card} compact />}
+                        {card && <CardTile card={card} attack={modeState.attack[card.id]} compact />}
                         <div className="grid content-center gap-1">
                           <div className="text-[11px] uppercase tracking-wide text-orange-200">
                             Targeting {target}{isAerial && <span className="ml-1 text-cyan-300">· Aerial</span>}
@@ -719,7 +798,11 @@ export function MCGameBoard({
                             <option value="">No block</option>
                             {eligible
                               .filter((mob) => !assignedElsewhere.has(mob.id) || blockAssignments[attack.attacker_id] === mob.id)
-                              .map((mob) => <option key={mob.id} value={mob.id}>{mob.name} ({mob.power}/{mob.toughness})</option>)}
+                              .map((mob) => (
+                                <option key={mob.id} value={mob.id} title="A blocker deals back its power, with no attack bonus">
+                                  {mob.name} ({mob.power}/{mob.toughness})
+                                </option>
+                              ))}
                           </select>
                           {isAerial && eligible.length === 0 && (
                             <div className="text-[10px] text-orange-300">No Aerial / Reach defender.</div>
@@ -736,7 +819,10 @@ export function MCGameBoard({
             <section className="border border-slate-800 bg-slate-900/60 p-3">
               <div className="mb-2 flex items-center justify-between">
                 <div className="text-xs font-bold uppercase tracking-wide text-slate-300">Materials</div>
-                <button onClick={onEndTurn} disabled={!isMyTurn} className="shrink-0 bg-red-700 px-4 py-1.5 text-sm font-black text-white disabled:opacity-40">End Turn</button>
+                <div className="flex min-w-0 items-center gap-2">
+                  <RefusalNote reason={refusal} className="min-w-0 text-right" />
+                  <button onClick={onEndTurn} disabled={!isMyTurn} className="shrink-0 bg-red-700 px-4 py-1.5 text-sm font-black text-white disabled:opacity-40">End Turn</button>
+                </div>
               </div>
               <div className="grid grid-cols-[repeat(auto-fit,minmax(70px,1fr))] gap-2">
                 {MATERIALS.map(([key, label]) => (
@@ -769,7 +855,7 @@ export function MCGameBoard({
                     const targeting = attackingMobId === card.id;
                     return (
                       <div key={card.id} className={targeting ? 'border border-yellow-400 p-0.5' : ''}>
-                        <CardTile card={card} selected={targeting} />
+                        <CardTile card={card} attack={modeState.attack[card.id]} selected={targeting} />
                         <button
                           disabled={!canUseMob(card)}
                           onClick={() => {
@@ -807,12 +893,25 @@ export function MCGameBoard({
             <section className="border border-slate-800 bg-slate-900/60 p-3">
               <div className="text-xs font-bold uppercase tracking-wide text-slate-300">Avatar Gear</div>
               <div className="mt-2 grid gap-2 text-sm">
-                {['weapon', 'armor', 'tool'].map((slot) => (
-                  <div key={slot} className="flex justify-between border border-slate-700 bg-black/30 px-2 py-1">
-                    <span className="capitalize text-slate-400">{slot}</span>
-                    <span className="font-bold text-slate-100">{gearNames[slot] || 'Empty'}</span>
-                  </div>
-                ))}
+                {(['weapon', 'armor', 'tool'] as const).map((slot) => {
+                  const name = gearName(gameState, myPlayer, slot);
+                  return (
+                    <div key={slot} className="flex justify-between gap-2 border border-slate-700 bg-black/30 px-2 py-1">
+                      <span className="capitalize text-slate-400">{slot}</span>
+                      <span className="flex items-center gap-2 font-bold text-slate-100">
+                        {name || 'Empty'}
+                        {slot === 'weapon' && myAvatar && (
+                          <Stat glyph="hit" title={`Avatar hit: ${myAvatar.attack}${name ? ` (${name})` : ' (no weapon)'}`}>
+                            {myAvatar.attack}
+                          </Stat>
+                        )}
+                        {slot === 'armor' && name && myAvatar && (
+                          <Stat glyph="armor" title={`Armor: takes ${myAvatar.armor} less damage (${name})`}>{myAvatar.armor}</Stat>
+                        )}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
               <button
                 disabled={!isMyTurn || !!myPlayer?.mc_avatar_action_used}

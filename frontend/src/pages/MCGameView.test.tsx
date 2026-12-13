@@ -11,34 +11,41 @@ import type { GameState, PlayerData } from '../types';
 
 let mockState: GameState | null = null;
 
-vi.mock('../hooks/useMinecraftGame', () => ({
-  useMinecraftGame: () => ({
-    gameState: mockState,
-    matchId: 'm1',
-    playerId: 'alice',
-    isConnected: true,
-    myPlayer: mockState?.players.alice ?? null,
-    opponentId: 'bob',
-    opponentPlayer: mockState?.players.bob ?? null,
-    myMobs: [],
-    opponentMobs: [],
-    isMyTurn: () => true,
-    canPlayCard: () => false,
-    canUseMob: () => false,
-    canBlockMob: () => false,
-    playCard: vi.fn(),
-    mineWithWorker: vi.fn(),
-    avatarMine: vi.fn(),
-    avatarExplore: vi.fn(),
-    avatarAttack: vi.fn(),
-    attack: vi.fn(),
-    declareBlockers: vi.fn(),
-    endTurn: vi.fn(),
-    sendMulliganDecision: vi.fn(),
-    setError: vi.fn(),
-    error: null,
-  }),
-}));
+vi.mock('../hooks/useMinecraftGame', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../hooks/useMinecraftGame')>();
+  return {
+    ...actual,
+    useMinecraftGame: () => ({
+      gameState: mockState,
+      matchId: 'm1',
+      playerId: 'alice',
+      isConnected: true,
+      myPlayer: mockState?.players.alice ?? null,
+      opponentId: 'bob',
+      opponentPlayer: mockState?.players.bob ?? null,
+      myMobs: [],
+      opponentMobs: [],
+      isMyTurn: () => true,
+      canPlayCard: () => false,
+      canUseMob: () => false,
+      canBlockMob: () => false,
+      playCard: vi.fn(),
+      mineWithWorker: vi.fn(),
+      avatarMine: vi.fn(),
+      avatarExplore: vi.fn(),
+      avatarAttack: vi.fn(),
+      attack: vi.fn(),
+      declareBlockers: vi.fn(),
+      endTurn: vi.fn(),
+      sendMulliganDecision: vi.fn(),
+      modeState: actual.readMinecraftModeState(mockState),
+      refusal: null,
+      dismissRefusal: vi.fn(),
+      setError: vi.fn(),
+      error: null,
+    }),
+  };
+});
 
 const api = vi.hoisted(() => ({
   create: vi.fn(),
@@ -152,7 +159,11 @@ describe('MCGameView end screen', () => {
   });
 
   it('says the loss came from oil counters when the loser still had HP and cards', () => {
-    mockState = state({ is_game_over: true, winner: 'bob' }, {
+    mockState = state({
+      is_game_over: true,
+      winner: 'bob',
+      mode_state: { oil: { alice: 5, bob: 0 }, oil_to_lose: 5, attack: {}, avatar: {} },
+    }, {
       alice: player('alice', 'Alice', { life: 8, has_lost: true }),
       bob: player('bob', 'AI Opponent'),
     });
@@ -222,6 +233,29 @@ describe('MCGameView end screen', () => {
     expect(api.start).toHaveBeenCalledWith('m2');
     expect(useGameStore.getState().matchId).toBe('m2');
     expect(useGameStore.getState().playerId).toBe('alice2');
+  });
+});
+
+describe('MCGameView Rematch', () => {
+  it("posts the state's match_config, so the rematch keeps the difficulty and decks", async () => {
+    const matchConfig = {
+      mode: 'human_vs_bot',
+      game_mode: 'minecraft',
+      player_name: 'Alice',
+      ai_difficulty: 'hard',
+      player_deck_id: 'miner',
+      ai_deck_id: 'trial_chambers',
+    } as GameState['match_config'];
+    mockState = state({ is_game_over: true, winner: 'alice', match_config: matchConfig });
+    api.create.mockResolvedValue({ match_id: 'm2', player_id: 'alice2' });
+    api.start.mockResolvedValue({ status: 'started', match_id: 'm2' });
+    api.getState.mockResolvedValue(state({ match_id: 'm2' }));
+    renderView();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rematch' }));
+    await waitFor(() => expect(where()).toBe('/game/m2/mc'));
+
+    expect(api.create).toHaveBeenCalledWith(matchConfig);
   });
 });
 
