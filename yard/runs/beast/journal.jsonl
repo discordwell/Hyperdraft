@@ -1112,3 +1112,7 @@
 {"at":"2026-12-13T08:54:25.947Z","key":"note-taken|LN249","event":"note","row":"LN249","state":"taken","by":["T4 r2 p0"]}
 {"at":"2026-12-13T08:54:25.947Z","key":"ready|T5|r5|p0","event":"ready","stage":"T5","round":5,"part":0,"work":"job","role":"following"}
 {"at":"2026-12-13T08:58:09.447Z","key":"started|T5|r5|p0|job","event":"started","stage":"T5","round":5,"part":0,"work":"job","run":"job"}
+{"at":"2026-12-13T09:31:34.134Z","key":"result|T5|r5|p0","event":"result","stage":"T5","round":5,"part":0,"work":"job","result":"results/T5/r5/p0.json"}
+{"at":"2026-12-13T09:31:34.134Z","key":"hours|T5|r5|p0","event":"agent-hours","stage":"T5","round":5,"hours":0,"from":"no agents"}
+{"at":"2026-12-13T09:31:34.134Z","key":"ready|T5|r5|p1","event":"ready","stage":"T5","round":5,"part":1,"work":"play","role":"following"}
+{"at":"2026-12-13T09:31:34.134Z","key":"trunk|T5|r5|p1|launch","event":"trunk","stage":"T5","round":5,"part":1,"when":"launch","from":"5d0c38e2b1a647001808ba5565b67a85bf2ee470","to":"2fee7ea3371fa25b3ca86b0203c901182ae554d9"}
