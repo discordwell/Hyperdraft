@@ -168,7 +168,8 @@ def build(position: dict) -> Built:
         n = players[s].get("hand_random", 0)
         if not isinstance(n, int) or not 0 <= n <= len(rest):
             raise PuzzleError(f"players.{s}.hand_random {n!r} is not a card count of the deck rest")
-        for name, zone_type in [(nm, ZoneType.HAND) for nm in rest[:n]] + [(nm, ZoneType.LIBRARY) for nm in rest[n:]]:
+        for i, name in enumerate(rest):
+            zone_type = ZoneType.HAND if i < n else ZoneType.LIBRARY
             obj = _make_object_from_def(state, defs[s][name], pid, zone_type)
             _ensure_zone(state, zone_type, pid).objects.append(obj.id)
         hand = _hand(state, pid)
