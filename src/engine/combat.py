@@ -11,6 +11,7 @@ Uses simplified Foundations-era rules where damage assignment
 no longer requires ordering blockers first.
 """
 
+from collections import Counter
 from dataclasses import dataclass, field
 from typing import Callable, Optional, TYPE_CHECKING
 from enum import Enum, auto
@@ -267,11 +268,8 @@ class CombatManager:
                 defender_id, relevant_attackers, legal_blockers
             )
 
-            # Process declarations
-            for decl in declarations:
-                if not self._can_block(decl.blocker_id, decl.blocking_attacker_id, defender_id):
-                    continue
-
+            accepted, _refused = self.check_blocks(defender_id, declarations)
+            for decl in accepted:
                 self.combat_state.blockers.append(decl)
                 self.combat_state.blocked_attackers.add(decl.blocking_attacker_id)
                 blocker = self.state.objects.get(decl.blocker_id)
@@ -371,50 +369,32 @@ class CombatManager:
                 continue
 
             if attacker_decl.attacker_id in self.combat_state.blocked_attackers:
-                # Blocked - damage blockers
-                blockers = [
-                    b.blocker_id for b in self.combat_state.blockers
-                    if b.blocking_attacker_id == attacker_decl.attacker_id
-                ]
-
-                if blockers:
-                    # Get damage assignment
+                blockers = self.get_blockers_of(attacker_decl.attacker_id)
+                if has_ability(attacker, 'trample', self.state):
+                    assignments = self._trample_assignment(
+                        attacker, blockers, attacker_decl.defending_player_id, power
+                    )
+                elif blockers:
                     assignments = await self._get_attacker_damage_assignment(
                         attacker_decl.attacker_id, blockers, power
                     )
+                else:
+                    assignments = []
 
-                    for target_id, amount in assignments:
-                        if amount > 0:
-                            event = Event(
-                                type=EventType.DAMAGE,
-                                payload={
-                                    'target': target_id,
-                                    'amount': amount,
-                                    'source': attacker_decl.attacker_id,
-                                    'is_combat': True
-                                },
-                                source=attacker_decl.attacker_id
-                            )
-                            self._emit_event(event)
-                            events.append(event)
-
-                    # Trample - excess damage to defending player
-                    if has_ability(attacker, 'trample', self.state):
-                        total_assigned = sum(a[1] for a in assignments)
-                        excess = power - total_assigned
-                        if excess > 0:
-                            event = Event(
-                                type=EventType.DAMAGE,
-                                payload={
-                                    'target': attacker_decl.defending_player_id,
-                                    'amount': excess,
-                                    'source': attacker_decl.attacker_id,
-                                    'is_combat': True
-                                },
-                                source=attacker_decl.attacker_id
-                            )
-                            self._emit_event(event)
-                            events.append(event)
+                for target_id, amount in assignments:
+                    if amount > 0:
+                        event = Event(
+                            type=EventType.DAMAGE,
+                            payload={
+                                'target': target_id,
+                                'amount': amount,
+                                'source': attacker_decl.attacker_id,
+                                'is_combat': True
+                            },
+                            source=attacker_decl.attacker_id
+                        )
+                        self._emit_event(event)
+                        events.append(event)
             else:
                 # Unblocked - damage defending player/planeswalker
                 event = Event(
@@ -591,56 +571,71 @@ class CombatManager:
 
         return blockers
 
-    def _can_block(
+    def check_blocks(
+        self,
+        defender_id: str,
+        declarations: list[BlockDeclaration]
+    ) -> tuple[list[BlockDeclaration], list[tuple[BlockDeclaration, str]]]:
+        """Split a defender's block declarations into the legal ones and the
+        refused ones, each refusal with a reason a player can be shown."""
+        accepted: list[BlockDeclaration] = []
+        refused: list[tuple[BlockDeclaration, str]] = []
+        for decl in declarations:
+            reason = self._block_refusal(decl.blocker_id, decl.blocking_attacker_id, defender_id)
+            if reason:
+                refused.append((decl, reason))
+            else:
+                accepted.append(decl)
+
+        # Menace (CR 702.110b) is a rule about the whole block: an attacker
+        # with menace can't be blocked except by two or more creatures.
+        blocker_count = Counter(d.blocking_attacker_id for d in accepted)
+        lone_on_menace = {
+            attacker_id for attacker_id, count in blocker_count.items()
+            if count == 1 and has_ability(self.state.objects[attacker_id], 'menace', self.state)
+        }
+        for decl in [d for d in accepted if d.blocking_attacker_id in lone_on_menace]:
+            accepted.remove(decl)
+            name = self.state.objects[decl.blocking_attacker_id].name
+            refused.append((decl, f"{name} has menace: block it with two or more creatures"))
+        return accepted, refused
+
+    def _block_refusal(
         self,
         blocker_id: str,
         attacker_id: str,
         defender_id: str
-    ) -> bool:
-        """Check if a creature can block a specific attacker."""
+    ) -> Optional[str]:
+        """Why this creature can't block that attacker, or None if it can."""
         blocker = self.state.objects.get(blocker_id)
         attacker = self.state.objects.get(attacker_id)
 
         if not blocker or not attacker:
-            return False
+            return "That creature is not on the battlefield"
 
-        # Must be controlled by defending player
+        if blocker.zone != ZoneType.BATTLEFIELD or not is_creature(blocker, self.state):
+            return f"{blocker.name} is not a creature on the battlefield"
+
         if blocker.controller != defender_id:
-            return False
+            return f"{blocker.name} is not yours"
 
-        # Must be untapped
         if blocker.state.tapped:
-            return False
+            return f"{blocker.name} is tapped"
 
-        # Check evasion abilities
         if (has_ability(attacker, 'unblockable', self.state) or
                 has_ability(attacker, 'cant_be_blocked', self.state)):
-            return False
+            return f"{attacker.name} can't be blocked"
 
         if has_ability(attacker, 'flying', self.state):
-            # Can only be blocked by flying or reach
             if not (has_ability(blocker, 'flying', self.state) or
                     has_ability(blocker, 'reach', self.state)):
-                return False
-
-        if has_ability(attacker, 'menace', self.state):
-            # Must be blocked by two or more creatures
-            current_blockers = [
-                b for b in self.combat_state.blockers
-                if b.blocking_attacker_id == attacker_id
-            ]
-            # This is simplified - proper menace check would need all blockers
-            pass
+                return f"{attacker.name} has flying: only a creature with flying or reach can block it"
 
         if has_ability(attacker, 'shadow', self.state):
-            # Can only be blocked by shadow creatures
             if not has_ability(blocker, 'shadow', self.state):
-                return False
+                return f"{attacker.name} has shadow: only a creature with shadow can block it"
 
-        # Check protection
-        # (Would check if blocker has protection from attacker's qualities)
-
-        return True
+        return None
 
     def _get_first_strike_creatures(self) -> list[str]:
         """Get creatures with first strike or double strike."""
@@ -748,6 +743,38 @@ class CombatManager:
             # Give remainder to first blocker
             assignments[0] = (assignments[0][0], assignments[0][1] + remainder)
 
+        return assignments
+
+    def _trample_assignment(
+        self,
+        attacker: GameObject,
+        blocker_ids: list[str],
+        defender_id: str,
+        power: int
+    ) -> list[tuple[str, int]]:
+        """Trample (CR 702.19b): lethal damage to each blocker in block order,
+        the rest to the player or planeswalker attacked.
+
+        Lethal is toughness minus damage already marked, or 1 when the
+        attacker has deathtouch (CR 702.2c). A blocker that has left the
+        battlefield needs none, so a trampler whose blockers are all gone
+        deals all its damage to the defender (CR 702.19e).
+        """
+        deathtouch = has_ability(attacker, 'deathtouch', self.state)
+        assignments = []
+        left = power
+        for blocker_id in blocker_ids:
+            blocker = self.state.objects.get(blocker_id)
+            if not blocker or blocker.zone != ZoneType.BATTLEFIELD:
+                continue
+            lethal = max(0, get_toughness(blocker, self.state) - blocker.state.damage)
+            if deathtouch:
+                lethal = min(lethal, 1)
+            amount = min(lethal, left)
+            assignments.append((blocker_id, amount))
+            left -= amount
+        if left > 0:
+            assignments.append((defender_id, left))
         return assignments
 
     # Combat query helpers
