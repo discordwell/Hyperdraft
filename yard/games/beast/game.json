@@ -2,7 +2,7 @@
   "id": "beast",
   "title": "Everybody Back In",
   "cover": "yard/games/beast/cover.webp",
-  "hook": "Every monster in the Site breaks out, you included, and you'd rather lock every one of them back up, guards and all, than walk out the open door.",
+  "hook": "You’re SCP-9538, the Beast of YouTube. A mass containment breach just ruined day 99 of “100 Days Inside a Top-Secret Facility.” How many monsters can you scare into the pen before the bars give way?",
   "pack": {
     "module": "yard/games/beast/content/index.ts",
     "export": "game"

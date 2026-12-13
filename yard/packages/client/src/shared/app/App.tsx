@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { Snapshot } from "./store.ts";
 import { useSnap, useStore } from "./context.tsx";
+import { Newsprint } from "../theme/Newsprint.tsx";
 import type { Frame, FrameResult } from "../layout/screens.ts";
 import { frameFor } from "../layout/screens.ts";
 import { useViewport } from "./viewport.ts";
@@ -187,6 +188,7 @@ export function App() {
   return (
     <div
       ref={box}
+      data-edition={snap.settings.edition}
       data-region="app"
       style={{ position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", overflow: "clip" }}
       onPointerDownCapture={(e) => {
@@ -204,6 +206,7 @@ export function App() {
       }}
       onContextMenu={(e) => e.preventDefault()}
     >
+      <Newsprint />
       <Screen frame={f} />
       {snap.beatPanel !== null && <PanelCard panel={snap.beatPanel} act={snap.obs?.run.act ?? 1} />}
       {snap.closing && (

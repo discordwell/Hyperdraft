@@ -22,6 +22,8 @@ import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Rain, WholePicture, useAnim } from "./parts.tsx";
 import { Harrow } from "../stage/cinema.ts";
+import { Edition } from "./Settings.tsx";
+import { CoverInk } from "../shared/theme/Newsprint.tsx";
 import { guidedSession } from "./teach/guided.ts";
 import { variantShown } from "./variant.ts";
 
@@ -39,6 +41,7 @@ const TITLE_AUGIE_X = 0.68;
  */
 export function TitleBackdrop(props: { readonly region: string; readonly children: ReactNode }) {
   const anim = useAnim();
+  const { edition } = useSnap().settings;
   if (skin.parts.backdrop === "whole") {
     const bg = `bg/district/${ACT_DISTRICT[1] ?? "flats"}`;
     return (
@@ -47,7 +50,8 @@ export function TitleBackdrop(props: { readonly region: string; readonly childre
           <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "24%", background: "linear-gradient(to bottom, transparent, var(--ground))" }} />
         </WholePicture>
         {rainsOn(bg) && <Rain width={1440} height={900} />}
-        <Harrow still={!anim} />
+        {edition === "cinema" && <Harrow still={!anim} />}
+        {edition === "classic" && <CoverInk />}
         <div className="col" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: COVER, padding: "56px 48px", gap: 0, background: "var(--panel)", borderRight: "var(--stroke) solid var(--line)" }}>
           {props.children}
         </div>
@@ -62,6 +66,7 @@ export function TitleBackdrop(props: { readonly region: string; readonly childre
           <Art assetKey="char/augie/idle" act={1} fit="contain" style={{ objectPosition: "bottom" }} />
         </div>
         <Rain width={1100} height={900} />
+        {edition === "cinema" && <Harrow still={!anim} />}
       </div>
       <div className="col" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: COVER, padding: "56px 48px", gap: 0, background: "var(--ink)", borderRight: "var(--stroke) solid var(--paper)" }}>
         {props.children}
@@ -152,6 +157,7 @@ export function Title() {
   return (
     <TitleBackdrop region="title">
       <TitleBlock />
+      <div style={{ marginTop: 26 }}><Edition /></div>
       <nav className="col" aria-label="Title menu" style={{ gap: 10, marginTop: "auto", maxWidth: 400 }}>
         {run !== null && over === null && (
           <MenuButton

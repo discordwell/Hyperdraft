@@ -20,6 +20,6 @@
       "yard/games/mothlight/game.json"
     ]
   },
-  "hook": "Three dark beacons. One little moth. Bring the night ferry home.",
+  "hook": "Light three beacons to guide the night ferry home. Chain your cards in the right order and save one energy to keep your wick lit.",
   "client": "yard/games/mothlight/client/index.tsx"
 }

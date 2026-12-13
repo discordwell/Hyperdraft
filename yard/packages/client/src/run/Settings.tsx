@@ -72,6 +72,16 @@ function Choice<T extends string>(props: { readonly name: string; readonly optio
   );
 }
 
+export function Edition() {
+  const store = useStore();
+  const { settings } = useSnap();
+  return <Choice name="edition" options={[
+    { v: "classic", label: "Classic Noir" },
+    { v: "technicolor", label: "Technicolor" },
+    { v: "cinema", label: "3D" },
+  ] as const} value={settings.edition} onPick={(edition) => store.setSettings({ edition })} />;
+}
+
 export function Settings() {
   const store = useStore();
   const snap = useSnap();
@@ -81,6 +91,7 @@ export function Settings() {
   return (
     <Drawer title="SETTINGS" kind="settings">
       <div className="col" style={{ gap: 18, marginTop: 8 }}>
+        <Group title="ART EDITION"><Edition /></Group>
         <Group title="VOLUME">
           {BUSES.map((b) => (
             <label key={b.bus} className="row" style={{ justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 10 }}>

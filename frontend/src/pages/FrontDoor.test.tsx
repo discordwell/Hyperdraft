@@ -205,9 +205,9 @@ describe('Shelf', () => {
     expect(first.textContent).toContain(HER_MARK.note);
     expect(first.querySelector('img')?.getAttribute('src')).toBe('/roguelike/four-dollars/cover.webp');
     expect(screen.getByTestId('shelf-four-dollars-difficulties').textContent).toBe('Regular · Hard');
-    expect(screen.getByTestId('shelf-four-dollars-screen').textContent).toBe('Needs a window at least 615 by 461: a laptop, a desktop or a tablet');
+    expect(first.textContent).not.toMatch(/needs a window|plays in your browser|saves on this device/i);
     expect(screen.getByTestId('shelf-four-dollars-play').getAttribute('href')).toBe('/roguelike/four-dollars/');
-    expect(first.textContent).toContain('runs recorded without a name');
+    expect(first.textContent).not.toContain('runs recorded without a name');
 
     const second = screen.getByTestId('shelf-delve');
     expect(second.textContent).toContain('No. 02');

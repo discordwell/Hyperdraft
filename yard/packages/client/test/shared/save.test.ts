@@ -8,7 +8,7 @@ import { noir } from "@yard/content-noir";
 import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import type { KeyValueStore } from "../../src/shared/session/save.ts";
-import { SAVE_KEY, memoryStore, readSave } from "../../src/shared/session/save.ts";
+import { SAVE_KEY, SETTINGS_KEY, memoryStore, readSave, readSettings, writeSettings } from "../../src/shared/session/save.ts";
 
 function reload(store: KeyValueStore): Session {
   const l = readSave(store, noir);
@@ -17,6 +17,16 @@ function reload(store: KeyValueStore): Session {
 }
 
 describe("saves", () => {
+  it("defaults old settings to Classic Noir and remembers the edition independently of the run", () => {
+    const store = memoryStore();
+    store.setItem(SETTINGS_KEY, JSON.stringify({ motion: "reduced" }));
+    expect(readSettings(store).edition).toBe("classic");
+    for (const edition of ["technicolor", "cinema", "classic"] as const) {
+      writeSettings(store, { ...readSettings(store), edition });
+      expect(readSettings(store)).toMatchObject({ edition, motion: "reduced" });
+    }
+    expect(store.getItem(SAVE_KEY)).toBeNull();
+  });
 
   it("refuse a save from another build and keep its profile", () => {
     const store = memoryStore();

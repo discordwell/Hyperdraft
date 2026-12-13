@@ -2,7 +2,7 @@
   "id": "delve",
   "title": "The King Below",
   "cover": "yard/games/delve/cover.webp",
-  "hook": "Every night the king under the ground sends his things up to pull your house down, so you dig down to him.",
+  "hook": "The king sends monsters up to tear down your house. Dig down to his. Lay cards across a row of stone, then fire them off from left to right.",
   "pack": {
     "module": "yard/games/delve/content/index.ts",
     "export": "game"

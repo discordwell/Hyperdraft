@@ -10,7 +10,7 @@
  */
 
 import { Link } from 'react-router-dom';
-import { difficultiesLine, screenLine, useShelf, type Roguelike } from '../roguelike/games';
+import { difficultiesLine, useShelf, type Roguelike } from '../roguelike/games';
 import { useRunsInProgress } from '../roguelike/visit';
 import { DOOR } from '../routes';
 import './door.css';
@@ -18,7 +18,6 @@ import './door.css';
 const NO_GAMES: readonly Roguelike[] = [];
 
 function ShelfRow({ game, num, inProgress }: { game: Roguelike; num: number; inProgress: boolean }) {
-  const screen = screenLine(game);
   return (
     <article className="shelf-row" data-testid={`shelf-${game.id}`}>
       <a className="shelf-cover" href={game.href} tabIndex={-1} aria-hidden="true">
@@ -42,13 +41,6 @@ function ShelfRow({ game, num, inProgress }: { game: Roguelike; num: number; inP
             </a>
           )}
         </div>
-        {/* 2026-12-08: the maintainer's words (BRIEF 5.20; DESIGN 4.4, docs/design/brand.md), awaiting the owner's. */}
-        <span className="door-eyebrow">Plays in your browser · saves on this device · runs recorded without a name</span>
-        {screen !== null && (
-          <span className="door-eyebrow" data-testid={`shelf-${game.id}-screen`} style={{ color: 'var(--ink-2)' }}>
-            {screen}
-          </span>
-        )}
       </div>
     </article>
   );
