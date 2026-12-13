@@ -162,7 +162,7 @@ tier-99 case now passes and a tier of -1 fails). FoeTurn.gold and the boss readi
 (`harness/test/boss-loot.test.ts`). `packages/sim/test/harness-books.test.ts` R27 times out at 13 s alone, on the base
 code as on mine (load 9 to 24): not a fault of this branch.
 
-### 11:12 asks A1-fence-one-choice, G2-fence-one-way, G2-fence-buy, G2-after-raise (T7-rest-seen's core half)
+### 11:10 asks A1-fence-one-choice, G2-fence-one-way, G2-fence-buy, G2-after-raise (T7-rest-seen's core half)
 
 A buy or a removal at the Fence that leaves nothing to pay for leaves it as leaving does, and a module's act on the
 board that leaves one way goes on: on a map always (as `startDay` already does on arriving), on the lead board where
@@ -171,7 +171,7 @@ board that leaves one way goes on: on a map always (as `startDay` already does o
 taken out or raised; drawing it on the page the step comes to is C's (T7-rest-seen's page, the map's move first).
 games/stub-map plan.test times out at 7 s alone at load 13, on the old fence and days too.
 
-### 11:20 asks A3-tick-credit and T7-pen-source (core halves)
+### 11:13 asks A3-tick-credit and T7-pen-source (core halves)
 
 `Tuning.tickCredit: "stacks"` (absent: the first game's play) keeps each unit's damage-over-time stacks by the source
 that put them on (`enc.lots`) and shares each tick across them, largest remainders first, each share's hp event naming
@@ -179,9 +179,19 @@ its source; lots fall with their stacks. EffectSource gains `{ src: "module", id
 loss it causes is told by); the narration line that names it is C's (`narrate.ts`, where a tick's `by` now names a
 card on a game that credits ticks). Test `packages/core/test/engine/tick-credit.test.ts`.
 
-### 11:30 asks A3-block-strip, A3-move-foe, A3-guard-stays, T3-lose-for-run; the intro's data (core halves)
+### 11:16 asks A3-block-strip, A3-move-foe, A3-guard-stays, T3-lose-for-run; the intro's data (core halves)
 
 Core verbs `loseBlock`, `moveEnemy`, `loseForRun` (Exhausted now, out of the deck as the fight ends with
 `cardRemoved`, as a card for the fight alone goes); Mechanic `keepsBlock` read before rule 13 drops the hero's Block;
 `Content.intro` (IntroData). Test `packages/core/test/engine/module-verbs.test.ts`. The tick credit's shares now use
 whole numbers (core's determinism lint failed my float shares in e116d0262; the core suite, 536, passes).
+
+### 11:18 to 11:30: A3-seeds, A1-forecast-words, A1-story-command, A1-loops-blind, T5-relic-value, T5-card-now (core)
+
+`FirstChoice.draw`; the forecast line in the game's words; `LogLine.scenes` and `story` reprinting the last scene;
+the loop probe lays a turn that begins with nothing to play through the module's grown payloads and counts its fires
+(the X4 cairn reads 1 to 3, was 0); `Mechanic.relicWorth` weighed by the run policy as a passive's health a fight;
+`Mechanic.amountNow` for C. Trunk merged at `adda9e0cf` (intake and ledger rows only). The trace gate started at
+11:19 on `adda9e0cf` (core and sim frozen for it but for optional members no game states and the loop probe, which
+the trace does not play). The live games' suites on this branch: delve's forecast pin (`probes-r3`, "After it: HP")
+and beast's `it.fails` on T4-held-falls-masked now pass the probe; last-train and only-skating pass. Load 46 to 77.
