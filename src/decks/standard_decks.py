@@ -680,13 +680,3 @@ def get_deck(deck_id: str) -> Deck:
     if not deck:
         raise ValueError(f"Unknown deck: {deck_id}. Available: {list(STANDARD_DECKS.keys())}")
     return deck
-
-
-def get_decks_by_archetype(archetype: str) -> list[Deck]:
-    """Get all decks of a specific archetype."""
-    return [d for d in STANDARD_DECKS.values() if d.archetype == archetype]
-
-
-def get_decks_by_color(color: str) -> list[Deck]:
-    """Get all decks containing a specific color."""
-    return [d for d in STANDARD_DECKS.values() if color in d.colors]
