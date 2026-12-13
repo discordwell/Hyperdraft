@@ -149,6 +149,14 @@ def is_basic_land(card_def) -> bool:
     return "Basic" in card_def.characteristics.supertypes
 
 
+def is_faceless(card_def) -> bool:
+    """A nonland card with no rules text whose cost is missing or names two faces."""
+    if CardType.LAND in card_def.characteristics.types or (card_def.text or "").strip():
+        return False
+    cost = card_def.mana_cost or ""
+    return not cost or "//" in cost or "//" in card_def.characteristics.subtypes
+
+
 # ---------------------------------------------------------------------------
 # Reading a setup and a card's text
 # ---------------------------------------------------------------------------
@@ -339,12 +347,12 @@ KNOWN_GAPS = {
     ('MTG::Demon Wall', 'unwired'): ('MTG-6', 'no live code: "As long as this creature has a counter on it, it can attack as though it didn\'t have defender."'),
     ('MTG::Formidable Speaker', 'unwired'): ('MTG-6', 'no live code: "When this creature enters, you may discard a card."'),
     ('MTG::Harvester of Misery', 'unwired'): ('MTG-6', 'no live code: "When this creature enters, other creatures get -2/-2 until end of turn."'),
-    ('MTG::Lumbering Worldwagon', 'unwired'): ('MTG-6', 'no live code: "This Vehicle\'s power is equal to the number of lands you control."'),
     ('MTG::Marang River Regent', 'unwired'): ('MTG-6', 'no live code: "When this creature enters, return up to two other target nonland permanents to their owners\' hands."'),
     ('MTG::Mistrise Village', 'unwired'): ('MTG-6', 'no live code: "This land enters tapped unless you control a Mountain or a Forest."'),
     ('MTG::Mockingbird', 'unwired'): ('MTG-6', 'no live code: "You may have this creature enter as a copy of any creature on the battlefield with mana value less than or equal to the amount of mana spent to cast this creature, except it\'s a Bird in addition to its other types and it has flying."'),
     ('MTG::Monument to Endurance', 'unwired'): ('MTG-6', 'no live code: "Whenever you discard a card, choose one that hasn\'t been chosen this turn —"'),
     ('MTG::Multiversal Passage', 'unwired'): ('MTG-6', 'no live code: "As this land enters, choose a basic land type."'),
+    ('MTG::Promising Vein', 'unwired'): ('MTG-6', 'no live code: "{1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle."'),
     ('MTG::Qarsi Revenant', 'unwired'): ('MTG-6', 'no live code: "Renew — {2}{B}, Exile this card from your graveyard: Put a flying counter, a deathtouch counter, and a lifelink counter on target creature. Activate only as a sorcery."'),
     ('MTG::Seam Rip', 'unwired'): ('MTG-6', 'no live code: "When this enchantment enters, exile target nonland permanent an opponent controls with mana value 2 or less until this enchantment leaves the battlefield."'),
     ('MTG::Soul-Guide Lantern', 'unwired'): ('MTG-6', 'no live code: "When this artifact enters, exile target card from a graveyard."'),
@@ -369,9 +377,8 @@ KNOWN_GAPS = {
     ('MTG::Spider-Sense', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
     ('MTG::Stock Up', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
     ('MTG::Winternight Stories', 'text_fallback'): ('MTG-6', "no resolve: the stack's text resolver runs its text"),
-    # untargeted: 18
+    # untargeted: 17
     ('MTG::Abrade', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
-    ("MTG::Archdruid's Charm", 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
     ("MTG::Archenemy's Charm", 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
     ('MTG::Boomerang Basics', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
     ('MTG::Duress', 'untargeted'): ('MTG-6', 'says "target" and declares no target_requirements'),
@@ -411,10 +418,9 @@ def test_the_served_list_is_short_whole_and_distinct():
         entries = [(entry, _resolve(entry, deck)) for entry in deck.mainboard]
         assert [e.card_name for e, cards in entries if not cards] == [], deck_id
         assert sum(len(cards) for _, cards in entries) == 60, deck_id
-    # A double-faced card imported without its faces has no text, no cost and
-    # 0/0 (subtype "//"); serving one deals a free creature that dies at once.
-    faceless = [key for key, cd in served_cards().items()
-                if "//" in cd.characteristics.subtypes and not (cd.text or "").strip()]
+    # A double-faced, split or adventure card imported without its faces has
+    # no rules text and no mana cost of its own (Esper Origins: a free 0/0).
+    faceless = [key for key, cd in served_cards().items() if is_faceless(cd)]
     assert faceless == []
 
 

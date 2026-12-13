@@ -19,7 +19,7 @@ ALL_DECKS: dict[str, Deck] = {
     for deck_id in (
         "azorius_simulacrum_netdeck",                     # Azorius Control · Control
         "mono_red_netdeck",                               # Mono-Red Aggro · Aggro
-        "rcsq_2026_02_01_mono_green_landfall_netdeck",    # Mono-Green Landfall · Aggro
+        "sc32_2026_02_03_1st_mono_green_landfall_netdeck",  # Mono-Green Landfall · Aggro
         "golgari_midrange_netdeck",                       # Golgari Midrange · Midrange
         "sc64_2026_02_02_7th_ub_netdeck",                 # UB · Midrange
         "sc32_2026_02_03_4th_izzet_lessons_netdeck",      # Izzet Lessons · Midrange
