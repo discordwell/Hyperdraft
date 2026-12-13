@@ -10,7 +10,7 @@ import { GROUP, MEASURE_KIND, maskOf } from "./batch.ts";
 import type { RefsAt, Wanted } from "./game.ts";
 import { filesOf, referencesAt } from "./game.ts";
 import type { Band, Colour, Measure, ScreenMeasure } from "./pixels.ts";
-import { likeness, measure, measureScreens, method, screenMethod } from "./pixels.ts";
+import { PICTURE_CODE, SCREEN_CODE, isCurrent, likeness, measure, measureScreens, method, screenMethod } from "./pixels.ts";
 import type { AcceptedPair, BatchVerdict, FigureFacts, OutlineFacts, Part, Reading, References } from "./rules.ts";
 import { NO_MASK, OUTLINE_DE, batchVerdict, batchWhy, built as builtRule, busyness, consistency, coverage, dominant, hueSpread, likenessList, meanBands, outline as outlineRule, pct, refsName, scenes as scenesRule, screens as screensRule, vibrancy, weather } from "./rules.ts";
 import { builtFacts } from "./built.ts";
@@ -197,13 +197,13 @@ export function artCheck(input: ArtCheckInput): ArtReport {
 function staleOf(refs: References | null, want: ReadonlySet<Part>): string | null {
   if (refs === null) return null;
   const out: string[] = [];
-  if (refs.method !== method()) out.push(`the references were measured by measure.py ${refs.method}, this reading by ${method()}: record them again (tools/art/check/record.ts)`);
+  if (!isCurrent(refs.method, PICTURE_CODE)) out.push(`the references were measured by measure.py ${refs.method}, this reading by ${method()}: record them again (tools/art/check/record.ts)`);
   const marks: [string, string | undefined][] = [
     ...(want.has("screens") ? [["the accepted screens (record.ts --screens)", refs.accepted?.screens?.method] as [string, string | undefined]] : []),
     ...(want.has("outline") ? [["the outline line (record.ts --outline)", refs.accepted?.outline?.method] as [string, string | undefined]] : []),
     ...(want.has("scenes") ? [["the accepted scenes (record.ts --scenes)", refs.accepted?.scenes?.method] as [string, string | undefined], ["the picked style's own scenes (record.ts --style-scenes)", refs.picked?.scenes?.method] as [string, string | undefined]] : []),
   ];
-  for (const [what, m] of marks) if (m !== undefined && m !== screenMethod()) out.push(`${what} were measured by screen.py ${m}, this reading by ${screenMethod()}: record them again`);
+  for (const [what, m] of marks) if (m !== undefined && !isCurrent(m, SCREEN_CODE)) out.push(`${what} were measured by screen.py ${m}, this reading by ${screenMethod()}: measure them again (tools/art/check/restamp.ts)`);
   return out.length === 0 ? null : out.join("; ");
 }
 
