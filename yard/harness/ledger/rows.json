@@ -6164,5 +6164,38 @@
       "told": "Block world as Codex changed it and block world as the harness built it are joined into one game that keeps the better of each and plays whole."
     },
     "proposed": []
+  },
+  {
+    "id": "LN308",
+    "date": "2026-12-13",
+    "quote": "So you can call the game \"The Last Train Out of Hell\" but we need Caltrain and Caltrans references.",
+    "rule": "The game's title is The Last Train Out of Hell, and the game holds references to Caltrain and Caltrans: the railway is CowTrain and the authority over Cow Hell's roads and rails is CowTrans.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "This game's title and world.",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.title-stays-references-in-census",
+      "told": "The game's title is The Last Train Out of Hell, and the game holds references to Caltrain and Caltrans: the railway is CowTrain and the authority over Cow Hell's roads and rails is CowTrans."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN309",
+    "date": "2026-12-13",
+    "quote": "I tend to play fast and loose with game titles but I think \"Last Train Out of Hell\" sounds better.",
+    "rule": "A name the owner calls a game by in passing is not its title: the title changes only when he says the title changes.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.passing-name-is-no-title-census",
+      "told": "A name the owner calls a game by in passing is not its title: the title changes only when he says the title changes."
+    },
+    "proposed": []
   }
 ]

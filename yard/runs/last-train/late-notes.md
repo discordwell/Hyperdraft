@@ -273,3 +273,28 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: By rows LN304 and LN305 the slice's title screen, top bar and wiki say CowTrain, with The Last Train Out of Hell as the line under it, the Devil's company that runs the line and the roads is CowTrans wherever the story names an authority, and the logo is drawn for the title screen in the look of a transit agency's wordmark (bold slanted letters and one simple mark made from a cow, in the kept style's own colours), copying neither Caltrain's nor Caltrans's artwork; game.json's title and the bible's strings change with it and no identifier does.
 - placed: T7
+
+## LN308
+
+- at: 2026-12-13T16:38:33.869Z
+- by: owner
+- rule: The game's title is The Last Train Out of Hell, and the game holds references to Caltrain and Caltrans: the railway is CowTrain and the authority over Cow Hell's roads and rails is CowTrans.
+- quote: So you can call the game "The Last Train Out of Hell" but we need Caltrain and Caltrans references.
+- mark: instruction, kept
+- placed: T2
+
+## LN309
+
+- at: 2026-12-13T16:38:33.869Z
+- by: owner
+- rule: A name the owner calls a game by in passing is not its title: the title changes only when he says the title changes.
+- quote: I tend to play fast and loose with game titles but I think "Last Train Out of Hell" sounds better.
+- mark: guideline, loose
+- placed: T0
+
+## LN310
+
+- at: 2026-12-13T16:38:34.659Z
+- by: maintainer
+- rule: LN307 is corrected by row LN308: the title screen, the top bar and the wiki keep the title The Last Train Out of Hell, and CowTrain and CowTrans are the world's names (the railway Daisy steals her engine from, on its engines, tickets, signs and notices, and the authority behind the line and the roads), each with its cow-themed logo of LN305 drawn where such a body would paint it; game.json's title does not change.
+- placed: T7

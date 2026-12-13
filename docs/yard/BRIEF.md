@@ -2254,6 +2254,12 @@ Rows LN304 to LN306. The maintainer's readings, which he may overrule:
   **CowTrans** is read as the authority that runs Cow Hell's roads and
   rails, since Caltrans is a transport department. The story stage's title,
   *The Last Train Out of Hell*, becomes the line under the name.
+- **Corrected by him the same hour** (LN308 to LN310): "So you can call the
+  game \"The Last Train Out of Hell\" but we need Caltrain and Caltrans
+  references. I tend to play fast and loose with game titles but I think
+  \"Last Train Out of Hell\" sounds better." The title stays; CowTrain and
+  CowTrans are names in the game's world. A name he calls a game by in
+  passing is not its title (LN309, every game).
 - **The logo** (LN305) is a cow-themed send-up in the look of a transit
   agency's wordmark: its own lettering and its own mark, with neither
   agency's artwork reproduced. It asks for more likeness than the send-up
