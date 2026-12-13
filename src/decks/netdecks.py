@@ -465,6 +465,13 @@ _CUTS: dict[str, list[tuple[str, dict[str, int]]]] = {
         # "Enter as a copy", as Superior Spider-Man above.
         ("Mockingbird", {"Ouroboroid": 2}),
     ],
+    # Every mode of Get Out needs a target, and the cast check reads a card's
+    # own target_requirements, never a modal spell's modes
+    # (src/engine/priority.py, _required_targets_exist): it is offered with
+    # nothing to target.
+    "azorius_simulacrum_netdeck": [
+        ("Get Out", {"Get Lost": 2}),
+    ],
 }
 
 
