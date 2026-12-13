@@ -33,7 +33,7 @@ from src.cards.yugioh.beyond.kamigawa.samurai import (
     KONDA_LORD_OF_EIGANJO, HAND_OF_HONOR, HAND_OF_CRUELTY,
     KONDAS_BANNER_BEARER, IMPERIAL_RECOVERY_UNIT,
     ISAMARU_HOUND_OF_KONDA, DEVOTED_RETAINER, EIGANJO_FREE_RIDER,
-    HEIKO_YAMAZAKI, LIGHT_PAWS_EMPERORS_VOICE,
+    HEIKO_YAMAZAKI, LIGHT_PAWS_EMPERORS_VOICE, IMPERIAL_EDICT,
     _heiko_yamazaki_setup, _imperial_edict_resolve,
     _imperial_mobilization_resolve, _wandering_decree_resolve,
 )
@@ -416,7 +416,7 @@ def test_reality_stutter_ai_uses_heuristic_top_2():
 
 def test_brainstorm_human_emits_choice_after_draw():
     g, a, _b = _new_test_game()
-    lib_ids = _stock_library(g, a.id, [KURIBOH, BLUE_EYES_WHITE_DRAGON, DARK_HOLE])
+    _stock_library(g, a.id, [KURIBOH, BLUE_EYES_WHITE_DRAGON, DARK_HOLE])
     out = _brainstorm_resolve(_activate_event("bs-test", a.id), g.state)
     # Draw 3 always happens before the choice.
     check("Brainstorm human: 3 draw events", len(out) == 3,
@@ -674,7 +674,7 @@ def test_mobilization_ai_revives_first_2_in_gy_order():
         ISAMARU_HOUND_OF_KONDA, DEVOTED_RETAINER, EIGANJO_FREE_RIDER, KURIBOH,
     ])
     _set_ai(g, a.id)
-    out = _imperial_mobilization_resolve(
+    _imperial_mobilization_resolve(
         _activate_event("mob-ai", a.id), g.state)
     check("Mobilization AI: choice cleared", g.state.pending_choice is None)
     # First 2 eligible (Isamaru + Devoted) should be revived.
@@ -726,7 +726,7 @@ def test_decree_ai_tributes_first_samurai():
     field_ids = _stock_field(g, a.id, [HAND_OF_HONOR, HAND_OF_CRUELTY])
     _stock_gy(g, a.id, [KONDA_LORD_OF_EIGANJO])
     _set_ai(g, a.id)
-    out = _wandering_decree_resolve(
+    _wandering_decree_resolve(
         _activate_event("dec-ai", a.id), g.state)
     check("Decree AI: choice cleared", g.state.pending_choice is None)
     # First Samurai (HAND_OF_HONOR) should be tributed; revive Konda.
@@ -738,47 +738,32 @@ def test_decree_ai_tributes_first_samurai():
 # ---- Chain-stack integrity ---------------------------------------------------
 
 
-def test_imperial_edict_mid_chain_does_not_corrupt_stack():
-    """Activate Imperial Edict as a chain link, verify the chain stack
-    remains coherent through the inline PendingChoice → AI-resolve cycle.
-
-    YGO chains resolve LIFO; if a PendingChoice mid-resolution leaks an
-    unresolved chain link or duplicates one, this test catches it.
-    """
-    from src.engine.yugioh_chain import YugiohChainManager
-
+def test_imperial_edict_ai_activation_on_the_played_path():
+    """The AI activates Imperial Edict through the turn manager's played
+    spell path: its PendingChoice resolves inline, the top two library
+    cards come to hand, and the Edict ends in the graveyard."""
     g, a, _b = _new_test_game()
-    _stock_library(g, a.id, [KURIBOH, BLUE_EYES_WHITE_DRAGON, DARK_HOLE])
+    lib_ids = _stock_library(g, a.id, [KURIBOH, BLUE_EYES_WHITE_DRAGON, DARK_HOLE])
     _set_ai(g, a.id)
+    edict_id = _stock_hand(g, a.id, [IMPERIAL_EDICT])[0]
 
-    # Build a fresh chain with Imperial Edict as link 1.
-    chain = YugiohChainManager(g.state)
+    events = g.turn_manager._execute_action(
+        a.id, {'action_type': 'activate_spell', 'card_id': edict_id, 'targets': []})
 
-    def edict_resolve_fn(state, targets):
-        return _imperial_edict_resolve(
-            Event(type=EventType.YGO_ACTIVATE_SPELL,
-                  payload={'player': a.id, 'card_id': 'edict-mid-chain'},
-                  source='edict-mid-chain', controller=a.id),
-            state)
-
-    chain.start_chain(
-        card_id="edict-mid-chain", controller=a.id, spell_speed=1,
-        card_name="Imperial Edict", resolve_fn=edict_resolve_fn,
-    )
-    check("Chain stack: 1 link after start", len(chain.chain_links) == 1)
-
-    events = chain.resolve_chain()
-    check("Chain stack: 0 links after resolve", len(chain.chain_links) == 0)
-    check("Chain stack: pending_choice cleared post-AI",
+    check("Edict: pending_choice cleared post-AI",
           g.state.pending_choice is None)
-    # The AI resolved the choice mid-chain, so events should include
-    # at minimum a YGO_DRAW and a YGO_SEND_TO_GY (the auto-discard).
-    has_draw = any('draw' in str(e.type).lower() for e in events)
-    has_gy = any('send_to_gy' in str(e.type).lower() or
-                 'discard' in str(e.type).lower() for e in events)
-    check("Chain stack: events include draw + discard",
-          has_draw and has_gy,
-          f"events={[str(e.type) for e in events]}")
+    gy = g.state.zones[f"graveyard_{a.id}"].objects
+    check("Edict: in the graveyard", edict_id in gy, f"gy={gy}")
+    lib_now = g.state.zones[f"library_{a.id}"].objects
+    check("Edict: top two library cards left the library",
+          lib_ids[0] not in lib_now and lib_ids[1] not in lib_now,
+          f"lib={lib_now}")
+    check("Edict: Dark Hole still in the library", lib_ids[2] in lib_now,
+          f"lib={lib_now}")
+    types = [e.type for e in events]
+    check("Edict: events include YGO_DRAW and YGO_SEND_TO_GY",
+          EventType.YGO_DRAW in types and EventType.YGO_SEND_TO_GY in types,
+          f"events={[str(t) for t in types]}")
 
 
 # =============================================================================
@@ -813,7 +798,7 @@ def test_soulshift_single_candidate_auto_revives():
     """Only 1 eligible Spirit in GY → auto-revive, no choice (the choice is
     trivial when there's only one option)."""
     g, a, _b = _new_test_game()
-    gy_ids = _stock_gy(g, a.id, [HANA_KAMI])
+    _stock_gy(g, a.id, [HANA_KAMI])
     _reset_pending(g)
     out = soulshift_revive(g.state, a.id, "Spirit", max_level=8,
                             source_id="soulshift-single")
@@ -869,10 +854,10 @@ def test_soulshift_respects_max_level():
     """High-level Spirit Dragons in GY are excluded when max_level cap < their Lv."""
     g, a, _b = _new_test_game()
     # YOSEI is Lv 9 — too high for max_level=4
-    gy_ids = _stock_gy(g, a.id, [YOSEI_THE_MORNING_STAR, HANA_KAMI])
+    _stock_gy(g, a.id, [YOSEI_THE_MORNING_STAR, HANA_KAMI])
     _reset_pending(g)
-    out = soulshift_revive(g.state, a.id, "Spirit", max_level=4,
-                            source_id="soulshift-cap")
+    soulshift_revive(g.state, a.id, "Spirit", max_level=4,
+                      source_id="soulshift-cap")
     # Only HANA_KAMI eligible → auto-revive.
     check("Soulshift max_level cap: yosei (Lv9) excluded",
           g.state.pending_choice is None,
@@ -908,7 +893,7 @@ def test_jugan_destroy_trigger_emits_choice_over_gy_spirits():
     # Stock GY with 2 Spirits + Jugan itself (we exclude it via source_id).
     gy_ids = _stock_gy(g, a.id, [HANA_KAMI, INAME_LIFE_ASPECT])
     # Stock library so Draw 3 can fire (otherwise Jugan still works but draw is 0).
-    lib_ids = _stock_library(g, a.id, [KURIBOH, BLUE_EYES_WHITE_DRAGON, DARK_HOLE])
+    _stock_library(g, a.id, [KURIBOH, BLUE_EYES_WHITE_DRAGON, DARK_HOLE])
     _reset_pending(g)
 
     # Build a Jugan game object to invoke the destroy trigger's effect.
@@ -975,7 +960,7 @@ def test_atsushi_soulshift_respects_lv7_cap():
     """Atsushi is Lv 7 — Soulshift 7. Lv 8 Spirits in GY are excluded."""
     g, a, _b = _new_test_game()
     # Both Lv9 Spirit Dragons (exceed Atsushi's max_level=6) plus a Lv 2 Hana Kami.
-    gy_ids = _stock_gy(g, a.id, [YOSEI_THE_MORNING_STAR, KOKUSHO_THE_EVENING_STAR, HANA_KAMI])
+    _stock_gy(g, a.id, [YOSEI_THE_MORNING_STAR, KOKUSHO_THE_EVENING_STAR, HANA_KAMI])
     _reset_pending(g)
     atsushi = g.create_object(
         name=ATSUSHI_THE_BLAZING_SKY.name, owner_id=a.id, zone=ZoneType.GRAVEYARD,
@@ -989,8 +974,7 @@ def test_atsushi_soulshift_respects_lv7_cap():
         payload={'card_id': atsushi.id, 'card_name': atsushi.name},
         source=atsushi.id, controller=a.id,
     )
-    result = interceptor.handler(fake_event, g.state)
-    events = result.new_events or []
+    interceptor.handler(fake_event, g.state)
     # The two Lv9 dragons are over Atsushi's Soulshift 7 cap (max_level=6).
     # Only Hana Kami eligible → auto-revive, no choice.
     check("Atsushi: no PendingChoice (1 eligible auto-revives)",
@@ -1025,7 +1009,7 @@ def test_make_soulshift_emits_choice_via_village_guide():
     fired = False
     for it in interceptors:
         if it.filter(fake, g.state):
-            result = it.handler(fake, g.state)
+            it.handler(fake, g.state)
             fired = True
             break
     check("VGS soulshift fired on destroy", fired)
@@ -1130,45 +1114,28 @@ def test_heiko_ai_uses_heuristic_first_2_samurai():
 # ---- Chain-stack integrity for a Soulshift-driven card ----------------------
 
 
-def test_jugan_soulshift_mid_chain_does_not_corrupt_stack():
-    """Resolve Jugan's destroy trigger via a chain link with multiple GY
-    Spirits available. The mid-chain Soulshift PendingChoice must not leak
-    chain links or duplicate any.
-    """
-    from src.engine.yugioh_chain import YugiohChainManager
-
+def test_jugan_destroyed_by_dark_hole_soulshifts_for_ai():
+    """Dark Hole, activated through the played spell path, destroys the
+    AI's Jugan: its destroy trigger draws 3 and its Soulshift
+    PendingChoice resolves inline, reviving a Spirit from the graveyard."""
     g, a, _b = _new_test_game()
-    _stock_gy(g, a.id, [HANA_KAMI, INAME_LIFE_ASPECT])
+    spirit_ids = _stock_gy(g, a.id, [HANA_KAMI, INAME_LIFE_ASPECT])
     _stock_library(g, a.id, [KURIBOH, BLUE_EYES_WHITE_DRAGON, DARK_HOLE])
     _set_ai(g, a.id)
+    jugan_id = _stock_field(g, a.id, [JUGAN_THE_RISING_STAR])[0]
+    hole_id = _stock_hand(g, a.id, [DARK_HOLE])[0]
 
-    chain = YugiohChainManager(g.state)
-    jugan = g.create_object(
-        name=JUGAN_THE_RISING_STAR.name, owner_id=a.id, zone=ZoneType.GRAVEYARD,
-        characteristics=copy.deepcopy(JUGAN_THE_RISING_STAR.characteristics),
-        card_def=JUGAN_THE_RISING_STAR,
-    )
-    interceptors = _jugan_setup(jugan, g.state)
-    interceptor = interceptors[0]
+    g.turn_manager._execute_action(
+        a.id, {'action_type': 'activate_spell', 'card_id': hole_id, 'targets': []})
 
-    def jugan_resolve_fn(state, targets):
-        return interceptor.handler(
-            Event(type=EventType.YGO_DESTROY,
-                  payload={'card_id': jugan.id, 'card_name': jugan.name},
-                  source=jugan.id, controller=a.id),
-            state).new_events or []
-
-    chain.start_chain(
-        card_id=jugan.id, controller=a.id, spell_speed=1,
-        card_name="Jugan, the Rising Star", resolve_fn=jugan_resolve_fn,
-    )
-    check("Jugan chain: 1 link after start", len(chain.chain_links) == 1)
-
-    events = chain.resolve_chain()
-    check("Jugan chain: 0 links after resolve",
-          len(chain.chain_links) == 0)
-    check("Jugan chain: pending_choice cleared post-AI",
+    gy = g.state.zones[f"graveyard_{a.id}"].objects
+    check("Jugan: destroyed (in GY)", jugan_id in gy, f"gy={gy}")
+    check("Jugan: pending_choice cleared post-AI",
           g.state.pending_choice is None)
+    hand = g.state.zones[f"hand_{a.id}"].objects
+    check("Jugan: drew 3", len(hand) == 3, f"hand={hand}")
+    check("Jugan: Soulshift revived a Spirit from the GY",
+          any(sid not in gy for sid in spirit_ids), f"gy={gy}")
 
 
 # =============================================================================
